@@ -506,10 +506,12 @@ static void on_entry(emitter *em, const ir_stmt *s)
  * (EZQ, EZT), the sum of two such words (EZU) or a call with no parameters (EYB); items one
  * of those plus, minus or times a constant or another of them (EZR, EZS, EYE); the control
  * variable as its own item, no store (EYD, EYF, EYG; for_self_item in emit100.c); a FOR over
- * a list in a routine inside a routine (EYC) and a handler in its body (EYH, EYL).
+ * a list in a routine inside a routine (EYC) and a handler in its body (EYH, EYL); a high
+ * end that is a product of two such words (EXA, EXB) or a call with constant or 16-bit local
+ * or parameter arguments (EXC, EXD).
  * LIMIT, each refused by name: a low end other than a constant, a 16-bit local or parameter
- * or an INTEGER of the module; a high end or an item of another worked-out form (a product
- * as an end, a call with parameters); a set, a control variable that is not a 16-bit local,
+ * or an INTEGER of the module; a high end or an item of another worked-out form (a call
+ * with other arguments, a 32-bit value); a set, a control variable that is not a 16-bit local,
  * parameter or INTEGER of the module, a FOR over a list in a handler (not measured).
  */
 /* A 16-bit constant, local or parameter, or INTEGER of the module: the operands the
@@ -518,6 +520,28 @@ static int for_simple_word(const emitter *em, const ir_expr *x)
 {
     return x != NULL && x->size == 2 &&
            (x->kind == IRX_CONST || x->kind == IRX_LOCAL || is_global(em, x));
+}
+
+/* A call as the high end of a range in a FOR over a list: no parameters (EYB), or 16-bit
+ * value parameters each a constant or a 16-bit local or parameter (EXC f(2), EXD f(n)).
+ * An INTEGER of the module, a worked-out argument or another kind of parameter as an
+ * argument was not measured. */
+static int for_call_args_ok(const emitter *em, const ir_expr *call)
+{
+    int i;
+    (void)em;
+    for (i = 0; i < call->nargs; i++)
+    {
+        const ir_expr *x = call->args[i].e;
+        if (call->args[i].mode != IRA_VALUE || call->args[i].size != 2 || x == NULL ||
+            x->size != 2 || x->real ||
+            (x->kind != IRX_CONST &&
+             (x->kind != IRX_LOCAL || x->addr_slot || x->in_record || x->shape != 0)))
+        {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 static int for_value_ok(const emitter *em, const ir_stmt *call)
@@ -564,15 +588,19 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
              * DT, the low end loaded again behind it) */
             /* or a call of a routine with no in-value and no parameters (EYB 1:f: JPL I f ;
              * JPL I (5ERET ; STA ,B -172 ; COPY SA DT, the low end loaded again) */
+            /* or such a call with 16-bit parameters each a constant or a 16-bit local or
+             * parameter (EXC 1:f(2) in main, EXD 1:f(n) in a routine) */
             if (hi != NULL && hi->size == 2 && hi->kind == IRX_CALL && hi->callee != NULL &&
-                hi->a == NULL && hi->nargs == 0)
+                hi->a == NULL && for_call_args_ok(em, hi))
             {
                 hi = NULL; /* measured; the checks of the step below still apply */
             }
+            /* or a product of two of them (EXA m*k of the module, EXB n*2 a parameter
+             * times a constant) */
             else if (hi == NULL || hi->size != 2 ||
-                (hi->kind != IRX_ADD && hi->kind != IRX_SUB) ||
+                (hi->kind != IRX_ADD && hi->kind != IRX_SUB && hi->kind != IRX_MUL) ||
                 !for_simple_word(em, hi->a) || !for_simple_word(em, hi->b) ||
-                hi->a->kind == IRX_CONST || (hi->b->kind != IRX_CONST && hi->kind != IRX_ADD))
+                hi->a->kind == IRX_CONST || (hi->b->kind != IRX_CONST && hi->kind == IRX_SUB))
             {
                 return 0;
             }

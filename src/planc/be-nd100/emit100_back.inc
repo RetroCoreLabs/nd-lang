@@ -72,11 +72,18 @@ static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int
         {
             return;
         }
-        if (nested_d != 0 && (p.kind != LK_ELEM || p.ix != 0 || more))
+        /* measured in a routine inside a routine: an element with a constant index (EYO),
+         * with an INTEGER of the module as index (EXG: LDA I j ; SHA 1 ; STA ,B t ; LDD ,B
+         * -170 ; LDX ,B t ; STD ,X I la) and a component of a record of the module (EXH: LDD
+         * ,B -170 ; LDX (r) ; STD ,X 1), each the last parameter copied back */
+        if (nested_d != 0 &&
+            (more || !((p.kind == LK_ELEM &&
+                        (p.ix == 0 || (e->kind == IRX_ELEM && is_global(em, index_16(e->b))))) ||
+                       (p.kind == LK_COMP && p.c.kind == RC_MODULE))))
         {
             refuse(em, "a 32-bit WRITE parameter of a routine inside a routine whose argument "
-                       "is an element with an index that is not a constant, or with another "
-                       "parameter copied back behind it (not measured, BUGS.md nd100 D2)");
+                       "is not an element or a component, or with another parameter copied "
+                       "back behind it (not measured, BUGS.md nd100 D2)");
             return;
         }
         long_hold(em, &p);

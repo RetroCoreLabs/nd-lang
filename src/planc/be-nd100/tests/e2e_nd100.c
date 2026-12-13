@@ -377,6 +377,11 @@ static const char *const must[] = {
      * (R8N4X); q.x into a REAL8 local, x at word 0 and 1 (R8N4Y); a REAL8 of the module into
      * q.x, x at word 0 and 1 (R8N4Z) */
     "R8N4X", "R8N4Y", "R8N4Z",
+    /* a whole REAL8 WRITE parameter into a REAL8 of the module, LDA ,B x and the copy loop,
+     * also behind a literal into it (R8N4W); q.x into a REAL8 local and a REAL8 of the
+     * module into q.x behind a literal into q.x, X still holding q (R8N5A no LDX, R8N5B COPY
+     * SX DA); a REAL8 local and a sum into q.x, x at word 0 and 1 (R8N5C) */
+    "R8N4W", "R8N5A", "R8N5B", "R8N5C",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
@@ -904,6 +909,12 @@ static const char *const must_object[] = {
      * 32-bit WRITE one whose argument is an element with a constant index (EYO: LDD ,B -170 ;
      * SAX 4 ; STD ,X I la) */
     "EYM", "EYN", "EYO",
+    /* a range whose high end is a product (EXA m*k, EXB n*2) or a call with a constant or a
+     * parameter as argument (EXC f(2), EXD f(n)); RETURN in the body of a FOR over a list in
+     * a routine inside a routine, A kept over the label behind it (EXE); ERRETURN three
+     * levels deep (EXF); a 32-bit WRITE (EXG la(j), EXH r.l) and READ WRITE (EXI la(j), EXJ
+     * r.l) parameter of a routine inside a routine */
+    "EXA", "EXB", "EXC", "EXD", "EXE", "EXF", "EXG", "EXH", "EXI", "EXJ",
     /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
      * through the inner routine's return address (EZ5) */
     "EZ5%MON-CALL-1B-A00",

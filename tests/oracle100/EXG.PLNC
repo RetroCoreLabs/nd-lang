@@ -1,0 +1,18 @@
+MODULE exg
+% inner routine, a 32-bit WRITE parameter; the argument la(j), j an INTEGER of the module
+INTEGER ARRAY : stack(0:300)
+INTEGER4 ARRAY : la(1:3)
+INTEGER : j
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER4 WRITE) : sets(a)
+    70000 + n =: a
+  ENDROUTINE
+  sets(la(j))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: j
+outer(2)
+OUTPUT(1,'I11',la(2))
+ENDROUTINE
+ENDMODULE

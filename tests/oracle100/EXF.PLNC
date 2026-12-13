@@ -1,0 +1,27 @@
+MODULE exf
+% ERRETURN three levels deep: in a routine inside a routine inside a routine inside a routine
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER) : mid(m)
+    ROUTINE VOID,VOID (INTEGER) : low(k)
+      ROUTINE VOID,VOID (INTEGER) : fail(p)
+        IF p = 0 THEN RETURN ENDIF
+        p ERRETURN
+      ENDROUTINE
+      fail(k)
+    ENDROUTINE
+    low(m)
+  ENDROUTINE
+  1 =: x
+  mid(n)
+  2 =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(0)
+OUTPUT(1,'I8',x)
+outer(7)
+OUTPUT(1,'I8',x)
+ENDROUTINE
+ENDMODULE

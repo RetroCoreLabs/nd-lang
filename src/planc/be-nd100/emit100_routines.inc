@@ -699,6 +699,15 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
          * module, EYN a local of the routine round it). Other arguments were not
          * measured. */
     }
+    else if (nested && a->mode == IRA_READWRITE && a->size == 4 && a->e != NULL &&
+             a->e->size == 4 && back_ok(em, a))
+    {
+        /* a 32-bit READ WRITE parameter whose argument is an element or a component: in
+         * front of the call its value, LDA I j ; SHA 1 ; COPY SA DX ; LDD ,X I la ; STD ,B
+         * -170 (EXI la(j)) or LDX (r) ; LDD ,X 1 ; STD ,B -170 (EXJ r.l), and back behind it
+         * as for a WRITE one (back_store, which refuses the kinds of index and record that
+         * were not measured); counted below with the other 32-bit parameters */
+    }
     else if (nested && a->mode == IRA_READWRITE && a->size == 4)
     {
         refuse(em, "a 32-bit READ WRITE parameter of a routine inside a routine whose "
@@ -715,11 +724,12 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         return 0;
     }
     else if (nested && a->mode == IRA_WRITE && a->size == 4 && a->e != NULL &&
-             a->e->size == 4 && a->e->kind == IRX_ELEM)
+             a->e->size == 4 && back_ok(em, a))
     {
-        /* a 32-bit WRITE parameter whose argument is an element of an INTEGER4 ARRAY:
-         * nothing in front of the call, LDD ,B -170 ; SAX 4 ; STD ,X I la behind it (EYO
-         * la(2)); back_store refuses the kinds of index that were not measured */
+        /* a 32-bit WRITE parameter whose argument is an element of an INTEGER4 ARRAY or a
+         * component: nothing in front of the call, LDD ,B -170 ; SAX 4 ; STD ,X I la behind
+         * it (EYO la(2)), LDD ,B -170 ; LDX (r) ; STD ,X 1 (EXH r.l); back_store refuses the
+         * kinds of index and of record that were not measured */
         st->nback++;
         return 0;
     }

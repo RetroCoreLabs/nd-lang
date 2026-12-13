@@ -11742,7 +11742,12 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
     }
     /* RETURN in a handler is measured on PLANC-100 F only (probes HR1, HR3: "55 RETURN" is
          * SAA 67 ; JPL I (5LEAV, the end of the handler is written behind it) */
-    if (lw->sub_depth || (lw->in_handler && lw->res->opt.data_layout != 100))
+    /* RETURN with no value in the body of a FOR over a list in a routine inside a routine
+     * is measured on PLANC-100 F only (probe EXE: LDX ,B -171 ; JMP ,X 1, the inner
+     * routine's own end, straight out of the body) */
+    if ((lw->sub_depth &&
+         !(lw->in_nested && !lw->in_handler && !n->nkids && lw->res->opt.data_layout == 100)) ||
+        (lw->in_handler && lw->res->opt.data_layout != 100))
     {
         refuse(lw, n, "RETURN inside FOR over a list or inside ON ... ENDON");
         return;
@@ -12033,7 +12038,7 @@ static void lower_erreturn_statement(lowerer *lw, const fe_node *n)
      * call, JMP I ,B -171, and that at the outer routine's JPL I (5ERET). Deeper and on the
      * ND-500 it was not measured. */
     if ((lw->in_nested &&
-         !(lw->in_nested <= 2 && lw->res->opt.data_layout == 100)) ||
+         !(lw->in_nested <= 3 && lw->res->opt.data_layout == 100)) ||
         lw->sub_depth || lw->routine->is_main)
     {
         refuse(lw, n,

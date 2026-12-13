@@ -1,0 +1,24 @@
+MODULE exe
+% RETURN inside the body of a FOR over a list in a routine inside a routine
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER) : inner(m)
+    INTEGER : i
+    FOR i IN 1,2,m,4 DO
+      IF i = 3 THEN RETURN ENDIF
+      y + i =: y
+    ENDFOR
+    100 + y =: y
+  ENDROUTINE
+  inner(n)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: y
+outer(3)
+OUTPUT(1,'I6',y)
+outer(9)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

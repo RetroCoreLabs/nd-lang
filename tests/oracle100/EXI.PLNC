@@ -1,0 +1,19 @@
+MODULE exi
+% inner routine, a 32-bit READ WRITE parameter; the argument la(j), j an INTEGER of the module
+INTEGER ARRAY : stack(0:300)
+INTEGER4 ARRAY : la(1:3)
+INTEGER : j
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER4 READ WRITE) : bump(a)
+    a + 70000 + n =: a
+  ENDROUTINE
+  bump(la(j))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: j
+5 =: la(2)
+outer(2)
+OUTPUT(1,'I11',la(2))
+ENDROUTINE
+ENDMODULE

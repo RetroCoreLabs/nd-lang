@@ -728,8 +728,16 @@ static int label_only_from_before(const emitter *em, int l)
          * by calls only, and a label inside it by jumps inside it (EZ4: "IF p = 0 THEN
          * RETURN ENDIF ; p ERRETURN" in the inner routine is LDA ,B -170 ; JAF ; LDX ,B -171
          * ; JMP ,X 1 ; JMP I ,B -171 - p is known in A behind the label). */
-        if ((s->kind == IRS_SUB_ENTRY && s->e == NULL && sub_routine_of(em, em->rt, s) == NULL) ||
-            s->kind == IRS_SUB_CALL ||
+        /* The JPL of a value of a FOR over a list (IRS_SUB_CALL) goes to the body's entry
+         * only, and comes back to the word behind it: it takes the rule away for no other
+         * label (EXE: "IF i = 3 THEN RETURN ENDIF ; y + i =: y" in such a body is LDA ,B
+         * -167 ; SAT 3 ; SKP DA EQL ST ; JMP ; LDX ,B -171 ; JMP ,X 1 ; ADD I y - i known
+         * in A behind the label). The body's entry (IRS_SUB_ENTRY with no routine) is
+         * reached by those JPLs only, and its end JMP I ,B d comes back behind one of them,
+         * never to a label: it takes the rule away for its own label only. */
+        if ((s->kind == IRS_SUB_ENTRY && s->e == NULL && sub_routine_of(em, em->rt, s) == NULL &&
+             s->label == l) ||
+            (s->kind == IRS_SUB_CALL && s->label == l) ||
             s->kind == IRS_FATAL)
         {
             return 0;

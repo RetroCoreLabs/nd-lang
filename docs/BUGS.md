@@ -4232,15 +4232,36 @@ behind the main program is BUILT (EN1, EN7).
   STD I l` behind (EYM of the module, 70007; EYN a local round it, 170002); a 32-bit WRITE
   parameter of an inner routine whose argument is an element with a constant index, `LDD ,B
   -170 ; SAX 4 ; STD ,X I la` (EYO, 70002; `back_store` in `emit100_back.inc`).
-  Refused, not measured: a range end or item of another worked-out form (a product as an end,
-  a call with parameters, a 32-bit value), a control variable that is not a 16-bit local,
-  parameter or INTEGER of the module, a set in the list (T9); a FOR over a list in an inner
-  routine with anything of the frame laid out behind that inner routine; RETURN inside the body
-  of a FOR over a list in an inner routine; the EXITWHILE group first in a FOR over an array, a
-  linked list or a pointer, or over a list on the ND-500; ON ... ENDON in such a body on the
-  ND-500; ERRETURN three levels deep; a 32-bit WRITE or READ WRITE argument of an inner routine
-  that is an element with an index other than a constant, a component, or copied back in front
-  of another parameter. Taken, not measured: an array declared behind the inner routine. **Built
+  **Built 2026-12-13, later (EXA to EXJ in `tests/oracle100`, goldens in `tests/nd100-golden`,
+  in the `e2e_nd100` must list, object and program file equal to real PLANC-100 F, shell lane
+  of `tools/oracle/planc100-oracle.sh --batch`, 0 DIAGNOSTICS each):** a range whose high end
+  is a product, two INTEGERs of the module (EXA `1:m * k`, 30) or a parameter times a constant
+  (EXB `1:n * 2`, 30); a high end that is a call with one argument, a constant (EXC `1:f(2)`,
+  16) or a parameter of the routine (EXD `1:f(n)`, 16) (`for_call_args_ok` in
+  `emit100_on.inc`); RETURN with no value in the body of a FOR over a list in a routine inside
+  a routine: the inner routine's own end `LDX ,B -171 ; JMP ,X 1` straight out of the body
+  (EXE 504-505, prints 3 and 119). **Found with EXE:** PLANC-100 F keeps A over a label inside
+  such a body (`ADD I y` with i still in A, 506); ours forgot every register at every label of
+  a routine with a FOR over a list. `label_only_from_before` (`emit100_regs.inc`) now gives the
+  rule up only for the body's own label. ERRETURN three levels deep (EXF, prints 2 and then NO
+  ROUTINEERROR HANDLER, as EYK; `lower_erreturn_statement`, ND-100 only); a 32-bit WRITE
+  parameter of an inner routine whose argument is `la(j)`, j an INTEGER of the module (EXG:
+  `LDA I j ; SHA 1 ; STA ,B -166 ; LDD ,B -170 ; LDX ,B -166 ; STD ,X I la`, 70002) or a
+  component of a record of the module (EXH: `LDD ,B -170 ; LDX (r) ; STD ,X 1`, 70002); the
+  same as READ WRITE parameters, the value in front of the call `LDA I j ; SHA 1 ; COPY SA DX ;
+  LDD ,X I la ; STD ,B -170` (EXI, 70007; the word behind it -164, behind the inner routine's
+  own word -166) and `LDX (r) ; LDD ,X 1 ; STD ,B -170` (EXJ, 70007).
+  Refused, not measured: a range end or item of another worked-out form (a call with an
+  argument other than a constant or a 16-bit local or parameter, a 32-bit value), a control
+  variable that is not a 16-bit local, parameter or INTEGER of the module, a set in the list
+  (T9); a FOR over a list in an inner routine with anything of the frame laid out behind that
+  inner routine; RETURN with a value inside the body of a FOR over a list in an inner routine;
+  the EXITWHILE group first in a FOR over an array, a linked list or a pointer, or over a list
+  on the ND-500; ON ... ENDON in such a body on the ND-500; ERRETURN four or more levels deep;
+  a 32-bit WRITE or READ WRITE argument of an inner routine that is an element with an index
+  other than a constant or an INTEGER of the module, a component of a record other than one of
+  the module, or copied back in front of another parameter. Taken, not measured: an array
+  declared behind the inner routine. **Built
   2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
   inside a routine, the innermost code first, each a local subroutine of the outermost frame
   (`emit_sub` in `src/planc/be-nd100/emit100_routines.inc`). **Round fourteen (2026-10-19, E10):
@@ -5779,6 +5800,16 @@ are the real object, 21 open (all written differences held to exact places), `do
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
+
+**2026-12-13, last (real8 measurement section 21): R8N4W and R8N5A to R8N5C built**, equal in
+`e2e_nd100`: a whole REAL8 WRITE parameter into a REAL8 of the module, `LDA ,B x ; STA ,B t` and
+the copy loop, the first statement and behind a literal into x (R8N4W lines 6 and 8); with X
+holding q behind a literal into q.x, q.x into a REAL8 local with no LDX (R8N5A) and a REAL8 of
+the module into q.x with `COPY SX DA` (R8N5B); a REAL8 local into q.x (`LDX ,B q ; LDF ,B l ;
+STF ,X w ...`) and a sum into q.x (the sum, `STA ,B t ; LDA ,B q ; AAA w ; STA ,B t2`, the
+loop), x at word 0 and 1 (R8N5C). Still refused by name, not measured: a REAL8 local into q.x
+when X holds q, other values into q.x, q.x in an operation, a whole REAL8 WRITE parameter into
+a local or in an operation.
 
 **2026-12-13: stores of q.x, q a record WRITE parameter (real8 measurement section 19).** Built, equal in
 `e2e_nd100`: a literal into q.x at word 1 and on, with X kept as the address of q (R8N4S, R8N4V), and q.x

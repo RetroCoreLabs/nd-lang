@@ -1,0 +1,17 @@
+MODULE exb
+% FOR over a list in a routine; a range whose high end is a parameter times a constant
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : sum(n)
+  INTEGER : i
+  FOR i IN 1:n * 2,9 DO
+    y + i =: y
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: y
+sum(3)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

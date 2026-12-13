@@ -1,0 +1,20 @@
+MODULE exd
+% FOR over a list in a routine; a range whose high end is a call with a parameter of the routine
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,INTEGER (INTEGER) : f(a)
+  a + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : sum(n)
+  INTEGER : i
+  FOR i IN 10,1:f(n) DO
+    y + i =: y
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: y
+sum(2)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

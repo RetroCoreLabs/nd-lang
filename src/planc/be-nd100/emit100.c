@@ -3588,8 +3588,16 @@ static void statement(emitter *em, const ir_stmt *s)
         if (em->sub != NULL && s->kind == IRS_SUB_RETURN && !em->on_depth &&
             em->for_list && s->slot == em->sub->sub_slot)
         {
-            refuse(em, "RETURN inside the body of a FOR over a list in a routine inside a "
-                       "routine (not measured)");
+            /* RETURN with no value in the body of a FOR over a list in a routine inside a
+             * routine: the inner routine's end, LDX ,B r ; JMP ,X 1, straight out of the
+             * body (EXE 504-505). With a value it was not measured. */
+            if (s->e != NULL)
+            {
+                refuse(em, "RETURN with a value inside the body of a FOR over a list in a "
+                           "routine inside a routine (not measured)");
+                break;
+            }
+            routine_return(em, s);
             break;
         }
         /* the end of the body of a FOR over a list inside the inner routine is the
