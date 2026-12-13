@@ -1,0 +1,35 @@
+# S99C: DELETE-REENTRANT of the name DUMP-PROGRAM-REENTRANT made while a DEFINE-REENTRANT-PROGRAM name shares its
+# segment, and the RT LOADER's CLEAR-SEGMENT of a reentrant segment answered YES, YES (the NOTIS load mode files) and
+# NO, then DELETE-SEGMENT-NAME. Typed as SYSTEM; the pack of S99A.
+# docs/measurements/reentrant-other-user-define-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT
+(\*|:|[?]|@) *$	30	DELETE-REENTRANT CONNECT-TO
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	25	RT-LOADER
+(\*|:|[?]|@) *$	25	CLEAR-SEGMENT CCT
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT
+(\*|:|[?]|@) *$	25	RT-LOADER
+(\*|:|[?]|@) *$	25	CLEAR-SEGMENT CCT
+(\*|:|[?]|@) *$	25	NO
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	25	RT-LOADER
+(\*|:|[?]|@) *$	25	CLEAR-SEGMENT CCT
+(\*|:|[?]|@) *$	25	YES
+(\*|:|[?]|@) *$	25	YES
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME CCT
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	CONNECT-TO
+ESC	20
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	25	RT-LOADER
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME CCT
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	CONNECT-TO
+ESC	20

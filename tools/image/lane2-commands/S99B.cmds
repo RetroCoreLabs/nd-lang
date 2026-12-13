@@ -1,0 +1,34 @@
+# S99B: the steps of the NOTIS and COSMOS load mode files on a subsystem that is there: DELETE-REENTRANT of a listed
+# name, the RT LOADER's CLEAR-SEGMENT and DELETE-SEGMENT-NAME of a reentrant segment, the name used again, SCHEDULE
+# 503B, RT-LOADER with text after it. Typed as SYSTEM; the pack of S99A.
+# docs/measurements/reentrant-other-user-define-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT
+(\*|:|[?]|@) *$	30	DELETE-REENTRANT LIST-SYSTEMS
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	DELETE-REENTRANT CONNECT-TO
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	SCHEDULE 503B
+(\*|:|[?]|@) *$	25	RT-LOADER Clearing CCT segment
+(\*|:|[?]|@) *$	25	CLEAR-SEGMENT CCT
+(\*|:|[?]|@) *$	25	YES
+(\*|:|[?]|@) *$	25	YES
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME CCT
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCU
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (UTILITY)COS-CONN-TO-E02 CCT
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS,2,3,CCT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	25	RT-LOADER
+(\*|:|[?]|@) *$	25	CLEAR-SEGMENT CCT
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	CONNECT-TO
+(\*|:|[?]|@) *$	30	EXIT
+(\*|:|[?]|@) *$	60	LIST-SYSTEMS
+ESC	20
+ESC	20
+(\*|:|[?]|@) *$	30	DELETE-REENTRANT CONNECT-TO
+(\*|:|[?]|@) *$	30	LIST-REENTRANT

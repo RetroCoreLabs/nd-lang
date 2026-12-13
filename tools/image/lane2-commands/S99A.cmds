@@ -1,0 +1,39 @@
+# S99A: reentrant subsystems from another user's file, DEFINE-REENTRANT-PROGRAM, DUMP-REENTRANT with start and
+# restart, and the RT LOADER's DELETE-SEGMENT-NAME, typed as SYSTEM (sintranx BUGS S99).
+# Run: ND_WORK_USER=SYSTEM; the base pack with (UTILITY)COS-CONN-TO-E02:PROG (access as put), (UTILITY)CTPRIV:PROG
+# (a copy, access N,N,RWACD: no public or friend rights) and (SYSTEM)BACKUP-SYSTEM-B:BPUN.
+# docs/measurements/reentrant-other-user-define-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	DELETE-REENTRANT CONNECT-TO
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CTPRIV (UTILITY)CTPRIV:PROG CTP
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM DRPX 2 3 NOSUCHS
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM DRPY 4 5 CTP
+(\*|:|[?]|@) *$	30	DEFINE-REENTRANT-PROGRAM DRPZ
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	CONNECT-TO
+(\*|:|[?]|@) *$	30	EXIT
+(\*|:|[?]|@) *$	60	LIST-SYSTEMS
+ESC	20
+ESC	20
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT BSB 0 0 (SYSTEM)BACKUP-SYSTEM-B
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT BSC 3 4 (SYSTEM)BACKUP-SYSTEM-B
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	DELETE-REENTRANT DRPY
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	25	RT-LOADER
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME NOSUCHS
+(\*|:|[?]|@) *$	25	CLEAR-SEGMENT CTP
+(\*|:|[?]|@) *$	25	YES
+(\*|:|[?]|@) *$	25	YES
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME CTP
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME  CTP
+(\*|:|[?]|@) *$	25	DELETE-SEGMENT-NAME CCT
+(\*|:|[?]|@) *$	25	EXIT
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	CTPRIV
+ESC	20
+ESC	20
