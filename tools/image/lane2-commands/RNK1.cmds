@@ -1,0 +1,18 @@
+# Ranked 70B commands at the @ prompt as LANE2 (a user of class 0): TERMINAL-STATUS, PRLS, SET-LOCAL-MODE,
+# ENABLE-TERMINATION-HANDLING, each as the manual gives it and with a parameter left out (then ESCAPE).
+# nd-lang docs/measurements/ranked-70b-commands-lane2-2026-12-13.md
+@	20	TERMINAL-STATUS 1,0
+@	20	TERMINAL-STATUS 0,0
+@	20	TERMINAL-STATUS 777,0
+(:|\?|@)	10	TERMINAL-STATUS
+ESC	10	
+@	20	PRLS 1,0
+@	20	PRLS 77,0
+(:|\?|@)	10	PRLS
+ESC	10	
+(:|\?|@)	10	SET-LOCAL-MODE
+ESC	10	
+(:|\?|@)	10	ENABLE-TERMINATION-HANDLING
+ESC	10	
+(:|\?|@)	10	RELEASE-DIRECTORY NOSUCH-DIR
+ESC	10	

@@ -176,7 +176,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [CREATE-DIRECTORY](#create-directory) | not built | 4 |
 | [RENAME-DIRECTORY](#rename-directory) | not built | 4 |
 | [ENTER-DIRECTORY](#enter-directory) | not built | 4 |
-| [RELEASE-DIRECTORY](#release-directory) | not built | 4 |
+| [RELEASE-DIRECTORY](#release-directory) | partly done | 4 |
 | [SET-DEFAULT-DIRECTORY](#set-default-directory) | not built | 4 |
 | [LIST-DIRECTORIES-ENTERED](#list-directories-entered) | not built | 4 |
 | [DUMP-DIRECTORY-ENTRY](#dump-directory-entry) | not built | 4 |
@@ -252,7 +252,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [RESTART-PRINT](#restart-print) | not built | 4 |
 | [SET-DEFAULT-FILE-ACCESS](#set-default-file-access) | not built | 4 |
 | [DELETE-USERS-FILES](#delete-users-files) | not built | 4 |
-| [SET-TEMPORARY-FILE](#set-temporary-file) | not built | 4 |
+| [SET-TEMPORARY-FILE](#set-temporary-file) | partly done | 4 |
 | [SET-NUMBER-OF-PRINT-COPIES](#set-number-of-print-copies) | not built | 4 |
 | [FORWARD-SPACE-PRINT](#forward-space-print) | not built | 4 |
 | [BACKSPACE-PRINT](#backspace-print) | not built | 4 |
@@ -833,6 +833,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
+- Lane 2 as LANE2 (class 0): `PRLS 1,0`, `PRLS 77,0` and `PRLS` printed PROTECTED COMMAND with no question; ndmonlib's class check gives the same ([ranked-70b-commands-lane2-2026-12-13.md](measurements/ranked-70b-commands-lane2-2026-12-13.md)). As SYSTEM not measured.
 - Manual ND-60.128.5 page 214, format `"@PRLS" logical-device-number "," input-output`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@PRLS` or `` `PRLS`` ).
@@ -1088,6 +1089,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
+- Lane 2 as LANE2: `TERMINAL-STATUS 1,0` printed a heading and one line per terminal, `0,0` ILLEGAL PARAMETER, `777,0` the heading only, no parameter asks `TERMINAL NUMBER: ` ([ranked-70b-commands-lane2-2026-12-13.md](measurements/ranked-70b-commands-lane2-2026-12-13.md)). Not built yet: the columns of a busy terminal are not measured.
 - Manual ND-60.128.5 page 300, format `"@TERMINAL-STATUS" terminal-number "," interval`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [tad-del-keys-2026-12-07.md](measurements/tad-del-keys-2026-12-07.md), [tad-driver-wire-2026-12-07.md](measurements/tad-driver-wire-2026-12-07.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md), [terminal-numbers-2026-12-02.md](measurements/terminal-numbers-2026-12-02.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
@@ -2746,21 +2748,19 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## RELEASE-DIRECTORY
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `RELEASE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measured on lane 2 as SYSTEM ([measurements/moncall-334b-237b-nd100-2026-12-10.md](measurements/moncall-334b-237b-nd100-2026-12-10.md) section 5): a name that is not entered (`ND-10624A`, `NODIR`) prints a blank line and `DIRECTORY NOT ENTERED`; no name asks `DIRECTORY NAME: `; `PACK`, `PACK-ONE` and the empty answer print a blank line and `FILES OPEN ON THIS DIRECTORY`. Still to measure: a user of class 0, and a directory that can be released. INSTALL-GAMES-NO stops at it through 70B (`RELEASE-DIRECTORY ND-10624A`, [stops row 20](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md)).
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Stops by name: "RELEASE-DIRECTORY of a directory that is entered" and "without one directory name" - measure them on lane 2 (as SYSTEM, a directory that is entered; the question asked with no parameter), then build them.
 
 **Evidence:**
 
+- Measured on lane 2 as SYSTEM ([measurements/moncall-334b-237b-nd100-2026-12-10.md](measurements/moncall-334b-237b-nd100-2026-12-10.md) section 5): a name that is not entered (`ND-10624A`, `NODIR`) prints a blank line and `DIRECTORY NOT ENTERED`; no name asks `DIRECTORY NAME: `; `PACK`, `PACK-ONE` and the empty answer print a blank line and `FILES OPEN ON THIS DIRECTORY`. Still to measure: a user of class 0, and a directory that can be released. INSTALL-GAMES-NO stops at it through 70B (`RELEASE-DIRECTORY ND-10624A`, [stops row 20](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md)).
 - Manual ND-60.128.5 page 219, format `"@RELEASE-DIRECTORY" directory-name`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [moncall-334b-237b-nd100-2026-12-10.md](measurements/moncall-334b-237b-nd100-2026-12-10.md).
+- ndmonlib `src/support/mon_command_line.c` row `RELEASE-DIRECTORY` (door `PROMPT`, handler `run_release_directory`).
+- `commands.json`: 1 case (RELEASE-DIRECTORY NOSUCH-DIR: DIRECTORY NOT ENTERED); enabled yes.
+- Lane 2: [ranked-70b-commands-lane2-2026-12-13.md](measurements/ranked-70b-commands-lane2-2026-12-13.md) (RNK1, LANE2).
 
 ## SET-DEFAULT-DIRECTORY
 
@@ -3296,7 +3296,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- From an ND-100 program's 70B, `LIST-FILES MOY` and `LIST-FILES MOY,` do not come back until a key is typed, and the output before the listing does not show (probes MOYL, MOYN, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)). Measure what it waits for, then build the 70B door.
+- From an ND-100 program's 70B, `LIST-FILES MOY` and `LIST-FILES MOY,` (no output file) do not come back until a key is typed (probes MOYL, MOYN); ndmonlib stops by name there. With `,TERMINAL` it comes back without a key and is built (probe MOYP, [set-temporary-file-lane2-2026-12-13.md](measurements/set-temporary-file-lane2-2026-12-13.md) section 5). Still to measure from a program: what SINTRAN asks without an output file, and an output file other than TERMINAL.
 - Stops by name: "LIST-FILES of a version to an output file" - measure that form on lane 2, then build it.
 - Stops by name: "a parameter text this long" - measure that form on lane 2, then build it.
 - Stops by name: "LIST-FILES with more than three parameters or a space in one" - measure that form on lane 2, then build it.
@@ -3320,7 +3320,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **Evidence:**
 
 - Manual ND-60.128.5 page 172, format `"@LIST-FILES" file-name "," output-file`.
-- ndmonlib `src/support/mon_command_line.c` row `LIST-FILES` (doors `PROMPT`, handler `run_list_files`).
+- ndmonlib `src/support/mon_command_line.c` row `LIST-FILES` (doors `PROMPT`, `70B ND-100`, handlers `run_list_files`, `list_files_from_program`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [command-params-lane2-2026-12-09.md](measurements/command-params-lane2-2026-12-09.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [moncall-317b-2026-11-30.md](measurements/moncall-317b-2026-11-30.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [page-stop-lane2-2026-12-09.md](measurements/page-stop-lane2-2026-12-09.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [terminal-numbers-2026-12-02.md](measurements/terminal-numbers-2026-12-02.md).
 
@@ -4175,22 +4175,21 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## SET-TEMPORARY-FILE
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `SET-TEMPORARY-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measured at the @ prompt and from 70B ([s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)): a name not in quotes and not there gives NO SUCH FILE NAME, a new name in quotes makes the file and prints nothing. Not built: ndmonlib has no temporary mark in its file layer and MON 233B SetTemporaryFile is an empty stub. First measure what the mark does (the manual: contents deleted at the close after a read), build 233B and the mark, then this row.
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-TEMPORARY-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Stops by name: "SET-TEMPORARY-FILE with an empty file name", "with a name in quotes", "of a file on another system", another user's file, a file that is open - measure those forms on lane 2, then build them.
+- The question `FILE NAME: ` is the text the S3FS body asks with (L07 carve); typing the command with no parameter was not measured on lane 2.
+- A temporary file opened with access code 8 or 9 (ndmonlib BUGS M130) and closed by the end of a program were not measured.
+- MON 233B from an ND-500 program and from an RT program stop by name.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 271, format `"@SET-TEMPORARY-FILE" file-name`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
+- ndmonlib `src/support/mon_command_line.c` row `SET-TEMPORARY-FILE` (door `PROMPT`, handler `run_set_temporary_file`), the shared routine `mon_file_set_temporary` (also MON 233B), the close rule in `close_host_file`; tests `temporary_file`, `sintran_commands`.
+- `commands.json`: 3 case(s), 1 difference(s) (a name with no type is :SYMB, the manual says :DATA); enabled yes.
+- Lane 2: [set-temporary-file-lane2-2026-12-13.md](measurements/set-temporary-file-lane2-2026-12-13.md) (STF1, STF2, MOYR, MOYS, MOYV, MOYW) and [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md) (a name in quotes makes the file); carve: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/mon-analysis/233B-SetTemporaryFile/README.md`.
 
 ## SET-NUMBER-OF-PRINT-COPIES
 
