@@ -77,3 +77,23 @@ One DEFINE-SYSTEM-ROUTE letter to 901, not acknowledged; the line cut 2 s after 
 
 Built in ndmonlib: a letter of a cut line given back ends as a letter on a line that stayed up, in
 both cases.
+
+## 7. The line back after the resend time, before the 25 s return (scripts r12E, r12F)
+
+One DEFINE-SYSTEM-ROUTE letter to 901, not acknowledged; the line cut 2 s after it, then up again with
+every 19h answered and every letter acknowledged. `lane2-innak.sh` now notes the wall time as soon as
+the console text is seen (`seen at`, looked at every 0.1 s); the peer's START line gives its wall time.
+Runs E2 and F2, peer times:
+
+- Run E2 (cut 20 s): the letter at 78.833; the line given back at 100.863, TCP connected 101.072,
+  lane 2's SABM 101.226, LAPB up 101.232. "Remote system is not accessible" was seen at 101.224 (wall
+  1797157574.794, peer start 1797157473.570): it came as the line returned, 22.4 s after the letter, after
+  the letter's resend time (19.9 s) had passed during the cut. The letter was never sent again and no 19h
+  was sent (120 s watched). LIST-SYSTEMS at the end: 901 State 3.
+- Run F2 (cut 30 s): the letter at 79.840; the error seen at 104.811, 24.97 s after the letter, during the
+  cut (line back at 111.869). The 25 s return of a cut letter, now with a lower bound: 24.87-24.97 s.
+- Run E (the same as E2, before the `seen at` note): no resend after the line came back; the error before
+  the `answered at` note, which comes 1-2 s after the text.
+
+Built in ndmonlib: a letter of the cut older than its resend time when the line comes back goes back to
+its sender with XERNA at once and is not sent again (one letter measured; more stop by name).

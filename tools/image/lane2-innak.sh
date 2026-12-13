@@ -45,6 +45,10 @@ lane2_boot_login
 on() {
     local rc
     ses send "$OUT" "$1"; ses expect "$OUT" "$2" "$3"; rc=$?
+    # The wall time the answer was first seen: expect looks every 0.1 s, so the text came at most
+    # about 0.1 s before this (the "answered at" note in type_lines comes after the quiet wait below,
+    # 1-2 s later, and is only an upper bound).
+    note "seen at $(date +%s.%N): $1"
     ses quiet "$OUT" 1 10; keep; [ $rc -eq 0 ] || note "no '$2' within $3 s after: $1"; return $rc
 }
 on "SET-AVAILABLE" "@" 30
