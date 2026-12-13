@@ -1,0 +1,19 @@
+# Round 12 D: one letter, not ACKed, the line cut 2 s after it for 5 s, then back; 5 s after LAPB is up
+# again the peer sends its own 19h while the letter of the cut waits. Given back at once with XERNA?
+wait_up 900
+mark D1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark D2 13h sent; waiting for the letter (not ACKed)
+expect 0E 120
+sleep 2
+mark D3 cut with the letter unACKed
+cut 5
+mark D4 line given back
+wait_up 120
+sleep 5
+mark D5 the peer's 19h while the letter of the cut waits
+hdr 19 FFFF 0001
+sleep 90
+mark D6 end
+quit

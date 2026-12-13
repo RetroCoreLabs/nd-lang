@@ -1,0 +1,19 @@
+# Round 12 E: one letter, not ACKed, the line cut 2 s after it for 20 s: back about 22 s after the letter,
+# past its 19.9 s resend time and before the 25 s return of a cut letter. Every 19h answered and every
+# letter ACKed after the line is back.
+wait_up 900
+mark E1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark E2 13h sent; waiting for the letter (not ACKed)
+expect 0E 120
+sleep 2
+mark E3 cut with the letter unACKed
+cut 20
+mark E4 line given back
+auto13 1
+autoack 1
+wait_up 120
+sleep 120
+mark E5 end
+quit

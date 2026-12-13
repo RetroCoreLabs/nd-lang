@@ -1,0 +1,19 @@
+# Round 12 F: one letter, not ACKed, the line cut 2 s after it for 30 s: back about 32 s after the letter,
+# after the 25 s return of a cut letter. Every 19h answered and every
+# letter ACKed after the line is back.
+wait_up 900
+mark F1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark F2 13h sent; waiting for the letter (not ACKed)
+expect 0E 120
+sleep 2
+mark F3 cut with the letter unACKed
+cut 30
+mark F4 line given back
+auto13 1
+autoack 1
+wait_up 120
+sleep 120
+mark F5 end
+quit

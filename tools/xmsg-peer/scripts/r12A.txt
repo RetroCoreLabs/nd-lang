@@ -1,0 +1,15 @@
+# Round 12 A: two letters on the line, neither ACKed, no cut (lane2-innak.sh TWO=: one letter from the
+# console, one from terminal 2). When does each one give up, and is the second resent and given back
+# on its own timer while the first gives up?
+wait_up 900
+mark A1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark A2 13h sent; waiting for the first letter (not ACKed)
+expect 0E 120
+mark A2b first letter in; waiting for a second (not ACKed)
+expect 0E 30
+mark A3 both in; nothing more sent
+sleep 200
+mark A4 end
+quit

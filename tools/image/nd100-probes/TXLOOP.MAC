@@ -1,0 +1,18 @@
+% TXLOOP - ND-100 program that writes the line X CR LF on its own terminal without stopping, for the
+% TAD output measurement (docs/measurements/tad-output-loop-lane2-2026-12-13.md). OUTBT (MON 2) gives
+% the skip return when the byte went out (ndmonlib mon_2B_OutByte.c, lane-2 probes DEV1A, DEV1B), so
+% each MON 2 is followed by JMP *+1, as the OUT routine of the other probes: run tl4's program had
+% no JMP *+1, and each skip return jumped over the SAA that came next, so only X came out.
+START,  SAA     130
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     15
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     12
+        SAT     1
+        MON     2
+        JMP     *+1
+        JMP     START

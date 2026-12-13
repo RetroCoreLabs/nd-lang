@@ -1,0 +1,272 @@
+% MONZM - ND-100 probe: XSDRN (73) with no parameter 2 to the local XROUT from a program made
+% privileged with XFPRV. MONZL (tools/image/lane2-commands/DRN1.cmds) got XRPRV (10) for
+% a defined name from a program that had not given XFPRV. Run after DEFINE-LOCAL-SYSTEM 100 and
+% DEFINE-REMOTE-NAME,,LANEB,200 in XMSG-COMMAND (tools/image/lane2-commands/DRN2.cmds).
+% A: T=12B XFOPN.  B: T=2 XFGET 2000B.  Each exchange is four calls, as MONZI: XFWRI the letter,
+% XFSND 023014B A=0 to XROUT, XFRCV 040015B, XFREA 40B bytes into RBUF; then the 16 words of RBUF.
+%   First one call: T=36B XFPRV with A=-1 (TADADM's form, nd-lang probe MONYG). Then:
+%   1: XSDRN with no parameter (D=4).  2: XSDRN "NOSUCH" (D=14B).  3: XSDRN "LANEB" (D=14B).
+%   4: XSGIN "LANEB" (D=14B).  5: XSDRN "LANEB" again.
+% Last case: T=1 XFDCT.
+% Per case: the case letter, " N" (P+1) or " S" (skip), then A D T X after the call.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL I   ZDOIT
+        LDA     RA
+        STA I   ZP1
+        SAA     2
+        STA     VT
+        LDA     Z2000
+        STA     VA
+        JPL I   ZDOIT
+        SAA     36
+        STA     VT
+        SAA     -1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL I   ZDOIT
+        LDA     ZL1
+        STA     XL
+        SAA     4
+        STA     XN
+        JPL I   ZXCH
+        LDA     ZL2
+        STA     XL
+        SAA     14
+        STA     XN
+        JPL I   ZXCH
+        LDA     ZL3
+        STA     XL
+        SAA     14
+        STA     XN
+        JPL I   ZXCH
+        LDA     ZL4
+        STA     XL
+        SAA     14
+        STA     XN
+        JPL I   ZXCH
+        LDA     ZL3
+        STA     XL
+        SAA     14
+        STA     XN
+        JPL I   ZXCH
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL I   ZDOIT
+        MON     0
+% words the code above reaches: XCH, DOIT and the letters lie more than 127 words away
+ZXCH,   XCH
+ZDOIT,  DOIT
+ZL1,    L1
+ZL2,    L2
+ZL3,    L3
+ZL4,    L4
+Z2000,  2000
+ZP1,    P1
+% XCH: one exchange with XROUT; XL the letter, XN its length in bytes
+XCH,    COPY    SL DA
+        STA     XRET
+        SAA     7
+        STA     VT
+        LDA     XL
+        STA     VA
+        LDA     XN
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     XN
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        LDA     KWAK
+        STA     VT
+        LDA     P1
+        STA     VA
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KRBUF
+        STA     VA
+        SAA     40
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     0
+        STA     WI
+WL,     LDA     KRBUF
+        ADD     WI
+        COPY    SA DX
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     WI
+        LDA     WI
+        SUB     K20
+        JAN     WL
+        JPL I   KNL
+        JMP I   XRET
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+WI,     0
+XL,     0
+XN,     0
+XRET,   0
+KL1,    L1
+KL2,    L2
+KL3,    L3
+KL4,    L4
+KRBUF,  RBUF
+K20,    20
+K2000,  2000
+KSND,   023014
+KWAK,   040015
+K1777,  1777
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% L1: XSDRN with no parameter
+L1,     000111
+        000000
+% L2: XSDRN "NOSUCH"
+L2,     000111
+        000010
+        177406
+        047117
+        051525
+        041510
+% L3: XSDRN "LANEB" with no parameter 2
+L3,     000111
+        000010
+        177405
+        046101
+        047105
+        041000
+% L4: XSGIN "LANEB"
+L4,     000122
+        000010
+        177405
+        046101
+        047105
+        041000
+% RBUF: 32 bytes the XFREA reads into
+RBUF,   '00000000000000000000000000000000'
+)FILL

@@ -1,0 +1,19 @@
+# DRN2: as DRN1 with the probe MONZM (put as SYSTEM PMONZM:PROG), which sends XSDRN before and after
+# XFPRV: DEFINE-LOCAL-SYSTEM 100, DEFINE-REMOTE-NAME,,LANEB,200 and ,,OTHER,300, LIST-SYSTEMS, MONZM, then
+# XMSG-COMMAND again: LIST-SYSTEMS and DEFINE-REMOTE-NAME,,LANEB,200 once more. MONZL got XRPRV in DRN1.
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 100
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,LANEB,200
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,OTHER,300
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60
+@|[:?] *$	60
+@|[:?] *$	60	EXIT
+@|[:?] *$	60	PMONZM
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60
+@|[:?] *$	60
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,LANEB,200
+@|[:?] *$	60	EXIT

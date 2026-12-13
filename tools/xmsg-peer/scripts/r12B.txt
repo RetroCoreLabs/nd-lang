@@ -1,0 +1,16 @@
+# Round 12 B: two letters on the line, neither ACKed, then the peer's own 19h. Are both given back at
+# once with XERNA, in which order, and what is the next datagram's Flags1?
+wait_up 900
+mark B1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark B2 13h sent; waiting for the first letter (not ACKed)
+expect 0E 120
+mark B2b first letter in; waiting for a second (not ACKed)
+expect 0E 30
+sleep 5
+mark B3 the peer's 19h with both letters waiting
+hdr 19 FFFF 0001
+sleep 60
+mark B4 end
+quit

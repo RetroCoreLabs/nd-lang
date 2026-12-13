@@ -1,0 +1,17 @@
+# Round 12 C: one letter, not ACKed, the line cut 2 s after it for 5 s, then back with every 19h answered
+# and nothing ACKed. Does the letter of the cut go on to its last resend and its give-up, on which times?
+wait_up 900
+mark C1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark C2 13h sent; waiting for the letter (not ACKed)
+expect 0E 120
+sleep 2
+mark C3 cut with the letter unACKed
+cut 5
+mark C4 line given back, 19h answered, no ACK
+auto13 1
+wait_up 120
+sleep 150
+mark C5 end
+quit

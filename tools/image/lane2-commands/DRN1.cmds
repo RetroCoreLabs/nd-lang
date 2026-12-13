@@ -1,0 +1,20 @@
+# DRN1: XSDRN taking a defined name away, on lane 2 as SYSTEM: XMSG-COMMAND DEFINE-LOCAL-SYSTEM 100,
+# DEFINE-REMOTE-NAME,,LANEB,200 and ,,OTHER,300, LIST-SYSTEMS, then the probe MONZL (put as SYSTEM
+# PMONZL:PROG), then XMSG-COMMAND again: LIST-SYSTEMS and DEFINE-REMOTE-NAME,,LANEB,200 once more.
+# NDInsight SINTRAN/XMSG/DOC/xrout-functions/105B-XSGNI/README.md section 5.
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 100
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,LANEB,200
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,OTHER,300
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60
+@|[:?] *$	60
+@|[:?] *$	60	EXIT
+@|[:?] *$	60	PMONZL
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60
+@|[:?] *$	60
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,LANEB,200
+@|[:?] *$	60	EXIT
