@@ -370,6 +370,27 @@ static void r8_comp_addr(emitter *em, const ir_expr *e)
     em->a_var = NULL;
 }
 
+/* The address of an r8_is_refcomp component q.x into A for a store of it: COPY SX DA ; AAA w
+ * when X holds the address of q (behind a literal stored into q.x: R8N4S line 12, R8N4V
+ * line 14), else LDA ,B q ; AAA w (R8N4T line 11, the first statement of the routine).
+ * Word 0 (r8_is_ref) is not taken here: PLANC-100 F writes COPY SX DA for q.x at word 0
+ * behind a literal stored into it (R8N4R line 12) but LDA ,B x for a whole REAL8 WRITE
+ * parameter x behind the same (R8N4W line 11), and the IR has one form for both. */
+static void r8_refcomp_addr(emitter *em, const ir_expr *e)
+{
+    int px = frame_at(em, e->a->value);
+    if (rec_x_holds(em, XK_VALUE, frame_var(em, px)))
+    {
+        insn(em, "copy sx da");
+    }
+    else
+    {
+        insn(em, "lda ,b %d", px);
+    }
+    insn(em, "aaa %d", (int)(e->value / 2));
+    em->a_var = NULL;
+}
+
 /* An operand whose address is put into A as it is: a place, an element, a component or a
  * parameter. */
 static int r8_is_opnd(const ir_expr *e)
@@ -1239,6 +1260,36 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
+    if (r8_is_refcomp(p) && r8_is_lit(v))
+    {
+        /* a literal into q.x, q a record WRITE parameter, x at word w above 0 (R8N4S line 11):
+         * LDX ,B q ; LDF lit ; STF ,X w ; LDA lit+3 ; STA ,X w+3. X keeps the address of the
+         * record: a second literal into q.x behind "7 =: q.k" (STA I ,B q) has no LDX
+         * (R8N4V lines 11-13), and "q.x =: c" behind it starts with COPY SX DA (R8N4S line
+         * 12, R8N4V line 14; r8_refcomp_addr). Word 0 is r8_is_ref, which the IR does not
+         * tell apart from a whole REAL8 parameter (see r8_refcomp_addr). Other values into
+         * q.x were not measured. */
+        size_t first;
+        int pool;
+        int px = frame_at(em, p->a->value);
+        const ir_var *fv = frame_var(em, px);
+        int w = (int)(p->value / 2);
+        if (!rec_x_holds(em, XK_VALUE, fv))
+        {
+            insn(em, "ldx ,b %d", px);
+            rec_x_is(em, XK_VALUE, fv);
+        }
+        pool = r8_ldf_lit(em, v, &first);
+        insn(em, "stf ,x %d", w);
+        r8_lda_lit4(em, pool, first);
+        insn(em, "sta ,x %d", w + 3);
+        /* r8_forget without the X memory: X still holds the address of the record */
+        em->x_frees = 0;
+        em->a_var = NULL;
+        em->t_var = NULL;
+        em->f_var = NULL;
+        return;
+    }
     if (r8_is_elem(p))
     {
         r8_store_elem(em, v, p);
@@ -1359,6 +1410,19 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         {
             r8_elem_addr(em, v);
         }
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        r8_copy_loop(em, NULL, t, p, 0);
+        temp_put(em);
+        return;
+    }
+    if (r8_is_refcomp(v) && pl == 0)
+    {
+        /* "q.x =: c", q a record WRITE parameter, x at word w above 0, c a REAL8 of the
+         * module: the address of q.x (r8_refcomp_addr), STA ,B t, the copy loop from ,X I ,B
+         * t (R8N4T line 11, R8N4S line 12, R8N4V line 14). Into a local was not measured. */
+        int t;
+        r8_refcomp_addr(em, v);
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
         r8_copy_loop(em, NULL, t, p, 0);
@@ -1686,7 +1750,8 @@ static int r8_statement(emitter *em, const ir_stmt *s)
     {
         return 0; /* routine_return: real_eval, r8_dtof (RD95: "d =: e RETURN") */
     }
-    if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && r8_is_opnd(e->b))
+    if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE &&
+        (r8_is_opnd(e->b) || (r8_is_refcomp(e->b) && r8_is_lit(e->a)))) /* R8N4S line 11 */
     {
         r8_store(em, e->a, e->b);
         return 1;

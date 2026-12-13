@@ -5412,6 +5412,12 @@ in `call_routine`. To close it: probe those shapes first.
 
 ### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
 
+**2026-12-13 update, three more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 11):**
+OUTPUT of a `**` with the exponent 0, a literal base (RP36) and a data-element (RP37): `COPY SA DX ; STZ
+,X 6` after the move of FREES, not folded; OUTPUT of `dbl(1.5) ** 2`, a call as the whole base (RP38).
+All on the must list of `e2e_nd100`, equal byte for byte. Still refused: a call inside a worked-out base
+or in the exponent.
+
 **2026-12-12 update, ten more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 9):** built or
 proved, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte: OUTPUT of
 `h ** k` with k a local (RP26), of `2.0 ** n` (RP27, no 5RCVD, FREES moved first), of `h ** (n + 1)` (RP28;
@@ -5740,6 +5746,14 @@ are the real object, 21 open (all written differences held to exact places), `do
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
+
+**2026-12-13: stores of q.x, q a record WRITE parameter (real8 measurement section 19).** Built, equal in
+`e2e_nd100`: a literal into q.x at word 1 and on, with X kept as the address of q (R8N4S, R8N4V), and q.x
+into a REAL8 of the module (R8N4S, R8N4T, R8N4V). Measured and refused by name: q.x at word 0 into a
+data-element (R8N4R, R8N4U): the IR gives q.x at word 0 and a whole REAL8 WRITE parameter the same form,
+and PLANC-100 F writes `COPY SX DA` for the first and `LDA ,B -172` for the second behind a literal
+store (R8N4R line 12, R8N4W line 8); building it needs a mark in the IR from `field_place` (lower.c).
+Not measured: q.x into a local, other values into q.x, q.x in an operation.
 
 **2026-12-12, later: o.i.x built.** The IR now carries the nesting (`rec_nested`, `rec_inner`, `src/planc/ir/ir.h`,
 `docs/ir.md` section 4); INPUT into and OUTPUT of a REAL8 o.i.x of a record of the module, two levels, both

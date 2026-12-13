@@ -1684,15 +1684,25 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
          * The other exponents of a literal base are put into A the same way after the move
          * of FREES: a local LDA ,B k (RP33 475 `2.0 ** k`), n + 1 LDA I n ; AAA 1 (RP34
          * 512-513 `2.0 ** (n + 1)`), a constant SAA k (RP35 507 `2.0 ** 3`).
-         * LIMIT: a base without a call; an exponent that is a constant other than 0, a 16-bit
-         * data-element of the module, a 16-bit local, or a data-element of the module plus or
-         * minus a constant; any other base or exponent is refused. */
+         * The exponent 0 is stored with STZ after the move of FREES, X taken from A, which
+         * holds FREES (need_x): COPY SA DX ; STZ ,X 6 (RP36 507-510 `2.0 ** 0`, a literal
+         * base; RP37 524-525 `h ** 0`, after the copy of the four words of 5RCVD). It is
+         * not folded: 5DXI is called as for any other exponent.
+         * A call in the base is made with FREES moved past the device and the format, as
+         * any call in the value of OUTPUT (block_at): COPY SX DA ; AAA 12 ; STA ,B -176 ;
+         * LDF * lit ; LDX ,B -176 ; STF ,X 6 ; JPL I dbl ; (the result to a slot, FREES
+         * moved back, the result loaded again) ; JPL I 5RCVD ... (RP38 514-531
+         * `dbl(1.5) ** 2`), the rest as for any other base.
+         * LIMIT: an exponent that is a constant, a 16-bit data-element of the module, a 16-bit
+         * local, or a data-element of the module plus or minus a constant; any other
+         * exponent is refused. A call in the base was measured with a call of one REAL
+         * argument as the whole base only (RP38); a call inside a worked-out base is refused. */
         int32_t v;
         int r;
         const ir_expr *b = s->e2->b;
         int lit = real_is_lit(s->e2->a);
-        if (!real_no_call(s->e2->a) || b->size != 2 ||
-            !((is_const(b, &v) && v != 0) || is_global(em, b) ||
+        if ((!real_no_call(s->e2->a) && s->e2->a->kind != IRX_CALL) || b->size != 2 ||
+            !(is_const(b, &v) || is_global(em, b) ||
               (b->kind == IRX_LOCAL && is_simple(em, b) && !b->addr_slot && !b->in_record) ||
               ((b->kind == IRX_ADD || b->kind == IRX_SUB) && is_global(em, b->a) &&
                b->a->size == 2 && is_const(b->b, &v))) ||
@@ -1713,12 +1723,14 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
         }
         else
         {
+            em->block_at = X_PARAM + 4; /* RP38: a call in the base */
             real_eval(em, s->e2->a);
+            em->block_at = 0;
             ref(em, "jpl i", library(em, "5RCVD"));
             error_exit(em, s->handler);
             d = wide_to_slot(em);
             frees_add(em, X_PARAM + 4);
-            pow_exponent(em, b, 0, 0);
+            pow_exponent(em, b, 0, is_const(b, &v) && v == 0); /* RP37: 0 is STZ */
         }
         insn(em, "copy sb da");
         insn(em, "aaa %d", d);

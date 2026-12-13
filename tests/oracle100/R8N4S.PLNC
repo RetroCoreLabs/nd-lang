@@ -1,0 +1,21 @@
+MODULE r8n4s
+% REAL8 on the ND-100: a literal into q.x and q.x into a data-element, x at word 1 of a record WRITE parameter
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt : p
+REAL8 : c
+ROUTINE VOID,VOID (pt WRITE) : put(q)
+  2.5 =: q.x
+  q.x =: c
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: p.k
+  put(p)
+  OUTPUT(1,'F10.3',p.x) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.3',c)
+ENDROUTINE
+ENDMODULE

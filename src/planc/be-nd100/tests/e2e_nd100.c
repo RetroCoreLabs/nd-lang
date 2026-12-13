@@ -249,6 +249,9 @@ static const char *const must[] = {
     /* OUTPUT of a ** with a literal base and as exponent an INTEGER local (RP33), n + 1
      * (RP34), a constant (RP35) */
     "RP33", "RP34", "RP35",
+    /* OUTPUT of a ** with the exponent 0, a literal base (RP36) and a data-element (RP37);
+     * a call as the base (RP38) */
+    "RP36", "RP37", "RP38",
     /* a REAL ARRAY ARRAY parameter: second index a constant 4 or 5 (RQ20), value parameters
      * as indexes (RQ21), n + 1 and n - 1 as indexes (RQ22) */
     "RQ20", "RQ21", "RQ22",
@@ -365,6 +368,10 @@ static const char *const must[] = {
     "R8N4O%%in=000012.625",
     "R8N4P%%in=000012.625",
     "R8N4Q%%in=000013.500",
+    /* a literal into q.x at word 1 and q.x into a REAL8 of the module behind it, X still
+     * holding q (R8N4S); q.x into one as the first statement (R8N4T); X kept across a store
+     * into q.k (R8N4V) */
+    "R8N4S", "R8N4T", "R8N4V",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
