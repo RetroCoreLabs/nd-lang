@@ -1,0 +1,10 @@
+MODULE k4p403
+INTEGER ARRAY : stack(0:300)
+BYTES : s(0:9), t(0:9)
+INTEGER ARRAY : ia(0:9), ib(0:9)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+s(1)(1:3) =: t
+ENDROUTINE
+ENDMODULE

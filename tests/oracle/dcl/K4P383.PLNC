@@ -1,0 +1,9 @@
+MODULE k4p383
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := + 3
+INTEGER : b := * 3
+PROGRAM : main
+INISTACK stack
+a + b =: a
+ENDROUTINE
+ENDMODULE

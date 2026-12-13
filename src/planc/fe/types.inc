@@ -1113,10 +1113,12 @@ static int check_for(parser *p, const fe_node *n, const planc_token *in)
  * A literal of another enumeration than the selector's is taken. A value of the right
  * kind that is not known at compile time - a data-element - is ILLEGAL SYNTAX "<name>".
  * After any of these the CASE goes on as if nothing had happened. */
-static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc_token *in)
+static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc_token *in,
+                         uint32_t *walked)
 {
     uint32_t i;
     uint32_t k;
+    *walked = 0; /* the values before the one that gave ILLEGAL SYNTAX in the member walk */
     for (i = 0; i < arm->nkids; i++)
     {
         const fe_node *item = arm->kids[i];
@@ -1136,8 +1138,51 @@ static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc
                 type_named_message(p, in, PLANC_SEV_ERROR, v, v->type);
                 return;
             }
-            if (v->kind == N_NAME && !member_value(p->lay, v, &dummy))
+            if (vc != C_UNKNOWN && vc != C_INT && vc != C_ENUM)
             {
+                /* PLANC-500 G, the INCASE list reader (0800D2D8-0800D30B): a value whose type
+                 * is of a class other than 4 (integer) and 7 (enumeration) is ILLEGAL DATA
+                 * TYPE named by that type (descriptor 0800A40C), before the member walk:
+                 * dcl/K4P398 'A' ("*ELSTR", traced: 0800D30B reached, 0800D12E not), K4P399
+                 * 1.0 ("REAL"), K4P400 TRUE ("BOOLEAN"); equal on PLANC-100 F */
+                type_named_message(p, in, PLANC_SEV_ERROR, v, v->type);
+                return;
+            }
+            if (member_value(p->lay, v, &dummy))
+            {
+                continue;
+            }
+            if (v->kind == N_NAME && item->kind != N_RANGE)
+            {
+                /* the walk takes the list from the left, each value into the CASE's member
+                 * set as it is met (0800D0EB), so the values before this one are in the set:
+                 * dcl/K4P396 "INCASE 1, x" on PLANC-100 F gives one REQUIRE ELSE fewer than
+                 * K4P393 "INCASE x" (7 against 8) */
+                *walked = i;
+                error_named(p, &p->t[v->tok], PLANC_D_ILLEGAL_SYNTAX);
+                return;
+            }
+            if (item->kind == N_RANGE)
+            {
+                /* PLANC-500 G's member walk 0800D12E takes a ":" node's two ends by their word
+                 * +18 (0800D190-0800D1A3) whatever they are, and sets the members from one to
+                 * the other (0800D1AF); for "1 : x" that word of the data-element gave no
+                 * member and no message (dcl/K4P397, traced: 0800D190 reached, 0800D1AF not;
+                 * equal on PLANC-100 F). What the word holds for a data-element was not read. */
+                fe_refuse(p->res, &p->t[v->tok],
+                          "an INCASE range with an end that is not known at compile time "
+                          "(PLANC-500 G 0800D190 takes the word +18 of the end, not read)");
+                p->failed = 1;
+                return;
+            }
+            if (v->kind == N_BINARY || v->kind == N_UNARY)
+            {
+                /* the member walk 0800D12E, a node of class 1 whose operator entry (+6) has
+                 * an operation code other than "," (2EH) and ":" (2FH): ILLEGAL SYNTAX named
+                 * by that entry (descriptor 0800A3F4 at 0800D1BE, raiser 0800500A); traced
+                 * on dcl/K4P394 "INCASE 1 + x" (ILLEGAL SYNTAX "+"), equal on PLANC-100 F. A
+                 * value worked out at compile time is a constant leaf (0800D1F4, K4P395). */
+                *walked = i;
                 error_named(p, &p->t[v->tok], PLANC_D_ILLEGAL_SYNTAX);
                 return;
             }

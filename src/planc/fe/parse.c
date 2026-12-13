@@ -3584,6 +3584,54 @@ static int monitor_call_name(parser *p, fe_node *name)
     return 1;
 }
 
+/* NEW of an array type with "(" behind it (PLANC-500 G, the NEW reader 0800EF74): when the
+ * type from 080108B5 is of class 9 (0800F01A; an INTEGER ARRAY, dcl/K4P404) the "(" is asked
+ * for (0800C67E), one expression is read (0800E416) and 080105EF wants it to be a ":" node
+ * (class 1, operation code 2FH at 08010629); each end then goes through the index check
+ * 0800FEC8. Anything else is the ERROR ILLEGAL SYNTAX named by the node's entry (descriptor
+ * 0800A9BC at 08010667, raiser 0800500A) and the error goes up to the expression catcher:
+ * "(5)" gives "" (a constant's entry has no name, dcl/K4P405), "(n)" gives "N" (K4P406),
+ * "(n + 1)" gives "+" (K4P407); traced on G (08010665 reached in all three), equal on
+ * PLANC-100 F. More than one index set, and other operand kinds, are not measured. */
+static void new_index_set_check(parser *p, const fe_node *call, uint32_t first)
+{
+    const fe_node *set = call->kids[first];
+    char buf[160];
+    if (call->nkids != first + 1 || !set)
+    {
+        fe_refuse(p->res, &p->t[call->tok],
+                  "NEW of an array type with more than one index set (PLANC-500 G 0800F023: "
+                  "not measured)");
+        p->failed = 1;
+        return;
+    }
+    if (set->kind == N_RANGE)
+    {
+        return;
+    }
+    if (set->kind == N_NAME)
+    {
+        error_named(p, &p->t[set->tok], PLANC_D_ILLEGAL_SYNTAX);
+        return;
+    }
+    if (set->kind == N_BINARY)
+    {
+        error_named(p, &p->t[set->tok], PLANC_D_ILLEGAL_SYNTAX);
+        return;
+    }
+    if (set->kind == N_INT)
+    {
+        planc_message_put(PLANC_D_ILLEGAL_SYNTAX, buf, sizeof buf, 0, "", NULL);
+        error_text(p, &p->t[set->tok], PLANC_D_ILLEGAL_SYNTAX, buf);
+        p->failed = 1;
+        return;
+    }
+    fe_refuse(p->res, &p->t[set->tok],
+              "NEW of an array type with an index set of this kind (PLANC-500 G 080105EF: not "
+              "measured)");
+    p->failed = 1;
+}
+
 /* NEW data-type [ ( index-set ... ) ] [ IN int-array ] (RM 5866-5876); the word NEW has been
  * read. */
 static fe_node *prefix_new_call(parser *p, fe_node *call, const planc_token *name)
@@ -3620,7 +3668,17 @@ static fe_node *prefix_new_call(parser *p, fe_node *call, const planc_token *nam
     }
     if (is_punct(p, '('))
     {
+        uint32_t first = call->nkids;
         parse_list(p, call, 1); /* index sets */
+        if (!p->failed && !paren && tn->type && tn->type->kind == TY_ARRAY &&
+            call->nkids > first)
+        {
+            new_index_set_check(p, call, first);
+            if (p->failed)
+            {
+                return call;
+            }
+        }
     }
     if (paren)
     {
@@ -7706,8 +7764,34 @@ static void declare_finish(parser *p, decl_state *s)
        * component: layout_record in layout.inc. */
         fe_node *m;
         int32_t v = 0;
+        const planc_token *mod_tok = tk(p);
         next(p);
         m = parse_expr(p, 2);
+        if (!p->shadow.record && !p->failed)
+        {
+            /* PLANC-500 G, the declaration reader 080063D4: the word after the name or its
+             * bounds is the MOD entry (kind 4, operation code 08 at 08006861); the value is
+             * read (0800D669) and then, when the record flag 08008E44 is 0, WARNING ILLEGAL
+             * SYNTAX "MOD" (descriptor 08009AD4, warning printer 080050C9, 08006886-08006893;
+             * traced on dcl/K4P388) and the declaration goes on. Probes dcl/K4P384 (array),
+             * K4P388 (scalar), K4P389 (first of a list), K4P390 (inside the main program),
+             * K4P391, K4P392 (MOD 2+2); in a record no message (K4P385). Equal on PLANC-100 F
+             * (tests/oracle100-fe). */
+            char wbuf[160];
+            planc_message_put(PLANC_D_ILLEGAL_SYNTAX, wbuf, sizeof wbuf, 100, tok_name(mod_tok),
+                              NULL);
+            diag_at(p, mod_tok, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_SYNTAX, wbuf);
+        }
+        else if (!p->shadow.record && p->failed && y && y->kind == SY_VAR && !y->pending)
+        {
+            /* the value reader 0800D669 raised an error: 08006870 leaves the declaration
+             * through 080063DC before the entry is defined (that comes after 080068A9), so the
+             * name stays an entry that is never declared: no message where it is used, NOT
+             * PREVIOUSLY DECLARED "<name>" at the ENDMODULE, as a name predeclared with ?
+             * (dcl/K4P386 "c(0:2) MOD" at a line end, equal on PLANC-100 F; an error in the
+             * := value comes later and leaves the name declared, K4P379) */
+            y->pending = 1;
+        }
         if (y && p->sc->kind == SC_RECORD) /* a component: still SY_VAR here, SY_FIELD at
                                               ENDRECORD */
         {
@@ -9096,7 +9180,18 @@ static int parse_case_arms(parser *p, fe_node *n, ty_class sc, uint8_t *all, int
         p->ranges--;
         if (!p->failed)
         {
-            check_incase(p, arm, sc, in);
+            uint32_t walked = 0;
+            check_incase(p, arm, sc, in, &walked);
+            if (p->failed && walked > 0)
+            {
+                /* the values the real member walk had put in the set before the one it
+                 * refused (check_incase); whether their SET MEMBER OVERLAP warnings come
+                 * before the ILLEGAL SYNTAX, as the walk's order says, is not measured */
+                uint32_t had = arm->nkids;
+                arm->nkids = walked;
+                (void)check_members(p, arm, 0, in, all, limit);
+                arm->nkids = had;
+            }
         }
         if (!p->failed && check_members(p, arm, 0, in, all, limit))
         {

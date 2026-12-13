@@ -930,6 +930,21 @@ static void t_inline_invocation_inside_an_expansion(void)
     }
 }
 
+/* A ROUTINE heading refused inside a record (parse.c, orphan_heading) and then two routine
+ * ends on line 9 for that same routine (parse.c, orphan_end_run): PLANC-100 F stops at the
+ * second one with ASSERT VIOLATION AT 136747B and no summary line (traced on nd100x --shell,
+ * docs/measurements/k4-routine-levels-2026-12-13.md, third round). The compiler (limit 4)
+ * stops there too on the ND-100, so F's list is the whole of ours (tests/oracle100-fe). */
+static void t_second_routine_end_of_a_refused_routine_f(void)
+{
+    static const char *const names[] = {"K4P90", "K4P255", "K4P370", "K4P371", "K4P372"};
+    size_t i;
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+    {
+        CHECK(compare_probe_in("oracle100-fe", 100, names[i], 1, 4, 0) == 1);
+    }
+}
+
 /* The messages of `text` on the ND-500 with max_chained_illegal_characters `limit`: how many,
  * and whether one holds `needle`. */
 static size_t messages_at_limit(const char *text, int limit, const char *needle, int *found)
@@ -1634,6 +1649,8 @@ const ptest_case diag_text_cases[] = {
     {"diag_text.probes_the_real_compiler_never_finished",
      t_probes_the_real_compiler_never_finished},
     {"diag_text.inline_invocation_inside_an_expansion", t_inline_invocation_inside_an_expansion},
+    {"diag_text.second_routine_end_of_a_refused_routine_f",
+     t_second_routine_end_of_a_refused_routine_f},
     {"diag_text.pointer_stop_is_the_compilers_only", t_pointer_stop_is_the_compilers_only},
     {"types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later},
     {"diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100},
