@@ -10132,9 +10132,6 @@ typedef struct
     int decl_paren; /* "TYPE NAME (" starts a declaration here */
     int is_body;    /* the statement list of a routine body */
     int is_inner;   /* a list of IF, CASE, FOR, DO, WHILE or ON: table 080094E4 */
-    int at_start;   /* the word is where a statement starts: the list's first word, a word
-                       after an end of statement, or a word behind a statement that gave no
-                       message */
     int in_record;  /* the components of a record inside a routine: ENDRECORD returns */
 } stmt_list;
 
@@ -10247,7 +10244,7 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
          * body of a USING keeps them. */
         return SL_BREAK;
     }
-    if (sl->is_inner && sl->at_start && inner_list_ends(p))
+    if (sl->is_inner && inner_list_ends(p))
     {
         return SL_BREAK; /* MODULE: also pre/CSX25 (EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
     }
@@ -10695,10 +10692,7 @@ static fe_node *parse_statements(parser *p)
     sl.decl_paren = p->body_pending;
     sl.is_body = p->body_pending; /* the statement list of a routine body */
     sl.is_inner = !sl.is_body && !p->using_list_pending;
-    sl.at_start = 1;
     sl.in_record = p->record_list_pending;
-    int first = 1;
-    size_t nd_step = 0; /* the number of messages when the step before began */
     p->using_list_pending = 0;
     p->record_list_pending = 0;
 
@@ -10714,30 +10708,19 @@ static fe_node *parse_statements(parser *p)
         size_t first_sym;
         sl_step st;
         separators(p);
-        if (!first)
-        {
-            /* The list of a construct (0800488A) asks its table for the next word after
-             * every statement that returned to it (08004A24 to 08004A47, then 080048B7),
-             * also on the same line: "2 =: n POINTER" and "2 =: n INISTACK stack" in an IF
-             * end the list there (probes dcl/K4P116, K4P118 on G and F). Behind a
-             * statement that gave a message the catchers (expression 0800E41E, statement
-             * 0800D344) have skipped to a symbol of kind 18H-2FH and put it back, and the
-             * table then reads that word: an end of statement, or a word of stops_catcher
-             * on the same line ("2 + =: n ENDRECORD" in an IF: EXPECTS "ENDIF" ILLEGAL
-             * SYNTAX "ENDRECORD", then the body's MISPLACED STATEMENT; probes dcl/K4P119
-             * to K4P121 on G). A failed step that stopped at another word (the ":" of
-             * "INTEGER : t", probes FB08 to FB14, where the type reader gave the message
-             * at the ":" itself) is not taken as the start of a statement. */
-            size_t b = p->i;
-            while (b > 0 && p->t[b - 1].kind == PLANC_TOK_COMMENT)
-            {
-                b--;
-            }
-            sl.at_start = (b > 0 && p->t[b - 1].kind == PLANC_TOK_EOS) ||
-                          p->res->ndiags == nd_step || stops_catcher(tk(p));
-        }
-        first = 0;
-        nd_step = p->res->ndiags;
+        /* The list of a construct (0800488A) asks its table for the next word after every
+         * statement that returned to it, with no condition: each reader returns to 08004A24,
+         * or, after an error with code 0, to the list's catcher 08004892, which puts the word
+         * back (0800C618) and resumes at the same place. 08004A24 reads past the ends of
+         * statement (kind 2F, 0800C652), puts the first other symbol back and goes to the
+         * table at 080048B7 - also on the same line: "2 =: n POINTER" and "2 =: n INISTACK
+         * stack" in an IF end the list there (probes dcl/K4P116, K4P118 on G and F). Behind a
+         * statement that gave a message the catchers (expression 0800E41E, statement
+         * 0800D344) have skipped to a symbol of kind 18H-2FH, and the table reads that word
+         * ("2 + =: n ENDRECORD" in an IF: EXPECTS "ENDIF" ILLEGAL SYNTAX "ENDRECORD", then
+         * the body's MISPLACED STATEMENT; probes dcl/K4P119 to K4P121 on G). An inner
+         * declaration such as "INTEGER : t" fails at the ":" and its catchers skip to the
+         * end of the statement before the table reads (probes dcl/FB08 to FB14). */
         if (p->ring_comma)
         {
             /* The "," a record value left in the symbol ring (record_value_without_paren) is
