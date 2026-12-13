@@ -23,6 +23,7 @@ mkdir -p "$W/M" || exit 2
 PEERPID=""
 . "$HERE/lane2-lib.sh"
 stop_all() {
+    lane2_term2_stop "$W/M"
     bash "$SES" stop "$W/M" < /dev/null 2>/dev/null
     [ -n "$PEERPID" ] && kill "$PEERPID" 2>/dev/null
     [ -n "${PORT:-}" ] && [ "$(cat "$LANE2_PORT_DIR/$PORT" 2>/dev/null)" = "$$" ] && rm -f "$LANE2_PORT_DIR/$PORT"
@@ -31,6 +32,11 @@ die() { echo "lane2-innak: $*" >&2; stop_all; exit 2; }
 PORT="$(lane2_pick_port)" || die "no free port"
 cp "$PACK" "$W/M/ND5000.IMG" || die "cannot copy the pack"
 lane2_machine_ini "$W/M"
+# TWO="LINE1;LINE2": two letters at once. Terminal 2 (telnet, lane2-term2.py) logs in as SYSTEM and
+# starts XMSG-COMMAND after the set-up; then LINE1 is typed on the console and LINE2 on terminal 2
+# without waiting for an answer between them (e.g. "DEFINE-SYSTEM-ROUTE 901,903,100;DEFINE-SYSTEM-ROUTE
+# 901,904,100", each a letter to 901's XROUT).
+[ -n "${TWO:-}" ] && { lane2_term2_ini "$W/M" auto || die "no telnet port"; }
 printf '\n[controller.hdlc.1]\nenabled = yes\nmode = client\nhost = 127.0.0.1\nport = %s\n' "$PORT" >> "$W/M/machine.ini"
 "$PEER" "$PORT" 901 100 < "$SCRIPT" > "$W/peer.log" 2>&1 &
 PEERPID=$!
@@ -71,6 +77,22 @@ type_lines() {
         if [ "$line" = LIST-SYSTEMS ]; then list_systems; else on "$line" "Ok|error|\?|X-C:" 120; fi
     done
 }
+if [ -n "${TWO:-}" ]; then
+    lane2_term2_start "$W/M" auto || die "no second terminal"
+    # nd100x's telnet server first offers a menu of terminals; RETURN takes the next free one (boot S:
+    # an ESCAPE at the menu connected terminal 39 and SINTRAN answered nothing to the log-in after it).
+    t2expect "Select terminal" 20 || note "terminal 2: no terminal menu"
+    t2keys '\r'; t2expect "Connected" 20 || note "terminal 2: not connected"; t2quiet 1 5
+    t2keys '\033'; t2expect "ENTER" 30 || note "terminal 2: no ENTER after ESCAPE"
+    t2keys 'SYSTEM\r\r'; t2expect "@" 30 || note "terminal 2: no @ after the log-in"; t2quiet 2 20
+    t2send "XMSG-COMMAND"; t2expect "X-C:|\." 30 || note "terminal 2: no XMSG-COMMAND prompt"
+    t2quiet 2 20
+    note "terminal 2 so far: $(t2clean < "$W/M/term2.log" | tail -5 | tr '
+' '|')"
+    L1="${TWO%%;*}"; L2="${TWO#*;}"
+    note "TWO at $(date +%s.%N): console $L1, terminal 2 $L2"
+    ses send "$OUT" "$L1"; t2send "$L2"
+fi
 [ -n "${AFTER_LINK:-}" ] && type_lines "$AFTER_LINK"
 if [ -n "${MID:-}" ]; then
     sleep "${MID_AT:-0}"; note "MID at $(date +%s.%N)"; type_lines "$MID"
@@ -78,6 +100,7 @@ fi
 # Let the peer play its script; it ends by itself (quit) or is stopped here.
 wait "$PEERPID"; PEERPID=""
 list_systems
+[ -n "${TWO:-}" ] && t2clean < "$W/M/term2.log" > "$W/term2.txt"
 ses all "$OUT" >> "$W/M.all.txt"
 stop_all
 echo "done: $W"

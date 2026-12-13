@@ -96,6 +96,23 @@ for m in A B; do
         || die "ndtool --put on $m: $(tail -1 "$W/$m/put.log")"
     "$NDTOOL" --stat "SYSTEM/COS-CONN-TO-E02:PROG" "$W/$m/ND5000.IMG" < /dev/null > "$W/$m/stat.log" 2>&1 \
         || die "COS-CONN-TO-E02:PROG is not on $m's pack: $(tail -1 "$W/$m/stat.log")"
+    if [ -n "${LOOP:-}" ]; then
+        # LOOP=SECONDS: TXLOOP:BPUN, a program at 1000B that writes X CR LF on its own terminal for
+        # ever (SAT 1; SAA 'X'; MON 2; ... JMP back), started from the far side's TAD after WHO-IS-ON
+        # and stopped with ESCAPE after SECONDS. Block form of sintranx src/tests/test_tad.c write_bpun:
+        # LOAD-BINARY of it answered END OF FILE on lane 2 (run tl2), so this form is not one SINTRAN
+        # loads; LOOP_CMD= types another command instead (run tl3: HELP).
+        python3 - "$W/$m/TXLOOP.BPUN" <<'PYEOF'
+import sys, struct
+w = [0o171001, 0o170400 | ord('X'), 0o153002, 0o171001, 0o170415, 0o153002,
+     0o171001, 0o170412, 0o153002, 0o124367]
+b = b"\r\n001000/000000\r\n000000\r\n000001!" + struct.pack('>HH', 0o1000, len(w))
+b += b''.join(struct.pack('>H', x) for x in w) + struct.pack('>HH', sum(w) & 0xFFFF, 0)
+open(sys.argv[1], 'wb').write(b)
+PYEOF
+        "$NDTOOL" --put "$W/$m/TXLOOP.BPUN" "SYSTEM/TXLOOP:BPUN" "$W/$m/ND5000.IMG" < /dev/null >> "$W/$m/put.log" 2>&1 \
+            || die "ndtool --put TXLOOP on $m: $(tail -1 "$W/$m/put.log")"
+    fi
 done
 "$NDTOOL" -f "$W/B/ND5000.IMG" --set-cpu 200 < /dev/null > "$W/B/setcpu.log" 2>&1 || die "--set-cpu 200 failed"
 
@@ -155,6 +172,15 @@ ses keys "$W/$F" '\033'; ses expect "$W/$F" "ENTER" 30; ses quiet "$W/$F" 2 20
 OUT="$W/$F"; T="$W/$F.txt"; keep
 ses keys "$W/$F" 'SYSTEM\r\r'; ses expect "$W/$F" "OK" 30; ses quiet "$W/$F" 2 20; keep
 on $F "WHO-IS-ON" "SYSTEM" 30
+if [ -n "${LOOP:-}" ]; then
+    date +%s.%N > "$W/t-loop-start"
+    # A bare TXLOOP gave "TXLOOP" NO SUCH FILE NAME on lane 2 (run tl1): the @ prompt does not take
+    # a :BPUN by its name; LOAD-BINARY does (docs/measurements/bpun-start-2026-12-09.md).
+    ses send "$W/$F" "${LOOP_CMD:-LOAD-BINARY TXLOOP:BPUN}"; sleep "$LOOP"
+    date +%s.%N > "$W/t-loop-escape"
+    ses keys "$W/$F" '\033'; ses expect "$W/$F" "@" 30; ses quiet "$W/$F" 2 20
+    OUT="$W/$F"; T="$W/$F.txt"; keep
+fi
 date +%s.%N > "$W/t-idle-start"
 sleep "$IDLE"
 on $F "LOGOUT" "EXIT" 30

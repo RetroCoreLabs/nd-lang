@@ -81,6 +81,56 @@ Same set-up, peer script `tools/xmsg-peer/scripts/cutR.txt`: the cut 2 s after t
 - One boot only. Whether the resend is timed from the first send or the cut return (25 s) would also
   fire on a line back between 20 s and 25 s was not measured.
 
+### Boot R again (2026-12-13): the Flags1 values, for the libxmsg resend list
+
+Same set-up and script (`cutR.txt`, peer built from `tools/xmsg-peer`), run `/tmp/xm9/cutR`. Peer times:
+```
+ 71.916 100->901  09 00 21 13 00 19 03 85 00 64 FF FF 00 01 DA E9                 19h, Flags1 FFFF
+ 71.927 901->100  09 20 21 13 00 13 00 64 03 85 FF FF 00 01 DA EF                 13h
+ 72.030 100->901  09 22 21 13 00 0E 03 85 00 64 00 00 01 00 D9 F5                 0Eh, Flags1 0000, Flags2 0100
+                  21 00 82 C4 03 85 00 00 00 64 04 A8 01 00 01 4A 00 08 01 02 03 87 02 02 00 64
+ 74.055 cut (8 s); 82.212-82.314 SABM/UA both ways
+ 91.944 100->901  09 00 21 13 00 0E 03 85 00 64 00 00 01 00 D9 F5  (the same 28 + body bytes)
+ 91.944 901->100  03h, Flags1 0000: the ACK
+```
+- **Flags1 before the cut: 0000** (the first datagram after the 19h/13h exchange). **On the resend: 0000**,
+  every byte of the SINTRAN header, the sub-header and the body the same; only the LAPB control byte is new
+  (09 22 before, 09 00 after the line's SABM/UA). The resend came 19.91 s after the first send.
+- In boot S below (no cut before the resend) the resend at 148.659 was the same bytes again, 19.87 s after
+  the first.
+
+### Boot S (2026-12-13): two letters waiting at the cut
+
+`lane2-innak.sh` with `TWO="DEFINE-SYSTEM-ROUTE 901,903,100;DEFINE-SYSTEM-ROUTE 901,904,100"`: terminal 2 (telnet)
+logs in and starts XMSG-COMMAND, then one line is typed on the console and one on terminal 2 without a wait.
+Peer script `tools/xmsg-peer/scripts/cutS.txt`: no ACK, cut 2 s after the second copy of the letters, 8 s
+long, then every letter ACKed. Run `/tmp/xm9/cutS2` (boot S itself, `/tmp/xm9/cutS`, got no second letter:
+terminal 2 never logged in).
+```
+ 67.950 100->901  09 22 ... 0Eh Flags1 0000, port 0568, body ... 03 88 ...   (901,904 - terminal 2's)
+ 67.950 100->901  09 24 ... 0Eh Flags1 0001, port 04F3, body ... 03 87 ...   (901,903 - the console's)
+ 87.884 100->901  09 26 ... the 0000 letter again, the same bytes
+ 87.884 100->901  09 28 ... the 0001 letter again, the same bytes
+ 89.905 cut (8 s); 97.907 the line given back
+107.779 100->901  09 00 ... the 0000 letter again;  901->100 03h Flags1 0000
+107.779 100->901  09 02 ... the 0001 letter again;  901->100 03h Flags1 0001
+```
+- **Both letters were on the line at once** (the second did not wait for the first's ACK), with Flags1
+  0000 and 0001.
+- **Both were resent, in the same order, with the same Flags1 and the same bytes**, every 19.9 s
+  (87.884, then 107.779, the second after the line came back); only the LAPB control byte is new.
+- After the two ACKs nothing more came from lane 2 to the end (218 s). What the two programs printed
+  after the ACKs was not read.
+
+### A repeat the peer already has
+
+Not measured again here. `xmsg-repeat-resend-2026-12-07.md` section 1 (lane 2 as the receiver, peer
+`xmsg-peer` as 901): a repeat of a letter lane 2 had taken and ACKed, Flags1 0000 again, got a LAPB RR only:
+no second 03h, no error frame, no second delivery (no second XROUT reply); the next letter at 0001 was ACKed and
+answered at once. Its rule table: Flags1 equal to the expected value is taken; 1..3FFF ahead gives an error
+frame 07 XENSE (FFDE); a value behind (4000..7FFF, the repeat of the last one taken is 7FFF) is dropped
+without a word.
+
 ## In ndmonlib
 
 ndmonlib 1b35c19 (`mon_xmsg_net.c` `CUT_RETURN_MS`): a letter on the line without its acknowledgement when
@@ -100,7 +150,7 @@ State column (3 during and after the cut) is not modelled by ndmonlib.
 ## Open
 
 - The earliest moment of the error text (only an upper bound was read in every run).
-- More than one letter on the line.
+- More than one letter on the line: boot S above (both resent, same order and Flags1).
 - Building boot R in ndmonlib needs libxmsg to keep its resend queue over a lost transport (today
   `xmsg_node_transport_lost` drops it, mon_xmsg_net.c `CUT_RETURN_MS` comment), so the resend goes out
   at its ordinary time with the same Flags1. Until then ndmonlib's `mon_xmsg_net_link_back` stops by

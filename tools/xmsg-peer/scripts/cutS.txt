@@ -1,0 +1,22 @@
+# Boot S (two letters on the line at the cut): cutR.txt, but after the first letter the peer waits
+# up to 30 s for a second one (lane2-innak.sh TWO=: one letter from the console, one from terminal 2),
+# neither ACKed; then the cut, 8 s, and the line back with every 19h answered and every letter ACKed.
+# Are both letters sent again, in which order, with which Flags1?
+wait_up 900
+mark M1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark M2 13h sent; waiting for the first letter (not ACKed)
+expect 0E 120
+mark M2b first letter in; waiting for a second (not ACKed)
+expect 0E 30
+sleep 2
+mark M3 cut with the letters unACKed
+cut 8
+mark M4 line given back
+auto13 1
+autoack 1
+wait_up 120
+sleep 120
+mark M5 end
+quit
