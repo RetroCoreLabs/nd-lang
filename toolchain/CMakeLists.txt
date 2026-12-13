@@ -32,7 +32,10 @@ ExternalProject_Add(tc_nd100_pcc
   DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100-pcc <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/nd100-pcc
   BUILD_IN_SOURCE 1
+  # --with-assembler/--with-linker: the driver otherwise runs nd100-nd-bsd-as and nd100-nd-bsd-ld,
+  # names nothing installs; nd100-as and nd100-ld sit beside the driver in bin/, where it looks.
   CONFIGURE_COMMAND ./configure --target=nd100-nd-bsd --prefix=${TC_PREFIX}
+    --with-assembler=nd100-as --with-linker=nd100-ld
   BUILD_COMMAND make -j${TC_JOBS}
   INSTALL_COMMAND make install
   TEST_COMMAND "")

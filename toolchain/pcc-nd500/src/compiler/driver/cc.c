@@ -72,6 +72,13 @@
 # include <sys/file.h>		/* stevem 13 Sept 1985 */
 #include <unistd.h>
 #include <sys/wait.h>	/* wait(); clang 16 refuses an undeclared function */
+#include <limits.h>	/* PATH_MAX */
+#ifdef __APPLE__
+#include <mach-o/dyld.h>	/* _NSGetExecutablePath */
+#endif
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
 
 # define logVersion(s1,s2,s3) fprintf( stderr, "%-10s%-20s%s\n", s1, s2, s3)
 
@@ -87,7 +94,8 @@ char	*tmp4;
 char	*tmp5;
 char	*outfile;
 char	*xfile;
-# define ALTPASS 60	/* max length of alternate directory path */
+# define ALTPASS PATH_MAX	/* max length of a pass's full path name (was 60: too short for
+				 * an install folder; the passes are now found at run time) */
 # define CHSPACE 1000
 char	ts[CHSPACE+50];
 char	*tsa = ts;
@@ -250,6 +258,113 @@ void cunlink(char *);
 void dexit(void);
 
 
+/*
+ * Find the folder this driver's own program file is in, as an absolute path without a
+ * trailing '/'. Linux reads /proc/self/exe, macOS asks _NSGetExecutablePath; elsewhere, or
+ * when those fail, argv[0] is used: a name with a '/' as it is, a bare name looked up in
+ * PATH the way the shell found it. Returns 1 and fills out[] when found, else 0.
+ */
+static int self_dir(const char *argv0, char *out, size_t outsz)
+{
+	char buf[PATH_MAX];
+	char real[PATH_MAX];
+	char *slash;
+	int ok = 0;
+
+#if defined(__linux__)
+	{
+		ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
+		if (n > 0) {
+			buf[n] = '\0';
+			ok = 1;
+		}
+	}
+#elif defined(__APPLE__)
+	{
+		uint32_t sz = sizeof buf;
+		if (_NSGetExecutablePath(buf, &sz) == 0)
+			ok = 1;
+	}
+#endif
+	if (!ok && argv0 != NULL && argv0[0] != '\0') {
+		if (strchr(argv0, '/') != NULL) {
+			if (strlen(argv0) < sizeof buf) {
+				strcpy(buf, argv0);
+				ok = 1;
+			}
+		} else {
+			const char *path = getenv("PATH");
+			while (!ok && path != NULL && *path != '\0') {
+				const char *end = strchr(path, ':');
+				size_t len = end ? (size_t)(end - path) : strlen(path);
+				buf[0] = '\0';
+				if (len == 0) {
+					/* an empty PATH entry means the current folder */
+					if (strlen(argv0) + 3 < sizeof buf)
+						sprintf(buf, "./%s", argv0);
+				} else if (len + strlen(argv0) + 2 < sizeof buf) {
+					memcpy(buf, path, len);
+					buf[len] = '/';
+					strcpy(buf + len + 1, argv0);
+				}
+				if (buf[0] != '\0' && access(buf, X_OK) == 0)
+					ok = 1;
+				path = end ? end + 1 : NULL;
+			}
+		}
+	}
+	if (!ok || realpath(buf, real) == NULL)
+		return 0;
+	slash = strrchr(real, '/');
+	if (slash == NULL)
+		return 0;
+	if (slash == real)
+		slash[1] = '\0';	/* the program is in the root folder */
+	else
+		*slash = '\0';
+	if (strlen(real) >= outsz)
+		return 0;
+	strcpy(out, real);
+	return 1;
+}
+
+/*
+ * make install of pcc-nd500 puts nd500-cc beside its passes (nd500-cc1, nd500-cc2,
+ * nd500-cpp, nd500-as, nd500-ld) in one bin folder. Each pass is pointed at the copy in the
+ * driver's own folder when it is there, so a moved or unpacked install finds its passes.
+ * The names built in by the Makefile (PASS1NAME and the others: the build's own bin/ folder)
+ * stay only as the last fall-back, because they are right for nothing but a driver run from
+ * that build folder. -B and -t, read after this, still override.
+ */
+static void relocate_pass(char *pass, const char *dir)
+{
+	char cand[PATH_MAX];
+	const char *base = strrchr(pass, '/');
+
+	base = base ? base + 1 : pass;
+	if (strlen(dir) + strlen(base) + 2 > sizeof cand)
+		return;
+	sprintf(cand, "%s/%s", dir, base);
+	if (access(cand, X_OK) == 0)
+		strcpy(pass, cand);
+}
+
+static void find_passes_beside_self(const char *argv0)
+{
+	char dir[PATH_MAX];
+
+	if (!self_dir(argv0, dir, sizeof dir))
+		return;
+	relocate_pass(pass0, dir);
+	relocate_pass(pass1, dir);
+# ifdef PASS2OPT
+	relocate_pass(pass2, dir);
+# endif
+	relocate_pass(passp, dir);
+	relocate_pass(a68, dir);
+	relocate_pass(ld68, dir);
+}
+
 main(argc, argv, envp)	/* stevem 12 Sept 1985 */
 char *argv[], *envp[]; 	/* stevem 12 Sept 1985 */
 {
@@ -269,6 +384,7 @@ char *argv[], *envp[]; 	/* stevem 12 Sept 1985 */
 # endif REPORT
 
 	prog = argv[0];
+	find_passes_beside_self(argv[0]);
 	j = SCPTR * argc;
 	for( i = NPASS; i-- > 0; ) {
 		nlist[i] = 0;

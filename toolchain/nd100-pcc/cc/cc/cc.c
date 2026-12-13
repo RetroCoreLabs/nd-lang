@@ -98,6 +98,13 @@
 #endif
 #include <assert.h>
 #include <time.h>
+#include <limits.h>	/* PATH_MAX */
+#ifdef __APPLE__
+#include <mach-o/dyld.h>	/* _NSGetExecutablePath */
+#endif
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
 
 #ifdef  _WIN32
 #include <windows.h>
@@ -442,6 +449,142 @@ struct strlist assembler_flags;
 struct strlist temp_outputs;
 struct strlist compiler_flags;
 
+
+/*
+ * Finding the install from the driver's own place.
+ *
+ * configure compiles the install folders in (LIBEXECDIR for cpp, ccom and cc2, INCLUDEDIR,
+ * PCCINCDIR, PCCLIBDIR), all under --prefix, which for nd-lang is the build machine's
+ * <build>/toolchain/prefix. A release archive unpacked anywhere else has the same layout
+ * (bin/, libexec/, lib/, include/ under one folder) but a different top folder. So the driver
+ * finds the folder its own program file is in, takes off the bin part of the layout to get the
+ * top folder, and searches the same relative folders there FIRST. The compiled-in folders stay
+ * in the search lists after them, only as the last fall-back: they are right for a driver used
+ * where configure's --prefix put it and nowhere else.
+ */
+static char *instprefix;	/* top folder of the install this driver runs from, ends in '/' */
+
+/*
+ * The folder this program file is in, absolute, no trailing '/'. Linux reads /proc/self/exe,
+ * macOS asks _NSGetExecutablePath; elsewhere, or when those fail, argv[0]: a name with a '/'
+ * as it is, a bare name looked up in PATH the way the shell found it. NULL when not found.
+ */
+static char *
+self_dir(const char *argv0)
+{
+	char buf[PATH_MAX];
+	char real[PATH_MAX];
+	char *slash;
+	int ok = 0;
+
+#if defined(__linux__)
+	{
+		ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
+		if (n > 0) {
+			buf[n] = '\0';
+			ok = 1;
+		}
+	}
+#elif defined(__APPLE__)
+	{
+		uint32_t sz = sizeof buf;
+		if (_NSGetExecutablePath(buf, &sz) == 0)
+			ok = 1;
+	}
+#endif
+	if (!ok && argv0 != NULL && argv0[0] != '\0') {
+		if (strchr(argv0, '/') != NULL) {
+			if (strlen(argv0) < sizeof buf) {
+				strcpy(buf, argv0);
+				ok = 1;
+			}
+		} else {
+			const char *path = getenv("PATH");
+			while (!ok && path != NULL && *path != '\0') {
+				const char *end = strchr(path, ':');
+				size_t len = end ? (size_t)(end - path) : strlen(path);
+				buf[0] = '\0';
+				if (len == 0) {
+					/* an empty PATH entry means the current folder */
+					if (strlen(argv0) + 3 < sizeof buf)
+						snprintf(buf, sizeof buf, "./%s", argv0);
+				} else if (len + strlen(argv0) + 2 < sizeof buf) {
+					memcpy(buf, path, len);
+					buf[len] = '/';
+					strcpy(buf + len + 1, argv0);
+				}
+				if (buf[0] != '\0' && access(buf, X_OK) == 0)
+					ok = 1;
+				path = end ? end + 1 : NULL;
+			}
+		}
+	}
+	if (!ok || realpath(buf, real) == NULL)
+		return NULL;
+	slash = strrchr(real, '/');
+	if (slash == NULL)
+		return NULL;
+	if (slash == real)
+		slash[1] = '\0';	/* the program is in the root folder */
+	else
+		*slash = '\0';
+	return xstrdup(real);
+}
+
+/*
+ * Sets instprefix from the driver's folder: PCC_BINDIR less PCC_PREFIX is the bin part of the
+ * layout ("bin/"); when the driver's folder ends in it, what is in front is the top folder.
+ * A layout that does not match (bindir outside prefix, the driver copied somewhere on its
+ * own) leaves instprefix NULL and only the compiled-in folders are searched.
+ */
+static void
+find_install_prefix(const char *argv0)
+{
+	char *dir, *rel;
+	size_t lp = strlen(PCC_PREFIX), lr, ld;
+
+	if (strncmp(PCC_BINDIR, PCC_PREFIX, lp) != 0)
+		return;
+	if ((dir = self_dir(argv0)) == NULL)
+		return;
+	rel = xstrdup(PCC_BINDIR + lp);
+	lr = strlen(rel);
+	while (lr > 0 && rel[lr - 1] == '/')
+		rel[--lr] = '\0';
+	ld = strlen(dir);
+	if (lr > 0 && ld > lr && strcmp(dir + ld - lr, rel) == 0 &&
+	    dir[ld - lr - 1] == '/') {
+		dir[ld - lr] = '\0';	/* keeps the '/' in front of the bin part */
+		instprefix = dir;
+	} else
+		free(dir);
+	free(rel);
+}
+
+/*
+ * A compiled-in folder under PCC_PREFIX moved to the install this driver runs from, or NULL
+ * when there is no such install or the folder is not under PCC_PREFIX.
+ */
+static char *
+reloc(const char *compiled)
+{
+	size_t lp = strlen(PCC_PREFIX);
+
+	if (instprefix == NULL || compiled == NULL || strncmp(compiled, PCC_PREFIX, lp) != 0)
+		return NULL;
+	return cat(instprefix, compiled + lp);
+}
+
+/* Appends "=" + the moved folder to a search list, when there is one. */
+static void
+append_reloc_sysinc(struct strlist *l, const char *compiled)
+{
+	char *r = reloc(compiled);
+
+	if (r != NULL)
+		strlist_append(l, cat("=", r));
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -454,6 +597,8 @@ main(int argc, char *argv[])
 	lav = argv;
 	lac = argc;
 	ninput = 0;
+
+	find_install_prefix(argv[0]);
 
 	strlist_init(&crtdirs);
 	strlist_init(&libdirs);
@@ -1040,8 +1185,16 @@ main(int argc, char *argv[])
 	if (signal(SIGTERM, SIG_IGN) != SIG_IGN)	/* terminate */
 		signal(SIGTERM, idexit);
 
-	/* after arg parsing */
+	/* after arg parsing; the moved install first, the compiled-in folders as fall-back */
+	if ((t = reloc(LIBEXECDIR)) != NULL)
+		strlist_append(&progdirs, t);
 	strlist_append(&progdirs, LIBEXECDIR);
+	/* the driver's own bin/ folder: the assembler and linker (nd100-as, nd100-ld) are there */
+	if ((t = reloc(PCC_BINDIR)) != NULL)
+		strlist_append(&progdirs, t);
+	strlist_append(&progdirs, PCC_BINDIR);
+	if ((t = reloc(pcclibdir)) != NULL)
+		strlist_append(&crtdirs, t);
 	if (pcclibdir)
 		strlist_append(&crtdirs, pcclibdir);
 	for (j = 0; deflibdirs[j]; j++) {
@@ -1949,14 +2102,18 @@ setup_cpp_flags(void)
 	for (i = 0; cppmdadd[i]; i++)
 		strlist_prepend(&preprocessor_flags, cppmdadd[i]);
 
-	/* Include dirs */
+	/* Include dirs; each compiled-in one after its copy in the moved install */
+	append_reloc_sysinc(&sysincdirs, INCLUDEDIR "pcc/");
 	strlist_append(&sysincdirs, "=" INCLUDEDIR "pcc/");
 #ifdef STDINC_MA
 	strlist_append(&sysincdirs, "=" STDINC_MA);
 #endif
 #ifdef PCCINCDIR
-	if (cxxflag)
+	if (cxxflag) {
+		append_reloc_sysinc(&sysincdirs, PCCINCDIR "/c++");
 		strlist_append(&sysincdirs, "=" PCCINCDIR "/c++");
+	}
+	append_reloc_sysinc(&sysincdirs, PCCINCDIR);
 	strlist_append(&sysincdirs, "=" PCCINCDIR);
 #endif
 	strlist_append(&sysincdirs, "=" STDINC);
@@ -2058,7 +2215,7 @@ struct flgcheck ldflgcheck[] = {
 	{ &shared, 1, "-shared" },
 #endif
 #if !defined(os_sunos) && !defined(os_win32)
-#ifndef os_darwin
+#if !defined(os_darwin) && !defined(NO_LD_D)
 	{ &shared, 0, "-d" },
 #endif
 #endif

@@ -67,6 +67,18 @@
 #define STARTLABEL      "start"
 #endif /* mach_pdp11 */
 
+#if defined(mach_nd100)
+/*
+ * nd100-as (toolchain/nd100-as) takes only -o and -u: -u makes a symbol that is not defined
+ * in the file an external, which every call to another file needs; it has no -v.
+ * nd100-ld has no -d, and nd100-libc's crt0.s starts at "start".
+ */
+#define PCC_EARLY_AS_ARGS			strlist_append(&args, "-u");
+#define	NO_AS_V
+#define NO_LD_D
+#define STARTLABEL      "start"
+#endif /* mach_nd100 */
+
 #if defined(mach_nova)
 #define	HAVE_CC2	/* compile cc2 as well */
 #define	NEED_CC2	/* always use cc2 */
