@@ -52,6 +52,49 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 - A file named without a user is looked for under the current user, then under user SYSTEM (SINTRAN III Reference Manual ND-60.128.5, page 441; the same rule for ND-500 domains in ND-60.136.04A). Nothing else is searched. A program kept under UTILITY, BPUN-FILES or a product user is therefore NOT found by its bare name on a real SINTRAN: it is run by its full name, e.g. `@(UTILITY)XMSG-FIDO-L03`, or made a command with DUMP-REENTRANT. sintranx does the same lookup (own user, then SYSTEM); the plan does not add a search path that SINTRAN does not have.
 - Installers copy to SYSTEM unless told otherwise ("If the files should be copied to user SYSTEM, type CR, otherwise type user name.", NDInsight Installation/Software/ND-10609/README.md). The subsystem package names BPUN-FILES as the standard user for :BPUN files (NDInsight Installation/OS/SUBSYSTEM/210400B_Subsystem_Package_II.md).
 
+## Round 21: COSMOS laid out as disc 110.2/HD00, cold start, SEGMENTS.JSON
+
+**Which disc the root's COS-HENT-E04:MODE came from.** The root's copy (2121 bytes, under COSMOS-BASIC)
+names every file under UTILITY (`(UTILITY)COS-CONN-TO-E:PROG`, `(UTILITY)COS-XFTRA-E:MODE`, ...). Read with
+ndtool 0.0.9 (`-x -p`, read only) on four discs:
+
+| Disc | COS-HENT-E04:MODE | the files it names | a cold-start file that runs it |
+|---|---|---|---|
+| 110.2/HD00_imaged.img | (UTILITY), 2121 bytes, text = the root's | all under UTILITY, COS-CONN-TO-E02:PROG too | yes: (SYSTEM)HENT-MODE:MODE has `@MODE (UTILITY)COS-HENT-E:MODE,,` |
+| HDD/scsi-k.img | (UTILITY), the same text | under UTILITY, but no COS-CONN-TO-E02 on the disc (it has (SYSTEM)CONNECT-TO-F03:PROG) | no: its (SUPERVISOR)COSMOS-HENT:MODE does the COSMOS steps without CONNECT-TO |
+| HDD/BIGDISK0-L.IMG | (COSMOS-BASIC), 2161 bytes, names (COSMOS-BASIC) | all under COSMOS-BASIC | none found among its :MODE and :BATC files |
+| Studio-54 SMD0.IMG | both copies, one under each user | both | none found |
+
+The lane-2 L pack has no COSMOS files. So the root follows 110.2/HD00, the one disc where the text, the
+files and the cold-start file agree: no question for the owner.
+
+**Done in `~/sintranx-test/root`** (backup `~/sintranx-test/root-backup-20261213-core21`, owner's sintranx
+not running, checked with pgrep): COS-CONN-TO-E02:PROG and the COS mode files (HENT, START, XFTRA, COSP-VSX,
+DEF-PRIN, FAU-VSX, FSART, FA-SERV) moved from COSMOS-BASIC to UTILITY, their .xat owner set to UTILITY.
+COS-BAS-IN-E04:PROG and COS-COSP-VSE-E02:MODE stay in COSMOS-BASIC (not named by the HENT file; only SMD0
+has them). COS-DEF-PRIN-E02:MODE is the BIGDISK0-L copy (1252 bytes; 110.2 has 1247), not called by HENT.
+
+**Cold start.** `root/SINTRANX/initial-commands.txt` = `BATCH`, `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC
+(SYSTEM)LOAD-MODE:OUT` (the lane-2 pack's two initial commands; its output there is SYSTEM-OUTPUT-1, which
+sintranx refuses as "an output file that does not exist (not measured)", so the batch writes to an empty
+(SYSTEM)LOAD-MODE:OUT made for it). `(SYSTEM)LOAD-MODE:BATC` holds `@ENTER SYSTEM,,,` and the COSMOS line of
+110.2's HENT-MODE, `@MODE (UTILITY)COS-HENT-E:MODE,,`. Checked on a root copy (link taken out of XMSG.json,
+MCP port 5893): both initial commands carried out, LIST-REENTRANT lists CONNECT-TO (5314B 5314B 132B),
+LIST-SYSTEMS (2B 3B 132B), TRANSFER-FILE and its four names; `CONNECT-TO` at @ prints the E02 banner and
+`C-T:`, `LIST-SYSTEMS` prints `LIST-SYSTEMS SYSTEM-NAME:`, as lane 2 (round 20).
+
+**Still stops in COS-HENT-E04:MODE.** `@MODE (UTILITY)COS-XFTRA-E:MODE` has no commas, so MODE asks
+`OUTPUT FILE:` and takes the mode file's next line (`@ENTER RT,,,10`) as the answer: NO SUCH FILE NAME,
+BATCH JOB ABORTED. Spooling, remote file access and the file server after it are not reached. What real
+SINTRAN does with that line inside a batch is not measured yet (next: lane 2).
+
+**SEGMENTS.JSON.** Its 18 segments (126-143: OEB-FIRE, PG-*-K66, TLX-RP, UE-ME*, UE-PMAN, WP-MAIN-NO-M08)
+and 7 reentrant names named (SYSTEM) files that are only in ARCHIVE; none of those programs is installed
+(the root has only NOTIS/WP-MAIN-N09, another version, which the NOTIS load mode dumps itself). All were
+removed from SEGMENTS.JSON; the old file and its 18 segment files went to
+`~/sintranx-test/ARCHIVE/SEGMENTS-2026-12-13-core21`. The NOTIS and UE load modes make them again the
+disc's way.
+
 ## How the real discs are laid out (read with ndtool, read only)
 
 | # | Disc | Users holding programs |
