@@ -1395,3 +1395,10 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   QP02); G does not. **Ours:** as G (BUGS.md B22).
 - **Real (PLANC-500 G):** a `$CONSTANT` and a `$MACRO` given in one COMPILE are still there in the next
   COMPILE of the same start of the compiler (QP11, QP12). **Ours:** one file per run (BUGS.md B24).
+
+## An INLINE routine invoked inside the body of another INLINE routine: no summary line, G stops on an assert (K4P222, 2026-12-13)
+
+- **Real (both):** `10/R2 ILLEGAL INLINE INVOCATION` on the invocation inside the expanded body (G gives it when
+  the source kind word 080073C4 is 1, 08007DB2; the INLINE expansion itself pushes kind 1 at 08007E8B-08007E8F).
+  After it neither compiler prints a summary line. **PLANC-500 G** stops with `ASSERT VIOLATION AT 01000016001`.
+  **Ours:** refuses every INLINE routine heading by name, so K4P222 is in neither MANIFEST (PLAN.md row K4).

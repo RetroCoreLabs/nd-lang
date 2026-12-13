@@ -411,7 +411,9 @@ struct fe_sym
                          an IMPORT" (ENDMODULE 080053FF; module_end_imports in parse.c) */
     int import_taken; /* 1: an IMPORT name of an outer module that the EXPORT of an inner
                          module took into its own scope (G 08004A4B; export_outer_imports in
-                         parse.c); it goes back to the outer module at the inner ENDMODULE */
+                         parse.c); 2: one that an IMPORT of the same name in the inner module
+                         took (import_meets_outer in parse.c). Either goes back to the outer
+                         module at the inner ENDMODULE */
     int label_unplaced; /* SY_LABEL: 1 from its declaration until "name :" is read in
                            front of a statement; such a label is named at the ENDROUTINE
                            (routine_undeclared_names in parse.c; probe QD35). Not set for

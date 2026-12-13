@@ -536,7 +536,11 @@ typedef enum
     /* $OPTION ARRAY-INDEX-CHECK ON and a constant index outside the bounds of its array, from
      * the index reader 08010075 (08010536-08010569, descriptor 0800A98C); probes dcl/K4P192,
      * K4P196, K4P198 */
-    PLANC_D_INDEX_OUT_OF_RANGE /* "ARRAY INDEX OUT OF RANGE" */
+    PLANC_D_INDEX_OUT_OF_RANGE /* "ARRAY INDEX OUT OF RANGE" */,
+    /* the head of an inner module ends and one of its own IMPORT names is in the table of the
+     * module around it with another kind or type (08004A4B first loop, 08005819, descriptor
+     * 0800991C); probes dcl/K4P209, K4P213, K4P224, K4P225, K4P229 */
+    PLANC_D_IMPORT_CONFLICT /* "CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT \"<name>\"" */
 } planc_diag_id;
 
 typedef struct

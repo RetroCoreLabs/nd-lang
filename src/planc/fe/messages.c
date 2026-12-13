@@ -223,6 +223,10 @@ static const planc_message table[] = {
     {PLANC_D_INDEX_OUT_OF_RANGE, "PLANC089", "ARRAY INDEX OUT OF RANGE",
      "With $OPTION ARRAY-INDEX-CHECK ON, a constant index lies outside the bounds of its "
      "array."},
+    {PLANC_D_IMPORT_CONFLICT, "PLANC090",
+     "CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT \"<name>\"",
+     "An inner module imports a name that the module around it has with another type, or as "
+     "something that is no data-element."},
 };
 
 const planc_message *planc_messages(size_t *count)
