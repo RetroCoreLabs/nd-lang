@@ -223,7 +223,25 @@ typedef struct
     int real_double;         /* the module stands behind a $REAL-PRECISION of 8 or more: every
                                    REAL is a REAL8, a literal is the 8-byte constant, and
                                    OUTPUT of one moves the 8 bytes (probes RD56 to RD73) */
+    const fe_node *inl_allowed; /* the call of an INLINE routine that stands where its
+                                   expansion may be put in front of the rest of the
+                                   statement (lower_inline_call), or NULL */
+    struct inl_state *inl;      /* the INLINE invocation whose body is being lowered, or
+                                   NULL (lower_inline_call) */
 } lowerer;
+
+/* One INLINE invocation being lowered in place of its call (lower_inline_call). */
+struct inl_state
+{
+    rctx *cx;               /* the context of the body: its locals and its slots */
+    const fe_sym *formal[MAX_PARAMS];
+    const fe_node *alias[MAX_PARAMS]; /* the data-element given for formal[i] and used in
+                                         its place, or NULL: formal[i] has a slot */
+    int nformals;
+    const fe_node *in_alias; /* the same for the in-value @ */
+    ir_expr *result;         /* the slot the value before RETURN goes to, or NULL */
+    uint32_t line;           /* the line of the invocation: the line of all its code */
+};
 
 /* ---- the frame per machine ----------------------------------------------------------
  *
@@ -359,6 +377,11 @@ static ir_stmt *new_stmt(lowerer *lw, ir_stmt_kind kind, const fe_node *at)
     memset(s, 0, sizeof *s);
     s->kind = kind;
     s->line = at ? lw->res->tokens[at->tok].global_line : 0;
+    if (lw->inl)
+    {
+        s->line = lw->inl->line; /* the code of an INLINE body: the invocation's line, as in
+                                  * the listing of PLANC-500 G (be/IL01 to IL04) */
+    }
     return s;
 }
 
@@ -3251,6 +3274,19 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
+    if (lw->inl)
+    {
+        /* a formal parameter of the INLINE body being lowered that was given a data-element:
+         * that data-element itself (lower_inline_call) */
+        int k;
+        for (k = 0; k < lw->inl->nformals; k++)
+        {
+            if (lw->inl->formal[k] == y && lw->inl->alias[k])
+            {
+                return name_place(lw, lw->inl->alias[k]);
+            }
+        }
+    }
     if (real_type_here(lw, y->type))
     {
         /* a REAL or REAL8: only a plain data-element (below) */
@@ -4819,6 +4855,12 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a store into this kind of data-element");
         return NULL;
     case N_INVALUE:
+        if (lw->inl && lw->cx == lw->inl->cx && lw->inl->in_alias)
+        {
+            /* @ in an INLINE body whose in-value is a data-element: that data-element
+             * (lower_inline_call) */
+            return lower_place(lw, lw->inl->in_alias);
+        }
         if (lw->cx && lw->cx->info->sig.in_rec)
         {
             refuse(lw, n, "@ for a whole record where a single value is wanted");
@@ -7585,8 +7627,410 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
 }
 
 /* A call used as a value. */
+/*
+ * THE CODE OF AN INLINE INVOCATION
+ *
+ * Rule: no code is made for an INLINE routine itself; at every invocation its body, as the
+ *   front end read it again there (fe_node.inline_body, parse.c inline_expand), is lowered in
+ *   place of the call, in the frame of the invoking routine, on the line of the invocation:
+ *   - an actual parameter (and the in-value) that is a plain data-element of the size of the
+ *     formal is not copied: the body uses that data-element itself;
+ *   - any other actual (a constant, an expression) is worked out into a new slot of the
+ *     invoking routine's frame, first the in-value, then the parameters from left to right;
+ *   - the body's own locals get new slots of that frame, at every invocation again;
+ *   - the RETURN that ends the body puts its value where the call's value is wanted and the
+ *     code runs on behind the body (G "GO 2B", F "JMP * 1": a jump to the next instruction).
+ * Evidence: PLANC-500 G and PLANC-100 F, tests/oracle/be IL01 to IL05 (listings and the
+ *   F object; docs/measurements/inline-code-2026-12-13.md): IL02 "w dbl" reads w (G
+ *   "W1 := w", F "LDA I"), "7 dbl" stores 7 to a slot first; IL03 show(3) and show(w + 1)
+ *   store to new slots (G B.24B, B.30B; F B-172, B-171), show(w) reads w; IL04 the local T of
+ *   the two expansions lies in two slots (G B.40B and B.44B); IL05 from an ordinary routine,
+ *   whose parameter and local are used where they lie, the second invocation in a RETURN.
+ * Limit: refused by name, because not measured: an invocation anywhere but the first thing
+ *   a statement works out (the call alone, the left-most operand of an expression statement
+ *   or of the value before RETURN, or the value of an OUTPUT with a constant device); an
+ *   invocation inside a routine inside a
+ *   routine, a FOR over a list or ON; a routine with another word besides INLINE; a type
+ *   that is no integer, BOOLEAN or the like (scalar_of; no REAL, record, array); an actual
+ *   that is an array element, a field or a call; a body that writes a formal or @, that has
+ *   RETURN anywhere but as its last statement, or ERRETURN, ON, a label, GO, a routine.
+ *   Ours does not copy the slot numbers of the real compilers (they are not read: G puts the
+ *   slots of parameters and of locals in two separate runs), nor G's "GO 2B"; the error exit
+ *   of a routine called in the body is that of the invoking routine (G gives an OUTPUT in the
+ *   body of IL03 the exit of a routine, "IF -K GO ..; RETK", in the main program).
+ */
+static void lower_block(lowerer *lw, const fe_node *block);
+
+static const char *inl_body_refusal(const fe_node *n, const struct inl_state *st, int last)
+{
+    uint32_t i;
+    const char *why;
+    if (!n)
+    {
+        return NULL;
+    }
+    switch (n->kind)
+    {
+    case N_ERRETURN:
+    case N_ON:
+    case N_ROUTINE:
+    case N_GO:
+    case N_LABELLED:
+    case N_ERRCODE:
+        return "an INLINE body with ERRETURN, ON, GO, a label or a routine (not measured)";
+    case N_RETURN:
+        if (!last)
+        {
+            return "RETURN in an INLINE body other than as its last statement (not measured)";
+        }
+        break;
+    case N_STORE:
+    case N_CHANGE:
+    case N_UNARY:
+    case N_FOR:
+    {
+        const fe_node *w = NULL;
+        if ((n->kind == N_STORE || n->kind == N_CHANGE) && n->nkids == 2)
+        {
+            w = n->kids[1];
+        }
+        else if (n->kind == N_UNARY && (n->op == PLANC_OP_PLUSPLUS ||
+                                        n->op == PLANC_OP_MINUSMINUS) && n->nkids)
+        {
+            w = n->kids[0];
+        }
+        else if (n->kind == N_FOR && n->nkids)
+        {
+            w = n->kids[0];
+        }
+        if (w && w->kind == N_INVALUE)
+        {
+            return "an INLINE body that writes @ (not measured)";
+        }
+        if (w && w->kind == N_NAME)
+        {
+            int k;
+            for (k = 0; k < st->nformals; k++)
+            {
+                if (st->formal[k] == w->sym)
+                {
+                    return "an INLINE body that writes a formal parameter (not measured)";
+                }
+            }
+        }
+        if (n->kind == N_CHANGE && n->nkids == 2 && n->kids[0] &&
+            (n->kids[0]->kind == N_INVALUE || n->kids[0]->kind == N_NAME))
+        {
+            int k;
+            if (n->kids[0]->kind == N_INVALUE)
+            {
+                return "an INLINE body that writes @ (not measured)";
+            }
+            for (k = 0; k < st->nformals; k++)
+            {
+                if (st->formal[k] == n->kids[0]->sym)
+                {
+                    return "an INLINE body that writes a formal parameter (not measured)";
+                }
+            }
+        }
+        break;
+    }
+    case N_CALL:
+        if (n->sym && n->sym->type && n->sym->type->kind == TY_ROUTINE &&
+            ((n->sym->std && strcmp(n->sym->key, "ADDR") == 0) ||
+             (!n->sym->std && (n->sym->type->mods & (MOD_STANDARD | MOD_REFERENCE)))))
+        {
+            /* a routine that takes the address of what it is given */
+            for (i = 0; i < n->nkids; i++)
+            {
+                const fe_node *k = n->kids[i];
+                int j;
+                if (k && k->kind == N_INVALUE)
+                {
+                    return "the address of @ in an INLINE body (not measured)";
+                }
+                for (j = 0; k && k->kind == N_NAME && j < st->nformals; j++)
+                {
+                    if (st->formal[j] == k->sym)
+                    {
+                        return "the address of a formal parameter in an INLINE body (not "
+                               "measured)";
+                    }
+                }
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    for (i = 0; i < n->nkids; i++)
+    {
+        /* a RETURN may be the last statement of the body's own list only */
+        why = inl_body_refusal(n->kids[i], st, 0);
+        if (why)
+        {
+            return why;
+        }
+    }
+    return NULL;
+}
+
+/* 1 when `a` may stand for a formal of type `t` itself: a plain data-element of the same
+ * size, no REAL. */
+static int inl_is_alias(lowerer *lw, const fe_node *a, const fe_type *t)
+{
+    scalar sa;
+    scalar sf;
+    if (!a || a->kind != N_NAME || !a->sym || a->sym->kind != SY_VAR || !a->sym->type ||
+        real_type_here(lw, a->sym->type) || !scalar_of(lw, a->sym->type, &sa) ||
+        !scalar_of(lw, t, &sf))
+    {
+        return 0;
+    }
+    return sa.size == sf.size;
+}
+
+/* An actual worked out into a slot: a constant or an expression (IL02, IL03). */
+static int inl_is_value(const fe_node *a)
+{
+    if (!a)
+    {
+        return 0;
+    }
+    if (a->kind == N_INT || a->kind == N_CHAR || a->kind == N_BOOL || a->kind == N_BINARY)
+    {
+        return 1;
+    }
+    return a->kind == N_UNARY && a->op != PLANC_OP_PLUSPLUS && a->op != PLANC_OP_MINUSMINUS;
+}
+
+/* The slot of one actual (in-value or parameter): `a` worked out and stored there. Returns
+ * 0 after a refusal. */
+static int inl_slot(lowerer *lw, const fe_node *at, const fe_node *a, const fe_type *t,
+                    uint32_t *offset)
+{
+    scalar s;
+    ir_expr *v;
+    if (!inl_is_value(a))
+    {
+        refuse(lw, at,
+               "this kind of actual parameter or in-value of an INLINE routine (not measured)");
+        return 0;
+    }
+    if (!scalar_of(lw, t, &s))
+    {
+        lw->failed = 1;
+        return 0;
+    }
+    v = lower_expr(lw, a);
+    if (!v)
+    {
+        return 0;
+    }
+    *offset = frame_alloc(lw, (uint32_t)s.size, (uint32_t)s.size);
+    emit_store(lw, fit(lw, v, s.size), new_local(lw, *offset, s.size), a);
+    return 1;
+}
+
+static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
+{
+    const fe_node *r = n->inline_body;
+    const fe_type *rt = n->sym->type;
+    struct inl_state st;
+    rctx icx;
+    rinfo iri;
+    scalar s;
+    uint32_t first = 0;
+    uint32_t off;
+    int i;
+    int saved_exit;
+    const char *why;
+    ir_expr *result = NULL;
+
+    if (!r || r->nkids != 1 || !r->kids[0])
+    {
+        refuse(lw, n, "an INLINE invocation whose body was not kept by the front end");
+        return NULL;
+    }
+    if (n != lw->inl_allowed)
+    {
+        refuse(lw, n,
+               "an INLINE invocation that is not the first thing its statement works out "
+               "(not measured)");
+        return NULL;
+    }
+    lw->inl_allowed = NULL;
+    if (lw->inl || lw->in_nested || lw->sub_depth || lw->in_handler)
+    {
+        refuse(lw, n,
+               "an INLINE invocation inside a routine inside a routine, a FOR over a list or "
+               "ON (not measured)");
+        return NULL;
+    }
+    if (rt->mods != MOD_INLINE || rt->nparams < 0 || rt->nparams > MAX_PARAMS ||
+        (int)r->nformals != rt->nparams)
+    {
+        refuse(lw, n, "an INLINE routine with another word in its heading (not measured)");
+        return NULL;
+    }
+    memset(&st, 0, sizeof st);
+    st.nformals = rt->nparams;
+    for (i = 0; i < rt->nparams; i++)
+    {
+        st.formal[i] = r->formals[i];
+        if (real_type_here(lw, rt->params[i]) || !scalar_of(lw, rt->params[i], &s))
+        {
+            refuse(lw, n, "an INLINE routine with a parameter of this type (not measured)");
+            return NULL;
+        }
+    }
+    if ((rt->in && rt->in->kind != TY_VOID &&
+         (real_type_here(lw, rt->in) || !scalar_of(lw, rt->in, &s))) ||
+        (rt->out && rt->out->kind != TY_VOID &&
+         (real_type_here(lw, rt->out) || !scalar_of(lw, rt->out, &s))))
+    {
+        refuse(lw, n, "an INLINE routine with an in-value or out-value of this type (not "
+                      "measured)");
+        return NULL;
+    }
+    {
+        const fe_node *body = r->kids[0];
+        uint32_t k;
+        for (k = 0; k < body->nkids; k++)
+        {
+            why = inl_body_refusal(body->kids[k], &st, k + 1 == body->nkids);
+            if (why)
+            {
+                refuse(lw, n, why);
+                return NULL;
+            }
+        }
+    }
+    if (n->nkids != (uint32_t)rt->nparams + (rt->in && rt->in->kind != TY_VOID ? 1u : 0u))
+    {
+        refuse(lw, n, "an INLINE invocation with another number of parameters");
+        return NULL;
+    }
+
+    iri = *lw->cx->info;
+    memset(&iri.sig, 0, sizeof iri.sig);
+    iri.sig.ok = 1;
+    iri.sig.value_slot = -1;
+    iri.node = r;
+    memset(&icx, 0, sizeof icx);
+    icx.up = lw->cx;
+    icx.node = r;
+    icx.info = &iri;
+    st.cx = &icx;
+    st.line = lw->res->tokens[n->tok].global_line;
+
+    /* the in-value, then the parameters from left to right (IL02, IL04), lowered in the
+     * invoking routine's context */
+    if (rt->in && rt->in->kind != TY_VOID)
+    {
+        if (inl_is_alias(lw, n->kids[0], rt->in))
+        {
+            st.in_alias = n->kids[0];
+        }
+        else
+        {
+            if (!inl_slot(lw, n, n->kids[0], rt->in, &off))
+            {
+                return NULL;
+            }
+            iri.sig.value_slot = (int32_t)off;
+            (void)scalar_of(lw, rt->in, &s);
+            iri.sig.in_size = (uint8_t)s.size;
+        }
+        first = 1;
+    }
+    for (i = 0; i < rt->nparams; i++)
+    {
+        const fe_node *a = n->kids[first + (uint32_t)i];
+        if (inl_is_alias(lw, a, rt->params[i]))
+        {
+            st.alias[i] = a;
+            continue;
+        }
+        if (!inl_slot(lw, n, a, rt->params[i], &off))
+        {
+            return NULL;
+        }
+        (void)scalar_of(lw, rt->params[i], &s);
+        /* the formal is a local of the body's context */
+        lw->cx = &icx;
+        (void)add_fsym(lw, r->formals[i], F_SLOT, off);
+        lw->cx = icx.up;
+    }
+    if (rt->out && rt->out->kind != TY_VOID)
+    {
+        (void)scalar_of(lw, rt->out, &s);
+        off = frame_alloc(lw, (uint32_t)s.size, (uint32_t)s.size);
+        st.result = new_local(lw, off, s.size);
+        st.result->nonneg = s.nonneg;
+        st.result->is_bool = s.is_bool;
+        iri.sig.out_size = (uint8_t)s.size;
+    }
+
+    /* the body, in its own context, on the invocation's line */
+    saved_exit = lw->loop_exit;
+    lw->loop_exit = -1;
+    lw->cx = &icx;
+    lw->inl = &st;
+    lower_block(lw, r->kids[0]);
+    lw->inl = NULL;
+    lw->cx = icx.up;
+    lw->loop_exit = saved_exit;
+    if (lw->failed)
+    {
+        return NULL;
+    }
+    if (st.result)
+    {
+        result = copy_expr(lw, st.result);
+    }
+    else
+    {
+        result = new_const(lw, 0); /* no value: the statement uses none */
+    }
+    return result;
+}
+
+/* Is n a call of an INLINE routine? */
+static int is_inline_call(const fe_node *n)
+{
+    return n && n->kind == N_CALL && n->sym && !n->sym->std && n->sym->kind == SY_ROUTINE &&
+           n->sym->type && n->sym->type->kind == TY_ROUTINE &&
+           (n->sym->type->mods & MOD_INLINE) != 0;
+}
+
+/* The call of an INLINE routine that is the first thing the expression e works out: e
+ * itself, or found through the left operand of stores, changes and binary operators. */
+static const fe_node *first_inline_call(const fe_node *e)
+{
+    while (e)
+    {
+        if (is_inline_call(e))
+        {
+            return e;
+        }
+        if ((e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_BINARY) && e->nkids)
+        {
+            e = e->kids[0];
+            continue;
+        }
+        return NULL;
+    }
+    return NULL;
+}
+
 static ir_expr *lower_call_value(lowerer *lw, const fe_node *n)
 {
+    if (is_inline_call(n))
+    {
+        return lower_inline_call(lw, n);
+    }
     if (!n->sym)
     {
         return lower_pointer_call(lw, n);
@@ -7846,6 +8290,12 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
     /* the operands are lowered before the statement is linked in: a call inside them
      * must not come after it */
     dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
+    if (linked && call->kids[0] && call->kids[0]->kind == N_INT && is_inline_call(val))
+    {
+        /* OUTPUT(1, format, an INLINE invocation): its body comes in front of the OUTPUT,
+         * behind the device and the format (G and F, be/IL04 line 13) */
+        lw->inl_allowed = val;
+    }
     if (is_sub_array(val))
     {
         v = sub_array_argument(lw, val);
@@ -11632,8 +12082,18 @@ static void lower_expr_statement(lowerer *lw, const fe_node *n)
     const fe_node *e = n->nkids ? n->kids[0] : NULL;
     ir_expr *x;
     set_io_first(lw, e);
+    /* an INLINE invocation may be lowered in place of its call where it is the first thing
+     * the statement works out (THE CODE OF AN INLINE INVOCATION) */
+    lw->inl_allowed = first_inline_call(e);
+    if (e == lw->inl_allowed && e && (!e->sym->type->out || e->sym->type->out->kind == TY_VOID))
+    {
+        (void)lower_inline_call(lw, e); /* the call alone, no value (IL01, IL03) */
+        lw->inl_allowed = NULL;
+        return;
+    }
     if (std_call_statement(lw, e))
     {
+        lw->inl_allowed = NULL;
         return;
     }
     if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_NAME &&
@@ -11735,6 +12195,21 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
     ir_stmt *s;
     ir_expr *v = NULL;
     rinfo *ri = lw->cx->info;
+    if (lw->inl && lw->cx == lw->inl->cx)
+    {
+        /* the RETURN that ends an INLINE body (lower_inline_call allows it as the last
+         * statement only): the value goes to the slot of the invocation, and the code runs
+         * on behind the body (G: "GO 2B", F: "JMP * 1", a jump to the next instruction) */
+        if (n->nkids)
+        {
+            v = lower_expr(lw, n->kids[0]);
+            if (v && lw->inl->result)
+            {
+                emit_store(lw, fit(lw, v, lw->inl->result->size), lw->inl->result, n);
+            }
+        }
+        return;
+    }
     if (lw->routine->is_main && !lw->in_nested && n->nkids)
     {
         refuse(lw, n, "a value before RETURN in the main program");
@@ -11765,7 +12240,10 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
         }
         else
         {
+            /* an INLINE invocation that is the first thing the value works out (be/IL05) */
+            lw->inl_allowed = first_inline_call(n->kids[0]);
             v = lower_expr(lw, n->kids[0]);
+            lw->inl_allowed = NULL;
             if (v && ri->sig.out_real)
             {
                 v = coerce_real_const(lw, n->kids[0], v, ri->sig.out_real, 2);
@@ -12134,6 +12612,14 @@ static void lower_statement(lowerer *lw, const fe_node *n)
     case N_CONSTDEF:
         return;
     case N_ROUTINE:
+        if (n->sym && n->sym->type && (n->sym->type->mods & MOD_INLINE))
+        {
+            /* collect_routines makes no entry for an INLINE routine: its body is lowered
+             * at each invocation (lower_inline_call); declared inside a routine it is not
+             * measured */
+            refuse(lw, n, "an INLINE routine declared inside a routine (not measured)");
+            return;
+        }
         lower_nested_routine(lw, n);
         return;
     default:
@@ -13660,7 +14146,8 @@ static void lower_data(lowerer *lw, const fe_node *module)
 
         /* ir.h, ir_var.after: the routines counted are those collect_routines makes an
          * entry for at depth 0 - a routine with a body, in the order of the source */
-        if (d->kind == N_ROUTINE && d->nkids && d->sym)
+        if (d->kind == N_ROUTINE && d->nkids && d->sym &&
+            !(d->sym->type && (d->sym->type->mods & MOD_INLINE)))
         {
             routines_before++;
         }
@@ -13747,7 +14234,8 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
     {
         return;
     }
-    if (n->kind == N_ROUTINE && n->nkids && n->sym)
+    if (n->kind == N_ROUTINE && n->nkids && n->sym &&
+        !(n->sym->type && (n->sym->type->mods & MOD_INLINE))) /* INLINE: no code of its own */
     {
         rinfo *ri = &lw->rinfos[lw->nrinfos++];
         ir_routine *out = &lw->unit->routines[lw->unit->nroutines++];

@@ -608,6 +608,11 @@ struct fe_node
     fe_type *type;
     uint32_t ivalue;
     const char *text; /* N_DIRECTIVE of a "$*" line for PLANC-500 G: the instruction (asm500.inc) */
+    fe_node *inline_body; /* N_CALL of an INLINE routine: the body as it was read again at
+                             this invocation (parse.c inline_expand), an N_ROUTINE whose
+                             formals are the formal names of that reading; lower.c lowers it
+                             in place of the call. Its tokens are those of the declaration's
+                             body. NULL: none. */
 };
 
 /* Phases */

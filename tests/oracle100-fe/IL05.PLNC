@@ -1,0 +1,20 @@
+MODULE il05
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE INTEGER,INTEGER (INTEGER) : scale(k)
+  INTEGER : t
+  @ * k =: t
+  t + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : f(m)
+  INTEGER : loc
+  m + 2 =: loc
+  m scale(loc) =: loc
+  3 scale(m) + loc RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(4) =: w
+OUTPUT(1,'I6',w)
+ENDROUTINE
+ENDMODULE

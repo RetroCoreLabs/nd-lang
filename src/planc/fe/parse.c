@@ -4146,9 +4146,10 @@ static void index_bound_check(parser *p, fe_node *call)
  * a body leaves for good in the real compiler as far as measured or forced: an operator word
  * made a name (op_overwritten, K4P359 line 8: ILLEGAL DATA TYPE "+" in the invoking routine
  * after the first expansion), and the bookkeeping of the token array and the macro texts.
- * Which of G's kept words matches which of ours is not read. The parsed body is not kept:
- * lower.c refuses a call of an INLINE routine by name (lay_out_signature), so no code is made
- * from it. Not measured: an invocation of an INLINE routine declared with ? before its body
+ * Which of G's kept words matches which of ours is not read. The parsed body is kept
+ * in the call node (inline_body, its tokens pointed back at the declaration) and lower.c
+ * lowers it in place of the call (THE CODE OF AN INLINE INVOCATION there). Not measured:
+ * an invocation of an INLINE routine declared with ? before its body
  * (nothing is expanded here), the end of the body when it holds a nested ROUTINE (ours takes
  * the first ENDROUTINE), and the order of the body's messages against those of the
  * arguments (ours: the arguments first).
@@ -4161,7 +4162,42 @@ static void replace_tokens(parser *p, size_t from, size_t to, const planc_token 
                            size_t nins);
 static int stop_as_the_real_compiler(parser *p, const planc_token *t, const char *why);
 
-static void inline_expand(parser *p, fe_sym *y, const planc_token *at)
+/* The tokens of a body read again at an invocation are taken out again behind it
+ * (inline_expand). The nodes of that reading are pointed at the same tokens of the
+ * declaration's body: the copy at ins + k is the token from + k (the same text; the line of
+ * the declaration). Returns 0 when a node points at a token outside the copy: then the body
+ * is not kept, and lower.c refuses the call by name. */
+static int inline_remap(fe_node *n, size_t ins, size_t count, size_t from)
+{
+    uint32_t i;
+    if (!n)
+    {
+        return 1;
+    }
+    if (n->tok < ins || n->tok >= ins + count)
+    {
+        return 0;
+    }
+    n->tok = (uint32_t)(n->tok - ins + from);
+    if (n->end_tok != 0)
+    {
+        if (n->end_tok < ins || n->end_tok >= ins + count)
+        {
+            return 0;
+        }
+        n->end_tok = (uint32_t)(n->end_tok - ins + from);
+    }
+    for (i = 0; i < n->nkids; i++)
+    {
+        if (!inline_remap(n->kids[i], ins, count, from))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void inline_expand(parser *p, fe_sym *y, const planc_token *at, fe_node *call)
 {
     parser *saved;
     planc_token *copy;
@@ -4249,8 +4285,16 @@ static void inline_expand(parser *p, fe_sym *y, const planc_token *at)
         const char *mon_names = p->mon_names;
         size_t mon_names_len = p->mon_names_len;
         int mon_names_state = p->mon_names_state;
+        int keep = !p->escape && added == count && call != NULL &&
+                   inline_remap(r, ins, count, y->inline_from - 1);
         memcpy(ops, p->op_overwritten, sizeof ops);
         replace_tokens(p, ins, ins + added, NULL, 0);
+        if (keep)
+        {
+            r->sym = y; /* the INLINE routine: its heading for lower.c */
+            call->inline_body = r; /* lowered in place of the call (lower.c, THE CODE OF
+                                    * AN INLINE INVOCATION) */
+        }
         tokens = p->t;
         ntokens = p->n;
         *p = *saved;
@@ -4702,7 +4746,7 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
         }
     {
         fe_node *call = parse_prefix_call(p, y);
-        inline_expand(p, y, t);
+        inline_expand(p, y, t, call);
         return call;
     }
     default:
@@ -5654,7 +5698,7 @@ static expr_step infix_call_step(parser *p, int min, const planc_token *t, fe_sy
         check_user_call(p, call, t, 1);
     }
     *left = call;
-    inline_expand(p, y, t);
+    inline_expand(p, y, t, call);
     return ES_CONTINUE;
 }
 

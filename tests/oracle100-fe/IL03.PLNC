@@ -1,0 +1,14 @@
+MODULE il03
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE VOID,VOID (INTEGER) : show(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+show(3)
+9 =: w
+show(w + 1)
+show(w)
+ENDROUTINE
+ENDMODULE

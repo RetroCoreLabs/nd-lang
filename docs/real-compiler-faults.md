@@ -1541,3 +1541,12 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **PLANC-100 F:** the same two, then `REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS` 256 times on
   the ENDCASE line, 258 diagnostics.
 - **Ours:** as G on both targets; K4P331 is in the G MANIFEST only.
+
+## INLINE: an OUTPUT in the body gets the error exit of a routine, also in the main program (IL03, 2026-12-13)
+
+- **Real (PLANC-500 G):** `ROUTINE INLINE VOID,VOID (INTEGER) : show(v)` with the body `OUTPUT(1,'I6',v)`,
+  invoked from the PROGRAM: behind each `CALL #UTI4` stands `IF -K GO 12B ; R := B.0B:S ; R := R.10B:S ;
+  TOS := R.0B:S ; RETK`, the exit of a routine, where an OUTPUT written in the PROGRAM itself has `IF K RET`
+  (IL01 line 12). The manual says ON ROUTINEERROR does not work correctly in INLINE routines (R-050). The program
+  prints the same either way when OUTPUT gives no error; an error was not tried.
+- **Ours:** the error exit of the invoking routine. Recorded: `docs/measurements/inline-code-2026-12-13.md`.

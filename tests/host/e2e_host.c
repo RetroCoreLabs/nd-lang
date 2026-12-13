@@ -337,6 +337,13 @@ static const program programs[] = {
     P("be/SU02"),
     P("be/IN01"),
     P("be/IN02"),
+    /* INLINE routines: the body in place of every call (PLAN.md K6;
+     * docs/measurements/inline-code-2026-12-13.md) */
+    P("be/IL01"),
+    P("be/IL02"),
+    P("be/IL03"),
+    P("be/IL04"),
+    P("be/IL05"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"),
     P("be/BR02"),
