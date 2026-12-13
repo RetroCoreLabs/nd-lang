@@ -993,7 +993,8 @@ static int operator_word_call(const fe_node *e)
  *   IND(ip)        node kind 7, entry ip itself (class 8): the warning (K4P260, K4P264 IND(rp))
  *   IND(ADDR(q))   node kind 7, entry ADDR (class 0BH): nothing (K4P262)
  *   SIZE(q)        node kind 0, a constant (entry class 4): the warning (K4P263; BIT_SIZE K4P267
- *                  gives the same message, its node is not traced)
+ *                  and BIT_POSITION K4P269 give the same message, their nodes not traced)
+ *   IND(rr.p), IND(pa(1))  the warning (K4P270, K4P271; measured, nodes not traced)
  * So IND takes over the entry of its operand. PLANC-100 F gives the same on every probe.
  * Returns 1 when the statement gets the warning, 0 when it does not (or another rule
  * decides), -1 when the case is refused (not measured). */
@@ -1007,9 +1008,13 @@ static int std_call_statement_value(parser *p, const fe_node *e)
     if (strcmp(key, "IND") == 0 && e->nkids == 1 && e->kids[0])
     {
         const fe_node *x = e->kids[0];
-        if (x->kind == N_NAME && x->sym && x->sym->kind == SY_VAR)
+        if ((x->kind == N_NAME && x->sym && x->sym->kind == SY_VAR) || x->kind == N_FIELD ||
+            x->kind == N_INDEX)
         {
-            return 1; /* the entry is the data-element: class not 0BH */
+            /* the entry is a data-element: class not 0BH. A record component (IND(rr.p),
+             * dcl/K4P270) and an array element (IND(pa(1)), K4P271) warn as the plain name
+             * does; measured on G and F, their nodes not traced. */
+            return 1;
         }
         if (x->kind == N_CALL && x->sym && x->sym->std && strcmp(x->sym->key, "ADDR") == 0)
         {
@@ -1021,12 +1026,12 @@ static int std_call_statement_value(parser *p, const fe_node *e)
         p->failed = 1;
         return -1;
     }
-    if (strcmp(key, "BIT_POSITION") == 0)
+    if (strcmp(key, "BIT_POSITI") == 0) /* keys are cut to ten characters */
     {
-        fe_refuse(p->res, &p->t[e->tok],
-                  "BIT_POSITION as a statement (PLANC-500 G 0800D451): not measured");
-        p->failed = 1;
-        return -1;
+        /* BIT_POSITION(rr.b) gives the warning as SIZE does (dcl/K4P269, G and F; its node is
+         * not traced). BIT_POSITION(q) of a plain variable gets INVALID PARAMETER LIST
+         * "BIT_POSITI" from its reader before this (K4P273, G and F). */
+        return 1;
     }
     return 0;
 }
@@ -5786,7 +5791,9 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
          * (",") or 2FH (":") gives ILLEGAL SYNTAX "<operator>" (descriptor 0800A704, through
          * 0800500A) and the expression's catcher (0800E41E) gives up the statement. Read in an
          * nd500x trace of the compile of "=:"; for ":=:" only the messages are measured. Built
-         * for ":" only; "," as the left operand of a store is not measured. */
+         * for ":" here. "n , 1 =: n" gives ILLEGAL SYNTAX "," on G and F (dcl/K4P272); ours
+         * gives the same message by another path, not through this test (not traced; the
+         * G path for "," is read only as far as the operation code 2EH above). */
         error_named(p, &p->t[(*left)->tok], PLANC_D_ILLEGAL_SYNTAX);
     }
     st->type = (*left)->type;
