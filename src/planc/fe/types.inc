@@ -253,6 +253,9 @@ static const char *type_name(const fe_node *n, const fe_type *t)
         return "BOOLEAN";
     case TY_INTEGER:
         return (t->bits == 0 && !t->has_range) ? "INTEGER" : NULL;
+    case TY_REAL:
+        /* plain REAL: "REAL" (probes FB26, K4P300, K4P314); REAL8 is not measured */
+        return t->bits == 0 ? "REAL" : NULL;
     case TY_POINTER:
         return "";
     case TY_ARRAY:
@@ -438,10 +441,34 @@ static void check_condition(parser *p, const fe_node *e)
  *                   one type. Any two pointers and any two sets are taken ("ip = hp",
  *                   "ds = ns"), and NIL beside anything
  *   < > <= >=       as = and, besides, no record (RM 6561) and no BOOLEAN on either side */
-/* The operands of ":" that PLANC-500 G refuses with ILLEGAL DATA TYPE ":" (binary_step,
- * 0800AA14 site 0800ABF3). Left integer or enumeration; right: a REAL (K4P301), the other one
- * of integer and enumeration (K4P298), or an enumeration of another type (K4P297). Other
- * right operands are not measured: 0 (no check). */
+/* The operands of ":" that PLANC-500 G refuses (binary_step; 0800AA14 for operation code 2FH).
+ * Returns RANGE_OK, or which message:
+ *   RANGE_COLON  ILLEGAL DATA TYPE ":" (site 0800ABF3): a left operand of class integer or
+ *                enumeration (0800ABB8-0800ABC0) and a right operand of another class
+ *                (0800ABC2-0800ABCA: a REAL, K4P301; a pointer, K4P319), the other one of
+ *                integer and enumeration (0800ABCC, K4P298), or an enumeration of another
+ *                type (0800ABD6-0800ABEF through 0800AE7A, K4P297).
+ *   RANGE_LEFT   ILLEGAL DATA TYPE "<type of the left operand>": a left operand of any other
+ *                class goes to 0800AC28, which asks 0800B455 for class 8 (a pointer) on the
+ *                left operand's type (0800AC2F); 0800B455 names the type it was given
+ *                (descriptor 0800A21C, 0800B46B). "x IN (1.0:2.0)" "REAL" (K4P300, traced on G:
+ *                0800AC28, 0800B455, 0800B469), "b : TRUE" "BOOLEAN" (K4P313), "x : 1" "REAL"
+ *                (K4P314), "r : r" "REC" (K4P315), "f IN (x:x)" "REAL" (K4P318). The error ends
+ *                the check: 0800B455 is not asked again for the right operand.
+ *   RANGE_RIGHT  ILLEGAL DATA TYPE "<type of the right operand>": a pointer on the left and
+ *                no pointer on the right (0800AC36-0800AC3D, 0800B455 again): "ip : 1"
+ *                "INTEGER1" (K4P316).
+ * Two pointers go on to 0800B32E and 0800B5AB (not read): "ip : ip" gives IDENTIFIER USED IN
+ * DOT NOTATION IS NOT A RECORD "IP" on G and F (K4P317); not built, no check here.
+ * An operand of no known class (an earlier error, a string) is not checked. All the probes
+ * above give the same message on PLANC-100 F. */
+enum
+{
+    RANGE_OK,
+    RANGE_COLON,
+    RANGE_LEFT,
+    RANGE_RIGHT
+};
 static int range_types_refused(parser *p, const fe_node *bin)
 {
     const fe_node *l = bin->kids[0];
@@ -450,23 +477,28 @@ static int range_types_refused(parser *p, const fe_node *bin)
     ty_class rc;
     if (!l || !r)
     {
-        return 0;
+        return RANGE_OK;
     }
     lc = class_of(l->type);
     rc = class_of(r->type);
-    if (lc != C_INT && lc != C_ENUM)
+    if (lc == C_UNKNOWN || lc == C_VOID || lc == C_STR || rc == C_UNKNOWN || rc == C_VOID ||
+        rc == C_STR)
     {
-        return 0;
+        return RANGE_OK;
     }
-    if (rc == C_REAL)
+    if (lc == C_INT || lc == C_ENUM)
     {
-        return 1;
+        if (lc != rc || (lc == C_ENUM && !same_type(p->lay, l->type, r->type)))
+        {
+            return RANGE_COLON;
+        }
+        return RANGE_OK;
     }
-    if (rc != C_INT && rc != C_ENUM)
+    if (lc != C_PTR)
     {
-        return 0;
+        return RANGE_LEFT;
     }
-    return lc != rc || (lc == C_ENUM && !same_type(p->lay, l->type, r->type));
+    return rc != C_PTR ? RANGE_RIGHT : RANGE_OK;
 }
 
 static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)

@@ -1480,13 +1480,19 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   The order of the members decides whether the program compiles.
 - **Ours:** as the real compilers (`in_list_base`, types.inc), for integer and enumeration members.
 
-## An index of the wrong type: a warning on G only (K4P287-K4P289, 2026-12-13)
+## An index of the wrong type: a warning on G only (K4P287-K4P289, K4P320-K4P323, 2026-12-13)
 
 - **PLANC-500 G:** `ma(b, 1) =: n` on a one-dimension INTEGER ARRAY with b a BOOLEAN gives `WARNING -
   ILLEGAL DATA TYPE "BOOLEAN"` before `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`; a pointer gives
-  `WARNING - ILLEGAL DATA TYPE ""`, a record `WARNING - ILLEGAL DATA TYPE "REC"`. None of the six sites of
-  `0800A1BA`/`0800AA14` is hit (nd500x trace); where the warning comes from was not read.
-- **PLANC-100 F:** only `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`.
-- **Ours:** ILLEGAL DATA TYPE "BOOLEAN" and "" for the first two (its severity was not compared), nothing
-  for the record; not changed, the three probes
-  are in no MANIFEST.
+  `WARNING - ILLEGAL DATA TYPE ""`, a record `WARNING - ILLEGAL DATA TYPE "REC"`; with one index the warning
+  alone (K4P321, K4P322). A REAL index gives nothing (K4P320, K4P323). The warning is given by `0800FEC8`
+  for a class other than 4, 5 and 7 (docs/measurements/k4-g-routines-2026-12-13.md).
+- **PLANC-100 F:** no warning.
+- **Ours:** as G on the ND-500 target, as F on the ND-100 (`postfix_index`, parse.c).
+
+## A range of two pointers: a message about dot notation (K4P317, 2026-12-13)
+
+- **Real (PLANC-500 G and PLANC-100 F alike):** `ip : ip =: ip`, with ip an INTEGER POINTER, gives
+  `ERROR - IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD "IP"`; there is no dot in the line. On G two
+  pointers pass `0800B455` and go on to `0800B32E` and `0800B5AB` (not read).
+- **Ours:** not built; the probe is in no MANIFEST.

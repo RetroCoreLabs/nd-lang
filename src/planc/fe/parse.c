@@ -3167,10 +3167,18 @@ static fe_node *postfix_index(parser *p, fe_node *n)
             error_text(p, at, PLANC_D_MORE_SUBSCRIPTS, planc_message_text(PLANC_D_MORE_SUBSCRIPTS));
             break;
         }
-        /* an index that is a BOOLEAN or a pointer is warned about, with the name
-         * of its type; an enumeration is taken (probe TYP10) */
+        /* PLANC-500 G checks every index with 0800FEC8 (called at 0801008E from the index
+         * routine 08010075; six other callers not followed): an index whose type has a class
+         * other than 4, 5 and 7 (0800FED3-0800FEE4) gives the WARNING ILLEGAL DATA TYPE
+         * "<type>" (descriptor 0800A92C, warning raiser 080050C9) and the index is read on.
+         * Measured: an integer, an enumeration and a REAL are taken (TYP10, K4P320, K4P323);
+         * a BOOLEAN "BOOLEAN", a pointer "" and a record "REC" are warned about (TYP10,
+         * K4P287-K4P289, K4P321, K4P322). By the code a set or an array index is warned
+         * about too; that is not measured (its name comes from type_named_message). */
         if (e && !p->failed && e->kind != N_RANGE && p->lay->machine != 100 &&
-            (class_of(e->type) == C_BOOL || class_of(e->type) == C_PTR))
+            (class_of(e->type) == C_BOOL || class_of(e->type) == C_PTR ||
+             class_of(e->type) == C_REC || class_of(e->type) == C_SET ||
+             class_of(e->type) == C_ARR))
         {
             /* PLANC-100 F gives no message for either (probe FTYP10) */
             type_named_message(p, at, PLANC_SEV_WARNING, e, e->type);
@@ -5828,6 +5836,7 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
                 ? 0
                 : binary_strength(t->sub);
     fe_node *bin;
+    int range_how;
     if (s == 0 || s < min)
     {
         return ES_BREAK;
@@ -5865,18 +5874,23 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
         planc_message_put(PLANC_D_ILLEGAL_DATA_TYPE, buf, sizeof buf, 0, "", NULL);
         error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, buf);
     }
-    if (bin->kind == N_RANGE && bin->nkids == 2 && !p->failed && range_types_refused(p, bin))
+    if (bin->kind == N_RANGE && bin->nkids == 2 && !p->failed &&
+        (range_how = range_types_refused(p, bin)) != RANGE_OK)
     {
-        /* PLANC-500 G 0800AA14 for operation code 2FH (":"), site 0800ABF3: a left operand
-         * of class integer or enumeration (0800ABB8-0800ABC0) wants a right operand of the
-         * same class (0800ABC2-0800ABCF), and two enumerations of one type (0800ABD6-
-         * 0800ABEF through 0800AE7A); else ILLEGAL DATA TYPE ":" and the error goes to the
-         * expression's catcher. Anywhere ":" is read: "c IN (red:pear)", "i IN (1:red)",
-         * "i IN (1:x)", "i : red =: i", "IF i IN (1:red) THEN" (probes dcl/K4P297, K4P298,
-         * K4P301, K4P306, K4P307; G and F alike, traced on G). A REAL on the left goes
-         * another way (0800AC28, not read; "x IN (1.0:2.0)" is ILLEGAL DATA TYPE "REAL",
-         * K4P300, not built); other classes on the right are not measured and not checked. */
-        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        /* PLANC-500 G 0800AA14 for operation code 2FH (":"), the rules at range_types_refused
+         * (types.inc). The error goes to the expression's catcher. Anywhere ":" is read:
+         * "c IN (red:pear)", "i IN (1:red)", "i IN (1:x)", "i : red =: i", "IF i IN (1:red)
+         * THEN", "x IN (1.0:2.0)", "ip : 1" (probes dcl/K4P297, K4P298, K4P300, K4P301,
+         * K4P306, K4P307, K4P313-K4P316, K4P318, K4P319; G and F alike, traced on G). */
+        if (range_how == RANGE_COLON)
+        {
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        }
+        else
+        {
+            const fe_node *named = bin->kids[range_how == RANGE_LEFT ? 0 : 1];
+            type_named_message(p, t, PLANC_SEV_ERROR, named, named->type);
+        }
         while (tk(p)->kind != PLANC_TOK_EOS && tk(p)->kind != PLANC_TOK_EOF &&
                !stops_catcher(tk(p)))
         {

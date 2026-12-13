@@ -146,8 +146,8 @@ command is not measured here.
   named here from the probes only; class 9 is in the same tests and was not identified.
 - **":" (code 2FH, `0800ABB2`-`0800ABF3`).** A left class 4 or 7 wants a right class 4 or 7, the same class,
   and for two enumerations `0800AE7A` not giving `08011464` (one type); else the message. A left of another
-  class goes to `0800AC28` (not read): `x IN (1.0:2.0)` gives ILLEGAL DATA TYPE "REAL" (K4P300) through
-  none of the six sites. The range node then gets a new type of class 0CH (`0800B79A` with 3, 0CH) whose
+  class goes to `0800AC28` (read in the next section): `x IN (1.0:2.0)` gives ILLEGAL DATA TYPE "REAL"
+  (K4P300) through none of the six sites. The range node then gets a new type of class 0CH (`0800B79A` with 3, 0CH) whose
   member is the left operand's type (`0800AC08`-`0800AC22`). The check is made wherever ":" is read:
   `i : red =: i` (K4P306) and `IF i IN (1:red) THEN` (K4P307) give the same message, and the error ends
   the statement (one message; the IF goes on).
@@ -167,14 +167,12 @@ command is not measured here.
 - **Built:** `range_types_refused` (types.inc, called in `binary_step`) for ":" with integer and
   enumeration operands and a REAL on the right; `in_list_base` and the IN branch of `check_std` for the
   member type of a list or range and the "," check. Only integer and enumeration members are checked;
-  other classes in a list are not measured and not checked. Not built: K4P300 (REAL range, the site is
-  not read; in no MANIFEST).
+  other classes in a list are not measured and not checked. K4P300: see the next section.
 - **Index lists.** `ma(1, x)`, `ma(1, 2, 3)` and the like on a one-dimension array give only MORE
   SUBSCRIPTS THAN IN THE ARRAY DECLARATION on G, F and ours (K4P286, K4P290-K4P295; no site hit). With a
   BOOLEAN, a pointer or a record as the first index (K4P287-K4P289) G gives first a WARNING ILLEGAL DATA
-  TYPE "BOOLEAN" / "" / "REC" (none of the six sites; where it comes from was not read) and F gives no
-  such warning; ours gives ILLEGAL DATA TYPE "BOOLEAN" and "" for the first two (severity not compared) and nothing for the record. Not built; K4P287-K4P289
-  are in no MANIFEST.
+  TYPE "BOOLEAN" / "" / "REC" (none of the six sites; `0800FEC8`, next section) and F gives no
+  such warning; built in the next section.
 
 ## 0800E41E - the general expression catcher (read 2026-12-13)
 
@@ -194,3 +192,61 @@ listed). What `0800B6B8` holds was not read. Nothing new is built.
   then puts the "," symbol back in front of the input (`0800C62C`: a list of put-back symbols at
   `08008FA8`), calls `08008E50` and wants ")" (`0800C67E` with 31H). Which declaration form this is was not
   read (the jump through `08009E68` on the class at `08008D7F` was not followed).
+
+## 0800AC28, 0800FEC8 and the "," start value (read 2026-12-13, second round)
+
+- **":" with a left operand that is not an integer or enumeration (`0800AC28`).** `0800ABB8`-`0800ABC0`
+  send it here. `0800B455` is called with class 8 (a pointer) and the left operand's type (`0800AC28`-
+  `0800AC2F`), then with class 8 and the right operand's type (`0800AC36`-`0800AC3D`). `0800B455` compares
+  the class (bits 1CH-1FH of +4 of the type) with the one asked for and, when they differ, gives ILLEGAL DATA
+  TYPE with descriptor `0800A21C` and the type's name (`0800B469`-`0800B474`, raiser `0800500A`); the error
+  goes up (`ifkret`), so the right operand is not checked after a left that failed. K4P300 traced on G: one
+  hit each of `0800AC28`, `0800B455`, `0800B469`. Two pointers go on to `0800B32E` (twice) and `0800B5AB`
+  (not read).
+- Also read: a left integer or enumeration with a right operand of any class other than 4 and 7 goes to the
+  ":" message (`0800ABC2`-`0800ABCA` to `0800ABF1`).
+
+| probe | line | G and F (the same) |
+|---|---|---|
+| K4P300 | `x IN (1.0:2.0) =: f` | ILLEGAL DATA TYPE "REAL" |
+| K4P313 | `b : TRUE =: b` | ILLEGAL DATA TYPE "BOOLEAN" |
+| K4P314 | `x : 1 =: x` | ILLEGAL DATA TYPE "REAL" |
+| K4P315 | `r : r =: r` | ILLEGAL DATA TYPE "REC" |
+| K4P316 | `ip : 1 =: ip` | ILLEGAL DATA TYPE "INTEGER1" |
+| K4P317 | `ip : ip =: ip` | IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD "IP" |
+| K4P318 | `f IN (x:x) =: f` | ILLEGAL DATA TYPE "REAL" |
+| K4P319 | `i : ip =: i` | ILLEGAL DATA TYPE ":" |
+
+- **Built:** `range_types_refused` (types.inc) gives which message, and `binary_step` (parse.c) names the left
+  or the right operand's type with `type_named_message`; `type_name` now gives "REAL" for a plain REAL
+  (FB26, K4P300, K4P314; REAL8 not measured). Not built: two pointers (K4P317, `0800B32E`/`0800B5AB` not
+  read; not in a MANIFEST).
+
+- **The index warning (`0800FEC8`).** The index routine `08010075` calls `0800FEC8` for the index node
+  (`0801008E`; the only one of the seven callers hit in the K4P287 trace; the others, `0800DAEE`, `08010062`,
+  `08010289`, `080104BE`, `0801063C`, `08010653`, not followed). It takes the class of the node's type
+  (+0AH) and, when it is not 4, 5 or 7 (`0800FED3`-`0800FEE4`), gives ILLEGAL DATA TYPE with descriptor
+  `0800A92C` through the warning raiser `080050C9`, and goes on. For class 4 whose type is not INTEGER's
+  (`08011468`) a conversion node is put in (`0800FF1D`-`0800FF45`). PLANC-100 F gives no warning.
+
+| probe | line | G | F |
+|---|---|---|---|
+| K4P287 | `ma(b, 1) =: n` | WARNING "BOOLEAN", MORE SUBSCRIPTS | MORE SUBSCRIPTS |
+| K4P288 | `ma(ip, 1) =: n` | WARNING "", MORE SUBSCRIPTS | MORE SUBSCRIPTS |
+| K4P289 | `ma(r, 1) =: n` | WARNING "REC", MORE SUBSCRIPTS | MORE SUBSCRIPTS |
+| K4P320 | `ma(x, 1) =: n` | MORE SUBSCRIPTS | MORE SUBSCRIPTS |
+| K4P321 | `ma(r) =: n` | WARNING "REC" | nothing |
+| K4P322 | `ma(b) =: n` | WARNING "BOOLEAN" | nothing |
+| K4P323 | `ma(x) =: n` | nothing | nothing |
+
+  So a REAL index is taken; the class number of REAL was not read. **Built** in `postfix_index` for the
+  ND-500 target: BOOLEAN, pointer, record, and by the code set and array (not measured).
+
+- **The "," start value (`08008D85`).** `08008D5B` is the reader of the start value of a data-element that
+  is not an array; its jump through `08009E68` goes by the class of the type, and class 10 (a record) goes to
+  `08008D85`: "(", the "," put back, the list `08008E50`, ")" (the table is in the comment above
+  `sv_list` in parse.c, read from the domain file earlier). So that path is the start value of a record
+  data-element. Nothing new is built.
+
+- **`0801C087`.** Ten callers, all from `08014305` to `080163D2`. Read only its first lines (an entry from
+  the table at `0800B6F0`, class checks, a new node through `080114DE`); what it does was not read.
