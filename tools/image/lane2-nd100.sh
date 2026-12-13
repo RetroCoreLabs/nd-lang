@@ -135,6 +135,7 @@ for name in "${NAMES[@]}"; do
     done
     ses send "$OUT" "EXIT"; ses wait "$OUT" "@" 60; ses show "$OUT" >> "$d/link.txt"
     cat "$d/link.txt" >> "$T"
+    ses quiet "$OUT" 2 30
     ses send "$OUT" "P$name${RUN_ARGS:+ $RUN_ARGS}"
     if [ -n "${RUN_INPUT:-}" ]; then
         # lines typed while the program runs, split at |, each after 3 quiet seconds
