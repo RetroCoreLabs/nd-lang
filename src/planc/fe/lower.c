@@ -9221,9 +9221,12 @@ static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe
 }
 
 /* A FOR over a list: the body is compiled once as a local subroutine and called for every
- * value. Returns 1 when lower_for must restore the exit label and return. */
+ * value. Returns 1 when lower_for must restore the exit label and return. `ef` >= 0: the
+ * EXITWHILE group stands first, and the jump behind the last value goes straight to the
+ * EXITFOR group's label `ef` - PLANC-100 F EYA 511 "JMP * 15" to the EXITFOR group at 526,
+ * while the jump to it that for_exit_groups writes behind the body (521) stays. */
 static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int reverse, uint32_t nitems,
-                         const fe_node *body)
+                         const fe_node *body, int ef)
 {
     uint32_t i;
     /* A list: the body is compiled once as a local subroutine and called for every
@@ -9281,7 +9284,7 @@ static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int revers
             emit(lw, IRS_SUB_CALL, n)->label = sub;
         }
     }
-    emit_jump(lw, past, n);
+    emit_jump(lw, ef >= 0 ? ef : past, n);
     if (lw->res->opt.data_layout == 100)
     {
         slot = frame_alloc(lw, 4, 4);
@@ -9411,14 +9414,19 @@ static void lower_for(lowerer *lw, const fe_node *n)
         return;
     }
 
-    /* the EXITWHILE group in front of the EXITFOR group: measured for one range only (QF11,
-     * EZL; for_exit_groups); for a list, an array, a linked list or a pointer it is not */
+    /* the EXITWHILE group in front of the EXITFOR group: measured for one range (QF11,
+     * EZL; for_exit_groups) and, on the ND-100 only, for a list of values (PLANC-100 F
+     * EYA: the jump behind the last value to the EXITFOR group, the EXITWHILE group, a
+     * jump to the end, the EXITFOR group); for a list on the ND-500, an array, a linked
+     * list or a pointer it is not */
     if (for_while_first(n, exitfor, exitwhile))
     {
-        if (!(nitems == 1 && n->kids[1]->kind == N_RANGE &&
-              !(n->kids[1]->nkids == 2 && n->kids[1]->kids[1] &&
-                n->kids[1]->kids[1]->kind == N_NAME && n->kids[1]->kids[1]->sym &&
-                n->kids[1]->kids[1]->sym->kind == SY_FIELD)))
+        int one_range = nitems == 1 && n->kids[1]->kind == N_RANGE &&
+                        !(n->kids[1]->nkids == 2 && n->kids[1]->kids[1] &&
+                          n->kids[1]->kids[1]->kind == N_NAME && n->kids[1]->kids[1]->sym &&
+                          n->kids[1]->kids[1]->sym->kind == SY_FIELD);
+        int a_list = !(nitems == 1 && (n->kids[1]->kind == N_RANGE || is_array_node(n->kids[1])));
+        if (!one_range && !(a_list && lw->res->opt.data_layout == 100))
         {
             refuse(lw, n, "the EXITWHILE group in front of the EXITFOR group in a FOR that is "
                           "not over one range (not measured)");
@@ -9468,7 +9476,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
     }
     else
     {
-        if (for_over_list(lw, n, var, reverse, nitems, body))
+        if (for_over_list(lw, n, var, reverse, nitems, body, ef))
         {
             lw->loop_exit = saved_exit;
             return;
@@ -11799,7 +11807,11 @@ static void lower_on_statement(lowerer *lw, const fe_node *n)
         refuse(lw, n, "ON with this condition or with more than one condition");
         return;
     }
-    if (lw->in_nested || lw->sub_depth || lw->in_handler)
+    /* ND-100: ON ... ENDON in the body of a FOR over a list is built (PLANC-100 F EYH, EYL:
+     * the handler's word the next free one behind the body's word, -167 behind -170; the
+     * handler stays in force behind the ENDFOR, EYL 540 "JPL * -24" to it). On the
+     * ND-500 it was not measured. */
+    if (lw->in_nested || (lw->sub_depth && lw->res->opt.data_layout != 100) || lw->in_handler)
     {
         refuse(lw, n,
                "ON ... ENDON inside a routine that is inside a routine, inside "
@@ -12016,9 +12028,12 @@ static void lower_erreturn_statement(lowerer *lw, const fe_node *n)
     ir_expr *v;
     /* ND-100: ERRETURN in a routine one level inside a routine is built (probe EZ4,
      * tests/oracle100: the value into A, then JMP I through the inner routine's return
-     * word, which comes back at the caller's JPL I (5ERET). Deeper and on the ND-500 it
-     * was not measured. */
-    if ((lw->in_nested && !(lw->in_nested == 1 && lw->res->opt.data_layout == 100)) ||
+     * word, which comes back at the caller's JPL I (5ERET). Two levels deep the same (EYK:
+     * the innermost routine's JMP I ,B -167 comes back at the middle one's word behind the
+     * call, JMP I ,B -171, and that at the outer routine's JPL I (5ERET). Deeper and on the
+     * ND-500 it was not measured. */
+    if ((lw->in_nested &&
+         !(lw->in_nested <= 2 && lw->res->opt.data_layout == 100)) ||
         lw->sub_depth || lw->routine->is_main)
     {
         refuse(lw, n,

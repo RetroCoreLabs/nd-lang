@@ -1,0 +1,16 @@
+MODULE eyb
+% FOR over a list in the main program; a range whose high end is a call
+INTEGER ARRAY : stack(0:300)
+INTEGER : y, i
+ROUTINE VOID,INTEGER : f
+  3 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: y
+FOR i IN 10,1:f DO
+  y + i =: y
+ENDFOR
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

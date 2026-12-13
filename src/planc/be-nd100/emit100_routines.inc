@@ -690,6 +690,21 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
     {
         /* a 32-bit value parameter: STD ,B d into the frame round it (NR8) */
     }
+    else if (nested && a->mode == IRA_READWRITE && a->size == 4 && a->e != NULL &&
+             a->e->size == 4 && long_is_place(a->e))
+    {
+        /* a 32-bit READ WRITE parameter whose argument is a data-element: the value in
+         * front of the call as for a value parameter, LDD I l ; STD ,B -170, and back
+         * behind it as for a WRITE one, LDD ,B -170 ; STD I l (EYM an INTEGER4 of the
+         * module, EYN a local of the routine round it). Other arguments were not
+         * measured. */
+    }
+    else if (nested && a->mode == IRA_READWRITE && a->size == 4)
+    {
+        refuse(em, "a 32-bit READ WRITE parameter of a routine inside a routine whose "
+                   "argument is not a data-element (not measured, BUGS.md nd100 D2)");
+        return 1;
+    }
     else if (nested && a->mode == IRA_WRITE && a->size == 4 && a->e != NULL &&
              a->e->size == 4 && long_is_place(a->e))
     {
@@ -699,10 +714,19 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         st->nback++;
         return 0;
     }
+    else if (nested && a->mode == IRA_WRITE && a->size == 4 && a->e != NULL &&
+             a->e->size == 4 && a->e->kind == IRX_ELEM)
+    {
+        /* a 32-bit WRITE parameter whose argument is an element of an INTEGER4 ARRAY:
+         * nothing in front of the call, LDD ,B -170 ; SAX 4 ; STD ,X I la behind it (EYO
+         * la(2)); back_store refuses the kinds of index that were not measured */
+        st->nback++;
+        return 0;
+    }
     else if (nested && a->mode == IRA_WRITE && a->size == 4)
     {
         refuse(em, "a 32-bit WRITE parameter of a routine inside a routine whose argument is "
-                   "not a data-element (not measured, BUGS.md nd100 D2)");
+                   "not a data-element or an element (not measured, BUGS.md nd100 D2)");
         return 1;
     }
     else if (nested && a->mode != IRA_DESC &&
@@ -1165,6 +1189,12 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
              * (R8N14: nothing behind JPL I (put8 ; JPL I (5ERET) */
             continue;
         }
+        if (nested && a->size == 4 && !long_is_place(a->e))
+        { /* EYO: an element, LDD ,B -170 ; SAX 4 ; STD ,X I la (emit100_back.inc) */
+            back_store(em, a, i != st->last_back, st->back_t, &st->nback_t,
+                       frame_at(em, (int64_t)a->offset));
+            continue;
+        }
         if (nested && a->size == 4)
         { /* EZ2: LDD ,B -170 ; STD I l (call_check_arg took a data-element only) */
             insn(em, "ldd ,b %d", frame_at(em, (int64_t)a->offset));
@@ -1188,7 +1218,7 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
             !(a->size == 2 && a->e->size == 4 && long_is_place(a->e)))
         {
             /* an element or a component: emit100_back.inc */
-            back_store(em, a, i != st->last_back, st->back_t, &st->nback_t);
+            back_store(em, a, i != st->last_back, st->back_t, &st->nback_t, 0);
             continue;
         }
         need_x(em);
@@ -2011,17 +2041,21 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
     const ir_hidden *h;
     for (h = rt->hidden; h != NULL; h = h->next)
     {
-        /* the value of a store into BYTES (EZ9), a handler (EZ6) and a FOR over a list (EZ7,
-         * EZC) in the routine round it are built; the other words were not measured */
-        if (h->kind != IRH_FILL_VALUE && h->kind != IRH_HANDLER && h->kind != IRH_FOR_LIST)
+        /* the value of a store into BYTES (EZ9), a handler (EZ6), a FOR over a list (EZ7,
+         * EZC) and the limit of a FOR over a range (EYI: "1:n+1" into -166, the first free
+         * word behind the inner routine's -170 and -167) and a CASE selector (EYJ "n + 1"
+         * into -167 behind -171 and -170) in the routine round it are built; the other
+         * words were not measured */
+        if (h->kind != IRH_FILL_VALUE && h->kind != IRH_HANDLER && h->kind != IRH_FOR_LIST &&
+            h->kind != IRH_FOR_LIMIT && h->kind != IRH_CASE_SELECTOR)
         {
             break;
         }
     }
     if (h != NULL)
     {
-        refuse(em, "a routine inside a routine that has a FOR limit, a CASE selector or "
-                   "another word worked out once (not measured, BUGS.md nd100 D2)");
+        refuse(em, "a routine inside a routine that has a word of the frame of this kind "
+                   "worked out once (not measured, BUGS.md nd100 D2)");
         return start;
     }
     /* An array declared in the routine round it is built the ordinary way (EZ8: "loc(1:3)"
@@ -2072,7 +2106,38 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
      * up by the number of waiting words it used (em->shift, frame_peek).
      * LIMIT: measured with one and two inner routines (NAE, NAP); a local of the outer
      * routine declared behind an inner routine is moved the same way, not measured. */
-    em->pool_base = (int)(sub->frame_size / 2u) - X_PARAM + em->sub_cum;
+    /* RULE: a word the front end made for a statement of this inner routine (the body
+     * word of a FOR over a list, EYC) is not one of its words: it is taken as a value that
+     * waits is, the first free word behind the inner routine's own words (-167 behind the
+     * return word -170; hid_elsewhere in emit100_on.inc), so the words start at the
+     * `before` of the first such word.
+     * LIMIT: when the front end gave such words, anything laid out behind the inner
+     * routine (a later inner routine, a word of the routine round it) is refused: where
+     * the real compiler puts it was not measured. */
+    {
+        uint32_t top = sub->frame_size;
+        for (h = rt->hidden; h != NULL; h = h->next)
+        {
+            for (s = sub_entry->next; s != end && s != NULL; s = s->next)
+            {
+                if (s == h->at)
+                {
+                    break;
+                }
+            }
+            if (s == h->at && h->before < top)
+            {
+                top = h->before;
+            }
+        }
+        if (top != sub->frame_size && rt->frame_size > sub->frame_size)
+        {
+            refuse(em, "a word of the frame laid out behind a routine inside a routine that "
+                       "has a FOR over a list (not measured, BUGS.md nd100 D2)");
+            return start;
+        }
+        em->pool_base = (int)(top / 2u) - X_PARAM + em->sub_cum;
+    }
     em->max_frame = em->pool_base;
     em->sub = sub;
     insn(em, "copy sl dx");

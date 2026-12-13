@@ -4202,12 +4202,45 @@ behind the main program is BUILT (EN1, EN7).
   name (not measured). Also from EZL: `COPY SD DA` leaves T as it was and the step of a FOR
   takes X from T when T holds the control variable (`COPY ST DX`, `loop_step`). QF11 is not in
   `tests/bytes/MATCH`; our ND-500 code for it now has G's order (read by hand, not byte-checked).
-  Refused, not measured: a range whose
-  ends are other worked-out values (a call, a 32-bit value) or whose control variable is not a
-  16-bit local or INTEGER of the module, a set or another worked-out item, a FOR
-  over a list in a routine inside a routine or with a handler in its body, a 32-bit READ WRITE argument or one that is not a
-  data-element, a FOR limit or CASE selector worked out once in the routine round it, ERRETURN
-  two levels deep. Taken, not measured: an array declared behind the inner routine. **Built
+  **Built 2026-12-13 (EZQ to EZU, EYA to EYO in `tests/oracle100`, goldens in
+  `tests/nd100-golden`, in the `e2e_nd100` must list, object and program file equal to real
+  PLANC-100 F, `tools/oracle/planc100-oracle.sh --batch`):** a range end that is an INTEGER of
+  the module alone, `LDT I m` in each test (EZQ main, output 30; EZT routine, 44); a high end
+  the sum of two of them, `LDA I m ; ADD I k ; STA ,B -172 ; COPY SA DT` and the low end loaded
+  again (EZU, 24); a high end that is a call with no parameters, `JPL I f ; JPL I (5ERET ; STA
+  ,B -172 ; COPY SA DT` (EYB, 16); items an INTEGER of the module plus a constant and a
+  parameter minus one, `LDA I x ; AAA 2`, `LDA ,B -172 ; AAA -1` (EZR, 17), a parameter times a
+  constant, `MPY` to the constant's word (EZS, 16), two INTEGERs of the module multiplied and
+  subtracted (EYE, 8); the control variable as an item of its own list: no store at all, only
+  the `JPL` (EYD a parameter, 13; EYF a local, 13; EYG an INTEGER of the module, 2;
+  `for_self_item` in `emit100.c`) - before this our compiler wrote `LDA ,B -172 ; STA ,B -172`
+  there for a parameter, a wrong object that printed the right number; the EXITWHILE group in
+  front of the EXITFOR group in a FOR over a list: the jump behind the last value goes
+  straight to the EXITFOR group, the jump behind the body is still written (EYA 511 `JMP * 15`
+  to 526, 521 `JMP * 5`; output 100; ND-100 only, `for_over_list` in `lower.c`); a FOR over a
+  list in a routine inside a routine, its body word the first free word behind the inner
+  routine's words (EYC: return word -170, body word -167, output 7; `hid_elsewhere` in
+  `emit100_on.inc`, `pool_base` in `emit_sub`); a FOR limit (EYI `1:n+1` into -166, 15) and a
+  CASE selector (EYJ `n + 1` into -167, 25, with the real compiler's warning OUT OF RANGE) in the
+  routine round an inner routine, the first free word behind the inner routine's words;
+  ERRETURN two levels deep (EYK: the innermost `JMP I ,B -167` comes back at the middle
+  routine's `JMP I ,B -171` behind its call, then at the outer `JPL I (5ERET`; prints 2 and
+  then NO ROUTINEERROR HANDLER); ON ... ENDON in the body of a FOR over a list, its word -167
+  behind the body word -170, in force behind the ENDFOR too (EYH 107; EYL 1207, the call
+  behind the ENDFOR has `JPL * -24` to the handler); a 32-bit READ WRITE parameter of an inner
+  routine whose argument is a data-element, `LDD I l ; STD ,B -170` in front and `LDD ,B -170 ;
+  STD I l` behind (EYM of the module, 70007; EYN a local round it, 170002); a 32-bit WRITE
+  parameter of an inner routine whose argument is an element with a constant index, `LDD ,B
+  -170 ; SAX 4 ; STD ,X I la` (EYO, 70002; `back_store` in `emit100_back.inc`).
+  Refused, not measured: a range end or item of another worked-out form (a product as an end,
+  a call with parameters, a 32-bit value), a control variable that is not a 16-bit local,
+  parameter or INTEGER of the module, a set in the list (T9); a FOR over a list in an inner
+  routine with anything of the frame laid out behind that inner routine; RETURN inside the body
+  of a FOR over a list in an inner routine; the EXITWHILE group first in a FOR over an array, a
+  linked list or a pointer, or over a list on the ND-500; ON ... ENDON in such a body on the
+  ND-500; ERRETURN three levels deep; a 32-bit WRITE or READ WRITE argument of an inner routine
+  that is an element with an index other than a constant, a component, or copied back in front
+  of another parameter. Taken, not measured: an array declared behind the inner routine. **Built
   2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
   inside a routine, the innermost code first, each a local subroutine of the outermost frame
   (`emit_sub` in `src/planc/be-nd100/emit100_routines.inc`). **Round fourteen (2026-10-19, E10):

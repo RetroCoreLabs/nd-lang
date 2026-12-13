@@ -1,0 +1,20 @@
+MODULE eyi
+% a routine inside a routine; the routine round it has a FOR over a range whose limit is worked out
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  INTEGER : i
+  ROUTINE VOID,VOID (INTEGER) : add(a)
+    y + a =: y
+  ENDROUTINE
+  0 =: y
+  FOR i IN 1:n+1 DO
+    add(i)
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(4)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,19 @@
+MODULE eyn
+% a routine inside a routine with a 32-bit READ WRITE parameter; the argument an INTEGER4 local of the routine round it
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : l
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  INTEGER4 : k
+  ROUTINE VOID,VOID (INTEGER4 READ WRITE) : bump(a)
+    a + 70000 + n =: a
+  ENDROUTINE
+  100000 =: k
+  bump(k)
+  k =: l
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2)
+OUTPUT(1,'I11',l)
+ENDROUTINE
+ENDMODULE

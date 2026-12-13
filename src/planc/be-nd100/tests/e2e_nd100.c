@@ -875,6 +875,35 @@ static const char *const must_object[] = {
     /* a range in the list whose low end is an INTEGER of the module and whose high end is
      * worked out into a word of the frame (EZO m:n+1 in a routine, EZP 2:m-1 in main) */
     "EZO", "EZP",
+    /* a range whose high end is an INTEGER of the module (EZQ main, EZT routine: LDT I m) or
+     * the sum of two of them (EZU); items an INTEGER of the module plus a constant, a
+     * parameter minus one (EZR) and a parameter times a constant (EZS) */
+    "EZQ", "EZR", "EZS", "EZT", "EZU",
+    /* items two INTEGERs of the module multiplied and subtracted (EYE); the control variable
+     * as an item of its own list, no store written for it: a parameter (EYD), a local (EYF),
+     * an INTEGER of the module (EYG) */
+    "EYD", "EYE", "EYF", "EYG",
+    /* a range whose high end is a call with no parameters (EYB 1:f: JPL I f, then the end
+     * into a word of the frame and T) */
+    "EYB",
+    /* the EXITWHILE group in front of the EXITFOR group in a FOR over a list (EYA: the jump
+     * behind the last value straight to the EXITFOR group); a FOR over a list in a routine
+     * inside a routine (EYC: its body word -167 behind the inner return word -170) */
+    "EYA", "EYC",
+    /* a routine inside a routine whose routine round it has a FOR limit (EYI -166) or a
+     * CASE selector (EYJ -167) worked out into the first free word behind the inner words */
+    "EYI", "EYJ",
+    /* ERRETURN two levels deep: the innermost JMP I ,B -167 back to the middle routine's JMP
+     * I ,B -171 behind its call, then the outer JPL I (5ERET (EYK) */
+    "EYK",
+    /* ON ... ENDON in the body of a FOR over a list, its word -167 behind the body word -170,
+     * in force behind the ENDFOR too (EYH, EYL) */
+    "EYH", "EYL",
+    /* a 32-bit READ WRITE parameter of a routine inside a routine, the argument a data-element
+     * (EYM of the module, EYN a local round it: LDD ; STD ,B -170 in front, back behind); a
+     * 32-bit WRITE one whose argument is an element with a constant index (EYO: LDD ,B -170 ;
+     * SAX 4 ; STD ,X I la) */
+    "EYM", "EYN", "EYO",
     /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
      * through the inner routine's return address (EZ5) */
     "EZ5%MON-CALL-1B-A00",

@@ -970,7 +970,8 @@ static void long_loop_step(emitter *em, const ir_stmt *s, int down);
 static void long_incr(emitter *em, const ir_expr *e);
 /* emit100_back.inc, included further down: a WRITE parameter copied back into an element */
 static int back_ok(const emitter *em, const ir_arg *a);
-static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill);
+static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill,
+                       int nested_d);
 /* emit100_shift.inc, included further down: NOT, ABS, SHIFT and ** */
 static void word_inv(emitter *em, const ir_expr *e);
 static void word_abs(emitter *em, const ir_expr *e);
@@ -3448,6 +3449,26 @@ static void statement_erreturn(emitter *em, const ir_stmt *s)
     routine_erreturn(em, s);
 }
 
+/* A value of a FOR over a list that is the control variable itself ("FOR n IN 3,n,7"):
+ * PLANC-100 F writes no store for it, only the JPL to the body - a parameter (EYD 465-466:
+ * "JPL * 6 ; JPL * 5"), a local (EYF 467-470) and an INTEGER of the module (EYG 504-505)
+ * alike. The store the front end makes in front of the IRS_SUB_CALL is left out. */
+static int for_self_item(const emitter *em, const ir_stmt *s)
+{
+    const ir_expr *st = s->e;
+    if (s->next == NULL || s->next->kind != IRS_SUB_CALL || st == NULL ||
+        st->kind != IRX_STORE || st->a == NULL || st->b == NULL || st->a->size != 2 ||
+        st->b->size != 2)
+    {
+        return 0;
+    }
+    if (st->a->kind == IRX_LOCAL && st->b->kind == IRX_LOCAL)
+    {
+        return st->a->value == st->b->value;
+    }
+    return is_global(em, st->a) && is_global(em, st->b) && st->a->var == st->b->var;
+}
+
 static void statement(emitter *em, const ir_stmt *s)
 {
     /* What A, T and X hold is carried from the statement before by the register memory
@@ -3485,6 +3506,10 @@ static void statement(emitter *em, const ir_stmt *s)
     switch (s->kind)
     {
     case IRS_EVAL:
+        if (for_self_item(em, s))
+        {
+            break; /* nothing written (EYD, EYF, EYG) */
+        }
         statement_eval(em, s);
         break;
     case IRS_ASM: /* one instruction of a "$*" line: emit100_asm.inc */
@@ -3560,7 +3585,16 @@ static void statement(emitter *em, const ir_stmt *s)
     case IRS_SUB_CALL:
     case IRS_SUB_RETURN:
     case IRS_SUB_END:
-        if (em->sub != NULL && s->kind == IRS_SUB_RETURN && !em->on_depth)
+        if (em->sub != NULL && s->kind == IRS_SUB_RETURN && !em->on_depth &&
+            em->for_list && s->slot == em->sub->sub_slot)
+        {
+            refuse(em, "RETURN inside the body of a FOR over a list in a routine inside a "
+                       "routine (not measured)");
+            break;
+        }
+        /* the end of the body of a FOR over a list inside the inner routine is the
+         * JMP I ,B d of the FOR's own word (EYC 475), not the inner routine's return */
+        if (em->sub != NULL && s->kind == IRS_SUB_RETURN && !em->on_depth && !em->for_list)
         {
             routine_return(em, s); /* the end of a routine inside a routine */
             break;

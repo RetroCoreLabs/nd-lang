@@ -151,10 +151,53 @@ static void on_reset(emitter *em)
     em->max_frame = em->frame_words;
 }
 
+/* RULE: a word the front end made for a statement of a routine inside this one (the
+ * body word of a FOR over a list inside the inner routine, EYC) is taken while that inner
+ * routine is written - it stands in front of this routine (emit_sub) - and is passed over
+ * when the routine round it, or another inner routine, is written.
+ * WHY: EYC, real PLANC-100 F: the inner routine's return word is -170 and the body word of
+ * its FOR over a list -167, the first free word behind the inner routine's words, as a
+ * value that waits there takes it (pool_base, emit_sub); the outer routine has no word
+ * for it.
+ * LIMIT: one level; a word of a statement of a routine inside an inner routine is passed
+ * over at both levels and its first use is refused (no place). */
+static int hid_elsewhere(const emitter *em, const ir_stmt *at)
+{
+    const ir_stmt *s;
+    for (s = em->rt->body; s != NULL; s = s->next)
+    {
+        const ir_stmt *end;
+        const ir_stmt *t;
+        const ir_routine *r = sub_region(em, em->rt, s, &end);
+        if (r == NULL)
+        {
+            continue;
+        }
+        for (t = s; t != NULL && t != end->next; t = t->next)
+        {
+            if (t == at)
+            {
+                return r != em->sub;
+            }
+        }
+        s = end;
+    }
+    return 0;
+}
+
+static void hid_pass_over(emitter *em)
+{
+    while (em->hid != NULL && hid_elsewhere(em, em->hid->at))
+    {
+        em->hid = em->hid->next;
+    }
+}
+
 /* In front of every statement: the words the front end made for this statement get
  * their places. */
 static void on_statement_start(emitter *em, const ir_stmt *s)
 {
+    hid_pass_over(em);
     if (em->hid == NULL || em->hid->at != s)
     {
         return;
@@ -176,6 +219,7 @@ static void on_statement_start(emitter *em, const ir_stmt *s)
 /* The end of a routine's statements: every word the front end made must have come. */
 static void on_routine_end(emitter *em)
 {
+    hid_pass_over(em);
     if (em->hid != NULL && !em->why)
     {
         refuse(em, "a word of the stack element whose statement never came (a fault of "
@@ -458,13 +502,24 @@ static void on_entry(emitter *em, const ir_stmt *s)
  * end (EZK, the range empty), an INTEGER of the module as the low end and a high end worked
  * out into a word of the frame (EZO "m:n+1", EZP "2:m-1"). A value that waits inside the body
  * takes the first free word behind the body's return word (EZM, on_wait_check).
+ * Also built (BUGS.md nd100 D2, 2026-12-13): a high end an INTEGER of the module alone
+ * (EZQ, EZT), the sum of two such words (EZU) or a call with no parameters (EYB); items one
+ * of those plus, minus or times a constant or another of them (EZR, EZS, EYE); the control
+ * variable as its own item, no store (EYD, EYF, EYG; for_self_item in emit100.c); a FOR over
+ * a list in a routine inside a routine (EYC) and a handler in its body (EYH, EYL).
  * LIMIT, each refused by name: a low end other than a constant, a 16-bit local or parameter
- * or an INTEGER of the module; a high end other than a constant, a 16-bit local or parameter,
- * or one of those or an INTEGER of the module plus or minus a constant (not measured: an
- * INTEGER of the module alone, a call, a product); a set or another worked-out item, a control
- * variable that is not a 16-bit local or INTEGER of the module, a FOR over a list in a
- * routine inside a routine or in a handler, a handler in its body (not measured).
+ * or an INTEGER of the module; a high end or an item of another worked-out form (a product
+ * as an end, a call with parameters); a set, a control variable that is not a 16-bit local,
+ * parameter or INTEGER of the module, a FOR over a list in a handler (not measured).
  */
+/* A 16-bit constant, local or parameter, or INTEGER of the module: the operands the
+ * measured worked-out items and range ends of a FOR over a list are made of. */
+static int for_simple_word(const emitter *em, const ir_expr *x)
+{
+    return x != NULL && x->size == 2 &&
+           (x->kind == IRX_CONST || x->kind == IRX_LOCAL || is_global(em, x));
+}
+
 static int for_value_ok(const emitter *em, const ir_stmt *call)
 {
     const ir_stmt *t;
@@ -505,9 +560,19 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
             /* measured: a local or an INTEGER of the module plus or minus a constant (EZO
              * n+1, EZP m-1); any other worked-out end (a call, a product) is refused */
             const ir_expr *hi = start->e->a;
-            if (hi == NULL || hi->size != 2 || (hi->kind != IRX_ADD && hi->kind != IRX_SUB) ||
-                hi->a == NULL || hi->b == NULL || hi->b->kind != IRX_CONST ||
-                !(hi->a->kind == IRX_LOCAL || is_global(em, hi->a)))
+            /* and plus another of them (EZU m+k: LDA I m ; ADD I k ; STA ,B -172 ; COPY SA
+             * DT, the low end loaded again behind it) */
+            /* or a call of a routine with no in-value and no parameters (EYB 1:f: JPL I f ;
+             * JPL I (5ERET ; STA ,B -172 ; COPY SA DT, the low end loaded again) */
+            if (hi != NULL && hi->size == 2 && hi->kind == IRX_CALL && hi->callee != NULL &&
+                hi->a == NULL && hi->nargs == 0)
+            {
+                hi = NULL; /* measured; the checks of the step below still apply */
+            }
+            else if (hi == NULL || hi->size != 2 ||
+                (hi->kind != IRX_ADD && hi->kind != IRX_SUB) ||
+                !for_simple_word(em, hi->a) || !for_simple_word(em, hi->b) ||
+                hi->a->kind == IRX_CONST || (hi->b->kind != IRX_CONST && hi->kind != IRX_ADD))
             {
                 return 0;
             }
@@ -516,7 +581,10 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
         if (step == NULL || step->kind != IRS_LOOP_UP || step->label != before->label ||
             step->e == NULL || step->e2 == NULL || step->e->size != 2 ||
             !(step->e->kind == IRX_LOCAL || is_global(em, step->e)) || step->e2->size != 2 ||
-            !(step->e2->kind == IRX_CONST || step->e2->kind == IRX_LOCAL) || start == NULL ||
+            /* the high end an INTEGER of the module alone: LDT I m in each test (EZQ, EZT) */
+            !(step->e2->kind == IRX_CONST || step->e2->kind == IRX_LOCAL ||
+              is_global(em, step->e2)) ||
+            start == NULL ||
             start->kind != IRS_EVAL || start->e == NULL || start->e->kind != IRX_STORE ||
             start->e->a == NULL || start->e->a->size != 2)
         {
@@ -537,19 +605,27 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
     {
         return 0;
     }
-    /* EZA a constant and a local; EZF an INTEGER of the module and a local plus a constant */
-    return st->a->kind == IRX_CONST || st->a->kind == IRX_LOCAL || is_global(em, st->a) ||
-           (st->a->kind == IRX_ADD && st->a->a != NULL && st->a->a->kind == IRX_LOCAL &&
-            st->a->b != NULL && st->a->b->kind == IRX_CONST);
+    /* EZA a constant and a local; EZF an INTEGER of the module and a local plus a constant;
+     * EZR an INTEGER of the module plus a constant (LDA I x ; AAA 2) and a parameter minus
+     * one (LDA ,B -172 ; AAA -1); EZS a parameter times a constant (LDA ,B -172 ; MPY to
+     * the constant's word); EYE two INTEGERs of the module multiplied and subtracted
+     * (MPY I m, the other still in A; LDA I k ; SUB I m). Other worked-out items are
+     * refused (not measured). */
+    if (st->a->kind == IRX_CONST || st->a->kind == IRX_LOCAL || is_global(em, st->a))
+    {
+        return 1;
+    }
+    return (st->a->kind == IRX_ADD || st->a->kind == IRX_SUB || st->a->kind == IRX_MUL) &&
+           st->a->a != NULL && st->a->a->kind != IRX_CONST && for_simple_word(em, st->a->a) &&
+           for_simple_word(em, st->a->b);
 }
 
 static void for_entry(emitter *em, const ir_stmt *s)
 {
     int d;
-    if (em->on_depth || em->sub != NULL)
+    if (em->on_depth)
     {
-        refuse(em, "a FOR over a list of values in a routine inside a routine or in a "
-                   "handler (not measured)");
+        refuse(em, "a FOR over a list of values in a handler (not measured)");
         return;
     }
     d = frame_at(em, (int64_t)s->slot); /* where on_take put the word */
@@ -580,17 +656,15 @@ static void on_statement(emitter *em, const ir_stmt *s)
             for_entry(em, s);
             return;
         }
-        if (em->for_list)
-        {
-            refuse(em, "ON ... ENDON inside a FOR over a list of values (not measured)");
-            return;
-        }
+        /* ON ... ENDON in the body of a FOR over a list: the ordinary handler, its word
+         * the next free one behind the body's word (EYH 514-522: COPY SL DX ; STX ,B -167
+         * behind the body's STX ,B -170) */
         on_entry(em, s);
         return;
     case IRS_SUB_CALL:
         /* a value of a FOR over a list: JPL to the body, which comes back to the word
          * behind it (EZA 466, 471, 474) */
-        if (em->on_depth || em->sub != NULL || !for_value_ok(em, s))
+        if (em->on_depth || !for_value_ok(em, s))
         {
             refuse(em, "a FOR over a list with an item that is not a constant or a 16-bit "
                        "data-element of the frame, a range with ends of a form that was not "
@@ -607,9 +681,10 @@ static void on_statement(emitter *em, const ir_stmt *s)
         it->call = 1;
         return;
     case IRS_SUB_RETURN:
-        if (em->for_list && s->e == NULL)
+        if (em->for_list && s->e == NULL && !em->on_depth)
         {
-            /* the end of the body: JMP I ,B d (EZA 503, EZB 503 and 522) */
+            /* the end of the body: JMP I ,B d (EZA 503, EZB 503 and 522); the ENDON of a
+             * handler inside the body is the one below (EYH) */
             insn(em, "jmp i ,b %d", frame_at(em, (int64_t)s->slot));
             regs_dead(em);
             return;
@@ -625,7 +700,7 @@ static void on_statement(emitter *em, const ir_stmt *s)
         regs_dead(em);
         return;
     case IRS_SUB_END:
-        if (em->for_list)
+        if (em->for_list && !em->on_depth)
         {
             em->for_list--;
             return;

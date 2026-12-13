@@ -1,0 +1,26 @@
+MODULE eyl
+% FOR over a list with ON ROUTINEERROR in its body; a call that fails behind the ENDFOR
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : fail(p)
+  IF p = 2 THEN p ERRETURN ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  INTEGER : i
+  0 =: y
+  FOR i IN 1,2,n DO
+    ON ROUTINEERROR DO
+      y + 100 =: y
+    ENDON
+    fail(i)
+    y + i =: y
+  ENDFOR
+  fail(2)
+  y + 1000 =: y
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(4)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

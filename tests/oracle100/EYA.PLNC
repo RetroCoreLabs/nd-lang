@@ -1,0 +1,17 @@
+MODULE eya
+% FOR over a list in the main program; in its body a WHILE whose EXITWHILE group is in front of the EXITFOR group
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, y
+PROGRAM : main
+  INISTACK stack
+  0 =: y
+  FOR n IN 4, 9, 2 DO
+    WHILE n >< 9
+  EXITWHILE
+    y + 100 =: y
+  EXITFOR
+    y + 1 =: y
+  ENDFOR
+  OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

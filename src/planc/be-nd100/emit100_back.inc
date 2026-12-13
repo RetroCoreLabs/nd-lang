@@ -45,8 +45,13 @@ static int back_ok(const emitter *em, const ir_arg *a)
 }
 
 /* The copy-back of the argument a: `more` is 1 when another parameter is copied back
- * behind it. *spills counts the words kept (the caller gives them back). */
-static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill)
+ * behind it. *spills counts the words kept (the caller gives them back). `nested_d`: not
+ * 0 for a parameter of a routine inside a routine, which lies in the frame round it at
+ * ,B nested_d and not in a new stack element (EYO: LDD ,B -170 ; SAX 4 ; STD ,X I la).
+ * Measured for a 32-bit element with a constant index and nothing copied back behind it
+ * only; the rest is refused. */
+static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill,
+                       int nested_d)
 {
     const ir_expr *e = a->e;
     int n = (int)(a->offset / 2u);
@@ -67,10 +72,24 @@ static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int
         {
             return;
         }
+        if (nested_d != 0 && (p.kind != LK_ELEM || p.ix != 0 || more))
+        {
+            refuse(em, "a 32-bit WRITE parameter of a routine inside a routine whose argument "
+                       "is an element with an index that is not a constant, or with another "
+                       "parameter copied back behind it (not measured, BUGS.md nd100 D2)");
+            return;
+        }
         long_hold(em, &p);
         long_free_a(em); /* a doubled index in A waits in a word: STA ,B t */
-        need_x(em);
-        insn(em, "ldd ,x %d", n);
+        if (nested_d != 0)
+        {
+            insn(em, "ldd ,b %d", nested_d);
+        }
+        else
+        {
+            need_x(em);
+            insn(em, "ldd ,x %d", n);
+        }
         if (p.kind == LK_ELEM)
         {
             if (p.ix == 0)
@@ -99,6 +118,12 @@ static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int
             insn(em, "std ,b %d", t);
             spill_t[(*nspill)++] = t;
         }
+        return;
+    }
+    if (nested_d != 0)
+    {
+        refuse(em, "a one-word WRITE parameter of a routine inside a routine whose argument "
+                   "is an element or a component (not measured)");
         return;
     }
     if (e->kind == IRX_ELEM)

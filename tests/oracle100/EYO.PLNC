@@ -1,0 +1,16 @@
+MODULE eyo
+% a routine inside a routine with a 32-bit WRITE parameter; the argument an element of an INTEGER4 ARRAY of the module
+INTEGER ARRAY : stack(0:300)
+INTEGER4 ARRAY : la(1:3)
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER4 WRITE) : sets(a)
+    70000 + n =: a
+  ENDROUTINE
+  sets(la(2))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2)
+OUTPUT(1,'I11',la(2))
+ENDROUTINE
+ENDMODULE
