@@ -414,6 +414,8 @@ struct fe_sym
                          parse.c); 2: one that an IMPORT of the same name in the inner module
                          took (import_meets_outer in parse.c). Either goes back to the outer
                          module at the inner ENDMODULE */
+    int label_placed;   /* SY_LABEL: 1 once "name :" has been read (PLANC-500 G: bits 1AH-1DH
+                           of the entry's word +24 not 0, 0800D39B; parse_label_statement) */
     int label_unplaced; /* SY_LABEL: 1 from its declaration until "name :" is read in
                            front of a statement; such a label is named at the ENDROUTINE
                            (routine_undeclared_names in parse.c; probe QD35). Not set for

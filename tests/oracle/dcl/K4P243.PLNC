@@ -1,0 +1,14 @@
+MODULE m
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID,VOID : r
+LABEL : lab
+INTEGER : x
+lab : x + 1 =: x
+lab
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r
+ENDROUTINE
+ENDMODULE

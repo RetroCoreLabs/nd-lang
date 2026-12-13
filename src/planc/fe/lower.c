@@ -11960,7 +11960,15 @@ static void lower_do_statement(lowerer *lw, const fe_node *n)
 static void lower_labelled_statement(lowerer *lw, const fe_node *n)
 {
     /* label : statement (S-005). A label emits nothing but a place to jump to. */
-    label_entry *l = label_of(lw, n->sym);
+    label_entry *l;
+    if (!n->sym)
+    {
+        /* a label placed a second time: the parser gave IDENTIFIER ALREADY SPECIFIED/DECLARED
+         * (parse_label_statement), so there is nothing to lower */
+        lw->failed = 1;
+        return;
+    }
+    l = label_of(lw, n->sym);
     if (l->depth >= 0)
     {
         refuse(lw, n, "a label that stands at two statements");

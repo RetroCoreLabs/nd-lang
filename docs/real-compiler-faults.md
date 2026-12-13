@@ -1402,3 +1402,11 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   the source kind word 080073C4 is 1, 08007DB2; the INLINE expansion itself pushes kind 1 at 08007E8B-08007E8F).
   After it neither compiler prints a summary line. **PLANC-500 G** stops with `ASSERT VIOLATION AT 01000016001`.
   **Ours:** refuses every INLINE routine heading by name, so K4P222 is in neither MANIFEST (PLAN.md row K4).
+
+## A LABEL READ placed in front of a statement: no summary line on either compiler (K4P244, 2026-12-13)
+
+- **Real (both):** `LABEL READ : lab` in a routine, then `lab : 1 =: n`. **PLANC-500 G** prints no message and no
+  summary line; the compiler program exits (nd500x: "program exited", 214073 instructions). **PLANC-100 F** prints
+  no summary line either. What the label placing (G `0800D33C`, class D at `0800D37C`) does with a READ label is not
+  read. **Ours:** refuses the placing of a LABEL READ or WRITE by name (`parse_label_statement`), so K4P244 is in
+  neither MANIFEST (PLAN.md row K4).

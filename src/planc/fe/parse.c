@@ -9197,33 +9197,71 @@ static fe_node *parse_return_statement(parser *p, const planc_token *t)
     return n;
 }
 
-/* label : statement. Returns NULL when t does not start a labelled statement. */
+/* A label placed: "name :". Returns NULL when t is no label.
+ *
+ * PLANC-500 G, the expression statement 0800D33C (where the statement table sends kind 04,
+ * through 080046D2 in a body and 0800D33C in the lists inside a construct): it reads the first
+ * symbol (0800BF1A); when that is of kind 4 (0800D376) and its entry has class D, LABEL
+ * (bits 1CH-1FH of +4, 0800D37C), the statement is the placing of that label, whatever
+ * follows:
+ *   - 0800C67E expects kind 33H, ":" (0800D385). Any other symbol gives EXPECTS ":" ILLEGAL
+ *     SYNTAX "<symbol>" and is put back (its catcher 0800C732 puts the symbol back, 0800C618,
+ *     and returns normally), so the symbol starts the next statement;
+ *   - bits 1AH-1DH of the entry's word +24 not 0 (0800D39B): the label stands somewhere
+ *     already; IDENTIFIER ALREADY SPECIFIED/DECLARED "<label>" (descriptor 0800A418, raised
+ *     through 0800500A with code 0), and the statement's catcher 0800D344 ends the statement
+ *     normally for code 0 (no skip);
+ *   - else the label is defined for the code (GENLDEF 0801A0F9) and the field set to 0EH
+ *     (0800D3D2-0800D3D6); the statement ends (0800D3DB).
+ * The statement behind the ":" is not part of it: the list reads it as the next statement
+ * (08004A24, then the table 080048B7), also on the same line.
+ * Probes dcl/K4P231-K4P245 (equal on PLANC-100 F, tests/oracle100-fe). */
 static fe_node *parse_label_statement(parser *p, const planc_token *t)
 {
     fe_node *n;
-    if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
-        peek1(p)->sub == PLANC_OP_COLON)
+    fe_sym *y;
+    if (t->kind != PLANC_TOK_IDENT)
     {
-        fe_sym *y = lookup(p, t->text);
-        if (y && y->kind == SY_LABEL)
-        {
-            n = node(p, N_LABELLED);
-            n->sym = y;
-            y->label_unplaced = 0; /* routine_undeclared_names */
-            next(p);
-            next(p);
-            while (tk(p)->kind == PLANC_TOK_EOS)
-            {
-                next(p);
-            }
-            if (!ends_block(p))
-            {
-                add(p, n, parse_statement(p));
-            }
-            return n;
-        }
+        return NULL;
     }
-    return NULL;
+    y = lookup(p, t->text);
+    if (!y || y->kind != SY_LABEL)
+    {
+        return NULL;
+    }
+    if (y->type && y->type->access != 0)
+    {
+        /* LABEL READ (or WRITE) placed: neither PLANC-500 G nor PLANC-100 F prints a summary
+         * line (probe dcl/K4P244; real-compiler-faults.md); what they do is not read */
+        fe_refuse(p->res, t,
+                  "a LABEL READ or WRITE placed in front of a statement (no real compiler "
+                  "finishes on it): not read");
+        p->failed = 1;
+        return node(p, N_EXPR);
+    }
+    n = node(p, N_LABELLED);
+    n->sym = y;
+    next(p);
+    if (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_COLON)
+    {
+        next(p);
+    }
+    else
+    {
+        error_expects(p, ":"); /* 0800C67E kind 33H: the symbol stays */
+    }
+    if (y->label_placed)
+    {
+        /* 0800D3A4-0800D3B1; code 0, so the statement ends with no skip: not p->failed */
+        char buf[160];
+        planc_message_put(PLANC_D_ALREADY_DECLARED, buf, sizeof buf, 100, tok_name(t), NULL);
+        diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
+        n->sym = NULL; /* GENLDEF is not reached: no second place to jump to */
+        return n;
+    }
+    y->label_placed = 1;
+    y->label_unplaced = 0; /* routine_undeclared_names */
+    return n;
 }
 
 /* A name or a constant: what PLANC-500 G surely reads as the one operand behind a ","
