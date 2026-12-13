@@ -500,6 +500,7 @@ static void put_back_eos(parser *p, const planc_token *t)
 }
 
 static int is_eos(parser *p);
+static void own_error_here(parser *p, const planc_token *t, const char *text); /* directives.inc */
 static void error_syntax(parser *p);
 static fe_sym *lookup(parser *p, const char *name);
 static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_diag_id id,
@@ -578,6 +579,25 @@ static void next_line_joins(parser *p, const planc_token *bad)
 static int list_catches(parser *p, int is_body)
 {
     const planc_token *bad = tk(p);
+    if (!is_body && p->res->opt.target_machine == 100 && bad->sub == PLANC_D_TOO_MANY_NESTED)
+    {
+        /* PLANC-100 F, a macro call too deep as the first word of a statement in a list
+         * inside a construct (macros.inc, expand_macro; BUGS.md B23). Measured: the call
+         * on a line of its own goes as below (tests/oracle100-fe QP75 in IF, QP76 in DO);
+         * "IF k = 0 THEN rr ENDIF" on one line gives EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN"
+         * and ILLEGAL SYNTAX "THEN" (QP77): the catcher of a construct's list is not read */
+        size_t b = p->i;
+        while (b > 0 && p->t[b - 1].kind == PLANC_TOK_COMMENT)
+        {
+            b--;
+        }
+        if (b > 0 && !(p->t[b - 1].kind == PLANC_TOK_EOS && p->t[b - 1].sub == '\n'))
+        {
+            own_error_here(p, bad,
+                           "a macro call nested too deep behind other words on its line in a "
+                           "list inside a construct (what PLANC-100 F does then is not read)");
+        }
+    }
     next(p);
     if (!is_body)
     {

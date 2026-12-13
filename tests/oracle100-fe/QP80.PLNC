@@ -1,0 +1,13 @@
+MODULE qp80
+% B23: PLANC-100 F, a macro call nested too deep (made from probe form v3).
+$MACRO rr
+1 + rr
+$ENDMACRO
+INTEGER : k
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+rr =: k
+OUTPUT(1,'I4',k)
+ENDROUTINE
+ENDMODULE

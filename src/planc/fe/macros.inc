@@ -589,6 +589,32 @@ static int expand_macro(parser *p)
         {
             bad_call(p, at, 1); /* probe MAC21 */
         }
+        else if (p->res->opt.target_machine == 100)
+        {
+            /* PLANC-100 F (read in nd100/PLANC-100-F00.PROG, instruction trace of QP15 on
+             * nd100x; BUGS.md B23): the scanner (514b) finds the name is a macro (kind 4BH,
+             * 5193-519b) and calls the macro opener 53c9 (519e). With no parameters
+             * (53ce-53cf: count word +12 is 0, on to 5420) the opener sets 2 in the read
+             * state (5455-5457) and calls the depth check 0b68 (5458), which raises with
+             * code 0 (0b6f-0b73, 1599). The error goes out of the opener (5459), the scanner
+             * (519f) and the word reader 54cb (54cf), all through their error exits, NOT
+             * through the scanner's own error exit 04b6: the line is not cut, and the rest
+             * of the text line behind the name is still there to read. In the first word of
+             * a statement the error comes back in the statement tail (1cd8) and goes to the
+             * body list's catcher 1c3a, the path of a malformed first word
+             * (next_line_joins): the words up to the end of the statement are skipped and
+             * the word before the stopper is read again. Measured (tests/oracle100-fe
+             * QP13-QP15, QP67-QP76, QP78-QP80): text "rr + 1" leaves "1", a statement of
+             * its own: WARNING EXPRESSION DOES NOT STORE A VALUE; "rr x1 x2 x3" leaves X3, "rr x1 ; x2"
+             * X1 then X2, a text line with nothing behind the name nothing. Inside an
+             * expression the same error token goes to the expression's catcher (6254).
+             * So here the name becomes a malformed token and the rest of the line stays. */
+            planc_token err = p->t[at];
+            err.kind = PLANC_TOK_ERROR;
+            err.sub = PLANC_D_TOO_MANY_NESTED;
+            err.ivalue = 0;
+            replace_tokens(p, at, at + 1, &err, 1);
+        }
         else
         {
             size_t j = at;

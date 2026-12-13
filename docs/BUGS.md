@@ -1062,6 +1062,10 @@ MESSAGE-TO-TERMINAL handler `080033E3`: reads the rest of the line (`08001FE2`);
 (`080039A8`, text `0800876C`) and reads again with `08007614` set; then adds CR LF (`0800342A`-`08003436`) and writes the
 text as it stands to the file in `080073CC` (`0800013B`). Ours writes nothing (still OPEN: the front end has no channel
 for compile-time terminal text; this needs a driver decision). F's MESSAGE-TO-TERMINAL handler is not read.
+**Built 2026-12-13 on F: `$LOAD` inside a module** (commit "Front end, PLANC-100 F: end of the main file..."; `src/planc/fe/directives.inc`
+`load_in_module_on_f`): F's LOAD handler `1380` tests data word `1BE2` and raises COMMAND NOT PERMITTED WITHIN MODULES
+(code 23H) through `1599`, the command-error path. Probes `tests/oracle100-fe` QP65 (routine body: the next line joins,
+EXPRESSION DOES NOT STORE A VALUE) and QP66 (between declarations) are in the F MANIFEST. `$LOAD` outside a module stays refused.
 
 ## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (FIXED 2026-12-12)
 
@@ -1146,9 +1150,38 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
   read; measured, the lines after it are read as if no join happened. Ours refuses that case by name. The -1 test of
   `1BE2` at `0E8B`-`0E90` (EXIT with -1: no message) is not measured. QP02, QP55, QP56, QP58-QP61, QP63, QP64 are in
   the F MANIFEST; QP57, QP62 are not.
+  Read 2026-12-13, not enough to build (QP57, QP62 stay refused by name). `14FE`: A = data `1417`; when
+  1 <= A <= 3 (`1501`-`1507`) data `1C3A` is counted down by one (`1508`-`150A`), else data `134E` gets data `134F`
+  (`150C`-`150D`); then when data `1C32` or data `1C33` is not 0, data `1C3B` is counted down by one (`150E`-`1514`).
+  What those words hold is not read. Who writes `1BE2` (found by the pointer words holding 1BE2 - `02CF`, `0EEA`,
+  `2142`, `22E9` - and the stores through them): set to -1 at `02AC`-`02AD` (on the path where `029F`-`02A0` found it
+  0), cleared at `02BB` and `0F12`, counted UP by one at `20F6`-`20F8` and DOWN by one at `235F`-`2361`. So it is a
+  count. That the up and down counts are MODULE and ENDMODULE is a GUESS, NOT VALIDATED (the routines around
+  `20F8` and `2361` are not read); what the -1 at `02AD` means is not read, so the -1 test at `0E8B`-`0E90` stays unmeasured.
 - G's and F's tables have rows ours lacks: BUGS.md B26.
 
-## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning open)
+## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning fixed 2026-12-13, except one construct case)
+
+**F part fixed 2026-12-13** (`src/planc/fe/macros.inc` `expand_macro`, `src/planc/fe/parse.c` `list_catches`). Read in
+`nd100/PLANC-100-F00.PROG` and followed with an nd100x instruction trace of QP15 in shell mode (`-t`; code
+address = word of the file after its first 512 bytes, checked: the trace stops at `055742` = `5BE2`):
+- the scanner `514B` takes the name as a macro (kind 4BH, `5193`-`519B`) and calls the macro opener `53C9` (`519E`);
+  no parameters (count word +12 = 0, `53CE`-`53CF`) goes to `5420`; `5455`-`5457` put 2 in the read state, `5458`
+  calls the depth check `0B68`. The 16th open finds the depth word 15 (trace: 0..15 at `0B6C`) and raises code 0;
+- the error leaves `0B68` (`0B74`), the opener (`5459`), the scanner (`519F`) and the word reader `54CB` (`54CF`)
+  through their error exits - not through the scanner's error exit `04B6` that cuts the line - so the rest of the
+  text line stays. It comes back in the statement tail (`1CD8`) and goes to the body catcher `1C3A`: the path of a
+  malformed first word (parse.c next_line_joins), words skipped to the end of statement, the word before it read
+  again. QP15: "+ 1" left, "1" read again = a statement of its own, the expression statement `5B72` raises code 20H
+  (text data `1C98` "EXPRESSION DOES NOT STORE A VALUE") at `5BE2`-`5BE7` through the warning raiser `2079`.
+Measured (new probes `tests/oracle100-fe` QP67-QP81): "rr x1 x2 x3" gives X3 (QP68), "rr x1 ; x2" X1 then
+X2, "rr k k k" the warning, a text line with nothing behind the name nothing more (QP73); a call inside an expression
+(QP78-QP80) gives no END OF STATEMENT (ours gave one before). Ours on F: the name becomes a malformed token and
+the line stays. QP13-QP15, QP67-QP76, QP78-QP80 are in the F MANIFEST. Still open: "IF k = 0 THEN rr ENDIF" on one
+line (QP77: F gives EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN" and ILLEGAL SYNTAX "THEN"; the construct list's catcher is
+not read) - refused by name. QP81 differs for another reason, not of macros: "+ x1" with x1 not declared, first
+word of a statement, is ILLEGAL SYNTAX "X1" on F, ILLEGAL DATA TYPE "+" in ours (no BUGS number yet); QP81 is not
+in the MANIFEST. G unchanged. The parameter path (MAC21) on F not measured.
 
 **Fixed 2026-12-12** (`src/planc/fe/macros.inc`, `expand_macro`). Read in PLANC-500 G: the depth check `08001CBC`
 (depth word `080073C0` >= 15: the message, then return with the error mark) is called from two places that open
