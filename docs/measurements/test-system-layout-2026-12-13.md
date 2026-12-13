@@ -13,6 +13,24 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    name; no one asked you directly. Should sintranx keep starting a :BPUN by name (an addition of our own),
    or answer as real SINTRAN III does?
 
+2. **SINTRAN's own RT programs (round 6, blocks XMSG-FIDO-L03).** A real SINTRAN III always has some RT
+   programs of its own, for example one called DUMMY. A program can ask SINTRAN for "the address of the RT
+   program called DUMMY" (monitor call 151B). XMSG-FIDO-L03 does that first, and on real SINTRAN it gets an
+   answer and goes on. sintranx has no such RT programs, answers "no such RT program", and XMSG-FIDO stops
+   with `Get_Dummy_RTD ... cannot initialize`. Options: (a) (recommended) sintranx gets SINTRAN's own RT
+   program names (DUMMY first), each made to do what the real one does, measured on lane 2 one by one;
+   costs work in ndmonlib for each name; (b) keep the answer "no such RT program" and leave XMSG-FIDO red.
+   Blocks: XMSG-FIDO-L03, and any other program that looks up DUMMY or STSIN.
+
+3. **X.25 and TCP-IP background programs (round 6, B4).** Both are on the discs, but their install files
+   do things sintranx cannot do: X.25 (`X25-SYS-LOAD-C00:MODE` on 110.2/HD00_imaged.img) uses the SINTRAN
+   service program (`@SINTRAN-SERVICE`, `CHANGE-VARIABLE`, `DEFINE-USER-RESTART-PROGRAM`) and the RT LOADER's
+   `WRITE-SEGMENT`, none built in ndmonlib; TCP-IP (`TCP-IP-LO-D02:MODE` on HDD/1325.img) patches the
+   SINTRAN kernel itself with DMAC (`DEFINE-TCPP-D02:MODE`, `DEFINE-FTPRT-D02:MODE`). Options:
+   (a) (recommended) build the X.25 steps in ndmonlib first (the three commands and WRITE-SEGMENT), then
+   install X.25 the discs' way; leave TCP-IP red, since a kernel patch has no meaning in sintranx until the
+   TCP-IP part of SINTRAN is built there; (b) leave both red for now. Blocks: the 7 programs of B4.
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
@@ -101,15 +119,78 @@ typed by its full name. ESCAPE was typed when the program waited for input.
 | COS-COSP-VSX-E02 | `[STOP] 200B XMSGFunction: function XFDMM ... is not built` | `ERROR 00 AT 10261; ILLEGAL MONITOR CALL`, `142` | RED: differs. An RT program (RT LOADER READ-BINARY in COS-COSP-VSX-E02:MODE) |
 | COS-FAU-VSX-E03 | `- STACK OVERFLOW AT 030101B` | `- STACK OVERFLOW AT 034042B` | RED: the address differs. An RT program (COS-FAU-VSX-E03:MODE) |
 
-## Phase 1 blockers (round 5, ranked by programs blocked)
+## Phase 1 state, 2026-12-13 round 6
+
+sintranx: build-20261213-1907 (before the S98 fix above), headless (SDL dummy video), on a copy of the root in
+`~/p6-work/root` with `link` taken out of XMSG.json, MCP port 5897 (checked free first), as SYSTEM, each
+program typed by its full name in a terminal window opened as SYSTEM, then HELP, with the monitor-call log
+on. Lane 2: SINTRAN III VSX/500 L on nd100x (nd-lang `tools/image/lane2-commands.sh` under
+`flock /tmp/lane2.lock`, own pack copies in `~/p6-work/lane2-a` .. `lane2-e`), logged in as SYSTEM, the
+same files put under SYSTEM; a :PROG typed by name, a :BPUN with `LOAD-BINARY NAME:BPUN`, then HELP, then
+ESCAPE. In run a, FM-SIN-NO-C00 left the lane-2 terminal silent (ESCAPE not taken), so the programs after
+it were run again in runs b to e.
+
+**The 12 of B3 (prints nothing, no named stop).**
+
+| Program | sintranx (round 6) | Lane 2 | State |
+|---|---|---|---|
+| COS-FSART-E02:BPUN | nothing printed, no monitor call | nothing printed; ESCAPE `USER BREAK AT 77444B` | same as lane 2 |
+| FM-SIN-NO-C00 | nothing printed; 7856 monitor calls, MON 27B and 323B by turns from the first call (323B returns to 304B) | nothing printed, ESCAPE not taken (terminal silent) | same as lane 2 |
+| FM-SIN-EN-C01 | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then the same 27B/323B loop (back to 304B) | the same warning, nothing more; ESCAPE `USER BREAK AT 304B` | same as lane 2 (both wait at 304B) |
+| FILE-MAN-PRI-B00 | nothing printed; the same 27B/323B loop, 5714 calls | nothing printed, ESCAPE not taken | same as lane 2 |
+| PO-PWRFAIL-D02 | nothing printed, no monitor call | nothing printed; ESCAPE `USER BREAK AT 67464B` | same as lane 2 |
+| RSH-CLIEN-D01 | nothing printed, no monitor call | nothing printed; ESCAPE `USER BREAK AT 127427B` | same as lane 2 |
+| XMSG-KERNEL-L03:BPUN | nothing printed, no monitor call | nothing printed; ESCAPE `USER BREAK AT 116302B` | same as lane 2 |
+| FTP-SERVER-C07 | back to @, no text: 312B, then MON 0 | back to @, no text | same as lane 2 |
+| X25-CLEAR-C00 | back to @, no text: 151B for `X25STOP'` gives 177777B, then MON 0 | back to @, no text | same as lane 2 |
+| TCPP-D02 | `ERROR 24 AT 17532; ILLEGAL INSTRUCTION`, no monitor call before it. 17532B holds 060554B, a word of text (the words around it are ASCII) | `ERROR 24 AT 17627; PRIVILEGED INSTRUCTION`, error device `BAK01.17627B` | RED: differs. The jump into the text is not found (an nd100x trace from the start 16446B is the next step) |
+| XMSG-FIDO-L03 | MON 151B for `DUMMY'` and `STSIN'` gives 177777B; then `Get_Dummy_RTD, position: 0, error # -1`, `XMFIDO:  ABORTS, cannot initialize.` written with MON 2B to device 2, not shown in the terminal window | `Open_Ports, position: 2, error # 16963`, `XMFIDO:  ABORTS, cannot initialize.` on the terminal | RED: differs. sintranx has no RT program DUMMY (ndmonlib `mon_151B_GetRTAddress.c` looks only in its own tables, by design, header comment); lane 2 has DUMMY at 012071B. Question 2 at the top. Where device 2 output goes in sintranx versus lane 2 (logged in on the console there) was not measured |
+| LOOK-FILE-2244E:BPUN | not run this round (typed without its user; the file is in BPUN-FILES). LOOK-FILE-2244E:PROG in SYSTEM: banner and `>>` prompt | not run | not retested |
+
+No faked answer was found in these 12: where sintranx returns without stopping (151B 177777B), the answer
+is what lane 2 gives for a name it does not have; the difference is that lane 2 has the name.
+
+**B2, ERROR 24 PRIVILEGED INSTRUCTION, as SYSTEM.**
+
+| Program | sintranx | Lane 2 (LOAD-BINARY) | State |
+|---|---|---|---|
+| FLOPP-TO-WIN-E00 | `ERROR 24 AT 60037; PRIVILEGED INSTRUCTION` | the same | same as lane 2 |
+| FLOPPY-FU-1986F | `ERROR 24 AT 5073` | the same | same as lane 2 |
+| FLOPPY-MON-H01 | `ERROR 24 AT 3` | the same | same as lane 2 |
+| MCOPY-HP-1650G | `ERROR 24 AT 5725` | the same | same as lane 2 |
+| WINCH-TO-FLO-E00 | `ERROR 24 AT 54214` | the same | same as lane 2 |
+| COP-VERIFY-H00 | `ERROR 24 AT 11512; PRIVILEGED INSTRUCTION` | `CHECKSUM ERROR`, back to @ | RED: differs. The file is byte-equal to the copy on HDD/1325.img (cmp). On build-1907 sintranx used nd100x's :BPUN loader, which logs a checksum mismatch and loads on (nd100x `src/ndlib/load_bpun.c`, the `CRC ERROR` branch). Not retested on the S98 build, which starts a :BPUN as LOAD-BINARY |
+
+**B5, STACK OVERFLOW.** FTP-CLIEN-D01: `- STACK OVERFLOW AT 103731B` on both: same as lane 2.
+TELNET-CLIEN-D01: sintranx `- STACK OVERFLOW AT 000002B`, lane 2 `- STACK OVERFLOW AT 032576B`: RED, the
+address differs, cause not found.
+
+**Installed (round 6).** Backup first: `root-backup-20261213-p1r6` (no sintranx running from ~/sintranx-test,
+pgrep). `UE-ERMSG-SW-C09:ERR` (396800 bytes, 1988-08-02, the one SW C version on HDD/scsi-k.img; B02 and D00
+are the others) taken off with `ndtool 0.0.9 -x --xat` and put in root/SYSTEM with its .xat; byte count equal
+to the pack. NOTIS-ID-SW-B06 was not retested.
+
+**B4, X.25 and TCP-IP background programs.** On the discs, not installed (question 3 at the top):
+110.2/HD00_imaged.img user X25-NETWORK has the BRF files and `X25-SYS-LOAD-C00:MODE` (it runs X25C-LOAD,
+X25L-LOAD, X25P-LOAD and X25NS-LOAD); those use `@SINTRAN-SERVICE` with `CHANGE-VARIABLE` and
+`DEFINE-USER-RESTART-PROGRAM`, and the RT LOADER's `WRITE-SEGMENT`, none of which is in ndmonlib's
+source (searched for the command names). HDD/1325.img user TCP-IP has `TCP-IP-LO-D02:MODE`, which patches
+the SINTRAN kernel with DMAC (`DEFINE-TCPP-D02:MODE`, `DEFINE-FTPRT-D02:MODE`); DMAC is only a name in
+ndmonlib's command table.
+
+Counts after round 6 (round-5 table, only the rows measured here moved; the S98 round's moves of the :BPUN
+rows are in its own section): 21 GREEN, 19 same as lane 2 (+9 of B3, +5 of B2, +FTP-CLIEN-D01), 7 need X.25
+or TCP-IP background programs, 14 not in the root, 32 RED.
+
+## Phase 1 blockers (round 6, ranked by programs blocked)
 
 | # | Stop | Programs | Which |
 |---|---|---|---|
 | B1 | FIXED for the start itself (S98, ndmonlib a6d2b59 + 1a354b1): a :BPUN found at @ is read and started as LOAD-BINARY does it. The 18 now give what lane 2 gives, with the differences in section "S98 round" | 18 | see section "S98 round" |
-| B2 | ERROR 24 PRIVILEGED INSTRUCTION in floppy and tape tools. Lane 2 not measured yet, so it is not known whether this is a fault. These tools drive the device directly | 6 | COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00 |
-| B3 | prints nothing, or goes back to @ with no text, and no [STOP] in the MON log. The stop is NOT named: each needs a MON-log read and a lane-2 run | 12 | LOOK-FILE-2244E:BPUN, COS-FSART-E02, FM-SIN-NO-C00, FM-SIN-EN-C01 (after the 1-BANK warning), FILE-MAN-PRI-B00, PO-PWRFAIL-D02, RSH-CLIEN-D01, TCPP-D02, XMSG-KERNEL-L03, FTP-SERVER-C07, XMSG-FIDO-L03, X25-CLEAR-C00 |
+| B2 | ERROR 24 PRIVILEGED INSTRUCTION in floppy and tape tools: lane 2 gives the same at the same address for 5 (now "same as lane 2"). COP-VERIFY-H00 differs: lane 2 says CHECKSUM ERROR, sintranx build-1907 loaded it anyway (round 6) | 1 | COP-VERIFY-H00 |
+| B3 | was "prints nothing, no named stop" (12). Round 6: 9 do the same on lane 2. Left: TCPP-D02 (ILLEGAL INSTRUCTION at 17532B, a text word; lane 2 PRIVILEGED INSTRUCTION at 17627B; jump not found), XMSG-FIDO-L03 (no RT program DUMMY for MON 151B, question 2), LOOK-FILE-2244E:BPUN (not retested) | 3 | TCPP-D02, XMSG-FIDO-L03, LOOK-FILE-2244E:BPUN |
 | B4 | missing RT programs: the X.25 RT programs (X25SUPV and the test processes) and the TCP-IP RT programs are not installed (a missing install, not a sintranx stop) | 7 | X25-COMMAND, X25-DIAG (also its DTE file), X25-LTEST, X25-PTEST, X25P-DEMO-I, X25P-DEMO-L (C00), TCPIP-MONITOR |
-| B5 | STACK OVERFLOW at start | 2 | FTP-CLIEN-D01 (103731B), TELNET-CLIEN-D01 (000002B) |
+| B5 | STACK OVERFLOW at start. FTP-CLIEN-D01 gives the same on lane 2 (103731B). TELNET-CLIEN-D01: sintranx 000002B, lane 2 032576B, cause not found (round 6) | 1 | TELNET-CLIEN-D01 |
 | B6 | DUMP-PROGRAM-REENTRANT refuses a file under another user, and DEFINE-REENTRANT-PROGRAM is not built (S99). This blocks CONNECT-TO and LIST-SYSTEMS as @ commands | (LIST-SYSTEMS, CONNECT-TO) | the HENT mode file |
 | B7 | MON 200B function XFSND not built | 1 | COS-XFTRA-E02 |
 | B8 | MON 315B (LAMU) function 12B not built | 1 | TELNET-SERV-B05 |
