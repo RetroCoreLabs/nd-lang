@@ -97,3 +97,26 @@ Runs E2 and F2, peer times:
 
 Built in ndmonlib: a letter of the cut older than its resend time when the line comes back goes back to
 its sender with XERNA at once and is not sent again (one letter measured; more stop by name).
+
+## 8. Run G: a second letter 10 s after the first, neither acknowledged
+
+lane2-innak.sh with `TWO="DEFINE-SYSTEM-ROUTE 901,903,100;DEFINE-SYSTEM-ROUTE 901,904,100" TWO_GAP=10`,
+peer script `tools/xmsg-peer/scripts/r13G.txt` (answers the 19h with 13h, never acknowledges a letter).
+Times are the peer's, in seconds from its start.
+
+| Time | Frame | Note |
+|---|---|---|
+| 78.702 | 19h F1 FFFF | reachability request; peer answers 13h |
+| 78.820 | 0Eh F1 0000 | first letter (console) |
+| 88.639 | 0Eh F1 0001 | second letter (terminal 2), 9.8 s later |
+| 98.670 | 0Eh F1 0000, 0Eh F1 0001 | both resent together; the second 10.0 s after its first send |
+| 118.616 | the same two | |
+| 138.511 | the same two | |
+
+Nothing more went on the wire up to 288.6. Both terminals printed "Error in communicating with XROUT." and
+"XMSG Kernel error: Remote system is not accessible". The exact time each program got its error back was
+not logged. LIST-SYSTEMS afterwards showed 901 in the table.
+
+What it shows: the resend of a letter takes every other letter waiting on the link with it, at their own
+Flags1, the earlier letter first. Both letters had four copies and gave up together. Built in ndmonlib
+306320c (test part 17 in test_xmsg_net.c).

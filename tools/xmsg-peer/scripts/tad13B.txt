@@ -11,7 +11,7 @@ type \r
 want @ 30
 mark B2 hold every DUMM 5 s, then LIST-FILES
 hold_dumm 5
-type HELP\r
+type LIST-FILES\r
 sleep 90
 mark B3 end
 hold_dumm 0
