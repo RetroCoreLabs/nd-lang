@@ -1,0 +1,14 @@
+# XFS3: as XFS1 with local system 155 (9BH), for which XSHEA hash head the local system element hangs from.
+# docs/measurements/xfabr-lane2-2026-12-13.md
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 155
+@|[:?] *$	60	DEFINE-REMOTE-NAME 155,LANEA,155
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	LIST-PORTS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	EXIT

@@ -1,0 +1,17 @@
+# XFS2: as XFS1, with a remote system defined (DEF-REMOTE,,D901 901) and a friend (DEFINE-FRIEND-SYSTEM 901)
+# before LIST-SYSTEMS, for the system element of a remote system and the XSHEA hash of a second number.
+# docs/measurements/xfabr-lane2-2026-12-13.md
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 100
+@|[:?] *$	60	DEFINE-REMOTE-NAME 100,LANEA,100
+@|[:?] *$	60	DEF-REMOTE,,D901 901
+@|[:?] *$	60	DEFINE-FRIEND-SYSTEM 901
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	LIST-PORTS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	EXIT
