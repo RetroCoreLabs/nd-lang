@@ -1431,3 +1431,14 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   or 2FH (":") gives ILLEGAL SYNTAX with the operator's text (descriptor `0800A704`, `0800500A`), so the message
   names the ":" and not the store operator. `n : 1` alone is only the warning EXPRESSION DOES NOT STORE A VALUE
   (K4P250). **Ours:** the same messages (`store_step`, parse.c); "," as the left operand is not measured.
+
+## IND as a statement warns, ADDR does not (K4P257, K4P260, 2026-12-13)
+
+- **Real (both):** in a routine body, the statement `IND(ip)` (ip INTEGER POINTER) gives
+  `WARNING - EXPRESSION DOES NOT STORE A VALUE`; the statement `ADDR(q)` gives nothing, though neither
+  stores a value. **PLANC-500 G** keeps a list of operation codes that count as a store at `0800D496`
+  (01, 02, 1B, 1C, 2B, 2C, 27, 1D-1F, 33, 30); IND is 29H, ADDR 19H, both outside it. Why ADDR does not
+  reach that list (`0800D478`-`0800D48F`) is not read. `SUCC(q)` and `PRED(q)` give
+  `ILLEGAL DATA TYPE "SUCC"` / `"PRED"` instead (K4P258, K4P259). **Ours:** ADDR, SUCC, PRED the same; IND
+  no warning (K4P260, in neither MANIFEST; PLAN.md row K4). The table of codes:
+  `docs/measurements/operation-codes-planc500g-2026-12-13.md`.
