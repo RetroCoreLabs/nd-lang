@@ -126,7 +126,9 @@ byte for byte), and the plain HELLO:PLNC, HW:C, T0101:MAC carried no flag. Round
 
 The same bytes reach the compiler both ways (the monitor-call log shows ReadFromFile 117B giving 166741B ... with
 parity from the flagged file), yet the flagged CR LF file fails. A defect in the flagged path, sent to the MON
-lane; cause not found. PLANC-100, PLANC-500 and NPL read flagged sources without fault.
+lane; cause not found. MON lane, round 28: not reproduced on build-20261213-2250 with HW.C CR LF + FLAG
+(tools/image/nd500-probes/HW.C with CR LF, 42 bytes, `ndparity FLAG`, CC-100-A HW:C as SYSTEM in headless
+sintranx: Errors: none, Code 14w); the failing file was not kept. PLANC-100, PLANC-500 and NPL read flagged sources without fault.
 
 **Phase 4, games.** Installed as the discs lay them out, under the users of "Where each program goes" (that
 section wins over the Target user column): disc 3's user NO-GA whole (29 files), disc 4's (110.2/HD00) user
