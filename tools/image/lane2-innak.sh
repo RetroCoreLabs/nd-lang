@@ -38,7 +38,7 @@ lane2_machine_ini "$W/M"
 # 901,904,100", each a letter to 901's XROUT).
 [ -n "${TWO:-}" ] && { lane2_term2_ini "$W/M" auto || die "no telnet port"; }
 printf '\n[controller.hdlc.1]\nenabled = yes\nmode = client\nhost = 127.0.0.1\nport = %s\n' "$PORT" >> "$W/M/machine.ini"
-"$PEER" "$PORT" 901 100 < "$SCRIPT" > "$W/peer.log" 2>&1 &
+"$PEER" ${PEER_ARGS:-} "$PORT" 901 100 < "$SCRIPT" > "$W/peer.log" 2>&1 &
 PEERPID=$!
 OUT="$W/M"; T="$W/M.txt"; U=SYSTEM
 lane2_boot_login
@@ -52,6 +52,13 @@ on() {
     ses quiet "$OUT" 1 10; keep; [ $rc -eq 0 ] || note "no '$2' within $3 s after: $1"; return $rc
 }
 on "SET-AVAILABLE" "@" 30
+# AT_LINES: commands typed at the @ prompt before XMSG-COMMAND, separated by ';' (e.g. START-TADADM,
+# so the peer in --tad mode can log in); each waits up to 60 s for the next @.
+if [ -n "${AT_LINES:-}" ]; then
+    readarray -d ';' -t at_lines < <(printf '%s' "$AT_LINES")
+    for line in "${at_lines[@]}"; do on "$line" "@" 60; done
+fi
+# PEER_ARGS: put in front of the peer's own arguments (--tad for a TAD session from the peer).
 on "XMSG-COMMAND" "." 30
 [ "$SETUP" = noremote ] || on "DEF-REMOTE,,D901 901" "Ok|error" 30
 # The friend is made before START-LINK: the peer's script starts as soon as LAPB is up.
@@ -97,7 +104,8 @@ if [ -n "${TWO:-}" ]; then
 ' '|')"
     L1="${TWO%%;*}"; L2="${TWO#*;}"
     note "TWO at $(date +%s.%N): console $L1, terminal 2 $L2"
-    ses send "$OUT" "$L1"; t2send "$L2"
+    # TWO_GAP: seconds between the console line and terminal 2's (default 0: both at once)
+    ses send "$OUT" "$L1"; sleep "${TWO_GAP:-0}"; note "terminal 2 line at $(date +%s.%N)"; t2send "$L2"
 fi
 [ -n "${AFTER_LINK:-}" ] && type_lines "$AFTER_LINK"
 if [ -n "${MID:-}" ]; then

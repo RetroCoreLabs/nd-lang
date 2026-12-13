@@ -1,0 +1,15 @@
+# Round 13 G: two letters to 901, neither ACKed, the second about 10 s after the first
+# (lane2-innak.sh TWO=... TWO_GAP=10). The first gives up while the second is still on an earlier
+# copy: is the second given back with it, or on its own timer, and is anything sent between?
+wait_up 900
+mark G1 waiting for lane 2's 19h
+expect 19 300
+hdr 13 last19 0001
+mark G2 13h sent; waiting for the first letter (not ACKed)
+expect 0E 120
+mark G2b first letter in; waiting for the second (not ACKed)
+expect 0E 40
+mark G3 both in; nothing ACKed
+sleep 200
+mark G4 end
+quit

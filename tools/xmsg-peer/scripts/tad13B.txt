@@ -1,0 +1,20 @@
+# Round 13 B (xmsg_peer --tad): the peer logs in on lane 2's TAD and types LIST-FILES (user SYSTEM), whose answer takes
+# several letters; every DUMM the peer owes is held 5 s. Does lane 2 send its next letter before the
+# peer's DUMM? lane2-innak.sh with AT_LINES=START-TADADM PEER_ARGS=--tad, SETUP full.
+wait_up 900
+mark B1 connect
+connect D100 60
+want ENTER 60
+type SYSTEM\r
+want PASSWORD 30
+type \r
+want @ 30
+mark B2 hold every DUMM 5 s, then LIST-FILES
+hold_dumm 5
+type HELP\r
+sleep 90
+mark B3 end
+hold_dumm 0
+type LOGOUT\r
+sleep 10
+quit

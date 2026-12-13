@@ -1,0 +1,20 @@
+# DRN3: as DRN2 with LANEB a friend system (DEFINE-FRIEND-SYSTEM LANEB) before the probe MONZM (put as
+# SYSTEM PMONZM:PROG) takes the name away with XSDRN after XFPRV; then LIST-SYSTEMS and the name again.
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 100
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,LANEB,200
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,OTHER,300
+@|[:?] *$	60	DEFINE-FRIEND-SYSTEM
+@|[:?] *$	60	LANEB
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60
+@|[:?] *$	60
+@|[:?] *$	60	EXIT
+@|[:?] *$	60	PMONZM
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60
+@|[:?] *$	60
+@|[:?] *$	60	DEFINE-REMOTE-NAME,,LANEB,200
+@|[:?] *$	60	EXIT
