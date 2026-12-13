@@ -10611,6 +10611,35 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
     {
         /* a body whose statement the order check refused, and TYPE or CONSTANT at the start of
          * a list that is no body */
+        if (is_body)
+        {
+            /* Parse state 3 and the order check refused the first word. PLANC-500 G: the
+             * statement list 08004620 runs the check (08004C5A) before its table 08009344, for
+             * every kind but 03; a refusal (08004F97, 08004F9B) prints MISPLACED STATEMENT
+             * through 0800500A, which always unwinds to a catcher, so the table is never asked
+             * and no declaration is read (docs/measurements/order-check-2026-10-15.md section
+             * 2). The kinds that come this far are the ones starts_declaration takes; in state
+             * 3 the check's table refuses none of them (01, 0F, 10 at 08004F97 change
+             * nothing; an ordinary kind 03 is allowed in state 3 at 08004CF2) except a routine
+             * heading (kind 12, which shadow_begin checks as kind 03 class B, the check of the
+             * routine start 0800728E) inside a record (R non-zero, 08008E44). G reads that
+             * heading, enters the routine (08007219) and only then refuses it: MISPLACED
+             * STATEMENT "<name>", and the routine stays entered while the record's list reads
+             * on - the case of dcl/K4P90 (PROGRAM, stmt_list_refused_word), not built.
+             * Checked 2026-12-13 over every .PLNC of tests/ on both targets: only
+             * dcl/K4P90 line 8 (ROUTINE) comes here. So this place takes no declaration: it
+             * is refused by name. */
+            fe_refuse(p->res, t,
+                      p->shadow_kind == FE_KIND_TYPE_NAME && p->shadow_class == FE_CLASS_ROUTINE
+                          ? "a routine heading inside a record in a routine: the routine stays "
+                            "entered while the record's list reads on (PLANC-500 G 0800728E): "
+                            "not built"
+                          : "a declaration in parse state 3 that the order check refused (the "
+                            "check's table refuses no such kind in state 3, plan K4): not built");
+            p->failed = 1;
+            skip_statement(p);
+            return SL_CONTINUE;
+        }
         if (!is_body)
         {
             /* In the lists inside IF, CASE, FOR, DO, WHILE, ON the table 080094E4 sends TYPE
@@ -10625,20 +10654,6 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
             skip_statement(p);
             return SL_CONTINUE;
         }
-        if (is_kw(p, PLANC_KW_TYPE))
-        {
-            parse_typedef(p, block);
-        }
-        else if (is_kw(p, PLANC_KW_CONSTANT))
-        {
-            parse_constant(p, block);
-        }
-        else
-        {
-            parse_decl_statement(p, block);
-        }
-        block->ivalue = block->nkids; /* ivalue counts the declarations */
-        return SL_GO;
     }
     if (is_kw(p, PLANC_KW_IMPORT) && (!is_body || p->shadow_refused))
     {

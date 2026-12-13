@@ -1322,6 +1322,16 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   trace with `TRACEF`, frames followed by the B register); probe `tests/oracle/dcl/K4P90`. Not
   checked on a real ND-500. **PLANC-100 F:** does not finish on the probe. **Ours:** refused by name
   (the zero-pointer reads are not modelled).
+- **Real, the same with only `PROGRAM : m2` in the record (2026-12-13, probe
+  `tests/oracle/dcl/K4P256`):** the ENDROUTINE behind the record and a statement ends m2 only, so the
+  lines after it, which stand at the outer level of the module in the source, are still read inside
+  P: `INTEGER : z` gets no message (state 3), `q + 1 =: q` none, then `INTEGER : y` in state 4 gives
+  ERROR ILLEGAL SYNTAX ":", `PROGRAM : main` and `INISTACK stack` MISPLACED STATEMENT, and the
+  ENDROUTINE of line 17 (it ends P) gives the two warnings of K4P90 line 11. With `ROUTINE VOID,VOID : s`
+  in the record as well and a statement behind the record (`K4P255`) the messages are those of K4P90,
+  the two warnings at line 12 (the ENDROUTINE behind the statement). Measured under nd500x (`run-probes.sh`); not checked on a real ND-500. **PLANC-100
+  F:** K4P256 the same messages without the WARNING ILLEGAL SYNTAX "M2" of line 7
+  (`tests/oracle100-fe/K4P256`); K4P255 does not finish, as K4P90. **Ours:** refused by name at line 7.
 
 ## Doubtful spec rows, round 11 (QN probes, 2026-12-12)
 
