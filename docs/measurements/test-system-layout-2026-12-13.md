@@ -31,6 +31,21 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    install X.25 the discs' way; leave TCP-IP red, since a kernel patch has no meaning in sintranx until the
    TCP-IP part of SINTRAN is built there; (b) leave both red for now. Blocks: the 7 programs of B4.
 
+4. **Memory that a program borrows from SINTRAN (round 26, B8, TELNET-SERV-B05).** TELNET-SERV-B05 asks
+   SINTRAN (monitor call 315B, function 12B) for 6 pages of memory of its own and to see them at the top of
+   its address space. On real SINTRAN III (lane 2) this works: SINTRAN takes 6 free pages of the machine's
+   real memory (it answered page 500B) and records "this program sees those pages at its page 272B". The
+   SINTRAN code that does this has been read (NDInsight `mon-analysis/315B-LAMUFunction/README.md`). In
+   sintranx nobody hands out the machine's real memory pages: the program runner just gives each program its
+   own memory, page for page. To build this, something must keep a list of free real memory pages and
+   give out runs of them. Options: (a) (recommended) ndmonlib keeps that list (one per emulated SINTRAN, as
+   SINTRAN III does) and asks nd100x only to put a page into a program's page table (that request exists
+   already); nd100x tells ndmonlib how much memory the machine has; (b) nd100x keeps the list and ndmonlib
+   asks it for pages through a new request; (c) leave TELNET-SERV-B05 stopped by name. Either way SINTRAN
+   III puts the borrowed pages into the program's page table each time it sets up that program's memory
+   (read in the SINTRAN source, routine SLAMU), so ndmonlib would do the same at the same moments.
+   Blocks: TELNET-SERV-B05.
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
@@ -118,6 +133,68 @@ typed by its full name. ESCAPE was typed when the program waited for input.
 | XMSG-XROUT-L03 | runs, waits; ESCAPE `USER BREAK AT 115752B` | `ERROR 24 AT 116036; PRIVILEGED INSTRUCTION` | RED: differs, cause not looked at. Started through XMSG-COMMAND on the discs, not with LOAD-BINARY |
 | COS-COSP-VSX-E02 | `[STOP] 200B XMSGFunction: function XFDMM ... is not built` | `ERROR 00 AT 10261; ILLEGAL MONITOR CALL`, `142` | RED: differs. An RT program (RT LOADER READ-BINARY in COS-COSP-VSX-E02:MODE) |
 | COS-FAU-VSX-E03 | `- STACK OVERFLOW AT 030101B` | `- STACK OVERFLOW AT 034042B` | RED: the address differs. An RT program (COS-FAU-VSX-E03:MODE) |
+
+## Phase 2 state, 2026-12-13 round 7
+
+sintranx: built from `~/repos/sintranx` master 3148119 as the checkout stood (with the nd100x f44d469 and
+ndmonlib 1a354b1 checkouts and other sessions' uncommitted files in it) into `/tmp/p7build`, Release, headless,
+on a copy of the root in `~/p7-work/root` with `link` taken out of XMSG.json, MCP port 5897 (checked free first),
+terminal 1 as SYSTEM, monitor-call log on. Lane 2: SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`
+under `flock /tmp/lane2.lock`, own pack copies `~/p7-work/lane2-a` and `lane2-b`), as SYSTEM.
+
+**Installed.** Backup first: `root-backup-20261213-p2r7` (no sintranx running from ~/sintranx-test, pgrep). The 52
+files of the table below (and their .xat, .HELP and .INIT files) copied from `ARCHIVE/SYSTEM-2026-12-09` into
+`root/<target user>/`, 58 files, one line each in `ARCHIVE/phase2-install.log`. Every size equals the plan's size.
+The rows whose source is "lane-2 L pack" were taken from the archive copy of the same size; not compared byte by
+byte with the pack.
+
+**Real tests** (tiny sources from the nd-lang tests, put in the work root only):
+
+| Language | Source | Steps | Result |
+|---|---|---|---|
+| NPL | tests/npl/tutorial/ch01/T0101.npl | NPL-1896D:PROG, @DEV | GREEN: 0 ERRORS; the MAC text equal byte for byte to T0101.mac from the real compiler |
+| MAC | T0101.mac (even parity) | MAC-1628C and MAC-1415C, )9ASSM | GREEN: 000000 DIAGNOSTICS, BRF written. A source without parity: ILL. CHARACTER on every line |
+| PLANC-100 | tests/oracle100/HELLO.PLNC | PLANC-100-A-I01 COMPILE, BRF-LINKER-C01 with PLANC-1BANK-F00, run | GREEN: HELLO, WORLD, as HELLO.out. The library came from BIGDISK0-K-100.IMG into the work root only (P1) |
+| PLANC-500 | HELLO.PLNC | PLANC-500-G00 COMPILE | compile GREEN (0 DIAGNOSTICS, NRF); link RED: LINKER-B01 stops (P2) |
+| C (ND-100) | tools/image/nd500-probes/HW.C (even parity) | CC-100-A HW:C | compile GREEN (Errors: none); no C library in the root to link (P1) |
+| C (ND-500) | HW.C | NC-A06 COMPILE | RED: 317B cannot start the code generator CAT-CAT5-B (P4) |
+| FORTRAN, BASIC, COBOL, PASCAL | - | - | no source of these in the nd-lang tests, so no real test (none invented); COBOL and PASCAL compilers are not in phase 2 |
+
+During the run one of the test scripts typed a program name as the answer to LIST-FILES' OUTPUT FILE question
+and the listing was written over the WORK copy of MAC-1628C:PROG; it was copied back from the test root (cmp
+equal) before the MAC test. The owner's root was not touched.
+
+Counts, phase 2 (52), counted from the Result column: 32 GREEN (a start with its prompt or banner, or a real
+test passed; PLANC-500-G00 and CC-100-A compile only), 3 same as lane 2 (E-FORTRAN-100, COB-GEN-C00, MACM-1718L),
+12 RED, 5 not judged (DEBUGGER-F01 CHECKSUM ERROR and DMAC-1915G END OF FILE are LOAD-BINARY answers not run on
+lane 2; CONVERT-DOM-A03, CC-COM-100, INSTALL-ADA-A00 print little and were not compared).
+
+## Phase 2 blockers (round 7, ranked by programs blocked)
+
+| # | Stop | Programs |
+|---|---|---|
+| P1 | run-time libraries not installed: no BRF library at all in the test root or the archive (PLANC-1BANK-F00 is on BIGDISK0-K-100.IMG; C and FORTRAN libraries not looked for). Nothing compiled can be linked in the test root | every compiler's "run the result": PLANC-100 (3), CC-100, FTN (3), FORTRAN-100 |
+| P2 | LINKER-B01:DOM: 'Format of found DDBTABLES is not supported by this VTM.' Lane 2 not compared (a :DOM is started through the ND-500 monitor there) | LINKER-B01, so every ND-500 object (PLANC-500-G00, NC-A06, ASSEMBLER-500) |
+| P3 | ND-500-MON-J: '[STOP] MON 60B from an ND-100 program is not built'; lane 2 starts it (ND-5000: prompt) | ND-500-MON-J |
+| P4 | NC-A06: MON 317B 'CAT-CAT5-B: no program starter in this frontend' | NC-A06 (and CAT-CAT5-B06 as its second pass) |
+| P5 | MON 205B from an ND-100 program not built (lane 2: ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS) | DEBUGGER:PROG, F32-MAC-1628C:BPUN |
+| P6 | MAC-1415C:BPUN runs what the previous program left in memory (GPM's and QED's text seen) | MAC-1415C:BPUN |
+| P7 | start differs from lane 2: PLANC-100-C AMBIGUOUS FILE NAME (lane 2 VERSION E banner); FMAC-1920C PRIVILEGED at 177771 (lane 2 waits); DMAC-1915E ILLEGAL at 126311 (lane 2 PRIVILEGED at 124006); ADA-INST-DD-A00 NO SUCH FILE NAME (lane 2 names the missing user ADA-COMMON) | 4 |
+| P8 | UE-ERMSG-EN-B:ERR not installed (same on lane 2) | COB-GEN-C00, PLANC-GEN-A00 |
+
+## Phase 1 leftovers, round 7 (same build)
+
+- COP-VERIFY-H00:BPUN: `CHECKSUM ERROR`, back to @, as on lane 2: now same as lane 2.
+- LOOK-FILE-2244E:BPUN as `(BPUN-FILES)LOOK-FILE-2244E:BPUN` and with LOAD-BINARY: banner `LOOK-FILE-2244E Created: 16.12.1983`, `>>`, HELP asks COMMAND: GREEN.
+- TCPP-D02: nd100x f44d469 `--shell` RUN-PROGRAM with `-t` from 16446B. There is no jump into data: the
+  header's start address 16446B holds 0 in the file (the words from 16446B to 17377B are 0), so the CPU runs
+  474 `STZ 0` and walks on into the text from 17400B, which it executes as instructions. At 17531B it finds
+  150575B (the file holds 072040B there, so an earlier instruction of that walk stored into it), nd100x calls it
+  undefined: ILLEGAL INSTRUCTION at 17532B. Lane 2 stops at 17627B with PRIVILEGED INSTRUCTION, so the walk
+  differs before 17531B; where, needs the same trace on lane 2. Not found this round.
+
+Counts, phase 1 after round 7: 22 GREEN (+LOOK-FILE-2244E:BPUN), 20 same as lane 2 (+COP-VERIFY-H00), 7 need X.25
+or TCP-IP, 14 not in the root, 30 RED.
 
 ## Phase 1 state, 2026-12-13 round 6
 
@@ -304,58 +381,58 @@ Test: start by name; works = compiles/assembles/links a small known source to th
 
 | Program | Version | Size | Source | Target user | Dependencies | Result |
 |---|---|---|---|---|---|---|
-| ASSEMBLER-500:BPUN | 500 | 39327 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
-| BRF-EDITOR-1858F:BPUN | F | 18432 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
-| DEBUGGER-F01:BPUN | F01 | 107060 | root copy of 2026-12-09 (archived); also on disc 5 | BPUN-FILES | - |  |
-| DMAC-1915G:BPUN | G | 57476 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6,5 | BPUN-FILES | - |  |
-| F32-FMAC-1920C:BPUN | C | 28844 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - |  |
-| F32-MAC-1628C:BPUN | C | 29001 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - |  |
-| FMAC-1408D:BPUN | D | 28844 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - |  |
-| FTN:BPUN | - | 64550 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
-| GPM-2365B:BPUN | B | 3852 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
-| MAC-1415C:BPUN | C | 28389 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - |  |
-| NPL-1896D:BPUN | D | 62288 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - |  |
-| NRL-1935I:BPUN | I | 20790 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
-| PLANC-100-A:BPUN | A | 128597 | root copy of 2026-12-09 (archived) | BPUN-FILES | - |  |
-| CONVERT-DOM-A03:DOM | A03 | 339968 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | DOMAIN-USER | CONVERT-DOM-A03.HELP, CONVERT-DOM-A03.INIT |  |
-| ADA-INST-DD-A00:PROG | A00 | 219856 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ASSEMBLER-500:PROG | 500 | 41472 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| AUTOMAKE-500-C00:DOM | C00 | 108544 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| BASIC:PROG | - | 56834 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| BRF-EDITOR:PROG | - | 16696 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| BRF-LINKER-C01:PROG | C01 | 155648 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2,4 | SYSTEM | - |  |
-| CAT-CAT5-B06:DOM | B06 | 280957 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| CC-100-A:PROG | A | 205824 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| CC-BRF-100:PROG | 100 | 143360 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| CC-COM-100:PROG | 100 | 243200 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| COB-GEN-C00:PROG | C00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CODE-COVERAGE:DOM | - | 67637 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| DEBUGGER:PROG | - | 107010 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| DMAC-1915E:PROG | E | 24570 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| E-FORTRAN-100:PROG | 100 | 608256 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| F32-FMAC-1920C:PROG | C | 28792 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| F48-FMAC-1408D:PROG | D | 32768 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FMAC-1408D:PROG | D | 30720 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2 | SYSTEM | - |  |
-| FMAC-1920C:PROG | C | 30720 | root copy of 2026-12-09 (archived); also on disc 3,4,5 | SYSTEM | - |  |
-| FORTRAN-100-F02:PROG | F02 | 655360 | root copy of 2026-12-09 (archived); also on disc 6,2 | SYSTEM | - |  |
-| FTN-2090I:PROG | I | 64498 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| GPM-2365B:PROG | B | 3800 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| INSTALL-ADA-A00:PROG | A00 | 214788 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| LED-FORTRAN-A01:DOM | A01 | 1302269 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| LED-NEW:DOM | - | 625949 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| LINKER-B01:DOM | B01 | 724992 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | LINKER-B01.HELP, LINKER-B01.INIT |  |
-| MAC-1415C:PROG | C | 28160 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MAC-1628C:PROG | C | 28160 | root copy of 2026-12-09 (archived); also on disc 6,4,5 | SYSTEM | - |  |
-| MACM-1718L:BPUN | L | 35350 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NC-A06:DOM | A06 | 333041 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| ND-500-MON-J:PROG | J | 253356 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6 | SYSTEM | - |  |
-| NPL-1896D:PROG | D | 62236 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - |  |
-| NRL-1935L:PROG | L | 21812 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PLANC-100-A-I01:PROG | I01 | 399360 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PLANC-100-B-I01:PROG | I01 | 395264 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PLANC-100-C:PROG | C | 169984 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| PLANC-500-G00:DOM | G00 | 1050031 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| PLANC-GEN-A00:PROG | A00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| ASSEMBLER-500:BPUN | 500 | 39327 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN start: banner NORD-500 ASSEMBLER 2.13, HELP asks COMMAND NAME:; no ND-500 source assembled |
+| BRF-EDITOR-1858F:BPUN | F | 18432 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN: banner 83.12.01, * prompt, HELP lists the commands |
+| DEBUGGER-F01:BPUN | F01 | 107060 | root copy of 2026-12-09 (archived); also on disc 5 | BPUN-FILES | - || round 7: CHECKSUM ERROR, back to @ (the LOAD-BINARY answer; lane 2 not run for this file) |
+| DMAC-1915G:BPUN | G | 57476 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6,5 | BPUN-FILES | - || round 7: END OF FILE, back to @ (S98: no start in the preamble, as LOAD-BINARY on lane 2 for the 8 files of S98) |
+| F32-FMAC-1920C:BPUN | C | 28844 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: GREEN start: - MACF -, IMAGE-FILE : prompt (HELP taken as a file name) |
+| F32-MAC-1628C:BPUN | C | 29001 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: RED: '[STOP] MON 205B from an ND-100 program is not built' at P=000005. Lane 2 (LOAD-BINARY): ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS, PAGE NO. 100: differs |
+| FMAC-1408D:BPUN | D | 28844 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: GREEN start: - MACF -, IMAGE-FILE : prompt |
+| FTN:BPUN | - | 64550 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN start: FTN-2090I banner, $ prompt, HELP lists the commands; no FORTRAN source in the nd-lang tests, so no compile |
+| GPM-2365B:BPUN | B | 3852 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN start: CR/LF TO BE IGNORED ON INPUT? (HELP taken as answers) |
+| MAC-1415C:BPUN | C | 28389 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: RED: shows the PREVIOUS program's text (GPM's question after GPM, QED 4.3 after QED): it runs what was left in memory |
+| NPL-1896D:BPUN | D | 62288 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: GREEN start: NORD PL NOVEMBER 1979 (HELP: 1 ERROR, ILL. STATEMENT) |
+| NRL-1935I:BPUN | I | 20790 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN: LDR-1935I, * prompt, HELP lists the commands |
+| PLANC-100-A:BPUN | A | 128597 | root copy of 2026-12-09 (archived) | BPUN-FILES | - || round 7: GREEN start: ND-100 PLANC COMPILER FEBRUARY 1, 1982, HELP lists the commands |
+| CONVERT-DOM-A03:DOM | A03 | 339968 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | DOMAIN-USER | CONVERT-DOM-A03.HELP, CONVERT-DOM-A03.INIT || round 7: back to @ with no text ; lane 2: the name alone gives NO SUCH FILE NAME (a :DOM is not started by name there), not compared |
+| ADA-INST-DD-A00:PROG | A00 | 219856 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: NO SUCH FILE NAME at start, back to @. Lane 2: "(ADA-COMMON)ADA-INST-DD-A00:PROG" NO SUCH USER NAME IN MAIN DIRECTORY: RED, differs (sintranx does not name the missing user) |
+| ASSEMBLER-500:PROG | 500 | 41472 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN start: ND-500 ASSEMBLER 2.15, HELP asks COMMAND NAME: |
+| AUTOMAKE-500-C00:DOM | C00 | 108544 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN: Version C00, Auto: prompt, HELP lists the commands |
+| BASIC:PROG | - | 56834 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN start: BASIC COMPILER JANUARY 85, READY, HELP lists the commands; no BASIC source in the nd-lang tests |
+| BRF-EDITOR:PROG | - | 16696 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN: banner 83.12.01, HELP lists the commands |
+| BRF-LINKER-C01:PROG | C01 | 155648 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2,4 | SYSTEM | - || round 7: GREEN, real test: linked HELLO:BRF (PLANC-100-A-I01) with PLANC-1BANK-F00:BRF, no undefined entries; HELLOP ran and printed HELLO, WORLD (as tests/oracle100/HELLO.out). The library is not in the test root (blocker P1) |
+| CAT-CAT5-B06:DOM | B06 | 280957 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN start: Version B06, Cat-500: prompt, HELP lists the commands |
+| CC-100-A:PROG | A | 205824 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN, real test: tools/image/nd500-probes/HW.C with even parity: Errors: none, Code 14w, Data 13w, HW:BRF written. Without parity: illegal character 000 at line 5 (lane 2 run lost: the terminal was left in the ND-500 monitor). Not linked: no C library in the root (P1) |
+| CC-BRF-100:PROG | 100 | 143360 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN start: prints its usage, back to @ |
+| CC-COM-100:PROG | 100 | 243200 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: prints nothing, waits (HELP taken); not judged |
+| COB-GEN-C00:PROG | C00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (an error-message file not installed, P8); lane 2 gives the same: same as lane 2 |
+| CODE-COVERAGE:DOM | - | 67637 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN start: banner DECEMBER 3, 1986, Program language: prompt |
+| DEBUGGER:PROG | - | 107010 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: RED: '[STOP] MON 205B from an ND-100 program is not built' at P=000005. Lane 2: ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS, PAGE NO. 100: differs |
+| DMAC-1915E:PROG | E | 24570 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: banner * DMAC-1915E *, then HELP gives ERROR 24 AT 126311; ILLEGAL INSTRUCTION. Lane 2: ERROR 24 AT 124006; PRIVILEGED INSTRUCTION: RED, differs |
+| E-FORTRAN-100:PROG | 100 | 608256 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: NOT OPEN FOR SEQUENTIAL WRITE, NO SUCH FILE NAME, back to @; lane 2 the same two lines: same as lane 2 |
+| F32-FMAC-1920C:PROG | C | 28792 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN start: - MACF -, IMAGE-FILE : |
+| F48-FMAC-1408D:PROG | D | 32768 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN start: - MACF -, IMAGE-FILE : |
+| FMAC-1408D:PROG | D | 30720 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2 | SYSTEM | - || round 7: GREEN start: - MACF -, IMAGE-FILE :. The installed archive copy is 30720 bytes; ndtool gives the lane-2 file 28791 bytes (15 pages); not compared byte by byte |
+| FMAC-1920C:PROG | C | 30720 | root copy of 2026-12-09 (archived); also on disc 3,4,5 | SYSTEM | - || round 7: RED: first start printed only H; started again: ERROR 24 AT 177771; PRIVILEGED INSTRUCTION. Lane 2: prints nothing, waits, ESCAPE gives USER BREAK AT 43136B: differs |
+| FORTRAN-100-F02:PROG | F02 | 655360 | root copy of 2026-12-09 (archived); also on disc 6,2 | SYSTEM | - || round 7: GREEN start: 203053F02 banner, FTN: prompt; no FORTRAN source in the nd-lang tests |
+| FTN-2090I:PROG | I | 64498 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN start: FTN-2090I banner, HELP lists the commands |
+| GPM-2365B:PROG | B | 3800 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - || round 7: GREEN start: CR/LF TO BE IGNORED ON INPUT? |
+| INSTALL-ADA-A00:PROG | A00 | 214788 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: NO SUCH FILE NAME at start, back to @ (an install program; its input files are not in the root) |
+| LED-FORTRAN-A01:DOM | A01 | 1302269 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN start: LED screen editor May 26, 1987, HELP page drawn |
+| LED-NEW:DOM | - | 625949 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN start: LED August 24, 1988, HELP page drawn |
+| LINKER-B01:DOM | B01 | 724992 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | LINKER-B01.HELP, LINKER-B01.INIT || round 7: RED: 'Format of found DDBTABLES is not supported by this VTM.', back to @. Lane 2: a :DOM is not started by name there (NO SUCH FILE NAME), not compared. Blocks linking every ND-500 object (PLANC-500, NC) |
+| MAC-1415C:PROG | C | 28160 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN, real test: assembled T0101 (tests/npl/tutorial/ch01/T0101.mac, even parity): 000000 DIAGNOSTICS |
+| MAC-1628C:PROG | C | 28160 | root copy of 2026-12-09 (archived); also on disc 6,4,5 | SYSTEM | - || round 7: GREEN, real test: assembled T0101 (even parity): 000000 DIAGNOSTICS, T0101E:BRF written. A source without parity gives ILL. CHARACTER on every line (the oracle scripts set even parity for the same reason) |
+| MACM-1718L:BPUN | L | 35350 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: ERROR 24 AT 132444; PRIVILEGED INSTRUCTION; lane 2 (LOAD-BINARY) the same at the same address: same as lane 2 |
+| NC-A06:DOM | A06 | 333041 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: RED, real test: HW:C: preprocessing, syntax check, semantic check ok, then '[STOP] MON halt: ExecuteCommand (317B): CAT-CAT5-B: no program starter in this frontend' (the code generator is started through 317B) |
+| ND-500-MON-J:PROG | J | 253356 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6 | SYSTEM | - || round 7: RED: '[STOP] MON 60B from an ND-100 program is not built' at P=146256. Lane 2: ND-500/5000 MONITOR Version J04, ND-5000: prompt, HELP answered: differs |
+| NPL-1896D:PROG | D | 62236 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - || round 7: GREEN, real test: @DEV T0101:NPL,"T0101:LIST","T0101X:MAC": END OF COMPILATION, 0 ERRORS; T0101X:MAC equal byte for byte (CR and parity taken off) to tests/npl/tutorial/ch01/T0101.mac from the real compiler |
+| NRL-1935L:PROG | L | 21812 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN: LDR-1935J banner, HELP lists the commands |
+| PLANC-100-A-I01:PROG | I01 | 399360 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: GREEN, real test: COMPILE HELLO:PLNC (tests/oracle100/HELLO.PLNC): 8 Lines compiled, No diagnostics; linked and ran, see BRF-LINKER-C01 |
+| PLANC-100-B-I01:PROG | I01 | 395264 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: prints nothing (once an H); ESCAPE: USER BREAK AT 22B. Lane 2: prints nothing, ESCAPE not taken (terminal silent): both print nothing; ESCAPE differs |
+| PLANC-100-C:PROG | C | 169984 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: RED: AMBIGUOUS FILE NAME at start, back to @. Lane 2: banner ND-100 PLANC COMPILER JANUARY 20, 1984 VERSION E, * prompt, HELP lists the commands: differs |
+| PLANC-500-G00:DOM | G00 | 1050031 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN compile, real test: COMPILE HELLO:PLNC: 9 LINES COMPILED, 0 DIAGNOSTICS, HELLO5:NRF written. Not linked or run: LINKER-B01 stops (P2) |
+| PLANC-GEN-A00:PROG | A00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (P8) |
 
 ## Phase 3 - NOTIS and the office programs (one at a time) (112 programs)
 
