@@ -14,7 +14,7 @@ given to another message; PLANC031 is retired.
 - **ND-100 text** is given where PLANC-100 F prints another text.
 - **Meaning** is a plain sentence about the message.
 
-90 codes.
+91 codes.
 
 | Code | Real text | ND-100 text | Meaning |
 |---|---|---|---|
