@@ -14,7 +14,7 @@ given to another message; PLANC031 is retired.
 - **ND-100 text** is given where PLANC-100 F prints another text.
 - **Meaning** is a plain sentence about the message.
 
-83 codes.
+84 codes.
 
 | Code | Real text | ND-100 text | Meaning |
 |---|---|---|---|
@@ -96,8 +96,9 @@ given to another message; PLANC031 is retired.
 | PLANC077 | `INITIALIZATION VALUES OVERFLOW DECLARED SIZE "<name>"` |  | The start value has more values (or characters) than the declared bounds have room for (PLANC-500). |
 | PLANC078 | `INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ "<text>"` |  | A routine type stands as the in-value, the out-value or a parameter of a routine type; a pointer to a routine may stand there (PLANC-500). |
 | PLANC079 | `IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "<name>"` |  | The name behind the dot is a constant, not a component of the record (PLANC-100). |
-| PLANC080 | `INCONSISTENT DIMENSIONS "<name>"` |  | The start value of an array of arrays has a value where a list in brackets is due, above the last level of the array. |
+| PLANC080 | `INCONSISTENT DIMENSIONS "<name>"` |  | The start value of an array of arrays has a value where a list in brackets is due, above the last level of the array, or the dimension of MININDEX or MAXINDEX is below 1 or above the number of dimensions of the array. |
 | PLANC081 | `NO MORE SPACE FOR LOCAL DATA-ELEMENTS` |  | A value needs a work place and there is no room for local data here: at the outer level of a module, before any routine, a comparison has none (PLANC-500). |
 | PLANC082 | `EXITFOR ALREADY PRESENT WITHIN THE LOOP` |  | A FOR has a second EXITFOR group; only one is allowed. |
 | PLANC083 | `EXITWHILE ALREADY PRESENT WITHIN THE LOOP` |  | A FOR has a second EXITWHILE group; only one is allowed. |
 | PLANC084 | `MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE "<name>"` |  | The right side of IN is an array of arrays; IN takes an array of one dimension. |
+| PLANC085 | `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME "<name>"` |  | The dimension written in MININDEX or MAXINDEX is not a constant. |

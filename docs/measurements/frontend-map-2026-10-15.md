@@ -11,7 +11,7 @@ Read only; nothing was run. The scanner is in `lexer-real-2026-10-15.md`, the er
 parse states and message routines in `recovery-2026-10-15.md`. Part 1 is the statement level,
 declarations, symbol table and messages; part 2 the expressions and type checks.
 
-Count over both parts (one main mark per row): READ 4, FITTED 65, MISSING 14, not read or not
+Count over both parts (one main mark per row): READ 4, FITTED 65, BUILT 1, MISSING 13, not read or not
 settled 7 (brought up to date 2026-12-12 for the messages built since: each row names the probes,
 all in tests/oracle/MANIFEST or tests/oracle100-fe/MANIFEST and equal). The two READ rows of part 1 are `080076A9` and `0800C67E`; seven catcher pieces are
 READ inside rows marked FITTED (`08004628`, `08004892`, `080049B5`, `080063DC`, `0800972B`,
@@ -235,7 +235,7 @@ Every descriptor of part 1, by routine (error = raises; warn = `080050C9`):
   MODULES, ILLEGAL NESTED MACRO DEFINITION, MISPLACED ENDMACRO COMMAND.
 - `08001CBC`: TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS `08007C10`.
 
-Real messages in part 1's area that `src/fe` never gives (by grep, 24): EXPORTED IDENTIFIER
+Real messages in part 1's area that `src/fe` never gives (by grep, 22): EXPORTED IDENTIFIER
 IMPORTED IN AN OUTER MODULE; TOO MANY LEVELS OF MODULE NESTING; ILLEGAL TO EXPORT THIS
 IDENTIFIER; ILLEGAL TO IMPORT THIS IDENTIFIER; IDENTIFIER IN EXPORT, BUT NO DECLARATION;
 CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT; DESCRIPTOR PREVIOUSLY DECLARED TO BE
@@ -243,9 +243,10 @@ POINTER TYPE; PREDECLARATION/DECLARATION CONFLICT; ILLEGAL PREDECLARATION; ARRAY
 WITH A PREDECLARATION; WRITE DECLARATION ILLEGAL IN READ ONLY RECORD; TEMPORARY STACK SPACE
 REQUIRED; ILLEGAL INLINE INVOCATION; INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/INLINE;
 INCONSISTENT DIMENSIONS; INITIALIZATION VALUES OVERFLOW DECLARED SIZE; INCOMPATIBLE DATA TYPES;
-NO MORE SPACE FOR LOCAL DATA-ELEMENTS; EXITFOR ALREADY PRESENT WITHIN THE LOOP; EXITWHILE ALREADY
-PRESENT WITHIN THE LOOP; WHILE NOT INSIDE LOOP; RECORD-TYPE ALREADY PRESENT AT CURRENT LEVEL;
-ILLEGAL CONTROL IDENTIFIER; FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION.
+NO MORE SPACE FOR LOCAL DATA-ELEMENTS; WHILE NOT INSIDE LOOP; RECORD-TYPE ALREADY PRESENT AT
+CURRENT LEVEL; ILLEGAL CONTROL IDENTIFIER; FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION. Taken out
+2026-12-13, now given: EXITFOR ALREADY PRESENT WITHIN THE LOOP and EXITWHILE ALREADY PRESENT
+WITHIN THE LOOP (PLANC082, PLANC083; probes dcl/K4P154-K4P160, equal on G and F).
 
 Not covered by part 1: inside the type parser `08008130` (enumerations, ranges, sets, pointers
 in detail); the table of command words in `08002203`; how a module scope copies the outer one
@@ -301,7 +302,7 @@ scanner kinds 6 and 8; the routine around `08000A1E`.
 | 30 `(` | `0800E475` | E416 again, expect `)` (`0800C67E`) | `parse_operand` | FITTED |
 | 54 `++`, 55 `--` | `0800E4A4` | INVALID PARAMETER LIST (`0800E4BF`), ILLEGAL SYNTAX (`0800E511`), ILLEGAL DATA TYPE unless class 4, 5 or 8 (`0800E56B`, `0800E5AD`) | strength 10 only | FITTED |
 | 3E ADDR | `0800E8EB` | ILLEGAL SYNTAX (`0800E92C`) | `parse_prefix_call`, `is_addr` | FITTED |
-| 42, 43 MININDEX, MAXINDEX | `0800E9F0` | UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME (`0800EA9C`), INCONSISTENT DIMENSIONS (`0800EAD0`) | `parse_prefix_call`; both messages absent | FITTED; messages MISSING |
+| 42, 43 MININDEX, MAXINDEX | `0800E9F0` | UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME (`0800EA9C`), INCONSISTENT DIMENSIONS (`0800EAD0`) | `parse_prefix_call`, `index_bound_check` | FITTED; both messages BUILT 2026-12-13: a dimension that is no constant UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME "<name>" (PLANC085; the variable's name, or the operator of a sum or difference: probes dcl/K4P169, K4P175, K4P177, K4P179, K4P180), a constant below 1 or above the dimension count INCONSISTENT DIMENSIONS "" (PLANC080; K4P167, K4P168, K4P171-K4P174, K4P178); equal on G and F. A named constant as the dimension, other non-constant forms and an array parameter as the array not measured (refused by name, or left as before) |
 | 49 BIT_POSITION | `0800EB0E` | INVALID PARAMETER LIST (`0800EB29`) | `predeclare` | FITTED |
 | 47 SIZE, 48 BIT_SIZE | `0800EC68` | INVALID PARAMETER LIST (`0800EC4C`, `0800EE13`) | `predeclare`, `check_std` | FITTED |
 | 4A NEW | `0800EF74` | ILLEGAL DATA TYPE (`0800F0E3`) | `predeclare` | FITTED |
@@ -414,11 +415,15 @@ Where `src/fe` differs from this table:
 
 ### 7. Count and gaps
 
-Over the rows above: READ 2, FITTED 27, MISSING 11, not read or not checked 4. The MISSING ones
-that matter most: version selection `0800A1BA` with the match `0800AA14`, the catcher
-`0800E41E`, the end-of-expression check `0800FBE2`, `,` as an operator, and the messages ARRAY
-INDEX OUT OF RANGE, INCONSISTENT DIMENSIONS, MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE and DOT
-NOTATION ... NOT A RECORD COMPONENT.
+Over the rows above: READ 2, FITTED 27, BUILT 1, MISSING 10, not read or not checked 4 (2026-12-13:
+the IN row `08011249` is BUILT, PLANC084; the MININDEX/MAXINDEX row keeps FITTED, its two messages
+built, PLANC085 and PLANC080). The MISSING ones that matter most: version selection `0800A1BA`
+with the match `0800AA14`, the catcher `0800E41E`, the end-of-expression check `0800FBE2`, `,`
+as an operator, and the messages ARRAY INDEX OUT OF RANGE and INCONSISTENT DIMENSIONS of a range
+index (`0801071D`). Built since this list was written: MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE
+(PLANC084, probes dcl/K4P161-K4P166), INCONSISTENT DIMENSIONS and UNABLE TO EVALUATE ... "<name>"
+of MININDEX/MAXINDEX (PLANC080, PLANC085, 2026-12-13) and DOT NOTATION ... NOT A RECORD COMPONENT
+(2026-12-12).
 
 Not covered: the inside of `0800E63B`, `0800F451` (all but the operator-word target), `08010075`
 and `0800A1BA` past the structure above; what `08008F9C` and `08008E2C` mean (the second looks

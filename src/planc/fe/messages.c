@@ -198,7 +198,8 @@ static const planc_message table[] = {
      "The name behind the dot is a constant, not a component of the record (PLANC-100)."},
     {PLANC_D_INCONSISTENT_DIMENSIONS, "PLANC080", "INCONSISTENT DIMENSIONS \"<name>\"",
      "The start value of an array of arrays has a value where a list in brackets is due, "
-     "above the last level of the array."},
+     "above the last level of the array, or the dimension of MININDEX or MAXINDEX is below 1 "
+     "or above the number of dimensions of the array."},
     {PLANC_D_NO_LOCAL_SPACE, "PLANC081", "NO MORE SPACE FOR LOCAL DATA-ELEMENTS",
      "A value needs a work place and there is no room for local data here: at the outer "
      "level of a module, before any routine, a comparison has none (PLANC-500)."},
@@ -208,6 +209,9 @@ static const planc_message table[] = {
      "A FOR has a second EXITWHILE group; only one is allowed."},
     {PLANC_D_MULTIDIM_ARRAY, "PLANC084", "MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE \"<name>\"",
      "The right side of IN is an array of arrays; IN takes an array of one dimension."},
+    {PLANC_D_UNABLE_TO_EVALUATE_NAMED, "PLANC085",
+     "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME \"<name>\"",
+     "The dimension written in MININDEX or MAXINDEX is not a constant."},
 };
 
 const planc_message *planc_messages(size_t *count)

@@ -501,7 +501,9 @@ typedef enum
     PLANC_D_DOT_NOT_COMPONENT,
     /* PLANC-500 G and PLANC-100 F: a level of a start value list below the last that does not
      * start with "(", from the start-value reader 08008F46 (08008FF6, descriptor 08009EA4);
-     * probes dcl/QL02 and BUGS.md P6 */
+     * probes dcl/QL02 and BUGS.md P6; also the dimension of MININDEX or MAXINDEX below 1 or
+     * above the array's dimension count, the reader 0800E9F0 (0800EAB8-0800EACC, descriptor
+     * 0800A514); probes dcl/K4P167, K4P168, K4P171-K4P174, K4P178 */
     PLANC_D_INCONSISTENT_DIMENSIONS /* "INCONSISTENT DIMENSIONS \"<name>\"" */,
     /* PLANC-500 G: the allocator of a local data element 08009570 finds the next local
      * address 08008E48 below 14H or above 7FFFFFFH outside a record (080095D6-080095E8,
@@ -516,7 +518,11 @@ typedef enum
     /* PLANC-500 G and PLANC-100 F: an array of arrays as the right operand of IN, or an operand of a
      * "," list there, from the IN routine 08011249 (class 9 with +28 not 1 at 080113D6-080113ED,
      * descriptor 0800AE6C, through 0800500A); probes dcl/K4P161, K4P163, K4P164, K4P166 */
-    PLANC_D_MULTIDIM_ARRAY /* "MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE \"<name>\"" */
+    PLANC_D_MULTIDIM_ARRAY /* "MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE \"<name>\"" */,
+    /* PLANC-500 G and PLANC-100 F: the dimension of MININDEX or MAXINDEX is no constant, from the
+     * reader 0800E9F0 (node class at +4 bits 0-6 not 2, 0800EA91-0800EA98, descriptor 0800A508,
+     * through 0800500A with the node's name); probes dcl/K4P169, K4P175, K4P177, K4P179, K4P180 */
+    PLANC_D_UNABLE_TO_EVALUATE_NAMED /* "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME \"<name>\"" */
 } planc_diag_id;
 
 typedef struct

@@ -3770,6 +3770,108 @@ static void prefix_args_checks(parser *p, fe_node *call, const fe_sym *y, const 
  *                                         just a parenthesised operand
  *   more              name ( a , b ... )
  */
+/* 1 when a name stands anywhere in the tree `n`. */
+static int tree_has_name(const fe_node *n)
+{
+    uint32_t k;
+    if (!n)
+    {
+        return 0;
+    }
+    if (n->kind == N_NAME)
+    {
+        return 1;
+    }
+    for (k = 0; k < n->nkids; k++)
+    {
+        if (tree_has_name(n->kids[k]))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* MININDEX(array, dimension) and MAXINDEX, once read (`call`: the array and the dimension).
+ * PLANC-500 G, the reader 0800E9F0: "(", the array (0800E416, class 9 by 0800B455), ",", the
+ * dimension (class 4), ")"; then the node of the dimension: a class other than 2 (no constant,
+ * 0800EA91-0800EA98) gives UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME "<name>" (descriptor
+ * 0800A508), a constant below 1 or above the dimension count +28 of the array's type
+ * (0800EAB8-0800EACC) INCONSISTENT DIMENSIONS "<name>" (descriptor 0800A514), both through
+ * 0800500A with the name of the dimension's node. That name, measured: a variable gives its own
+ * name ("I", probe dcl/K4P169; in brackets too, (i) K4P179), a sum or difference with a
+ * variable in it its operator ("+", K4P175 i+1, K4P177 1+i; "-", K4P180 i-1), a constant "" - a number, -1, 1+1, 1-1 (K4P167, K4P168, K4P172-K4P174). The
+ * dimension count: 1 for INTEGER ARRAY, 2 for INTEGER ARRAY ARRAY (K4P171: 3 is refused); in
+ * an IF condition too (K4P178). The error goes to the expression's catcher (0800E41E): the rest
+ * of the statement is skipped, nothing more said. PLANC-100 F gives the same for every probe
+ * (tests/oracle100-fe). Checked here only for a name of an array data-element (no parameter)
+ * and an integer dimension, the array operand in any other form is left as before; a named
+ * constant as the dimension, and a dimension that is no constant other than a variable, a sum
+ * or a difference, are not measured and refused by name. */
+static void index_bound_check(parser *p, fe_node *call)
+{
+    fe_node *arr;
+    fe_node *dim;
+    const fe_type *t;
+    int32_t v = 0;
+    int32_t ndims = 0;
+    const planc_token *at;
+    planc_diag_id id;
+    char buf[300];
+    if (p->failed || call->nkids != 2)
+    {
+        return;
+    }
+    arr = call->kids[0];
+    dim = call->kids[1];
+    if (!arr || !dim || arr->kind != N_NAME || !arr->sym || arr->sym->kind != SY_VAR ||
+        arr->sym->formal || !arr->type || arr->type->kind != TY_ARRAY || !dim->type || dim->type->kind != TY_INTEGER)
+    {
+        return;
+    }
+    for (t = arr->type; t && t->kind == TY_ARRAY; t = t->base)
+    {
+        ndims++;
+    }
+    if (eval(p->lay, dim, &v) == 1)
+    {
+        if (tree_has_name(dim))
+        {
+            fe_refuse(p->res, &p->t[dim->tok],
+                      "a named constant as the dimension of MININDEX or MAXINDEX: not measured");
+            p->failed = 1;
+            return;
+        }
+        if (v >= 1 && v <= ndims)
+        {
+            return;
+        }
+        id = PLANC_D_INCONSISTENT_DIMENSIONS;
+        at = &p->t[dim->tok];
+        planc_message_put(id, buf, sizeof buf, 100, "", NULL);
+    }
+    else if ((dim->kind == N_NAME && dim->sym && dim->sym->kind == SY_VAR) ||
+             (dim->kind == N_BINARY && (dim->op == PLANC_OP_PLUS || dim->op == PLANC_OP_MINUS)))
+    {
+        id = PLANC_D_UNABLE_TO_EVALUATE_NAMED;
+        at = &p->t[dim->tok];
+        planc_message_put(id, buf, sizeof buf, 100, tok_name(at), NULL);
+    }
+    else
+    {
+        fe_refuse(p->res, &p->t[dim->tok],
+                  "a dimension of MININDEX or MAXINDEX that is no constant, other than a "
+                  "variable, a sum or a difference: not measured");
+        p->failed = 1;
+        return;
+    }
+    error_text(p, at, id, buf);
+    while (tk(p)->kind != PLANC_TOK_EOS && tk(p)->kind != PLANC_TOK_EOF && !stops_catcher(tk(p)))
+    {
+        next(p);
+    }
+}
+
 static fe_node *parse_prefix_call(parser *p, fe_sym *y)
 {
     fe_node *call = node(p, N_CALL);
@@ -3813,6 +3915,7 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         expect_punct(p, ',');
         add(p, call, parse_expr(p, 2));
         expect_punct(p, ')');
+        index_bound_check(p, call);
         return parse_postfix(p, call);
     }
     parse_args(p, call);
