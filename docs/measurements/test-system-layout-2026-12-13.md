@@ -46,11 +46,111 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    (read in the SINTRAN source, routine SLAMU), so ndmonlib would do the same at the same moments.
    Blocks: TELNET-SERV-B05.
 
+5. **Which version of a run-time library (round 8).** The plan's rule picks the copy on the lane-2 pack, then
+   the copy on disc 3 (BIGDISK0-L), then the newest. For PLANC-100 that rule gives PLANC-1BANK-E (disc 3), but
+   the compiler in the root is PLANC-100-A-I01 (version I, July 1988), and disc 5 keeps PLANC-1BANK-I01 next to
+   that compiler. Round 8 installed I01 (taken from HDD/c3-k-bd-files.img, see below) and linked HELLO with
+   it; E was not tried. Options: (a) (recommended) a library takes the version of the compiler installed with
+   it, from the disc that has both; the plan's rule stays for programs; (b) the plan's rule for libraries too:
+   PLANC-1BANK-E and -2BANK-E from disc 3 replace I01, and HELLO is linked again to see if E works with the I
+   compiler.
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
 - A file named without a user is looked for under the current user, then under user SYSTEM (SINTRAN III Reference Manual ND-60.128.5, page 441; the same rule for ND-500 domains in ND-60.136.04A). Nothing else is searched. A program kept under UTILITY, BPUN-FILES or a product user is therefore NOT found by its bare name on a real SINTRAN: it is run by its full name, e.g. `@(UTILITY)XMSG-FIDO-L03`, or made a command with DUMP-REENTRANT. sintranx does the same lookup (own user, then SYSTEM); the plan does not add a search path that SINTRAN does not have.
 - Installers copy to SYSTEM unless told otherwise ("If the files should be copied to user SYSTEM, type CR, otherwise type user name.", NDInsight Installation/Software/ND-10609/README.md). The subsystem package names BPUN-FILES as the standard user for :BPUN files (NDInsight Installation/OS/SUBSYSTEM/210400B_Subsystem_Package_II.md).
+
+## Round 8: run-time libraries, DDBTABLES for LINKER-B01, UE-ERMSG-EN-B, phase 4 games
+
+sintranx: `~/repos/sintranx` master 3148119 as the checkout stood (other sessions' uncommitted changes in
+`src/run`, `src/shell`, the nd100x and ndmonlib pins), built Release into `/tmp/p8build`; headless (SDL dummy
+video), on a copy of the root in `~/p8-work/root` with `link` taken out of XMSG.json, MCP port 5897 (checked
+free first), as SYSTEM. Lane 2: SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh` under
+`flock /tmp/lane2.lock`, own OUT-DIR `~/p8-work/lane2-g`), as user LANE2. No sintranx was running on the test
+root (pgrep). Backup first: `root-backup-20261213-p8r8`. Every file taken off a disc with `ndtool -x --xat`, its
+byte count equal to the disc's listing; one line each in `ARCHIVE/phase8-install.log`; a name already in the
+root was never written over.
+
+**Installed into root/SYSTEM** (as the discs lay them out: all in SYSTEM):
+
+| Language | Files | Disc |
+|---|---|---|
+| PLANC-100 | PLANC-1BANK-I01:BRF, PLANC-2BANK-I01:BRF (the version of PLANC-100-A-I01; question 5) | HDD/c3-k-bd-files.img |
+| C, ND-100 | CC-1HEADER-A, CC-1BANK-A, CC-1TRAILER-A, CC-2HEADER-A, CC-2BANK-A, CC-2TRAILER-A (:BRF) | disc 3, BIGDISK0-L |
+| FORTRAN, ND-100 | E-FORT-1BANK, E-FORT-2BANK, FORT32-1BANK-G02, FORT32-2BANK-G02 (:BRF) | HDD/c3-k-bd-files.img |
+| FORTRAN, ND-100 | FTNLIBR-2091F, FTNRTLIBR-2092F (:BRF; the only copies of these versions, on disc 6) | disc 6, SMD0 |
+| ND-500 | PLANC-LIB, NC-LIB, CAT-LIB, USLIB3, MON-CALL-LIB-A00 (:NRF) | lane-2 L pack |
+| LINKER-B01 | DDBTABLES-G06:VTM; LINKER-AUTO, LINKER-AUTO-PLNC, LINKER-AUTO-C, LINKER-AUTO-FORT (:JOB) | lane-2 L pack |
+| COB-GEN, PLANC-GEN | UE-ERMSG-EN-B00:ERR (82688 bytes) | the COB-GEN-C00 floppy, ND archive S/COBOL/8_nd_f17b_10535c00-xx-1d_fe.img (FLOPPY-USER) |
+
+- **HDD/1325.img (disc 5) has pages of zeros inside files.** Its PLANC-1BANK-I01 does not start as BRF
+  (062021B, not 015017B) and the BRF Linker said `File does not contain BRF-code`; its E-FORT-1BANK is all
+  zeros; its PLANC-2BANK-I01, E-FORT-2BANK and both FORT32-G02 hold fewer non-zero bytes than the copies on
+  HDD/c3-k-bd-files.img and HDD/COPYTEST.IMG, which agree with each other (and with 9 more images for
+  PLANC-1BANK-I01). The six were taken from c3-k-bd-files.img instead. Other files taken from disc 5 were not
+  checked this way.
+- **BASIC:** BASIC:PROG came from disc 3, which has no BASLIBR; BASLIBR-2001G is only under user
+  OTS-CRS-BRF-1 (disc 5), BASLIBR-H00 only on cv/BD.IMG. None installed; whether BASIC needs one was not looked at.
+- **C, ND-500:** NC-LIB:NRF is installed, but NC-A06 still stops at P4, so nothing was linked with it.
+- **UE-ERMSG-EN-B:** no disc holds a file named exactly that except cv/BD.IMG (21248 bytes). The disc COB-GEN
+  came from is its floppy, which holds B00. PLANC-GEN-A00's floppy (tingo/8_nd_f17b_planc-screen-h.img) holds no
+  EN-B file. B00 serves both (they name it `UE-ERMSG-EN-B`).
+
+**Real tests** (the round-7 sources, flagged with ndparity, in the work root only):
+
+| Language | Steps | Result |
+|---|---|---|
+| PLANC-100 | PLANC-100-A-I01 `COMPILE HELLO:PLNC,"HELLO:LIST","HELLO:BRF"`; BRF-LINKER-C01 `PROGRAM-FILE "HELLOQ"`, `LOAD HELLO:BRF`, `LOAD PLANC-1BANK-I01`, `EXIT`; `HELLOQ` | GREEN: 8 Lines compiled, no undefined entries, prints HELLO, WORLD |
+| C, ND-100 | CC-100-A HWF:C; BRF-LINKER-C01 CC-2HEADER-A, HWF:BRF, CC-2BANK-A, CC-2TRAILER-A; `HWQ` | GREEN: Errors none, prints HELLO WORLD. With the 1-bank set: `Mixed one/two bank routines` (CC-100-A makes 2-bank code) |
+| PLANC-500 | PLANC-500-G00 COMPILE; LINKER-B01 `OPEN-DOMAIN "HELLO5"`, `LOAD HELLO5`, `CLOSE`, `EXIT` (as tools/oracle/planc500-oracle.sh); `HELLO5` | GREEN: CLOSE runs LINKER-AUTO-PLNC:JOB, which SPECIAL-LOADs (SYSTEM)PLANC-LIB (PLANC-LIB-F00); prints HELLO, WORLD. HELLO5:DOM is 6301920 bytes on the host, not looked at |
+| FORTRAN, BASIC | - | no source of these in the nd-lang tests, none invented |
+
+LINKER-B01's HELP printed nothing and the linker did not come back until ESCAPE.
+
+**Source parity (task from the owner's rule, ndmonlib docs/parity.md).** The rule: a source written on a PC is
+kept plain and flagged (`ndparity FLAG`, the usual way since 2026-12-01), or copied in raw with the parity added
+(`ndparity COPY-IN`); no file is converted by guessing. Round 7's sources did neither: HELLOE:PLNC, HWE:C and
+T0101E:MAC were raw copies with parity, made without ndparity (each equals `ndparity ADD` of the plain copy,
+byte for byte), and the plain HELLO:PLNC, HW:C, T0101:MAC carried no flag. Round 8 flagged them with ndparity
+(built from `~/repos/ndmonlib` into `/tmp/p8build/ndparity-build`). The way the owner would do it:
+`ndparity --root <root> COPY-IN hello.plnc "(USER)HELLO:PLNC"`, or put the file there and
+`ndparity FLAG <root>/USER/HELLO.PLNC`. Measured with them:
+
+| Source | Kept | CC-100-A |
+|---|---|---|
+| repo HW.C (LF line ends, 38 bytes) | flagged | Errors: none |
+| repo HW.C | raw, `ndparity COPY-IN` | Errors: none |
+| round-7 HW:C (CR LF line ends, 42 bytes) | flagged | `"HW:C", line 5: illegal character: 000 (octal)`, `cannot recover from earlier errors` |
+| round-7 HWE:C (the same 42 bytes with parity) | raw | Errors: none |
+
+The same bytes reach the compiler both ways (the monitor-call log shows ReadFromFile 117B giving 166741B ... with
+parity from the flagged file), yet the flagged CR LF file fails. A defect in the flagged path, sent to the MON
+lane; cause not found. PLANC-100, PLANC-500 and NPL read flagged sources without fault.
+
+**Phase 4, games.** Installed as the discs lay them out, under the users of "Where each program goes" (that
+section wins over the Target user column): disc 3's user NO-GA whole (29 files), disc 4's (110.2/HD00) user
+GAMES whole (41 files, the -32- games with their data and DDBTABLES), disc 6's (SMD0) user GAMES (9 files) and
+user ADV-ENG whole (32 files). Users NO-GA and ADV-ENG added to USERS.JSON (indexes 25, 26). DUNGEON and its
+data were already in root/GAMES. Disc 3's LIST-RANKING:PROG is 4096 bytes against 12288 in the archive and
+sintranx refused it (`Bank1 needs words 000000B to 01324`): moved to `ARCHIVE/ROUND8-2026-12-13`, the 12288-byte
+copy put in NO-GA. The data files of the -32- and -48- games have the same names and differ (disc 4 exact
+byte counts, disc 3 whole pages); with the users apart, both sets are kept. Each game was started by name as
+its user on a new terminal, then one move, then ESCAPE; the ones that differed were run on lane 2.
+
+Counts, phase 4 (26): 12 GREEN, 5 same as lane 2, 2 RED, 2 differ from lane 2 (sintranx goes further; not
+judged), 5 start shown but the move got no answer in 2.5 s (not judged).
+
+## Phase 4 blockers (round 8, ranked by programs blocked)
+
+| # | Stop | Programs |
+|---|---|---|
+| G1 | ERROR 24 at the same address on sintranx and lane 2 (KALENDER PRIVILEGED 140351, MACMAN-48-NO PRIVILEGED 162606, MASTERMIND-48-NO ILLEGAL 64104), DIGGER-48-NO prints nothing on both. Both lanes run the nd100x CPU, so "same as lane 2" does not clear the CPU. Whether the -48- versions need a CPU with 48-bit floating point: GUESS, NOT VALIDATED | 4 |
+| G2 | start shown, the move not answered within 2.5 s: SKATTEJAKT (N), XKATTEJAKT and ADVENTURE ("Are you a wizard?" NO), SVHA-ADVENTURE (the banner stays), SPILL-32 ("... du m} vente"). Needs a longer wait or the right key, then lane 2 | 5 |
+| G3 | screen differs from lane 2: CASTLE (lane 2: NO TERMINATION DEFINED! then the menu as escape codes; sintranx draws the menu with stray "#6", "Ng", "Ni"), BACKGAMMON (lane 2: BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN; sintranx draws the board with "#6" codes). The terminal type each lane gives the program was not compared | 2 |
+| G4 | ORM: sintranx prints nothing and waits (ESCAPE: USER BREAK AT 5B); lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION | 1 |
+| G5 | BREAKOUT: sintranx shows only "O YOU NEED" at column 68; lane 2 prints "  DO YOU NEED INSTRUCTIONS (Y/N)? " | 1 |
+| G6 | MACMAN-32-NO after ESCAPE: `Failed to open PASCAL-ERR / NO SUCH FILE NAME / IN LINE 209`; it opens (SYSTEM)PASCAL-ERR:SYMB. No disc keeps one in SYSTEM (disc 4 has PASCAL-ERR-J under GAMES; only cv/BD.IMG has (SYSTEM)PASCAL-ERR-J). Not run on lane 2 | 1 (the game itself is GREEN) |
 
 ## Round 22: SYSTEM-OUTPUT-1, and MODE with one parameter inside a mode file
 
@@ -238,21 +338,21 @@ equal) before the MAC test. The owner's root was not touched.
 
 Counts, phase 2 (52), counted from the Result column: 32 GREEN (a start with its prompt or banner, or a real
 test passed; PLANC-500-G00 and CC-100-A compile only), 3 same as lane 2 (E-FORTRAN-100, COB-GEN-C00, MACM-1718L),
-12 RED, 5 not judged (DEBUGGER-F01 CHECKSUM ERROR and DMAC-1915G END OF FILE are LOAD-BINARY answers not run on
+12 RED, 5 not judged. Round 8: 35 GREEN (+COB-GEN-C00, PLANC-GEN-A00, LINKER-B01), 2 same as lane 2, 10 RED, 5 not judged (DEBUGGER-F01 CHECKSUM ERROR and DMAC-1915G END OF FILE are LOAD-BINARY answers not run on
 lane 2; CONVERT-DOM-A03, CC-COM-100, INSTALL-ADA-A00 print little and were not compared).
 
 ## Phase 2 blockers (round 7, ranked by programs blocked)
 
 | # | Stop | Programs |
 |---|---|---|
-| P1 | run-time libraries not installed: no BRF library at all in the test root or the archive (PLANC-1BANK-F00 is on BIGDISK0-K-100.IMG; C and FORTRAN libraries not looked for). Nothing compiled can be linked in the test root | every compiler's "run the result": PLANC-100 (3), CC-100, FTN (3), FORTRAN-100 |
-| P2 | LINKER-B01:DOM: 'Format of found DDBTABLES is not supported by this VTM.' Lane 2 not compared (a :DOM is started through the ND-500 monitor there) | LINKER-B01, so every ND-500 object (PLANC-500-G00, NC-A06, ASSEMBLER-500) |
+| P1 | FIXED round 8 for PLANC-100, C ND-100 and PLANC-500 (all three link and run in the test root); FORTRAN libraries installed but no source to test; BASIC none found on its disc. Round 7: run-time libraries not installed: no BRF library at all in the test root or the archive (PLANC-1BANK-F00 is on BIGDISK0-K-100.IMG; C and FORTRAN libraries not looked for). Nothing compiled can be linked in the test root | every compiler's "run the result": PLANC-100 (3), CC-100, FTN (3), FORTRAN-100 |
+| P2 | FIXED round 8: DDBTABLES-G06:VTM and the four LINKER-AUTO:JOB files from the lane-2 pack; LINKER-B01 links HELLO5 and it runs. NC-A06 still stops at P4. Round 7: LINKER-B01:DOM: 'Format of found DDBTABLES is not supported by this VTM.' Lane 2 not compared (a :DOM is started through the ND-500 monitor there) | LINKER-B01, so every ND-500 object (PLANC-500-G00, NC-A06, ASSEMBLER-500) |
 | P3 | ND-500-MON-J: '[STOP] MON 60B from an ND-100 program is not built'; lane 2 starts it (ND-5000: prompt). Parked: owner decision, low priority (real ND-500 monitor :PROG support in sintranx is wanted, in the sintranx PLAN) | ND-500-MON-J |
 | P4 | NC-A06: MON 317B 'CAT-CAT5-B: no program starter in this frontend' | NC-A06 (and CAT-CAT5-B06 as its second pass) |
 | P5 | MON 205B from an ND-100 program not built (lane 2: ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS) | DEBUGGER:PROG, F32-MAC-1628C:BPUN |
 | P6 | NOT A FAULT (S98 round): MAC-1415C:BPUN's preamble gives start 0, and SINTRAN III's LOAD-BINARY also runs whatever is at 0 (lane 2: after a probe placed at 0 it printed the probe's Z; bpun-start-s98-2026-12-13.md section 3). Use MAC-1415C:PROG | MAC-1415C:BPUN |
 | P7 | start differs from lane 2: PLANC-100-C AMBIGUOUS FILE NAME (lane 2 VERSION E banner); FMAC-1920C PRIVILEGED at 177771 (lane 2 waits); DMAC-1915E ILLEGAL at 126311 (lane 2 PRIVILEGED at 124006); ADA-INST-DD-A00 NO SUCH FILE NAME (lane 2 names the missing user ADA-COMMON) | 4 |
-| P8 | UE-ERMSG-EN-B:ERR not installed (same on lane 2) | COB-GEN-C00, PLANC-GEN-A00 |
+| P8 | FIXED round 8: UE-ERMSG-EN-B00:ERR from the COB-GEN-C00 floppy; both draw their form (Input file / List file / Result file). Round 7: UE-ERMSG-EN-B:ERR not installed (same on lane 2) | COB-GEN-C00, PLANC-GEN-A00 |
 
 ## Phase 1 leftovers, round 7 (same build)
 
@@ -472,12 +572,12 @@ Test: start by name; works = compiles/assembles/links a small known source to th
 | AUTOMAKE-500-C00:DOM | C00 | 108544 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN: Version C00, Auto: prompt, HELP lists the commands |
 | BASIC:PROG | - | 56834 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN start: BASIC COMPILER JANUARY 85, READY, HELP lists the commands; no BASIC source in the nd-lang tests |
 | BRF-EDITOR:PROG | - | 16696 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN: banner 83.12.01, HELP lists the commands |
-| BRF-LINKER-C01:PROG | C01 | 155648 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2,4 | SYSTEM | - || round 7: GREEN, real test: linked HELLO:BRF (PLANC-100-A-I01) with PLANC-1BANK-F00:BRF, no undefined entries; HELLOP ran and printed HELLO, WORLD (as tests/oracle100/HELLO.out). The library is not in the test root (blocker P1) |
+| BRF-LINKER-C01:PROG | C01 | 155648 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2,4 | SYSTEM | - || round 7: GREEN, real test: linked HELLO:BRF (PLANC-100-A-I01) with PLANC-1BANK-F00:BRF, no undefined entries; HELLOP ran and printed HELLO, WORLD (as tests/oracle100/HELLO.out). The library is not in the test root (blocker P1); round 8: GREEN: linked HELLO with PLANC-1BANK-I01 and HW (CC-100-A) with the CC-2 set, both from the test root, both run |
 | CAT-CAT5-B06:DOM | B06 | 280957 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN start: Version B06, Cat-500: prompt, HELP lists the commands |
-| CC-100-A:PROG | A | 205824 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN, real test: tools/image/nd500-probes/HW.C with even parity: Errors: none, Code 14w, Data 13w, HW:BRF written. Without parity: illegal character 000 at line 5 (lane 2 run lost: the terminal was left in the ND-500 monitor). Not linked: no C library in the root (P1) |
+| CC-100-A:PROG | A | 205824 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN, real test: tools/image/nd500-probes/HW.C with even parity: Errors: none, Code 14w, Data 13w, HW:BRF written. Without parity: illegal character 000 at line 5 (lane 2 run lost: the terminal was left in the ND-500 monitor). Not linked: no C library in the root (P1); round 8: GREEN, linked and run (HELLO WORLD). A flagged CR LF source fails (illegal character 000), the raw one passes: flagged-path defect, see Round 8 |
 | CC-BRF-100:PROG | 100 | 143360 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: GREEN start: prints its usage, back to @ |
 | CC-COM-100:PROG | 100 | 243200 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: prints nothing, waits (HELP taken); not judged |
-| COB-GEN-C00:PROG | C00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (an error-message file not installed, P8); lane 2 gives the same: same as lane 2 |
+| COB-GEN-C00:PROG | C00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (an error-message file not installed, P8); lane 2 gives the same: same as lane 2; round 8: GREEN start: form ND-100 COB-GEN ND-10536C00; CR on an empty Input file gives Ambiguous file name; ESCAPE does not leave it |
 | CODE-COVERAGE:DOM | - | 67637 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN start: banner DECEMBER 3, 1986, Program language: prompt |
 | DEBUGGER:PROG | - | 107010 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: RED: '[STOP] MON 205B from an ND-100 program is not built' at P=000005. Lane 2: ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS, PAGE NO. 100: differs |
 | DMAC-1915E:PROG | E | 24570 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: banner * DMAC-1915E *, then HELP gives ERROR 24 AT 126311; ILLEGAL INSTRUCTION. Lane 2: ERROR 24 AT 124006; PRIVILEGED INSTRUCTION: RED, differs |
@@ -492,7 +592,7 @@ Test: start by name; works = compiles/assembles/links a small known source to th
 | INSTALL-ADA-A00:PROG | A00 | 214788 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: NO SUCH FILE NAME at start, back to @ (an install program; its input files are not in the root) |
 | LED-FORTRAN-A01:DOM | A01 | 1302269 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN start: LED screen editor May 26, 1987, HELP page drawn |
 | LED-NEW:DOM | - | 625949 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN start: LED August 24, 1988, HELP page drawn |
-| LINKER-B01:DOM | B01 | 724992 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | LINKER-B01.HELP, LINKER-B01.INIT || round 7: RED: 'Format of found DDBTABLES is not supported by this VTM.', back to @. Lane 2: a :DOM is not started by name there (NO SUCH FILE NAME), not compared. Blocks linking every ND-500 object (PLANC-500, NC) |
+| LINKER-B01:DOM | B01 | 724992 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | LINKER-B01.HELP, LINKER-B01.INIT || round 7: RED: 'Format of found DDBTABLES is not supported by this VTM.', back to @. Lane 2: a :DOM is not started by name there (NO SUCH FILE NAME), not compared. Blocks linking every ND-500 object (PLANC-500, NC); round 8: GREEN: banner B01, NDL(ADV):, linked HELLO5 (PLANC-500), the domain runs. HELP prints nothing until ESCAPE |
 | MAC-1415C:PROG | C | 28160 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN, real test: assembled T0101 (tests/npl/tutorial/ch01/T0101.mac, even parity): 000000 DIAGNOSTICS |
 | MAC-1628C:PROG | C | 28160 | root copy of 2026-12-09 (archived); also on disc 6,4,5 | SYSTEM | - || round 7: GREEN, real test: assembled T0101 (even parity): 000000 DIAGNOSTICS, T0101E:BRF written. A source without parity gives ILL. CHARACTER on every line (the oracle scripts set even parity for the same reason) |
 | MACM-1718L:BPUN | L | 35350 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: ERROR 24 AT 132444; PRIVILEGED INSTRUCTION; lane 2 (LOAD-BINARY) the same at the same address: same as lane 2 |
@@ -500,11 +600,11 @@ Test: start by name; works = compiles/assembles/links a small known source to th
 | ND-500-MON-J:PROG | J | 253356 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6 | SYSTEM | - || round 7: RED: '[STOP] MON 60B from an ND-100 program is not built' at P=146256. Lane 2: ND-500/5000 MONITOR Version J04, ND-5000: prompt, HELP answered: differs |
 | NPL-1896D:PROG | D | 62236 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - || round 7: GREEN, real test: @DEV T0101:NPL,"T0101:LIST","T0101X:MAC": END OF COMPILATION, 0 ERRORS; T0101X:MAC equal byte for byte (CR and parity taken off) to tests/npl/tutorial/ch01/T0101.mac from the real compiler |
 | NRL-1935L:PROG | L | 21812 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN: LDR-1935J banner, HELP lists the commands |
-| PLANC-100-A-I01:PROG | I01 | 399360 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: GREEN, real test: COMPILE HELLO:PLNC (tests/oracle100/HELLO.PLNC): 8 Lines compiled, No diagnostics; linked and ran, see BRF-LINKER-C01 |
+| PLANC-100-A-I01:PROG | I01 | 399360 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: GREEN, real test: COMPILE HELLO:PLNC (tests/oracle100/HELLO.PLNC): 8 Lines compiled, No diagnostics; linked and ran, see BRF-LINKER-C01; round 8: GREEN: linked with PLANC-1BANK-I01 from the test root, runs |
 | PLANC-100-B-I01:PROG | I01 | 395264 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: prints nothing (once an H); ESCAPE: USER BREAK AT 22B. Lane 2: prints nothing, ESCAPE not taken (terminal silent): both print nothing; ESCAPE differs |
 | PLANC-100-C:PROG | C | 169984 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: RED: AMBIGUOUS FILE NAME at start, back to @. Lane 2: banner ND-100 PLANC COMPILER JANUARY 20, 1984 VERSION E, * prompt, HELP lists the commands: differs |
-| PLANC-500-G00:DOM | G00 | 1050031 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN compile, real test: COMPILE HELLO:PLNC: 9 LINES COMPILED, 0 DIAGNOSTICS, HELLO5:NRF written. Not linked or run: LINKER-B01 stops (P2) |
-| PLANC-GEN-A00:PROG | A00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (P8) |
+| PLANC-500-G00:DOM | G00 | 1050031 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN compile, real test: COMPILE HELLO:PLNC: 9 LINES COMPILED, 0 DIAGNOSTICS, HELLO5:NRF written. Not linked or run: LINKER-B01 stops (P2); round 8: GREEN: compiled, linked with LINKER-B01 and run: HELLO, WORLD |
+| PLANC-GEN-A00:PROG | A00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (P8); round 8: GREEN start: form ND-100/500 PLANC GENerator Version A00 |
 
 ## Phase 3 - NOTIS and the office programs (one at a time) (112 programs)
 
@@ -627,36 +727,36 @@ Test: start by name; works = its first screen or prompt, then one main command.
 
 ## Phase 4 - games, under user GAMES (26 programs)
 
-Test: start by name as user GAMES; works = first screen, one move.
+Test: start by name as user GAMES; works = first screen, one move. Round 8: each game under the user of "Where each program goes" (GAMES, NO-GA or ADV-ENG), results and blockers in the Round 8 section.
 
 | Program | Version | Size | Source | Target user | Dependencies | Result |
 |---|---|---|---|---|---|---|
-| ADVENTURE-RAW:PROG | - | 61440 | root copy of 2026-12-09 (archived); also on disc 6 | GAMES | - |  |
-| ADVENTURE:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | GAMES | - |  |
-| BACKGAMMON:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| BONDESJAKK:PROG | - | 26624 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| BREAKOUT:PROG | - | 20480 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| CASTLE:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| DIGGER-32-NO:PROG | - | 30208 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| DIGGER-48-NO:PROG | - | 30720 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| DUNGEON:PROG | - | 186368 | root copy of 2026-12-09 (archived) | GAMES | - |  |
-| FIDO-32-NO:PROG | - | 27648 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| FIDO-48-NO:PROG | - | 28672 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| FYR-LAUS:PROG | - | 268288 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| KALENDER:PROG | - | 77824 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| LABYRINT:PROG | - | 266240 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| LIST-RANKING:PROG | - | 12288 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| MACMAN-32-NO:PROG | - | 22016 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| MACMAN-48-NO:PROG | - | 22528 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| MASTERMIND-32-NO:PROG | - | 46592 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| MASTERMIND-48-NO:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 3 | GAMES | - |  |
-| ORM:PROG | - | 71680 | root copy of 2026-12-09 (archived); also on disc 3,4 | GAMES | - |  |
-| SKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6,6 | GAMES | - |  |
-| SPILL-32:PROG | - | 79360 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| SVHA-ADVENTURE:PROG | - | 87040 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| TERRANOVA-32-NO:PROG | - | 25088 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| TRON-32-NO:PROG | - | 24064 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - |  |
-| XKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | GAMES | - |  |
+| ADVENTURE-RAW:PROG | - | 61440 | root copy of 2026-12-09 (archived); also on disc 6 | ADV-ENG | - | round 8: same as lane 2: prints ?, a CR gives AMBIGUOUS FILE NAME, back to @ |
+| ADVENTURE:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | ADV-ENG | - | round 8: start GREEN (colossal cave is closed ... Are you a wizard?); NO got no answer in 2.5 s (G2) |
+| BACKGAMMON:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: draws the board with stray #6 codes; lane 2: BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN: differs (G3) |
+| BONDESJAKK:PROG | - | 26624 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN: Kan du reglene? N prints the rules |
+| BREAKOUT:PROG | - | 20480 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: RED: only 'O YOU NEED' at column 68; lane 2: DO YOU NEED INSTRUCTIONS (Y/N)? (G5) |
+| CASTLE:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: menu drawn with stray #6/Ng/Ni, CR back to @; lane 2: NO TERMINATION DEFINED!, the menu as escape codes: differs (G3) |
+| DIGGER-32-NO:PROG | - | 30208 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: asks the name, CR asks the next question |
+| DIGGER-48-NO:PROG | - | 30720 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: prints nothing, back to @; lane 2 the same: same as lane 2 (G1) |
+| DUNGEON:PROG | - | 186368 | root copy of 2026-12-09 (archived) | GAMES | - | round 8: GREEN: Welcome to Dungeon, OPEN MAILBOX: A leaflet |
+| FIDO-32-NO:PROG | - | 27648 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: banner, CR asks Navn |
+| FIDO-48-NO:PROG | - | 28672 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN: banner, CR asks Navn |
+| FYR-LAUS:PROG | - | 268288 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN: N to the instructions question asks Antall punkter (1-100) |
+| KALENDER:PROG | - | 77824 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 140351; PRIVILEGED INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
+| LABYRINT:PROG | - | 266240 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN: N draws the maze |
+| LIST-RANKING:PROG | - | 12288 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN (12288-byte copy; disc 3's 4096-byte copy refused, moved to ARCHIVE): asks File name, then (NO-GA)LABYRINT (J/N)? |
+| MACMAN-32-NO:PROG | - | 22016 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: banner, name, next question; after ESCAPE Failed to open PASCAL-ERR (G6) |
+| MACMAN-48-NO:PROG | - | 22528 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 162606; PRIVILEGED INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
+| MASTERMIND-32-NO:PROG | - | 46592 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: rules, CR asks who sets the code |
+| MASTERMIND-48-NO:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 64104; ILLEGAL INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
+| ORM:PROG | - | 71680 | root copy of 2026-12-09 (archived); also on disc 3,4 | NO-GA | - | round 8: RED: prints nothing, ESCAPE USER BREAK AT 5B; lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4) |
+| SKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6,6 | GAMES | - | round 8: start GREEN (banner, ... se reglene?); N got no answer in 2.5 s (G2) |
+| SPILL-32:PROG | - | 79360 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: shows '... begynner med spillet Othello', '... du m} vente', nothing more in 2.5 s (G2) |
+| SVHA-ADVENTURE:PROG | - | 87040 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: banner text, CR got no answer in 2.5 s (G2) |
+| TERRANOVA-32-NO:PROG | - | 25088 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: banner, CR asks the name |
+| TRON-32-NO:PROG | - | 24064 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: S gives TRON er her! Hvor mange skal spille? (2-4) |
+| XKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | GAMES | - | round 8: start GREEN (hulen er stengt ... Er du en trollmann?); N got no answer in 2.5 s (G2) |
 
 ## Phase 5 - everything else (293 programs)
 
