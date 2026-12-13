@@ -3967,8 +3967,8 @@ static int tree_has_name(const fe_node *n)
  * of the statement is skipped, nothing more said. PLANC-100 F gives the same for every probe
  * (tests/oracle100-fe). Checked here only for a name of an array data-element (no parameter)
  * and an integer dimension, the array operand in any other form is left as before; a named
- * constant as the dimension, and a dimension that is no constant other than a variable, a sum
- * or a difference, are not measured and refused by name. */
+ * constant gives its own name (below); a dimension that is no constant other than a variable,
+ * a sum or a difference is not measured and refused by name. */
 static void index_bound_check(parser *p, fe_node *call)
 {
     fe_node *arr;
@@ -3996,10 +3996,18 @@ static void index_bound_check(parser *p, fe_node *call)
     }
     if (eval(p->lay, dim, &v) == 1)
     {
-        if (tree_has_name(dim))
+        /* A named constant keeps its name in the node: INCONSISTENT DIMENSIONS "C2" (K4P274,
+         * c2 = 2), "C0" (K4P276), "C3" in brackets (K4P279); a sum of a named constant and a
+         * number is worked out into a node with no name: "" (K4P277, c1+1). In range, no
+         * message (K4P275, K4P278). Equal on G and F. Other shapes with a constant name in
+         * them are not measured. */
+        int named = dim->kind == N_NAME;
+        if (!named && tree_has_name(dim) &&
+            !(dim->kind == N_BINARY && (dim->op == PLANC_OP_PLUS || dim->op == PLANC_OP_MINUS)))
         {
             fe_refuse(p->res, &p->t[dim->tok],
-                      "a named constant as the dimension of MININDEX or MAXINDEX: not measured");
+                      "a named constant inside a dimension of MININDEX or MAXINDEX, other than "
+                      "alone or in a sum or a difference: not measured");
             p->failed = 1;
             return;
         }
@@ -4009,7 +4017,7 @@ static void index_bound_check(parser *p, fe_node *call)
         }
         id = PLANC_D_INCONSISTENT_DIMENSIONS;
         at = &p->t[dim->tok];
-        planc_message_put(id, buf, sizeof buf, 100, "", NULL);
+        planc_message_put(id, buf, sizeof buf, 100, named ? tok_name(at) : "", NULL);
     }
     else if ((dim->kind == N_NAME && dim->sym && dim->sym->kind == SY_VAR) ||
              (dim->kind == N_BINARY && (dim->op == PLANC_OP_PLUS || dim->op == PLANC_OP_MINUS)))

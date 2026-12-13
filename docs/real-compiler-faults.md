@@ -1448,3 +1448,12 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   `ILLEGAL DATA TYPE "SUCC"` / `"PRED"` instead (K4P258, K4P259). **Ours:** the same on every probe (K4P257-K4P268, built in parse.c
   `std_call_statement_value`); IND of another operand and BIT_POSITION as a statement are refused. The table of codes:
   `docs/measurements/operation-codes-planc500g-2026-12-13.md`.
+
+## $DEBUG-MODE in module-library mode: G refuses it, F takes it (K4P280, 2026-12-13)
+
+- **PLANC-500 G:** `$MODULE-LIBRARY-MODE ON` before the module and `$DEBUG-MODE ON` inside it give
+  `ERROR - ILLEGAL COMMAND IN MODULE-LIBRARY-MODE` on the DEBUG-MODE line. The DEBUG-MODE case of the command
+  reader (`08002BE0`) tests bit 7 of `0800710C` before it stores the ON/OFF value in `080070E0`.
+- **PLANC-100 F:** the same source gives no message (0 DIAGNOSTICS).
+- **Ours:** refuses `$MODULE-LIBRARY-MODE ON` by name, so neither answer is copied yet. The read is in
+  `docs/measurements/k4-g-routines-2026-12-13.md`.
