@@ -5749,11 +5749,14 @@ are the real object, 21 open (all written differences held to exact places), `do
 
 **2026-12-13: stores of q.x, q a record WRITE parameter (real8 measurement section 19).** Built, equal in
 `e2e_nd100`: a literal into q.x at word 1 and on, with X kept as the address of q (R8N4S, R8N4V), and q.x
-into a REAL8 of the module (R8N4S, R8N4T, R8N4V). Measured and refused by name: q.x at word 0 into a
-data-element (R8N4R, R8N4U): the IR gives q.x at word 0 and a whole REAL8 WRITE parameter the same form,
-and PLANC-100 F writes `COPY SX DA` for the first and `LDA ,B -172` for the second behind a literal
-store (R8N4R line 12, R8N4W line 8); building it needs a mark in the IR from `field_place` (lower.c).
-Not measured: q.x into a local, other values into q.x, q.x in an operation.
+into a REAL8 of the module (R8N4S, R8N4T, R8N4V). Later the same day (real8 measurement section 20):
+the IR marks a component reached through an address (`rec_comp`, `src/planc/ir/ir.h`, set in
+`field_place`), so q.x at word 0 is told apart from a whole REAL8 WRITE parameter; built and equal in
+`e2e_nd100`: R8N4R and R8N4U (q.x at word 0, a literal into it and it into a REAL8 of the module), R8N4X
+(a literal into p.x at word 0 of a record of the module), R8N4Y (q.x into a REAL8 local, words 0 and 1),
+R8N4Z (a REAL8 of the module into q.x, words 0 and 1). Still refused by name, not measured: those last
+two with X already holding the address of q, other values into q.x at word 0, q.x in an operation;
+and a whole REAL8 WRITE parameter into a data-element (R8N4W line 6, measured in section 19).
 
 **2026-12-12, later: o.i.x built.** The IR now carries the nesting (`rec_nested`, `rec_inner`, `src/planc/ir/ir.h`,
 `docs/ir.md` section 4); INPUT into and OUTPUT of a REAL8 o.i.x of a record of the module, two levels, both

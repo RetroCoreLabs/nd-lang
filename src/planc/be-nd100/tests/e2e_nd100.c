@@ -370,8 +370,13 @@ static const char *const must[] = {
     "R8N4Q%%in=000013.500",
     /* a literal into q.x at word 1 and q.x into a REAL8 of the module behind it, X still
      * holding q (R8N4S); q.x into one as the first statement (R8N4T); X kept across a store
-     * into q.k (R8N4V) */
-    "R8N4S", "R8N4T", "R8N4V",
+     * into q.k (R8N4V); the same at word 0, where X kept behind the literal is told apart
+     * from a whole REAL8 WRITE parameter by ir.h rec_comp (R8N4R; R8N4U the first statement) */
+    "R8N4S", "R8N4T", "R8N4V", "R8N4R", "R8N4U",
+    /* a literal into p.x at word 0 of a record of the module as the first store, LDX (p)
+     * (R8N4X); q.x into a REAL8 local, x at word 0 and 1 (R8N4Y); a REAL8 of the module into
+     * q.x, x at word 0 and 1 (R8N4Z) */
+    "R8N4X", "R8N4Y", "R8N4Z",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

@@ -200,6 +200,18 @@ record of the module, both words above 0, a REAL8 component - the rest is refuse
 only the ND-100 back end reads them (`r8_is_comp2` in `src/planc/be-nd100/emit100_real8.inc`). The
 ND-500 and C back ends ignore them and their output does not change.
 
+**A component of a record reached through an address, for the ND-100 layout** (2026-12-13):
+"q . x", q a record parameter (or a record reached through a pointer), stays one `IRX_AT` over
+the word of the address with `value` the offset of x, as before. At word 0 that is the very
+form a whole REAL8 WRITE parameter has (`IRX_AT`, value 0, over the parameter word), but
+PLANC-100 F makes other code for the two: behind a literal stored into q.x it keeps X as the
+address of q, so "q.x =: c" starts `COPY SX DA` (tests/oracle100 R8N4R line 12), and behind a
+literal stored into a whole parameter x it does not, "x =: e" starts `LDA ,B x` (R8N4W line 8).
+One field tells them apart: `rec_comp` 1 on the `IRX_AT` of a component. The front end sets it
+in `field_place` (`src/planc/fe/lower.c`) for `data_layout` 100 only; only the ND-100 back end
+reads it (`r8_is_refcomp0` in `src/planc/be-nd100/emit100_real8.inc`). The ND-500 and C back
+ends never see it set.
+
 **FOR, for the ND-500 layout** (round ten; `lower_for_range` in `src/planc/fe/lower.c` has the
 rule and the probes, `docs/be-nd500/byte-differences.md` section 16.2). `IRS_LOOP_UP` /
 `IRS_LOOP_DOWN` are made only for a control variable with sign whose limit is a

@@ -583,6 +583,19 @@ struct ir_expr
                                    `value` and ignore both; the front end sets them for
                                    data_layout 100 only. */
     int32_t rec_inner;     /* see rec_nested */
+    uint8_t rec_comp;      /* IRX_AT, ND-100 layout only: the place is a component of a
+                                   record reached through an address ("q . x", q a record
+                                   parameter or reached through a pointer), not the whole
+                                   storage the address points at. At word 0 the two have
+                                   the same IRX_AT (value 0 over the word of the address)
+                                   but PLANC-100 F makes other code for them: behind a
+                                   literal stored into q.x it keeps X as the address of q
+                                   ("q.x =: c" is COPY SX DA ; STA ,B t, tests/oracle100
+                                   R8N4R line 12), behind a literal stored into a whole
+                                   REAL8 WRITE parameter x it does not ("x =: e" is LDA ,B
+                                   x ; STA ,B t, R8N4W line 8). The front end sets it in
+                                   field_place (src/planc/fe/lower.c) for data_layout 100
+                                   only; only the ND-100 back end reads it. */
     uint8_t in_packed_rec; /* IRX_VAR, IRX_LOCAL, IRX_AT: the place is a component of a
                                    RECORD PACKED that is read and written as whole bytes
                                    (no bit width). PLANC-500 G reaches it through a

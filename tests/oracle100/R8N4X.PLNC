@@ -1,0 +1,15 @@
+MODULE r8n4x
+% REAL8 on the ND-100: a literal into p.x, x at word 0 of a record of the module, as the first store
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  REAL8 : x
+  INTEGER : k
+ENDRECORD
+pt : p
+REAL8 : c
+PROGRAM : main
+  INISTACK stack
+  2.5 =: p.x
+  OUTPUT(1,'F10.3',p.x)
+ENDROUTINE
+ENDMODULE

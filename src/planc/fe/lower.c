@@ -4715,6 +4715,14 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         e = new_expr(lw, IRX_AT, s.size);
         e->a = loc.addr;
         e->value = (int32_t)(loc.off + fld->offset);
+        if (lw->res->opt.data_layout == 100)
+        {
+            /* ir.h, rec_comp: a component, not the whole storage at the address (PLANC-100
+             * F keeps X as the address of q behind a literal into q.x at word 0 but not
+             * behind one into a whole REAL8 WRITE parameter: tests/oracle100 R8N4R line
+             * 12, R8N4W line 8) */
+            e->rec_comp = 1;
+        }
     }
     else if (loc.var)
     {

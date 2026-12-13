@@ -1,0 +1,31 @@
+MODULE r8n4z
+% REAL8 on the ND-100: a REAL8 of the module into q.x, x at word 0 and at word 1 of a record WRITE parameter
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  REAL8 : x
+  INTEGER : k
+ENDRECORD
+TYPE pu = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt : p
+pu : u
+REAL8 : c
+ROUTINE VOID,VOID (pt WRITE) : put(q)
+  c =: q.x
+ENDROUTINE
+ROUTINE VOID,VOID (pu WRITE) : putu(q)
+  c =: q.x
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: p.k
+  4 =: u.k
+  2.5 =: c
+  put(p)
+  putu(u)
+  OUTPUT(1,'F10.3',p.x) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.3',u.x)
+ENDROUTINE
+ENDMODULE
