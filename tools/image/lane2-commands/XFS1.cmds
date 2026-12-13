@@ -1,0 +1,15 @@
+# XFS1: XMSG-COMMAND LIST-SYSTEMS and LIST-PORTS on lane 2 as SYSTEM, after DEFINE-LOCAL-SYSTEM 100 and
+# DEFINE-REMOTE-NAME 100,LANEA,100, run with ND100X_GUEST_MON_TRACE=1 for the 200B calls after XFSIN.
+# docs/measurements/xfsin-xfabr-trace-lane2-2026-12-13.md
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 100
+@|[:?] *$	60	DEFINE-REMOTE-NAME 100,LANEA,100
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	LIST-PORTS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	EXIT
