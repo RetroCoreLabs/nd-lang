@@ -450,8 +450,14 @@ static void on_entry(emitter *em, const ir_stmt *s)
  * body of another (EZH: the inner one all inside the outer body, its word d the next free
  * one, -166 behind the outer -167; the inner JMP I ,B -166 straight before the outer JMP I
  * ,B -167).
- * LIMIT, each refused by name: a range in the list (EZG, measured: a loop of its own with
- * SKP DT GRE SA and COPY AD1 SX DA, not built), a set or another worked-out item, a control
+ * A range in the list is a loop of its own round the JPL (EZG: "SAA 3 ; STA ,B -171 ; LDT
+ * ,B -172 ; SKP DT GRE SA ; JMP after ; top: JPL body ; LDX ,B -171 ; COPY AD1 SX DA ; STA
+ * ,B -171 ; LDT ,B -172 ; SKP DX EQL ST ; JMP top ; after:"), the code of a FOR over a range
+ * with the JPL as its body; first (EZI, two constants, a value behind), two of them (EZJ,
+ * an INTEGER of the module as control variable), behind a value with a local as the low
+ * end (EZK, the range empty).
+ * LIMIT, each refused by name: a range whose ends are not constants or 16-bit locals or
+ * parameters (not measured), a set or another worked-out item, a control
  * variable that is not a 16-bit local or INTEGER of the module, a FOR over a list in a
  * routine inside a routine or in a handler, a handler in its body (not measured).
  */
@@ -459,12 +465,40 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
 {
     const ir_stmt *t;
     const ir_stmt *before = NULL;
+    const ir_stmt *back1 = NULL; /* the statement in front of `before` */
+    const ir_stmt *back2 = NULL; /* and the one in front of that */
     const ir_expr *st;
     for (t = em->rt->body; t != NULL && t != call; t = t->next)
     {
+        back2 = back1;
+        back1 = before;
         before = t;
     }
-    if (t == NULL || before == NULL || before->kind != IRS_EVAL || before->e == NULL)
+    if (t == NULL || before == NULL)
+    {
+        return 0;
+    }
+    if (before->kind == IRS_LABEL)
+    {
+        /* a range in the list (EZG, EZI, EZJ, EZK): the call is the whole body of the loop
+         * of the range, between its top label and the step (lower.c, for_round_body); the
+         * start store, the first test and the step are those of a FOR over a range. Measured
+         * bounds: a constant or a 16-bit local or parameter at each end; anything else is
+         * refused (not measured). */
+        const ir_stmt *start = back1 != NULL && back1->kind == IRS_JUMP_IF ? back2 : back1;
+        const ir_stmt *step = call->next;
+        if (step == NULL || step->kind != IRS_LOOP_UP || step->label != before->label ||
+            step->e == NULL || step->e2 == NULL || step->e->size != 2 ||
+            !(step->e->kind == IRX_LOCAL || is_global(em, step->e)) || step->e2->size != 2 ||
+            !(step->e2->kind == IRX_CONST || step->e2->kind == IRX_LOCAL) || start == NULL ||
+            start->kind != IRS_EVAL || start->e == NULL || start->e->kind != IRX_STORE ||
+            start->e->a == NULL || start->e->a->size != 2)
+        {
+            return 0;
+        }
+        return start->e->a->kind == IRX_CONST || start->e->a->kind == IRX_LOCAL;
+    }
+    if (before->kind != IRS_EVAL || before->e == NULL)
     {
         return 0;
     }
@@ -531,8 +565,9 @@ static void on_statement(emitter *em, const ir_stmt *s)
         if (em->on_depth || em->sub != NULL || !for_value_ok(em, s))
         {
             refuse(em, "a FOR over a list with an item that is not a constant or a 16-bit "
-                       "data-element of the frame, or a control variable that is not a "
-                       "16-bit local (not measured)");
+                       "data-element of the frame, a range whose ends are not constants or "
+                       "16-bit locals, or a control variable that is not a 16-bit local "
+                       "(not measured)");
             return;
         }
         if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)

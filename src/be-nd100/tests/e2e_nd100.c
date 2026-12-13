@@ -846,6 +846,10 @@ static const char *const must_object[] = {
      * INTEGER of the module and a local plus a constant as items (EZF), one FOR over a list
      * inside the body of another (EZH) */
     "EZD", "EZE", "EZF", "EZH",
+    /* a range in the list: its own loop round the JPL to the body (EZG a constant to a
+     * parameter, last; EZI two constants first, a value behind; EZJ an INTEGER of the module
+     * as control variable, two ranges; EZK a local to a parameter, empty, behind a value) */
+    "EZG", "EZI", "EZJ", "EZK",
     /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
      * through the inner routine's return address (EZ5) */
     "EZ5%MON-CALL-1B-A00",

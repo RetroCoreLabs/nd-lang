@@ -4178,8 +4178,13 @@ behind the main program is BUILT (EN1, EN7).
   program file equal):** a FOR over a list of values in the main program, with an INTEGER of the
   module as the control variable, with an INTEGER of the module or a local plus a constant as an
   item, and nested in the body of another (the inner word the next free one; `emit100_on.inc`).
-  **Measured, still refused:** a range in the list (EZG, real output 13: a loop of its own with `SKP
-  DT GRE SA` and `COPY AD1 SX DA`). Refused, not measured: a set or another worked-out item, a FOR
+  **Built 2026-12-12 (EZG, EZI, EZJ, EZK, in the `e2e_nd100` must list, object and program file
+  equal):** a range in the list - the code of a FOR over a range with the JPL to the body as its
+  body (`SKP DT GRE SA` first test, `COPY AD1 SX DA` step; `for_value_ok` in `emit100_on.inc`):
+  a constant to a parameter, last (EZG, output 13); two constants first with a value behind
+  (EZI, 18); two ranges with an INTEGER of the module as control variable (EZJ, 21); a local to
+  a parameter behind a value, the range empty (EZK, 4). Refused, not measured: a range whose
+  ends are not constants or 16-bit locals or parameters, a set or another worked-out item, a FOR
   over a list in a routine inside a routine or with a handler in its body, a 32-bit READ WRITE argument or one that is not a
   data-element, a FOR limit or CASE selector worked out once in the routine round it, ERRETURN
   two levels deep. Taken, not measured: an array declared behind the inner routine. **Built

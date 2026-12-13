@@ -1,0 +1,18 @@
+MODULE ezk
+% FOR over a list in a routine, a value, then a range from a local to a parameter that is empty
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  INTEGER : i, j
+  0 =: y
+  8 =: j
+  FOR i IN 4,j:n DO
+    y + i =: y
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(5)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE
