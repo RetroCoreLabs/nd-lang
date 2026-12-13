@@ -248,6 +248,8 @@ typedef struct
                                         declarations are being read, or -1 */
     int32_t sym_module;            /* index of the module being read, or -1 */
     int importing;                 /* > 0: inside IMPORT */
+    int index_check;               /* 1: $OPTION ARRAY-INDEX-CHECK ON was read (G: bit 5 of
+                                      0800710C, set at 08002AEB); postfix_index */
     size_t import_ndiags;          /* PLANC-100 F: messages before the IMPORT began
                                         (import_reads_definition) */
     fe_node *import_parent;        /* the node the IMPORT statement stands in */
@@ -1753,6 +1755,8 @@ static fe_node *parse_statements(parser *p);
 static void shadow_begin(parser *p, const planc_token *t, int kind, int klass);
 static int order_verdict(const parser *p, const planc_token *t);
 static void shadow_end(parser *p);
+static void export_outer_imports(parser *p, const planc_token *t);
+static int export_named_here(parser *p, const planc_token *name, const fe_sym *y);
 static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing);
 static int starts_declaration(parser *p);
 static void separators(parser *p);
@@ -2985,6 +2989,46 @@ static fe_node *parse_init(parser *p)
     return parse_expr(p, 2);
 }
 
+/* With $OPTION ARRAY-INDEX-CHECK ON: the warning for a constant index outside its bounds. */
+static void index_range_warning(parser *p, const fe_node *ix, fe_node *e, const fe_type *ty)
+{
+    /* PLANC-500 G, the index reader 08010075: with bit 5 of 0800710C set ($OPTION
+     * ARRAY-INDEX-CHECK ON, 08002AEB; tested at 08010132) the test of the index against the
+     * bounds is made as a tree (the IN routine 08011249 from 08010210, worked out by
+     * 0800FF52); when that tree is a constant entry (kind 2, 0801054A) whose value (+18) is 0,
+     * FALSE, the warning ARRAY INDEX OUT OF RANGE (descriptor 0800A98C, no name, through
+     * 080050C9) is given and the test is dropped (08010570). The second place, 080105A5
+     * (descriptor 0800A9B0), is the same test on the other path of the reader; which source
+     * reaches it is not probed. Measured (dcl/K4P192-K4P198 without K4P195, equal on
+     * PLANC-100 F): a(5), a(-1), n =: a(4) and a(1+4) for a(0:3) give it on the statement's
+     * line; a(2), a(n) and the same source without the option give nothing. Only an array
+     * of one dimension is measured, and a known lower and upper bound; others are refused by
+     * name. */
+    int32_t v = 0;
+    int32_t lo = 0;
+    int32_t hi = 0;
+    const fe_sym *arr = ix->nkids > 0 && ix->kids[0] && ix->kids[0]->kind == N_NAME ? ix->kids[0]->sym : NULL;
+    if (eval(p->lay, e, &v) != 1)
+    {
+        return; /* no constant: the test stays for the run (K4P197) */
+    }
+    if (ix->nkids != 2 || !arr || arr->kind != SY_VAR || arr->nbounds != 1 || ty->base == NULL ||
+        ty->base->kind == TY_ARRAY || arr->formal)
+    {
+        fe_refuse(p->res, &p->t[e->tok],
+                  "a constant index with $OPTION ARRAY-INDEX-CHECK ON in a form not measured "
+                  "(only one dimension of a declared array is)");
+        return;
+    }
+    lo = arr->bound_lo[0];
+    hi = arr->bound_hi[0];
+    if (v < lo || v > hi)
+    {
+        diag_at(p, &p->t[e->tok], PLANC_SEV_WARNING, PLANC_D_INDEX_OUT_OF_RANGE,
+                planc_message_text(PLANC_D_INDEX_OUT_OF_RANGE));
+    }
+}
+
 /* An index list "(i, j, ...)" behind an array; the parser is at the '('. Returns the index node. */
 static fe_node *postfix_index(parser *p, fe_node *n)
 {
@@ -3015,6 +3059,10 @@ static fe_node *postfix_index(parser *p, fe_node *n)
         {
             /* PLANC-100 F gives no message for either (probe FTYP10) */
             type_named_message(p, at, PLANC_SEV_WARNING, e, e->type);
+        }
+        if (e && !p->failed && p->index_check && e->kind != N_RANGE && ty && ty->kind == TY_ARRAY)
+        {
+            index_range_warning(p, ix, e, ty);
         }
         /* one dimension is used up per index; an implied range keeps it (RM 5003) */
         if (ty && ty->kind == TY_ARRAY && !(e && e->kind == N_RANGE))
@@ -6214,6 +6262,14 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
          * MISPLACED STATEMENT at the outer level of the module) */
         return;
     }
+    if (importing)
+    {
+        y->import_depth = p->modules_open; /* exports_not_declared (dcl/K4P208) */
+    }
+    if (export_named_here(p, name, y))
+    {
+        return;
+    }
     r->sym = y;
     sym_index = y->decl_id ? (int32_t)y->decl_id - 1 : -1;
     if (sym_index >= 0)
@@ -7054,6 +7110,50 @@ static void declare_finish(parser *p, decl_state *s)
     place(p, y, s->shares || s->importing || y->pending);
 }
 
+/* A name just declared that this module's EXPORT names. Returns 1 when the declaration ends
+ * here (an error was raised). */
+static int export_named_here(parser *p, const planc_token *name, const fe_sym *y)
+{
+    /* PLANC-500 G 08006263, called when a data-element (08006581) or a routine (08007139,
+     * 0800725F, 080075C7) has been entered: the module's EXPORT list is walked for the
+     * entry (0800BD99, 08006277-080062D0). When it is there:
+     *   inside IMPORT (08008E34 = 4, set by IMPORT at 08005B19): the ERROR ILLEGAL SYNTAX
+     *     "<name>" through 0800500A (descriptor 08009A04), so the rest of the IMPORT
+     *     statement is not read (dcl/K4P183, K4P191, K4P206-K4P208: a data-element, the
+     *     first of two, a routine, a misplaced IMPORT; the entry is kept and is ILLEGAL TO
+     *     EXPORT at the ENDMODULE);
+     *   an INLINE routine outside a record (08006307, the class B test 0800630F and bit 10H
+     *     of byte +31 at 0800631C): the WARNING ILLEGAL TO EXPORT THIS IDENTIFIER "<name>"
+     *     (descriptor 08009A10) at the declaration, and nothing more at the ENDMODULE
+     *     (dcl/K4P205).
+     * All equal on PLANC-100 F. */
+    const planc_result *res = p->res;
+    size_t k;
+    for (k = 0; k < res->nexports; k++)
+    {
+        if (res->exports[k].module == p->sym_module && strcmp(res->exports[k].key, y->key) == 0)
+        {
+            break;
+        }
+    }
+    if (k == res->nexports)
+    {
+        return 0;
+    }
+    if (p->importing > 0)
+    {
+        error_named(p, name, PLANC_D_ILLEGAL_SYNTAX);
+        return 1;
+    }
+    if (y->kind == SY_ROUTINE && y->type && (y->type->mods & MOD_INLINE) && !p->shadow.record)
+    {
+        char buf[160];
+        planc_message_put(PLANC_D_EXPORT_ILLEGAL, buf, sizeof buf, 0, y->key, NULL);
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_EXPORT_ILLEGAL, buf);
+    }
+    return 0;
+}
+
 /* One name of a declaration. Returns 1 when parse_declaration must return at once. */
 static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int importing)
 {
@@ -7113,6 +7213,14 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
     p->name_warned = p->res->ndiags > before;
     y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
     p->name_warned = 0;
+    if (y && importing && y->kind == SY_VAR && !y->import_taken)
+    {
+        y->import_depth = p->modules_open; /* module_end_imports */
+    }
+    if (y && export_named_here(p, name, y))
+    {
+        return 1;
+    }
     if (y && y->kind == SY_LABEL && !taken && type->access == 0)
     {
         /* named at the ENDROUTINE if never placed (QD35); LABEL READ (QD34) and a label
@@ -9759,7 +9867,10 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
          * 08004F7D never moves the state to 4 or away from it). */
         if (p->shadow.state != FE_STATE_STATEMENTS)
         {
-            (void)fe_order_check(&p->shadow, FE_KIND_ROUTINE, 0);
+            if (fe_order_check(&p->shadow, FE_KIND_ROUTINE, 0).head_end)
+            {
+                export_outer_imports(p, t); /* 08004F7D goes on at 08004F97 too */
+            }
             kind = FE_KIND_TYPE_NAME;
             klass = FE_CLASS_ROUTINE;
         }
@@ -9778,6 +9889,10 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
     p->shadow_state = p->shadow.state;
     p->shadow_kind = kind;
     out = fe_order_check(&p->shadow, kind, klass);
+    if (out.allowed && out.head_end)
+    {
+        export_outer_imports(p, t); /* 08004FB6-08005002 */
+    }
     p->shadow_refused = !out.allowed;
     p->shadow_inistack = out.inistack_check;
 }
@@ -11822,7 +11937,8 @@ static void late_undeclared_names(parser *p)
     int n = 0;
     for (y = p->sc->syms; y; y = y->next)
     {
-        if ((y->pending == 2 || (y->pending == 1 && y->kind == SY_VAR)) && n < 64)
+        if ((y->pending == 2 || (y->pending == 1 && y->kind == SY_VAR && !y->import_taken)) &&
+            n < 64)
         {
             late[n++] = y;
         }
@@ -11835,25 +11951,218 @@ static void late_undeclared_names(parser *p)
     }
 }
 
-/* At the end of a module: the warning for each EXPORT name that has no declaration. */
+/* Takes y out of the name list *list; returns 1 when it was there. */
+static int unlink_sym(fe_sym **list, const fe_sym *y)
+{
+    fe_sym **at;
+    for (at = list; *at; at = &(*at)->next)
+    {
+        if (*at == y)
+        {
+            *at = y->next;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* At the end of a module: the warnings for the names of its EXPORT, in the order they were
+ * exported. */
 static void exports_not_declared(parser *p, int32_t sym_index)
 {
-    /* An EXPORT name with no declaration in this module (an inner module's does not
-     * count) is the warning IDENTIFIER IN EXPORT, BUT NO DECLARATION on the line of the
-     * ENDMODULE, one for each name in the order they were exported (probes EXQ01-EXQ05,
-     * tutorial T1403). Not measured: the order against the other messages given here. */
+    /* PLANC-500 G, ENDMODULE 080053FF, the loop 080054CF-08005552 over the module's EXPORT
+     * list (+20 of the module entry, next at +14): each name is looked up in the module's own
+     * table (0800BD99); then
+     *   not found                        IDENTIFIER IN EXPORT, BUT NO DECLARATION (08005537,
+     *                                    descriptor 080098D4; an inner module's name does not
+     *                                    count: probes EXQ01-EXQ05, K4P188, tutorial T1403);
+     *   kind 4 or 2 with flag 8 of +9    no message (a data-element or routine declared here:
+     *                                    EXS05, K4P184);
+     *   any other entry                  ILLEGAL TO EXPORT THIS IDENTIFIER (0800551A,
+     *                                    descriptor 080098A0): a TYPE (K4P181, QR20), a
+     *                                    CONSTANT (K4P182), a name of this module's IMPORT
+     *                                    (K4P183, K4P191; a routine: K4P208), an outer module's IMPORT name taken
+     *                                    by this EXPORT and not declared (K4P202).
+     * All warnings, on the ENDMODULE line, the same on PLANC-100 F. What flag 8 is in G was
+     * not read; the forms above are the measured ones. A data-element predeclared with ? and
+     * never declared, and the other kinds (label, enumeration value, macro), are not measured
+     * and are refused by name. */
     const planc_result *res = p->res;
     size_t k;
     for (k = 0; k < res->nexports; k++)
     {
         char buf[160];
-        if (res->exports[k].module != sym_index || find_in(p->sc->syms, res->exports[k].key))
+        fe_sym *y;
+        planc_diag_id id;
+        if (res->exports[k].module != sym_index)
         {
             continue;
         }
-        planc_message_put(PLANC_D_EXPORT_NOT_DECLARED, buf, sizeof buf, 0,
-                          res->exports[k].key, NULL);
-        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_EXPORT_NOT_DECLARED, buf);
+        y = find_in(p->sc->syms, res->exports[k].key);
+        if (!y)
+        {
+            id = PLANC_D_EXPORT_NOT_DECLARED;
+        }
+        else if (y->import_taken)
+        {
+            if (!y->pending)
+            {
+                continue; /* declared in this module after it was taken (K4P199) */
+            }
+            id = PLANC_D_EXPORT_ILLEGAL; /* K4P202 */
+        }
+        else if (y->kind == SY_TYPE || y->kind == SY_CONST ||
+                 ((y->kind == SY_VAR || y->kind == SY_ROUTINE) && y->import_depth > 0))
+        {
+            id = PLANC_D_EXPORT_ILLEGAL;
+        }
+        else if ((y->kind == SY_VAR || y->kind == SY_ROUTINE) && !y->pending)
+        {
+            continue;
+        }
+        else
+        {
+            snprintf(buf, sizeof buf,
+                     "EXPORT of \"%s\", a name of a kind not measured for EXPORT", y->key);
+            fe_refuse(p->res, tk(p), buf);
+            continue;
+        }
+        planc_message_put(id, buf, sizeof buf, 0, res->exports[k].key, NULL);
+        diag_at(p, tk(p), PLANC_SEV_WARNING, id, buf);
+    }
+}
+
+/* The head of an inner module ends: its EXPORT takes the IMPORT names of the module around it. */
+static void export_outer_imports(parser *p, const planc_token *t)
+{
+    /* PLANC-500 G 08004A4B, called from the order check (08005002) when the parse state
+     * leaves the module head (08004FB6-08004FCB) in a module that is not the outermost
+     * (08008E30 not 1, 08004FD5) and outside a record (08008E44, 08004FCD). The loop
+     * 08004B73-08004C03 goes over the module's EXPORT list in order; each name is looked up
+     * in the table of the module around it (0800BD99 with +1C of 08008E0C). An entry of an
+     * outer level (+4 bits 23-27 below the export's, 08004BAF) in the IMPORT state (+4 bits
+     * 16-18 = 4, 08004BB3) gets the warning EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE
+     * "<name>" (descriptor 08009674) and is moved into this module's table (0800BD40,
+     * 0800BCD3) in state 5. Measured (probes dcl/K4P199-K4P204, equal on PLANC-100 F): the
+     * warning is on the line of the first statement behind the head (K4P200: not the
+     * declaration of the name) or of the ENDMODULE (K4P202), in EXPORT order (K4P203); a
+     * later declaration of the name with the same type has no message (K4P199), with another
+     * type IDENTIFIER ALREADY SPECIFIED/DECLARED (K4P204), as a data-element predeclared with
+     * ? (declare_how); never declared, ILLEGAL TO EXPORT at the ENDMODULE (K4P202). Here the
+     * entry is moved with pending = 1 for that. The first loop of 08004A4B (this module's
+     * own IMPORT names against the outer module, CONFLICTING DATA TYPES IN CORRESPONDING
+     * IMPORT/EXPORT from 08005819) is not built. Only the table of the module just around
+     * is looked in, as G does; an IMPORT name of a routine is not measured (only data-elements
+     * carry import_depth). */
+    const planc_result *res = p->res;
+    scope *up = p->sc->up;
+    size_t k;
+    if (p->modules_open <= 1 || p->shadow.record || p->sc->kind != SC_MODULE || !up ||
+        up->kind != SC_MODULE)
+    {
+        return;
+    }
+    for (k = 0; k < res->nexports; k++)
+    {
+        char buf[160];
+        fe_sym *y;
+        if (res->exports[k].module != p->sym_module)
+        {
+            continue;
+        }
+        y = find_in(up->syms, res->exports[k].key);
+        if (!y || y->kind != SY_VAR || y->import_depth <= 0 ||
+            y->import_depth >= p->modules_open || y->pending)
+        {
+            continue;
+        }
+        planc_message_put(PLANC_D_EXPORT_IMPORTED_OUTER, buf, sizeof buf, 0, y->key, NULL);
+        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_EXPORT_IMPORTED_OUTER, buf);
+        if (unlink_sym(&up->syms, y))
+        {
+            y->next = p->sc->syms;
+            p->sc->syms = y;
+            y->import_taken = 1;
+            y->pending = 1;
+        }
+    }
+}
+
+/* At the end of a module: what becomes of the names of IMPORT statements. */
+static void module_end_imports(parser *p)
+{
+    /* PLANC-500 G, ENDMODULE 080053FF, the loop 080055C6-080056EB takes each entry out of the
+     * module's table. An entry from an IMPORT (flag 2 of +9, 080055FE):
+     *   in an inner module (08008E30 above 1, 08005639): an entry of this level or an outer
+     *   one (+4 bits 23-27 not above 08008E30, 08005642) goes into the table of the module
+     *   around (0800BCD3, 0800565A); an entry of a deeper level is dropped (0800BC29).
+     *   in the outermost module (08005671): a data-element (kind 4) not declared (flag 8 of
+     *   +9 clear, flag 1 set) of a level above 1 gets the warning ILLEGAL TO IMPORT THIS
+     *   IDENTIFIER "<name>" (descriptor 08009910) on the ENDMODULE line.
+     * So an inner module's IMPORT name that no module around it declares is warned about at
+     * the end of the outermost module (probes dcl/K4P185, K4P189, K4P190; equal on PLANC-100
+     * F); the outermost module's own IMPORT names get nothing (K4P186), and a declaration of
+     * the name in the outer module behind the inner one is IDENTIFIER ALREADY
+     * SPECIFIED/DECLARED (a data-element meets a data-element, declare_clash; K4P187) and no
+     * ILLEGAL TO IMPORT. The order of several names is G's hash order (bucket by bucket);
+     * here it is the order of the IMPORT (K4P189 gives both the same). An inner name
+     * declared again in its own module is not measured and refused by name; an IMPORT of a
+     * routine in an inner module is not followed (it is dropped as before, not measured). */
+    scope *up = p->sc->up;
+    int depth = p->modules_open;
+    fe_sym *list[64]; /* our own limit: names after the 64th are not followed */
+    fe_sym *y;
+    int n = 0;
+    for (y = p->sc->syms; y; y = y->next)
+    {
+        if (y->kind == SY_VAR && y->import_depth > 0 && n < 64)
+        {
+            list[n++] = y;
+        }
+    }
+    if (depth > 1)
+    {
+        int k;
+        if (!up || up->kind != SC_MODULE)
+        {
+            return;
+        }
+        for (k = n - 1; k >= 0; k--)
+        { /* the oldest first, so the outer list keeps the order of the IMPORT */
+            y = list[k];
+            if (find_in(p->sc->syms, y->key) != y)
+            {
+                char buf[160];
+                snprintf(buf, sizeof buf,
+                         "the IMPORT name \"%s\" of an inner module declared again in it", y->key);
+                fe_refuse(p->res, tk(p), buf);
+                continue;
+            }
+            if (y->import_depth > depth && !y->import_taken)
+            {
+                continue; /* from a deeper module: dropped (0800BC29) */
+            }
+            unlink_sym(&p->sc->syms, y);
+            y->next = up->syms;
+            up->syms = y;
+            if (y->import_taken)
+            {
+                y->import_taken = 0;
+                y->pending = 0;
+            }
+        }
+        return;
+    }
+    while (n-- > 0)
+    {
+        char buf[160];
+        y = list[n];
+        if (y->import_depth <= 1 || find_in(p->sc->syms, y->key) != y)
+        {
+            continue;
+        }
+        planc_message_put(PLANC_D_IMPORT_ILLEGAL, buf, sizeof buf, 0, y->key, NULL);
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_IMPORT_ILLEGAL, buf);
     }
 }
 
@@ -11931,13 +12240,13 @@ static void parse_module(parser *p, fe_node *parent)
     }
     p->sym_parent = saved_parent;
     p->sym_module = saved_module;
-    {
-        late_undeclared_names(p);
-    }
+    /* the order of G's ENDMODULE (080053FF): the forward types (loop 08005405), the EXPORT
+     * names (080054CF), then each entry with NOT PREVIOUSLY DECLARED or ILLEGAL TO IMPORT
+     * (080055C6) */
     forward_types_left(p); /* probe TYN08: on the ENDMODULE */
-    {
-        exports_not_declared(p, sym_index);
-    }
+    exports_not_declared(p, sym_index);
+    late_undeclared_names(p);
+    module_end_imports(p);
     pop_scope(p);
     if (p->module_broken && is_kw(p, PLANC_KW_ENDMODULE))
     {

@@ -522,7 +522,21 @@ typedef enum
     /* PLANC-500 G and PLANC-100 F: the dimension of MININDEX or MAXINDEX is no constant, from the
      * reader 0800E9F0 (node class at +4 bits 0-6 not 2, 0800EA91-0800EA98, descriptor 0800A508,
      * through 0800500A with the node's name); probes dcl/K4P169, K4P175, K4P177, K4P179, K4P180 */
-    PLANC_D_UNABLE_TO_EVALUATE_NAMED /* "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME \"<name>\"" */
+    PLANC_D_UNABLE_TO_EVALUATE_NAMED /* "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME \"<name>\"" */,
+    /* PLANC-500 G and PLANC-100 F, warnings at ENDMODULE (080053FF): an EXPORT name whose entry
+     * is no data-element or routine declared in the module (08005502-08005525, descriptor
+     * 080098A0); probes dcl/K4P181-K4P183, K4P191, K4P202 */
+    PLANC_D_EXPORT_ILLEGAL /* "ILLEGAL TO EXPORT THIS IDENTIFIER \"<name>\"" */,
+    /* an IMPORT name of an inner module never declared, at the ENDMODULE of the outermost
+     * module (08005671-080056A0, descriptor 08009910); probes dcl/K4P185, K4P189, K4P190 */
+    PLANC_D_IMPORT_ILLEGAL /* "ILLEGAL TO IMPORT THIS IDENTIFIER \"<name>\"" */,
+    /* the head of an inner module ends and its EXPORT names an IMPORT name of the module
+     * around it (08004A4B, 08004BB3-08004BC8, descriptor 08009674); probes dcl/K4P199-K4P204 */
+    PLANC_D_EXPORT_IMPORTED_OUTER /* "EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE \"<name>\"" */,
+    /* $OPTION ARRAY-INDEX-CHECK ON and a constant index outside the bounds of its array, from
+     * the index reader 08010075 (08010536-08010569, descriptor 0800A98C); probes dcl/K4P192,
+     * K4P196, K4P198 */
+    PLANC_D_INDEX_OUT_OF_RANGE /* "ARRAY INDEX OUT OF RANGE" */
 } planc_diag_id;
 
 typedef struct

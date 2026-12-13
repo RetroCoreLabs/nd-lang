@@ -212,6 +212,17 @@ static const planc_message table[] = {
     {PLANC_D_UNABLE_TO_EVALUATE_NAMED, "PLANC085",
      "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME \"<name>\"",
      "The dimension written in MININDEX or MAXINDEX is not a constant."},
+    {PLANC_D_EXPORT_ILLEGAL, "PLANC086", "ILLEGAL TO EXPORT THIS IDENTIFIER \"<name>\"",
+     "An EXPORT names a type, a constant or an imported name; only data-elements and routines "
+     "declared in the module can be exported."},
+    {PLANC_D_IMPORT_ILLEGAL, "PLANC087", "ILLEGAL TO IMPORT THIS IDENTIFIER \"<name>\"",
+     "An inner module imports a name that no module around it declares."},
+    {PLANC_D_EXPORT_IMPORTED_OUTER, "PLANC088",
+     "EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE \"<name>\"",
+     "An inner module exports a name that a module around it imports."},
+    {PLANC_D_INDEX_OUT_OF_RANGE, "PLANC089", "ARRAY INDEX OUT OF RANGE",
+     "With $OPTION ARRAY-INDEX-CHECK ON, a constant index lies outside the bounds of its "
+     "array."},
 };
 
 const planc_message *planc_messages(size_t *count)

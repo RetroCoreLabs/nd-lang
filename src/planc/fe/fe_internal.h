@@ -405,6 +405,13 @@ struct fe_sym
                                 per place it was written with POINTER while unknown, two
                                 when that place is the type of a TYPE statement (probes
                                 FWD01, FWD02, FWD12) */
+    int import_depth; /* SY_VAR, SY_ROUTINE declared by IMPORT: the depth of the module of that IMPORT
+                         (1 = the outermost module); 0 for every other name. PLANC-500 G keeps
+                         it in bits 23-27 of +4 of the entry, with flag 2 of byte +9 for "from
+                         an IMPORT" (ENDMODULE 080053FF; module_end_imports in parse.c) */
+    int import_taken; /* 1: an IMPORT name of an outer module that the EXPORT of an inner
+                         module took into its own scope (G 08004A4B; export_outer_imports in
+                         parse.c); it goes back to the outer module at the inner ENDMODULE */
     int label_unplaced; /* SY_LABEL: 1 from its declaration until "name :" is read in
                            front of a statement; such a label is named at the ENDROUTINE
                            (routine_undeclared_names in parse.c; probe QD35). Not set for

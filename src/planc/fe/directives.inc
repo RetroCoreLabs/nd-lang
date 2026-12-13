@@ -1067,7 +1067,17 @@ static void option_command(parser *p, const planc_token *t)
     }
     if (command_word(text, state, sizeof state) == 3 && strcmp(state, "OFF") == 0)
     {
+        if (found == 2)
+        {
+            p->index_check = 0; /* G 08002AEB stores the state into bit 5 of 0800710C */
+        }
         return;
+    }
+    if (found == 2 && command_word(text, state, sizeof state) == 2 && strcmp(state, "ON") == 0)
+    {
+        /* the index tests of postfix_index (ARRAY INDEX OUT OF RANGE, probes dcl/K4P192,
+         * K4P196, K4P198). The name alone (OPT8) sets a state not measured: not taken here. */
+        p->index_check = 1;
     }
     {
         char what[120];

@@ -14,7 +14,7 @@ given to another message; PLANC031 is retired.
 - **ND-100 text** is given where PLANC-100 F prints another text.
 - **Meaning** is a plain sentence about the message.
 
-84 codes.
+88 codes.
 
 | Code | Real text | ND-100 text | Meaning |
 |---|---|---|---|
@@ -102,3 +102,7 @@ given to another message; PLANC031 is retired.
 | PLANC083 | `EXITWHILE ALREADY PRESENT WITHIN THE LOOP` |  | A FOR has a second EXITWHILE group; only one is allowed. |
 | PLANC084 | `MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE "<name>"` |  | The right side of IN is an array of arrays; IN takes an array of one dimension. |
 | PLANC085 | `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME "<name>"` |  | The dimension written in MININDEX or MAXINDEX is not a constant. |
+| PLANC086 | `ILLEGAL TO EXPORT THIS IDENTIFIER "<name>"` |  | An EXPORT names a type, a constant or an imported name; only data-elements and routines declared in the module can be exported. |
+| PLANC087 | `ILLEGAL TO IMPORT THIS IDENTIFIER "<name>"` |  | An inner module imports a name that no module around it declares. |
+| PLANC088 | `EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE "<name>"` |  | An inner module exports a name that a module around it imports. |
+| PLANC089 | `ARRAY INDEX OUT OF RANGE` |  | With $OPTION ARRAY-INDEX-CHECK ON, a constant index lies outside the bounds of its array. |
