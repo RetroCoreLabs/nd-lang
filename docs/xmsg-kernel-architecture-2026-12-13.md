@@ -214,3 +214,152 @@ stay, and every feature is built twice.
 Before any of this is built: decide the counts (SINTRAN's 126 / 80, or ours), read XMSG L03's buffer allocator
 and the code behind XTACH/XTPRT order, and tell the RetroIO session that ndmonlib's kernel will no longer share
 RetroIO's data shape (alignment stays on function results and wire bytes, lane 2 decides).
+
+## 6. Owner's question 1: one real sintranx structure, SINTRAN's tables made on demand
+
+The owner's words: "Why can't we have a real sintranx structure and create SINTRAN objects on demand?
+Preferably in a way that doesn't copy memory around."
+
+**Short answer: we can, and it fits the 2026-12-13 decision. It is faithful only when the live structure
+already keeps every fact the program can read.** The danger is not "on demand". The danger is a view that has
+to invent a word because the live structure does not keep it.
+
+### 6.1 What the design is
+
+- One set of live kernel objects in C. This is the master state: ports, tasks, systems, messages, plus the
+  message buffer pool (section 6.3).
+- Each object sits at a fixed index, and the index gives a fixed SINTRAN address. Port n is at
+  X8PRT + 7*n, task block n at X8TSK + 42B*n, and so on. This rule is already in `mon_xmsg.c` (`TB_ELEM_PORT`,
+  `TB_ELEM_TASK`, read).
+- XFABR (bank, address, count) works out which object and which field each asked-for word belongs to. It then
+  writes that word straight into the caller's buffer, at the moment of the call. Nothing is copied to a second
+  table first, so there is no second copy to keep in step.
+- The C structs in libxmsg `xmsg_tables.h` stay the definition of each layout, so the field order and offsets
+  are checked when the code is compiled. They are no longer a second store.
+
+This is option 2 of section 4 with the stored tables replaced by a view.
+
+### 6.2 When "on demand" is faithful and when it is a fake
+
+Faithful: each word the view gives is a field the kernel really keeps. It keeps it because the kernel's own
+work needs it, and the view only reads it out. Then the view shows the same state real XMSG would hold, at the
+same moment.
+
+A fake (forbidden by the global rule against shortcuts): the view works a word out from a model that does not
+keep it. Two examples:
+
+- making up a free-chain order from a list that has no order;
+- filling in a queue chain word from a host list after the fact, when the kernel itself never chained the
+  messages that way.
+
+The output can look right while the mechanism is missing.
+
+So a view is only allowed over a live state that is SINTRAN-shaped wherever a program can look. Concretely:
+
+- the free chains really are chains, with the order lane 2 shows (port reuse was already measured last-closed,
+  first-given: nd-lang probe MONXC);
+- queues are chains through message elements;
+- the status bits are the state, not a translation of separate C booleans.
+
+Copy A's records (section 3) do not meet this today. That is why section 4's options 2 and 1 change them.
+
+The "0 for words we keep no value for" rule (owner decision 2026-12-13) is not a fake, provided each such word
+stays named in the code and in BUGS.md. It does become one if a program's behaviour depends on that word.
+
+### 6.3 Cases where a program could see something wrong, and what real XMSG does
+
+| Case | Real XMSG | Live objects with a view |
+|---|---|---|
+| A program keeps an element's address and reads it again later | The element stays at that address; the program sees what is there now, possibly reused by another port | Same, because addresses come from fixed indexes. Correct only if elements are reused in real XMSG's order, which is a live-state rule, not a view rule |
+| Two reads that must agree, for example XMSG-COMMAND reading the basefield and then the port table | Two separate XFABR calls; XMSG can change between them, so real readers already live with that (the real kernel's own locking during a call is NOT VERIFIED) | The same between calls. Within one call the view is consistent, because the kernel runs only on the central thread (read) |
+| A word changed by XMSG between two reads | The new value is shown | The new value is shown, because there is no stale copy. A stored second copy (today's copy B) is the design that can show an old value |
+| The kernel's work area (caller's task block XCTPT, function XFUNC, status XSTAT) | Holds the call now running, which during XFABR is the reader's own call (NOT VERIFIED on lane 2) | Must be filled from the call in progress, or named as 0 |
+| A header's data address (XMDAB/XMDAW) read, then that bank read | The message bytes are there | Correct only if the bytes really live in a pool at that address (section 6.4). With bytes in C arrays per message, the view would have to invent an address: a fake |
+| A program writes into XMSG's area | XFABR only reads. Whether any MON call lets a privileged program write XMSG's memory is NOT VERIFIED | With a view there is nothing to write into; such a write must stop by name, never be dropped silently |
+
+### 6.4 Message data once, with no extra copies
+
+- **One pool.** One array the size of the real pool (X4BPG pages; lane 2: bank 7, 052000B-133760B). Each
+  message's header gives its bank and word (XMDAB/XMDAW) inside it. The bytes exist once. XFABR or a physical
+  read of that bank reads the same array.
+- **ND byte order.** The pool holds 16-bit ND words: high byte first, independent of the host. Access goes
+  through a word or byte accessor, never a host `uint16_t` cast over bytes. This is the global rule that host
+  types are not the machine's types.
+- **Program to pool (XFWRI, XFREA).** Real XMSG copies here too: the task block's user buffer XTUBF, system
+  buffer XTSBF and count XTCNT describe that transfer (read, SYSTABS). This one copy is the mechanism, so it
+  stays.
+  - ND-100: copied from the program's memory through the page tables.
+  - ND-500: copied from the ND-500 program's memory by the ND-500 door. How real ND-500 XMSG data reaches
+    the ND-100's pool is NOT VERIFIED; N500-SYMBOLS was not read.
+- **Send on the same system.** No copy. The message element is chained onto the destination port's queue,
+  and its owner word changes. RetroIO's C# comment says the same ("the send TRANSFERS the buffer rather than
+  copying it", read).
+- **Send over HDLC.** The first 7 header words go out exactly as they lie in memory (the SYMB file's warning,
+  read), followed by the data from the pool. The link layer can take the two pieces in place, header then
+  data, and compute the checksum over them without building a joined copy. Whether libxmsg's framing accepts
+  pieces today is NOT VERIFIED.
+- **Receive.** Frames land in receive frame buffers (X8FBF, read) and are put together into a pool message.
+  That is one copy on real XMSG too (NOT VERIFIED in code).
+
+### 6.5 What it means for ND-500, WebAssembly and RetroIO
+
+- **ND-500 (nd500x):** the same kernel and the same view. The only difference is the program-to-pool copy in
+  the ND-500 door.
+- **WebAssembly:** a pool array and fixed-size object arrays sit in one block of memory with no pointers into
+  host memory. This suits WebAssembly better than today's 256 x 2500-byte arrays.
+- **RetroIO:** C# can do the same with one `byte[]`/`Memory<byte>` pool and spans over it. Today it keeps one
+  `XmsgMessageBuffer` per message and no tables (read). Alignment stays on what functions return and on wire
+  bytes; lane 2 decides.
+
+## 7. Owner's question 2: table sizes as configuration. Does S3-CONFIG set them?
+
+**Checked: S3-CONFIG does not appear to; the XMSG installation program does.**
+
+- In NDInsight, `Installation/OS/04-S3-CONFIGURATION.md` is an empty stub (a heading and "TODO").
+  `SINTRAN/XMSG/nd-files/S3-CONFIG-E00.CNFG` is a 4396-byte binary file with no "XMSG" text in it (read with
+  the parity bit stripped). No NDInsight source ties S3-CONFIG to XMSG's sizes. This is not a proof that
+  S3-CONFIG cannot; it is all NDInsight holds.
+- The XMSG product description ND-210373L (NDInsight
+  `Installation/Installation-Description/ND-210373L-EN.md`, section 10.5, read) says the sizes are "XMSG
+  generation variables":
+  - they are changed with the installation program `(UTILITY)XMSG-IN-L`, menu item 3 "Redefine XMSG
+    generation variables";
+  - that program prompts for each variable, or reads them from `(UTILITY)XMSG-SYS-DEF-L:SYMB`, and rewrites
+    the XMSG product files (BPUN);
+  - "Your modifications will be effective when XMSG is later (re)loaded and (re)started". They are fixed
+    while XMSG runs.
+- The file itself (NDInsight `SINTRAN/XMSG/nd-files/XMSG-SYS-DEF-L.SYMB`, read) is text, one variable per line
+  in the form `NAME, meaning____(old: v):v`. The value after the last colon is the one used. Relevant lines:
+  X4TSK tasks 80, X5PRT ports 128, X4MES message elements 256, X4MMX largest message 2500 bytes, X4BPG
+  buffer space 25 pages. Also present: names 768, systems 512, links 4, task space 12500 bytes. Full table:
+  NDInsight `SINTRAN/XMSG/DOC/XMSG-GENERATION-VARIABLES-2026-08-07.md`.
+- XMSG-COMMAND's LIST-GENERATION-VARIABLES and the XROUT service XSGSG give these values to programs
+  (ND-210373L sections 5.16 and 7.9, read). So sintranx must answer them from the same configuration.
+
+Open differences (NOT VERIFIED, to measure):
+
+- Lane 2 has X7PRT 126 while the generation default is 128. The D100 machine's LIST-UTILIZATION gave 128
+  (the NDInsight document above). Either lane 2 was generated with other values, or XMSG keeps 2 ports back.
+  The fix is to read lane 2's own XMSG-SYS-DEF-L file or run LIST-GENERATION-VARIABLES there.
+- Lane 2's pool is 061760B = 25584 words against 25 pages = 25600 words: 16 words short, cause unknown.
+
+Where sintranx should read them from: the same file real SINTRAN uses, `XMSG-SYS-DEF-L:SYMB` under user
+UTILITY in the SINTRAN root sintranx runs on, read when the kernel starts (as real XMSG takes them at load).
+When the file is missing, use ND's shipped defaults, named as such. A separate sintranx setting is not needed
+for these. Adding one would make a second place for the same fact. Whether sintranx roots carry that file today
+is NOT VERIFIED.
+
+## 8. Recommendation after the owner's two points
+
+- Build what the owner describes:
+  - one live kernel structure in C, SINTRAN-shaped wherever a program can look: chains, status bits, element
+    reuse order, and one buffer pool with the headers pointing into it;
+  - side records only for facts SINTRAN has no word for, each named;
+  - XFABR as a view that writes the asked-for words straight from the live objects, with no stored second
+    table.
+- Drop copy B as a store, and change copy A into that shape. Sizes come from XMSG-SYS-DEF-L:SYMB at kernel
+  start.
+- Work to do before building:
+  - read XMSG L03's buffer allocator;
+  - read how the free chains are ordered;
+  - measure the 126-against-128 ports question on lane 2.
