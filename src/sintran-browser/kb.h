@@ -87,6 +87,8 @@ void kb_syms_free(kb_symtab *t);
  * description, parameters. Returns a cJSON object {octal, name, short, description,
  * parameters, file} or NULL; *warn gets a text when a form was not read (static string). */
 cJSON *kb_yaml_read_call(const char *path, const char **warn);
+/* The object of one version in a running-interrupts JSON file, or NULL (message on stderr). */
+cJSON *kb_running_load(const char *path, const char *ver);
 
 /* ---------- flow analysis ---------- */
 
@@ -217,6 +219,10 @@ typedef struct
                         * words == NULL when not loaded (K05) */
     kb_symtab syms;
     cJSON *yamls; /* array of kb_yaml_read_call objects, may be NULL */
+    /* driver addresses read on running systems (tests/sintran-browser/running-interrupts.json):
+     * the object of this version {image, read, interrupts[{level, code, block, found_in,
+     * continue_at}]}; NULL when not given */
+    cJSON *running;
 } kb_inputs;
 
 /* Main image of a page table (doc 35 section 4): 4 006-S3FS, 5 050-S3I5PIT, 10 025-S3IRPIT,

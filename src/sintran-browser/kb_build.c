@@ -774,6 +774,115 @@ static void block_label(const kb_inputs *in, uint16_t b, char *buf, size_t bufsz
     }
 }
 
+/* The entry of the running system (in->running) for level + code, or NULL. */
+static const cJSON *running_find(const kb_inputs *in, int level, unsigned code)
+{
+    const cJSON *e;
+    char cb[16];
+    (void)snprintf(cb, sizeof(cb), "%06o", code);
+    cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(in->running, "interrupts"))
+    {
+        const cJSON *l = cJSON_GetObjectItemCaseSensitive(e, "level");
+        const cJSON *c = cJSON_GetObjectItemCaseSensitive(e, "code");
+        if (cJSON_IsNumber(l) && l->valueint == level && cJSON_IsString(c) &&
+            strcmp(c->valuestring, cb) == 0)
+        {
+            return e;
+        }
+    }
+    return NULL;
+}
+
+static uint16_t oct16(const char *s)
+{
+    return (uint16_t)strtoul(s, NULL, 8);
+}
+
+/* Driver addresses measured at block - 1 on a running system: each distinct (level, address)
+ * is decoded from the address itself, in the level's image (doc 36 section 2); the word
+ * before it is reported, not required to be a call. An address outside that image is
+ * refused by name. Returns {image, read, entries[], refused[]} or NULL. */
+static cJSON *kb_running_seeds(const kb_inputs *in, kb_rset *rs, seedlist *seeds)
+{
+    cJSON *o, *ents, *refused;
+    const cJSON *e;
+    irq_seen *seen;
+    char what[96], src[80];
+
+    if (!in->running)
+    {
+        return NULL;
+    }
+    seen = calloc(4, sizeof(irq_seen));
+    if (!seen)
+    {
+        return NULL;
+    }
+    o = cJSON_CreateObject();
+    cJSON_AddItemToObject(
+        o, "image", cJSON_Duplicate(cJSON_GetObjectItemCaseSensitive(in->running, "image"), 1));
+    cJSON_AddItemToObject(
+        o, "read", cJSON_Duplicate(cJSON_GetObjectItemCaseSensitive(in->running, "read"), 1));
+    ents = cJSON_AddArrayToObject(o, "entries");
+    refused = cJSON_AddArrayToObject(o, "refused");
+    (void)snprintf(src, sizeof(src), "read at block - 1 on a running %s", in->v->ver);
+    cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(in->running, "interrupts"))
+    {
+        const cJSON *l = cJSON_GetObjectItemCaseSensitive(e, "level");
+        const cJSON *c = cJSON_GetObjectItemCaseSensitive(e, "continue_at");
+        int level, pt;
+        const kb_image *view;
+        uint16_t a, wb = 0;
+        cJSON *r;
+        char dis[64];
+        if (!cJSON_IsNumber(l) || l->valueint < 10 || l->valueint > 13 || !cJSON_IsString(c))
+        {
+            continue;
+        }
+        level = l->valueint;
+        a = oct16(c->valuestring);
+        if (!irq_seen_add(&seen[level - 10], a))
+        {
+            continue;
+        }
+        pt = irq_pt(in, level);
+        view = kb_pt_image(in, pt);
+        r = cJSON_CreateObject();
+        cJSON_AddNumberToObject(r, "level", level);
+        add_oct(r, "continue_at", a);
+        if (!in_own_image(view, a))
+        {
+            cJSON_AddStringToObject(r, "why",
+                                    view ? "not inside the level's image"
+                                         : "the level's image is not loaded");
+            cJSON_AddStringToObject(r, "segment", view ? view->name : "");
+            cJSON_AddItemToArray(refused, r);
+            continue;
+        }
+        cJSON_AddStringToObject(r, "segment", view->name);
+        if (kb_image_word(view, (uint32_t)a - 1u, &wb))
+        {
+            add_oct(r, "word_before", wb);
+            kb_disasm(wb, dis, (int)sizeof(dis));
+            cJSON_AddStringToObject(r, "word_before_text", dis);
+        }
+        else
+        {
+            cJSON_AddNullToObject(r, "word_before");
+            cJSON_AddNullToObject(r, "word_before_text");
+        }
+        (void)snprintf(what, sizeof(what), "level %d interrupt, read on a running %s", level,
+                       in->v->ver);
+        seed_add(seeds,
+                 kb_rset_add(rs, a, view, view, pt, "interrupt level (doc 36 section 2)", NULL),
+                 what, level);
+        cJSON_AddItemToArray(ents, r);
+    }
+    cJSON_AddStringToObject(o, "source", src);
+    free(seen);
+    return o;
+}
+
 /* One ident: an interrupts[] object, and a seed when block - 1 is a code address of the
  * level's image (once per level and block). */
 static void irq_entry(const kb_inputs *in, kb_rset *rs, seedlist *seeds, irq_seen *seen,
@@ -791,6 +900,22 @@ static void irq_entry(const kb_inputs *in, kb_rset *rs, seedlist *seeds, irq_see
     add_oct(o, "block", blk);
     cJSON_AddItemToObject(o, "block_names", sym_names(&in->syms, blk));
     cJSON_AddStringToObject(o, "found_in", found_in);
+    {
+        const cJSON *re = running_find(in, level, code);
+        if (re)
+        {
+            cJSON *ro = cJSON_AddObjectToObject(o, "running");
+            cJSON_AddItemToObject(
+                ro, "block", cJSON_Duplicate(cJSON_GetObjectItemCaseSensitive(re, "block"), 1));
+            cJSON_AddItemToObject(
+                ro, "continue_at",
+                cJSON_Duplicate(cJSON_GetObjectItemCaseSensitive(re, "continue_at"), 1));
+        }
+        else
+        {
+            cJSON_AddNullToObject(o, "running");
+        }
+    }
     if ((level == 12 || level == 13) && code >= 0150 && code <= 0155)
     {
         /* HDLC slots: on disk the K05, L07 and M06 tables hold placeholder blocks here, one
@@ -1122,6 +1247,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON *src, *notes, *cnt, *y;
     cJSON *irqs, *hdlc = NULL, *irq_tables = cJSON_CreateArray();
     cJSON *live;
+    cJSON *runsys;
     size_t nirqf = 0;
     seedlist seeds = {0};
     cJSON **entry_of, **called_by, **called_by_t;
@@ -1370,6 +1496,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     }
     irqs = kb_interrupts(in, rs, &seeds, &hdlc, irq_tables, &nirqf);
     live = kb_live_entries(in, rs, &seeds);
+    runsys = kb_running_seeds(in, rs, &seeds);
 
     kb_flow_run(rs);
 
@@ -1513,6 +1640,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON_AddItemToObject(doc, "interrupt_tables", irq_tables);
     cJSON_AddItemToObject(doc, "interrupts", irqs);
     cJSON_AddItemToObject(doc, "interrupts_running_machine", live);
+    cJSON_AddItemToObject(doc, "running_system", runsys ? runsys : cJSON_CreateNull());
     cJSON_AddItemToObject(doc, "hdlc", hdlc ? hdlc : cJSON_CreateNull());
     return doc;
 }

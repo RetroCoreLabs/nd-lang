@@ -97,6 +97,13 @@ From `SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md`, checked against the b
   (066-S3IIPIT) call ID11 straight; terminal 1 output 056726 calls the stub 055720 (ION, COPY, LDX ,B 0,
   STA ,X -1, JMP I 43 reading 055767 = 033537 = `ID10`). All three are added. They are
   in `interrupts_running_machine[]`, with the source "read on a running L07 (carving session)".
+- `--running tests/sintran-browser/running-interrupts.json`: every ident table and pair list entry read on running
+  K05, L07 and M06 systems after start (level, code, block, found_in, continue_at = the word at block - 1;
+  null when it was 0 or 1). Each `interrupts[]` entry gets `running` {block, continue_at}, or null when the
+  code was not on the running system. Every distinct (level, continue_at) is decoded from the address itself
+  in the level's image, with entry_of "level N interrupt, read on a running <version>"; the word before is
+  reported (`running_system.entries[].word_before`), not required to be a call. An address outside the
+  level's image is listed in `running_system.refused[]`.
 - The word at block - 1 (`044-S3IDPIT`) is where the driver goes on. It is followed as a routine only when
   it lies inside the level's own image. On disk most of these words are 0 or 1 (set at run time), and
   codes 150-155 on levels 12 and 13 hold placeholder HDLC blocks that SINTRAN fills in at start: those are
@@ -129,8 +136,10 @@ From `SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md`, checked against the b
   interrupt_tables[]: { level, table, size, segment, pair_list, pair_list_end, pair_list_note }
   interrupts_running_machine[]: { level, continue_at, what, source, segment, page_table_number,
                   check_passed, note }
+  running_system: { image, read, source, entries[{level, continue_at, segment, word_before,
+                  word_before_text}], refused[{level, continue_at, segment, why}] }
   interrupts[]: { level, code, block, block_names[], found_in (ident table | pair list), continue_at,
-                  segment, note, page_table_number }
+                  segment, note, page_table_number, running }
   hdlc: { request_table, requests[{request, what, address, goes_through}],
           blocks[{device, block, block_names, level, B-1, B+72, B+73, note}] } }
 ```
@@ -144,14 +153,15 @@ code below the load address). `npl` is always null; it is to be filled later.
 
 | | K05 | L07 | M06 |
 |---|---|---|---|
-| routines found | 1077 | 1017 | 1039 |
-| decoded | 1075 | 1015 | 1037 |
-| page table known | 1052 | 994 | 1017 |
-| end found (every path ends in a return or a known exit) | 868 | 772 | 792 |
-| "not followed" notes | 227 | 260 | 263 |
+| routines found | 1125 | 1035 | 1089 |
+| decoded | 1123 | 1033 | 1087 |
+| page table known | 1100 | 1012 | 1067 |
+| end found (every path ends in a return or a known exit) | 901 | 781 | 824 |
+| "not followed" notes | 249 | 278 | 291 |
 | interrupt entries (table and pair list) | 183 | 190 | 156 |
 | of these from the pair lists, levels 10 / 11 / 12 / 13 | 2 / 11 / 6 / 0 | 3 / 11 / 7 / 0 | 1 / 6 / 4 / 0 |
 | followed (block - 1 a code address on disk) | 49 | 64 | 41 |
+| entries with a running value / distinct running addresses decoded | 130 / 15 | 123 / 17 | 119 / 16 |
 
 ## Not built
 

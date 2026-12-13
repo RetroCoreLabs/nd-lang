@@ -351,6 +351,8 @@ static cJSON *irq_doc(kb_inputs *in, kb_rset *rs, const char *ver, const char *m
     if (ver[0] == 'L')
     {
         CHECK_INT(kb_image_load_text(&in->ipit, fixture("l07-irq-ipit.txt"), "066-S3IIPIT"), 0);
+        in->running = kb_running_load(fixture("running-interrupts.json"), "L07");
+        CHECK(in->running != NULL);
     }
     return kb_build(in, rs);
 }
@@ -373,7 +375,8 @@ static void test_irq_l07(void)
         CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "segment")->valuestring, "026-S3IMPIT");
         CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "page_table_number")->valuestring, "12");
     }
-    CHECK_STR(entry_of_text(doc, "071153"), "level 13 interrupt, block 042400 (block - 1 on disk)");
+    CHECK_STR(entry_of_text(doc, "071153"), "level 13 interrupt, block 042400 (block - 1 on "
+                                            "disk)|level 13 interrupt, read on a running L07");
     e = irq_find(doc, 13, "000150");
     CHECK(e != NULL);
     if (e)
@@ -388,7 +391,8 @@ static void test_irq_l07(void)
     b = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(h, "blocks"), 1);
     CHECK_STR(cJSON_GetObjectItemCaseSensitive(b, "B-1")->valuestring, "104636");
     CHECK_STR(cJSON_GetObjectItemCaseSensitive(b, "B+72")->valuestring, "105433");
-    CHECK_STR(entry_of_text(doc, "104636"), "level 13, HDLC 1 input: the address in B-1");
+    CHECK_STR(entry_of_text(doc, "104636"), "level 13, HDLC 1 input: the address in B-1|level 13 "
+                                            "interrupt, read on a running L07");
     CHECK_STR(entry_of_text(doc, "104331"), "HDLC request 6: send, XMSG entry");
     CHECK_STR(entry_of_text(doc, "105133"),
               "HDLC request 0: reset the card|HDLC request 3: reset the card");
@@ -404,10 +408,40 @@ static void test_irq_l07(void)
         cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(b, 0), "check_passed")));
     CHECK(cJSON_IsTrue(
         cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(b, 1), "check_passed")));
+    /* running L07 (running-interrupts.json): each entry carries what the running system had,
+     * and the addresses measured at block - 1 are decoded from the address, with the word
+     * before reported (055725: after 055724 JMP I 43, not a call) */
+    e = irq_find(doc, 13, "000001");
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(e, "running"),
+                                               "continue_at")
+                  ->valuestring,
+              "071153");
+    CHECK(strstr(entry_of_text(doc, "055725"), "level 10 interrupt, read on a running L07") !=
+          NULL);
+    {
+        cJSON *r, *hit = NULL;
+        cJSON_ArrayForEach(r, cJSON_GetObjectItemCaseSensitive(
+                                  cJSON_GetObjectItemCaseSensitive(doc, "running_system"),
+                                  "entries"))
+        {
+            if (strcmp(cJSON_GetObjectItemCaseSensitive(r, "continue_at")->valuestring,
+                       "055725") == 0)
+            {
+                hit = r;
+            }
+        }
+        CHECK(hit != NULL);
+        if (hit)
+        {
+            CHECK_STR(cJSON_GetObjectItemCaseSensitive(hit, "word_before")->valuestring,
+                      "125043");
+        }
+    }
     cJSON_Delete(doc);
     kb_rset_free(&rs);
     kb_image_free(&in.mpit);
     kb_image_free(&in.ipit);
+    cJSON_Delete(in.running);
     kb_image_free(&in.dpit);
 }
 

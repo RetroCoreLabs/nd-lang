@@ -432,3 +432,31 @@ void kb_syms_free(kb_symtab *t)
     free(t->s);
     memset(t, 0, sizeof(*t));
 }
+
+cJSON *kb_running_load(const char *path, const char *ver)
+{
+    size_t len = 0;
+    char *txt = read_file(path, &len);
+    cJSON *all, *v = NULL;
+    if (!txt)
+    {
+        fprintf(stderr, "sintran-browser: cannot read %s\n", path);
+        return NULL;
+    }
+    all = cJSON_Parse(txt);
+    free(txt);
+    if (!all)
+    {
+        fprintf(stderr, "sintran-browser: %s is not JSON\n", path);
+        return NULL;
+    }
+    v = cJSON_DetachItemFromObjectCaseSensitive(all, ver);
+    cJSON_Delete(all);
+    if (!cJSON_IsArray(cJSON_GetObjectItemCaseSensitive(v, "interrupts")))
+    {
+        fprintf(stderr, "sintran-browser: %s has no %s.interrupts\n", path, ver);
+        cJSON_Delete(v);
+        return NULL;
+    }
+    return v;
+}

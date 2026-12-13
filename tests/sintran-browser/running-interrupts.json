@@ -1,0 +1,2624 @@
+{
+ "K05": {
+  "image": "BIGDISK0-K-100.IMG",
+  "read": "2026-12-13, system started and idle, one HDLC card fitted",
+  "interrupts": [
+   {
+    "level": 10,
+    "code": "000001",
+    "block": "024365",
+    "found_in": "ident table",
+    "continue_at": "041153"
+   },
+   {
+    "level": 10,
+    "code": "000002",
+    "block": "033644",
+    "found_in": "ident table",
+    "continue_at": "045624"
+   },
+   {
+    "level": 10,
+    "code": "000005",
+    "block": "024413",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000006",
+    "block": "024441",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000007",
+    "block": "024467",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000044",
+    "block": "024515",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000045",
+    "block": "024543",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000046",
+    "block": "024571",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000047",
+    "block": "024617",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000050",
+    "block": "024645",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000051",
+    "block": "024673",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000052",
+    "block": "024721",
+    "found_in": "ident table",
+    "continue_at": "037613"
+   },
+   {
+    "level": 10,
+    "code": "000053",
+    "block": "024747",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000054",
+    "block": "024775",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000055",
+    "block": "025023",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000056",
+    "block": "025051",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000057",
+    "block": "025077",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000060",
+    "block": "025125",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000061",
+    "block": "025153",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000062",
+    "block": "025201",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000063",
+    "block": "025227",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000064",
+    "block": "025255",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000065",
+    "block": "025303",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000066",
+    "block": "025331",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000067",
+    "block": "025357",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000070",
+    "block": "025405",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000071",
+    "block": "025433",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000072",
+    "block": "025461",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000073",
+    "block": "025507",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000074",
+    "block": "025535",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000075",
+    "block": "025563",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000076",
+    "block": "025611",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000077",
+    "block": "025637",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000120",
+    "block": "024365",
+    "found_in": "ident table",
+    "continue_at": "041153"
+   },
+   {
+    "level": 10,
+    "code": "000121",
+    "block": "024413",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000122",
+    "block": "024441",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000123",
+    "block": "024467",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000124",
+    "block": "025665",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000125",
+    "block": "025713",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000126",
+    "block": "025741",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000127",
+    "block": "025767",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000130",
+    "block": "026015",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000131",
+    "block": "026043",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000132",
+    "block": "026071",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000133",
+    "block": "026117",
+    "found_in": "ident table",
+    "continue_at": "157366"
+   },
+   {
+    "level": 10,
+    "code": "000134",
+    "block": "026145",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000135",
+    "block": "026173",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000136",
+    "block": "026221",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000137",
+    "block": "026247",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000140",
+    "block": "026275",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000141",
+    "block": "026323",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000142",
+    "block": "026351",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000143",
+    "block": "026377",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000144",
+    "block": "026425",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000145",
+    "block": "026453",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000146",
+    "block": "026501",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000147",
+    "block": "026527",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "140444",
+    "block": "105063",
+    "found_in": "pair list",
+    "continue_at": "146740"
+   },
+   {
+    "level": 10,
+    "code": "140445",
+    "block": "105220",
+    "found_in": "pair list",
+    "continue_at": "146740"
+   },
+   {
+    "level": 11,
+    "code": "000017",
+    "block": "012675",
+    "found_in": "ident table",
+    "continue_at": "044665"
+   },
+   {
+    "level": 11,
+    "code": "000021",
+    "block": "021604",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000001",
+    "block": "024352",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000005",
+    "block": "024400",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000006",
+    "block": "024426",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000007",
+    "block": "024454",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000016",
+    "block": "023425",
+    "found_in": "ident table",
+    "continue_at": "110761"
+   },
+   {
+    "level": 12,
+    "code": "000036",
+    "block": "023541",
+    "found_in": "ident table",
+    "continue_at": "110761"
+   },
+   {
+    "level": 12,
+    "code": "000044",
+    "block": "024502",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000045",
+    "block": "024530",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000046",
+    "block": "024556",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000047",
+    "block": "024604",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000050",
+    "block": "024632",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000051",
+    "block": "024660",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000052",
+    "block": "024706",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000053",
+    "block": "024734",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000054",
+    "block": "024762",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000055",
+    "block": "025010",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000056",
+    "block": "025036",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000057",
+    "block": "025064",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000060",
+    "block": "025112",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000061",
+    "block": "025140",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000062",
+    "block": "025166",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000063",
+    "block": "025214",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000064",
+    "block": "025242",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000065",
+    "block": "025270",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000066",
+    "block": "025316",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000067",
+    "block": "025344",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000070",
+    "block": "025372",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000071",
+    "block": "025420",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000072",
+    "block": "025446",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000073",
+    "block": "025474",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000074",
+    "block": "025522",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000075",
+    "block": "025550",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000076",
+    "block": "025576",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000077",
+    "block": "025624",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000114",
+    "block": "023607",
+    "found_in": "ident table",
+    "continue_at": "110761"
+   },
+   {
+    "level": 12,
+    "code": "000116",
+    "block": "023473",
+    "found_in": "ident table",
+    "continue_at": "110761"
+   },
+   {
+    "level": 12,
+    "code": "000120",
+    "block": "024352",
+    "found_in": "ident table",
+    "continue_at": "036720"
+   },
+   {
+    "level": 12,
+    "code": "000121",
+    "block": "024400",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000122",
+    "block": "024426",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000123",
+    "block": "024454",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000124",
+    "block": "025652",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000125",
+    "block": "025700",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000126",
+    "block": "025726",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000127",
+    "block": "025754",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000130",
+    "block": "026002",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000131",
+    "block": "026030",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000132",
+    "block": "026056",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000133",
+    "block": "026104",
+    "found_in": "ident table",
+    "continue_at": "156316"
+   },
+   {
+    "level": 12,
+    "code": "000134",
+    "block": "026132",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000135",
+    "block": "026160",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000136",
+    "block": "026206",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000137",
+    "block": "026234",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000140",
+    "block": "026262",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000141",
+    "block": "026310",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000142",
+    "block": "026336",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000143",
+    "block": "026364",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000144",
+    "block": "026412",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000145",
+    "block": "026440",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000146",
+    "block": "026466",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000147",
+    "block": "026514",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000150",
+    "block": "045124",
+    "found_in": "ident table",
+    "continue_at": "062067"
+   },
+   {
+    "level": 12,
+    "code": "000156",
+    "block": "024227",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 13,
+    "code": "000001",
+    "block": "010662",
+    "found_in": "ident table",
+    "continue_at": "045675"
+   },
+   {
+    "level": 13,
+    "code": "000010",
+    "block": "033672",
+    "found_in": "ident table",
+    "continue_at": "036427"
+   },
+   {
+    "level": 13,
+    "code": "000011",
+    "block": "033672",
+    "found_in": "ident table",
+    "continue_at": "036427"
+   },
+   {
+    "level": 13,
+    "code": "000040",
+    "block": "105363",
+    "found_in": "ident table",
+    "continue_at": "151561"
+   },
+   {
+    "level": 13,
+    "code": "000041",
+    "block": "105411",
+    "found_in": "ident table",
+    "continue_at": "152275"
+   },
+   {
+    "level": 13,
+    "code": "000150",
+    "block": "045266",
+    "found_in": "ident table",
+    "continue_at": "063067"
+   },
+   {
+    "level": 13,
+    "code": "000156",
+    "block": "024136",
+    "found_in": "ident table",
+    "continue_at": null
+   }
+  ]
+ },
+ "L07": {
+  "image": "SMD0-L.IMG",
+  "read": "2026-12-13, system started and idle, one HDLC card fitted",
+  "interrupts": [
+   {
+    "level": 10,
+    "code": "000001",
+    "block": "053622",
+    "found_in": "ident table",
+    "continue_at": "057066"
+   },
+   {
+    "level": 10,
+    "code": "000002",
+    "block": "063537",
+    "found_in": "ident table",
+    "continue_at": "071101"
+   },
+   {
+    "level": 10,
+    "code": "000044",
+    "block": "053650",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000045",
+    "block": "053676",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000046",
+    "block": "053724",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000047",
+    "block": "053752",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000050",
+    "block": "054000",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000051",
+    "block": "054026",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000052",
+    "block": "054054",
+    "found_in": "ident table",
+    "continue_at": "055725"
+   },
+   {
+    "level": 10,
+    "code": "000053",
+    "block": "054102",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000054",
+    "block": "054130",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000055",
+    "block": "054156",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000056",
+    "block": "054204",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000057",
+    "block": "054232",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000060",
+    "block": "054260",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000061",
+    "block": "054306",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000062",
+    "block": "054334",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000063",
+    "block": "054362",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000064",
+    "block": "054410",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000065",
+    "block": "054436",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000066",
+    "block": "054464",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000067",
+    "block": "054512",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000070",
+    "block": "054540",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000071",
+    "block": "054566",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000072",
+    "block": "054614",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000073",
+    "block": "054642",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000074",
+    "block": "054670",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000075",
+    "block": "054716",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000076",
+    "block": "054744",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000077",
+    "block": "054772",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000120",
+    "block": "053622",
+    "found_in": "ident table",
+    "continue_at": "057066"
+   },
+   {
+    "level": 10,
+    "code": "000124",
+    "block": "055020",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000125",
+    "block": "055046",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000126",
+    "block": "055074",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000127",
+    "block": "055122",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000130",
+    "block": "055150",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000131",
+    "block": "055176",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000132",
+    "block": "055224",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000133",
+    "block": "055252",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000134",
+    "block": "055300",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000135",
+    "block": "055326",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000136",
+    "block": "055354",
+    "found_in": "ident table",
+    "continue_at": "066236"
+   },
+   {
+    "level": 10,
+    "code": "000137",
+    "block": "055402",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000140",
+    "block": "055430",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000141",
+    "block": "055456",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000142",
+    "block": "055504",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000143",
+    "block": "055532",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000144",
+    "block": "055560",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000145",
+    "block": "055606",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000146",
+    "block": "055634",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "000147",
+    "block": "055662",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 10,
+    "code": "140444",
+    "block": "053151",
+    "found_in": "pair list",
+    "continue_at": "061472"
+   },
+   {
+    "level": 10,
+    "code": "140445",
+    "block": "053306",
+    "found_in": "pair list",
+    "continue_at": "061472"
+   },
+   {
+    "level": 10,
+    "code": "140446",
+    "block": "053443",
+    "found_in": "pair list",
+    "continue_at": "061472"
+   },
+   {
+    "level": 11,
+    "code": "000017",
+    "block": "031550",
+    "found_in": "ident table",
+    "continue_at": "056463"
+   },
+   {
+    "level": 11,
+    "code": "000021",
+    "block": "050615",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 11,
+    "code": "140000",
+    "block": "106512",
+    "found_in": "pair list",
+    "continue_at": "053274"
+   },
+   {
+    "level": 12,
+    "code": "000001",
+    "block": "053607",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000016",
+    "block": "052222",
+    "found_in": "ident table",
+    "continue_at": "135013"
+   },
+   {
+    "level": 12,
+    "code": "000036",
+    "block": "052336",
+    "found_in": "ident table",
+    "continue_at": "135013"
+   },
+   {
+    "level": 12,
+    "code": "000044",
+    "block": "053635",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000045",
+    "block": "053663",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000046",
+    "block": "053711",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000047",
+    "block": "053737",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000050",
+    "block": "053765",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000051",
+    "block": "054013",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000052",
+    "block": "054041",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000053",
+    "block": "054067",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000054",
+    "block": "054115",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000055",
+    "block": "054143",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000056",
+    "block": "054171",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000057",
+    "block": "054217",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000060",
+    "block": "054245",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000061",
+    "block": "054273",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000062",
+    "block": "054321",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000063",
+    "block": "054347",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000064",
+    "block": "054375",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000065",
+    "block": "054423",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000066",
+    "block": "054451",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000067",
+    "block": "054477",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000070",
+    "block": "054525",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000071",
+    "block": "054553",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000072",
+    "block": "054601",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000073",
+    "block": "054627",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000074",
+    "block": "054655",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000075",
+    "block": "054703",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000076",
+    "block": "054731",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000077",
+    "block": "054757",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000114",
+    "block": "052404",
+    "found_in": "ident table",
+    "continue_at": "135013"
+   },
+   {
+    "level": 12,
+    "code": "000116",
+    "block": "052270",
+    "found_in": "ident table",
+    "continue_at": "135013"
+   },
+   {
+    "level": 12,
+    "code": "000120",
+    "block": "053607",
+    "found_in": "ident table",
+    "continue_at": "055011"
+   },
+   {
+    "level": 12,
+    "code": "000124",
+    "block": "055005",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000125",
+    "block": "055033",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000126",
+    "block": "055061",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000127",
+    "block": "055107",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000130",
+    "block": "055135",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000131",
+    "block": "055163",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000132",
+    "block": "055211",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000133",
+    "block": "055237",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000134",
+    "block": "055265",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000135",
+    "block": "055313",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000136",
+    "block": "055341",
+    "found_in": "ident table",
+    "continue_at": "065036"
+   },
+   {
+    "level": 12,
+    "code": "000137",
+    "block": "055367",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000140",
+    "block": "055415",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000141",
+    "block": "055443",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000142",
+    "block": "055471",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000143",
+    "block": "055517",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000144",
+    "block": "055545",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000145",
+    "block": "055573",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000146",
+    "block": "055621",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000147",
+    "block": "055647",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000150",
+    "block": "075306",
+    "found_in": "ident table",
+    "continue_at": "103637"
+   },
+   {
+    "level": 12,
+    "code": "000156",
+    "block": "053024",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 12,
+    "code": "000200",
+    "block": "100060",
+    "found_in": "ident table",
+    "continue_at": "103637"
+   },
+   {
+    "level": 13,
+    "code": "000001",
+    "block": "042400",
+    "found_in": "ident table",
+    "continue_at": "071153"
+   },
+   {
+    "level": 13,
+    "code": "000002",
+    "block": "065050",
+    "found_in": "ident table",
+    "continue_at": "054504"
+   },
+   {
+    "level": 13,
+    "code": "000010",
+    "block": "063762",
+    "found_in": "ident table",
+    "continue_at": "054520"
+   },
+   {
+    "level": 13,
+    "code": "000011",
+    "block": "063762",
+    "found_in": "ident table",
+    "continue_at": "054520"
+   },
+   {
+    "level": 13,
+    "code": "000040",
+    "block": "123511",
+    "found_in": "ident table",
+    "continue_at": "035551"
+   },
+   {
+    "level": 13,
+    "code": "000041",
+    "block": "123537",
+    "found_in": "ident table",
+    "continue_at": "036342"
+   },
+   {
+    "level": 13,
+    "code": "000150",
+    "block": "075450",
+    "found_in": "ident table",
+    "continue_at": "104636"
+   },
+   {
+    "level": 13,
+    "code": "000156",
+    "block": "052733",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 13,
+    "code": "000200",
+    "block": "100222",
+    "found_in": "ident table",
+    "continue_at": "104636"
+   }
+  ]
+ },
+ "M06": {
+  "image": "WD0-SINTRAN-M.IMG",
+  "read": "2026-12-13, system started and idle, one HDLC card fitted",
+  "interrupts": [
+   {
+    "level": 10,
+    "code": "000001",
+    "block": "060036",
+    "found_in": "ident table",
+    "continue_at": "057321"
+   },
+   {
+    "level": 10,
+    "code": "000002",
+    "block": "072757",
+    "found_in": "ident table",
+    "continue_at": "071713"
+   },
+   {
+    "level": 10,
+    "code": "000044",
+    "block": "060064",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000045",
+    "block": "060112",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000046",
+    "block": "060140",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000047",
+    "block": "060166",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000050",
+    "block": "060214",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000051",
+    "block": "060242",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000052",
+    "block": "060270",
+    "found_in": "ident table",
+    "continue_at": "056207"
+   },
+   {
+    "level": 10,
+    "code": "000053",
+    "block": "060316",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000054",
+    "block": "060344",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000055",
+    "block": "060372",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000056",
+    "block": "060420",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000057",
+    "block": "060446",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000060",
+    "block": "060474",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000061",
+    "block": "060522",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000062",
+    "block": "060550",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000063",
+    "block": "060576",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000064",
+    "block": "060624",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000065",
+    "block": "060652",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000066",
+    "block": "060700",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000067",
+    "block": "060726",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000070",
+    "block": "060754",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000071",
+    "block": "061002",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000072",
+    "block": "061030",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000073",
+    "block": "061056",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000074",
+    "block": "061104",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000075",
+    "block": "061132",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000076",
+    "block": "061160",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000077",
+    "block": "061206",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000120",
+    "block": "060036",
+    "found_in": "ident table",
+    "continue_at": "057321"
+   },
+   {
+    "level": 10,
+    "code": "000124",
+    "block": "061234",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000125",
+    "block": "061262",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000126",
+    "block": "061310",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000127",
+    "block": "061336",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000130",
+    "block": "061364",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000131",
+    "block": "061412",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000132",
+    "block": "061440",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000133",
+    "block": "061466",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000134",
+    "block": "061514",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000135",
+    "block": "061542",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000136",
+    "block": "061570",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000137",
+    "block": "061616",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000140",
+    "block": "061644",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000141",
+    "block": "061672",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000142",
+    "block": "061720",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000143",
+    "block": "061746",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000144",
+    "block": "061774",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000145",
+    "block": "062022",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000146",
+    "block": "062050",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "000147",
+    "block": "062076",
+    "found_in": "ident table",
+    "continue_at": "066521"
+   },
+   {
+    "level": 10,
+    "code": "140444",
+    "block": "057657",
+    "found_in": "pair list",
+    "continue_at": "061672"
+   },
+   {
+    "level": 11,
+    "code": "000001",
+    "block": "037175",
+    "found_in": "ident table",
+    "continue_at": "056143"
+   },
+   {
+    "level": 11,
+    "code": "000017",
+    "block": "036465",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 11,
+    "code": "000021",
+    "block": "055316",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 11,
+    "code": "140000",
+    "block": "105516",
+    "found_in": "pair list",
+    "continue_at": "052734"
+   },
+   {
+    "level": 12,
+    "code": "000001",
+    "block": "060023",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000016",
+    "block": "056723",
+    "found_in": "ident table",
+    "continue_at": "135667"
+   },
+   {
+    "level": 12,
+    "code": "000036",
+    "block": "057037",
+    "found_in": "ident table",
+    "continue_at": "135667"
+   },
+   {
+    "level": 12,
+    "code": "000044",
+    "block": "060051",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000045",
+    "block": "060077",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000046",
+    "block": "060125",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000047",
+    "block": "060153",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000050",
+    "block": "060201",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000051",
+    "block": "060227",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000052",
+    "block": "060255",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000053",
+    "block": "060303",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000054",
+    "block": "060331",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000055",
+    "block": "060357",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000056",
+    "block": "060405",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000057",
+    "block": "060433",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000060",
+    "block": "060461",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000061",
+    "block": "060507",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000062",
+    "block": "060535",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000063",
+    "block": "060563",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000064",
+    "block": "060611",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000065",
+    "block": "060637",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000066",
+    "block": "060665",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000067",
+    "block": "060713",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000070",
+    "block": "060741",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000071",
+    "block": "060767",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000072",
+    "block": "061015",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000073",
+    "block": "061043",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000074",
+    "block": "061071",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000075",
+    "block": "061117",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000076",
+    "block": "061145",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000077",
+    "block": "061173",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000114",
+    "block": "057105",
+    "found_in": "ident table",
+    "continue_at": "135667"
+   },
+   {
+    "level": 12,
+    "code": "000116",
+    "block": "056771",
+    "found_in": "ident table",
+    "continue_at": "135667"
+   },
+   {
+    "level": 12,
+    "code": "000120",
+    "block": "060023",
+    "found_in": "ident table",
+    "continue_at": "055265"
+   },
+   {
+    "level": 12,
+    "code": "000124",
+    "block": "061221",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000125",
+    "block": "061247",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000126",
+    "block": "061275",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000127",
+    "block": "061323",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000130",
+    "block": "061351",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000131",
+    "block": "061377",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000132",
+    "block": "061425",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000133",
+    "block": "061453",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000134",
+    "block": "061501",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000135",
+    "block": "061527",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000136",
+    "block": "061555",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000137",
+    "block": "061603",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000140",
+    "block": "061631",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000141",
+    "block": "061657",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000142",
+    "block": "061705",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000143",
+    "block": "061733",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000144",
+    "block": "061761",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000145",
+    "block": "062007",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000146",
+    "block": "062035",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000147",
+    "block": "062063",
+    "found_in": "ident table",
+    "continue_at": "065263"
+   },
+   {
+    "level": 12,
+    "code": "000150",
+    "block": "103054",
+    "found_in": "ident table",
+    "continue_at": "104615"
+   },
+   {
+    "level": 12,
+    "code": "000156",
+    "block": "057532",
+    "found_in": "ident table",
+    "continue_at": null
+   },
+   {
+    "level": 13,
+    "code": "000001",
+    "block": "046744",
+    "found_in": "ident table",
+    "continue_at": "071766"
+   },
+   {
+    "level": 13,
+    "code": "000010",
+    "block": "073005",
+    "found_in": "ident table",
+    "continue_at": "054774"
+   },
+   {
+    "level": 13,
+    "code": "000011",
+    "block": "073005",
+    "found_in": "ident table",
+    "continue_at": "054774"
+   },
+   {
+    "level": 13,
+    "code": "000040",
+    "block": "127024",
+    "found_in": "ident table",
+    "continue_at": "036201"
+   },
+   {
+    "level": 13,
+    "code": "000041",
+    "block": "127052",
+    "found_in": "ident table",
+    "continue_at": "036772"
+   },
+   {
+    "level": 13,
+    "code": "000150",
+    "block": "103216",
+    "found_in": "ident table",
+    "continue_at": "105614"
+   },
+   {
+    "level": 13,
+    "code": "000156",
+    "block": "057441",
+    "found_in": "ident table",
+    "continue_at": null
+   }
+  ]
+ }
+}

@@ -2,6 +2,7 @@
  * main.c - the sintran-browser command.
  *
  *   sintran-browser --ndinsight <NDInsight folder> --version K05|L07|M06 -o <out.json>
+ *                   [--running <running-interrupts.json>]
  *
  * Writes the data for the SINTRAN kernel browser page (NDInsight MkDocs site): MON call
  * routes, symbols, and every routine reached from the call tables with its disassembly.
@@ -258,7 +259,7 @@ static cJSON *load_yamls(const char *dir)
 
 int main(int argc, char **argv)
 {
-    const char *root = NULL, *ver = NULL, *out = NULL;
+    const char *root = NULL, *ver = NULL, *out = NULL, *running = NULL;
     kb_inputs in;
     kb_rset rs;
     char segdir[1024], dir[1024];
@@ -276,6 +277,10 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--version") == 0 && i + 1 < argc)
         {
             ver = argv[++i];
+        }
+        else if (strcmp(argv[i], "--running") == 0 && i + 1 < argc)
+        {
+            running = argv[++i];
         }
         else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc)
         {
@@ -337,6 +342,10 @@ int main(int argc, char **argv)
     (void)snprintf(dir, sizeof(dir), "%s/Developer/MON/calls", root);
     in.yamls = load_yamls(dir);
 
+    if (running && (in.running = kb_running_load(running, in.v->ver)) == NULL)
+    {
+        return 1;
+    }
     doc = kb_build(&in, &rs);
     txt = cJSON_PrintUnformatted(doc);
     if (!txt)
@@ -359,6 +368,7 @@ int main(int argc, char **argv)
     free(txt);
     cJSON_Delete(doc);
     cJSON_Delete(in.yamls);
+    cJSON_Delete(in.running);
     kb_rset_free(&rs);
     kb_syms_free(&in.syms);
     kb_image_free(&in.mpit);
