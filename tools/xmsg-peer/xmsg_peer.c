@@ -572,6 +572,12 @@ int main(int argc, char **argv)
         fprintf(stderr, "xmsg_peer: cannot listen on port %s\n", argv[1]);
         return 2;
     }
+    else
+    {
+        /* test.sh waits for this line before it dials */
+        printf("%8.3f TCP listening on port %s\n", now_s(), argv[1]);
+        fflush(stdout);
+    }
     byte_frame_rx_init(&g_rx, g_rx_buf, sizeof g_rx_buf, true);
     LapbConfig cfg;
     lapb_config_default(&cfg, g_own);

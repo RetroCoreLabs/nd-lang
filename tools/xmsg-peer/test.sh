@@ -20,15 +20,20 @@ run_case() { # NAME AUTOACK WANT(OK|TIMEOUT)
         > "$W/$name.dial.txt"
     "$W/xmsg_peer" "$port" 901 100 < "$W/$name.listen.txt" > "$W/$name.listen.log" 2>&1 &
     pid=$!
-    sleep 0.5
+    # dial only once the listener says it listens (up to 10 s), not after a fixed sleep
+    local i=0
+    while ! grep -q "TCP listening" "$W/$name.listen.log" 2>/dev/null && [ $i -lt 100 ]; do
+        sleep 0.1; i=$((i + 1))
+    done
     "$W/xmsg_peer" "c:$port" 100 901 < "$W/$name.dial.txt" > "$W/$name.dial.log" 2>&1
     rc=$?
     wait "$pid"
-    if [ $rc -ne 0 ]; then echo "FAIL $name: the dialling peer ended with $rc"; fail=1; return; fi
-    if ! grep -q "EXPECT-OK 13h" "$W/$name.dial.log"; then echo "FAIL $name: no 13h for the 19h"; fail=1; return; fi
+    if [ $rc -ne 0 ]; then echo "FAIL $name: the dialling peer ended with $rc"; show "$name"; fail=1; return; fi
+    if ! grep -q "EXPECT-OK 13h" "$W/$name.dial.log"; then echo "FAIL $name: no 13h for the 19h"; show "$name"; fail=1; return; fi
     if grep -q "EXPECT-$want 03h" "$W/$name.dial.log"; then echo "ok   $name: 03h $want"
-    else echo "FAIL $name: wanted EXPECT-$want 03h"; fail=1; fi
+    else echo "FAIL $name: wanted EXPECT-$want 03h"; show "$name"; fail=1; fi
 }
+show() { echo "--- $1 listener"; cat "$W/$1.listen.log"; echo "--- $1 dialler"; cat "$W/$1.dial.log"; }
 run_case held 0 TIMEOUT
 run_case acked 1 OK
 exit $fail
