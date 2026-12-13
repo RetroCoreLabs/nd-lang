@@ -86,11 +86,13 @@ OUT-DIRs `~/p9-work/lane2-games`, `lane2-p5a`, `lane2-p5b`, as user LANE2. Evide
   calls InByte on 101B about 62000 times, each answered error 3B, and draws nothing. Lane 2 draws the game menu
   (`1 - Othello ... 0 - SLUTT`, `Angi spill nummer:`). A fault on our side; which answer differs has not been found
   (`~/p9-evidence/SPILL-32/`, with the lane-2 transcript).
-- ORM: sintranx makes no monitor call at all, and ESCAPE gives USER BREAK AT 5B. Lane 2 again: ERROR 24 AT 27421;
-  ILLEGAL INSTRUCTION. Both run the nd100x CPU, so the difference is in how the program is loaded or started, or in
-  what it finds in memory. That cause is a GUESS, NOT VALIDATED (`~/p9-evidence/ORM/`).
-- BREAKOUT: now prints `DO YOU NEED INSTRUCTIONS (Y/N)?` as lane 2 does, and Y prints the rules: GREEN. The
-  round-8 fragment is gone on this build.
+- ORM: sintranx makes no monitor call at all, and ESCAPE gives USER BREAK AT 5B. The file is broken: pages 1-9 of
+  ORM.PROG are all zero (checked on `~/p9-evidence/ORM/ORM.PROG`), and lane C measured on lane 2 that its start
+  address is zero and that real SINTRAN also ends at USER BREAK AT 5B, only more slowly. Same as lane 2. (This
+  round's lane-2 run gave ERROR 24 AT 27421; ILLEGAL INSTRUCTION; what made that run differ was not looked at.)
+- BREAKOUT: the bytes written hold `DO YOU NEED INSTRUCTIONS (Y/N)?`. Lane C measured on lane 2 that SINTRAN drops
+  NUL bytes, so the D lands in the cursor-address column and a real TDV 2200 also shows `O YOU NEED`. Same as
+  lane 2.
 - CASTLE: now prints `NO TERMINATION DEFINED!` and then the menu as escape codes, as lane 2 did in round 8; no
   stray codes. Same as lane 2 (lane 2 not run again this round).
 - BACKGAMMON: sintranx draws the board and asks `Ditt trekk ?`. Lane 2 again: `BASIC RUN ERROR AT ADDRESS 124662:
@@ -98,7 +100,7 @@ OUT-DIRs `~/p9-work/lane2-games`, `lane2-p5a`, `lane2-p5b`, as user LANE2. Evide
   (70B) `HOLD 1,1`, so the margin does not come from a monitor-call answer. The same unknown as ORM
   (`~/p9-evidence/BACKGAMMON/`).
 
-Counts, phase 4 (26): 18 GREEN, 5 same as lane 2 (CASTLE added; the four G1), 3 RED (SPILL-32, ORM, BACKGAMMON).
+Counts, phase 4 (26): 17 GREEN, 7 same as lane 2 (CASTLE, ORM, BREAKOUT and the four G1), 2 RED (SPILL-32, BACKGAMMON).
 
 **HDD/1325.img (task 3).** `ndtool --fsck -v` on a copy: IMAGE VERDICT FAILED, 598 files with a page that
 another file also uses (pages cross-linked). 48 files in the root are byte-equal to their copy on 1325.img. Zero
@@ -163,11 +165,11 @@ Measured on lane 2 this round:
 | # | Stop | Programs |
 |---|---|---|
 | G1 | ERROR 24 at the same address on sintranx and lane 2 (KALENDER, MACMAN-48-NO, MASTERMIND-48-NO), DIGGER-48-NO prints nothing on both. Both lanes run the nd100x CPU, so "same as lane 2" does not clear the CPU. Whether the -48- versions need a CPU with 48-bit floating point: GUESS, NOT VALIDATED | 4 |
-| G7 | the program runs differently on sintranx and on lane 2, with no monitor call in between: ORM (lane 2 ILLEGAL INSTRUCTION at 27421, sintranx loops at 5B), BACKGAMMON (lane 2 ZERO OR NEGATIVE MARGIN, sintranx draws the board). The load or the start state differs: GUESS, NOT VALIDATED. Evidence `~/p9-evidence/ORM/`, `~/p9-evidence/BACKGAMMON/` | 2 |
+| G7 | the program runs differently on sintranx and on lane 2, with no monitor call in between: BACKGAMMON (lane 2 ZERO OR NEGATIVE MARGIN, sintranx draws the board). The load or the start state differs: GUESS, NOT VALIDATED. Evidence `~/p9-evidence/BACKGAMMON/` | 1 |
 | G8 | SPILL-32 loops on InByte of SPILL-BRUKSANV:DATA, each read answered error 3B; lane 2 draws the menu. Evidence `~/p9-evidence/SPILL-32/` | 1 |
 | G6 | MACMAN-32-NO after ESCAPE: `Failed to open PASCAL-ERR`; (SYSTEM)PASCAL-ERR:SYMB is on no disc's SYSTEM. KERMIT gives the same message after HELP (Phase 5) | 1 (+ KERMIT) |
 
-G2 (slow answers) and G5 (BREAKOUT) are closed: longer waits and this build. G3 is now G7, G4 is in G7.
+G2 (slow answers) is closed by longer waits. G4 (ORM) and G5 (BREAKOUT) are closed as the same as lane 2: lane C measured both (ORM.PROG is broken; SINTRAN drops NUL bytes). G3 is now G7.
 ## Round 8: run-time libraries, DDBTABLES for LINKER-B01, UE-ERMSG-EN-B, phase 4 games
 
 sintranx: `~/repos/sintranx` master 3148119 as the checkout stood (other sessions' uncommitted changes in
@@ -867,7 +869,7 @@ Test: start by name as user GAMES; works = first screen, one move. Round 8: each
 | ADVENTURE:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | ADV-ENG | - | round 8: start GREEN (colossal cave is closed ... Are you a wizard?); NO got no answer in 2.5 s (G2); round 9: GREEN: NO gives Very well ... Would you like to do that? |
 | BACKGAMMON:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: draws the board with stray #6 codes; lane 2: BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN: differs (G3); round 9: RED: draws the board and asks Ditt trekk; lane 2 again BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN. The monitor calls before the board are GetBasicTime 11B and HOLD (70B) only (G3). Evidence ~/p9-evidence/BACKGAMMON/ |
 | BONDESJAKK:PROG | - | 26624 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN: Kan du reglene? N prints the rules |
-| BREAKOUT:PROG | - | 20480 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: RED: only 'O YOU NEED' at column 68; lane 2: DO YOU NEED INSTRUCTIONS (Y/N)? (G5); round 9: GREEN: DO YOU NEED INSTRUCTIONS (Y/N)? as on lane 2; Y prints the rules and HIT ANY KEY TO CONTINUE |
+| BREAKOUT:PROG | - | 20480 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: RED: only 'O YOU NEED' at column 68; lane 2: DO YOU NEED INSTRUCTIONS (Y/N)? (G5); round 9: same as lane 2: SINTRAN drops NUL bytes, so the D lands in the cursor-address column and a real TDV 2200 also shows 'O YOU NEED' (lane C, measured on lane 2); round 9's reading of the bytes written showed the D, not the drawn screen |
 | CASTLE:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: menu drawn with stray #6/Ng/Ni, CR back to @; lane 2: NO TERMINATION DEFINED!, the menu as escape codes: differs (G3); round 9: prints NO TERMINATION DEFINED! and the menu as escape codes, as lane 2 did in round 8; the round-8 stray codes are gone (not run on lane 2 again) |
 | DIGGER-32-NO:PROG | - | 30208 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: asks the name, CR asks the next question |
 | DIGGER-48-NO:PROG | - | 30720 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: prints nothing, back to @; lane 2 the same: same as lane 2 (G1) |
@@ -882,7 +884,7 @@ Test: start by name as user GAMES; works = first screen, one move. Round 8: each
 | MACMAN-48-NO:PROG | - | 22528 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 162606; PRIVILEGED INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
 | MASTERMIND-32-NO:PROG | - | 46592 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: rules, CR asks who sets the code |
 | MASTERMIND-48-NO:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 64104; ILLEGAL INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
-| ORM:PROG | - | 71680 | root copy of 2026-12-09 (archived); also on disc 3,4 | NO-GA | - | round 8: RED: prints nothing, ESCAPE USER BREAK AT 5B; lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4); round 9: RED: no monitor call at all, ESCAPE gives USER BREAK AT 5B; lane 2 again ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4). Evidence ~/p9-evidence/ORM/ |
+| ORM:PROG | - | 71680 | root copy of 2026-12-09 (archived); also on disc 3,4 | NO-GA | - | round 8: RED: prints nothing, ESCAPE USER BREAK AT 5B; lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4); round 9: same as lane 2: the file is broken (pages 1-9 all zero, checked on the evidence copy; zero start address measured by lane C), and lane C's lane-2 run also ends at USER BREAK AT 5B, only more slowly. Evidence ~/p9-evidence/ORM/ |
 | SKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6,6 | GAMES | - | round 8: start GREEN (banner, ... se reglene?); N got no answer in 2.5 s (G2); round 9: GREEN: with a 4 s quiet wait N prints the start room (Du st}r ved enden av en vei ...) |
 | SPILL-32:PROG | - | 79360 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: shows '... begynner med spillet Othello', '... du m} vente', nothing more in 2.5 s (G2); round 9: RED: after the two OpenFile calls (SPILL-BRUKSANV:DATA as 101B, SPILL-HANGMAN:DATA) it calls InByte on 101B about 62000 times, each answered error 3B, and draws nothing; lane 2 draws the menu (1 - Othello ... 0 - SLUTT, Angi spill nummer:) (G7). Evidence ~/p9-evidence/SPILL-32/ |
 | SVHA-ADVENTURE:PROG | - | 87040 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: banner text, CR got no answer in 2.5 s (G2); round 9: GREEN: CR shows the second page (This ADVENTURE is based on ...) |
