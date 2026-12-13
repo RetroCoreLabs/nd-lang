@@ -140,6 +140,15 @@ for m in B A; do
     on $m "DECLARE-PROGRAM XFTRAD,," "\*|:" 30
     on $m "CHANGE-RT-DESCRIPTION XFTRAD 30 XFTRAD,,0,,,,,," "\*|:" 30
     on $m "EXIT-LOADER" "@" 30
+    # COS-XFTRA-E02:MODE then sets the remote batch device (61465B: 0 no batch, 1237 batch 1,
+    # 1241 batch 2) and the time-out (61641B, seconds, octal) with LOOK S XFTRAD. Without it B's
+    # XFTRAD answered "No remote batch service available here" (run rb5).
+    if [ "$m" = B ]; then
+        on $m "LOOK S XFTRAD" "." 30
+        on $m "61465/${RBDEV:-1241}" "." 30
+        on $m "61641/1130" "." 30
+        on $m "." "@" 30
+    fi
     on $m "RT XFTRAD" "@" 30
 done
 on B "BATCH" "@" 30
