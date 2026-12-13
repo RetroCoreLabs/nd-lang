@@ -1417,6 +1417,37 @@ Segment / install: the install lines found in the discs' mode files (up to two, 
 | ZST0001B:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P87 | - |
 | ZX-ALL:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | SUPERVISOR/DUMP-REENTRANT.MODE on HDD/MacDisk.img (SINTRAN K): `@dump-program-reentrant zx (utility)zx-all:prog` | yes: made a reentrant subsystem by that line | P89 | - |
 
+### Round 3: the root moved, and the moved programs tested again
+
+Root backup first: `root-backup-20261213-p1r3`; no sintranx was running from ~/sintranx-test. USERS.JSON: users TPE-USER (14), NOTIS (15), NOTIS-DS (16), BACKUP-MANAGER (17), USER-ENVIRONMENT (18), EMULATOR (19), BPUN (20) added; the moved files' numbers taken out of their old users (list in `ARCHIVE/ROUND3-2026-12-13/USERS-JSON-removed-indexes.txt`). Moved by this section's user column (list in `ARCHIVE/ROUND3-2026-12-13/moves.txt`): BACKUP-H06 and ENCOSE0-DUMP SYSTEM -> UTILITY; COS-COSP-VSX-E02, COS-FA-SERV-E04, COS-FAU-VSX-E03, COS-FILE-TRA-E02, COS-FS-ADMIN-E02, COS-FSART-E02, COS-SPOO-SER-E02, COS-XFTRA-E02 COSMOS-BASIC -> UTILITY (their :MODE files stay in COSMOS-BASIC); BM-FILERE-B02 -> BACKUP-MANAGER; FILE-MAN-PRI-B00 -> USER-ENVIRONMENT; FLOPPY-FU-1986F -> EMULATOR; MCOPY-HP-1650G -> BPUN; FLOPP-TO-WIN-E00, FLOPPY-MON-H01, MCOPY-TANB-P03, WINCH-TO-FLO-E00 -> FLOPPY-USER; TELNET-SERV-B05 -> TCP-IP; PED-ENG-J:BPUN BPUN-FILES -> SYSTEM. User not known, moved to `ARCHIVE/ROUND3-2026-12-13/`: COS-LIB-IN-B02, CPU-STAT, DIR-BACKUP-D01, ENNS0-LNK, FLOPP-FORM-1990B, FLOPPY-RAN-1988B. Nothing of NOTIS moved.
+
+Test: build-20261213-1130, headless, on a copy of the root with the XMSG link taken out (no D100), as SYSTEM, each by its full name, HELP typed when it waited for input, then ESCAPE. All 20 are found by the full name in their new user.
+
+| Program | Result |
+|---|---|
+| (UTILITY)BACKUP-H06:PROG | RED: `NO SUCH FILE NAME`, `USER BREAK AT 177076B` |
+| (BACKUP-MANAGER)BM-FILERE-B02:DOM | RED: `BM-FILERE-B02.DOM: "BM-FILERE-XX-B02:SEG"`, `FREE SEGMENT NOT FOUND` |
+| (UTILITY)COS-COSP-VSX-E02:BPUN | RED (S98): `Could not load the :BPUN file - not running.` |
+| (UTILITY)COS-FA-SERV-E04:PROG | RED: `USER BREAK AT 47B` at once (an earlier run gave 21704B) |
+| (UTILITY)COS-FAU-VSX-E03:BPUN | RED (S98): `a :BPUN that does not start by itself (action 30614)` |
+| (UTILITY)COS-FILE-TRA-E02:PROG | RED: banner, `Hello SYSTEM`, at HELP `[STOP] UEAdministrator (321B) with T other than 0 and 1 ... was not measured` |
+| (UTILITY)COS-FS-ADMIN-E02:PROG | GREEN: banner `COSMOS File Server Administrator - Version: E02`, HELP asks `COMMAND:` |
+| (UTILITY)COS-FSART-E02:BPUN | RED: `USER BREAK AT 176054B` |
+| (UTILITY)COS-SPOO-SER-E02:PROG | GREEN: banner `COSMOS Spooling Service program - Version E02`, HELP asks `Command-name?` |
+| (UTILITY)COS-XFTRA-E02:PROG | RED: `[STOP] 200B XMSGFunction: function XFSND ... is not built` |
+| (UTILITY)ENCOSE0-DUMP:BPUN | RED (S98): `The :BPUN file gives no start address (empty preamble), not running.` |
+| (USER-ENVIRONMENT)FILE-MAN-PRI-B00:PROG | RED: prints nothing before the break |
+| (FLOPPY-USER)FLOPP-TO-WIN-E00:BPUN | RED: `USER BREAK AT 15B` |
+| (EMULATOR)FLOPPY-FU-1986F:BPUN | RED: `ERROR 24 AT 5073; PRIVILEGED INSTRUCTION` |
+| (FLOPPY-USER)FLOPPY-MON-H01:BPUN | RED: `ERROR 24 AT 3; PRIVILEGED INSTRUCTION` |
+| (BPUN)MCOPY-HP-1650G:BPUN | RED: `ERROR 24 AT 5725; PRIVILEGED INSTRUCTION` |
+| (FLOPPY-USER)MCOPY-TANB-P03:BPUN | GREEN: banner `MAG-TAPE - DISK COPY - Version: P03`, `>` prompt |
+| PED-ENG-J:BPUN | RED (S98): `a :BPUN that does not start by itself (action 4616)` |
+| (TCP-IP)TELNET-SERV-B05:PROG | RED: `[STOP] LAMUFunction (315B) ... function 12B ... is not built` |
+| (FLOPPY-USER)WINCH-TO-FLO-E00:BPUN | RED: `ERROR 24 AT 54214; PRIVILEGED INSTRUCTION` |
+
+Not compared with lane 2 in this round.
+
 ## Left out
 
 | File | Why |
