@@ -34,6 +34,12 @@ Dependencies: only what is known now is written (side files of the same name: .M
 
 Test: on `~/sintranx-test/build-20261213-1130/sintranx`, on a copy of the root, headless, own MCP port, no D100 link. A crash or MON stop is sent to its owner and the row turns red with the exact text.
 
+## Phase 1 state, 2026-12-13
+
+Installed into `~/sintranx-test/root` (backup `root-backup-20261213-1158` beside it; the old SYSTEM and COSMOS-BASIC are in `~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09` and `COSMOS-BASIC-2026-12-09`, list in `ARCHIVE/phase1-install.log`): 87 phase-1 programs, COS-BAS-IN-E04 in place of IN-COS-BAS-F03, the COSMOS-BASIC .MODE files, and the side files the tests asked for (UE-ERRORS-ENG-A:ERR and PED-ENG-J:HELP for PED, DDBTABLES-D:VTM and DDBTABLES-E:VTM for S3-CONFIG). New users in USERS.JSON with the lane-2 slots: FLOPPY-USER 1, UTILITY 2, BPUN-FILES 3, SCRATCH 4, RT 5, DOMAIN-USER 6; and ND-OPERATIONS 11, TCP-IP 12, X25-NETWORK 13.
+
+22 of the 87 tested: 8 green, 12 red (sent to their lanes), 2 need RT programs that are not installed. Phase 1 is NOT green; phase 2 has not started. The other 65 are not tested yet.
+
 ## Phase 1 - SYSTEM: base SINTRAN programs and system tools (93 programs)
 
 Test: start by name as SYSTEM; works = its prompt or banner, then its HELP/main command, no MON stop.
@@ -50,14 +56,14 @@ Test: start by name as SYSTEM; works = its prompt or banner, then its HELP/main 
 | LOOK-FILE-2244E:BPUN | E | 83968 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
 | PED-ENG-J:BPUN | J | 131124 | root copy of 2026-12-09 (archived); also on disc 3,3,2 | BPUN-FILES | PED-ENG-J.HELP |  |
 | PERFORM-2412F:BPUN | F | 51200 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - |  |
-| QED-1644L:BPUN | L | 17520 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - |  |
-| COS-CONN-TO-E02:PROG | E02 | 335872 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | COSMOS-BASIC | - |  |
-| COS-COSP-F03:BPUN | F03 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - |  |
+| QED-1644L:BPUN | L | 17520 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - | GREEN: run by full name, "QED 4.3" |
+| COS-CONN-TO-E02:PROG | E02 | 335872 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | COSMOS-BASIC | - | GREEN: run as (COSMOS-BASIC)COS-CONN-TO-E02, banner E02, C-T: prompt |
+| COS-COSP-F03:BPUN | F03 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
 | COS-COSP-VSX-E02:BPUN | E02 | 37238 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-COSP-VSX-E02.MODE |  |
 | COS-FA-SERV-E04:PROG | E04 | 231424 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FA-SERV-E04.MODE |  |
-| COS-FAU-F03:BPUN | F03 | 102774 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - |  |
-| COS-FAU-VSE1-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - |  |
-| COS-FAU-VSE2-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - |  |
+| COS-FAU-F03:BPUN | F03 | 102774 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
+| COS-FAU-VSE1-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
+| COS-FAU-VSE2-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
 | COS-FAU-VSX-E03:BPUN | E03 | 90486 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FAU-VSX-E03.MODE |  |
 | COS-FILE-TRA-E02:PROG | E02 | 74752 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - |  |
 | COS-FS-ADMIN-E02:PROG | E02 | 77824 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - |  |
@@ -67,38 +73,38 @@ Test: start by name as SYSTEM; works = its prompt or banner, then its HELP/main 
 | COP-VERIFY-H00:BPUN | H00 | 22726 | root copy of 2026-12-09 (archived); also on disc 5 | FLOPPY-USER | - |  |
 | FILE-MAN-NO-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
 | FM-SIN-NO-C00:PROG | C00 | 403456 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| ACCOUN-SERV-PROG:PROG | - | 481280 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - |  |
-| BACKUP-H06:PROG | H06 | 239354 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| ACCOUN-SERV-PROG:PROG | - | 481280 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | RED: prints nothing in 25 s; sent to sintranx lane |
+| BACKUP-H06:PROG | H06 | 239354 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: NO SUCH FILE NAME on one run, nothing on the next; sent to sintranx lane |
 | BACKUP-SYSTEM-B:BPUN | B | 131096 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - |  |
-| BM-FILERE-B02:DOM | B02 | 1040384 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
-| COS-LIB-IN-B02:PROG | B02 | 184754 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - |  |
+| BM-FILERE-B02:DOM | B02 | 1040384 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - | RED: "FREE SEGMENT NOT FOUND" for BM-FILERE-XX-B02:SEG; sent to sintranx lane |
+| COS-LIB-IN-B02:PROG | B02 | 184754 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | RED: prints nothing in 25 s; sent to sintranx lane |
 | COS-TADADM:BPUN | - | 8035 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6,2,4,5 (root copy 8035 bytes differs: lane-2 copy taken) | SYSTEM | - |  |
-| CPU-STAT:DOM | - | 38912 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - |  |
+| CPU-STAT:DOM | - | 38912 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - | GREEN: CPU 100, SINTRAN III VSX-500 version L |
 | DIR-BACKUP-D01:BPUN | D01 | 117168 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DITAP:PROG | - | 2088 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - |  |
+| DITAP:PROG | - | 2088 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - | GREEN: asks DESTINATION FILE: |
 | ENCOSE0-DUMP:BPUN | - | 41093 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ENNS0-LNK:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - |  |
-| FIL-EXTR-2232B:PROG | B | 38532 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| FILE-MAN-EN-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
+| ENNS0-LNK:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | RED: prints nothing in 25 s; sent to sintranx lane |
+| FIL-EXTR-2232B:PROG | B | 38532 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | GREEN: banner, INPUT FILE: |
+| FILE-MAN-EN-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | RED: "ERROR 24 AT 1404; PRIVILEGED INSTRUCTION", sent to sintranx lane |
 | FILE-MAN-PRI-B00:PROG | B00 | 137216 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | FLOPP-FORM-1990B:BPUN | B | 5754 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | FLOPP-TO-WIN-E00:BPUN | E00 | 51796 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | FLOPPY-FU-1986F:BPUN | F | 6908 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FLOPPY-MON-H01:BPUN | H01 | 4332 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| FLOPPY-MON-H01:BPUN | H01 | 4332 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: "ERROR 24 AT 3; PRIVILEGED INSTRUCTION", sent to sintranx lane |
 | FLOPPY-RAN-1988B:BPUN | B | 9526 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FM-SIN-EN-C01:PROG | C01 | 131072 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FTP-CLIENT-B05:PROG | B05 | 372736 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| IN-COS-BAS-F03:PROG | F03 | 203570 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| LOOK-FILE-2244E:PROG | E | 82434 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
+| FM-SIN-EN-C01:PROG | C01 | 131072 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: prints nothing in 25 s; sent to sintranx lane |
+| FTP-CLIENT-B05:PROG | B05 | 372736 | root copy of 2026-12-09 (archived) | SYSTEM | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
+| IN-COS-BAS-F03:PROG | F03 | 203570 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
+| LOOK-FILE-2244E:PROG | E | 82434 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | GREEN: banner, >> prompt, HELP answered |
 | MCOPY-HP-1650G:BPUN | G | 6716 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | MCOPY-TANB-P03:BPUN | P03 | 36678 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PED-ENG-J:PROG | J | 131072 | root copy of 2026-12-09 (archived); also on disc 6,4 | SYSTEM | PED-ENG-J.HELP |  |
-| PERFORM-G00:PROG | G00 | 61440 | root copy of 2026-12-09 (archived); also on disc 4 (CUT SHORT: 61440 bytes, ND image archive 110.2/HD00_imaged.img has 270336) | SYSTEM | - | LEFT OUT: cut short |
-| QED-1644L:PROG | L | 17468 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| S3-CONFIG-E01:PROG | E01 | 112640 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2 (root copy 112640 bytes differs: lane-2 copy taken) | SYSTEM | - |  |
-| TELNET-SERV-B05:PROG | B05 | 356352 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| PED-ENG-J:PROG | J | 131072 | root copy of 2026-12-09 (archived); also on disc 6,4 | SYSTEM | PED-ENG-J.HELP | needs UE-ERRORS-ENG-A:ERR (added to SYSTEM); then prints nothing in 25 s - RED, sent to sintranx lane |
+| PERFORM-G00:PROG | G00 | 61440 | root copy of 2026-12-09 (archived); also on disc 4 (CUT SHORT: 61440 bytes, ND image archive 110.2/HD00_imaged.img has 270336) | SYSTEM | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
+| QED-1644L:PROG | L | 17468 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | GREEN: "QED 4.3", * prompt, H answered |
+| S3-CONFIG-E01:PROG | E01 | 112640 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2 (root copy 112640 bytes differs: lane-2 copy taken) | SYSTEM | - | GREEN after DDBTABLES-D/E:VTM were added: configuration menu, HELP answered |
+| TELNET-SERV-B05:PROG | B05 | 356352 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: "[STOP] LAMUFunction (315B) ... function 12B", sent to MON lane |
 | WINCH-TO-FLO-E00:BPUN | E00 | 46082 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| XMSG-COMMAND:PROG | - | 111103 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6 | SYSTEM | - |  |
+| XMSG-COMMAND:PROG | - | 111103 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6 | SYSTEM | - | GREEN: banner, HELP and EXIT answered. Note: it reports itself as 210373M, Release M, although it is the copy on the lane-2 L pack |
 | FTP-CLIEN-D01:PROG | D01 | 178176 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
 | FTP-SERVER-C07:PROG | C07 | 299008 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
 | FTPRT-D02:PROG | D02 | 276480 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
@@ -109,24 +115,24 @@ Test: start by name as SYSTEM; works = its prompt or banner, then its HELP/main 
 | TCP-SER-B1-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
 | TCP-SER-B2-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
 | TCP-SER-B3-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
-| TCPIP-MONITOR:PROG | - | 206848 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
+| TCPIP-MONITOR:PROG | - | 206848 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | starts (banner D00), then "Could NOT Connect to TCP": needs the TCP-IP RT programs - not installed |
 | TCPP-D02:PROG | D02 | 299008 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
 | TELNET-CLIEN-D01:PROG | D01 | 169984 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - |  |
 | BACKUP-SERV-I05:PROG | I05 | 118574 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - |  |
-| BACKUP-SYS-I05:PROG | I05 | 245156 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - |  |
-| COS-COSP-VSE-D00:BPUN | D00 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | UTILITY | - |  |
+| BACKUP-SYS-I05:PROG | I05 | 245156 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - | RED: NO SUCH FILE NAME when run as (UTILITY)BACKUP-SYS-I05; sent to sintranx lane |
+| COS-COSP-VSE-D00:BPUN | D00 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | UTILITY | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
 | ENCOS-MON-II-B01:PROG | B01 | 40960 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - |  |
 | ENCOS-SER-B0-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - |  |
 | ENCOS-SER-B1-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - |  |
 | ENCOS-SER-B2-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - |  |
 | ENCOS-SER-B3-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - |  |
-| XMSG-FIDO-L03:PROG | L03 | 290816 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - |  |
+| XMSG-FIDO-L03:PROG | L03 | 290816 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | RED: prints nothing in 25 s; sent to sintranx lane |
 | XMSG-HDLC-TEST-L:PROG | L | 13312 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - |  |
 | XMSG-IN-L03:PROG | L03 | 180372 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - |  |
 | XMSG-KERNEL-L03:BPUN | L03 | 47668 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - |  |
 | XMSG-XROUT-L03:BPUN | L03 | 80450 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - |  |
 | X25-CLEAR-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - |  |
-| X25-COMMAND-C00:PROG | C00 | 53248 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - |  |
+| X25-COMMAND-C00:PROG | C00 | 53248 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | starts (banner C00), then "The RT program X25SUPV (SUPERVISOR) is not present": needs the X.25 RT programs - not installed |
 | X25-DIAG-C00:PROG | C00 | 57344 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - |  |
 | X25-LTEST-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - |  |
 | X25-PRINTLOG-C00:PROG | C00 | 63488 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - |  |
