@@ -81,6 +81,19 @@ typedef struct scope
     const fe_type *rec_base; /* SC_RECORD of a variant: its base record type, else NULL */
 } scope;
 
+/* A module being read (parse_module), so that its end can also run where PLANC-500 G runs
+ * it: at an ENDMODULE inside a record body (record_list). */
+struct module_ctx
+{
+    struct module_ctx *up; /* the module around, or NULL */
+    int32_t sym_index;     /* the module's entry for the tools */
+    int32_t saved_parent;
+    int32_t saved_module;
+    int saved_broken;
+    scope *sc;             /* the module's own scope */
+    int ended;             /* 1: its end has run (module_tail) */
+};
+
 typedef struct
 {
     planc_result *res;
@@ -164,10 +177,15 @@ typedef struct
                                         by the module handler, 08005177) */
     int rec_list;               /* 1: the module's statement list is reading the body of a
                                         record (parse_record_body, record_list) */
-    int ended_in_record;        /* 1: an ENDMODULE inside a record body ended the module;
-                                        its code 3 goes up through every catcher (08004628,
-                                        retk), so every list returns and nothing more is
-                                        said (record_list) */
+    int ended_in_record;        /* 1: the input ended inside a record body read by the
+                                        module's statement list: the byte reader 08000013
+                                        gives code 3 at the end of the file (0800007A, retk),
+                                        every catcher passes it up (08000E33, 08004632,
+                                        08002237), so every list returns and nothing more is
+                                        said (record_list; docs/measurements/
+                                        k4-statement-codes-2026-12-13.md) */
+    struct module_ctx *mod;     /* the module being read (parse_module): an ENDMODULE in
+                                        a record body ends it there (record_list) */
     int module_broken;          /* 1: the ENDMODULE of the module being read is
                                         MISPLACED STATEMENT "ENDMODULE" in the real
                                         compiler - its name was taken, or its main
@@ -2166,6 +2184,7 @@ static void record_make_fields(parser *p, fe_type *t, fe_type *base)
 }
 
 static void parse_module_items(parser *p, fe_node *parent, int in_module);
+static void module_tail(parser *p, struct module_ctx *c);
 
 /* The components of a record at the outer level of a module, read as PLANC-500 G reads them:
  * the record body 08008701 runs the order check with kind 03 (080087BD-080087C7) and then the
@@ -2175,20 +2194,37 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module);
  * and still read as an expression (probe dcl/K4P78 line 5), PROGRAM is a routine declared
  * there (K4P78 line 7, read in the instruction trace: 080063D4, then its body through
  * 08004620). The list returns at ENDRECORD (kind 2C, the table's return). ENDMODULE in it
- * ends the module (080053FF, from 080047DF) and leaves with error code 3, which every
- * catcher passes up (08004628 at 08004632) - nothing more is said, ENDRECORD included (K4P78,
- * PLANC-500 G and PLANC-100 F). Returns 1 when ENDMODULE ended the module. */
+ * runs the module's end (080053FF, from 080047DF) and returns with code 0 (080047E5: K not
+ * set), so the same list goes on behind it, outside the module and with the record flag
+ * still set: a MODULE statement there starts a module, and its errors get "- IN RECORD
+ * SPECIFICATION" (dcl/K4P368, PLANC-500 G and PLANC-100 F alike). The list ends at the end
+ * of the input: the byte reader gives code 3 there (0800007A), every catcher passes it up,
+ * and nothing more is said, ENDRECORD included (K4P78, where the input ends right behind
+ * the ENDMODULE; the instruction traces in docs/measurements/
+ * k4-statement-codes-2026-12-13.md). Returns 1 when the input ended in the list. */
 static int record_list(parser *p)
 {
     int saved_rec_list = p->rec_list;
     const planc_token *saved_stmt = p->stmt;
     fe_node *dummy = node(p, N_BLOCK);
+    int in_module = 1;
     (void)fe_order_check(&p->shadow, FE_KIND_TYPE_NAME, 0); /* 080087C7: state 1 becomes 2 */
     p->rec_list = 1;
-    parse_module_items(p, dummy, 1);
+    for (;;)
+    {
+        parse_module_items(p, dummy, in_module);
+        if (in_module && p->mod && !p->mod->ended && is_kw(p, PLANC_KW_ENDMODULE) &&
+            !p->shadow_refused)
+        {
+            module_tail(p, p->mod); /* 080053FF; the list goes on */
+            in_module = 0;
+            continue;
+        }
+        break;
+    }
     p->rec_list = saved_rec_list;
     p->stmt = saved_stmt;
-    if (is_kw(p, PLANC_KW_ENDMODULE) && !p->shadow_refused)
+    if (tk(p)->kind == PLANC_TOK_EOF && !tk(p)->sub)
     {
         p->ended_in_record = 1;
         return 1;
@@ -2235,7 +2271,7 @@ static fe_type *record_body_read(parser *p, fe_type *base, fe_type *self)
          * list (record_list). */
         if (record_list(p))
         {
-            /* ENDMODULE inside: code 3 goes up (080087D4, ifkret); the flag stays set
+            /* the input ended inside: code 3 goes up (080087D4, ifkret); the flag stays set
              * (08008E44 is put back only at 080087F0), ENDRECORD is not looked for, and the
              * declaration around says nothing more (p->failed) */
             record_make_fields(p, t, base);
@@ -12854,6 +12890,7 @@ static void parse_module(parser *p, fe_node *parent)
     int32_t saved_parent = p->sym_parent;
     int32_t saved_module = p->sym_module;
     int saved_broken = p->module_broken;
+    struct module_ctx ctx;
     const planc_token *kw_module = tk(p);
     next(p);
     add(p, parent, m);
@@ -12868,14 +12905,44 @@ static void parse_module(parser *p, fe_node *parent)
     push_scope(p);
     p->sc->kind = SC_MODULE;
     p->sym_parent = p->sym_module = sym_index;
+    ctx.up = p->mod;
+    ctx.sym_index = sym_index;
+    ctx.saved_parent = saved_parent;
+    ctx.saved_module = saved_module;
+    ctx.saved_broken = saved_broken;
+    ctx.sc = p->sc;
+    ctx.ended = 0;
+    p->mod = &ctx;
     {
         int saved_rec_list = p->rec_list; /* a module inside: its list is no record body */
         p->rec_list = 0;
         parse_module_items(p, m, 1);
         p->rec_list = saved_rec_list;
     }
-    p->sym_parent = saved_parent;
-    p->sym_module = saved_module;
+    p->mod = ctx.up;
+    if (ctx.ended)
+    {
+        /* its end ran at an ENDMODULE inside a record body (record_list); the record body
+         * has put back the scope around the record, the module's own */
+        p->sc = ctx.sc->up;
+        return;
+    }
+    module_tail(p, &ctx);
+}
+
+/* The end of a module, in the order of G's ENDMODULE (080053FF), and the ENDMODULE word.
+ * Run by parse_module, or by record_list at an ENDMODULE inside a record body, where the
+ * scope open is the record's: the checks then look in the module's scope and the record's
+ * stays open. */
+static void module_tail(parser *p, struct module_ctx *c)
+{
+    scope *here = p->sc;
+    int32_t sym_index = c->sym_index;
+    int early = here != c->sc;
+    c->ended = 1;
+    p->sc = c->sc;
+    p->sym_parent = c->saved_parent;
+    p->sym_module = c->saved_module;
     /* the order of G's ENDMODULE (080053FF): the forward types (loop 08005405), the EXPORT
      * names (080054CF), then each entry with NOT PREVIOUSLY DECLARED or ILLEGAL TO IMPORT
      * (080055C6) */
@@ -12884,6 +12951,10 @@ static void parse_module(parser *p, fe_node *parent)
     late_undeclared_names(p);
     module_end_imports(p);
     pop_scope(p);
+    if (early)
+    {
+        p->sc = here; /* the record body goes on in its own scope */
+    }
     if (p->module_broken && is_kw(p, PLANC_KW_ENDMODULE))
     {
         /* the module's name was taken, or its main program has no INISTACK: see the
@@ -12892,7 +12963,7 @@ static void parse_module(parser *p, fe_node *parent)
         error_named(p, tk(p), PLANC_D_MISPLACED);
         p->failed = 0;
     }
-    p->module_broken = saved_broken;
+    p->module_broken = c->saved_broken;
     shadow_end(p);
     if (p->shadow.level > 0 && !p->module_broken)
     {

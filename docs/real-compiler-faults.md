@@ -1317,7 +1317,7 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   back its saved `08008E68` = 0 at `08007561`), so no routine name is printed from the next line on.
   The ENDROUTINE of P two lines later runs the routine end at module level with `08008E34` = 2,
   `08008E38` = 1 and `08008E68` = 0: `080076C2` and `080078E2`-`080078EA` read through the zero
-  pointer (25 traps, taken by the trap handler `08021A4B`, none printed), and what is found there
+  pointer (25 traps, none printed: the compiler's own handler `08003A46`, called by the library's trap routine `08021A4B`, sets the saved R to `08000000` and the read runs again there, on the zero bytes the :DOM file has at the start of its data; traced 2026-12-13, `docs/measurements/k4-statement-codes-2026-12-13.md`), and what is found there
   gives WARNING ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN and WARNING NOT PREVIOUSLY DECLARED "M2"
   on that line, though P has no out-value. Measured 2026-12-12 under nd500x (`planc500-oracle.sh`,
   trace with `TRACEF`, frames followed by the B register); probe `tests/oracle/dcl/K4P90`. Not
@@ -1333,6 +1333,18 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   the two warnings at line 12 (the ENDROUTINE behind the statement). Measured under nd500x (`run-probes.sh`); not checked on a real ND-500. **PLANC-100
   F:** K4P256 the same messages without the WARNING ILLEGAL SYNTAX "M2" of line 7
   (`tests/oracle100-fe/K4P256`); K4P255 does not finish, as K4P90. **Ours:** refused by name at line 7.
+
+## ENDMODULE inside a record body ends the module, and the record body goes on (K4P367, K4P368, 2026-12-13)
+
+- **Real (PLANC-500 G and PLANC-100 F alike):** ENDMODULE inside a record body at the outer level of a module runs the
+  module's end (`080053FF`) and returns with code 0 (`080047E5`), so the same statement list reads on, outside the module
+  and with the record flag still set. A MODULE statement behind it starts a module whose errors get "- IN RECORD
+  SPECIFICATION" (`tests/oracle/dcl/K4P368`); an ENDRECORD and the rest of the module behind it (`K4P367`) give 11
+  messages and no summary line on both (G: three `No data capability` traps in the nd500x log). The list ends only at
+  the end of the input, with code 3 from the byte reader (`0800007A`) and no message, which is why K4P78 says nothing
+  after its ENDMODULE. K4P368 prints `13 LINES COMPILED` for a file of 10 lines on both (not looked into). Measured under
+  nd500x (`docs/measurements/k4-statement-codes-2026-12-13.md`); not checked on a real ND-500. **Ours:** the same for
+  K4P368 and K4P78; K4P367 is not compared (the real compilers do not finish) and ours gives other messages from line 7.
 
 ## Doubtful spec rows, round 11 (QN probes, 2026-12-12)
 
