@@ -310,6 +310,11 @@ int main(int argc, char **argv)
     {
         return 1;
     }
+    /* level 11 runs in page table 15 (066-S3IIPIT) on L07 and M06 only (doc 36 section 2) */
+    if (strcmp(in.v->ver, "K05") != 0 && load_segment(&in.ipit, segdir, "066-S3IIPIT") != 0)
+    {
+        return 1;
+    }
     (void)snprintf(dir, sizeof(dir), "%s/tools/sintran-segment-carver/versions/%s/resident", root,
                    in.v->carve);
     if (load_resident(&in.resident, dir) != 0)
@@ -362,6 +367,7 @@ int main(int argc, char **argv)
     kb_image_free(&in.fpit);
     kb_image_free(&in.pit5);
     kb_image_free(&in.resident);
+    kb_image_free(&in.ipit);
     free(in.segs);
     return 0;
 }

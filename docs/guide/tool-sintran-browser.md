@@ -22,7 +22,7 @@ library `nd100dis`.
 |---|---|
 | GOTAB (256 words at symbol `MGOTA`) | `tools/sintran-segment-carver/versions/<K\|L\|M>-VSX-500/segments/026-S3IMPIT.bin` |
 | TYPET, TMCTA, MCTAB, MPPTA | the same folder, `044-S3IDPIT.bin` |
-| page-table images | `006-S3FS.bin` (4), `050-S3I5PIT.bin` (5), `025-S3IRPIT.bin` (10), `026-S3IMPIT.bin` (12) |
+| page-table images | `006-S3FS.bin` (4), `050-S3I5PIT.bin` (5), `025-S3IRPIT.bin` (10), `026-S3IMPIT.bin` (12), `066-S3IIPIT.bin` (15, L07 and M06 only) |
 | load addresses, segment symbol files | the `.meta.json` beside each `.bin` |
 | resident common code (base 0) | `.../resident/*DATA_commoncode.bin` |
 | symbols | `SINTRAN/NPL-SOURCE/SYMBOLS/<version>/<file>.SYMB.TXT` |
@@ -75,13 +75,37 @@ P-relative as operands or literals are marked data. Not followed, and noted: a j
 `,B`, a literal of 0, a register op that writes P, a word `nd100_disasm` does not know, a word that is
 000000, an address no image of the page table holds. A call that never returns is not detected.
 
+## Device interrupts
+
+From `SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md`, checked against the bytes of all three versions
+(2026-12-13):
+
+- Level 10 + k reads the ident code; `ITB1k[code - 1]` is the device block (0: no device). The tables are at
+  the symbols `ITB10`..`ITB13` (K05 145344 / 145513 / 145535 / 146044, L07 153414 / 077637 / 153563 / 154075,
+  M06 155732 / 077425 / 156101 / 156334), sizes 147 / 22 / 156 / 156 (L07 levels 12 and 13: 205).
+- Levels 10, 12, 13 and K05 level 11 run in page table 12 (`026-S3IMPIT`); level 11 on L07 and M06 runs in
+  page table 15 (`066-S3IIPIT`), and its table is in that image.
+- After a table there can be a list of (code, block) pairs ending in 177777. On disk it is there for level 12
+  (all versions) and level 11 (L07, M06) only; for the other tables the next words are not such a list, and
+  `interrupt_tables[].pair_list_note` says so.
+- The word at block - 1 (`044-S3IDPIT`) is where the driver goes on. It is followed as a routine only when
+  it lies inside the level's own image. On disk most of these words are 0 or 1 (set at run time), and
+  codes 150-155 on levels 12 and 13 hold placeholder HDLC blocks that SINTRAN fills in at start: those are
+  listed with a note and not followed.
+- HDLC (doc 36 section 5): the 8-word request table (K05 062056, L07 103626, M06 104604). Entries 1 and 2
+  are `JMP I ,B 73` (125473) and `JPL I ,B 72` (135472), so they go through B+73 and B+72 of the block; the
+  other entries are followed. The HDLC 1 blocks (K05 045124 / 045266, L07 075306 / 075450, M06 103054 /
+  103216) are used when B-3 is `IOX 1640` (165640); their B-1, B+72 and B+73 are followed. The routines
+  named in doc 36 (`HDSTA`, `SMCLE`, `HDSIN`, `SPSTA`, `XSSND`, `XSHDR`, `XSSDA`, `HDREC`, `HOINT`,
+  `HIINT`, `TRASE`, `RECSE`, `TYENT`) are seeded from the symbol lists.
+
 ## The JSON
 
 ```text
 { version, generator, sources{gotab_address, mctab_address, typet_address, tmcta_address,
   mppta_address, mfell, mfell_source, mpit_load, callp, code_image_rule, level_and_page_table, ...},
   notes[], counts{calls, symbols, routines, routines_decoded, routines_page_table_known,
-  routines_end_found, not_followed},
+  routines_end_found, not_followed, interrupts, interrupts_followed},
   calls[]:    { mon, manual, route{gotab, mctab, kind (MFELL | fast stub | direct), stub, iob14, mppta,
                 level_source, handler_from}, class, rt_routine{addr, names, illegal, is_handler},
                 background_routine{...}, class_routine_entered, handler, handler_symbols[{name,file}],
@@ -92,7 +116,12 @@ P-relative as operands or literals are marked data. Not followed, and noted: a j
                 returns_to_l_plus_1, code_words, data_words, data[], calls[], call_targets[{start,segment}],
                 called_by[], called_by_targets[{start,segment}], jumps_to[], jumps_to_targets[{start,segment}],
                 notes[{at, what, target}], lines_every_word,
-                lines[{addr, word, label, kind, text, target, segment}], npl } }
+                lines[{addr, word, label, kind, text, target, segment}], npl }
+  interrupt_tables[]: { level, table, size, segment, pair_list_end, pair_list_note }
+  interrupts[]: { level, code, block, block_names[], found_in (ident table | pair list), continue_at,
+                  segment, note, page_table_number }
+  hdlc: { request_table, requests[{request, what, address, goes_through}],
+          blocks[{device, block, block_names, level, B-1, B+72, B+73, note}] } }
 ```
 
 Addresses and words are 6-digit octal strings; `class` is an octal string. `page_table` is a text such as
@@ -100,19 +129,22 @@ Addresses and words are 6-digit octal strings; `class` is an octal string. `page
 not known. A line has `segment` only when it is read from another image than the routine's start (the common
 code below the load address). `npl` is always null; it is to be filled later.
 
-## Counts, 2026-12-12
+## Counts, 2026-12-13
 
 | | K05 | L07 | M06 |
 |---|---|---|---|
-| routines found | 902 | 800 | 848 |
-| decoded | 900 | 798 | 846 |
-| page table known | 877 | 777 | 826 |
-| end found (every path ends in a return or a known exit) | 745 | 633 | 673 |
-| "not followed" notes | 165 | 167 | 180 |
+| routines found | 1047 | 967 | 1023 |
+| decoded | 1045 | 965 | 1021 |
+| page table known | 1022 | 944 | 1001 |
+| end found (every path ends in a return or a known exit) | 846 | 741 | 784 |
+| "not followed" notes | 216 | 241 | 261 |
+| interrupt entries (table and pair list) | 166 | 183 | 152 |
+| of these followed (block - 1 a code address on disk) | 32 | 57 | 37 |
 
 ## Not built
 
-- Interrupt handlers and the ident tables (`tools/sintran-segment-carver/LEVELS-AND-PAGE-TABLES.md`).
+- Interrupt entries whose block - 1 is set only at run time, and the real HDLC blocks of the tables (they need
+  the running machine).
 - The page table of the level-14 code (GOTAB direct slots, MFELL, IOB14 stubs).
 - MON 333 and 344: the path from the class routine to the handler.
 - The `npl` field.

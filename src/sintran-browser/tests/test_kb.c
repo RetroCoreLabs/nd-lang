@@ -304,6 +304,123 @@ static void test_yaml(void)
     cJSON_Delete(o);
 }
 
+/* ---------- device interrupts (NDInsight SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md) */
+
+/* The interrupts[] object for level + code, or NULL. */
+static cJSON *irq_find(cJSON *doc, int level, const char *code)
+{
+    cJSON *e;
+    cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(doc, "interrupts"))
+    {
+        if (cJSON_GetObjectItemCaseSensitive(e, "level")->valueint == level &&
+            strcmp(cJSON_GetObjectItemCaseSensitive(e, "code")->valuestring, code) == 0)
+        {
+            return e;
+        }
+    }
+    return NULL;
+}
+
+/* The entry_of texts of the routine at start, joined by "|", or "" when there is none. */
+static const char *entry_of_text(cJSON *doc, const char *start)
+{
+    static char buf[1024];
+    cJSON *r, *e;
+    buf[0] = '\0';
+    cJSON_ArrayForEach(r, cJSON_GetObjectItemCaseSensitive(doc, "routines"))
+    {
+        if (strcmp(cJSON_GetObjectItemCaseSensitive(r, "start")->valuestring, start) == 0)
+        {
+            cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(r, "entry_of"))
+            {
+                size_t l = strlen(buf);
+                (void)snprintf(buf + l, sizeof(buf) - l, "%s%s", l ? "|" : "", e->valuestring);
+            }
+        }
+    }
+    return buf;
+}
+
+static cJSON *irq_doc(kb_inputs *in, kb_rset *rs, const char *ver, const char *m, const char *d)
+{
+    memset(in, 0, sizeof(*in));
+    memset(rs, 0, sizeof(*rs));
+    in->v = kb_version_find(ver);
+    CHECK_INT(kb_image_load_text(&in->mpit, fixture(m), "026-S3IMPIT"), 0);
+    CHECK_INT(kb_image_load_text(&in->dpit, fixture(d), "044-S3IDPIT"), 0);
+    return kb_build(in, rs);
+}
+
+/* L07: the clock (level 13, code 1, block 042400) goes on at 071153, read from B-1; code 150
+ * is an HDLC slot with a placeholder block (001754) and is not followed; the HDLC request
+ * table and the HDLC 1 blocks give the routines of doc 36 section 5. */
+static void test_irq_l07(void)
+{
+    kb_inputs in;
+    kb_rset rs;
+    cJSON *doc = irq_doc(&in, &rs, "L07", "l07-irq-mpit.txt", "l07-irq-dpit.txt");
+    cJSON *e = irq_find(doc, 13, "000001"), *h, *b;
+
+    CHECK(e != NULL);
+    if (e)
+    {
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "block")->valuestring, "042400");
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "continue_at")->valuestring, "071153");
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "segment")->valuestring, "026-S3IMPIT");
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "page_table_number")->valuestring, "12");
+    }
+    CHECK_STR(entry_of_text(doc, "071153"), "level 13 interrupt, block 042400 (block - 1 on disk)");
+    e = irq_find(doc, 13, "000150");
+    CHECK(e != NULL);
+    if (e)
+    {
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "block")->valuestring, "001754");
+        CHECK(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(e, "continue_at")));
+    }
+    h = cJSON_GetObjectItemCaseSensitive(doc, "hdlc");
+    e = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(h, "requests"), 1);
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "address")->valuestring, "103713");
+    CHECK(cJSON_IsString(cJSON_GetObjectItemCaseSensitive(e, "goes_through")));
+    b = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(h, "blocks"), 1);
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(b, "B-1")->valuestring, "104636");
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(b, "B+72")->valuestring, "105433");
+    CHECK_STR(entry_of_text(doc, "104636"), "level 13, HDLC 1 input: the address in B-1");
+    CHECK_STR(entry_of_text(doc, "104331"), "HDLC request 6: send, XMSG entry");
+    CHECK_STR(entry_of_text(doc, "105133"),
+              "HDLC request 0: reset the card|HDLC request 3: reset the card");
+    cJSON_Delete(doc);
+    kb_rset_free(&rs);
+    kb_image_free(&in.mpit);
+    kb_image_free(&in.dpit);
+}
+
+/* K05: codes 140444 and 140445 are in the list of pairs after ITB12, which ends in 177777 at
+ * 145725; both blocks go on at 146740 (B-1), seeded once per level and block. */
+static void test_irq_k05_pairs(void)
+{
+    kb_inputs in;
+    kb_rset rs;
+    cJSON *doc = irq_doc(&in, &rs, "K05", "k05-irq-mpit.txt", "k05-irq-dpit.txt");
+    cJSON *e = irq_find(doc, 12, "140445"), *t;
+
+    CHECK(e != NULL);
+    if (e)
+    {
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "found_in")->valuestring, "pair list");
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "block")->valuestring, "105220");
+        CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "continue_at")->valuestring, "146740");
+    }
+    t = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(doc, "interrupt_tables"), 2);
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(t, "pair_list_end")->valuestring, "145725");
+    CHECK_STR(entry_of_text(doc, "146740"),
+              "level 12 interrupt, block 105063 (block - 1 on disk)|level 12 interrupt, block "
+              "105220 (block - 1 on disk)");
+    cJSON_Delete(doc);
+    kb_rset_free(&rs);
+    kb_image_free(&in.mpit);
+    kb_image_free(&in.dpit);
+}
+
 static const ptest_case cases[] = {
     {"kb_classify", test_classify},
     {"kb_rtext_l07", test_rtext_l07},
@@ -311,6 +428,8 @@ static const ptest_case cases[] = {
     {"kb_class", test_class},
     {"kb_rpit_image", test_rpit_image},
     {"kb_yaml", test_yaml},
+    {"kb_irq_l07", test_irq_l07},
+    {"kb_irq_k05_pairs", test_irq_k05_pairs},
     {NULL, NULL},
 };
 

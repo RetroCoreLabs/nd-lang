@@ -36,13 +36,16 @@ static const kb_version versions[] = {
      * TYPET, TMCTA, MPPTA: doc 35 section 3, and the symbols of the same names in
      * SYMBOL-1-LIST of each version (checked 2026-12-12). */
     {"K05", "K-VSX-500", 045754, 005545, 046632, "symbol MFELL in SYMBOL-2-LIST", 005245, 005345,
-     006145},
+     006145,
+     {0145344, 0145513, 0145535, 0146044}, {0147, 022, 0156, 0156}, 062056, 045124, 045266},
     {"L07", "L-VSX-500", 071233, 005620, 072114, "doc 31 (072114, read from the L07 bytes)", 005310,
-     005420, 006220},
+     005420, 006220,
+     {0153414, 0077637, 0153563, 0154075}, {0147, 022, 0205, 0205}, 0103626, 075306, 075450},
     {"M06", "M-VSX-500", 072047, 005604, 072730,
      "not a symbol: taken as MFELL because it is GOTAB[0] and GOTAB[3], the slots that hold "
      "MFELL in K05 and L07 (doc 34)",
-     005274, 005404, 006204},
+     005274, 005404, 006204,
+     {0155732, 0077425, 0156101, 0156334}, {0147, 022, 0156, 0156}, 0104604, 0103054, 0103216},
 };
 
 const kb_version *kb_version_find(const char *ver)
@@ -66,6 +69,8 @@ void kb_inputs_link(kb_inputs *in)
     in->pit5.id = 4;
     in->dpit.id = 5;
     in->resident.id = 6;
+    in->ipit.id = 7;
+    in->ipit.low = &in->resident;
     in->mpit.low = &in->resident;
     in->rpit.low = &in->resident;
     in->fpit.low = &in->resident;
@@ -92,6 +97,9 @@ const kb_image *kb_pt_image(const kb_inputs *in, int pt)
         break;
     case 012:
         img = &in->mpit;
+        break;
+    case 015:
+        img = &in->ipit; /* doc 36 section 2: level 11 on L07 and M06 */
         break;
     default:
         break;
@@ -525,7 +533,8 @@ static cJSON *targets_json(const kb_rset *rs, const uint32_t *idx, size_t n, cJS
 
 static void add_pt_fields(cJSON *o, int pt, const char *src)
 {
-    const char *nm = pt_name(pt);
+    /* 15 IPIT only comes from the interrupt rule (doc 36 section 2), never from MPPTA */
+    const char *nm = pt == 015 ? "15 IPIT" : pt_name(pt);
     if (nm)
     {
         cJSON_AddStringToObject(o, "page_table", nm);
@@ -573,7 +582,7 @@ static cJSON *routine_json(const kb_inputs *in, const kb_rset *rs, size_t i, cJS
         cJSON_AddStringToObject(o, "why_not_decoded", r->why_undecoded ? r->why_undecoded : "");
     }
     add_pt_fields(o, r->pt, r->pt_source);
-    if (r->pt >= 0 && pt_name(r->pt))
+    if (r->pt >= 0 && (pt_name(r->pt) || r->pt == 015))
     {
         cJSON_AddNullToObject(o, "warning");
     }
@@ -689,6 +698,324 @@ static cJSON *class_routine_json(const kb_inputs *in, uint16_t addr, long ilmer,
     return o;
 }
 
+/* ---------- device interrupts (NDInsight SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md) ----
+ *
+ * Level 10 + k reads the ident code of the device, and the word at ITB1k[code - 1] is the
+ * device block (0 = no device). Codes above the table size are in a list of (code, block)
+ * pairs right after the table, ended by 177777. The word at block - 1 (in 044-S3IDPIT) is
+ * where the driver goes on. Levels 10, 12, 13 and K05 level 11 run in page table 12
+ * (026-S3IMPIT); level 11 on L07 and M06 runs in page table 15 (066-S3IIPIT), and its table
+ * is in that image too (doc 36 sections 2-3; checked against the bytes 2026-12-13).
+ *
+ * On disk many block - 1 words are 0 or 1 (set when the driver first waits) and the HDLC
+ * entries hold placeholder blocks that SINTRAN fills in at start (doc 36 section 3). Only a
+ * block - 1 word that lies inside the level's own image is followed as code. */
+
+#define KB_IRQ_MAX_SEEN 256
+
+typedef struct
+{
+    uint16_t blk[KB_IRQ_MAX_SEEN];
+    size_t n;
+} irq_seen;
+
+static int irq_seen_add(irq_seen *s, uint16_t b)
+{
+    size_t i;
+    for (i = 0; i < s->n; i++)
+    {
+        if (s->blk[i] == b)
+        {
+            return 0;
+        }
+    }
+    if (s->n < KB_IRQ_MAX_SEEN)
+    {
+        s->blk[s->n++] = b;
+    }
+    return 1;
+}
+
+static int in_own_image(const kb_image *img, uint16_t a)
+{
+    return img && img->words && a >= img->load && (uint32_t)(a - img->load) < img->count;
+}
+
+/* Page table of an interrupt level: 15 for level 11 when 066-S3IIPIT is loaded (L07, M06),
+ * else 12. */
+static int irq_pt(const kb_inputs *in, int level)
+{
+    return level == 11 && in->ipit.words ? 015 : 012;
+}
+
+/* Short name of a device block for entry_of: HDLC 1 by the version table, else the first
+ * symbol at the address, else the octal address. */
+static void block_label(const kb_inputs *in, uint16_t b, char *buf, size_t bufsz)
+{
+    size_t first;
+    if (b == in->v->hdlc_out)
+    {
+        (void)snprintf(buf, bufsz, "HDLC 1 output");
+    }
+    else if (b == in->v->hdlc_in)
+    {
+        (void)snprintf(buf, bufsz, "HDLC 1 input");
+    }
+    else if (kb_syms_at(&in->syms, b, &first))
+    {
+        (void)snprintf(buf, bufsz, "%s", in->syms.s[first].name);
+    }
+    else
+    {
+        (void)snprintf(buf, bufsz, "block %06o", (unsigned)b);
+    }
+}
+
+/* One ident: an interrupts[] object, and a seed when block - 1 is a code address of the
+ * level's image (once per level and block). */
+static void irq_entry(const kb_inputs *in, kb_rset *rs, seedlist *seeds, irq_seen *seen,
+                      cJSON *list, int level, unsigned code, uint16_t blk, const char *found_in,
+                      size_t *nfollowed)
+{
+    cJSON *o = cJSON_CreateObject();
+    int pt = irq_pt(in, level);
+    const kb_image *view = kb_pt_image(in, pt);
+    uint16_t c = 0;
+    char pb[8], what[96], lab[32];
+
+    cJSON_AddNumberToObject(o, "level", level);
+    add_oct(o, "code", code);
+    add_oct(o, "block", blk);
+    cJSON_AddItemToObject(o, "block_names", sym_names(&in->syms, blk));
+    cJSON_AddStringToObject(o, "found_in", found_in);
+    if ((level == 12 || level == 13) && code >= 0150 && code <= 0155)
+    {
+        /* HDLC slots: on disk the K05, L07 and M06 tables hold placeholder blocks here, one
+         * every 453 words (read 2026-12-13); SINTRAN fills in the real blocks at start (doc 36
+         * section 3: code 150 on L07 holds 001655 and 001754 on disk, 075306 and 075450 live) */
+        cJSON_AddNullToObject(o, "continue_at");
+        cJSON_AddNullToObject(o, "segment");
+        cJSON_AddStringToObject(o, "note",
+                                "HDLC slot: the block on disk is a placeholder, filled in when "
+                                "SINTRAN starts (doc 36 section 3); see hdlc for the real blocks");
+    }
+    else if (!kb_image_word(&in->dpit, (uint32_t)blk - 1u, &c))
+    {
+        cJSON_AddNullToObject(o, "continue_at");
+        cJSON_AddNullToObject(o, "segment");
+        cJSON_AddStringToObject(o, "note",
+                                "block - 1 is not in 044-S3IDPIT: a placeholder on disk, filled "
+                                "in when SINTRAN starts (doc 36 section 3)");
+    }
+    else if (c == 0 || c == 1)
+    {
+        cJSON_AddNullToObject(o, "continue_at");
+        cJSON_AddNullToObject(o, "segment");
+        cJSON_AddStringToObject(o, "note", c == 0 ? "block - 1 is 000000 on disk: set at run time"
+                                                  : "block - 1 is 000001 on disk: set at run time");
+    }
+    else if (in_own_image(view, c))
+    {
+        add_oct(o, "continue_at", c);
+        cJSON_AddStringToObject(o, "segment", view->name);
+        cJSON_AddNullToObject(o, "note");
+        (*nfollowed)++;
+        if (irq_seen_add(&seen[level - 10], blk))
+        {
+            block_label(in, blk, lab, sizeof(lab));
+            (void)snprintf(what, sizeof(what), "level %d interrupt, %s (block - 1 on disk)", level,
+                           lab);
+            seed_add(seeds,
+                     kb_rset_add(rs, c, view, view, pt, "interrupt level (doc 36 section 2)",
+                                 NULL),
+                     what, level);
+        }
+    }
+    else
+    {
+        add_oct(o, "continue_at", c);
+        cJSON_AddNullToObject(o, "segment");
+        cJSON_AddStringToObject(o, "note",
+                                "block - 1 is not an address inside the level's image: not "
+                                "followed");
+    }
+    (void)snprintf(pb, sizeof(pb), "%o", (unsigned)pt);
+    cJSON_AddStringToObject(o, "page_table_number", pb);
+    cJSON_AddItemToArray(list, o);
+}
+
+/* Read the four ident tables and the HDLC request table; seed the routines. Returns the
+ * interrupts[] array; *hdlc gets the HDLC object. */
+static cJSON *kb_interrupts(const kb_inputs *in, kb_rset *rs, seedlist *seeds, cJSON **hdlc,
+                            cJSON *tables, size_t *nfollowed)
+{
+    static const char *const hdlc_names[] = {"HDSTA", "SMCLE", "HDSIN", "SPSTA", "XSSND",
+                                             "XSHDR", "XSSDA", "HDREC", "HOINT", "HIINT",
+                                             "TRASE", "RECSE", "TYENT"};
+    /* level per name: doc 36 section 5 table (0 = "12 or 13" or not given); TYENT: level 12,
+     * terminal input (doc 36 section 4) */
+    static const int hdlc_levels[] = {0, 0, 0, 0, 12, 13, 13, 13, 12, 13, 12, 13, 12};
+    static const char hdlc_src[] = "page table 12, 026-S3IMPIT (doc 36 sections 2 and 5)";
+    static const char *const req_what[8] = {
+        "reset the card", "data", "reset one direction", "reset the card",
+        "set up the card", "status", "send, XMSG entry", "receive, XMSG entry"};
+    irq_seen *seen = calloc(4, sizeof(irq_seen));
+    cJSON *list = cJSON_CreateArray();
+    cJSON *h, *ents;
+    const kb_image *mview = kb_pt_image(in, 012);
+    int k;
+    unsigned n;
+    char what[96];
+
+    *hdlc = NULL;
+    if (!seen)
+    {
+        return list;
+    }
+    for (k = 0; k < 4; k++)
+    {
+        int level = 10 + k;
+        const kb_image *timg = kb_pt_image(in, irq_pt(in, level));
+        uint16_t tab = in->v->itb[k], size = in->v->itb_size[k], w, b;
+        uint32_t a;
+        cJSON *t = cJSON_CreateObject();
+        int ended = 0, np = 0;
+
+        cJSON_AddNumberToObject(t, "level", level);
+        add_oct(t, "table", tab);
+        add_oct(t, "size", size);
+        cJSON_AddStringToObject(t, "segment", timg ? timg->name : "");
+        for (n = 0; n < size; n++)
+        {
+            if (timg && kb_image_word(timg, (uint32_t)tab + n, &w) && w != 0)
+            {
+                irq_entry(in, rs, seeds, seen, list, level, n + 1, w, "ident table", nfollowed);
+            }
+        }
+        /* the pair list: accepted only when it ends in 177777 within 32 pairs and every code
+         * is 0 or above the table size */
+        for (a = (uint32_t)tab + size; np < 32; a += 2, np++)
+        {
+            if (!timg || !kb_image_word(timg, a, &w))
+            {
+                break;
+            }
+            if (w == 0177777)
+            {
+                ended = 1;
+                break;
+            }
+            if (w != 0 && w <= size)
+            {
+                break;
+            }
+        }
+        if (ended)
+        {
+            add_oct(t, "pair_list_end", (unsigned)a);
+            for (a = (uint32_t)tab + size; kb_image_word(timg, a, &w) && w != 0177777; a += 2)
+            {
+                if (w != 0 && kb_image_word(timg, a + 1, &b) && b != 0)
+                {
+                    irq_entry(in, rs, seeds, seen, list, level, w, b, "pair list", nfollowed);
+                }
+            }
+        }
+        else
+        {
+            cJSON_AddNullToObject(t, "pair_list_end");
+            cJSON_AddStringToObject(t, "pair_list_note",
+                                    "no list of pairs ending in 177777 after the table on disk");
+        }
+        cJSON_AddItemToArray(tables, t);
+    }
+    free(seen);
+
+    /* HDLC (doc 36 section 5): the request table, the two HDLC 1 blocks, the named routines */
+    h = cJSON_CreateObject();
+    add_oct(h, "request_table", in->v->hdlc_req);
+    ents = cJSON_AddArrayToObject(h, "requests");
+    for (n = 0; n < 8; n++)
+    {
+        uint16_t w = 0, i0 = 0;
+        cJSON *e = cJSON_CreateObject();
+        cJSON_AddNumberToObject(e, "request", n);
+        cJSON_AddStringToObject(e, "what", req_what[n]);
+        if (!kb_image_word(&in->mpit, (uint32_t)in->v->hdlc_req + n, &w))
+        {
+            cJSON_AddNullToObject(e, "address");
+            cJSON_AddItemToArray(ents, e);
+            continue;
+        }
+        add_oct(e, "address", w);
+        /* entries 1 and 2: JMP I ,B 73 (125473) and JPL I ,B 72 (135472), read from the bytes */
+        if (kb_image_word(&in->mpit, w, &i0) && (i0 == 0125473 || i0 == 0135472))
+        {
+            cJSON_AddStringToObject(e, "goes_through",
+                                    i0 == 0125473 ? "JMP I ,B 73: the address in B+73"
+                                                  : "JPL I ,B 72: the address in B+72");
+        }
+        else if (in_own_image(mview, w))
+        {
+            (void)snprintf(what, sizeof(what), "HDLC request %u: %s", n, req_what[n]);
+            seed_add(seeds, kb_rset_add(rs, w, mview, mview, 012, hdlc_src, NULL),
+                     what, 0);
+        }
+        cJSON_AddItemToArray(ents, e);
+    }
+    ents = cJSON_AddArrayToObject(h, "blocks");
+    for (k = 0; k < 2; k++)
+    {
+        uint16_t blk = k == 0 ? in->v->hdlc_out : in->v->hdlc_in, io = 0, v;
+        int level = k == 0 ? 12 : 13;
+        const char *dir = k == 0 ? "output" : "input";
+        static const int offs[3] = {-1, 072, 073};
+        static const char *const offn[3] = {"B-1", "B+72", "B+73"};
+        int q;
+        cJSON *e = cJSON_CreateObject();
+        cJSON_AddStringToObject(e, "device", k == 0 ? "HDLC 1 output" : "HDLC 1 input");
+        add_oct(e, "block", blk);
+        cJSON_AddItemToObject(e, "block_names", sym_names(&in->syms, blk));
+        cJSON_AddNumberToObject(e, "level", level);
+        if (!kb_image_word(&in->dpit, (uint32_t)blk - 3u, &io) || io != 0165640)
+        {
+            cJSON_AddStringToObject(e, "note", "B-3 is not IOX 1640 (165640): block not used");
+            cJSON_AddItemToArray(ents, e);
+            continue;
+        }
+        for (q = 0; q < 3; q++)
+        {
+            if (!kb_image_word(&in->dpit, (uint32_t)(blk + offs[q]), &v))
+            {
+                cJSON_AddNullToObject(e, offn[q]);
+                continue;
+            }
+            add_oct(e, offn[q], v);
+            if (in_own_image(mview, v))
+            {
+                (void)snprintf(what, sizeof(what), "level %d, HDLC 1 %s: the address in %s", level,
+                               dir, offn[q]);
+                seed_add(seeds, kb_rset_add(rs, v, mview, mview, 012, hdlc_src, NULL),
+                         what, level);
+            }
+        }
+        cJSON_AddItemToArray(ents, e);
+    }
+    for (n = 0; n < sizeof(hdlc_names) / sizeof(hdlc_names[0]); n++)
+    {
+        long v = kb_syms_value(&in->syms, hdlc_names[n], NULL);
+        if (v >= 0 && in_own_image(mview, (uint16_t)v))
+        {
+            (void)snprintf(what, sizeof(what), "%s (named in doc 36 section %s)", hdlc_names[n],
+                           n + 1 == sizeof(hdlc_names) / sizeof(hdlc_names[0]) ? "4" : "5");
+            seed_add(seeds, kb_rset_add(rs, (uint16_t)v, mview, mview, 012, hdlc_src, NULL),
+                     what, hdlc_levels[n]);
+        }
+    }
+    *hdlc = h;
+    return list;
+}
+
 cJSON *kb_build(kb_inputs *in, kb_rset *rs)
 {
     cJSON *doc = cJSON_CreateObject();
@@ -696,6 +1023,8 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON *syms = cJSON_CreateArray();
     cJSON *routines = cJSON_CreateArray();
     cJSON *src, *notes, *cnt, *y;
+    cJSON *irqs, *hdlc = NULL, *irq_tables = cJSON_CreateArray();
+    size_t nirqf = 0;
     seedlist seeds = {0};
     cJSON **entry_of, **called_by, **called_by_t;
     int *level_of;
@@ -749,10 +1078,11 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
                                             "address can be different code in different images."));
     cJSON_AddItemToArray(
         notes, cJSON_CreateString("Routines are seeded from GOTAB, MCTAB, the fast stubs, the "
-                                  "class routines (TYPET), MFELL and CALLP, then every JPL and "
-                                  "JMP I target, which inherits its caller's page table. Bare "
-                                  "symbols are not used as entries, and the interrupt ident "
-                                  "tables are not read."));
+                                  "class routines (TYPET), MFELL, CALLP, the device interrupt "
+                                  "entries (doc 36: ident tables, HDLC request table and blocks, "
+                                  "the routines named there), then every JPL and JMP I target, "
+                                  "which inherits its caller's page table. Other bare symbols "
+                                  "are not used as entries."));
     cJSON_AddItemToArray(
         notes, cJSON_CreateString("RT and background in TYPET: which of the pair is which is "
                                   "inferred in doc 35 from the symbol BACKG."));
@@ -940,6 +1270,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
                      "CALLP: the level 2 P that MFELL sets", 2);
         }
     }
+    irqs = kb_interrupts(in, rs, &seeds, &hdlc, irq_tables, &nirqf);
 
     kb_flow_run(rs);
 
@@ -1075,8 +1406,13 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON_AddNumberToObject(cnt, "routines_page_table_known", (double)npt);
     cJSON_AddNumberToObject(cnt, "routines_end_found", (double)nend);
     cJSON_AddNumberToObject(cnt, "not_followed", (double)nnotf);
+    cJSON_AddNumberToObject(cnt, "interrupts", cJSON_GetArraySize(irqs));
+    cJSON_AddNumberToObject(cnt, "interrupts_followed", (double)nirqf);
     cJSON_AddItemToObject(doc, "calls", calls);
     cJSON_AddItemToObject(doc, "symbols", syms);
     cJSON_AddItemToObject(doc, "routines", routines);
+    cJSON_AddItemToObject(doc, "interrupt_tables", irq_tables);
+    cJSON_AddItemToObject(doc, "interrupts", irqs);
+    cJSON_AddItemToObject(doc, "hdlc", hdlc ? hdlc : cJSON_CreateNull());
     return doc;
 }

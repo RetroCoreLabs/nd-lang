@@ -174,6 +174,15 @@ typedef struct
     uint16_t typet; /* TYPET: two class routines per class (RT, background) */
     uint16_t tmcta; /* TMCTA: class, one byte per call */
     uint16_t mppta; /* MPPTA: page table, one byte per call (MCTAB + 400) */
+    /* Device interrupts (NDInsight SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md
+     * sections 3 and 5). itb[k], itb_size[k]: ident table of level 10 + k (symbols ITB10..ITB13,
+     * sizes from doc 36 section 3). hdlc_req: the 8-word HDLC request table in 026-S3IMPIT.
+     * hdlc_out, hdlc_in: device blocks of HDLC 1 (symbols HDOF1, HDIF1; M06 from doc 36,
+     * checked by B-3 = 165640 when read). */
+    uint16_t itb[4];
+    uint16_t itb_size[4];
+    uint16_t hdlc_req;
+    uint16_t hdlc_out, hdlc_in;
 } kb_version;
 
 const kb_version *kb_version_find(const char *ver);
@@ -200,6 +209,8 @@ typedef struct
     kb_image pit5;     /* 050-S3I5PIT, page table 5 */
     kb_image dpit;     /* 044-S3IDPIT: the call tables */
     kb_image resident; /* resident common code, base 0 */
+    kb_image ipit;     /* 066-S3IIPIT, page table 15: level 11 on L07 and M06 (doc 36 section 2);
+                        * words == NULL when not loaded (K05) */
     kb_symtab syms;
     cJSON *yamls; /* array of kb_yaml_read_call objects, may be NULL */
 } kb_inputs;

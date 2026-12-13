@@ -1,0 +1,3 @@
+# K05 044-S3IDPIT (versions/K-VSX-500/segments, load 004000): B-1 of the blocks 105063 and 105220 (codes 140444, 140445). Cut with od.
+105062 146740
+105217 146740
