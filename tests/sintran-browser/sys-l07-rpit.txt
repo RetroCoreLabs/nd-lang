@@ -1,0 +1,6 @@
+# L07 025-S3IRPIT (NDInsight tools/sintran-segment-carver/versions/L-VSX-500, load 032000):
+# the first words of TIMRT's start 043526. Cut from the .bin by a script.
+043526 054146
+043527 135146
+043530 054146
+043531 173776

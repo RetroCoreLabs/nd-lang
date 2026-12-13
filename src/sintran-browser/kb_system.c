@@ -34,13 +34,36 @@ typedef struct
     uint16_t fld;   /* field name list */
     uint16_t kvar;  /* kernel variable list (first entry, MAXP) */
     uint16_t svc;   /* service command table */
+    /* The command dispatcher in 003 after the 3COMT lookup (SINCO; L07 read word by word in
+     * NDInsight .../L-VSX-500/re/command-processor/S3CP-PARSER/LOOKUP.md and
+     * COMMAND-PROCESSOR-CARVE-2026-12-03.md section 1; the same words found in K05 and M06 by
+     * searching for the record read, read again here 2026-12-13): cmd_read = the record read,
+     * cmd_mon = the MON number test, cmd_call = the call of word 2. svc_call: the call of a
+     * service command's word 2 (in 003 on K05, 071 on L07/M06). */
+    uint16_t cmd_read, cmd_mon, cmd_call;
+    uint16_t svc_call;
 } sysver;
 
 static const sysver sysvers[] = {
-    {"K05", 0004020, 0004323, 0004327, 0045772, 0034264, 1, 0133126, 0131203, 0117735},
-    {"L07", 0004020, 0004323, 0004327, 0052077, 0034253, 0, 0055270, 0053324, 0042006},
-    {"M06", 0004020, 0004323, 0004327, 0057736, 0034253, 0, 0055466, 0053513, 0042161},
+    {"K05", 0004020, 0004323, 0004327, 0045772, 0034264, 1, 0133126, 0131203, 0117735, 0045532,
+     0045575, 0045606, 0122426},
+    {"L07", 0004020, 0004323, 0004327, 0052077, 0034253, 0, 0055270, 0053324, 0042006, 0051641,
+     0051704, 0051715, 0044500},
+    {"M06", 0004020, 0004323, 0004327, 0057736, 0034253, 0, 0055466, 0053513, 0042161, 0057500,
+     0057543, 0057554, 0044702},
 };
+
+/* RT record words (octal word numbers), proven by the carving session 2026-12-13 against
+ * LIST-RT-DESCRIPTION on running K05/L07/M06 (TIMRT, STSIN, RTERR, TERMP, RTSLI, BAK01,
+ * SPRT1, RWRT1): 2 initial priority, 10 start, 11 and 12 initial segments 1 and 2, 16 page
+ * tables and ring; bit 0 of word 1 = background program, whose word 12 is set at start (BAK01:
+ * 0 on disk, 1150/1072/1346 running). */
+#define RT_W_STATUS 01u
+#define RT_W_PRIO 02u
+#define RT_W_START 010u
+#define RT_W_SEG1 011u
+#define RT_W_SEG2 012u
+#define RT_W_INIPR 016u
 
 #define RT_WORDS 22u /* 26 octal */
 #define DEV_GROUPS 32u
@@ -247,15 +270,15 @@ static void biglinks_free(biglinks *b)
     free(b->seg);
 }
 
-/* [{start, segment}] of the routines in the big file that start at addr, or null; *found += 1
- * when there is one */
-static cJSON *routine_targets(const biglinks *b, uint16_t addr, size_t *found)
+/* [{start, segment}] of the routines in the big file that start at addr in segment seg (the
+ * image the entry was decided to run in), or null; *found += 1 when there is one */
+static cJSON *routine_targets(const biglinks *b, uint16_t addr, const char *seg, size_t *found)
 {
     cJSON *a = NULL;
     size_t i;
     for (i = 0; i < b->n; i++)
     {
-        if (b->start[i] == addr)
+        if (b->start[i] == addr && b->seg[i] && seg && strcmp(b->seg[i], seg) == 0)
         {
             cJSON *o = cJSON_CreateObject();
             if (!a)
@@ -312,6 +335,372 @@ static cJSON *block_interrupts(const biglinks *b, uint16_t blk, size_t *found)
     return cJSON_CreateNull();
 }
 
+/* ---------- where the RT, command and service command routines run ---------- */
+
+void kb_rt_inipr(uint16_t w, unsigned *pt, unsigned *apt, unsigned *ring)
+{
+    *pt = (w >> 11) & 017u;
+    *apt = (w >> 7) & 017u;
+    *ring = w & 3u;
+}
+
+/* every word of want[] equals the image at at.. */
+static int words_are(const kb_image *img, uint32_t at, const uint16_t *want, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; i++)
+    {
+        uint16_t w;
+        if (!kb_image_word(img, at + i, &w) || w != want[i])
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int kb_cmd_dispatch_check(const kb_image *s003, const char *ver, uint16_t *mask)
+{
+    const sysver *sv = sysver_find(ver);
+    /* BSET ZRO SSPTM; AAX 1; LDF ,X 0; BSET ONE SSPTM; STF ,B -200 */
+    static const uint16_t rd[] = {0174000, 0173401, 0036000, 0174200, 0030600};
+    /* LDA ,B -200; JAF 3; JPL I ,B -177 */
+    static const uint16_t call[] = {0044600, 0131403, 0135601};
+    /* SAT -1; SKP IF DA EQL ST; JMP 6; LDX ,B -177 (the S3FS branch) */
+    static const uint16_t fs[] = {0171377, 0140065, 0124006, 0054601};
+    uint16_t lda, andw, jaf, m;
+    if (!sv || !words_are(s003, sv->cmd_read, rd, 5) || !words_are(s003, sv->cmd_call, call, 3) ||
+        !words_are(s003, (uint32_t)sv->cmd_call + 4, fs, 4))
+    {
+        return 0;
+    }
+    /* LDA ,B -177; AND <P-relative literal>; JAF 7 */
+    if (!kb_image_word(s003, sv->cmd_mon, &lda) || lda != 0044601 ||
+        !kb_image_word(s003, (uint32_t)sv->cmd_mon + 1, &andw) || (andw & 0177400u) != 0070000 ||
+        (andw & 0200u) != 0 || !kb_image_word(s003, (uint32_t)sv->cmd_mon + 2, &jaf) ||
+        jaf != 0131407 ||
+        !kb_image_word(s003, (uint32_t)sv->cmd_mon + 1 + (andw & 0177u), &m) || m == 0)
+    {
+        return 0;
+    }
+    *mask = m;
+    return 1;
+}
+
+int kb_svc_dispatch_check(const kb_image *img, const char *ver)
+{
+    const sysver *sv = sysver_find(ver);
+    /* BSET ZRO SSPTM; LDX ,X 2; BSET ONE SSPTM; JPL ,X 0 */
+    static const uint16_t call[] = {0174000, 0056002, 0174200, 0136000};
+    return sv && words_are(img, sv->svc_call, call, 4);
+}
+
+kb_cmdkind kb_command_kind(uint16_t w1, uint16_t w2, uint16_t mask)
+{
+    /* the order of the dispatcher's tests (L07 051652, 051704, 051715, 051721) */
+    if (w2 == 0)
+    {
+        return KB_CMD_UNUSED;
+    }
+    if ((w2 & mask) == 0)
+    {
+        return KB_CMD_MON;
+    }
+    if (w1 == 0)
+    {
+        return KB_CMD_ROUTINE;
+    }
+    if (w1 == 0177777u)
+    {
+        return KB_CMD_FILSYS;
+    }
+    return KB_CMD_NONE;
+}
+
+static kb_xseed *xseed_new(kb_xseeds *x, char kind, unsigned index, uint16_t addr)
+{
+    kb_xseed *e;
+    if (x->n == x->cap)
+    {
+        size_t nc = x->cap ? x->cap * 2 : 256;
+        kb_xseed *ns = realloc(x->s, nc * sizeof(kb_xseed));
+        if (!ns)
+        {
+            return NULL;
+        }
+        x->s = ns;
+        x->cap = nc;
+    }
+    e = &x->s[x->n++];
+    memset(e, 0, sizeof(*e));
+    e->kind = kind;
+    e->index = index;
+    e->addr = addr;
+    e->pt = -1;
+    return e;
+}
+
+/* the address is a word of img itself (not of a lower image) */
+static int in_image(const kb_image *img, uint16_t a)
+{
+    uint16_t w;
+    return img && img->words && a >= img->load && kb_image_word(img, a, &w);
+}
+
+static const char src_cmd[] =
+    "3COMT word 1 = 0: called by JPL I ,B -177 in the dispatcher of 003, so it runs in the page "
+    "table that dispatcher's code runs in, which holds 003 at this address";
+static const char src_svc[] = "called by JPL ,X 0 in the service command code of the segment "
+                              "that holds the table, so it runs in the page table that code "
+                              "runs in, which holds that segment at this address";
+static const char src_rt[] = "RT word 16 bits 14-11 (proven against LIST-RT-DESCRIPTION on "
+                             "running systems by the carving session)";
+
+static void rt_seeds(const kb_inputs *in, const sysver *sv, const cJSON *segnames,
+                     kb_segload_fn load, void *ctx, kb_xseeds *out)
+{
+    uint16_t first = 0, end = 0;
+    long n = kb_rt_bounds(&in->dpit, sv->rt_fptr, sv->rt_eptr, &first, &end), i;
+    for (i = 0; n > 0 && i < n; i++)
+    {
+        uint16_t ra = (uint16_t)(first + (unsigned)i * RT_WORDS), st, s1, ip;
+        unsigned pt, apt, ring;
+        kb_xseed *e;
+        const kb_image *view = NULL, *img = NULL;
+        if (!kb_image_word(&in->dpit, (uint32_t)ra + RT_W_START, &st) ||
+            !kb_image_word(&in->dpit, (uint32_t)ra + RT_W_SEG1, &s1) ||
+            !kb_image_word(&in->dpit, (uint32_t)ra + RT_W_INIPR, &ip))
+        {
+            continue;
+        }
+        e = xseed_new(out, 'R', (unsigned)i, st);
+        if (!e)
+        {
+            return;
+        }
+        kb_rt_inipr(ip, &pt, &apt, &ring);
+        (void)apt;
+        (void)ring;
+        if (st == 0)
+        {
+            e->why = "start word is 0";
+            continue;
+        }
+        switch (pt)
+        {
+        case 010:
+        case 012:
+        case 4:
+            view = kb_pt_image(in, (int)pt);
+            img = view ? kb_view_image(view, st) : NULL;
+            if (!img)
+            {
+                e->why = "the start is not in any image of its page table";
+            }
+            break;
+        case 011:
+            if (s1 == 0)
+            {
+                e->why = "page table 11 and segment 1 is 0";
+                break;
+            }
+            view = load ? load(ctx, s1) : NULL;
+            if (!view)
+            {
+                e->why = "page table 11: segment 1 has no carved image";
+                break;
+            }
+            if (!kb_segment_disk_name(segnames, view->name))
+            {
+                e->why = "page table 11: the carve of segment 1 does not agree with the pack "
+                         "(load address or length)";
+                view = NULL;
+                break;
+            }
+            img = in_image(view, st) ? view : NULL;
+            if (!img)
+            {
+                e->why = "page table 11: the start is not in segment 1";
+            }
+            break;
+        default:
+            e->why = "page table in word 16 is not 4, 10, 11 or 12: no image known for it";
+            break;
+        }
+        if (img)
+        {
+            e->img = img;
+            e->view = view;
+            e->pt = (int)pt;
+            e->pt_source = src_rt;
+            (void)snprintf(e->what, sizeof(e->what), "RT program %lo (record %06o) start", i,
+                           (unsigned)ra);
+        }
+    }
+}
+
+/* index of every entry of a 4-word name table, as command_table walks it */
+static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t at, int is_comt,
+                            const biglinks *bl, size_t *count, size_t *linked, cJSON *src,
+                            const char *key);
+
+static void table_seeds(const kb_inputs *in, const kb_image *img, uint16_t at, char kind,
+                        uint16_t mask, int checked, kb_xseeds *out)
+{
+    biglinks none;
+    size_t cnt = 0, lk = 0;
+    cJSON *tmp = cJSON_CreateObject();
+    cJSON *arr, *o;
+    unsigned i = 0;
+    memset(&none, 0, sizeof(none));
+    arr = command_table(in, img, at, 0, &none, &cnt, &lk, tmp, "x");
+    cJSON_ArrayForEach(o, arr)
+    {
+        const cJSON *wa = cJSON_GetObjectItemCaseSensitive(o, "words");
+        uint16_t w1 = oct16(cJSON_GetArrayItem(wa, 1)->valuestring);
+        uint16_t w2 = oct16(cJSON_GetArrayItem(wa, 2)->valuestring);
+        kb_xseed *e = xseed_new(out, kind, i, w2);
+        const cJSON *nm = cJSON_GetObjectItemCaseSensitive(o, "name");
+        if (!e)
+        {
+            break;
+        }
+        if (!checked)
+        {
+            e->why = kind == 'C' ? "the dispatcher words in 003 are not as expected"
+                                 : "the service command call words are not as expected";
+        }
+        else if (kind == 'C')
+        {
+            switch (kb_command_kind(w1, w2, mask))
+            {
+            case KB_CMD_UNUSED:
+                e->why = "word 2 is 0: COMMAND NOT IMPLEMENTED";
+                break;
+            case KB_CMD_MON:
+                e->why = "word 2 is a MON number, run by EXR in the dispatcher: not a routine";
+                break;
+            case KB_CMD_FILSYS:
+                e->why = "word 1 is 177777: called through FILSYS (resident) and CMMON in "
+                         "006-S3FS; how FILSYS passes the address on is not read";
+                break;
+            case KB_CMD_NONE:
+                e->why = "word 1 is neither 0 nor 177777 and word 2 is not a MON number: the "
+                         "dispatcher runs nothing";
+                break;
+            case KB_CMD_ROUTINE:
+            default:
+                break;
+            }
+        }
+        else if (w2 == 0)
+        {
+            e->why = "word 2 is 0";
+        }
+        if (!e->why)
+        {
+            if (in_image(img, w2))
+            {
+                e->img = img;
+                e->view = img;
+                e->pt_source = kind == 'C' ? src_cmd : src_svc;
+                (void)snprintf(e->what, sizeof(e->what), "%s %s", kind == 'C' ? "command" :
+                                                                  "service command",
+                               cJSON_IsString(nm) ? nm->valuestring : "(no name)");
+            }
+            else
+            {
+                e->why = "not a word of the segment the calling code is in: which "
+                         "segment that page table holds there is not proven";
+            }
+        }
+        i++;
+    }
+    cJSON_Delete(arr);
+    cJSON_Delete(tmp);
+}
+
+void kb_system_seeds(const kb_inputs *in, const kb_sysimages *si, const cJSON *segnames,
+                     kb_segload_fn load, void *ctx, kb_xseeds *out)
+{
+    const sysver *sv = sysver_find(in->v->ver);
+    const kb_image *fimg;
+    uint16_t mask = 0;
+    int cmd_ok;
+    if (!sv)
+    {
+        return;
+    }
+    fimg = sv->fld_in_003 ? &si->s003 : &si->s071;
+    rt_seeds(in, sv, segnames, load, ctx, out);
+    cmd_ok = kb_cmd_dispatch_check(&si->s003, in->v->ver, &mask);
+    table_seeds(in, &si->s003, sv->comt, 'C', mask, cmd_ok, out);
+    table_seeds(in, fimg, sv->svc, 'S', 0, kb_svc_dispatch_check(fimg, in->v->ver), out);
+}
+
+void kb_xseeds_free(kb_xseeds *x)
+{
+    free(x->s);
+    memset(x, 0, sizeof(*x));
+}
+
+const kb_xseed *kb_xseeds_find(const kb_xseeds *x, char kind, unsigned index)
+{
+    size_t i;
+    for (i = 0; x && i < x->n; i++)
+    {
+        if (x->s[i].kind == kind && x->s[i].index == index)
+        {
+            return &x->s[i];
+        }
+    }
+    return NULL;
+}
+
+/* routine link of one entry: targets in the decided image, or null and why_key = the reason */
+static void add_link(cJSON *o, const kb_inputs *in, const biglinks *bl, char kind, unsigned index,
+                     const char *key, const char *why_key, size_t *linked, size_t *nwhy)
+{
+    const kb_xseed *e = kb_xseeds_find(in->xseeds, kind, index);
+    if (e && e->img)
+    {
+        cJSON *t = routine_targets(bl, e->addr, e->img->name, linked);
+        cJSON_AddItemToObject(o, key, t);
+        if (cJSON_IsNull(t))
+        {
+            cJSON_AddStringToObject(o, why_key, "entry given to the big file, not found there");
+            (*nwhy)++;
+        }
+        else
+        {
+            cJSON_AddNullToObject(o, why_key);
+        }
+        return;
+    }
+    cJSON_AddNullToObject(o, key);
+    cJSON_AddStringToObject(o, why_key, e && e->why ? e->why : "not decided");
+    (*nwhy)++;
+}
+
+/* counts[reason] += 1 for a string reason */
+static void count_reason(cJSON *counts, const cJSON *reason)
+{
+    cJSON *c;
+    if (!cJSON_IsString(reason))
+    {
+        return;
+    }
+    c = cJSON_GetObjectItemCaseSensitive(counts, reason->valuestring);
+    if (c)
+    {
+        cJSON_SetNumberValue(c, c->valuedouble + 1);
+    }
+    else
+    {
+        cJSON_AddNumberToObject(counts, reason->valuestring, 1);
+    }
+}
+
 /* ---------- real-time programs ---------- */
 
 long kb_rt_bounds(const kb_image *dpit, uint16_t fptr, uint16_t eptr, uint16_t *first,
@@ -339,7 +728,8 @@ static cJSON *rt_table(const kb_inputs *in, const sysver *sv, const biglinks *bl
     long n = kb_rt_bounds(&in->dpit, sv->rt_fptr, sv->rt_eptr, &first, &end), i;
     long stadr = kb_syms_value(&in->syms, "STADR", "SYMBOL-1-LIST");
     long offs[sizeof(rt_fields) / sizeof(rt_fields[0])];
-    size_t f, nlinked = 0, nsym = 0, nany = 0, nstart = 0;
+    size_t f, nlinked = 0, nsym = 0, nany = 0, nstart = 0, nwhy = 0;
+    cJSON *why = cJSON_CreateObject();
 
     for (f = 0; f < sizeof(rt_fields) / sizeof(rt_fields[0]); f++)
     {
@@ -417,7 +807,9 @@ static cJSON *rt_table(const kb_inputs *in, const sysver *sv, const biglinks *bl
                 nany += kb_syms_at(&in->syms, w[stadr], &f0) ? 1u : 0u;
             }
             cJSON_AddItemToObject(o, "start_names", sn);
-            cJSON_AddItemToObject(o, "start_routine", routine_targets(bl, w[stadr], &nlinked));
+            add_link(o, in, bl, 'R', (unsigned)i, "start_routine", "start_routine_why_null",
+                     &nlinked, &nwhy);
+            count_reason(why, cJSON_GetObjectItemCaseSensitive(o, "start_routine_why_null"));
             nstart++;
         }
         else
@@ -425,11 +817,45 @@ static cJSON *rt_table(const kb_inputs *in, const sysver *sv, const biglinks *bl
             cJSON_AddNullToObject(o, "start");
             cJSON_AddNullToObject(o, "start_names");
             cJSON_AddNullToObject(o, "start_routine");
+            cJSON_AddStringToObject(o, "start_routine_why_null", "record not read");
         }
-        cJSON_AddNullToObject(o, "priority");
-        cJSON_AddNullToObject(o, "page_table");
+        if (have)
+        {
+            unsigned pt, apt, ring;
+            char b[24];
+            kb_rt_inipr(w[RT_W_INIPR], &pt, &apt, &ring);
+            add_oct(o, "priority", w[RT_W_PRIO]);
+            add_oct(o, "segment_1", w[RT_W_SEG1]);
+            cJSON_AddBoolToObject(o, "background", (w[RT_W_STATUS] & 1u) != 0);
+            if ((w[RT_W_STATUS] & 1u) && w[RT_W_SEG2] == 0)
+            {
+                /* a background program's word 12 is filled at start (BAK01) */
+                cJSON_AddStringToObject(o, "segment_2", "set at start");
+            }
+            else
+            {
+                add_oct(o, "segment_2", w[RT_W_SEG2]);
+            }
+            (void)snprintf(b, sizeof(b), "%o", pt);
+            cJSON_AddStringToObject(o, "page_table", b);
+            (void)snprintf(b, sizeof(b), "%o", apt);
+            cJSON_AddStringToObject(o, "alternative_page_table", b);
+            (void)snprintf(b, sizeof(b), "%o", ring);
+            cJSON_AddStringToObject(o, "ring", b);
+        }
+        else
+        {
+            cJSON_AddNullToObject(o, "priority");
+            cJSON_AddNullToObject(o, "segment_1");
+            cJSON_AddNullToObject(o, "background");
+            cJSON_AddNullToObject(o, "segment_2");
+            cJSON_AddNullToObject(o, "page_table");
+            cJSON_AddNullToObject(o, "alternative_page_table");
+            cJSON_AddNullToObject(o, "ring");
+        }
         cJSON_AddItemToArray(arr, o);
     }
+    cJSON_AddItemToObject(cnt, "rt_start_why_null", why);
     cJSON_AddNumberToObject(cnt, "rt_programs", n >= 0 ? (double)n : 0);
     cJSON_AddNumberToObject(cnt, "rt_start_is_a_kernel_symbol", (double)nsym);
     cJSON_AddNumberToObject(cnt, "rt_start_is_a_symbol_any_list", (double)nany);
@@ -590,6 +1016,7 @@ static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t a
     uint32_t a = at, lowest = 0x10000u;
     size_t i = 0;
     const char *why = "";
+    size_t nwhy = 0;
     char name[160];
     *count = 0;
     for (;;)
@@ -655,15 +1082,33 @@ static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t a
         {
             add_oct(o, "routine", w[2]);
             cJSON_AddItemToObject(o, "routine_names", names_at(&in->syms, w[2], NULL));
-            cJSON_AddItemToObject(o, "routine_targets", routine_targets(bl, w[2], linked));
+            add_link(o, in, bl, 'C', (unsigned)i, "routine_targets", "routine_why_null", linked,
+                     &nwhy);
+            if (w[2] != 0 && (w[2] & 0177400u) == 0)
+            {
+                /* the dispatcher's mask (kb_cmd_dispatch_check) is 177400 in all three */
+                add_oct(o, "mon", w[2]);
+            }
+            else
+            {
+                cJSON_AddNullToObject(o, "mon");
+            }
             cJSON_AddNullToObject(o, "parameter_list");
             cJSON_AddNullToObject(o, "class");
+        }
+        else
+        {
+            add_oct(o, "routine", w[2]);
+            cJSON_AddItemToObject(o, "routine_names", names_at(&in->syms, w[2], NULL));
+            add_link(o, in, bl, 'S', (unsigned)i, "routine_targets", "routine_why_null", linked,
+                     &nwhy);
         }
         cJSON_AddItemToArray(arr, o);
         a += 4;
         i++;
     }
     *count = i;
+    (void)nwhy;
     {
         char k2[48];
         (void)snprintf(k2, sizeof(k2), "%s_end", key);
@@ -733,7 +1178,18 @@ static cJSON *error_texts(const kb_image *errp, const sysver *sv, cJSON *cnt, cJ
         }
         add_oct(o, "text_address", p);
         cJSON_AddStringToObject(o, "text", txt);
-        cJSON_AddNullToObject(o, "code");
+        /* index 21-377 is the error code: 230 texts per version equal the code list of
+         * ND-860228-2 (carving session 2026-12-13); other indexes are not proven */
+        if (i >= 021 && i <= 0377)
+        {
+            char cb[24];
+            (void)snprintf(cb, sizeof(cb), "%o", i);
+            cJSON_AddStringToObject(o, "code", cb);
+        }
+        else
+        {
+            cJSON_AddNullToObject(o, "code");
+        }
         cJSON_AddItemToArray(arr, o);
     }
     add_oct(src, "error_table_end", (unsigned)(sv->errtab + i));
@@ -1172,20 +1628,33 @@ cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON 
                            "SEGM1 11, SEGM2 12, INIPR 16, ...); the symbol list is one name space, "
                            "so an offset there is not proof that the word belongs to the RT "
                            "description. start = the STADR word; counts.rt_start_is_a_symbol_any_list "
-                           "says how many of them are a symbol address. priority and the page "
-                           "table in INIPR are not proven and stay null."));
+                           "says how many of them are a symbol address. Words 2 (priority), 10 "
+                           "(start), 11 and 12 (segments 1 and 2) and 16 (page tables, ring) are "
+                           "proven against LIST-RT-DESCRIPTION on running systems; a background "
+                           "program's word 12 of 0 is set at start. The start routine is decoded "
+                           "in the image of the page table in word 16: 4 006-S3FS, 10 "
+                           "025-S3IRPIT, 12 026-S3IMPIT, 11 the program's own segment 1 (only "
+                           "when its carve agrees with the pack)."));
     cJSON_AddItemToArray(
-        notes, cJSON_CreateString("Commands: word 2 is the routine (checked by the carving "
-                                  "session); word 1 (parameter list) and word 3 (class) are not "
-                                  "proven and stay null; words[] holds all four."));
+        notes, cJSON_CreateString("Commands: what the dispatcher in 003 does with a record is "
+                                  "read from its code (sources.command_dispatch_*): word 2 below "
+                                  "400 is a MON number (mon), word 1 = 0 a routine called from "
+                                  "003, 177777 a routine reached through FILSYS (not followed). "
+                                  "word 1 as parameter list and word 3 as class stay null; "
+                                  "words[] holds all four. routine_why_null says why a link is "
+                                  "null."));
     cJSON_AddItemToArray(
-        notes, cJSON_CreateString("Error texts: index is the place in the pointer table. Which "
-                                  "error code each index is is not proven: code is null."));
+        notes, cJSON_CreateString("Error texts: index is the place in the pointer table; for "
+                                  "index 21-377 it is the error code (230 texts per version "
+                                  "equal the code list of ND-860228-2), elsewhere code is null."));
     cJSON_AddItemToArray(
         notes, cJSON_CreateString("Kernel variables and service commands: not checked by the "
                                   "carving session. Read here as 4-word entries with a name text "
                                   "ending in '; words other than the name and (kernel variables) "
-                                  "the address are given raw."));
+                                  "the address are given raw. A service command's word 2 is "
+                                  "called by JPL ,X 0 in the segment that holds the table "
+                                  "(sources.service_command_call); the condition before that "
+                                  "call is not decoded."));
     cJSON_AddItemToArray(
         notes, cJSON_CreateString("Device blocks: input/output_interrupts are the interrupts[] "
                                   "entries of the big file with that block (level, ident code)."));
@@ -1222,6 +1691,45 @@ cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON 
     cJSON_AddItemToObject(doc, "service_commands", command_table(in, fimg, sv->svc, 0, &bl, &nsvc,
                                                                  &nsvcl, src, "service_commands"));
     cJSON_AddNumberToObject(cnt, "service_commands", (double)nsvc);
+    {
+        /* null reasons of the command and service command routine links */
+        cJSON *wc = cJSON_CreateObject(), *ws = cJSON_CreateObject(), *e;
+        uint16_t mask = 0;
+        cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(doc, "commands"))
+        {
+            count_reason(wc, cJSON_GetObjectItemCaseSensitive(e, "routine_why_null"));
+        }
+        cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(doc, "service_commands"))
+        {
+            count_reason(ws, cJSON_GetObjectItemCaseSensitive(e, "routine_why_null"));
+        }
+        cJSON_AddItemToObject(cnt, "command_routine_why_null", wc);
+        cJSON_AddNumberToObject(cnt, "service_command_routines_in_routines", (double)nsvcl);
+        cJSON_AddNumberToObject(cnt, "service_command_routines_not_in_routines",
+                                (double)(nsvc - nsvcl));
+        cJSON_AddItemToObject(cnt, "service_command_routine_why_null", ws);
+        if (kb_cmd_dispatch_check(&si->s003, in->v->ver, &mask))
+        {
+            add_oct(src, "command_dispatch_record_read", sv->cmd_read);
+            add_oct(src, "command_dispatch_mon_test", sv->cmd_mon);
+            add_oct(src, "command_dispatch_call", sv->cmd_call);
+            add_oct(src, "command_dispatch_mon_mask", mask);
+        }
+        else
+        {
+            cJSON_AddStringToObject(src, "command_dispatch_call",
+                                    "the dispatcher words are not as expected: no links");
+        }
+        if (kb_svc_dispatch_check(fimg, in->v->ver))
+        {
+            add_oct(src, "service_command_call", sv->svc_call);
+        }
+        else
+        {
+            cJSON_AddStringToObject(src, "service_command_call",
+                                    "the call words are not as expected: no links");
+        }
+    }
     {
         cJSON *so = cJSON_AddObjectToObject(src, "segment_names");
         cJSON_AddStringToObject(so, "from",

@@ -680,7 +680,133 @@ static void test_sys_segnames(void)
     kb_disksegs_free(&m);
 }
 
+/* The command dispatcher in 003 and the service command call, read word by word: the check
+ * passes on the real words of all three versions, the mask literal is 177400, and one changed
+ * word makes it fail. */
+static void test_sys_dispatch(void)
+{
+    static const char *const v[] = {"K05", "L07", "M06"};
+    static const char *const fx[] = {"k05", "l07", "m06"};
+    size_t i;
+    for (i = 0; i < 3; i++)
+    {
+        kb_image d, s;
+        uint16_t mask = 0;
+        CHECK_INT(sys_load(&d, fx[i], "dispatch"), 0);
+        CHECK_INT(kb_cmd_dispatch_check(&d, v[i], &mask), 1);
+        CHECK_INT(mask, 0177400);
+        if (i == 0)
+        {
+            /* K05: the service command call is in 003 too */
+            CHECK_INT(kb_svc_dispatch_check(&d, v[i]), 1);
+        }
+        else
+        {
+            CHECK_INT(sys_load(&s, fx[i], "svc-call"), 0);
+            CHECK_INT(kb_svc_dispatch_check(&s, v[i]), 1);
+            /* the call words are not in 003 on L07/M06 */
+            CHECK_INT(kb_svc_dispatch_check(&d, v[i]), 0);
+            kb_image_free(&s);
+        }
+        /* JPL I ,B -177 changed: no longer the dispatcher */
+        {
+            uint32_t k;
+            for (k = 0; k < d.count; k++)
+            {
+                if (d.words[k] == 0135601 && (!d.have || d.have[k]))
+                {
+                    d.words[k] = 0135600;
+                }
+            }
+        }
+        CHECK_INT(kb_cmd_dispatch_check(&d, v[i], &mask), 0);
+        kb_image_free(&d);
+    }
+}
+
+/* What the dispatcher does with 3COMT words 1 and 2 (L07 records: RECOVER, RT, CREATE-FILE) */
+static void test_sys_cmdkind(void)
+{
+    CHECK_INT(kb_command_kind(0, 0070134, 0177400), KB_CMD_ROUTINE);
+    CHECK_INT(kb_command_kind(0060227, 0100, 0177400), KB_CMD_MON);
+    CHECK_INT(kb_command_kind(0177777, 0046200, 0177400), KB_CMD_FILSYS);
+    CHECK_INT(kb_command_kind(0, 0, 0177400), KB_CMD_UNUSED);
+    CHECK_INT(kb_command_kind(0060227, 0046200, 0177400), KB_CMD_NONE);
+    /* a MON number wins over word 1 = 0, as in the code (051704 before 051715) */
+    CHECK_INT(kb_command_kind(0, 0377, 0177400), KB_CMD_MON);
+}
+
+/* RT word 16: DUMMY/TIMRT 041616 = page table 10, STSIN/RTERR 045616 = 11 */
+static void test_sys_inipr(void)
+{
+    unsigned pt, apt, ring;
+    kb_rt_inipr(0041616, &pt, &apt, &ring);
+    CHECK_INT(pt, 010);
+    CHECK_INT(apt, 7);
+    CHECK_INT(ring, 2);
+    kb_rt_inipr(0045616, &pt, &apt, &ring);
+    CHECK_INT(pt, 011);
+}
+
+static const kb_image *no_segment(void *ctx, unsigned num)
+{
+    (void)ctx;
+    (void)num;
+    return NULL;
+}
+
+/* L07 RT records 0-4: TIMRT (page table 10) starts in 025-S3IRPIT; DUMMY's start is not in the
+ * fixture's 025-S3IRPIT; STSIN and RTERR (page table 11) have no segment here. Commands:
+ * RECOVER and CONTINUE (word 1 = 0) are routines in 003. */
+static void test_sys_seeds(void)
+{
+    kb_inputs in;
+    kb_sysimages si;
+    kb_xseeds xs = {0};
+    const kb_xseed *e;
+    memset(&in, 0, sizeof(in));
+    memset(&si, 0, sizeof(si));
+    in.v = kb_version_find("L07");
+    CHECK_INT(sys_load(&in.dpit, "l07", "dpit"), 0);
+    CHECK_INT(sys_load(&in.rpit, "l07", "rpit"), 0);
+    CHECK_INT(sys_load(&si.s003, "l07", "s003"), 0);
+    CHECK_INT(sys_load(&si.s071, "l07", "s071"), 0);
+    /* the dispatcher words are not in the s003 fixture: commands get no image */
+    kb_inputs_link(&in);
+    si.s003.id = 8;
+    kb_system_seeds(&in, &si, NULL, no_segment, NULL, &xs);
+    e = kb_xseeds_find(&xs, 'R', 4);
+    CHECK(e && e->img == &in.rpit && e->addr == 0043526 && e->pt == 010);
+    e = kb_xseeds_find(&xs, 'R', 0);
+    CHECK(e && e->img == NULL && e->why && strstr(e->why, "not in any image"));
+    e = kb_xseeds_find(&xs, 'R', 1);
+    CHECK(e && e->img == NULL && e->why && strstr(e->why, "no carved image"));
+    e = kb_xseeds_find(&xs, 'C', 0);
+    CHECK(e && e->img == NULL && e->why && strstr(e->why, "dispatcher words"));
+    kb_xseeds_free(&xs);
+    kb_image_free(&si.s003);
+    /* with the dispatcher words and RECOVER's first word: RECOVER and CONTINUE are entries;
+     * CONTINUE's routine 070530 is not a word of the fixture */
+    CHECK_INT(sys_load(&si.s003, "l07", "s003cmd"), 0);
+    si.s003.id = 8;
+    kb_system_seeds(&in, &si, NULL, no_segment, NULL, &xs);
+    e = kb_xseeds_find(&xs, 'C', 0);
+    CHECK(e && e->addr == 0070134 && e->img == &si.s003 && e->view == &si.s003 && e->pt == -1);
+    e = kb_xseeds_find(&xs, 'C', 1);
+    CHECK(e && e->addr == 0070530 && e->img == NULL && e->why &&
+          strstr(e->why, "not a word of the segment"));
+    kb_xseeds_free(&xs);
+    kb_image_free(&in.dpit);
+    kb_image_free(&in.rpit);
+    kb_image_free(&si.s003);
+    kb_image_free(&si.s071);
+}
+
 static const ptest_case cases[] = {
+    {"kb_sys_dispatch", test_sys_dispatch},
+    {"kb_sys_cmdkind", test_sys_cmdkind},
+    {"kb_sys_inipr", test_sys_inipr},
+    {"kb_sys_seeds", test_sys_seeds},
     {"kb_classify", test_classify},
     {"kb_rtext_l07", test_rtext_l07},
     {"kb_routes", test_routes},

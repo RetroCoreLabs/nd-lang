@@ -1,0 +1,6 @@
+# L07 071-S3SM (NDInsight tools/sintran-segment-carver/versions/L-VSX-500, load 030000):
+# the service command call 044500-044503. Cut from the .bin by a script.
+044500 174000
+044501 056002
+044502 174200
+044503 136000

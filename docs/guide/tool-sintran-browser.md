@@ -192,8 +192,43 @@ A second, small file per version (0.5 to 0.6 MB). Source `src/sintran-browser/kb
 | `service_commands[]` | K05 003 at 117735, L07 071 at 042006, M06 071 at 042161 | name and four raw words | name word not a text |
 | `segments[]` | carved `.meta.json` files and the saved `ndtool --segments` listing | see below | - |
 
-Texts are bytes high first, ending at `'`. Not proven, so null: RT priority and page table, command parameter
-list and class, the error code of an index. RT `fields` take their offsets from SYMBOL-1-LIST names (`STADR`
+Texts are bytes high first, ending at `'`. Not proven, so null: command parameter list and class. RT words 2
+(`priority`), 11 and 12 (`segment_1`, `segment_2`) and 16 (`page_table` bits 14-11, `alternative_page_table`
+bits 10-7, `ring` bits 1-0) were proven by the carving session against `LIST-RT-DESCRIPTION` on running systems;
+a background program (bit 0 of word 1, `background`) with word 12 = 0 gets `segment_2` "set at start". An error
+text with index 21-377 has `code` = the index (230 texts per version equal the code list of ND-860228-2).
+
+### Routines of the system tables
+
+Before the flow runs, `kb_system_seeds` decides from the bytes where each RT start, command routine and service
+command routine runs; only those become entries of the big file (`entry_of` "RT program n ...", "command NAME",
+"service command NAME"). Each link that stays null gets a `*_why_null` text, and `counts` adds them up.
+
+- RT start (word 10): in the image of the page table in word 16 - 4 `006-S3FS`, 10 `025-S3IRPIT`, 12
+  `026-S3IMPIT` (with the common code below the load address, doc 35 section 4), 11 the program's own segment 1
+  (word 11), used only when its carve agrees with the pack, with nothing below it. A start word 0 and other page
+  tables stay null.
+- Commands: the dispatcher after the 3COMT lookup is checked word by word (`kb_cmd_dispatch_check`; K05 003
+  045532 / 045575 / 045606, L07 051641 / 051704 / 051715, M06 057500 / 057543 / 057554). The record is read
+  with `BSET ZRO SSPTM; AAX 1; LDF ,X 0; BSET ONE SSPTM; STF ,B -200`. Then word 2 = 0 is "COMMAND NOT
+  IMPLEMENTED"; word 2 AND 177400 (the literal of the `AND`, 177400 in all three) = 0 is a MON number run by
+  `EXR` (`mon`); word 1 = 0 calls word 2 by `JPL I ,B -177`; word 1 = 177777 goes through FILSYS to
+  `006-S3FS` (not followed: how FILSYS passes the address on is not read); anything else runs nothing. A `JPL`
+  routine runs in the page table the dispatcher's own code runs in, which holds 003 from 030000 up (52 pages);
+  it is decoded in 003 with nothing below it. The page table's number is not read: `page_table` is null.
+- Service commands: word 2 is called by `BSET ZRO SSPTM; LDX ,X 2; BSET ONE SSPTM; JPL ,X 0` (K05 003
+  122426, L07 071 044500, M06 071 044702) in the segment that holds the table, so it is decoded there. The
+  condition before the call (word 3 compared with 2 and a flag word) is not decoded.
+
+Links are matched by start and segment. Counts, run of 2026-12-13:
+
+| | K05 | L07 | M06 |
+|---|---|---|---|
+| RT starts linked / null (start 0, other page table) | 187 / 111 (109, 2) | 191 / 157 (153, 4) | 273 / 187 (182, 5) |
+| command routines linked / null | 124 / 128 | 128 / 134 | 128 / 134 |
+| null: MON number, through FILSYS, below 030000 | 16, 109, 3 | 16, 113, 5 | 16, 113, 5 |
+| service command routines linked | 82 of 82 | 83 of 83 | 85 of 85 |
+| big file routines (was 1125 / 1035 / 1089) | 1735 | 1646 | 1718 | RT `fields` take their offsets from SYMBOL-1-LIST names (`STADR`
 10, `SEGM1` 11, `SEGM2` 12, `INIPR` 16, ...); `start` is the `STADR` word, and `counts` says how many starts
 are a symbol address. Links: `start_routine` and `routine_targets` = the routines of the big file that start
 there (`{start, segment}`, or null); `input_interrupts` / `output_interrupts` = the big file's `interrupts[]`

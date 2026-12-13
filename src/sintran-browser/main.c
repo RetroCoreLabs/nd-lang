@@ -194,6 +194,73 @@ static int load_segment_number(kb_image *img, const kb_inputs *in, const char *s
     return -1;
 }
 
+/* Carved segments by number for kb_system_seeds (an RT program's own segment 1): the images
+ * already loaded are given back as they are, others are loaded once and get ids from 11 up. */
+typedef struct
+{
+    kb_inputs *in;
+    kb_sysimages *si;
+    const char *segdir;
+    kb_image extra[KB_MAX_IMAGES - 11];
+    unsigned num[KB_MAX_IMAGES - 11];
+    int n;
+} segcache;
+
+static const kb_image *segcache_load(void *ctx, unsigned num)
+{
+    segcache *c = ctx;
+    char nb[8];
+    int i;
+    struct
+    {
+        unsigned num;
+        const kb_image *img;
+    } known[] = {{03, &c->si->s003}, {06, &c->in->fpit}, {014, &c->si->s014},
+                 {025, &c->in->rpit}, {026, &c->in->mpit}, {044, &c->in->dpit},
+                 {050, &c->in->pit5}, {066, &c->in->ipit}, {071, &c->si->s071}};
+    for (i = 0; i < (int)(sizeof(known) / sizeof(known[0])); i++)
+    {
+        if (known[i].num == num)
+        {
+            return known[i].img->words ? known[i].img : NULL;
+        }
+    }
+    for (i = 0; i < c->n; i++)
+    {
+        if (c->num[i] == num)
+        {
+            return c->extra[i].words ? &c->extra[i] : NULL;
+        }
+    }
+    if (c->n >= (int)(sizeof(c->num) / sizeof(c->num[0])) || num > 0777)
+    {
+        return NULL;
+    }
+    i = c->n++;
+    c->num[i] = num;
+    memset(&c->extra[i], 0, sizeof(c->extra[i]));
+    (void)snprintf(nb, sizeof(nb), "%03o", num);
+    for (size_t k = 0; k < c->in->nsegs; k++)
+    {
+        if (strncmp(c->in->segs[k].name, nb, 3) == 0 && c->in->segs[k].name[3] == '-')
+        {
+            char bin[1024], meta[1024];
+            uint32_t load;
+            (void)snprintf(bin, sizeof(bin), "%s/%s.bin", c->segdir, c->in->segs[k].name);
+            (void)snprintf(meta, sizeof(meta), "%s/%s.meta.json", c->segdir,
+                           c->in->segs[k].name);
+            if (kb_meta_load_address(meta, &load) == 0 &&
+                kb_image_load_bin(&c->extra[i], bin, load, c->in->segs[k].name) == 0)
+            {
+                c->extra[i].id = 11 + i;
+                return &c->extra[i];
+            }
+            break;
+        }
+    }
+    return NULL;
+}
+
 static int write_json(const cJSON *doc, const char *out)
 {
     char *txt = cJSON_PrintUnformatted(doc);
@@ -307,6 +374,8 @@ int main(int argc, char **argv)
     cJSON *segnames = NULL;
     kb_inputs in;
     kb_rset rs;
+    kb_xseeds xs = {0};
+    segcache *cache = NULL;
     char segdir[1024], dir[1024];
     cJSON *doc, *cnt;
     int i;
@@ -411,6 +480,21 @@ int main(int argc, char **argv)
             return 1;
         }
         segnames = kb_segment_names(in.segs, in.nsegs, &disk);
+        /* the RT, command and service command routines as entries of the big file */
+        si.s003.id = 8;
+        si.s071.id = 9;
+        si.s014.id = 10;
+        kb_inputs_link(&in);
+        cache = calloc(1, sizeof(*cache));
+        if (!cache)
+        {
+            return 1;
+        }
+        cache->in = &in;
+        cache->si = &si;
+        cache->segdir = segdir;
+        kb_system_seeds(&in, &si, segnames, segcache_load, cache, &xs);
+        in.xseeds = &xs;
     }
     doc = kb_build(&in, &rs);
     if (sysout)
@@ -444,6 +528,15 @@ int main(int argc, char **argv)
     kb_image_free(&si.s003);
     kb_image_free(&si.s014);
     kb_image_free(&si.s071);
+    if (cache)
+    {
+        for (i = 0; i < cache->n; i++)
+        {
+            kb_image_free(&cache->extra[i]);
+        }
+        free(cache);
+    }
+    kb_xseeds_free(&xs);
     cJSON_Delete(in.yamls);
     cJSON_Delete(in.running);
     kb_rset_free(&rs);

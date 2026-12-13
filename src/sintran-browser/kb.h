@@ -35,7 +35,9 @@ typedef struct kb_image_s
     const struct kb_image_s *low;
 } kb_image;
 
-#define KB_MAX_IMAGES 16
+/* ids 1..7: the page-table images (kb_inputs_link); 8 and up: the system images and the
+ * carved segments the RT programs run in (kb_system_seeds) */
+#define KB_MAX_IMAGES 64
 
 /* The image that holds addr in the page table whose main image is view: view itself from
  * its load address up, view->low below it. NULL if neither holds the word. */
@@ -163,6 +165,29 @@ kb_iclass kb_classify(uint16_t w);
 /* Disassembly text of one word (nd100_disasm, ND-100 mode). */
 void kb_disasm(uint16_t w, char *buf, int bufsz);
 
+/* ---------- entries found from the system tables ---------- */
+
+/* One RT program start, command routine or service command routine. img == NULL: not used as
+ * an entry; why says why (a static text). */
+typedef struct
+{
+    char kind;      /* 'R' RT start (record index), 'C' command (3COMT index), 'S' service command */
+    unsigned index; /* record / entry index in its table */
+    uint16_t addr;
+    const kb_image *img;  /* image the start word is read from */
+    const kb_image *view; /* main image of the page table it runs in */
+    int pt;               /* page table number, -1 = not read from the bytes */
+    const char *pt_source;
+    const char *why;
+    char what[96]; /* entry_of text */
+} kb_xseed;
+
+typedef struct kb_xseeds_s
+{
+    kb_xseed *s;
+    size_t n, cap;
+} kb_xseeds;
+
 /* ---------- the version data ---------- */
 
 typedef struct
@@ -223,6 +248,9 @@ typedef struct
      * the object of this version {image, read, interrupts[{level, code, block, found_in,
      * continue_at}]}; NULL when not given */
     cJSON *running;
+    /* routines found from the system tables (RT starts, command and service command routines;
+     * kb_system_seeds in kb_system.c); NULL = none. Added as entries before the flow runs. */
+    const struct kb_xseeds_s *xseeds;
 } kb_inputs;
 
 /* Main image of a page table (doc 35 section 4): 4 006-S3FS, 5 050-S3I5PIT, 10 025-S3IRPIT,

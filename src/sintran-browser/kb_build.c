@@ -537,7 +537,8 @@ static cJSON *targets_json(const kb_rset *rs, const uint32_t *idx, size_t n, cJS
 static void add_pt_fields(cJSON *o, int pt, const char *src)
 {
     /* 15 IPIT only comes from the interrupt rule (doc 36 section 2), never from MPPTA */
-    const char *nm = pt == 015 ? "15 IPIT" : pt_name(pt);
+    /* 11: an RT program's own page table (RT word 16), only from kb_system_seeds */
+    const char *nm = pt == 015 ? "15 IPIT" : pt == 011 ? "11 RT program" : pt_name(pt);
     if (nm)
     {
         cJSON_AddStringToObject(o, "page_table", nm);
@@ -585,9 +586,23 @@ static cJSON *routine_json(const kb_inputs *in, const kb_rset *rs, size_t i, cJS
         cJSON_AddStringToObject(o, "why_not_decoded", r->why_undecoded ? r->why_undecoded : "");
     }
     add_pt_fields(o, r->pt, r->pt_source);
-    if (r->pt >= 0 && (pt_name(r->pt) || r->pt == 015))
+    if (r->pt >= 0 && (pt_name(r->pt) || r->pt == 015 || r->pt == 011))
     {
         cJSON_AddNullToObject(o, "warning");
+    }
+    else if (r->img && r->view && r->pt < 0 && r->pt_source)
+    {
+        /* the image is decided by the calling code (command and service command routines);
+         * the page table's number is not read */
+        static const char pre[] = "page table number not known; image from the calling code: ";
+        size_t n = sizeof(pre) + strlen(r->pt_source);
+        char *wb = malloc(n);
+        if (wb != NULL)
+        {
+            (void)snprintf(wb, n, "%s%s", pre, r->pt_source);
+            cJSON_AddStringToObject(o, "warning", wb);
+            free(wb);
+        }
     }
     else if (r->img)
     {
@@ -1497,6 +1512,21 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     irqs = kb_interrupts(in, rs, &seeds, &hdlc, irq_tables, &nirqf);
     live = kb_live_entries(in, rs, &seeds);
     runsys = kb_running_seeds(in, rs, &seeds);
+    /* RT program starts, command and service command routines (kb_system_seeds): only those
+     * whose image was decided from the bytes */
+    if (in->xseeds)
+    {
+        for (k = 0; k < in->xseeds->n; k++)
+        {
+            const kb_xseed *x = &in->xseeds->s[k];
+            if (x->img)
+            {
+                seed_add(&seeds, kb_rset_add(rs, x->addr, x->img, x->view, x->pt, x->pt_source,
+                                             NULL),
+                         x->what, 0);
+            }
+        }
+    }
 
     kb_flow_run(rs);
 
