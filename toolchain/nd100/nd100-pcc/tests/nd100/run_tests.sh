@@ -375,9 +375,11 @@ EOF
 
 	EXTRA_LIBS=""
 	if [ -f "${t}.linklibs" ]; then
-		# .linklibs name files as toolchain/<tool>/...; TOOLCHAIN_DIR is the folder that holds
-		# nd100-pcc and its sibling tools (three levels up from here unless set).
-		EXTRA_LIBS="$(sed "s#toolchain/#${TOOLCHAIN_DIR:-$(cd ../../.. && pwd)}/#g" "${t}.linklibs")"
+		# .linklibs name files as toolchain/nd100/<tool>/...; TOOLCHAIN_DIR is the folder that
+		# holds nd100-pcc and its sibling tools (nd100-tools): three levels up from here unless
+		# set. In the source tree that is toolchain/nd100, in a build the work folder. The whole
+		# prefix "toolchain/nd100/" is replaced, so the folder's own name does not matter.
+		EXTRA_LIBS="$(sed "s#toolchain/nd100/#${TOOLCHAIN_DIR:-$(cd ../../.. && pwd)}/#g" "${t}.linklibs")"
 	fi
 
 	$LD -o "$TMPDIR/${t}.out" $RT_OBJS "$TMPDIR/${t}.o" $EXTRA_LIBS 2>"$TMPDIR/ld_stderr"

@@ -28,7 +28,11 @@ ExternalProject_Add(tc_nd100_as
   TEST_COMMAND "")
 
 # ND-100 C compiler (PCC). configure for the ND-100 target, installed into the prefix.
+# After the compiler, `make test-objects` makes the objects the run-level tests of
+# tests/nd100 link by name (fcret.o, the 377 stubs, the two leaf routines; nd100-pcc
+# Makefile.in). They need nd100-as, so this comes after tc_nd100_as.
 ExternalProject_Add(tc_nd100_pcc
+  DEPENDS tc_nd100_as
   DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100/nd100-pcc <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/nd100-pcc
   BUILD_IN_SOURCE 1
@@ -37,6 +41,7 @@ ExternalProject_Add(tc_nd100_pcc
   CONFIGURE_COMMAND ./configure --target=nd100-nd-bsd --prefix=${TC_PREFIX}
     --with-assembler=nd100-as --with-linker=nd100-ld
   BUILD_COMMAND make -j${TC_JOBS}
+    COMMAND make test-objects ND100_AS=${TC_PREFIX}/bin/nd100-as
   INSTALL_COMMAND make install
   TEST_COMMAND "")
 

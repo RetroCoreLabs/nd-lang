@@ -8767,17 +8767,39 @@ public routine can reach (XMPBLET odd index, size below 4, name too long; XMPOPN
 too long) and that XMPROUT/XMPSEND skip XFSCM for -1 and call it for 63; 9 checks fail on the old
 code. The host copy `src/planc/runtime/ndlibxmsg/xmp_planc.c` already returns -1 and is not changed.
 
-## T1 - toolchain/nd100/nd100-pcc run-level tests link objects that nothing builds (OPEN, found 2026-12-12)
+## T1 - 28 of 877 nd100-pcc run-level tests linked objects that nothing built (FIXED 2026-12-13)
 
-`tests/nd100/run_tests.sh --level=run` in a fresh build: 849 of 877 pass, 28 fail with a link
-error. 26 tests (349-369, 377, 385, 390-392) name `toolchain/nd100/nd100-pcc/lib/nd100/fcret.o` in their
-`.linklibs`; the source `lib/nd100/fcret.s` is there, but no Makefile assembles it (in the old
-nd100-pcc checkout the `.o` lay there as ignored build output). 778 and 779 name
-`tests/nd100/leaf_get_arg2.o` and `leaf_get_charptr_arg2.o`: there is no source for them in any
-commit; the old checkout held only the untracked `.o` files. Fix: build fcret.o from fcret.s in the
-test run (or the lib Makefile), and write the two leaf helpers as tracked sources.
+`toolchain/nd100/nd100-pcc/tests/nd100/run_tests.sh --level=run` in a fresh build's work copy
+(`<build>/toolchain/work/nd100-pcc`), with the build's ccom, cc2, cpp, nd100-as, nd100-ld and nd100x:
+first 82 failed, after the path fix below 28 failed, all "link error" on a file that was not there:
 
-## T2 - the two C compiler drivers find their passes only in the build machine's folders (FIXED, 2026-12-13)
+- `lib/nd100/fcret.o` (25 tests: 349-369, 385, 390-392): source `lib/nd100/fcret.s` is in the tree, but
+  run_tests.sh assembles only crt0, csav, cret, the shift, long and char-pointer helpers into its temporary
+  folder, and no Makefile assembled fcret.
+- `tests/nd100/helpers/377_stubs.o` (377_colormap_grep_real): source `helpers/377_stubs.c`; the upstream
+  nd100-pcc repository tracks a built .o, the copy here has only the .c.
+- `tests/nd100/leaf_get_arg2.o`, `leaf_get_charptr_arg2.o` (778, 779): no source anywhere; upstream has the
+  two objects untracked. Their 8 words were disassembled with nd100-dis and written out as
+  `tests/nd100/helpers/leaf_get_arg2.s` and `leaf_get_charptr_arg2.s` (the leaf argument prolog); assembled
+  with `nd100-as -u` both are byte-equal (cmp) to the upstream objects. The two .linklibs now name
+  `helpers/`.
+- Before those, a path fault in run_tests.sh: it replaced `toolchain/` in the .linklibs with TOOLCHAIN_DIR,
+  whose default is `toolchain/nd100`, giving `toolchain/nd100/nd100/...`; libc.a was never found (54 more
+  tests). It now replaces `toolchain/nd100/`, so the default works in the source tree and
+  TOOLCHAIN_DIR=`<build>/toolchain/work` works in a build.
+
+Fixed: nd100-pcc `Makefile.in` has a `test-objects` target (and `tests` depends on it) that assembles
+fcret.o and the two leaf objects and compiles 377_stubs.c through the build's cpp, ccom and cc2;
+`toolchain/CMakeLists.txt` runs it after the compiler (tc_nd100_pcc now depends on tc_nd100_as for the
+assembler). Run level after a fresh `make BUILD_DIR=...`: 877 of 877 passed, compile level 877 of 877.
+The built 377_stubs.o is not byte-equal to the upstream tracked one (built by an older compiler); 377 passes.
+Not done: no ctest runs this suite (it needs nd100x, which CI does not have).
+
+ND-500, not the same kind of fault: `nd500-cc` links `/lib/crt0.o` and `-lc`, and pcc-nd500 has no ND-500
+crt0 or libc source at all (pcc-nd500 TODO.md, "nd500-cc cannot link on the host"). Missing sources, not a
+missing build rule; not changed.
+
+## T2 - the two C compiler drivers find their passes only in the build machine's folders (OPEN, found 2026-12-12)
 
 The release archives for Linux and macOS hold the toolchain (`cp -a build/toolchain/prefix/.` in
 `.github/workflows/build.yml`), but both C drivers have absolute folders of the build compiled in.

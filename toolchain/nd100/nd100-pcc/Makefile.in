@@ -17,7 +17,44 @@ all install clean:
 		echo "<=== $$_nextdir_"; \
 	done
 
-tests: all
+# Objects the run-level tests link by name in their .linklibs files and that run_tests.sh
+# does not assemble itself (it assembles only crt0, csav, cret and the shift/long/char-pointer
+# helpers into a temporary folder):
+#   lib/nd100/fcret.o                     - epilogue of float-returning routines (fp tests)
+#   tests/nd100/helpers/377_stubs.o       - stdio stubs for 377_colormap_grep_real
+#   tests/nd100/helpers/leaf_get_*.o      - hand-written leaf routines for 778 and 779
+# ND100_AS is the ND-100 assembler; the C stub goes through this build's cpp, ccom and cc2,
+# the same pipeline as run_tests.sh.
+ND100_AS ?= nd100-as
+TEST_CPP  = cc/cpp/nd100-nd-bsd-cpp
+TEST_CCOM = cc/ccom/nd100-nd-bsd-ccom
+TEST_CC2  = cc/ccom/nd100-nd-bsd-cc2
+TEST_OBJS = lib/nd100/fcret.o tests/nd100/helpers/377_stubs.o \
+	tests/nd100/helpers/leaf_get_arg2.o tests/nd100/helpers/leaf_get_charptr_arg2.o
+
+test-objects: $(TEST_OBJS)
+
+lib/nd100/fcret.o: lib/nd100/fcret.s
+	$(ND100_AS) -u -o $@ lib/nd100/fcret.s
+
+tests/nd100/helpers/leaf_get_arg2.o: tests/nd100/helpers/leaf_get_arg2.s
+	$(ND100_AS) -u -o $@ tests/nd100/helpers/leaf_get_arg2.s
+
+tests/nd100/helpers/leaf_get_charptr_arg2.o: tests/nd100/helpers/leaf_get_charptr_arg2.s
+	$(ND100_AS) -u -o $@ tests/nd100/helpers/leaf_get_charptr_arg2.s
+
+tests/nd100/helpers/377_stubs.o: tests/nd100/helpers/377_stubs.c
+	$(TEST_CPP) tests/nd100/helpers/377_stubs.c > tests/nd100/helpers/377_stubs.i
+	$(TEST_CCOM) -xuchar tests/nd100/helpers/377_stubs.i > tests/nd100/helpers/377_stubs.ccom
+	$(TEST_CC2) < tests/nd100/helpers/377_stubs.ccom > tests/nd100/helpers/377_stubs.s
+	$(ND100_AS) -u -o $@ tests/nd100/helpers/377_stubs.s
+	rm -f tests/nd100/helpers/377_stubs.i tests/nd100/helpers/377_stubs.ccom \
+	    tests/nd100/helpers/377_stubs.s
+
+clean-test-objects:
+	rm -f $(TEST_OBJS)
+
+tests: all test-objects
 	@echo "===> tests/nd100 (compile level)"
 	@tests/nd100/run_tests.sh --quiet
 	@echo "===> tests/nd100 (run level)"
@@ -25,7 +62,7 @@ tests: all
 	@echo "===> tests/nd100 (menu test)"
 	@tests/nd100/build_menu_test.sh
 
-.PHONY: help docs clean-docs
+.PHONY: help docs clean-docs test-objects clean-test-objects
 
 help:
 	@echo "PCC for ND100 - available make targets:"
