@@ -250,7 +250,9 @@ typedef struct
         int depth;               /* G's 08008E38 when it was declared */
         int marked;              /* a routine end ran with 08008E68 at it: bit 3 of its byte
                                     +9 set (080133DE in 08013202, from 08007863) */
-    } orphans[8];                /* our own limit; a ninth is refused by name */
+        int has_out;             /* its out-value type is not VOID: the routine end compares
+                                    the word +18 of its type with VOID 08011464 (080078B5) */
+    } orphans[8];               /* our own limit; a ninth is refused by name */
     int norphans;
     int orphan_open;       /* how many of them G has not ended yet (08008E38 minus ours) */
     int orphan_ptr;        /* 1 + the index of the orphan 08008E68 points at; 0: ours */
@@ -260,6 +262,10 @@ typedef struct
     fe_sym *body_sym;      /* the routine whose body routine_body_and_end reads */
     int body_lost;         /* that body is read on after an orphan's routine end took its
                               ENDROUTINE (routine_body_and_end) */
+    size_t lost_return;    /* 1 + the token index of a RETURN read in such a body directly
+                              before an ENDROUTINE (parse_return_statement); 0: none */
+    size_t expr_misplaced; /* 1 + the index of the MISPLACED STATEMENT that RETURN gave there:
+                              not the order check's message (shadow_end); 0: none */
     int leave_list; /* the CASE was given up inside such a list: it ends there (NIC01) */
     int inner_endroutine; /* a list inside a construct met ENDROUTINE and gave MISSING KEYWORD
                              (080049B5): the construct does not look for its end word */
@@ -6513,10 +6519,13 @@ static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32
          * the same list with the same table as a body's: in state 3 (08004E37), with no
          * routine name in the messages, until the next ENDROUTINE ends it (probe dcl/K4P256
          * lines 11-17; K4P90 and K4P255 line 10). Here: the same body read on. */
-        if (p->orphan_end_tok != p->i + 1 || !p->body_sym || (rt->mods & MOD_MAIN))
+        if (p->orphan_end_tok != p->i + 1 || !p->body_sym)
         {
-            /* the list ended at its own routine end with 08008E68 at an orphan, or the main
-             * program around (its INISTACK test): not traced */
+            /* the list ended at its own routine end with 08008E68 at an orphan: not traced.
+             * The main program around is read as any routine: its INISTACK check 080076A9
+             * gives nothing while 08008E38 is 2, nor after its declaration put back 0 (the
+             * type read through 08008E68 = 0 is not the main program's, 080076CF; probe
+             * dcl/K4P375, G and F) */
             fe_refuse(p->res, tk(p),
                       "ENDROUTINE whose routine end acts on a routine refused inside a record "
                       "(plan K4): not built");
@@ -6562,10 +6571,17 @@ static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32
          * through it find the compiler's own zero data at 08000000 (k4-statement-codes-
          * 2026-12-13.md), so ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN comes whatever the
          * routine's type (08007900; on G and F, K4P256), unless a RETURN was read (08008E88 at
-         * 080078A5), which was not measured. */
+         * 080078A5). A RETURN directly before this ENDROUTINE (parse_return_statement) set
+         * 08008E88 and no statement start cleared it: no warning (traced on dcl/K4P377: the
+         * test at 080078A5 finds 1, the routine end goes on at 08007907; G and F). */
         const fe_node *body = r->kids[r->nkids - 1];
         if (body && body->kind == N_BLOCK && body->nkids > body->ivalue &&
-            ends_routine(body->kids[body->nkids - 1]) != 0)
+            body->kids[body->nkids - 1]->kind == N_RETURN && p->lost_return == p->i + 1)
+        {
+            p->lost_return = 0;
+        }
+        else if (body && body->kind == N_BLOCK && body->nkids > body->ivalue &&
+                 ends_routine(body->kids[body->nkids - 1]) != 0)
         {
             fe_refuse(p->res, tk(p),
                       "a RETURN at the end of a routine read on after a routine refused inside "
@@ -9755,11 +9771,34 @@ static fe_node *parse_assert_statement(parser *p)
 static fe_node *parse_return_statement(parser *p, const planc_token *t)
 {
     fe_node *n;
+    size_t j = p->i + 1;
     n = node(p, N_RETURN);
+    while (p->t[j].kind == PLANC_TOK_EOS)
+    {
+        j++; /* the line end and ";" between the RETURN and the next word */
+    }
     /* in a routine with an out-value: probe TYP09, routine q6 */
     if (class_of(p->out_type) != C_UNKNOWN && class_of(p->out_type) != C_VOID)
     {
         error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
+    else if (p->body_lost && p->t[j].kind == PLANC_TOK_KEYWORD &&
+             p->t[j].sub == PLANC_KW_ENDROUTINE)
+    {
+        /* In a body read on after a routine refused inside a record (routine_body_and_end)
+         * G's RETURN entry 08008E7C is 0: the routine declaration around set it only for its
+         * own body (080074B3) and put back the module's 0 (0800756F). The expression reader
+         * takes the RETURN word as that entry (0800E782) and sets 08008E88 (0800E789); the
+         * entry read through 0 is G's zero data (08003A46 moves R to 08000000), and the next
+         * word, the ENDROUTINE, is no operand: MISPLACED STATEMENT with no word (0800FBE2,
+         * 0800FC06 to 0800500A), on the RETURN's line. The ENDROUTINE is still read by the
+         * list (traced on dcl/K4P377 line 13; G and F the same). A RETURN followed by
+         * anything else here is not measured (the end of the body refuses it by name). */
+        error_text(p, t, PLANC_D_MISPLACED, planc_message_head_str(PLANC_D_MISPLACED));
+        /* the expression reader's message, not the order check's: the order check lets
+         * RETURN through (0800D33C), so the order shadow does not count it (shadow_end) */
+        p->expr_misplaced = p->res->ndiags;
+        p->lost_return = j + 1;
     }
     next(p);
     return n;
@@ -10481,10 +10520,9 @@ static void shadow_end(parser *p)
     for (i = p->shadow_kind == FE_KIND_ENDROUTINE ? 0 : p->shadow_ndiags; i < p->res->ndiags; i++)
     {
         if (p->res->diags[i].id == PLANC_D_MISPLACED && p->res->diag_file[i] == t->file &&
-            p->res->diags[i].offset == t->offset)
+            p->res->diags[i].offset == t->offset && i + 1 != p->expr_misplaced)
         {
-            parser_refused = 1;
-        }
+            parser_refused = 1;        }
         if (p->res->diags[i].id == PLANC_D_MISPLACED && p->orphan_stmt == t)
         {
             parser_refused = 1; /* orphan_heading: the message names the routine */
@@ -10912,8 +10950,11 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
     }
     if (ends_block(p))
     {
-        if (sl->main_body && !sl->has_stack && is_kw(p, PLANC_KW_ENDROUTINE))
+        if (sl->main_body && !sl->has_stack && is_kw(p, PLANC_KW_ENDROUTINE) &&
+            p->orphan_open == 0)
         {
+            /* orphan_open > 0: G's 08008E38 is not 1, and the INISTACK check 080076A9 gives
+             * no message (080076B9; dcl/K4P375 line 11) */
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
                     planc_message_text(PLANC_D_INISTACK_MISSING));
             p->module_broken = 1;
@@ -10957,6 +10998,7 @@ static void program_in_routine_warning(parser *p)
 static int orphan_heading(parser *p, const planc_token *t)
 {
     int is_program = is_kw(p, PLANC_KW_PROGRAM);
+    int has_out = 0;
     if (p->norphans >= 8 || p->inline_skip || (p->lay->machine == 100 && !is_program) ||
         p->shadow.depth - p->orphan_open != 1)
     {
@@ -10967,15 +11009,27 @@ static int orphan_heading(parser *p, const planc_token *t)
     if (!is_program)
     {
         /* only ROUTINE VOID,VOID was measured: another heading has an in- or out-value
-         * whose routine end may give messages (08007873-08007900), not traced */
+         * whose routine end may give messages (08007873-08007900), not traced.
+         * Measured since on G (docs/measurements/k4-routine-levels-2026-12-13.md): ROUTINE
+         * VOID,VOID, VOID,INTEGER, INTEGER,VOID and INTEGER,INTEGER (dcl/K4P90, K4P370-K4P373).
+         * The in-value plays no part; an out-value that is not VOID makes each routine end
+         * that acts on this routine give ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN
+         * (08007863: no RETURN read, 08008E88 = 0 at 080078A5; the word +18 of the type of
+         * 08008E68 is not VOID 08011464 at 080078B5; bit 40H of byte +31 of the type clear at
+         * 080078F1: the warning at 08007900; traced on K4P370, both routine ends of line 9).
+         * Other types, attributes and parameters are not measured. */
         const planc_token *a = peek1(p);
-        if (a->kind != PLANC_TOK_KEYWORD || a->sub != PLANC_KW_VOID ||
+        const planc_token *b = &p->t[p->i + 3];
+        if (a->kind != PLANC_TOK_KEYWORD ||
+            (a->sub != PLANC_KW_VOID && a->sub != PLANC_KW_INTEGER) ||
             p->t[p->i + 2].kind != PLANC_TOK_PUNCT || p->t[p->i + 2].sub != ',' ||
-            p->t[p->i + 3].kind != PLANC_TOK_KEYWORD || p->t[p->i + 3].sub != PLANC_KW_VOID ||
+            b->kind != PLANC_TOK_KEYWORD ||
+            (b->sub != PLANC_KW_VOID && b->sub != PLANC_KW_INTEGER) ||
             p->t[p->i + 4].kind != PLANC_TOK_OP || p->t[p->i + 4].sub != PLANC_OP_COLON)
         {
             return 0;
         }
+        has_out = b->sub == PLANC_KW_INTEGER;
     }
     while (!is_eos(p) && !(tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_COLON))
     {
@@ -10993,6 +11047,7 @@ static int orphan_heading(parser *p, const planc_token *t)
     p->orphans[p->norphans].name = tk(p);
     p->orphans[p->norphans].depth = p->shadow.depth;
     p->orphans[p->norphans].marked = 0;
+    p->orphans[p->norphans].has_out = has_out;
     p->norphans++;
     p->orphan_open++;
     p->orphan_ptr = p->norphans;
@@ -11021,6 +11076,14 @@ static int orphan_end_run(parser *p, int is_body, int in_record)
         return 0; /* a list inside IF, CASE, ...: not measured */
     }
     p->orphans[p->orphan_ptr - 1].marked = 1;
+    if (p->orphans[p->orphan_ptr - 1].has_out)
+    {
+        /* the routine end of a routine with an out-value and no RETURN read (08007900; the
+         * list cleared 08008E88 at the start of this statement, 0800465C): K4P370, K4P372
+         * line 9, twice; K4P373 line 10; before the record's EXPECTS "ENDRECOR" */
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
+                planc_message_text(PLANC_D_RETURN_REQUIRED));
+    }
     p->orphan_open--;
     (void)fe_order_check(&p->shadow, FE_KIND_ENDROUTINE, 0);
     p->shadow.depth--;
@@ -11113,7 +11176,11 @@ static sl_step stmt_list_refused_word(parser *p, const stmt_list *sl, const plan
 static sl_step stmt_list_plain(parser *p, stmt_list *sl, const planc_token *t)
 {
     fe_node *block = sl->block;
-    if (sl->main_body && !sl->has_stack)
+    /* The INISTACK check 080076A9 gives INISTACK INVOCATION MISSING (080076E6) only when
+     * 08008E34 is 2, 08008E38 is 1 and the type of 08008E68 is the main program's
+     * (08011480). With a routine refused inside a record entered (orphan_heading) 08008E38
+     * is 2: no message (080076C0; dcl/K4P375 lines 10 and 11, the same on F). */
+    if (sl->main_body && !sl->has_stack && p->orphan_open == 0)
     {
         const fe_sym *first = t->kind == PLANC_TOK_IDENT ? lookup(p, t->text) : NULL;
         if (first && first->std && strcmp(first->key, "INISTACK") == 0)

@@ -107,3 +107,61 @@ the routine around at the outer level of the module), `orphan_end_run` is the ro
 ENDROUTINE a body list meets, `routine_body_and_end` reads the routine around on when its ENDROUTINE was taken that
 way and gives the two warnings at its next ENDROUTINE; the routine is named at the ENDMODULE (`end_lost`). What is
 not traced is refused by name.
+
+## The shapes left open, measured (second round)
+
+New probes `tests/oracle/dcl/K4P370`-`K4P377` (the same files in `tests/oracle100-fe`), run on PLANC-500 G
+(nd500x) and PLANC-100 F (nd100x shell lane; K4P374 fell back to SINTRAN). Traces of the G compile of K4P370,
+K4P376 and K4P377 (`TRACEF`), read against `nd500/planc-500-g00.asm`. Not checked on a real ND-500.
+
+| probe | shape | G | F |
+|---|---|---|---|
+| K4P370 | K4P90 with `ROUTINE VOID,INTEGER : s` | K4P90's messages and ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN at line 9 twice: before EXPECTS "ENDRECOR" and after the second ILLEGAL SYNTAX "ENDROUTINE" | no summary line |
+| K4P371 | the same with `INTEGER,VOID` | exactly K4P90's | no summary line |
+| K4P372 | the same with `INTEGER,INTEGER` | as K4P370 | no summary line |
+| K4P373 | only `ROUTINE VOID,INTEGER : m2` in the record | 7/M2 MISPLACED, the record warning; 10/M2 the OUT-VALUE warning; 13 the OUT-VALUE warning; 18 NOT PREVIOUSLY DECLARED "P" | the same (no WARNING ILLEGAL SYNTAX: there is no PROGRAM) |
+| K4P374 | K4P256 with the routine around inside another routine | no summary line | did not come back |
+| K4P375 | K4P256 with the main program around | 7 the PROGRAM warning, MISPLACED, record warning; 9/M2 MISPLACED STATEMENT "INISTACK"; 14 OUT-VALUE warning; 15 NOT PREVIOUSLY DECLARED "MAIN" | the same without the line 7 warning |
+| K4P376 | the ENDROUTINE inside an IF in the routine around | 11/M2 MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON; 12 MISPLACED "ENDIF"; 15 OUT-VALUE warning; 20 NOT PREVIOUSLY DECLARED "P" | the same without the line 7 warning |
+| K4P377 | K4P256 with `RETURN` as the last statement of the body read on | 13 MISPLACED STATEMENT (no word); no OUT-VALUE warning at 14; 19 NOT PREVIOUSLY DECLARED "P" | the same without the line 7 warning |
+
+What the code and the traces show:
+
+1. **The out-value at a routine end** (`08007863`): `080078A5` tests `08008E88`; when it is 0, `080078AD`-`080078B5`
+   compare the word +18 of the type of `08008E68` with VOID (`08011464`); not VOID, and bit 40H of byte +31 of the
+   type clear (`080078EA`-`080078F1`): the warning at `08007900`. Then `08007907` clears `08008E88`. In the K4P370
+   trace all three routine ends with `08008E68` at S or at 0 reach `08007900`; the main program's does not (VOID).
+   So an orphan with an out-value gives the warning at every routine end that acts on it; the in-value plays no part
+   (K4P371 = K4P90).
+2. **`08008E88` is the "RETURN read" flag.** The statement lists clear it at the start of each statement
+   (`0800465C`, `080048B1`, the expression statement `0800D35D`); the expression reader sets it when it takes the
+   word RETURN (`0800E782` replaces the RETURN entry by `08008E7C`, `0800E789` sets 1).
+3. **RETURN in the body read on** (K4P377): `08008E7C` is 0 there: the routine declaration around set it for its
+   own body only (`080074B3`) and put the module's value back (`0800756F`). The trace shows the entry read through 0
+   (the trap handler `08003A46` moves R to `08000000`, G's zero data), the next word, ENDROUTINE, read at
+   `0800F143` and matched by none of the tests `0800F15B`-`0800F1B0`, and MISPLACED STATEMENT with no word from
+   `0800FBE2`/`0800FC06` (`0800500A`). No statement start runs before the ENDROUTINE (it is not taken by the error),
+   so the routine end finds `08008E88` = 1 (trace: `080078AB` goes to `08007907`): no warning.
+4. **The INISTACK check** `080076A9` gives INISTACK INVOCATION MISSING (`080076E6`) only when `08008E34` = 2,
+   `08008E38` = 1 and the type of `08008E68` is the main program's (`08011480`) with `08008E70` = 0. With M2 entered
+   inside the main program `08008E38` is 2 (`080076C0`): no message for lines 10 and 11 of K4P375; after the main
+   program's declaration put back 0, the type read through 0 is not `08011480` (`080076CF`): no message either.
+   The INISTACK of line 9 is refused by the order check, as ours already did.
+5. **An ENDROUTINE in a list inside a construct** (K4P376): the trace has three routine ends, all from the
+   ENDROUTINE case of `08004620` (`080047FA`); the IF's list (`080048B1`) runs none. The IF's list returns at the
+   word, the IF gives MISSING KEYWORD, and the body list of P meets the same ENDROUTINE and runs the routine end of
+   M2 (line 11). Ours already read it that way; K4P376 matched before this round.
+
+Ours, built from these (`src/planc/fe/parse.c`): `orphan_heading` takes ROUTINE `<VOID|INTEGER>,<VOID|INTEGER>` on
+G and keeps whether the out-value is not VOID; `orphan_end_run` gives the OUT-VALUE warning for such an orphan;
+the INISTACK message is not given while an orphan is entered (`stmt_list_plain`, the ENDROUTINE in
+`stmt_list_closers`); the main program around is read on as any routine; `parse_return_statement` gives MISPLACED
+STATEMENT for a RETURN directly before the ENDROUTINE of a body read on, and the end of that body then gives no
+warning (`lost_return`; the message is not counted by the order shadow, `expr_misplaced`). In the MANIFESTs:
+G K4P370-K4P373, K4P375-K4P377; F K4P375-K4P377.
+
+Still refused by name: a ROUTINE heading in a record on F (F does not finish on K4P370-K4P372; K4P373 F finished
+with G's messages, F's routine end not traced); other heading types, attributes and parameters; a routine around
+that is not at the outer level of the module (K4P374: neither compiler finished, nothing to match); RETURN in a body
+read on followed by anything but ENDROUTINE, and other last statements than RETURN for which `ends_routine` is not
+0; the refusal for an ENDROUTINE in a list that is no body in `stmt_list_closers` (not reached by K4P376).
