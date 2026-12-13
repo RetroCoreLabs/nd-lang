@@ -55,18 +55,164 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    PLANC-1BANK-E and -2BANK-E from disc 3 replace I01, and HELLO is linked again to see if E works with the I
    compiler.
 
-6. **Stand-alone test programs (round 9, P1).** 51 :BPUN files in Phase 5 (100-ERRCOR-2339B, CHATA-1832A,
-   CACHE-2063D, ...) are hardware test programs. Started under SINTRAN they stop with ERROR 24 PRIVILEGED
-   INSTRUCTION. Lane 2 does the same for the two measured, at the same addresses. Options: (a) (recommended) count
-   them as "same as SINTRAN" once lane 2 has shown it for each one (a batch run, no sintranx work), and keep them
-   in BPUN-FILES; (b) leave them out of the test system as programs that do not run under SINTRAN; (c) make them
-   run as on a bare machine in a later sintranx virtual-machine phase.
 
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
 - A file named without a user is looked for under the current user, then under user SYSTEM (SINTRAN III Reference Manual ND-60.128.5, page 441; the same rule for ND-500 domains in ND-60.136.04A). Nothing else is searched. A program kept under UTILITY, BPUN-FILES or a product user is therefore NOT found by its bare name on a real SINTRAN: it is run by its full name, e.g. `@(UTILITY)XMSG-FIDO-L03`, or made a command with DUMP-REENTRANT. sintranx does the same lookup (own user, then SYSTEM); the plan does not add a search path that SINTRAN does not have.
 - Installers copy to SYSTEM unless told otherwise ("If the files should be copied to user SYSTEM, type CR, otherwise type user name.", NDInsight Installation/Software/ND-10609/README.md). The subsystem package names BPUN-FILES as the standard user for :BPUN files (NDInsight Installation/OS/SUBSYSTEM/210400B_Subsystem_Package_II.md).
+
+## Round 10: floppies, TCP-IP from TCP-M, the hardware tests on lane 2, the 49 rows left
+
+sintranx: `~/repos/sintranx` master 6118607 as the checkout stood (other sessions' uncommitted pin changes in
+`src/external/nd100x` and `src/external/ndmonlib`), built Release into `/tmp/p10build`; headless, on a copy of the
+root in `~/p10-work/root` with `link` taken out of XMSG.json, MCP port 5897 (checked free first). No sintranx was
+running on the test root (pgrep). Backup first: `root-backup-20261213-p10r10`. Screens were read when they had been
+quiet for 2.5 s (at most 15 s), never after a fixed sleep. Lane 2: SINTRAN III VSX/500 L under `flock /tmp/lane2.lock`,
+as user SYSTEM, OUT-DIRs `~/p10-work/lane2-bpun`, `~/p10-work/lane2-tcp`. Evidence: `~/p10-evidence/`.
+
+**Floppies first (task 1).** Every one of the 292 floppy images was extracted (read only) and each file compared
+with the root file of the same name: 250 root files are byte-equal to a floppy copy, 31 differ. None of the floppies
+named in the Phase 5 rows carries an install or mode file for its programs, except these: the games floppy
+ND-10624A (`tingo/8_nd_f17b_nd-10624a.img`, installer `INSTALL-GAMES-NO:PROG`), the ND linker floppy (LINKER-AUTO
+jobs), BACKUP-SYSTEM 210337I05 (RESERVE-SYSTEM:MODE), the test-microprogram floppy (INST-EXT/INST-SEMICS:MODE) and
+the telex floppy 10732B01 (TLX mode files). So for the other floppies a plain copy is their own install, and the
+byte-equal files need nothing done. Running an installer from a floppy needs ENTER-DIRECTORY of a floppy image,
+which sintranx has not built (named in sintranx `src/docs/plan-directories.md`); so the games installer was not
+run. What it copies was read from its own text: each game's -48 and -32 :PROG and its data files from
+`(ND-10624A:FLOPPY-USER)` to `(GAMES)`, and PASCAL-ERR:SYMB. Installed from that floppy into the test root (log
+`ARCHIVE/phase10-install.log`, old copies in `ARCHIVE/ROUND10-2026-12-14/GAMES`): GAMES DIGGER-DATA:DATA,
+FIDO-LISTE:DATA, SVHA-TILFTEXT:SYMB (the root copies differed from the floppy), DIGGER-48-NO, FIDO-48-NO,
+MACMAN-48-NO, MASTERMIND-48-NO (not in GAMES before; the NO-GA copies differ from the floppy and stay), and
+SYSTEM PASCAL-ERR:SYMB = the floppy's PASCAL-ERR-J:SYMB (G6). Where the installer puts PASCAL-ERR was not read in its
+code; SYSTEM was chosen because SINTRAN looks there after the user's own area. The floppy's ORM.PROG also has pages
+1-9 all zero, so ORM stays "same as lane 2". The other differing files (FMAC, F32-FMAC, COS-TADADM, LINKER-B01:INIT,
+LINKER-AUTO-FORT:JOB, BACKUP-H06, FILE-MAN-EN-C00, the ADV-ENG sources) are other versions or installed-and-patched
+copies; they were left as they are. The list: `~/p10-work/floppies/compare.txt`.
+
+**TCP-IP from TCP-M (owner rule).** WD0-TCP.IMG in the owner's TCP-M test folder (copied out, read only), as
+`tcp-ip.md` there describes. Every TCP-IP program in the root is already byte-equal to that image (TCPP-D02, FTPRT-D02,
+FTP-SERVER-C07, PO-STOP-D02, PO-PWRFAIL-D02, TCP-SER-B0..B3-D02, TCPIP-MONITOR, FTP-CLIEN-D01, TELNET-CLIEN-D01,
+RSH-CLIEN-D01), so nothing was replaced. Its 25 other TCP-IP files (the mode files TCP-IP-LO-D02, TCP-START-D02,
+TCP-STOP-D02, DEFINE-TCPP-D02, DEFINE-FTPRT-D02, TCP-OPTFIX-D02, the SLIB, SKP and NK libraries) and the six
+`(SYSTEM)AIP-*:SYMB` were added under the same users. The image holds no TELNET-SERV: its TELNET server is TCPP.
+What the mode files do (read on the image):
+
+| Mode file | Steps | What sintranx cannot do yet |
+|---|---|---|
+| TCP-IP-LO-D02 (HENT, cold start) | ABORT tcpp/ftprt/popwr, PO-STOP-D02 0, then the RT LOADER: NEW-BACK-SEGMENT TCPPS, READ-PROGFILE, DECLARE-PROGRAM, CHANGE-RT-DESCRIPTION, WRITE-SEGMENT, SET-PAGE-TABLE 2, NEW-SEGMENT TCPS0B0..B3 with READ-BI of the four :BPUN, the same for FTPRT and popwr; then DEFINE-TCPP-D02 and DEFINE-FTPRT-D02 | see the table of the run below |
+| DEFINE-TCPP-D02, DEFINE-FTPRT-D02 | DMAC: `)CLOAD S3PATCH`, SYMBOL-1-LIST, then writes server-table entry 7B (TCPP) / 10B (FTPRT) and the server name into the command segment | a patch of the SINTRAN kernel's memory |
+| TCP-OPTFIX-D02 | LOOK-AT SEGMENT TCPS0B0, word 133412B to 060050B (the card firmware's option parser) | |
+| TCP-START-D02 | ABORT, PO-STOP-D02 0, `@RT TCPP`, `@RT FTPRT` | |
+
+Product sheets (ND-895070-2, ND-895071-2): TCPP D02 needs USER ENVIRONMENT ND-210518 D03 or newer, BACKUP-SYSTEM
+ND-210337 H or newer, SINTRAN L06 patch file 2000B or later; the D01 clients need gateway 211185 C07 or newer.
+
+| Product | test root | TCP-M WD0-TCP.IMG |
+|---|---|---|
+| USER ENVIRONMENT | C03 (UE-FUNC-C03, UE-LOGIN-C03, ...) and the NO-B versions: older than D03 | none |
+| BACKUP-SYSTEM | BACKUP-H06, BACKUP-SYS-I05, BACKUP-SERV-I05: H or newer | BACKUP-SYSTEM-B:BPUN only |
+| gateway | TCPP-D02 = 211185 D02 (newer than C07) | the same file |
+
+**TELNET and FTP clients: every copy on the indexed discs and floppies.** 141 disc images and 292 floppies searched;
+`~/p10-evidence/tcp-clients/versions.txt`. "Sound" = no FAILED line of `ndtool --fsck -v` names the file.
+
+| Copy (md5, first 10) | Version text | Where | Sound | lane 2 (no TCP software) | sintranx |
+|---|---|---|---|---|---|
+| FTP-CLIEN-D01 d268de3457 (in the root) | FTP CLIENT ND-211154D01, May 22 1990 | TCP-M, c3-recovered, c3_2024_*, Mega64 WD0 | yes | nothing in 40 s; ESCAPE: USER BREAK AT 2176B | stop: MON 200B XFSMC not built |
+| FTP-CLIEN-D01 0dc74fa22d | none readable | HDD/c3-k-bd(-files), WD0-M, BD.IMG | fsck yes, but pages 39-86 all zero | STACK OVERFLOW AT 103120B | the same |
+| FTP-CLIEN-D01 d5fe0ec363 | - | every 1325.img | FAILED | not run | not run |
+| FTP-CLIENT-B05 a405765264 | FTP CLIENT ND-211154B05, July 5 1988 | tingo_raw_debug | yes | back to @, nothing printed | the same |
+| FTP-CLIENT-B05 eb316b3c83 | the same | tingo_micropolis_1325 | yes | `Error Status from Slib : Error when establishing contact with PL` | stop: MON 200B XFDMM not built |
+| TELNET-CLIEN-D01 4762d61e5b (in the root) | TELNET CLIENT ND-211154D01, April 18 1990 | as d268 | yes | NO ROUTINEERROR HANDLER, ERRETURN=000056B | stop: MON 200B XFSMC not built |
+| TELNET-CLIEN-D01 c4adeb1399 | none readable | as 0dc7 | fsck yes, but pages 34-82 all zero | STACK OVERFLOW AT 000002B | the same |
+| TELNET-CLIEN-D01 6948e09f33 | - | 1325.img | FAILED | not run | not run |
+| TELNET-CLIEN-B05 770e09acbd, 1ac21e599f | TELNET client ND-211154B05, July 5 1988 | tingo images | yes | the Slib error | stop: MON 200B XFDMM not built |
+
+The two STACK OVERFLOW copies are damaged files (their bank-2 pages are zero), not other versions. No copy names
+TCPP, SOCKMAN or the gateway's product number in its text. The working candidates are the TCP-M D01 copies already
+in the root; on sintranx they stop first at MON 200B XFSMC (P5). The files: `~/p10-evidence/tcp-clients/files/`.
+
+**P1, the 51 hardware tests, on lane 2 (task 5).** All 51 started with `LOAD-BINARY NAME` as SYSTEM in one lane-2
+session (`~/p10-evidence/P1-hardware-tests/lane2-transcript.txt`). 48 stop at the same address as on sintranx with
+`ERROR 24 AT nnn; PRIVILEGED INSTRUCTION`; SINTRAN also logs `ERROR * 15B:44B ... BAK01.<address> SINTRAN III
+Runtime System / Privileged instruction`, prints nothing more and gives `@`. Three
+looked different in that run: CACHE-2063D, MAIN-GRAFS and ND500-MONITOR printed nothing for 20 s on lane 2 (ESCAPE
+gave @), while sintranx gave ERROR 24 at 15221B, 4B and 40003B (see lane C's longer run below).
+Not done this round: a byte comparison of the start registers, a check for a trap handler the program sets up first,
+and the RECOVER form. Why they stop: SINTRAN runs background programs on protection ring 0 ("Background programs use
+ring 0", NDInsight `Developer/MON/Monitor Calls.md`, line 29981, citing the SINTRAN III Real Time Guide ND-860133),
+and the instructions at the stops are ones that ring 0 may not run (nd100x `cpu_instr.c` line 158 allows them in
+rings 2 and 3 only; that is nd100x's comment, not a manual). The tests' own sheets give an operator's-panel start
+address (ND-10324E, BIG-RAND: "Start address: 0, Restart address: 20"); a sentence "not under SINTRAN" was not found.
+The instruction at each stop, decoded from the :BPUN's block (after `!`: address, count, words) with `nd100-dis`
+(`~/p10-evidence/P1-hardware-tests/stop-instructions.txt`). Where the word at the stop is not privileged, the word
+before it is shown (the stop then names the word after the instruction):
+
+| Instruction at the stop | Programs |
+|---|---|
+| IOX 306/303/302/307 (console) | 100-ERRCOR-2339B, DS1172-2282C, FLOATING-1529D, S1172-2235C, STC-RUNNER-2410B, STC-TEST-2411E, SUPER-RAND-2222C, TERMBUF-1751A, FOUR-CH-1418E (-1), PROCES-PAN-1865A (-1), T-32B-FLOA-1860B (-1), TANB-MAG-1559H (-1), TESTMONO-1534A (-1) |
+| IOX 313 (terminal 2) | BIG-RAND-1876C, BIMS-1871C, CARDR-1642A, CHATA-1832A, DSERV-1395A, EXTEN-ONE-1519B, PFAIL-1355G, RTC-12-1902B, TLINE-1541B, TREAL-1399B, TREPU-1269C, TSTAD-1870B |
+| IOX 5xx (discs: 515, 535, 545, 555), IOX 1562, IOX 764 | DRUMS-1297A, FL-LOOPS-1996A, HPMAG-1523C, TCODR-1299A, TECOD-1451E, MEMTOF (-1), ND500-MONITOR (-1) |
+| IOT 3001 | MAIN-GRAFS (-1) |
+| TRA STS, TRR PID/PCR/IIE (system registers) | CACHE-2063D, ECCTEST-2224B, PASCAN-2226A, TWO-CHECK-1190A (-1), ERRCOR-2112A (-1), INTER-T-2233A (-1) |
+| IOF, POF (interrupts, paging off) | THREE-CH-1528D, ES-PICT-2216A (-1), PARAL-BYTE-1942C (-1), PFAIL-12-1940B (-1) |
+| IDENT PL12, WAIT, IRR, EXR | GREMS-2231G (-1), MINI-LOAD-H00 (-1), RGCHK-1543D (-1), ONE-CHECK-1192A (-1), BIGFUNC-1824I (-1), 1158-SIMPL-2219A (-1), HDLC-2-2370A (-1) |
+| not found: STZ at the stop, a zero word before it | TTEST-1206A |
+
+Lane C then ran the three that differed with 240 s waits (`~/lc2-work/l2-c`, `l2-d`, transcripts read): CACHE-2063D
+gives ERROR 24 AT 15221 and MAIN-GRAFS ERROR 24 AT 4 on lane 2 too (the 20 s wait above was too short), and
+ND500-MONITOR gives 4B, 40003B or no stop depending on the program run before it, on both lanes the same for the same
+order. So all 51 are the same as lane 2, marked so in their rows, and question 6 is gone.
+
+**TCP-M install, run on the copy of the root (`~/p10-work/root`), as SYSTEM** (`~/p10-evidence/phase5/round10b-screens.json`):
+
+| Line | sintranx's answer | Named stop |
+|---|---|---|
+| `@MODE (TCP-IP)DEFINE-TCPP-D02:MODE,,` and DEFINE-FTPRT | `@DMAC` gives `DMAC: not in sintranx yet`, then `)RESSM` ILLEGAL COMMAND, BATCH JOB ABORTED | DMAC not built |
+| `@MODE (TCP-IP)TCP-IP-LO-D02:MODE,,` | `@OPERATOR` not done on a terminal other than 1; `@ABORT tcpp/ftprt/popwr` ILLEGAL PARAMETER (no such RT programs yet); `@(TCP-IP)PO-STOP-D02 0` stops at MON 70B `PRLS 2240B 1` not built; RT LOADER: CLEAR-SEG TCPPS gives SEGMENT NAME NOT DEFINED (as on a first install, tcp-ip.md), `DEL-SEG-NAME` refused as a shortened name not measured, `NEW-BACK-SEGMENT` ILLEGAL COMMAND, BATCH JOB ABORTED | RT LOADER DEL-SEG-NAME and NEW-BACK-SEGMENT; PRLS through MON 70B |
+| `@DUMP-PROGRAM-REENTRANT TELNET-CLIEN-D (TCP-IP)TELNET-CLIEN-D01:PROG` (and FTP, RSH) | `not done: DUMP-PROGRAM-REENTRANT without its file or segment name (not measured)` | the two-parameter form of DUMP-PROGRAM-REENTRANT |
+| `@MODE (TCP-IP)TCP-START-D02:MODE,,` | the same OPERATOR, ABORT and PO-STOP stops; `@RT TCPP`, `@RT FTPRT` ILLEGAL PARAMETER (TCPP was never declared) | follows from the lines above |
+| `TELNET-CLIEN-D`, `FTP-CLIEN-D` | NO SUCH FILE NAME (the reentrant names were never made) | follows |
+
+The TCP group started by full name as SYSTEM: TCPIP-MONITOR prints `TCPIP-MONIT-100 version D00 of October 22, 1991`,
+then stops at MON 200B XFSMC not built; TCPP-D02 stops at MON 125B not built; FTP-SERVER-C07 at MON 200B XFSMC;
+FTPRT-D02 prints nothing; RSH-CLIEN-D01 starts (`RSH CLIENT ND-211154D01 - April 18, 1990`, `Rsh>`); PO-STOP-D02 0 at
+MON 70B PRLS; TELNET-SERV-B05 at MON 315B function 12B (question 4).
+
+USER ENVIRONMENT D03 or newer (asked by TCPP D02): searched on the 141 disc images and 292 floppies. No UE program of
+version D or later was found; only the error-text files UE-ERMSG-EN-D00/D02/D06, UE-ERMSG-NO-D02 and UE-ERMSG-SW-D00
+(UE-ERMSG-EN-D06 is on WD0-TCP.IMG, HDD/1325.img, c3-recovered and others). List: `~/p10-work/tcpsearch/ue.txt`.
+
+**The 49 rows left (task 2)**, each started as the user of its row (LOGOUT, ESCAPE, user, blank password), HELP
+typed, then ESCAPE. Results are in the rows (`~/p10-evidence/phase5/round10b-screens.json`, `round10c-screens.json`;
+UE-FUNC-NO-B01, UE-INST-C07, UE-INSTALL-C and UE-LOGIN-C03 from `round10-screens.txt`): 16 start, 19 stop at
+something not built, 12 print nothing, 2 stop on a file. New stops seen: GetUserEntry (44B) of user UTILITY
+(USERS.JSON has no `ndfs.enter_count` for UTILITY; ERFAR-S, TO-B06), UEAdministrator (321B) function 7 (UE-INST-C07,
+UE-INSTALL-C, UE-LOGIN-C03, UE-MEMAIN-C03, UE-RUN-C03, UE-RUN-NO-B02, UTBILDNING, XCOM-L02), MON 70B with an empty
+name (UE-LOGIN-NO-B00) and with `UE-RUN` (UE-MENU-C00), ErrorMessage 65B number 10066B (UE-PMAN-NO-B00), StopRTProgram
+105B (UE-PSERVER-C03, after `Cannot open the error message file: UE-ERMSG-EN-D:ERR`), XSCRS `*VISSERVER`
+(VISI-SERVER-A05), XFCLS of port 0 (PC-FT-B00), TerminalLineInfo 332B (SNA-3270-SW-C032), LAMUFunction 315B 12B
+(XBU0001R), OpenFileInfo 257B (XIN0001U-A00).
+
+**Games and G6, retested as GAMES and KERMIT.** MACMAN-32-NO shows its title and `Skriv navnet ditt`; ESCAPE gives
+USER BREAK, with no `Failed to open PASCAL-ERR` any more. The floppy's -48 copies, now in GAMES, start:
+MACMAN-48-NO (title, name prompt), MASTERMIND-48-NO (`Velkommen til M A S T E R M I N D`), DIGGER-48-NO (title),
+FIDO-48-NO (`Velkommen til`). The G1 stops (ERROR 24 for MACMAN-48-NO and MASTERMIND-48-NO, nothing from DIGGER-48-NO)
+came from the NO-GA copies, which differ from the floppy (1007 to 15781 bytes). KERMIT answers `HELP\r` with its
+command list (the run typed a backslash and r; HELP itself was not given cleanly), and no PASCAL-ERR message.
+P2 and P3 (task 3 and 4) were not run again this round.
+
+Counts, phase 5 (283 rows installed, all tested now):
+
+| | round 9 | round 10 |
+|---|---|---|
+| start (banner or prompt, no stop) | 85 | 101 |
+| same as lane 2 (the hardware tests) | 0 | 51 |
+| stop on a file (P2) | 40 | 42 |
+| print nothing (P3) | 31 | 43 |
+| stop at something not built | 27 + 51 hardware tests counted RED | 46 |
+| not tested | 49 | 0 |
 
 ## Round 9: games leftovers, Phase 5 first pass, HDD/1325.img checked
 
@@ -151,7 +297,7 @@ Measured on lane 2 this round:
 
 | # | Stop | Programs |
 |---|---|---|
-| P1 | :BPUN stand-alone test programs (100-ERRCOR, CHATA, BIG-RAND, CACHE, ... ) stop at ERROR 24 PRIVILEGED INSTRUCTION when started under SINTRAN. 2 measured on lane 2: the same at the same address. That the other 49 are the same: GUESS, NOT VALIDATED. They test the hardware and need a bare machine (question 6) | 51 |
+| P1 | :BPUN stand-alone test programs stop at ERROR 24 PRIVILEGED INSTRUCTION. Round 10: all 51 the same as lane 2 (48 in this round's 20 s run, CACHE-2063D and MAIN-GRAFS with lane C's 240 s waits, ND500-MONITOR depends on the program run before it, the same on both lanes for the same order). Closed as same as lane 2 | 0 (51 same as lane 2) |
 | P2 | a file the program opens is not in the root: PICDISP-01..22 (13), the ND-500 installers IN-CONV/IN-LINK/IN-NLL, the linkers (MELD, NORA, PICASSO), ACC-S-32/48 (same as lane 2), KERMIT's help and PASCAL-ERR, ER-S3WD-LOG:DATA, DRAW-PDRIVER's input. Each needs its data files from its own disc or floppy | 40 |
 | P3 | prints nothing within 2.5 s: OR-*-C00 (8), PG-*-K66 (6), OEC-EDIT, OES-NEXT, TELEFIX-A (2), STAR-TREK, GREP and more. DB-GRAFS differs from lane 2 (lane 2: STACK OVERFLOW AT 076522B). The rest is not judged | 31 |
 | P4 | MON 60B from an ND-100 program is not built (OEP-PERFO-A00 and 4 more) | 5 |
@@ -913,8 +1059,8 @@ Test: start by name; works = prompt or banner, no MON stop.
 | OES-NEXT-A00:PROG | A00 | 397312 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: prints nothing: OES-NEXT-A00 //  |
 | OEV-VERIF-A00:PROG | A00 | 249856 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: stops on a file: OEV-VERIF-A00 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1HPL31\[2J[1;1H[1;1H[1;1HKlargj/r Verifikasjon av filsystemet[1;37H[0K[1;37H[1;1H[2J[1;1H[5;1H[5;1HNgN'N'N'N'N |
 | START-OSEBERG:PROG | - | 98314 | root copy of 2026-12-09 (archived); also on disc 5 | RT | - | round 9: starts: [STOP] GetUserEntry (44B) by user RT was not measured on SINTRAN III / [STOP] at P=135303: A=004070 D=000037 T=000000 X=005537 B=004330 L=005155 //  |
-| 100-ERRCOR-2339B:BPUN | B | 18574 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY 100-ERRCOR-2339B / ERROR 24 AT   4556; PRIVILEGED INSTRUCTION //  |
-| 1158-SIMPL-2219A:BPUN | A | 758 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY 1158-SIMPL-2219A / ERROR 24 AT     27; PRIVILEGED INSTRUCTION //  |
+| 100-ERRCOR-2339B:BPUN | B | 18574 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY 100-ERRCOR-2339B / ERROR 24 AT   4556; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| 1158-SIMPL-2219A:BPUN | A | 758 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY 1158-SIMPL-2219A / ERROR 24 AT     27; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | 210636C00-IN-EN:PROG | - | 176404 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-en-1d.img | SYSTEM | - | round 9: starts: *               13-DEC-96     --     23:21:03               * / * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //  |
 | 210733C00-IN:PROG | - | 173244 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210733c00-xx-1d.img | SYSTEM | - | round 9: starts: *               13-DEC-96     --     23:21:11               * / * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //  |
 | ACC-CONV-203904A:PROG | A | 72192 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10315D/ND-10315D-PART3.img | SYSTEM | - | round 9: starts: ACC-CONV-203904A / WAS PREVIOUS VERSION USED A-,B- OR C(81.11.13)-VERSION? (A/B/C) // HELP / WAS PREVIOUS VERSION USED A-,B- OR C(81.11.13)-VERSION? (A/B/C) |
@@ -924,13 +1070,13 @@ Test: start by name; works = prompt or banner, no MON stop.
 | AIM:PROG | - | 10240 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: AIM / Could not load the :PROG file - not running. Bank1 needs words 000000B to 025260B; the file ends at word 011400B, 6065 words short. SINTRAN III loads whole pages, s |
 | BA-SEG1-D04:PROG | D04 | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | BEREGNING:PROG | - | 155648 | root copy of 2026-12-09 (archived); also on disc 4,4 | SYSTEM | - | round 9: starts: BEREGNING / Q[78lQ[30;7;80l[62;62hPL10\PL20\PL30\PL40\[2J[1;1H[1;1HPROGRAM BEREGNING[5;10HOPPGI INNSATT-NR:   /    /  [5;28H06[5;28H // [5;28H[5;28H[5;28H[5;28H[5;31H.... |
-| BIG-RAND-1876C:BPUN | C | 4662 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY BIG-RAND-1876C / ERROR 24 AT   2010; PRIVILEGED INSTRUCTION //  |
-| BIGFUNC-1824I:BPUN | I | 16174 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY BIGFUNC-1824I / ERROR 24 AT  17020; PRIVILEGED INSTRUCTION //  |
-| BIMS-1871C:BPUN | C | 11661 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY BIMS-1871C / ERROR 24 AT   5532; PRIVILEGED INSTRUCTION //  |
-| CACHE-2063D:BPUN | D | 39314 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY CACHE-2063D / ERROR 24 AT  15221; PRIVILEGED INSTRUCTION //  |
-| CARDR-1642A:BPUN | A | 3560 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY CARDR-1642A / ERROR 24 AT   2502; PRIVILEGED INSTRUCTION //  |
+| BIG-RAND-1876C:BPUN | C | 4662 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY BIG-RAND-1876C / ERROR 24 AT   2010; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| BIGFUNC-1824I:BPUN | I | 16174 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY BIGFUNC-1824I / ERROR 24 AT  17020; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| BIMS-1871C:BPUN | C | 11661 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY BIMS-1871C / ERROR 24 AT   5532; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| CACHE-2063D:BPUN | D | 39314 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY CACHE-2063D / ERROR 24 AT  15221; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| CARDR-1642A:BPUN | A | 3560 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY CARDR-1642A / ERROR 24 AT   2502; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | CAT:PROG | - | 141312 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | round 9: starts: CAT / Usage: cat < file 1 > [ < file 2 > ]... [ < file N > ] //  |
-| CHATA-1832A:BPUN | A | 2114 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY CHATA-1832A / ERROR 24 AT   1215; PRIVILEGED INSTRUCTION //  |
+| CHATA-1832A:BPUN | A | 2114 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY CHATA-1832A / ERROR 24 AT   1215; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | CLEAR-DEVICE:PROG | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: CLEAR-DEVICE / CLEAR-DEVICE: not in sintranx yet //  |
 | CODPRO:PROG | - | 225280 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: Description source file / / (OTS-CRS-SOURC-1)PD-COND-TAB:SYMB / : // Description data file / / (OTS-CRS-SOURC-1)COMPO-DESC-DATA:DATA / : |
 | CONFI-INV-1672N:BPUN | N | 34100 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
@@ -952,18 +1098,18 @@ Test: start by name; works = prompt or banner, no MON stop.
 | DRAW1-B04:PROG | B04 | 131072 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | DRAW2-B04:PROG | B04 | 129024 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | DRAW3-B04:PROG | B04 | 129024 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DRUMS-1297A:BPUN | A | 4666 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY DRUMS-1297A / ERROR 24 AT      2; PRIVILEGED INSTRUCTION //  |
-| DS1172-2282C:BPUN | C | 15118 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY DS1172-2282C / ERROR 24 AT   3222; PRIVILEGED INSTRUCTION //  |
-| DSERV-1395A:BPUN | A | 3346 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY DSERV-1395A / ERROR 24 AT   1525; PRIVILEGED INSTRUCTION //  |
-| ECCTEST-2224B:BPUN | B | 14398 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY ECCTEST-2224B / ERROR 24 AT     22; PRIVILEGED INSTRUCTION //  |
+| DRUMS-1297A:BPUN | A | 4666 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY DRUMS-1297A / ERROR 24 AT      2; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| DS1172-2282C:BPUN | C | 15118 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY DS1172-2282C / ERROR 24 AT   3222; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| DSERV-1395A:BPUN | A | 3346 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY DSERV-1395A / ERROR 24 AT   1525; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| ECCTEST-2224B:BPUN | B | 14398 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY ECCTEST-2224B / ERROR 24 AT     22; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | ECHOMA:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=042130: A=000744 D=000000 T=000044 X=000004 B=001112 L=036335 //  |
 | ECHOPL:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=042417: A=000417 D=000000 T=000044 X=000004 B=000565 L=036624 //  |
 | ECHOUD:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=041433: A=000414 D=000000 T=000044 X=000004 B=000562 L=035640 //  |
 | ER-S3WD-LOG-D01:PROG | D01 | 88064 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: ERS/SINTRAN III Error Log Lister  Version D01 March 22, 1990 / Log file name    /ER-S3WD-LOG:DATA/ : // NO SUCH FILE NAME / Log file name    /ER-S3WD-LOG:DATA/ : |
 | ER-S3WD-MANA-D01:PROG | D01 | 26624 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ER-S3WD-MANA-D01 / ERS/SINTRAN III Watchdog Manager  Version D01 March 22, 1990 //  |
-| ERRCOR-2112A:BPUN | A | 6882 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ERRCOR-2112A / ERROR 24 AT   2223; PRIVILEGED INSTRUCTION //  |
-| ES-PICT-2216A:BPUN | A | 1978 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ES-PICT-2216A / ERROR 24 AT     25; PRIVILEGED INSTRUCTION //  |
-| EXTEN-ONE-1519B:BPUN | B | 4768 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY EXTEN-ONE-1519B / ERROR 24 AT    707; PRIVILEGED INSTRUCTION //  |
+| ERRCOR-2112A:BPUN | A | 6882 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ERRCOR-2112A / ERROR 24 AT   2223; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| ES-PICT-2216A:BPUN | A | 1978 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ES-PICT-2216A / ERROR 24 AT     25; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| EXTEN-ONE-1519B:BPUN | B | 4768 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY EXTEN-ONE-1519B / ERROR 24 AT    707; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | FILE-COMPARE:DOM | - | 2136064 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ---   ND FILE-COMPARE, vers. ND-10603B   SEPTEMBER 10, 1985   --- / FCOM: // FCOM: / aborted |
 | FILE-EXTRACT:PROG | - | 38912 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: prints nothing: FILE-EXTRACT // USER BREAK AT   73600B |
 | FILE-HANDLER-C00:PROG | C00 | 206848 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10516c01-1d.img | SYSTEM | - | round 9: starts: ............ File Handler ND-10516C Explain(y/n),Exit(e):Save command file:Split file:Input file..:Record type input file :Record length..:Output file.:Record type output |
@@ -973,18 +1119,18 @@ Test: start by name; works = prompt or banner, no MON stop.
 | FILE-TEST-H:PROG | H | 18432 | root copy of 2026-12-09 (archived); floppy: ND archive S/nddisk5.img | SYSTEM | - | round 9: starts: PATCH-FILE TEST PROGRAM V.3.0 FOR SINTRAN III VER.H  JANUARY 17, 1984 / Mode to use (CONSISTENCY/OUTPUT) : // HELP / SYMBOL-1-LIST file : |
 | FIND-FILE:PROG | - | 16384 | root copy of 2026-12-09 (archived); also on disc 6 | SYSTEM | - | round 9: starts: FIND-FILE / Filename: // [STOP] ndfs.enter_count of user FLOPPY-USER is not there / [STOP] at P=015266: A=010014 D=000037 T=000000 X=007701 B=000250 L=007652 |
 | FINGER:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=055060: A=000414 D=000000 T=000044 X=000004 B=000562 L=051265 //  |
-| FL-LOOPS-1996A:BPUN | A | 1172 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY FL-LOOPS-1996A / ERROR 24 AT      1; PRIVILEGED INSTRUCTION //  |
-| FLOATING-1529D:BPUN | D | 4272 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY FLOATING-1529D / ERROR 24 AT   3461; PRIVILEGED INSTRUCTION //  |
+| FL-LOOPS-1996A:BPUN | A | 1172 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY FL-LOOPS-1996A / ERROR 24 AT      1; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| FLOATING-1529D:BPUN | D | 4272 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY FLOATING-1529D / ERROR 24 AT   3461; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | FLOTE:PROG | - | 34815 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: FLOTE / WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK //  |
 | FONTLOAD:PROG | - | 34816 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: FONTLOAD // [STOP] (ND-OP)XEROX:INIT,1, ) is not built here / [STOP] at P=032116: A=000365 D=000435 T=000001 X=000356 B=000550 L=000057 |
-| FOUR-CH-1418E:BPUN | E | 2976 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY FOUR-CH-1418E / ERROR 24 AT      4; PRIVILEGED INSTRUCTION //  |
+| FOUR-CH-1418E:BPUN | E | 2976 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY FOUR-CH-1418E / ERROR 24 AT      4; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | FS:BPUN | - | 124 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | round 9: stops on a file: LOAD-BINARY FS / END OF FILE //  |
 | GRAFS:BPUN | - | 131446 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 167B from an ND-100 program is not built / [STOP] at P=167221: A=167130 D=000000 T=002000 X=000005 B=000000 L=000000 //  |
-| GREMS-2231G:BPUN | G | 15274 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY GREMS-2231G / ERROR 24 AT   6546; PRIVILEGED INSTRUCTION //  |
+| GREMS-2231G:BPUN | G | 15274 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY GREMS-2231G / ERROR 24 AT   6546; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | GREP:PROG | - | 145920 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: GREP // Ge str{ng ? / Ge utfil ( *=Terminal ) ? |
-| HDLC-2-2370A:BPUN | A | 16494 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY HDLC-2-2370A / ERROR 24 AT  17000; PRIVILEGED INSTRUCTION //  |
+| HDLC-2-2370A:BPUN | A | 16494 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY HDLC-2-2370A / ERROR 24 AT  17000; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | HDLC-MEGALINK-B:BPUN | B | 28350 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
-| HPMAG-1523C:BPUN | C | 9826 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY HPMAG-1523C / ERROR 24 AT    430; PRIVILEGED INSTRUCTION //  |
+| HPMAG-1523C:BPUN | C | 9826 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY HPMAG-1523C / ERROR 24 AT    430; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | IDB-SIMULATOR:PROG | - | 204288 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: Program terminates !! / ---- Exit from IDB service program ---- //  |
 | IDB-XREF:PROG | - | 30208 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 100000B) is not built / [STOP] at P=007460: A=000036 D=006057 T=100002 X=100000 B=005650 L=005455 //  |
 | IN-CONV-XX-A03:PROG | A03 | 195250 | root copy of 2026-12-09 (archived); floppy: ND archive 500/CONVERT-DOMAIN/ND-disk-00037.img | SYSTEM | - | round 9: stops on a file: ^ / NO SUCH FILE NAME //  |
@@ -1002,7 +1148,7 @@ Test: start by name; works = prompt or banner, no MON stop.
 | INSTALL-TLX-B01:PROG | B01 | 189086 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: prints nothing: INSTALL-TLX-B01 //  |
 | INSTALL-UNIQ:PROG | - | 156710 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] (line DELETE-USER-FILES !22D,N) is not built here / [STOP] at P=071324: A=000125 D=000001 T=000000 X=071315 B=000310 L=071434 //  |
 | INSTRUCTION-B:BPUN | B | 46566 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: LOAD-BINARY INSTRUCTION-B / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
-| INTER-T-2233A:BPUN | A | 4496 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY INTER-T-2233A / ERROR 24 AT   2002; PRIVILEGED INSTRUCTION //  |
+| INTER-T-2233A:BPUN | A | 4496 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY INTER-T-2233A / ERROR 24 AT   2002; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | INVADERS:PROG | - | 109056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: INVADERS / ;@ @ @ @ @ @ @ //  |
 | J:PROG | - | 12288 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: J / 0.000000E+00 //  |
 | JEC-B00:PROG | B00 | 88064 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 9: starts: == Jec ==   The value of SSI code is       :     0       0B / == Jec ================================================================== //  |
@@ -1012,7 +1158,7 @@ Test: start by name; works = prompt or banner, no MON stop.
 | LIST-ALL-FILES:PROG | - | 14932 | root copy of 2026-12-09 (archived); also on disc 5 (CUT SHORT: 14932 bytes, ND image archive HDD/1325.img has 16384) | SYSTEM | - | LEFT OUT: cut short |
 | LOOK-AT-IDB:PROG | - | 62976 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: C5 / Enter machine name: // Unknown name, try again / Enter machine name: |
 | LP-TEST-1878D:BPUN | D | 19238 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: Issued: 1 November 1983 / Printer file name: // Printer file name: / > |
-| MAIN-GRAFS:BPUN | - | 57718 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY MAIN-GRAFS / ERROR 24 AT      4; PRIVILEGED INSTRUCTION //  |
+| MAIN-GRAFS:BPUN | - | 57718 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY MAIN-GRAFS / ERROR 24 AT      4; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | MAIN-SEGMENT-D:BPUN | D | 130028 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ERROR 00 AT    110; ILLEGAL MONITOR CALL / 212 //  |
 | MAKE-DUNGEON:PROG | - | 133120 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: MAKE-DUNGEON / Klarte ikke } }pne TEKST-FIL:DUN //  |
 | MAKEDRL-F02:PROG | F02 | 40960 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f0b_210166f02-xx-04s.img | SYSTEM | - | round 9: prints nothing: MAKEDRL-F02 //  |
@@ -1021,9 +1167,9 @@ Test: start by name; works = prompt or banner, no MON stop.
 | MELD-LINKER:PROG | - | 235008 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: NO SUCH FILE NAME / Check the       "PICASSO PICTURE-LINKER AND                        DATABASE MANAGER"for further info. //  |
 | MEMORY-C:BPUN | C | 35872 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
 | MEMTOF-2326A:BPUN | A | 2612 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: LOAD-BINARY MEMTOF-2326A / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
-| MEMTOF:BPUN | - | 2612 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10022T/ND-10022T.img | SYSTEM | - | round 9: RED: LOAD-BINARY MEMTOF / ERROR 24 AT   2001; PRIVILEGED INSTRUCTION //  |
+| MEMTOF:BPUN | - | 2612 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10022T/ND-10022T.img | SYSTEM | - | round 9: RED: LOAD-BINARY MEMTOF / ERROR 24 AT   2001; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | MERO:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   60613B |
-| MINI-LOAD-H00:BPUN | H00 | 1492 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY MINI-LOAD-H00 / ERROR 24 AT 176553; PRIVILEGED INSTRUCTION //  |
+| MINI-LOAD-H00:BPUN | H00 | 1492 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY MINI-LOAD-H00 / ERROR 24 AT 176553; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | MON321:PROG | - | 642 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: [STOP] terminal with a user logged in: not measured / [STOP] at P=000002: A=000007 D=000045 T=000045 X=000100 B=000411 L=001655 //  |
 | MOVER-1863C:BPUN | C | 3572 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: starts: MAXIMAL MEMORY ADDRESS: 177777 / DO YOU KNOW THIS PROGRAM (Y OR N) ? // DO YOU KNOW THIS PROGRAM (Y OR N) ? / USER BREAK AT    2441B |
 | MTXT:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   57352B |
@@ -1031,7 +1177,7 @@ Test: start by name; works = prompt or banner, no MON stop.
 | MULTI-FUNCTION:PROG | - | 36864 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: --- Program aborted!!! --- / --- Please contact your local ND-service office for support --- //  |
 | NCALC-S1-SW-D03:PROG | D03 | 405504 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | NCALC-S2-SW-D03:PROG | D03 | 407552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ND500-MONITOR:BPUN | - | 98197 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY ND500-MONITOR / ERROR 24 AT  40003; PRIVILEGED INSTRUCTION //  |
+| ND500-MONITOR:BPUN | - | 98197 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY ND500-MONITOR / ERROR 24 AT  40003; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | NEW-SYSTEM:PROG | - | 36864 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK5.img | SYSTEM | - | round 9: RED, stop: [STOP] is not built here / [STOP] at P=027761: A=010601 D=000012 T=000000 X=027760 B=000242 L=027734 //  |
 | NEW-USER-F05:PROG | F05 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 9: starts: N E W - U S E R          (ND/CK-880114F05 (Prel. F06)) / New-User : // HELP / COMMAND : |
 | NEW:PROG | - | 4608 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: NEW / You are now entered as user SYSTEM //  |
@@ -1042,7 +1188,7 @@ Test: start by name; works = prompt or banner, no MON stop.
 | NMN-INSTALL:PROG | - | 45056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: NMN-INSTALL / Klarte ikke } }pne DINDX:DAT //  |
 | NORA-FRANZ-LINK:PROG | - | 262144 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: Total data size     : / Number of tags      : //  |
 | NORA-LINKER:PROG | - | 245760 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: NO SUCH FILE NAME / Check the       "PICASSO PICTURE-LINKER AND                        DATABASE MANAGER"for further info. //  |
-| ONE-CHECK-1192A:BPUN | A | 4524 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ONE-CHECK-1192A / ERROR 24 AT   1701; PRIVILEGED INSTRUCTION //  |
+| ONE-CHECK-1192A:BPUN | A | 4524 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ONE-CHECK-1192A / ERROR 24 AT   1701; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | OR-ADUTILITY-C00:PROG | C00 | 145408 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-ADUTILITY-C00 //  |
 | OR-COMMAND-C00:PROG | C00 | 139264 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-COMMAND-C00 // USER BREAK AT      22B |
 | OR-DISPLAY-C00:PROG | C00 | 143360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-DISPLAY-C00 //  |
@@ -1055,11 +1201,11 @@ Test: start by name; works = prompt or banner, no MON stop.
 | P-BACKUP-25I:PROG | - | 245248 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: P-BACKUP-25I / NO SUCH FILE NAME //  |
 | P-BACKUP-SERV-I:PROG | I | 114688 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: *I* 1996-12-13 23:31:34 DMA-SERVER / (050103) Stopping, Prerelease : 08C JUNE 9, 1987 //  |
 | PAGING-B:BPUN | B | 25740 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
-| PARAL-BYTE-1942C:BPUN | C | 6226 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY PARAL-BYTE-1942C / ERROR 24 AT     13; PRIVILEGED INSTRUCTION //  |
-| PASCAN-2226A:BPUN | A | 11940 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY PASCAN-2226A / ERROR 24 AT     22; PRIVILEGED INSTRUCTION //  |
+| PARAL-BYTE-1942C:BPUN | C | 6226 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY PARAL-BYTE-1942C / ERROR 24 AT     13; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| PASCAN-2226A:BPUN | A | 11940 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY PASCAN-2226A / ERROR 24 AT     22; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | PC-LINK:PROG | - | 24576 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: 0  Exit PC-LINK / Enter option number: // 0  Exit PC-LINK / Enter option number: L                    Bad choice, press 1, 2, 3, 4, 5 or 0 :P                    Bad choic |
-| PFAIL-12-1940B:BPUN | B | 2316 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY PFAIL-12-1940B / ERROR 24 AT      4; PRIVILEGED INSTRUCTION //  |
-| PFAIL-1355G:BPUN | G | 3108 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY PFAIL-1355G / ERROR 24 AT   2131; PRIVILEGED INSTRUCTION //  |
+| PFAIL-12-1940B:BPUN | B | 2316 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY PFAIL-12-1940B / ERROR 24 AT      4; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| PFAIL-1355G:BPUN | G | 3108 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY PFAIL-1355G / ERROR 24 AT   2131; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | PG-BATCH-1-K66:PROG | K66 | 399360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: starts: PG-BATCH-1-K66 / NO SUCH SEGMENT NAME //  |
 | PG-BATCH-2-K66:PROG | K66 | 413696 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: prints nothing: PG-BATCH-2-K66 //  |
 | PG-BATCH-3-K66:PROG | K66 | 403456 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: prints nothing: PG-BATCH-3-K66 // USER BREAK AT      45B |
@@ -1083,13 +1229,13 @@ Test: start by name; works = prompt or banner, no MON stop.
 | PICDISP-12:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141311: A=105641 D=000073 T=000002 X=014143 B=110016 L=014146 //  |
 | PICDISP-22:PROG | - | 258048 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=134123: A=106151 D=000073 T=000002 X=014444 B=110524 L=014447 //  |
 | PREP2B:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: Output file size will be 129 pages ~ 250 kbytes / Enter input file name: // Enter output file name: / USER BREAK AT   15746B |
-| PROCES-PAN-1865A:BPUN | A | 4740 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY PROCES-PAN-1865A / ERROR 24 AT   1216; PRIVILEGED INSTRUCTION //  |
+| PROCES-PAN-1865A:BPUN | A | 4740 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY PROCES-PAN-1865A / ERROR 24 AT   1216; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | REGISTER-PG-K01:PROG | K01 | 294912 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: starts: REGISTER-PG-K01 / Missing text 2177D in NORTX-SEM //  |
-| RGCHK-1543D:BPUN | D | 1842 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY RGCHK-1543D / ERROR 24 AT   1126; PRIVILEGED INSTRUCTION //  |
+| RGCHK-1543D:BPUN | D | 1842 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY RGCHK-1543D / ERROR 24 AT   1126; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | RONNY:BPUN | - | 88064 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: LOAD-BINARY RONNY / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
-| RTC-12-1902B:BPUN | B | 2342 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY RTC-12-1902B / ERROR 24 AT   1434; PRIVILEGED INSTRUCTION //  |
+| RTC-12-1902B:BPUN | B | 2342 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY RTC-12-1902B / ERROR 24 AT   1434; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | RTC:BPUN | - | 2342 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: LOAD-BINARY RTC / END OF FILE //  |
-| S1172-2235C:BPUN | C | 23378 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY S1172-2235C / ERROR 24 AT   4162; PRIVILEGED INSTRUCTION //  |
+| S1172-2235C:BPUN | C | 23378 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY S1172-2235C / ERROR 24 AT   4162; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | S3CFG-COPY:PROG | - | 202752 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | round 9: starts: S3CFG-COPY / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[6;11H          [1;1H[1;1HNgN'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N' SINTRAN III configuration N'N' |
 | SCREEN-COPY-K:BPUN | K | 33185 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f0b_nd-10013k-part3.img | SYSTEM | - | round 9: starts: ************************************************* / SOURCE      FILE   : // HELP                                                                               SOURCE      |
 | SERVER-ADM:PROG | - | 81920 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: [STOP] flag was not measured / [STOP] at P=000423: A=000327 D=000045 T=000200 X=000002 B=000200 L=000402 //  |
@@ -1104,93 +1250,93 @@ Test: start by name; works = prompt or banner, no MON stop.
 | SSY-SECO-A05:PROG | A05 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: SSY-SECO-A05 //  |
 | SSY-SERVER-A05:PROG | A05 | 239616 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 232B from an ND-100 program is not built / [STOP] at P=132520: A=134076 D=000024 T=000337 X=134052 B=134311 L=153232 //  |
 | STAR-TREK:PROG | - | 131584 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: STAR-TREK //  |
-| STC-RUNNER-2410B:BPUN | B | 24794 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY STC-RUNNER-2410B / ERROR 24 AT  27271; PRIVILEGED INSTRUCTION //  |
-| STC-TEST-2411E:BPUN | E | 30356 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY STC-TEST-2411E / ERROR 24 AT  34626; PRIVILEGED INSTRUCTION //  |
+| STC-RUNNER-2410B:BPUN | B | 24794 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY STC-RUNNER-2410B / ERROR 24 AT  27271; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| STC-TEST-2411E:BPUN | E | 30356 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY STC-TEST-2411E / ERROR 24 AT  34626; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | STIN-CONFIG:PROG | - | 38400 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: IN LINE 177 RETURN ADDRESS 26261B UNIT 30 DEVICE 36B / *** JOB ABORTED *** //  |
 | STOP-OSEBERG:PROG | - | 82038 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: COSMOS CONNECT-TO PROGRAM  VERSION - D , JUNE 03, 1986 / SPECIFY DESIRED SCRIPT PLEASE: // COMPACT-4 / SPECIFY DESIRED SCRIPT PLEASE: |
-| SUPER-RAND-2222C:BPUN | C | 12210 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY SUPER-RAND-2222C / ERROR 24 AT   3034; PRIVILEGED INSTRUCTION //  |
+| SUPER-RAND-2222C:BPUN | C | 12210 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY SUPER-RAND-2222C / ERROR 24 AT   3034; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | SYNC-MODEM-A:BPUN | A | 22618 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: Issued date : 11.nov. 1983 / Give modem device number    (Oct.): // Give modem device number    (Oct.): / > |
 | SYSTEM-CONFIG:PROG | - | 40448 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 9: RED, stop: [STOP] MON 60B from an ND-100 program is not built / [STOP] at P=036727: A=034553 D=000006 T=000003 X=034553 B=036053 L=027306 //  |
-| T-32B-FLOA-1860B:BPUN | B | 3892 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY T-32B-FLOA-1860B / ERROR 24 AT     23; PRIVILEGED INSTRUCTION //  |
-| TANB-MAG-1559H:BPUN | H | 8484 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY TANB-MAG-1559H / ERROR 24 AT   6426; PRIVILEGED INSTRUCTION //  |
+| T-32B-FLOA-1860B:BPUN | B | 3892 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY T-32B-FLOA-1860B / ERROR 24 AT     23; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| TANB-MAG-1559H:BPUN | H | 8484 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY TANB-MAG-1559H / ERROR 24 AT   6426; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | TCCOM:PROG | - | 311296 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=075606: A=006431 D=000000 T=000044 X=000004 B=006577 L=072013 //  |
-| TCODR-1299A:BPUN | A | 4906 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TCODR-1299A / ERROR 24 AT     22; PRIVILEGED INSTRUCTION //  |
-| TECOD-1451E:BPUN | E | 7198 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY TECOD-1451E / ERROR 24 AT    574; PRIVILEGED INSTRUCTION //  |
+| TCODR-1299A:BPUN | A | 4906 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TCODR-1299A / ERROR 24 AT     22; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| TECOD-1451E:BPUN | E | 7198 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY TECOD-1451E / ERROR 24 AT    574; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | TELEFIX-A-RECE-C:PROG | C | 8192 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 9: prints nothing: TELEFIX-A-RECE-C //  |
 | TELEFIX-A-TRAN-C:PROG | C | 8192 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 9: prints nothing: TELEFIX-A-TRAN-C //  |
 | TELEX-EN-LOC-B01:PROG | B01 | 206848 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: starts: *Cannot read file: (SYSTEM)TLX:INIT (not initialized)?                * / ----------------------------------------------------------------------- //  |
-| TERMBUF-1751A:BPUN | A | 3221 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TERMBUF-1751A / ERROR 24 AT   2315; PRIVILEGED INSTRUCTION //  |
+| TERMBUF-1751A:BPUN | A | 3221 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TERMBUF-1751A / ERROR 24 AT   2315; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | TERMINAL-ASYNC-C:BPUN | C | 29756 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // > / USER BREAK |
 | TERRANOVA-48-NO:PROG | - | 23552 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_nd-10624a.img | SYSTEM | - | round 9: starts: TT   EEEEEE RR  RR RR  RR AA  AA  __ __ __  NN  NN  OOOO    VV   AA   AA / Kan du reglene...?  (J/N) // Skriv navnet ditt, avslutt med } trykke <CR>...ElpSer f/lgende teg |
 | TEST-REAL:DOM | - | 6305716 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: TEST-REAL.DOM: "(SYSTEM)FORTRAN-LIB-K02:SEG" / FREE SEGMENT NOT FOUND //  |
-| TESTMONO-1534A:BPUN | A | 15492 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TESTMONO-1534A / ERROR 24 AT  16410; PRIVILEGED INSTRUCTION //  |
+| TESTMONO-1534A:BPUN | A | 15492 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TESTMONO-1534A / ERROR 24 AT  16410; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | TET2200-A:BPUN | A | 26330 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // > / USER BREAK AT   30352B |
-| THREE-CH-1528D:BPUN | D | 1176 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY THREE-CH-1528D / ERROR 24 AT     21; PRIVILEGED INSTRUCTION //  |
-| TLINE-1541B:BPUN | B | 2400 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TLINE-1541B / ERROR 24 AT   1245; PRIVILEGED INSTRUCTION //  |
+| THREE-CH-1528D:BPUN | D | 1176 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY THREE-CH-1528D / ERROR 24 AT     21; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| TLINE-1541B:BPUN | B | 2400 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TLINE-1541B / ERROR 24 AT   1245; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | TLX-RP0-B00:PROG | B00 | 399360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: starts: NOTIS-RP Report Production  --  ND-100 version B02 -- 1985-06-20 / NO SUCH SEGMENT NAME //  |
 | TLX-RP1-B00:PROG | B00 | 397312 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: prints nothing: TLX-RP1-B00 //  |
 | TLX-SERVICE-B01:PROG | B01 | 192512 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: starts: INPUT SYSTEM PARAMETERS. / TELEX LINE DEVICE NUMBER (oct.) : // -- ILLEGAL CHARACTER IN PARAMETER. / TELEX LINE DEVICE NUMBER (oct.) : |
 | TNCT-2039B:BPUN | B | 16552 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: DATE ISSUED:  1 FEBRUARY 1983 / SPECIFY FILE-NAME FOR NCT: // NO SUCH FILE NAME / SPECIFY FILE-NAME FOR NCT: |
 | TPE-MON-100-B00:PROG | B00 | 56320 | root copy of 2026-12-09 (archived); also on disc 2,4; floppy: ND archive S/Test-microprogram/211124B00-XX-01D.img | SYSTEM | - | round 9: RED, stop: [STOP] OutBufferSpace (67B) from an ND-100 program for device 45B is not built / [STOP] at P=057150: A=000045 D=000045 T=000045 X=007402 B=007514 L=030142 //  |
 | TRAP2:DOM | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ADD4 -2147483648 / ADD2       -32768 //  |
-| TREAL-1399B:BPUN | B | 1884 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TREAL-1399B / ERROR 24 AT   1136; PRIVILEGED INSTRUCTION //  |
-| TREPU-1269C:BPUN | C | 2598 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TREPU-1269C / ERROR 24 AT   1330; PRIVILEGED INSTRUCTION //  |
+| TREAL-1399B:BPUN | B | 1884 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TREAL-1399B / ERROR 24 AT   1136; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| TREPU-1269C:BPUN | C | 2598 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TREPU-1269C / ERROR 24 AT   1330; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | TRGEN:PROG | - | 174592 | root copy of 2026-12-09 (archived); also on disc 5,5 (CUT SHORT: 174592 bytes, ND image archive HDD/1325.img has 196608) | SYSTEM | - | LEFT OUT: cut short |
 | TRON-48-NO:PROG | - | 23040 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_nd-10624a.img | SYSTEM | - | round 9: stops on a file: din prioritet, diskplass og access. / Hva /nsker du ? ( Svar H for hjelp eller S for spill ) // Failed to open PASCAL-ERR / NO SUCH FILE NAME |
 | TRUE-TRMH-OE-A00:PROG | A00 | 8192 | root copy of 2026-12-09 (archived); also on disc 4 (CUT SHORT: 8192 bytes, ND image archive 110.2/HD00_imaged.img has 135168) | SYSTEM | - | LEFT OUT: cut short |
-| TSTAD-1870B:BPUN | B | 5748 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TSTAD-1870B / ERROR 24 AT   1474; PRIVILEGED INSTRUCTION //  |
-| TTEST-1206A:BPUN | A | 3038 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TTEST-1206A / ERROR 24 AT   2143; PRIVILEGED INSTRUCTION //  |
-| TWO-CHECK-1190A:BPUN | A | 1576 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TWO-CHECK-1190A / ERROR 24 AT    512; PRIVILEGED INSTRUCTION //  |
+| TSTAD-1870B:BPUN | B | 5748 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TSTAD-1870B / ERROR 24 AT   1474; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| TTEST-1206A:BPUN | A | 3038 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TTEST-1206A / ERROR 24 AT   2143; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
+| TWO-CHECK-1190A:BPUN | A | 1576 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TWO-CHECK-1190A / ERROR 24 AT    512; PRIVILEGED INSTRUCTION // ; round 10: same as lane 2 (the same stop on lane 2, run as SYSTEM) |
 | UE-FUNC-C03:PROG | C03 | 264192 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: NO FILE OPEN WITH THIS NUMBER / [2m[2m[11;1H[2K[11;1H[12;1H[12;1H  Ett fel har uppst}tt i modulen UE-funktion:[12;46H[0K[12;46H[13;1H[2K[13;1H[14;1H[2K[14;1H[15;1H[15;1H  |
-| UE-FUNC-NO-B01:PROG | B01 | 169936 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-INST-C07:PROG | C07 | 157656 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-INSTALL-C:PROG | C | 303893 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-LOGIN-C03:PROG | C03 | 167936 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-LOGIN-NO-B00:PROG | B00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-MCONV-NO-B00:PROG | B00 | 172032 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-MEMAIN-C03:PROG | C03 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-MEMAIN-NO-B01:PROG | B01 | 248776 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-MEUTIL-C03:PROG | C03 | 411648 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-MEUTIL-NO-B01:PROG | B01 | 141312 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-PMAN-EXT-C03:PROG | C03 | 407552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-PMAN-MAIN-C03:PROG | C03 | 399360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-PMAN-NO-B00:PROG | B00 | 208896 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-PSERVER-C03:PROG | C03 | 196608 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-RENAME-A01:PROG | A01 | 38912 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-RUN-C03:PROG | C03 | 264192 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-RUN-NO-B02:PROG | B02 | 228464 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UEER-RENAME-D00:PROG | D00 | 40960 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| UTBILDNING:PROG | - | 97356 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UUU:BPUN | - | 1825 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| VALLEY:PROG | - | 98816 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| VERSATEST-2297A:BPUN | A | 15650 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| VERSATEST-C:BPUN | C | 15832 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| VISI-SERVER-A05:PROG | A05 | 358400 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| WERRA-TEXT-PROC:PROG | - | 60928 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| X-TEST:PROG | - | 56832 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| XCOM-L02:PROG | L02 | 182272 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| YATZY:PROG | - | 55296 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| Z:PROG | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NDP-COMPILER-E:PROG | E | 67584 | root copy of 2026-12-09 (archived); also on disc 4 | USER-ENVIRONMENT | - |  |
-| UE-MENU-C00:PROG | C00 | 738 | root copy of 2026-12-09 (archived); also on disc 4 | USER-ENVIRONMENT | - |  |
-| UE-ST-LAMU-C01:PROG | C01 | 137216 | root copy of 2026-12-09 (archived); also on disc 4 | USER-ENVIRONMENT | - |  |
-| ERFAR-S:PROG | S | 97408 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| KBS-PAD-GATE-A00:PROG | A00 | 106052 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| OEB-FIRE1-A00:PROG | A00 | 397312 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| OEB-FIRE2-EN-A00:PROG | A00 | 401408 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| OWS-MAIN-B00:PROG | B00 | 399360 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| OWS-UTIL-B00:PROG | B00 | 397312 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| PC-FT-B00:PROG | B00 | 264192 | root copy of 2026-12-09 (archived); also on disc 6,4 | UTILITY | - |  |
-| REMOTE2-B02:PROG | B02 | 264192 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| SNA-3270-SW-C032:PROG | - | 249856 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| TO-B06:PROG | B06 | 104008 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| XBU0001R:PROG | - | 34816 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| XCL001FD:PROG | - | 276480 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| XDA0002:BPUN | - | 82053 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| XIN0001U-A00:PROG | A00 | 305152 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| ZSB0001:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| ZST0001B:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
-| ZX-ALL:PROG | - | 264192 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
+| UE-FUNC-NO-B01:PROG | B01 | 169936 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing: (no text after the command; HELP echoed) |
+| UE-INST-C07:PROG | C07 | 157656 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by 0B, 65B nor a user break: not measured |
+| UE-INSTALL-C:PROG | C | 303893 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by 0B, 65B nor a user break: not measured |
+| UE-LOGIN-C03:PROG | C03 | 167936 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by 0B, 65B nor a user break: not measured |
+| UE-LOGIN-NO-B00:PROG | B00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] CallCommand (70B) from an ND-100 program: '' (an empty name or a name / [STOP] this long) was not measured / [STOP] at P=020645: A=013605 D=000001 T=000000 X=000007 B=013767 L=020570 |
+| UE-MCONV-NO-B00:PROG | B00 | 172032 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: starts: HELP |
+| UE-MEMAIN-C03:PROG | C03 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop:  / [STOP] UEAdministrator (321B) function 7 after a program that ended neither by / [STOP] 0B, 65B nor a user break: not measured / [STOP] at P=135340: A=000007 D=000046 T=000000 X=116415 B |
+| UE-MEMAIN-NO-B01:PROG | B01 | 248776 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing:  |
+| UE-MEUTIL-C03:PROG | C03 | 411648 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing:  |
+| UE-MEUTIL-NO-B01:PROG | B01 | 141312 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing:  |
+| UE-PMAN-EXT-C03:PROG | C03 | 407552 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing:  |
+| UE-PMAN-MAIN-C03:PROG | C03 | 399360 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: starts:  / g(full-screen form drawn) |
+| UE-PMAN-NO-B00:PROG | B00 | 208896 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] ErrorMessage (65B) for error number 10066B: not measured on SINTRAN III / [STOP] at P=133004: A=010066 D=000001 T=001747 X=036466 B=074752 L=036422 |
+| UE-PSERVER-C03:PROG | C03 | 196608 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: 1996-12-14 00:12:15  UE P.SERVER: Error in: / Cannot open the error message file: UE-ERMSG-EN-D:ERR / Error status:  56  (octal) / [STOP] StopRTProgram (105B) from a program that is not an  |
+| UE-RENAME-A01:PROG | A01 | 38912 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing:  |
+| UE-RUN-C03:PROG | C03 | 264192 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by / [STOP] 0B, 65B nor a user break: not measured / [STOP] at P=162465: A=000007 D=000014 T=000000 X=131360 B=13 |
+| UE-RUN-NO-B02:PROG | B02 | 228464 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by / [STOP] 0B, 65B nor a user break: not measured / [STOP] at P=115757: A=000007 D=000014 T=000000 X=115174 B=11 |
+| UEER-RENAME-D00:PROG | D00 | 40960 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 10: prints nothing:  |
+| UTBILDNING:PROG | - | 97356 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by / [STOP] 0B, 65B nor a user break: not measured / [STOP] at P=131427: A=000007 D=000027 T=000000 X=004153 B=00 |
+| UUU:BPUN | - | 1825 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 10: starts: DESTINATION FILE: |
+| VALLEY:PROG | - | 98816 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: starts:            Do you wish to enter an old character?H |
+| VERSATEST-2297A:BPUN | A | 15650 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: starts: VERSATEC PRINTER/PLOTTER TESTPROGRAM / HAR-2297A    JAN. 4, 1979 / WHAT IS THE FILENAME OF THE VERSATEC? :HELP |
+| VERSATEST-C:BPUN | C | 15832 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: starts: VERSATEC PRINTER/PLOTTER TESTPROGRAM / HAR-2297C / ISSUED : 1 FEBRUARY  1983 / WHAT IS THE FILENAME OF THE VERSATEC? :HELP |
+| VISI-SERVER-A05:PROG | A05 | 358400 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] 200B XMSGFunction: XROUT: XSCRS *VISSERVER without parameter 2 and / [STOP] parameter 3 = 1: not measured / [STOP] at P=110521: A=000000 D=000000 T=002014 X=000002 B=110277 L=111035 |
+| WERRA-TEXT-PROC:PROG | - | 60928 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 10: prints nothing:  |
+| X-TEST:PROG | - | 56832 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 10: starts:  / Give no. of b.t.u. delay between XMSG-calls:HELP |
+| XCOM-L02:PROG | L02 | 182272 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: RED, stop: [STOP] UEAdministrator (321B) function 7 after a program that ended neither by / [STOP] 0B, 65B nor a user break: not measured / [STOP] at P=040774: A=000007 D=000013 T=000000 X=003542 B=00 |
+| YATZY:PROG | - | 55296 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: starts: HELP |
+| Z:PROG | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 10: prints nothing:  |
+| NDP-COMPILER-E:PROG | E | 67584 | root copy of 2026-12-09 (archived); also on disc 4 | USER-ENVIRONMENT | - | round 10: starts: NDP Table Compiler - Version 5.3 AUGUST 1, 1986 / NDP:HELP |
+| UE-MENU-C00:PROG | C00 | 738 | root copy of 2026-12-09 (archived); also on disc 4 | USER-ENVIRONMENT | - | round 10: RED, stop: [STOP] CallCommand (70B) from an ND-100 program: 'UE-RUN' may name a program the / [STOP] frontend cannot start (a shortened name?) / [STOP] at P=000034: A=000100 D=000046 T=000000 X=000110 |
+| UE-ST-LAMU-C01:PROG | C01 | 137216 | root copy of 2026-12-09 (archived); also on disc 4 | USER-ENVIRONMENT | - | round 10: starts: ERROR 00 AT     15; ILLEGAL MONITOR CALL / 342 |
+| ERFAR-S:PROG | S | 97408 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: RED, stop: [STOP] GetUserEntry (44B): the entry of UTILITY cannot be given: USERS.JSON: / [STOP] ndfs.enter_count of user UTILITY is not there / [STOP] at P=135303: A=004070 D=000037 T=000000 X=005537 |
+| KBS-PAD-GATE-A00:PROG | A00 | 106052 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: starts: COSMOS BYGG-PAD Program Version B02Prel June 27, 1990 / Special issue to test FUNCTION-KEY Filter. / X29-PAD:HELP |
+| OEB-FIRE1-A00:PROG | A00 | 397312 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: starts: NO SUCH SEGMENT NAME |
+| OEB-FIRE2-EN-A00:PROG | A00 | 401408 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: prints nothing:  |
+| OWS-MAIN-B00:PROG | B00 | 399360 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: prints nothing:  |
+| OWS-UTIL-B00:PROG | B00 | 397312 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: prints nothing:  |
+| PC-FT-B00:PROG | B00 | 264192 | root copy of 2026-12-09 (archived); also on disc 6,4 | UTILITY | - | round 10: RED, stop: [STOP] 200B XMSGFunction: XFCLS of port 000000B: the answer is not measured / [STOP] at P=062476: A=000000 D=000000 T=000013 X=001111 B=001275 L=022401 |
+| REMOTE2-B02:PROG | B02 | 264192 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: starts: Vilken maskin ska du till ? HELP |
+| SNA-3270-SW-C032:PROG | - | 249856 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: RED, stop:  / [STOP] TerminalLineInfo (332B) of a device other than 1 was not measured / [STOP] at P=167435: A=000001 D=001000 T=000046 X=167014 B=001366 L=153332 |
+| TO-B06:PROG | B06 | 104008 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: RED, stop: [STOP] GetUserEntry (44B): the entry of UTILITY cannot be given: USERS.JSON: / [STOP] ndfs.enter_count of user UTILITY is not there / [STOP] at P=135303: A=004070 D=000037 T=000000 X=005537 |
+| XBU0001R:PROG | - | 34816 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: RED, stop: [STOP] LAMUFunction (315B) from an ND-100 program, function 12B with 0B 1B 100B, / [STOP] is not built / [STOP] at P=027526: A=004052 D=000003 T=000004 X=004056 B=004244 L=013642 |
+| XCL001FD:PROG | - | 276480 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: starts: 1996-12-14 00:32:29  424B / ERROR CODE OUTSIDE RANGE / 1757B |
+| XDA0002:BPUN | - | 82053 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: stops on a file: END OF FILE |
+| XIN0001U-A00:PROG | A00 | 305152 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: RED, stop:  / [STOP] OpenFileInfo (257B) from an ND-100 program with a type, a user or quotes / [STOP] in the name was not measured / [STOP] at P=077351: A=117776 D=000046 T=000112 X=120000 B=120136 L |
+| ZSB0001:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: stops on a file: END OF FILE / USER BREAK AT    3616B |
+| ZST0001B:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: starts: HELP |
+| ZX-ALL:PROG | - | 264192 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - | round 10: starts: HELP |
 
 ## Where each program goes (round 3, 2026-12-13)
 
