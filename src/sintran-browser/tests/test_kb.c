@@ -675,9 +675,46 @@ static void test_sys_segnames(void)
     CHECK(kb_segment_disk_name(a, "122-S3SEVMS") &&
           strcmp(kb_segment_disk_name(a, "122-S3SEVMS"), "S3SPWRS") == 0);
     CHECK(kb_segment_disk_name(a, "134-SNA3270") == NULL);
+    /* -v listing: word 6 (SGSTA) read; L07 006 S3FS 062001, 003 S3CP 162000, 001 with no
+     * flag column 161000 (ring 1), 032 S3RTACC 000000 */
+    ds = kb_disksegs_find(&l, 006);
+    CHECK(ds && ds->has_sgsta && ds->sgsta == 0062001 && strcmp(ds->flags, "5OK") == 0);
+    ds = kb_disksegs_find(&l, 003);
+    CHECK(ds && ds->has_sgsta && ds->sgsta == 0162000);
+    ds = kb_disksegs_find(&l, 001);
+    CHECK(ds && ds->has_sgsta && ds->sgsta == 0161000 && ds->flags[0] == '\0');
+    ds = kb_disksegs_find(&l, 032);
+    CHECK(ds && ds->has_sgsta && ds->sgsta == 0 && ds->flags[0] == '\0');
+    {
+        const cJSON *o = cJSON_GetArrayItem(a, 0), *f; /* M06 076, SGSTA 162000 */
+        CHECK(strcmp(cJSON_GetObjectItemCaseSensitive(o, "disk_sgsta")->valuestring,
+                     "162000") == 0);
+        f = cJSON_GetObjectItemCaseSensitive(o, "disk_sgsta_fields");
+        CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(f, "write_permit")));
+        CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(f, "read_permit")));
+        CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(f, "fetch_permit")));
+        CHECK(cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(f, "written_in_page")));
+        CHECK_INT((int)cJSON_GetObjectItemCaseSensitive(f, "ring")->valuedouble, 2);
+    }
     cJSON_Delete(a);
     kb_disksegs_free(&l);
     kb_disksegs_free(&m);
+}
+
+/* 3COMT ends at the first record whose word 0 is 177777 (COMAB): L07 record 255 at 054073
+ * is the last; the service command rule would go on to 054127 */
+static void test_sys_comt_end(void)
+{
+    kb_inputs in;
+    kb_image c;
+    uint16_t end = 0;
+    memset(&in, 0, sizeof(in));
+    CHECK_INT(sys_load(&c, "l07", "comtend"), 0);
+    CHECK_INT((int)kb_name_table_walk(&in, &c, 0054073, 1, &end), 1);
+    CHECK_INT(end, 0054077);
+    CHECK_INT((int)kb_name_table_walk(&in, &c, 0054073, 0, &end), 7);
+    CHECK_INT(end, 0054127);
+    kb_image_free(&c);
 }
 
 /* The command dispatcher in 003 and the service command call, read word by word: the check
@@ -791,7 +828,8 @@ static void test_sys_seeds(void)
     si.s003.id = 8;
     kb_system_seeds(&in, &si, NULL, no_segment, NULL, &xs);
     e = kb_xseeds_find(&xs, 'C', 0);
-    CHECK(e && e->addr == 0070134 && e->img == &si.s003 && e->view == &si.s003 && e->pt == -1);
+    CHECK(e && e->addr == 0070134 && e->img == &si.s003 && e->view == &si.s003 && e->pt == 011 &&
+          e->level == 1);
     e = kb_xseeds_find(&xs, 'C', 1);
     CHECK(e && e->addr == 0070530 && e->img == NULL && e->why &&
           strstr(e->why, "not a word of the segment"));
@@ -821,6 +859,7 @@ static const ptest_case cases[] = {
     {"kb_sys_errors", test_sys_errors},
     {"kb_sys_fields", test_sys_fields},
     {"kb_sys_segnames", test_sys_segnames},
+    {"kb_sys_comt_end", test_sys_comt_end},
     {NULL, NULL},
 };
 

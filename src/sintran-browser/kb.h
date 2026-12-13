@@ -177,6 +177,7 @@ typedef struct
     const kb_image *img;  /* image the start word is read from */
     const kb_image *view; /* main image of the page table it runs in */
     int pt;               /* page table number, -1 = not read from the bytes */
+    int level;            /* program level it runs on, 0 = not known */
     const char *pt_source;
     const char *why;
     char what[96]; /* entry_of text */

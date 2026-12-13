@@ -447,12 +447,21 @@ static int in_image(const kb_image *img, uint16_t a)
     return img && img->words && a >= img->load && kb_image_word(img, a, &w);
 }
 
+/* Measured live by the carving session 2026-12-13 on K05, L07 and M06 (15 of 15, and a check
+ * with a wrong page table stayed silent): PCR 045606 (level 1, page table 11) at the dispatcher
+ * call (K05 045610, L07 051717, M06 057556), the service command call (122426, 044500, 044702)
+ * and in the routines (DATCL, LIST-TIME-QUEUE, LIST-SERVICE-COMMANDS, ...), the code there equal
+ * to the carved image; word 1 = 177777: PCR 021606 (level 1, page table 4) in 006-S3FS (K05
+ * LIST-DIRECTORIES-ENTERED stopped at 131322 holding 174020, the word of the 006 image). */
 static const char src_cmd[] =
-    "3COMT word 1 = 0: called by JPL I ,B -177 in the dispatcher of 003, so it runs in the page "
-    "table that dispatcher's code runs in, which holds 003 at this address";
-static const char src_svc[] = "called by JPL ,X 0 in the service command code of the segment "
-                              "that holds the table, so it runs in the page table that code "
-                              "runs in, which holds that segment at this address";
+    "3COMT word 1 = 0, called by JPL I ,B -177 in the dispatcher of 003: level 1, page table 11 "
+    "(PCR 045606 measured live on K05, L07 and M06 at the call and in the routines)";
+static const char src_svc[] =
+    "service command, called by JPL ,X 0 in the segment that holds the table: level 1, page "
+    "table 11 (PCR 045606 measured live on K05, L07 and M06)";
+static const char src_fs[] =
+    "3COMT word 1 = 177777: word 2 is the routine, in 006-S3FS: level 1, page table 4 (PCR "
+    "021606 measured live on K05, L07 and M06)";
 static const char src_rt[] = "RT word 16 bits 14-11 (proven against LIST-RT-DESCRIPTION on "
                              "running systems by the carving session)";
 
@@ -541,6 +550,7 @@ static void rt_seeds(const kb_inputs *in, const sysver *sv, const cJSON *segname
 
 /* index of every entry of a 4-word name table, as command_table walks it */
 static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t at, int is_comt,
+                            int comab_end,
                             const biglinks *bl, size_t *count, size_t *linked, cJSON *src,
                             const char *key);
 
@@ -553,7 +563,7 @@ static void table_seeds(const kb_inputs *in, const kb_image *img, uint16_t at, c
     cJSON *arr, *o;
     unsigned i = 0;
     memset(&none, 0, sizeof(none));
-    arr = command_table(in, img, at, 0, &none, &cnt, &lk, tmp, "x");
+    arr = command_table(in, img, at, 0, kind == 'C', &none, &cnt, &lk, tmp, "x");
     cJSON_ArrayForEach(o, arr)
     {
         const cJSON *wa = cJSON_GetObjectItemCaseSensitive(o, "words");
@@ -561,6 +571,7 @@ static void table_seeds(const kb_inputs *in, const kb_image *img, uint16_t at, c
         uint16_t w2 = oct16(cJSON_GetArrayItem(wa, 2)->valuestring);
         kb_xseed *e = xseed_new(out, kind, i, w2);
         const cJSON *nm = cJSON_GetObjectItemCaseSensitive(o, "name");
+        int filsys = 0;
         if (!e)
         {
             break;
@@ -581,8 +592,7 @@ static void table_seeds(const kb_inputs *in, const kb_image *img, uint16_t at, c
                 e->why = "word 2 is a MON number, run by EXR in the dispatcher: not a routine";
                 break;
             case KB_CMD_FILSYS:
-                e->why = "word 1 is 177777: called through FILSYS (resident) and CMMON in "
-                         "006-S3FS; how FILSYS passes the address on is not read";
+                filsys = 1; /* word 2 is the routine, in 006-S3FS (page table 4) */
                 break;
             case KB_CMD_NONE:
                 e->why = "word 1 is neither 0 nor 177777 and word 2 is not a MON number: the "
@@ -597,12 +607,33 @@ static void table_seeds(const kb_inputs *in, const kb_image *img, uint16_t at, c
         {
             e->why = "word 2 is 0";
         }
-        if (!e->why)
+        if (!e->why && filsys)
+        {
+            const kb_image *v4 = kb_pt_image(in, 4);
+            const kb_image *i4 = v4 ? kb_view_image(v4, w2) : NULL;
+            if (i4 && i4 == v4)
+            {
+                e->img = i4;
+                e->view = v4;
+                e->pt = 4;
+                e->level = 1;
+                e->pt_source = src_fs;
+                (void)snprintf(e->what, sizeof(e->what), "command %s",
+                               cJSON_IsString(nm) ? nm->valuestring : "(no name)");
+            }
+            else
+            {
+                e->why = "word 1 is 177777: word 2 is not a word of 006-S3FS";
+            }
+        }
+        else if (!e->why)
         {
             if (in_image(img, w2))
             {
                 e->img = img;
                 e->view = img;
+                e->pt = 011;
+                e->level = 1;
                 e->pt_source = kind == 'C' ? src_cmd : src_svc;
                 (void)snprintf(e->what, sizeof(e->what), "%s %s", kind == 'C' ? "command" :
                                                                   "service command",
@@ -655,6 +686,30 @@ const kb_xseed *kb_xseeds_find(const kb_xseeds *x, char kind, unsigned index)
         }
     }
     return NULL;
+}
+
+/* page table and level of an entry's routine, as kb_system_seeds decided them (null when the
+ * routine is not used: a MON number, word 2 0, ...; *_why_null names the reason) */
+static void add_run_fields(cJSON *o, const kb_inputs *in, char kind, unsigned index)
+{
+    const kb_xseed *e = kb_xseeds_find(in->xseeds, kind, index);
+    if (e && e->img && e->pt >= 0)
+    {
+        char b[16];
+        (void)snprintf(b, sizeof(b), "%o", (unsigned)e->pt);
+        cJSON_AddStringToObject(o, "page_table_number", b);
+        cJSON_AddNumberToObject(o, "level", e->level);
+        cJSON_AddStringToObject(o, "page_table_source", e->pt_source ? e->pt_source : "");
+        cJSON_AddNullToObject(o, "page_table_why_null");
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "page_table_number");
+        cJSON_AddNullToObject(o, "level");
+        cJSON_AddNullToObject(o, "page_table_source");
+        cJSON_AddStringToObject(o, "page_table_why_null",
+                                e && e->why ? e->why : "no routine decided for this entry");
+    }
 }
 
 /* routine link of one entry: targets in the decided image, or null and why_key = the reason */
@@ -1005,10 +1060,19 @@ static cJSON *devices(const kb_inputs *in, const sysver *sv, const biglinks *bl,
 /* ---------- name tables ---------- */
 
 /* Commands (3COMT) and service commands: 4-word entries until the name word does not point
- * at a text ending in ', or the entry reaches the lowest name text seen. A name word 177777
- * followed by another entry is an entry without a name (L07 054077, before PRINT-ERROR-LOG);
- * a name word 177777 followed by no entry ends the table (K05 047752, L07 054127). */
+ * at a text ending in ', or the entry reaches the lowest name text seen.
+ * comab_end (3COMT): the first record whose word 0 is 177777 ends the table. That is the rule of
+ * the walk in COMAB / ABLOO, which SINCO (the command line) and RECOVER call; no other walk of
+ * 3COMT is known (the only word 052077 in L07 003 is name text, at 034731):
+ * LDA ,X 0; SAT -1; SKP IF DA UEQ ST; JMP to the return (A := B-200 ...; JMP I ,B -36) -
+ * K05 076040-076044 (return 076077), L07 035365-035371 (035424), M06 035414-035420 (035453),
+ * the same words in all three (read in the carved
+ * 003 images 2026-12-13; NDInsight L-VSX-500 re/command-processor/ITEM2-NAME-COMPARE-COMAB.md
+ * section 4). The records after it (L07 054103 on) are never reached by that walk.
+ * Service commands (not comab_end): a name word 177777 followed by another entry is an entry
+ * without a name; one followed by no entry ends the table. The walk of that table is not read. */
 static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t at, int is_comt,
+                            int comab_end,
                             const biglinks *bl, size_t *count, size_t *linked, cJSON *src,
                             const char *key)
 {
@@ -1027,6 +1091,11 @@ static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t a
         if (a >= lowest)
         {
             why = "reached the first name text";
+            break;
+        }
+        if (comab_end && kb_image_word(img, a, &w[0]) && w[0] == 0177777u)
+        {
+            why = "177777: COMAB stops at the first record whose word 0 is 177777";
             break;
         }
         if (kb_image_word(img, a, &w[0]) && w[0] == 0177777u)
@@ -1084,6 +1153,7 @@ static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t a
             cJSON_AddItemToObject(o, "routine_names", names_at(&in->syms, w[2], NULL));
             add_link(o, in, bl, 'C', (unsigned)i, "routine_targets", "routine_why_null", linked,
                      &nwhy);
+            add_run_fields(o, in, 'C', (unsigned)i);
             if (w[2] != 0 && (w[2] & 0177400u) == 0)
             {
                 /* the dispatcher's mask (kb_cmd_dispatch_check) is 177400 in all three */
@@ -1102,6 +1172,7 @@ static cJSON *command_table(const kb_inputs *in, const kb_image *img, uint16_t a
             cJSON_AddItemToObject(o, "routine_names", names_at(&in->syms, w[2], NULL));
             add_link(o, in, bl, 'S', (unsigned)i, "routine_targets", "routine_why_null", linked,
                      &nwhy);
+            add_run_fields(o, in, 'S', (unsigned)i);
         }
         cJSON_AddItemToArray(arr, o);
         a += 4;
@@ -1355,6 +1426,10 @@ int kb_disksegs_load(kb_disksegs *d, const char *path)
         {
             continue; /* the closing text lines */
         }
+        if (strcmp(flags, "SEGLI") == 0)
+        {
+            flags[0] = '\0'; /* no flag: the -v record words follow the disk page */
+        }
         if (kb_disksegs_find(d, num))
         {
             continue; /* printed twice: keep the first */
@@ -1384,6 +1459,17 @@ int kb_disksegs_load(kb_disksegs *d, const char *path)
             s->madr = madr;
             (void)snprintf(s->disk_page, sizeof(s->disk_page), "%s", dp);
             (void)snprintf(s->flags, sizeof(s->flags), "%s", nf >= 8 ? flags : "");
+            {
+                /* ndtool -v: "SGSTA 162000" (norskdata-ndfs ndfs-c/src/sintran_segments.c reads
+                 * it at byte 12 of the record, word 6) */
+                const char *g = strstr(line, " SGSTA ");
+                unsigned v;
+                if (g && sscanf(g + 7, "%o", &v) == 1 && v <= 0177777u)
+                {
+                    s->has_sgsta = 1;
+                    s->sgsta = (uint16_t)v;
+                }
+            }
         }
     }
     fclose(f);
@@ -1425,6 +1511,63 @@ static int carved_number(const char *file, unsigned *num, const char **rest)
     *num = (unsigned)((file[0] - '0') * 64 + (file[1] - '0') * 8 + (file[2] - '0'));
     *rest = file + 4;
     return 1;
+}
+
+/* Word 6 (SGSTA) of a segment's 8-word segment table record, raw and decoded.
+ * Proven, all from NDInsight (read only):
+ *  - SGSTA = 6 in SYMBOL-1-LIST of K05, L07 and M06; ndtool reads byte 12 of the record.
+ *  - SINTRAN copies it as the page's protect word into the core map (IP-P2-SEGADM.NPL 041144
+ *    "GET PROTECT ENTRY FROM SEGMENT ENTRY", RP-P2-MONCALLS.NPL 102015
+ *    "TOSEG.SGSTATUS=:CMMELEMENT.PROTECT") and masks the low 9 bits as status bits
+ *    (IP-P2-SEGADM.NPL 036620 "A/\777 ... MASK STATUS-BITS").
+ *  - Bit names from SYMBOL-1-LIST (same values in K05, L07, M06): 5WPM 17, 5RPM 16, 5FPM 15,
+ *    5WIP 14, 5PGU 13 (octal bit numbers): the page table entry bits of the ND-100 Reference
+ *    Manual ND-06.014.2A (bits 15-13 write/read/fetch permitted, 12 written in page, 11 page used).
+ *  - Bits 10-9 = protection ring: RP-P2-SEGADM.NPL 067027 "IF A/\3000><0 GO ERRRIL % ILLEGAL
+ *    RING" and 071146 "IF A SHZ -11/\3><0 ... % RING ><0 ?", on SGSTA; the same bits are the ring
+ *    in the manual's page table entry.
+ *  - Status bits: 5NCLS(EG) 0 ("THIS SEGMENT SHOULD NOT BE CLEARED OUT NOW", IP-P2-SEGADM.NPL
+ *    035264), 5FIX 1 ("SET SEGMENT FIXED", RP-P2-MONCALLS.NPL 077213), 5SPTF(IXED) 3 ("IF
+ *    SEGMENT IS FIXED IN PIT", IP-P2-SEGADM.NPL 035714). The NPL source is version L (not L07
+ *    exactly, NPL-SOURCE/README.md); the bit values are read from each version's list. */
+static void add_sgsta(cJSON *o, const kb_diskseg *ds)
+{
+    cJSON *f;
+    unsigned w, other;
+    if (!ds || !ds->has_sgsta)
+    {
+        cJSON_AddNullToObject(o, "disk_sgsta");
+        cJSON_AddNullToObject(o, "disk_sgsta_fields");
+        cJSON_AddStringToObject(o, "disk_sgsta_why_null",
+                                ds ? "the saved listing has no record words (not ndtool -v)"
+                                   : "segment number not on the pack");
+        return;
+    }
+    w = ds->sgsta;
+    add_oct(o, "disk_sgsta", w);
+    f = cJSON_AddObjectToObject(o, "disk_sgsta_fields");
+    cJSON_AddBoolToObject(f, "write_permit", (w >> 15) & 1u);
+    cJSON_AddBoolToObject(f, "read_permit", (w >> 14) & 1u);
+    cJSON_AddBoolToObject(f, "fetch_permit", (w >> 13) & 1u);
+    cJSON_AddBoolToObject(f, "written_in_page", (w >> 12) & 1u);
+    cJSON_AddBoolToObject(f, "page_used", (w >> 11) & 1u);
+    cJSON_AddNumberToObject(f, "ring", (double)((w >> 9) & 3u));
+    add_oct(f, "status_bits", w & 0777u);
+    cJSON_AddBoolToObject(f, "not_cleared_out_5NCLSEG", w & 1u);
+    cJSON_AddBoolToObject(f, "fixed_5FIX", (w >> 1) & 1u);
+    cJSON_AddBoolToObject(f, "fixed_in_page_table_5SPTFIXED", (w >> 3) & 1u);
+    other = w & 0777u & ~013u;
+    if (other)
+    {
+        add_oct(f, "status_bits_unnamed", other);
+        cJSON_AddStringToObject(f, "status_bits_unnamed_why",
+                                "no symbol for these bits is found used on SGSTA in the NPL "
+                                "source; meaning not proven");
+    }
+    else
+    {
+        cJSON_AddNullToObject(f, "status_bits_unnamed");
+    }
 }
 
 cJSON *kb_segment_names(const kb_seginfo *segs, size_t nsegs, const kb_disksegs *d)
@@ -1480,6 +1623,7 @@ cJSON *kb_segment_names(const kb_seginfo *segs, size_t nsegs, const kb_disksegs 
             cJSON_AddNumberToObject(o, "disk_madr", (double)ds->madr);
             cJSON_AddStringToObject(o, "disk_page", ds->disk_page);
             cJSON_AddStringToObject(o, "disk_flags", ds->flags);
+            add_sgsta(o, ds);
         }
         else
         {
@@ -1490,6 +1634,7 @@ cJSON *kb_segment_names(const kb_seginfo *segs, size_t nsegs, const kb_disksegs 
             cJSON_AddNullToObject(o, "disk_madr");
             cJSON_AddNullToObject(o, "disk_page");
             cJSON_AddNullToObject(o, "disk_flags");
+            add_sgsta(o, NULL);
         }
         cJSON_AddBoolToObject(o, "agree", agree);
         if (!ds)
@@ -1546,6 +1691,7 @@ cJSON *kb_segment_names(const kb_seginfo *segs, size_t nsegs, const kb_disksegs 
         cJSON_AddNumberToObject(o, "disk_madr", (double)ds->madr);
         cJSON_AddStringToObject(o, "disk_page", ds->disk_page);
         cJSON_AddStringToObject(o, "disk_flags", ds->flags);
+        add_sgsta(o, ds);
         cJSON_AddBoolToObject(o, "agree", 0);
         cJSON_AddStringToObject(o, "note", "not carved");
         cJSON_AddItemToArray(arr, o);
@@ -1678,7 +1824,7 @@ cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON 
     {
         cJSON_AddStringToObject(src, "commands_symbol_check", "3COMT in SYMBOL-1-LIST");
     }
-    cJSON_AddItemToObject(doc, "commands", command_table(in, &si->s003, sv->comt, 1, &bl, &ncom,
+    cJSON_AddItemToObject(doc, "commands", command_table(in, &si->s003, sv->comt, 1, 1, &bl, &ncom,
                                                          &ncoml, src, "commands"));
     cJSON_AddNumberToObject(cnt, "commands", (double)ncom);
     cJSON_AddNumberToObject(cnt, "command_routines_in_routines", (double)ncoml);
@@ -1688,8 +1834,9 @@ cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON 
     cJSON_AddItemToObject(doc, "kernel_variables", kernel_vars(in, fimg, sv->kvar, cnt, src));
     add_oct(src, "service_commands", sv->svc);
     cJSON_AddStringToObject(src, "service_commands_segment", fimg->name);
-    cJSON_AddItemToObject(doc, "service_commands", command_table(in, fimg, sv->svc, 0, &bl, &nsvc,
-                                                                 &nsvcl, src, "service_commands"));
+    cJSON_AddItemToObject(doc, "service_commands",
+                          command_table(in, fimg, sv->svc, 0, 0, &bl, &nsvc, &nsvcl, src,
+                                        "service_commands"));
     cJSON_AddNumberToObject(cnt, "service_commands", (double)nsvc);
     {
         /* null reasons of the command and service command routine links */
@@ -1733,8 +1880,17 @@ cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON 
     {
         cJSON *so = cJSON_AddObjectToObject(src, "segment_names");
         cJSON_AddStringToObject(so, "from",
-                                "ndtool --segments, saved in tests/sintran-browser/"
+                                "ndtool -v --segments, saved in tests/sintran-browser/"
                                 "disk-segments-<version>.txt");
+        cJSON_AddStringToObject(
+            so, "sgsta",
+            "disk_sgsta = word 6 of the segment table record as on the pack (SGSTA = 6 in "
+            "SYMBOL-1-LIST). SINTRAN copies it into the core map as the protect word of the "
+            "segment's pages. Fields: bits 15-11 5WPM 5RPM 5FPM 5WIP 5PGU (SYMBOL-1-LIST), the "
+            "page table bits of the ND-100 Reference Manual; bits 10-9 ring (RP-P2-SEGADM.NPL "
+            "067027, 071146); bits 8-0 status (IP-P2-SEGADM.NPL 036620): 0 5NCLSEG, 1 5FIX, "
+            "3 5SPTFIXED; other status bits not named. The running system changes the word "
+            "(5FIX is set at run time, RP-P2-MONCALLS.NPL 077213): this is the pack's copy.");
         cJSON_AddStringToObject(so, "image", disk->image);
         cJSON_AddStringToObject(so, "read", disk->read);
         cJSON_AddStringToObject(so, "sha1", disk->sha1);
@@ -1746,4 +1902,24 @@ cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON 
     cJSON_AddNumberToObject(cnt, "segments", cJSON_GetArraySize(segnames));
     biglinks_free(&bl);
     return doc;
+}
+
+size_t kb_name_table_walk(const kb_inputs *in, const kb_image *img, uint16_t at, int comab_end,
+                          uint16_t *end)
+{
+    biglinks none;
+    size_t cnt = 0, lk = 0;
+    cJSON *src = cJSON_CreateObject();
+    cJSON *arr;
+    const cJSON *e;
+    memset(&none, 0, sizeof(none));
+    arr = command_table(in, img, at, 0, comab_end, &none, &cnt, &lk, src, "x");
+    e = cJSON_GetObjectItemCaseSensitive(src, "x_end");
+    if (end)
+    {
+        *end = cJSON_IsString(e) ? oct16(e->valuestring) : 0;
+    }
+    cJSON_Delete(arr);
+    cJSON_Delete(src);
+    return cnt;
 }

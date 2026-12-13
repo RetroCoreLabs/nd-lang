@@ -23,6 +23,9 @@ typedef struct
     unsigned madr;
     char disk_page[16]; /* a number, or "memory" */
     char flags[16];
+    int has_sgsta;  /* 1 when the listing is from ndtool -v (record words printed) */
+    uint16_t sgsta; /* word 6 of the 8-word segment table record (symbol SGSTA = 6 in
+                     * SYMBOL-1-LIST of K05, L07 and M06), as it stands on the pack */
 } kb_diskseg;
 
 typedef struct
@@ -130,5 +133,11 @@ const kb_xseed *kb_xseeds_find(const kb_xseeds *x, char kind, unsigned index);
 cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON *bigdoc,
                        const cJSON *segnames, const kb_disksegs *disk);
 /* The routine links use in->xseeds (kb_system_seeds of the same run); NULL: no links. */
+
+/* Walk a 4-word name table at `at` in img as the system file does; returns the entry count and
+ * sets *end to the address that ended the walk. comab_end: the 3COMT rule (the first record
+ * whose word 0 is 177777 ends it, as COMAB does); 0: the service command rule. */
+size_t kb_name_table_walk(const kb_inputs *in, const kb_image *img, uint16_t at, int comab_end,
+                          uint16_t *end);
 
 #endif /* KB_SYSTEM_H */

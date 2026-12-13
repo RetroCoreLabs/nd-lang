@@ -537,8 +537,8 @@ static cJSON *targets_json(const kb_rset *rs, const uint32_t *idx, size_t n, cJS
 static void add_pt_fields(cJSON *o, int pt, const char *src)
 {
     /* 15 IPIT only comes from the interrupt rule (doc 36 section 2), never from MPPTA */
-    /* 11: an RT program's own page table (RT word 16), only from kb_system_seeds */
-    const char *nm = pt == 015 ? "15 IPIT" : pt == 011 ? "11 RT program" : pt_name(pt);
+    /* 11: RT word 16 of an RT program, and (K05, measured) the command processor 003 on level 1 */
+    const char *nm = pt == 015 ? "15 IPIT" : pt == 011 ? "11" : pt_name(pt);
     if (nm)
     {
         cJSON_AddStringToObject(o, "page_table", nm);
@@ -1523,7 +1523,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
             {
                 seed_add(&seeds, kb_rset_add(rs, x->addr, x->img, x->view, x->pt, x->pt_source,
                                              NULL),
-                         x->what, 0);
+                         x->what, x->level);
             }
         }
     }

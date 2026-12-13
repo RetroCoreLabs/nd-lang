@@ -185,11 +185,11 @@ A second, small file per version (0.5 to 0.6 MB). Source `src/sintran-browser/kb
 |---|---|---|---|
 | `rt_programs[]` | `044-S3IDPIT`: word 004020 = first record, 004323 = end | 26-word records; `names` = SYMBOL-2-LIST at the record address | end word |
 | `devices[]`, `device_tables[]` | 32 table addresses at 004327 (`044-S3IDPIT`); tables in the resident common code | count 100, then (input block, output block) per device; device = group * 100 + entry | a table whose count is not 100 is skipped and listed; address 0 = no table |
-| `commands[]` | `3COMT` (SYMBOL-1-LIST) in segment 003 | name address, word 1, routine, word 3 | a name word 177777 with no entry after it (one followed by an entry is an entry without a name) |
+| `commands[]` | `3COMT` (SYMBOL-1-LIST) in segment 003 | name address, word 1, routine, word 3 | the first record whose word 0 is 177777, as the walk COMAB does (K05 003 076040-076044, L07 035365-035371, M06 035414-035420: `LDA ,X 0; SAT -1; SKP IF DA UEQ ST; JMP` out). L07: 256 records, end 054077; the records after it are never reached |
 | `error_texts[]` | `014-S3ERRP` (K05 034264, L07/M06 034253) | one text pointer per index | the first text, or a pointer word 0 |
 | `field_names[]` | K05 segment 003 at 133126, L07 071 at 055270, M06 071 at 055466 | name, signed offset, type, class | 177777 |
 | `kernel_variables[]` | K05 003 at 131203, L07 071 at 053324, M06 071 at 053513 | name, address, two words given raw | 177777 |
-| `service_commands[]` | K05 003 at 117735, L07 071 at 042006, M06 071 at 042161 | name and four raw words | name word not a text |
+| `service_commands[]` | K05 003 at 117735, L07 071 at 042006, M06 071 at 042161 | name and four raw words | name word not a text; a name word 177777 followed by an entry is an entry without a name (the walk of this table is not read) |
 | `segments[]` | carved `.meta.json` files and the saved `ndtool --segments` listing | see below | - |
 
 Texts are bytes high first, ending at `'`. Not proven, so null: command parameter list and class. RT words 2
@@ -213,9 +213,9 @@ command routine runs; only those become entries of the big file (`entry_of` "RT 
   with `BSET ZRO SSPTM; AAX 1; LDF ,X 0; BSET ONE SSPTM; STF ,B -200`. Then word 2 = 0 is "COMMAND NOT
   IMPLEMENTED"; word 2 AND 177400 (the literal of the `AND`, 177400 in all three) = 0 is a MON number run by
   `EXR` (`mon`); word 1 = 0 calls word 2 by `JPL I ,B -177`; word 1 = 177777 goes through FILSYS to
-  `006-S3FS` (not followed: how FILSYS passes the address on is not read); anything else runs nothing. A `JPL`
+  `006-S3FS`: word 2 is the routine and is decoded there (measured live by the carving session: page table 4, PCR 021606, level 1; K05 LIST-DIRECTORIES-ENTERED stopped at 131322 holding 174020 as the 006 image); anything else runs nothing. A `JPL`
   routine runs in the page table the dispatcher's own code runs in, which holds 003 from 030000 up (52 pages);
-  it is decoded in 003 with nothing below it. The page table's number is not read: `page_table` is null.
+  it is decoded in 003 with nothing below it. Page table, measured live by the carving session on K05, L07 and M06 (15 of 15; a check with a wrong page table stayed silent): word-1-0 command routines and service command routines run on level 1 in page table 11 (PCR 045606; call sites K05 045610 / L07 051717 / M06 057556 and 122426 / 044500 / 044702), word-1-177777 routines on level 1 in page table 4 (PCR 021606). The big file gets `page_table` and `level`; the system file entries get `page_table_number`, `level`, `page_table_source` (null with `page_table_why_null` when no routine is used).
 - Service commands: word 2 is called by `BSET ZRO SSPTM; LDX ,X 2; BSET ONE SSPTM; JPL ,X 0` (K05 003
   122426, L07 071 044500, M06 071 044702) in the segment that holds the table, so it is decoded there. The
   condition before the call (word 3 compared with 2 and a flag word) is not decoded.
@@ -225,16 +225,30 @@ Links are matched by start and segment. Counts, run of 2026-12-13:
 | | K05 | L07 | M06 |
 |---|---|---|---|
 | RT starts linked / null (start 0, other page table) | 187 / 111 (109, 2) | 191 / 157 (153, 4) | 273 / 187 (182, 5) |
-| command routines linked / null | 124 / 128 | 128 / 134 | 128 / 134 |
-| null: MON number, through FILSYS, below 030000 | 16, 109, 3 | 16, 113, 5 | 16, 113, 5 |
+| commands (3COMT records) | 252 | 256 (was 262) | 256 (was 262) |
+| command routines linked / null | 233 / 19 | 235 / 21 | 235 / 21 |
+| null: MON number, below 030000 | 16, 3 | 16, 5 | 16, 5 |
+| word 1 177777 routines decoded in 006-S3FS | 109 | 113 | 113 |
 | service command routines linked | 82 of 82 | 83 of 83 | 85 of 85 |
-| big file routines (was 1125 / 1035 / 1089) | 1735 | 1646 | 1718 | RT `fields` take their offsets from SYMBOL-1-LIST names (`STADR`
+| big file routines (was 1735 / 1646 / 1718) | 1915 | 1824 | 1896 | RT `fields` take their offsets from SYMBOL-1-LIST names (`STADR`
 10, `SEGM1` 11, `SEGM2` 12, `INIPR` 16, ...); `start` is the `STADR` word, and `counts` says how many starts
 are a symbol address. Links: `start_routine` and `routine_targets` = the routines of the big file that start
 there (`{start, segment}`, or null); `input_interrupts` / `output_interrupts` = the big file's `interrupts[]`
 with that block (`{level, code}`). Routines not in the big file are counted, not decoded.
 
-Segment names: `tests/sintran-browser/disk-segments-<v>.txt` is `ndtool --segments` run once on the packs
+Segment protection: each `segments[]` entry has `disk_sgsta`, word 6 of the 8-word segment table record as it
+is on the pack (raw, always), and `disk_sgsta_fields`. Proof of the meaning (NDInsight, read only): `SGSTA` = 6
+in SYMBOL-1-LIST of K05, L07 and M06 (ndtool reads byte 12 of the record); SINTRAN copies the word into the core
+map as the protect word of the segment's pages (`IP-P2-SEGADM.NPL` 041144, `RP-P2-MONCALLS.NPL` 102015) and
+masks the low 9 bits as status bits (`IP-P2-SEGADM.NPL` 036620). Bits 15-11 carry the SYMBOL-1-LIST names
+`5WPM 5RPM 5FPM 5WIP 5PGU` (bit numbers 17-13 octal, the same in all three), the page table entry bits of the
+ND-100 Reference Manual ND-06.014.2A (write, read, fetch permitted, written in page, page used); bits 10-9 are
+the protection ring (`RP-P2-SEGADM.NPL` 067027 "ILLEGAL RING", 071146 "RING ><0"). Status bits named:
+0 `5NCLSEG` (not cleared out), 1 `5FIX`, 3 `5SPTFIXED` (fixed in the page table); other set status bits are given
+raw in `status_bits_unnamed` with a why text. The NPL source is version L; the bit values come from each
+version's own list. The running system changes the word (5WIP, 5PGU, 5FIX at run time): this is the pack's copy.
+
+Segment names: `tests/sintran-browser/disk-segments-<v>.txt` is `ndtool -v --segments` run once on the packs
 (BIGDISK0-K-100.IMG, SMD0-L.IMG, WD0-SINTRAN-M.IMG; image, date and sha1 in the header). A disk name is joined
 to a carved file only when the carved load address and page count equal the disk base and pages (`agree`);
 otherwise `disk_name` is null and `note` says why. With these options the big file also gets `segments[]`
