@@ -2,6 +2,62 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
+## State when the overnight run was stopped (2026-12-14, owner's order)
+
+All lanes were stopped mid-round on the owner's order to save cost. What is where:
+
+| Repository | Pushed head | CI | Left uncommitted in the working tree |
+|---|---|---|---|
+| ndmonlib | 48cbf92 | **red**: YAML copies, MON book and Documentation site failed on 48cbf92 (cause not read) | 323B handler, 347B YAML, status files, test_command_line.c (stopped lanes' half-done work) |
+| nd500x | 37ef91f (ndmonlib e6b0743) | green | docs/CURRENT-PLAN.md (not ours) |
+| nd100x | 4a0d1a4 (nd500x 37ef91f, ndmonlib e6b0743) | green | nd100x.ini, nd500x submodule work tree |
+| sintranx | a41523f (ndmonlib e6b0743, nd100x 4a0d1a4) | docs green, build still running when stopped | shell.c and test_run.c: lane B's half-built "MODE job runs after the program ends"; about 140 old untracked files |
+
+- **The owner's test build is unchanged:** `~/sintranx-test/start.sh` runs `build-20261214-r15b` (sintranx 5f24513).
+  It was not moved to a41523f: that build is not tested against the 253 rows yet.
+- **Pushed in ndmonlib after e6b0743, not yet in sintranx:** 45074c9 (232B looks up another user's file for
+  every user), 29ee931 and 01be6b6 (DELETE-USERS-FILES by type), b0d1b42 (an XROUT answer wakes a port armed with
+  XFWAK), 48cbf92 (TERMINAL-STATUS through 70B, own row).
+- **Round 16's full run** finished (counts below). Its stop lists did not all reach the current lanes.
+
+What each stopped lane was doing, for the next start:
+
+| Lane | Open at the stop |
+|---|---|
+| Test system | send round 16's stop lists; run the 253 rows on sintranx a41523f, then repoint start.sh |
+| Core | WP-PRINT protect violation at P=164000B (sintranx 35d3e6d on); WP-MAIN-N09's empty segment name; DS-LOAD-SW-D04 `SET-PAGE-TABLE 2`; MON 60B for five programs (later) |
+| MON lane 1 (below 200B) | probe MPEB run was killed; ID-TSSERVER-B03's MON 2B error 123B |
+| MON lane 2 (200B up) | SSY-SERVER-A05's 267B wait; the routed letter that wakes no XFWAK port; IDB-XREF |
+| Lane B (70B) | commit the sintranx shell side of MODE (uncommitted above); APPEND-SPOOLING-FILE |
+| Lane C | the 22 rows where lane 2 holds ESCAPE (323B loop check); F32-MAC-1628C and DMAC-1915E |
+| XMSG | COS-COSP-VSX-E02 ILLEGAL MONITOR CALL 142 and NFS-FSTAD-A00 against lane 2; VISI-SERVER-A05's XSCRS form |
+
+Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
+an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 16)
+
+The same 253 rows, runner and counting rule. **Round 15**: sintranx 8efa9e9, run before NORA-07/08/09:NORA were in
+the root. **Now**: sintranx 5f24513 (ndmonlib 45a855d, nd100x 8be200e), a fresh clone, Release build
+`build-20261214-r16`, on a copy of the owner's root with the NORA files. **Changed** counts the rows whose result is not
+the same as in round 15.
+
+| Phase | rows | starts (round 15 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 1 / 0 | 13 / 14 | 1 |
+| 2 compilers | 16 | 7 / 7 | 0 / 0 | 3 / 3 | 2 / 2 | 4 / 4 | 0 |
+| 3 NOTIS | 44 | 12 / 13 | 0 / 0 | 23 / 23 | 1 / 0 | 8 / 8 | 1 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 44 / 44 | 23 / 20 | 53 / 53 | 14 / 17 | 4 / 4 | 4 |
+
+The six changed rows are the ones that round 15 already reported on 5f24513 and after the NORA files were added.
+- COS-COSP-VSX-E02 gets past XFPRV and then stops with ERROR 00 ILLEGAL MONITOR CALL 142.
+- ID-TSSERVER-B03 gets past XFGST, prints NO ROUTINEERROR HANDLER, ERRETURN=000123B, and returns to @.
+- SSY-SERVER-A05 stops at a new place: XFGST answers 0.
+- PICDISP-07/08/09 reach 122B.
+
+No other row changed. Details: Round 16 below.
+
 ## Counts (round 15)
 
 The same 253 rows with the same runner and counting rule (round 14 below). **Round 14**: sintranx db05bfc.
