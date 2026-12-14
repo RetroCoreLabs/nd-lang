@@ -1,0 +1,27 @@
+# MB9A - MON 206B TerminationHandling (EDTRM) from an RT program (ndmonlib BUGS M152). SYSTEM RT-loads the
+# probe MB8B (tools/image/nd100-probes/MB8B.MAC, the seven EnDisFlag/Flag cases of round 8) on segment 140,
+# priority 50, ring 2, as RTE1.cmds does, and starts it with RT; its lines come out on terminal 1, where SYSTEM is.
+# ND_WORK_USER=SYSTEM, LANE2_FILES=<MB8B.BRF>=SYSTEM/MB8B:BRF (from a lane2-nd100.sh run).
+# docs/measurements/monb9-2026-12-14.md
+^@	30	SET-AVAILABLE
+LOADER	60	RT-LOADER
+\*	30	NEW-SEGMENT 140,2,,,
+ADDRESS	30	DECLARE-PROGRAM MB8B
+\*	30
+\*	60	LOAD MB8B,140,
+\*	60	END-LOAD
+PROGRAM	30	CHANGE-RT-DESCRIPTION
+PRIORITY	30	MB8B
+ONE	30	50
+TWO	30	140
+ADDRESS	30
+RING	30
+INITIAL	30	2
+ALTERNATIVE	30
+\*	30
+@	30	EXIT-LOADER
+@	30	LIST-RT-DESCRIPTION MB8B
+@	10	RT MB8B
+NEVER-PRINTED	40
+@	30	LIST-RT-DESCRIPTION MB8B
+--EXIT--	30	LOGOUT
