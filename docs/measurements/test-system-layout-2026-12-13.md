@@ -278,6 +278,16 @@ partly by the way of counting. Details: Round 12 below.
    of programs on other terminals, as on real SINTRAN; (b) sintranx also prints those lines on the program's
    own terminal (not what SINTRAN does); (c) leave them unshown. Blocks: nothing stops, but the owner cannot
    see why TELNET-SERV-B05 ends.
+21. **Which disc sintranx names for a directory (lane B round 9, `lane-b-round9-2026-12-14.md` section 2).**
+   On real SINTRAN, LIST-DIRECTORIES-ENTERED prints one line per directory, with the disc it sits on:
+   `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE` on lane 2. The disc name and unit number are given when a
+   directory is entered (ENTER-DIRECTORY). sintranx has no discs: its directory is a folder on the PC, and
+   nothing in the SINTRAN root says which disc name and unit to print. Options: (a) (recommended) always print
+   `DISC-75MB-1 UNIT 0` for the root's PACK-ONE, the same as lane 2's test system, and give an image
+   directory its own when image directories come (sintranx plan I1); (b) a new setting per directory in the
+   root that holds the disc name and unit; (c) something else. Blocks: LIST-DIRECTORIES-ENTERED for an entered
+   directory, from a program (UE-INST-C07 writes it to a file) and at the prompt, stops by name (ndmonlib BUGS
+   M140). Also on the sintranx plan, item I2.
 
 
 ## What the manuals say
