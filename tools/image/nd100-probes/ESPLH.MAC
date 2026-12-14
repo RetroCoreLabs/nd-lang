@@ -1,0 +1,77 @@
+% ESPLH - ND-100 probe: MON 33B (A 240B) in a 1-bank program, then copies the 12 words PAR..P5 (the list of ESPLE: 0, 0, 47B, 144B, 2, 1) into the same addresses behind page table 2, then gives MON 323B. Prints OK at P+1.
+% PTM is set with 174200B (BSET ONE SSPTM) and cleared with 174000B (BSET ZRO SSPTM). Ends with MON 0.
+START,  JPL     NL
+        LDA     K240
+        MON     33
+        JMP     *+1
+        LDX     KPAR
+        SAA     -14
+        STA     CNT
+CL,     LDA     ,X
+        174200
+        STA     ,X
+        174000
+        AAX     1
+        MIN     CNT
+        JMP     CL
+        LDA     KPAR
+        MON     323
+        JMP     *+1
+        SAA     117
+        JPL     OUT
+        SAA     113
+        JPL     OUT
+        MON     0
+K240,   240
+KPAR,   PAR
+KP2,    P2
+CNT,    0
+SAVX,     0
+PAR,    P0
+        P1
+        P2
+        P3
+        P4
+        P5
+P0,     0
+P1,     0
+P2,     47
+P3,     144
+P4,     2
+P5,     1
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -198,6 +198,18 @@ partly by the way of counting. Details: Round 12 below.
    session. Options: (a) (recommended) Ronny or that session commits or clears those changes, then Claude moves
    nd100x's nd500x reference to the newest nd500x; (b) leave it: sintranx's ND-500 programs keep running on
    nd500x b63cc2a. Blocks: every ND-500 fix made after nd500x b63cc2a, for sintranx.
+17. **How a floppy image is put in sintranx's floppy drive (core round 30, the TCP install's floppy item).** On
+   lane 2 the floppy drive is FLOPPY-DISC-1, unit 0; `ENTER-DIRECTORY ,FLOPPY-DISC-1,0` enters the floppy under
+   its own name (210518C03-SW-01D) and `LIST-FILES (210518C03-SW-01D:FLOPPY-USER),TERMINAL` lists its 17 files
+   (`core-round29-2026-12-14.md` section 4). sintranx has no floppy drive and no ENTER-DIRECTORY today; its files
+   are host folders. Something must say which image file is in the drive. Options: (a) (recommended) a setting in
+   the root, `SINTRANX/settings/FLOPPY.json`, naming the image file for FLOPPY-DISC-1 unit 0; sintranx reads it at
+   start, and ENTER-DIRECTORY then reads the image's directory with the norskdata-ndfs library, which ndmonlib
+   would carry as a new external; changing the floppy = edit the file and restart. (b) a sintranx command of its
+   own to put an image in the drive while it runs (real SINTRAN has no such command; the operator changes the
+   disc by hand). (c) unpack the image into a host folder first and treat that folder as the floppy (no
+   norskdata-ndfs in ndmonlib, but writes to the floppy are not the image's). Blocks: ENTER-DIRECTORY,
+   LIST-DIRECTORIES-ENTERED and file access by (directory:user)name on a floppy, so the TCP install from floppies.
 
 
 ## What the manuals say
