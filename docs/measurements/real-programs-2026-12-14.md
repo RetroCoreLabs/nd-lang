@@ -10,7 +10,7 @@ program of several, so a link of one alone has undefined names on both real tool
 
 "Equal" for the ND-500 is the method of `tests/bytes/bytes_nd500.c` (program bytes, data bytes, start address
 and exported names, address fields by what they point at), run on the 12 current sources with the new real
-objects as goldens. The ND-100 objects were not compared byte for byte in this round.
+objects as goldens. The ND-100 objects were compared afterwards the same day, by the rule of the BRF level of `e2e_nd100`: the unit as a loaded image, every word with its kind (plain, relative, address of a named symbol) and every entry with its address (`tools/oracle/nd100-diff/imgcmp.py`, `brfdump` of a fresh Debug build). Real objects: PLANC-100 F through `tools/oracle/planc100-oracle.sh --batch`, `ORACLE_NO_RUN=1`, `ORACLE_INCLUDE` a folder with ndchat's `src/include` files and the ND-100 `src/include/100/VTKEY.DEFS`, ndchat commit e71aed6; 11 of the 12 went from the shell lane to SINTRAN because the pack's SYSTEM holds files of those names. 0 diagnostics on all 12. Ours: `planc --target 100` with the same include folder, `nd100-as -u`, `aout2brf`. All 12 are the same image. The load of each alone failed on undefined names on the real side, as expected for one module of several.
 
 ## Before this round the real runs on these sources were wrong
 
@@ -26,23 +26,23 @@ messages are the saved `.diag`, line for line.
 
 ## The table
 
-| Program | Lines | PLANC-500 G | PLANC-100 F | Ours, ND-500 | Ours, ND-100 | ND-500 code equal? |
-|---|---|---|---|---|---|---|
-| Chat client (CHAT) | 7015 | 0 messages | 0 messages | 0 messages | 0 messages | equal |
-| Chat server (CHATSV) | 7871 | 0 | 0 | 0 | 0 | equal |
-| Chat monitor (CHATMON) | 1315 | 0 | 0 | 0 | 0 | equal |
-| Chat screen part (CHATUI) | 1152 | 0 | 0 | 0 | 0 | equal |
-| Chat arrivals (CHATARR) | 1073 | 0 | 0 | 0 | 0 | equal |
-| Chat test program (CHATTST) | 869 | 0 | 0 | 0 | 0 | equal |
-| Chat message kinds (CHATLIB) | 776 | 0 | 0 | 0 | 0 | equal |
-| Chat VT test (CHATVT) | 340 | 0 | 0 | 0 | 0 | equal |
-| Chat key test (CHATKT) | 287 | 0 | 0 | 0 | 0 | equal |
-| Chat XMSG layer (CHATXMS) | 212 | 0 | 0 | 0 | 0 | equal (differed at line 66 before the B30 fix, below) |
-| Keyboard probe (KEYPROB) | 193 | 0 | 0 | 0 | 0 | equal |
-| Chat client test (CHATCTST) | 192 | 0 | 0 | 0 | 0 | equal |
-| **Chat, all 12** | **21,295** | 12 clean | 12 clean | 12 clean | 12 clean | **12 of 12 equal** |
-| Tutorial, real G clean | 3541 in 174 programs | clean | - | 174 compile | 111 compile, **63 refused** (1372 lines) | not measured |
-| Tutorial, real G has an error | 491 in 38 programs | error | - | 37 refused, 1 accepted (T1604: the names file was given to ours, the real run had none) | - | - |
+| Program | Lines | PLANC-500 G | PLANC-100 F | Ours, ND-500 | Ours, ND-100 | ND-500 code equal? | ND-100 code equal? |
+|---|---|---|---|---|---|---|---|
+| Chat client (CHAT) | 7015 | 0 messages | 0 messages | 0 messages | 0 messages | equal | equal |
+| Chat server (CHATSV) | 7871 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat monitor (CHATMON) | 1315 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat screen part (CHATUI) | 1152 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat arrivals (CHATARR) | 1073 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat test program (CHATTST) | 869 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat message kinds (CHATLIB) | 776 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat VT test (CHATVT) | 340 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat key test (CHATKT) | 287 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat XMSG layer (CHATXMS) | 212 | 0 | 0 | 0 | 0 | equal (differed at line 66 before the B30 fix, below) | equal |
+| Keyboard probe (KEYPROB) | 193 | 0 | 0 | 0 | 0 | equal | equal |
+| Chat client test (CHATCTST) | 192 | 0 | 0 | 0 | 0 | equal | equal |
+| **Chat, all 12** | **21,295** | 12 clean | 12 clean | 12 clean | 12 clean | **12 of 12 equal** | **12 of 12 equal** |
+| Tutorial, real G clean | 3541 in 174 programs | clean | - | 174 compile | 111 compile, **63 refused** (1372 lines) | not measured | not measured |
+| Tutorial, real G has an error | 491 in 38 programs | error | - | 37 refused, 1 accepted (T1604: the names file was given to ours, the real run had none) | - | - | - |
 
 PLANC-100 F printed `(PARITY ERRORS)` on the summary line of CHAT, CHATUI and KEYPROB (0 diagnostics); the
 cause was not looked at. The tutorial programs were written for PLANC-500 G; PLANC-100 F results exist only for
@@ -51,7 +51,7 @@ of them are not ND-100 programs at all (8 are ND-500 inline assembly, 2 use `USI
 the 63: "this kind of start value" (12), ND-500 inline assembly (8), more than one module in a source (5).
 
 Total to reach: 21,295 chat lines equal on the ND-500 (reached after the B30 fix), the same
-on the ND-100 (not measured), and 1372 tutorial lines on the ND-100.
+on the ND-100 (reached: 12 of 12 equal), and 1372 tutorial lines on the ND-100.
 
 ## The one ND-500 difference: CHATXMS line 66
 
