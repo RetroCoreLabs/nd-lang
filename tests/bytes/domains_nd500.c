@@ -635,6 +635,106 @@ static int load_chain_libraries(const char *name, ndl_linker *l, const char *lib
  * Returns 0 and fills `k` (to be given back with free_linked), -1 the chain did not get to
  * a domain (printed), NOT_RUN a library is missing.
  */
+/*
+ * LINKS OF tests/ndlink/order MADE BY TODAY'S nd500x
+ *
+ * Rule: the same rule as src/ndtools/ndlink/tests/test_oracle.c, "LINKS OF
+ *   tests/ndlink/order MADE BY TODAY'S nd500x". A domain named in
+ *   tests/ndlink/order/NEWER-ND500X was written by ND Linker B01 under an nd500x that gives
+ *   the linker's table segment 0, the domain file segment 1 (ndlink's default, as on
+ *   SINTRAN III) and a LINKLOCK that is not 0. Such a link keeps ndlink's default segments,
+ *   so every ELINK of its link information must come out 082020xxH as the real one. Its
+ *   LINKLOCK (bytes 0 to 3, "a random number", LM 8958-8964) is the only thing not
+ *   compared: the real one must not be 0 and ours must be DOM_LINKLOCK, then the real four
+ *   bytes are put over ours (newer_lock).
+ * Evidence: BUGS.md B31 - the real chain run again on 2026-12-14 (nd500x a730a9a) gave
+ *   08H in every ELINK and LINKLOCK 00010000H / 00020000H for LK01 and FW01, where the
+ *   older LK01.packed has 18H and 0.
+ */
+static int newer_nd500x(const char *real_path)
+{
+    char path[1100];
+    char want[64];
+    const char *slash = strrchr(real_path, '/');
+    const char *dot;
+    size_t len = 0;
+    size_t pos = 0;
+    int found = 0;
+    uint8_t *list;
+
+    if (strstr(real_path, "/ndlink/order/") == NULL || slash == NULL)
+    {
+        return 0;
+    }
+    dot = strrchr(slash, '.');
+    if (dot == NULL || (size_t)(dot - slash - 1) >= sizeof want)
+    {
+        return 0;
+    }
+    memcpy(want, slash + 1, (size_t)(dot - slash - 1));
+    want[dot - slash - 1] = '\0';
+    snprintf(path, sizeof path, "%s/ndlink/order/NEWER-ND500X", DOMAINS_TESTS_DIR);
+    list = read_file(path, &len);
+    while (list != NULL && pos < len && !found)
+    {
+        char line[64];
+        size_t n = 0;
+        while (pos < len && list[pos] != '\n')
+        {
+            if (n + 1 < sizeof line && list[pos] != '\r')
+            {
+                line[n++] = (char)list[pos];
+            }
+            pos++;
+        }
+        pos++;
+        line[n] = '\0';
+        found = line[0] != '#' && strcmp(line, want) == 0;
+    }
+    free(list);
+    return found;
+}
+
+/* The LINKLOCK rule of newer_nd500x: checks the real LINKLOCK (bytes 0 to 3 of the packed
+ * file, whose first stretch starts at the first byte that is not zero) is not 0 and ours
+ * is DOM_LINKLOCK, then puts the real four bytes over ours. Returns 0, or -1 (printed). */
+static int newer_lock(const char *name, uint8_t *ours, size_t ours_len, const uint8_t *packed,
+                      size_t packed_len)
+{
+    uint8_t real_lock[4] = {0, 0, 0, 0};
+    uint32_t first_at;
+    uint32_t first_len;
+    uint32_t p;
+
+    if (packed_len < 24 || ours_len < 4)
+    {
+        printf("FAILED  %s: the packed real domain is too short for a LINKLOCK\n", name);
+        return -1;
+    }
+    first_at = ((uint32_t)packed[12] << 24) | ((uint32_t)packed[13] << 16) |
+               ((uint32_t)packed[14] << 8) | packed[15];
+    first_len = ((uint32_t)packed[16] << 24) | ((uint32_t)packed[17] << 16) |
+                ((uint32_t)packed[18] << 8) | packed[19];
+    for (p = first_at; p < 4u && p - first_at < first_len && 20u + (p - first_at) < packed_len;
+         p++)
+    {
+        real_lock[p] = packed[20u + (p - first_at)];
+    }
+    if ((real_lock[0] | real_lock[1] | real_lock[2] | real_lock[3]) == 0)
+    {
+        printf("FAILED  %s: named in NEWER-ND500X but its real LINKLOCK is 0\n", name);
+        return -1;
+    }
+    if ((((uint32_t)ours[0] << 24) | ((uint32_t)ours[1] << 16) | ((uint32_t)ours[2] << 8) |
+         ours[3]) != (uint32_t)DOM_LINKLOCK)
+    {
+        printf("FAILED  %s: our LINKLOCK is not DOM_LINKLOCK\n", name);
+        return -1;
+    }
+    memcpy(ours, real_lock, 4);
+    return 0;
+}
+
 static int link_chain(const char *name, const char *libs, char sources[][512], int nsources,
                       int real_objects, int watch, const char *real_path, linked *k)
 {
@@ -656,7 +756,7 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
      * SINTRAN III's segments 0 and 1, ndlink's default (PLAN.md Q5); lane 2 gave the same
      * bytes. Those of tests/ndlink/order and tests/ndlink/chat were made under nd500x
      * before 57f6143: table segment 2, domain file segment 3. */
-    if (strstr(real_path, "/ndlink/whole/") == NULL &&
+    if (strstr(real_path, "/ndlink/whole/") == NULL && !newer_nd500x(real_path) &&
         ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0)
     {
         return -1;
@@ -747,6 +847,12 @@ static int one_domain(const char *name, const char *libs, char sources[][512], i
     }
     result = -1;
     real = read_real(name, real_path, &real_len);
+    if (real != NULL && newer_nd500x(real_path) &&
+        newer_lock(name, k.file, k.len, real, real_len) != 0)
+    {
+        free(real);
+        real = NULL;
+    }
     if (real != NULL)
     {
         diff = packed_differences(k.file, k.len, real, real_len, show ? 8 : 0);
@@ -1417,6 +1523,13 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
     }
     /* The real side must BE the real file, or its address fields say nothing. */
     packed = read_real(name, real_path, &packed_len);
+    if (packed != NULL && newer_nd500x(real_path) &&
+        (newer_lock(name, real.file, real.len, packed, packed_len) != 0 ||
+         newer_lock(name, ours.file, ours.len, packed, packed_len) != 0))
+    {
+        free(packed);
+        packed = NULL;
+    }
     if (packed == NULL || packed_differences(real.file, real.len, packed, packed_len, 3) != 0)
     {
         if (packed != NULL)

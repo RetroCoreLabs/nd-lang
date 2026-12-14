@@ -17,3 +17,6 @@ N19M
 N19O
 N19OU
 N19OF
+# FW01 (probe tests/oracle/be/FW01, BUGS.md B30 and B31): made 2026-12-14; the real chain run
+# again with nd500x a730a9a gave the same file but for the LINKLOCK (BUGS.md B31).
+FW01

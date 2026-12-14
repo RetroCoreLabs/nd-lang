@@ -210,4 +210,3 @@ notours N19M written by hand for N19, REF with a numeric field of 0 to 3 bytes, 
 notours N19O written by hand for N19, REF with a numeric field over bytes EEH
 notours N19OU written by hand for N19, REF to a name never defined, over bytes EEH
 notours N19OF written by hand for N19, REF with a numeric field over bytes EEH, the name defined later
-open FW01 BUGS.md B31: ndlink link information differs from B01 in 9 bytes, also for the real object

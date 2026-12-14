@@ -8993,13 +8993,24 @@ is in tests/bytes/MATCH (bytes_nd500 993 of 993), and all 12 current chat source
 made again on 2026-12-14) are byte-equal to the real ones, CHATXMS included. The DOMAIN of FW01 is not yet the
 real file: a difference in ndlink's link information that is there also when ndlink links the REAL object - B31.
 
-### B31 - ndlink: the domain of tests/oracle/be/FW01 differs from ND Linker B01's in 9 bytes (OPEN, found 2026-12-14)
+### B31 - ndlink: the domain of tests/oracle/be/FW01 differs from ND Linker B01's in 9 bytes (FIXED 2026-12-14, found 2026-12-14)
 
-The real FW01 domain (PLANC-500 G object, LINKER-AUTO-PLNC with PLANC-LIB; packed as
-tests/ndlink/order/FW01.packed) has 01H in byte 1H of the file and 08H in the first byte of the eight link
-information entries at 202000H, 202019H, 202030H, 202048H, 202060H, 202078H, 202090H and 2020A6H (names #OUTBYT,
-#UTI4, #INBYT, #GETNO, #SPASI, #ERROR and the two behind them). ndlink writes 00H and 18H. The same 9 bytes differ
-when ndlink links the REAL object `tests/bytes/golden/FW01.NRF` with PLANC-LIB (`--table-segment 2
---file-segment 3`), so the fault is in the linker, not in the compiler's object. Which rule of B01 sets these
-bits for this domain and not for the other 996 has not been read. The domain is an "open" line of
-tests/bytes/DOMAINS.
+**Fixed 2026-12-14. Cause: the test setup, not the linker.** FW01.packed was written by ND Linker B01 under
+today's nd500x. That nd500x gives the linker the domain file as segment 1 (so every ELINK is `082020xxH`) and
+a LINKLOCK that is not 0 (byte 1 of the file). The other domains of tests/ndlink/order were made before nd500x
+57f6143 (segment 3, `182020xxH`; LINKLOCK 0). The rule for such domains already existed: the list
+`tests/ndlink/order/NEWER-ND500X` (made for N19, read by `src/ndtools/ndlink/tests/test_oracle.c`). Those
+links keep ndlink's default segments (0 and 1), and the random LINKLOCK is the one thing not compared. The real
+one must not be 0 and ours must be DOM_LINKLOCK, as for tests/ndlink/sintran. FW01 was not named in that list,
+and `tests/bytes/domains_nd500.c` (`link_chain`) never read the list: it gave every order domain segments 2
+and 3.
+Measured 2026-12-14: the real chain (tools/oracle/planc500-oracle.sh, nd500x a730a9a) was run again on LK01 and
+FW01. LK01 differed from its older golden in exactly 15 bytes: byte 1 (00H/01H) and the first byte of all 14
+ELINKs (18H/08H). FW01 differed from its golden only in byte 1 (01H/02H): the LINKLOCK changes from link to
+link. So **today's real chain gives other bytes than the one the older goldens of tests/ndlink/order were made
+with** (segment 3 before nd500x 57f6143, segment 1 at a730a9a). Those goldens still hold for that older chain.
+Fix: FW01 added to NEWER-ND500X. domains_nd500.c reads the list (`newer_nd500x`, `newer_lock`) with the same
+rule for every listed file: ndlink's default segments, and LINKLOCK checked (real one not 0, ours
+DOM_LINKLOCK) then left out. The ELINK bytes are compared. The open line taken out of tests/bytes/DOMAINS.
+Before: ndlink_oracle 846 of 847 (FW01, 9 bytes). After: 847 of 847, domains_nd500 997 of 997.
+
