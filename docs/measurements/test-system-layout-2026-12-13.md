@@ -269,6 +269,91 @@ Counts, phase 5 (283 rows installed, all tested now):
 | stop at something not built | 27 + 51 hardware tests counted RED | 46 |
 | not tested | 49 | 0 |
 
+## Compiler output, byte comparison (round 10, phase 2)
+
+The question: are the files the compilers write on sintranx the same bytes as on real SINTRAN, or only the
+messages? sintranx: `~/repos/sintranx` master 6118607 as the checkout stood (ndmonlib pin ee5355b, nd100x pin
+b43cd0b, both moved in the checkout and not committed), built Release into `~/cmp-work/build`, headless, on a copy
+of the test root in `~/cmp-work/root` with `link` taken out of XMSG.json, MCP port 5887 (checked free first), as
+SYSTEM. Lane 2: SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, own OUT-DIRs
+`~/cmp-work/lane2-p100`, `lane2-cc2`, `lane2-p500c`), as SYSTEM. The same commands file on both (kept in
+`~/p10-evidence/compare/`); only the start of an ND-500 program differs (lane 2 `ND PLANC-500-G00`, sintranx
+`PLANC-500-G00:DOM`), and lane 2's ND Linker asks the terminal type the first time (answered 93). The lane-2 pack
+has no MAC, PLANC-100, CC-100 or their libraries, so the test root's copies were put on it; PLANC-500-G00,
+LINKER-B01, PLANC-LIB and the LINKER-AUTO jobs on the pack equal the test root's byte for byte.
+
+Sources, all with CR LF and even parity, the same bytes on both lanes: MAC small `tests/npl/tutorial/ch01/T0101.mac`
+(M1S), medium `tests/moncall/nd100/M307.MAC` (M2M, 8483 bytes); PLANC small `tests/oracle100/HELLO.PLNC` (P1S),
+medium `tests/oracle100/LVP.PLNC` (P2M, 214 lines, prints 64), for PLANC-100 and PLANC-500; C small
+`tools/image/nd500-probes/HW.C` (C1S). No medium C source: every other C source in the repository includes
+stdio.h, which no disc in the test root holds (both lanes: `Can't find include file stdio.h`); none invented.
+FORTRAN and PASCAL: no source, as round 8.
+
+A file whose `.xat` says `ndfs.parity` is kept on the host without parity (ndmonlib docs/parity.md); it was
+compared as a program reads it, with even parity added to every byte. Without that step every listing byte
+with bit 7 set differs.
+
+| Compiler | File | Lane 2 / sintranx bytes | Result |
+|---|---|---|---|
+| MAC-1628C | M1SA:LIST | 35 / 35 | equal |
+| MAC-1628C | M1SA:BRF, M2MA:BRF | 0 / 0 | equal: MAC wrote no object for either source on either lane |
+| MAC-1628C | M1SA:PROG, M2MA:PROG (BRF-LINKER-C01, `No main entry` on both) | 2048 / 2048 | equal |
+| MAC-1628C | M2MA:LIST | 10240 / 8704 | the first 8704 bytes equal; lane 2 has 1536 more zero bytes. Real difference, see (1) |
+| MAC-1415C | M1SB:LIST, M1SB:BRF, M2MB:BRF | 35 / 35, 0 / 0 | equal |
+| MAC-1415C | M2MB:LIST | 10240 / 8704 | as M2MA, see (1) |
+| PLANC-100-A-I01 | P1S:BRF, P2M:BRF | 134 / 134, 1210 / 1210 | equal |
+| PLANC-100-A-I01 | P1S:LIST, P2M:LIST | 229 / 229, 6530 / 6530 | equal |
+| BRF-LINKER-C01 | P1SQ:PROG (HELLO, WORLD on both) | 4096 / 4096 | 1384 bytes differ from offset 2676 (counted from 0); data, not a stamp, see (2) |
+| BRF-LINKER-C01 | P2MQ:PROG (64 on both) | 6144 / 6144 | 918 bytes differ from offset 5218; as (2) |
+| CC-100-A | C1T:C (made by COPY-FILE from C1S:SYMB on each lane) | 42 / 42 | equal |
+| CC-100-A | C1T:BRF | 132 / 132 | equal |
+| CC-100-A | C1S:BRF from `CC-100-A C1S:SYMB` | 132 / 128 | lane 2 `Errors: none`; sintranx `"C1S:SYMB", line 5: illegal character: 000 (octal)`. Real difference, see (3) |
+| BRF-LINKER-C01 | C1TQ:PROG (HELLO WORLD on both) | 137216 / 137216 | 1400 bytes differ from offset 10663; as (2) |
+| PLANC-500-G00 | P1S5:NRF, P2M5:NRF | 164 / 164, 1026 / 1026 | equal |
+| PLANC-500-G00 | P1S5:LIST, P2M5:LIST | 301 / 301, 8213 / 8213 | equal |
+| LINKER-B01 | P1S5:DOM, P2M5:DOM (HELLO, WORLD and 64 on both) | 6301920 / 6301920, 6301964 / 6301964 | 2 bytes differ, offsets 0 and 1: a time stamp, see (4) |
+
+1. **MAC, M2M: the last page is read differently.** The source has no end line, so MAC reads past the text;
+   both lanes stop with `**** ERROR AT: 000564 **** I/O-ERROR NO SUCH PAGE`. sintranx's monitor-call log: MAC
+   reads the source with ReadBlock (7B) in blocks of 256 words (512 bytes); block 21B (17) is answered error 22B
+   NO SUCH PAGE, because ndmonlib's `mon_file_read_block` (src/support/mon_file_table.c) refuses a block that
+   starts at or past the host file's byte count (8483). On SINTRAN the file has 5 pages of 2048 bytes (0-10239).
+   Lane 2's listing is exactly 3 blocks (1536 bytes) longer and those bytes are zero: what MAC writes when it
+   lists blocks 17, 18 and 19 read as zeros from the rest of page 4, before NO SUCH PAGE at block 20. That lane 2
+   read those three blocks is taken from the listing's length and content; lane 2 has no monitor-call log for
+   ND-100 programs. Cause: file reading, ReadBlock past the byte count but inside the last page.
+2. **The linked :PROG files hold leftover memory on lane 2.** Every differing byte is zero on sintranx. On lane 2
+   they lie past the words the loaded modules fill (P1SQ: program ends at 002072B words = byte 2164) and hold
+   pieces of the program run before on the same terminal: in P1SQ and P2MQ, bytes found in PLANC-100-A-I01:PROG
+   (P1SQ offset 2976 = PLANC-100-A-I01 offset 148914, text such as `Missing keyword, ENDIF/ENDCASE`); in C1TQ,
+   bytes found in CC-COM-100:PROG (offsets 10663, 131072, 136433; the run at 12099-12261 not traced). The
+   linker writes the :PROG with WriteToFile (120B) of whole 1024-word pages from its own memory (sintranx log
+   #281, #282), so what is in the untouched words is what that memory held. sintranx starts every program on a
+   fresh, zeroed CPU (nd100x run library); real SINTRAN does not clear it. Not code: the programs run the same on
+   both lanes. Cause: memory of a program at start.
+3. **CC-100-A on a source of type :SYMB.** The same 42 bytes compile on sintranx as C1T:C and fail as C1S:SYMB.
+   CC-100-A writes the preprocessed text (`# 1 "C1S:SYMB"` and the source, 58 bytes) from byte 0 of the terminal
+   scratch file 100B with WriteToFile (120B). With an odd byte count (C1T:C, 55 bytes) it then sets the end with
+   SetMaxBytes (73B); with an even count it does not. CC-COM-100 then asks GetBytesInFile (62B) on 100B and
+   sintranx answers 024000B (10240 bytes): the scratch file `SCRATCH/SCRATCH02.DATA` has been 10240 bytes since
+   2026-12-09 in the test root, and writing 58 bytes from 0 leaves that count. CC-COM-100 reads 1024 bytes, gets
+   the text and then zeros, and stops at the first zero (line 5). Log: `~/p10-evidence/compare/CC-100/mon-log/`
+   (CC-100-A ...020407 #103, CC-COM-100 ...020407 #25-#26). The same bytes and steps explain round 8's
+   "flagged CR LF HW:C fails" (`HW:C` gives an even count; round 28 did not see it on a fresh root). What real
+   SINTRAN gives as bytes in the scratch file after such a write was not measured; lane 2 compiled, so the
+   compiler did not see the old bytes there. Cause: the byte count of the terminal scratch file (a monitor-call
+   answer).
+4. **The :DOM time stamp.** Word 0 of the domain file is the low 16 bits of the GetBasicTime (11B) answer the
+   linker received: sintranx P1S5 001420B, P2M5 002466B (the linkers' monitor-call logs, call #53, `out
+   W1=00000001420B` and `W1=00000002466B`); the two links were 11 s apart, and 002466B - 001420B = 1046B = 550
+   basic time units of 20 ms = 11.0 s. Lane 2 gave 007604B (P1S5) and 011202B (P2M5) in this round's last run, and 005754B for P1S5 in an
+   earlier run: time since the system started, different on every run. A time stamp; everything
+   else in the 6 MB domains is equal.
+
+No date, time, version or user stamp was found in any BRF, NRF or listing (they are equal). Evidence: both
+lanes' files, the sintranx files as kept and as a program reads them, transcripts and monitor-call logs in
+`~/p10-evidence/compare/<language>/` (MAC-1628C, MAC-1415C, PLANC-100, CC-100, PLANC-500). Nothing was fixed.
+
 ## Round 9: games leftovers, Phase 5 first pass, HDD/1325.img checked
 
 sintranx: `~/repos/sintranx` master 3148119 as the checkout stood (other sessions' uncommitted changes in
