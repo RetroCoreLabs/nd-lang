@@ -1,0 +1,149 @@
+% MONSG5 - ND-100 probe: MON 322B GetSegmentNo, where a byte 0 may stand in a name (MONSG4 case 2:
+% one word 0 before 'S3CP' gave S3CP's number). Per case: the case number, " N" (P+1) or " S"
+% (skip), then A D T X after the call. D T X loaded as 1111 2222 3333.
+% 1: 'S3' 0 'CP'   2: 'S3' then the bytes C, 0, P, '   3: 0 0 0 'S3CP'   4: the bytes 0, blank,
+% then 'S3CP'   5: the bytes 0, S, then '3CP'
+START,  SAA     1
+        STA     CI
+        LDA     KP1
+        JPL     DOIT
+        SAA     2
+        STA     CI
+        LDA     KP2
+        JPL     DOIT
+        SAA     3
+        STA     CI
+        LDA     KP3
+        JPL     DOIT
+        SAA     4
+        STA     CI
+        LDA     KP4
+        JPL     DOIT
+        SAA     5
+        STA     CI
+        LDA     KP5
+        JPL     DOIT
+        MON     0
+% one case: A = list address on entry
+DOIT,   STA     VA
+        COPY    SL DA
+        STA     ORET
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        LDA     K1111
+        COPY    SA DD
+        LDT     K2222
+        LDX     K3333
+        LDA     VA
+        MON     322
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STA     NS
+        COPY    SD DA
+        STA     RD
+        STT     RT
+        STX     RX
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+K1111,  1111
+K2222,  2222
+K3333,  3333
+KP1,    P1
+KP2,    P2
+KP3,    P3
+KP4,    P4
+KP5,    P5
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+ORET,   0
+P1,     N1
+P2,     N2
+P3,     N3
+P4,     N4
+P5,     N5
+N1,     51463
+        0
+        'CP'''
+N2,     51463
+        41400
+        50047
+N3,     0
+        0
+        0
+        'S3CP'''
+N4,     40
+        'S3CP'''
+N5,     123
+        '3CP'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
