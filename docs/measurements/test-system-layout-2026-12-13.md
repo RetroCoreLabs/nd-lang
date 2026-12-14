@@ -2,6 +2,23 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
+## Counts (round 12)
+
+The 253 rows that were not green in round 11 and are in the root (the 71 rows not in the root and the 14 whose user
+the root lacks are left out). **Before**: round 11, owner's build sintranx 34c01e9. **Now**: the same build after this
+round's runs one by one (the two new files, the 12 rows on a fresh log-in). **New**: sintranx cccd8b7 (owner's new build
+`build-20261214-0446`), every row again. A row that ends at once without a word is counted as "prints nothing" in the
+new column; round 11 counted some of those as "starts" (NCALC-S1-SW-D03, GREP, Z and others), so "prints nothing" grows
+partly by the way of counting. Details: Round 12 below.
+
+| Phase | rows | starts (before / now / new) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 25 / 25 / 24 | 0 / 0 / 1 | 6 / 6 / 8 | 9 / 9 / 7 | 11 / 11 / 11 |
+| 2 compilers | 16 | 9 / 9 / 7 | 0 / 0 / 0 | 2 / 2 / 3 | 1 / 1 / 3 | 4 / 4 / 3 |
+| 3 NOTIS | 44 | 20 / 20 / 18 | 0 / 0 / 0 | 19 / 19 / 23 | 3 / 3 / 1 | 2 / 2 / 2 |
+| 4 games | 4 | 4 / 4 / 4 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 5 the rest | 138 | 30 / 32 / 30 | 12 / 14 / 26 | 42 / 42 / 48 | 54 / 50 / 33 | 0 / 0 / 1 |
+
 ## Questions for Ronny
 
 1. **Starting a :BPUN by name at @ (S98).** On real SINTRAN III a :BPUN is started only with
@@ -135,6 +152,15 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    that link taken out first. Options: (a) (recommended) take the link out of the owner's root as well, so the
    root is safe to test in directly; (b) keep it, because Ronny uses it himself; test copies go on removing it.
    Blocks: nothing now; question 12 option (a) is only safe after this one.
+14. **Terminal type and the screen table file in the owner's root (lane C round 8,
+   `docs/measurements/lane-c-round8-2026-12-14.md`).** sintranx no longer sets a terminal type when a window
+   opens; a program now gets the type from the root's `DEVICES.JSON` (the logical-device database), and 0 when
+   the root has none. The owner's root (`~/sintranx-test/root`) has no `DEVICES.JSON`, so every program there
+   reads 0 and asks "Available terminal types are:", as on lane 2. Also, PED-ENG-J always opens
+   `DDBTABLES-C:VTM`, which the lane-2 pack has as `DDBTABLES-C11` and the owner's root does not have.
+   Options: (a) (recommended) Claude puts `DEVICES.JSON` with type 93 and `DDBTABLES-C11.VTM` from the lane-2 pack
+   into the owner's root; (b) only `DEVICES.JSON`; (c) leave the root as it is (programs ask for the type, PED stops
+   at the missing table). Blocks: PED-ENG-J and the type every program in the owner's root gets.
 
 
 ## What the manuals say
@@ -266,6 +292,56 @@ results `~/p12-evidence/res321.json`, logs `~/p12-evidence/mon-logs/f/`. None st
 | UE-RUN-C03 | stops at CallCommand 70B: CONNECT-FILE not built |
 | UE-RUN-NO-B02 | prints nothing, then stops at CallCommand 70B with an empty command name |
 | UE-MENU-C00 | stops at CallCommand 70B: 'UE-RUN' is a name the program runner cannot start |
+
+**A smoke test that ran on the owner's root, with the D100 link (a mistake, round 12).** After start.sh was pointed
+at the new build, the smoke test ran `start.sh --exit-after 20000` headless, on the owner's root, whose XMSG.json has
+the `link` to D100. It started at 05:13:29 (the first files it wrote) and ended by itself 20 s later, about 05:13:50,
+exit 0. Its log said `XMSG link: connecting to 172.24.48.1 port 10362, system D100 (100)`. Whether the TCP line
+came up and whether any XMSG frame went out is NOT known: sintranx logs no line when a first connection succeeds
+(only "lost" and "back", src/net/xlink.c), the run's full log was deleted after its last 3 lines were read, and the
+D100 side was not looked at. The run also did what any start of the owner's root does: its 2 initial commands ran
+as SYSTEM and wrote SEGMENTS/132.SEG, 133.SEG, SEGMENTS.JSON, USERS.JSON, SYSTEM-OUTPUT-1:SYMB and some .xat side
+files at 05:13:29-30. From now on a smoke test runs start.sh's binary on a root copy with `link` taken out.
+
+**Part 2: the new build.** sintranx cccd8b7 (pins ndmonlib 8021df5, nd100x 5ff5e99; its CI green on Linux, macOS
+and Windows), built Release from `~/repos/sintranx` into `~/sintranx-test/build-20261214-0446`; start.sh points at it
+(backup `start.sh.20261214-0513.bak`). Every one of the 253 rows run again, on root copies with `link` taken out, a new
+terminal per row. A sintranx gives at most 16 ND-100 machines: after 16 programs that hold their terminal, the next
+program only says "waiting for an ND-100 machine; all 16 are in use". 8 rows got that answer; they were run again, each
+on its own new sintranx. Results: `~/p12-evidence/resall.json`, every row with round 11 and round 12 side by side:
+`~/p12-evidence/rows12.md`.
+
+What changed (rows whose kind and text both changed, 48; the main groups):
+
+- The 12 PICDISP programs no longer stop at SuspendProgram 104B (built in ndmonlib 3bbd72f): 11 now open
+  `TAG-NAMES-nn:TAGN` and get NO SUCH FILE NAME; PICDISP-04 ends at once.
+- OEC-EDIT-A00 and NCALC-S2-SW-D03 still loop on 27B/323B (846 and 1143 pairs in their logs), but ESCAPE now stops them
+  (`USER BREAK AT 23B`, back at @).
+- TPE-MON-100-B00 and -B01 start: "TPE Monitor, ND-100 series", the `TPE>` prompt (were: a part not built).
+- BACKUP-H06 and P-BACKUP-25I start ("BACKUP-SYSTEM ... Ba-sy:"); INSTALL-DS-D, INSTALL-GAMES-NO and OEB-BCKUP-A00 start
+  and print their own text; COS-FAU-VSX-E03 prints "STACK OVERFLOW AT 027765B".
+- STAR-TREK now prints NO SUCH FILE NAME; PED-ENG-J says `'DDBTABLES-C :VTM' FILE DOES NOT EXIST` and goes on to `PED:`.
+- ADA-INST-DD-A00 and INSTALL-ADA-A00 stop at CallCommand 70B SET-TEMPORARY-FILE (were: start).
+- XMSG-XROUT-L03 and COS-FSART-E02 give ERROR 00 ILLEGAL MONITOR CALL; F32-MAC-1628C ERROR 24 PRIVILEGED INSTRUCTION;
+  XMSG-KERNEL-L03 and FMAC-1920C now print nothing (were ERROR 24); DMAC-1915E prints `* DMAC-1915E *`.
+- SPILL-48 (as SYSTEM): FORTRAN RUN-TIME ERROR 56 (no such file), as its data file is in GAMES.
+
+**The stops, ranked by programs blocked (new build cccd8b7):**
+
+| # | What stops | Programs |
+|---|---|---|
+| 1 | XMSG MON 200B calls not built: XFSND (send a letter) and XFGST (TCP-IP clients and servers, ECHO, FINGER, TCCOM, ID-TSSERVER, VISI-SERVER, PC-FT, IDB-XREF, COS-XFTRA), XFPRV from a user other than SYSTEM (COS-COSP-VSX-E02) | 14 |
+| 2 | CallCommand 70B: a SINTRAN command not built (SET-TEMPORARY-FILE, LIST-DIRECTORIES-ENTERED, TERMINAL-STATUS, LOGOUT, CONNECT-FILE, APPEND-SPOOLING-FILE, an empty name, UE-RUN) | 13 |
+| 3 | ERROR 24 PRIVILEGED INSTRUCTION (6 of them measured the same on lane 2 by lane B; the others not yet) | 13 |
+| 4 | Files on no disc we have: TAG-NAMES-nn:TAGN (11 PICDISP), PICASSO-DABAS:DATA (6), ACCOUNT-SER-PROG (2) | 19 |
+| 5 | MON 60B from an ND-100 program (the ND-500 interface) not built | 6 |
+| 6 | Programs still holding their terminal after HELP and ESCAPE, with or without text first (25 rows; of the 42 silent phase-5 rows of round 11, 25 do the same on lane 2) | 25 |
+| 7 | The 27B/323B loop after SegmentOverlay (OEC-EDIT-A00, NCALC-S2-SW-D03; lane 2 goes on after 323B) | 2 |
+| 8 | ERROR 14 OUTSIDE SEGMENT BOUNDS at 7, page 100 (DEBUGGER, DEBUGGER-F01) | 2 |
+| 9 | GetUserEntry 44B of user UTILITY: no `ndfs.enter_count` (ERFAR-S, TO-B06) | 2 |
+| 10 | One each: MON 125B (TCPP-D02; ndmonlib e096604 builds it, not in this build), LAMUFunction 315B function 12B (TELNET-SERV-B05), WarningMessage 64B code 33712B (BACKUP-H06), the UE profile server UEXPM not started (UE-FUNC-C03) | 4 |
+
+The TAG-NAMES files were not searched for this round.
 
 **PICASSO-DABAS:DATA and ACCOUNT-SER-PROG, searched again.** The archive catalogue (1145 floppies): no file of either
 name (the search finds ACC-S-32/48 and ACCOUN-SERV-PROG, so it works). Disc images: the 367 images of the ND disc-image tree that open
