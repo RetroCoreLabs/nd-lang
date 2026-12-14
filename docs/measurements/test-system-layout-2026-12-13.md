@@ -235,6 +235,18 @@ partly by the way of counting. Details: Round 12 below.
    disc by hand). (c) unpack the image into a host folder first and treat that folder as the floppy (no
    norskdata-ndfs in ndmonlib, but writes to the floppy are not the image's). Blocks: ENTER-DIRECTORY,
    LIST-DIRECTORIES-ENTERED and file access by (directory:user)name on a floppy, so the TCP install from floppies.
+18. **BACKUP-MANAGER's language segment in the owner's root (core round 33, `core-round33-2026-12-14.md`).**
+   BM-FILERE-B02:DOM needs a second file, `BM-FILERE-XX-B02:SEG` (its texts in one language). The product's own
+   install makes it: `BM-LANG-EN-B02:MODE` on floppy 211226B02-EN-01D creates `BM-FILERE-XX-B02:SEG` and copies
+   `BM-FILERE-EN-B02:SEG` into it. The owner's root never had that install run, so the program stops with FREE
+   SEGMENT NOT FOUND, which is also what real SINTRAN (lane 2) answers without the file. With the file there,
+   lane 2 starts the program (it asks for the terminal type); sintranx would still stop, by name, because nd500x
+   cannot yet place a free segment (a build item, not a question). Options: (a) (recommended) Claude puts the
+   four `BM-...-XX-B02:SEG` files (copies of the English ones from that floppy) into the owner's root under
+   BACKUP-MANAGER with sintranx closed, after a backup copy of the root; (b) Ronny runs the product's install
+   himself; (c) leave the root as it is. TEST-REAL:DOM needs `(SYSTEM)FORTRAN-LIB-K02:SEG`, which is on no floppy
+   in the archive catalogue (only `FORTRAN-LIB-K02:NRF` is) and not on the lane-2 pack (disc images not searched); lane 2 refuses it the same way, so nothing to decide there. Blocks: BM-FILERE-B02 in the
+   owner's test system.
 
 
 ## What the manuals say
