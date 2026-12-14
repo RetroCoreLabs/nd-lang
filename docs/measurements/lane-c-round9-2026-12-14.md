@@ -42,3 +42,26 @@ NOTIS and the five IR-*-SW-G03:PROG files put there, SYSTEM (`~/lc9-work/l2-nir`
 
 The banner is written to row 2 and then overwritten by `Formul{rsdatabasen finns inte` on both, so the screen does
 not show it. Same as lane 2.
+
+## 3. Two rows from the test lane: both programs run their own data, not code
+
+The test lane's round 13 ("Seven rows on lane 2") gave two CPU-level differences.
+
+**F32-MAC-1628C:BPUN** (BPUN-FILES; sintranx ERROR 24 PRIVILEGED INSTRUCTION AT 145316, lane 2 the same error at
+145622). Decoded from the file: the octal text loader, then after `!` load address 145000B, 13,824 words (033000B),
+checksum 170676B, and the start word 0. So the program is started at 000000B, below what it loads. The nd100x shell
+(`RUN-PROGRAM`, trace `-t`) shows the same as sintranx: from 0 every word is 0 (`STZ 0`), the CPU walks up to
+145000B and then runs the program's first words, which are text (020040B, 020112B, ...), until `IOT` at 145315B
+gives ERROR 24 AT 145316; 51,918 instructions, the same with `--fpp=32` and `--fpp=48`, so the float unit is not
+involved. Not measured: what lane 2 holds in 000000B-144777B of the program's memory. If it is not all zero, the walk
+on lane 2 runs other words and stops elsewhere (145622B). That is a GUESS, NOT VALIDATED; the next step is to read
+that memory on lane 2 after LOAD-BINARY.
+
+**DMAC-1915E:PROG** (SYSTEM; after `HELP` sintranx gives ERROR 24 AT 126311 ILLEGAL INSTRUCTION, lane 2 prints
+nothing and ESCAPE gives USER BREAK AT 126155B). The program file (start 137036B, its image placed from 124004B)
+holds text at 126140B-126317B: words such as 020040B (two spaces) and the letters of instruction names. Both
+126311B and 126155B are inside that text, so on both machines DMAC has jumped into its own text after `HELP`.
+sintranx's MON log: `HELP` reached the program by MON 1B as 110B 305B 314B 120B 215B (H, E, L, P, CR, with the
+eighth bit as even parity). The nd100x shell gives DMAC `HELP` without that bit and DMAC answers `ILL. CHARACTER`
+three times, so the shell does not show the sintranx path, and the path into the text was not traced. Not known:
+what lane 2 gives DMAC for the same keys, and the instruction where the two runs part.
