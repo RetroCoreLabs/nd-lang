@@ -177,10 +177,12 @@ partly by the way of counting. Details: Round 12 below.
    INSTRUCTION`, lane 2 runs on): lane B round 7 found its memory differs from lane 2 only in the three words
    where it keeps its start registers (lane 2 D 124B, T 1027B, X 24B, B 201B; sintranx 0), see
    `lane-b-round7-2026-12-14.md` section 1. Nothing else is blocked by this.
-   Measured in lane C round 11 (`lane-c-round11-2026-12-14.md` section 1): the pack's words reach only the first
-   program after a boot. After a LOGOUT and a new log-in (SYSTEM, RONNY, LANE2 alike) the first program gets
-   X 42 T 1 A 0 D 26125 L 27034 B 144200 whatever ran before, so option (a) covers only the time until the first
-   log-out; the log-out's values come from SINTRAN's command processor and are not built either way.
+   Measured in lane C round 12 (`lane-c-round12-2026-12-14.md` section 1), correcting round 11: a LOGOUT and a
+   new log-in keep the block (the next program starts with the registers the last program ended with, as
+   sintranx already does). Round 11's X 42 T 1 A 0 D 26125 L 27034 B 144200 come from a second ESCAPE typed at
+   the ENTER prompt after the log-out: ESCAPE stores the registers of what runs on the terminal, and there that
+   is SINTRAN's command processor waiting for the user name. sintranx has no such program running at its
+   log-in, so those six values could only be copied, and are not built. Option (a) is unchanged by this.
 
 11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
    LOADER command WRITE-SEGMENT prints, for each segment, its "MASS ADDR.": the page in SINTRAN's segment file
