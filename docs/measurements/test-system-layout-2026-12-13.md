@@ -10,13 +10,15 @@ The 253 rows of round 12 (not green in round 11, in the root), all run again on 
 a "NO SUCH SEGMENT NAME" or "FREE SEGMENT NOT FOUND" from SINTRAN is now a SINTRAN error (round 12 counted these 9
 rows "starts"), and a NO SUCH FILE NAME that comes only after HELP was typed as an answer is not a file stop.
 
-| Phase | rows | starts (before / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+**New**: sintranx db05bfc (the next owner's build, the same rule).
+
+| Phase | rows | starts (before / now / new) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
 |---|---|---|---|---|---|---|
-| 1 SYSTEM tools | 51 | 24 / 26 | 1 / 1 | 8 / 8 | 7 / 3 | 11 / 13 |
-| 2 compilers | 16 | 7 / 6 | 0 / 0 | 3 / 3 | 3 / 3 | 3 / 4 |
-| 3 NOTIS | 44 | 18 / 12 | 0 / 0 | 23 / 23 | 1 / 1 | 2 / 8 |
-| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| 5 the rest | 138 | 30 / 39 | 26 / 20 | 48 / 50 | 33 / 26 | 1 / 3 |
+| 1 SYSTEM tools | 51 | 24 / 26 / 26 | 1 / 1 / 1 | 8 / 8 / 9 | 7 / 3 / 2 | 11 / 13 / 13 |
+| 2 compilers | 16 | 7 / 6 / 7 | 0 / 0 / 0 | 3 / 3 / 3 | 3 / 3 / 2 | 3 / 4 / 4 |
+| 3 NOTIS | 44 | 18 / 12 / 12 | 0 / 0 / 0 | 23 / 23 / 23 | 1 / 1 / 1 | 2 / 8 / 8 |
+| 4 games | 4 | 4 / 4 / 4 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 5 the rest | 138 | 30 / 39 / 39 | 26 / 20 / 20 | 48 / 50 / 51 | 33 / 26 / 25 | 1 / 3 / 3 |
 
 ## Counts (round 13)
 
@@ -175,6 +177,10 @@ partly by the way of counting. Details: Round 12 below.
    INSTRUCTION`, lane 2 runs on): lane B round 7 found its memory differs from lane 2 only in the three words
    where it keeps its start registers (lane 2 D 124B, T 1027B, X 24B, B 201B; sintranx 0), see
    `lane-b-round7-2026-12-14.md` section 1. Nothing else is blocked by this.
+   Measured in lane C round 11 (`lane-c-round11-2026-12-14.md` section 1): the pack's words reach only the first
+   program after a boot. After a LOGOUT and a new log-in (SYSTEM, RONNY, LANE2 alike) the first program gets
+   X 42 T 1 A 0 D 26125 L 27034 B 144200 whatever ran before, so option (a) covers only the time until the first
+   log-out; the log-out's values come from SINTRAN's command processor and are not built either way.
 
 11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
    LOADER command WRITE-SEGMENT prints, for each segment, its "MASS ADDR.": the page in SINTRAN's segment file
@@ -389,6 +395,23 @@ Results: `~/ts14-evidence/res-a-1.json`, `res-a-2.json`; every row with round 12
 
 One each: MON 167B (GRAFS:BPUN), MON 6B (OEB-BCKUP-A00), RenameFile 232B (SSY-SERVER-A05), StopRTProgram 105B from a
 program that is not an RT program (UE-PSERVER-C03; core). 84 rows print nothing; they are not one stop.
+
+**The next owner's build: sintranx db05bfc** (pins ndmonlib 26c3fa2, nd100x bae888a; its CI build run 49229462990
+green on Linux, macOS and Windows). Built the same way from a fresh clone into `~/sintranx-test/build-20261214-r14b`
+(`sx_build_dirty = 0`). Smoke-tested on a root copy with no `link` entry, then start.sh was pointed at it (backup
+`start.sh.20261214-r14b.bak`, pgrep showed no test sintranx). All 253 rows were run again with the same runner
+(results `res-b-1.json`, `res-b-2.json`, stop texts `stops-b.tsv` in `~/ts14-evidence`). 4 rows changed from 520a0d7:
+
+| Program (user) | 520a0d7 | db05bfc |
+|---|---|---|
+| ADA-INST-DD-A00 (SYSTEM) | 70B SET-TEMPORARY-FILE | gets past it, then stops at MON 206B from an ND-100 program, not built (P=052262) |
+| INSTALL-ADA-A00 (SYSTEM) | 70B SET-TEMPORARY-FILE | starts: "IMPORTANT NOTE: Before the installation starts, make sure you have a user on the system called ADA-COMMON ..." |
+| TELNET-SERV-B05 (TCP-IP) | 315B function 12B not built | prints nothing; ESCAPE gives USER BREAK AT 12231B. Lane 2 as TCP-IP prints `TN: MtResMb : 000025B: You are not authorized to do this` and `--- TELNET-SERVER ABORTED ---` (MON lane round 5): differs |
+| XBU0001R (UTILITY) | 315B function 12B not built | ends at once with no text. Not run on lane 2 |
+
+The other 249 rows gave the same kind and the same stop text on both builds. Not in db05bfc yet, and so not
+retested: 120B for PICDISP (ndmonlib 1abc6ee), 'UE-RUN' (57fbe3d), 65B error 10066B (5e789e6), LOGOUT,
+APPEND-SPOOLING-FILE and LIST-DIRECTORIES-ENTERED through 70B (36b5304, fb2899e), XFGET (f30d920), 105B (738e340).
 
 **Item 4 (PICDISP 120B on lane 2)** was done by MON lane 2 (`monb6-2026-12-14.md`), not here, so that it was not run
 twice.
