@@ -1,0 +1,13 @@
+# NBG: NOTIS-BG made as the NOTIS load file BG-100-DUMP-C:MODE makes it (DUMP-PROGRAM-REENTRANT of BG-UI0, then
+# LOAD-REENTRANT-SEGMENT of BG-UI1 and BG-UI2), then started, its terminal-type question answered 93 (the type
+# sintranx gives a window), to see what SINTRAN does where sintranx stops with a page fault at P=032371B,
+# address 002000B (after MON 321B gave 24 words of 0 and a read of file 100B answered 22B).
+# Run: base = a copy of ND5000.IMG with user NOTIS added and the NOTIS files of the sintranx test root put there
+# (BG-UI0/1/2-EN-C04:PROG, BG-148-EN-C04:NDPF); ND_WORK_USER=SYSTEM; ndtool --segments after.
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-BG (NOTIS)BG-UI0-EN-C BGEN0C
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)BG-UI1-EN-C BGEN1C
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)BG-UI2-EN-C BGEN2C
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@|>) *$	60	NOTIS-BG
+(\*|:|[?]|@|>) *$	60	93
+(\*|:|[?]|@|>) *$	30
