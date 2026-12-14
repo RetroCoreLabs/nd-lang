@@ -2,6 +2,20 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
+## Counts (round 15)
+
+The same 253 rows with the same runner and counting rule (round 14 below). **Round 14**: sintranx db05bfc.
+**New**: sintranx a1dcff7, the owner's build since this round. Phases 1 to 4 did not change; 12 rows of phase 5
+changed (Round 15 below).
+
+| Phase | rows | starts (round 14 / new) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 9 / 9 | 2 / 2 | 13 / 13 |
+| 2 compilers | 16 | 7 / 7 | 0 / 0 | 3 / 3 | 2 / 2 | 4 / 4 |
+| 3 NOTIS | 44 | 12 / 12 | 0 / 0 | 23 / 23 | 1 / 1 | 8 / 8 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 39 / 42 | 20 / 23 | 51 / 53 | 25 / 16 | 3 / 4 |
+
 ## Counts (round 14)
 
 The 253 rows of round 12 (not green in round 11, in the root), all run again on the owner's build sintranx 520a0d7
@@ -255,19 +269,6 @@ partly by the way of counting. Details: Round 12 below.
    himself; (c) leave the root as it is. TEST-REAL:DOM needs `(SYSTEM)FORTRAN-LIB-K02:SEG`, which is on no floppy
    in the archive catalogue (only `FORTRAN-LIB-K02:NRF` is) and not on the lane-2 pack (disc images not searched); lane 2 refuses it the same way, so nothing to decide there. Blocks: BM-FILERE-B02 in the
    owner's test system.
-19. **The NUCLEUS message server that TCP-IP's programs talk to (XMSG round 5, `xmsg-round5-lane2-2026-12-14.md`
-   section 4).** TCCOM (the TCP-IP command program) and ECHOUD, ECHOPL, ECHOMA and FINGER call monitor call
-   347B, which hands a request to the NUCLEUS server, a message server inside SINTRAN. On real SINTRAN (lane 2)
-   the boot job's `START-SERVERS` starts six server programs that are part of SINTRAN itself, each on its own
-   SINTRAN segment: NKSERV (the NUCLEUS server, segment 105B), NKNAME (its name server), PROMAN (boots I/O
-   controller cards), BOPCOM, MTSERV, EVMESG. sintranx has none of them, answers 347B with "NUCLEUS not
-   started", and TCCOM then asks again for ever. Options: (a) (recommended) ndmonlib gets a NUCLEUS server
-   written in C that follows NKSERV's own steps, read from the carved segment 105B (it serves request codes 1 to
-   14B) and measured on lane 2 one request at a time, starting with the ones TCCOM sends; `START-SERVERS` in
-   sintranx then starts it; costs a carve and a server, larger than one monitor call. (b) run the real NKSERV
-   code from the pack inside sintranx: it is SINTRAN segment code that expects the SINTRAN kernel under it,
-   which sintranx does not have, so this means building that kernel layer first. (c) leave the five programs
-   stopped by name. Blocks: TCCOM, ECHOUD, ECHOPL, ECHOMA, FINGER (ndmonlib BUGS M104, M148).
 20. **Where the console's text goes in sintranx (test-system round 15, second MON lane `monb8-2026-12-14.md`
    section 1).** On real SINTRAN (lane 2) a program running on another terminal sends its error lines
    (device 2) and SINTRAN's error report for it to terminal 1, the operator's console; its own terminal shows
@@ -368,6 +369,80 @@ Details: `monb5-2026-12-14.md` (same folder).
   UEXPS, no :CONF texts in the programs. To be done: install User Environment C03 from ND-disk-00049 and 00050, or
   do the installer's steps by hand. This needs WRITE-SEGMENT in the RT loader, which is not built.
 
+## Round 15: the owner's build a1dcff7, every row again, TELNET-SERV-B05, ADA-INST-DD-A00 (2026-12-14)
+
+**The owner's build: sintranx a1dcff7** (the XMSG lane's pin move: ndmonlib 3539f0c, nd100x 71bf674, which carries
+ndmonlib 738e340 and nd500x c806cc7; its CI build run 49237905161 green on Linux, macOS and Windows). Built Release from a
+fresh clone of the pushed commit with its submodules (`~/ts15-work/src-a1dcff7`) into
+`~/sintranx-test/build-20261214-r15x`; the build records `sx_build_dirty = 0`. Lane B's move (LOGOUT shell fix,
+ndmonlib 7be7442) was not pushed in time for this round. The owner's root was copied first to
+`~/sintranx-test/root-backup-20261214-r15`. The full run below, on root copies with no `link` entry, was the smoke
+test; after it, with no test sintranx running (pgrep), start.sh was pointed at `build-20261214-r15x` (backup
+`start.sh.20261214-r15.bak`). The root's XMSG settings still have no `link` entry.
+
+**Every row again.** The 253 rows of round 14, the same runner and counting rule (`~/ts15-evidence/scripts`,
+`full.sh <binary> <tag>`, `compare.py`). Results `~/ts15-evidence/res-x-1.json`, `res-x-2.json`, stop texts
+`stops-x.tsv`, rows that changed `cmp-x.txt`, the "prints nothing" rows `prints-nothing-x.tsv`. Counts: top of
+this page. 12 rows changed, all phase 5:
+
+| Program (user) | db05bfc | a1dcff7 |
+|---|---|---|
+| FONTLOAD (SYSTEM) | 70B APPEND-SPOOLING-FILE | starts: the Xerox printer start text, "Sl} p} RETURN f|r att forts{tta." |
+| UE-LOGIN-C03 (SYSTEM) | 70B LOGOUT | starts: asks for the terminal type |
+| PC-FT-B00 (UTILITY) | 200B XFCLS of port 0 | starts: prints "NO ROUTINEERROR HANDLER, ERRETURN=041677B", not compared with lane 2 |
+| PICDISP-07/08/09 (SYSTEM) | 120B | stops on a file: "PICD07:  Open error of NORA-07:NORA", NO SUCH FILE NAME (question 15) |
+| UE-FUNC-NO-B01, UE-PMAN-NO-B00 (SYSTEM) | 65B error 10066B | prints nothing |
+| UE-PSERVER-C03 (SYSTEM) | 105B | "Cannot open the error message file: UE-ERMSG-EN-D:ERR", ERROR 00 AT 146252; ILLEGAL MONITOR CALL 105; not compared with lane 2 |
+| IDB-XREF (SYSTEM) | 200B XFGET | a part not built, later: 200B XROUT, "a letter of 30 bytes whose length field says more" |
+| INST-BASY-I05 (SYSTEM) | 70B LIST-DIRECTORIES-ENTERED | a part not built, later: MON 245B |
+| UE-INST-C07 (SYSTEM) | 70B LIST-DIRECTORIES-ENTERED | the same command, a later form (`LIST-DIRECTORIES-ENTERED,,UE-INST-ERMSG-C:TEMP`) |
+
+Rows round 14 listed as "not in db05bfc yet": UE-PSERVER-C03, PC-FT-B00 and IDB-XREF are in the table above.
+OEB-BCKUP-A00 still stops at MON 6B and SSY-SERVER-A05 at 232B; their fixes are in ndmonlib (6B in 9135d1f) but not in
+a1dcff7. UE-MENU-C00 still stops at 70B 'UE-RUN'. ERFAR-S and TO-B06 stay on question 9.
+
+**TELNET-SERV-B05 prints nothing (item 3).** Bisected between round 14's two builds: sintranx db05bfc's tree built
+with only the ndmonlib folder changed (`SX_NDMONLIB_DIR`), at a616f0e and at 8cad3a7 (`~/ts15-work/build-ndm-*`).
+At 19a3bfb (sintranx 520a0d7) the program stopped at 315B; at a616f0e it already prints nothing, as on db05bfc. So
+the commit is ndmonlib a616f0e (315B function 12B answers 25B for a user other than SYSTEM), which is right: the
+program now goes on. Its MON log (`~/ts15-evidence/bisect/`) shows what it does next: about 90 MON 2B OutByte calls
+to device 2 (the error device) carrying "TN: MtResMb : 000025B: You are not authorized to do this" and
+"--- TELNET-SERVER ABORTED ---", then 104B and 134B, which gives USER BREAK AT 12231B. The second MON lane measured
+(`monb8-2026-12-14.md` section 1) that on lane 2 device-2 text of a program on another terminal goes to terminal 1, the
+console, and not to the program's own terminal; and USER BREAK AT 12231B was seen on lane 2 too (round 5). So on
+the user's own terminal sintranx gives what lane 2 gives; that sintranx shows the console text nowhere is
+question 20. Sent to the second MON lane.
+
+**ADA-INST-DD-A00, MON 206B (item 5).** sintranx db05bfc and a1dcff7: "Initialising....." and then MON 206B
+TerminationHandling not built, at P=052262 with A=62B D=152B T=2. Lane 2, as SYSTEM on terminal 1, the program put on
+the pack (`~/ts15-evidence/lane2-ada1/`): "Initialising.....", `"(ADA-COMMON)ADA-INST-DD-A00:PROG"`, NO SUCH USER NAME
+IN MAIN DIRECTORY, then @. Neither the pack nor the owner's root has a user ADA-COMMON. Whether that line is
+206B's own answer was not measured. Sent to MON lane 1, which passed it to the second MON lane; 206B is built
+there in ndmonlib 2034c27, not in a1dcff7.
+
+**The 13 rows with ERROR 24 PRIVILEGED or ILLEGAL INSTRUCTION, against lane 2** (the measurements of rounds 5, 6 and
+13 on this page; the sintranx addresses are the same in a1dcff7): 10 are the same at the same address
+(ACCOUN-SERV-PROG, COS-TADADM, DS-BDSEG-D04, DS-DDSEG-D04, FILE-MAN-EN-C00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F,
+FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00). 3 differ: F32-MAC-1628C (145316 against 145622), DMAC-1915E
+(ERROR 24 after HELP against nothing until ESCAPE), COP-VERIFY-H00 (lane 2: CHECKSUM ERROR). Sent to lane C.
+
+**The stops, ranked by programs blocked (sintranx a1dcff7):**
+
+| # | What stops | Programs | Sent to |
+|---|---|---|---|
+| 1 | Files on no disc we have: round 14's 16 (TAG-NAMES-nn, PICASSO-DABAS:DATA, ACCOUNT-SER-PROG) and PICDISP-07/08/09, now at NORA-nn:NORA | 19 | questions 7, 15 |
+| 2 | ERROR 24 PRIVILEGED or ILLEGAL INSTRUCTION: 10 the same as lane 2, 3 differ | 13 (3 open) | lane C |
+| 3 | NO SUCH SEGMENT NAME: NOTIS programs whose load files were not run in the root | 7 | core, question 12 |
+| 4 | MON 60B from an ND-100 program (ND-500-MON-J, NFS-PLACE-FS/PC/PM-A00, SYSTEM-CONFIG) | 5 | MON lane 1, question 8 |
+| 5 | XMSG 200B: XSCRS with no parameter 2 (COS-XFTRA-E02, VISI-SERVER-A05), XFGST (ID-TSSERVER-B03), XFPRV as UTILITY (COS-COSP-VSX-E02), XROUT letter length (IDB-XREF) | 5 | XMSG lane |
+| 6 | CallCommand 70B: TERMINAL-STATUS (INSTALL-FH-C01), DELETE-USER-FILES (INSTALL-UNIQ), LIST-DIRECTORIES-ENTERED (UE-INST-C07), 'UE-RUN' (UE-MENU-C00) | 4 | lane B |
+| 7 | ERROR 00 ILLEGAL MONITOR CALL: COS-FSART-E02 (142), XMSG-XROUT-L03 (142), TCPP-D02 (125, the same as lane 2), UE-PSERVER-C03 (105) | 4 | MON lane 1 |
+| 8 | Two each: 44B GetUserEntry of UTILITY (ERFAR-S, TO-B06, question 9); ERROR 14 OUTSIDE SEGMENT BOUNDS (DEBUGGER, DEBUGGER-F01); FREE SEGMENT NOT FOUND (BM-FILERE-B02, TEST-REAL, the same as lane 2) | 6 | MON lane 1, core |
+
+One each: MON 6B (OEB-BCKUP-A00, built in 9135d1f), MON 167B (GRAFS:BPUN), MON 206B (ADA-INST-DD-A00, built in
+2034c27), MON 245B (INST-BASY-I05), 232B (SSY-SERVER-A05); the 200B and up went to the second MON lane, the rest to MON
+lane 1. 88 rows print nothing (list sent to lane C).
+
 ## Round 14: the owner's build from a clean clone, every row again (2026-12-14)
 
 **The owner's build: sintranx 520a0d7** (pins ndmonlib 19a3bfb, nd100x 94f2f2e; its CI build run 49221253008 and
@@ -396,7 +471,7 @@ out; cut at the first @ prompt, since HELP and ESCAPE after that went to @, not 
 5. anything else: starts.
 
 Results: `~/ts14-evidence/res-a-1.json`, `res-a-2.json`; every row with round 12 beside it: `rows14.md`; stop texts:
-`stops-a.tsv`; monitor-call logs: `mon-logs/`. Counts: top of this page.
+`stops-a.tsv`; monitor-call logs: `mon-logs/` (in round 15 only the logs of 2026-12-14 for rows this section and the stop lists name were kept). Counts: top of this page.
 
 **What changed (27 rows):**
 
