@@ -1,0 +1,15 @@
+COMPILE (SIMU)ERR1
+
+TPH SIMULA (SINTRAN III) level 4.135
+
+00001 BEGIN 
+00002     OUTINT(ININ+ININ+ININ+ININ,10); 
+B 00001
+00003     END; 
+E 00001
+
+ *** LINE 00002     ERROR:  Missing declaration of ININ *** 
+
+Error messages given:  00001
+
+@
