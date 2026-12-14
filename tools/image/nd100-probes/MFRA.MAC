@@ -1,0 +1,120 @@
+% MFRA - ND-100 probe: MON 125B ForceRelease (PRLRS) as (TCP-IP)TCPP-D02 makes it: A the address of a
+% list of two addresses, the logical device and the input/output flag (TCPP-D02: list at 216B, device
+% 2240B, flag 1, read in its sintranx dump of round 11). D T X loaded 2 3 4.
+% Each line: the case letter, " N" (P+1) or " S" (skip), A, D, T, X after the call.
+%   A 2240B output part   B 2240B input part   C 2241B output part
+START,  LDA     (2240
+        STA     DEV
+        SAA     1
+        STA     IOFL
+        SAA     101
+        JPL I   KCL
+        SAA     0
+        STA     IOFL
+        SAA     102
+        JPL I   KCL
+        LDA     (2241
+        STA     DEV
+        SAA     1
+        STA     IOFL
+        SAA     103
+        JPL I   KCL
+        MON     0
+KCL,    CL
+PLST,   DEV
+        IOFL
+)FILL
+DEV,    0
+IOFL,    0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+CRET,   0
+CL,     STA     LET
+        COPY    SL DA
+        STA     CRET
+        LDA     LET
+        JPL     OUT
+        SAA     2
+        COPY    SA DD
+        SAA     3
+        COPY    SA DT
+        SAA     4
+        COPY    SA DX
+        LDA     (PLST
+        MON     125
+        JMP     CN
+        STA     RA
+        STD     RD
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     CP
+CN,     STA     RA
+        STD     RD
+        STT     RT
+        STX     RX
+        SAA     116
+CP,     STA     LET
+        JPL     SPC
+        LDA     LET
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RD
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JPL     SPC
+        LDA     RX
+        JPL     POCT
+        JPL     NL
+        JMP I   CRET
+LET,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
