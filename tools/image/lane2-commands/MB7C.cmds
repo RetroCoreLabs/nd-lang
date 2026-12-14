@@ -1,0 +1,9 @@
+# MB7C: 232B RenameFile from an ND-100 program of SYSTEM on a file of another user. Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES PMB7C:PROG (lane2-nd100.sh built it from tools/image/nd100-probes/MB7C.MAC) on SYSTEM and a data file
+# put as UTILITY/R7A:DATA. docs/measurements/monb7-2026-12-14.md section 3
+@	30	LIST-FILES (UTILITY)R7,,
+KEYS	40	PMB7C\r
+KEYS	10	\033
+ESC	20
+@	30	LIST-FILES (UTILITY)R7,,
+@	30	LIST-FILES R7,,

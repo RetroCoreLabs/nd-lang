@@ -1,0 +1,8 @@
+# MB7A: 70B with names that fit a command of a higher class than the user's, from an ND-100 program of a user of
+# class 0. Run: ND_WORK_USER=LANE2 (default), LANE2_FILES the PMB7A:PROG that lane2-nd100.sh built from
+# tools/image/nd100-probes/MB7A.MAC, put as LANE2/PMB7A:PROG. docs/measurements/monb7-2026-12-14.md section 1
+@	30	LIST-FILES ,,
+KEYS	40	PMB7A\r
+KEYS	10	\033
+ESC	20
+@	20	WHO-IS-ON
