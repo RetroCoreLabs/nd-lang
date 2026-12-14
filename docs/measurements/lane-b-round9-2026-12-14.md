@@ -102,3 +102,18 @@ open. A first try (`~/lb9-work/pr-MPBX`) typed LOGOUT as the answer to SYSTEM's 
 RONNY; MPBX2 logged in but deleted in two calls, which could not tell one rule from the other.
 
 Built in ndmonlib 7be7442 (test test_command_files MPBY/MPBZ, 5 checks failed before).
+
+## 6. INSTALL-UNIQ's own line, `DELETE-USER-FILES !22D,N` (probe MPCA)
+
+The test system (round 15) shows INSTALL-UNIQ, run as SYSTEM, stopping at the 70B line `DELETE-USER-FILES !22D,N`.
+`tools/image/nd100-probes/MPCA.MAC` gives that line as SYSTEM (run `~/lb9-work/pr-MPCA`, `session.log`):
+
+```
+000001:
+ILLEGAL CHARACTER IN PARAMETER
+ N 000012 000001 000002 000003
+```
+
+CR LF, ILLEGAL CHARACTER IN PARAMETER, CR LF, back at P+1 with A D T X as loaded. Only `!` was measured. The ndmonlib
+change (as SYSTEM, a name with `!`: that error) is tested (test_command_files MPCA, failed before), but is held
+until other lanes' uncommitted work in ndmonlib is pushed, so the generated catalogue holds only committed work.
