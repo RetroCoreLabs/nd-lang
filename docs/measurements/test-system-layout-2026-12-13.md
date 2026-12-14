@@ -138,6 +138,15 @@ partly by the way of counting. Details: Round 12 below.
    `~/sintranx-test/root/USERS.JSON` with sintranx closed; the 15 users that are not on the pack and have no
    values (GAMES and COSMOS-BASIC have them already) keep stopping 44B until each is measured or made with
    CREATE-USER on lane 2; (b) leave the owner's root as it is.
+   What 44B needs, read in ndmonlib (round 6 of the second MON lane, `monb6-2026-12-14.md` section 2): the
+   handler builds the 64-byte entry from six keys of the user in USERS.JSON - `ndfs.enter_count`,
+   `ndfs.user_date_created`, `ndfs.last_entered`, `ndfs.pages_reserved`, `ndfs.pages_used`,
+   `ndfs.default_file_access` - and a key that is not there stops the program by name ("not there"); it
+   never guesses. `ndfs.friends` may be missing (then no friends). UTILITY in the owner's root has only its
+   name and indexes (directory 0, user 2), so ERFAR-S and TO-B06 stop there. The lane-2 pack's UTILITY entry
+   (the tool, print only, on a copy) gives: enter count 0, date created 3251425930, last entered 2602604700,
+   pages reserved 1002, pages used 184, default file access 1271. With option (a) these are the values UTILITY
+   would get.
 
 10. **The registers a program starts with, kept between starts of sintranx (ndmonlib BUGS M99, lane C round 6).**
    A real SINTRAN III keeps each terminal's start-register block (the eight words a program's registers are

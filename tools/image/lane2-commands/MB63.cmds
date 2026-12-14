@@ -1,0 +1,14 @@
+# MB63: the short name UE-RUN as USER-ENVIRONMENT: UE-MENU-C00 (its only call is 70B "UE-RUN'"), then UE-RUN typed at @.
+# Run: ND_WORK_USER=USER-ENVIRONMENT, LANE2_FILES UE-MENU-C00:PROG on USER-ENVIRONMENT and UE-RUN-C03:PROG (run 1 also
+# UE-RUN-NO-B02:PROG) on SYSTEM, all from the owner's root. docs/measurements/monb6-2026-12-14.md section 3
+@	30	LIST-FILES ,,
+KEYS	40	UE-MENU-C00\r
+KEYS	10	\033
+ESC	20
+KEYS	40	UE-RUN\r
+KEYS	10	\033
+ESC	20
+KEYS	40	UE-RU\r
+KEYS	10	\033
+ESC	20
+@	20	WHO-IS-ON
