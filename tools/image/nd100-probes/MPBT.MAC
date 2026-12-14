@@ -1,0 +1,166 @@
+% MPBT - ND-100 probe: 70B APPEND-SPOOLING-FILE, which peripheral file names are looked up and how (ndmonlib
+% BUGS M145, lane B round 8), and LIST-DIRECTORIES-ENTERED with the file there (BUGS M140). A the address of
+% the text ending with an apostrophe, D T X loaded 1 2 3. Each case: CR LF, the case, ":", " N" (P+1) or " S"
+% (skip), A D T X after the call (C70 and the subroutines are MPBL's). Run in this order:
+%   01 CREATE-FILE QQT1:DATA,0   02 CREATE-FILE QQT2:SYMB,0   05 CREATE-FILE QQT3:DATA,0
+%   08 CREATE-FILE QQT4:TEMP,0   09 LIST-DIRECTORIES-ENTERED 210337,QQT4:TEMP (the file there)
+%   07 APP-SPOO QQTX QQT1:DATA,1,      (no file QQTX of any type)
+%   03 APP-SPOO QQT2 QQT1:DATA,1,      (no type given, only QQT2:SYMB there)
+%   06 APP-SPOO QQT3 QQT1:DATA,1,      (no type given, only QQT3:DATA there)
+%   04 APP-SPOO HELP:PROG QQT1:DATA,1, (the type given, (SYSTEM)HELP:PROG there)
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (C70
+        SAA     10
+        STA I   (CN
+        LDA     (T8
+        JPL I   (C70
+        SAA     11
+        STA I   (CN
+        LDA     (T9
+        JPL I   (C70
+        SAA     7
+        STA I   (CN
+        LDA     (T7
+        JPL I   (C70
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (C70
+        SAA     6
+        STA I   (CN
+        LDA     (T6
+        JPL I   (C70
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (C70
+        JPL I   (NL
+        MON     0
+)FILL
+T1,     'CREATE-FILE QQT1:DATA,0'''
+T2,     'CREATE-FILE QQT2:SYMB,0'''
+T3,     'APP-SPOO QQT2 QQT1:DATA,1,'''
+T4,     'APP-SPOO HELP:PROG QQT1:DATA,1,'''
+T5,     'CREATE-FILE QQT3:DATA,0'''
+T6,     'APP-SPOO QQT3 QQT1:DATA,1,'''
+T7,     'APP-SPOO QQTX QQT1:DATA,1,'''
+T8,     'CREATE-FILE QQT4:TEMP,0'''
+T9,     'LIST-DIRECTORIES-ENTERED 210337,QQT4:TEMP'''
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
