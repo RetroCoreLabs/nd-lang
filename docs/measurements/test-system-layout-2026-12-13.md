@@ -62,6 +62,61 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 - A file named without a user is looked for under the current user, then under user SYSTEM (SINTRAN III Reference Manual ND-60.128.5, page 441; the same rule for ND-500 domains in ND-60.136.04A). Nothing else is searched. A program kept under UTILITY, BPUN-FILES or a product user is therefore NOT found by its bare name on a real SINTRAN: it is run by its full name, e.g. `@(UTILITY)XMSG-FIDO-L03`, or made a command with DUMP-REENTRANT. sintranx does the same lookup (own user, then SYSTEM); the plan does not add a search path that SINTRAN does not have.
 - Installers copy to SYSTEM unless told otherwise ("If the files should be copied to user SYSTEM, type CR, otherwise type user name.", NDInsight Installation/Software/ND-10609/README.md). The subsystem package names BPUN-FILES as the standard user for :BPUN files (NDInsight Installation/OS/SUBSYSTEM/210400B_Subsystem_Package_II.md).
 
+## Lane C, rounds 2 and 3 (2026-12-14)
+
+**Round 2 (evidence `~/lc2-work`, transcripts read):**
+
+- The 51 hardware-test :BPUNs: the three that differed (CACHE-2063D, MAIN-GRAFS, ND500-MONITOR) run again on lane 2
+  with 240 s waits (`l2-c`, `l2-d`): same as sintranx, see round 10 below.
+- The registers a program starts with (ndmonlib BUGS M99, ffc1fdf), probes REGSA (prints X T A D L B) and REGSW
+  (sets them, then loops) on lane 2 as SYSTEM (`l2-regsa`, `l2-regsw`): after a log-in 000042 000001 000000 026125
+  027034 144200 twice; after an ESCAPE stop the stopped program's own registers; after an error end 000040 000001
+  000000 026125 027043 144200. sintranx gives all zeros in those three cases.
+- ZFILL (`l2-zfill`): a probe that stores 0 in every word from 200B to 124630B (below BACKGAMMON's load range), then
+  MON 0, built and run on lane 2 (it ends at @). It is the test for G7.
+
+**Round 3, M99 carved in the L07 resident code** (`resident/SINTRAN-DATA_commoncode.dis` and `re/003-S3CP.dis` of
+the NDInsight L-VSX-500 carve; all numbers octal):
+
+- The program start (S3CP RECOVER, then resident 013637/013641, which jumps to 014220 with A = the start
+  address): `014220 LDX 37` gives X = M[014257] = 144330, `014221 STA ,X 0` stores the start address in word 0;
+  014222-014233 set or clear bit 0 of word 6. Nothing else of the block is written there. [byte]
+- So 144330-144337 is a register block P X T A D L S B (word 6 = the status word, as DSREG = 6 in the symbol
+  list), and the program's X T A D L B are what that block held before the start [inferred from the measured
+  registers; the instruction that loads the block into the CPU is not read].
+- Writers of 144330 found (the pool word 144330 is at 002230, 013225, 014257, 017130 in the resident code and
+  at 8 places in S3CP):
+  - XEROP 002165 and ESCOP 002170: M[144205] := X, then `002175 SRB 10` stores the level-1 registers into
+    144330, then word 1 (X) := M[144205]. [byte] This is the ESCAPE case: the stopped program's own registers.
+  - 017057-017061: `LRB` from X = B+7 (words 7-16 of the record in B; that these are ZPREG..ZBREG, the registers saved at
+    the program's monitor call, is inferred from the symbol values ZPREG = 7 .. ZBREG = 16), then `SRB 40` into 144330 = M[017130], when word 22 of the record X points at
+    is 2. [byte for the instructions; who runs 017044-017061, and when, is not read]
+  - That this copy runs after a log-in and after an error end, while the background program waits in S3CP TCI's
+    MON 1 (027063), would give exactly the measured values (L 027034 or 027043, T 1 from `SAT 1`, B 144200):
+    GUESS, NOT VALIDATED.
+- S3CP 042300-042310 does the same copy: X = 144457 (042406), `LRB`, X = 144330 (042407), `SRB 40`, then
+  word 22 of a record := 2. 144450 is also the B that resident 013172 sets, so 144457 = 144450 + 7. [byte; who
+  enters 042300 is not read]
+- Built (ndmonlib 7cbdefb, nd500x 5db76ed, nd100x c84a9a1): the ESCAPE case. When an ESCAPE stops an ND-100
+  program (USER BREAK in a wait, or the host's stop flag), nd100x passes the CPU's P X T A D L S B to
+  `mon_nd100_escape_registers`, and the next program of the terminal starts with them. Tests in ndmonlib
+  test_command_files and nd100x test_run_end failed first. ctest: ndmonlib Debug and Release -Werror 54 of 54
+  (3 skipped), nd500x 106 of 106, nd100x 134 of 134. The sintranx pin is not moved yet (lane B's files).
+- Still stopped by name: after a log-in and after an error end, the block holds S3CP's own registers at TCI.
+  sintranx's @ prompt is not the real S3CP, so those values do not exist there, and sintranx still gives 0.
+  Who runs 017044-017061 and 042300, and when, is not read.
+
+**Round 3, PLANC-100-C AMBIGUOUS FILE NAME** (`~/lc3-work/p100c.*`, monitor-call log read): the program's first
+call is MON 50B OpenFile of `PLANC-100'` with type `PROG'`, answered 057B. The test root's SYSTEM holds
+PLANC-100-A-I01, PLANC-100-B-I01 and PLANC-100-C, and all three fit the abbreviation PLANC-100 (S3FS COMPS, with
+no exact match), so 057B follows from ndmonlib's carved rule. The lane-2 pack (`ND5000.IMG`) holds none of the
+three, so round 7's lane-2 run did not have the same files. The lane-2 run with all three in SYSTEM
+(`~/lc3-work/l2-p100c`) was queued on the lane-2 lock and had not run when the round ended. Whether real SINTRAN
+also answers 057B there is not measured. No change made.
+
+**Round 3, G7 BACKGAMMON:** the lane-2 run BACKGAMMON, then PZFILL, then BACKGAMMON again (`~/lc3-work/l2-bg`)
+was queued on the lane-2 lock and had not run when the round ended. The trace comparison waits for it.
+
 ## Round 10: floppies, TCP-IP from TCP-M, the hardware tests on lane 2, the 49 rows left
 
 sintranx: `~/repos/sintranx` master 6118607 as the checkout stood (other sessions' uncommitted pin changes in
@@ -638,12 +693,11 @@ lane 2; CONVERT-DOM-A03, CC-COM-100, INSTALL-ADA-A00 print little and were not c
 
 - COP-VERIFY-H00:BPUN: `CHECKSUM ERROR`, back to @, as on lane 2: now same as lane 2.
 - LOOK-FILE-2244E:BPUN as `(BPUN-FILES)LOOK-FILE-2244E:BPUN` and with LOAD-BINARY: banner `LOOK-FILE-2244E Created: 16.12.1983`, `>>`, HELP asks COMMAND: GREEN.
-- TCPP-D02: nd100x f44d469 `--shell` RUN-PROGRAM with `-t` from 16446B. There is no jump into data: the
-  header's start address 16446B holds 0 in the file (the words from 16446B to 17377B are 0), so the CPU runs
-  474 `STZ 0` and walks on into the text from 17400B, which it executes as instructions. At 17531B it finds
-  150575B (the file holds 072040B there, so an earlier instruction of that walk stored into it), nd100x calls it
-  undefined: ILLEGAL INSTRUCTION at 17532B. Lane 2 stops at 17627B with PRIVILEGED INSTRUCTION, so the walk
-  differs before 17531B; where, needs the same trace on lane 2. Not found this round.
+- TCPP-D02: round 7 wrote here that the start address 16446B holds 0 in the file and the words 16446B-17377B
+  are 0. That is wrong (lane C round 3, read from `(TCP-IP)TCPP-D02:PROG` of the test root, file word N =
+  address N, as word 0 = 016446B is the start): word 16446B holds 060055B, followed by 004613B 146156B 044612B,
+  code; the zero runs near it are 15000B-15330B and 17325B-17524B, and text starts at 17530B. Round 10: TCPP-D02
+  prints the same text as lane 2 since 200B XFSMC was built (ndmonlib b48e008).
 
 Counts, phase 1 after round 7: 22 GREEN (+LOOK-FILE-2244E:BPUN), 20 same as lane 2 (+COP-VERIFY-H00), 7 need X.25
 or TCP-IP, 14 not in the root, 30 RED.
