@@ -2,6 +2,22 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
+## Counts (round 14)
+
+The 253 rows of round 12 (not green in round 11, in the root), all run again on the owner's build sintranx 520a0d7
+(round 14 below), with round 14's written counting rule. **Before**: round 12's new column (sintranx cccd8b7).
+**Now**: sintranx 520a0d7. The counting rule changed in two places, so part of the change is the rule, not the build:
+a "NO SUCH SEGMENT NAME" or "FREE SEGMENT NOT FOUND" from SINTRAN is now a SINTRAN error (round 12 counted these 9
+rows "starts"), and a NO SUCH FILE NAME that comes only after HELP was typed as an answer is not a file stop.
+
+| Phase | rows | starts (before / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 24 / 26 | 1 / 1 | 8 / 8 | 7 / 3 | 11 / 13 |
+| 2 compilers | 16 | 7 / 6 | 0 / 0 | 3 / 3 | 3 / 3 | 3 / 4 |
+| 3 NOTIS | 44 | 18 / 12 | 0 / 0 | 23 / 23 | 1 / 1 | 2 / 8 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 30 / 39 | 26 / 20 | 48 / 50 | 33 / 26 | 1 / 3 |
+
 ## Counts (round 13)
 
 Round 13 on the same owner's build (sintranx cccd8b7), phase 5 only; no other phase changed. **Before**: round 12's
@@ -299,6 +315,72 @@ Details: `monb5-2026-12-14.md` (same folder).
   UEXPS, no :CONF texts in the programs. To be done: install User Environment C03 from ND-disk-00049 and 00050, or
   do the installer's steps by hand. This needs WRITE-SEGMENT in the RT loader, which is not built.
 
+## Round 14: the owner's build from a clean clone, every row again (2026-12-14)
+
+**The owner's build: sintranx 520a0d7** (pins ndmonlib 19a3bfb, nd100x 94f2f2e; its CI build run 49221253008 and
+docs run green). Built Release from a fresh clone of the pushed commit with its submodules (`~/ts14-work/src-520a0d7`),
+into `~/sintranx-test/build-20261214-r14a`. The build records `sx_build_dirty = 0`, so no session's uncommitted
+changes are in it. Round 13's `build-20261214-p13x` was built from the shared checkout and is no longer used.
+Smoke test: three rows on a root copy with no `link` entry (MCP port 5897), all ran. After that, with no test sintranx
+running (pgrep), start.sh was pointed at `build-20261214-r14a` (backup `start.sh.20261214-r14a.bak`).
+
+**How the rows were run (the runner is kept with the evidence, `~/ts14-evidence/scripts/runner.py`; to repeat:
+`rows.py`, then `full.sh <build folder> <tag>`, then `summary.py`).** Rows: the 253 of round 12's `resall.json`, each
+as its round-12 user (`~/ts14-evidence/rows.tsv`). Two sintranx at a time (ports 5897 and 5898, checked free),
+at most 15 rows per sintranx, each sintranx on a new copy of the owner's root (`link` checked absent before each start).
+Each row: a new terminal, LOGOUT (a new terminal starts logged in as SYSTEM), ESCAPE, the user and an empty
+password, the bare program name, HELP, ESCAPE; each step waits for 2.5 s with no output, at most 15 s.
+No row got "waiting for an ND-100 machine", and none failed to log in.
+
+**The counting rule** (the first that matches, on everything printed from the program name on; control bytes taken
+out; cut at the first @ prompt, since HELP and ESCAPE after that went to @, not to the program):
+1. `[STOP]`: stops at a part not built;
+2. `ERROR nn AT`, ILLEGAL MONITOR CALL, PRIVILEGED or ILLEGAL INSTRUCTION, NO SUCH SEGMENT NAME, FREE SEGMENT NOT
+   FOUND: SINTRAN error;
+3. NO SUCH FILE NAME, FILE DOES NOT EXIST, ERROR IN FILE, file-error, Error when opening, printed BEFORE HELP was
+   typed: stops on a file;
+4. nothing but the echo, line ends, USER BREAK and @: prints nothing;
+5. anything else: starts.
+
+Results: `~/ts14-evidence/res-a-1.json`, `res-a-2.json`; every row with round 12 beside it: `rows14.md`; stop texts:
+`stops-a.tsv`; monitor-call logs: `mon-logs/`. Counts: top of this page.
+
+**What changed (27 rows):**
+
+- Get past XMSG 200B now: TELNET-CLIEN-D01 and FTP-CLIEN-D01 end as on lane 2. ECHOMA, ECHOPL, ECHOUD, FINGER and
+  FTP-SERVER-C07 give the same as lane 2 (XMSG lane, `xmsg-round3-lane2-2026-12-14.md`). TCCOM prints nothing and
+  loops on MON 347B; lane 2 prints "Lastseq / thisseq = 999 -1" (ndmonlib BUGS M148).
+- Ask "Available terminal types are:" (the root has no DEVICES.JSON, question 14) and stop at ESCAPE with USER BREAK:
+  UE-RUN-C03, UE-FUNC-C03, UE-MEMAIN-C03, OEP-PERFO-A00 (was 60B), XIN0001U-A00, SNA-3270-SW-C032.
+- NEW-SYSTEM starts: prints the system data and asks "Do you want to update the clock".
+- PICDISP-07/08/09: past the open (the TAG-NAMES files are in SYSTEM since round 13), now WriteToFile 120B.
+- New stops: OEB-BCKUP-A00, MON 6B not built (was: starts). UE-FUNC-NO-B01, ErrorMessage 65B for error 10066B (was:
+  prints nothing). TCPP-D02: ERROR 00 AT 102321; ILLEGAL MONITOR CALL (125) (was: 125B not built). DMAC-1915E: ERROR 24
+  AT 126311; ILLEGAL INSTRUCTION after HELP (question 10).
+- UE-RUN-NO-B02 and UE-LOGIN-NO-B00 now print nothing and go back to @ (were: 70B). STAR-TREK: back at @ with no text.
+- FTPRT-D02 (TCP-IP): YOU ARE NOT AUTHORIZED TO DO THIS (was: prints nothing). GREP asks "Ge str{ng ?".
+
+**The stops, ranked by programs blocked (sintranx 520a0d7):**
+
+| # | What stops | Programs | Sent to |
+|---|---|---|---|
+| 1 | Files on no disc we have: TAG-NAMES-nn:TAGN (PICDISP-01/02/03/05/06/11/12/22), PICASSO-DABAS:DATA (6), ACCOUNT-SER-PROG (ACC-S-32/48) | 16 | questions 7, 15 |
+| 2 | ERROR 24 PRIVILEGED or ILLEGAL INSTRUCTION (12 at the round-12 addresses, and DMAC-1915E) | 13 | CPU lane C |
+| 3 | CallCommand 70B: SET-TEMPORARY-FILE (2), LIST-DIRECTORIES-ENTERED (2), TERMINAL-STATUS, DELETE-USER-FILES, LOGOUT, APPEND-SPOOLING-FILE, 'UE-RUN' | 9 | lane B |
+| 4 | NO SUCH SEGMENT NAME: the NOTIS programs whose load files have not been run in the root (BG-PR0/UI0-EN-C04, DS-BACKUP-SW-D04, NOTIS-DS-SW-D04, WP-MAIN/PRINT-N09, DRAW0-B04) | 7 | core, question 12 |
+| 5 | XMSG 200B: XSCRS with no parameter 2 (COS-XFTRA-E02, VISI-SERVER-A05), XFGST (ID-TSSERVER-B03), XFGET (IDB-XREF), XFCLS of port 0 (PC-FT-B00), XFPRV as UTILITY (COS-COSP-VSX-E02) | 6 | XMSG lane |
+| 6 | MON 60B from an ND-100 program (ND-500-MON-J, NFS-PLACE-FS/PC/PM-A00, SYSTEM-CONFIG) | 5 | MON lane 2, question 8 |
+| 7 | WriteToFile 120B on a file not open for random write (PICDISP-07/08/09) | 3 | MON lane 2 (built in ndmonlib 1abc6ee, not in this build) |
+| 8 | ERROR 00 ILLEGAL MONITOR CALL: COS-FSART-E02 (142), XMSG-XROUT-L03 (142), TCPP-D02 (125) | 3 | CPU lane C, MON lane 2 |
+| 9 | "SINTRAN file-error when calling file" in-:init, NO SUCH FILE NAME (IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02) | 3 | not sent |
+| 10 | Two each: LAMUFunction 315B function 12B (TELNET-SERV-B05, XBU0001R), GetUserEntry 44B of UTILITY (ERFAR-S, TO-B06, question 9), ErrorMessage 65B error 10066B (UE-FUNC-NO-B01, UE-PMAN-NO-B00), ERROR 14 OUTSIDE SEGMENT BOUNDS (DEBUGGER, DEBUGGER-F01), FREE SEGMENT NOT FOUND (BM-FILERE-B02, TEST-REAL) | 10 | MON lane 2, core |
+
+One each: MON 167B (GRAFS:BPUN), MON 6B (OEB-BCKUP-A00), RenameFile 232B (SSY-SERVER-A05), StopRTProgram 105B from a
+program that is not an RT program (UE-PSERVER-C03; core). 84 rows print nothing; they are not one stop.
+
+**Item 4 (PICDISP 120B on lane 2)** was done by MON lane 2 (`monb6-2026-12-14.md`), not here, so that it was not run
+twice.
+
 ## Round 13: TAG-NAMES files, the D100 link at 05:13, seven rows on lane 2
 
 **TAG-NAMES-nn:TAGN.** Searched: the archive catalogue (no TAG-NAMES file of any number) and every NDFS image
@@ -361,7 +443,9 @@ sintranx per row, each row run as its round-12 user:
 | PICDISP-07 (SYSTEM) | (round 13 above) | the same WriteToFile 120B stop |
 
 **The 14 XMSG rows on sintranx 520a0d7** (ndmonlib 19a3bfb, nd100x 94f2f2e; built Release into
-`~/sintranx-test/build-20261214-p13x`. Its CI was still running when this was written, so start.sh stays on 67daf6e).
+`~/sintranx-test/build-20261214-p13x`. Its CI was still running when this was written. start.sh was later pointed at
+p13x (backup `start.sh.20261214-p13x.bak`). p13x was built from the shared checkout, so round 14 replaced it with a
+clean-clone build).
 Same root copy, one sintranx per row, each as its round-12 user:
 
 | Program (user) | 520a0d7 |
