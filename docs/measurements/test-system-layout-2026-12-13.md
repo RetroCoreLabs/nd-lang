@@ -5,8 +5,8 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 ## Counts (round 15)
 
 The same 253 rows with the same runner and counting rule (round 14 below). **Round 14**: sintranx db05bfc.
-**a1dcff7**: the XMSG lane's pin move. **New**: sintranx 8efa9e9 (lane B's move, ndmonlib 9135d1f), the owner's
-build at the end of this round. Phases 2 to 4 did not change; details in Round 15 below.
+**a1dcff7**: the XMSG lane's pin move. **New**: sintranx 8efa9e9 (lane B's move, ndmonlib 9135d1f). The owner's build
+at the end of this round is 5f24513, on which only 11 rows were run (Round 15 below). Phases 2 to 4 did not change; details in Round 15 below.
 
 | Phase | rows | starts (round 14 / a1dcff7 / new) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
 |---|---|---|---|---|---|---|
@@ -530,6 +530,15 @@ programs and the TAG-NAMES files of round 13. On 8efa9e9 PICDISP-07/08/09 (SYSTE
 (122B) "this device, part or wait flag was not measured" (07 at P=141424, A=155162 D=1 T=3). Sent to MON lane 1.
 
 **DDBTABLES-C:VTM (PED-ENG-J, stops on a file):** question 23.
+
+**The owner's build at the end of round 15: sintranx 5f24513** (the XMSG lane: ndmonlib 45a855d, nd100x 8be200e; CI
+build run 49251043813 green). Built the same way into `~/sintranx-test/build-20261214-r15b` (`sx_build_dirty = 0`).
+NOT every row was run on it, only the 11 XMSG rows (`~/ts15-evidence/res-xm.json`), with the NORA files in the root
+copy: ID-TSSERVER-B03 (NOTIS) now starts (was XFGST); COS-COSP-VSX-E02 (UTILITY) now gives ERROR 00 AT 10261;
+ILLEGAL MONITOR CALL 142 (was XFPRV); SSY-SERVER-A05 stops at XFGST "gave 0 ... not measured" (P=127201);
+IDB-XREF and VISI-SERVER-A05 as on 8efa9e9; ECHOMA, FINGER and PC-FT-B00 start; COS-XFTRA-E02, NFS-FSTAD-A00 and
+TCCOM print nothing. Then, with no sintranx on the owner's root (pgrep), start.sh was pointed at
+`build-20261214-r15b` (backup `start.sh.20261214-r15c.bak`). The next round runs every row on it.
 
 **The stops, ranked by programs blocked (sintranx a1dcff7):**
 
