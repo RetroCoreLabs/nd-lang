@@ -55,6 +55,22 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    PLANC-1BANK-E and -2BANK-E from disc 3 replace I01, and HELLO is linked again to see if E works with the I
    compiler.
 
+6. **Floating point: 32-bit or 48-bit (round 31, G8 and G1).** An ND-100 had one of two floating point units,
+   and a program built for one does wrong sums on the other. The machine sintranx runs ND-100 programs on has
+   the 48-bit unit (nd100x `nd100_run_machine.c` sets 48, and sintranx does not change it). Real SINTRAN on
+   lane 2 runs on a machine with the 32-bit unit (`fpp = 32` in nd-lang `tools/image/lane2-lib.sh`). The test
+   system holds programs built for each, named -32 or -48: 9 for 32-bit (DIGGER-32-NO, FIDO-32-NO,
+   MACMAN-32-NO, MASTERMIND-32-NO, SPILL-32, TERRANOVA-32-NO, TRON-32-NO in GAMES; ACC-S-32-203900A,
+   FILE-TEST-32 in SYSTEM; also the test T-32B-FLOA-1860B:BPUN) and 9 for 48-bit (DIGGER-48-NO, FIDO-48-NO,
+   MACMAN-48-NO, MASTERMIND-48-NO, each in both GAMES and NO-GA; ACC-S-48-203899B, FILE-TEST-48, SPILL-48,
+   TERRANOVA-48-NO, TRON-48-NO in SYSTEM). These counts come from the names only: the files themselves carry
+   no mark of the unit that a text search finds (all name FTNLIBR, none a 32 or 48 library). The unit was
+   proved by running only for SPILL-32 and SPILL-48 (round 30, nd100x --shell, each width). CASTLE in NO-GA
+   offers SPILL-48 and TRON-48 in its menu. Options: (a) (recommended) 32-bit, as lane 2: SPILL-32 and the
+   other -32 programs work, the -48 ones are blocked; (b) 48-bit, as today: the -48 programs work, SPILL-32
+   and the other -32 ones stay blocked; (c) a setting chosen per installation (costs a setting in sintranx
+   and in its start-up file; one installation still runs only one kind).
+
 
 ## What the manuals say
 
@@ -401,7 +417,11 @@ PLANC-100-B-I01 (the root held the damaged copy; round 8's PLANC-100 test passed
 TELEFIX-A-TRAN-C, UUU:BPUN; TCP-IP FTP-CLIEN-D01, FTP-SERVER-C07, FTPRT-D02, PO-PWRFAIL-D02, RSH-CLIEN-D01,
 TCP-SER-B0..B3-D02, TCPIP-MONITOR, TCPP-D02, TELNET-CLIEN-D01. Kept, because c3-recovered holds the same bytes:
 SYSTEM J, MON321; TCP-IP PO-STOP-D02. The other 7 files equal to 1325.img are not cross-linked and not all zero.
-They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay. The lists and both
+They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay.
+Where the TCP-IP files come from now (round 11, md5 of each root file against the same file on WD0-TCP.IMG in the
+owner's TCP-M folder; the image's md5 64066f666b equals the round-10 copy): all 13 TCP-IP files named above (the 12
+replaced from c3-recovered and PO-STOP-D02) are byte-equal to WD0-TCP.IMG, so the TCP-IP programs in the root are the
+TCP-M copies, as the owner's rule asks. Nothing was replaced. (The task named 14 files; the list above holds 13.) The lists and both
 fsck reports are in `~/p9-evidence/HDD-1325/`. PLANC-100-A-I01 in the root matches neither 1325.img nor c3-recovered; where it came from
 was not looked at.
 

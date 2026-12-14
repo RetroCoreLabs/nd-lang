@@ -1,0 +1,189 @@
+% MONRK - ND-100 probe, round 31: how MON 273B GetFileName ends the name it writes
+% (docs/measurements/round31-lane2-2026-12-14.md). As SYSTEM. The buffer is filled with 052525B ("UU") first;
+% after the call its first 12 words are printed in octal.
+%   01 50B OpenFile of MONRK:MAC (X the name, A the type, T 1)
+%   02 217B GetAllFileIndexes of that file (A the file, D a buffer)
+%   03 273B with T and A from 02 (A := 02's X), X the buffer, D a second buffer; then the 12 words
+%   04 273B with T 4 and A 0 (the registers OEB-BCKUP-A00 gives on sintranx); then the 12 words
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (FNAM
+        LDA     (FTYP
+        SAT     1
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     C2
+        JPL I   (NRMR
+C2,     LDA I   (RA
+        STA     FNO
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (BUF
+        COPY    SA DD
+        LDA     FNO
+        SAT     0
+        SAX     0
+        MON     217
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     C3
+        JPL I   (NRMR
+C3,     LDA I   (RT
+        STA     DUI
+        LDA I   (RX
+        STA     OBJ
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     OBJ
+        JPL I   (G273
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     4
+        STA     DUI
+        SAA     0
+        JPL I   (G273
+        JPL I   (NL
+        MON     0
+FNO,    0
+DUI,    0
+OBJ,    0
+FNAM,   'MONRK:MAC'''
+FTYP,   'MAC'''
+)FILL
+G273,   STA     GA
+        COPY    SL DA
+        STA     GRET
+        LDA     (NBUF
+        STA     GP
+        SAA     -40
+        STA     GCN
+GF,     LDA     (052525
+        STA I   GP
+        MIN     GP
+        MIN     GCN
+        JMP     GF
+        LDA     (RBUF
+        COPY    SA DD
+        LDT     DUI
+        LDX     (NBUF
+        LDA     GA
+        MON     273
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     GTX
+        JPL I   (NRMR
+GTX,    LDA     (NBUF
+        STA     GP
+        SAA     -14
+        STA     GCN
+GW,     JPL I   (SPC
+        LDA I   GP
+        JPL I   (POCT
+        MIN     GP
+        MIN     GCN
+        JMP     GW
+        JMP I   GRET
+GA,     0
+GRET,   0
+GP,     0
+GCN,    0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        *+50/
+NBUF,   0
+        *+40/
+RBUF,   0
+        *+40/
+)FILL

@@ -1,0 +1,29 @@
+# M31A: TERMINAL-STATUS and DELETE-USERS-FILES as LANE2 on terminal 1 (round 31). docs/measurements/terminal-status-delete-users-files-2026-12-14.md
+@|[:?] *$	30	TERMINAL-STATUS
+@|[:?] *$	30	TERM-STAT,,,,
+@|[:?] *$	30	TERMINAL-STATUS 1
+@|[:?] *$	30	TERMINAL-STATUS 1,0
+@|[:?] *$	30	TERMINAL-STATUS 2
+@|[:?] *$	30	TERMINAL-STATUS 5
+@|[:?] *$	30	TERMINAL-STATUS 1B
+@|[:?] *$	30	TERMINAL-STATUS X
+@|[:?] *$	30	CLEAR-DEVICE 3
+@|[:?] *$	30	CREATE-FILE DUFA:DATA,0
+@|[:?] *$	30	CREATE-FILE DUFAB:DATA,0
+@|[:?] *$	30	CREATE-FILE DUFC:SYMB,0
+@|[:?] *$	30	DELETE-USERS-FILES DUFA,N
+@|[:?] *$	30	LIST-FILES DUF
+@|[:?] *$	30	CREATE-FILE DUFA:DATA,0
+@|[:?] *$	30	CREATE-FILE DUFAB:DATA,0
+@|[:?] *$	30	DELETE-USERS-FILES DUFA
+@|[:?] *$	30	Y
+@|[:?] *$	30	N
+@|[:?] *$	30	LIST-FILES DUF
+@|[:?] *$	30	DELETE-USERS-FILES DUFC:SYMB,Y
+@|[:?] *$	30	
+@|[:?] *$	30	LIST-FILES DUF
+@|[:?] *$	30	DELETE-USERS-FILES NOSUCHF,N
+@|[:?] *$	30	DELETE-USERS-FILES DUF,NO
+@|[:?] *$	30	LIST-FILES DUF
+@|[:?] *$	30	DELETE-USERS-FILES ,N
+@|[:?] *$	30	LIST-FILES

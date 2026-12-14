@@ -1,0 +1,21 @@
+# M31B: CLEAR-DEVICE, TERMINAL-STATUS and DELETE-USERS-FILES as SYSTEM on terminal 1 (round 31). docs/measurements/terminal-status-delete-users-files-2026-12-14.md
+@|[:?] *$	30	CLEAR-DEVICE
+@|[:?] *$	30	
+@|[:?] *$	30	CLEAR-DEVICE 3
+@|[:?] *$	30	CLEAR-DEVICE 77
+@|[:?] *$	30	CLEAR-DEVICE 5
+@|[:?] *$	30	CLEAR-DEVICE 9999
+@|[:?] *$	30	CLEAR-DEVICE X
+@|[:?] *$	30	CLEAR-DEVICE 3B
+@|[:?] *$	30	TERMINAL-STATUS
+@|[:?] *$	30	TERM-STAT,,,,
+@|[:?] *$	30	CREATE-FILE DUFA:DATA,0
+@|[:?] *$	30	CREATE-FILE DUFAB:DATA,0
+@|[:?] *$	30	DELETE-USERS-FILES DUFA,N
+@|[:?] *$	30	Y
+@|[:?] *$	30	N
+@|[:?] *$	30	LIST-FILES DUF
+@|[:?] *$	30	DELETE-USERS-FILES DUF
+@|[:?] *$	30	Y
+@|[:?] *$	30	
+@|[:?] *$	30	LIST-FILES DUF
