@@ -410,6 +410,14 @@ this page. 12 rows changed, all phase 5:
 | INST-BASY-I05 (SYSTEM) | 70B LIST-DIRECTORIES-ENTERED | a part not built, later: MON 245B |
 | UE-INST-C07 (SYSTEM) | 70B LIST-DIRECTORIES-ENTERED | the same command, a later form (`LIST-DIRECTORIES-ENTERED,,UE-INST-ERMSG-C:TEMP`) |
 
+Two of the new "starts" run on lane 2 as SYSTEM with the same keys (name, 10 s, HELP, ESCAPE; `~/ts15-evidence/lane2-*`):
+FONTLOAD gives the same text and USER BREAK AT 32100B on both. UE-LOGIN-C03 gives the same terminal-type list and
+"This terminal type is unknown"; after ESCAPE they part: sintranx prints "Status: The user input 'ESC' when prompted
+for her/his terminal type" and logs the terminal out (--EXIT--, @); lane 2 prints NO SUCH FILE NAME, NO FILE OPEN WITH
+THIS NUMBER, "Status: 'DDBTABLES-E'    :VTM' FILE DOES NOT EXIST", unreadable bytes and asks for SYSTEM's password
+for the menu system. The owner's root has `SYSTEM/DDBTABLES-E.VTM` and the pack has not, so the two runs are not
+on the same files; a lane-2 run with that file put on the pack is the next step. Sent to lane B.
+
 Rows round 14 listed as "not in db05bfc yet": UE-PSERVER-C03, PC-FT-B00 and IDB-XREF are in the table above.
 OEB-BCKUP-A00 still stops at MON 6B and SSY-SERVER-A05 at 232B; their fixes are in ndmonlib (6B in 9135d1f) but not in
 a1dcff7. UE-MENU-C00 still stops at 70B 'UE-RUN'. ERFAR-S and TO-B06 stay on question 9.
