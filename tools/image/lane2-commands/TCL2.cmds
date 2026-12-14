@@ -1,0 +1,11 @@
+# TCL2: the whole (TCP-IP)TCP-IP-LO-D02:MODE on lane 2, with the TCP-IP files of the TCP-M image WD0-TCP.IMG on
+# user TCP-IP, as user SYSTEM. Then LIST-RT-DESCRIPTION of TCPP and the RT LOADER's WRITE-SEGMENT of the segments made.
+# Run: ND_WORK_USER=TCP-IP, the log-in user SYSTEM (LANE2_LOGIN_USER), LANE2_FILES the TCP-IP files.
+(\*|:|[?]|@) *$	600	MODE (TCP-IP)TCP-IP-LO-D02:MODE,,,
+(\*|:|[?]|@) *$	30	LIST-RT-DESCRIPTION TCPP
+(\*|:|[?]|@) *$	30	RT-LOADER
+(\*|:|[?]) *$	30	WRITE-SEGMENT TCPPS,,
+(\*|:|[?]) *$	30	WRITE-SEGMENT TCPS0B0,,
+(\*|:|[?]) *$	30	WRITE-SEGMENT FTPS0,,
+(\*|:|[?]|@) *$	30	EXIT
+(\*|:|[?]|@) *$	30	LOGOUT

@@ -1,0 +1,23 @@
+# TCL1: the RT LOADER lines of (TCP-IP)TCP-IP-LO-D02:MODE for segment TCPPS, typed by hand: CLEAR-SEG and
+# DEL-SEG-NAME (short forms) of a name that does not exist, NEW-BACK-SEGMENT, READ-PROGFILE, DECLARE-PROGRAM,
+# END-LOAD, CHANGE-RT-DESCRIPTION, WRITE-SEGMENT; then DEL-SEG-NAME and CLEAR-SEG of the name that exists now.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES TCPP-D02:PROG on SYSTEM (copy from the TCP-M image WD0-TCP.IMG).
+(\*|:|[?]|@) *$	30	RT-LOADER
+(\*|:|[?]) *$	30	HELP
+(\*|:|[?]) *$	30	CLEAR-SEG TCPPS
+(\*|:|[?]) *$	30	YES
+(\*|:|[?]) *$	30	DEL-SEG-NAME TCPPS
+(\*|:|[?]) *$	30	NEW-BACK-SEGMENT TCPPS,,DM,,,,,
+(\*|:|[?]) *$	60	READ-PROGFILE (SYSTEM)TCPP-D02,TCPPS,,,,,
+(\*|:|[?]) *$	30	DECLARE-PROGRAM TCPP,,,,
+(\*|:|[?]) *$	30	END-LOAD
+(\*|:|[?]) *$	30	YES
+(\*|:|[?]) *$	30	CHANGE-RT-DESCRIPTION TCPP,30,TCPPS,,20,2,,,,,,,,
+(\*|:|[?]) *$	60	WRITE-SEGMENT TCPPS,,
+(\*|:|[?]) *$	30	LIST-SEGMENT TCPPS
+(\*|:|[?]) *$	30	DEL-SEG-NAME TCPPS
+(\*|:|[?]) *$	30	CLEAR-SEG TCPPS
+(\*|:|[?]) *$	30	YES
+(\*|:|[?]) *$	30	DEL-SEG-NAME TCPPS
+(\*|:|[?]|@) *$	30	EXIT
+(\*|:|[?]|@) *$	30	LOGOUT
