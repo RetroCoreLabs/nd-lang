@@ -2,6 +2,16 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
+## Counts (round 13)
+
+Round 13 on the same owner's build (sintranx cccd8b7), phase 5 only; no other phase changed. **Before**: round 12's
+new column. **Now**: with `TAG-NAMES-07/08/09:TAGN` in SYSTEM (round 13 below). No new build: the XMSG lane's pin
+move had not been pushed when this was written.
+
+| Phase | rows | starts (before / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 5 the rest | 138 | 30 / 30 | 26 / 23 | 48 / 48 | 33 / 36 | 1 / 1 |
+
 ## Counts (round 12)
 
 The 253 rows that were not green in round 11 and are in the root (the 71 rows not in the root and the 14 whose user
@@ -162,6 +172,14 @@ partly by the way of counting. Details: Round 12 below.
    into the owner's root; (b) only `DEVICES.JSON`; (c) leave the root as it is (programs ask for the type, PED stops
    at the missing table). Blocks: PED-ENG-J and the type every program in the owner's root gets.
 
+15. **Eight PICDISP data files exist nowhere we have looked (round 13).** Each PICDISP-nn program opens its own
+   `TAG-NAMES-nn:TAGN` file at start. Only 07, 08 and 09 were found, under user RT on 23 disc images (the c3
+   discs and the SINTRAN-M discs). 01, 02, 03, 05, 06, 11, 12 and 22 are on none of the 1145 floppies in the
+   archive catalogue and none of the 541 disc images under D:\ND and F:\RC that open (63 do not); the same
+   search finds all 12 PICDISP programs, so the search works. Options: (a) (recommended) leave the 8 programs
+   stopped on their missing file until Ronny finds a floppy or disc that has them; (b) Ronny names another
+   place to search; (c) take the 8 programs out of the test system. Blocks: PICDISP-01/02/03/05/06/11/12/22.
+
 
 ## What the manuals say
 
@@ -223,6 +241,50 @@ also answers 057B there is not measured. No change made.
 
 **Round 3, G7 BACKGAMMON:** the lane-2 run BACKGAMMON, then PZFILL, then BACKGAMMON again (`~/lc3-work/l2-bg`)
 was queued on the lane-2 lock and had not run when the round ended. The trace comparison waits for it.
+
+## Round 13: TAG-NAMES files, the D100 link at 05:13, seven rows on lane 2
+
+**TAG-NAMES-nn:TAGN.** Searched: the archive catalogue (no TAG-NAMES file of any number) and every NDFS image
+under D:\ND and F:\RC (541 open, 63 do not). Found: `(RT)TAG-NAMES-07`, `-08`, `-09:TAGN` on 23 images, nothing
+for the other eight numbers (question 15). There are two versions. On `D:\ND\HDD\1325.img` 07 and 08 differ (MD5
+c72a5d14..., bc31a883...). On `c3-recovered.img`, `F:\RC\SINTRAN-L\HDD\WD0-M.IMG` and the others, 07 and 08 are the
+same bytes (e63e23d0...). 09 is the same everywhere (8633d4af...). None has a hole page or bit 7 set, so they
+were copied byte for byte. The 1325.img copies were used.
+On a root copy (`link` taken out, MCP port 5897) with the files in RT, PICDISP-07/08/09 run as SYSTEM still get NO
+SUCH FILE NAME: SINTRAN looks under the user's own area and then under SYSTEM. With the files in SYSTEM (where
+the root keeps the PICDISP programs), all three get past the open. They then stop at `WriteToFile (120B) from an
+ND-100 program on a file not open for random write was not measured` (07 at P=136202B, to the file opened just
+before as number 101B). So 3 rows move from "stops on a file" to "stops at a part not built". The three files were
+put into `~/sintranx-test/root/SYSTEM` with no sintranx running on that root (backup
+`root-backup-20261214-p13r13`).
+
+**The D100 link at 05:13 (round 12's smoke test).** Measured on the D100 side by reading its console log
+(`D100-console.log` in the real D100's folder, read only, no connection). It has
+`[2026-12-14 05:13:30.778] ** XROUT: Link restarted, LUN 1362B **`, 1.2 s after the smoke test wrote its first
+files (05:13:29.58). It has the same line again at 05:14:07.777, about 17 s after the run ended. The log also
+has that line 10 more times today (00:53-00:54, 03:07-03:08, 04:10, 04:32), so something else restarts that link too.
+What this shows: the D100 restarted its link LUN 1362B at the time of the run. What it does not show: whether the
+restart came from sintranx's connection, and whether any XMSG letter crossed. The run's own log is gone, and
+sintranx logs no line when a first connection succeeds (src/net/xlink.c logs only "lost" and "back"). The
+run's `SYSTEM-OUTPUT-1:SYMB` (its two initial commands) says nothing about the link. The D100 machine (PID 87584,
+listening on 10362 since 2026-12-13 11:37) is still running.
+
+**Seven rows on lane 2** (`tools/image/lane2-commands.sh`, one OUT-DIR each under `~/ts13-work/l2`; each program
+typed, then HELP, then ESCAPE; :BPUN files with LOAD-BINARY):
+
+| Program (user) | Lane 2 | sintranx cccd8b7 | Same? |
+|---|---|---|---|
+| ACCOUN-SERV-PROG (SYSTEM) | ERROR 24 AT 67402; PRIVILEGED INSTRUCTION | the same | same |
+| DS-BDSEG-D04 (lane 2: LANE2, sintranx: NOTIS) | ERROR 24 AT 17505 | the same | same |
+| DS-DDSEG-D04 (as above) | ERROR 24 AT 72235 | the same | same |
+| F32-MAC-1628C (lane 2: LANE2, sintranx: BPUN-FILES) | ERROR 24 AT 145622 | ERROR 24 AT 145316 | differs: address |
+| DMAC-1915E (SYSTEM) | `* DMAC-1915E *`; HELP gives nothing in 15 s; ESCAPE gives USER BREAK AT 126155B | after HELP: ERROR 24 AT 126311; ILLEGAL INSTRUCTION | differs |
+| ERFAR-S (UTILITY) | COSMOS CONNECT-TO F03; UNSUCCESSFUL CONNECT: Unknown remote system name X6XX | stops at GetUserEntry 44B: no enter count for UTILITY | differs (question 9) |
+| TO-B06 (UTILITY) | COSMOS CONNECT-TO F03; SPECIFY DESIRED SCRIPT PLEASE:; HELP gives NAME NOT FOUND, AVAILABLE NAMES ARE: | stops at 44B, the same way | differs (question 9) |
+
+From lane B (its round 6, `docs/measurements/lane-b-round6-2026-12-14.md`): an empty command name in CallCommand
+70B is built in ndmonlib 0d18fec. UE-RUN-NO-B02 has to be run again on a build that has it. APPEND-SPOOLING-FILE
+is not built (ndmonlib BUGS M145).
 
 ## Round 12: the two new files, the silent programs on lane 2, the OEC-EDIT loop on lane 2
 
