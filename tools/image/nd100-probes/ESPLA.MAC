@@ -1,0 +1,46 @@
+% ESPLA - ND-100 probe: ESCAPE while a background program gives MON 323B SegmentOverlay (SPLRE) over and over,
+% with the parameter words OEC-EDIT-A00 and NCALC-S2-SW-D03 give at 303B: SegmentNo 0, area 1 page 0 for 47B
+% pages, area 2 page 144B for 2 pages, clear flag 1. Prints CR LF W, then gives the call for ever and prints a dot
+% every 100B calls. Run with RUN_KEYS='\033|\033|\033': USER BREAK after one of them means ESCAPE reaches the
+% program between the calls. Probe ESPLC is the same loop with no monitor call. Subroutines from MONSO.MAC.
+START,  JPL     NL
+        SAA     127
+        JPL     OUT
+LOOP,   LDA     KPAR
+        MON     323
+        JMP     *+1
+        MIN     CNT
+        LDA     CNT
+        AND     (77
+        JAF     LOOP
+        SAA     56
+        JPL     OUT
+        JMP     LOOP
+KPAR,   PAR
+CNT,    0
+PAR,    P0
+        P1
+        P2
+        P3
+        P4
+        P5
+P0,     0
+P1,     0
+P2,     47
+P3,     144
+P4,     2
+P5,     1
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL

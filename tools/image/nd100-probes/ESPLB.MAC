@@ -1,0 +1,34 @@
+% ESPLB - ND-100 probe: ESCAPE after MON 33B AltPageTable (ALTON). Prints CR LF W, gives MON 33 with A 240B (the
+% value OEC-EDIT-A00 gives at 14B), prints A, then counts for ever and prints a dot every 100000B counts (the loop
+% of ESPLC). Run with RUN_KEYS='\033|\033|\033'. Subroutines from MONSO.MAC.
+START,  JPL     NL
+        SAA     127
+        JPL     OUT
+        LDA     K240
+        MON     33
+        JMP     *+1
+        SAA     101
+        JPL     OUT
+LOOP,   MIN     CNT
+        JMP     *+1
+        LDA     CNT
+        JAF     LOOP
+        SAA     56
+        JPL     OUT
+        JMP     LOOP
+K240,   240
+CNT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL

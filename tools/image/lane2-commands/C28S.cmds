@@ -1,0 +1,41 @@
+# C28S: the 19 NOTIS :PROG files that printed nothing on sintranx in round 11, each started by name as user NOTIS
+# (each the program part of a NOTIS load file), ESCAPE after each. Run: ND_WORK_USER=NOTIS, LANE2_FILES the 19 files
+# from the sintranx test root's NOTIS user. Core lane round 28.
+(\*|:|[?]|@|>) *$	30	BG-PR1-EN-C04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	BG-PR2-EN-C04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	BG-PR3-EN-C04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	BG-UI1-EN-C04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	BG-UI2-EN-C04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	DS-SEG1-D04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	DS-SEG2-D04
+ESC	15	
+(\*|:|[?]|@|>) *$	30	DS-SUBSTITUTE
+ESC	15	
+(\*|:|[?]|@|>) *$	30	ID-UTIL-B04N
+ESC	15	
+(\*|:|[?]|@|>) *$	30	IR-DB-SW-G03
+ESC	15	
+(\*|:|[?]|@|>) *$	30	IR-EDIT-SW-G03
+ESC	15	
+(\*|:|[?]|@|>) *$	30	IR-SERO-SW-G03
+ESC	15	
+(\*|:|[?]|@|>) *$	30	IR-START-SW-G03
+ESC	15	
+(\*|:|[?]|@|>) *$	30	TF-UTIL-N09
+ESC	15	
+(\*|:|[?]|@|>) *$	30	WP-CMD-N09
+ESC	15	
+(\*|:|[?]|@|>) *$	30	WP-EDITOR-N09
+ESC	15	
+(\*|:|[?]|@|>) *$	30	WP-IO-N09
+ESC	15	
+(\*|:|[?]|@|>) *$	30	WP-RES-N09
+ESC	15	
+(\*|:|[?]|@|>) *$	30	WP-SPOL-N09
+ESC	15	

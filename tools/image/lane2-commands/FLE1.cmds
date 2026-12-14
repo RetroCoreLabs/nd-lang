@@ -1,0 +1,21 @@
+# FLE1: ENTER-DIRECTORY of a floppy on lane 2 (TCP install item 4e). The machine has a floppy controller
+# (LANE2_FLOPPY = the archive floppy 210518C03-SW-01D, ND-disk-00178, user FLOPPY-USER) in unit 0.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FLOPPY set. Which device name the floppy has on this SINTRAN is measured here.
+# LIST-DIRECTORIES-ENTERED takes <directory name>,<output file> (ND-60.050.06); both given, so it asks nothing.
+# LIST-DEVICE: its questions are answered with RETURN (the default) and the list read for the floppy's name.
+(\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED ,TERMINAL
+(\*|:|[?]|@|>) *$	60	LIST-DEVICE
+(\*|:|[?]|@|>) *$	60
+(\*|:|[?]|@|>) *$	60
+(\*|:|[?]|@|>) *$	60
+(\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY FLOPPY-1,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED ,TERMINAL
+(\*|:|[?]|@|>) *$	60	LIST-FILES (FLOPPY-USER)
+(\*|:|[?]|@|>) *$	60	LIST-FILES (210518C03-SW-01D:FLOPPY-USER)
+(\*|:|[?]|@|>) *$	60	RELEASE-DIRECTORY 210518C03-SW-01D
+(\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED ,TERMINAL
+(\*|:|[?]|@|>) *$	60	RELEASE-DIRECTORY 210518C03-SW-01D
+(\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,7
+(\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY ,NO-SUCH-DEVICE,0
+(\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED ,TERMINAL

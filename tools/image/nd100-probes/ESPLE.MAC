@@ -1,0 +1,51 @@
+% ESPLE - ND-100 probe: ESCAPE while a background program repeats the calls of OEC-EDIT-A00's loop in its order:
+% MON 34B NormalPageTable, MON 33B AltPageTable with A 240B, MON 323B SegmentOverlay with the parameter words of
+% ESPLA (0, 0, 47B, 144B, 2, 1). Prints CR LF W, then a dot every 100B rounds. Run with RUN_KEYS='\033|\033|\033'.
+% Subroutines from MONSO.MAC.
+START,  JPL     NL
+        SAA     127
+        JPL     OUT
+LOOP,   MON     34
+        JMP     *+1
+        LDA     K240
+        MON     33
+        JMP     *+1
+        LDA     KPAR
+        MON     323
+        JMP     *+1
+        MIN     CNT
+        LDA     CNT
+        AND     (77
+        JAF     LOOP
+        SAA     56
+        JPL     OUT
+        JMP     LOOP
+K240,   240
+KPAR,   PAR
+CNT,    0
+PAR,    P0
+        P1
+        P2
+        P3
+        P4
+        P5
+P0,     0
+P1,     0
+P2,     47
+P3,     144
+P4,     2
+P5,     1
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL

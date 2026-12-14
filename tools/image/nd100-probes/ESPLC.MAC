@@ -1,0 +1,27 @@
+% ESPLC - ND-100 probe: the loop of ESPLA with no monitor call in it, the control for ESPLA. Prints CR LF W,
+% then counts for ever and prints a dot every 100000B counts. Run with RUN_KEYS='\033|\033|\033'.
+START,  JPL     NL
+        SAA     127
+        JPL     OUT
+LOOP,   MIN     CNT
+        JMP     *+1
+        LDA     CNT
+        JAF     LOOP
+        SAA     56
+        JPL     OUT
+        JMP     LOOP
+CNT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL

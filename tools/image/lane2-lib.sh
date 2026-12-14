@@ -43,6 +43,15 @@ enabled = yes
 enabled = yes
 station = 070B
 EOF
+    # LANE2_FLOPPY=IMAGE: a floppy controller too (IOX 1560-1567, as nd100x.ini), with a copy of
+    # IMAGE (raw, or .gz) in unit 0 as DIR/FLOPPY.IMG; the image itself is only read.
+    if [ -n "${LANE2_FLOPPY:-}" ]; then
+        case "$LANE2_FLOPPY" in
+            *.gz) gzip -dc -- "$LANE2_FLOPPY" > "$OUT/FLOPPY.IMG" ;;
+            *) cp -- "$LANE2_FLOPPY" "$OUT/FLOPPY.IMG" ;;
+        esac || return 1
+        printf '\n[controller.floppy.0]\nenabled = yes\ndisk0 = FLOPPY.IMG\n' >> "$OUT/machine.ini"
+    fi
 }
 
 ses() { bash "$SES" "$@" < /dev/null; }
