@@ -133,6 +133,91 @@ also answers 057B there is not measured. No change made.
 **Round 3, G7 BACKGAMMON:** the lane-2 run BACKGAMMON, then PZFILL, then BACKGAMMON again (`~/lc3-work/l2-bg`)
 was queued on the lane-2 lock and had not run when the round ended. The trace comparison waits for it.
 
+## Round 11: retest on sintranx 34c01e9, the file hunt, the stops ranked
+
+sintranx: `~/repos/sintranx` master 34c01e9 (the S98 :BPUN start and 205B; other sessions' uncommitted changes in
+`src/tests/test_main.c` and the nd100x pin as the checkout stood), built Release into `/tmp/p11build`, the same
+commit as the owner's `build-20261214-0058` (the commit id string is in both binaries). Headless on a copy of the
+root in `~/p11-work/root`, `link` taken out of XMSG.json, MCP port 5897 (free). No sintranx ran on the owner's root
+(checked before each change). Backup first: `root-backup-20261214-p11r11`. Each row not green before was started by
+name as its user (LOGOUT, ESCAPE, user, blank password), then HELP, then ESCAPE; every step waited until the screen
+had been quiet for 2.5 s (at most 15 s), never a fixed sleep. A program that ended by itself got no HELP. The
+hardware-test :BPUNs (same as lane 2) and the green rows were not run again. Results per row:
+`~/p11-evidence/retest-res.json`, `retest3-res.json` (phase 3), `retest4-res.json` (rows run again under the user that
+holds the file now), the table below.
+
+The first pass went wrong at OEC-EDIT-A00: it held terminal 1 and two ESCAPEs gave nothing, so the 195 rows after it
+saw nothing. The run was made again with a new terminal opened whenever one hangs.
+
+**Counts, rows retested (each row counted once, its last run):**
+
+| Phase | rows retested | starts | stops on a file | prints nothing | stops at a part not built | SINTRAN error (ERROR nn) | not in the root | not run (user missing) |
+|---|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 65 | 25 | 0 | 6 | 9 | 11 | 14 | 0 |
+| 2 compilers | 16 | 9 | 0 | 2 | 1 | 4 | 0 | 0 |
+| 3 NOTIS (first test here) | 112 | 33 | 0 | 20 | 3 | 2 | 54 | 14 |
+| 4 games | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 5 the rest | 141 | 30 | 12 | 42 | 54 | 0 | 3 | 0 |
+
+Before (round 10) phase 5 had 42 stopping on a file and 43 printing nothing; now 12 and 42. 30 of the 42 "file"
+rows of round 10 now start: most had taken HELP as a file name, which the round-10 sort counted as a file stop.
+"Not in the root" is an exact NO SUCH FILE NAME for the program's own name under every user of the root copy
+(`~/p11-work/root`); the phase-1 rows of that kind were already "not in the root" in round 7. The 14 phase-3 rows
+not run belong to users the root does not have (DIALOG-SYS, VTM-COMPOUND, BPUN-FILES copies of ISAM). Every row
+with what was seen and what its row said before:
+`~/p11-evidence/rows-table.md`. What changed, in short: the S98 fix starts ACCOUNTS-2183A, DUMPFL-2327A and
+F32-EXTR-2232B (round 5: RED, "does not start by itself"); ACCRT-F00 now stops at ReserveResource 122B (was USER
+BREAK); TCP-SER-B0..B3-D02 and ENCOS-SER-B0..B3-B01 give END OF FILE (they hold 68000 firmware, not ND-100
+blocks); XMSG-KERNEL-L03 gives ERROR 24 ILLEGAL INSTRUCTION.
+
+**The files the 12 "stops on a file" open (read from each program's monitor-call log, MON 50B with error 56B):**
+
+| File opened | Programs | Floppies (archive catalogue) | Disc images (the ND disc-image tree, 1511 images, 367 opened) | Done |
+|---|---|---|---|---|
+| PICASSO-DABAS:DATA | DATABASE-GENERAT, IDB-SIMULATOR, MELD-LINKER, NORA-LINKER, NORA-FRANZ-LINK, PICASSO-LINKER | none | none | not found; stays |
+| ACCOUNT-SER-PROG | ACC-S-32-203900A, ACC-S-48-203899B | none (the root's ACCOUN-SERV-PROG is another name) | none | not found; stays |
+| BACKUP-I (a short name) | P-BACKUP-25I | BACKUP-III-RT:BPUN only, not a match | none | not found; stays |
+| SINTRAN:DATA | MULTI-FUNCTION | on several SINTRAN floppies | - | not put in: it is SINTRAN's own image, which sintranx does not run from |
+| SPILL-BRUKSANV:DATA | SPILL-48 | ND-10624A (the games floppy) | - | already in GAMES; the row runs SPILL-48 as SYSTEM, where SINTRAN does not look in GAMES |
+| UE-ERMSG-SW-D | UE-FUNC-C03 | 210518C03-SW-01D (USER ENVIRONMENT C03, Swedish) holds UE-ERMSG-SW-D00:ERR | - | put into SYSTEM (md5 272bdf45df); the floppy's own installer UE-INSTALL-C01 with UE-INSTAL-SW-C03:COM was not run (ENTER-DIRECTORY of a floppy image is not built); UE-FUNC-C03 not run again |
+
+A search that found nothing was checked with a name known to be there: PASCAL-ERR (10 hits in the same tree). ZSB0001 is
+not a missing file: it opens ZSB0001:DATA, gets 56B, makes the file itself (quoted name), then reads END OF FILE
+from the empty file.
+
+**NCALC (NOTIS-CALC).** No NCALC file is on any floppy of the archive catalogue. As the fallback, the disc images
+hold `(SYSTEM)NCALC-SW-D03:NDPF` (51200 bytes) on HDD/MacDisk.img, scsi-1.img, scsi-k.img, test.IMG and
+tor-disk.img, next to `(NOTIS)NCALC-S1-SW-D03:PROG`, `NCALC-S2-SW-D03:PROG` and `NCALC-DMP-SW-D03:MODE`. The root's
+three NOTIS files are byte-equal to scsi-1.img, so the versions match; the NDPF was put into SYSTEM from scsi-1.img
+(read only; md5 0372ccf2ac). Only the Swedish D03 set exists. Log for both: `~/sintranx-test/ARCHIVE/phase11-install.log`.
+NOTIS-CALC was not run again this round.
+
+**OEC-EDIT-A00 (ND-OPERATIONS).** On sintranx it prints nothing, and from its first monitor call it loops on
+GetRTDescr 27B (A=3; answer A=0, words 52B-53B set to 0) and SegmentOverlay 323B (answer ok): 11.5 million calls in
+100 minutes. ESCAPE does not stop it. On lane 2 (SINTRAN III VSX/500 L, run as LANE2, no lock, own OUT-DIR
+`~/p11-work/lane2-oec2`) it also prints nothing for 40 s; ESCAPE gives no text, and neither a RETURN nor
+WHO-IS-ON brings @ within 30 s. So ESCAPE not stopping it is the same as lane 2. Whether lane 2 also loops on 27B and
+323B is not measured: the lane-2 runner logs ND-500 monitor calls only. Log:
+`~/p11-evidence/OEC-EDIT-A00/OEC-EDIT-A00-20261214-013052-T36-25.LOG.gz`.
+
+**P3, the ones that print nothing**, now 42 in phase 5, 20 in phase 3, 6 in phase 1 and 2 in phase 2: each was
+given HELP and ESCAPE on the new build (results in the rows table). They were not run on lane 2 this round.
+
+**The stops, ranked by programs blocked (rows retested, round 11, build 34c01e9; ndmonlib 373ded9 of the MON lane builds SET-LOCAL-MODE, RELEASE-DIRECTORY, DELETE-USERS-FILES and LIST-DIRECTORIES-ENTERED after this build):**
+
+| # | What stops | Programs |
+|---|---|---|
+| 1 | OEC-EDIT-A00 holds its terminal: a 27B/323B loop, ESCAPE does nothing (lane 2 also does not answer ESCAPE; the loop not measured there) | 1 |
+| 2 | SuspendProgram with a count of 0 or below and unit type 0 or above 4, not measured (PICDISP-01..22 and others) | 12 |
+| 3 | UEAdministrator 321B function 7 after a program that did not end by 0B, 65B or a user break (the UE programs) | 10 |
+| 4 | XMSG 200B XFSMC not built (TCP-IP clients, FTP server, TCPIP-MONITOR) | 9 |
+| 5 | PICASSO-DABAS:DATA, on no floppy and no disc image | 6 |
+| 6 | MON 60B from an ND-100 program not built (the ND-500 interface) | 6 |
+| 7 | CallCommand 70B: a SINTRAN command not built (APPEND-SPOOLING-FILE, SET-LOCAL-MODE, RELEASE-DIRECTORY, DELETE-USERS-FILES, DATCL, LIST-DIRECTORIES-ENTERED, CONNECT-FILE, an empty name) | 8 |
+| 8 | Other MON calls not built (MON 5B, 125B and two more) | 4 |
+| 9 | OutBufferSpace 67B for device 44B; GetUserEntry 44B of user UTILITY (no `ndfs.enter_count`) | 2 + 2 |
+| 10 | ACCOUNT-SER-PROG, on no floppy and no disc image | 2 |
+
 ## Round 10: floppies, TCP-IP from TCP-M, the hardware tests on lane 2, the 49 rows left
 
 sintranx: `~/repos/sintranx` master 6118607 as the checkout stood (other sessions' uncommitted pin changes in
@@ -417,7 +502,11 @@ PLANC-100-B-I01 (the root held the damaged copy; round 8's PLANC-100 test passed
 TELEFIX-A-TRAN-C, UUU:BPUN; TCP-IP FTP-CLIEN-D01, FTP-SERVER-C07, FTPRT-D02, PO-PWRFAIL-D02, RSH-CLIEN-D01,
 TCP-SER-B0..B3-D02, TCPIP-MONITOR, TCPP-D02, TELNET-CLIEN-D01. Kept, because c3-recovered holds the same bytes:
 SYSTEM J, MON321; TCP-IP PO-STOP-D02. The other 7 files equal to 1325.img are not cross-linked and not all zero.
-They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay. The lists and both
+They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay.
+Where the TCP-IP files come from now (round 11, md5 of each root file against the same file on WD0-TCP.IMG in the
+owner's TCP-M folder; the image's md5 64066f666b equals the round-10 copy): all 13 TCP-IP files named above (the 12
+replaced from c3-recovered and PO-STOP-D02) are byte-equal to WD0-TCP.IMG, so the TCP-IP programs in the root are the
+TCP-M copies, as the owner's rule asks. Nothing was replaced. (The task named 14 files; the list above holds 13.) The lists and both
 fsck reports are in `~/p9-evidence/HDD-1325/`. PLANC-100-A-I01 in the root matches neither 1325.img nor c3-recovered; where it came from
 was not looked at.
 
@@ -564,6 +653,50 @@ judged), 5 start shown but the move got no answer in 2.5 s (not judged).
 | G4 | ORM: sintranx prints nothing and waits (ESCAPE: USER BREAK AT 5B); lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION. MON lane, round 28: not a MON item - in sintranx ORM makes no monitor call at all before the ESCAPE (MON log empty); (NO-GA)ORM.PROG.xat lists pages 1-9, 18, 20, 21, 28 as holes, so the program runs into words the file does not hold. How the :PROG start and the holes are loaded belongs to the loader | 1 |
 | G5 | BREAKOUT: sintranx shows only "O YOU NEED" at column 68; lane 2 prints "  DO YOU NEED INSTRUCTIONS (Y/N)? ". MON lane, round 28: not a MON item - the program's 2B calls (sintranx MON log) give 031B, 020B 0 0, 020B 002B, two spaces, 020B 002B 0, then DO YOU NEED INSTRUCTIONS (Y/N)? and a space, every byte as the program gave it; so the program hands the D to 2B and the screen of sintranx does not show it while it handles the 020B codes (how its terminal reads 020B was not read); the lane-2 console shows them as text. Which terminal the game is written for, and what terminal type each lane gives it, was not compared | 1 |
 | G6 | MACMAN-32-NO after ESCAPE: `Failed to open PASCAL-ERR / NO SUCH FILE NAME / IN LINE 209`; it opens (SYSTEM)PASCAL-ERR:SYMB. No disc keeps one in SYSTEM (disc 4 has PASCAL-ERR-J under GAMES; only cv/BD.IMG has (SYSTEM)PASCAL-ERR-J). Not run on lane 2 | 1 (the game itself is GREEN) |
+
+## Round 25: the NOTIS programs on the page fix, the never-written page, two TCP-IP install lines (2026-12-14)
+
+sintranx: the round-24 build dir, built again against ndmonlib 4410298 and nd100x 89b6ac6 (later e975880 for the
+TCP-IP lines), run with no window on the round-24 root copy (no link, MCP port 5893), as SYSTEM. Lane 2 = SINTRAN III
+VSX/500 L on nd100x, run by Claude (`tools/image/lane2-commands.sh`, `lane2-nd100.sh`), ND_WORK_USER=SYSTEM, base the
+pack `lane2-nd100.sh` left after `nd100-probes/MONSV.MAC`.
+
+| Program or line | Lane 2 | sintranx before | sintranx now |
+|---|---|---|---|
+| NOTIS-BG | after terminal type 93: `Cannot find the BG-PRINTERS file ...`, `BG: Create  Work-area  Archive  Services`, the Create line (round 23) | page fault at 002000B | the same text as lane 2, and the Create line `Chart-description  Data-table  Page`. Phase 3 change |
+| NOTIS-IR-SW-G | banner, `Formulärsdatabasen finns inte`, prompt `IR:` (round 24) | page fault at P=003032B | banner `NOTIS-IR-100 - Ver. G03 - 1987-11-01` and the ruler line, then stops at 122B ReserveResource: device 1223B, input part, wait flag 0, from an ND-100 program (not measured). Gets further: phase 3 change. Next: measure that 122B on lane 2 |
+| NOTIS-DRAW-B | menu (round 23) | page fault | not in this root copy: `NO SUCH FILE NAME`. Not run |
+| `DUMP-PROGRAM-REENTRANT TELNET-CLIEN-D (SYSTEM)TELNET-CLIEN-D01:PROG` (two parameters, the TCP-IP-LO-D02 line) | nothing printed; LIST-REENTRANT `6310B 6310B 132B TELNET-CLIEN-D`; the same form for PMONSV (SVTWO, 133B): its 322B of the name SVG found no segment (` N 177777`, ERROR 15 ILLEGAL SEGMENT NUMBER), so the segment has no name | stops: without its segment name (not measured) | built in ndmonlib e975880: nothing printed, `6310B 6310B 153B TELNET-CLIEN-D` (the next free number) |
+| `PO-STOP-D02 0` (its 70B text `PRLS 2240B 1`, CR LF, a 0 byte, more bytes) | nothing printed, back at @ | stops at PRLS: the parameter `1` CR LF not measured | built in e975880 (the CR ends PRLS's parameters); it now stops at MON 255B (A 2240B, T 7), the next item |
+| `PRLS` at @ (for the record) | `LOGICAL UNIT NUMBER:`; `PRLS 0`: `ILLEGAL PARAMETER` | not compared | |
+
+Run files: `lane2-commands/SVF.cmds` and `DP2.cmds`.
+
+**The never-written page (ndmonlib BUGS M139), measured** (SVF): MONSV as subsystem MONSVSUB, the first program after
+log-in, then FL1 (lane C's probe, fills Bank 1 words 2000B-177777B), then MONSVSUB again. Both runs read case 2
+`2N 000111 051001 000000 000333 051004 000132`: the page outside the areas (word 4000B) is 0, after FL1 too, and case
+3's 222 was not there at the next run. So the page is not the memory an earlier program left, and the hook's zeros
+(nd100x 215ab39) match: not changed. Only the first word of the page was read. The 044602B of the 2026-12-09 run
+(`reentrant-subsystem-start-2026-12-09.md` section 7) is not explained. M139 written again in ndmonlib d119c25.
+
+Not done this round: the RT LOADER's DEL-SEG-NAME, NEW-BACK-SEGMENT and CLEAR-SEGMENT; DMAC; entering a floppy
+directory. No owner test build: NOTIS-BG and NOTIS-IR need ndmonlib 72b5ad5 and nd100x 215ab39 or later, and no
+sintranx commit pins them yet (origin master pins ndmonlib ee5355b and nd100x b43cd0b; moving the pins is the XMSG
+lane's). The owner's build-20261214-0058 does not have the fix.
+
+## Round 24: NOTIS-BG, NOTIS-IR, NOTIS-CALC and NOTIS-WP against lane 2 (2026-12-14)
+
+Lane 2 = SINTRAN III VSX/500 L on nd100x, run by Claude with `tools/image/lane2-commands.sh` and the command files
+`lane2-commands/NIR.cmds`, `NCA.cmds` and `NWP.cmds`. Base: a copy of ND5000.IMG with user NOTIS added and the
+program files of the sintranx test root put there. The reentrant lines of the NOTIS load files were typed as
+SYSTEM. sintranx: a root copy, as SYSTEM.
+
+| Program | Lane 2 | sintranx | State |
+|---|---|---|---|
+| NOTIS-BG, NOTIS-DRAW-B | menu drawn (round 23) | page fault at 002000B | fixed in ndmonlib 72b5ad5 + nd100x 215ab39 (ndmonlib BUGS M139): a segment page that the first 323B leaves out of the areas, never written, is now the program's own usable page |
+| NOTIS-IR-SW-G | asks for the terminal type; after 93: banner `NOTIS-IR-100 - Ver. G03 - 1987-11-01`, `Formulärsdatabasen finns inte`, prompt `IR:` | page fault at P=003032B, address 003005B (call page 101B through page table 2, the same cause as M139) | see the check on the fixed build below |
+| NOTIS-CALC-SW-D03 | asks for the terminal type; after 93: `NCALC-xx-D:NDPF  ERRCODE = 56B`, back at @ | `NCALC-xx-D:NDPF  ERRCODE = 56B`, back at @ | same as lane 2. The printer file **NCALC-xx-D:NDPF** (the name as the program prints it) is missing from the test root and from the files copied so far: the test lane should look for it on the NOTIS floppies |
+| NOTIS-WP (WP-MAIN-N09), user NOTIS | `You must log in via USER-ENVIRONMENT`, back at @, no terminal-type question | the same text | same as lane 2: the pack has no User Environment. Nothing installed |
 
 ## Round 23: DUMP-REENTRANT from a :BPUN, the NOTIS load files, COS-HENT on SINTRAN K
 
