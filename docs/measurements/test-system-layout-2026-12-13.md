@@ -462,8 +462,9 @@ FONTLOAD gives the same text and USER BREAK AT 32100B on both. UE-LOGIN-C03 give
 "This terminal type is unknown"; after ESCAPE they part: sintranx prints "Status: The user input 'ESC' when prompted
 for her/his terminal type" and logs the terminal out (--EXIT--, @); lane 2 prints NO SUCH FILE NAME, NO FILE OPEN WITH
 THIS NUMBER, "Status: 'DDBTABLES-E'    :VTM' FILE DOES NOT EXIST", unreadable bytes and asks for SYSTEM's password
-for the menu system. The owner's root has `SYSTEM/DDBTABLES-E.VTM` and the pack has not, so the two runs are not
-on the same files; a lane-2 run with that file put on the pack is the next step. Sent to lane B.
+for the menu system. The owner's root has `SYSTEM/DDBTABLES-E.VTM` and the pack has not. Lane B round 10
+(`lane-b-round10-2026-12-14.md` section 4) put that file on the pack and got the same lane-2 text, including the
+FILE DOES NOT EXIST line, so the missing file is not why the two differ; which file lane 2 fails to find is not known.
 
 Rows round 14 listed as "not in db05bfc yet": UE-PSERVER-C03, PC-FT-B00 and IDB-XREF are in the table above.
 OEB-BCKUP-A00 still stops at MON 6B and SSY-SERVER-A05 at 232B; their fixes are in ndmonlib (6B in 9135d1f) but not in
