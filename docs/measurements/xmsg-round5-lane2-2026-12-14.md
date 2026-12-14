@@ -215,3 +215,32 @@ and it has the same length as sent.
 ndmonlib fab5c9e builds it: XROUT answers XRUNN whether the letter is secure or not. If the sender's port
 is closed, it stops by name, because that case is not measured. Seven checks in test_xmsg and test_calling
 failed before the change.
+
+## 6. XSCRS with parameter 2 = 0 and no parameter 3 (WP-PRINT)
+
+WP-PRINT stopped on sintranx at an XSCRS form that had not been measured. The sintranx MON-LOG shows the
+16-byte letter it writes and sends with XFSND 002014B: `051520 000014 177406 "client" 001002 000000`. That is
+XSCRS to the name `client` (no `*`), with parameter 2 = 0 and no parameter 3. On lane 2, WP-PRINT prints
+`SPRINT not started.` and gets back to @ (core round 36).
+
+Probe `tools/image/nd100-probes/MXRP.MAC` sends that letter and waits for the answer. Run folder:
+`~/x5-work/mxp` in WSL.
+
+| Case | Call | A D T X after |
+|---|---|---|
+| E | XFRCV 100015B (waits) | T 2 (XMROU), X 4 |
+| F | XFREA 4 | 051400 000000: XSCRS, byte 1 = 0 (XRSOK), length 0 |
+
+Probe `MXRQ.MAC` sends the same XSCRS from port P1, then an XSLET to `client` from a second port P2.
+Run folder: `~/x5-work/mxq`.
+
+| Case | Call | A D T X after |
+|---|---|---|
+| E, F | as MXRP | XRSOK |
+| L | XFRCV 100015B on P2 | T 2 (XMROU), X 16B |
+| M | XFREA 16B | 075436 000010 177406 ...: byte 1 = 36B = 30 (XRBUS); the rest is as sent |
+| O | XFRCV P1, no wait | T 0: nothing reached the holder |
+
+Result: this is the same as XSCRS without parameter 2 (section 1). The answer is XRSOK, and the name is a
+connection port with no seat. ndmonlib acfe999 builds it. XSCRS with any other parameter 2 and no
+parameter 3 still stops by name, and since ndmonlib 7ac2c28 that stop text names the form and its values.
