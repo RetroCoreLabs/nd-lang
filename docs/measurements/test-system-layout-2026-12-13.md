@@ -82,6 +82,27 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    (another drive, a box of floppies not yet imaged); (c) take the 8 programs out of the test system as
    programs that cannot be run without their missing parts. Blocks: those 8 programs.
 
+8. **ND-100 programs that drive the ND-500 (MON lane 2, 6 programs blocked).** NFS-PLACE-FS/-PC/-PM-A00,
+   ND-500-MON-J and SYSTEM-CONFIG first ask SINTRAN to reserve an ND-500 process (monitor call 60B, function
+   15B); OEP-PERFO-A00 first reads ND-500 register 5 (function 0B). On real SINTRAN the very first use of the
+   ND-500 after a boot starts it: "> Loading Control Store" and "> Loading Swapper" appear on the terminal
+   (only a line end showed when that first use was a reserve). The answers after that depend on it (measured on
+   lane 2, `moncall-60b-104b-users-monb2-2026-12-14.md`). sintranx never starts an ND-500 this way: it runs each
+   ND-500 program on its own machine. Options: (a) (recommended) ndmonlib keeps a "the ND-500 has been
+   started" state for the sintranx system, set at the first ND-500 use, printing what SINTRAN prints then.
+   Each function these programs use (15B, 16B, 0B, then whatever comes next) is built as lane 2 answers it;
+   costs work for each next function; (b) leave 60B stopped by name for ND-100 programs: those 6 stay red.
+   Blocks: those 6 programs.
+
+9. **The enter counts of the test root's users (44B GetUserEntry, UTILITY).** In the test root, 21 of the 25
+   users have no enter count, so 44B stops by name for them. The lane-2 pack has 8 of those 25 users;
+   ndmonlib's `tools/users_json_from_pack.py` copies their values over and never changes a value that is already
+   there (tried on a copy: 32 values for FLOPPY-USER, UTILITY, BPUN-FILES, SCRATCH, RT and DOMAIN-USER).
+   The other 17 users are not on the pack. Options: (a) (recommended) Claude runs the tool on
+   `~/sintranx-test/root/USERS.JSON` with sintranx closed; the 15 users that are not on the pack and have no
+   values (GAMES and COSMOS-BASIC have them already) keep stopping 44B until each is measured or made with
+   CREATE-USER on lane 2; (b) leave the owner's root as it is.
+
 
 ## What the manuals say
 

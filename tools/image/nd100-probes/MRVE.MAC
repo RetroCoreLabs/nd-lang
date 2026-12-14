@@ -1,0 +1,126 @@
+% MRVE - the same program as MRVA, run after other MRV probes in the same log-in (MRVA, MRVE, MRVF, MRVG).
+% MON 60B N500M function 15B (RESRV, reserve an ND-500 process), the call
+% NFS-PLACE-FS-A00, ND-500-MON-J and SYSTEM-CONFIG make first, then function 16B (RELIS, release).
+% A the address of a list of addresses: the function code, the start address after escape (two words),
+% the version string (zeros, as NFS-PLACE-FS-A00 passes). D T X loaded 2 3 4.
+% Prints per call: the case number, " N" (P+1) or " S" (skip), A D T X after the call.
+START,  SAA     1
+        STA     CI
+        LDA     (L1
+        JPL     DOIT
+        SAA     2
+        STA     CI
+        LDA     (L2
+        JPL     DOIT
+        MON     0
+DOIT,   STA     PLIS
+        COPY    SL DA
+        STA     DRET
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        SAA     2
+        COPY    SA DD
+        SAA     3
+        COPY    SA DT
+        SAA     4
+        COPY    SA DX
+        LDA     PLIS
+        MON     60
+        JMP     NRM
+        STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   DRET
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+DRET,   0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+PLIS,   0
+L1,     F15
+        ESC
+        VER
+L2,     F16
+F15,    15
+F16,    16
+ESC,    0
+        0
+VER,    0
+        0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
