@@ -33,7 +33,11 @@ while IFS= read -r -s -n1 -d '' c; do
         cmd:BRF-LINKER-C01|cmd:PROGRAM-FILE*|cmd:LOAD*) out 'Brl: ' ;;
         cmd:EXIT) out '@' ;;
         cmd:LOGOUT) out $'--EXIT--\r\n' ;;
-        cmd:P*) out $'\r\n000001:TIME UNIT: '; state=run ;;
+        # a program that starts slowly: its banner comes 4 s after the command (as NC-A06 on the
+        # ND-500 in the lane C run N6b of 2026-12-14), then its prompt
+        cmd:SLOW) out 'SLOW'; sleep 4; out $'\r\nSLOW BANNER\r\nNC: '; state=nc ;;
+        nc:*) out $'command: \r\n@'; state=cmd ;;
+        cmd:P*)out $'\r\n000001:TIME UNIT: '; state=run ;;
         *) out '@' ;;
     esac
     line=""

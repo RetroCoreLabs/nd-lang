@@ -54,12 +54,45 @@ EOF
     fi
 }
 
-ses() { bash "$SES" "$@" < /dev/null; }
+# ses: nd-session.sh, plus what a transcript needs. "show" prints the text since the last typing;
+# text the machine printed after a "show" and before the next typing was in session.log only:
+# the next send/keys moved the mark past it (lane C run N6b of 2026-12-14: the NC-A06 banner and
+# its "NC: " prompt came during a SLEEP after the keep). So "show" and "all" keep the log position
+# they read up to in DIR/kept, and send/keys first write any text after it to the transcript,
+# headed "[printed after the last look]" (tools/image/test/test-lane2-lib.sh).
+ses() {
+    local p
+    case "${1:-}" in
+        send|keys) lane2_flush_gap "$2" ;;
+        start) rm -f "$2/kept" ;;
+        show)
+            p="$(bash "$SES" pos "$2" < /dev/null)"
+            bash "$SES" from "$2" "$(cat "$2/mark" 2>/dev/null || echo 0)" "$p" < /dev/null
+            echo "$p" > "$2/kept"; return 0 ;;
+        all)
+            p="$(bash "$SES" pos "$2" < /dev/null)"
+            bash "$SES" from "$2" 0 "$p" < /dev/null
+            echo "$p" > "$2/kept"; return 0 ;;
+    esac
+    bash "$SES" "$@" < /dev/null
+}
+# lane2_flush_gap DIR: the text since DIR/kept to the transcript, when it is more than blanks
+lane2_flush_gap() {
+    local k p gap
+    [ -f "$1/kept" ] || return 0
+    k="$(cat "$1/kept")"; p="$(bash "$SES" pos "$1" < /dev/null)"
+    [ "$p" -gt "$k" ] || return 0
+    gap="$(bash "$SES" from "$1" "$k" "$p" < /dev/null)"
+    echo "$p" > "$1/kept"
+    case "$gap" in *[![:space:]]*) printf '[printed after the last look]\n%s\n' "$gap" >> "$T" ;; esac
+    return 0
+}
 keep() { ses show "$OUT" >> "$T"; printf '\n' >> "$T"; }
 note() { printf '[%s]\n' "$*" >> "$T"; }
 # say PROMPT SECONDS LINE: type LINE, wait for PROMPT; the console text goes to the transcript
 say() { local rc; ses send "$OUT" "$3"; ses wait "$OUT" "$1" "$2"; rc=$?; keep; [ $rc -eq 0 ] || note "no prompt '$1' within $2 s after: $3"; return $rc; }
-seen() { ses show "$OUT" | grep -a -q -E -- "$1"; }
+# seen reads past the wrapper: a look that goes to no transcript does not count as kept
+seen() { bash "$SES" show "$OUT" < /dev/null | grep -a -q -E -- "$1"; }
 
 # lane2_boot_login: boot, log in as the work user $U and wait until the pack's start-up job
 # has ended. The base pack (ND5000.IMG of the nd100x repository) runs (SYSTEM)LOAD-MODE:BATC

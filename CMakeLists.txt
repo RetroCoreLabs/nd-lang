@@ -191,6 +191,12 @@ if(TUTORIAL_BASH)
              COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tools/image/test/test-lane2-nd100.sh
                      ${CMAKE_CURRENT_BINARY_DIR}/lane2_nd100_test)
     set_tests_properties(lane2_nd100_capture PROPERTIES TIMEOUT 120)
+    # tools/image/lane2-lib.sh: text printed after a look and before the next typing reaches the
+    # transcript (lane2-commands.sh and every script that sources lane2-lib.sh).
+    add_test(NAME lane2_lib_capture
+             COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tools/image/test/test-lane2-lib.sh
+                     ${CMAKE_CURRENT_BINARY_DIR}/lane2_lib_test)
+    set_tests_properties(lane2_lib_capture PROPERTIES TIMEOUT 120)
   endif()
 endif()
 # The MAC assembler (source from the TSS repository, docs/plan-npl-mac-editor.md phases 5 and 6): targets mac, mac_unit_tests, test mac_unit.

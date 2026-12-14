@@ -20,7 +20,7 @@
 #   nd-session.sh quiet  DIR SECONDS MAX   wait until SECONDS pass with no new console text
 #   nd-session.sh show   DIR               print the console text since the last send
 #   nd-session.sh pos    DIR               print the size of the console log now (a position)
-#   nd-session.sh from   DIR POS           print the console text since POS. "send" and "keys"
+#   nd-session.sh from   DIR POS [END]     print the console text since POS (up to END). "send" and "keys"
 #                                          move the mark "show" reads from, so a caller that types
 #                                          while a program runs keeps "pos" from before it and
 #                                          reads its whole output with "from"
@@ -158,8 +158,9 @@ startup)
     ;;
 show)  since_mark ;;
 pos)   logsize ;;
-from)  [ $# -ge 1 ] || die "usage: nd-session.sh from DIR POS"
-       tail -c +$(( $1 + 1 )) "$LOG" | clean ;;
+from)  [ $# -ge 1 ] || die "usage: nd-session.sh from DIR POS [END]"
+       if [ -n "${2:-}" ]; then tail -c +$(( $1 + 1 )) "$LOG" | head -c $(( $2 - $1 )) | clean
+       else tail -c +$(( $1 + 1 )) "$LOG" | clean; fi ;;
 all)   clean < "$LOG" ;;
 alive) is_alive ;;
 stop)
