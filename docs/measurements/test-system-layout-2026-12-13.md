@@ -71,6 +71,17 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    and the other -32 ones stay blocked; (c) a setting chosen per installation (costs a setting in sintranx
    and in its start-up file; one installation still runs only one kind).
 
+7. **Two files that exist nowhere we have looked (round 12, 8 programs blocked).** Six PICASSO programs
+   (DATABASE-GENERAT, IDB-SIMULATOR, MELD-LINKER, NORA-LINKER, NORA-FRANZ-LINK, PICASSO-LINKER) open
+   `PICASSO-DABAS:DATA` at start, and ACC-S-32-203900A and ACC-S-48-203899B open `ACCOUNT-SER-PROG`. Neither
+   file is on any of the 1145 floppies in the archive catalogue, nor on any of the 367 disc images of the ND disc-image tree that
+   open, nor on the TCP-M image (checked twice, rounds 11 and 12; the same search finds ACC-S-48-203899B, so it
+   works). The disc images hold the PICASSO compiler and linker (user OTS-PICASSO on the c3 images), but not
+   its data file. Options: (a) (recommended) leave the 8 programs stopped on the missing file, named on this
+   page, until Ronny finds a floppy or disc that holds the files; (b) Ronny names another place to search
+   (another drive, a box of floppies not yet imaged); (c) take the 8 programs out of the test system as
+   programs that cannot be run without their missing parts. Blocks: those 8 programs.
+
 
 ## What the manuals say
 
@@ -132,6 +143,58 @@ also answers 057B there is not measured. No change made.
 
 **Round 3, G7 BACKGAMMON:** the lane-2 run BACKGAMMON, then PZFILL, then BACKGAMMON again (`~/lc3-work/l2-bg`)
 was queued on the lane-2 lock and had not run when the round ended. The trace comparison waits for it.
+
+## Round 12: the two new files, the silent programs on lane 2, the OEC-EDIT loop on lane 2
+
+Part 1 on the owner's build `build-20261214-0058` (sintranx 34c01e9), headless on a copy of the root in
+`~/p12-work/s1/root` (`link` taken out of XMSG.json, MCP port 5887, checked free; no sintranx ran on the owner's root).
+Every row started by name as its user on a new terminal, then HELP, then ESCAPE; each step waited for 2.5 s of quiet
+(at most 15 s). Results: `~/p12-evidence/res1.json`, monitor-call logs in `~/p12-evidence/mon-logs/`.
+
+**NOTIS-CALC (NCALC-SW-D03:NDPF now in SYSTEM).** NCALC-S1-SW-D03 (as NOTIS) ends at once and prints nothing, as in
+round 11. NCALC-S2-SW-D03 (as NOTIS) prints nothing and holds its terminal: from its first monitor call it loops on
+GetRTDescr 27B (return to 46B) and SegmentOverlay 323B (return to 304B), 88,901 calls before the run was left, the
+same loop as OEC-EDIT-A00. The NDPF file is never opened. So the new file changes nothing; the loop is the stop.
+
+**UE-FUNC-C03 (UE-ERMSG-SW-D00:ERR now in SYSTEM).** It now gets past the error-message file and shows the Swedish
+message box "SYSTEM-fel i modulen UE-FUNKTION ... Felorientering: Profile server not available. Status: Unknown name
+(of server or system)", then waits for a key; HELP gives `"ELP"` NO SUCH FILE NAME. Before the box it sends XMSG
+letters (MON 200B, calls 28-36 of its log) to a server named `UEXPM`: the User Environment profile server, which no
+one starts in sintranx. Was: "stops on a file". Now: "stops at a part not built" (the UE profile server).
+
+**The OEC-EDIT-A00 loop on lane 2.** Lane 2 (SINTRAN III VSX/500 L, user LANE2, own OUT-DIR `~/p12-work/l2oec`,
+nd100x with its debugger on a private port) was given `OEC-EDIT-A00`, left 900 s, then ESCAPE: nothing printed in
+900 s and no @ after ESCAPE, as sintranx. The debugger's trace ring (the last 65,536 instructions, taken while the
+program ran) shows the program on lane 2 making the SAME two calls at the SAME places: `MON 27` at 45B and `MON 323`
+at 303B. The difference is what comes after MON 323. On lane 2 the instruction after it (304B, `LDD I 102`) reads a
+word pair that leads to a copy loop (311B-320B), an EXIT, a jump to 0 and on to `MON 34` at 12B and `MON 33` at 14B:
+the program moves on. On sintranx the next call after every 323B is 27B again at 45B: it never gets past. Of the
+65,536 instructions in the ring, 3,728 are on level 1 (programs) and 42,270 on level 0; why the program prints
+nothing in 900 s on lane 2 is not measured. So the 27B/323B loop is ours: after SegmentOverlay 323B the overlay segment is not seen as it is on real SINTRAN. Not yet
+measured: what 323B loads on lane 2 (which segment, which pages). The same loop stops NCALC-S2-SW-D03.
+Evidence: `~/p12-evidence/oec-lane2-level1.txt` (every level-1 instruction below 1000B in the ring).
+
+**The phase-5 programs that print nothing, on lane 2.** All 42 rows of round 11 were run on lane 2, one run each,
+four at a time, each with its own OUT-DIR under `~/p12-work/l2` and LANE2_TELNET_PORT=auto; only the program file
+was put on the pack, under LANE2 (data files of its own user were not), :BPUN files with LOAD-BINARY. Table:
+`~/p12-evidence/lane2-silent-compare.tsv`.
+
+| What lane 2 does, against sintranx | Programs |
+|---|---|
+| Same as lane 2: prints nothing, and ends or holds the terminal the same way | 25: DB-GRAFS, DB-SEGMENT-D, DRAW1-B04, FILE-EXTRACT, INST-BG-500-C02, NCALC-S2-SW-D03, OEB-FIRE2-EN-A00, OEC-EDIT-A00, OR-INVEDIT-C00, OR-JULIE-C00, OR-UTILITY-C00, OWS-UTIL-B00, PG-BATCH-3-K66, PG-EDITOR-K66, PG-JULIE-K66, PG-PAGINATE-K66, SSY-PSHA-A05, SSY-SECO-A05, TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C, UE-FUNC-NO-B01, UE-MEUTIL-C03, UE-PMAN-EXT-C03, UE-RENAME-A01, UEER-RENAME-D00 |
+| Differs: lane 2 prints nothing and keeps running (no @ after ESCAPE); sintranx was back at @ | 12: BA-SEG1-D04, DRAW2-B04, DRAW3-B04, OR-ADUTILITY-C00, OR-COMMAND-C00, OR-DISPLAY-C00, OR-EDITOR-C00, OWS-MAIN-B00, PG-BATCH-2-K66, PG-UTILITY-K66, TLX-RP1-B00, UE-MEUTIL-NO-B01 |
+| Differs: lane 2 answers ESCAPE with USER BREAK or @; sintranx held the terminal | 4: INSTALL-TLX-B01 (USER BREAK AT 1561B), OES-NEXT-A00 (USER BREAK AT 304B), STAR-TREK (@), WERRA-TEXT-PROC (USER BREAK AT 120152B) |
+| Differs: lane 2 prints `TADRT : 21D` and ends; sintranx printed nothing and held the terminal | 1: NFS-FSTAD-A00 |
+
+Lane B (round 12, `~/lb4-work/l2-b2/transcript.txt`, checked here) also measured six phase-1 :BPUN rows on lane 2 with
+LOAD-BINARY as SYSTEM: COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G and
+WINCH-TO-FLO-E00 give ERROR 24 PRIVILEGED INSTRUCTION at the same addresses as sintranx: same as lane 2.
+
+**PICASSO-DABAS:DATA and ACCOUNT-SER-PROG, searched again.** The archive catalogue (1145 floppies): no file of either
+name (the search finds ACC-S-32/48 and ACCOUN-SERV-PROG, so it works). Disc images: the 367 images of the ND disc-image tree that open
+(52 do not) and the TCP-M image WD0-TCP.IMG: no PICASSO-DABAS and no ACCOUNT-SER-PROG; the same search finds
+`(FLOPPY-USER)ACC-S-48-203899B:PROG` on ND-10315D-PART1.img and the PICASSO compiler and linker under OTS-PICASSO on
+the c3 images. Question 7 above.
 
 ## Round 11: retest on sintranx 34c01e9, the file hunt, the stops ranked
 
