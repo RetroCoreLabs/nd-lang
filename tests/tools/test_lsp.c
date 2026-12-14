@@ -224,7 +224,13 @@ static void initialize_says_what_the_server_can_do(void)
     sync = json_get(caps, "textDocumentSync");
     CHECK(json_get(sync, "openClose") != NULL && json_get(sync, "openClose")->boolean == 1);
     CHECK_INT(num(sync, "change"), 1); /* TextDocumentSyncKind.Full */
-    sem = json_get(caps, "semanticTokensProvider");
+    /* quick fixes only (do_code_action) */
+    CHECK_STR(json_str(json_get(json_get(caps, "codeActionProvider"), "codeActionKinds")
+                           ? json_get(json_get(caps, "codeActionProvider"), "codeActionKinds")
+                                 ->items[0]
+                           : NULL),
+              "quickfix");
+    sem =json_get(caps, "semanticTokensProvider");
     CHECK(json_get(sem, "full") != NULL && json_get(sem, "full")->boolean == 1);
     types = json_get(json_get(sem, "legend"), "tokenTypes");
     CHECK(types != NULL && types->type == JSON_ARRAY && types->count == 7);
@@ -2477,7 +2483,438 @@ static void modern_messages_by_default(void)
     lsp_server_free(s);
 }
 
+/* ---- quick fixes (textDocument/codeAction) ------------------------------------------ */
+
+/* Opens a test file (tests/...) with the modern messages and keeps the raw text of the
+ * diagnostics array of its publishDiagnostics in *diags (to be freed): the editor sends the
+ * diagnostics back as it got them, data and all. Returns the text of the file (to be freed). */
+static char *open_for_fixes(lsp_server *s, lsp_out *out, const char *rel, const char *text_in,
+                            char *uri, size_t cap, char **diags)
+{
+    char *text;
+    const char *at;
+    size_t n;
+    *diags = NULL;
+    if (rel != NULL)
+    {
+        text = open_test_file(s, out, rel, uri, cap);
+    }
+    else
+    {
+        size_t k = strlen(text_in);
+        snprintf(uri, cap, "file:///work/FIX.PLNC");
+        text = (char *)malloc(k + 1);
+        CHECK(text != NULL);
+        if (text == NULL)
+        {
+            return NULL;
+        }
+        memcpy(text, text_in, k + 1);
+        open_or_change(s, 1, uri, 1, text, out);
+    }
+    CHECK_INT(out->n, 1);
+    if (text == NULL || out->n < 1)
+    {
+        return text;
+    }
+    /* the server writes ..."diagnostics":[...]}} */
+    at = strstr(out->v[0], "\"diagnostics\":");
+    CHECK(at != NULL);
+    if (at == NULL)
+    {
+        return text;
+    }
+    at += strlen("\"diagnostics\":");
+    n = strlen(at);
+    CHECK(n >= 4);
+    *diags = (char *)malloc(n);
+    if (*diags != NULL)
+    {
+        memcpy(*diags, at, n - 2);
+        (*diags)[n - 2] = 0;
+    }
+    return text;
+}
+
+static lsp_server *started_modern(lsp_out *out)
+{
+    lsp_server *s = lsp_server_new();
+    lsp_out_init(out);
+    CHECK(s != NULL);
+    if (s == NULL)
+    {
+        return NULL;
+    }
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+         "{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}",
+         out);
+    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}", out);
+    return s;
+}
+
+/* Asks for the code actions of all the diagnostics `diags` (a JSON array as text). */
+static json_value *ask_code_actions(lsp_server *s, lsp_out *out, const char *uri,
+                                    const char *diags)
+{
+    sbuf b;
+    json_value *v;
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"textDocument/codeAction\","
+                  "\"params\":{\"textDocument\":{\"uri\":");
+    json_write_cstring(&b, uri);
+    sbuf_adds(&b, "},\"range\":{\"start\":{\"line\":0,\"character\":0},"
+                  "\"end\":{\"line\":0,\"character\":0}},\"context\":{\"diagnostics\":");
+    sbuf_adds(&b, diags ? diags : "[]");
+    sbuf_adds(&b, "}}}");
+    send(s, b.data, out);
+    sbuf_free(&b);
+    CHECK_INT(out->n, 1);
+    v = answer(out, 0);
+    CHECK_INT(error_code(v), 0);
+    return v;
+}
+
+/* The one TextEdit of a code action, checked to be a quickfix on `uri` for one diagnostic
+ * with the code `code`. */
+static const json_value *edit_of(const json_value *action, const char *uri, const char *code)
+{
+    const json_value *list = json_get(json_get(json_get(action, "edit"), "changes"), uri);
+    const json_value *dg = json_get(action, "diagnostics");
+    CHECK_STR(json_str(json_get(action, "kind")), "quickfix");
+    CHECK(dg != NULL && dg->type == JSON_ARRAY && dg->count == 1);
+    if (dg != NULL && dg->type == JSON_ARRAY && dg->count == 1)
+    {
+        CHECK_STR(json_str(json_get(dg->items[0], "code")), code);
+    }
+    CHECK(list != NULL && list->type == JSON_ARRAY && list->count == 1);
+    return list != NULL && list->type == JSON_ARRAY && list->count == 1 ? list : NULL;
+}
+
+/* tests/tutorial/ch03/T0312.PLNC line 6 "  a := 5": the ':=' message gets the fix the help
+ * line names, "5 =: a"; line 7 "  b =: 7" (ILLEGAL OPERAND FOR STORE OPERATOR, no help) and
+ * the other messages get none. */
+static void quick_fix_assign_operator(void)
+{
+    lsp_out out;
+    lsp_server *s = started_modern(&out);
+    char uri[1300];
+    char *diags = NULL;
+    char *text;
+    json_value *v;
+    const json_value *r;
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, "tutorial/ch03/T0312.PLNC", NULL, uri, sizeof uri, &diags);
+    v = ask_code_actions(s, &out, uri, diags);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 1);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 1 && text != NULL)
+    {
+        const json_value *e = edit_of(r->items[0], uri, "C002");
+        char *fixed = apply_edits(text, e);
+        CHECK_STR(json_str(json_get(r->items[0], "title")), "Write '5 =: a'");
+        CHECK(fixed != NULL);
+        if (fixed != NULL)
+        {
+            CHECK(strstr(fixed, "  INISTACK stack\n  5 =: a\n  b =: 7\n") != NULL);
+        }
+        free(fixed);
+    }
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* tests/tutorial/ch05/T0503.PLNC: '<>' on line 6 becomes '><', '=<' on line 7 becomes '<=';
+ * "IF n THEN" (no BOOLEAN), "IF n = 5 OUTPUT" (no THEN) and the open IF at the end have
+ * no fix: their help names no single edit. */
+static void quick_fix_not_equal_and_less_or_equal(void)
+{
+    lsp_out out;
+    lsp_server *s = started_modern(&out);
+    char uri[1300];
+    char *diags = NULL;
+    char *text;
+    json_value *v;
+    const json_value *r;
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, "tutorial/ch05/T0503.PLNC", NULL, uri, sizeof uri, &diags);
+    v = ask_code_actions(s, &out, uri, diags);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 2);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 2 && text != NULL)
+    {
+        const json_value *e1 = edit_of(r->items[0], uri, "C003");
+        const json_value *e2 = edit_of(r->items[1], uri, "C003");
+        char *f1 = apply_edits(text, e1);
+        char *f2 = f1 ? apply_edits(text, e2) : NULL;
+        CHECK_STR(json_str(json_get(r->items[0], "title")), "Write '><' instead of '<>'");
+        CHECK_STR(json_str(json_get(r->items[1], "title")), "Write '<=' instead of '=<'");
+        if (e1 != NULL)
+        {
+            check_range(json_get(e1->items[0], "range"), 5, 7, 5, 9);
+        }
+        if (e2 != NULL)
+        {
+            check_range(json_get(e2->items[0], "range"), 6, 7, 6, 9);
+        }
+        CHECK(f1 != NULL && strstr(f1, "  IF n >< 5 THEN OUTPUT(1,'A','a$') ENDIF\n") != NULL);
+        CHECK(f2 != NULL && strstr(f2, "  IF n <= 5 THEN OUTPUT(1,'A','b$') ENDIF\n") != NULL);
+        free(f1);
+        free(f2);
+    }
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+
+    /* --messages nd shows EXPECTS "THEN" ... "<>" and ILLEGAL SYNTAX "<>" both: still one
+     * fix for each operator */
+    s = started(&out);
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, "tutorial/ch05/T0503.PLNC", NULL, uri, sizeof uri, &diags);
+    v = ask_code_actions(s, &out, uri, diags);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 2);
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* tests/tools/data/modern/ASSIGN.PLNC "  B := 1" with B not declared: two fixes, the
+ * declaration "  INTEGER : B" on the line after the PROGRAM heading (the value 1 makes the
+ * type INTEGER) and "1 =: B"; both together give a statement the front end takes. */
+static void quick_fix_declares_an_integer(void)
+{
+    lsp_out out;
+    lsp_server *s = started_modern(&out);
+    char uri[1300];
+    char *diags = NULL;
+    char *text;
+    json_value *v;
+    const json_value *r;
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, "tools/data/modern/ASSIGN.PLNC", NULL, uri, sizeof uri, &diags);
+    v = ask_code_actions(s, &out, uri, diags);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 2);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 2 && text != NULL)
+    {
+        const json_value *e1 = edit_of(r->items[0], uri, "C004");
+        const json_value *e2 = edit_of(r->items[1], uri, "C003");
+        CHECK_STR(json_str(json_get(r->items[0], "title")), "Declare 'B' as INTEGER");
+        CHECK_STR(json_str(json_get(r->items[1], "title")), "Write '1 =: B'");
+        if (e1 != NULL && e2 != NULL)
+        {
+            /* both edits in one list, in order: they are on the same line of the old text */
+            char both[600];
+            json_value *list;
+            char *f1 = apply_edits(text, e1);
+            snprintf(both, sizeof both, "[{\"range\":{\"start\":{\"line\":2,\"character\":0},"
+                                        "\"end\":{\"line\":2,\"character\":0}},\"newText\":"
+                                        "\"%s\"},{\"range\":{\"start\":{\"line\":2,\"character\":"
+                                        "%ld},\"end\":{\"line\":2,\"character\":%ld}},"
+                                        "\"newText\":\"%s\"}]",
+                     "  INTEGER : B\\n",
+                     num(json_get(json_get(e2->items[0], "range"), "start"), "character"),
+                     num(json_get(json_get(e2->items[0], "range"), "end"), "character"),
+                     json_str(json_get(e2->items[0], "newText")));
+            check_range(json_get(e1->items[0], "range"), 2, 0, 2, 0);
+            CHECK_STR(json_str(json_get(e1->items[0], "newText")), "  INTEGER : B\n");
+            check_range(json_get(e2->items[0], "range"), 2, 2, 2, 8);
+            CHECK_STR(json_str(json_get(e2->items[0], "newText")), "1 =: B");
+            CHECK_STR(f1, "MODULE m\nPROGRAM : main\n  INTEGER : B\n  B := 1\nENDROUTINE\nENDMODULE\n");
+            list = json_parse(both, strlen(both), NULL, NULL);
+            {
+                char *f2 = apply_edits(text, list);
+                CHECK_STR(f2, "MODULE m\nPROGRAM : main\n  INTEGER : B\n  1 =: B\nENDROUTINE\n"
+                              "ENDMODULE\n");
+                /* the fixed text: no message on lines 3 and 4 (only INISTACK is missing) */
+                if (f2 != NULL)
+                {
+                    lint_findings found;
+                    tool_files files;
+                    size_t k;
+                    tool_files_init(&files);
+                    lint_findings_init(&found);
+                    CHECK(lint_analyse("FIX.PLNC", f2, strlen(f2), &files, 0, &found));
+                    for (k = 0; k < found.n; k++)
+                    {
+                        CHECK((found.v[k].line != 3 && found.v[k].line != 4) ||
+                              found.v[k].diag == PLANC_D_INISTACK_MISSING);
+                    }
+                    lint_findings_free(&found);
+                    tool_files_free(&files);
+                }
+                free(f2);
+            }
+            json_free(list);
+            free(f1);
+        }
+    }
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* No declaration fix where the type or the place is not known: a value that is a name
+ * (B := X), a number too big for an INTEGER (70000), a use outside any routine. The ':='
+ * fix stays where its help is made. */
+static void no_quick_fix_where_it_would_be_a_guess(void)
+{
+    static const struct
+    {
+        const char *text;
+        size_t fixes; /* code actions offered */
+        const char *title;
+    } cases[] = {
+        {"MODULE m\nINTEGER : X\nPROGRAM : main\n  B := X\nENDROUTINE\nENDMODULE\n", 1,
+         "Write 'X =: B'"},
+        {"MODULE m\nPROGRAM : main\n  B := 70000\nENDROUTINE\nENDMODULE\n", 1,
+         "Write '70000 =: B'"},
+        {"MODULE m\nB := 1\nENDMODULE\n", 1, "Write '1 =: B'"},
+        {"MODULE m\nPROGRAM : main\n  B := 1; 2 =: C\nENDROUTINE\nENDMODULE\n", 0, NULL},
+    };
+    size_t i;
+    for (i = 0; i < sizeof cases / sizeof cases[0]; i++)
+    {
+        lsp_out out;
+        lsp_server *s = started_modern(&out);
+        char uri[100];
+        char *diags = NULL;
+        char *text;
+        json_value *v;
+        const json_value *r;
+        if (s == NULL)
+        {
+            return;
+        }
+        text = open_for_fixes(s, &out, NULL, cases[i].text, uri, sizeof uri, &diags);
+        v = ask_code_actions(s, &out, uri, diags);
+        r = json_get(v, "result");
+        CHECK(r != NULL && r->type == JSON_ARRAY);
+        if (r != NULL && r->type == JSON_ARRAY)
+        {
+            CHECK_INT(r->count, cases[i].fixes);
+            if (r->count == 1 && cases[i].title != NULL)
+            {
+                CHECK_STR(json_str(json_get(r->items[0], "title")), cases[i].title);
+            }
+        }
+        json_free(v);
+        free(diags);
+        free(text);
+        lsp_out_free(&out);
+        lsp_server_free(s);
+    }
+}
+
+/* A fix made for an older text is not offered after the text changed under it; a request
+ * without diagnostics gets []. */
+static void no_quick_fix_for_a_changed_text(void)
+{
+    lsp_out out;
+    lsp_server *s = started_modern(&out);
+    char uri[1300];
+    char *diags = NULL;
+    char *text;
+    json_value *v;
+    const json_value *r;
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, "tutorial/ch03/T0312.PLNC", NULL, uri, sizeof uri, &diags);
+    open_or_change(s, 0, uri, 2, "MODULE rightleft\nENDMODULE\n", &out);
+    v = ask_code_actions(s, &out, uri, diags);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 0);
+    json_free(v);
+    v = ask_code_actions(s, &out, uri, NULL);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 0);
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* Hover on a diagnostic gives the long help of its code, as planc --explain prints it
+ * (lint_explain); on "B" of "B := 1" the line the front end read as a declaration follows,
+ * on ":=" the C003 help. Off every diagnostic, nothing. */
+static void hover_on_a_diagnostic_gives_the_long_help(void)
+{
+    lsp_out out;
+    lsp_server *s = started_modern(&out);
+    char uri[1300];
+    char *diags = NULL;
+    char *text;
+    json_value *v;
+    sbuf want;
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, "tools/data/modern/ASSIGN.PLNC", NULL, uri, sizeof uri, &diags);
+    v = ask_at(s, &out, "textDocument/hover", uri, 2, 2);
+    sbuf_init(&want);
+    CHECK(lint_explain(&want, "C004"));
+    while (want.len > 0 && want.data[want.len - 1] == '\n')
+    {
+        want.data[--want.len] = 0;
+    }
+    /* the long help first; the front end also reads "B := 1" as a declaration of B, and
+     * hover gives that after a blank line, as for any name */
+    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "contents"), "value")),
+              "C004 (PLANC004): '<name>' is not declared\n\nThe name is used before it is "
+              "declared.\n\nhelp: declare it before it is used, for example 'INTEGER : "
+              "<name>'\n\nThe real compiler (PLANC-500 G) says: NOT PREVIOUSLY DECLARED "
+              "\"<name>\"\n\nB := 1");
+    CHECK(strncmp(want.data, "C004 (PLANC004): ", 17) == 0);
+    sbuf_free(&want);
+    json_free(v);
+    v = ask_at(s, &out, "textDocument/hover", uri, 2, 5);
+    {
+        const char *t = json_str(json_get(json_get(json_get(v, "result"), "contents"), "value"));
+        CHECK(t != NULL && strncmp(t, "C003 (PLANC003): ", 17) == 0);
+    }
+    json_free(v);
+    v = ask_at(s, &out, "textDocument/hover", uri, 0, 1);
+    CHECK(json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 const ttest_case lsp_cases[] = {
+    {"lsp.quick_fix_assign_operator", quick_fix_assign_operator},
+    {"lsp.quick_fix_not_equal_and_less_or_equal", quick_fix_not_equal_and_less_or_equal},
+    {"lsp.quick_fix_declares_an_integer", quick_fix_declares_an_integer},
+    {"lsp.no_quick_fix_where_it_would_be_a_guess", no_quick_fix_where_it_would_be_a_guess},
+    {"lsp.no_quick_fix_for_a_changed_text", no_quick_fix_for_a_changed_text},
+    {"lsp.hover_on_a_diagnostic_gives_the_long_help", hover_on_a_diagnostic_gives_the_long_help},
     {"lsp.modern_messages_by_default", modern_messages_by_default},
     {"lsp.diagnostics_take_code_and_text_from_the_table",
      diagnostics_take_code_and_text_from_the_table},

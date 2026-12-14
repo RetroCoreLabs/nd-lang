@@ -26,6 +26,7 @@ arguments.
 | `textDocument/hover` | the declaration of the name under the cursor, as a `Hover` whose `contents` is a `MarkupContent` of kind `plaintext`; `null` if the name is bound to nothing that is declared in the source |
 | `textDocument/definition` | a `Location`: the URI of the file the declaration is in and the range of the name there; `null` as for hover |
 | `textDocument/documentSymbol` | the outline as a tree of `DocumentSymbol` |
+| `textDocument/codeAction` | the quick fixes of the diagnostics in the request's context that carry a fix in `data` (`:=`, `<>`, `=<`, a declaration for NOT PREVIOUSLY DECLARED; server.c fix_of), each a `CodeAction` of kind `quickfix` with one `TextEdit`; a fix whose old text no longer stands at its place is left out. On a diagnostic, hover starts with the long help of its code (the text of `planc --explain`) |
 
 **Hover.** The first line is the declaration as one line of source text (`type_text` of
 `planc_symbol_get`): `INTEGER ARRAY : stack(0:200)`, `ROUTINE VOID,INTEGER (INTEGER) :
@@ -120,7 +121,8 @@ Every name below was looked up in that file, not written from memory.
 | `DidChangeTextDocumentParams` | `textDocument` (`uri`, `version`), `contentChanges` (each `{text}` for the whole document; the other form has `range`) |
 | `DidCloseTextDocumentParams`, `SemanticTokensParams` | `textDocument` (`uri`) |
 | `PublishDiagnosticsParams` | `uri`, `version`, `diagnostics` |
-| `Diagnostic` | `range`, `severity`, `code`, `source`, `message`; `DiagnosticSeverity` Error = 1, Warning = 2 |
+| `Diagnostic` | `range`, `severity`, `code`, `source`, `message`, `data` (3.16, kept between publishDiagnostics and codeAction); `DiagnosticSeverity` Error = 1, Warning = 2 |
+| code actions (looked up 2026-12-14 in the same file, again 395 147 bytes) | method `textDocument/codeAction`; `ServerCapabilities.codeActionProvider` = `CodeActionOptions` (`codeActionKinds`); `CodeActionParams`: `textDocument`, `range`, `context` (`CodeActionContext`: `diagnostics`); `CodeAction`: `title`, `kind`, `diagnostics`, `isPreferred`, `edit`; `CodeActionKind` QuickFix = `quickfix`; `WorkspaceEdit`: `changes` (DocumentUri to `TextEdit` list: `range`, `newText`) |
 | `Range`, `Position` | `start`, `end`; `line`, `character` |
 | `SemanticTokens` | `data` |
 | `LogMessageParams` | `type`, `message`; `MessageType` Error = 1 |

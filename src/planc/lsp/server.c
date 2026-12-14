@@ -15,6 +15,7 @@
  *                                         named at the place (visible_at)
  *     textDocument/signatureHelp          the declaration of the routine of the call
  *                                         the place is in, and which argument
+ *     textDocument/codeAction             quick fixes from the help lines (fix_of)
  *     textDocument/formatting             the blanks at the start and end of each line
  *                                         (do_formatting: block depth, two blanks a step)
  *     textDocument/references, rename     the names of this document bound to the
@@ -31,7 +32,7 @@
  *
  * WHAT IS NOT IN (docs/tools/lsp-notes.md section 2). A request for any of these gets
  * MethodNotFound, and the capabilities do not offer them:
- *     range formatting, code actions, folding,
+ *     range formatting, folding,
  *     workspace symbols              not built
  *     incremental changes            only whole-document sync (do_did_change)
  *     semantic tokens by kind        every name is "variable" (token_type)
@@ -108,10 +109,24 @@ static const char legend_json[] =
     "{\"tokenTypes\":[\"keyword\",\"variable\",\"number\",\"string\",\"comment\","
     "\"operator\",\"macro\"],\"tokenModifiers\":[]}";
 
+/* Where a diagnostic of the front end was shown, and the code it was shown with: hover on
+ * that place gives the long help of the code (lint_explain, as planc --explain prints it).
+ * Kept from the last publish of the document. */
+typedef struct
+{
+    uint32_t line; /* 1-based, the src_* place of the lint_finding */
+    uint32_t column;
+    uint32_t end_line;
+    uint32_t end_column;
+    char code[12];
+} diag_span;
+
 /* One open document. */
 typedef struct
 {
-    char *uri;  /* as the editor wrote it; the key                              */
+    diag_span *spans; /* the front end diagnostics of the last publish (do_hover) */
+    size_t nspans;
+    char *uri; /* as the editor wrote it; the key                              */
     char *path; /* the host path if the URI is a file: one, else a copy of uri  */
     int is_file;
     char *text;
@@ -339,6 +354,7 @@ static void free_document(document *d)
     free(d->uri);
     free(d->path);
     free(d->text);
+    free(d->spans);
 }
 
 /* Opens the document, or gives it a new text if it is open already. NULL: no memory. */
@@ -409,6 +425,550 @@ static void write_position(sbuf *b, uint32_t line, uint32_t column)
               (uint32_t)(line ? line - 1 : 0), (uint32_t)(column ? column - 1 : 0));
 }
 
+/* ---- quick fixes ------------------------------------------------------------------- */
+
+/* One edit on one line that a quick fix makes: the bytes from column `start` up to (not
+ * with) column `end` of line `line` (all 1-based) are replaced by `repl`. start == end is
+ * an insertion. `old` is what stands there now: the code action checks it against the
+ * text of the document before it offers the edit, so a fix made for an older text is
+ * never applied to a newer one. */
+typedef struct
+{
+    uint32_t line;
+    uint32_t start;
+    uint32_t end;
+    char title[200];
+    char old[300];
+    char repl[400];
+} quick_fix;
+
+/* Line `line` (1-based) of the text: its first byte and its length without the line end;
+ * *eol is the line end ("\r\n", "\n" or "" at the end of the text). NULL if there is no
+ * such line. */
+static const char *text_line(const char *t, size_t len, uint32_t line, size_t *out_len,
+                             const char **eol)
+{
+    size_t i = 0;
+    size_t start;
+    uint32_t at = 1;
+    if (t == NULL || line == 0)
+    {
+        return NULL;
+    }
+    while (at < line && i < len)
+    {
+        if (t[i] == '\n')
+        {
+            at++;
+        }
+        i++;
+    }
+    if (at != line || i > len)
+    {
+        return NULL;
+    }
+    start = i;
+    while (i < len && t[i] != '\n')
+    {
+        i++;
+    }
+    *eol = i < len ? "\n" : "";
+    if (i > start && t[i - 1] == '\r')
+    {
+        i--;
+        *eol = i + 1 < len ? "\r\n" : "\r";
+    }
+    *out_len = i - start;
+    return t + start;
+}
+
+/* The text of the message ends with ILLEGAL SYNTAX "<word>": the form of both PLANC002
+ * ILLEGAL SYNTAX and PLANC003 EXPECTS ... ILLEGAL SYNTAX (the message table). */
+static int found_word_is(const lint_finding *f, const char *word)
+{
+    char tail[64];
+    size_t n;
+    size_t k;
+    if (f->diag != PLANC_D_ILLEGAL_SYNTAX && f->diag != PLANC_D_EXPECTS)
+    {
+        return 0;
+    }
+    snprintf(tail, sizeof tail, "ILLEGAL SYNTAX \"%s\"", word);
+    n = strlen(f->text);
+    k = strlen(tail);
+    return n >= k && strcmp(f->text + n - k, tail) == 0;
+}
+
+static int is_name_start(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+static int is_name_char(char c)
+{
+    return is_name_start(c) || (c >= '0' && c <= '9') || c == '_';
+}
+
+/* The trimmed statement of the line is exactly "NAME := DIGITS" or "DIGITS =: NAME", NAME a
+ * plain name and DIGITS a decimal number of at most 5 digits up to 32767 (an INTEGER on the
+ * ND-100 and the ND-500). The name's bytes go to *name / *nlen. 0 for any other shape. */
+static int integer_store_of(const char *l, size_t n, const char **name, size_t *nlen)
+{
+    size_t i = 0;
+    size_t a;
+    size_t b;
+    size_t c;
+    size_t e;
+    long value = 0;
+    int name_first;
+    while (i < n && (l[i] == ' ' || l[i] == '\t'))
+    {
+        i++;
+    }
+    while (n > i && (l[n - 1] == ' ' || l[n - 1] == '\t'))
+    {
+        n--;
+    }
+    if (i >= n)
+    {
+        return 0;
+    }
+    name_first = is_name_start(l[i]);
+    /* the first part */
+    a = i;
+    while (i < n && (name_first ? is_name_char(l[i]) : (l[i] >= '0' && l[i] <= '9')))
+    {
+        i++;
+    }
+    b = i;
+    while (i < n && l[i] == ' ')
+    {
+        i++;
+    }
+    if (b == a || i + 2 > n)
+    {
+        return 0;
+    }
+    /* ":=" after a name, "=:" after the digits */
+    if (name_first ?(l[i] != ':' || l[i + 1] != '=') : (l[i] != '=' || l[i + 1] != ':'))
+    {
+        return 0;
+    }
+    i += 2;
+    while (i < n && l[i] == ' ')
+    {
+        i++;
+    }
+    c = i;
+    if (c >= n || (name_first ? !(l[c] >= '0' && l[c] <= '9') : !is_name_start(l[c])))
+    {
+        return 0;
+    }
+    while (i < n && (name_first ? (l[i] >= '0' && l[i] <= '9') : is_name_char(l[i])))
+    {
+        i++;
+    }
+    e = i;
+    if (e != n)
+    {
+        return 0;
+    }
+    {
+        size_t ds = name_first ? c : a;
+        size_t de = name_first ? e : b;
+        size_t k;
+        if (de - ds > 5)
+        {
+            return 0;
+        }
+        for (k = ds; k < de; k++)
+        {
+            value = value * 10 + (l[k] - '0');
+        }
+        if (value > 32767)
+        {
+            return 0;
+        }
+    }
+    *name = name_first ? l + a : l + c;
+    *nlen = name_first ? b - a : e - c;
+    return 1;
+}
+
+/* The text starts with the reserved word `w` (any case), not followed by a letter, a
+ * digit or '_' (so ROUTINE is not the start of ROUTINEERROR). */
+static int word_at(const char *t, size_t n, const char *w)
+{
+    size_t k = strlen(w);
+    size_t i;
+    if (n < k)
+    {
+        return 0;
+    }
+    for (i = 0; i < k; i++)
+    {
+        if (toupper((unsigned char)t[i]) != w[i])
+        {
+            return 0;
+        }
+    }
+    return n == k || !is_name_char(t[k]);
+}
+
+static int same_name_ci(const char *a, size_t n, const char *b)
+{
+    size_t i;
+    if (strlen(b) != n)
+    {
+        return 0;
+    }
+    for (i = 0; i < n; i++)
+    {
+        if (toupper((unsigned char)a[i]) != toupper((unsigned char)b[i]))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static size_t error_count(const lint_findings *f)
+{
+    size_t i;
+    size_t n = 0;
+    for (i = 0; i < f->n; i++)
+    {
+        if (f->v[i].severity == PLANC_SEV_ERROR)
+        {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* The quick fix of a finding, if its edit is fully set by the source; 0 when there is
+ * none. Only for a message of the front end in this document, on one line.
+ *
+ * The fixes (the help lines of src/planc/fe/messages.c, known_words and PLANC004):
+ *   - ':='  the statement "name := value" becomes "value =: name", exactly the text of
+ *           the help line (planc_message_help builds it only for a line of that shape);
+ *   - '<>'  becomes '><', '=<' becomes '<=': the message's range is the operator;
+ *   - PLANC004 NOT PREVIOUSLY DECLARED "NAME" on a line that is "NAME := DIGITS" or
+ *           "DIGITS =: NAME": the line "INTEGER : NAME" is put in front of it, with its
+ *           indentation. The value is a decimal INTEGER constant, so the type is known
+ *           from the use. The fix is kept only when the front end, run again on the
+ *           fixed text (`files`, `target` as for the diagnostics), gives fewer errors:
+ *           a place where a declaration may not stand gets no fix.
+ * Every other message gets none: its help names no single edit. */
+static int fix_of(const lint_finding *f, const document *d, tool_files *files, int target,
+                  size_t errors_now,
+                  quick_fix *q)
+{
+    size_t n = 0;
+    const char *eol = "";
+    const char *l;
+    memset(q, 0, sizeof *q);
+    if (!f->from_front_end || !f->in_source || f->line != f->end_line)
+    {
+        return 0;
+    }
+    l = text_line(d->text, d->len, f->line, &n, &eol);
+    if (l == NULL || f->column == 0 || f->end_column <= f->column || f->end_column - 1 > n)
+    {
+        return 0;
+    }
+    q->line = f->line;
+    {
+        static const struct
+        {
+            const char *from;
+            const char *to;
+        } ops[] = {{"<>", "><"}, {"=<", "<="}};
+        size_t k;
+        for (k = 0; k < sizeof ops / sizeof ops[0]; k++)
+        {
+            if (found_word_is(f, ops[k].from) && f->end_column - f->column == 2 &&
+                memcmp(l + f->column - 1, ops[k].from, 2) == 0)
+            {
+                q->start = f->column;
+                q->end = f->end_column;
+                snprintf(q->old, sizeof q->old, "%s", ops[k].from);
+                snprintf(q->repl, sizeof q->repl, "%s", ops[k].to);
+                snprintf(q->title, sizeof q->title, "Write '%s' instead of '%s'", ops[k].to,
+                         ops[k].from);
+                return 1;
+            }
+        }
+    }
+    if (found_word_is(f, ":="))
+    {
+        char help[512];
+        size_t hl;
+        size_t a = 0;
+        size_t b = n;
+        planc_message_help(f->diag, f->text, l, n, help, sizeof help);
+        hl = strlen(help);
+        /* only the help made from the line ("write '1 =: B'"), not the general one */
+        if (strncmp(help, "write '", 7) != 0 || hl < 9 || help[hl - 1] != '\'' ||
+            strncmp(help, "write the value first", 21) == 0)
+        {
+            return 0;
+        }
+        while (a < n && (l[a] == ' ' || l[a] == '\t'))
+        {
+            a++;
+        }
+        while (b > a && (l[b - 1] == ' ' || l[b - 1] == '\t'))
+        {
+            b--;
+        }
+        if (b - a >= sizeof q->old || hl - 8 >= sizeof q->repl)
+        {
+            return 0;
+        }
+        q->start = (uint32_t)a + 1;
+        q->end = (uint32_t)b + 1;
+        memcpy(q->old, l + a, b - a);
+        memcpy(q->repl, help + 7, hl - 8);
+        snprintf(q->title, sizeof q->title, "Write '%.180s'", q->repl);
+        return 1;
+    }
+    if (f->diag == PLANC_D_NOT_DECLARED)
+    {
+        const char *name = NULL;
+        size_t nl = 0;
+        size_t ind = 0;
+        size_t ins = 0;
+        char word[160];
+        const char *w0 = strchr(f->text, '"');
+        const char *w1 = w0 ? strchr(w0 + 1, '"') : NULL;
+        if (w1 == NULL || (size_t)(w1 - w0 - 1) >= sizeof word || !integer_store_of(l, n, &name, &nl))
+        {
+            return 0;
+        }
+        memcpy(word, w0 + 1, (size_t)(w1 - w0 - 1));
+        word[w1 - w0 - 1] = 0;
+        if (!same_name_ci(name, nl, word) || l + f->column - 1 != name || nl >= 100)
+        {
+            return 0;
+        }
+        while (ind < n && (l[ind] == ' ' || l[ind] == '\t') && ind < 100)
+        {
+            ind++;
+        }
+        /* A declaration may not follow a statement (INTEGER : B after OUTPUT(...) gives
+         * ILLEGAL SYNTAX ":", measured with planc --lint --messages nd, both targets): it
+         * goes on the line after the heading of the routine the use is in - the nearest
+         * line above that starts with PROGRAM or ROUTINE. ENDROUTINE or MODULE met first:
+         * no fix. */
+        {
+            uint32_t k = f->line;
+            const char *h = NULL;
+            size_t hn = 0;
+            const char *heol = "";
+            while (--k >= 1)
+            {
+                size_t t0 = 0;
+                h = text_line(d->text, d->len, k, &hn, &heol);
+                if (h == NULL)
+                {
+                    return 0;
+                }
+                while (t0 < hn && (h[t0] == ' ' || h[t0] == '\t'))
+                {
+                    t0++;
+                }
+                if (word_at(h + t0, hn - t0, "ENDROUTINE") || word_at(h + t0, hn - t0, "MODULE"))
+                {
+                    return 0;
+                }
+                if (word_at(h + t0, hn - t0, "PROGRAM") || word_at(h + t0, hn - t0, "ROUTINE"))
+                {
+                    break;
+                }
+            }
+            if (k == 0 || heol[0] == 0)
+            {
+                return 0;
+            }
+            q->line = k + 1;
+            ins = (size_t)(h - d->text) + hn + strlen(heol);
+        }
+        q->start = 1;
+        q->end = 1;
+        snprintf(q->repl, sizeof q->repl, "%.*sINTEGER : %.*s%s", (int)ind, l, (int)nl, name,
+                 eol[0] ? eol : "\n");
+        snprintf(q->title, sizeof q->title, "Declare '%.*s' as INTEGER", (int)nl, name);
+        /* the front end again, on the fixed text */
+        {
+            size_t at = ins;
+            size_t rl = strlen(q->repl);
+            char *t = (char *)malloc(d->len + rl + 1);
+            lint_findings after;
+            int ok = 0;
+            if (t == NULL)
+            {
+                return 0;
+            }
+            memcpy(t, d->text, at);
+            memcpy(t + at, q->repl, rl);
+            memcpy(t + at + rl, d->text + at, d->len - at);
+            lint_findings_init(&after);
+            if (lint_analyse(d->path, t, d->len + rl, files, target, &after))
+            {
+                size_t k;
+                ok = error_count(&after) < errors_now;
+                for (k = 0; k < after.n; k++)
+                {
+                    /* no message on the declaration that was put in */
+                    if (after.v[k].in_source && after.v[k].line == q->line)
+                    {
+                        ok = 0;
+                    }
+                }
+            }
+            lint_findings_free(&after);
+            free(t);
+            return ok;
+        }
+    }
+    return 0;
+}
+
+/* Writes the data of a diagnostic: {"fix":{"title","line","start","end","old","new"}},
+ * positions 0-based as the protocol counts them. The editor sends it back in the context
+ * of textDocument/codeAction (do_code_action). */
+static void write_fix_data(sbuf *b, const quick_fix *q)
+{
+    sbuf_adds(b, ",\"data\":{\"fix\":{\"title\":");
+    json_write_cstring(b, q->title);
+    sbuf_addf(b, ",\"line\":%" PRIu32 ",\"start\":%" PRIu32 ",\"end\":%" PRIu32 ",\"old\":",
+              q->line - 1, q->start - 1, q->end - 1);
+    json_write_cstring(b, q->old);
+    sbuf_adds(b, ",\"new\":");
+    json_write_cstring(b, q->repl);
+    sbuf_adds(b, "}}");
+}
+
+/* Writes a value that was read (json_parse) as JSON again: the diagnostic of a code action
+ * is sent back as the editor gave it. A number is written as it was written. */
+static void write_json_value(sbuf *b, const json_value *v, int depth)
+{
+    size_t i;
+    if (v == NULL || depth > JSON_MAX_DEPTH)
+    {
+        sbuf_adds(b, "null");
+        return;
+    }
+    switch (v->type)
+    {
+    case JSON_BOOL:
+        sbuf_adds(b, v->boolean ? "true" : "false");
+        break;
+    case JSON_NUMBER:
+        sbuf_add(b, v->string, v->string_len);
+        break;
+    case JSON_STRING:
+        json_write_string(b, v->string, v->string_len);
+        break;
+    case JSON_ARRAY:
+    case JSON_OBJECT:
+        sbuf_addc(b, v->type == JSON_ARRAY ? '[' : '{');
+        for (i = 0; i < v->count; i++)
+        {
+            if (i)
+            {
+                sbuf_addc(b, ',');
+            }
+            if (v->type == JSON_OBJECT)
+            {
+                json_write_cstring(b, v->keys[i]);
+                sbuf_addc(b, ':');
+            }
+            write_json_value(b, v->items[i], depth + 1);
+        }
+        sbuf_addc(b, v->type == JSON_ARRAY ? ']' : '}');
+        break;
+    default:
+        sbuf_adds(b, "null");
+        break;
+    }
+}
+
+/* textDocument/codeAction: a quick fix for each diagnostic of the request's context that
+ * carries a fix in its data (write_fix_data). The answer is a list of CodeAction of kind
+ * "quickfix", each with the diagnostic and a WorkspaceEdit of one TextEdit; [] when no
+ * diagnostic has one. A fix whose `old` text no longer stands at its place in the document
+ * (the text changed after the diagnostics were sent) is not offered. */
+static void do_code_action(lsp_server *s, const json_value *id, const json_value *params,
+                           lsp_out *o)
+{
+    const char *uri = json_str(json_get(json_get(params, "textDocument"), "uri"));
+    const json_value *diags = json_get(json_get(params, "context"), "diagnostics");
+    document *d = uri ? find_document(s, uri) : NULL;
+    sbuf b;
+    size_t i;
+    size_t given = 0;
+
+    if (uri == NULL)
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS, "Invalid params: textDocument.uri is missing");
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_addc(&b, '[');
+    for (i = 0; d != NULL && diags != NULL && diags->type == JSON_ARRAY && i < diags->count; i++)
+    {
+        const json_value *fx = json_get(json_get(diags->items[i], "data"), "fix");
+        const json_value *old = json_get(fx, "old");
+        const char *title = json_str(json_get(fx, "title"));
+        const char *repl = json_str(json_get(fx, "new"));
+        long line = -1;
+        long start = -1;
+        long end = -1;
+        size_t n = 0;
+        const char *eol = "";
+        const char *l;
+        if (fx == NULL || old == NULL || old->type != JSON_STRING || title == NULL || repl == NULL ||
+            !json_integer(json_get(fx, "line"), &line) || !json_integer(json_get(fx, "start"), &start) ||
+            !json_integer(json_get(fx, "end"), &end) || line < 0 || start < 0 || end < start)
+        {
+            continue;
+        }
+        l = text_line(d->text, d->len, (uint32_t)line + 1, &n, &eol);
+        if (l == NULL || (size_t)end > n || (size_t)(end - start) != old->string_len ||
+            memcmp(l + start, old->string, old->string_len) != 0)
+        {
+            continue; /* the text is not what the fix was made for */
+        }
+        if (given++)
+        {
+            sbuf_addc(&b, ',');
+        }
+        sbuf_adds(&b, "{\"title\":");
+        json_write_cstring(&b, title);
+        sbuf_adds(&b, ",\"kind\":\"quickfix\",\"isPreferred\":true,\"diagnostics\":[");
+        write_json_value(&b, diags->items[i], 0);
+        sbuf_adds(&b, "],\"edit\":{\"changes\":{");
+        json_write_cstring(&b, uri);
+        sbuf_addf(&b, ":[{\"range\":{\"start\":{\"line\":%ld,\"character\":%ld},"
+                      "\"end\":{\"line\":%ld,\"character\":%ld}},\"newText\":",
+                  line, start, line, end);
+        json_write_cstring(&b, repl);
+        sbuf_adds(&b, "}]}}}");
+    }
+    sbuf_addc(&b, ']');
+    if (b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, b.data);
+    }
+    sbuf_free(&b);
+}
+
 /* Analyses the document and sends textDocument/publishDiagnostics for it.
  *
  * RULE: the list is what planc --lint would print for the file, finding for finding -
@@ -425,7 +985,7 @@ static void write_position(sbuf *b, uint32_t line, uint32_t column)
  *     new diagnostics for the documents that include it until they change too;
  *   - `dir` holds 1023 bytes: a longer directory is cut without a word and the files
  *     beside the document are then not found. */
-static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
+static void publish_diagnostics(lsp_server *s, document *d, lsp_out *o)
 {
     tool_files files;
     lint_findings found;
@@ -433,6 +993,11 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
     size_t i;
     size_t shown = 0;
     unsigned char *drop;
+    size_t errors_now;
+    diag_span *spans;
+    size_t nspans = 0;
+    quick_fix *fixes;
+    size_t nfixes = 0;
 
     /* Where $INCLUDE files are looked for: beside the document (if it is a file),
      * then the directories the editor gave in initializationOptions.includePaths. */
@@ -482,6 +1047,9 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
         free(refs);
     }
 
+    errors_now = error_count(&found);
+    spans = found.n ? (diag_span *)calloc(found.n, sizeof *spans) : NULL;
+    fixes = found.n ? (quick_fix *)calloc(found.n, sizeof *fixes) : NULL;
     sbuf_init(&b);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\","
                   "\"params\":{\"uri\":");
@@ -500,6 +1068,15 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
         if (shown++)
         {
             sbuf_addc(&b, ',');
+        }
+        if (spans != NULL && f->from_front_end)
+        {
+            diag_span *p = &spans[nspans++];
+            p->line = f->src_line;
+            p->column = f->src_column;
+            p->end_line = f->src_end_line;
+            p->end_column = f->src_end_column;
+            snprintf(p->code, sizeof p->code, "%s", f->id);
         }
         if (s->style == PLANC_MESSAGES_MODERN && f->from_front_end)
         {
@@ -575,6 +1152,29 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
             }
             sbuf_free(&m);
         }
+        {
+            /* one fix for one edit: with --messages nd the knock-on messages are shown, and
+             * EXPECTS ... "<>" and ILLEGAL SYNTAX "<>" of one operator would give it twice */
+            quick_fix q;
+            size_t k;
+            int again = 0;
+            if (fixes != NULL && fix_of(f, d, &files, s->target, errors_now, &q))
+            {
+                for (k = 0; k < nfixes; k++)
+                {
+                    if (fixes[k].line == q.line && fixes[k].start == q.start &&
+                        fixes[k].end == q.end && strcmp(fixes[k].repl, q.repl) == 0)
+                    {
+                        again = 1;
+                    }
+                }
+                if (!again)
+                {
+                    fixes[nfixes++] = q;
+                    write_fix_data(&b, &q);
+                }
+            }
+        }
         sbuf_addc(&b, '}');
     }
     sbuf_adds(&b, "]}}");
@@ -584,6 +1184,10 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
     }
     out_take(o, &b);
     sbuf_free(&b);
+    free(d->spans);
+    d->spans = spans;
+    d->nspans = nspans;
+    free(fixes);
     free(drop);
     lint_findings_free(&found);
     tool_files_free(&files);
@@ -843,7 +1447,8 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
                   "\"documentSymbolProvider\":true,\"referencesProvider\":true,"
                   "\"renameProvider\":true,\"completionProvider\":{\"triggerCharacters\":[]},"
                   "\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},"
-                  "\"documentFormattingProvider\":true},"
+                  "\"documentFormattingProvider\":true,"
+                  "\"codeActionProvider\":{\"codeActionKinds\":[\"quickfix\"]}},"
                   "\"serverInfo\":{\"name\":\"" SERVER_NAME
                   "\",\"version\":\"" SERVER_VERSION "\"}}");
     reply_result(o, id, b.data);
@@ -1195,6 +1800,55 @@ static int32_t symbol_at_position(const document *d, const analysis *a, long lin
     return index;
 }
 
+/* The long help (lint_explain, the text of planc --explain CODE) of every diagnostic of the
+ * front end that the last publish showed over the place (0-based line and character), each
+ * once, into `text`. The place is on a diagnostic from its start up to and with its end. */
+static void diagnostic_help_at(const document *d, long line, long character, sbuf *text)
+{
+    size_t i;
+    size_t j;
+    uint32_t l = (uint32_t)line + 1;
+    uint32_t c = (uint32_t)character + 1;
+    for (i = 0; i < d->nspans; i++)
+    {
+        const diag_span *p = &d->spans[i];
+        int seen = 0;
+        if (l < p->line || l > p->end_line || (l == p->line && c < p->column) ||
+            (l == p->end_line && c > p->end_column))
+        {
+            continue;
+        }
+        for (j = 0; j < i; j++)
+        {
+            if (strcmp(d->spans[j].code, p->code) == 0 && l >= d->spans[j].line &&
+                l <= d->spans[j].end_line &&
+                !(l == d->spans[j].line && c < d->spans[j].column) &&
+                !(l == d->spans[j].end_line && c > d->spans[j].end_column))
+            {
+                seen = 1;
+            }
+        }
+        if (seen)
+        {
+            continue;
+        }
+        if (text->len != 0)
+        {
+            sbuf_adds(text, "\n");
+        }
+        if (!lint_explain(text, p->code))
+        {
+            continue;
+        }
+        /* lint_explain ends with a line end; the hover does not */
+        while (text->len > 0 && text->data[text->len - 1] == '\n')
+        {
+            text->len--;
+            text->data[text->len] = 0;
+        }
+    }
+}
+
 /* textDocument/hover: the declaration of the name under the cursor as one line of
  * source text, and where it is if that is not in this document. The answer is a Hover
  * with `contents` a MarkupContent of kind "plaintext", or null.
@@ -1208,7 +1862,11 @@ static int32_t symbol_at_position(const document *d, const analysis *a, long lin
  * meant.
  * LIMIT: the type of a name as data is not handed out by the front end, so the hover
  * cannot show a size, an offset or the value of a constant. The optional `range` of
- * a Hover is not sent. */
+ * a Hover is not sent.
+ *
+ * On the range of a diagnostic of the front end the hover starts with the long help of
+ * its code, as planc --explain prints it (diagnostic_help_at); the declaration follows
+ * after a blank line when the place is also a name. */
 static void do_hover(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
     long line = 0;
@@ -1216,6 +1874,7 @@ static void do_hover(lsp_server *s, const json_value *id, const json_value *para
     document *d = position_params(s, id, params, 1, &line, &character, o);
     analysis a;
     planc_symbol_info y;
+    int has_symbol;
     sbuf b;
     sbuf text;
 
@@ -1228,13 +1887,25 @@ static void do_hover(lsp_server *s, const json_value *id, const json_value *para
         reply_error(o, id, ERR_INTERNAL, "out of memory");
         return;
     }
-    if (symbol_at_position(d, &a, line, character, &y) < 0)
+    memset(&y, 0, sizeof y);
+    has_symbol = symbol_at_position(d, &a, line, character, &y) >= 0;
+    sbuf_init(&text);
+    diagnostic_help_at(d, line, character, &text);
+    if (!has_symbol && text.len == 0)
     {
         reply_result(o, id, "null");
+        sbuf_free(&text);
         analysis_free(&a);
         return;
     }
-    sbuf_init(&text);
+    if (!has_symbol)
+    {
+        y.type_text = "";
+    }
+    else if (text.len != 0)
+    {
+        sbuf_adds(&text, "\n\n");
+    }
     sbuf_adds(&text, y.type_text);
     if (y.alias != NULL)
     {
@@ -2863,6 +3534,13 @@ static void dispatch_method(lsp_server *s, const char *method, const json_value 
         if (is_request)
         {
             do_signature_help(s, id, params, out);
+        }
+    }
+    else if (strcmp(method, "textDocument/codeAction") == 0)
+    {
+        if (is_request)
+        {
+            do_code_action(s, id, params, out);
         }
     }
     else if (strcmp(method, "textDocument/formatting") == 0)

@@ -38,7 +38,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 | Folding | VS Code indent folding only (not measured) | same | same | same | same | same | VS Code C |
 | Semantic colouring | yes | yes | no | no | no | no | no |
 | Formatting | no | yes (indent and line ends only) | no | no | no | no | no |
-| Code actions / quick fixes | yes (NPL002 "declare INTEGER") | no | no | no | no | no | no |
+| Code actions / quick fixes | yes (NPL002 "declare INTEGER") | yes (":=", "<>", "=<", C004 "declare INTEGER") | no | no | no | no | no |
 
 ## Evidence
 
@@ -118,6 +118,18 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   keyword, S a name, INTEGER a type, in "A:=V" A a register (property) and V a name, and every token where npl --tokens
   has it: pass.
 - NPL quick fix: src/fixes.ts, registered for npl only; run-tests.js fixFor checks (NPL002 insert, no fix for GO/CALL/array): pass.
+- PLANC quick fixes (2026-12-14, src/planc/lsp/server.c fix_of and do_code_action): the server answers
+  textDocument/codeAction with a "quickfix" WorkspaceEdit for a diagnostic that carries a fix in its `data`. Fixes:
+  `name := value` -> `value =: name` (the text of the help line); `<>` -> `><`; `=<` -> `<=`; NOT PREVIOUSLY DECLARED
+  on `NAME := DIGITS` (at most 32767) -> `INTEGER : NAME` on the line after the PROGRAM/ROUTINE heading, kept only when
+  the front end run again on the fixed text gives fewer errors and none on the new line. tests/tools/test_lsp.c on
+  real files: tutorial ch03/T0312 (`a := 5` -> `5 =: a`; `b =: 7` no fix), ch05/T0503 (`<>` and `=<` on lines 6
+  and 7, one fix each also with `--messages nd`; the other errors no fix), tests/tools/data/modern/ASSIGN.PLNC (both
+  fixes, the fixed text gives no message on its lines but INISTACK MISSING); no fix for `B := X`, `B := 70000`, a
+  line with `;`, a fix made for an older text. run-tests.js asks the real `planc --lsp` for the fixes of T0503:
+  pass. Hover on a diagnostic gives the long help of its code (the text of `planc --explain`), test
+  hover_on_a_diagnostic_gives_the_long_help: pass. The VS Code client (vscode-languageclient) shows the server's
+  code actions; not tried inside VS Code by hand.
 - NPL colouring: run-tests.js "the colouring grammar differs from the compiler tokens": 1444 probes, 2 numbers coloured
   storage.type.declaration.npl (Y703-HS-A-END.npl:3:4, Y718-HS-2H-EOL.npl:3:4) -> FAIL.
 - MAC colouring: same test, "MAC grammar: 8 lines coloured, 0 wrong". MAC and listing hover: run-tests.js hover checks

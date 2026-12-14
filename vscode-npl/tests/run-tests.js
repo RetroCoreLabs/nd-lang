@@ -386,6 +386,15 @@ async function plancChecks() {
     const renLines = edits.map((e) => e.range.start.line + 1 + ':' + (e.range.start.character + 1) + '=' + e.newText).join(' ');
     check(renLines === '5:11=e9 9:15=e9 10:6=e9', 'PLANC rename of e1 in DCL09: ' + renLines);
 
+    // quick fixes on the tutorial program tests/tutorial/ch05/T0503.PLNC: the diagnostics go back as the server sent them
+    // (with their data), and the server answers '<>' -> '><' on line 6 and '=<' -> '<=' on line 7, nothing else
+    const t0503 = path.join(root, 'tests', 'tutorial', 'ch05', 'T0503.PLNC');
+    const furi = 'file:///probe/T0503.PLNC';
+    const fdiags = await server.open(furi, fs.readFileSync(t0503, 'latin1'));
+    const acts = await server.request('textDocument/codeAction', { textDocument: { uri: furi }, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, context: { diagnostics: fdiags } });
+    const fixText = (acts || []).map((a) => a.kind + ' ' + (a.edit.changes[furi] || []).map((e) => e.range.start.line + 1 + ':' + (e.range.start.character + 1) + '-' + (e.range.end.character + 1) + '=' + e.newText).join(',')).join(' ');
+    check(fixText === 'quickfix 6:8-10=>< quickfix 7:8-10=<=', 'PLANC quick fixes of T0503: ' + fixText);
+
     // completion on a real probe, tests/oracle/be/BE15.PLNC, read by hand: on line 25 (inside ADD, inside NEST) the names
     // of ADD (k), of NEST declared before line 25 (m, acc, grid, add), of the module (stack, color, red .. pink, w, n,
     // p, slot, nest) and the reserved words; not la and lb (SLOT's), not v (P's), not twice (declared after line 25)
