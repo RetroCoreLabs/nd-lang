@@ -1,0 +1,10 @@
+% REGSZ - a program that sets X T A D B to 0 and ends with MON 0, so that the next program on the
+% terminal is started with the registers it leaves (docs/measurements/reentrant-subsystem-start-2026-12-09.md
+% section 5). For the start registers of a :BPUN after LOAD-BINARY (lane-c-round10-2026-12-14.md).
+START,  SAA     0
+        COPY    SA DX
+        COPY    SA DT
+        COPY    SA DD
+        COPY    SA DB
+        MON     0
+)FILL
