@@ -18,7 +18,9 @@ LIST-DIRECTORIES-ENTERED: `DIR INDEX 0 : DISC-70MB-1 UNIT 0 : PACK-ONE`, `DIR IN
 MY-FLOPPY`). ndmonlib's directory list (`src/support/mon_host_files.c`, builtin_dir_entry: one directory PACK-ONE,
 index 0, main, default) has name, index, main, default and read-only only, and sintranx sets no directory host of
 its own. The SINTRAN root holds no device name or unit anywhere (searched ndmonlib and sintranx sources and the
-root's SINTRANX folder). Nothing built; the question which device and unit sintranx prints is on the sintranx plan
+root's SINTRANX folder). MON lane 1 (nd-lang tools/image/lane2-commands/M32B.cmds, SYSTEM at the prompt) gave the
+same line for `LIST-DIRECTORIES-ENTERED PACK-ONE,TERMINAL`, nothing after CR LF CR LF for `210337,TERMINAL`, and NO SUCH
+FILE NAME for a missing output file; no source of the device name either. Nothing built; the question which device and unit sintranx prints is on the sintranx plan
 (src/docs/PLAN.md, item I2).
 
 ## 3. DELETE-USERS-FILES through 70B (probe MPBV)
@@ -79,3 +81,24 @@ queue entry is made only after two questions on the terminal (a text ending in a
 line, which the apostrophe itself ends). What the queue then holds was not seen: case 03 needs an output file (next
 probe: `LIST-SPOOLING-QUEUE LINE-PRINTER,TERMINAL`). Nothing built; the questions on the terminal from a 70B call and
 the spooling queue are not in ndmonlib, and APPEND-SPOOLING-FILE to LINE-PRINTER still stops by name.
+
+## 5. DELETE-USERS-FILES through 70B as a user other than SYSTEM (probes MPBY, MPBZ)
+
+INSTALL-UNIQ gives the command as a user other than SYSTEM. `lane2-nd100.sh` logs in as SYSTEM, so each run first ran
+the probe as SYSTEM (its questions answered N), then typed LOGOUT, ESCAPE, `RONNY` with an empty password, and
+`(SYSTEM)PMPBY` (RUN_INPUT, RUN_KEYS). RONNY is a user of the base pack with only TEST:SYMB. The files left were read
+with `ndtool -t` of each run's pack.
+
+| Probe | Lines (as RONNY, each printed nothing, P+1, A D T X as loaded) | RONNY's files afterwards |
+|---|---|---|
+| MPBY (`~/lb9-work/pr-MPBY`) | CREATE-FILE QQY1:TEMP,0, QQY12:TEMP,0, QQZ1:TEMP,0, QQZ2:TEMP,0; DELETE-USER-FILES QQY1,N; DELETE-USER-FILES QQZ,N | TEST:SYMB only |
+| MPBZ (`~/lb9-work/pr-MPBZ`) | the same creates; DELETE-USER-FILES QQNONE,N; DELETE-USER-FILES QQZ,N | TEST:SYMB, QQY1:TEMP, QQY12:TEMP |
+
+So with N, as RONNY, one call deletes every own file whose name the given name abbreviates, the exact name and the
+longer one alike (QQY1 took QQY12 too), and prints nothing; MPBZ shows the creates worked and a name that fits
+nothing deletes nothing. SYSTEM's QQY and QQZ files of the first part stayed. ndmonlib BUGS M140 holds an earlier
+measurement at the prompt as LANE2 where DUFA,N kept DUFAB:DATA; it was not repeated here, so that difference is
+open. A first try (`~/lb9-work/pr-MPBX`) typed LOGOUT as the answer to SYSTEM's question and never logged in as
+RONNY; MPBX2 logged in but deleted in two calls, which could not tell one rule from the other.
+
+Built in ndmonlib 7be7442 (test test_command_files MPBY/MPBZ, 5 checks failed before).
