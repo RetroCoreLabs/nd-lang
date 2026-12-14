@@ -2485,6 +2485,29 @@ static void modern_messages_by_default(void)
 
 /* ---- quick fixes (textDocument/codeAction) ------------------------------------------ */
 
+/* apply_edits, then every CR taken out: a test file checked out on Windows ends its lines
+ * with CR LF, and the server's fixes keep the file's own line end (the inserted line gets
+ * CR LF there, quick_fix_keeps_crlf). The checks below compare the line text only. */
+static char *apply_edits_lf(const char *text, const json_value *edits)
+{
+    char *t = apply_edits(text, edits);
+    size_t i;
+    size_t j = 0;
+    if (t == NULL)
+    {
+        return NULL;
+    }
+    for (i = 0; t[i] != 0; i++)
+    {
+        if (t[i] != '\r')
+        {
+            t[j++] = t[i];
+        }
+    }
+    t[j] = 0;
+    return t;
+}
+
 /* Opens a test file (tests/...) with the modern messages and keeps the raw text of the
  * diagnostics array of its publishDiagnostics in *diags (to be freed): the editor sends the
  * diagnostics back as it got them, data and all. Returns the text of the file (to be freed). */
@@ -2614,7 +2637,7 @@ static void quick_fix_assign_operator(void)
     if (r != NULL && r->type == JSON_ARRAY && r->count == 1 && text != NULL)
     {
         const json_value *e = edit_of(r->items[0], uri, "C002");
-        char *fixed = apply_edits(text, e);
+        char *fixed = apply_edits_lf(text, e);
         CHECK_STR(json_str(json_get(r->items[0], "title")), "Write '5 =: a'");
         CHECK(fixed != NULL);
         if (fixed != NULL)
@@ -2654,8 +2677,8 @@ static void quick_fix_not_equal_and_less_or_equal(void)
     {
         const json_value *e1 = edit_of(r->items[0], uri, "C003");
         const json_value *e2 = edit_of(r->items[1], uri, "C003");
-        char *f1 = apply_edits(text, e1);
-        char *f2 = f1 ? apply_edits(text, e2) : NULL;
+        char *f1 = apply_edits_lf(text, e1);
+        char *f2 = f1 ? apply_edits_lf(text, e2) : NULL;
         CHECK_STR(json_str(json_get(r->items[0], "title")), "Write '><' instead of '<>'");
         CHECK_STR(json_str(json_get(r->items[1], "title")), "Write '<=' instead of '=<'");
         if (e1 != NULL)
@@ -2695,6 +2718,42 @@ static void quick_fix_not_equal_and_less_or_equal(void)
     lsp_server_free(s);
 }
 
+/* The same file as quick_fix_declares_an_integer with CR LF line ends: the declaration the
+ * fix inserts ends in CR LF, as the line it goes after. */
+static void quick_fix_keeps_crlf(void)
+{
+    lsp_out out;
+    lsp_server *s = started_modern(&out);
+    char uri[1300];
+    char *diags = NULL;
+    char *text;
+    json_value *v;
+    const json_value *r;
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_for_fixes(s, &out, NULL,
+                          "MODULE m\r\nPROGRAM : main\r\n  B := 1\r\nENDROUTINE\r\nENDMODULE\r\n",
+                          uri, sizeof uri, &diags);
+    v = ask_code_actions(s, &out, uri, diags);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 2);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 2 && text != NULL)
+    {
+        const json_value *e1 = edit_of(r->items[0], uri, "C004");
+        if (e1 != NULL)
+        {
+            CHECK_STR(json_str(json_get(e1->items[0], "newText")), "  INTEGER : B\r\n");
+        }
+    }
+    json_free(v);
+    free(diags);
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 /* tests/tools/data/modern/ASSIGN.PLNC "  B := 1" with B not declared: two fixes, the
  * declaration "  INTEGER : B" on the line after the PROGRAM heading (the value 1 makes the
  * type INTEGER) and "1 =: B"; both together give a statement the front end takes. */
@@ -2726,7 +2785,7 @@ static void quick_fix_declares_an_integer(void)
             /* both edits in one list, in order: they are on the same line of the old text */
             char both[600];
             json_value *list;
-            char *f1 = apply_edits(text, e1);
+            char *f1 = apply_edits_lf(text, e1);
             snprintf(both, sizeof both, "[{\"range\":{\"start\":{\"line\":2,\"character\":0},"
                                         "\"end\":{\"line\":2,\"character\":0}},\"newText\":"
                                         "\"%s\"},{\"range\":{\"start\":{\"line\":2,\"character\":"
@@ -2737,13 +2796,13 @@ static void quick_fix_declares_an_integer(void)
                      num(json_get(json_get(e2->items[0], "range"), "end"), "character"),
                      json_str(json_get(e2->items[0], "newText")));
             check_range(json_get(e1->items[0], "range"), 2, 0, 2, 0);
-            CHECK_STR(json_str(json_get(e1->items[0], "newText")), "  INTEGER : B\n");
+            CHECK(strncmp(json_str(json_get(e1->items[0], "newText")), "  INTEGER : B", 13) == 0);
             check_range(json_get(e2->items[0], "range"), 2, 2, 2, 8);
             CHECK_STR(json_str(json_get(e2->items[0], "newText")), "1 =: B");
             CHECK_STR(f1, "MODULE m\nPROGRAM : main\n  INTEGER : B\n  B := 1\nENDROUTINE\nENDMODULE\n");
             list = json_parse(both, strlen(both), NULL, NULL);
             {
-                char *f2 = apply_edits(text, list);
+                char *f2 = apply_edits_lf(text, list);
                 CHECK_STR(f2, "MODULE m\nPROGRAM : main\n  INTEGER : B\n  1 =: B\nENDROUTINE\n"
                               "ENDMODULE\n");
                 /* the fixed text: no message on lines 3 and 4 (only INISTACK is missing) */
@@ -2912,6 +2971,7 @@ const ttest_case lsp_cases[] = {
     {"lsp.quick_fix_assign_operator", quick_fix_assign_operator},
     {"lsp.quick_fix_not_equal_and_less_or_equal", quick_fix_not_equal_and_less_or_equal},
     {"lsp.quick_fix_declares_an_integer", quick_fix_declares_an_integer},
+    {"lsp.quick_fix_keeps_crlf", quick_fix_keeps_crlf},
     {"lsp.no_quick_fix_where_it_would_be_a_guess", no_quick_fix_where_it_would_be_a_guess},
     {"lsp.no_quick_fix_for_a_changed_text", no_quick_fix_for_a_changed_text},
     {"lsp.hover_on_a_diagnostic_gives_the_long_help", hover_on_a_diagnostic_gives_the_long_help},
