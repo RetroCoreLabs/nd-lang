@@ -190,6 +190,24 @@ Lane B (round 12, `~/lb4-work/l2-b2/transcript.txt`, checked here) also measured
 LOAD-BINARY as SYSTEM: COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G and
 WINCH-TO-FLO-E00 give ERROR 24 PRIVILEGED INSTRUCTION at the same addresses as sintranx: same as lane 2.
 
+**The 12 rows that stopped at UEAdministrator 321B function 7, each on its own new sintranx.** In round 11 each of
+them ran in the same log-in right after a program that was stopped by name (MON lane 2's reading of round 11's run
+order), so they showed that program's stop. Run again one per new sintranx (new root copy, new log-in), owner's build;
+results `~/p12-evidence/res321.json`, logs `~/p12-evidence/mon-logs/f/`. None stops at 321B now. Their own first stops:
+
+| Program | What it does now |
+|---|---|
+| IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02 | "SINTRAN file-error when calling file! ^callfile (211229:f)in-:init" (211224, 210319 for the others): NO SUCH FILE NAME, ends |
+| INST-BASY-I05 | stops at CallCommand 70B: LIST-DIRECTORIES-ENTERED not built |
+| INSTALL-FH-C01 | stops at CallCommand 70B: TERMINAL-STATUS not built |
+| UE-INST-C07 | starts: "Installation of UE-ERMSG files from floppy", asks, ends at HELP |
+| UE-INSTALL-C | prints "Please wait, starting the installation procedure" and holds the terminal |
+| UE-LOGIN-C03 | "Menysystemet User Environment k\|rs ej" (the menu system is not running), then stops at CallCommand 70B: LOGOUT not built |
+| UE-MEMAIN-C03 | "UE Menu Editor. Error in: Open NDPF file ... 46D NO SUCH FILE NAME", waits for a key |
+| UE-RUN-C03 | stops at CallCommand 70B: CONNECT-FILE not built |
+| UE-RUN-NO-B02 | prints nothing, then stops at CallCommand 70B with an empty command name |
+| UE-MENU-C00 | stops at CallCommand 70B: 'UE-RUN' is a name the program runner cannot start |
+
 **PICASSO-DABAS:DATA and ACCOUNT-SER-PROG, searched again.** The archive catalogue (1145 floppies): no file of either
 name (the search finds ACC-S-32/48 and ACCOUN-SERV-PROG, so it works). Disc images: the 367 images of the ND disc-image tree that open
 (52 do not) and the TCP-M image WD0-TCP.IMG: no PICASSO-DABAS and no ACCOUNT-SER-PROG; the same search finds
