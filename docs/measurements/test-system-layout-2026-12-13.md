@@ -214,7 +214,11 @@ partly by the way of counting. Details: Round 12 below.
    run, so the programs there do not start. Options: (a) (recommended) Claude runs the two load files in
    `~/sintranx-test/root` with sintranx closed, after a backup copy of the root, and Ronny's build is updated
    to one that has the page fix; (b) Ronny runs them himself; (c) leave the owner's root as it is. Blocks:
-   NOTIS-DRAW-B and NOTIS-IR in the owner's own test system.
+   NOTIS-DRAW-B and NOTIS-IR in the owner's own test system. Core round 35 (`core-round35-2026-12-14.md`)
+   measured the same on lane 2: the 7 NOTIS rows with NO SUCH SEGMENT NAME (round 15) come only from load files
+   not yet run. A load file run as NOTIS is refused with PROTECTED COMMAND; as SYSTEM,
+   `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,` makes the segment, and then DRAW0-B04 and NOTIS-DRAW-B start. Option (a)
+   would also run BG-100-DUMP-C, DS-LOAD-SW-D04 and WP-100-DUMP-N (under NOTIS), as SYSTEM.
 
 13. **The XMSG link to the D100 in the owner's root (`~/sintranx-test/root/SINTRANX/settings/XMSG.json`).** That
    file holds a link (`"mode": "connect"`, port 10362, remote name D100) to the D100 machine. The rule is that no test run ever links to the D100, so every test copy of the root has
@@ -234,7 +238,7 @@ partly by the way of counting. Details: Round 12 below.
 15. **Eight PICDISP data files exist nowhere we have looked (round 13).** Each PICDISP-nn program opens its own
    `TAG-NAMES-nn:TAGN` file at start. Only 07, 08 and 09 were found, under user RT on 23 disc images (the c3
    discs and the SINTRAN-M discs). 01, 02, 03, 05, 06, 11, 12 and 22 are on none of the 1145 floppies in the
-   archive catalogue and none of the 541 disc images under D:\ND and F:\RC that open (63 do not); the same
+   archive catalogue and none of the 541 disc images in the two ND disc-image archives kept outside this repository that open (63 do not); the same
    search finds all 12 PICDISP programs, so the search works. Options: (a) (recommended) leave the 8 programs
    stopped on their missing file until Ronny finds a floppy or disc that has them; (b) Ronny names another
    place to search; (c) take the 8 programs out of the test system. Blocks: PICDISP-01/02/03/05/06/11/12/22.
@@ -550,9 +554,9 @@ twice.
 ## Round 13: TAG-NAMES files, the D100 link at 05:13, seven rows on lane 2
 
 **TAG-NAMES-nn:TAGN.** Searched: the archive catalogue (no TAG-NAMES file of any number) and every NDFS image
-under D:\ND and F:\RC (541 open, 63 do not). Found: `(RT)TAG-NAMES-07`, `-08`, `-09:TAGN` on 23 images, nothing
-for the other eight numbers (question 15). There are two versions. On `D:\ND\HDD\1325.img` 07 and 08 differ (MD5
-c72a5d14..., bc31a883...). On `c3-recovered.img`, `F:\RC\SINTRAN-L\HDD\WD0-M.IMG` and the others, 07 and 08 are the
+in the two ND disc-image archives kept outside this repository (541 open, 63 do not). Found: `(RT)TAG-NAMES-07`, `-08`, `-09:TAGN` on 23 images, nothing
+for the other eight numbers (question 15). There are two versions. On `HDD/1325.img` (first archive) 07 and 08 differ (MD5
+c72a5d14..., bc31a883...). On `c3-recovered.img`, `SINTRAN-L/HDD/WD0-M.IMG` (second archive) and the others, 07 and 08 are the
 same bytes (e63e23d0...). 09 is the same everywhere (8633d4af...). None has a hole page or bit 7 set, so they
 were copied byte for byte. The 1325.img copies were used.
 On a root copy (`link` taken out, MCP port 5897) with the files in RT, PICDISP-07/08/09 run as SYSTEM still get NO
