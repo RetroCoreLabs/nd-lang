@@ -8955,3 +8955,14 @@ under clang the header's byte-struct branch is the one that is compiled, as the 
 The gdb output above under clang was not run again in this check. What fails is the test: tests/host/gdb_host.sh line 80 accepts only `$1 = 4`. The fix belongs in
 gdb_host.sh (also accept `$1 = {be = "\000\000\000\004"}` when the compiler is clang), or in
 planc_rt.h / emit_c.c if gdb is to print a number under clang too.
+
+## B29 - xmsg_peer: the listener could miss the 19h it should answer (FIXED 2026-12-14)
+
+CI run 49196877618 (macOS, first attempt) failed in ctest `xmsg_peer` with `FAIL held: no 13h for the 19h`; the rerun
+passed. The listener's log shows the cause: LAPB came up on its side at 0.214 s, the dialler's 19h arrived at 0.237 s,
+and the listener's `WAIT_UP up` printed at 0.254 s. `tools/xmsg-peer/test.sh` gave the listener `wait_up 10` first and
+`auto13 1` after it. `xmsg_peer.c` reads its next command only when `wait_up` has returned, and it goes on
+handling frames inside `wait_up` (`pump(0.05)`), so a 19h that came in during the last pump of the wait was handled
+with `g_auto13` still 0 and got no 13h. The dialler sends its 19h as soon as LAPB is up on its own side, so this
+depends on timing. Fix: the listener's script sets `auto13` and `autoack` before `wait_up`, so they are on
+before any frame can arrive.

@@ -15,7 +15,11 @@ fail=0
 run_case() { # NAME AUTOACK WANT(OK|TIMEOUT)
     local name="$1" ack="$2" want="$3" port pid rc
     port=$(( 30000 + ($$ + RANDOM) % 20000 ))
-    printf 'wait_up 10\nauto13 1\nautoack %s\nsleep 8\nquit\n' "$ack" > "$W/$name.listen.txt"
+    # auto13 and autoack before wait_up: the listener reads its next command only after its own
+    # wait_up returns, and the dialler can send its 19h as soon as LAPB is up on its side, so with
+    # the settings after wait_up a 19h could arrive while auto13 was still 0 and get no 13h
+    # (docs/BUGS.md B29, nd-lang CI run 49196877618 on macOS)
+    printf 'auto13 1\nautoack %s\nwait_up 10\nsleep 8\nquit\n' "$ack" > "$W/$name.listen.txt"
     printf 'wait_up 10\nhdr 19 FFFF 0001\nexpect 13 3\nhdr 0E 0000 000A 01 02 03 04\nexpect 03 3\nquit\n' \
         > "$W/$name.dial.txt"
     "$W/xmsg_peer" "$port" 901 100 < "$W/$name.listen.txt" > "$W/$name.listen.log" 2>&1 &
