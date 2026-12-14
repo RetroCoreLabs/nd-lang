@@ -1,0 +1,35 @@
+TYPE ua = INTEGER
+MODULE fw01
+% A call inside the value of a parameter behind a FORCE, the outer routine
+% with a WRITE parameter last, as in ndchat CHATXMS line 66
+% (BUGS.md B30): "w(0, 0, ad(buf) FORCE ua, 0, n, wl) =: st".
+INTEGER ARRAY : stack(0:400)
+BYTES : bb(0:9) := 'abcdefghij'
+INTEGER : g
+ROUTINE VOID,ua (BYTES) : ad(t)
+  t(1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER,INTEGER,ua,INTEGER,INTEGER,INTEGER WRITE) : w(a,b,c,d,e,f)
+  c + e =: f
+  a + b + d RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER,INTEGER,ua,INTEGER,INTEGER,INTEGER) : v(a,b,c,d,e,f)
+  a + b + c + d + e + f RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES,INTEGER) : s(buf,n)
+  INTEGER : st, wl
+  w(0, 0, ad(buf) FORCE ua, 0, n, wl) =: st
+  OUTPUT(1,'I5',st)
+  OUTPUT(1,'I5',wl)
+  v(0, 0, ad(buf) FORCE ua, 0, n, 1) =: st
+  OUTPUT(1,'I5',st)
+  v(0, 0, ad(buf), 0, n, 1) =: st
+  OUTPUT(1,'I5',st)
+  st RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+s(bb, 4) =: g
+OUTPUT(1,'I5',g)
+ENDROUTINE
+ENDMODULE

@@ -8967,13 +8967,39 @@ with `g_auto13` still 0 and got no 13h. The dialler sends its 19h as soon as LAP
 depends on timing. Fix: the listener's script sets `auto13` and `autoack` before `wait_up`, so they are on
 before any frame can arrive.
 
-## B30 - ND-500: a call inside a parameter value behind a FORCE, as in CHATXMS, is made in front of the parameter block (OPEN, found 2026-12-14)
+## B30 - ND-500: a call inside a parameter value, in a call that has a WRITE parameter, as in CHATXMS, was made in front of the parameter block (FIXED 2026-12-14)
 
 ndchat's `CHATXMS.PLNC` line 66, `xmpfwri(0, 0, xrAddrOf(buf) FORCE XMUSERADDRESS, 0, length, wLen) =: st`.
 PLANC-500 G stores the two zero parameters, moves FREES up over them (`W ADD2 B.10B,34B`), moves the descriptor of
 `buf`, calls `XRADDROF`, moves FREES back (`W ADD2 B.10B,-34B`) and stores the result in the third slot. Ours
-makes the inner call before the whole parameter block. It is the only difference left between our ND-500 objects
+made the inner call before the whole parameter block. It was the only difference left between our ND-500 objects
 and the real ones in the 12 current chat sources (docs/measurements/real-programs-2026-12-14.md). The same form is
-on lines 116, 119 and 171 of the file. Our back end writes the moved-FREES form only for what `wrap_expr` in
-`src/planc/be-nd500/regs.inc` takes (C9, "Limit"). Which test of `wrap_expr` refuses this value (the FORCE, the
-BYTES parameter of the inner call, or another) has not been read yet: that is the first step.
+on lines 116, 119 and 171 of the file.
+
+Cause: not `wrap_expr`. It takes `xrAddrOf(buf) FORCE XMUSERADDRESS`: a FORCE between two one-word types makes
+no node of its own (`std_convert` in src/planc/fe/lower.c returns the value), and the BYTES argument is a
+descriptor, which `wrap_expr` lets through. The cause was the loop in front of the parameters in `call_start`
+(`src/planc/be-nd500/regs.inc`, behind "A CALL OF A ROUTINE DECLARED INSIDE THIS ONE"):
+`if (a->mode == IRA_WRITE) cs->in_turn = 0;` - ANY WRITE parameter anywhere in the call sent every value with a
+call in it out in front of the block. `xmpfwri`'s last parameter is `INTEGER WRITE`. Shown by the probe
+`tests/oracle/be/FW01`: the same call with the last parameter a plain INTEGER was already written as the real one;
+with `INTEGER WRITE` it was not.
+
+Fix: only a WRITE parameter IN FRONT of a value with a call in it sends the values out in front of the block (that
+form is not measured, so it stays as it was); a WRITE parameter behind it changes nothing - nothing is stored for
+it before the CALL (its value is copied out of the block behind the call), so the inner call cannot overwrite it.
+Evidence: real PLANC-500 G, `tests/oracle/be/FW01` line 21 (`tests/bytes/golden/FW01.LIST`). After the fix: FW01
+is in tests/bytes/MATCH (bytes_nd500 993 of 993), and all 12 current chat sources (ndchat e71aed6, real objects
+made again on 2026-12-14) are byte-equal to the real ones, CHATXMS included. The DOMAIN of FW01 is not yet the
+real file: a difference in ndlink's link information that is there also when ndlink links the REAL object - B31.
+
+### B31 - ndlink: the domain of tests/oracle/be/FW01 differs from ND Linker B01's in 9 bytes (OPEN, found 2026-12-14)
+
+The real FW01 domain (PLANC-500 G object, LINKER-AUTO-PLNC with PLANC-LIB; packed as
+tests/ndlink/order/FW01.packed) has 01H in byte 1H of the file and 08H in the first byte of the eight link
+information entries at 202000H, 202019H, 202030H, 202048H, 202060H, 202078H, 202090H and 2020A6H (names #OUTBYT,
+#UTI4, #INBYT, #GETNO, #SPASI, #ERROR and the two behind them). ndlink writes 00H and 18H. The same 9 bytes differ
+when ndlink links the REAL object `tests/bytes/golden/FW01.NRF` with PLANC-LIB (`--table-segment 2
+--file-segment 3`), so the fault is in the linker, not in the compiler's object. Which rule of B01 sets these
+bits for this domain and not for the other 996 has not been read. The domain is an "open" line of
+tests/bytes/DOMAINS.

@@ -37,10 +37,10 @@ messages are the saved `.diag`, line for line.
 | Chat message kinds (CHATLIB) | 776 | 0 | 0 | 0 | 0 | equal |
 | Chat VT test (CHATVT) | 340 | 0 | 0 | 0 | 0 | equal |
 | Chat key test (CHATKT) | 287 | 0 | 0 | 0 | 0 | equal |
-| Chat XMSG layer (CHATXMS) | 212 | 0 | 0 | 0 | 0 | **differs** at program byte 40B, source line 66 (below) |
+| Chat XMSG layer (CHATXMS) | 212 | 0 | 0 | 0 | 0 | equal (differed at line 66 before the B30 fix, below) |
 | Keyboard probe (KEYPROB) | 193 | 0 | 0 | 0 | 0 | equal |
 | Chat client test (CHATCTST) | 192 | 0 | 0 | 0 | 0 | equal |
-| **Chat, all 12** | **21,295** | 12 clean | 12 clean | 12 clean | 12 clean | **11 of 12 equal** |
+| **Chat, all 12** | **21,295** | 12 clean | 12 clean | 12 clean | 12 clean | **12 of 12 equal** |
 | Tutorial, real G clean | 3541 in 174 programs | clean | - | 174 compile | 111 compile, **63 refused** (1372 lines) | not measured |
 | Tutorial, real G has an error | 491 in 38 programs | error | - | 37 refused, 1 accepted (T1604: the names file was given to ours, the real run had none) | - | - |
 
@@ -50,7 +50,7 @@ the 15 programs of `tests/tutorial/ND100`, so the 63 ND-100 refusals are held ag
 of them are not ND-100 programs at all (8 are ND-500 inline assembly, 2 use `USING`). The largest groups of
 the 63: "this kind of start value" (12), ND-500 inline assembly (8), more than one module in a source (5).
 
-Total to reach: 21,295 chat lines equal on the ND-500 (now 21,083; the 212 lines of CHATXMS are left), the same
+Total to reach: 21,295 chat lines equal on the ND-500 (reached after the B30 fix), the same
 on the ND-100 (not measured), and 1372 tutorial lines on the ND-100.
 
 ## The one ND-500 difference: CHATXMS line 66
@@ -66,7 +66,7 @@ descriptor of `buf` is moved (`BY BMOVE B.34B,R.24B,14B`), `CALL XRADDROF`, `IF 
 front of the whole parameter block (`BY BMOVE`, `CALL`, `IF K RET`, then `W STZ R.14`...). The same form is
 on lines 116, 119 and 171 of the file.
 
-Our back end writes the "FREES moved up" form only for the values `wrap_expr` in
-`src/planc/be-nd500/regs.inc` takes (BUGS.md C9, "Limit"). GUESS, NOT VALIDATED: `wrap_expr` refuses this
-value because of the FORCE around the call or the BYTES parameter of the inner call; which test refuses it was
-not read. Written as BUGS.md B30; not fixed in this round.
+FIXED the same day (BUGS.md B30): the cause was not `wrap_expr` but `call_start` in
+`src/planc/be-nd500/regs.inc`, which sent the value out in front of the block whenever the call had a WRITE
+parameter anywhere (`xmpfwri`'s last parameter is `INTEGER WRITE`). Probe `tests/oracle/be/FW01` holds the form.
+After the fix the 12 sources were compiled again by real PLANC-500 G and all 12 ND-500 objects are equal.

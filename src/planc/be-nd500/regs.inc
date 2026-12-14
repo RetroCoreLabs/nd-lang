@@ -7062,17 +7062,38 @@ static void call_start(emitter *em, const ir_expr *e, call_state *cs)
      */
     cs->in_frame = cs->callee->outer != NULL;
     rm->in_frame = 0;
-    for (i = 0; i < e->nargs; i++)
+    /*
+     * A WRITE PARAMETER BEHIND THE VALUE WITH A CALL IN IT
+     *
+     * Rule: a WRITE parameter that comes AFTER the values with a call in them does not
+     *   change the rule above: the value is still worked out in its turn with FREES moved
+     *   up around its call. Nothing is stored for a WRITE parameter in front of the CALL
+     *   (its value is copied out of the block behind it, copy_back), so it cannot be
+     *   overwritten by the inner call. Only a WRITE parameter IN FRONT of such a value
+     *   sends the values in front of the block, as before - that form was not measured.
+     * Evidence: PLANC-500 G, tests/oracle/be FW01 line 21, "w(0, 0, ad(buf) FORCE ua, 0,
+     *   n, wl) =: st" with the last parameter INTEGER WRITE: R := B.10B; W STZ R.24B;
+     *   W STZ R.30B; W ADD2 B.10B,34B; R := B.10B; BY BMOVE B.24B,R.24B,14B; CALL ad;
+     *   IF K RET; W ADD2 B.10B,-34B; R := B.10B; W1 =: R.34B; W STZ R.40B;
+     *   W MOVE B.40B,R.44B; CALL w; IF K RET; R := B.10B; W MOVE R.50B,B.54B. The same
+     *   form is ndchat CHATXMS line 66 (BUGS.md B30). Until then any WRITE parameter
+     *   anywhere in the call sent the value in front of the block.
+     */
     {
-        const ir_arg *a = &e->args[i];
-        if (a->mode == IRA_WRITE)
+        int seen_write = 0;
+        for (i = 0; i < e->nargs; i++)
         {
-            cs->in_turn = 0;
-        }
-        else if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) && a->e->kind != IRX_CONST &&
-                 !is_place(a->e) && !plain_expr(a->e) && (!wrap_expr(a->e) || a->offset % 4 != 0))
-        {
-            cs->in_turn = 0;
+            const ir_arg *a = &e->args[i];
+            if (a->mode == IRA_WRITE)
+            {
+                seen_write = 1;
+            }
+            else if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) && a->e->kind != IRX_CONST &&
+                     !is_place(a->e) && !plain_expr(a->e) &&
+                     (seen_write || !wrap_expr(a->e) || a->offset % 4 != 0))
+            {
+                cs->in_turn = 0;
+            }
         }
     }
 }
