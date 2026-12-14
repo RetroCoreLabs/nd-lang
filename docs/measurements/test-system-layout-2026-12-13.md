@@ -5,8 +5,9 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 ## Counts (round 13)
 
 Round 13 on the same owner's build (sintranx cccd8b7), phase 5 only; no other phase changed. **Before**: round 12's
-new column. **Now**: with `TAG-NAMES-07/08/09:TAGN` in SYSTEM (round 13 below). No new build: the XMSG lane's pin
-move had not been pushed when this was written.
+new column. **Now**: with `TAG-NAMES-07/08/09:TAGN` in SYSTEM (round 13 below). On the new build 67daf6e only the
+changed rows were run again (round 13 below): NEW-SYSTEM and UE-RUN-C03 move from "a part not built" to "starts"
+(phase 5 now: starts 32, a part not built 34). The other 251 rows were not run on 67daf6e.
 
 | Phase | rows | starts (before / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
 |---|---|---|---|---|---|---|
@@ -281,6 +282,27 @@ typed, then HELP, then ESCAPE; :BPUN files with LOAD-BINARY):
 | DMAC-1915E (SYSTEM) | `* DMAC-1915E *`; HELP gives nothing in 15 s; ESCAPE gives USER BREAK AT 126155B | after HELP: ERROR 24 AT 126311; ILLEGAL INSTRUCTION | differs |
 | ERFAR-S (UTILITY) | COSMOS CONNECT-TO F03; UNSUCCESSFUL CONNECT: Unknown remote system name X6XX | stops at GetUserEntry 44B: no enter count for UTILITY | differs (question 9) |
 | TO-B06 (UTILITY) | COSMOS CONNECT-TO F03; SPECIFY DESIRED SCRIPT PLEASE:; HELP gives NAME NOT FOUND, AVAILABLE NAMES ARE: | stops at 44B, the same way | differs (question 9) |
+
+**The new owner's build: sintranx 67daf6e** (pins ndmonlib 6b155c3, nd100x dd3b395; its CI build and docs runs
+green). Built Release from `~/repos/sintranx` into `~/sintranx-test/build-20261214-p13`. That checkout had uncommitted
+changes from another session in `Makefile`, `src/app/main.c` (no terminal type set when a window opens) and
+`src/tests/test_mcp_app.py`, so they are in this build. start.sh now points at it (backup
+`start.sh.20261214-p13.bak`). Smoke test and retest on a new root copy with `link` taken out (MCP port 5897), one
+sintranx per row, each row run as its round-12 user:
+
+| Program (user) | Round 12 (cccd8b7) | 67daf6e |
+|---|---|---|
+| ADA-INST-DD-A00, INSTALL-ADA-A00 (SYSTEM) | 70B SET-TEMPORARY-FILE | the same |
+| INST-BASY-I05 (SYSTEM) | 70B LIST-DIRECTORIES-ENTERED | the same |
+| INSTALL-FH-C01 (SYSTEM) | 70B TERMINAL-STATUS | the same |
+| UE-LOGIN-C03 (SYSTEM) | 70B LOGOUT | asks "What is your terminal type?", then the same 70B LOGOUT stop |
+| UE-RUN-NO-B02 (SYSTEM) | 70B with an empty name | the same (ndmonlib 0d18fec, which builds it, is not in 6b155c3) |
+| UE-MENU-C00 (USER-ENVIRONMENT) | 70B 'UE-RUN' | the same |
+| UE-RUN-C03 (SYSTEM) | 70B CONNECT-FILE ... NEW-MENU-SW:NDPF 90D RX | starts: asks "What is your terminal type?"; ESCAPE gives USER BREAK AT 156566B |
+| NEW-SYSTEM (SYSTEM) | a part not built | starts: prints the system data and asks "Do you want to update the clock (def=no)?" |
+| BACKUP-H06 (UTILITY) | starts, `Ba-sy:` | the same; ESCAPE gives @ |
+| TCPP-D02 (TCP-IP) | MON 125B not built | stops at ForceRelease 125B: only user SYSTEM with the measured devices and flags was measured |
+| PICDISP-07 (SYSTEM) | (round 13 above) | the same WriteToFile 120B stop |
 
 From lane B (its round 6, `docs/measurements/lane-b-round6-2026-12-14.md`): an empty command name in CallCommand
 70B is built in ndmonlib 0d18fec. UE-RUN-NO-B02 has to be run again on a build that has it. APPEND-SPOOLING-FILE
