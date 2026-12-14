@@ -103,6 +103,15 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    values (GAMES and COSMOS-BASIC have them already) keep stopping 44B until each is measured or made with
    CREATE-USER on lane 2; (b) leave the owner's root as it is.
 
+10. **The registers a program starts with, kept between starts of sintranx (ndmonlib BUGS M99, lane C round 6).**
+   A real SINTRAN III keeps each terminal's start-register block (the eight words a program's registers are
+   loaded from) on its disc, so after a boot the block holds what it held before. sintranx has no such page and
+   starts the block at 0 each time the app starts; since ndmonlib bc5e5bf a log-in keeps it, as on lane 2.
+   Options: (a) (recommended, what SINTRAN does) sintranx keeps each terminal's block in its root between starts,
+   as a real pack does; (b) leave it at 0 after every start of sintranx. What changes: only the address
+   COS-FAU-VSX-E03 prints in its stack-overflow message as the first program (sintranx `027765B`, lane 2
+   `027111B`). Nothing else is blocked by this.
+
 
 ## What the manuals say
 
