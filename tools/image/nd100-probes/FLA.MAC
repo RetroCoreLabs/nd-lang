@@ -1,0 +1,224 @@
+% FLA - ND-100 probe, first of two (FLB runs next in the same session): the files FLB reads.
+%   01 62B on the scratch file 100B at the start
+%   then 120B on 100B, blocks 0 to 23B, 400B words each (5 pages, 10240 bytes), word 052501B
+%   02 62B on 100B
+%   "FLO-A":DATA new, access 2, the same 24B blocks written; 03 62B; closed
+%   "FLR-A":DATA new, access 0, 20443B bytes (8483) written with 2B, byte n = (n AND 77B) + 40B;
+%   04 62B; closed
+% Each: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call.
+START,  SAA     1
+        STA I   (CN
+        LDT     (100
+        JPL I   (G62
+        LDA     (100
+        STA     FNO
+        JPL I   (WB
+        SAA     2
+        STA I   (CN
+        LDT     (100
+        JPL I   (G62
+        LDX     (ONAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+1
+        STA     FNO
+        JPL I   (WB
+        SAA     3
+        STA I   (CN
+        LDT     FNO
+        JPL I   (G62
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        JMP     NX
+FNO,    0
+WFLG,   0
+BLKN,   0
+CNTW,   0
+        0
+PLST,   FNO
+        WFLG
+        BUFW
+        BLKN
+        CNTW
+ONAM,   '"FLO-A"'''
+RNAM,   '"FLR-A"'''
+FTYP,   'DATA'''
+)FILL
+NX,     LDX     (RNAM
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     0
+        STA     V
+        SUB     (20443
+        STA     LC
+WL,     LDA     V
+        AND     (77
+        AAA     40
+        LDT     FNO
+        MON     2
+        JMP     *+1
+        MIN     V
+        MIN     LC
+        JMP     WL
+        SAA     4
+        STA I   (CN
+        LDT     FNO
+        JPL I   (G62
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        JPL I   (NL
+        MON     0
+V,      0
+LC,     0
+)FILL
+% WB: BUFW := 052501B, then 120B blocks 0 to 23B of FNO, 400B words; a failing write prints
+% "W" and its block and A D T X
+WB,     COPY    SL DA
+        STA     WRET
+        LDX     (BUFW
+W1,     LDA     (52501
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFW+400
+        JAF     W1
+        SAA     0
+        STA     BLKN
+W2,     LDA     (400
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        LDA     (PLST
+        SAT     0
+        SAX     0
+        MON     120
+        JAZ     W3
+        STD     RA
+        STT     RT
+        STX     RX
+        JPL I   (NL
+        SAA     127
+        JPL I   (OUT
+        LDA     BLKN
+        JPL I   (POCT
+        SAA     116
+        JPL I   (SHW
+W3,     MIN     BLKN
+        LDA     BLKN
+        SUB     (24
+        JAF     W2
+        JMP I   WRET
+WRET,   0
+)FILL
+% G62: 62B with T as loaded
+G62,    COPY    SL DA
+        STA     R7
+        STT     KT
+        JPL I   (HEAD
+        LDT     KT
+        SAX     0
+        MON     62
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KT,     0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+400/

@@ -1,0 +1,190 @@
+% FLC - ND-100 probe: the scratch file 100B as a program finds it.
+%   01 62B on 100B   02 75B on 100B
+%   03 117B on 100B block 0, 40B words (the area filled with 7777B first), A D T X, then the
+%      words 0, 1, 34B, 35B, 36B, 37B
+%   04 75B on 100B
+% Each: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call.
+START,  SAA     1
+        STA I   (CN
+        LDT     (100
+        JPL I   (G62
+        SAA     2
+        STA I   (CN
+        LDT     (100
+        JPL I   (G75
+        LDX     (BUFR
+F7,     LDA     (7777
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFR+40
+        JAF     F7
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (PLST
+        SAT     0
+        SAX     0
+        MON     117
+        JPL I   (NRMR
+        LDX     (BUFR
+        JPL I   (PW
+        LDX     (BUFR+1
+        JPL I   (PW
+        LDX     (BUFR+34
+        JPL I   (PW
+        LDX     (BUFR+35
+        JPL I   (PW
+        LDX     (BUFR+36
+        JPL I   (PW
+        LDX     (BUFR+37
+        JPL I   (PW
+        SAA     4
+        STA I   (CN
+        LDT     (100
+        JPL I   (G75
+        JPL I   (NL
+        MON     0
+FNO,    100
+WFLG,   0
+BLKN,   0
+CNTW,   40
+        0
+PLST,   FNO
+        WFLG
+        BUFR
+        BLKN
+        CNTW
+)FILL
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+% G62: 62B with T as loaded
+G62,    COPY    SL DA
+        STA     R7
+        STT     KT
+        JPL I   (HEAD
+        LDT     KT
+        SAX     0
+        MON     62
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+% G75: 75B with T as loaded, A D 7777B 7777B, X 0
+G75,    COPY    SL DA
+        STA     R7
+        STT     KT
+        JPL I   (HEAD
+        LDT     KT
+        LDA     (7777
+        COPY    SA DD
+        SAX     0
+        MON     75
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KT,     0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFR,   *+40/
