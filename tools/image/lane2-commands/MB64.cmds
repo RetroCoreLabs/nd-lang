@@ -1,0 +1,18 @@
+# MB64: program-name look-up as USER-ENVIRONMENT, the cases MB63 left: a shortened name with a user in brackets that
+# fits two :PROG of SYSTEM, and a shortened name that fits a :PROG of the own user and :PROG of SYSTEM.
+# Run: ND_WORK_USER=USER-ENVIRONMENT, LANE2_FILES UE-MENU-C00:PROG on USER-ENVIRONMENT, UE-RUN-C03:PROG and
+# UE-RUN-NO-B02:PROG on SYSTEM (the owner's root). docs/measurements/monb6-2026-12-14.md section 5
+@	30	LIST-FILES ,,
+KEYS	40	(SYSTEM)UE-RUN\r
+KEYS	10	\033
+ESC	20
+KEYS	40	(SYSTEM)UE-RUN-C\r
+KEYS	10	\033
+ESC	20
+KEYS	40	UE-\r
+KEYS	10	\033
+ESC	20
+KEYS	40	UE\r
+KEYS	10	\033
+ESC	20
+@	20	WHO-IS-ON
