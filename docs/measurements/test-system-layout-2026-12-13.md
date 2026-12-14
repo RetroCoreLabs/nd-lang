@@ -190,15 +190,15 @@ ND-210337 H or newer, SINTRAN L06 patch file 2000B or later; the D01 clients nee
 
 | Copy (md5, first 10) | Version text | Where | Sound | lane 2 (no TCP software) | sintranx |
 |---|---|---|---|---|---|
-| FTP-CLIEN-D01 d268de3457 (in the root) | FTP CLIENT ND-211154D01, May 22 1990 | TCP-M, c3-recovered, c3_2024_*, Mega64 WD0 | yes | nothing in 40 s; ESCAPE: USER BREAK AT 2176B | stop: MON 200B XFSMC not built |
+| FTP-CLIEN-D01 d268de3457 (in the root) | FTP CLIENT ND-211154D01, May 22 1990 | TCP-M, c3-recovered, c3_2024_*, Mega64 WD0 | yes | nothing in 40 s; ESCAPE: USER BREAK AT 2176B | stop: MON 200B XFSND T 003014B, A 4, D 4 in an XFSMC list, not built (ndmonlib 898f8f5; `xfdmm-lane2-2026-12-14.md`) |
 | FTP-CLIEN-D01 0dc74fa22d | none readable | HDD/c3-k-bd(-files), WD0-M, BD.IMG | fsck yes, but pages 39-86 all zero | STACK OVERFLOW AT 103120B | the same |
 | FTP-CLIEN-D01 d5fe0ec363 | - | every 1325.img | FAILED | not run | not run |
 | FTP-CLIENT-B05 a405765264 | FTP CLIENT ND-211154B05, July 5 1988 | tingo_raw_debug | yes | back to @, nothing printed | the same |
-| FTP-CLIENT-B05 eb316b3c83 | the same | tingo_micropolis_1325 | yes | `Error Status from Slib : Error when establishing contact with PL` | stop: MON 200B XFDMM not built |
-| TELNET-CLIEN-D01 4762d61e5b (in the root) | TELNET CLIENT ND-211154D01, April 18 1990 | as d268 | yes | NO ROUTINEERROR HANDLER, ERRETURN=000056B | stop: MON 200B XFSMC not built |
+| FTP-CLIENT-B05 eb316b3c83 | the same | tingo_micropolis_1325 | yes | `Error Status from Slib : Error when establishing contact with PL` | stop: MON 200B XFSND T 003014B, A 4, D 4 in an XFSMC list, not built (ndmonlib 898f8f5; `xfdmm-lane2-2026-12-14.md`) |
+| TELNET-CLIEN-D01 4762d61e5b (in the root) | TELNET CLIENT ND-211154D01, April 18 1990 | as d268 | yes | NO ROUTINEERROR HANDLER, ERRETURN=000056B | stop: MON 200B XFSND T 003014B, A 4, D 4 in an XFSMC list, not built (ndmonlib 898f8f5; `xfdmm-lane2-2026-12-14.md`) |
 | TELNET-CLIEN-D01 c4adeb1399 | none readable | as 0dc7 | fsck yes, but pages 34-82 all zero | STACK OVERFLOW AT 000002B | the same |
 | TELNET-CLIEN-D01 6948e09f33 | - | 1325.img | FAILED | not run | not run |
-| TELNET-CLIEN-B05 770e09acbd, 1ac21e599f | TELNET client ND-211154B05, July 5 1988 | tingo images | yes | the Slib error | stop: MON 200B XFDMM not built |
+| TELNET-CLIEN-B05 770e09acbd, 1ac21e599f | TELNET client ND-211154B05, July 5 1988 | tingo images | yes | the Slib error | stop: MON 200B XFSND T 003014B, A 4, D 4 in an XFSMC list, not built (ndmonlib 898f8f5; `xfdmm-lane2-2026-12-14.md`) |
 
 The two STACK OVERFLOW copies are damaged files (their bank-2 pages are zero), not other versions. No copy names
 TCPP, SOCKMAN or the gateway's product number in its text. The working candidates are the TCP-M D01 copies already
