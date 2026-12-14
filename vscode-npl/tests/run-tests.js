@@ -386,6 +386,25 @@ async function plancChecks() {
     const renLines = edits.map((e) => e.range.start.line + 1 + ':' + (e.range.start.character + 1) + '=' + e.newText).join(' ');
     check(renLines === '5:11=e9 9:15=e9 10:6=e9', 'PLANC rename of e1 in DCL09: ' + renLines);
 
+    // the whole workspace (server.c, ws_start): a second server on the folder tests/tools/data/ws, five tutorial programs
+    // copied unchanged. T1501.PLNC includes T15INC1.SYMB, which declares boxes (line 3); T1501 line 6 uses it twice.
+    {
+        const wsDir = path.join(root, 'tests', 'tools', 'data', 'ws');
+        const wsServer = new Server(planc, 'planc');
+        const wsInit = await wsServer.request('initialize', { processId: null, rootUri: null, capabilities: {}, workspaceFolders: [{ name: 'ws', uri: require('url').pathToFileURL(wsDir).href }], initializationOptions: { includePaths: [], messages: 'nd' } });
+        check(wsInit && wsInit.capabilities && wsInit.capabilities.workspaceSymbolProvider === true, 'planc --lsp offers workspace symbol search');
+        const ws = await wsServer.request('workspace/symbol', { query: 'apples' });
+        check(Array.isArray(ws) && ws.length === 1 && ws[0].location.uri.endsWith('/T1201.PLNC') && ws[0].location.range.start.line === 5, 'PLANC workspace symbol apples: ' + JSON.stringify(ws));
+        const t1501 = require('url').pathToFileURL(path.join(wsDir, 'T1501.PLNC')).href;
+        await wsServer.open(t1501, fs.readFileSync(path.join(wsDir, 'T1501.PLNC'), 'latin1'));
+        const wr = await wsServer.request('textDocument/references', { textDocument: { uri: t1501 }, position: { line: 5, character: 41 }, context: { includeDeclaration: true } });
+        const wrText = (wr || []).map((r) => path.basename(r.uri) + ':' + (r.range.start.line + 1) + ':' + (r.range.start.character + 1)).sort().join(' ');
+        check(wrText === 'T1501.PLNC:6:42 T1501.PLNC:6:75 T15INC1.SYMB:3:11', 'PLANC references of boxes across T1501 and its included file: ' + wrText);
+        const wn = await wsServer.request('textDocument/rename', { textDocument: { uri: t1501 }, position: { line: 5, character: 41 }, newName: 'crates' });
+        check(wn && wn.changes && Object.keys(wn.changes).length === 2, 'PLANC rename of boxes changes two files: ' + JSON.stringify(wn));
+        await wsServer.close();
+    }
+
     // quick fixes on the tutorial program tests/tutorial/ch05/T0503.PLNC: the diagnostics go back as the server sent them
     // (with their data), and the server answers '<>' -> '><' on line 6 and '=<' -> '<=' on line 7, nothing else
     const t0503 = path.join(root, 'tests', 'tutorial', 'ch05', 'T0503.PLNC');

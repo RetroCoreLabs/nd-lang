@@ -205,7 +205,7 @@ static planc_token *lex_text(parser *p, const char *text, size_t len, const plan
     size_t nold = res->ntokens;
     size_t capold = res->captokens;
     planc_source *src = planc_source_from_buffer(res->files[at->file]->name, text, len);
-    int file = fe_add_file(res, src);
+    int file = fe_add_macro_text(res, src);
 
     set_file_depth(p, file, depth);
     res->tokens = NULL;

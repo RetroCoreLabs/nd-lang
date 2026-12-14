@@ -18,10 +18,12 @@
  *     textDocument/codeAction             quick fixes from the help lines (fix_of)
  *     textDocument/formatting             the blanks at the start and end of each line
  *                                         (do_formatting: block depth, two blanks a step)
- *     textDocument/references, rename     the names of this document bound to the
- *                                    declaration (write_uses; planc_symbol_at on each)
- *                                         from the symbols of the front end (planc.h:
- *                                         planc_symbol_count, _get, _at)
+ *     textDocument/references, rename     the names bound to the declaration in every
+ *                                         PLANC file of the workspace folders, the open
+ *                                         documents and the files they include
+ *                                         (ws_scan; planc_symbol_at on each name)
+ *     workspace/symbol                    the declarations of those files (ws_start)
+ *     textDocument/didSave, workspace/didChangeWatchedFiles   keep that list up to date
  *
  * POSITIONS. The protocol counts lines and characters from 0, and a character is a
  * UTF-16 code unit. PLANC source is 7-bit: every character is one byte and one UTF-16
@@ -33,7 +35,6 @@
  * WHAT IS NOT IN (docs/tools/lsp-notes.md section 2). A request for any of these gets
  * MethodNotFound, and the capabilities do not offer them:
  *     range formatting, folding,
- *     workspace symbols              not built
  *     incremental changes            only whole-document sync (do_did_change)
  *     semantic tokens by kind        every name is "variable" (token_type)
  *     cancelling, progress, a
@@ -71,10 +72,12 @@
 #include "planc.h"
 
 #include <ctype.h>
+#include <dirent.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #define SERVER_NAME    "planc"
 #define SERVER_VERSION "0.1.0"
@@ -134,6 +137,26 @@ typedef struct
     long version;
 } document;
 
+/* One line of workspace/symbol: a declaration at the outer level of a PLANC file of the
+ * workspace, or at the level of its module (ws_listed). */
+typedef struct
+{
+    char *name;      /* as written */
+    char *container; /* the module it is in, or NULL */
+    int kind;        /* a SymbolKind (outline_kind) */
+    uint32_t line;   /* 1-based, of the name */
+    uint32_t column; /* 1-based */
+    uint32_t length;
+} ws_symbol;
+
+/* One PLANC file found under the workspace folders, with its declarations. */
+typedef struct
+{
+    char *path; /* host path: the folder's path, "/", the names below it */
+    ws_symbol *syms;
+    size_t nsyms;
+} ws_file;
+
 struct lsp_server
 {
     int initialized; /* the initialize request has been answered */
@@ -147,6 +170,11 @@ struct lsp_server
     size_t ninclude;
     document *docs;
     size_t ndocs;
+    char **roots; /* the host paths of the workspace folders (do_initialize) */
+    size_t nroots;
+    ws_file *ws; /* every *.PLNC / *.plnc under the roots, sorted by path (ws_build) */
+    size_t nws;
+    int ws_cut; /* 1: the walk stopped at WS_MAX_FILES */
 };
 
 /* ---- small things ------------------------------------------------------------------ */
@@ -1384,6 +1412,9 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
 
 /* ---- the methods ------------------------------------------------------------------- */
 
+static void ws_start(lsp_server *s, const json_value *params);
+static void ws_free(lsp_server *s);
+
 static void free_include_paths(lsp_server *s)
 {
     size_t i;
@@ -1440,7 +1471,9 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
      * directories later (workspace/didChangeConfiguration is not handled), and the
      * client capabilities in `params` are not read at all - so multi-line tokens are
      * never sent, whatever the editor could take (semantic_tokens). */
-    sbuf_adds(&b, "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1},"
+    ws_start(s, params);
+    sbuf_adds(&b, "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1,"
+                  "\"save\":true},\"workspaceSymbolProvider\":true,"
                   "\"semanticTokensProvider\":{\"legend\":");
     sbuf_adds(&b, legend_json);
     sbuf_adds(&b, ",\"full\":true},\"hoverProvider\":true,\"definitionProvider\":true,"
@@ -2206,94 +2239,734 @@ static void do_document_symbol(lsp_server *s, const json_value *id, const json_v
 
 /* ---- find references, rename ------------------------------------------------------- */
 
-/* Writes, comma-separated, the range of every name of this document (file 0) that the
- * front end binds to declaration `index`: the uses, and the name in the declaration
- * itself when `with_decl`. `as_edit` writes each as a TextEdit to `new_name`.
- * Each name is asked of planc_symbol_at at its own offset - the same question hover and
- * go to definition ask - so a name is a reference exactly when hover on it shows this
- * declaration. A name the front end binds to nothing (a standard routine, text that
- * $IF leaves out, a field name after a dot it could not type) is not one.
- * LIMIT: only this document. A use in an included file, or in another module that
- * imports the name, is not found. Returns the number written. */
-static size_t write_uses(sbuf *b, const document *d, const analysis *a, int32_t index,
-                         int with_decl, const char *new_name)
+/* WHAT "THE PROJECT" IS HERE. Which files make up a PLANC project is not decided
+ * (docs/plan-nd-dev-extension.md). This server takes the plainest reading that needs no
+ * new file: every *.PLNC and *.plnc under the workspace folders the editor sends in
+ * initialize (ws_start), the documents that are open, and the $INCLUDE files the front
+ * end finds for each of them (the directory of the file, then includePaths).
+ *
+ * WHAT IS LINKED ACROSS FILES, AND WHAT IS NOT. A name is a use of a declaration when
+ * the front end binds it to that declaration (planc_symbol_at): the same question hover
+ * asks. Across files the front end binds through $INCLUDE only: a declaration in an
+ * included file is the same declaration for every file that includes it, and its uses
+ * are found in all of them. IMPORT and EXPORT are NOT linked: an IMPORT is a
+ * declaration of its own in the importing file, and the module that EXPORTs the name is
+ * joined to it by the linker, not by the front end. So references of an imported name
+ * are those of the importing file, and the EXPORT in another file is not among them.
+ * No text is matched: a name is never taken for a use because it is spelt the same.
+ *
+ * A declaration is known by the host path of the file it is in and the byte offset of
+ * its name there (ws_key). A name made by a macro call is not followed: its text is no
+ * file (planc_file_name gives NULL). */
+
+#define WS_MAX_DEPTH 16    /* directories below a workspace folder that are walked */
+#define WS_MAX_FILES 20000 /* PLANC files kept; the walk stops after that (ws_cut) */
+
+/* A text that stands in for a file during one analysis: the files rename would change
+ * (ws_check_rename). */
+typedef struct
 {
-    size_t ntok = 0;
-    const planc_token *t = planc_tokens(a->res, &ntok);
-    planc_symbol_info y;
-    size_t i;
+    const char *path;
+    const char *text;
+    size_t len;
+} ws_text_over;
+
+/* What ws_read needs: the server (for the open documents) and the stand-in texts. */
+typedef struct
+{
+    lsp_server *s;
+    const ws_text_over *over;
+    size_t nover;
+    tool_files dirs; /* only its directories are used */
+} ws_reader;
+
+/* A file of the workspace run through the front end. */
+typedef struct
+{
+    ws_reader rd;
+    char *text;
+    planc_source *src;
+    planc_result *res;
+} ws_analysis;
+
+/* A declaration: the file it is in and the offset of its name there. */
+typedef struct
+{
+    const char *path;
+    uint32_t offset;
+} ws_key;
+
+/* One name bound to the declaration asked for. */
+typedef struct
+{
+    char *path;
+    uint32_t offset;
+    uint32_t line; /* 1-based, in its own file */
+    uint32_t column;
+    uint32_t length;
+} ws_hit;
+
+typedef struct
+{
+    ws_hit *v;
+    size_t n;
+    int failed;
+} ws_hits;
+
+/* A file that was analysed for one request, and how many names in it (its own and
+ * those of the files it includes) were bound to the declaration. */
+typedef struct
+{
+    char *path;
+    int is_file;
+    size_t count;
+} ws_top;
+
+typedef struct
+{
+    ws_top *v;
+    size_t n;
+    int failed;
+} ws_tops;
+
+/* A path in one form for comparing: "\" is "/", "//" is "/", "/./" is "/", a "./" in
+ * front is dropped. On Windows capitals and small letters are the same, as the file
+ * system has them. Not done: "..", links. Returns a new text, or NULL (no memory). */
+static char *ws_norm(const char *p)
+{
+    char *o = (char *)malloc(strlen(p) + 1);
     size_t n = 0;
 
-    if (!planc_symbol_get(a->res, (size_t)index, &y))
+    if (o == NULL)
+    {
+        return NULL;
+    }
+    while (p[0] == '.' && (p[1] == '/' || p[1] == '\\'))
+    {
+        p += 2;
+    }
+    for (; *p; p++)
+    {
+        char c = *p == '\\' ? '/' : *p;
+        if (c == '/' && n > 0 && o[n - 1] == '/')
+        {
+            continue;
+        }
+        if (c == '.' && n > 0 && o[n - 1] == '/' && (p[1] == '/' || p[1] == '\\'))
+        {
+            p++;
+            continue;
+        }
+#ifdef _WIN32
+        c = (char)tolower((unsigned char)c);
+#endif
+        o[n++] = c;
+    }
+    o[n] = 0;
+    return o;
+}
+
+/* 1: the two paths name the same file by ws_norm. */
+static int ws_same_path(const char *a, const char *b)
+{
+    char *x;
+    char *y;
+    int same;
+
+    if (strcmp(a, b) == 0)
+    {
+        return 1;
+    }
+    x = ws_norm(a);
+    y = ws_norm(b);
+    same = x != NULL && y != NULL && strcmp(x, y) == 0;
+    free(x);
+    free(y);
+    return same;
+}
+
+/* The open document with this path, or NULL. */
+static document *ws_open_document(lsp_server *s, const char *path)
+{
+    size_t i;
+
+    for (i = 0; i < s->ndocs; i++)
+    {
+        if (ws_same_path(s->docs[i].path, path))
+        {
+            return &s->docs[i];
+        }
+    }
+    return NULL;
+}
+
+/* The text of a file as the request sees it: a stand-in text first, then the text of an
+ * open document (also one with changes that are not saved), then the file on disk. A
+ * new copy (NUL after it), or NULL if there is no such file. */
+static char *ws_text(lsp_server *s, const ws_text_over *over, size_t nover, const char *path,
+                     size_t *len)
+{
+    const document *d;
+    size_t i;
+
+    for (i = 0; i < nover; i++)
+    {
+        if (ws_same_path(over[i].path, path))
+        {
+            *len = over[i].len;
+            return copy_bytes(over[i].text, over[i].len);
+        }
+    }
+    d = ws_open_document(s, path);
+    if (d != NULL)
+    {
+        *len = d->len;
+        return copy_bytes(d->text, d->len);
+    }
+    return tool_read_file(path, len);
+}
+
+/* planc_read_file_fn for planc_include_find: as ws_text. */
+static char *ws_read(void *ctx, const char *path, size_t *len)
+{
+    ws_reader *rd = (ws_reader *)ctx;
+    return ws_text(rd->s, rd->over, rd->nover, path, len);
+}
+
+/* The planc_options.include function of a workspace analysis: the places of
+ * tool_include (src/planc/lint/tool_files.c), the texts of ws_text.
+ * DIFFERS FROM analyse_document in one way: an included file that is open in the editor
+ * is read with its unsaved changes here, from disk there (hover, go to definition). */
+static planc_source *ws_include(void *user, const char *name)
+{
+    ws_reader *rd = (ws_reader *)user;
+    return planc_include_find(name, (const char *const *)rd->dirs.dirs, rd->dirs.ndirs, ws_read,
+                              rd, NULL, 0);
+}
+
+static void ws_analysis_free(ws_analysis *a)
+{
+    planc_free(a->res);
+    planc_source_free(a->src);
+    free(a->text);
+    tool_files_free(&a->rd.dirs);
+    memset(a, 0, sizeof *a);
+}
+
+/* Runs the front end on one file, `text` (taken over; freed by ws_analysis_free) under
+ * the name `path`. $INCLUDE files are looked for as analyse_document does it: the
+ * directory of the file when it is a host file, then includePaths; the same target.
+ * 0: out of memory (nothing to free then). */
+static int ws_analyse_text(lsp_server *s, const char *path, int is_file, char *text, size_t len,
+                           const ws_text_over *over, size_t nover, ws_analysis *a)
+{
+    planc_options opt;
+    size_t i;
+
+    memset(a, 0, sizeof *a);
+    a->rd.s = s;
+    a->rd.over = over;
+    a->rd.nover = nover;
+    tool_files_init(&a->rd.dirs);
+    if (is_file)
+    {
+        char dir[1024];
+        tool_dir_of(path, dir, sizeof dir);
+        tool_files_add_dir(&a->rd.dirs, dir);
+    }
+    for (i = 0; i < s->ninclude; i++)
+    {
+        tool_files_add_dir(&a->rd.dirs, s->include[i]);
+    }
+    memset(&opt, 0, sizeof opt);
+    opt.include = ws_include;
+    opt.include_user = &a->rd;
+    opt.target_machine = s->target;
+    a->text = text;
+    a->src = planc_source_from_buffer(path, text, len);
+    a->res = a->src != NULL ? planc_analyse(a->src, &opt) : NULL;
+    if (a->res == NULL || a->rd.dirs.failed)
+    {
+        ws_analysis_free(a);
+        return 0;
+    }
+    return 1;
+}
+
+/* ---- workspace/symbol: the index -------------------------------------------------- */
+
+/* Is the declaration a line of workspace/symbol? A module, routine, program, type,
+ * constant or data element of this file (not of an included file or a macro call), at
+ * the outer level or the level of its module - not inside a routine, not a parameter,
+ * not a "?" predeclaration (the real one is listed), not an IMPORT (it lies elsewhere). */
+static int ws_listed(const planc_result *res, const planc_symbol_info *y)
+{
+    planc_symbol_info p;
+
+    if (y->file != 0 || y->from_macro || y->imported || y->predeclared)
     {
         return 0;
     }
-    for (i = 0; i < ntok; i++)
+    if (y->kind != PLANC_SYM_MODULE && y->kind != PLANC_SYM_ROUTINE &&
+        y->kind != PLANC_SYM_PROGRAM && y->kind != PLANC_SYM_TYPE &&
+        y->kind != PLANC_SYM_CONSTANT && y->kind != PLANC_SYM_DATA)
     {
-        if (t[i].kind != PLANC_TOK_IDENT || t[i].file != 0 ||
-            planc_symbol_at(a->res, 0, t[i].offset) != index)
-        {
-            continue;
-        }
-        if (!with_decl && y.file == 0 && !y.from_macro && t[i].offset == y.name_offset)
-        {
-            continue;
-        }
-        if (n++)
-        {
-            sbuf_addc(b, ',');
-        }
-        if (new_name != NULL)
-        {
-            sbuf_adds(b, "{\"range\":");
-            write_name_range(b, t[i].line, t[i].column, t[i].length);
-            sbuf_adds(b, ",\"newText\":");
-            json_write_cstring(b, new_name);
-            sbuf_addc(b, '}');
-        }
-        else
-        {
-            sbuf_adds(b, "{\"uri\":");
-            json_write_cstring(b, d->uri);
-            sbuf_adds(b, ",\"range\":");
-            write_name_range(b, t[i].line, t[i].column, t[i].length);
-            sbuf_addc(b, '}');
-        }
+        return 0;
     }
-    return n;
+    if (y->parent < 0)
+    {
+        return 1;
+    }
+    return planc_symbol_get(res, (size_t)y->parent, &p) && p.kind == PLANC_SYM_MODULE;
 }
 
-/* textDocument/references: a Location for every name of this document bound to the
- * declaration under the cursor (write_uses), the declaration's own name too when the
- * request's context.includeDeclaration is true; [] when the cursor is on no name. */
-static void do_references(lsp_server *s, const json_value *id, const json_value *params,
-                          lsp_out *o)
-{
-    long line = 0;
-    long character = 0;
-    document *d = position_params(s, id, params, 1, &line, &character, o);
-    const json_value *inc;
-    analysis a;
-    planc_symbol_info y;
-    int32_t index;
-    sbuf b;
+static int outline_kind(planc_symbol_kind k);
 
+static void ws_file_clear(ws_file *f)
+{
+    size_t i;
+
+    for (i = 0; i < f->nsyms; i++)
+    {
+        free(f->syms[i].name);
+        free(f->syms[i].container);
+    }
+    free(f->syms);
+    f->syms = NULL;
+    f->nsyms = 0;
+}
+
+/* Reads the declarations of one file of the workspace again (the text of ws_text). A
+ * file that cannot be read keeps no declarations. */
+static void ws_index_file(lsp_server *s, ws_file *f)
+{
+    ws_analysis a;
+    size_t len = 0;
+    char *text;
+    size_t i;
+    size_t n;
+
+    ws_file_clear(f);
+    text = ws_text(s, NULL, 0, f->path, &len);
+    if (text == NULL || !ws_analyse_text(s, f->path, 1, text, len, NULL, 0, &a))
+    {
+        free(text);
+        return;
+    }
+    n = planc_symbol_count(a.res);
+    f->syms = (ws_symbol *)calloc(n ? n : 1, sizeof *f->syms);
+    for (i = 0; f->syms != NULL && i < n; i++)
+    {
+        planc_symbol_info y;
+        planc_symbol_info p;
+        ws_symbol *w;
+        if (!planc_symbol_get(a.res, i, &y) || !ws_listed(a.res, &y))
+        {
+            continue;
+        }
+        w = &f->syms[f->nsyms];
+        w->name = copy_bytes(y.name, strlen(y.name));
+        w->container = NULL;
+        if (y.parent >= 0 && planc_symbol_get(a.res, (size_t)y.parent, &p))
+        {
+            w->container = copy_bytes(p.name, strlen(p.name));
+        }
+        w->kind = outline_kind(y.kind);
+        w->line = y.name_line;
+        w->column = y.name_column;
+        w->length = y.name_length;
+        if (w->name == NULL)
+        {
+            free(w->container);
+            continue;
+        }
+        f->nsyms++;
+    }
+    ws_analysis_free(&a);
+}
+
+/* 1: the name ends in ".PLNC", in any mix of capitals and small letters. */
+static int ws_is_planc_file(const char *name)
+{
+    size_t n = strlen(name);
+    static const char ext[] = ".plnc";
+    size_t i;
+
+    if (n < sizeof ext)
+    {
+        return 0;
+    }
+    for (i = 0; i < sizeof ext - 1; i++)
+    {
+        if (tolower((unsigned char)name[n - (sizeof ext - 1) + i]) != ext[i])
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The workspace file with this path, or NULL. */
+static ws_file *ws_find(lsp_server *s, const char *path)
+{
+    size_t i;
+
+    for (i = 0; i < s->nws; i++)
+    {
+        if (ws_same_path(s->ws[i].path, path))
+        {
+            return &s->ws[i];
+        }
+    }
+    return NULL;
+}
+
+/* Adds a path to the list (not indexed yet). NULL: no memory, or the list is full. */
+static ws_file *ws_add(lsp_server *s, const char *path)
+{
+    ws_file *f = ws_find(s, path);
+    ws_file *v;
+
+    if (f != NULL)
+    {
+        return f;
+    }
+    if (s->nws >= WS_MAX_FILES)
+    {
+        s->ws_cut = 1;
+        return NULL;
+    }
+    v = (ws_file *)realloc(s->ws, (s->nws + 1) * sizeof *v);
+    if (v == NULL)
+    {
+        return NULL;
+    }
+    s->ws = v;
+    f = &s->ws[s->nws];
+    memset(f, 0, sizeof *f);
+    f->path = copy_bytes(path, strlen(path));
+    if (f->path == NULL)
+    {
+        return NULL;
+    }
+    s->nws++;
+    return f;
+}
+
+/* Every PLANC file below `dir`. Names that start with "." (.git, .vscode) and the
+ * folder node_modules are not walked. A link to a folder is followed; WS_MAX_DEPTH
+ * stops a loop of links. */
+static void ws_walk(lsp_server *s, const char *dir, int depth)
+{
+    DIR *d;
+    struct dirent *e;
+
+    if (depth > WS_MAX_DEPTH || s->ws_cut)
+    {
+        return;
+    }
+    d = opendir(dir);
     if (d == NULL)
     {
         return;
     }
-    if (!analyse_document(s, d, &a))
+    while ((e = readdir(d)) != NULL && !s->ws_cut)
     {
-        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        struct stat st;
+        size_t n = strlen(dir) + strlen(e->d_name) + 2;
+        char *child;
+        if (e->d_name[0] == '.' || strcmp(e->d_name, "node_modules") == 0)
+        {
+            continue;
+        }
+        child = (char *)malloc(n);
+        if (child == NULL)
+        {
+            break;
+        }
+        snprintf(child, n, "%s%s%s", dir,
+                 (dir[0] != 0 && dir[strlen(dir) - 1] != '/') ? "/" : "", e->d_name);
+        if (stat(child, &st) == 0)
+        {
+            if (S_ISDIR(st.st_mode))
+            {
+                ws_walk(s, child, depth + 1);
+            }
+            else if (S_ISREG(st.st_mode) && ws_is_planc_file(e->d_name))
+            {
+                (void)ws_add(s, child);
+            }
+        }
+        free(child);
+    }
+    closedir(d);
+}
+
+static int ws_file_order(const void *a, const void *b)
+{
+    return strcmp(((const ws_file *)a)->path, ((const ws_file *)b)->path);
+}
+
+/* Takes the workspace folders out of initialize - workspaceFolders, or when there are
+ * none rootUri, or rootPath - finds the PLANC files under them and reads their
+ * declarations. A folder whose URI is not a "file:" one is left out.
+ * LIMIT: done once, here, and the time it takes for a large tree was not measured; the
+ * editor's answer to initialize waits for it. Later changes come by didSave and
+ * workspace/didChangeWatchedFiles; a folder added later (workspace/
+ * didChangeWorkspaceFolders) is not handled. */
+static void ws_start(lsp_server *s, const json_value *params)
+{
+    const json_value *folders = json_get(params, "workspaceFolders");
+    const char *root_uri = json_str(json_get(params, "rootUri"));
+    const char *root_path = json_str(json_get(params, "rootPath"));
+    size_t i;
+
+    ws_free(s);
+    if (folders != NULL && folders->type == JSON_ARRAY && folders->count > 0)
+    {
+        s->roots = (char **)calloc(folders->count, sizeof *s->roots);
+        for (i = 0; s->roots != NULL && i < folders->count; i++)
+        {
+            const char *u = json_str(json_get(folders->items[i], "uri"));
+            char *p = u != NULL ? uri_to_path(u) : NULL;
+            if (p != NULL)
+            {
+                s->roots[s->nroots++] = p;
+            }
+        }
+    }
+    else if (root_uri != NULL || (root_path != NULL && root_path[0] != 0))
+    {
+        char *p = root_uri != NULL ? uri_to_path(root_uri) : copy_bytes(root_path, strlen(root_path));
+        s->roots = (char **)calloc(1, sizeof *s->roots);
+        if (s->roots != NULL && p != NULL)
+        {
+            s->roots[s->nroots++] = p;
+        }
+        else
+        {
+            free(p);
+        }
+    }
+    for (i = 0; i < s->nroots; i++)
+    {
+        ws_walk(s, s->roots[i], 0);
+    }
+    if (s->nws > 1)
+    {
+        qsort(s->ws, s->nws, sizeof *s->ws, ws_file_order);
+    }
+    for (i = 0; i < s->nws; i++)
+    {
+        ws_index_file(s, &s->ws[i]);
+    }
+}
+
+static void ws_free(lsp_server *s)
+{
+    size_t i;
+
+    for (i = 0; i < s->nws; i++)
+    {
+        ws_file_clear(&s->ws[i]);
+        free(s->ws[i].path);
+    }
+    free(s->ws);
+    s->ws = NULL;
+    s->nws = 0;
+    s->ws_cut = 0;
+    for (i = 0; i < s->nroots; i++)
+    {
+        free(s->roots[i]);
+    }
+    free(s->roots);
+    s->roots = NULL;
+    s->nroots = 0;
+}
+
+/* 1: the path lies below one of the workspace folders. */
+static int ws_under_root(const lsp_server *s, const char *path)
+{
+    char *p = ws_norm(path);
+    size_t i;
+    int in = 0;
+
+    for (i = 0; p != NULL && !in && i < s->nroots; i++)
+    {
+        char *r = ws_norm(s->roots[i]);
+        size_t n = r != NULL ? strlen(r) : 0;
+        if (r != NULL && n > 0 && strncmp(p, r, n) == 0 && (r[n - 1] == '/' || p[n] == '/'))
+        {
+            in = 1;
+        }
+        free(r);
+    }
+    free(p);
+    return in;
+}
+
+/* A file was made, changed or deleted (FileChangeType 1, 2, 3), or saved (2). A PLANC
+ * file below a workspace folder is read again, added, or taken out of the list. */
+static void ws_file_event(lsp_server *s, const char *uri, long type)
+{
+    char *path = uri != NULL ? uri_to_path(uri) : NULL;
+    ws_file *f;
+
+    if (path == NULL || !ws_is_planc_file(path) || !ws_under_root(s, path))
+    {
+        free(path);
         return;
     }
-    inc = json_get(json_get(params, "context"), "includeDeclaration");
-    index = symbol_at_position(d, &a, line, character, &y);
+    f = ws_find(s, path);
+    if (type == 3)
+    {
+        if (f != NULL)
+        {
+            size_t i = (size_t)(f - s->ws);
+            ws_file_clear(f);
+            free(f->path);
+            memmove(&s->ws[i], &s->ws[i + 1], (s->nws - i - 1) * sizeof *f);
+            s->nws--;
+        }
+    }
+    else
+    {
+        if (f == NULL)
+        {
+            f = ws_add(s, path);
+            if (f != NULL && s->nws > 1)
+            {
+                qsort(s->ws, s->nws, sizeof *s->ws, ws_file_order);
+                f = ws_find(s, path);
+            }
+        }
+        if (f != NULL)
+        {
+            ws_index_file(s, f);
+        }
+    }
+    free(path);
+}
+
+/* textDocument/didSave: the saved file is read again for the index. */
+static void do_did_save(lsp_server *s, const json_value *params)
+{
+    ws_file_event(s, json_str(json_get(json_get(params, "textDocument"), "uri")), 2);
+}
+
+/* workspace/didChangeWatchedFiles: params.changes, each {uri, type}. Which files the
+ * editor watches is set by the client (vscode-npl/src/planc.ts, synchronize.fileEvents):
+ * this server registers nothing. */
+static void do_did_change_watched_files(lsp_server *s, const json_value *params)
+{
+    const json_value *changes = json_get(params, "changes");
+    size_t i;
+
+    if (changes == NULL || changes->type != JSON_ARRAY)
+    {
+        return;
+    }
+    for (i = 0; i < changes->count; i++)
+    {
+        long type = 0;
+        if (json_integer(json_get(changes->items[i], "type"), &type))
+        {
+            ws_file_event(s, json_str(json_get(changes->items[i], "uri")), type);
+        }
+    }
+}
+
+/* 1: `name` has `part` in it, capitals and small letters the same. An empty part is in
+ * every name. */
+static int ws_has_ci(const char *name, const char *part)
+{
+    size_t n = strlen(name);
+    size_t m = strlen(part);
+    size_t i;
+    size_t j;
+
+    for (i = 0; i + m <= n; i++)
+    {
+        for (j = 0; j < m; j++)
+        {
+            if (tolower((unsigned char)name[i + j]) != tolower((unsigned char)part[j]))
+            {
+                break;
+            }
+        }
+        if (j == m)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The URI a path is sent under: the one the editor opened it by, if it is open;
+ * otherwise made from the path (write_path_uri). */
+static void ws_write_uri(sbuf *b, lsp_server *s, const char *path)
+{
+    const document *d = ws_open_document(s, path);
+
+    if (d != NULL)
+    {
+        json_write_cstring(b, d->uri);
+    }
+    else
+    {
+        write_path_uri(b, path);
+    }
+}
+
+/* workspace/symbol: a SymbolInformation for every declaration of the index whose name
+ * has the query in it (capitals and small letters the same; an empty query gives all),
+ * in the order of the paths and then of the files.
+ * LIMIT: the index is that of the last save or file event: what an open document has
+ * that is not saved is not in it. */
+static void do_workspace_symbol(lsp_server *s, const json_value *id, const json_value *params,
+                                lsp_out *o)
+{
+    const char *query = json_str(json_get(params, "query"));
+    int first = 1;
+    size_t i;
+    size_t j;
+    sbuf b;
+
+    if (query == NULL)
+    {
+        query = "";
+    }
     sbuf_init(&b);
     sbuf_addc(&b, '[');
-    if (index >= 0)
+    for (i = 0; i < s->nws; i++)
     {
-        write_uses(&b, d, &a, index, inc != NULL && inc->type == JSON_BOOL && inc->boolean, NULL);
+        const ws_file *f = &s->ws[i];
+        for (j = 0; j < f->nsyms; j++)
+        {
+            const ws_symbol *w = &f->syms[j];
+            if (!ws_has_ci(w->name, query))
+            {
+                continue;
+            }
+            if (!first)
+            {
+                sbuf_addc(&b, ',');
+            }
+            first = 0;
+            sbuf_adds(&b, "{\"name\":");
+            json_write_cstring(&b, w->name);
+            sbuf_addf(&b, ",\"kind\":%d,\"location\":{\"uri\":", w->kind);
+            ws_write_uri(&b, s, f->path);
+            sbuf_adds(&b, ",\"range\":");
+            write_name_range(&b, w->line, w->column, w->length);
+            sbuf_adds(&b, "}");
+            if (w->container != NULL)
+            {
+                sbuf_adds(&b, ",\"containerName\":");
+                json_write_cstring(&b, w->container);
+            }
+            sbuf_addc(&b, '}');
+        }
     }
     sbuf_addc(&b, ']');
     if (b.failed)
@@ -2305,11 +2978,338 @@ static void do_references(lsp_server *s, const json_value *id, const json_value 
         reply_result(o, id, b.data);
     }
     sbuf_free(&b);
-    analysis_free(&a);
+}
+
+/* ---- find references and rename across the files ----------------------------------- */
+
+static void ws_hits_free(ws_hits *h)
+{
+    size_t i;
+
+    for (i = 0; i < h->n; i++)
+    {
+        free(h->v[i].path);
+    }
+    free(h->v);
+    memset(h, 0, sizeof *h);
+}
+
+static void ws_tops_free(ws_tops *t)
+{
+    size_t i;
+
+    for (i = 0; i < t->n; i++)
+    {
+        free(t->v[i].path);
+    }
+    free(t->v);
+    memset(t, 0, sizeof *t);
+}
+
+/* Adds a name, once: the same included file is seen from every file that includes it. */
+static void ws_hit_add(ws_hits *h, const char *path, const planc_token *t)
+{
+    ws_hit *v;
+    size_t i;
+
+    for (i = 0; i < h->n; i++)
+    {
+        if (h->v[i].offset == t->offset && ws_same_path(h->v[i].path, path))
+        {
+            return;
+        }
+    }
+    v = (ws_hit *)realloc(h->v, (h->n + 1) * sizeof *v);
+    if (v == NULL)
+    {
+        h->failed = 1;
+        return;
+    }
+    h->v = v;
+    v = &h->v[h->n];
+    v->path = copy_bytes(path, strlen(path));
+    if (v->path == NULL)
+    {
+        h->failed = 1;
+        return;
+    }
+    v->offset = t->offset;
+    v->line = t->line;
+    v->column = t->column;
+    v->length = t->length;
+    h->n++;
+}
+
+/* Counts the names of one analysed file - its own and those of every file it includes -
+ * that the front end binds to the declaration `key`, and adds each to `hits` when that
+ * is not NULL. A name in the text of a macro call is not counted (no file to put it in).
+ * Also writes into `sig`, when that is not NULL, every message of the analysis as
+ * "code file line;" for ws_check_rename. */
+static size_t ws_count_uses(const ws_analysis *a, const ws_key *key, ws_hits *hits, sbuf *sig)
+{
+    size_t ntok = 0;
+    const planc_token *t = planc_tokens(a->res, &ntok);
+    size_t count = 0;
+    size_t i;
+
+    for (i = 0; i < ntok; i++)
+    {
+        const char *file;
+        planc_symbol_info z;
+        int32_t index;
+        if (t[i].kind != PLANC_TOK_IDENT)
+        {
+            continue;
+        }
+        file = planc_file_name(a->res, t[i].file);
+        if (file == NULL)
+        {
+            continue;
+        }
+        index = planc_symbol_at(a->res, t[i].file, t[i].offset);
+        if (index < 0 || !planc_symbol_get(a->res, (size_t)index, &z) || z.from_macro ||
+            z.name_offset != key->offset || !ws_same_path(z.file_name, key->path))
+        {
+            continue;
+        }
+        count++;
+        if (hits != NULL)
+        {
+            ws_hit_add(hits, file, &t[i]);
+        }
+    }
+    if (sig != NULL)
+    {
+        size_t nd = 0;
+        const planc_diag *dg = planc_diagnostics(a->res, &nd);
+        for (i = 0; i < nd; i++)
+        {
+            sbuf_addf(sig, "%d %s %" PRIu32 ";", (int)dg[i].id, dg[i].file ? dg[i].file : "",
+                      dg[i].line);
+        }
+    }
+    return count;
+}
+
+/* Could the file have a use of a name? Only if the name - its first ten characters, as
+ * many as the compiler tells apart - is in its text, or the file includes others. A
+ * file that passes is analysed; one that does not cannot bind the name (no text
+ * matching decides what IS a use: that is the front end's binding). */
+static int ws_may_use(const char *text, const char *name)
+{
+    char part[11];
+    size_t n = strlen(name);
+
+    if (n > 10)
+    {
+        n = 10;
+    }
+    memcpy(part, name, n);
+    part[n] = 0;
+    return ws_has_ci(text, part) || ws_has_ci(text, "$INCLUDE");
+}
+
+/* Every file a request looks in: the open documents first (the one asked from among
+ * them), then the files of the workspace that are not open. `fn` is called with each. */
+typedef int (*ws_each_fn)(lsp_server *s, const char *path, int is_file, void *ctx);
+
+static int ws_each_file(lsp_server *s, ws_each_fn fn, void *ctx)
+{
+    size_t i;
+
+    for (i = 0; i < s->ndocs; i++)
+    {
+        if (!fn(s, s->docs[i].path, s->docs[i].is_file, ctx))
+        {
+            return 0;
+        }
+    }
+    for (i = 0; i < s->nws; i++)
+    {
+        if (ws_open_document(s, s->ws[i].path) == NULL && !fn(s, s->ws[i].path, 1, ctx))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+typedef struct
+{
+    const ws_key *key;
+    const char *name;
+    ws_hits *hits;
+    ws_tops *tops;
+} ws_scan_ctx;
+
+static int ws_scan_one(lsp_server *s, const char *path, int is_file, void *ctx)
+{
+    ws_scan_ctx *c = (ws_scan_ctx *)ctx;
+    ws_analysis a;
+    size_t len = 0;
+    char *text = ws_text(s, NULL, 0, path, &len);
+    size_t count;
+    ws_top *v;
+
+    if (text == NULL)
+    {
+        return 1; /* a file that went away since the walk */
+    }
+    if (!ws_may_use(text, c->name))
+    {
+        free(text);
+        return 1;
+    }
+    if (!ws_analyse_text(s, path, is_file, text, len, NULL, 0, &a))
+    {
+        free(text);
+        return 0;
+    }
+    count = ws_count_uses(&a, c->key, c->hits, NULL);
+    ws_analysis_free(&a);
+    if (count == 0)
+    {
+        return 1;
+    }
+    v = (ws_top *)realloc(c->tops->v, (c->tops->n + 1) * sizeof *v);
+    if (v == NULL)
+    {
+        return 0;
+    }
+    c->tops->v = v;
+    v[c->tops->n].path = copy_bytes(path, strlen(path));
+    v[c->tops->n].is_file = is_file;
+    v[c->tops->n].count = count;
+    if (v[c->tops->n].path == NULL)
+    {
+        return 0;
+    }
+    c->tops->n++;
+    return 1;
+}
+
+/* The declaration under the cursor of a references or rename request. 0: the answer has
+ * been sent (an error, or for references with `empty_ok` the empty list). On 1 `key`
+ * and `y` are set; key->path is owned by `a`. */
+static int ws_declaration_at(lsp_server *s, const json_value *id, const json_value *params,
+                             ws_analysis *a, ws_key *key, planc_symbol_info *y, lsp_out *o)
+{
+    long line = 0;
+    long character = 0;
+    document *d = position_params(s, id, params, 1, &line, &character, o);
+    uint32_t offset;
+    int32_t index = -1;
+    char *text;
+
+    if (d == NULL)
+    {
+        return -1;
+    }
+    text = copy_bytes(d->text, d->len);
+    if (text == NULL || !ws_analyse_text(s, d->path, d->is_file, text, d->len, NULL, 0, a))
+    {
+        free(text);
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return -1;
+    }
+    if (position_offset(d, line, character, &offset))
+    {
+        index = planc_symbol_at(a->res, 0, offset);
+    }
+    if (index < 0 || !planc_symbol_get(a->res, (size_t)index, y))
+    {
+        return 0;
+    }
+    key->path = y->file_name;
+    key->offset = y->name_offset;
+    return 1;
+}
+
+/* Finds every use of the declaration in every file (ws_each_file), into hits and tops.
+ * 0: out of memory. */
+static int ws_scan(lsp_server *s, const ws_key *key, const char *name, ws_hits *hits,
+                   ws_tops *tops)
+{
+    ws_scan_ctx c;
+
+    c.key = key;
+    c.name = name;
+    c.hits = hits;
+    c.tops = tops;
+    return ws_each_file(s, ws_scan_one, &c) && !hits->failed;
+}
+
+/* textDocument/references: a Location for every name the front end binds to the
+ * declaration under the cursor, in the open documents, the PLANC files of the workspace
+ * and the files they include (ws_scan); the declaration's own name too when
+ * context.includeDeclaration is true. [] when the cursor is on no declared name. The
+ * order: the document asked from first, in the order of its text. */
+static void do_references(lsp_server *s, const json_value *id, const json_value *params,
+                          lsp_out *o)
+{
+    const json_value *inc = json_get(json_get(params, "context"), "includeDeclaration");
+    int with_decl = inc != NULL && inc->type == JSON_BOOL && inc->boolean;
+    ws_analysis a;
+    planc_symbol_info y;
+    ws_key key;
+    ws_hits hits;
+    ws_tops tops;
+    int found = ws_declaration_at(s, id, params, &a, &key, &y, o);
+    int first = 1;
+    size_t i;
+    sbuf b;
+
+    if (found < 0)
+    {
+        return;
+    }
+    memset(&hits, 0, sizeof hits);
+    memset(&tops, 0, sizeof tops);
+    sbuf_init(&b);
+    sbuf_addc(&b, '[');
+    if (found == 1 && y.from_macro)
+    {
+        found = 0; /* a declaration made by a macro call: its place is no file */
+    }
+    if (found == 1 && !ws_scan(s, &key, y.name, &hits, &tops))
+    {
+        b.failed = 1;
+    }
+    for (i = 0; found == 1 && i < hits.n; i++)
+    {
+        const ws_hit *h = &hits.v[i];
+        if (!with_decl && h->offset == key.offset && ws_same_path(h->path, key.path))
+        {
+            continue;
+        }
+        if (!first)
+        {
+            sbuf_addc(&b, ',');
+        }
+        first = 0;
+        sbuf_adds(&b, "{\"uri\":");
+        ws_write_uri(&b, s, h->path);
+        sbuf_adds(&b, ",\"range\":");
+        write_name_range(&b, h->line, h->column, h->length);
+        sbuf_addc(&b, '}');
+    }
+    sbuf_addc(&b, ']');
+    if (b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, b.data);
+    }
+    sbuf_free(&b);
+    ws_hits_free(&hits);
+    ws_tops_free(&tops);
+    ws_analysis_free(&a);
 }
 
 /* Is `name` a PLANC name: a letter, then letters, digits and "_" (RM 3801)? A new name
- * that is a reserved word is not checked here; the diagnostics after the rename show it. */
+ * that is a reserved word is not checked here; ws_check_rename finds what it breaks. */
 static int is_planc_name(const char *name)
 {
     size_t i;
@@ -2328,52 +3328,278 @@ static int is_planc_name(const char *name)
     return 1;
 }
 
+static int ws_hit_order(const void *a, const void *b)
+{
+    const ws_hit *x = (const ws_hit *)a;
+    const ws_hit *y = (const ws_hit *)b;
+    int c = strcmp(x->path, y->path);
+
+    if (c != 0)
+    {
+        return c;
+    }
+    return x->offset < y->offset ? -1 : (x->offset > y->offset ? 1 : 0);
+}
+
+/* The texts of the files after the rename: for each file with a hit, its text (ws_text)
+ * with new_name written over each hit. hits must be sorted by ws_hit_order. 0: out of
+ * memory or a file that cannot be read; `over` then holds what was made so far. */
+static int ws_renamed_texts(lsp_server *s, const ws_hits *hits, const char *new_name,
+                            ws_text_over **over, size_t *nover)
+{
+    size_t nn = strlen(new_name);
+    size_t i = 0;
+
+    *over = (ws_text_over *)calloc(hits->n ? hits->n : 1, sizeof **over);
+    *nover = 0;
+    if (*over == NULL)
+    {
+        return 0;
+    }
+    while (i < hits->n)
+    {
+        const char *path = hits->v[i].path;
+        size_t len = 0;
+        char *old = ws_text(s, NULL, 0, path, &len);
+        size_t from = 0;
+        sbuf t;
+        if (old == NULL)
+        {
+            return 0;
+        }
+        sbuf_init(&t);
+        for (; i < hits->n && strcmp(hits->v[i].path, path) == 0; i++)
+        {
+            const ws_hit *h = &hits->v[i];
+            if (h->offset < from || h->offset + h->length > len)
+            {
+                t.failed = 1; /* overlapping or outside: the text changed under us */
+                break;
+            }
+            sbuf_add(&t, old + from, h->offset - from);
+            sbuf_add(&t, new_name, nn);
+            from = h->offset + h->length;
+        }
+        sbuf_add(&t, old + from, len - from);
+        free(old);
+        if (t.failed)
+        {
+            sbuf_free(&t);
+            return 0;
+        }
+        (*over)[*nover].path = path;
+        (*over)[*nover].len = t.len;
+        (*over)[*nover].text = sbuf_take(&t, NULL);
+        if ((*over)[*nover].text == NULL)
+        {
+            return 0;
+        }
+        (*nover)++;
+    }
+    return 1;
+}
+
+static void ws_over_free(ws_text_over *over, size_t nover)
+{
+    size_t i;
+
+    for (i = 0; i < nover; i++)
+    {
+        free((char *)over[i].text);
+    }
+    free(over);
+}
+
+/* Would every file compile the same after the rename? Each file in which a name was
+ * bound to the declaration is run through the front end twice, with its texts as they
+ * are and with the renamed texts (`over`, its included files too), and must give
+ *   - the same messages: code, file and line (the columns may move on a changed line);
+ *   - as many names bound to the declaration, now under its new name.
+ * Two names that the compiler does not tell apart (the same in their first ten
+ * characters, or a reserved word) show as a message or as a name bound elsewhere.
+ * Returns NULL when all is the same, else a message naming the file (to be freed). */
+static char *ws_check_rename(lsp_server *s, const ws_tops *tops, const ws_key *key,
+                             const ws_hits *hits, const char *new_name,
+                             const ws_text_over *over, size_t nover)
+{
+    ws_key after;
+    size_t nn = strlen(new_name);
+    size_t i;
+    sbuf m;
+
+    /* the declaration's name moves by the change of every hit before it in its file */
+    after.path = key->path;
+    after.offset = key->offset;
+    for (i = 0; i < hits->n; i++)
+    {
+        const ws_hit *h = &hits->v[i];
+        if (h->offset < key->offset && ws_same_path(h->path, key->path))
+        {
+            after.offset = (uint32_t)(after.offset + nn - h->length);
+        }
+    }
+    sbuf_init(&m);
+    for (i = 0; i < tops->n; i++)
+    {
+        const ws_top *t = &tops->v[i];
+        ws_analysis before;
+        ws_analysis now;
+        size_t len = 0;
+        char *text = ws_text(s, NULL, 0, t->path, &len);
+        size_t n_before;
+        size_t n_now;
+        sbuf sb;
+        sbuf sn;
+        int same;
+        if (text == NULL || !ws_analyse_text(s, t->path, t->is_file, text, len, NULL, 0, &before))
+        {
+            free(text);
+            sbuf_addf(&m, "rename: %s could not be read again", t->path);
+            return sbuf_take(&m, NULL);
+        }
+        text = ws_text(s, over, nover, t->path, &len);
+        if (text == NULL ||
+            !ws_analyse_text(s, t->path, t->is_file, text, len, over, nover, &now))
+        {
+            free(text);
+            ws_analysis_free(&before);
+            sbuf_addf(&m, "rename: %s could not be read again", t->path);
+            return sbuf_take(&m, NULL);
+        }
+        sbuf_init(&sb);
+        sbuf_init(&sn);
+        n_before = ws_count_uses(&before, key, NULL, &sb);
+        n_now = ws_count_uses(&now, &after, NULL, &sn);
+        same = !sb.failed && !sn.failed && sb.len == sn.len &&
+               (sb.len == 0 || memcmp(sb.data, sn.data, sb.len) == 0);
+        if (!same)
+        {
+            sbuf_addf(&m, "rename: %s would not compile the same afterwards: its messages "
+                          "change",
+                      t->path);
+        }
+        else if (n_now != n_before)
+        {
+            sbuf_addf(&m, "rename: %s would not compile the same afterwards: %lu of its %lu "
+                          "names of the declaration would be bound otherwise",
+                      t->path, (unsigned long)(n_before > n_now ? n_before - n_now : n_now - n_before),
+                      (unsigned long)n_before);
+        }
+        sbuf_free(&sb);
+        sbuf_free(&sn);
+        ws_analysis_free(&before);
+        ws_analysis_free(&now);
+        if (m.len > 0 || m.failed)
+        {
+            return m.failed ? copy_bytes("rename: out of memory", 21) : sbuf_take(&m, NULL);
+        }
+    }
+    sbuf_free(&m);
+    return NULL;
+}
+
 /* textDocument/rename: a WorkspaceEdit that writes newName over the declaration's name
- * and every use of it in this document (write_uses). Refused (an error answer, nothing
- * changed) when the cursor is on no name, when the declaration is not in this document
- * (an included file, a macro call, IMPORT - its other places are not found), or when
- * newName is not a PLANC name. */
+ * and every name bound to it, in every file ws_scan finds them in - an included file
+ * too. Refused (an error answer, nothing changed) when the cursor is on no declared
+ * name, when the declaration was made by a macro call or by IMPORT (the module that
+ * EXPORTs it is not linked to it: see WHAT IS LINKED at the top of this part), when
+ * newName is not a PLANC name, or when a file would not compile the same afterwards
+ * (ws_check_rename).
+ * LIMIT: a file that includes a changed file but lies outside the workspace folders and
+ * is not open is not looked at: it is not known. */
 static void do_rename(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
-    long line = 0;
-    long character = 0;
-    document *d = position_params(s, id, params, 1, &line, &character, o);
     const char *new_name = json_str(json_get(params, "newName"));
-    analysis a;
+    ws_analysis a;
     planc_symbol_info y;
-    int32_t index;
+    ws_key key;
+    ws_hits hits;
+    ws_tops tops;
+    ws_text_over *over = NULL;
+    size_t nover = 0;
+    char *why = NULL;
+    int found;
+    size_t i;
     sbuf b;
 
-    if (d == NULL)
-    {
-        return;
-    }
     if (!is_planc_name(new_name))
     {
+        long line = 0;
+        long character = 0;
+        if (position_params(s, id, params, 1, &line, &character, o) == NULL)
+        {
+            return;
+        }
         reply_error(o, id, ERR_INVALID_PARAMS, "rename: the new name is not a PLANC name");
         return;
     }
-    if (!analyse_document(s, d, &a))
+    found = ws_declaration_at(s, id, params, &a, &key, &y, o);
+    if (found < 0)
     {
-        reply_error(o, id, ERR_INTERNAL, "out of memory");
         return;
     }
-    index = symbol_at_position(d, &a, line, character, &y);
-    if (index < 0 || y.file != 0 || y.from_macro || y.imported)
+    if (found == 0 || y.from_macro || y.imported)
     {
         reply_error(o, id, ERR_INVALID_PARAMS,
-                    index < 0 ? "rename: no declared name here"
-                              : "rename: the name is declared outside this document");
-        analysis_free(&a);
+                    found == 0     ? "rename: no declared name here"
+                    : y.imported ? "rename: the name is declared by IMPORT; the EXPORT in the "
+                                   "other module is not linked to it here"
+                                 : "rename: the name is declared by a macro call");
+        ws_analysis_free(&a);
         return;
     }
+    memset(&hits, 0, sizeof hits);
+    memset(&tops, 0, sizeof tops);
     sbuf_init(&b);
-    sbuf_adds(&b, "{\"changes\":{");
-    json_write_cstring(&b, d->uri);
-    sbuf_adds(&b, ":[");
-    write_uses(&b, d, &a, index, 1, new_name);
-    sbuf_adds(&b, "]}}");
-    if (b.failed)
+    if (!ws_scan(s, &key, y.name, &hits, &tops))
+    {
+        why = copy_bytes("out of memory", 13);
+    }
+    if (why == NULL && hits.n > 1)
+    {
+        qsort(hits.v, hits.n, sizeof *hits.v, ws_hit_order);
+    }
+    if (why == NULL && !ws_renamed_texts(s, &hits, new_name, &over, &nover))
+    {
+        why = copy_bytes("rename: a file to change could not be read", 42);
+    }
+    if (why == NULL)
+    {
+        why = ws_check_rename(s, &tops, &key, &hits, new_name, over, nover);
+    }
+    if (why == NULL)
+    {
+        sbuf_adds(&b, "{\"changes\":{");
+        for (i = 0; i < hits.n; i++)
+        {
+            const ws_hit *h = &hits.v[i];
+            int new_file = i == 0 || strcmp(hits.v[i - 1].path, h->path) != 0;
+            if (new_file)
+            {
+                if (i > 0)
+                {
+                    sbuf_adds(&b, "],");
+                }
+                ws_write_uri(&b, s, h->path);
+                sbuf_adds(&b, ":[");
+            }
+            else
+            {
+                sbuf_addc(&b, ',');
+            }
+            sbuf_adds(&b, "{\"range\":");
+            write_name_range(&b, h->line, h->column, h->length);
+            sbuf_adds(&b, ",\"newText\":");
+            json_write_cstring(&b, new_name);
+            sbuf_addc(&b, '}');
+        }
+        sbuf_adds(&b, hits.n > 0 ? "]}}" : "}}");
+    }
+    if (why != NULL)
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS, why);
+    }
+    else if (b.failed)
     {
         reply_error(o, id, ERR_INTERNAL, "out of memory");
     }
@@ -2381,8 +3607,12 @@ static void do_rename(lsp_server *s, const json_value *id, const json_value *par
     {
         reply_result(o, id, b.data);
     }
+    free(why);
     sbuf_free(&b);
-    analysis_free(&a);
+    ws_over_free(over, nover);
+    ws_hits_free(&hits);
+    ws_tops_free(&tops);
+    ws_analysis_free(&a);
 }
 
 /* ---- the server -------------------------------------------------------------------- */
@@ -2406,6 +3636,7 @@ void lsp_server_free(lsp_server *s)
     }
     free(s->docs);
     free_include_paths(s);
+    ws_free(s);
     free(s);
 }
 
@@ -3479,6 +4710,21 @@ static void dispatch_method(lsp_server *s, const char *method, const json_value 
     else if (strcmp(method, "textDocument/didClose") == 0)
     {
         do_did_close(s, params, out);
+    }
+    else if (strcmp(method, "textDocument/didSave") == 0)
+    {
+        do_did_save(s, params);
+    }
+    else if (strcmp(method, "workspace/didChangeWatchedFiles") == 0)
+    {
+        do_did_change_watched_files(s, params);
+    }
+    else if (strcmp(method, "workspace/symbol") == 0)
+    {
+        if (is_request)
+        {
+            do_workspace_symbol(s, id, params, out);
+        }
     }
     else if (strcmp(method, "textDocument/semanticTokens/full") == 0)
     {

@@ -115,6 +115,8 @@ struct planc_result
     size_t ndata;
     const planc_source **files; /* [0] the source given, [1..] included files (owned) */
     size_t nfiles;
+    uint8_t *file_is_macro; /* per file: 1 = the text of a macro call, no host file
+                               (fe_add_macro_text; planc_file_name) */
     uint16_t *diag_file; /* per diagnostic: the file it is in */
     uint8_t *diag_lex;   /* per diagnostic: 1 = made by the lexer, which runs over
                                        a whole file before the parser reads it */
@@ -240,6 +242,7 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
  * @return The index of the file in the list.
  */
 int fe_add_file(planc_result *res, const planc_source *src);
+int fe_add_macro_text(planc_result *res, const planc_source *src);
 
 /**
  * @brief Notes that the compile must fail because of the command at `at` (fe_refusal above).

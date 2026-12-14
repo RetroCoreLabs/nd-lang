@@ -15,8 +15,8 @@
  *     limit on chained ILLEGAL CHARACTER errors, on purpose: an editor shows every
  *     malformed token, the compiler driver gives up after four as the real compiler
  *     does (decided 2026-10-12; src/planc/lint/lint.c, lint_analyse);
- *   - not in: find all references, rename, completion, incremental changes. Why:
- *     the top of server.c.
+ *   - not in: incremental changes, and what else the top of server.c lists under WHAT IS
+ *     NOT IN.
  */
 #ifndef PLANC_LSP_H
 #define PLANC_LSP_H

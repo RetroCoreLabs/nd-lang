@@ -180,7 +180,27 @@ int fe_add_file(planc_result *res, const planc_source *src)
 {
     res->files = must_realloc(res->files, (res->nfiles + 1) * sizeof *res->files);
     res->files[res->nfiles] = src;
+    res->file_is_macro = must_realloc(res->file_is_macro, res->nfiles + 1);
+    res->file_is_macro[res->nfiles] = 0;
     return (int)res->nfiles++;
+}
+
+/* As fe_add_file, for the text a macro call stands for: it has a file number of its own
+ * (its tokens carry it) but it is no file on the host, so planc_file_name gives NULL. */
+int fe_add_macro_text(planc_result *res, const planc_source *src)
+{
+    int file = fe_add_file(res, src);
+    res->file_is_macro[file] = 1;
+    return file;
+}
+
+const char *planc_file_name(const planc_result *res, uint16_t file)
+{
+    if (res == NULL || file >= res->nfiles || res->file_is_macro[file])
+    {
+        return NULL;
+    }
+    return res->files[file]->name;
 }
 
 void fe_refuse(planc_result *res, const planc_token *at, const char *what)
@@ -796,6 +816,7 @@ void planc_free(planc_result *res)
     free(res->usings);
     free(res->data);
     free(res->files);
+    free(res->file_is_macro);
     free(res->kept);
     free(res->diag_file);
     free(res->diag_lex);

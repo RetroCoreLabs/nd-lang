@@ -31,10 +31,10 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 | Completion | yes | yes (incl. record components behind "." and in USING) | yes (commands, permanent symbols, symbols of the file) | no | yes (assembler words, labels) | yes (assembler words, labels) | no (ours) |
 | Signature help | no | yes | no | no | no | no | no |
 | Go to definition | yes | yes | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no (ours) |
-| Find references | yes (open document only) | yes (open document only) | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no |
+| Find references | yes (open document only) | yes (every PLANC file of the workspace folders and the files they $INCLUDE; IMPORT/EXPORT not linked) | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no |
 | Outline (symbols) | yes | yes | yes | yes | yes (labels) | yes (labels) | no (ours) |
-| Rename | yes (open document only) | yes (open document only) | yes (in the file) | none by design: the listing is made by mac -L, an edit of it changes nothing | yes (labels, in the file) | yes (labels, in the file) | no |
-| Workspace symbol search | no | no | no | no | no | no | no |
+| Rename | yes (open document only) | yes (across the workspace as find references; refused when a file would compile otherwise) | yes (in the file) | none by design: the listing is made by mac -L, an edit of it changes nothing | yes (labels, in the file) | yes (labels, in the file) | no |
+| Workspace symbol search | no | yes (modules, routines, types, constants, global data of every .PLNC under the workspace folders) | no | no | no | no | no |
 | Folding | VS Code indent folding only (not measured) | same | same | same | same | same | VS Code C |
 | Semantic colouring | yes | yes | no | no | no | no | no |
 | Formatting | no | yes (indent and line ends only) | no | no | no | no | no |
@@ -109,6 +109,28 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   tests/oracle/dcl/DCL09.PLNC: references of i2 at 4:11 5:16 6:19 11:15, rename of e1 at 5:11 9:15 10:6: pass. Not
   found: uses in an included file or in another module. initialize now also offers referencesProvider and
   renameProvider.
+- PLANC whole workspace (2026-12-14, src/planc/lsp/server.c, the part "the workspace"; front end call planc_file_name
+  in planc.h). What a project is, is not decided (docs/plan-nd-dev-extension.md); the server takes every *.PLNC / *.plnc
+  under the workspace folders of initialize (workspaceFolders, else rootUri), the open documents, and the $INCLUDE files
+  the front end finds for each. Workspace symbol search: modules, routines, programs, types, constants and data at the
+  outer or module level of each such file (not parameters, locals, record components, IMPORTs, "?" predeclarations, nor
+  what an included .SYMB file declares); a part of the name, capitals and small letters the same. The list is read at
+  initialize and again on didSave and workspace/didChangeWatchedFiles (the extension watches `**/*.{PLNC,plnc}`).
+  Find references and rename: a name is a use when the front end binds it to the same declaration (a file and the offset
+  of its name), in any of those files and the files they include - no text matching. Across files the front end binds
+  through $INCLUDE only: IMPORT and EXPORT are NOT linked (an IMPORT is a declaration of its own; the linker joins it to
+  the EXPORT), so references of an imported name stay in the importing module and rename of it is refused. Rename runs
+  the front end on every file with a use, before and after, and refuses when the messages (code, file, line) differ or
+  a name would be bound to another declaration. tests/tools/test_lsp.c on five tutorial programs copied to
+  tests/tools/data/ws (T1501, T1502, T15INC1.SYMB from ch15, T1201 from ch12, T1401 from ch14):
+  workspace_symbol_lists_every_file, workspace_symbol_follows_file_events (delete, create, didSave),
+  references_reach_the_included_file (boxes of T1501 at 6:42 and 6:75 and its declaration in T15INC1.SYMB 3:11; asked
+  from T15INC1.SYMB, newline's use in T1501), references_do_not_link_import_to_export (T1401), rename_across_the_included_file
+  (two files), rename_refused_when_a_file_would_compile_otherwise (boxes to shelves refused; stack of T1502 accepted with
+  its own error unchanged), file_names_of_an_analysis (planc_file_name: source, include, macro text NULL): pass.
+  run-tests.js starts a second planc --lsp on tests/tools/data/ws: workspace symbol apples, references of boxes across
+  T1501 and T15INC1.SYMB, rename into two files: pass. Not measured: the time of the walk and the index on a large tree
+  (initialize waits for it); never tried inside VS Code. A folder added later (didChangeWorkspaceFolders) is not taken in.
 - NPL diagnostics: didChange with a bad line gives NPL015 and NPL009 with classic NPL-1896D text. run-tests.js compares
   probe diagnostics (code and line) with the compiler: pass.
 - NPL outline: S with V (INTEGER) and TAB (INTEGER ARRAY). Hover on V -> "**V** - INTEGER" + declaration. Definition of

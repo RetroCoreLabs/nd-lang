@@ -1,0 +1,9 @@
+MODULE including
+INTEGER ARRAY : stack(0:300)
+$INCLUDE T15INC1
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',shelves) ; OUTPUT(1,'I4',boxes) ; OUTPUT(1,'I4',shelves * boxes)
+  newline
+ENDROUTINE
+ENDMODULE

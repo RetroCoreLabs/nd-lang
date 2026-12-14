@@ -1,0 +1,7 @@
+% T15INC1 - a file that other programs include.
+CONSTANT shelves = 4
+INTEGER : boxes := 25
+ROUTINE VOID,VOID : newline
+  OUTPUT(1,'A','$')
+ENDROUTINE
+$EOF

@@ -74,7 +74,11 @@ async function startServer(): Promise<void> {
         // The server reads the include directories from this field of "initialize", once (src/planc/lsp/server.c).
         // and the target (planc.target, 100 or 500), which sets what $TARGET-MACHINE gives.
         // and which texts the messages have (planc.messages: modern or nd).
-        initializationOptions: { includePaths: plancIncludePaths(), target: plancTarget(), messages: plancMessages() }
+        initializationOptions: { includePaths: plancIncludePaths(), target: plancTarget(), messages: plancMessages() },
+        // The server keeps a list of the declarations of every PLANC file under the workspace folders (workspace
+        // symbol search) and reads a file again when it is made, changed or deleted: these events come from here
+        // (workspace/didChangeWatchedFiles). The server registers no watcher itself.
+        synchronize: { fileEvents: vscode.workspace.createFileSystemWatcher('**/*.{PLNC,plnc}') }
     };
     const started = new LanguageClient('planc', 'PLANC language server', serverOptions, clientOptions);
     client = started;

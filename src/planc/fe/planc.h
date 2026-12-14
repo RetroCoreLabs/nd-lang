@@ -815,6 +815,20 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt);
      */
 const planc_token *planc_tokens(const planc_result *res, size_t *count);
 
+/* The name of a file of the analysis, by its number as in planc_token.file: 0 the source
+ * given to planc_analyse, 1.. each $INCLUDE file under the name the include function gave
+ * it (the host path, for tool_include in src/planc/lint/tool_files.c). The text of a macro
+ * call has a number of its own too but is no file: NULL for it, and for a number that is
+ * not used. The same $INCLUDE file read twice has two numbers and the same name. */
+/**
+     * @brief Gives the name of a file of the analysis (rules in the text above).
+     *
+     * @param res  The result of planc_analyse().
+     * @param file File number, as in planc_token.
+     * @return The name, owned by the result; NULL for macro text or an unused number.
+     */
+const char *planc_file_name(const planc_result *res, uint16_t file);
+
 /**
      * @brief Gives the messages of the analysis, in the order the real compiler prints them.
      *

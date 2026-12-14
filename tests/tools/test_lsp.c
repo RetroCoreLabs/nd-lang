@@ -20,8 +20,11 @@
  *     empty list for those;
  *   - that formatting keeps the meaning of sources other than the tutorial programs: the
  *     test compares tokens and messages on tests/tutorial only;
- *   - find all references and rename across files (an included file, another module):
- *     the server looks in the open document only.
+ *   - references and rename across files in a large workspace: the cases use the five
+ *     files of tests/tools/data/ws only, and nothing measures the time of the walk and
+ *     the index (ws_start in server.c) on a big tree;
+ *   - that an editor sends workspaceFolders, didSave and didChangeWatchedFiles as the
+ *     cases do: the messages here are written by hand.
  */
 #include "ttest.h"
 #include "json.h"
@@ -2967,6 +2970,517 @@ static void hover_on_a_diagnostic_gives_the_long_help(void)
     lsp_server_free(s);
 }
 
+/* ---- the workspace: workspace/symbol, references and rename across files ------------ */
+
+/* tests/tools/data/ws holds five real tutorial programs, copied unchanged:
+ *   T1501.PLNC, T1502.PLNC  from tests/tutorial/ch15, both "$INCLUDE T15INC1"
+ *   T15INC1.SYMB            from tests/tutorial/ch15: CONSTANT shelves, INTEGER boxes,
+ *                           ROUTINE newline
+ *   T1201.PLNC              from tests/tutorial/ch12: TYPE point, apples, pears, ...
+ *   T1401.PLNC              from tests/tutorial/ch14: MODULE counter EXPORTs count, MODULE
+ *                           user IMPORTs it */
+
+/* A server started on the folder tests/tools/data/ws as its one workspace folder. The
+ * URI of a file of that folder is written into `uri` by ws_uri. */
+static void ws_uri(char *uri, size_t cap, const char *name)
+{
+    snprintf(uri, cap, "%s%s/tools/data/ws%s%s", data_uri_prefix(), TOOLS_TEST_DATA_DIR,
+             name[0] ? "/" : "", name);
+}
+
+static lsp_server *ws_started(lsp_out *out)
+{
+    lsp_server *s = lsp_server_new();
+    char folder[1100];
+    sbuf b;
+
+    lsp_out_init(out);
+    CHECK(s != NULL);
+    if (s == NULL)
+    {
+        return NULL;
+    }
+    ws_uri(folder, sizeof folder, "");
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+                  "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
+                  "\"workspaceFolders\":[{\"name\":\"ws\",\"uri\":");
+    json_write_cstring(&b, folder);
+    sbuf_adds(&b, "}],\"initializationOptions\":{\"messages\":\"nd\"}}}");
+    send(s, b.data, out);
+    sbuf_free(&b);
+    CHECK_INT(out->n, 1);
+    return s;
+}
+
+/* Opens a file of the folder with its text from disk. */
+static void ws_open(lsp_server *s, lsp_out *out, const char *name)
+{
+    char path[1100];
+    char uri[1100];
+    size_t len = 0;
+    char *text;
+    char *m;
+
+    snprintf(path, sizeof path, "%s/tools/data/ws/%s", TOOLS_TEST_DATA_DIR, name);
+    ws_uri(uri, sizeof uri, name);
+    text = tool_read_file(path, &len);
+    CHECK(text != NULL);
+    if (text == NULL)
+    {
+        return;
+    }
+    m = document_message(1, uri, 1, text);
+    send(s, m, out);
+    free(m);
+    free(text);
+}
+
+/* workspace/symbol with a query; the answer (to be freed). */
+static json_value *ask_workspace_symbol(lsp_server *s, lsp_out *out, const char *query)
+{
+    char message[300];
+
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"workspace/symbol\",\"params\":"
+             "{\"query\":\"%s\"}}",
+             query);
+    send(s, message, out);
+    CHECK_INT(out->n, 1);
+    return answer(out, 0);
+}
+
+/* The number of entries of a workspace/symbol list with this name whose URI ends in
+ * `file`. */
+static int32_t ws_entries(const json_value *list, const char *name, const char *file)
+{
+    int32_t n = 0;
+    size_t i;
+
+    if (list == NULL || list->type != JSON_ARRAY)
+    {
+        return -1;
+    }
+    for (i = 0; i < list->count; i++)
+    {
+        const char *nm = json_str(json_get(list->items[i], "name"));
+        const char *u = json_str(json_get(json_get(list->items[i], "location"), "uri"));
+        if (nm != NULL && u != NULL && strcmp(nm, name) == 0 && strlen(u) >= strlen(file) &&
+            strcmp(u + strlen(u) - strlen(file), file) == 0)
+        {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* 1: the URI ends in "/" and the file name. */
+static int uri_is(const char *uri, const char *file)
+{
+    size_t n = strlen(file);
+    return uri != NULL && strlen(uri) > n && uri[strlen(uri) - n - 1] == '/' &&
+           strcmp(uri + strlen(uri) - n, file) == 0;
+}
+
+static void workspace_symbol_lists_every_file(void)
+{
+    lsp_out out;
+    lsp_server *s = ws_started(&out);
+    json_value *v;
+    const json_value *r;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    v = answer(&out, 0);
+    CHECK(json_get(json_get(json_get(v, "result"), "capabilities"), "workspaceSymbolProvider") !=
+              NULL &&
+          json_get(json_get(json_get(v, "result"), "capabilities"), "workspaceSymbolProvider")
+                  ->boolean == 1);
+    CHECK(json_get(json_get(json_get(json_get(v, "result"), "capabilities"), "textDocumentSync"),
+                   "save") != NULL);
+    json_free(v);
+    /* the empty query: every file's modules, routines, types and data; none of
+     * T15INC1.SYMB (no .PLNC), no component, no parameter, no local, no IMPORT */
+    v = ask_workspace_symbol(s, &out, "");
+    CHECK_INT(error_code(v), 0);
+    r = json_get(v, "result");
+    CHECK_INT(ws_entries(r, "including", "T1501.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "lineno", "T1502.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "pointing", "T1201.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "main", "T1501.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "main", "T1502.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "main", "T1201.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "main", "T1401.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "stack", ".PLNC"), 4);
+    CHECK_INT(ws_entries(r, "point", "T1201.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "pp", "T1201.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "bump", "T1401.PLNC"), 1);  /* counter's; user's IMPORT not */
+    CHECK_INT(ws_entries(r, "count", "T1401.PLNC"), 1); /* the same */
+    CHECK_INT(ws_entries(r, "steps", "T1401.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "n", "T1401.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "was", "T1401.PLNC"), 0); /* a local of reset */
+    CHECK_INT(ws_entries(r, "by", "T1401.PLNC"), 0);  /* a parameter */
+    CHECK_INT(ws_entries(r, "px", "T1201.PLNC"), 0);  /* a component */
+    CHECK_INT(ws_entries(r, "boxes", ""), 0);         /* declared in the .SYMB file */
+    json_free(v);
+    /* a query: a part of the name, capitals and small letters the same */
+    v = ask_workspace_symbol(s, &out, "PPLE");
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 1);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 1)
+    {
+        CHECK_STR(json_str(json_get(r->items[0], "name")), "apples");
+        CHECK_INT(num(r->items[0], "kind"), 13); /* Variable */
+        CHECK_STR(json_str(json_get(r->items[0], "containerName")), "pointing");
+        CHECK(uri_is(json_str(json_get(json_get(r->items[0], "location"), "uri")),
+                     "T1201.PLNC"));
+        /* line 6 is "INTEGER : apples := 5, pears := 8" */
+        check_range(json_get(json_get(r->items[0], "location"), "range"), 5, 10, 5, 16);
+    }
+    json_free(v);
+    v = ask_workspace_symbol(s, &out, "point");
+    r = json_get(v, "result");
+    CHECK_INT(ws_entries(r, "point", "T1201.PLNC"), 1);
+    CHECK_INT(ws_entries(r, "pointing", "T1201.PLNC"), 1);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 2)
+    {
+        CHECK_INT(num(r->items[0], "kind"), 2);  /* pointing: Module, first in the file */
+        CHECK_INT(num(r->items[1], "kind"), 23); /* point: Struct */
+    }
+    else
+    {
+        CHECK_INT(r ? (int32_t)r->count : -1, 2);
+    }
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* The index follows workspace/didChangeWatchedFiles (3 deleted, 1 created) and didSave. */
+static void workspace_symbol_follows_file_events(void)
+{
+    lsp_out out;
+    lsp_server *s = ws_started(&out);
+    char uri[1100];
+    char message[1400];
+    json_value *v;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    ws_uri(uri, sizeof uri, "T1201.PLNC");
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"method\":\"workspace/didChangeWatchedFiles\",\"params\":"
+             "{\"changes\":[{\"uri\":\"%s\",\"type\":3}]}}",
+             uri);
+    send(s, message, &out);
+    CHECK_INT(out.n, 0);
+    v = ask_workspace_symbol(s, &out, "apples");
+    CHECK_INT(ws_entries(json_get(v, "result"), "apples", "T1201.PLNC"), 0);
+    json_free(v);
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"method\":\"workspace/didChangeWatchedFiles\",\"params\":"
+             "{\"changes\":[{\"uri\":\"%s\",\"type\":1}]}}",
+             uri);
+    send(s, message, &out);
+    v = ask_workspace_symbol(s, &out, "apples");
+    CHECK_INT(ws_entries(json_get(v, "result"), "apples", "T1201.PLNC"), 1);
+    json_free(v);
+    /* didSave reads the open text: a document saved with "apples" renamed */
+    open_or_change(s, 1, uri, 1,
+                   "MODULE pointing\nINTEGER : oranges\nPROGRAM : main\nENDROUTINE\nENDMODULE\n",
+                   &out);
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didSave\",\"params\":"
+             "{\"textDocument\":{\"uri\":\"%s\"}}}",
+             uri);
+    send(s, message, &out);
+    CHECK_INT(out.n, 0);
+    v = ask_workspace_symbol(s, &out, "a");
+    CHECK_INT(ws_entries(json_get(v, "result"), "apples", "T1201.PLNC"), 0);
+    CHECK_INT(ws_entries(json_get(v, "result"), "oranges", "T1201.PLNC"), 1);
+    json_free(v);
+    /* a file outside the folder, or not a PLANC file, is not taken in */
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"workspace/didChangeWatchedFiles\",\"params\":"
+         "{\"changes\":[{\"uri\":\"file:///elsewhere/X.PLNC\",\"type\":1}]}}",
+         &out);
+    v = ask_workspace_symbol(s, &out, "");
+    CHECK_INT(ws_entries(json_get(v, "result"), "main", "X.PLNC"), 0);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* references with a position in a file of the folder (0-based line and character). */
+static json_value *ws_references(lsp_server *s, lsp_out *out, const char *name, int32_t line,
+                                 int32_t character, int with_decl)
+{
+    char uri[1100];
+    char message[1500];
+
+    ws_uri(uri, sizeof uri, name);
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"textDocument/references\",\"params\":{"
+             "\"textDocument\":{\"uri\":\"%s\"},\"position\":{\"line\":%" PRId32
+             ",\"character\":%" PRId32 "},\"context\":{\"includeDeclaration\":%s}}}",
+             uri, line, character, with_decl ? "true" : "false");
+    send(s, message, out);
+    CHECK_INT(out->n, 1);
+    return answer(out, 0);
+}
+
+static json_value *ws_rename(lsp_server *s, lsp_out *out, const char *name, int32_t line,
+                             int32_t character, const char *new_name)
+{
+    char uri[1100];
+    char message[1500];
+
+    ws_uri(uri, sizeof uri, name);
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"textDocument/rename\",\"params\":{"
+             "\"textDocument\":{\"uri\":\"%s\"},\"position\":{\"line\":%" PRId32
+             ",\"character\":%" PRId32 "},\"newName\":\"%s\"}}",
+             uri, line, character, new_name);
+    send(s, message, out);
+    CHECK_INT(out->n, 1);
+    return answer(out, 0);
+}
+
+/* A Location of a list, found by file and range start; 1 if it is there. */
+static int has_location(const json_value *list, const char *file, int32_t line, int32_t ch)
+{
+    size_t i;
+
+    for (i = 0; list != NULL && list->type == JSON_ARRAY && i < list->count; i++)
+    {
+        const json_value *st = json_get(json_get(list->items[i], "range"), "start");
+        if (uri_is(json_str(json_get(list->items[i], "uri")), file) && num(st, "line") == line &&
+            num(st, "character") == ch)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* T1501 uses "boxes", "shelves" and "newline", which T15INC1.SYMB declares. */
+static void references_reach_the_included_file(void)
+{
+    lsp_out out;
+    lsp_server *s = ws_started(&out);
+    json_value *v;
+    const json_value *r;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    ws_open(s, &out, "T1501.PLNC");
+    /* line 6: "  OUTPUT(1,'I4',shelves) ; OUTPUT(1,'I4',boxes) ; OUTPUT(1,'I4',shelves *
+     * boxes)": boxes at 41 and 74; the declaration on line 3 of the .SYMB file */
+    v = ws_references(s, &out, "T1501.PLNC", 5, 41, 1);
+    CHECK_INT(error_code(v), 0);
+    r = json_get(v, "result");
+    CHECK_INT(r ? (int32_t)r->count : -1, 3);
+    CHECK(has_location(r, "T15INC1.SYMB", 2, 10));
+    CHECK(has_location(r, "T1501.PLNC", 5, 41));
+    CHECK(has_location(r, "T1501.PLNC", 5, 74));
+    json_free(v);
+    /* without the declaration */
+    v = ws_references(s, &out, "T1501.PLNC", 5, 41, 0);
+    r = json_get(v, "result");
+    CHECK_INT(r ? (int32_t)r->count : -1, 2);
+    CHECK(!has_location(r, "T15INC1.SYMB", 2, 10));
+    json_free(v);
+    /* asked from the included file itself (open, analysed alone): the uses in T1501,
+     * which is in the folder and includes it, are found; T1502 includes it too and has
+     * no use */
+    ws_open(s, &out, "T15INC1.SYMB");
+    v = ws_references(s, &out, "T15INC1.SYMB", 3, 21, 1); /* "ROUTINE VOID,VOID : newline" */
+    r = json_get(v, "result");
+    CHECK_INT(r ? (int32_t)r->count : -1, 2);
+    CHECK(has_location(r, "T15INC1.SYMB", 3, 20));
+    CHECK(has_location(r, "T1501.PLNC", 6, 2));
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* IMPORT is not linked to the EXPORT of the other module (T1401: counter EXPORTs count,
+ * user IMPORTs it): the references of user's count are the IMPORT and its uses. */
+static void references_do_not_link_import_to_export(void)
+{
+    lsp_out out;
+    lsp_server *s = ws_started(&out);
+    json_value *v;
+    const json_value *r;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    ws_open(s, &out, "T1401.PLNC");
+    /* line 27: "  OUTPUT(1,'A','count is') ; OUTPUT(1,'I4',count)" */
+    v = ws_references(s, &out, "T1401.PLNC", 26, 44, 1);
+    r = json_get(v, "result");
+    CHECK(has_location(r, "T1401.PLNC", 19, 18)); /* the IMPORT on line 20 */
+    CHECK(has_location(r, "T1401.PLNC", 26, 43));
+    CHECK(!has_location(r, "T1401.PLNC", 2, 10)); /* counter's own "INTEGER : count" */
+    CHECK(!has_location(r, "T1401.PLNC", 1, 7));  /* counter's EXPORT list */
+    json_free(v);
+    /* and rename refuses it */
+    v = ws_rename(s, &out, "T1401.PLNC", 26, 44, "total");
+    CHECK_INT(error_code(v), -32602);
+    CHECK(strstr(json_str(json_get(json_get(v, "error"), "message")) ?
+                     json_str(json_get(json_get(v, "error"), "message")) :
+                     "",
+                 "IMPORT") != NULL);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* rename of "boxes" from T1501 changes T1501 and T15INC1.SYMB, after checking that T1501
+ * and T1502 (which includes the changed file) compile the same. */
+static void rename_across_the_included_file(void)
+{
+    lsp_out out;
+    lsp_server *s = ws_started(&out);
+    json_value *v;
+    const json_value *changes;
+    size_t i;
+    int in_main = 0;
+    int in_symb = 0;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    ws_open(s, &out, "T1501.PLNC");
+    v = ws_rename(s, &out, "T1501.PLNC", 5, 41, "crates");
+    CHECK_INT(error_code(v), 0);
+    changes = json_get(json_get(v, "result"), "changes");
+    CHECK(changes != NULL && changes->type == JSON_OBJECT && changes->count == 2);
+    for (i = 0; changes != NULL && changes->type == JSON_OBJECT && i < changes->count; i++)
+    {
+        const json_value *e = changes->items[i];
+        const char *key = changes->keys[i];
+        if (uri_is(key, "T1501.PLNC") && e->type == JSON_ARRAY && e->count == 2)
+        {
+            check_range(json_get(e->items[0], "range"), 5, 41, 5, 46);
+            check_range(json_get(e->items[1], "range"), 5, 74, 5, 79);
+            CHECK_STR(json_str(json_get(e->items[1], "newText")), "crates");
+            in_main = 1;
+        }
+        if (uri_is(key, "T15INC1.SYMB") && e->type == JSON_ARRAY && e->count == 1)
+        {
+            check_range(json_get(e->items[0], "range"), 2, 10, 2, 15);
+            in_symb = 1;
+        }
+    }
+    CHECK(in_main && in_symb);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* A rename that would change what a file compiles to is refused: "boxes" to "shelves",
+ * a constant of the same file, gives a message about a name declared twice. */
+static void rename_refused_when_a_file_would_compile_otherwise(void)
+{
+    lsp_out out;
+    lsp_server *s = ws_started(&out);
+    json_value *v;
+    const char *msg;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    ws_open(s, &out, "T1501.PLNC");
+    v = ws_rename(s, &out, "T1501.PLNC", 5, 41, "shelves");
+    CHECK_INT(error_code(v), -32602);
+    msg = json_str(json_get(json_get(v, "error"), "message"));
+    CHECK(msg != NULL && strstr(msg, "would not compile the same") != NULL);
+    json_free(v);
+    /* T1502's error ("nosuchname" is not declared) stays as it is with "stack" renamed:
+     * accepted, one file */
+    ws_open(s, &out, "T1502.PLNC");
+    v = ws_rename(s, &out, "T1502.PLNC", 4, 12, "store");
+    CHECK_INT(error_code(v), 0);
+    CHECK_INT(json_get(json_get(v, "result"), "changes")
+                  ? (int32_t)json_get(json_get(v, "result"), "changes")->count
+                  : -1,
+              1);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* planc_file_name (planc.h): the source, an included file by its host path, NULL for the
+ * text of a macro call and for a number that is not used. */
+static void file_names_of_an_analysis(void)
+{
+    static const char text[] = "MODULE m\n"
+                               "$INCLUDE T15INC1\n"
+                               "$MACRO two\n2\n$ENDMACRO\n"
+                               "INTEGER : a\n"
+                               "PROGRAM : main\n"
+                               "two =: a\n"
+                               "boxes =: a\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    char dir[1100];
+    tool_files tf;
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    const planc_token *t;
+    size_t n = 0;
+    size_t i;
+    int seen_include = 0;
+    int seen_macro = 0;
+
+    snprintf(dir, sizeof dir, "%s/tools/data/ws", TOOLS_TEST_DATA_DIR);
+    tool_files_init(&tf);
+    tool_files_add_dir(&tf, dir);
+    memset(&opt, 0, sizeof opt);
+    opt.include = tool_include;
+    opt.include_user = &tf;
+    src = planc_source_from_buffer("MAIN.PLNC", text, sizeof text - 1);
+    res = planc_analyse(src, &opt);
+    CHECK_STR(planc_file_name(res, 0), "MAIN.PLNC");
+    CHECK(planc_file_name(res, 999) == NULL);
+    t = planc_tokens(res, &n);
+    for (i = 0; i < n; i++)
+    {
+        if (t[i].file == 0)
+        {
+            continue;
+        }
+        if (t[i].kind == PLANC_TOK_IDENT && strcmp(t[i].text, "BOXES") == 0)
+        {
+            const char *f = planc_file_name(res, t[i].file);
+            CHECK(f != NULL && strlen(f) > 12 && strcmp(f + strlen(f) - 12, "T15INC1.SYMB") == 0);
+            seen_include = 1;
+        }
+        else if (t[i].kind != PLANC_TOK_IDENT && t[i].ivalue == 2 &&
+                 planc_file_name(res, t[i].file) == NULL)
+        {
+            seen_macro = 1; /* the "2" of macro two */
+        }
+    }
+    CHECK(seen_include);
+    CHECK(seen_macro);
+    planc_free(res);
+    planc_source_free(src);
+    tool_files_free(&tf);
+}
+
 const ttest_case lsp_cases[] = {
     {"lsp.quick_fix_assign_operator", quick_fix_assign_operator},
     {"lsp.quick_fix_not_equal_and_less_or_equal", quick_fix_not_equal_and_less_or_equal},
@@ -3000,6 +3514,14 @@ const ttest_case lsp_cases[] = {
     {"lsp.definition_in_an_included_file", definition_in_an_included_file},
     {"lsp.references_find_every_use", references_find_every_use},
     {"lsp.rename_writes_every_use", rename_writes_every_use},
+    {"lsp.workspace_symbol_lists_every_file", workspace_symbol_lists_every_file},
+    {"lsp.workspace_symbol_follows_file_events", workspace_symbol_follows_file_events},
+    {"lsp.references_reach_the_included_file", references_reach_the_included_file},
+    {"lsp.references_do_not_link_import_to_export", references_do_not_link_import_to_export},
+    {"lsp.rename_across_the_included_file", rename_across_the_included_file},
+    {"lsp.rename_refused_when_a_file_would_compile_otherwise",
+     rename_refused_when_a_file_would_compile_otherwise},
+    {"lsp.file_names_of_an_analysis", file_names_of_an_analysis},
     {"lsp.outline_is_a_tree", outline_is_a_tree},
     {"lsp.outline_of_a_broken_source", outline_of_a_broken_source},
     {"lsp.symbol_requests_that_cannot_be_used", symbol_requests_that_cannot_be_used},
