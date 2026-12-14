@@ -53,6 +53,13 @@ run's pack with `ndtool -x`. With the file missing it was NO SUCH FILE NAME (rou
 ndmonlib for a directory name that is no entered directory and no short form of one; an entered directory and the
 terminal as output file stop by name.
 
+The form UE-INST-C07 gives, an empty directory name (probe `MPBU`, SYSTEM, `~/lb8-work/pr-MPBU`):
+`LIST-DIRECTORIES-ENTERED,,QQU1:TEMP` with no such file printed NO SUCH FILE NAME, P+1; after `CREATE-FILE
+QQU1:TEMP,0` the same line printed nothing, P+1, and the file held 49 bytes (`ndtool -x`, kept as
+`~/lb8-work/pr-MPBU/QQU1.TEMP`): CR LF CR LF, `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`, CR LF, even parity:
+every entered directory, the same line ,TERMINAL gives. Not built: ndmonlib's directory record has no device name
+and unit to make that line from; it stops by name (BUGS M140).
+
 TERMINAL-STATUS (`TERM-STAT,,,,`) is not built: it needs every session's last command, CPU minutes and the
 column OUT OF, which ndmonlib does not keep (BUGS M140).
 
