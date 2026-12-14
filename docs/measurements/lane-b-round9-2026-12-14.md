@@ -1,0 +1,55 @@
+# Lane B round 9: LOGOUT in the sintranx shell, LIST-DIRECTORIES-ENTERED, DELETE-USERS-FILES (2026-12-14)
+
+Lane 2: SINTRAN III VSX/500 L on nd100x, probes through `tools/image/lane2-nd100.sh`, as SYSTEM, the first program
+after the log-in, each run its own OUT-DIR under `~/lb9-work`, LANE2_TELNET_PORT=auto.
+
+## 1. LOGOUT through 70B in the sintranx shell
+
+Round 8 section 3 left this open: after a program's 70B LOGOUT the sintranx shell printed CR LF and @ and stayed at
+the prompt; lane 2 printed nothing after --EXIT--. The shell change (src/shell/shell.c: no CR LF and @ when the
+session is no longer logged in, and the shell ends with 2 as after LOGOUT at the prompt) and its test
+`nd100_70b_logout` were held uncommitted in sintranx until the ndmonlib pin move of the XMSG lane.
+
+## 2. LIST-DIRECTORIES-ENTERED with an entered directory (ndmonlib BUGS M140)
+
+The line lane 2 writes (round 8, probe MPBU) is `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`. The middle part is
+the disc the directory is on: the device name and unit given at ENTER-DIRECTORY (System Supervisor manual,
+LIST-DIRECTORIES-ENTERED: `DIR INDEX 0 : DISC-70MB-1 UNIT 0 : PACK-ONE`, `DIR INDEX 40: FLOPPY-DISC-1 UNIT 0:
+MY-FLOPPY`). ndmonlib's directory list (`src/support/mon_host_files.c`, builtin_dir_entry: one directory PACK-ONE,
+index 0, main, default) has name, index, main, default and read-only only, and sintranx sets no directory host of
+its own. The SINTRAN root holds no device name or unit anywhere (searched ndmonlib and sintranx sources and the
+root's SINTRANX folder). Nothing built; the question which device and unit sintranx prints is on the sintranx plan
+(src/docs/PLAN.md, item I2).
+
+## 3. DELETE-USERS-FILES through 70B (probe MPBV)
+
+`tools/image/nd100-probes/MPBV.MAC`, D T X loaded 1 2 3, A the text. The command's name in SINTRAN's list is
+DELETE-USERS-FILES; INSTALL-UNIQ types DELETE-USER-FILES (a short form). Run `~/lb9-work/pr-MPBV2` with `Y` typed
+four times after 3 quiet seconds (RUN_INPUT); the console as `session.log`:
+
+```
+000001: N 000035 000001 000002 000003
+000002: N 000052 000001 000002 000003
+000003:FILE 99 : (PACK-ONE:SYSTEM)QQV1:TEMP;1FILE 100 : (PACK-ONE:SYSTEM)QQV12:TEMP;1? Y
+ N 000070 000001 000002 000003
+000004:FILE 99 : (PACK-ONE:SYSTEM)QQV1:TEMP;1 N 000070 000001 000002 000003
+000005: N 000106 000001 000002 000003
+```
+
+| Case | Line | What happened |
+|---|---|---|
+| 01 | `CREATE-FILE QQV1:TEMP,0` | nothing printed, P+1 |
+| 02 | `CREATE-FILE QQV12:TEMP,0` | nothing printed, P+1 |
+| 03 | `DELETE-USER-FILES QQV1,N` | `FILE 99 : (PACK-ONE:SYSTEM)QQV1:TEMP;1` with no `? ` (the line's `N` taken as its answer: kept), then `FILE 100 : (PACK-ONE:SYSTEM)QQV12:TEMP;1? ` and a wait for the terminal; the typed Y deleted QQV12:TEMP; P+1 |
+| 04 | the same again | `FILE 99 : (PACK-ONE:SYSTEM)QQV1:TEMP;1`, kept, P+1 |
+| 05 | `DELETE-USER-FILES QQVX,N` (no file starts QQVX) | nothing printed, P+1 |
+
+A D T X as loaded after each. `ndtool -t` of the run's pack afterwards: QQV1:TEMP there, QQV12:TEMP gone. The first
+run (`~/lb9-work/pr-MPBV`, nothing typed) stopped at case 03's question: the script typed ESCAPE after 60 s,
+`USER BREAK AT 2176B`, and both files were still there. This agrees with ndmonlib BUGS M140's earlier measurement
+(SYSTEM: no MANUAL CHECK? question, the ,N answers the first file). Manual (ND-60.128.5 DELETE-USERS-FILES rule 2):
+for SYSTEM the check is compulsory.
+
+Built in ndmonlib eef8bc0: 70B DELETE-USERS-FILES as SYSTEM with no file matching prints nothing, P+1 (test
+test_command_files MPBV). Files matching (the question on the terminal) and users other than SYSTEM stop by name.
+INSTALL-UNIQ runs it as a user other than SYSTEM (BUGS M140), so it still stops there.
