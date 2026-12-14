@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** the order of work is `docs/TODO.md` (phases A to F); next there is B1 (row K4); A4 waits for the owner to read the README. The rows below hold the detail.
+**Next:** (2026-12-14, owner: our own real programs are the yardstick, not error-message parity; K4 parked) commit and prove the ND-100 nested start values (row E20), then the ND-100 set operations (E21) and record layout (E22) that block tutorial programs, then the rows R1-R4. Done 2026-12-14: the 12 ndchat sources compile on real PLANC-500 G, real PLANC-100 F and ours with no message, and our objects equal the real ones on both machines (docs/measurements/real-programs-2026-12-14.md); whole-workspace names in the editor (M1); BUGS.md B30, B31 fixed. The rows below hold the detail.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. The first plans (2026-10-11 to 2026-10-14) are in the git history; their design decisions
@@ -101,6 +101,10 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 
 | # | Todo | Done when |
 |---|---|---|
+| E20 | Nested start values on the ND-100 (array of arrays, array of whole-word records, BYTES rows; BUGS.md T5): built in the working tree 2026-12-14 (`src/planc/fe/lower.c`, probes `tests/oracle100` SVA-SVD, goldens `tests/nd100-golden` SVA, SVB, SVD, unit case in `tests/unit/test_be_nd100.c`), NOT committed: unit 257, messages and `bytes_nd500` pass; `e2e_nd100` was stopped before it ended | `e2e_nd100` green with SVA, SVB, SVD, then committed |
+| E21 | Set operations on the ND-100 (none built): 8 tutorial programs of ch13 that real PLANC-100 F compiles are refused (docs/measurements/real-programs-2026-12-14.md) | the 8 compile and equal F's objects by the `e2e_nd100` rule |
+| E22 | ND-100 record layout of INTEGER1 / INTEGER2 components after BYTES: F puts the INTEGER2 at byte 14 and each INTEGER1 in a word of its own, ours at byte 13 (probe SVC, BUGS.md T5) | SVC equals F's object |
+| E23 | The rest of the 63 tutorial programs ours refuses for the ND-100 (8 are ND-500 inline assembly, 2 `USING`, 5 more than one module in a source; the list on the real-programs page): run each on real PLANC-100 F first, build what F accepts | every program F accepts compiles and equals F |
 | E10 | D2 rest, refused by name (BUGS.md nd100 D2; built up to EZQ-EZU, EYA-EYO, EXA-EXJ, 2026-12-13): a FOR over a list with a range end other than a constant, a 16-bit data-element, one of those plus, minus or times a constant or another of them, or a call with no parameters or with constant or 16-bit local or parameter arguments; an item other than those or a product of two of them; a set in the list (T9); a FOR over a list in an inner routine with anything of the frame laid out behind that inner routine; the EXITWHILE group first in a FOR over an array, a linked list or a pointer, or over a list on the ND-500; ON ... ENDON in such a body on the ND-500; ERRETURN four or more levels deep; a 32-bit WRITE or READ WRITE argument of an inner routine that is an element with an index other than a constant or an INTEGER of the module, a component of a record other than one of the module, or one copied back in front of another; RETURN with a value inside a FOR over a list in an inner routine (not measured) | probes matching |
 | E17 | D5, D6 assembler: commit the fixed nd100-as in its repository (no push; installed in /usr/local/bin 2026-12-11). Uncommitted there: `nd100-instr.awk` line 178, `banc` 0177000 - commit 493b63d fixed only the made `instr.h`, and the next `make` wrote 0177200 back (test_instr_bop failed) | committed, 47 of 47 tests |
 
@@ -143,6 +147,18 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 |---|---|---|
 | J3 | The chat scripts: sorted 2026-12-11 (owner: keep the useful ones). Three are now in `tools/chat/` (`monscan.py`, `real-link-chat.sh`, `run500.sh`), each run once; three were already in `tools/oracle/chat100-run/`; twelve are dead (`BUGS.md` J3 has the list). Left: the owner deletes `~/npc-chat/scripts` | the folder gone |
 | J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` checked 2026-12-11: all eight READMEs stay beside the folder they describe (the rule bars documents from the root only; each is on the docs site by `tools/gen_docs_site.py`, `vscode/README.md` off it as the old extension's package page), the stray folder `C:` in the root (still there 2026-12-11; look before deleting, `docs/TODO.md` F4), dated work notes in `docs/` that a later reader does not need (handoffs, round reports; 2026-12-05: three PLANC handoffs and the old plan archive removed; 2026-12-12: the 13 one-off docs of `docs/TODO.md` A3 removed, their links fixed), and scratch folders in the WSL home | every Markdown file has a reader; nothing left over |
+
+### Phase R - Our own real programs as the yardstick (owner 2026-12-14)
+
+Exit gate: every program of ndchat and the tutorial that the real compiler takes compiles with ours to the real object, on both machines.
+
+| # | Todo | Done when |
+|---|---|---|
+| R1 | Larger real programs beyond ndchat and the tutorial (owner: new, larger ones), each run through both real compilers and ours | a table row per program on the real-programs page |
+| R2 | The older goldens of `tests/ndlink/order` were made with nd500x before 57f6143; today's real chain gives other link bytes (BUGS.md B31: LK01 15 bytes). Decide per golden: remake with today's chain or keep, and say which nd500x each was made with | every order golden names its nd500x |
+| R3 | PLANC-100 F prints `(PARITY ERRORS)` on CHAT, CHATUI and KEYPROB with 0 messages; the cause was not looked at | the cause written in docs/measurements |
+| R4 | SIMULA (TPH SIMULA 4.135, ND-100): compiled programs stop at load with GETERR WITH NO EMERGENCY OBJECT (Data area shortage); nd100x --shell cannot start the compiler (docs/measurements/simula-nd100-2026-12-14.md) | a compiled SIMULA program runs on the emulated SINTRAN |
+| R5 | VS Code "ND Development" extension: the 10 open questions of docs/plan-nd-dev-extension.md go to the owner, then build | the owner has answered; the first step is built |
 
 ## Decisions waiting for the owner
 
