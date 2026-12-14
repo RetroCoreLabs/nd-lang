@@ -5,16 +5,19 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 ## Counts (round 15)
 
 The same 253 rows with the same runner and counting rule (round 14 below). **Round 14**: sintranx db05bfc.
-**New**: sintranx a1dcff7, the owner's build since this round. Phases 1 to 4 did not change; 12 rows of phase 5
-changed (Round 15 below).
+**a1dcff7**: the XMSG lane's pin move. **New**: sintranx 8efa9e9 (lane B's move, ndmonlib 9135d1f), the owner's
+build at the end of this round. Phases 2 to 4 did not change; details in Round 15 below.
 
-| Phase | rows | starts (round 14 / new) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+| Phase | rows | starts (round 14 / a1dcff7 / new) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
 |---|---|---|---|---|---|---|
-| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 9 / 9 | 2 / 2 | 13 / 13 |
-| 2 compilers | 16 | 7 / 7 | 0 / 0 | 3 / 3 | 2 / 2 | 4 / 4 |
-| 3 NOTIS | 44 | 12 / 12 | 0 / 0 | 23 / 23 | 1 / 1 | 8 / 8 |
-| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| 5 the rest | 138 | 39 / 42 | 20 / 23 | 51 / 53 | 25 / 16 | 3 / 4 |
+| 1 SYSTEM tools | 51 | 26 / 26 / 26 | 1 / 1 / 1 | 9 / 9 / 10 | 2 / 2 / 1 | 13 / 13 / 13 |
+| 2 compilers | 16 | 7 / 7 / 7 | 0 / 0 / 0 | 3 / 3 / 3 | 2 / 2 / 2 | 4 / 4 / 4 |
+| 3 NOTIS | 44 | 12 / 12 / 12 | 0 / 0 / 0 | 23 / 23 / 23 | 1 / 1 / 1 | 8 / 8 / 8 |
+| 4 games | 4 | 4 / 4 / 4 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 5 the rest | 138 | 39 / 42 / 44 | 20 / 23 / 23 | 51 / 53 / 53 | 25 / 16 / 14 | 3 / 4 / 4 |
+
+After the run, NORA-07/08/09:NORA were added to the owner's root (Round 15 below). PICDISP-07/08/09 then move
+from "stops on a file" to "stops at a part not built" (phase 5 after that: stops on a file 20, a part not built 17).
 
 ## Counts (round 14)
 
@@ -321,6 +324,16 @@ partly by the way of counting. Details: Round 12 below.
    75 MB disc; (c) keep stopping the program by name. Blocks: INST-BASY-I05 stops at that call until this is
    decided. Disc numbers 1 to 18 (empty) and the numbers past the end of the table are already built. Related to
    question 21 (the same disc name).
+23. **Which DDBTABLES-C:VTM to put in the owner's root (test-system round 15).** PED-ENG-J (the program editor,
+   version J, 1983) stops with `'DDBTABLES-C     :VTM' FILE DOES NOT EXIST`: it wants the terminal table file of
+   format C. The VTM product's floppy 210455G03-XX-01D (in the software archive) has no file of that name; it has
+   `DDBTABLES-C08:VTM` (30534 bytes, MD5 586811648f7c...). A file with the exact name, `(SYSTEM)DDBTABLES-C:VTM`, is
+   on the first archive's disc image `cv/BD.IMG` (27798 bytes, MD5 b6f9107fc4bd..., the same as the copy in NDInsight
+   Installation/Software/ND-10080). The two are different files. The install rule says floppy first, disc image
+   only as a fallback, and nothing measured says whether the floppy's C08 table may stand in for the name -C.
+   Options: (a) (recommended) Claude puts the disc image's `DDBTABLES-C:VTM` into the root's SYSTEM (backup first,
+   no sintranx running), the exact name the program asks for; (b) Claude copies the floppy's `DDBTABLES-C08:VTM`
+   under the name `DDBTABLES-C:VTM`; (c) leave it out. Blocks: PED-ENG-J in the owner's test system.
 
 23. **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
    section 1).** 32 of the programs that print nothing (FILE-MAN-PRI-B00 and others) go round a small loop for ever.
@@ -476,17 +489,54 @@ IN MAIN DIRECTORY, then @. Neither the pack nor the owner's root has a user ADA-
 there in ndmonlib 2034c27, not in a1dcff7.
 
 **The 13 rows with ERROR 24 PRIVILEGED or ILLEGAL INSTRUCTION, against lane 2** (the measurements of rounds 5, 6 and
-13 on this page; the sintranx addresses are the same in a1dcff7): 10 are the same at the same address
+13 on this page; the sintranx addresses are the same in a1dcff7 and 8efa9e9): 11 are the same at the same address
 (ACCOUN-SERV-PROG, COS-TADADM, DS-BDSEG-D04, DS-DDSEG-D04, FILE-MAN-EN-C00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F,
-FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00). 3 differ: F32-MAC-1628C (145316 against 145622), DMAC-1915E
-(ERROR 24 after HELP against nothing until ESCAPE), COP-VERIFY-H00 (lane 2: CHECKSUM ERROR). Sent to lane C.
+FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00, and COP-VERIFY-H00: round 6's lane-2 CHECKSUM ERROR is old; MON
+lane 1 round 36 ran it again on lane 2 as SYSTEM and got ERROR 24 AT 11512, as sintranx, `mon36-lane2-2026-12-14.md`
+section 1). 2 differ: F32-MAC-1628C (145316 against 145622), DMAC-1915E (ERROR 24 after HELP against nothing until
+ESCAPE); lane C round 11 names the start registers (question 10) as a possible cause, NOT VALIDATED. Sent to lane C.
+
+**The next owner's build: sintranx 8efa9e9** (lane B's move f10b9bf: ndmonlib 9135d1f, nd100x 326807b, the LOGOUT
+shell fix; 8efa9e9 adds only a plan note; CI build run 49249239931 green). Built the same way into
+`~/sintranx-test/build-20261214-r15` (`sx_build_dirty = 0`); all 253 rows again (`res-f-1.json`, `res-f-2.json`,
+`stops-f.tsv`, `cmp-f.txt` in `~/ts15-evidence`). Then, with no sintranx on the owner's root (pgrep), start.sh was
+pointed at it (backup `start.sh.20261214-r15b.bak`). 6 rows changed from a1dcff7:
+
+| Program (user) | a1dcff7 | 8efa9e9 |
+|---|---|---|
+| ADA-INST-DD-A00 (SYSTEM) | MON 206B | past it; 70B `MODE (SYSTEM)X-COM-55:MODE,(SYSTEM)INSTALL-ADA:TEMP` not built |
+| OEB-BCKUP-A00 (ND-OPERATIONS) | MON 6B | starts: asks for the terminal type |
+| GRAFS:BPUN (SYSTEM) | MON 167B | "- STACK OVERFLOW - L=057327B", @ |
+| SSY-SERVER-A05 (SYSTEM) | 232B | past it; 200B XFGST not built |
+| COS-XFTRA-E02 (UTILITY) | 200B XSCRS | prints nothing; ESCAPE gives USER BREAK AT 57162B |
+| INSTALL-UNIQ (SYSTEM) | 70B DELETE-USER-FILES | the same command, now "as SYSTEM with files matching" |
+
+**Added to the owner's root (`~/sintranx-test/root/SYSTEM`), round 15**, with no sintranx on that root (pgrep), after
+a backup copy `~/sintranx-test/root-backup-20261214-r15n`, nothing else changed (XMSG.json compared equal to the
+backup, no `link` entry):
+
+| File added | Bytes | MD5 | From |
+|---|---|---|---|
+| `NORA-07.NORA` | 21522 | 6cc4c1195391363d48bb41bda54bd8e5 | `(RT)NORA-07:NORA` |
+| `NORA-08.NORA` | 21522 | 6cc4c1195391363d48bb41bda54bd8e5 | `(RT)NORA-08:NORA` |
+| `NORA-09.NORA` | 13558 | 173a3e4356f58c20b73fd80ae3964cb2 | `(RT)NORA-09:NORA` |
+
+Found by the second MON lane (`monb9-2026-12-14.md` section 5) on no floppy, only on the c3 disc images (the
+disc-image fallback of the install rule). Extracted with ndtool (no parity change) from four images, the first archive's
+`c3/2024/WD0-M.IMG` and `HDD/c3_2024_1.img` and the second archive's `SINTRAN-L/HDD/WD0-M.IMG` and
+`RonnyTest/SINTRAN-M/HDD/WD0-M.IMG`: the same bytes on all four. Put in SYSTEM, where the root keeps the PICDISP
+programs and the TAG-NAMES files of round 13. On 8efa9e9 PICDISP-07/08/09 (SYSTEM) then get past the open and print
+"--- HDLC device reserved by another user. --- Waiting for device to be released", then stop at ReserveResource
+(122B) "this device, part or wait flag was not measured" (07 at P=141424, A=155162 D=1 T=3). Sent to MON lane 1.
+
+**DDBTABLES-C:VTM (PED-ENG-J, stops on a file):** question 23.
 
 **The stops, ranked by programs blocked (sintranx a1dcff7):**
 
 | # | What stops | Programs | Sent to |
 |---|---|---|---|
-| 1 | Files on no disc we have: round 14's 16 (TAG-NAMES-nn, PICASSO-DABAS:DATA, ACCOUNT-SER-PROG) and PICDISP-07/08/09, now at NORA-nn:NORA | 19 | questions 7, 15 |
-| 2 | ERROR 24 PRIVILEGED or ILLEGAL INSTRUCTION: 10 the same as lane 2, 3 differ | 13 (3 open) | lane C |
+| 1 | Files on no disc we have: round 14's 16 (TAG-NAMES-nn, PICASSO-DABAS:DATA, ACCOUNT-SER-PROG) and PICDISP-07/08/09 at NORA-nn:NORA (the NORA files were added after the run; those 3 now stop at 122B) | 19 | questions 7, 15 |
+| 2 | ERROR 24 PRIVILEGED or ILLEGAL INSTRUCTION: 11 the same as lane 2, 2 differ | 13 (2 open) | lane C |
 | 3 | NO SUCH SEGMENT NAME: NOTIS programs whose load files were not run in the root | 7 | core, question 12 |
 | 4 | MON 60B from an ND-100 program (ND-500-MON-J, NFS-PLACE-FS/PC/PM-A00, SYSTEM-CONFIG) | 5 | MON lane 1, question 8 |
 | 5 | XMSG 200B: XSCRS with no parameter 2 (COS-XFTRA-E02, VISI-SERVER-A05), XFGST (ID-TSSERVER-B03), XFPRV as UTILITY (COS-COSP-VSX-E02), XROUT letter length (IDB-XREF) | 5 | XMSG lane |
