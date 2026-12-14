@@ -14,7 +14,11 @@ declarations, symbol table and messages; part 2 the expressions and type checks.
 Count over both parts (one main mark per row, counted row by row 2026-12-13: the old line said READ 4,
 FITTED 65, MISSING 13, which the rows did not give): READ 3, FITTED 64, BUILT 2, MISSING 8, not read or not
 settled 7 (brought up to date 2026-12-12 for the messages built since: each row names the probes,
-all in tests/oracle/MANIFEST or tests/oracle100-fe/MANIFEST and equal). The two READ rows of part 1 are `080076A9` and `0800C67E`; seven catcher pieces are
+all in tests/oracle/MANIFEST or tests/oracle100-fe/MANIFEST and equal). 2026-12-14: the rows read or built
+on 2026-12-13 (`k4-g-routines-2026-12-13.md`, PLAN.md K4) carry their new marks: `0801D290`, `0801C462`, labels,
+`0800E41E`, `0800FBE2`, `0800FB98`, `0800B455`, `0800FEC8` READ or BUILT, `0800AA14` BUILT, `0800A1BA` FITTED with
+its message sites read, the DEBUG-MODE command message built. Still MISSING: `0800BC29` (not needed in C) and ","
+as an operator (`0800F15D`); not checked: `0800F104` and the operand-start row "all others". The two READ rows of part 1 are `080076A9` and `0800C67E`; seven catcher pieces are
 READ inside rows marked FITTED (`08004628`, `08004892`, `080049B5`, `080063DC`, `0800972B`,
 `0800E41E` for IF conditions, `0800D344` for refused statements).
 
@@ -98,7 +102,7 @@ Order check table at `08009680`:
 | `0800488A` | inner list; callers IF, CASE, FOR, `08009CFC`, ON | `parse_statements` | FITTED; its catcher `08004892` and `080049B5` are READ (`list_catches`, `missing_end`) |
 | `08004C5A` | order check, keeps the parse state `08008E24`; callers `08004620`, `080063D4`, `08006EFA`, `08008701` | spread over `parse_statements` and `parse_module_items` | FITTED, with READ pieces (`08004EB6`, `08004F42`, `08004F5B`, `08004E40`) |
 | `08004A4B` | called from the check when the module head ends: walks the module's hash table, matches export-state entries (bits 10H-12H = 4) with the outer scope, `08005819` checks the types; EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE | `export_outer_imports` | BUILT (the EXPORT loop `08004B73`-`08004C03`: EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE, PLANC088, probes dcl/K4P199, K4P200, K4P202-K4P204; the first loop `08004A5C`-`08004B6C` with `08005819`: CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT, PLANC090, `import_meets_outer`, probes dcl/K4P209, K4P210, K4P213, K4P224, K4P225, K4P229, equal on G and F; refused by name: two such messages at one head, a routine, types that differ in more than their kind, an outer entry that is no IMPORT) |
-| `0801D290` | once per outer module, from the check (`08004FF3`) and from MODULE; not read | - | not settled |
+| `0801D290` | once per outer module, from the check (`08004FF3`) and from MODULE; with $DEBUG-MODE ON (`080070E0`, `0801D296`) it writes the Symbolic Debugger records and calls `0800500A` nowhere, so it gives no message (`k4-g-routines-2026-12-13.md`) | - (ours writes no debug information) | READ 2026-12-13; nothing to build |
 | `080076A9` | INISTACK INVOCATION MISSING | `parse_statements` | READ |
 | `0800C67E` | expect a kind; names the missing word by searching the current scope for an entry of that kind | `error_expects`, `expect_kw` | READ (catcher); the name comes from `planc_keyword_name` instead (FITTED) |
 | `0800C618`, `0800C652`, `0800C665`, `0800BF1A` | put back one symbol (stack `08008FA4`); read one; peek; the symbol reader | `next`, `peek1`, `eos_back` | FITTED |
@@ -117,9 +121,9 @@ Order check table at `08009680`:
 | ON `0800A060` | expects an error name (2E), list, ENDON (29) | `parse_statement` ON | FITTED |
 | INISTACK `08007B95` | `(`, kind 4, `)`; INVALID ARRAY FOR INISTACK INVOCATION | `check_inistack` (ours makes INISTACK a routine) | FITTED |
 | USING `08009D5C`, ENDUSING `08009F28` | MUST BE A RECORD OR RECORD POINTER, RECORD-TYPE ALREADY PRESENT AT CURRENT LEVEL; ILLEGAL USING-ENDUSING NESTING | `parse_using`, `parse_statement` | FITTED |
-| `0801C462` | kind 37 statement; code generation, not read | - | not settled |
+| `0801C462` | kind 37 statement: the inline assembler of `$*` lines (`k4-g-routines-2026-12-13.md`) | - (row D4 of PLAN.md) | READ 2026-12-13; the work is row D4 |
 | RETURN, ERRETURN | kind 4 routines, so expression statements | keywords in `parse_statement` | FITTED, a different mechanism |
-| labels | not read | `parse_statement` | not settled |
+| labels | the expression statement `0800D33C` places a label (kind 4, class D) whatever follows: ":" expected (`0800D385`), IDENTIFIER ALREADY SPECIFIED/DECLARED (`0800D39B`), GENLDEF (`0801A0F9`) | `parse_label_statement`, `label_placed` | READ and BUILT 2026-12-13 (PLAN.md K4; dcl/K4P231-K4P243, K4P245-K4P250, equal on G and F, in both MANIFESTs; K4P244 finishes on neither) |
 
 ### 3. Declarations, routines, modules
 
@@ -145,7 +149,7 @@ Order check table at `08009680`:
 
 | Real routine | Does | src/fe today | Status |
 |---|---|---|---|
-| `08002203` | command routine: reads the word through `08002094`; help text at `08007ED8` and `08008170`; INVALID/AMBIGUOUS COMMAND, ILLEGAL MODULE TERMINATION, COMMAND NOT PERMITTED WITHIN MODULES, ILLEGAL COMMAND IN MODULE-LIBRARY-MODE / DEBUG-MODE. Calls `08004610`, `0800614B`, `080060F0` (KILL), `0800C1D1`. The table of command words was not read | `command`, `option_command`, `conditional` (`directives.inc`) | FITTED; ILLEGAL MODULE TERMINATION (pre/CMD35, EOF03, EOF04) and COMMAND NOT PERMITTED WITHIN MODULES (pre/QG16, real/RD58, RD60) built; ILLEGAL COMMAND IN MODULE-LIBRARY-MODE / DEBUG-MODE MISSING |
+| `08002203` | command routine: reads the word through `08002094`; help text at `08007ED8` and `08008170`; INVALID/AMBIGUOUS COMMAND, ILLEGAL MODULE TERMINATION, COMMAND NOT PERMITTED WITHIN MODULES, ILLEGAL COMMAND IN MODULE-LIBRARY-MODE / DEBUG-MODE. Calls `08004610`, `0800614B`, `080060F0` (KILL), `0800C1D1`. The table of command words was not read | `command`, `option_command`, `conditional` (`directives.inc`) | FITTED; ILLEGAL MODULE TERMINATION (pre/CMD35, EOF03, EOF04) and COMMAND NOT PERMITTED WITHIN MODULES (pre/QG16, real/RD58, RD60) built; ILLEGAL COMMAND IN DEBUG-MODE built 2026-12-13 (PLANC091, G `08002F2E`, dcl/K4P285, G only: F gives no message); ILLEGAL COMMAND IN MODULE-LIBRARY-MODE read (`08002BE0`, dcl/K4P280, G only) and not built: ours refuses `$MODULE-LIBRARY-MODE ON` by name (`k4-g-routines-2026-12-13.md`) |
 | `0800C1D1` | macro definition; ILLEGAL FORMAL PARAMETER IN MACRO, ILLEGAL PARAMETER REFERENCE IN MACRO BODY | `define_macro` | FITTED |
 | `0800C42C`, `0800C585` | macro call (kind 4B), from the symbol reader and the character reader | `expand_macro`, `read_actuals` | FITTED |
 
@@ -286,13 +290,13 @@ scanner kinds 6 and 8; the routine around `08000A1E`.
 | Real routine | Does | src/fe today | Status |
 |---|---|---|---|
 | `0800E416` / `0800E45A` | read a symbol, jump on its kind through `0800A55C` | `parse_expr`, `parse_operand` | FITTED |
-| `0800E41E` | catcher: skip to kind 18H-2FH, put it back, pass the error on | none (only `expression_catcher_skip` for IF conditions and refused statements, built 2026-10-15) | MISSING in general |
+| `0800E41E` | catcher: skip to kind 18H-2FH, put it back, clear `08008F44`, call `08014227`, pass the error on (`k4-g-routines-2026-12-13.md`) | `expression_catcher_skip`, `stops_catcher` | READ 2026-12-13, as built; what `0800B6B8` holds not read |
 | `0800F143` | operator loop: read a symbol; `(`, kind 4 class B, kinds 33, 34, 35, 39, 3A, 3B, 3F, 40, 41, 44-46 go on, anything else ends | `parse_expr` loop | FITTED |
 | `0800F1B3`-`0800F1BC` | goes on only if the entry's priority is above the current minimum (strict, so left to right). Priority 2-4 also needs `08008F9C` set (meaning not settled) | `binary_strength`, `y->prio < min` | FITTED |
 | `0800F15D` | `,` ends the expression inside a list (`B.18`); otherwise `,` is a binary operator, priority 6, op code 2E | `parse_list` (`,` is never an operator) | MISSING |
 | `0800F1D8`-`0800F1F6` | left operand of class 2 (VOID): ILLEGAL DATA TYPE "<operator>" | `check_binary`, C_VOID | FITTED |
-| `0800FBE2` | puts the symbol back; a result with no type: MISPLACED STATEMENT "" (`0800FBFB`) | none | MISSING |
-| `0800FB98` | kind 0 or 1 after an operand: NOT PREVIOUSLY DECLARED (`0800FBA2`); inside `$` (`08008E2C`) it takes FALSE and goes on | `parse_expr` stops at an identifier that is not a routine | MISSING |
+| `0800FBE2` | puts the symbol back; a result with no type: MISPLACED STATEMENT "" (`0800FBFB`), to the catcher `0800E41E` (`k4-g-routines-2026-12-13.md`) | the MISPLACED STATEMENT "" of `parse.c` (for example dcl/DCL35, K4P14, K4P93-K4P95, K4P100, K4P114, all equal) | READ 2026-12-13; which stored probe reaches it through this site was not traced |
+| `0800FB98` | kind 0 or 1 after an operand: NOT PREVIOUSLY DECLARED (`0800FBA2`), to the catcher `0800E41E`; inside `$` (`08008E2C`) it takes FALSE (`0801147C`) and goes on (`k4-g-routines-2026-12-13.md`) | `parse_expr` stops at an identifier that is not a routine; NOT PREVIOUSLY DECLARED on the stored probes | READ 2026-12-13; the FALSE inside a `$` command not measured |
 | `0800F104` | no operand start: ILLEGAL SYNTAX "<symbol>" (`0800F10E`); inside `$`: FALSE | `parse_operand` | not checked |
 
 ### 2. Operand-start table `0800A55C` (kinds 00-57)
@@ -336,12 +340,12 @@ since 2026-10-15 (LEX40) - READ for that one case.
 
 | Real routine | Does | src/fe today | Status |
 |---|---|---|---|
-| `0800A1BA` (from E416 twice, `0801076E`) | operator version selection: walks the versions (+28H), for each the parameters (+1CH), scores the match (`B.24`: 0 none, 2 fit), keeps the best with tie-breaks on conversion counts (`0800A6EF`-`0800A711`). No fit: ILLEGAL DATA TYPE "<operator>" if the entry's +9 bit 0 is set (`0800A731`), otherwise ILLEGAL DATA TYPE with NO name (`0800A74A`) | `check_binary`, `check_unary`, `check_std`, `check_user_call` (class rules) | MISSING |
-| `0800AA14`, `0800ACB0` | operand against parameter: ILLEGAL DATA TYPE (`0800AAE0`, `0800AB59`, `0800ABF3`) | `value_fits` | MISSING |
+| `0800A1BA` (from E416 twice, `0801076E`) | operator version selection: walks the versions (+28H), for each the parameters (+1CH), scores the match (`B.24`: 0 none, 2 fit), keeps the best with tie-breaks on conversion counts (`0800A6EF`-`0800A711`). No fit: ILLEGAL DATA TYPE "<operator>" if the entry's +9 bit 0 is set (`0800A731`), otherwise ILLEGAL DATA TYPE with NO name (`0800A74A`); codes 17H, 2EH, 2FH to `0800AA14` | `check_binary`, `check_unary`, `check_std`, `check_user_call` (class rules) | FITTED; the six message sites read and traced 2026-12-13 over 252 stored probes (`k4-g-routines-2026-12-13.md`); the scoring loop itself not followed |
+| `0800AA14`, `0800ACB0` | operand against parameter: ILLEGAL DATA TYPE (`0800AAE0` IN, `0800AB59` ",", `0800ABF3` ":") | `range_types_refused`, `in_list_base`, the IN branch of `check_std` (`types.inc`) | BUILT 2026-12-13 for integer and enumeration members (dcl/K4P286-K4P323, in both MANIFESTs); `0800ACB0` (no message) not read; other member classes not measured |
 | `0800AE7A` (21 callers) | type walk, recursive | `class_of`, `same_type` | FITTED |
 | `0800B100` | compatibility: ILLEGAL DATA TYPE (`0800B1E9`), warning path `080050C9` | `value_fits` | FITTED |
-| `0800B455` (12 callers) | ILLEGAL DATA TYPE (`0800B46B`) | not identified | not read |
-| `0800FEC8` | index check: ILLEGAL DATA TYPE (`0800FEE8`) | not checked | not checked |
+| `0800B455` (12 callers) | class check: the class (bits 1CH-1FH of +4) against the one asked for; else ILLEGAL DATA TYPE "<type name>" (descriptor `0800A21C`, `0800B469`-`0800B474`), the error goes up | `type_constant_operand`, `range_types_refused` | READ 2026-12-13 (`k4-g-routines-2026-12-13.md`; dcl/K4P108, K4P300, K4P313-K4P319); not all 12 callers followed |
+| `0800FEC8` | index check: a class other than 4, 5, 7 gives WARNING ILLEGAL DATA TYPE (`0800FEE8`, descriptor `0800A92C`, `080050C9`); class 4 not INTEGER gets a conversion node | `postfix_index` (ND-500 target; F gives no warning) | READ and BUILT 2026-12-13 (dcl/K4P287-K4P289, K4P320-K4P323); six of its seven callers not followed |
 | `0800FC5B` | MONITOR_CALL: INVALID MONITOR CALL NAME (`0800FCF2`), THE MON-CALL-NAMES FILE WAS NOT FOUND (`0800FD0C`), INVALID PARAMETER LIST (`0800FDE6`) | `monitor_call_name` | FITTED |
 | `0800CFB4` | set constant: SET MEMBER OVERLAP (`0800D115`) | `check_set_constant`, `check_members` | FITTED |
 | `0800B69B` (38 callers), `0800B79A` (49), `0800C16C`, `0800B6D1` | integer constant node, typed node (real = entry `080114AC`), string node | lexer + `parse_operand` | FITTED |

@@ -148,6 +148,25 @@ Measured, ours still different (no MANIFEST): MOD inside the start-value list of
 The list reader `08008F46` (element by class through `08008D5B`, jump table `08009E68`) gives these three; which
 of its calls gives each, and why the word is "" in K4P419, was not read.
 
+Read and traced 2026-12-14 (nd500x instruction traces of K4P380 and K4P419 on G): `08008F46` reads one symbol
+(`08008F67`; MOD is kind 4, "1" kind 2) and takes a list only for "(" (kind 30H, `08008F73`-`08008F76`). Any other
+symbol is put back (`08008FC5`) and a string is asked for (`0800C67E` with kind 3CH, `08008FD2`): the first
+message, ILLEGAL SYNTAX "<symbol>"; a number has no name, so "" in K4P419. `0800C67E` puts the symbol back
+(`0800C732`) and no error goes up. The element class check (`0800B455` from `08008FE4`) passes INTEGER; the
+symbol is taken as a string value (`0800900A`, its length word +20H is 0 in both traces, so the count check at
+`080090AF` gives nothing and `080090B1` does not run); the reader returns (`08008D02`), the declaration puts the
+symbol back (`08006D6C`) and it starts the next statement: MISPLACED STATEMENT "<symbol>" and the expression
+statement's ILLEGAL DATA TYPE "MOD" (the infix word with nothing on its left, above). Built in `declare_init`
+(parse.c) for G as F was already built: one level with bounds, plain INTEGER elements, outer level of a module;
+`declare_finish` no longer reads ALIAS or the component MOD behind such a start value. K4P380, K4P419, K4P421
+equal on G and F, in both MANIFESTs. Not measured on G: other element types, no bounds, inside a routine, the end
+of the statement right after ":=".
+
+K4P397 (`INCASE 1 : x`), traced on G 2026-12-14: at `0800D1A3` x's entry (a module-level INTEGER) gives +18H = 0;
+the left end's word (`0800D198`, the constant 1; its value not printed in the trace) compares greater
+(`0800D1A7`, the jump at `0800D1AA` taken), so `0800D1AF` sets no member. What the word +18H
+of a data-element's entry holds (whether it is 0 for every variable) was not read; still refused by name.
+
 ### A start value inside a record (`08006202`)
 
 The declaration reader at ":=" (code 38H, `08006B28`) asks `08006202` whether a start value may stand here;

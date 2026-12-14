@@ -7640,6 +7640,27 @@ static void declare_init(parser *p, decl_state *s)
     }
     f_word = p->res->opt.data_layout == 100 && !is_punct(p, '(') &&
                  tk(p)->kind != PLANC_TOK_STRING;
+    /* PLANC-500 G, read in nd500/planc-500-g00.asm and followed in nd500x traces of probes
+     * dcl/K4P380 (":= MOD 1, 2, 3") and K4P419 (":= 1, MOD 2, 3"): the array reader `08008F46`
+     * reads one symbol (`08008F67`) and takes a list only for "(" (kind 30H, `08008F73`-
+     * `08008F76`); any other symbol is put back (`08008FC5`) and a string is asked for
+     * (`0800C67E` with kind 3CH, `08008FD2`): ILLEGAL SYNTAX "<symbol>" (a number has no name:
+     * ""), the symbol put back (`0800C732`) and no error going up. The element class is checked
+     * (`0800B455` from `08008FE4`, INTEGER is class 4 and passes); at the one level the symbol
+     * is taken as a string value (`0800900A`) whose length word +20H is 0 in both traces, so the
+     * count check `080090AF` gives nothing; the reader returns (`08008D02`), the declaration
+     * puts the symbol back (`08006D6C`) and it starts the next statement. The same as F
+     * above. Taken on G only where traced: one level with bounds, plain INTEGER elements, at
+     * the outer level of a module; other element types, an array of arrays (start_value_shape)
+     * and an array without bounds go the old way. */
+    if (!f_word && p->res->opt.data_layout != 100 && type->kind == TY_ARRAY && s->bounded &&
+        y && y->nbounds == 1 && type->base && type->base->kind == TY_INTEGER &&
+        !type->base->has_range && type->base->bits == 0 && !type->packed &&
+        !p->res->routine && !is_punct(p, '(') && tk(p)->kind != PLANC_TOK_STRING &&
+        !is_eos(p))
+    {
+        f_word = 1;
+    }
     if (type->kind == TY_ARRAY && !p->res->routine &&
         (f_word || (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN) ||
          (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))))
@@ -7799,7 +7820,10 @@ static void declare_finish(parser *p, decl_state *s)
     fe_sym *y = s->y;
     fe_type *type = s->type;
     const planc_token *name = s->name;
-    if (accept_kw(p, PLANC_KW_ALIAS))
+    /* p->resume set by the start value (declare_init): the declaration has ended and the word
+     * left starts the next statement (PLANC-500 G `08006D34`-`08006D6C` put it back), so it is
+     * neither ALIAS nor the component MOD here (probes dcl/K4P380, K4P421: ":= MOD 1"). */
+    if (!p->resume && accept_kw(p, PLANC_KW_ALIAS))
     { /* M-031 */
         if (tk(p)->kind == PLANC_TOK_STRING)
         {
@@ -7814,7 +7838,8 @@ static void declare_finish(parser *p, decl_state *s)
             error_syntax(p);
         }
     }
-    if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 && p->sc && type)
+    if (!p->resume && tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 &&
+        p->sc && type)
     { /* record component MOD (RM 5167). It binds to the name just before it, and each
        * name of a list may have its own (probe tests/oracle/dcl QF04); the value is an
        * expression worked out at compile time: "d MOD 2+2" is MOD 4 with no message on
