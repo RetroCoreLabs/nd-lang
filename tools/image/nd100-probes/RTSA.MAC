@@ -1,0 +1,33 @@
+% RTSA - ND-100 probe: MON 105B StopRTProgram with RTProgram 0 from a background (terminal) program, the call
+% UE-PSERVER-C03 gives at 146251B (test-system round 14: list word 0). Prints CR LF S, gives the call, prints E
+% if it comes back at P+1 (F if at P+2), then MON 0. "S" alone and @ means the call ended the program.
+% Subroutines from MONSO.MAC.
+START,  JPL     NL
+        SAA     123
+        JPL     OUT
+        LDA     KPAR
+        MON     105
+        JMP     BACK1
+        SAA     106
+        JPL     OUT
+        MON     0
+BACK1,  SAA     105
+        JPL     OUT
+        MON     0
+KPAR,   PAR
+PAR,    P0
+P0,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL
