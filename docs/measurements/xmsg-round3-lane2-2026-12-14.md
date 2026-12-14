@@ -80,8 +80,24 @@ E N 000010 000000 177752 000000    XFCLS 10B: XEIPN, case C had closed it
 F N 000000 000000 177743 000000    XFCLS A 0, none open
 ```
 
-XFCLS of port 0 closed the port opened last (10B), not the first. Whether that is "the last opened" or
-"the highest number" is not told apart by these two ports.
+XFCLS of port 0 closed the port opened last (10B), not the first.
+
+### MXRD: the port opened last, or the highest?
+
+`tools/image/nd100-probes/MXRD.MAC`:
+
+```
+A N 000007 000000 000001 000000    XFOPN: port 7
+B N 000010 000000 000001 000000    XFOPN: port 10B
+C N 000007 000000 000001 000000    XFCLS 7
+D N 000007 000000 000001 000000    XFOPN: port 7 again, now opened last
+E N 000000 000000 000001 000000    XFCLS A 0
+F N 000010 000000 000001 000000    XFCLS 10B: still open, T 1
+G N 000007 000000 177752 000000    XFCLS 7: XEIPN, case E had closed it
+H N 000000 000000 177743 000000    XFCLS A 0, none open
+```
+
+XFCLS of port 0 closes the port opened last (7 here, the lower number), not the highest.
 
 ### Not probed in this round
 
