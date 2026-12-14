@@ -53,3 +53,29 @@ for SYSTEM the check is compulsory.
 Built in ndmonlib eef8bc0: 70B DELETE-USERS-FILES as SYSTEM with no file matching prints nothing, P+1 (test
 test_command_files MPBV). Files matching (the question on the terminal) and users other than SYSTEM stop by name.
 INSTALL-UNIQ runs it as a user other than SYSTEM (BUGS M140), so it still stops there.
+
+## 4. APPEND-SPOOLING-FILE to LINE-PRINTER through 70B (probe MPBW, ndmonlib BUGS M145)
+
+`tools/image/nd100-probes/MPBW.MAC`, D T X loaded 1 2 3, A the text. Run `~/lb9-work/pr-MPBW2`, typed `HELLO'` and
+then `N` after 3 quiet seconds each (RUN_INPUT); the console as `session.log`:
+
+```
+000001: N 000024 000001 000002 000003
+000002:TEXT (TERMINATED WITH '): HELLO'
+PRINTING MESSAGE INDEPENDANT OF SPOOLING CONDITIONS? N
+ N 000041 000001 000002 000003
+000003:OUTPUT FILE:
+USER BREAK AT    2176B
+```
+
+| Case | Line | What happened |
+|---|---|---|
+| 01 | `CREATE-FILE QQW1:DATA,0` | nothing printed, P+1 |
+| 02 | `APPEND-SPOOLING-FILE LINE-PRINTER QQW1:DATA,1,` | asked `TEXT (TERMINATED WITH '): ` on the terminal, then `PRINTING MESSAGE INDEPENDANT OF SPOOLING CONDITIONS? ` (the manual's fifth parameter, printing message?); after N, nothing more, P+1, A D T X as loaded |
+| 03 | `LIST-SPOOLING-QUEUE LINE-PRINTER` | asked `OUTPUT FILE: ` and waited; ESCAPE after 60 s gave USER BREAK |
+
+In the first run (`~/lb9-work/pr-MPBW`, only `HELLO'` typed) the call waited at the second question. So the
+queue entry is made only after two questions on the terminal (a text ending in an apostrophe can never be in the 70B
+line, which the apostrophe itself ends). What the queue then holds was not seen: case 03 needs an output file (next
+probe: `LIST-SPOOLING-QUEUE LINE-PRINTER,TERMINAL`). Nothing built; the questions on the terminal from a 70B call and
+the spooling queue are not in ndmonlib, and APPEND-SPOOLING-FILE to LINE-PRINTER still stops by name.
