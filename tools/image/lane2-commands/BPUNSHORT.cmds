@@ -1,0 +1,41 @@
+# BPUNSHORT: LOAD-BINARY and PLACE-BINARY of a :BPUN whose block ends before its word count.
+# Probes LBA LBP LBT LBO LBK LBW and four test-root files; docs/measurements/bpun-short-block-2026-12-14.md
+@ *$|[:?] *$	10	PLACE-BINARY LBA
+@ *$|[:?] *$	10	PLACE-BINARY LBP
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBT
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBA
+@ *$|[:?] *$	10	LOAD-BINARY LBO
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBA
+@ *$|[:?] *$	10	LOAD-BINARY LBK
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBA
+@ *$|[:?] *$	10	LOAD-BINARY LBW
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBA
+@ *$|[:?] *$	10	PLACE-BINARY LBT
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	20	LOAD-BINARY CONFIGURATIO-C08
+ESC	10
+@ *$|[:?] *$	20	LOAD-BINARY INSTRUCTION-B
+ESC	10
+@ *$|[:?] *$	20	LOAD-BINARY MEMTOF-2326A
+ESC	10
+@ *$|[:?] *$	20	LOAD-BINARY RONNY
+ESC	10
