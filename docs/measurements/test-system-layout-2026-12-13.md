@@ -219,7 +219,9 @@ partly by the way of counting. Details: Round 12 below.
    measured the same on lane 2: the 7 NOTIS rows with NO SUCH SEGMENT NAME (round 15) come only from load files
    not yet run. A load file run as NOTIS is refused with PROTECTED COMMAND; as SYSTEM,
    `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,` makes the segment, and then DRAW0-B04 and NOTIS-DRAW-B start. Option (a)
-   would also run BG-100-DUMP-C, DS-LOAD-SW-D04 and WP-100-DUMP-N (under NOTIS), as SYSTEM.
+   would also run BG-100-DUMP-C, DS-LOAD-SW-D04 and WP-100-DUMP-N (under NOTIS), as SYSTEM. Core round 36
+   (`core-round36-2026-12-14.md` section 3) ran all four on a copy of the root and lists the steps. DS-LOAD-SW-D04
+   needs ndmonlib 35d5c67 in the build.
 
 13. **The XMSG link to the D100 in the owner's root (`~/sintranx-test/root/SINTRANX/settings/XMSG.json`).** That
    file holds a link (`"mode": "connect"`, port 10362, remote name D100) to the D100 machine. The rule is that no test run ever links to the D100, so every test copy of the root has
@@ -319,6 +321,21 @@ partly by the way of counting. Details: Round 12 below.
    75 MB disc; (c) keep stopping the program by name. Blocks: INST-BASY-I05 stops at that call until this is
    decided. Disc numbers 1 to 18 (empty) and the numbers past the end of the table are already built. Related to
    question 21 (the same disc name).
+
+23. **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
+   section 1).** 32 of the programs that print nothing (FILE-MAN-PRI-B00 and others) go round a small loop for ever.
+   In each turn they call SINTRAN's 323B, which puts a shared program segment over part of the program's memory.
+   While 323B runs, SINTRAN switches ESCAPE off for that terminal and switches it back on at the end. An ESCAPE typed
+   while it is off is kept as an ordinary character, not as a break (measured 2026-12-12,
+   `escape-during-323b-loop-lane2-2026-12-12.md`). On real SINTRAN (lane 2) these programs spend nearly all their
+   time inside 323B, so nearly every ESCAPE is lost. This round, from a terminal that is not the console, 5 ESCAPEs
+   in about 6 minutes did not stop FILE-MAN-PRI-B00. sintranx follows the same rule, but its 323B takes no time,
+   so nearly every ESCAPE lands between two calls and stops the program at once. Options: (a) (recommended) keep
+   sintranx as it is: the rule is the same, only the timing differs; it is written down as a difference in timing; (b) make sintranx's 323B take as
+   long as the real one, so that ESCAPE is lost as on real SINTRAN. That needs a measurement of where the time goes
+   on lane 2. Reading the SINTRAN source, each such call writes the program's memory back to the swap disc, but
+   that this is where the time goes is a GUESS, NOT VALIDATED. It would make those 32 programs impossible to stop
+   with ESCAPE.
 
 
 ## What the manuals say
