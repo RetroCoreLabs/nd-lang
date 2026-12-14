@@ -1,0 +1,18 @@
+# LB7S: two debugger slots (BUGS M113). SYSTEM makes the machine available, then DEBUGGER on terminal 1
+# (SYSTEM), DEBUGGER on terminal 39 (LANE2), DEBUGGER again on terminal 1, a third time on terminal 39.
+# Run: LANE2_TELNET_PORT=auto, LANE2_FILES DEBUGGER:PROG on SYSTEM. docs/measurements/lane-b-round7-2026-12-14.md
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	SYSTEM\r\r
+^@	30	SET-AVAILABLE
+@	60	DEBUGGER
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	LANE2\r\r
+2:@	60	(SYSTEM)DEBUGGER
+SLEEP	5
+@	60	DEBUGGER
+2:@	60	(SYSTEM)DEBUGGER
+SLEEP	5
+2:ESC	20
+2:KEYS	20	LOGOUT\r

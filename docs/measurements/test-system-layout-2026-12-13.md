@@ -146,7 +146,10 @@ partly by the way of counting. Details: Round 12 below.
    Options: (a) (recommended, what SINTRAN does) sintranx keeps each terminal's block in its root between starts,
    as a real pack does; (b) leave it at 0 after every start of sintranx. What changes: only the address
    COS-FAU-VSX-E03 prints in its stack-overflow message as the first program (sintranx `027765B`, lane 2
-   `027111B`). Nothing else is blocked by this.
+   `027111B`), and DMAC-1915E after HELP as the first program (sintranx `ERROR 24 AT 126311; ILLEGAL
+   INSTRUCTION`, lane 2 runs on): lane B round 7 found its memory differs from lane 2 only in the three words
+   where it keeps its start registers (lane 2 D 124B, T 1027B, X 24B, B 201B; sintranx 0), see
+   `lane-b-round7-2026-12-14.md` section 1. Nothing else is blocked by this.
 
 11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
    LOADER command WRITE-SEGMENT prints, for each segment, its "MASS ADDR.": the page in SINTRAN's segment file

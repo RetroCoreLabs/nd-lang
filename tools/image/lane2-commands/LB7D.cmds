@@ -1,0 +1,8 @@
+# LB7D: DMAC-1915E as SYSTEM, the first program of the log-in, with ND100X_GUEST_MON_DUMP at its first MON 1B
+# (lane B round 7): its name and HELP, each typed when the console has been quiet for 2 s, 40 s, ESCAPE.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES DMAC-1915E:PROG on SYSTEM, ND100X_GUEST_MON_DUMP=1@143447:FILE or
+# ND100X_GUEST_MON_TRACE=1. docs/measurements/lane-b-round7-2026-12-14.md
+KEYS	30	DMAC-1915E\r
+KEYS	20	HELP\r
+SLEEP	40
+ESC	20
