@@ -1,0 +1,7 @@
+# LB6D: DMAC-1915E as SYSTEM, the first program of the log-in (lane B round 6): its name and HELP, each typed
+# when the console has been quiet for 2 s, then 150 s with nothing typed, then ESCAPE.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES DMAC-1915E:PROG on SYSTEM.
+KEYS	30	DMAC-1915E\r
+KEYS	20	HELP\r
+SLEEP	150
+ESC	20

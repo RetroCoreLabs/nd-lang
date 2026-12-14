@@ -1,0 +1,22 @@
+# LB6R: the phase-2 rows of the test system as SYSTEM, one after another in one log-in (lane B round 6): each
+# program, HELP, ESCAPE. Run: ND_WORK_USER=SYSTEM, LANE2_FILES CC-COM-100, DEBUGGER, DMAC-1915E, FMAC-1920C,
+# PLANC-100-B-I01 and ND-500-MON-J (:PROG) on SYSTEM. A program run after another can end differently from its
+# run as the first program of a log-in (DMAC-1915E: LB6D), and after PLANC-100-B-I01 the terminal took nothing.
+@|:|\?|>	60	CC-COM-100
+.	20	HELP
+ESC	20
+@|:|\?|>	60	DEBUGGER
+.	20	HELP
+ESC	20
+@|:|\?|>	60	DMAC-1915E
+.	20	HELP
+ESC	20
+@|:|\?|>	60	FMAC-1920C
+.	20	HELP
+ESC	20
+@|:|\?|>	60	PLANC-100-B-I01
+.	20	HELP
+ESC	20
+@|:|\?|>	60	ND-500-MON-J
+.	20	HELP
+ESC	20

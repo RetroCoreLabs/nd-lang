@@ -1,0 +1,6 @@
+# LB6F: FMAC-1920C as SYSTEM, the first program of the log-in (lane B round 6): its name and HELP, each typed
+# when the console has been quiet for 2 s, then ESCAPE.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES FMAC-1920C:PROG on SYSTEM.
+KEYS	30	FMAC-1920C\r
+KEYS	20	HELP\r
+ESC	20

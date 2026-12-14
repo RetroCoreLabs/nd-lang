@@ -1,0 +1,5 @@
+# LB6P: the probe PMPBL (tools/image/nd100-probes/MPBL.MAC) as SYSTEM, then ESCAPE at its last case, which asks
+# for a text (lane B round 6). Run: ND_WORK_USER=SYSTEM, LANE2_FILES PMPBL:PROG on SYSTEM (the program
+# lane2-nd100.sh made).
+@	60	PMPBL
+ESC	20
