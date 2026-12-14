@@ -112,6 +112,30 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    COS-FAU-VSX-E03 prints in its stack-overflow message as the first program (sintranx `027765B`, lane 2
    `027111B`). Nothing else is blocked by this.
 
+11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
+   LOADER command WRITE-SEGMENT prints, for each segment, its "MASS ADDR.": the page in SINTRAN's segment file
+   on the disc where the segment's pages are kept. Real SINTRAN III gives out those pages in order (measured on
+   lane 2, run TCL2: TCPPS at 17763B, the next segment at 17763B plus TCPPS's 45B pages = 20030B, and so on).
+   sintranx keeps no segment file, so it has no such address, and the line stops by name. Options:
+   (a) (recommended) sintranx keeps a real segment file of its own in its root, laid out the way SINTRAN's is,
+   so the address printed is a real place in that file; costs building that file in ndmonlib, and the first
+   address is sintranx's own, not the lane-2 pack's 17763B; (b) leave WRITE-SEGMENT stopped by name. Blocks:
+   `TCP-IP-LO-D02:MODE` from WRITE-SEGMENT TCPPS on (and with it the TCP-IP install).
+
+12. **Running the NOTIS load files in the owner's own root (round 27).** NOTIS-DRAW-B and NOTIS-IR each have a
+   load file (`DUMP-DRAW-B-100:MODE`, `IR-100-DUMP-G:MODE`) that makes the program's segments. On a copy of the
+   owner's root both programs then reach their prompts; in the owner's root itself the load files have not been
+   run, so the programs there do not start. Options: (a) (recommended) Claude runs the two load files in
+   `~/sintranx-test/root` with sintranx closed, after a backup copy of the root, and Ronny's build is updated
+   to one that has the page fix; (b) Ronny runs them himself; (c) leave the owner's root as it is. Blocks:
+   NOTIS-DRAW-B and NOTIS-IR in the owner's own test system.
+
+13. **The XMSG link to the D100 in the owner's root (`~/sintranx-test/root/SINTRANX/settings/XMSG.json`).** That
+   file holds a link (`"mode": "connect"`, port 10362, remote name D100) to the D100 machine. The rule is that no test run ever links to the D100, so every test copy of the root has
+   that link taken out first. Options: (a) (recommended) take the link out of the owner's root as well, so the
+   root is safe to test in directly; (b) keep it, because Ronny uses it himself; test copies go on removing it.
+   Blocks: nothing now; question 12 option (a) is only safe after this one.
+
 
 ## What the manuals say
 
