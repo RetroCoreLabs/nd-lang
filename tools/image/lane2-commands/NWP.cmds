@@ -1,0 +1,20 @@
+# NWP: NOTIS-WP (N09) made as the NOTIS load file WP-100-DUMP-N:MODE makes it (DUMP-PROGRAM-REENTRANT of WP-PRINT,
+# LOAD-REENTRANT-SEGMENT of WP-EDITOR, WP-CMD, WP-RES, WP-IO, WP-SPOL, DUMP-PROGRAM-REENTRANT of WP-MAIN) as SYSTEM,
+# then a log-in as NOTIS (no User Environment on the pack) and NOTIS-WP started, a terminal-type question answered
+# 93: does SINTRAN III L print "You must log in via USER-ENVIRONMENT" as sintranx does?
+# Run: base = a copy of ND5000.IMG with user NOTIS added and the WP-*-N09:PROG files of the sintranx test root put
+# there; ND_WORK_USER=SYSTEM.
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT WP-PRINT (NOTIS)WP-PRINT-N WPPRINN
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)WP-EDITOR-N WPEDITN
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)WP-CMD-N WPCMDN
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)WP-RES-N WPRESN
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)WP-IO-N WPION
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)WP-SPOL-N WPSPOLN
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-WP (NOTIS)WP-MAIN-N0 WPMAINN
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(EXIT|ENTER) *$	30	LOGOUT
+KEYS	10	\033
+KEYS	20	NOTIS\r\r
+(\*|:|[?]|@|>) *$	60	NOTIS-WP
+(\*|:|[?]|@|>) *$	60	93
+(\*|:|[?]|@|>) *$	30

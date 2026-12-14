@@ -1,0 +1,11 @@
+# NCA: NOTIS-CALC (Swedish D03) made as the NOTIS load file NCALC-DMP-SW-D03:MODE makes it (DUMP-PROGRAM-REENTRANT of
+# NCALC-S1, LOAD-REENTRANT-SEGMENT of NCALC-S2), then started, a terminal-type question answered 93, to see what
+# SINTRAN does where sintranx ends it with ERRCODE 56B.
+# Run: base = a copy of ND5000.IMG with user NOTIS added and NCALC-S1/S2-SW-D03:PROG of the sintranx test root put
+# there; ND_WORK_USER=SYSTEM.
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03 (NOTIS)NCALC-S1-SW-D03:PROG NC1SWD
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)NCALC-S2-SW-D03:PROG NC2SWD
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@|>) *$	60	NOTIS-CALC-SW-D03
+(\*|:|[?]|@|>) *$	60	93
+(\*|:|[?]|@|>) *$	30	

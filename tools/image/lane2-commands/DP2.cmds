@@ -1,0 +1,17 @@
+# DP2: DUMP-PROGRAM-REENTRANT with two parameters (no segment name), as TCP-IP-LO-D02 types it for
+# TELNET-CLIEN-D; PRLS as a command and from PO-STOP-D02 0. Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack
+# lane2-nd100.sh left after MONSV.MAC, LANE2_FILES TELNET-CLIEN-D01:PROG and PO-STOP-D02:PROG on SYSTEM.
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT TELNET-CLIEN-D (SYSTEM)TELNET-CLIEN-D01:PROG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT SVTWO (SYSTEM)PMONSV
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	SVTWO
+ESC	10	
+(\*|:|[?]|@) *$	30	TELNET-CLIEN-D
+ESC	10	
+(\*|:|[?]|@) *$	30	PRLS
+(\*|:|[?]|@) *$	30	PRLS 0
+(\*|:|[?]|@) *$	60	PO-STOP-D02 0
+ESC	10	
+(\*|:|[?]|@) *$	30	LOGOUT

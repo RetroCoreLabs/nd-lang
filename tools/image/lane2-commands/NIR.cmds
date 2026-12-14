@@ -1,0 +1,14 @@
+# NIR: NOTIS-IR (Swedish G03) made as the NOTIS load file IR-100-DUMP-G:MODE makes it (LOAD-REENTRANT-SEGMENT of
+# IR-START, IR-EDIT, IR-SERO and IR-DB, then DUMP-PROGRAM-REENTRANT of IR-MAIN), then started, a terminal-type question
+# answered 93, to see what SINTRAN does where sintranx stops with a page fault at P=003032B.
+# Run: base = a copy of ND5000.IMG with user NOTIS added and the IR-*-SW-G03:PROG files of the sintranx test root put
+# there; ND_WORK_USER=SYSTEM.
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-START-SW-G IRSTSWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-EDIT-SW-G IREDSWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-SERO-SW-G IRSESWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-DB-SW-G IRDBSWG
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-IR-SW-G,(NOTIS)IR-MAIN-SW-G,IRMASWG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@|>) *$	60	NOTIS-IR-SW-G
+(\*|:|[?]|@|>) *$	60	93
+(\*|:|[?]|@|>) *$	30	
