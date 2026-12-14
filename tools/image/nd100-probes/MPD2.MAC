@@ -1,0 +1,43 @@
+% MPD2 - ND-100 probe: MON 2B OutByte to logical device 2, as (TCP-IP)TCPP-D02 writes its banner (T 2,
+% read in its sintranx monitor-call log of round 4). Prints "1" to device 1, then "2" CR LF to device 2,
+% then "3" to device 1, and for each call " N" (P+1) or " S" (skip) on device 1, then A.
+% Run it on a terminal other than the console to see where device 2 goes.
+START,  SAA     61
+        SAT     1
+        JPL     PUT
+        SAA     62
+        SAT     2
+        JPL     PUT
+        SAA     15
+        SAT     2
+        JPL     PUT
+        SAA     12
+        SAT     2
+        JPL     PUT
+        SAA     63
+        SAT     1
+        JPL     PUT
+        MON     0
+PUT,    STA     CH
+        COPY    SL DA
+        STA     PRET
+        LDA     CH
+        MON     2
+        JMP     PN
+        SAA     123
+        JMP     PP
+PN,     SAA     116
+PP,     STA     LET
+        SAA     40
+        SAT     1
+        MON     2
+        JMP     *+1
+        LDA     LET
+        SAT     1
+        MON     2
+        JMP     *+1
+        JMP I   PRET
+PRET,   0
+LET,    0
+CH,     0
+)FILL

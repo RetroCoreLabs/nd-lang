@@ -1,0 +1,21 @@
+# MFT3: TCPP-D02 as TCP-IP on terminal 1 with the test system's (SYSTEM)AIP-*:SYMB files on the pack (in MFT2 the
+# pack had none and TCPP-D02 printed No Eth. controller found in AIP-CONFIG file); probe MPD2 (MON 2B to device 2)
+# as SYSTEM on terminal 2. Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT=auto, LANE2_FILES PMPD2:PROG, TCPP-D02:PROG
+# and the AIP files on SYSTEM. docs/measurements/moncall-125b-monb4-2026-12-14.md
+@	30	SET-AVAILABLE
+@	30	CREATE-USER TCP-IP
+@	30	GIVE-USER-SPACE PACK-ONE:TCP-IP 2000
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	30	PMPD2\r
+2:KEYS	15	LOGOUT\r
+KEYS	15	LOGOUT\r
+KEYS	10	\r
+ESC	20	
+KEYS	15	TCP-IP\r\r
+@	60	COPY-FILE "TCPP-D02:PROG",(SYSTEM)TCPP-D02:PROG
+KEYS	90	(TCP-IP)TCPP-D02\r
+SLEEP	30	
+KEYS	10	\033
+@	20	WHO-IS-ON
