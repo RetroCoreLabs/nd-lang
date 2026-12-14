@@ -336,6 +336,26 @@ sintranx per row, each row run as its round-12 user:
 | TCPP-D02 (TCP-IP) | MON 125B not built | stops at ForceRelease 125B: only user SYSTEM with the measured devices and flags was measured |
 | PICDISP-07 (SYSTEM) | (round 13 above) | the same WriteToFile 120B stop |
 
+**The 14 XMSG rows on sintranx 520a0d7** (ndmonlib 19a3bfb, nd100x 94f2f2e; built Release into
+`~/sintranx-test/build-20261214-p13x`. Its CI was still running when this was written, so start.sh stays on 67daf6e).
+Same root copy, one sintranx per row, each as its round-12 user:
+
+| Program (user) | 520a0d7 |
+|---|---|
+| FTP-CLIEN-D01, TELNET-CLIEN-D01 (TCP-IP) | NO ROUTINEERROR HANDLER, ERRETURN=000056B, @ (as lane 2, round 12 lane-2 run) |
+| FTP-SERVER-C07 (TCP-IP), TCCOM (SYSTEM) | print nothing and hold the terminal; ESCAPE gives USER BREAK AT 100064B / 23264B. Lane 2 not run for these |
+| ECHOMA, ECHOPL, ECHOUD (SYSTEM) | `ESINI (SLINIT) FAILED, -STATUS -20229` / `SLinit status 20229`, back at @. Lane 2 not run |
+| FINGER (SYSTEM) | "SLinit not ready, retrying in 10 s, status 20229"; ESCAPE gives USER BREAK AT 72606B. Lane 2 not run |
+| COS-XFTRA-E02 (UTILITY) | new stop: 200B XSCRS *XFTRA without parameter 2 and parameter 3 = 1, not measured |
+| VISI-SERVER-A05 (SYSTEM) | the same: XSCRS *VISSERVER, not measured |
+| IDB-XREF (SYSTEM) | new stop: 200B XFGET (T 100002B, A 36B, D 6057B, X 100000B) not built |
+| ID-TSSERVER-B03 (NOTIS) | the same: XFGST not built |
+| COS-COSP-VSX-E02 (UTILITY) | the same: XFPRV from a user other than SYSTEM |
+| PC-FT-B00 (UTILITY) | the same: XFCLS of port 0, not measured |
+
+So 8 of the 14 now get past 200B. FTP-SERVER-C07, TCCOM, the three ECHO programs and FINGER have not been run on
+lane 2, so whether their new answers are right is not known.
+
 From lane B (its round 6, `docs/measurements/lane-b-round6-2026-12-14.md`): an empty command name in CallCommand
 70B is built in ndmonlib 0d18fec. UE-RUN-NO-B02 has to be run again on a build that has it. APPEND-SPOOLING-FILE
 is not built (ndmonlib BUGS M145).
