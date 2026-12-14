@@ -562,6 +562,15 @@ static void start_token(planc_token *t, planc_tok_kind kind, const cchar *first)
 static void finish_token(lexer *lx, planc_token *t)
 {
     t->length = lx->st.pos - t->offset;
+    if (t->kind == PLANC_TOK_EOS && t->sub == '\n' && t->length > 1)
+    {
+        /* A line end is one character of the source whatever bytes end the line: CR LF (a file
+         * checked out on Windows) and LF give the same token. Without this a message placed
+         * on a line end inside a macro expansion, which carries the call's position but the
+         * body's length, was one column wider on Windows (tutorial ch15/T1505, modern marker
+         * "^~" instead of "^"). */
+        t->length = 1;
+    }
     stamp(lx, t);
     if (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_MACRO)
     {
