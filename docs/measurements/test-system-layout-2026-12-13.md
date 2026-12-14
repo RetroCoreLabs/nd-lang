@@ -417,11 +417,7 @@ PLANC-100-B-I01 (the root held the damaged copy; round 8's PLANC-100 test passed
 TELEFIX-A-TRAN-C, UUU:BPUN; TCP-IP FTP-CLIEN-D01, FTP-SERVER-C07, FTPRT-D02, PO-PWRFAIL-D02, RSH-CLIEN-D01,
 TCP-SER-B0..B3-D02, TCPIP-MONITOR, TCPP-D02, TELNET-CLIEN-D01. Kept, because c3-recovered holds the same bytes:
 SYSTEM J, MON321; TCP-IP PO-STOP-D02. The other 7 files equal to 1325.img are not cross-linked and not all zero.
-They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay.
-Where the TCP-IP files come from now (round 11, md5 of each root file against the same file on WD0-TCP.IMG in the
-owner's TCP-M folder; the image's md5 64066f666b equals the round-10 copy): all 13 TCP-IP files named above (the 12
-replaced from c3-recovered and PO-STOP-D02) are byte-equal to WD0-TCP.IMG, so the TCP-IP programs in the root are the
-TCP-M copies, as the owner's rule asks. Nothing was replaced. (The task named 14 files; the list above holds 13.) The lists and both
+They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay. The lists and both
 fsck reports are in `~/p9-evidence/HDD-1325/`. PLANC-100-A-I01 in the root matches neither 1325.img nor c3-recovered; where it came from
 was not looked at.
 
