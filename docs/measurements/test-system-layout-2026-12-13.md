@@ -335,7 +335,7 @@ partly by the way of counting. Details: Round 12 below.
    no sintranx running), the exact name the program asks for; (b) Claude copies the floppy's `DDBTABLES-C08:VTM`
    under the name `DDBTABLES-C:VTM`; (c) leave it out. Blocks: PED-ENG-J in the owner's test system.
 
-23. **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
+24. **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
    section 1).** 32 of the programs that print nothing (FILE-MAN-PRI-B00 and others) go round a small loop for ever.
    In each turn they call SINTRAN's 323B, which puts a shared program segment over part of the program's memory.
    While 323B runs, SINTRAN switches ESCAPE off for that terminal and switches it back on at the end. An ESCAPE typed
