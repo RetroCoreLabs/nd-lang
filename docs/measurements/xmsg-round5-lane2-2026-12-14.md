@@ -185,3 +185,33 @@ D N 101033 000000 000020 000000    T 20B A 1: NILLF (A 1 is a valid function, so
 
 So the function is the saved **T**, and lane2-nd100.sh's probes run before the boot job has started the
 NUCLEUS (any 347B probe must go through lane2-commands.sh).
+
+## 5. A non-secure XSLET to a name nobody holds comes back XRUNN
+
+Why: NFS-FSTAD-A00 sends a letter to `*TADADM` with XFSND 002014B (XFROU alone, not secure), then waits
+for the answer. On sintranx it waited for ever, because ndmonlib threw away a non-secure letter to a name
+nobody holds. That rule came from probe MONXS (2026-12-05). MONXS read with an XFRCV that does not wait,
+straight after the send, so it read before XROUT had answered.
+
+In a guest MON trace of NFS-FSTAD-A00 on lane 2 (lane C round 13), XROUT reads the letter itself. It writes
+it back with byte 1 = 2 and sends it with XFSND 004014B.
+
+Probe `tools/image/nd100-probes/MXRO.MAC`, run as SYSTEM on lane 2 (`lane2-nd100.sh`). Run folder:
+`~/x5-work/mxo` in WSL. Each case lists A D T X after the call. After each XFREA come the words read.
+
+| Case | Call | A D T X after |
+|---|---|---|
+| A | XFOPN | 7 0 1 0 |
+| C, D | XFWRI 14 bytes (XSLET to `*CHAT`), XFSND 002014B | T 1, A 1 |
+| E | XFRCV 100015B (waits) | T 2 (XMROU), X 16B |
+| F | XFREA 16B | 075402 000010 177405 ...: byte 1 changed from 101B to 2 (XRUNN); the rest is as sent |
+| I, J | XFWRI 13 bytes (NFS-FSTAD-A00's letter: 00 41 00 09 FF 07 `*TADADM`), XFSND 002014B | T 1, A 1 |
+| K | XFRCV 100015B | T 2, X 15B |
+| L | XFREA 15B | 000002 000011 177407 ...: byte 1 = 2 (XRUNN) |
+
+Result: the letter comes back whole, as the secure one does. Byte 1 is XRUNN, the message type is XMROU,
+and it has the same length as sent.
+
+ndmonlib fab5c9e builds it: XROUT answers XRUNN whether the letter is secure or not. If the sender's port
+is closed, it stops by name, because that case is not measured. Seven checks in test_xmsg and test_calling
+failed before the change.

@@ -1,5 +1,8 @@
 # XMSG on lane 2: a letter sent with XFROU alone (2026-12-05)
 
+Corrected 2026-12-14: the letter does come back XRUNN. The XFRCV here does not wait and ran before
+XROUT had answered. See `xmsg-round5-lane2-2026-12-14.md` section 5 (probe MXRO).
+
 Lane 2: SINTRAN III VSX/500 L with XMSG M00 on nd100x (`tools/image/lane2-nd100.sh`, the real MAC
 FMAC-1408D and BRF-LINKER C01 of the pack), a private copy of `ND5000.IMG`. Run by Claude for the
 owner. Probe `tools/image/nd100-probes/MONXS.MAC`; MAC gave no diagnostic and no undefined symbol.
