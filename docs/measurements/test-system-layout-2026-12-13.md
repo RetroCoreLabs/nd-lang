@@ -220,6 +220,11 @@ Lane B (round 12, `~/lb4-work/l2-b2/transcript.txt`, checked here) also measured
 LOAD-BINARY as SYSTEM: COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G and
 WINCH-TO-FLO-E00 give ERROR 24 PRIVILEGED INSTRUCTION at the same addresses as sintranx: same as lane 2.
 
+Lane B round 5 (`docs/measurements/lane-b-round5-2026-12-14.md`) ran the phase-1 rows as their round-11 users on
+both: ACCRT-F00, COS-FSART-E02, COS-TADADM, FILE-MAN-EN-C00, XMSG-KERNEL-L03 (as the first program of the log-in)
+and the six :BPUN rows above are the same as lane 2. BACKUP-H06 differed only at ESCAPE (64B 33712B, measured and
+built in ndmonlib f60800b). DATCL and CONNECT-FILE through 70B (NEW-SYSTEM, UE-RUN-C03) measured with MPBJ, MPBK.
+
 **The 12 rows that stopped at UEAdministrator 321B function 7, each on its own new sintranx.** In round 11 each of
 them ran in the same log-in right after a program that was stopped by name (MON lane 2's reading of round 11's run
 order), so they showed that program's stop. Run again one per new sintranx (new root copy, new log-in), owner's build;
@@ -765,7 +770,37 @@ judged), 5 start shown but the move got no answer in 2.5 s (not judged).
 | G5 | BREAKOUT: sintranx shows only "O YOU NEED" at column 68; lane 2 prints "  DO YOU NEED INSTRUCTIONS (Y/N)? ". MON lane, round 28: not a MON item - the program's 2B calls (sintranx MON log) give 031B, 020B 0 0, 020B 002B, two spaces, 020B 002B 0, then DO YOU NEED INSTRUCTIONS (Y/N)? and a space, every byte as the program gave it; so the program hands the D to 2B and the screen of sintranx does not show it while it handles the 020B codes (how its terminal reads 020B was not read); the lane-2 console shows them as text. Which terminal the game is written for, and what terminal type each lane gives it, was not compared | 1 |
 | G6 | MACMAN-32-NO after ESCAPE: `Failed to open PASCAL-ERR / NO SUCH FILE NAME / IN LINE 209`; it opens (SYSTEM)PASCAL-ERR:SYMB. No disc keeps one in SYSTEM (disc 4 has PASCAL-ERR-J under GAMES; only cv/BD.IMG has (SYSTEM)PASCAL-ERR-J). Not run on lane 2 | 1 (the game itself is GREEN) |
 
-## Round 25: the NOTIS programs on the page fix, the never-written page, two TCP-IP install lines (2026-12-14)
+## Round 27: NOTIS-IR and NOTIS-DRAW-B reach their prompts, PO-STOP-D02, the TCP-IP RT LOADER lines (2026-12-14)
+
+sintranx: built from the sintranx checkout at 685b7bf with its submodules (ndmonlib 8021df5, nd100x 5ff5e99); for the
+TCP-IP lines a second build of the same checkout against the ndmonlib working tree (`SX_NDMONLIB_DIR`). Run with no
+window on a copy of the owner's root (XMSG link removed, MCP port 5893), as SYSTEM. Lane 2 = SINTRAN III VSX/500 L on
+nd100x, run by Claude (`tools/image/lane2-nd100.sh`, `lane2-commands.sh`), SYSTEM.
+
+| Program or line | Lane 2 | sintranx now |
+|---|---|---|
+| NOTIS-IR-SW-G (after `MODE (NOTIS)IR-100-DUMP-G:MODE`) | banner, `Formulärsdatabasen finns inte`, prompt `IR:` (round 24) | the same: banner `NOTIS-IR-100 - Ver. G03 - 1987-11-01`, the ruler line, `Formul{rsdatabasen finns inte`, `IR:`. No terminal-type question: sintranx gives the type from its own table. Item done; no code change was needed (ndmonlib 8021df5 has the 122B) |
+| NOTIS-DRAW-B (after `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,`) | menu (round 23) | menu: `DRAW: Draw Library Manipulate Pen Font Archive View Services NOTIS`, `ND-211016 B04 NOTIS-DRAW`. Its files (DRAW0-3-B04:PROG and the rest) are already in the owner's root under NOTIS; no floppy in the archive catalogue holds a DRAW file. Not run in the owner's root: see below |
+| `(TCP-IP)PO-STOP-D02 0`, MON 255B (A, X 2240B, T 7 and T 5) | probe MPIO: P+1, T 177746B (-32B Illegal LDN), A X as loaded; also 2241B | built in ndmonlib 93c54d6: PO-STOP-D02 prints nothing and ends, as lane 2 |
+| RT LOADER `DEL-SEG-NAME TCPPS` | TCL1: DELETE-SEGMENT-NAME (SEGMENT NAME NOT DEFINED for a new name, nothing for a named segment) | built in ndmonlib 9e1eac0 (a short name that fits one command part by part) |
+| `NEW-BACK-SEGMENT TCPPS,,DM,,,,,` | TCL1: `NEW SEGMENT NO:   132`; WRITE-SEGMENT then showed ring 0, DEMAND | built in ndmonlib 81ce285 (NEW-BACKGROUND-SEGMENT, the segment marked) |
+| `READ-PROGFILE (TCP-IP)tcpp-D02,TCPPS,,,,,` | TCL1: nothing printed; WRITE-SEGMENT TCPPS `0 111777` (TCPP-D02's Bank 1 to its page's end) | stopped (a segment given); being built |
+| CLEAR-SEG of a name no segment has | TCL1: SEGMENT NAME NOT DEFINED | the same (was already built) |
+
+Lane-2 run files: `tools/image/nd100-probes/MPIO.MAC`, `tools/image/lane2-commands/TCL1.cmds`. In TCL1 the first
+CLEAR-SEG line went in as the answer to HELP's `COMMAND:` question, so its answer (NO SUCH FILE NAME, PARAMETER NO. 2
+IS ILLEGAL) says nothing about CLEAR-SEGMENT. The rest of TCL1 (DECLARE-PROGRAM, END-LOAD, YES, CHANGE-RT-DESCRIPTION
+printed nothing; WRITE-SEGMENT printed its table) is the measurement for the next lines of TCP-IP-LO-D02.
+
+Not done this round:
+- **NOTIS-DRAW-B in the owner's root.** Its files are there already; installing it means running its load file in
+  that root, and that root's XMSG settings link to the D100 (the rule is never to link to it), and its start build
+  (build-20261214-0058) does not have the page fix NOTIS-DRAW-B needs. Not done.
+- **DMAC** (`DEFINE-TCPP-D02:MODE`): it patches SINTRAN's own memory (`)CLOAD S3PATCH`, the server table entry 7B
+  and the name TCPP on the command segment). sintranx has no SINTRAN memory to patch; this is question 3 at the top
+  of this page. Not built.
+- **ENTER-DIRECTORY of a floppy image**: not started.
+
 
 sintranx: the round-24 build dir, built again against ndmonlib 4410298 and nd100x 89b6ac6 (later e975880 for the
 TCP-IP lines), run with no window on the round-24 root copy (no link, MCP port 5893), as SYSTEM. Lane 2 = SINTRAN III
