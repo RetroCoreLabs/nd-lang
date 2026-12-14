@@ -97,6 +97,28 @@ build/planc_unit_tests
 build/src/planc/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
 ```
 
+## Compiler messages
+
+`planc`, `planc --lint` and the language server give plain English messages by default, each with
+a code, the source line, a marker under the place and, where one is known, a help line:
+
+```
+ASSIGN.PLNC:3:3: error[C004]: 'B' is not declared
+ 3 |   B := 1
+   |   ^
+help: declare it before it is used, for example 'INTEGER : B'
+ASSIGN.PLNC:3:5: error[C003]: PLANC assigns with 'value =: name', not with ':='
+ 3 |   B := 1
+   |     ^~
+help: write '1 =: B'
+```
+
+Messages that only follow from an earlier one in the same statement are left out. `planc --explain C004`
+prints the long help of a code. `--messages nd` (the compiler and `planc --lint`; `planc.messages` in VS
+Code) gives the real PLANC-500 G texts instead, every message, one line each, as the real compiler prints
+them - that is the form every comparison with the real compilers uses. The codes, both texts and the rules
+for leaving messages out: [docs/tools/message-codes.md](docs/tools/message-codes.md).
+
 ## Building
 
 Linux, WSL and macOS use CMake as above. Windows:

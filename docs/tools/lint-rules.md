@@ -7,7 +7,17 @@ a small number of lint rules of its own on the token list and the symbols.
 planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
 ```
 
-Output, one line per finding:
+Output, by default in the modern form (docs/tools/message-codes.md): for each finding
+
+```
+file:line:column: error|warning[id]: modern text
+ line | the source line
+      | ^~~ under the place
+help: how to fix it            (only where one is known)
+```
+
+with the knock-on messages left out. With `--messages nd`, one line per finding, every finding,
+the real compiler's text:
 
 ```
 file:line:column: error|warning: text [id]
@@ -21,7 +31,8 @@ file:line:column: error|warning: text [id]
 
 Lines and columns are 1-based and count bytes. `--format json` prints one array for all
 files; each entry has `file`, `line`, `column`, `endLine`, `endColumn` (the position just
-after the last character), `severity`, `id`, `text`, `fromCompiler`.
+after the last character), `severity`, `id`, `text`, `fromCompiler`; in the modern form
+`text` is the modern text and there is one more field, `help` ("" when none is known).
 
 `$INCLUDE` files are looked for in the folder of the source first, then in each `-I`
 directory in the order given. The name after `$INCLUDE` becomes a host file name like this:

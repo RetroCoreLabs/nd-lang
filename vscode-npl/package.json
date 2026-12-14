@@ -169,6 +169,19 @@
           "default": "500",
           "description": "The machine the PLANC source is checked for in the editor."
         },
+        "planc.messages": {
+          "type": "string",
+          "enum": [
+            "modern",
+            "nd"
+          ],
+          "enumDescriptions": [
+            "Plain English messages with a code (C004) and a help line; messages that only follow from an earlier one are left out",
+            "The real PLANC compiler's own texts, every message, as PLANC-500 G prints them"
+          ],
+          "default": "modern",
+          "description": "Which texts the PLANC messages in the editor have."
+        },
         "planc.tools.run": {
           "type": "string",
           "default": "",

@@ -20,7 +20,7 @@ for n in names:
         m = re.match(r"\s*(\d+)(?:\s*\(\d+\))?(?:/\S+)?\s+\*\*\* (ERROR|WARNING)\s+- (.*)$", l.rstrip())
         if m:
             real.append((int(m.group(1)), m.group(3).strip()))
-    r = subprocess.run([os.path.join(build, "planc"), "--target", "100",
+    r = subprocess.run([os.path.join(build, "planc"), "--messages", "nd", "--target", "100",
                         os.path.join(d, n + ".PLNC"), "-o", os.devnull],
                        capture_output=True, text=True)
     ours = []

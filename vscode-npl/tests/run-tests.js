@@ -353,13 +353,13 @@ async function main() {
 async function plancChecks() {
     const dir = path.join(root, 'tests', 'oracle', 'pre');
     const server = new Server(planc, 'planc');
-    const init = await server.request('initialize', { processId: null, rootUri: null, capabilities: {}, initializationOptions: { includePaths: [] } });
+    const init = await server.request('initialize', { processId: null, rootUri: null, capabilities: {}, initializationOptions: { includePaths: [], messages: 'nd' } });
     check(init && init.capabilities, 'planc --lsp answers initialize');
     const names = fs.readdirSync(dir).filter((n) => n.endsWith('.PLNC')).sort();
     let compared = 0;
     for (let k = 0; k < names.length && compared < 40; k += Math.max(1, Math.floor(names.length / 120))) {
         const file = path.join(dir, names[k]);
-        const r = spawnSync(planc, ['--lint', '--format', 'json', file], { encoding: 'latin1' });
+        const r = spawnSync(planc, ['--lint', '--messages', 'nd', '--format', 'json', file], { encoding: 'latin1' });
         const records = JSON.parse(r.stdout || '[]').filter((x) => x.file === file || x.file.endsWith(names[k]));
         if (records.length === 0) continue;
         const diags = await server.open('file:///probe/' + names[k], fs.readFileSync(file, 'latin1'));

@@ -178,6 +178,7 @@ SECTIONS = [
         "docs/TODO.md",
         "docs/PLAN.md",
         "docs/plan-npl-mac-editor.md",
+        "docs/plan-nd-dev-extension.md",
         "docs/screen-library-analysis.md",
         "docs/screen-library-design.md",
         "docs/snx-format.md",

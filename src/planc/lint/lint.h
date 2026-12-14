@@ -165,6 +165,9 @@ typedef struct
     uint32_t end_line;
     uint32_t end_column;
     uint32_t global_line; /* the line number the real compiler prints          */
+    uint32_t seq;         /* the order the finding was made in: for a message of
+                             the front end the order the compiler gives them,
+                             which the sort by position does not keep          */
     char *text;
     /* Where to show the finding in the source that was analysed. For a finding in the
      * source itself (in_source = 1) this is the position above once more. For a finding
@@ -312,6 +315,76 @@ void lint_cross_file_exports_100(const lint_exports *exports, lint_findings *out
  */
 void tool_end_position(const char *text, size_t len, uint32_t offset, uint32_t length,
                        uint32_t line, uint32_t column, uint32_t *end_line, uint32_t *end_column);
+
+/* ---- modern messages ---------------------------------------------------------------- */
+
+/* One message as the modern form prints it (lint_render_modern). */
+typedef struct
+{
+    const char *file;
+    uint32_t line;
+    uint32_t column;
+    uint32_t end_line;
+    uint32_t end_column; /* just after the last character; on another line: to the line end */
+    planc_severity severity;
+    const char *code; /* C004, F1003, L001 ... */
+    const char *text; /* the modern text */
+    const char *help; /* "" or NULL: no help line */
+    const char *src;  /* the text of `file`, or NULL: no source line is printed */
+    size_t src_len;
+} lint_modern_msg;
+
+/**
+ * @brief Writes one message in the modern form:
+ *
+ *     file:line:column: error[C004]: 'B' is not declared
+ *        3 |   B := 1
+ *          |   ^
+ *     help: declare it before it is used, for example 'INTEGER : B'
+ *
+ * The source line and the marker line only when the text of the file is given and has the
+ * line; the help line only when there is one. The compiler (src/planc/driver/planc.c) and
+ * planc --lint write their messages with this function.
+ *
+ * @param out  the output
+ * @param m    the message
+ */
+void lint_render_modern(sbuf *out, const lint_modern_msg *m);
+
+/**
+ * @brief The help line of a front-end finding, from its text and its source line.
+ *
+ * @param diag  the front end's message id
+ * @param text  the real text
+ * @param src   the text of the file, or NULL
+ * @param len   its length
+ * @param line  the finding's line
+ * @param buf   out: the help, "" when none
+ * @param n     the size of buf
+ */
+void lint_modern_help(planc_diag_id diag, const char *text, const char *src, size_t len,
+                      uint32_t line, char *buf, size_t n);
+
+/**
+ * @brief planc_line_part() for a line of a whole text.
+ *
+ * @param src     the text, or NULL (gives 0)
+ * @param len     its length
+ * @param line    the line, 1-based
+ * @param column  the column, 1-based
+ * @return the statement of the line the column is in, 0 for the first
+ */
+uint32_t lint_line_part(const char *src, size_t len, uint32_t line, uint32_t column);
+
+/**
+ * @brief The text planc --explain CODE prints: the code, the modern text, the long help (the
+ * table's plain sentence), the help line and the real compiler's text.
+ *
+ * @param out   the output
+ * @param code  the code as typed: C004, F1003 or PLANC004
+ * @return 1 when the code is in the table; 0 (nothing written) when it is not.
+ */
+int lint_explain(sbuf *out, const char *code);
 
 /* ---- the command ------------------------------------------------------------------- */
 

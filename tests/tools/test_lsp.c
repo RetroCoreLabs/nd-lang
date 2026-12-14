@@ -68,7 +68,8 @@ static long error_code(const json_value *v)
 
 static const char INITIALIZE[] =
     "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
-    "\"params\":{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}";
+    "\"params\":{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
+    "\"initializationOptions\":{\"messages\":\"nd\"}}}";
 
 /* A server that has been through initialize and initialized. */
 static lsp_server *started(lsp_out *out)
@@ -601,7 +602,7 @@ static void include_files_are_found(void)
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/inc", TOOLS_TEST_DATA_DIR);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
                   "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
-                  "\"initializationOptions\":{\"includePaths\":[\"no-such-dir\",17,");
+                  "\"initializationOptions\":{\"messages\":\"nd\",\"includePaths\":[\"no-such-dir\",17,");
     json_write_cstring(&b, inc_message);
     sbuf_adds(&b, "]}}}");
     snprintf(init, sizeof init, "%s", b.data);
@@ -1272,7 +1273,7 @@ static void definition_in_an_included_file(void)
     sbuf_init(&b);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
                   "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
-                  "\"initializationOptions\":{\"includePaths\":[");
+                  "\"initializationOptions\":{\"messages\":\"nd\",\"includePaths\":[");
     json_write_cstring(&b, dir);
     sbuf_adds(&b, "]}}}");
     send(s, b.data, &out);
@@ -1646,10 +1647,11 @@ static void target_from_initialize(void)
                               "1 =: 2\n$ENDIF\nENDROUTINE\nENDMODULE\n";
     static const char *const init[2] = {
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
-        "{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}",
+        "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
+        "\"initializationOptions\":{\"messages\":\"nd\"}}}",
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
         "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
-        "\"initializationOptions\":{\"target\":100}}}"};
+        "\"initializationOptions\":{\"messages\":\"nd\",\"target\":100}}}"};
     static const size_t expect[2] = {2, 3};
     const char *uri = "file:///target-test.PLNC";
     int k;
@@ -2414,7 +2416,69 @@ static void diagnostics_take_code_and_text_from_the_table(void)
     lsp_server_free(s);
 }
 
+/* Without initializationOptions.messages the server sends the modern messages: the modern
+ * text with its help line below it, the code the text shows (C004), and no knock-on
+ * messages (the nd messages give six for this source, as the compiler does). */
+static void modern_messages_by_default(void)
+{
+    static const char uri[] = "file:///work/M.PLNC";
+    static const char text[] = "MODULE m\nPROGRAM : main\n  B := 1\nENDROUTINE\nENDMODULE\n";
+    lsp_out out;
+    lsp_server *s = lsp_server_new();
+    json_value *v;
+    const json_value *list;
+
+    lsp_out_init(&out);
+    CHECK(s != NULL);
+    if (s == NULL)
+    {
+        return;
+    }
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+         "{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}",
+         &out);
+    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}", &out);
+    open_or_change(s, 1, uri, 1, text, &out);
+    CHECK_INT(out.n, 1);
+    v = answer(&out, 0);
+    list = diagnostics_of(v, uri);
+    CHECK(list != NULL && list->count == 3);
+    if (list != NULL && list->count == 3)
+    {
+        check_diagnostic(list->items[0], 2, 2, 2, 3, 1, "C004",
+                         "'B' is not declared\nhelp: declare it before it is used, for example "
+                         "'INTEGER : B'");
+        check_diagnostic(list->items[1], 2, 4, 2, 6, 1, "C003",
+                         "PLANC assigns with 'value =: name', not with ':='" "\nhelp: write '1 =: B'");
+        CHECK_STR(json_str(json_get(list->items[2], "code")), "C038");
+    }
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+
+    /* --messages nd: every message, with the real texts */
+    s = started(&out);
+    if (s == NULL)
+    {
+        return;
+    }
+    open_or_change(s, 1, uri, 1, text, &out);
+    v = answer(&out, 0);
+    list = diagnostics_of(v, uri);
+    CHECK(list != NULL && list->count == 6);
+    if (list != NULL && list->count == 6)
+    {
+        CHECK_STR(json_str(json_get(list->items[0], "message")), "NOT PREVIOUSLY DECLARED \"B\"");
+        CHECK_STR(json_str(json_get(list->items[0], "code")), "PLANC004");
+    }
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 const ttest_case lsp_cases[] = {
+    {"lsp.modern_messages_by_default", modern_messages_by_default},
     {"lsp.diagnostics_take_code_and_text_from_the_table",
      diagnostics_take_code_and_text_from_the_table},
     {"lsp.import_differs_from_export_reaches_the_editor",

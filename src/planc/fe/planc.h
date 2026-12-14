@@ -574,7 +574,12 @@ typedef struct
     planc_diag_id id;
     const char *code;  /* PLANC001 ...: fixed for good */
     const char *real;  /* the form of the real compiler's text, <...> for a word put in */
-    const char *plain; /* a plain sentence */
+    const char *plain; /* a plain sentence; also the long help of `planc --explain` */
+    /* The modern messages (the default of the compiler, the linter and the language server;
+     * --messages nd gives the real texts instead). docs/tools/message-codes.md lists them. */
+    const char *modern; /* the one-line text, <...> for the words of the real text in order */
+    const char *bare;   /* the text when a word put in is empty; "" = the entry has no <...> */
+    const char *help;   /* how to fix it, <...> as in modern; "" when nothing is known  */
 } planc_message;
 
 /**
@@ -651,6 +656,106 @@ void planc_message_put(planc_diag_id id, char *buf, size_t n, size_t cut, const 
      *         have been made. Not safe for use from several threads.
      */
 const char *planc_message_head_str(planc_diag_id id);
+
+/* ---- modern messages (src/planc/fe/messages.c) ------------------------------------- */
+
+/* Which texts the tools print: the modern ones (default) or the real compiler's own. */
+typedef enum
+{
+    PLANC_MESSAGES_MODERN = 0,
+    PLANC_MESSAGES_ND = 1
+} planc_message_style;
+
+/**
+ * @brief Reads "modern" or "nd" (the value of --messages and of the language server setting).
+ *
+ * @param s   The word.
+ * @param out Out: the style.
+ * @return 1 when the word is one of the two; 0 otherwise.
+ */
+int planc_message_style_of(const char *s, planc_message_style *out);
+
+/**
+ * @brief Gives the code a message is shown with: C and three digits for an id with the real
+ * compiler's text, F and four digits for one of ours, as planc --lint has always printed it.
+ *
+ * @param id            The message id.
+ * @param from_compiler planc_diag.from_compiler.
+ * @param buf           Out: the code; at least 12 bytes.
+ * @param n             Size of buf.
+ */
+void planc_message_code(planc_diag_id id, int from_compiler, char *buf, size_t n);
+
+/**
+ * @brief Finds the entry for a code as the user types it: C004, F1003 or PLANC004.
+ *
+ * @param code The code.
+ * @return The entry, or NULL.
+ */
+const planc_message *planc_message_by_code(const char *code);
+
+/**
+ * @brief Makes the modern one-line text of a message from its real text.
+ *
+ * The words the real text puts in are read back from it against the entry's form and put
+ * into the modern text. A real text that does not fit the form (a text of ours, or a
+ * message whose form is a remark in brackets) is given unchanged.
+ *
+ * @param id   The message id.
+ * @param text The real text (planc_diag.text).
+ * @param buf  Out: the text, ended with a NUL.
+ * @param n    Size of buf.
+ */
+void planc_message_modern(planc_diag_id id, const char *text, char *buf, size_t n);
+
+/**
+ * @brief Makes the help line of a message ("" when none is known).
+ *
+ * @param id       The message id.
+ * @param text     The real text.
+ * @param line     The source line the message is on, or NULL.
+ * @param line_len Its length in bytes.
+ * @param buf      Out: the help, ended with a NUL; "" when there is none.
+ * @param n        Size of buf.
+ */
+void planc_message_help(planc_diag_id id, const char *text, const char *line, size_t line_len,
+                        char *buf, size_t n);
+
+/* One message as the knock-on filter sees it. */
+typedef struct
+{
+    const char *file;
+    uint32_t line;
+    planc_severity severity;
+    planc_diag_id id;
+    const char *text; /* the real text */
+    int front_end;    /* 0: a lint rule of ours, never dropped */
+    uint32_t part;    /* planc_line_part(): which statement of the line; 0 without the source */
+    uint32_t seq;     /* the order the compiler gave the message in ("first" and "earlier"
+                         below mean this order, not the order of v) */
+} planc_msg_ref;
+
+/**
+ * @brief Which statement of a source line a column is in: the number of ";" in front of it
+ * (statements on one line are parted by ";", as in "1 =: a ; 2 =: b", probe LEX08). A ";"
+ * inside '...' is not counted.
+ *
+ * @param line   The source line, or NULL (gives 0).
+ * @param len    Its length.
+ * @param column The column, 1-based.
+ * @return The number of the statement, 0 for the first.
+ */
+uint32_t planc_line_part(const char *line, size_t len, uint32_t column);
+
+/**
+ * @brief Marks the messages the modern mode does not show, because an earlier message of
+ * the same mistake is shown (the rules: docs/tools/message-codes.md, "Knock-on messages").
+ *
+ * @param v    The messages, in the order they are printed.
+ * @param n    Their number.
+ * @param drop Out: n bytes, 1 for a message that is not shown.
+ */
+void planc_messages_knock_on(const planc_msg_ref *v, size_t n, unsigned char *drop);
 
 /* ---- analysis ---------------------------------------------------------------------- */
 

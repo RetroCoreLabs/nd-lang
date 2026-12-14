@@ -123,6 +123,7 @@ static void add_finding(lint_findings *f, const finding_head *h, const char *id,
     x->end_line = h->end_line;
     x->end_column = h->end_column;
     x->global_line = h->global_line;
+    x->seq = (uint32_t)f->n;
     /* Until lint_analyse knows better: the finding is in the source itself. */
     x->in_source = 1;
     x->src_line = h->line;
@@ -1326,4 +1327,134 @@ int lint_analyse_exports(const char *name, const char *text, size_t len, tool_fi
 
     sort_new_findings(out, first);
     return !out->failed && !files->failed;
+}
+
+/* ---- modern messages ------------------------------------------------------------------ */
+
+/* The bytes of line `line` (1-based) of a text, without its line end; NULL when the text has
+ * no such line. A line ends with CR LF, LF or CR, as the front end reads them. */
+static const char *line_of(const char *src, size_t len, uint32_t line, size_t *out_len)
+{
+    size_t i = 0;
+    uint32_t at = 1;
+    size_t start;
+    if (src == NULL || line == 0)
+    {
+        return NULL;
+    }
+    while (at < line && i < len)
+    {
+        if (src[i] == '\r')
+        {
+            at++;
+            i += (i + 1 < len && src[i + 1] == '\n') ? 2 : 1;
+            continue;
+        }
+        if (src[i] == '\n')
+        {
+            at++;
+        }
+        i++;
+    }
+    if (at != line || i > len)
+    {
+        return NULL;
+    }
+    start = i;
+    while (i < len && src[i] != '\n' && src[i] != '\r')
+    {
+        i++;
+    }
+    *out_len = i - start;
+    return src + start;
+}
+
+int lint_explain(sbuf *out, const char *code)
+{
+    const planc_message *e = planc_message_by_code(code);
+    char shown[16];
+    if (e == NULL)
+    {
+        return 0;
+    }
+    planc_message_code(e->id, e->real[0] != '(', shown, sizeof shown);
+    sbuf_addf(out, "%s (%s): %s\n\n%s\n", shown, e->code, e->modern, e->plain);
+    if (e->help[0] != 0)
+    {
+        sbuf_addf(out, "\nhelp: %s\n", e->help);
+    }
+    if (e->real[0] != '(')
+    {
+        sbuf_addf(out, "\nThe real compiler (PLANC-500 G) says: %s\n", e->real);
+    }
+    else
+    {
+        sbuf_addf(out, "\nThe real compiler has no text for this: %s\n", e->real);
+    }
+    return 1;
+}
+
+uint32_t lint_line_part(const char *src, size_t len, uint32_t line, uint32_t column)
+{
+    size_t ll = 0;
+    const char *l = line_of(src, len, line, &ll);
+    return planc_line_part(l, ll, column);
+}
+
+void lint_modern_help(planc_diag_id diag, const char *text, const char *src, size_t len,
+                      uint32_t line, char *buf, size_t n)
+{
+    size_t ll = 0;
+    const char *l = line_of(src, len, line, &ll);
+    planc_message_help(diag, text, l, ll, buf, n);
+}
+
+void lint_render_modern(sbuf *out, const lint_modern_msg *m)
+{
+    size_t ll = 0;
+    const char *l = line_of(m->src, m->src_len, m->line, &ll);
+    sbuf_addf(out, "%s:%" PRIu32 ":%" PRIu32 ": %s[%s]: %s\n", m->file, m->line, m->column,
+              m->severity == PLANC_SEV_ERROR ? "error" : "warning", m->code, m->text);
+    if (l != NULL)
+    {
+        char num[16];
+        size_t w;
+        size_t i;
+        size_t col = m->column ? (size_t)m->column - 1 : 0;
+        size_t end = m->end_line == m->line && m->end_column > m->column ? (size_t)m->end_column - 1
+                                                                       : ll;
+        snprintf(num, sizeof num, "%" PRIu32, m->line);
+        w = strlen(num);
+        sbuf_addf(out, " %s | ", num);
+        sbuf_add(out, l, ll);
+        sbuf_addc(out, '\n');
+        sbuf_addc(out, ' ');
+        for (i = 0; i < w; i++)
+        {
+            sbuf_addc(out, ' ');
+        }
+        sbuf_adds(out, " | ");
+        if (col > ll)
+        {
+            col = ll;
+        }
+        if (end > ll)
+        {
+            end = ll;
+        }
+        for (i = 0; i < col; i++)
+        {
+            sbuf_addc(out, l[i] == '\t' ? '\t' : ' '); /* a tab stays a tab, so the marker lines up */
+        }
+        sbuf_addc(out, '^');
+        for (i = col + 1; i < end; i++)
+        {
+            sbuf_addc(out, '~');
+        }
+        sbuf_addc(out, '\n');
+    }
+    if (m->help != NULL && m->help[0] != 0)
+    {
+        sbuf_addf(out, "help: %s\n", m->help);
+    }
 }

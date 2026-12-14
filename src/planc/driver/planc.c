@@ -9,7 +9,7 @@
  *     planc --lsp                                 the editor mode: the language server
  *                                                 on standard input and output
  *                                                 (planc_lsp_serve, src/planc/lsp/serve.c)
- *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
+ *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] [--messages modern|nd] FILE...
  *                                                 the linter (planc_lint_run,
  *                                                 src/planc/lint/planc_lint.c)
  *     planc --grammar                             the words of the language as JSON
@@ -72,9 +72,20 @@
  *                     these numbers, never on the text of the messages
  *                     (docs/how-it-builds.md, "Error and warning counts").
  *
- * Every diagnostic of the front end goes to stderr as
+ * Every diagnostic of the front end goes to stderr. By default in the modern form
+ * (lint_render_modern in src/planc/lint/lint.h):
+ *
+ *     <file>:<line>:<column>: error[C004]: 'B' is not declared
+ *        3 |   B := 1
+ *          |   ^
+ *     help: declare it before it is used, for example 'INTEGER : B'
+ *
+ * with the knock-on messages left out (planc_messages_knock_on in planc.h). With
+ * --messages nd every message as the real compiler's text, one line each:
  *
  *     <file>:<line>: <text>
+ *
+ * planc --explain CODE prints the long help of a message code (C004, F1003 or PLANC004).
  *
  * Exit status: 0 if the assembly text was written; 1 if the source could not be compiled
  * (an error in it, or a part of the language that is not compiled yet - the diagnostic
@@ -190,14 +201,18 @@ static void usage(void)
 {
     fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c|nd500] [--no-main]\n"
           "             [--max-illegal-characters N] [-g] [--counts] [--order-shadow]\n"
+          "             [--messages modern|nd]\n"
           "             SOURCE.PLNC -o OUT\n"
           "       planc --lsp\n"
           "       planc --grammar\n"
-          "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n"
+          "       planc --explain CODE\n"
+          "       planc --lint [-I DIR]... [--target 100|500] [--format text|json]\n"
+          "                    [--messages modern|nd] FILE...\n"
           "  --emit c       C text for the host; --emit nd500 (the default): assembly text\n"
           "                 for the --target machine\n"
           "  --no-main      with --emit c: the unit's PROGRAM gets no main()\n"
-          "  --order-shadow internal: the real order check runs beside the parser\n",
+          "  --order-shadow internal: the real order check runs beside the parser\n"
+          "  --messages nd  the real compiler's texts, every message, one line each\n",
           stderr);
 }
 
@@ -222,6 +237,111 @@ static int run_lint(int argc, char **argv)
     return status;
 }
 
+/* planc --explain CODE: the long help of a message code (C004, F1003 or PLANC004), from the
+ * message table (src/planc/fe/messages.c). Exit 0, or 1 for a code that is not in the table. */
+static int run_explain(int argc, char **argv)
+{
+    sbuf out;
+    int ok;
+    if (argc != 3)
+    {
+        usage();
+        return 1;
+    }
+    sbuf_init(&out);
+    ok = lint_explain(&out, argv[2]);
+    if (!ok)
+    {
+        fprintf(stderr, "planc: %s is not a message code\n", argv[2]);
+    }
+    fwrite(out.data, 1, out.len, stdout);
+    sbuf_free(&out);
+    return ok && fflush(stdout) == 0 ? 0 : 1;
+}
+
+/* Prints the diagnostics in the modern form (lint_render_modern), without the knock-on
+ * messages (planc_messages_knock_on). `text` is the source; an included file is read again
+ * for its source line. Returns 0, or 1 when the memory ran out. */
+static int print_modern(const planc_diag *diags, size_t n, const char *in_path, const char *text,
+                        size_t len)
+{
+    planc_msg_ref *refs = (planc_msg_ref *)malloc((n ? n : 1) * sizeof *refs);
+    unsigned char *drop = (unsigned char *)malloc(n ? n : 1);
+    char *other = NULL;
+    const char *other_name = NULL;
+    size_t other_len = 0;
+    sbuf out;
+    size_t i;
+    if (refs == NULL || drop == NULL)
+    {
+        free(refs);
+        free(drop);
+        return 1;
+    }
+    for (i = 0; i < n; i++)
+    {
+        refs[i].file = diags[i].file ? diags[i].file : in_path;
+        refs[i].line = diags[i].line;
+        refs[i].severity = diags[i].severity;
+        refs[i].id = diags[i].id;
+        refs[i].text = diags[i].text;
+        refs[i].front_end = 1;
+        refs[i].seq = (uint32_t)i;
+        refs[i].part = strcmp(refs[i].file, in_path) == 0
+                           ? lint_line_part(text, len, diags[i].line, diags[i].column)
+                           : 0;
+    }
+    planc_messages_knock_on(refs, n, drop);
+    sbuf_init(&out);
+    for (i = 0; i < n; i++)
+    {
+        lint_modern_msg m;
+        char code[16];
+        char modern[512];
+        char help[512];
+        const char *src = text;
+        size_t src_len = len;
+        if (drop[i])
+        {
+            continue;
+        }
+        if (strcmp(refs[i].file, in_path) != 0)
+        {
+            if (other_name == NULL || strcmp(other_name, refs[i].file) != 0)
+            {
+                free(other);
+                other = read_file(refs[i].file, &other_len);
+                other_name = refs[i].file;
+            }
+            src = other;
+            src_len = other ? other_len : 0;
+        }
+        planc_message_code(diags[i].id, diags[i].from_compiler, code, sizeof code);
+        planc_message_modern(diags[i].id, diags[i].text, modern, sizeof modern);
+        lint_modern_help(diags[i].id, diags[i].text, src, src_len, diags[i].line, help,
+                         sizeof help);
+        m.file = refs[i].file;
+        m.line = diags[i].line;
+        m.column = diags[i].column;
+        m.end_line = diags[i].line;
+        m.end_column = diags[i].column + diags[i].length;
+        m.severity = diags[i].severity;
+        m.code = code;
+        m.text = modern;
+        m.help = help;
+        m.src = src;
+        m.src_len = src_len;
+        lint_render_modern(&out, &m);
+    }
+    fwrite(out.data, 1, out.len, stderr);
+    i = out.failed;
+    sbuf_free(&out);
+    free(other);
+    free(refs);
+    free(drop);
+    return i ? 1 : 0;
+}
+
 /* The command line of the compiler proper, as parse_args leaves it. */
 typedef struct
 {
@@ -230,6 +350,7 @@ typedef struct
     int emit_c;
     int debug;  /* -g */
     int counts; /* --counts */
+    planc_message_style style; /* --messages: modern (the default) or nd */
     include_dirs dirs;
     planc_options opt;
 } cli_args;
@@ -319,6 +440,16 @@ static int parse_args(int argc, char **argv, cli_args *c)
         else if (strcmp(argv[a], "--order-shadow") == 0)
         {
             c->opt.order_shadow = 1; /* internal: plan K3, the real order check beside the parser */
+        }
+        else if (strcmp(argv[a], "--messages") == 0)
+        {
+            /* modern (the default) or nd: the real compiler's texts, every message, one line
+             * each, as the compiler printed them before the modern form came */
+            if (++a >= argc || !planc_message_style_of(argv[a], &c->style))
+            {
+                usage();
+                return 1;
+            }
         }
         else if (strcmp(argv[a], "--counts") == 0)
         {
@@ -494,6 +625,10 @@ int main(int argc, char **argv)
     {
         return run_lint(argc - 1, argv + 1);
     }
+    if (argc >= 2 && strcmp(argv[1], "--explain") == 0)
+    {
+        return run_explain(argc, argv);
+    }
     if (argc >= 2 && strcmp(argv[1], "--grammar") == 0)
     {
         return run_grammar(argc);
@@ -511,7 +646,6 @@ int main(int argc, char **argv)
         return 1;
     }
     src = planc_source_from_buffer(c.in_path, text, len); /* copies the text */
-    free(text);
     c.opt.include = find_include;
     c.opt.include_user = &c.dirs;
     res = src ? planc_analyse(src, &c.opt) : NULL;
@@ -519,6 +653,7 @@ int main(int argc, char **argv)
     {
         fputs("planc: out of memory\n", stderr);
         planc_source_free(src);
+        free(text);
         print_counts(&c, 1, 0);
         return 1;
     }
@@ -531,10 +666,19 @@ int main(int argc, char **argv)
      * way to "compile what we can". */
     unit = planc_lower(res);
     diags = planc_diagnostics(res, &ndiags);
+    if (c.style == PLANC_MESSAGES_MODERN && ndiags > 0 &&
+        print_modern(diags, ndiags, c.in_path, text, len) != 0)
+    {
+        fputs("planc: out of memory\n", stderr);
+    }
+    free(text);
     for (i = 0; i < ndiags; i++)
     {
-        fprintf(stderr, "%s:%" PRIu64 ": %s\n", diags[i].file ? diags[i].file : c.in_path,
-                (uint64_t)diags[i].line, diags[i].text);
+        if (c.style == PLANC_MESSAGES_ND)
+        {
+            fprintf(stderr, "%s:%" PRIu64 ": %s\n", diags[i].file ? diags[i].file : c.in_path,
+                    (uint64_t)diags[i].line, diags[i].text);
+        }
         if (diags[i].severity == PLANC_SEV_ERROR)
         {
             errors++;

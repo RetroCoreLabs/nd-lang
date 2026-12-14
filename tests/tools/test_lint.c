@@ -22,7 +22,9 @@
 #include "json.h"
 #include "lint.h"
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* ---- helpers ----------------------------------------------------------------------- */
 
@@ -30,10 +32,13 @@
 static int run(sbuf *out, sbuf *err, const char *a1, const char *a2, const char *a3, const char *a4,
                const char *a5)
 {
-    char *argv[7];
+    char *argv[9];
     int argc = 0;
 
     argv[argc++] = (char *)"planc --lint";
+    /* these tests compare the real compiler's texts: the nd messages, every one of them */
+    argv[argc++] = (char *)"--messages";
+    argv[argc++] = (char *)"nd";
     if (a1)
     {
         argv[argc++] = (char *)a1;
@@ -1130,6 +1135,433 @@ static void routine_local_named_like_a_standard_word(void)
     }
 }
 
+/* ---- modern messages (the default; --messages nd gives the real texts) ------------------ */
+
+/* planc --lint with the default messages: no --messages. */
+static int run_modern(sbuf *out, sbuf *err, const char *a1, const char *a2)
+{
+    char *argv[4];
+    int argc = 0;
+
+    argv[argc++] = (char *)"planc --lint";
+    if (a1)
+    {
+        argv[argc++] = (char *)a1;
+    }
+    if (a2)
+    {
+        argv[argc++] = (char *)a2;
+    }
+    argv[argc] = NULL;
+    sbuf_init(out);
+    sbuf_init(err);
+    return planc_lint_run(argc, argv, out, err);
+}
+
+/* `want` with every "@" replaced by `path`. */
+static void with_path(char *buf, size_t n, const char *want, const char *path)
+{
+    size_t len = 0;
+    const char *s;
+    buf[0] = 0;
+    for (s = want; *s && len + 1 < n; s++)
+    {
+        if (*s == '@')
+        {
+            size_t k = strlen(path);
+            if (len + k + 1 > n)
+            {
+                break;
+            }
+            memcpy(buf + len, path, k);
+            len += k;
+        }
+        else
+        {
+            buf[len++] = *s;
+        }
+    }
+    buf[len] = 0;
+}
+
+/* Real mistakes, most of them the tutorial programs' (tests/tutorial): the exact modern
+ * output - the text, the source line, the marker and the help. "@" stands for the file. */
+static const struct
+{
+    const char *file; /* below tests/ */
+    int status;
+    const char *want;
+} modern_cases[] = {
+    {"tools/data/modern/ASSIGN.PLNC", 1,
+     "@:3:3: error[C004]: 'B' is not declared\n"
+     " 3 |   B := 1\n"
+     "   |   ^\n"
+     "help: declare it before it is used, for example 'INTEGER : B'\n"
+     "@:3:5: error[C003]: PLANC assigns with 'value =: name', not with ':='\n"
+     " 3 |   B := 1\n"
+     "   |     ^~\n"
+     "help: write '1 =: B'\n"
+     "@:3:8: error[C038]: the main program does not start with INISTACK\n"
+     " 3 |   B := 1\n"
+     "   |        ^\n"
+     "help: make 'INISTACK stack' the first statement of the main program, with 'INTEGER ARRAY : stack(0:300)' declared in the module\n"},
+    {"tutorial/ch01/T0104.PLNC", 1,
+     "@:3:3: error[C038]: the main program does not start with INISTACK\n"
+     " 3 |   OUTPUT(1,'A','Hello, world!')\n"
+     "   |   ^~~~~~\n"
+     "help: make 'INISTACK stack' the first statement of the main program, with 'INTEGER ARRAY : stack(0:300)' declared in the module\n"},
+    {"tutorial/ch02/T0204.PLNC", 0,
+     "@:3:31: warning[C005]: 'TEMPERATUR' already means something here\n"
+     " 3 | INTEGER : temperature_inside, temperature_outside\n"
+     "   |                               ^~~~~~~~~~~~~~~~~~~\n"
+     "help: use another name, or remove one of the declarations\n"},
+    {"tutorial/ch02/T0207.PLNC", 1,
+     "@:6:3: error[C001]: this character, or this number, is not PLANC\n"
+     " 6 |   78B =: n\n"
+     "   |   ^~~~~~~~\n"},
+    {"tutorial/ch02/T0208.PLNC", 1,
+     "@:7:9: error[C011]: a value cannot be stored into 'PEARS'\n"
+     " 7 |   30 =: pears\n"
+     "   |         ^~~~~\n"},
+    {"tutorial/ch03/T0304.PLNC", 1,
+     "@:7:4: error[C002]: '*-' cannot stand here\n"
+     " 7 |   a*-1 =: b\n"
+     "   |    ^~\n"
+     "@:8:4: error[C002]: '+-' cannot stand here\n"
+     " 8 |   a+-1 =: b\n"
+     "   |    ^~\n"},
+    {"tutorial/ch03/T0309.PLNC", 0,
+     "@:7:3: warning[C007]: the value of this expression is not stored anywhere\n"
+     " 7 |   a + 1\n"
+     "   |   ^\n"
+     "help: store it with 'expression =: name'\n"
+     "@:8:3: warning[C007]: the value of this expression is not stored anywhere\n"
+     " 8 |   b = a + 1\n"
+     "   |   ^\n"
+     "help: store it with 'expression =: name'\n"},
+    {"tutorial/ch03/T0310.PLNC", 1,
+     "@:7:7: error[C002]: the statement ends before it is complete\n"
+     " 7 |   a ++\n"
+     "   |       ^\n"},
+    {"tutorial/ch03/T0312.PLNC", 1,
+     "@:6:5: error[C002]: PLANC assigns with 'value =: name', not with ':='\n"
+     " 6 |   a := 5\n"
+     "   |     ^~\n"
+     "help: write '5 =: a'\n"
+     "@:7:8: error[C011]: the target of '=:' cannot be stored into; PLANC stores with 'value =: name'\n"
+     " 7 |   b =: 7\n"
+     "   |        ^\n"},
+    {"tutorial/ch04/T0408.PLNC", 1,
+     "@:7:3: error[C018]: the parameters do not fit 'OUTPUT'\n"
+     " 7 |   OUTPUT(1,'I4',a,b)\n"
+     "   |   ^~~~~~\n"
+     "help: check the number and the kinds of the parameters\n"},
+    {"tutorial/ch05/T0503.PLNC", 1,
+     "@:6:6: error[C024]: the test 'N' is not a BOOLEAN\n"
+     " 6 |   IF n <> 5 THEN OUTPUT(1,'A','a$') ENDIF\n"
+     "   |      ^\n"
+     "help: write a comparison or another BOOLEAN value\n"
+     "@:6:8: error[C003]: '<>' is not a PLANC operator\n"
+     " 6 |   IF n <> 5 THEN OUTPUT(1,'A','a$') ENDIF\n"
+     "   |        ^~\n"
+     "help: PLANC writes 'not equal' as '><'\n"
+     "@:7:6: error[C024]: the test 'N' is not a BOOLEAN\n"
+     " 7 |   IF n =< 5 THEN OUTPUT(1,'A','b$') ENDIF\n"
+     "   |      ^\n"
+     "help: write a comparison or another BOOLEAN value\n"
+     "@:7:8: error[C003]: '=<' is not a PLANC operator\n"
+     " 7 |   IF n =< 5 THEN OUTPUT(1,'A','b$') ENDIF\n"
+     "   |        ^~\n"
+     "help: write 'less than or equal' as '<='\n"
+     "@:8:6: error[C024]: the test 'N' is not a BOOLEAN\n"
+     " 8 |   IF n THEN OUTPUT(1,'A','c$') ENDIF\n"
+     "   |      ^\n"
+     "help: write a comparison or another BOOLEAN value\n"
+     "@:9:12: error[C010]: 'OUTPUT' has a type that does not fit here\n"
+     " 9 |   IF n = 5 OUTPUT(1,'A','d$') ENDIF\n"
+     "   |            ^~~~~~\n"
+     "@:11:1: error[C008]: a construct is still open where the routine ends\n"
+     " 11 | ENDROUTINE\n"
+     "    | ^~~~~~~~~~\n"
+     "help: close it with ENDIF, ENDCASE, ENDFOR, ENDDO or ENDON\n"},
+    {"tutorial/ch05/T0508.PLNC", 1,
+     "@:1:8: error[C005]: 'BITS' already means something here\n"
+     " 1 | MODULE bits\n"
+     "   |        ^~~~\n"
+     "help: use another name, or remove one of the declarations\n"},
+    {"tutorial/ch06/T0607.PLNC", 1,
+     "@:7:3: error[C002]: 'AGAIN' cannot stand here\n"
+     " 7 |   again : n + 1 =: n\n"
+     "   |   ^~~~~\n"
+     "@:8:20: error[C002]: 'AGAIN' cannot stand here\n"
+     " 8 |   IF n < 5 THEN GO again ENDIF\n"
+     "   |                    ^~~~~\n"},
+    {"tutorial/ch08/T0803.PLNC", 1,
+     "@:3:22: error[C003]: expected ')' here, found ','\n"
+     " 3 | INTEGER ARRAY : m(1:3,1:4)\n"
+     "   |                      ^\n"
+     "@:8:13: error[C003]: expected ',' here, found ')'\n"
+     " 8 |   MAXINDEX(v) =: n\n"
+     "   |             ^\n"
+     "@:9:4: error[C002]: '[' cannot stand here\n"
+     " 9 |   v[1] =: n\n"
+     "   |    ^\n"},
+    {"tutorial/ch10/T1004.PLNC", 1,
+     "@:6:12: error[C010]: 'V' has a type that does not fit here\n"
+     " 6 |   v * 3 =: v\n"
+     "   |            ^\n"
+     "@:15:1: warning[C036]: this routine gives a value but has no RETURN\n"
+     " 15 | ENDROUTINE\n"
+     "    | ^~~~~~~~~~\n"
+     "help: add a RETURN to the routine\n"
+     "@:19:10: error[C025]: the routine writes this parameter, and the value given cannot be written to\n"
+     " 19 |   treble(7)\n"
+     "    |          ^\n"
+     "help: pass a variable, not a constant or an expression\n"
+     "@:20:12: error[C025]: the routine writes this parameter, and the value given cannot be written to\n"
+     " 20 |   treble(x + 1)\n"
+     "    |            ^\n"
+     "help: pass a variable, not a constant or an expression\n"
+     "@:21:3: error[C018]: the parameters do not fit 'LARGER'\n"
+     " 21 |   larger(1) =: x\n"
+     "    |   ^~~~~~\n"
+     "help: check the number and the kinds of the parameters\n"
+     "@:22:3: error[C018]: the parameters do not fit 'LARGER'\n"
+     " 22 |   larger(1, 2, 3) =: x\n"
+     "    |   ^~~~~~\n"
+     "help: check the number and the kinds of the parameters\n"
+     "@:23:10: error[C003]: expected '(' here, found '=:'\n"
+     " 23 |   larger =: x\n"
+     "    |          ^~\n"},
+    {"tutorial/ch14/T1403.PLNC", 1,
+     "@:5:1: warning[C019]: 'MISSING' is exported but this module never declares it\n"
+     " 5 | ENDMODULE\n"
+     "   | ^~~~~~~~~\n"
+     "help: declare it in the module, or take it out of the EXPORT\n"
+     "@:9:1: error[C006]: 'IMPORT' may not stand at this place\n"
+     " 9 | IMPORT (INTEGER : count)\n"
+     "   | ^~~~~~\n"
+     "@:13:3: error[C004]: 'STEPS' is not declared\n"
+     " 13 |   steps =: n\n"
+     "    |   ^~~~~\n"
+     "help: declare it before it is used, for example 'INTEGER : STEPS'\n"},
+    {"tutorial/ch15/T1505.PLNC", 1,
+     "@:6:1: error[C003]: expected ':' here, but the statement ends\n"
+     " 6 | exmac(INTEGER,2) : i,j\n"
+     "   | ^\n"
+     "@:9:8: error[C011]: a value cannot be stored into 'I'\n"
+     " 9 |   1 =: i\n"
+     "   |        ^\n"},
+};
+
+static void modern_text_marker_and_help(void)
+{
+    size_t k;
+    for (k = 0; k < sizeof modern_cases / sizeof modern_cases[0]; k++)
+    {
+        char path[1024];
+        static char want[8192];
+        sbuf out;
+        sbuf err;
+        snprintf(path, sizeof path, "%s/%s", TOOLS_TEST_DATA_DIR, modern_cases[k].file);
+        with_path(want, sizeof want, modern_cases[k].want, path);
+        CHECK_INT(run_modern(&out, &err, path, NULL), modern_cases[k].status);
+        CHECK_STR(out.data ? out.data : "", want);
+        CHECK_STR(err.data ? err.data : "", "");
+        sbuf_free(&out);
+        sbuf_free(&err);
+    }
+}
+
+/* Knock-on messages: ch01/T0104 has no INISTACK. The real compiler gives three messages, the
+ * INISTACK one on line 3 and again on the ENDROUTINE of line 4, and MISPLACED STATEMENT
+ * "ENDMODULE" on line 5 (tests/tutorial/ch01/T0104.diag); the modern form shows the first. */
+static void modern_drops_knock_on_messages(void)
+{
+    char path[1024];
+    sbuf out;
+    sbuf err;
+    size_t lines = 0;
+    size_t i;
+
+    snprintf(path, sizeof path, "%s/tutorial/ch01/T0104.PLNC", TOOLS_TEST_DATA_DIR);
+    CHECK_INT(run(&out, &err, path, NULL, NULL, NULL, NULL), 1); /* --messages nd */
+    for (i = 0; i < out.len; i++)
+    {
+        lines += out.data[i] == '\n';
+    }
+    CHECK_INT(lines, 3);
+    CHECK(strstr(out.data, "MISPLACED STATEMENT \"ENDMODULE\"") != NULL);
+    sbuf_free(&out);
+    sbuf_free(&err);
+
+    CHECK_INT(run_modern(&out, &err, path, NULL), 1); /* still an error: the exit status */
+    CHECK(strstr(out.data, "error[C038]: the main program does not start with INISTACK") != NULL);
+    CHECK(strstr(out.data, ":4:") == NULL);
+    CHECK(strstr(out.data, "ENDMODULE") == NULL);
+    sbuf_free(&out);
+    sbuf_free(&err);
+}
+
+/* The rules on their own: one statement, two statements on one line parted by ";", and the
+ * INISTACK and ENDMODULE rules. */
+static void modern_knock_on_rules(void)
+{
+    planc_msg_ref v[7];
+    unsigned char drop[7];
+    size_t i;
+    memset(v, 0, sizeof v);
+    for (i = 0; i < 7; i++)
+    {
+        v[i].file = "T.PLNC";
+        v[i].front_end = 1;
+        v[i].seq = (uint32_t)i;
+        v[i].severity = PLANC_SEV_ERROR;
+    }
+    v[0].line = 3; /* "B := 1": the first error of the statement ... */
+    v[0].id = PLANC_D_NOT_DECLARED;
+    v[0].text = "NOT PREVIOUSLY DECLARED \"B\"";
+    v[1].line = 3; /* ... the ":=" message, kept beside it ... */
+    v[1].id = PLANC_D_EXPECTS;
+    v[1].text = "EXPECTS \":\" ILLEGAL SYNTAX \":=\"";
+    v[2].line = 3; /* ... and a knock-on of the misread statement */
+    v[2].id = PLANC_D_ALREADY_DECLARED;
+    v[2].severity = PLANC_SEV_WARNING;
+    v[2].text = "IDENTIFIER ALREADY SPECIFIED/DECLARED \":=\"";
+    v[3].line = 3; /* the main program has no INISTACK: not about the statement */
+    v[3].id = PLANC_D_INISTACK_MISSING;
+    v[3].text = "INISTACK INVOCATION MISSING";
+    v[4].line = 4; /* the same again on the ENDROUTINE */
+    v[4].id = PLANC_D_INISTACK_MISSING;
+    v[4].text = "INISTACK INVOCATION MISSING";
+    v[5].line = 5; /* and its ENDMODULE */
+    v[5].id = PLANC_D_MISPLACED;
+    v[5].text = "MISPLACED STATEMENT \"ENDMODULE\"";
+    v[6].line = 3; /* a second statement on line 3, after a ";": its own first error */
+    v[6].part = 1;
+    v[6].id = PLANC_D_ILLEGAL_STORE_OPERAND;
+    v[6].text = "ILLEGAL OPERAND FOR STORE OPERATOR \"\"";
+    planc_messages_knock_on(v, 7, drop);
+    CHECK_INT(drop[0], 0);
+    CHECK_INT(drop[1], 0);
+    CHECK_INT(drop[2], 1);
+    CHECK_INT(drop[3], 0);
+    CHECK_INT(drop[4], 1);
+    CHECK_INT(drop[5], 1);
+    CHECK_INT(drop[6], 0);
+    CHECK_INT(planc_line_part("1 =: a ; 2 =: b ; ';' =: c", 26, 10), 1);
+    CHECK_INT(planc_line_part("1 =: a ; 2 =: b ; ';' =: c", 26, 26), 2);
+}
+
+/* Every code has both texts: the real compiler's (or a remark in brackets for one of ours),
+ * the modern text, and the long help; a modern text has as many words put in as the real
+ * text has, and a short text for an empty word when it has any. */
+static void modern_every_code_has_both_texts(void)
+{
+    size_t n = 0;
+    size_t i;
+    const planc_message *t = planc_messages(&n);
+    CHECK(n > 0);
+    for (i = 0; i < n; i++)
+    {
+        const char *s;
+        int real_words = 0;
+        int modern_words = 0;
+        CHECK(t[i].real != NULL && t[i].real[0] != 0);
+        CHECK(t[i].modern != NULL && t[i].modern[0] != 0);
+        CHECK(t[i].plain != NULL && t[i].plain[0] != 0);
+        CHECK(t[i].bare != NULL && t[i].help != NULL);
+        if (t[i].real == NULL || t[i].modern == NULL || t[i].real[0] == '(')
+        {
+            continue;
+        }
+        for (s = t[i].real; *s; s++)
+        {
+            real_words += *s == '<' && strchr(s, '>') != NULL;
+        }
+        for (s = t[i].modern; *s; s++)
+        {
+            modern_words += *s == '<' && strchr(s, '>') != NULL;
+        }
+        if (modern_words != real_words)
+        {
+            fprintf(stderr, "  %s: %d words in the real text, %d in the modern\n", t[i].code,
+                    real_words, modern_words);
+        }
+        CHECK_INT(modern_words, real_words);
+        CHECK(real_words == 0 || (t[i].bare != NULL && t[i].bare[0] != 0));
+    }
+}
+
+/* planc --explain CODE: by the shown code, by the table's code, and a code that is none. */
+static void modern_explain(void)
+{
+    sbuf out;
+    sbuf_init(&out);
+    CHECK(lint_explain(&out, "C004"));
+    CHECK_STR(out.data, "C004 (PLANC004): '<name>' is not declared\n"
+                        "\n"
+                        "The name is used before it is declared.\n"
+                        "\n"
+                        "help: declare it before it is used, for example 'INTEGER : <name>'\n"
+                        "\n"
+                        "The real compiler (PLANC-500 G) says: NOT PREVIOUSLY DECLARED \"<name>\"\n");
+    sbuf_free(&out);
+    sbuf_init(&out);
+    CHECK(lint_explain(&out, "PLANC004"));
+    CHECK(strncmp(out.data, "C004 (PLANC004): ", 17) == 0);
+    sbuf_free(&out);
+    sbuf_init(&out);
+    CHECK(lint_explain(&out, "C038")); /* the shown code of INISTACK INVOCATION MISSING */
+    CHECK(strncmp(out.data, "C038 (PLANC033): the main program does not start with INISTACK\n",
+                  63) == 0);
+    sbuf_free(&out);
+    sbuf_init(&out);
+    CHECK(lint_explain(&out, "F1003"));
+    CHECK(strncmp(out.data, "F1003 (PLANC049): the file named in $INCLUDE cannot be found\n",
+                  61) == 0);
+    sbuf_free(&out);
+    sbuf_init(&out);
+    CHECK(!lint_explain(&out, "C999"));
+    CHECK(!lint_explain(&out, "X004"));
+    CHECK_INT(out.len, 0);
+    sbuf_free(&out);
+}
+
+/* --format json with the modern messages: the modern text and a help field, knock-ons left
+ * out; with --messages nd neither. */
+static void modern_json(void)
+{
+    char path[1024];
+    sbuf out;
+    sbuf err;
+    snprintf(path, sizeof path, "%s/tools/data/modern/ASSIGN.PLNC", TOOLS_TEST_DATA_DIR);
+    CHECK_INT(run_modern(&out, &err, "--format", "json") , 2); /* no file: usage */
+    sbuf_free(&out);
+    sbuf_free(&err);
+    {
+        char *argv[5];
+        argv[0] = (char *)"planc --lint";
+        argv[1] = (char *)"--format";
+        argv[2] = (char *)"json";
+        argv[3] = path;
+        argv[4] = NULL;
+        sbuf_init(&out);
+        sbuf_init(&err);
+        CHECK_INT(planc_lint_run(4, argv, &out, &err), 1);
+    }
+    CHECK(strstr(out.data, "\"text\":\"PLANC assigns with 'value =: name', not with ':='\","
+                           "\"help\":\"write '1 =: B'\"") != NULL);
+    CHECK(strstr(out.data, "IDENTIFIER ALREADY") == NULL);
+    sbuf_free(&out);
+    sbuf_free(&err);
+    CHECK_INT(run(&out, &err, "--format", "json", path, NULL, NULL), 1);
+    CHECK(strstr(out.data, "\"help\"") == NULL);
+    CHECK(strstr(out.data, "IDENTIFIER ALREADY SPECIFIED/DECLARED") != NULL);
+    sbuf_free(&out);
+    sbuf_free(&err);
+}
+
 const ttest_case lint_cases[] = {
     {"lint.routine_local_named_like_a_standard_word", routine_local_named_like_a_standard_word},
     {"lint.reports_past_four_chained_illegal_characters",
@@ -1153,4 +1585,10 @@ const ttest_case lint_cases[] = {
     {"lint.field_width_rules_keep_off_a_program_s_own_output",
      field_width_rules_keep_off_a_program_s_own_output},
     {"lint.findings_are_in_line_order", findings_are_in_line_order},
+    {"lint.modern_text_marker_and_help", modern_text_marker_and_help},
+    {"lint.modern_drops_knock_on_messages", modern_drops_knock_on_messages},
+    {"lint.modern_knock_on_rules", modern_knock_on_rules},
+    {"lint.modern_every_code_has_both_texts", modern_every_code_has_both_texts},
+    {"lint.modern_explain", modern_explain},
+    {"lint.modern_json", modern_json},
     {NULL, NULL}};

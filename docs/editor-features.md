@@ -54,6 +54,12 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   src/planc/fe/messages.c (C002 above is now PLANC002; the list of codes: docs/tools/message-codes.md); a lint rule keeps its
   L id. tools_unit_tests case lsp.diagnostics_take_code_and_text_from_the_table checks every code and text against the
   table and the front end's own text.
+  Since 2026-12-14 (plan M1) the server sends the modern messages by default: the message is the modern text with
+  "help: ..." on a line below it where one is known, the `code` is the shown code (C004, the one `planc --explain`
+  takes), and knock-on messages are left out (rules: docs/tools/message-codes.md). The setting `planc.messages`
+  (`initializationOptions.messages`, "modern" or "nd") gives the real compiler's texts, every message and the PLANCnnn
+  code as before; the tests above and run-tests.js use "nd". tools_unit_tests case lsp.modern_messages_by_default
+  checks both forms on `B := 1`.
   Lint rule L006 (2026-12-11, an IMPORT whose type differs from the EXPORT in the same file; docs/tools/lint-rules.md):
   reaches the editor as a warning with code L006 on the name in the IMPORT. tools_unit_tests case
   lsp.import_differs_from_export_reaches_the_editor opens the text of probe EXS06 and checks the one diagnostic.

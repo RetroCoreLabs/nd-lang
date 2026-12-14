@@ -1,11 +1,17 @@
 /*
  * planc_lint.c - the planc --lint command.
  *
- *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
+ *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] [--messages modern|nd]
+ *                  FILE...
  *
- * Runs the front end on every FILE and prints each diagnostic as
+ * Runs the front end on every FILE and prints each diagnostic. By default in the modern
+ * form (lint_render_modern in lint.h: "file:line:column: error[id]: text", the source line,
+ * a marker line under the place, and "help: ..." where one is known), with the knock-on
+ * messages left out (planc_messages_knock_on in planc.h). With --messages nd as
  *
  *     file:line:column: error|warning: text [id]
+ *
+ * with every message and the real compiler's text, as before the modern form came.
  *
  * A diagnostic that carries the text of the real compiler is printed with that text
  * exactly as the front end library gives it. After the diagnostics of the front end
@@ -16,6 +22,8 @@
  *                     in first. How a name after $INCLUDE becomes a host file name is
  *                     said at tool_include_file_name in lint.h.
  *   --target 100|500  what $TARGET-MACHINE gives (default 500).
+ *   --messages nd     the real compiler's texts, every finding, one line each (the form
+ *                     above); --messages modern (the default) the modern form.
  *   --format json     prints ONE JSON array for all files, each entry an object with
  *                     file, line, column, endLine, endColumn, severity ("error" or
  *                     "warning"), id, text and fromCompiler (true or false). Lines and
@@ -50,7 +58,8 @@
 #include <string.h>
 
 static const char usage[] =
-    "usage: planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n";
+    "usage: planc --lint [-I DIR]... [--target 100|500] [--format text|json]\n"
+    "                    [--messages modern|nd] FILE...\n";
 
 /* What the command line asked for. */
 struct lint_cmd
@@ -60,6 +69,7 @@ struct lint_cmd
     size_t npaths;
     int target;
     int json;
+    planc_message_style style; /* --messages: modern (the default) or nd */
 };
 
 /* Read the arguments. Returns 0, or 2 after the usage text. */
@@ -98,6 +108,11 @@ static int parse_lint_args(int argc, char **argv, struct lint_cmd *cmd, sbuf *er
                  (strcmp(argv[a + 1], "text") == 0 || strcmp(argv[a + 1], "json") == 0))
         {
             cmd->json = strcmp(argv[++a], "json") == 0;
+        }
+        else if (strcmp(arg, "--messages") == 0 && a + 1 < argc &&
+                 planc_message_style_of(argv[a + 1], &cmd->style))
+        {
+            a++; /* the style was read in the test above */
         }
         else
         {
@@ -171,12 +186,67 @@ static int analyse_paths(const struct lint_cmd *cmd, lint_findings *all, sbuf *e
     return status;
 }
 
+/* The text of the file a finding is in, read again for the source line of the modern form;
+ * the last one read is kept in *cache. NULL when it cannot be read. */
+static const char *source_of(const char *file, char **cache, char **cache_name, size_t *len)
+{
+    if (*cache_name != NULL && strcmp(*cache_name, file) == 0)
+    {
+        return *cache; /* *len still holds its length */
+    }
+    free(*cache);
+    free(*cache_name);
+    *cache = tool_read_file(file, len);
+    *cache_name = (char *)malloc(strlen(file) + 1);
+    if (*cache_name != NULL)
+    {
+        memcpy(*cache_name, file, strlen(file) + 1);
+    }
+    return *cache;
+}
+
 /* Print the findings, as text lines or as one JSON array. Returns the status: `status` as
- * given, or 1 if there is an error and the status was 0, or 2 if the output ran out of memory. */
-static int print_findings(const lint_findings *all, int json, int status, sbuf *out, sbuf *err)
+ * given, or 1 if there is an error and the status was 0, or 2 if the output ran out of memory.
+ * With the modern messages the knock-on messages are left out (planc_messages_knock_on) and
+ * each text is the modern one; with --messages nd every finding is printed as it always was. */
+static int print_findings(const lint_findings *all, int json, planc_message_style style,
+                          int status, sbuf *out, sbuf *err)
 {
     size_t i;
+    size_t shown = 0;
+    unsigned char *drop = NULL;
+    char *cache = NULL;
+    char *cache_name = NULL;
+    size_t cache_len = 0;
 
+    if (style == PLANC_MESSAGES_MODERN && all->n > 0)
+    {
+        planc_msg_ref *refs = (planc_msg_ref *)malloc(all->n * sizeof *refs);
+        const char *src;
+        drop = (unsigned char *)malloc(all->n);
+        if (refs == NULL || drop == NULL)
+        {
+            free(refs);
+            free(drop);
+            sbuf_adds(err, "planc --lint: out of memory\n");
+            return 2;
+        }
+        for (i = 0; i < all->n; i++)
+        {
+            refs[i].file = all->v[i].file;
+            refs[i].line = all->v[i].line;
+            refs[i].severity = all->v[i].severity;
+            refs[i].id = all->v[i].diag;
+            refs[i].text = all->v[i].text;
+            refs[i].front_end = all->v[i].from_front_end;
+            refs[i].seq = all->v[i].seq;
+            src = source_of(all->v[i].file, &cache, &cache_name, &cache_len);
+            refs[i].part = lint_line_part(src, src ? cache_len : 0, all->v[i].line,
+                                          all->v[i].column);
+        }
+        planc_messages_knock_on(refs, all->n, drop);
+        free(refs);
+    }
     if (json)
     {
         sbuf_addc(out, '[');
@@ -185,18 +255,52 @@ static int print_findings(const lint_findings *all, int json, int status, sbuf *
     {
         const lint_finding *f = &all->v[i];
         const char *sev = f->severity == PLANC_SEV_ERROR ? "error" : "warning";
+        char modern[512];
+        char help[512];
+        const char *text = f->text;
 
         if (f->severity == PLANC_SEV_ERROR && status == 0)
         {
-            status = 1;
+            status = 1; /* a dropped error still fails the run */
         }
-        if (!json)
+        if (drop != NULL && drop[i])
+        {
+            continue;
+        }
+        help[0] = 0;
+        if (style == PLANC_MESSAGES_MODERN && f->from_front_end)
+        {
+            const char *src = source_of(f->file, &cache, &cache_name, &cache_len);
+            planc_message_modern(f->diag, f->text, modern, sizeof modern);
+            lint_modern_help(f->diag, f->text, src, src ? cache_len : 0, f->line, help,
+                             sizeof help);
+            text = modern;
+        }
+        if (!json && style == PLANC_MESSAGES_ND)
         {
             sbuf_addf(out, "%s:%" PRIu32 ":%" PRIu32 ": %s: %s [%s]\n", f->file, f->line, f->column,
                       sev, f->text, f->id);
             continue;
         }
-        sbuf_adds(out, i ? ",\n " : "\n ");
+        if (!json)
+        {
+            lint_modern_msg m;
+            m.file = f->file;
+            m.line = f->line;
+            m.column = f->column;
+            m.end_line = f->end_line;
+            m.end_column = f->end_column;
+            m.severity = f->severity;
+            m.code = f->id;
+            m.text = text;
+            m.help = help;
+            m.src = source_of(f->file, &cache, &cache_name, &cache_len);
+            m.src_len = m.src ? cache_len : 0;
+            lint_render_modern(out, &m);
+            continue;
+        }
+        sbuf_adds(out, shown ? ",\n " : "\n ");
+        shown++;
         sbuf_adds(out, "{\"file\":");
         json_write_cstring(out, f->file);
         sbuf_addf(out,
@@ -206,13 +310,21 @@ static int print_findings(const lint_findings *all, int json, int status, sbuf *
         sbuf_addf(out, ",\"severity\":\"%s\",\"id\":", sev);
         json_write_cstring(out, f->id);
         sbuf_adds(out, ",\"text\":");
-        json_write_cstring(out, f->text);
+        json_write_cstring(out, text);
+        if (style == PLANC_MESSAGES_MODERN)
+        {
+            sbuf_adds(out, ",\"help\":");
+            json_write_cstring(out, help);
+        }
         sbuf_addf(out, ",\"fromCompiler\":%s}", f->from_compiler ? "true" : "false");
     }
     if (json)
     {
-        sbuf_adds(out, all->n ? "\n]\n" : "]\n");
+        sbuf_adds(out, shown ? "\n]\n" : "]\n");
     }
+    free(drop);
+    free(cache);
+    free(cache_name);
     if (out->failed)
     {
         sbuf_adds(err, "planc --lint: out of memory\n");
@@ -241,7 +353,7 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
     if (status == 0)
     {
         status = analyse_paths(&cmd, &all, err);
-        status = print_findings(&all, cmd.json, status, out, err);
+        status = print_findings(&all, cmd.json, cmd.style, status, out, err);
     }
 
     free(cmd.paths);

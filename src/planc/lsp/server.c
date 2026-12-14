@@ -71,6 +71,7 @@
 
 #include <ctype.h>
 #include <inttypes.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -126,6 +127,8 @@ struct lsp_server
     int exit_status;
     char **include; /* initializationOptions.includePaths       */
     int target;     /* initializationOptions.target: 100 or 500; 0 = the default, 500 */
+    planc_message_style style; /* initializationOptions.messages: "modern" (the default) or
+                                  "nd", as planc --lint --messages */
     size_t ninclude;
     document *docs;
     size_t ndocs;
@@ -428,6 +431,8 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
     lint_findings found;
     sbuf b;
     size_t i;
+    size_t shown = 0;
+    unsigned char *drop;
 
     /* Where $INCLUDE files are looked for: beside the document (if it is a file),
      * then the directories the editor gave in initializationOptions.includePaths. */
@@ -451,6 +456,31 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
         tool_files_free(&files);
         return;
     }
+    /* the modern messages: the knock-on messages are left out (planc_messages_knock_on), as
+     * planc --lint leaves them out */
+    drop = found.n ? (unsigned char *)calloc(found.n, 1) : NULL;
+    if (s->style == PLANC_MESSAGES_MODERN && found.n > 0)
+    {
+        planc_msg_ref *refs = (planc_msg_ref *)malloc(found.n * sizeof *refs);
+        if (refs != NULL && drop != NULL)
+        {
+            for (i = 0; i < found.n; i++)
+            {
+                refs[i].file = found.v[i].file;
+                refs[i].line = found.v[i].line;
+                refs[i].severity = found.v[i].severity;
+                refs[i].id = found.v[i].diag;
+                refs[i].text = found.v[i].text;
+                refs[i].front_end = found.v[i].from_front_end;
+                refs[i].seq = found.v[i].seq;
+                refs[i].part = found.v[i].in_source ? lint_line_part(d->text, d->len, found.v[i].line,
+                                                                     found.v[i].column)
+                                                    : 0;
+            }
+            planc_messages_knock_on(refs, found.n, drop);
+        }
+        free(refs);
+    }
 
     sbuf_init(&b);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\","
@@ -460,10 +490,31 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
     for (i = 0; i < found.n; i++)
     {
         const lint_finding *f = &found.v[i];
+        char modern[1100];
+        const char *text = f->text;
 
-        if (i)
+        if (drop != NULL && drop[i])
+        {
+            continue;
+        }
+        if (shown++)
         {
             sbuf_addc(&b, ',');
+        }
+        if (s->style == PLANC_MESSAGES_MODERN && f->from_front_end)
+        {
+            /* the modern text, and the help on a line of its own below it */
+            char help[512];
+            size_t k;
+            planc_message_modern(f->diag, f->text, modern, 512);
+            lint_modern_help(f->diag, f->text, f->in_source ? d->text : NULL,
+                             f->in_source ? d->len : 0, f->line, help, sizeof help);
+            if (help[0] != 0)
+            {
+                k = strlen(modern);
+                snprintf(modern + k, sizeof modern - k, "\nhelp: %s", help);
+            }
+            text = modern;
         }
         sbuf_adds(&b, "{\"range\":{\"start\":");
         write_position(&b, f->src_line, f->src_column);
@@ -479,7 +530,12 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
          * of a finding in an included file, below). A front end id with no entry in
          * the table (messages.every_id_has_one_entry keeps that from happening) is
          * reported in the log and keeps its lint id. */
-        if (f->from_front_end)
+        if (f->from_front_end && s->style == PLANC_MESSAGES_MODERN)
+        {
+            /* the code the modern text shows (error[C004]) and planc --explain takes */
+            json_write_cstring(&b, f->id);
+        }
+        else if (f->from_front_end)
         {
             const planc_message *e = planc_message_of(f->diag);
             if (e != NULL)
@@ -500,7 +556,7 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
         sbuf_adds(&b, ",\"source\":\"planc\",\"message\":");
         if (f->in_source)
         {
-            json_write_cstring(&b, f->text);
+            json_write_cstring(&b, text);
         }
         else
         {
@@ -508,7 +564,7 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
              * where in that file it is. */
             sbuf m;
             sbuf_init(&m);
-            sbuf_addf(&m, "%s:%" PRIu32 ":%" PRIu32 ": %s", f->file, f->line, f->column, f->text);
+            sbuf_addf(&m, "%s:%" PRIu32 ":%" PRIu32 ": %s", f->file, f->line, f->column, text);
             if (m.failed)
             {
                 b.failed = 1;
@@ -528,6 +584,7 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
     }
     out_take(o, &b);
     sbuf_free(&b);
+    free(drop);
     lint_findings_free(&found);
     tool_files_free(&files);
 }
@@ -746,6 +803,9 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
 
     free_include_paths(s);
     s->target = (target != NULL && json_integer(target, &t) && (t == 100 || t == 500)) ? (int)t : 0;
+    s->style = PLANC_MESSAGES_MODERN;
+    (void)planc_message_style_of(
+        json_str(json_get(json_get(params, "initializationOptions"), "messages")), &s->style);
     if (paths != NULL && paths->type == JSON_ARRAY && paths->count > 0)
     {
         s->include = (char **)calloc(paths->count, sizeof *s->include);

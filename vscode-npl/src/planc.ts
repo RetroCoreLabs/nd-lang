@@ -56,6 +56,11 @@ export function plancTarget(): number {
     return vscode.workspace.getConfiguration('planc').get<string>('target', '500') === '100' ? 100 : 500;
 }
 
+// The setting planc.messages for the server: "modern" (plain texts, the default) or "nd" (the real compiler's texts).
+export function plancMessages(): string {
+    return vscode.workspace.getConfiguration('planc').get<string>('messages', 'modern') === 'nd' ? 'nd' : 'modern';
+}
+
 async function startServer(): Promise<void> {
     const command = plancCommand();
     // planc --lsp speaks the protocol on its standard input and output.
@@ -68,7 +73,8 @@ async function startServer(): Promise<void> {
         ],
         // The server reads the include directories from this field of "initialize", once (src/planc/lsp/server.c).
         // and the target (planc.target, 100 or 500), which sets what $TARGET-MACHINE gives.
-        initializationOptions: { includePaths: plancIncludePaths(), target: plancTarget() }
+        // and which texts the messages have (planc.messages: modern or nd).
+        initializationOptions: { includePaths: plancIncludePaths(), target: plancTarget(), messages: plancMessages() }
     };
     const started = new LanguageClient('planc', 'PLANC language server', serverOptions, clientOptions);
     client = started;
@@ -876,7 +882,7 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(async (event) => {
             if (event.affectsConfiguration('planc.serverPath') || event.affectsConfiguration('planc.includePaths') ||
-                event.affectsConfiguration('planc.target')) {
+                event.affectsConfiguration('planc.target') || event.affectsConfiguration('planc.messages')) {
                 await stopServer();
                 await startServer();
             }
