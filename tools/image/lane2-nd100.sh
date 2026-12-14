@@ -136,6 +136,10 @@ for name in "${NAMES[@]}"; do
     ses send "$OUT" "EXIT"; ses wait "$OUT" "@" 60; ses show "$OUT" >> "$d/link.txt"
     cat "$d/link.txt" >> "$T"
     ses quiet "$OUT" 2 30
+    # run.txt is everything from here on: RUN_INPUT and RUN_KEYS move the mark "ses show" reads
+    # from, so "show" kept only what came after the last key typed (the MPAY run of 2026-12-14
+    # lost its "TIME UNIT:" question that way; tools/image/test/test-lane2-nd100.sh).
+    runpos="$(ses pos "$OUT")"
     ses send "$OUT" "P$name${RUN_ARGS:+ $RUN_ARGS}"
     if [ -n "${RUN_INPUT:-}" ]; then
         # lines typed while the program runs, split at |, each after 3 quiet seconds
@@ -154,7 +158,7 @@ for name in "${NAMES[@]}"; do
         echo "run: no @ within $RUN_TIMEOUT s, ESCAPE typed" > "$d/status"
         ses keys "$OUT" '\033'; ses wait "$OUT" "@" 20
     fi
-    ses show "$OUT" > "$d/run.txt"; cat "$d/run.txt" >> "$T"
+    ses from "$OUT" "$runpos" > "$d/run.txt"; cat "$d/run.txt" >> "$T"
 done
 
 # ---- 4. stop, take the files off --------------------------------------------------------------

@@ -19,6 +19,11 @@
 #   nd-session.sh expect DIR REGEX SECONDS wait until REGEX is seen since the last send
 #   nd-session.sh quiet  DIR SECONDS MAX   wait until SECONDS pass with no new console text
 #   nd-session.sh show   DIR               print the console text since the last send
+#   nd-session.sh pos    DIR               print the size of the console log now (a position)
+#   nd-session.sh from   DIR POS           print the console text since POS. "send" and "keys"
+#                                          move the mark "show" reads from, so a caller that types
+#                                          while a program runs keeps "pos" from before it and
+#                                          reads its whole output with "from"
 #   nd-session.sh all    DIR               print the whole console text
 #   nd-session.sh startup DIR SECONDS      with a user logged in at @: wait until the start-up
 #                                          job of the pack has ended. Types LIST-BATCH-PROCESS
@@ -42,7 +47,7 @@ set -u
 ND100X="${ND100X:-$HOME/repos/nd100x/build/bin/nd100x}"
 
 die() { echo "nd-session: $*" >&2; exit 2; }
-[ $# -ge 2 ] || die "usage: nd-session.sh start|send|keys|wait|expect|quiet|show|all|alive|stop DIR ..."
+[ $# -ge 2 ] || die "usage: nd-session.sh start|send|keys|wait|expect|quiet|show|pos|from|all|alive|stop DIR ..."
 CMD="$1"; DIR="$2"; shift 2
 [ -d "$DIR" ] || die "no such directory: $DIR"
 LOG="$DIR/session.log"; FIFO="$DIR/keys.fifo"; PIDS="$DIR/pids"; MARKF="$DIR/mark"
@@ -152,6 +157,9 @@ startup)
     done
     ;;
 show)  since_mark ;;
+pos)   logsize ;;
+from)  [ $# -ge 1 ] || die "usage: nd-session.sh from DIR POS"
+       tail -c +$(( $1 + 1 )) "$LOG" | clean ;;
 all)   clean < "$LOG" ;;
 alive) is_alive ;;
 stop)

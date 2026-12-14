@@ -185,6 +185,12 @@ if(TUTORIAL_BASH)
              COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tools/xmsg-peer/test.sh
                      ${CMAKE_CURRENT_BINARY_DIR}/xmsg_peer_test)
     set_tests_properties(xmsg_peer PROPERTIES TIMEOUT 120)
+    # tools/image/lane2-nd100.sh keeps all a program printed in run.txt, also when keys were typed
+    # while it ran; the machine is a fixed console dialogue (tools/image/test/fake-sintran.sh).
+    add_test(NAME lane2_nd100_capture
+             COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tools/image/test/test-lane2-nd100.sh
+                     ${CMAKE_CURRENT_BINARY_DIR}/lane2_nd100_test)
+    set_tests_properties(lane2_nd100_capture PROPERTIES TIMEOUT 120)
   endif()
 endif()
 # The MAC assembler (source from the TSS repository, docs/plan-npl-mac-editor.md phases 5 and 6): targets mac, mac_unit_tests, test mac_unit.
