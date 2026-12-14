@@ -52,8 +52,12 @@ CMD="$1"; DIR="$2"; shift 2
 [ -d "$DIR" ] || die "no such directory: $DIR"
 LOG="$DIR/session.log"; FIFO="$DIR/keys.fifo"; PIDS="$DIR/pids"; MARKF="$DIR/mark"
 
-clean() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r'; }
-logsize() { stat -c %s "$LOG" 2>/dev/null || echo 0; }
+# The forms below work with the GNU tools (Linux) and the BSD tools (macOS CI): "\x1b" in a sed
+# expression is GNU only, so the ESC byte is put in by printf; "stat -c" is GNU only, so the size
+# comes from wc -c.
+ESC="$(printf '\033')"
+clean() { tr -d '\000\007' | sed "s/${ESC}\[[0-9;]*[A-Za-z]//g" | tr -d '\r'; }
+logsize() { if [ -f "$LOG" ]; then wc -c < "$LOG" | tr -d ' '; else echo 0; fi; }
 mark() { cat "$MARKF" 2>/dev/null || echo 0; }
 since_mark() { tail -c +$(( $(mark) + 1 )) "$LOG" | clean; }
 is_alive() {
@@ -73,12 +77,26 @@ start)
     : > "$LOG"; echo 0 > "$MARKF"
     # "<>" opens the fifo for reading AND writing, so the emulator never reads end of file
     # when a writer goes away.
-    ( cd "$DIR" && exec setsid nohup timeout "$LIFE" "$ND100X" --config machine.ini --pipe \
+    # setsid (its own session, so a Ctrl-C at the caller does not reach it) and timeout (the
+    # session's life) are GNU coreutils/util-linux; macOS has neither. Without setsid the session
+    # runs in the caller's session. Without timeout, perl's alarm limits the life: the alarm is
+    # kept across exec, so its SIGALRM ends the emulator itself (no child process then).
+    SETSID=""; command -v setsid > /dev/null 2>&1 && SETSID=setsid
+    if command -v timeout > /dev/null 2>&1; then
+        LIMIT="timeout $LIFE"; CHILD=1
+    else
+        LIMIT="perl -e alarm(shift);exec(@ARGV)||die $LIFE"; CHILD=0
+    fi
+    # $SETSID and $LIMIT are split into words on purpose
+    # shellcheck disable=SC2086
+    ( cd "$DIR" && exec $SETSID nohup $LIMIT "$ND100X" --config machine.ini --pipe \
           <> keys.fifo > session.log 2> emulator.err ) &
     TPID=$!
     EMU=""; n=0
+    [ "$CHILD" -eq 0 ] && n=50   # perl became the emulator: TPID is the emulator
     while [ -z "$EMU" ] && [ $n -lt 50 ]; do
-        EMU="$(ps -o pid= --ppid "$TPID" 2>/dev/null | tr -d ' ' | head -1)"
+        # pgrep -P: the children of TPID, on Linux (procps) and macOS ("ps --ppid" is GNU only)
+        EMU="$(pgrep -P "$TPID" 2>/dev/null | head -1)"
         [ -z "$EMU" ] && sleep 0.1
         n=$((n+1))
     done

@@ -197,7 +197,8 @@ lane2_term2_start() {
     set -- "$1" "$port"
     rm -f "$1/term2.fifo"; mkfifo "$1/term2.fifo" || return 1
     : > "$1/term2.log"; echo 0 > "$1/term2.mark"
-    setsid nohup python3 "$HERE/lane2-term2.py" "$2" "$1" < /dev/null > "$1/term2.err" 2>&1 &
+    # setsid is not on macOS: without it the client runs in the caller's session
+    $(command -v setsid || true) nohup python3 "$HERE/lane2-term2.py" "$2" "$1" < /dev/null > "$1/term2.err" 2>&1 &
     echo $! > "$1/term2.pid"
 }
 # lane2_term2_stop DIR: stop the PID lane2_term2_start recorded, nothing else.
@@ -214,8 +215,11 @@ lane2_port_release() {
     [ -n "$p" ] && [ "$(cat "$LANE2_PORT_DIR/$p" 2>/dev/null)" = "$$" ] && rm -f "$LANE2_PORT_DIR/$p"
     return 0
 }
-t2clean() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r'; }
-t2mark() { stat -c %s "$OUT/term2.log" > "$OUT/term2.mark"; }
+# GNU and BSD (macOS) tools alike: the ESC byte from printf ("\x1b" in sed is GNU only), the size
+# from wc -c ("stat -c" is GNU only)
+t2clean() { tr -d '\000\007' | sed "s/$(printf '\033')\[[0-9;]*[A-Za-z]//g" | tr -d '\r'; }
+t2size() { wc -c < "$OUT/term2.log" | tr -d ' '; }
+t2mark() { t2size > "$OUT/term2.mark"; }
 t2show() { tail -c +$(( $(cat "$OUT/term2.mark") + 1 )) "$OUT/term2.log" | t2clean; }
 # t2keys FORMAT: type on terminal 2 what printf makes of FORMAT; t2send TEXT: TEXT and RETURN
 t2keys() { t2mark; printf "$1" > "$OUT/term2.fifo"; }
@@ -233,7 +237,7 @@ t2expect() {
 t2quiet() {
     local last=-1 sz stop=$(( SECONDS + $1 )) max=$(( SECONDS + $2 ))
     while :; do
-        sz=$(stat -c %s "$OUT/term2.log")
+        sz=$(t2size)
         if [ "$sz" != "$last" ]; then last=$sz; stop=$(( SECONDS + $1 )); fi
         [ $SECONDS -ge $stop ] && return 0
         [ $SECONDS -ge $max ] && return 1
