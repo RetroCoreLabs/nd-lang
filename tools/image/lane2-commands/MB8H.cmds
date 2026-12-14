@@ -1,0 +1,16 @@
+# MB8H: XBU0001R typed at @ as UTILITY on terminal 39 (the telnet terminal, not the console), to see on which terminal
+# its "XBU0001R, Text=Rutinfel, status=21" line comes out (MB8G had it on terminal 1). Run: ND_WORK_USER=UTILITY,
+# LANE2_TELNET_PORT=auto, LANE2_FILES XBU0001R:PROG on UTILITY. docs/measurements/monb8-2026-12-14.md section 4
+KEYS	15	LOGOUT\r
+KEYS	10	\r
+ESC	20	
+KEYS	15	SYSTEM\r\r
+@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	UTILITY\r\r
+2:KEYS	60	XBU0001R\r
+SLEEP	20	
+2:KEYS	10	\033
+2:KEYS	15	LOGOUT\r
+@	20	WHO-IS-ON

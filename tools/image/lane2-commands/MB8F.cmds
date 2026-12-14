@@ -1,0 +1,5 @@
+# MB8F: probe MONLE (315B function 12B, row b as XBU0001R calls it) run as UTILITY, the user XBU0001R runs as in the
+# test system. Run: ND_WORK_USER=UTILITY, LANE2_FILES PMONLE:PROG on UTILITY. docs/measurements/monb8-2026-12-14.md section 4
+KEYS	60	PMONLE\r
+SLEEP	10	
+@	20	WHO-IS-ON

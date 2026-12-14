@@ -1,0 +1,7 @@
+# MB8G: XBU0001R typed at @ as UTILITY on terminal 1 (test system round 14: on sintranx it ends at once with no text).
+# Run: ND_WORK_USER=UTILITY, LANE2_TELNET_PORT=auto, LANE2_FILES XBU0001R:PROG
+# on UTILITY (the copy in the owner's test root, read only). docs/measurements/monb8-2026-12-14.md section 4
+KEYS	60	XBU0001R\r
+SLEEP	20	
+KEYS	10	\033
+@	20	WHO-IS-ON
