@@ -197,6 +197,7 @@ partly by the way of counting. Details: Round 12 below.
    the ENTER prompt after the log-out: ESCAPE stores the registers of what runs on the terminal, and there that
    is SINTRAN's command processor waiting for the user name. sintranx has no such program running at its
    log-in, so those six values could only be copied, and are not built. Option (a) is unchanged by this.
+   GRAFS:BPUN as the first program is one more case (MON lane 1 round 35, `mon35-lane2-2026-12-14.md` section 2): lane 2 prints L=055702B in its stack-overflow line, sintranx L=057327B; after PREGSZ (X T A D B 0) lane 2 prints L=057327B too.
 
 11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
    LOADER command WRITE-SEGMENT prints, for each segment, its "MASS ADDR.": the page in SINTRAN's segment file
@@ -306,6 +307,18 @@ partly by the way of counting. Details: Round 12 below.
    root that holds the disc name and unit; (c) something else. Blocks: LIST-DIRECTORIES-ENTERED for an entered
    directory, from a program (UE-INST-C07 writes it to a file) and at the prompt, stops by name (ndmonlib BUGS
    M140). Also on the sintranx plan, item I2.
+22. **What sintranx answers when a program asks for the description of its disc (second MON lane round 9,
+   `monb9-2026-12-14.md` section 3).** INST-BASY-I05 (SYSTEM) asks SINTRAN for the description of disc number 0
+   (monitor call 245B GetNameEntry). On real SINTRAN (lane 2) the answer describes the real disc drive: its name
+   `DISC-75MB-1`, its size (110121B pages, about 75 MB), sector size, kind-of-drive flags, the address of the
+   drive's routine inside SINTRAN and a lock number. sintranx has no disc drive, only folders on the PC, so there
+   is no true answer to copy. Options: (a) (recommended) sintranx answers with a description of its own: the name
+   `PACK-ONE` (the name sintranx already gives its one disc in the other disc calls), the size from the free space
+   as GetDirEntry does today, and 0 for the drive-only fields (sector size, flags, routine address, lock number);
+   (b) sintranx gives lane 2's answer word for word (DISC-75MB-1 and its numbers), as if the PC folder were that
+   75 MB disc; (c) keep stopping the program by name. Blocks: INST-BASY-I05 stops at that call until this is
+   decided. Disc numbers 1 to 18 (empty) and the numbers past the end of the table are already built. Related to
+   question 21 (the same disc name).
 
 
 ## What the manuals say
