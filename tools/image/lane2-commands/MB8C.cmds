@@ -1,0 +1,28 @@
+# MB8C: as MB8A (TCP-IP-LO-D02:MODE as SYSTEM: the RT LOADER segments and the DMAC patches that add TCPP and FTPRT
+# to SINTRAN's system server table), then as TCP-IP typed at @: TCPP-D02 and FTPRT-D02 (as the test system runs
+# them), each left with ESCAPE; then as SYSTEM TCP-START-D02:MODE (RT TCPP, RT FTPRT).
+# Run: ND_WORK_USER=TCP-IP, LANE2_FILES the TCP-IP files of the TCP-M image WD0-TCP.IMG on TCP-IP and its six
+# (SYSTEM)AIP-*:SYMB files on SYSTEM. docs/measurements/monb8-2026-12-14.md section 1
+KEYS	15	LOGOUT\r
+KEYS	10	\r
+ESC	20	
+KEYS	15	SYSTEM\r\r
+@	30	SET-AVAILABLE
+^@ *$	900	MODE (TCP-IP)TCP-IP-LO-D02:MODE,,,
+KEYS	15	LOGOUT\r
+KEYS	10	\r
+ESC	20	
+KEYS	15	TCP-IP\r\r
+KEYS	60	TCPP-D02\r
+SLEEP	30	
+KEYS	10	\033
+KEYS	60	FTPRT-D02\r
+SLEEP	30	
+KEYS	10	\033
+KEYS	15	LOGOUT\r
+KEYS	10	\r
+ESC	20	
+KEYS	15	SYSTEM\r\r
+^@ *$	300	MODE (TCP-IP)TCP-START-D02:MODE,,,
+SLEEP	30	
+@	20	WHO-IS-ON

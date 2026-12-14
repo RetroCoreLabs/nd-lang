@@ -1,0 +1,217 @@
+% MB8B - ND-100 probe: MON 206B TerminationHandling (EDTRM) from a background program, A the address of a
+% parameter list whose two entries point to EnDisFlag and Flag; D T X loaded 22B 33B 44B. ADA-INST-DD-A00 (SYSTEM)
+% stops at 206B in sintranx (test system round 14, A=62). Each case: CR LF, the case, ":", " N" (P+1) or " S"
+% (skip), A D T X after the call.
+%   01 EnDisFlag 1 Flag 1
+%   02 EnDisFlag 1 Flag 2
+%   03 EnDisFlag 1 Flag 0
+%   04 EnDisFlag 0 Flag 0
+%   05 EnDisFlag 0 Flag 1
+%   06 EnDisFlag 0 Flag 2
+%   07 EnDisFlag 1 Flag 3
+START,  SAA     0
+        STA I   (CN
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L0
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L1
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L2
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L3
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L4
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L5
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        SAX     44
+        LDA     (L6
+        MON     206
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+L0,     E0
+        F0
+E0,     1
+F0,     1
+L1,     E1
+        F1
+E1,     1
+F1,     2
+L2,     E2
+        F2
+E2,     1
+F2,     0
+L3,     E3
+        F3
+E3,     0
+F3,     0
+L4,     E4
+        F4
+E4,     0
+F4,     1
+L5,     E5
+        F5
+E5,     0
+F5,     2
+L6,     E6
+        F6
+E6,     1
+F6,     3
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

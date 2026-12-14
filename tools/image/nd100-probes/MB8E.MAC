@@ -1,0 +1,275 @@
+% MB8E - ND-100 probe (a copy of MB7D): MON 6B WriteScratchFile above block 10000B (ndmonlib BUGS M150), as SYSTEM
+% on a fresh pack. A D T X loaded 11 22 T X before each call. The pattern's word i is 001000B+i, but before each 6B
+% its word 0 is set to the case number, so a read shows which write it got. After a call: N (P+1) or S (skip), then
+% A D T X; after a read: words 0, 1, 77B, 100B, 377B, 400B of the buffer (filled with 052525B before each read).
+%   01 6B T 10001B
+%   02 5B T 10001B
+%   03 5B T 0B
+%   04 6B T 20000B
+%   05 5B T 20000B
+%   06 5B T 0B
+%   07 6B T 177776B
+%   10 5B T 177776B
+%   11 5B T 0B
+%   12 5B T 7777B
+START,  LDA     (PAT
+        STA     GP
+        SAA     0
+        STA     GCN
+PF,     LDA     GCN
+        ORA     (1000
+        STA I   GP
+        MIN     GP
+        LDA     GCN
+        AAA     1
+        STA     GCN
+        SUB     (400
+        JAZ     PFX
+        JMP     PF
+PFX,    SAA     0
+        STA I   (CN
+        MIN I   (CN
+        JPL I   (HEAD
+        LDA I   (CN
+        STA I   (PAT
+        LDT     (10001
+        JPL I   (W6
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (10001
+        JPL I   (R5
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (0
+        JPL I   (R5
+        MIN I   (CN
+        JPL I   (HEAD
+        LDA I   (CN
+        STA I   (PAT
+        LDT     (20000
+        JPL I   (W6
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (20000
+        JPL I   (R5
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (0
+        JPL I   (R5
+        MIN I   (CN
+        JPL I   (HEAD
+        LDA I   (CN
+        STA I   (PAT
+        LDT     (177776
+        JPL I   (W6
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (177776
+        JPL I   (R5
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (0
+        JPL I   (R5
+        MIN I   (CN
+        JPL I   (HEAD
+        LDT     (7777
+        JPL I   (R5
+        JPL I   (NL
+        MON     0
+)FILL
+% W6: MON 6 with T as given, X the pattern, A 11 D 22
+W6,     STT     RT5
+        COPY    SL DA
+        STA     RRET
+        LDT     RT5
+        SAA     22
+        COPY    SA DD
+        SAA     11
+        LDX     (PAT
+        MON     6
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   RRET
+        JPL I   (NRMR
+        JMP I   RRET
+% R5: fill the buffer, MON 5 with T as given, show the registers and the words
+R5,     STT     RT5
+        COPY    SL DA
+        STA     RRET
+        JPL I   (FILB
+        LDT     RT5
+        LDX     (BUF
+        MON     5
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     RW
+        JPL I   (NRMR
+        JMP I   RRET
+RW,     JPL I   (WRDS
+        JMP I   RRET
+% R7: fill the buffer, MON 7 T 100B, A the block as given
+R7,     STA     RA7
+        COPY    SL DA
+        STA     RRET
+        JPL I   (FILB
+        LDT     (100
+        LDA     RA7
+        LDX     (BUF
+        MON     7
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     RW
+        JPL I   (NRMR
+        JMP I   RRET
+RA7,    0
+RT5,    0
+RRET,   0
+FILB,   COPY    SL DA
+        STA     FRET
+        LDA     (BUF
+        STA     GP
+        LDA     (177377
+        STA     GCN
+FL,     LDA     (052525
+        STA I   GP
+        MIN     GP
+        MIN     GCN
+        JMP     FL
+        JMP I   FRET
+FRET,   0
+WRDS,   COPY    SL DA
+        STA     WRET
+        JPL I   (SPC
+        LDA     (BUF
+        ADD     (0
+        STA     GP
+        LDA I   GP
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     (BUF
+        ADD     (1
+        STA     GP
+        LDA I   GP
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     (BUF
+        ADD     (77
+        STA     GP
+        LDA I   GP
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     (BUF
+        ADD     (100
+        STA     GP
+        LDA I   GP
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     (BUF
+        ADD     (377
+        STA     GP
+        LDA I   GP
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     (BUF
+        ADD     (400
+        STA     GP
+        LDA I   GP
+        JPL I   (POCT
+        JMP I   WRET
+WRET,   0
+GP,     0
+GCN,    0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        *+401/
+PAT,    0
+        *+401/
+)FILL
