@@ -60,5 +60,10 @@ column OUT OF, which ndmonlib does not keep (BUGS M140).
 
 Built in ndmonlib 36b5304 on the measurement of round 7 section 5: the same log-out as LOGOUT at the prompt
 (that terminal only), the time line and --EXIT--, then the program ends and the call does not come back (test
-test_sessions MPBS). Not checked yet in a sintranx run: whether sintranx's shell, after the program ends, shows
-nothing more (lane 2) or prints CR LF and an @.
+test_sessions MPBS). sintranx run (sintranx 520a0d7 built in `~/lb8-work/build` against ndmonlib 5c1e69c, root
+`~/lb8-work/root` without the `link` entry, MCP 5895, a new terminal, LOGOUT, ESCAPE, SYSTEM, then PMPBS;
+`~/lb8-work/sx-mpbs.txt`): the bytes after PMPBS were `PMPBS` CR LF CR LF `000001: 07.28.59     14 DECEMBER   1996`
+CR LF `--EXIT--` CR LF, then CR LF and `@`, and ESCAPE then gave only a bell. So ndmonlib logs the session out as
+lane 2 does, but sintranx's shell (src/shell/shell.c, run_line after run_program, and program_said's CR LF) does
+not see the log-out: it prints CR LF and @ and stays at the prompt. On lane 2 nothing came after --EXIT-- and
+ESCAPE gave the header and ENTER. Open, for the sintranx shell.
