@@ -8966,3 +8966,14 @@ handling frames inside `wait_up` (`pump(0.05)`), so a 19h that came in during th
 with `g_auto13` still 0 and got no 13h. The dialler sends its 19h as soon as LAPB is up on its own side, so this
 depends on timing. Fix: the listener's script sets `auto13` and `autoack` before `wait_up`, so they are on
 before any frame can arrive.
+
+## B30 - ND-500: a call inside a parameter value behind a FORCE, as in CHATXMS, is made in front of the parameter block (OPEN, found 2026-12-14)
+
+ndchat's `CHATXMS.PLNC` line 66, `xmpfwri(0, 0, xrAddrOf(buf) FORCE XMUSERADDRESS, 0, length, wLen) =: st`.
+PLANC-500 G stores the two zero parameters, moves FREES up over them (`W ADD2 B.10B,34B`), moves the descriptor of
+`buf`, calls `XRADDROF`, moves FREES back (`W ADD2 B.10B,-34B`) and stores the result in the third slot. Ours
+makes the inner call before the whole parameter block. It is the only difference left between our ND-500 objects
+and the real ones in the 12 current chat sources (docs/measurements/real-programs-2026-12-14.md). The same form is
+on lines 116, 119 and 171 of the file. Our back end writes the moved-FREES form only for what `wrap_expr` in
+`src/planc/be-nd500/regs.inc` takes (C9, "Limit"). Which test of `wrap_expr` refuses this value (the FORCE, the
+BYTES parameter of the inner call, or another) has not been read yet: that is the first step.

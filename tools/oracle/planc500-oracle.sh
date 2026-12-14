@@ -156,7 +156,7 @@ USERDIR="$SINTRAN_ROOT/$SINTRAN_USER"
 #    file goes in plain and is flagged with ndmonlib's ndparity FLAG ("ndfs.parity": true in
 #    NAME.SYMB.xat), so the monitor calls add the parity when PLANC-500 reads it;
 #    $OUT/NAME.PLNC keeps the plain 7-bit text.
-tr -d '\r' < "$SRC" | sed 's/$/\r/' | tr -d '\200-\377' > "$OUT/$NAME.PLNC"
+LC_ALL=C tr '\200-\377' '\000-\177' < "$SRC" | tr -d '\r' | sed 's/$/\r/' > "$OUT/$NAME.PLNC"
 rm -f "$USERDIR/$NAME.LIST" "$USERDIR/$NAME.NRF" "$USERDIR/$NAME.DOM" \
       "$USERDIR/$NAME.LIST.xat" "$USERDIR/$NAME.NRF.xat" "$USERDIR/$NAME.DOM.xat" "$USERDIR/$NAME.SYMB.xat"
 [ -d "$USERDIR" ] || die "no user folder $USERDIR"
@@ -164,10 +164,14 @@ cp -f "$OUT/$NAME.PLNC" "$USERDIR/$NAME.SYMB" || die "cannot put the source into
 "$NDPARITY" FLAG "$USERDIR/$NAME.SYMB" >/dev/null || die "ndparity FLAG of the source failed"
 
 # ORACLE_PUT: the other files the compile reads (include files), put in the same way.
+# Bit 7 (the parity bit SINTRAN text may carry) is CLEARED, never the byte deleted: a file such
+# as XMP-B02:DEFS has the bit on most of its characters, and deleting those bytes left only
+# the few characters with even parity and bit 7 clear, so the real compiler saw a gutted
+# include and gave hundreds of messages (measured 2026-12-14 on ndchat's CHAT).
 for pf in $ORACLE_PUT; do
     [ -f "$pf" ] || die "no such file (ORACLE_PUT): $pf"
     PN="$(basename "$pf" | tr '[:lower:]' '[:upper:]')"
-    tr -d '\r' < "$pf" | sed 's/$/\r/' | tr -d '\200-\377' > "$USERDIR/$PN" || die "cannot put $pf"
+    LC_ALL=C tr '\200-\377' '\000-\177' < "$pf" | tr -d '\r' | sed 's/$/\r/' > "$USERDIR/$PN" || die "cannot put $pf"
     "$NDPARITY" FLAG "$USERDIR/$PN" >/dev/null || die "ndparity FLAG of $PN failed"
 done
 
@@ -180,7 +184,7 @@ if [ -n "$ORACLE_FIRST" ]; then
     FNAME="$(echo "${FB%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
     [ ${#FNAME} -le 16 ] || die "name '$FNAME' is longer than SINTRAN's 16 characters"
     [ "$FNAME" != "$NAME" ] || die "ORACLE_FIRST has the same name as the probe"
-    tr -d '\r' < "$ORACLE_FIRST" | sed 's/$/\r/' | tr -d '\200-\377' > "$OUT/$FNAME.PLNC"
+    LC_ALL=C tr '\200-\377' '\000-\177' < "$ORACLE_FIRST" | tr -d '\r' | sed 's/$/\r/' > "$OUT/$FNAME.PLNC"
     cp -f "$OUT/$FNAME.PLNC" "$USERDIR/$FNAME.SYMB" || die "cannot put the first source into $USERDIR"
     "$NDPARITY" FLAG "$USERDIR/$FNAME.SYMB" >/dev/null || die "ndparity FLAG of the first source failed"
     FIRST_PRE="$(printf 'CREATE-FILE %s:LIST,0\nCREATE-FILE %s:NRF,0' "$FNAME" "$FNAME")"

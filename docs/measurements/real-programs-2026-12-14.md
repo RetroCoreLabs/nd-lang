@@ -1,0 +1,72 @@
+# Our own real programs through both compilers (2026-12-14)
+
+The yardstick is our own real programs: the chat client and server (ndchat repository, `src/planc`,
+commit e71aed6, its includes from `src/include`), and the 212 programs of the tutorial MANIFEST
+(`tests/tutorial`). Each was compiled by our `planc` (fresh Debug build of the working tree) for the
+ND-500 and the ND-100, and the chat sources also by the real PLANC-500 G (`tools/oracle/planc500-oracle.sh`,
+includes put in the user folder with `ORACLE_PUT`) and the real PLANC-100 F (`tools/oracle/planc100-oracle.sh
+--batch`, `ORACLE_INCLUDE`, `ORACLE_NO_RUN=1`). Only the compile is judged: each chat source is one module of a
+program of several, so a link of one alone has undefined names on both real tool chains.
+
+"Equal" for the ND-500 is the method of `tests/bytes/bytes_nd500.c` (program bytes, data bytes, start address
+and exported names, address fields by what they point at), run on the 12 current sources with the new real
+objects as goldens. The ND-100 objects were not compared byte for byte in this round.
+
+## Before this round the real runs on these sources were wrong
+
+`planc500-oracle.sh` and `planc100-oracle.sh` deleted every byte with bit 7 set from a source or an include
+file before putting it on the machine (`tr -d '\200-\377'`), where the bit should have been cleared. ndchat's
+`XMP-B02:DEFS` carries the parity bit on most characters, so the real compilers saw a gutted include: the first
+run gave 492 messages on CHAT, 341 on CHATSV, 109 on CHATMON, all from lines of the include. Fixed in all six
+places (planc500-oracle.sh source, `ORACLE_PUT`, `ORACLE_FIRST`; planc100-oracle.sh source, `ORACLE_PUT`,
+`$INCLUDE` files): the bit is cleared, as `plain()` in planc100-oracle.sh already did. **Any real-compiler run
+made before this fix on a file that had bytes with bit 7 set was made on gutted input.** Six saved probes with
+pure 7-bit text were run again after the fix (be/BE02, lex/LEX17, be/IN05, dcl/FB03, pre/ASZ02, exp/QF13): the
+messages are the saved `.diag`, line for line.
+
+## The table
+
+| Program | Lines | PLANC-500 G | PLANC-100 F | Ours, ND-500 | Ours, ND-100 | ND-500 code equal? |
+|---|---|---|---|---|---|---|
+| Chat client (CHAT) | 7015 | 0 messages | 0 messages | 0 messages | 0 messages | equal |
+| Chat server (CHATSV) | 7871 | 0 | 0 | 0 | 0 | equal |
+| Chat monitor (CHATMON) | 1315 | 0 | 0 | 0 | 0 | equal |
+| Chat screen part (CHATUI) | 1152 | 0 | 0 | 0 | 0 | equal |
+| Chat arrivals (CHATARR) | 1073 | 0 | 0 | 0 | 0 | equal |
+| Chat test program (CHATTST) | 869 | 0 | 0 | 0 | 0 | equal |
+| Chat message kinds (CHATLIB) | 776 | 0 | 0 | 0 | 0 | equal |
+| Chat VT test (CHATVT) | 340 | 0 | 0 | 0 | 0 | equal |
+| Chat key test (CHATKT) | 287 | 0 | 0 | 0 | 0 | equal |
+| Chat XMSG layer (CHATXMS) | 212 | 0 | 0 | 0 | 0 | **differs** at program byte 40B, source line 66 (below) |
+| Keyboard probe (KEYPROB) | 193 | 0 | 0 | 0 | 0 | equal |
+| Chat client test (CHATCTST) | 192 | 0 | 0 | 0 | 0 | equal |
+| **Chat, all 12** | **21,295** | 12 clean | 12 clean | 12 clean | 12 clean | **11 of 12 equal** |
+| Tutorial, real G clean | 3541 in 174 programs | clean | - | 174 compile | 111 compile, **63 refused** (1372 lines) | not measured |
+| Tutorial, real G has an error | 491 in 38 programs | error | - | 37 refused, 1 accepted (T1604: the names file was given to ours, the real run had none) | - | - |
+
+PLANC-100 F printed `(PARITY ERRORS)` on the summary line of CHAT, CHATUI and KEYPROB (0 diagnostics); the
+cause was not looked at. The tutorial programs were written for PLANC-500 G; PLANC-100 F results exist only for
+the 15 programs of `tests/tutorial/ND100`, so the 63 ND-100 refusals are held against G's result, not F's. Some
+of them are not ND-100 programs at all (8 are ND-500 inline assembly, 2 use `USING`). The largest groups of
+the 63: "this kind of start value" (12), ND-500 inline assembly (8), more than one module in a source (5).
+
+Total to reach: 21,295 chat lines equal on the ND-500 (now 21,083; the 212 lines of CHATXMS are left), the same
+on the ND-100 (not measured), and 1372 tutorial lines on the ND-100.
+
+## The one ND-500 difference: CHATXMS line 66
+
+```
+xmpfwri(0, 0, xrAddrOf(buf) FORCE XMUSERADDRESS, 0, length, wLen) =: st
+```
+
+Real PLANC-500 G (`CHATXMS.LIST`, line 726 of the listing): the two zero parameters are stored first
+(`W STZ R.24B`, `W STZ R.30B`), then FREES is moved up over them (`W ADD2 B.10B,34B`; `R := B.10B`), the
+descriptor of `buf` is moved (`BY BMOVE B.34B,R.24B,14B`), `CALL XRADDROF`, `IF K RET`, FREES moved back
+(`W ADD2 B.10B,-34B`), and the result stored in its slot (`W1 =: R.34B`). Ours makes the inner call first, in
+front of the whole parameter block (`BY BMOVE`, `CALL`, `IF K RET`, then `W STZ R.14`...). The same form is
+on lines 116, 119 and 171 of the file.
+
+Our back end writes the "FREES moved up" form only for the values `wrap_expr` in
+`src/planc/be-nd500/regs.inc` takes (BUGS.md C9, "Limit"). GUESS, NOT VALIDATED: `wrap_expr` refuses this
+value because of the FORCE around the call or the BYTES parameter of the inner call; which test refuses it was
+not read. Written as BUGS.md B30; not fixed in this round.

@@ -521,7 +521,7 @@ for s in "${SRCS[@]}"; do
             "$NDTOOL" --put "$RUN/$n.BRF" "$puser/$n:BRF" "$PUTIMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
                 || die "cannot copy $n:BRF into the image copy (see $RUN/put-$n.log)"
         else
-            tr -d '\r' < "${up[$j]}" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
+            LC_ALL=C tr '\200-\377' '\000-\177' < "${up[$j]}" | tr -d '\r' | sed 's/$/\r/' > "$o/$n.PLNC"
             even "$o/$n.PLNC" "$RUN/$n.PLNC" || die "python3 could not set the parity of $n:PLNC"
             "$NDTOOL" --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
                 || die "cannot copy $n:PLNC into the image copy (see $RUN/put-$n.log)"
@@ -577,7 +577,7 @@ for pe in ${ORACLE_PUT:-}; do
     pdest="${pe%%=*}"; phost="${pe#*=}"; puser="${pdest%%/*}"; pname="${pdest#*/}"
     [ -f "$phost" ] || die "ORACLE_PUT: no such file: $phost"
     mkdir -p "$RUN/putx"
-    tr -d '\r' < "$phost" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/putx/f.plain"
+    LC_ALL=C tr '\200-\377' '\000-\177' < "$phost" | tr -d '\r' | sed 's/$/\r/' > "$RUN/putx/f.plain"
     even "$RUN/putx/f.plain" "$RUN/putx/f" || die "python3 could not set the parity of $pdest"
     "$NDTOOL" --put "$RUN/putx/f" "$puser/$pname" "$IMG" < /dev/null > "$RUN/put-x.log" 2>&1 \
         || die "ORACLE_PUT: cannot put $pdest (see $RUN/put-x.log)"
@@ -639,7 +639,7 @@ put_includes() {
             dest="$user"
         fi
         mkdir -p "$RUN/incput"
-        tr -d '\r' < "$found" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/incput/$hfile.plain"
+        LC_ALL=C tr '\200-\377' '\000-\177' < "$found" | tr -d '\r' | sed 's/$/\r/' > "$RUN/incput/$hfile.plain"
         even "$RUN/incput/$hfile.plain" "$RUN/incput/$hfile" || die "python3 could not set the parity of $sname"
         "$NDTOOL" --put "$RUN/incput/$hfile" "$dest/$sname" "$IMG" < /dev/null > "$RUN/put-inc.log" 2>&1 \
             || die "cannot copy the include $sname into the image copy (see $RUN/put-inc.log)"
