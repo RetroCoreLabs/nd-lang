@@ -784,13 +784,29 @@ nd100x, run by Claude (`tools/image/lane2-nd100.sh`, `lane2-commands.sh`), SYSTE
 | `(TCP-IP)PO-STOP-D02 0`, MON 255B (A, X 2240B, T 7 and T 5) | probe MPIO: P+1, T 177746B (-32B Illegal LDN), A X as loaded; also 2241B | built in ndmonlib 93c54d6: PO-STOP-D02 prints nothing and ends, as lane 2 |
 | RT LOADER `DEL-SEG-NAME TCPPS` | TCL1: DELETE-SEGMENT-NAME (SEGMENT NAME NOT DEFINED for a new name, nothing for a named segment) | built in ndmonlib 9e1eac0 (a short name that fits one command part by part) |
 | `NEW-BACK-SEGMENT TCPPS,,DM,,,,,` | TCL1: `NEW SEGMENT NO:   132`; WRITE-SEGMENT then showed ring 0, DEMAND | built in ndmonlib 81ce285 (NEW-BACKGROUND-SEGMENT, the segment marked) |
-| `READ-PROGFILE (TCP-IP)tcpp-D02,TCPPS,,,,,` | TCL1: nothing printed; WRITE-SEGMENT TCPPS `0 111777` (TCPP-D02's Bank 1 to its page's end) | stopped (a segment given); being built |
+| `READ-PROGFILE (TCP-IP)tcpp-D02,TCPPS,,,,,` | TCL1: nothing printed; WRITE-SEGMENT TCPPS `0 111777` (TCPP-D02's Bank 1 to its page's end) | built in ndmonlib 9afc274 (the load operation's one segment named) |
 | CLEAR-SEG of a name no segment has | TCL1: SEGMENT NAME NOT DEFINED | the same (was already built) |
 
 Lane-2 run files: `tools/image/nd100-probes/MPIO.MAC`, `tools/image/lane2-commands/TCL1.cmds`. In TCL1 the first
 CLEAR-SEG line went in as the answer to HELP's `COMMAND:` question, so its answer (NO SUCH FILE NAME, PARAMETER NO. 2
 IS ILLEGAL) says nothing about CLEAR-SEGMENT. The rest of TCL1 (DECLARE-PROGRAM, END-LOAD, YES, CHANGE-RT-DESCRIPTION
 printed nothing; WRITE-SEGMENT printed its table) is the measurement for the next lines of TCP-IP-LO-D02.
+
+**The whole TCP-IP-LO-D02 on lane 2** (run TCL2: a copy of the lane-2 pack with user TCP-IP and every TCP-IP file of
+the TCP-M image put there, as SYSTEM): every line ran. OPERATOR printed `***09.34.40 TERMINAL 1:` and the text; the
+three ABORTs ILLEGAL PARAMETER; PO-STOP-D02 nothing; the RT LOADER made TCPPS 132B, TCPS0B0 to TCPS0B3 133B to 136B,
+FTPS0 137B, popwr 140B, each CLEAR-SEGMENT and DELETE-SEGMENT-NAME of a new name SEGMENT NAME NOT DEFINED, the rest
+nothing; both DEFINE modes ran DMAC (`* DMAC-1915G *`, the S3PATCH and S3CP symbols, `PSSD/106660 ^+16/000000`, server
+names TCPP and FTPRT written). LIST-RT-DESCRIPTION TCPP: segment 132B, page tables 1B 1B, ring 2, priority 30B, start
+20B. WRITE-SEGMENT: TCPPS `0 111777 17763 0 0 1 RFW DEMAND`, TCPS0B0 `0 177777 20030 0 0 2 RFW NON DEMAND`, FTPS0
+`0 45777 20430 0 0 1 RFW NON DEMAND`. The MASS ADDR. column goes up by each segment's page count (17763B + 45B pages
+of TCPPS = 20030B; + 4 x 100B pages of TCPS0B0-B3 = 20430B): SINTRAN gives out segment-file pages in order, from a
+start that is the pack's own (17763B was also COSPOOL's first page on this pack).
+
+**Next TCP-IP stop in sintranx: WRITE-SEGMENT TCPPS** (after READ-PROGFILE, DECLARE-PROGRAM, END-LOAD,
+CHANGE-RT-DESCRIPTION, which now run). ndmonlib stops it by name because it keeps no SINTRAN segment file, so it has
+no MASS ADDR. to print. Building it needs a decision: either sintranx keeps a segment-file page counter of its own
+(its start value is then sintranx's, not a measured number), or the line stays stopped.
 
 Not done this round:
 - **NOTIS-DRAW-B in the owner's root.** Its files are there already; installing it means running its load file in
@@ -801,6 +817,7 @@ Not done this round:
   of this page. Not built.
 - **ENTER-DIRECTORY of a floppy image**: not started.
 
+## Round 25: the NOTIS programs on the page fix, the never-written page, two TCP-IP install lines (2026-12-14)
 
 sintranx: the round-24 build dir, built again against ndmonlib 4410298 and nd100x 89b6ac6 (later e975880 for the
 TCP-IP lines), run with no window on the round-24 root copy (no link, MCP port 5893), as SYSTEM. Lane 2 = SINTRAN III
