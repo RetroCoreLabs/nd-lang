@@ -98,6 +98,14 @@ partly by the way of counting. Details: Round 12 below.
    other -32 programs work, the -48 ones are blocked; (b) 48-bit, as today: the -48 programs work, SPILL-32
    and the other -32 ones stay blocked; (c) a setting chosen per installation (costs a setting in sintranx
    and in its start-up file; one installation still runs only one kind).
+   Lane C round 8 (nd100x --shell, each program run with `--fpp=32` and `--fpp=48`, float instructions
+   counted with `--trace-float`): BACKGAMMON (NO-GA) and XKATTEJAKT (GAMES) depend on the choice -
+   BACKGAMMON stops after 21 float instructions with 32 and draws the board with 48 (lane C round 7);
+   XKATTEJAKT prints "hulen er stengt" and ends with 48, and with 32 runs 350,000 float instructions and
+   prints in a loop until stopped. CASTLE (NO-GA) ran 430,635 instructions (2,666 float) with both widths;
+   SPILL-32 (GAMES) 40,226 and 40,209 (5 float each), with the same number of output lines. So up to their first question (each run typed
+   only the program name and waited 12 s) the float unit changes nothing for those two; SPILL-32 depends on it
+   later in the game (round 30). Their differences from lane 2 at start are not the float unit.
 
 7. **Two files that exist nowhere we have looked (round 12, 8 programs blocked).** Six PICASSO programs
    (DATABASE-GENERAT, IDB-SIMULATOR, MELD-LINKER, NORA-LINKER, NORA-FRANZ-LINK, PICASSO-LINKER) open
@@ -181,6 +189,13 @@ partly by the way of counting. Details: Round 12 below.
    stopped on their missing file until Ronny finds a floppy or disc that has them; (b) Ronny names another
    place to search; (c) take the 8 programs out of the test system. Blocks: PICDISP-01/02/03/05/06/11/12/22.
 
+16. **ND-500 fixes do not reach sintranx (lane C round 9).** nd100x carries nd500x as `external/nd500x`, and
+   its reference there is still nd500x b63cc2a. nd500x has 5 commits after it. They cannot be taken in, because
+   inside nd100x's `external/nd500x` the `external/ndmonlib` folder has uncommitted changes from another
+   session. Options: (a) (recommended) Ronny or that session commits or clears those changes, then Claude moves
+   nd100x's nd500x reference to the newest nd500x; (b) leave it: sintranx's ND-500 programs keep running on
+   nd500x b63cc2a. Blocks: every ND-500 fix made after nd500x b63cc2a, for sintranx.
+
 
 ## What the manuals say
 
@@ -242,6 +257,23 @@ also answers 057B there is not measured. No change made.
 
 **Round 3, G7 BACKGAMMON:** the lane-2 run BACKGAMMON, then PZFILL, then BACKGAMMON again (`~/lc3-work/l2-bg`)
 was queued on the lane-2 lock and had not run when the round ended. The trace comparison waits for it.
+
+## Second MON lane round 5: three rows of round 12's one-each list (2026-12-14)
+
+Details: `monb5-2026-12-14.md` (same folder).
+
+- **TELNET-SERV-B05, 315B function 12B.** On lane 2, run as its own user TCP-IP, the call gives error 25B
+  (YOU ARE NOT AUTHORIZED TO DO THIS). The program prints `TN: MtResMb : 000025B: You are not authorized to do this`
+  and `--- TELNET-SERVER ABORTED ---`, then ends. As SYSTEM the same call got the memory that question 4 is about (round 4). ndmonlib
+  a616f0e builds the TCP-IP answer (fixed in f9aea13 and 9efab49). It is not in a sintranx build yet: the pins have
+  not been moved, so the row has not been run again.
+- **BACKUP-H06, 64B code 33712B.** Already measured and built by lane B (ndmonlib f60800b). The current sintranx pin
+  has it.
+- **UE-FUNC-C03, server UEXPM.** The server is the RT program UEXPS, made from UE-PSERVER-C03 by the installer's
+  `(USER-ENVIRONMENT)UE-LOAD:MODE` (RT-LOADER) and started with `@UE-FUNC-C START` after XMSG is started. The owner's
+  root has the two programs, but not the floppy's bytes. It has none of the installed parts: no UE-LOAD:MODE, no
+  UEXPS, no :CONF texts in the programs. To be done: install User Environment C03 from ND-disk-00049 and 00050, or
+  do the installer's steps by hand. This needs WRITE-SEGMENT in the RT loader, which is not built.
 
 ## Round 13: TAG-NAMES files, the D100 link at 05:13, seven rows on lane 2
 
