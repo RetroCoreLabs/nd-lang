@@ -255,6 +255,29 @@ partly by the way of counting. Details: Round 12 below.
    himself; (c) leave the root as it is. TEST-REAL:DOM needs `(SYSTEM)FORTRAN-LIB-K02:SEG`, which is on no floppy
    in the archive catalogue (only `FORTRAN-LIB-K02:NRF` is) and not on the lane-2 pack (disc images not searched); lane 2 refuses it the same way, so nothing to decide there. Blocks: BM-FILERE-B02 in the
    owner's test system.
+19. **The NUCLEUS message server that TCP-IP's programs talk to (XMSG round 5, `xmsg-round5-lane2-2026-12-14.md`
+   section 4).** TCCOM (the TCP-IP command program) and ECHOUD, ECHOPL, ECHOMA and FINGER call monitor call
+   347B, which hands a request to the NUCLEUS server, a message server inside SINTRAN. On real SINTRAN (lane 2)
+   the boot job's `START-SERVERS` starts six server programs that are part of SINTRAN itself, each on its own
+   SINTRAN segment: NKSERV (the NUCLEUS server, segment 105B), NKNAME (its name server), PROMAN (boots I/O
+   controller cards), BOPCOM, MTSERV, EVMESG. sintranx has none of them, answers 347B with "NUCLEUS not
+   started", and TCCOM then asks again for ever. Options: (a) (recommended) ndmonlib gets a NUCLEUS server
+   written in C that follows NKSERV's own steps, read from the carved segment 105B (it serves request codes 1 to
+   14B) and measured on lane 2 one request at a time, starting with the ones TCCOM sends; `START-SERVERS` in
+   sintranx then starts it; costs a carve and a server, larger than one monitor call. (b) run the real NKSERV
+   code from the pack inside sintranx: it is SINTRAN segment code that expects the SINTRAN kernel under it,
+   which sintranx does not have, so this means building that kernel layer first. (c) leave the five programs
+   stopped by name. Blocks: TCCOM, ECHOUD, ECHOPL, ECHOMA, FINGER (ndmonlib BUGS M104, M148).
+20. **Where the console's text goes in sintranx (test-system round 15, second MON lane `monb8-2026-12-14.md`
+   section 1).** On real SINTRAN (lane 2) a program running on another terminal sends its error lines
+   (device 2) and SINTRAN's error report for it to terminal 1, the operator's console; its own terminal shows
+   only the rest. TELNET-SERV-B05 as TCP-IP writes "TN: MtResMb : 000025B: You are not authorized to do this"
+   and "--- TELNET-SERVER ABORTED ---" that way; FTPRT-D02 and TCPP-D02 have console lines too. sintranx shows
+   the user's terminal as lane 2 does, but has no console window, so those lines are shown nowhere. Options:
+   (a) (recommended) sintranx gets a console window (terminal 1) that receives device-2 text and error reports
+   of programs on other terminals, as on real SINTRAN; (b) sintranx also prints those lines on the program's
+   own terminal (not what SINTRAN does); (c) leave them unshown. Blocks: nothing stops, but the owner cannot
+   see why TELNET-SERV-B05 ends.
 
 
 ## What the manuals say
