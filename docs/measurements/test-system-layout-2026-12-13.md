@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json). Then Phase 2 from the "Phase 2 work list" (round 18) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B, 142B, 44B; MON lane 2 (200B up) with 317B (4 rows), 215B (UE-RENAME-A01, UEER-RENAME-D00), 205B. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 18 below.
+**Next:** Phase 2 from the "Phase 2 work list" (round 19) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md) (ndmonlib CI on main is green since 2026-12-17 19:50): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2); MON lane 2 (200B up) with 317B (5 rows), 215B (UE-RENAME-A01, UEER-RENAME-D00), 205B. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 49 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 19 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,26 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 19)
+
+The same 253 rows, runner and counting rule as round 18 (scripts in `~/ts19-work/scripts`). **Round 18**: sintranx
+97ca5ca. **Now**: sintranx f5312a5 (ndmonlib f13ecc3, nd100x f25b926), build `build-20261217-core7`, ports 5897 and
+5898 (checked free). Root: a copy of the owner's root taken 2026-12-17 22:38:36 (1155 files, 110 548 869 bytes, no
+`link` in XMSG.json). A first run was cut off at 22:54:53 by a restart of the whole WSL system (not caused by the run;
+cause not known); its results were deleted and the run started again on the same root copy, 22:55 to 23:34. Results
+`~/ts19-work/res-r19-1.json`, `res-r19-2.json`; `stops-r19.tsv`; `cmp-r19.txt`; 236 logs in `mon-logs/`, ranked in
+[mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md).
+
+| Phase | rows | starts (round 18 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 | 0 |
+| 2 compilers | 16 | 8 / 8 | 0 / 0 | 3 / 3 | 1 / 1 | 4 / 4 | 0 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 | 0 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 50 / 50 | 19 / 19 | 50 / 50 | 16 / 16 | 3 / 3 | 0 |
+
+No row changed its result or its stop text (`compare.py` lists none).
 
 ## Counts (round 18)
 
