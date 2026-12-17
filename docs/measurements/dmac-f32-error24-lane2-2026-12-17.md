@@ -51,3 +51,30 @@ trace of the last jumps before the stop on both lanes: on lane 2 with nd100x `--
 1453xxB, then the registers and memory words that jump used.
 
 Not reached this round: WP-PRINT's protect violation at P=164000B, and DS-LOAD-SW-D04 `SET-PAGE-TABLE 2`.
+
+## 3. Second round (same day): traces
+
+**nd100x `--shell` (nd100x 70413c8, Debug build, `-t`):** DMAC-1915E from a copy of the root's SYSTEM folder and
+USERS.JSON, stdin `DMAC-1915E`, `HELP`. Output: `* DMAC-1915E *`, `HELP` echoed, then three times
+`% **** ERROR AT: 000001 **** ILL. CHARACTER`, then `@` (the input ended). No ERROR 24. The trace shows MON 1B gave
+**110 105 114 120 015**, with no parity bit. Bytes with bit 7 set on stdin (`\305` etc.) came out the same, with bit 7
+taken off. Lane 2 (probe INPAR) and sintranx gave **110 305 314 120 215**. So the nd100x shell's terminal input
+differs from lane 2 (bit 7). Where bit 7 is lost (nd100x's stdin path or ndmonlib's terminal input buffer) was NOT
+VALIDATED. This is a third outcome, not the sintranx one.
+
+**The code after the read** (nd100-dis on the :PROG): after `MON 1` at 143446B the byte is stored (SBYT at 143515B),
+then `AND` with the word at 143572B (= 177B), so the program takes off bit 7 itself before it compares with CR (15B)
+and its other separators. So bit 7 alone does not explain the parting. What it does with the stored (unmasked) bytes
+later was not read.
+
+**Lane 2 with a breakpoint:** nd100x with `--breakpoint=0126143 --ring-dump=4000` (a wrapper set as ND100X for
+`lane2-commands.sh`) stopped after HELP, at instruction 163 616 076: `--- CPU stopped: breakpoint at 126143 ---`.
+No register line and no ring was printed (emulator.err and session.log hold only that line). So there is no
+evidence of which level or page table reached 126143B, or how. A bare-address breakpoint also stops in any page
+table. NOT VALIDATED that it was DMAC-1915E's own code. Why nd100x printed no ring here was not looked at.
+
+**Status:** the first difference between the lanes has not been found. No change to ndmonlib or nd100x, and no
+BUGS entry, because the evidence names no defect yet. Next: the same breakpoint through DAP with a condition on PIL 1
+and the program's page table (skill `nd100-debug`, "SINTRAN KERNEL BREAKPOINTS"), registers at the stop, then single
+steps back from the first word executed in 126000B-126400B. For F32-MAC-1628C, first decode the BPUN's start address
+and compare it with the start address sintranx used (LOAD-BINARY).
