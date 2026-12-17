@@ -74,8 +74,27 @@ found instead are two differences:
 2. **No 72-byte limit**: sintranx's console keeps 1024 keys (`SX_CONSOLE_KEYS`, `src/app/console.h`) and
    ndmonlib's terminal buffer 4096 (`MON_TERM_INPUT_MAX`, "not measured", ndmonlib BUGS M7). Lane 2 keeps 72.
 
-## 4. Files
+## 4. A second terminal, and the fix
+
+Lane 2, the telnet terminal of nd100x's terminal server (it calls it "Terminal 39"), user SYSTEM, command file
+`TA3.cmds` (run with `ND_WORK_USER=SYSTEM`, `LANE2_TELNET_PORT` and the PTAH built by `lane2-nd100.sh`):
+
+- `PTAH`, then 100 `Z` during the wait: after `BE`, `@` and 72 `Z`; the RETURN typed later ended the line
+  (`TOO LONG PARAMETER`). No BEL in the terminal's text. So 72 on this terminal too.
+- `PTAH`, `WHO-IS-ON` RETURN, ESCAPE during the wait: `B`, `USER BREAK AT 6B`, `@`; WHO-IS-ON never echoed or run.
+
+Where 72 comes from in SINTRAN III is not read: the input datafield's word 15B MAX (CFREE starts at it,
+MP-P2-1.NPL 051702B), set at generation (ND-60.112.01 appendix A). The manual's example output datafield has
+120+120; the input one was not found.
+
+The driver's order for each typed byte (MP-P2-TERM-DRIV.NPL TYENT 054633B..055157B, read): capital letters,
+the page count and the NUL, `CALL ESCAPE` (054756B) on every byte, CTRL-O, CFREE 0 throws the byte away
+(055000B), then the echo and break tests only with echo control (5ECHO, 055026B), else the byte is put in the
+buffer untested (ADDCH 055063B). ndmonlib e2a3d8b does the same (BUGS.md P43).
+
+## 5. Files
 
 - Probes: `tools/image/nd100-probes/TAH.MAC`, `TARD.MAC` (built with `lane2-nd100.sh`).
 - Command files: `tools/image/lane2-commands/TA1.cmds` (cases a, d, f, c, e with 300, b) and `TA2.cmds`
-  (the two 40-character lines, 100 characters), run with `LANE2_FILES=<PTAH.PROG>=LANE2/PTAH:PROG`.
+  (the two 40-character lines, 100 characters), run with `LANE2_FILES=<PTAH.PROG>=LANE2/PTAH:PROG`;
+  `TA3.cmds` (the telnet terminal, section 4).

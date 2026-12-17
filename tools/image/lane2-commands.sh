@@ -12,7 +12,15 @@
 # TEXT is typed with RETURN, then the run waits up to SECONDS for REGEX (grep -E) in the
 # console text since the typing. TEXT may be empty (a bare RETURN). A line "ESC<TAB>SECONDS<TAB>"
 # types ESCAPE and waits for "@". Lines starting with # are skipped. A wait that times out is
-# noted in the transcript and the run goes on.
+# noted in the transcript and the run goes on. More forms:
+#     KEYS<TAB>SECONDS<TAB>FORMAT   type what printf makes of FORMAT (no RETURN added; \033 is
+#                                   ESCAPE), then wait until the console is quiet (2 s, at most SECONDS)
+#     SLEEP<TAB>SECONDS<TAB>        wait SECONDS, typing nothing
+# With LANE2_TELNET_PORT set, a first field that starts with "2:" types on a second terminal (a
+# telnet client on that port, lane2-term2.py): "2:REGEX", "2:KEYS" as above, and "2:ESC" types
+# ESCAPE and waits for TEXT as a REGEX ("@" when TEXT is empty). Terminal 2 is not logged in by
+# the run: the commands file does it (2:ESC, then 2:KEYS with "USER\r\r"), and logs it out.
+# Its text goes to the transcript under "[terminal 2]" and whole to OUT-DIR/term2.log.
 #
 # The pack: ND_BASE_IMAGE copied to OUT-DIR/ND5000.IMG (the base is only read), the work user
 # added (ndtool --useradd), then the files of LANE2_FILES put on it. At the end the work user's
@@ -24,6 +32,8 @@
 #   ND_WORK_USER   the work user       (default: LANE2)
 #   LANE2_FILES    files to put, space separated HOSTFILE=USER/NAME:TYPE, put as they are; a file of
 #                  type :C with a line that does not end in CR LF stops the run
+#   LANE2_TELNET_PORT  a private TCP port for the second terminal (machine.ini [runtime] telnet);
+#                  never a port another machine or program uses
 #   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
 #                  (machine.ini [runtime] log = mms:info, MFBUS_MON_LOG=N) in OUT-DIR/emulator.err
 
@@ -50,6 +60,7 @@ mkdir -p "$OUT" || die "cannot create $OUT"
 cp "$ND_BASE_IMAGE" "$OUT/ND5000.IMG" || die "cannot copy the base pack"
 chmod u+w "$OUT/ND5000.IMG"
 lane2_machine_ini "$OUT"
+[ -n "${LANE2_TELNET_PORT:-}" ] && lane2_term2_ini "$OUT" "$LANE2_TELNET_PORT"
 if [ -n "${LANE2_MON_LOG:-}" ]; then
     printf '\n[runtime]\nlog = mms:info\n' >> "$OUT/machine.ini"
     export MFBUS_MON_LOG="$LANE2_MON_LOG"
@@ -74,10 +85,33 @@ for spec in $LANE2_FILES; do
 done
 
 lane2_boot_login
+if [ -n "${LANE2_TELNET_PORT:-}" ]; then
+    lane2_term2_start "$OUT" "$LANE2_TELNET_PORT" || { ses stop "$OUT" >> "$T"; die "no second terminal"; }
+fi
 
 TAB="$(printf '\t')"
 while IFS="$TAB" read -r rx secs text; do
     case "$rx" in ''|'#'*) continue ;; esac
+    if [ "$rx" = "SLEEP" ]; then note "waited $secs s"; sleep "$secs"; continue; fi
+    if [ "$rx" = "KEYS" ]; then
+        note "typed keys: $text"; ses keys "$OUT" "$text"; ses quiet "$OUT" 2 "$secs"; keep; continue
+    fi
+    case "$rx" in
+    2:*)
+        [ -f "$OUT/term2.pid" ] || { note "no second terminal (LANE2_TELNET_PORT): $rx $text"; continue; }
+        rx="${rx#2:}"
+        if [ "$rx" = "ESC" ]; then
+            note "terminal 2 typed: ESCAPE"; t2keys '\033'
+            t2expect "${text:-@}" "$secs" || note "terminal 2: no '${text:-@}' within $secs s after ESCAPE"
+        elif [ "$rx" = "KEYS" ]; then
+            note "terminal 2 typed keys: $text"; t2keys "$text"; t2quiet 2 "$secs"
+        else
+            note "terminal 2 typed: $text"; t2send "$text"
+            t2expect "$rx" "$secs" || note "terminal 2: no '$rx' within $secs s after: $text"
+            t2quiet 2 30
+        fi
+        t2keep; continue ;;
+    esac
     if [ "$rx" = "ESC" ]; then
         note "typed: ESCAPE"; ses keys "$OUT" '\033'; ses wait "$OUT" "@" "$secs"; keep; continue
     fi
@@ -91,6 +125,7 @@ done < "$CMDS"
 printf '\n==== stop ====\n' >> "$T"
 ses send "$OUT" "LOGOUT"; ses expect "$OUT" "--EXIT--" 30; keep
 ses stop "$OUT" >> "$T"
+lane2_term2_stop "$OUT"
 rm -rf "$OUT/back"; mkdir -p "$OUT/back"
 "$NDTOOL" -x -o "$OUT/back" -F "$U/*" "$OUT/ND5000.IMG" < /dev/null > "$OUT/back.log" 2>&1
 echo "transcript: $T"
