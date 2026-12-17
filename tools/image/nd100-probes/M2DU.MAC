@@ -1,0 +1,1174 @@
+% M2DU - ND-100 probe: 263B GetDeviceType on every terminal number of the lane-2 pack (the list in
+% ndmonlib mon_session.c k_terminals, without the TADs), IOFlag 0 and 1. Each case loads T, A, D 7,
+% X 3, gives MON 263 and prints the device number (as the case), N (P+1) or S (skip) and A D T X as they
+% came back (the print routines of MONQK). Cases come in pairs: IOFlag 0, then IOFlag 1.
+START,  LDA     (1
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (7
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (7
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (7
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (7
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ5
+)FILL
+QQ5,   LDA     (17
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (17
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (17
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (17
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (44
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (44
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (44
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (44
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ11
+)FILL
+QQ11,   LDA     (45
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (45
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (45
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (45
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (46
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (46
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (46
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (46
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ15
+)FILL
+QQ15,   LDA     (47
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (47
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (47
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (47
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (52
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (52
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (52
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (52
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ21
+)FILL
+QQ21,   LDA     (53
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (53
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (53
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (53
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (54
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (54
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (54
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (54
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ25
+)FILL
+QQ25,   LDA     (55
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (55
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (55
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (55
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (56
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (56
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (56
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (56
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ31
+)FILL
+QQ31,   LDA     (57
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (57
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (57
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (57
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (60
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (60
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (60
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (60
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ35
+)FILL
+QQ35,   LDA     (61
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (61
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (61
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (61
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (62
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (62
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (62
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (62
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ41
+)FILL
+QQ41,   LDA     (63
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (63
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (63
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (63
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (64
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (64
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (64
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (64
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ45
+)FILL
+QQ45,   LDA     (65
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (65
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (65
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (65
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (66
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (66
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (66
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (66
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ51
+)FILL
+QQ51,   LDA     (67
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (67
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (67
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (67
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (70
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (70
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (70
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (70
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ55
+)FILL
+QQ55,   LDA     (71
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (71
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (71
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (71
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (72
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (72
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (72
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (72
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ61
+)FILL
+QQ61,   LDA     (73
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (73
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (73
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (73
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (74
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (74
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (74
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (74
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ65
+)FILL
+QQ65,   LDA     (75
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (75
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (75
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (75
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (76
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (76
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (76
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (76
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ71
+)FILL
+QQ71,   LDA     (77
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (77
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (77
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (77
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1040
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1040
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1040
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1040
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ75
+)FILL
+QQ75,   LDA     (1041
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1041
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1041
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1041
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1042
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1042
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1042
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1042
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ101
+)FILL
+QQ101,   LDA     (1043
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1043
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1043
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1043
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1044
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1044
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1044
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1044
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ105
+)FILL
+QQ105,   LDA     (1045
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1045
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1045
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1045
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1046
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1046
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1046
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1046
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ111
+)FILL
+QQ111,   LDA     (1047
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1047
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1047
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1047
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1050
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1050
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1050
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1050
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP     QQ115
+)FILL
+QQ115,   LDA     (1051
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1051
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1051
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1051
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1052
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1052
+        LDA     (0
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (1052
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     7
+        COPY    SA DD
+        SAX     3
+        LDT     (1052
+        LDA     (1
+        MON     263
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
