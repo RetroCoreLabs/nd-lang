@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json).
+**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json). Then Phase 2 from the "Phase 2 work list" in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows not built), 65B, 122B, 142B; MON lane 2 (200B up) with 317B (5 rows not built), 322B, 312B. The 49 rows in the 27B/323B loop: lane 2 runs the same loop for the rows lane C traced (rounds 13 to 15); not every one of the 49 was traced there; open point is ESCAPE timing (question 24).
 
 ## Living plan (from 2026-12-17; this page is the plan)
 

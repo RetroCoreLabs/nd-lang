@@ -232,12 +232,13 @@ def form_of(machine, num, regs, reads):
 
 def parse_log(path, dyn, forms):
     prog = None
-    cur = None   # (machine, num, regs, reads)
+    cur = None   # [machine, num, regs, reads, return text]
+    tail = []    # the last 3 calls: (num, form, return text)
 
     def flush():
         if cur is None:
             return
-        machine, num, regs, reads = cur
+        machine, num, regs, reads, ret = cur
         d = dyn.setdefault(num, {})
         d[prog] = d.get(prog, 0) + 1
         f = form_of(machine, num, regs, reads)
@@ -245,6 +246,8 @@ def parse_log(path, dyn, forms):
             fk = (num, f)
             e = forms.setdefault(fk, {})
             e[prog] = e.get(prog, 0) + 1
+        tail.append((num, f, ret))
+        del tail[:-3]
 
     with open(path, "r", errors="replace") as fh:
         for line in fh:
@@ -259,11 +262,13 @@ def parse_log(path, dyn, forms):
             m = ENTRY.match(line)
             if m:
                 flush()
-                cur = (m.group(1), int(m.group(2), 8), {}, [])
+                cur = [m.group(1), int(m.group(2), 8), {}, [], ""]
                 continue
             if cur is None:
                 continue
-            if line.startswith("  in "):
+            if line.startswith("  return"):
+                cur[4] = line[len("  return"):].strip()
+            elif line.startswith("  in "):
                 cur[2].update(dict(REG.findall(line)))
             elif line.startswith("  read"):
                 r = READ.match(line)
@@ -272,7 +277,7 @@ def parse_log(path, dyn, forms):
                     width = 2 if cur[0] == "ND-100" else 4
                     cur[3].append((int(r.group(1), 8), ws, width))
         flush()
-    return prog
+    return prog, tail
 
 
 def runtime_scan(logdir, since, until):
@@ -282,8 +287,8 @@ def runtime_scan(logdir, since, until):
         if (since and mt < since) or (until and mt > until):
             skipped += 1
             continue
-        prog = parse_log(path, dyn, forms)
-        used.append((path, prog))
+        prog, tail = parse_log(path, dyn, forms)
+        used.append((path, prog, tail))
     return dyn, forms, used, skipped
 
 
@@ -307,6 +312,127 @@ def ndmonlib_info(d):
     return status, names, lane2, js.get("generated", "?")
 
 
+# ---------------------------------------------------------------- Phase 2 work list
+
+def short(t, n=90):
+    t = " ".join(t.split())
+    return t if len(t) <= n else t[:n - 3] + "..."
+
+
+def why_probe(ret, loop):
+    """What evidence the entry needs next, from the answer the log gives (a fixed rule, not a judgement)."""
+    r = ret.lower()
+    if loop:
+        return "none for the call itself: the loop is the program's own (see the 27B/323B note)"
+    if "not built" in r:
+        return "lane-2 probe of this form, then the missing part"
+    if "user break" in r:
+        return "the row was stopped by the runner's ESCAPE here: lane-2 run of the row to see what comes next"
+    if "waits" in r:
+        return "the program waits here: lane-2 run of the row with the same input"
+    if "program ends" in r or "terminates" in r:
+        return "lane-2 probe: does real SINTRAN end the program at this call with these arguments"
+    if "error" in r:
+        return "lane-2 probe: is this error number the real answer"
+    return "lane-2 probe of the answer: the program stops right after an ok answer"
+
+
+LOOP_NOTE = (
+    "**The 27B/323B loop (read 2026-12-17 in round 16's logs).** The 2.48 million 27B and 323B calls come from 51 logs "
+    "that each hold more than 1000 of them (the most: PLANC-100-B-I01 466 122, IR-DB-SW-G03 457 085, SSY-PSHA-A05 "
+    "444 516, DRAW2-B04, DRAW3-B04, NCALC-S2-SW-D03, TF-UTIL-N09, SSY-SECO-A05, PG-BATCH-2-K66, OR-JULIE-C00). In "
+    "IR-DB-SW-G03 the loop is the whole log from call 1: 27B GetRTDescr returning to 46B with A=3 (it reads 3B=5B, "
+    "5B=0, 4B=26B); ndmonlib answers A=0 and writes 0, 0 to 52B-53B; then 323B SegmentOverlay "
+    "returning to 304B with A=3 (list words at 3B-10B point to 20B=0, 21B=0, 22B=66B, 23B=100B, 24B=0, then 11B, 1B); "
+    "ndmonlib answers P+1, ok with A=3; and 27B again, until the runner ends the row. MON 33B and 34B are not in these "
+    "logs (round 16's nd100x answered them outside ndmonlib; lane C round 14 section 3 changed that later). "
+    "Lane 2 runs the same loop: lane C rounds 13 to 15 traced it there (34B at 13B, 33B at 15B, 27B at 46B, 323B at 304B "
+    "back A=3, 27B back A=0, as sintranx answers; `lane-c-round13-2026-12-14.md`, `lane-c-round15-2026-12-14.md`; "
+    "`core-round31-2026-12-14.md` compared IR-EDIT-SW-G03 on both: the same loop). Round 12's reading that the loop is ours "
+    "(`test-system-layout-2026-12-13.md`, OEC-EDIT-A00) came before those traces. So the traced rows print nothing on both "
+    "lanes (not all 49 rows here were traced on lane 2); this IS the \"22 rows where lane 2 holds ESCAPE\" item: lane C round 15 found 19 of those 22 in this loop "
+    "(the other 3: UE-LOGIN-NO-B00, TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C, are not). The open point is only ESCAPE timing "
+    "(`escape-during-323b-loop-lane2-2026-12-12.md`, question 24 of the layout page): on lane 2 most of the loop's time is "
+    "inside 323B, where ESCAPE is taken as a byte, while sintranx's 323B takes no time. What the program waits for in "
+    "the loop is not read (NOT VALIDATED).")
+
+
+def work_list(w, a, order, used, status, names, lane2):
+    category, stoptext, monlog = {}, {}, {}
+    for f in a.rows:
+        for line in open(f, errors="replace"):
+            c = line.rstrip("\n").split("\t")
+            if len(c) >= 3:
+                category[c[0]] = c[2]
+    for f in a.stops:
+        for line in open(f, errors="replace"):
+            c = line.rstrip("\n").split("\t")
+            if len(c) >= 4:
+                stoptext[c[1]] = c[3]
+    for f in a.results:
+        with open(f) as fh:
+            js = json.load(fh)
+        for name, r in js.items():
+            # first line: "<path> (the end of it)" in round 16's runner
+            ml = (r.get("monlog") or "").split("\n", 1)[0].split(" (", 1)[0].strip()
+            monlog[name] = os.path.basename(ml) if ml else ""
+    by_base = {os.path.basename(p): (prog, tail) for p, prog, tail in used}
+    rank = {n: i for i, n in enumerate(order, 1)}
+    entries = {}   # (num, form) -> list of (row, result, return text)
+    nolog = []
+    for name in sorted(category):
+        res = category[name]
+        if res == "starts":
+            continue
+        base = monlog.get(name, "")
+        if not base or base not in by_base or not by_base[base][1]:
+            nolog.append("%s (%s)" % (name, res))
+            continue
+        tail = by_base[base][1]
+        num, form, ret = tail[-1]
+        if num == 0 and len(tail) >= 2:
+            # the program ended itself with 0B LEAVE: what it reacted to is the call before
+            num, form, ret = tail[-2]
+            ret = "%s (then 0B LEAVE)" % ret
+        nums = [t[0] for t in tail]
+        loop = len(nums) >= 3 and set(nums) == {0o27, 0o323}
+        if loop:
+            num, form = 0o323, "27B/323B loop"
+        entries.setdefault((num, form or "-"), []).append((name, res, ret, loop))
+    w("## Phase 2 work list (round 16)")
+    w("")
+    w("Made by the script from the round's rows: every row whose result is not \"starts\" is put under the LAST monitor "
+      "call in its log (the call it stopped at, or the last one before it stopped); when that call is 0B LEAVE (the program "
+      "ended itself) the call before it is used. A row whose last three calls are only 27B "
+      "and 323B is put under \"27B/323B loop\". \"Lane 2\": \"cited\" when the call's YAML names a lane-2 measurement "
+      "(the forms it covered are not checked), else NOT VALIDATED. \"Next evidence\" is chosen by a fixed rule from the "
+      "answer in the log. Rank = place in the ranked list above.")
+    w("")
+    w(LOOP_NOTE)
+    w("")
+    for title, lo, hi in (("Below 200B (MON lane 1)", 0, 0o200), ("200B and up (MON lane 2)", 0o200, 0o1000)):
+        w("### %s" % title)
+        w("")
+        w("| Call | Form | Rank | Rows | ndmonlib | Lane 2 | Next evidence | Rows (result; answer or stop text) |")
+        w("|---|---|---|---|---|---|---|---|")
+        keys = [k for k in entries if lo <= k[0] < hi]
+        keys.sort(key=lambda k: (-len(entries[k]), rank.get(k[0], 999), k))
+        for k in keys:
+            rows = entries[k]
+            loop = rows[0][3]
+            text = "; ".join("%s (%s; %s)" % (r[0], r[1], short(stoptext.get(r[0]) or r[2], 70)) for r in rows)
+            w("| %oB %s | %s | %s | %d | %s | %s | %s | %s |" % (
+                k[0], names.get(k[0], "").strip(), k[1], rank.get(k[0], "-"), len(rows),
+                status.get(k[0], "not registered"), "cited" if lane2.get(k[0]) else "NOT VALIDATED",
+                why_probe(rows[0][2], loop), text.replace("|", "/")))
+        w("")
+    top = [n for n in order[:40] if not any(k[0] == n for k in entries)]
+    w("Top-40 calls with no row stopped at them: %s." % ", ".join("%oB" % n for n in top))
+    w("")
+    w("Rows not \"starts\" with no log in the window (not placed): %d. %s" % (len(nolog), ", ".join(nolog)))
+    w("")
+
+
 # ---------------------------------------------------------------- report
 
 def main():
@@ -320,6 +446,12 @@ def main():
     ap.add_argument("--nd100-dis", default=os.path.join(HOME, "repos/nd100-tools/nd100-dis/nd100-dis"))
     ap.add_argument("--nd500-dis", default="nd500-dis")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--results", nargs="*", default=[],
+                    help="the run's res-*.json files (row -> its monitor-call log, field monlog)")
+    ap.add_argument("--rows", nargs="*", default=[],
+                    help="the run's run-*.txt files: NAME<tab>USER<tab>result, one row a line")
+    ap.add_argument("--stops", nargs="*", default=[],
+                    help="the run's stop list(s): result<tab>NAME<tab>USER<tab>text")
     a = ap.parse_args()
     for t in (a.nd100_dis, a.nd500_dis):
         if subprocess.run(["sh", "-c", "command -v \"$0\"", t], capture_output=True).returncode:
@@ -402,6 +534,8 @@ def main():
     for (n, f), e in sorted(forms.items(), key=lambda kv: (kv[0][0], -len(kv[1]), -sum(kv[1].values()))):
         w("| %oB | %s | %d | %d |" % (n, f, len(e), sum(e.values())))
     w("")
+    if a.results:
+        work_list(w, a, order, used, status, names, lane2)
     w("## Programs per call (run time)")
     w("")
     for n in order:
