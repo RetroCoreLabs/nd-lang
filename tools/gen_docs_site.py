@@ -178,6 +178,7 @@ SECTIONS = [
         "docs/TODO.md",
         "docs/PLAN.md",
         "docs/plan-npl-mac-editor.md",
+        "docs/plan-cross-compilers.md",
         "docs/plan-nd-dev-extension.md",
         "docs/screen-library-analysis.md",
         "docs/screen-library-design.md",
@@ -193,6 +194,8 @@ OFF_SITE = [
     ".claude/*",
     "docs/agent-briefs/*.md",
     "vscode/README.md",
+    # put into the mon-usage work-list page by tools/mon-usage/mon_usage.py --checks, not a page of its own
+    "tools/mon-usage/checks.md",
 ]
 
 IMAGE_EXT = (".svg", ".png", ".jpg", ".jpeg", ".gif")
