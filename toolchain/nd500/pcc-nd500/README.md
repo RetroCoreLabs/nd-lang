@@ -23,16 +23,16 @@ A complete C compiler toolchain for the Norsk Data ND-500/ND-5000 (32-bit) archi
 
 ## 📋 Table of Contents
 
-- [Overview](#overview)
-- [Quick Start](#quick-start)
+- [Overview](#-overview)
+- [Quick Start](#-quick-start)
 - [Toolchain Components](#toolchain-components)
 - [Complete Build](#complete-build)
 - [Platform Requirements](#platform-requirements)
-- [Development Workflow](#development-workflow)
-- [Documentation](#documentation)
-- [Testing](#testing)
-- [Project Status](#project-status)
-- [License](#license)
+- [Development Workflow](#-development-workflow)
+- [Documentation](#-documentation)
+- [Testing](#-testing)
+- [Project Status](#-project-status)
+- [License](#-license)
 
 ---
 
@@ -897,4 +897,4 @@ For questions, issues, or contributions:
 
 **Historical Note**: This toolchain represents computing history from the 1980s - a pre-ANSI C compiler, targeting a 32-bit minicomputer architecture, now running on modern systems. A unique piece of software archaeology!
 
-**Start exploring:** [Introduction.md](Introduction.md) | [Quick Start](#quick-start) | [Documentation](#documentation)
+**Start exploring:** [Introduction.md](Introduction.md) | [Quick Start](#-quick-start) | [Documentation](#-documentation)
