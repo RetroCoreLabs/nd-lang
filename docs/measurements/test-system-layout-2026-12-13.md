@@ -126,21 +126,34 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
-Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`. Nothing was put into the
-owner's root.
+Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
 
 | Item | Source | How installed | Rows it unblocks | On the copy |
 |---|---|---|---|---|
 | NDR0B-NDR3B | `(NOTIS)DUMP-DRAW-B-100:MODE`, in the root | MODE it as SYSTEM (RT-LOADER, DUMP-PROGRAM-REENTRANT, LOAD-REENTRANT-SEGMENT) | DRAW0-B04 | made; the row starts |
 | PREN0C-3C, BGEN0C-2C | `(NOTIS)BG-100-DUMP-C:MODE`, in the root | the same | BG-UI0-EN-C04, BG-PR0-EN-C04 | made; both start |
 | WPCMDN and the WP segments | `(NOTIS)WP-100-DUMP-N:MODE`, in the root | the same | WP-PRINT-N09, WP-MAIN-N09 | made; WP-PRINT starts, WP-MAIN then wants USER-ENVIRONMENT |
-| BA1D and the DS segments | `(NOTIS)DS-LOAD-SW-D04:MODE`, in the root | the same | DS-BACKUP-SW-D04, NOTIS-DS-SW-D04 | stops at RT-LOADER SET-PAGE-TABLE 2 (ndmonlib BUGS M158); NOTIS-DS made, BA1D not |
+| BA1D and the DS segments | `(NOTIS)DS-LOAD-SW-D04:MODE`, in the root | the same | DS-BACKUP-SW-D04, NOTIS-DS-SW-D04 | runs to its end with ndmonlib 6437d8a (SET-PAGE-TABLE 2 built); DS-BACKUP then prints `041102B: Unknown name (of server or system)`: the DS servers DSDS and DSBS are not started (RT of a program with a segment two is not built, and the RT loader's state is not kept between starts; M158) |
 | IRDBSWG and the IR segments | `(NOTIS)IR-100-DUMP-G:MODE`, in the root | the same | IR-MAIN-SW-G03 | made; the row starts |
 | NC2SWD | `(NOTIS)NCALC-DMP-SW-D03:MODE`, in the root | the same | NCALC-S1-SW-D03 | made; the row starts |
 | OREDITO and the OR segments | the installer `(SYSTEM)210636C00-IN-EN:PROG` (archive floppy 210636C00-EN-1D) writes `OR-DUMP-EN-C00:MODE` and runs it; the OR programs are in the root | the installer needs ENTER-DIRECTORY of a floppy (not in sintranx); its load file was written from the installer's own lines and run as SYSTEM | OR-MAIN-EN-C00 | made; the row starts |
-| UEMUNO and the UE segments | `(SYSTEM)UE-LOAD-NO:MODE` on archive floppy S12 | MODE it as SYSTEM | UE-MEMAIN-NO-B01 | stops at `set-page-table 2` (M158), after ndmonlib took its small-letter RT-LOADER lines |
-| `(SYSTEM)SINTRAN:DATA` | the lane-2 pack, contiguous, 63 pages (L version) | copied page for page, `.xat` contiguous 63 | MULTI-FUNCTION | runs and ends; two printed lines differ from lane 2 (not explained) |
+| UEMUNO and the UE segments | `(SYSTEM)UE-LOAD-NO:MODE` on archive floppy S12 | MODE it as SYSTEM | UE-MEMAIN-NO-B01 | still stops: `@unfix` is not built and `new-segment ueseg` (a segment name in small letters) behaves oddly on lane 2 (M158). Not installed |
+| `(SYSTEM)SINTRAN:DATA` | the lane-2 pack, contiguous, 63 pages (L version) | copied page for page, `.xat` contiguous 63 | MULTI-FUNCTION | runs and ends; two printed lines differ from lane 2. The MON answers are the same; lane 2's machine has the 32-bit floating point unit and sintranx's the 48-bit one; that this is the cause is not validated (ndmonlib BUGS M159) |
 | user ND-OPERATIONS | already in the root | - | none in sintranx | - |
+
+**Installed into the owner's root `~/sintranx-test/root` (2026-12-17).** No sintranx ran from `~/sintranx-test`
+(the two running took their roots from `~/ts17-work`). Backup first: `~/sintranx-test/root-backup-20261217.tar`
+(1128 entries, the same as the root). `SINTRANX/settings/XMSG.json` has no link. Put in:
+
+- `SYSTEM/OR-DUMP-EN-C00.MODE` (the installer's lines, even parity, CR line ends, 1135 bytes) and
+  `SYSTEM/SINTRAN.DATA` with its `.xat` (the lane-2 pack's 63 pages, 129024 bytes).
+- Run as SYSTEM, in one sintranx start (sintranx 3a02f49 built against ndmonlib 6437d8a): `MODE (NOTIS)` with
+  DUMP-DRAW-B-100, BG-100-DUMP-C, DS-LOAD-SW-D04, WP-100-DUMP-N, IR-100-DUMP-G and NCALC-DMP-SW-D03, then
+  `MODE OR-DUMP-EN-C00:MODE`. None aborted. LIST-REENTRANT then has NOTIS-DRAW-B, NOTIS-BG, BG-PROD-EN-C,
+  BG-RAST-C, NOTIS-DS, DS-BACKUP, WP-PRINT, NOTIS-WP, NOTIS-TF, NOTIS-IR-SW-G, IR-SERVICE-SW-G, IR-UPDATE-SW-G,
+  IR-SPADOK-SW-G, NOTIS-CALC-SW-D03, AD-PRODUCTION and ORDER.
+- Not put in: UE-LOAD-NO (still stops, M158). The RT programs DSDS and DSBS that DS-LOAD-SW-D04 declares are
+  gone in the next sintranx start (M158).
 
 ## State when the overnight run was stopped (2026-12-14, owner's order)
 
