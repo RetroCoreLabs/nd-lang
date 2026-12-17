@@ -99,3 +99,19 @@ On a fresh copy of the test root with ndmonlib's change, `MODE (NOTIS)DS-LOAD-SW
 (DSDS 137B/140B, DSBS 141B/142B; LIST-RT-DESCRIPTION DSDS as lane 2 above but the segment numbers). DS-BACKUP then
 prints `041102B: Unknown name (of server or system)` and asks for a character: the DS servers are not running, and
 RT of a program with a segment two is not built (M158).
+
+## 5. MULTI-FUNCTION on lane 2 with the machine changed
+
+Three lane-2 runs of `MULTI-FUNCTION` as SYSTEM (the test root's MULTI-FUNCTION:PROG put on the pack), each with
+a copy of `lane2-commands.sh` / `lane2-lib.sh` whose `[machine]` lines were changed:
+
+| cpu, fpp | Computer | Instruction set |
+|---|---|---|
+| ND120CX, 32 (lane 2 as it is) | Commercial extended with "micro-segadm" (CX) | Sintran-III VSX-500 |
+| ND120CX, 48 | Commercial extended (CE) | Sintran-III VSX-500 |
+| ND100CX, 48 | ND-100 with 48 bit floating point arithmetic | Commercial extended with "micro-segadm" (CX) |
+
+Cpu number (-18357) and Operating system (Sintran-III VSX-500 L-version) were the same in all three. The last
+row is exactly what sintranx prints; sintranx runs ND-100 programs on an ND-100/CX with the 48-bit unit (nd100x
+`src/ndmon/nd100_run_machine.c`). Both the CPU model and the floating point unit change the lines. Plan page
+question 26.

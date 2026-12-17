@@ -572,6 +572,29 @@ partly by the way of counting. Details: Round 12 below.
    daemon, no XMP routines); (b) yes, XMSG work in ndmonlib in general; (c) no, keep the hold: both programs keep
    stopping by name. Blocks: IDB-XREF and VISI-SERVER-A05 (2 rows); also SSY-SERVER-A05 later, which reaches
    200B after its file calls.
+26. **Which machine should sintranx run ND-100 programs on? (MON lane 2, 2026-12-17, ndmonlib BUGS.md M159.)**
+   MULTI-FUNCTION prints what computer it runs on. sintranx runs ND-100 programs on an emulated ND-100/CX with the
+   48-bit floating point unit; lane 2 (real SINTRAN on nd100x) is an ND-120/CX with the 32-bit unit. Measured on
+   lane 2 with the same program and disc: as lane 2 is, it prints `Computer: Commercial extended with
+   "micro-segadm" (CX)`; with only the 48-bit unit, `Computer: Commercial extended (CE)`; as an ND-100/CX with the
+   48-bit unit, exactly what sintranx prints (`Computer: ND-100 with 48 bit floating point arithmetic`). So the
+   machine is the cause, not a monitor call. But sintranx already answers monitor call 262B (system information)
+   with lane 2's ND-120 words, so today the two disagree. Options: (a) (recommended) run on an ND-120/CX with the
+   32-bit unit, as lane 2: every comparison with lane 2 then uses the same machine, and MULTI-FUNCTION prints what
+   lane 2 prints. A program that computes with 48-bit floating point would then get 32-bit results, as it does on
+   lane 2 (which programs do that was not checked); (b) keep the ND-100/CX with the 48-bit unit and change the
+   262B answer to match it: a machine of its own that lane 2 cannot measure; (c) a setting per root, default (a).
+   The change is in the nd100x run library (`src/ndmon/nd100_run_machine.c`), carried by sintranx.
+27. **Should the RT loader's work survive a sintranx restart, and where should it be kept? (MON lane 2,
+   2026-12-17, `rt-loader-state-kept-2026-12-17.md`, ndmonlib BUGS.md M158.)** Install files such as
+   DS-LOAD-SW-D04 use the RT LOADER to make segments and declare RT programs (here DSDS and DSBS, the servers
+   DS-BACKUP talks to). sintranx keeps that only in memory, so it is gone at the next start; real SINTRAN writes it
+   to its segment files and its RTFIL file on disc. Options: (a) (recommended) ndmonlib keeps it in a file of its
+   own under the root's SINTRANX folder, written when the loader changes something and read at start, with the
+   segment words next to the existing reentrant segments: small, like SEGMENTS.JSON today; (b) put it into
+   SEGMENTS.JSON: one file, but other code reads that file and would be touched; (c) write real
+   SEGFILE0:DATA and RTFIL files laid out as SINTRAN does: most faithful, the layout must be carved first, much
+   larger; (d) keep as now: the load files must be run again after every start.
 
 
 ## What the manuals say
