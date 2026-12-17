@@ -115,3 +115,43 @@ Cpu number (-18357) and Operating system (Sintran-III VSX-500 L-version) were th
 row is exactly what sintranx prints; sintranx runs ND-100 programs on an ND-100/CX with the 48-bit unit (nd100x
 `src/ndmon/nd100_run_machine.c`). Both the CPU model and the floating point unit change the lines. Plan page
 question 26.
+
+## 6. UNFIX, small-letter segment names, READ-PROGFILE and the page table (lane 2)
+
+Two lane-2 runs as SYSTEM, with DS-DDSEG-D04:BPUN, the test root's UE-PSERVER-C03:PROG and a two-line mode file
+M2UF:MODE (`@unfix qqnone`, `@cc after the unfix`) put under SYSTEM.
+
+UNFIX at the @ prompt:
+
+| Typed | Printed |
+|---|---|
+| `unfix ueseg`, `UNFIX UESEG` (no such segment yet) | CR LF `ILLEGAL SEGMENT NAME` CR LF CR LF, then @ |
+| `UNFIX 132` (before 132 was made), `UNFIX 777`, `UNFIX 5`, `UNFIX 132,` | nothing, @ |
+| `UNFIX S3CP` (one of SINTRAN III's own segments) | nothing, @ |
+| `unfix ueseg` after the RT LOADER made UESEG | nothing, @ |
+| `UNFIX QQLOW`, `FIX QQLOW` (no such segment) | `ILLEGAL SEGMENT NAME` |
+| `MODE M2UF:MODE,,,` | `ILLEGAL SEGMENT NAME` for the unfix line, then the job went on with `@cc after the unfix` |
+
+Segment names in small letters are taken as capitals: `new-segment ueseg,,DM,,,` made 132, and WRITE-SEGMENT showed
+`UESEG`; `change-rt-descr uexps 101 ueseg,,0,,2,,,` gave UEXPS INITIAL 132B, NPIT 2B, RING 0, PRIORITY 101B. The
+SEGMENT NOT USED and VIRTUAL ADDRESS AREA IS FULL answers of section 4 came from something else: there
+`new-segment qqlow` (NEW-SEGMENT, not NEW-BACKGROUND-SEGMENT) was given DS-DDSEG-D04:BPUN, whose block covers the
+whole 0 to 177777B. `NEW-SEGMENT QQA1` took UE-PSERVER-C03 (0 to 353777B) without a word. Why the BPUN does not fit a
+NEW-SEGMENT segment is NOT VALIDATED (the manual says only a background segment may overlap RTCOMMON, ND-60.051.8
+NEW-BACKGROUND-SEGMENT). After the refused READ-BINARY the load operation was broken: each further command, END-LOAD
+and NEW-SEGMENT among them, gave `RESET-LOADER MUST BE USED!` until RESET-LOADER.
+
+READ-PROGFILE and the page table, each after `SET-PAGE-TABLE 2`:
+
+| Segment made by | READ-PROGFILE fields | WRITE-SEGMENT PIT |
+|---|---|---|
+| NEW-SEGMENT QQA1 | `(SYSTEM)UE-PSERVER-C03,QQA1,,` | 1 |
+| NEW-BACKGROUND-SEGMENT QQA2 | `...,QQA2,,` | 1 |
+| NEW-SEGMENT QQA3 | `...,QQA3,2,` | 1 |
+| NEW-BACKGROUND-SEGMENT QQA4 | READ-BINARY DS-DDSEG-D04:BPUN | 2 |
+
+So the page table SET-PAGE-TABLE sets reaches what READ-BINARY loads, and READ-PROGFILE leaves PIT 1.
+
+UE-LOAD-NO:MODE reads `(user-environment)ue-pserver-b`: no `UE-PSERVER-B:PROG` is in the test root or in the
+archive catalogue (only UE-PSERVER-C01, C02 and C03). UE-PSERVER-C03 is a two-bank :PROG, which ndmonlib's
+READ-PROGFILE does not take yet.
