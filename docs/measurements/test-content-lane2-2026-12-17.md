@@ -203,3 +203,29 @@ bank SET-PAGE-TABLE names goes from 0 and the other from 200000B. Built in ndmon
 UE-PSERVER-B00:PROG (`~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09`) is one bank, 0 to 174551B. With it and the other B
 files in USER-ENVIRONMENT, UE-LOAD-NO on a copy of the root now runs through its READ-PROGFILE and END-LOAD and stops
 at `write-segment ueseg,,,` (MASS ADDR. not kept; M158).
+
+## 10. RT of DSDS and DSBS in sintranx, and DS-BACKUP (copy of the root)
+
+Built from section 8: the nd100x run library starts an RT program with a second segment (`nd100_run_load_rt` with
+`Nd100RtImage.words2`; segment one on its normal page table, without the write permit when its protection is RF,
+segment two on the alternative page table in the second 64K words, status bit 0 set); sintranx `rt_start` hands it
+segment two's words; ndmonlib's RT command starts a program of DSDS's shape (NPIT 2B, APIT 1B, ring 1) and still
+stops by name for other shapes with a segment two.
+
+Two fresh copies of the test root, one session each as SYSTEM (the second for DS-BACKUP): `MODE (NOTIS)DS-LOAD-SW-D04:MODE,,,` ran to its end (DSDS
+210B/211B, DSBS 212B/213B), LIST-RT-DESCRIPTION DSDS showed INITIAL 210B 211B, NPIT 2B, APIT 1B, RING 1, 40B. `RT DSDS`
+and `RT DSBS` gave `@` at once. Neither printed a line (lane 2: the three DSDS lines of section 8). Both ended at once
+with a protect violation:
+
+| program | MON 34B at | MON 33B at, A, parameter | then | address |
+|---|---|---|---|---|
+| DSDS | 074131B | 074251B, 074101B, 1 | STA ,B -200 at 074264B, B 002763B | 002563B |
+| DSBS | 073367B | 073507B, 073337B, 1 | STA ,B -200 at 073522B, B 002765B | 002565B |
+
+The parameter was read from the fault dumps (segment one's words at A and at the address there). Both programs ask
+MON 33B for page table 1; nd100x always gives page table 2 (the background rule of the manual, which says RT programs
+may use any page table), so the store goes to segment one, which may not be written. ndmonlib BUGS.md M161; the 33B
+host call is in nd100x `src/ndmon/nd100x_ndmon.c`, not changed here. `(NOTIS)DS-BACKUP-SW-D04` then printed
+`041102B: Unknown name (of server or system)` and `Type one character to continue:`, as before: the DS servers are not
+running. The lane-2 pack has no NOTIS users, so even there DSDS ended at its "No such user name" (section 8); a run
+of DS-BACKUP against running servers has not been seen on either side.
