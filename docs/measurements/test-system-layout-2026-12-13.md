@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json). Then Phase 2 from the "Phase 2 work list" (round 17) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows not built), 65B, 142B, 44B; MON lane 2 (200B up) with 317B (4 rows), 322B, 215B (UE-RENAME-A01, UEER-RENAME-D00), 201B (PICDISP-07). The 49 rows in the 27B/323B loop: lane 2 runs the same loop for the rows lane C traced (rounds 13 to 15); not every one of the 49 was traced there; open point is ESCAPE timing (question 24). Counts: round 17 below.
+**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json). Then Phase 2 from the "Phase 2 work list" (round 18) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B, 142B, 44B; MON lane 2 (200B up) with 317B (4 rows), 215B (UE-RENAME-A01, UEER-RENAME-D00), 205B. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 18 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,42 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 18)
+
+The same 253 rows, runner and counting rule as round 17 (scripts in `~/ts18-work/scripts`). **Round 17**: sintranx
+3a02f49. **Now**: sintranx 97ca5ca (ndmonlib a7af8b8, nd100x 8381b5b), Release build `build-20261217-r18`, ports 5897
+and 5898 (checked free). Root: a copy of the owner's root taken 2026-12-17 20:29:36 (1155 files, 110 548 869 bytes, no
+`link` in XMSG.json). It already holds the NOTIS and OR segments and SINTRAN:DATA that MON lane 2 installed. Run 20:29
+to 21:09. Results `~/ts18-work/res-r18-1.json`, `res-r18-2.json`; `stops-r18.tsv`; `cmp-r18.txt`; logs `mon-logs/`,
+ranked in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md).
+
+| Phase | rows | starts (round 17 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 | 0 |
+| 2 compilers | 16 | 8 / 8 | 0 / 0 | 3 / 3 | 1 / 1 | 4 / 4 | 0 |
+| 3 NOTIS | 44 | 13 / 20 | 0 / 0 | 23 / 22 | 0 / 0 | 8 / 2 | 7 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 45 / 50 | 20 / 19 | 52 / 50 | 17 / 16 | 4 / 3 | 5 |
+
+Rows whose result changed. All 12 now count as "starts". Under the counting rule, "starts" means only that the
+program printed text of its own, so several of them print an error of the program itself:
+- Phase 3, from SINTRAN error:
+  - BG-PR0-EN-C04 now draws its screen and returns to @.
+  - BG-UI0-EN-C04 asks for a terminal type.
+  - DS-BACKUP-SW-D04: `041102B: Unknown name (of server or system)`.
+  - NOTIS-DS-SW-D04: `Error occured when trying to communicate with UE server: 16962`.
+  - WP-MAIN-N09: `You must log in via USER-ENVIRONMENT`.
+  - WP-PRINT-N09: `SPRINT not started.`
+- Phase 3, from prints nothing: IR-MAIN-SW-G03 asks for a terminal type.
+- Phase 5:
+  - DRAW0-B04 (was SINTRAN error) asks for a terminal type.
+  - NCALC-S1-SW-D03 and OR-MAIN-EN-C00 (were prints nothing) ask for a terminal type.
+  - MULTI-FUNCTION (was stops on a file) prints the SINTRAN installation data.
+  - SSY-SERVER-A05 (was a part not built, 274B): `SPRINT server error: 56 (octal)`.
+
+Same result, new stop text: INSTALL-FH-C01 (70B TERMINAL-STATUS, the reason now says "with another logged-in"
+terminal).
 
 ## Counts (round 17)
 
