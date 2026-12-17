@@ -1,0 +1,120 @@
+% MFIX - ND-100 probe: MON 274B GetFileIndexes on a name with a user part (MON lane 2, 2026-12-17). SSY-SERVER-A05
+% (SYSTEM) gives (ND-OPERATIONS)SSY-SYSF-A05:DATA after making it with 221B; ndmonlib stops there by name.
+% Register form as probe MONWE: X the name; A D T loaded 11 22 33. Per case the letter, then " S" (skip) or " N"
+% (normal return), then A D T X in octal.
+%  A: (RONNY)TEST:SYMB'         another user's file (the pack has it, probe MONGA)
+%  B: (SYSTEM)FMAC-1408D:PROG'  the own user named
+%  C: (RONNY)ZZNONE:DATA'       another user, no such file
+%  D: (NOUSER)X:DATA'           no such user
+START,  SAA     101
+        STA     CI
+        LDX     KNA
+        JPL     TRYC
+        LDX     KNB
+        JPL     TRYC
+        LDX     KNC
+        JPL     TRYC
+        LDX     KND
+        JPL     TRYC
+        JPL     NL
+        MON     0
+TRYC,   STX     VX
+        COPY    SL DA
+        STA     ORET
+        JPL     NL
+        LDA     CI
+        JPL     OUT
+        JPL     SPC
+        LDX     VX
+        SAA     11
+        SAT     33
+        STA     RA
+        LDA     (22
+        COPY    SA DD
+        LDA     RA
+        MON     274
+        JMP     NOSK
+        STA     RA
+        STD     RD
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     PRT
+NOSK,   STA     RA
+        STD     RD
+        STT     RT
+        STX     RX
+        SAA     116
+PRT,    JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RD
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JPL     SPC
+        LDA     RX
+        JPL     POCT
+        MIN     CI
+        JMP I   ORET
+ORET,   0
+KNA,    NA
+KNB,    NB
+KNC,    NC
+KND,    ND
+CI,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VX,     0
+NA,     '(RONNY)TEST:SYMB'''
+NB,     '(SYSTEM)FMAC-1408D:PROG'''
+NC,     '(RONNY)ZZNONE:DATA'''
+ND,     '(NOUSER)X:DATA'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

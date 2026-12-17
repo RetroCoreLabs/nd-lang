@@ -1,0 +1,152 @@
+% MDSB - ND-100 probe: MON 220B DirectOpen with the names DS-BSSEG-D04 gives (MON lane 2, 2026-12-17;
+% nd-lang docs/measurements/220b-245b-lane2-2026-12-17.md). In round 16's monitor-call log the program's first calls
+% are 220B with X a name of zero words, A a default type, T 3 or 2; sintranx answered 57B or 56B at P+1.
+% Register form of 220B as MONDA: X the name, A the default type, T the access code.
+% Per case: the letter, " N" (normal return) and A, or " S" (skip) and A (a file opened is closed with 43B).
+%  A: name 0 x 11 words then 023400B, type 023400B, T 3   (log calls 1, 2, 3)
+%  B: name 021000B, 0 x 9, 000042B, 023401B, type 023440B, T 2   (log calls 4, 6)
+%  C: name 0 x 10 words then 023442B, type 023440B, T 2   (log call 5)
+%  D: name 0 x 10 words then 023442B, type 023440B, T 3   (log call 8)
+START,  SAA     101
+        STA     CI
+        LDX     KNA
+        LDA     KTA
+        LDT     (3
+        JPL     TRYC
+        LDX     KNB
+        LDA     KTB
+        LDT     (2
+        JPL     TRYC
+        LDX     KNC
+        LDA     KTB
+        LDT     (2
+        JPL     TRYC
+        LDX     KNC
+        LDA     KTB
+        LDT     (3
+        JPL     TRYC
+        JPL     NL
+        MON     0
+TRYC,   STA     VA
+        STX     VX
+        STT     VT
+        COPY    SL DA
+        STA     ORET
+        JPL     NL
+        LDA     CI
+        JPL     OUT
+        JPL     SPC
+        LDX     VX
+        LDA     VA
+        LDT     VT
+        MON     220
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        LDT     RA
+        MON     43
+        JMP     *+1
+        JMP     NEXT
+NOSK,   STA     RA
+        SAA     116
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+NEXT,   MIN     CI
+        JMP I   ORET
+ORET,   0
+KNA,    NA
+KTA,    TA
+KNB,    NB
+KTB,    TB
+KNC,    NC
+CI,     0
+RA,     0
+VX,     0
+VA,     0
+VT,     0
+NA,     0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        023400
+TA,     023400
+NB,     021000
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        000042
+        023401
+TB,     023440
+NC,     0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        023442
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
