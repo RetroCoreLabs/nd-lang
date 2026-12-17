@@ -1,0 +1,177 @@
+% DEFE - ND-100 probe (2026-12-10): 317B with other forms of the escape commands, one after the other, no read:
+%   1 DISABLE-ESCAPE-FUNCTION,1
+%   2 DISABLE-ESCAPE-FUNCTION,2
+%   3 DISABLE-ESCAPE-FUNCTION,X
+%   4 DISABLE-ESCAPE-FUNCTION,0
+%   5 DISABLE-ESCAPE-FUNCTION,1,2
+%   6 ENABLE-ESCAPE-FUNCTION,,,
+%   7 ENABLE-ESCAPE-FUNCTION,2
+%   8 ENABLE-ESCAPE-FUNCTION,
+% A the word address of the text (ends with an apostrophe), D T X 1 2 3; each return printed as in MONSM:
+% the case number, " N" or " S", A D T X. The last case turns ESCAPE on again.
+START,  JPL     SUBA
+        JPL I   KNL
+        MON     0
+SUBA,   COPY    SL DA
+        STA     SR
+        SAA     1
+        STA I   KCN
+        LDA     KT1
+        JPL I   KC70
+        SAA     2
+        STA I   KCN
+        LDA     KT2
+        JPL I   KC70
+        SAA     3
+        STA I   KCN
+        LDA     KT3
+        JPL I   KC70
+        SAA     4
+        STA I   KCN
+        LDA     KT4
+        JPL I   KC70
+        SAA     5
+        STA I   KCN
+        LDA     KT5
+        JPL I   KC70
+        SAA     6
+        STA I   KCN
+        LDA     KT6
+        JPL I   KC70
+        SAA     7
+        STA I   KCN
+        LDA     KT7
+        JPL I   KC70
+        SAA     10
+        STA I   KCN
+        LDA     KT8
+        JPL I   KC70
+        JMP I   SR
+SR,     0
+KCN,    CN
+KC70,   C70
+KNL,    NL
+KT1,    T1
+KT2,    T2
+KT3,    T3
+KT4,    T4
+KT5,    T5
+KT6,    T6
+KT7,    T7
+KT8,    T8
+T1,     'DISABLE-ESCAPE-FUNCTION,1'''
+T2,     'DISABLE-ESCAPE-FUNCTION,2'''
+T3,     'DISABLE-ESCAPE-FUNCTION,X'''
+T4,     'DISABLE-ESCAPE-FUNCTION,0'''
+T5,     'DISABLE-ESCAPE-FUNCTION,1,2'''
+T6,     'ENABLE-ESCAPE-FUNCTION,,,'''
+T7,     'ENABLE-ESCAPE-FUNCTION,2'''
+T8,     'ENABLE-ESCAPE-FUNCTION,'''
+)FILL
+% C70: MON 317B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

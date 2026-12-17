@@ -1,0 +1,163 @@
+% MONDA - ND-100 probe: MON 220B DirectOpen against MON 50B OpenFile on files of another user
+% (LANE2), run as SYSTEM, as user RT and as an RT program (ndmonlib BUGS, nd-lang
+% docs/not-implemented-stops.md row 4). The files are made by LANE2 before (command file DOP1):
+%   H2F:DATA  public N, friend N, own RW
+%   H2G:DATA  public R, friend N, own N
+%   H2N:DATA  public N, friend N, own N
+% The manual (ND-860228.2 EN, 220B): users SYSTEM and RT get the owner's access rights.
+% Register form of 50B: X the name, A the default type, T the access code; JMP on error, the file
+% number in A on the skip return. A file opened is closed again at once with 43B.
+% Per case: the letter, " N" (normal return: error) or " S" (skip: opened) and A.
+%  A: 220B (LANE2)H2F access 1        B: 50B (LANE2)H2F access 1
+%  C: 220B (LANE2)H2F access 0        D: 50B (LANE2)H2F access 0
+%  E: 220B (LANE2)H2G access 1        F: 50B (LANE2)H2G access 1
+%  G: 220B (LANE2)H2G access 0        H: 50B (LANE2)H2G access 0
+%  I: 220B (LANE2)H2N access 1        J: 50B (LANE2)H2N access 1
+%  K: 220B (LANE2)H2F access 2        L: 220B (LANE2)H2F access 5
+START,  LDA     KTAB
+        STA     PT
+        SAA     101
+        STA     CI
+LOOP,   LDX     PT
+        LDA     ,X 0
+        JAZ     DONE
+        STA     VK
+        LDA     ,X 1
+        STA     VN
+        LDA     ,X 2
+        STA     VA
+        JPL I   KNL
+        LDA     CI
+        JPL I   KOUT
+        JPL I   KSPC
+        LDT     VA
+        LDX     VN
+        LDA     VK
+        SUB     (50
+        JAZ     DO50
+        LDA     KFT
+        MON     220
+        JMP     NOSK
+        JMP     SKIP
+DO50,   LDA     KFT
+        MON     50
+        JMP     NOSK
+SKIP,   STA     RA
+        SAA     123
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        LDT     RA
+        MON     43
+        JMP     *+1
+        JMP     NEXT
+NOSK,   STA     RA
+        SAA     116
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+NEXT,   MIN     CI
+        LDA     PT
+        AAA     3
+        STA     PT
+        JMP     LOOP
+DONE,   JPL I   KNL
+        MON     0
+KTAB,   TAB
+KFT,    FTYP
+KNL,    NL
+KOUT,   OUT
+KSPC,   SPC
+KPOCT,  POCT
+PT,     0
+CI,     0
+RA,     0
+VK,     0
+VN,     0
+VA,     0
+TAB,    220
+        NF
+        1
+        50
+        NF
+        1
+        220
+        NF
+        0
+        50
+        NF
+        0
+        220
+        NG
+        1
+        50
+        NG
+        1
+        220
+        NG
+        0
+        50
+        NG
+        0
+        220
+        NN
+        1
+        50
+        NN
+        1
+        220
+        NF
+        2
+        220
+        NF
+        5
+        0
+NF,     '(LANE2)H2F'
+NG,     '(LANE2)H2G'
+NN,     '(LANE2)H2N'
+FTYP,   'DATA'
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

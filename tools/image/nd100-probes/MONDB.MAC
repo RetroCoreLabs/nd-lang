@@ -1,0 +1,248 @@
+% MONDB - ND-100 probe: MON 220B DirectOpen (and 50B OpenFile) for two open questions of ndmonlib
+% BUGS M95 (nd-lang docs/measurements/moncall-220b-access-rt-2026-12-10.md):
+%  (1) access codes 3, 4, 6, 7, 10B and 11B with the file's own tier, on files of LANE2:
+%      K1 indexed own RW, K2 indexed own RWA, K3 contiguous own RW, K4 contiguous own RWAC,
+%      K5 contiguous own R, K6 contiguous own N public RWAC (the other tiers N);
+%  (2) who an RT program is: files of SYSTEM, S1 own RW public N, S2 own N public R, opened with
+%      220B and 50B access 1, by an RT program started by SYSTEM, by user RT and by LANE2.
+% Register form of 50B: X the name, A the default type, T the access code; JMP on error, the file
+% number in A on the skip return. A file opened is closed again at once with 43B.
+% Per case one line: the case number (octal), " N" (normal return: error) or " S" (skip: opened)
+% and A. The table TAB gives the cases in order: call, name, access.
+START,  LDA     KTAB
+        STA     PT
+        SAA     1
+        STA     CI
+LOOP,   LDX     PT
+        LDA     ,X 0
+        JAZ     DONE
+        STA     VK
+        LDA     ,X 1
+        STA     VN
+        LDA     ,X 2
+        STA     VA
+        JPL I   KNL
+        LDA     CI
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDT     VA
+        LDX     VN
+        LDA     VK
+        SUB     K50
+        JAZ     DO50
+        LDA     KFT
+        MON     220
+        JMP     NOSK
+        JMP     SKIP
+DO50,   LDA     KFT
+        MON     50
+        JMP     NOSK
+SKIP,   STA     RA
+        SAA     123
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        LDT     RA
+        MON     43
+        JMP     *+1
+        JMP     NEXT
+NOSK,   STA     RA
+        SAA     116
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+NEXT,   MIN     CI
+        LDA     PT
+        AAA     3
+        STA     PT
+        JMP     LOOP
+DONE,   JPL I   KNL
+        MON     0
+KTAB,   TAB
+K50,    50
+KFT,    FTYP
+KNL,    NL
+KOUT,   OUT
+KSPC,   SPC
+KPOCT,  POCT
+PT,     0
+CI,     0
+RA,     0
+VK,     0
+VN,     0
+VA,     0
+TAB,    220
+        NK1
+        3
+        220
+        NK1
+        4
+        220
+        NK1
+        6
+        220
+        NK1
+        7
+        220
+        NK1
+        10
+        220
+        NK1
+        11
+        220
+        NK2
+        3
+        220
+        NK2
+        4
+        220
+        NK2
+        6
+        220
+        NK2
+        7
+        220
+        NK2
+        10
+        220
+        NK2
+        11
+        220
+        NK3
+        3
+        220
+        NK3
+        4
+        220
+        NK3
+        6
+        220
+        NK3
+        7
+        220
+        NK3
+        10
+        220
+        NK3
+        11
+        220
+        NK4
+        3
+        220
+        NK4
+        4
+        220
+        NK4
+        6
+        220
+        NK4
+        7
+        220
+        NK4
+        10
+        220
+        NK4
+        11
+        220
+        NK5
+        3
+        220
+        NK5
+        4
+        220
+        NK5
+        6
+        220
+        NK5
+        7
+        220
+        NK5
+        10
+        220
+        NK5
+        11
+        220
+        NK6
+        3
+        220
+        NK6
+        4
+        220
+        NK6
+        6
+        220
+        NK6
+        7
+        220
+        NK6
+        10
+        220
+        NK6
+        11
+        220
+        NS1
+        1
+        50
+        NS1
+        1
+        220
+        NS2
+        1
+        50
+        NS2
+        1
+        0
+NK1,    '(LANE2)K1'
+NK2,    '(LANE2)K2'
+NK3,    '(LANE2)K3'
+NK4,    '(LANE2)K4'
+NK5,    '(LANE2)K5'
+NK6,    '(LANE2)K6'
+NS1,    '(SYSTEM)S1'
+NS2,    '(SYSTEM)S2'
+FTYP,   'DATA'
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

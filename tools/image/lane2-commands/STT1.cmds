@@ -1,0 +1,33 @@
+# STT1: STOP-TERMINAL as an ordinary user (LANE2), as RT and as SYSTEM, on terminals nobody uses (36, 39),
+# the own terminal (1, the console; as LANE2 and RT only), numbers that are no terminal (5, 4000) and a word (X).
+# No telnet terminal is connected in this run. docs/measurements/stop-terminal-2026-12-09.md
+@|[:?] *$	20	STOP-TERMINAL
+@|[:?] *$	20	39
+@|[:?] *$	20	STOP-TERMINAL 36
+@|[:?] *$	20	STOP-TERMINAL 39
+@|[:?] *$	20	STOP-TERMINAL 1
+@|[:?] *$	20	STOP-TERMINAL 5
+@|[:?] *$	20	STOP-TERMINAL 4000
+@|[:?] *$	20	STOP-TERMINAL X
+@|[:?] *$	20	STOP-TERMINAL ,
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RT
+@	30	
+@|[:?] *$	20	STOP-TERMINAL 36
+@|[:?] *$	20	STOP-TERMINAL 39
+@|[:?] *$	20	STOP-TERMINAL 1
+@|[:?] *$	20	STOP-TERMINAL 5
+@|[:?] *$	20	STOP-TERMINAL X
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	SYSTEM
+@	30	
+@|[:?] *$	20	STOP-TERMINAL 36
+@|[:?] *$	20	STOP-TERMINAL 39
+@|[:?] *$	20	STOP-TERMINAL 5
+@|[:?] *$	20	STOP-TERMINAL 4000
+@|[:?] *$	20	STOP-TERMINAL X
+@|[:?] *$	20	STOP-TERMINAL
+@|[:?] *$	20	36
+--EXIT--	30	LOGOUT

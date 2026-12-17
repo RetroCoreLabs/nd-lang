@@ -1,0 +1,26 @@
+# start1.corpus - a word at @ that is not a command: program files, subsystems, and lines that
+# start with a non-word character, for E1 in the sintranx plan (NDInsight
+# .../re/command-processor/ITEM6-PROGRAM-START-RECOVER.md, S3CP-PARSER/RECOVER-AND-CC.md,
+# REENTRANT-START/). Format: sintranx src/tests/bak-corpus/first.corpus (tools/bak_compare.py).
+# Expected bytes: start1.expected, recorded on lane 2.
+USER LANE2
+FILE LANE2/A:SYMB HELLO\r\n
+LINE NOSUCH
+LINE NOSUCH:PROG
+LINE NOSUCH:BPUN
+LINE (SYSTEM)NOSUCH
+LINE (NOUSER)NOSUCH
+LINE (SYSTEM)
+LINE "NOSUCH"
+LINE A
+LINE A:SYMB
+LINE ,LIST-FILES
+LINE .X
+LINE @
+LINE @LIST-FILES ,TERMINAL
+LINE -
+LINE *
+# Last: a program file found by a shortened name in (SYSTEM), run, and left with its own EXIT.
+LINE XMSG-COM
+LINE EXIT
+LINE LIST-FILES ,TERMINAL

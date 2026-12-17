@@ -1,0 +1,9 @@
+APPEND-BATCH 1 NOSUCH:BATC "LOG4"
+
+WARNING, FILE DOES NOT EXIST: (LANE2)NOSUCH:BATC
+@
+ERROR   * 15B:6B * 1988-12-16 09:34:50 * BCH01.12214B
+          SINTRAN III Runtime System
+          Batch input error
+          No such file name
+

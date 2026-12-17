@@ -1,0 +1,345 @@
+% MONKB - ND-100 probe: 321B UEAdministrator functions 3 and 4 with one word at X.
+% Each case: WRD set to the value, then 321B with A the function, T, X WRD, D 27B;
+% printed: the case, S or N and A D T X, then the word at WRD.
+% Case 1 fn 3 word 1; 2 fn 4 word 1; 3 fn 3 10B; 4 fn 4 10B; 5 fn 3 0; 6 fn 4 0;
+% 7 fn 3 177775B; 10 fn 4 177775B; 11 fn 3 T 1 word 2; 12 fn 4 T 1 word 2; 13 fn 3 177777B.
+% Made from MONKA.MAC.
+START,  SAA     0
+        SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (1
+        STA I   (WRD
+        SAA     3
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C2
+)FILL
+C2,     SAA     0
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (1
+        STA I   (WRD
+        SAA     4
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C3
+)FILL
+C3,     SAA     0
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (10
+        STA I   (WRD
+        SAA     3
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C4
+)FILL
+C4,     SAA     0
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (10
+        STA I   (WRD
+        SAA     4
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C5
+)FILL
+C5,     SAA     0
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (0
+        STA I   (WRD
+        SAA     3
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C6
+)FILL
+C6,     SAA     0
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (0
+        STA I   (WRD
+        SAA     4
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C7
+)FILL
+C7,     SAA     0
+        SAA     7
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (177775
+        STA I   (WRD
+        SAA     3
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C10
+)FILL
+C10,     SAA     0
+        SAA     10
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (177775
+        STA I   (WRD
+        SAA     4
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C11
+)FILL
+C11,     SAA     0
+        SAA     11
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (2
+        STA I   (WRD
+        SAA     3
+        STA I   (FN
+        SAA     1
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C12
+)FILL
+C12,     SAA     0
+        SAA     12
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (2
+        STA I   (WRD
+        SAA     4
+        STA I   (FN
+        SAA     1
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JMP I   (C13
+)FILL
+C13,     SAA     0
+        SAA     13
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (177777
+        STA I   (WRD
+        SAA     3
+        STA I   (FN
+        SAA     0
+        STA I   (TT
+        LDA     (WRD
+        STA I   (BF
+        JPL I   (CALL
+        LDX     (WRD
+        JPL I   (PW
+        JPL I   (NL
+        MON     0
+)FILL
+% CALL: 321B with A FN, T TT, X BF, D 27B; prints S or N and A D T X
+CALL,   COPY    SL DA
+        STA     CRET
+        LDA     (27
+        COPY    SA DD
+        LDA     FN
+        LDT     TT
+        LDX     BF
+        MON     321
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP I   CRET
+CRET,   0
+FN,     0
+TT,     0
+BF,     0
+)FILL
+% FIL7: 40B words of 7777B at X
+FIL7,   STX     FP
+        LDA     (7777
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     FP
+        SUB     (40
+        JAN     FIL7+1
+        EXIT
+FP,     0
+% PBUF: CR LF and words 0 to 37B at X
+PBUF,   COPY    SL DA
+        STA     PBR
+        STX     PBX
+        STX     PBE
+        LDA     PBE
+        ADD     (40
+        STA     PBE
+        JPL I   (NL
+PB1,    LDX     PBX
+        JPL I   (PW
+        MIN     PBX
+        LDA     PBX
+        SUB     PBE
+        JAN     PB1
+        JMP I   PBR
+PBR,    0
+PBX,    0
+PBE,    0
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+WRD,    0

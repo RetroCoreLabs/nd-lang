@@ -1,0 +1,11 @@
+XMSG-COM
+
+XMSG command program (210373M) of 88.08.18 09:28 
+Compiled for version 1988.04.12 (Release M)
+XMSG kernel version 1988.04.12 (Release M)
+Options: 
+   ND-100/CX only. XPIT. Trace. Watchdog.
+   Inter-system:  Network gateway/IOC.
+   (Type ? to get a list of the new commands.)
+
+X-C:
