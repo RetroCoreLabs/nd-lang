@@ -230,7 +230,4 @@ language (PLANC, NPL, MAC, ND-100 and ND-500 assembly) and one per tool, every c
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). The exception is the `toolchain/` folder (the ND-100 and ND-500
-assemblers, linkers and C compilers): each tool there keeps its own licence (BSD, the Caldera
-licence of PCC, and for the ND-500 compiler, assembler and linker the ACE/NDIX origin note);
-see [toolchain/README.md](toolchain/README.md).
+MIT. See [LICENSE](LICENSE).

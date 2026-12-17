@@ -66,3 +66,36 @@ VSX/500 L on nd100x (`tools/image/lane2-commands.sh`), user SYSTEM.
 - The other lines are the same (CPU number -18357, revision 037475, generated 88.12.16).
 - The program reads 262B (the measured 12 words) and block 0 of SINTRAN:DATA twice (117B, 1024 words). Which
   value gives the two lines, and so which side differs, was not found: NOT VALIDATED.
+
+## 4. SET-PAGE-TABLE 2 and the rest of DS-LOAD-SW-D04 (lane 2, then the copy)
+
+Lane 2 as SYSTEM (`tools/image/lane2-commands.sh`), with DS-DSSEG-D04:BPUN and DS-DDSEG-D04:BPUN put under
+SYSTEM (the lane-2 pack has no user NOTIS), the file's lines in order with `(SYSTEM)` in the READ-BINARY lines.
+Run once with the `SET-PAGE-TABLE 2` line and once without it:
+
+| | with SET-PAGE-TABLE 2 | without |
+|---|---|---|
+| NEW-BACKGROUND-SEGMENT DSDSSEG,1,DM,RF,NP | NEW SEGMENT NO: 132 | the same |
+| READ-BINARY (SYSTEM)DS-DSSEG-D04:BPUN,, (no segment) | nothing printed | the same |
+| WRITE-SEGMENT DSDSSEG | `132 DSDSSEG 0 165777 17763 0 1 2 RF DEMAND` | the same with PIT 1 |
+| WRITE-SEGMENT DSDDSEG (after SET-PAGE-TABLE 1, fields empty) | `133 DSDDSEG 0 177777 20056 0 1 1 RFW DEMAND` | the same |
+| LIST-SEGMENT DSDSSEG | FIRST PAGE 200B, LENGTH 73B, RPM FPM RING1, DEMAND | FIRST PAGE 100B |
+| CHANGE-RT-DESCRIPTION DSDS,40,DSDSSEG,DSDDSEG,0,1,2,1 | prompt; LIST-RT-DESCRIPTION INITIAL 132B 133B, NPIT 2B, APIT 1B, RING 1, PRIORITY 40B | the same |
+
+So SET-PAGE-TABLE 2 changes the page table of the segments made after it (PIT column, first page 200B in place
+of 100B); the RT description's NPIT comes from CHANGE-RT-DESCRIPTION's own field. DS-DSSEG-D04:BPUN has one block
+(address 0, 164615B words), its sum, then 105 bytes of 0.
+
+A second run, four segments made with protection fields `RF,`, `RF,NP`, `,NP` and `,`: RF gave SEG. PROT RF and
+LIST-SEGMENT without WPM; no RF gave RFW and WPM; NP made no difference.
+
+Segment names in small letters (third run): `new-segment qqlow,,DM,,,` printed NEW SEGMENT NO: 132; with nothing
+loaded END-LOAD warned of an empty segment, and WRITE-SEGMENT qqlow and QQLOW gave SEGMENT NOT USED, LIST-SEGMENT
+both names all 0. With `read-binary (SYSTEM)DS-DDSEG-D04:BPUN,qqlow,` the answer was
+`SE; VIRTUAL ADDRESS AREA IS FULL SEGMENT:    132` and END-LOAD `RESET-LOADER MUST BE USED!`. Why is not known.
+UE-LOAD-NO:MODE uses such a name (`new-segment ueseg`) and `@unfix`, so it still stops (ndmonlib BUGS.md M158).
+
+On a fresh copy of the test root with ndmonlib's change, `MODE (NOTIS)DS-LOAD-SW-D04:MODE,,,` runs to its end
+(DSDS 137B/140B, DSBS 141B/142B; LIST-RT-DESCRIPTION DSDS as lane 2 above but the segment numbers). DS-BACKUP then
+prints `041102B: Unknown name (of server or system)` and asks for a character: the DS servers are not running, and
+RT of a program with a segment two is not built (M158).
