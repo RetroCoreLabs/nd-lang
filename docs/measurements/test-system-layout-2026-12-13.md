@@ -489,7 +489,9 @@ partly by the way of counting. Details: Round 12 below.
    directory its own when image directories come (sintranx plan I1); (b) a new setting per directory in the
    root that holds the disc name and unit; (c) something else. Blocks: LIST-DIRECTORIES-ENTERED for an entered
    directory, from a program (UE-INST-C07 writes it to a file) and at the prompt, stops by name (ndmonlib BUGS
-   M140). Also on the sintranx plan, item I2.
+   M140). Also on the sintranx plan, item I2. Since 2026-12-17 ndmonlib (971a2b8) writes the line from a disc
+   name and unit the host gives; only this answer is missing, then sintranx passes it in and UE-INST-C07 goes
+   on (`317b-lane2-2026-12-17.md`). The same name is question 22's.
 22. **What sintranx answers when a program asks for the description of its disc (second MON lane round 9,
    `monb9-2026-12-14.md` section 3).** INST-BASY-I05 (SYSTEM) asks SINTRAN for the description of disc number 0
    (monitor call 245B GetNameEntry). On real SINTRAN (lane 2) the answer describes the real disc drive: its name
