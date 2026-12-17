@@ -123,6 +123,23 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 - Budget, and so how many lanes from the start?
 - Should nd100x's Ethernet backends move into libxmsg (4.1), and should the link interface go between XMSG and LAPB (4.2)?
 - Phase 4.1 (HDLC G3) alongside Phase 2, or after it?
+- **Two UE-RUN versions in the test root (round 17).** SYSTEM has both UE-RUN-C03:PROG and UE-RUN-NO-B02:PROG.
+  UE-MENU-C00 starts `UE-RUN` through 70B and gets `"UE-RUN"` AMBIGUOUS FILE NAME. Real SINTRAN gives the same with
+  these two files (lane 2, `r17-33b-34b-and-ue-run-2026-12-17.md`), so the cause is the root's content, not the code.
+  - **Blocked:** UE-MENU-C00, and with option (c) also the UE-*-NO rows that need UE-LOAD-NO's segments
+    (UE-MEMAIN-NO-B01, UE-MEUTIL-NO-B01 and the rest; `test-content-lane2-2026-12-17.md`).
+  - **Options:**
+    - (a) (recommended) Keep UE-RUN-C03 only. UE-RUN-NO-B02 moves to ARCHIVE, the name is no longer ambiguous at
+      once, and it is the same version as the root's UE-PSERVER-C03. Cost: UE-RUN-NO-B02 (the NO set's UE-RUN) is gone from the test root.
+    - (b) Keep UE-RUN-NO-B02 only. The Norwegian set (UE-*-NO) stays complete. Cost: English UE programs such as
+      UE-MENU-C00 (no NO in the name) would then call the NO version.
+    - (c) Install User Environment through `(SYSTEM)UE-LOAD-NO:MODE`, as a real disc does. That file is on archive
+      floppy S12, not in the root. It makes reentrant programs and the segment UESEG.
+      - It cannot run to the end today: ndmonlib's RT LOADER stops at `set-page-table 2` (BUGS M158), and `@unfix` is
+        not in sintranx.
+      - It reads `(user-environment)ue-pserver-b`. The note on the test-content page says no UE-PSERVER-B exists, and
+        that only C01 to C03 are in the archive catalogue. But `~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09` holds
+        UE-PSERVER-B00:PROG (checked 2026-12-17). Whether B00 is the file UE-LOAD-NO wants is NOT VALIDATED.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
