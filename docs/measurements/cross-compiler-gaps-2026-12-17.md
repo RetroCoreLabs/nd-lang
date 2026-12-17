@@ -4,7 +4,7 @@ Measurement only: no compiler code changed. Our compiler: a fresh Debug build of
 a3f76d8fe (other sessions' uncommitted changes in it). Real compilers: PLANC-500 G under nd500x
 (`tools/oracle/planc500-oracle.sh`, one run per probe) and PLANC-100 F under nd100x
 (`tools/oracle/planc100-oracle.sh --batch`, shell lane, `ORACLE_NO_RUN=1 ORACLE_NO_LISTS=1`).
-The run was stopped at the 90-minute cap: the ND-500 part is complete, the ND-100 part is not (see "Not reached").
+Both machines are complete; what is still open is under "Not reached".
 
 ## Which names were measured
 
@@ -126,47 +126,134 @@ data-element) and NIC03 may share one data-layout cause.
 
 ## ND-100 (611 probes + 212 tutorial programs)
 
+Real PLANC-100 F was run on all of them (first run stopped at the cap; the rest on 2026-12-17 in batches of 40,
+shell lane, `ORACLE_NO_RUN=1 ORACLE_NO_LISTS=1`). "F refuses" = F's compile gave an ERROR or did not finish.
+
 | Group | Probes | Tutorial |
 |---|---|---|
-| equal to the real object | 282 | 0 |
-| differs from the real object | 1 | 0 |
-| ours refuses what F compiles | 19 | 0 |
-| F refuses too | 0 | 0 |
-| not reached (no real F result before the cap) | 309 | 212 |
+| equal to the real object | 359 | 100 (2 of them F gave warnings only) |
+| differs from the real object | 8 | 14 (3 with F warnings only) |
+| ours refuses what F compiles | 244 (1 with F warnings only) | 47 (1 with F warnings only) |
+| F refuses too | 0 | 51 |
 | **total** | **611** | **212** |
 
-The 85 probes that already had a golden are in the first three rows (F compiled them earlier). The other
-217 reached probes were compiled by F in this run, all on the shell lane.
+The largest group by far: 166 probes refused with "an inline assembly instruction of a form that was not measured"
+(BUGS.md A1), and 28 more with "an inline assembly instruction with ,B behind a name" - 196 of the 244 probe
+refusals are inline assembly. In the tutorial the largest refusal groups are start values (9) and more than one
+module in a source file (5).
 
-**Differs:** DBV2 - first differing word 461 (octal, 1-based 462): ours P 135034, real P 135033; ours 612 words,
-real 611; the main entry one word later. The source line was not looked up.
+GUESS, NOT VALIDATED, from the first differing word only: SY01-SY03 and T1509 may differ by the compile date,
+as exp/QF25 does on the ND-500 (cmp.sh compiles ours with the 1988 date of the old oracle pack; F ran today).
+**Differs (first differing word, imgcmp.py):**
 
-**Ours refuses what F takes, by refusal text:**
+| Program | F | First difference |
+|---|---|---|
+| DBV2 | ok | word 461 (1-based 462): ours P 135034, real P 135033   612 words, real 611   entries differ:    ours [('MAIN', 346, 'MAIN')]     real [('MAIN', 345, ' |
+| PKM9 | ok | word 702 (1-based 703): ours P 170417, real P 170401   1120 words, real 1115 |
+| SY01 | ok | word 503 (1-based 504): ours P 005034, real P 004060 |
+| SY02 | ok | word 535 (1-based 536): ours P 005041, real P 004010   634 words, real 616 |
+| SY03 | ok | word 501 (1-based 502): ours P 004606, real P 004060 |
+| TRAP2 | ok | word 453 (1-based 454): ours P 135164, real P 135165   722 words, real 723 |
+| TRAP3 | ok | word 353 (1-based 354): ours P 170777, real P 044136   561 words, real 562 |
+| TY02 | ok | word 514 (1-based 515): ours P 135016, real P 135015   542 words, real 541 |
+| T0204 | warnings | word 520 (1-based 521): ours R 000457, real R 000456 |
+| T0211 | warnings | word 520 (1-based 521): ours R 000457, real R 000456 |
+| T0307 | ok | word 477 (1-based 500): ours P 170777, real P 044170 |
+| T0411 | ok | word 466 (1-based 467): ours P 135110, real P 135107   663 words, real 662 |
+| T0512 | ok | word 612 (1-based 613): ours P 055010, real P 045010 |
+| T0602 | warnings | word 557 (1-based 560): ours P 135177, real P 135175   1050 words, real 1046 |
+| T0712 | ok | word 576 (1-based 577): ours P 055042, real P 045042 |
+| T0713 | ok | word 533 (1-based 534): ours P 146055, real P 061106 |
+| T1107 | ok | word 521 (1-based 522): ours P 170777, real P 044124   736 words, real 737 |
+| T1201 | ok | word 525 (1-based 526): ours P 006000, real P 055145   1007 words, real 1010 |
+| T1509 | ok | word 455 (1-based 456): ours P 045125, real P 042105   550 words, real 553   entries differ:    ours [('MAIN', 315, 'MAIN')]     real [('MAIN', 318, ' |
+| T1708 | ok | word 473 (1-based 474): ours P 171400, real P 000000   1140 words, real 1131   entries differ:    ours [('MAIN', 315, 'MAIN')]     real [('MAIN', 316, |
+| T1903 | ok | word 721 (1-based 722): ours R 001346, real R 001350   1514 words, real 1516 |
+| T2104 | ok | word 536 (1-based 537): ours P 135175, real P 135176   1003 words, real 1004 |
 
-- 3 - error[F1004]: not compiled yet: an inline assembly instruction of a form that was not measured (BUGS.md A1): ID04, IE10, IM020
+**F refuses too:** T0104 (failed (the compiler did not come back in 120 s, see compile.log)), T0207 (2 diagnostics), T0208 (1 diagnostics), T0209 (5 diagnostics), T0304 (4 diagnostics), T0310 (2 diagnostics), T0312 (3 diagnostics), T0408 (1 diagnostics), T0503 (14 diagnostics), T0504 (6 diagnostics), T0505 (4 diagnostics), T0508 (failed (no summary line from PLANC-100)), T0509 (4 diagnostics), T0607 (6 diagnostics), T0610 (3 diagnostics), T0707 (2 diagnostics), T0709 (9 diagnostics), T0803 (7 diagnostics), T0901 (2 diagnostics), T0904 (18 diagnostics), T0905 (3 diagnostics), T0907 (4 diagnostics), T0908 (2 diagnostics), T1004 (8 diagnostics), T1008 (2 diagnostics), T1010 (3 diagnostics), T1013 (1 diagnostics), T1205 (4 diagnostics), T1211 (2 diagnostics), T1212 (2 diagnostics), T1304 (8 diagnostics), T1403 (6 diagnostics), T1501 (failed (the compiler did not come back in 120 s, see compile.log)), T1502 (failed (the compiler did not come back in 120 s, see compile.log)), T1503 (1 diagnostics), T1505 (10 diagnostics), T1508 (4 diagnostics), T1511 (2 diagnostics), T1602 (4 diagnostics), T1605 (1 diagnostics), T1802 (6 diagnostics), T2001 (4 diagnostics), T2002 (8 diagnostics), T2003 (7 diagnostics), T2004 (3 diagnostics), T2005 (6 diagnostics), T2006 (4 diagnostics), T2007 (2 diagnostics), T2015 (1 diagnostics), T2105 (3 diagnostics), T2106 (8 diagnostics)
+
+**Ours refuses what F compiles (probes), by refusal text:**
+
+- 166 - error[F1004]: not compiled yet: an inline assembly instruction of a form that was not measured (BUGS.md A1): ID04, IE10, IM020, IM021, IM022, IM023, IM024, IM025, IM026, IM027, IM028, IM037, IM038, IM039, IM040, IM041, IM042, IM043, IM044, IM045, IM046, IM047, IM048, IM050, IM051, IM052, IM053, IM054, IM056, IM058, IM059, IM060, IM061, IM062, IM063, IM064, IM065, IM066, IM072, IM077, IM078, IM080, IM081, IM082, IM083, IM089, IM090, IM095, IM100, IM101, IM127, IM128, IM138, IN23, IN24, IN25, IN26, IN30, IO01, IO02, IO04, IO05, IO06, IO49, IQ020, IQ021, IQ022, IQ023, IQ024, IQ025, IQ026, IQ027, IQ028, IQ037, IQ038, IQ039, IQ040, IQ041, IQ042, IQ043, IQ044, IQ045, IQ046, IQ047, IQ048, IQ049, IQ050, IQ051, IQ052, IQ053, IQ054, IQ056, IQ058, IQ059, IQ060, IQ061, IQ062, IQ063, IQ064, IQ065, IQ066, IQ068, IQ069, IQ072, IQ073, IQ074, IQ075, IQ076, IQ077, IQ078, IQ080, IQ081, IQ082, IQ083, IQ089, IQ090, IQ095, IQ100, IQ101, IQ127, IQ128, IQ138, IR01, IS02, IS03, IS05, IT05, IT06, IT07, IT08, IT09, IT10, IT15, IT22, IT23, IT24, IT25, IT31, IT32, IT33, IT35, IT36, IT37, IT38, IT39, IT40, IT41, IT42, IT43, IT44, IT49, IT50, IT51, IT52, IT54, IT55, IT56, IT57, IT60, IW11, IW12, IW13, IW21, IW22, IW23, IW24
+- 28 - the ND-100 back end does not compile this yet: an inline assembly instruction with ,B behind a name (nd100-as cannot write the word the real compiler : IO25, IO27, IO38, IO39, IO40, IX03, IZ01, IZ02, IZ03, IZ04, IZ05, IZ06, IZ07, IZ08, IZ09, IZ10, IZ11, IZ12, IZ13, IZ14, IZ15, IZ16, IZ17, IZ18, IZ19, IZ20, IZ21, IZ22
+- 5 - the ND-100 back end does not compile this yet: a store or a call inside an arithmetic expression (the order the real compiler works the operands out i: NQ8, NP4, NP7, XI09, XI23
+- 4 - the ND-100 back end does not compile this yet: ++ or -- of an element, a component or a 32-bit place as a value (the real compiler describes the addre: BE10, XI12, XI17, XI19
+- 3 - the ND-100 back end does not compile this yet: an inline assembly instruction with I, ,X or * in front of or behind a local or a parameter (not measur: IX01, IX02, IX04
+- 3 - the ND-100 back end does not compile this yet: the value of a call through a routine pointer (PLANC-100 F writes wrong code for it, BUGS.md nd100 D44): NP2, NP5, NP6
 - 2 - error[F1004]: not compiled yet: CONVERT between this type and REAL (only INTEGER from and to a REAL): CI41, CI42
+- 2 - the ND-100 back end does not compile this yet: arithmetic on 32-bit values (INTEGER4, a wide RANGE): DBP1, XI11
 - 2 - error[F1004]: not compiled yet: an operand of an inline assembly line that is not an INTEGER data-element (BUGS.md A1): IE08, IE09
 - 2 - error[F1004]: not compiled yet: a REAL literal near the ends of the range on the ND-100 (BUGS.md nd100 D45): RK03, RK04
 - 2 - error[F1004]: not compiled yet: ++ and -- on a REAL on the ND-100: RP02, RP07
-- 1 - the ND-100 back end does not compile this yet: ++ or -- of an element, a component or a 32-bit place as a value (the real compiler describes the address of an e: BE10
+- 2 - the ND-100 back end does not compile this yet: an inline assembly JPL behind a PLANC name (the list of address words writes the word twice, the real c: IZ23, JA25
+- 2 - the ND-100 back end does not compile this yet: OUTPUT of a REAL literal outside the range derived (BUGS.md nd100 D45): RM11, RM44
+- 2 - the ND-100 back end does not compile this yet: ++ or -- as a value in this place (only the shapes of tests/oracle100 XI01 to XI23 that were measured a: XI10, XI13
+- 2 - the ND-100 back end does not compile this yet: a statement that is not a store or a call: XI18, XI20
 - 1 - error[F1004]: not compiled yet: this use of a component of some bits in a RECORD PACKED - only a read and a plain store are built (BUGS.md A2): BE11
-- 1 - the ND-100 back end does not compile this yet: arithmetic on 32-bit values (INTEGER4, a wide RANGE) (source line 24): DBP1
 - 1 - error[F1004]: not compiled yet: a routine with this kind of heading: DBP2
-- 1 - the ND-100 back end does not compile this yet: an element of an array of records with an index that is worked out, as the right operand of an operator with a le: DRB3
-- 1 - the ND-100 back end does not compile this yet: a value that has to wait in a word of the stack element inside a handler (BUGS.md nd100 D32) (source line 19): HN7
-- 1 - the ND-100 back end does not compile this yet: a store or a call inside an arithmetic expression (the order the real compiler works the operands out in is not m: NQ8
+- 1 - the ND-100 back end does not compile this yet: an element of an array of records with an index that is worked out, as the right operand of an operator: DRB3
+- 1 - the ND-100 back end does not compile this yet: a value that has to wait in a word of the stack element inside a handler (BUGS.md nd100 D32): HN7
 - 1 - error[C010]: 'IND' has a type that does not fit here: NQA
+- 1 - error[F1004]: not compiled yet: a routine, a constant or a label as the operand of an inline assembly instruction (BUGS.md A1): IO24
+- 1 - error[F1004]: not compiled yet: this kind of array as a parameter: PKL1
+- 1 - the ND-100 back end does not compile this yet: OUTPUT of this kind of BOOLEAN (with a call or a store in it): PKN1
+- 1 - error[F1004]: not compiled yet: a packed data-element whose layout is not measured for this machine (the limits are named in src/planc/fe/layout.inc):: PKN4
+- 1 - error[F1004]: not compiled yet: arithmetic on two REAL literals outside what is measured (BUGS.md nd100 D45): RM42
+- 1 - error[F1004]: not compiled yet: SIZE of this: RMD5
+- 1 - error[F1004]: not compiled yet: this kind of start value: SVC
+- 1 - error[F1004]: not compiled yet: a store of a BOOLEAN into BYTES, or of a value into a BYTES parameter: TM24
+- 1 - error[F1004]: not compiled yet: a store of a whole array or of text: TM25
+- 1 - the ND-100 back end does not compile this yet: a store or a call inside a relation: XI07
+- 1 - error[C021]: the array is indexed with more indexes than it has dimensions: XN36
+- 1 - error[F1004]: not compiled yet: a WRITE parameter that is not a plain data-element of the parameter's size: XW16
 
-**Not reached (real F result not made before the cap):** probes IM021, IM022, IM023, IM024, IM025, IM026, IM027, IM028, IM029, IM030, IM031, IM032, IM033, IM034, IM035, IM036, IM037, IM038, IM039, IM040, IM041, IM042, IM043, IM044, IM045, IM046, IM047, IM048, IM049, IM050, IM051, IM052, IM053, IM054, IM056, IM058, IM059, IM060, IM061, IM062, IM063, IM064, IM065, IM066, IM068, IM069, IM072, IM073, IM074, IM075, IM076, IM077, IM078, IM080, IM081, IM082, IM083, IM089, IM090, IM095, IM096, IM097, IM098, IM099, IM100, IM101, IM127, IM128, IM138, IN23, IN24, IN25, IN26, IN30, IO01, IO02, IO04, IO05, IO06, IO24, IO25, IO27, IO38, IO39, IO40, IO49, IQ001, IQ002, IQ003, IQ004, IQ005, IQ006, IQ007, IQ008, IQ009, IQ010, IQ011, IQ012, IQ013, IQ014, IQ015, IQ016, IQ017, IQ018, IQ019, IQ020, IQ021, IQ022, IQ023, IQ024, IQ025, IQ026, IQ027, IQ028, IQ029, IQ030, IQ031, IQ032, IQ033, IQ034, IQ035, IQ036, IQ037, IQ038, IQ039, IQ040, IQ041, IQ042, IQ043, IQ044, IQ045, IQ046, IQ047, IQ048, IQ049, IQ050, IQ051, IQ052, IQ053, IQ054, IQ056, IQ058, IQ059, IQ060, IQ061, IQ062, IQ063, IQ064, IQ065, IQ066, IQ068, IQ069, IQ072, IQ073, IQ074, IQ075, IQ076, IQ077, IQ078, IQ080, IQ081, IQ082, IQ083, IQ089, IQ090, IQ095, IQ096, IQ097, IQ098, IQ099, IQ100, IQ101, IQ127, IQ128, IQ138, IR01, IS02, IS03, IS05, IT05, IT06, IT07, IT08, IT09, IT10, IT15, IT22, IT23, IT24, IT25, IT31, IT32, IT33, IT35, IT36, IT37, IT38, IT39, IT40, IT41, IT42, IT43, IT44, IT49, IT50, IT51, IT52, IT54, IT55, IT56, IT57, IT60, IW11, IW12, IW13, IW21, IW22, IW23, IW24, IX01, IX02, IX03, IX04, IZ01, IZ02, IZ03, IZ04, IZ05, IZ06, IZ07, IZ08, IZ09, IZ10, IZ11, IZ12, IZ13, IZ14, IZ15, IZ16, IZ17, IZ18, IZ19, IZ20, IZ21, IZ22, IZ23, JA25, NP2, NP4, NP5, NP6, NP7, PKL1, PKM9, PKN1, PKN4, PKQD, RM10, RM11, RM21, RM22, RM23, RM30, RM31, RM32, RM33, RM34, RM41, RM42, RM44, RM51, RM52, RM53, RMD5, SVC, SY01, SY02, SY03, TM24, TM25, TRAP1, TRAP2, TRAP3, TY00, TY01, TY02, TY03, TY04, TY05, TY06, TY10, TY11, TY12, TY13, XI07, XI09, XI10, XI11, XI12, XI13, XI14, XI17, XI18, XI19, XI20, XI23, XN21, XN36, XW16
+**Ours refuses what F compiles (tutorials), by refusal text:**
 
-Tutorial: all 212 programs not reached.
+- 9 - error[F1004]: not compiled yet: this kind of start value: T0902, T1301, T1302, T1306, T1307, T1308, T1309, T1310, T1311
+- 5 - the ND-100 back end does not compile this yet: more than one module in a source file: T1401, T1402, T1405, T1406, T1407
+- 3 - the ND-100 back end does not compile this yet: a store or a call inside an arithmetic expression (the order the real compiler works the operands out i: T0301, T0308, T0313
+- 3 - the ND-100 back end does not compile this yet: OUTPUT of this kind of BOOLEAN (with a call or a store in it): T0501, T0903, T1007
+- 3 - the ND-100 back end does not compile this yet: arithmetic on 32-bit values (INTEGER4, a wide RANGE): T1202, T1207, T1210
+- 2 - the ND-100 back end does not compile this yet: an expression the ND-100 back end does not make code for yet: T0311, T1011
+- 2 - error[F1004]: not compiled yet: this form of FOR over a linked list: T1203, T1209
+- 2 - error[F1004]: not compiled yet: this kind of linked list: T1208, T1213
+- 1 - the ND-100 back end does not compile this yet: a statement that is not a store or a call: T0302
+- 1 - warning[C007]: the value of this expression is not stored anywhere: T0309
+- 1 - the ND-100 back end does not compile this yet: an OUTPUT format that is empty or longer than 128 characters: T0403
+- 1 - error[F1004]: not compiled yet: the value of OUTPUT or INPUT that is not the first thing its statement works out, or on the ND-100 (not measured): T0405
+- 1 - the ND-100 back end does not compile this yet: a store or a call inside a relation: T0510
+- 1 - the ND-100 back end does not compile this yet: a call or a store among the operands of AND or OR, as a value: T0511
+- 1 - error[F1004]: not compiled yet: FOR ... IN REVERSE over a list: T0603
+- 1 - error[F1004]: not compiled yet: this standard routine: T0708
+- 1 - error[F1004]: not compiled yet: CONVERT or FORCE to or from this type: T0711
+- 1 - error[F1004]: not compiled yet: a store of a whole array or of text: T0805
+- 1 - error[F1004]: not compiled yet: a store of a single value into a whole array that is not BYTES: T0806
+- 1 - error[F1004]: not compiled yet: this kind of data-element in an expression: T0809
+- 1 - error[F1004]: not compiled yet: a row of an array of BYTES of this kind, or on the ND-100 (not measured): T0810
+- 1 - the ND-100 back end does not compile this yet: the value of a call through a routine pointer (PLANC-100 F writes wrong code for it, BUGS.md nd100 D44): T1204
+- 1 - error[F1004]: not compiled yet: FOR with a pointer as its control variable over this (only over an array data-element, not IN REVERSE, is built): T1206
+- 1 - the ND-100 back end does not compile this yet: this kind of condition (XOR, a store, a part of a data-element): T1303
+- 1 - the ND-100 back end does not compile this yet: an operator on 32-bit values the ND-100 back end does not make code for (++ and --: not measured): T1305
+- 1 - the ND-100 back end does not compile this yet: the value of OUTPUT on the ND-100 (not measured): T1705
 
 ## Emulator / monitor-call faults
 
-- **ND-100 shell lane:** all 247 PLANC-100 F compiles reached ran in shell mode (`lane: shell` in each
-  summary); none fell back to a booted SINTRAN. The batch was stopped before its end, so its
-  `shell-fallback.tsv` was never written, and no shell-mode result was compared with a booted-SINTRAN one. Nothing
-  to report from this run; the check is not done.
+- **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,
+  and give a result only on a booted SINTRAN (shell-fallback.tsv): T0104, T1501, T1502. nd100x printed:
+  `[STOP] MON 1B: the program waits for input on device 1B and the input has ended / at P=166141: A=000001
+  D=000047 ...`. The compiler itself (PLANC-100 F) reads from device 1B during the compile; in the shell its
+  input has ended, on SINTRAN it does not. Why the compiler reads there for these three sources was not looked at.
+  A batch with fallbacks costs one SINTRAN boot more (77 s and 140 s for the two batches here). No other item fell
+  back: 3 of the 521 compiles of the second run, none of the 247 of the first. Shell results were not compared with booted results for the items
+  that did not fall back.
+- **Why the first F run was slow (about 250 sources in 70 minutes).** Not reproduced. Measured today, shell lane:
+  1 source 3 s; 40 sources 27-50 s; 200 sources in one batch 123 s (0.6 s each); 12 sources written to the
+  Windows disk 11 s, the same as to the Linux disk. So neither the size of the batch nor the output folder on the
+  Windows disk explains it. GUESS, NOT VALIDATED: during the first run every nd100x run of the shell lane waited on
+  the machine-wide lock (`/tmp/nd100-lane.lock`, taken per nd100x run by `shell100.py`) while other sessions held
+  it, and/or shared the processor with the four parallel ND-500 runs and the build started at the same time. The
+  wait on that lock is not written to any log, so it cannot be checked afterwards.
 - **ND-500 runs of the real programs** (nd500x, compiled and linked by the real G and ND Linker). Not analysed;
   whether these programs ran on an earlier lane was not checked, so it is not known whether these are emulator
   faults:
@@ -178,10 +265,10 @@ Tutorial: all 212 programs not reached.
 
 ## Not reached
 
-- ND-100: 309 of the 611 probes and all 212 tutorial programs have no real F result yet (the F batch did about 250
-  sources in 70 minutes; why it was this slow was not checked).
-- ND-100: the source line of the one difference (DBV2); booted-SINTRAN comparison of shell-mode results.
+- ND-100: the source line of each difference; booted-SINTRAN comparison of the shell results that did not fall
+  back; the causes of the 22 differences (8 probes, 14 tutorial programs).
 - ND-500: 13 probes (the 9 not reproduced, 4 left out); causes of the 22 differences.
 
 New real results made by this run (not added to the repository): real PLANC-500 G objects and listings for the
-446 ND-500 probes, and real PLANC-100 F objects for 217 ND-100 probes, kept in the session scratch folder.
+446 ND-500 probes, and real PLANC-100 F objects and listings for 526 ND-100 probes and the 212 tutorial
+programs, kept in the session scratch folder.
