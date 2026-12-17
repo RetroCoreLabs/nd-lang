@@ -124,6 +124,24 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 - Should nd100x's Ethernet backends move into libxmsg (4.1), and should the link interface go between XMSG and LAPB (4.2)?
 - Phase 4.1 (HDLC G3) alongside Phase 2, or after it?
 
+## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
+
+Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`. Nothing was put into the
+owner's root.
+
+| Item | Source | How installed | Rows it unblocks | On the copy |
+|---|---|---|---|---|
+| NDR0B-NDR3B | `(NOTIS)DUMP-DRAW-B-100:MODE`, in the root | MODE it as SYSTEM (RT-LOADER, DUMP-PROGRAM-REENTRANT, LOAD-REENTRANT-SEGMENT) | DRAW0-B04 | made; the row starts |
+| PREN0C-3C, BGEN0C-2C | `(NOTIS)BG-100-DUMP-C:MODE`, in the root | the same | BG-UI0-EN-C04, BG-PR0-EN-C04 | made; both start |
+| WPCMDN and the WP segments | `(NOTIS)WP-100-DUMP-N:MODE`, in the root | the same | WP-PRINT-N09, WP-MAIN-N09 | made; WP-PRINT starts, WP-MAIN then wants USER-ENVIRONMENT |
+| BA1D and the DS segments | `(NOTIS)DS-LOAD-SW-D04:MODE`, in the root | the same | DS-BACKUP-SW-D04, NOTIS-DS-SW-D04 | stops at RT-LOADER SET-PAGE-TABLE 2 (ndmonlib BUGS M158); NOTIS-DS made, BA1D not |
+| IRDBSWG and the IR segments | `(NOTIS)IR-100-DUMP-G:MODE`, in the root | the same | IR-MAIN-SW-G03 | made; the row starts |
+| NC2SWD | `(NOTIS)NCALC-DMP-SW-D03:MODE`, in the root | the same | NCALC-S1-SW-D03 | made; the row starts |
+| OREDITO and the OR segments | the installer `(SYSTEM)210636C00-IN-EN:PROG` (archive floppy 210636C00-EN-1D) writes `OR-DUMP-EN-C00:MODE` and runs it; the OR programs are in the root | the installer needs ENTER-DIRECTORY of a floppy (not in sintranx); its load file was written from the installer's own lines and run as SYSTEM | OR-MAIN-EN-C00 | made; the row starts |
+| UEMUNO and the UE segments | `(SYSTEM)UE-LOAD-NO:MODE` on archive floppy S12 | MODE it as SYSTEM | UE-MEMAIN-NO-B01 | stops at `set-page-table 2` (M158), after ndmonlib took its small-letter RT-LOADER lines |
+| `(SYSTEM)SINTRAN:DATA` | the lane-2 pack, contiguous, 63 pages (L version) | copied page for page, `.xat` contiguous 63 | MULTI-FUNCTION | runs and ends; two printed lines differ from lane 2 (not explained) |
+| user ND-OPERATIONS | already in the root | - | none in sintranx | - |
+
 ## State when the overnight run was stopped (2026-12-14, owner's order)
 
 All lanes were stopped mid-round on the owner's order to save cost. What is where:

@@ -1,0 +1,68 @@
+# Test-system content: segments and files a real disc has (MON lane 2, 2026-12-17)
+
+This page covers the files and segments that a real SINTRAN disc has and the test root does not. For each one it
+says where it comes from, how a real installation puts it there, and what changed when it was put into a COPY of
+the owner's root. The owner's root was not touched. The copy was `~/m2-root` in WSL, deleted at the end of the
+round. Its `XMSG.json` has no link.
+
+The sintranx build was the owner's current one, `~/repos/sintranx/build/sintranx` (sintranx 3a02f49, ndmonlib
+5bcd199), with no window, MCP port 5893 (checked free), and every process stopped by its PID. Lane 2 is SINTRAN III
+VSX/500 L on nd100x (`tools/image/lane2-commands.sh`), user SYSTEM.
+
+## 1. Where each item comes from, and how a real installation makes it
+
+| Item | Source | How a real installation puts it there | Rows |
+|---|---|---|---|
+| Segments NDR0B to NDR3B | `(NOTIS)DUMP-DRAW-B-100:MODE` and DRAW0..3-B04:PROG, already in the test root | `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,` run as SYSTEM: RT-LOADER clears the names, then DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B and LOAD-REENTRANT-SEGMENT | DRAW0-B04 |
+| BGEN0C-2C, PREN0C-3C, BGRASTC | `(NOTIS)BG-100-DUMP-C:MODE`, in the root | the same, as SYSTEM | BG-UI0-EN-C04, BG-PR0-EN-C04 |
+| DS1D, DS2D, DSD, the DS RT segments (BA1D and others) | `(NOTIS)DS-LOAD-SW-D04:MODE`, in the root | the same, as SYSTEM; the file also makes RT programs with SET-PAGE-TABLE 2 and NEW-BACKGROUND-SEGMENT | DS-BACKUP-SW-D04, NOTIS-DS-SW-D04 |
+| WPPRINN, WPEDITN, WPCMDN and the other WP segments | `(NOTIS)WP-100-DUMP-N:MODE`, in the root | the same, as SYSTEM | WP-PRINT-N09, WP-MAIN-N09 |
+| IRSTSWG to IRSPSWG, IRDBSWG among them | `(NOTIS)IR-100-DUMP-G:MODE`, in the root | the same, as SYSTEM | IR-MAIN-SW-G03 |
+| NC1SWD, NC2SWD | `(NOTIS)NCALC-DMP-SW-D03:MODE`, in the root | the same, as SYSTEM | NCALC-S1-SW-D03 |
+| ORMAIEN, OREDITO, ORUTILI, ORJULIE, ORADUTI, ORADDIS, ORADCOM | the program files are in the root's SYSTEM (OR-EDITOR-C00 and the rest; the same names as on archive floppy 210636C00-XX-2D). No load file exists on any floppy: the installer `210636C00-IN-EN:PROG` (archive floppy 210636C00-EN-1D, also in the root's SYSTEM) WRITES `OR-DUMP-<lang>-<version>:MODE` and runs it | The installer itself was not run: it needs ENTER-DIRECTORY of a floppy, which sintranx does not have. Its load file was written into the copy as `(SYSTEM)OR-DUMP-EN-C00:MODE`, with the lines in the installer's own text, in order (`^WRITE WW ...`), filled in with the language EN, the user SYSTEM and the version C00. Then it was run as SYSTEM | OR-MAIN-EN-C00 |
+| UEMUNO, UEMENO, FMPRINT, FMNO and UE segment UESEG | `(SYSTEM)UE-LOAD-NO:MODE` on archive floppy S12 (`images/69a99dc7.../S12-19851220.img.gz`), not in the root; its programs (UE-MEUTIL-NO-B01, UE-MEMAIN-NO-B01 and the rest) are in the root | `MODE UE-LOAD-NO:MODE,,,` as SYSTEM (RT-LOADER in small letters, DUMP-PROGRAM-REENTRANT, LOAD-REENTRANT-SEGMENT) | UE-MEMAIN-NO-B01 |
+| `(SYSTEM)SINTRAN:DATA` | the lane-2 pack (`~/repos/nd100x/ND5000.IMG`): a contiguous file of 63 pages from page 1 (SINTRAN III VSX/500 L, the version sintranx answers as). The archive has J and K versions on SINTRAN floppies (ND-BFLY-SIN-J01, N-220046K03, N-250306K05 and others) | It is SINTRAN's own image, written by the SINTRAN installation. It was copied page for page into the copy as `SYSTEM/SINTRAN.DATA`, with a `.xat` naming it contiguous with 63 pages | MULTI-FUNCTION |
+| user ND-OPERATIONS | already in the test root (it holds FM-SIN-NO-C00, OEA-AREAS-A00 and the rest). Only lane 2's pack lacks it | - | none in sintranx; on lane 2 SSY-SERVER-A05 needs it (`274b-ssy-lane2-2026-12-17.md`) |
+
+## 2. Running the load files (copy, as SYSTEM)
+
+- DRAW, BG, WP, IR and NCALC ran to the end, and `LIST-REENTRANT` lists their subsystems.
+- The OR load file ran to the end. LIST-REENTRANT has AD-PRODUCTION (segment 176B) and ORDER (177B).
+- **DS-LOAD-SW-D04 stops at `SET-PAGE-TABLE 2`.** ndmonlib's RT LOADER stops there by name ("SET-PAGE-TABLE
+  other than SET-PAGE-TABLE 1 (not measured)"). The batch job is aborted at the next line.
+  - NOTIS-DS was made before that line. The segments of DS-BACKUP (BA1D) were not.
+- **UE-LOAD-NO stopped twice:**
+  - First, at its first RT-LOADER line in small letters: `clear-segment ueseg` gave NO SUCH COMMAND.
+  - Lane 2 takes the RT LOADER's commands in small letters. `clear-segment qqzz` and `delete-segment-name qqzz`
+    each gave SEGMENT NAME NOT DEFINED, and `exit` went back to @.
+  - Built in ndmonlib: the command name is compared in capitals, and the test test_rt_loader failed 3 checks before.
+  - With that build, UE-LOAD-NO reaches `set-page-table 2` and stops there, as DS-LOAD-SW-D04 does.
+  - `@unfix ueseg` printed "UNFIX: not in sintranx yet".
+- **SET-PAGE-TABLE 2 on lane 2:** `SET-PAGE-TABLE 2` and `set-page-table 1` each print nothing and give the `*`
+  prompt again. What it does to the segments made after it was not measured. ndmonlib BUGS M158.
+
+## 3. The rows on the copy (owner's build)
+
+| Row (user) | Round 16 | On the copy |
+|---|---|---|
+| DRAW0-B04 (NOTIS) | NO SUCH SEGMENT NAME | starts: `Terminal type 000 is unknown.`, the type list, `What is your terminal type?` (as lane 2, core round 35) |
+| BG-UI0-EN-C04 (NOTIS) | NO SUCH SEGMENT NAME | starts: the terminal-type question; ESCAPE does not stop it |
+| BG-PR0-EN-C04 (NOTIS) | NO SUCH SEGMENT NAME | prints `"5;1h"7;1h/0d"1d/1;4a/1;4;4;4b"5;0h` and ends |
+| WP-PRINT-N09 (NOTIS) | NO SUCH SEGMENT NAME | `SPRINT not started.` and ends |
+| WP-MAIN-N09 (NOTIS) | NO SUCH SEGMENT NAME | `You must log in via USER-ENVIRONMENT`, then `NO SUCH SEGMENT NAME`: which name it asks for now was not read |
+| DS-BACKUP-SW-D04 (NOTIS) | NO SUCH SEGMENT NAME | the same: its segments were not made (section 2) |
+| NOTIS-DS-SW-D04 (NOTIS) | NO SUCH SEGMENT NAME | `Error occured when trying to communicate with UE server: 16962` and ends |
+| IR-MAIN-SW-G03 (NOTIS) | nothing | the terminal-type question, then `This terminal type is unknown`, `Terminal type?` |
+| NCALC-S1-SW-D03 (NOTIS) | nothing | the same as IR-MAIN; ESCAPE: USER BREAK AT 171510B |
+| OR-MAIN-EN-C00 (SYSTEM) | nothing | the type list, `This terminal type is unknown`, `Terminal type?`; ESCAPE: USER BREAK AT 167257B |
+| UE-MEMAIN-NO-B01 (SYSTEM) | nothing | nothing (UE-LOAD-NO stopped, section 2) |
+| MULTI-FUNCTION (SYSTEM) | 056B on SINTRAN:DATA, aborted | prints the system lines and `--- Not Sintran III J-version ---`, then ends |
+
+**MULTI-FUNCTION differs from lane 2 in two lines:**
+- sintranx printed `Computer : ND-100 with 48 bit floating point arithmetic` and `Instruction set : Commercial
+  extended with "micro-segadm" (CX)`.
+- Lane 2 printed `Computer : Commercial extended with "micro-segadm" (CX)` and `Instruction set : Sintran-III
+  VSX-500` (`321b-262b-263b-312b-lane2-2026-12-17.md` section 1).
+- The other lines are the same (CPU number -18357, revision 037475, generated 88.12.16).
+- The program reads 262B (the measured 12 words) and block 0 of SINTRAN:DATA twice (117B, 1024 words). Which
+  value gives the two lines, and so which side differs, was not found: NOT VALIDATED.
