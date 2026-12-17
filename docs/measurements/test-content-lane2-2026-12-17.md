@@ -229,3 +229,35 @@ host call is in nd100x `src/ndmon/nd100x_ndmon.c`, not changed here. `(NOTIS)DS-
 `041102B: Unknown name (of server or system)` and `Type one character to continue:`, as before: the DS servers are not
 running. The lane-2 pack has no NOTIS users, so even there DSDS ended at its "No such user name" (section 8); a run
 of DS-BACKUP against running servers has not been seen on either side.
+
+## 11. MON 33B from an RT program with two segments (lane 2, probe PTA)
+
+PTA is an RT program loaded as DS-LOAD-SW-D04 loads DSDS: `SET-PAGE-TABLE 2`, `NEW-SEGMENT 135,1,,,`, `LOAD PTC,135,`
+(code), `SET-PAGE-TABLE 1`, `NEW-SEGMENT 136,1,,,`, `LOAD PTD,136,` (data), `CHANGE-RT-DESCRIPTION PTA,50,135,136,,1,2,1`
+(NPIT 2B, APIT 1B, ring 1). Both segments start at 0. Word 3 holds 111B in segment one and 555B in segment two.
+Two parameter lists: at 1 (segment one: pointer 2, page table 1; segment two: pointer 4, page table 2) and at 5
+(segment one: pointer 6, page table 2; segment two: pointer 7, page table 1). Each step loads word 3 through B
+(LDA ,B with B 3) and prints it; "bit 0 set" means between BSET ONE SSPTM and BSET ZRO SSPTM.
+
+| run | step | printed | so |
+|---|---|---|---|
+| 1 | at the start, bit 0 as RT left it | 111 | status bit 0 is 0 at the start |
+| 1 | MON 34B, then load | 111 | |
+| 1 | MON 33B with list 1, bit 0 as left | 111 | 33B does not set bit 0 |
+| 1 | the same, bit 0 set | 555 | alternative table 1: the list was read where it says 1 |
+| 1 | MON 34B, MON 33B with list 5, bit 0 set | 111 | alternative table 2 |
+| 2 | at the start, bit 0 set | 555 | the alternative table at the start is APIT (1) |
+| 2 | MON 33B with list 5 (no 34B), bit 0 set | 555 | page table 1: the list was read in segment two, through the alternative table |
+| 2 | MON 33B with list 1, bit 0 set | 111 | page table 2: again read in segment two |
+
+After each run LIST-RT-DESCRIPTION showed ACTUAL `135B 136B 2B 2B 1`: ACTUAL APIT is the page table of the last
+33B (INITIAL stays 1B). So for an RT program MON 33B sets the alternative page table to the one in its parameter,
+reads the list through the alternative table as it is at the call, and leaves status bit 0 alone; page tables
+other than 1 and 2 were not tried. Built in nd100x 638ca77 (ndmonlib BUGS M161): `ndmon_alt_page_table` for an RT
+program, and an RT start with two segments now has status bit 0 at 0 (it was 1 in nd100x 356b8a2).
+
+Rerun on a fresh copy of the test root with a local build (sintranx with that nd100x and ndmonlib 559db52 and
+up): DS-LOAD runs to its end; `RT DSDS` and `RT DSBS` no longer end at a protect violation. Both now stop at their
+first output line: `OutByte (2B) of device 1 from an RT program with nobody logged in on the console: not measured`
+(DSDS at P 155740B, DSBS at 155176B, A 15B). On lane 2 DSDS printed its lines on the console, where SYSTEM was logged
+in. DS-BACKUP still prints `041102B: Unknown name (of server or system)`.
