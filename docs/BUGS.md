@@ -6300,7 +6300,15 @@ component, a row of BYTES from a text. Probe `tests/oracle/dcl/SV01` has all fou
 object, data area included; the tutorial programs `ch08/T0802`, `ch09/T0902` and `ch09/T0909` pass
 `tutorial_nd500`; `ch08/T0810` gets past its start value and stops at T15. Unit case
 `be_nd500.start_values_nested`. Not built: a component of some bits or one declared `= another` inside such
-a start value; the ND-100 layout. The text below is the entry as it was opened.
+a start value. The text below is the entry as it was opened.
+
+**ND-100, built 2026-12-14** for what PLANC-100 F was measured on (`docs/measurements/real-programs-2026-12-14.md`,
+section "start value"): an array of arrays (`tests/oracle100` SVA), an array of records of whole-word components
+(SVB), an array of BYTES rows with the unused byte in front (SVD) - objects equal to F's. **Still refused on the
+ND-100:** a record component that is not a whole word at a word, or that is an array. Measured (SVC, F's data
+words): for `book : b1 := ('PLANC manual', (1986, 5, 17), 310)` F puts the INTEGER2 at byte 14 and each INTEGER1
+in a word of its own (words 000120B ... 066000B 003702B 000005B 000021B 000466B); our record layout puts the
+INTEGER2 at byte 13. That is a fault of the ND-100 record layout, not of the start value; open.
 
 An array of arrays `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` (`ch08/T0802`); an array of BYTES
 `BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')` (`ch08/T0810`); a record with a text and a

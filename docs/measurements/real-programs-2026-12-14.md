@@ -70,3 +70,44 @@ FIXED the same day (BUGS.md B30): the cause was not `wrap_expr` but `call_start`
 `src/planc/be-nd500/regs.inc`, which sent the value out in front of the block whenever the call had a WRITE
 parameter anywhere (`xmpfwri`'s last parameter is `INTEGER WRITE`). Probe `tests/oracle/be/FW01` holds the form.
 After the fix the 12 sources were compiled again by real PLANC-500 G and all 12 ND-500 objects are equal.
+
+## The ND-100 group "this kind of start value" (12 tutorial programs)
+
+Our `planc --target 100` (fresh Debug build) refused these 12 at their start value. Each was then compiled,
+loaded and run by the real PLANC-100 F (`tools/oracle/planc100-oracle.sh --batch`, shell lane, 0 to SINTRAN):
+
+| Program | The refused line | PLANC-100 F | Ours, ND-100, after this round |
+|---|---|---|---|
+| ch08/T0802 | 4: `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` | 0 diagnostics, runs | compiles, object equal to F's |
+| ch08/T0810 | 3: `BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')` | 0 diagnostics, runs | start value built; refused at line 8, `town(i)` as a text (a row of a BYTES array, not this group) |
+| ch09/T0902 | 12: `book : b1 := ('PLANC manual', (1986, 5, 17), 310)` | 0 diagnostics, runs | still refused: the record layout differs (below) |
+| ch09/T0909 | 6: `pair ARRAY : pt(1:2) := ((1, 2), (3, 4))` | 0 diagnostics, runs | compiles, object equal to F's |
+| ch13/T1301 | 5: `days : work := (mon:fri), free := (sat, sun), mine` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1302 | 5: `days : early := (mon, tue, wed), middle := (wed, thu), week := (mon:sun), mine` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1306 | 5: `days : free := (wed, sat, sun)` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1307 | 7: `days : free := (sat, sun)` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1308 | 5: `days : free := (sat, sun)` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1309 | 5: `days : free := (sat, sun)` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1310 | 5: `days : early := (mon, tue, wed), middle := (wed, thu), either` | 0 diagnostics, runs | still refused: sets |
+| ch13/T1311 | 5: `days : early := (mon, tue, wed), middle := (wed, thu)` | 0 diagnostics, runs | still refused: sets |
+
+F accepts all 12, so all 12 are gaps of ours.
+
+**Built** (`init_nested` in `src/planc/fe/lower.c`, now also for the ND-100 layout): an array of arrays, an
+array of records of whole-word components, and rows of BYTES behind the unused byte in front of a BYTES with an
+odd lowest index. New probes in `tests/oracle100`, their objects, programs, `.diag` and `.out` from F: SVA (the
+T0802 form), SVB (T0909), SVD (T0810's start value: F's data words are 000117B 071554B 067440B 020102B 062562B
+063545B 067124B 071157B 066563B 067400B - one unused byte, then the 18 characters with no gap). All three are
+in the `must` list of `e2e_nd100`; unit case `be_nd100.start_values_nested`.
+
+**Sets (8 programs).** The ND-100 size of a set is one word for 7 members (`layout.inc`, measured; F's data
+word for T1306's `(wed, sat, sun)` is 023000B, member n is bit 15-n), but `set_shape` in `lower.c` gives the
+ND-500 size (4 bytes), so the start value is refused; and `layout.inc` says every set operation is still
+refused on the ND-100. Building the start value alone would only move the refusal to the next line of each
+program; ND-100 sets as a whole are the work, not done in this round.
+
+**The record of T0902 (probe SVC).** F's data words for `b1` are 000120B ... 066000B 003702B 000005B 000021B
+000466B: the unused byte in front of the title, the INTEGER2 1986 at byte 14, each INTEGER1 in a word of its
+own, 310 at byte 20. Our ND-100 record layout puts the INTEGER2 at byte 13. That is a fault of the record
+layout, not of the start value: a record component that is not a whole word at a word, or that is an array,
+stays refused on the ND-100 (BUGS.md T5).

@@ -1,0 +1,10 @@
+MODULE svd
+% start value of a two-dimensional BYTES array, one text per row (tutorial T0810 form)
+INTEGER ARRAY : stack(0:300)
+BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'B',town(1,1)) ; OUTPUT(1,'B',town(2,3)) ; OUTPUT(1,'B',town(3,6))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

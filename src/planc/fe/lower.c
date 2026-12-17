@@ -13150,7 +13150,8 @@ typedef struct
  *   components; "pair ARRAY : pt(1:2) := ((1, 2), (3, 4))" the words 1 2 3 4.
  * Limit: no component of some bits and no component declared "= another" (those keep the
  *   message "this kind of start value"); fewer values than elements leave the rest 0, as
- *   fill_init does for one list; the ND-100 layout is not measured and is not built.
+ *   fill_init does for one list. ND-100 (PLANC-100 F, tests/oracle100 SVA, SVB, SVD): the
+ *   same rule; a record component that is not a whole word at a word is refused (SVC).
  *   Returns 0 for what it does not take.
  */
 static int init_nested(lowerer *lw, const init_shape *sh, const fe_node *init, uint8_t *image)
@@ -13217,6 +13218,15 @@ static int init_nested(lowerer *lw, const init_shape *sh, const fe_node *init, u
         {
             if (!f || f->kind != SY_FIELD || !f->placed || f->bit_width || f->same_as ||
                 f->offset + f->size > size)
+            {
+                return 0;
+            }
+            /* ND-100: only components of whole words at a word are measured (tests/oracle100
+             * SVB). PLANC-100 F gives "BYTES : title(1:12)" then INTEGER2 and INTEGER1
+             * components other places than our record layout does: the INTEGER2 at byte 14,
+             * each INTEGER1 a word of its own (SVC, BUGS.md T5) - so those stay refused. */
+            if (lw->res->opt.data_layout == 100 && ((f->offset & 1u) || (f->size & 1u) ||
+                                                    (f->type && f->type->kind == TY_ARRAY)))
             {
                 return 0;
             }
@@ -13621,8 +13631,7 @@ static void init_record_image(lowerer *lw, const fe_sym *y, const ir_var *v, con
             /* a component that is an array or a record: the whole start
                          * value again, type by type (init_nested; BUGS.md T5) */
             memset(image, 0, v->size);
-            if (lw->res->opt.data_layout == 100 ||
-                !init_nested_of_sym(lw, y, init, image, v->size))
+            if (!init_nested_of_sym(lw, y, init, image, v->size))
             {
                 refuse(lw, init, "this kind of start value");
             }
@@ -13903,8 +13912,12 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
             /* an array of arrays, an array of BYTES rows, an array of records:
                      * type by type (init_nested; BUGS.md T5) */
             memset(image, 0, v->size);
-            if (lw->res->opt.data_layout == 100 ||
-                !init_nested_of_sym(lw, y, init, image, v->size))
+            /* ND-100: BYTES with an odd lowest index keep the unused byte in front here too,
+             * and the rows follow it with no gap - "BYTES ARRAY : town(1:3,1:6) :=
+             * ('Oslo  ','Bergen','Tromso')" is the words 000117B 071554B ... 067400B
+             * (tests/oracle100 SVD, the data of the real PLANC-100 F object) */
+            if (!init_nested_of_sym(lw, y, init, image + pad,
+                                    pad ? v->elem_size * v->count : v->size))
             {
                 refuse(lw, init, "this kind of start value");
             }

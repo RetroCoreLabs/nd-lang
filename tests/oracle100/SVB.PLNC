@@ -1,0 +1,13 @@
+MODULE svb
+% start value of an array of records, a list of lists (tutorial T0909 form)
+TYPE pair = RECORD
+  INTEGER : a, b
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+pair ARRAY : pt(1:2) := ((1, 2), (3, 4))
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I3',pt(1).a) ; OUTPUT(1,'I3',pt(1).b)
+  OUTPUT(1,'I3',pt(2).a) ; OUTPUT(1,'I3',pt(2).b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

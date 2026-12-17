@@ -534,6 +534,52 @@ static void t_file_random_int_array_refused(void)
     free(as);
 }
 
+/* Start values with lists inside lists on the ND-100 (BUGS.md T5; src/planc/fe/lower.c,
+ * init_nested). The words are the data words of the real PLANC-100 F objects of the probes
+ * (NAME.CODE of tools/oracle/planc100-oracle.sh, words 456 on): SVA an array of arrays in the
+ * order of the first index, SVB an array of records, SVD rows of BYTES behind the unused byte
+ * in front (000117B 071554B ... 067400B). SVC, a record with an INTEGER2 and INTEGER1
+ * components behind a BYTES, stays refused (F lays the record out otherwise). */
+static void t_start_values_nested(void)
+{
+    const char *why = NULL;
+    char *text;
+    char *as = compile_probe("SVA");
+    if (as)
+    {
+        expect_run("SVA", as,
+                   "\t.word 0x0001\n\t.word 0x0002\n\t.word 0x0003\n\t.word 0x0004\n"
+                   "\t.word 0x0005\n\t.word 0x0006\n");
+        free(as);
+    }
+    as = compile_probe("SVB");
+    if (as)
+    {
+        expect_run("SVB", as, "\t.word 0x0001\n\t.word 0x0002\n\t.word 0x0003\n\t.word 0x0004\n");
+        free(as);
+    }
+    as = compile_probe("SVD");
+    if (as)
+    {
+        expect_run("SVD", as,
+                   "\t.word 0x004f\n\t.word 0x736c\n\t.word 0x6f20\n\t.word 0x2042\n"
+                   "\t.word 0x6572\n\t.word 0x6765\n\t.word 0x6e54\n\t.word 0x726f\n"
+                   "\t.word 0x6d73\n\t.word 0x6f00\n");
+        free(as);
+    }
+    text = probe_text("SVC");
+    CHECK(text != NULL);
+    if (!text)
+    {
+        return;
+    }
+    as = compile100("SVC", text, &why);
+    free(text);
+    CHECK(as == NULL);
+    CHECK(why != NULL && strstr(why, "this kind of start value") != NULL);
+    free(as);
+}
+
 /* A data-element of the module as the index inside a record of an array of records whose
  * index is worked out (tests/oracle100 DRQ1, real code 1424-1452): the inner index is
  * loaded twice, into T for a word load and into X for a BYTES store, as PLANC-100 F does
@@ -603,4 +649,5 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.velem_binop", t_velem_binop},
                                      {"be_nd100.file_random_int_array_refused",
                                       t_file_random_int_array_refused},
+                                     {"be_nd100.start_values_nested", t_start_values_nested},
                                      {NULL, NULL}};

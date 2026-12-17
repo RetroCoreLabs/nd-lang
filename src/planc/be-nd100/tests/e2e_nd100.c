@@ -915,6 +915,9 @@ static const char *const must_object[] = {
      * levels deep (EXF); a 32-bit WRITE (EXG la(j), EXH r.l) and READ WRITE (EXI la(j), EXJ
      * r.l) parameter of a routine inside a routine */
     "EXA", "EXB", "EXC", "EXD", "EXE", "EXF", "EXG", "EXH", "EXI", "EXJ",
+    /* start values with lists inside lists (BUGS.md T5): an array of arrays (SVA), an array
+     * of records of whole words (SVB), rows of BYTES behind the unused byte in front (SVD) */
+    "SVA", "SVB", "SVD",
     /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
      * through the inner routine's return address (EZ5) */
     "EZ5%MON-CALL-1B-A00",

@@ -1,0 +1,20 @@
+MODULE svc
+% start value of a record with a BYTES component, a record component of INTEGER2 and
+% INTEGER1, and an INTEGER (tutorial T0902 form); only the INTEGER component is printed
+TYPE date = RECORD
+  INTEGER2 : year
+  INTEGER1 : month, dayno
+ENDRECORD
+TYPE book = RECORD
+  BYTES : title(1:12)
+  date : bought
+  INTEGER : pages
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+book : b1 := ('PLANC manual', (1986, 5, 17), 310)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I5',b1.pages)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
