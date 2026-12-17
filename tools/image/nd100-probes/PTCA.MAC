@@ -1,0 +1,83 @@
+% PTC - code segment of the RT probe PTA (page table 2). Words 0-7: the 33B parameter lists and the mark.
+START,  JMP     BEGIN
+        2
+        1
+        111
+        0
+        6
+        2
+        0
+BEGIN,  JPL     NL
+        SAB     3
+        LDA     ,B
+        JPL     POCT
+        JPL     SPC
+        MON     34
+        LDA     ,B
+        JPL     POCT
+        JPL     SPC
+        LDA     K1
+        MON     33
+        JMP     *+1
+        LDA     ,B
+        JPL     POCT
+        JPL     SPC
+        174200
+        LDA     ,B
+        174000
+        JPL     POCT
+        JPL     SPC
+        MON     34
+        LDA     K5
+        MON     33
+        JMP     *+1
+        174200
+        LDA     ,B
+        174000
+        JPL     POCT
+        JPL     NL
+        MON     0
+K1,     1
+K5,     5
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+SRET,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
