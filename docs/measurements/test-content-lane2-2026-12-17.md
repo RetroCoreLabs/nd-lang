@@ -155,3 +155,51 @@ So the page table SET-PAGE-TABLE sets reaches what READ-BINARY loads, and READ-P
 UE-LOAD-NO:MODE reads `(user-environment)ue-pserver-b`: no `UE-PSERVER-B:PROG` is in the test root or in the
 archive catalogue (only UE-PSERVER-C01, C02 and C03). UE-PSERVER-C03 is a two-bank :PROG, which ndmonlib's
 READ-PROGFILE does not take yet.
+
+## 7. SINTRAN III's own segment names (lane 2)
+
+`RT-LOADER`, `LIST-SEGMENT-NAMES` with an empty OUTPUT FILE answer, as SYSTEM, printed 87 lines (name, octal number),
+from `S3IMAGE 2`, `S3CP 3`, `S3RTL 4` through `S3IMTSE 127` and `DMASEG 131`. Two numbers carry two names: 76
+(S3XMSGP, S3XMK) and 77 (S3XMSGD, S3XROU). ndmonlib now holds the list as data (`src/support/mon_segments.c`,
+`k_sintran_segments`, in the printed order), and MON 322B and UNFIX find these names.
+
+## 8. Starting an RT program with a second segment (lane 2)
+
+The DS-LOAD-SW-D04 lines for DSDS (section 4), then `RT DSDS` as SYSTEM in the same session: `@` at once, then on the
+console:
+
+```
+1988-12-16 09:35:07 031400B: NOTIS-DS Document Server
+           NOTIS-DS ND-100 Version D04
+1988-12-16 09:35:07 031400B: NOTIS-DS Document Server
+           000047B: No such user name in main directory
+1988-12-16 09:35:07 031400B: NOTIS-DS Document Server
+           031522B: The Document Server has terminated
+```
+
+LIST-RT-DESCRIPTION DSDS then: PASSIVE, ACTUAL equal to INITIAL (132B 133B, NPIT 2B, APIT 1B, RING 1, 40B),
+`LAST STARTED: 4 SECS`, CPU time 2 basic units, registers P 074510 X 013264 T 000100 A 0 D 000027 L 013265 S 000044
+B 002763. ABORT DSDS afterwards printed nothing and changed nothing. The lane-2 pack has no NOTIS users, so the
+program ended at its "No such user name" (which user it looked for was not read). In sintranx a program with a
+second segment cannot be started: the RT host (sintranx `src/subsys/nd100/nd100.c` rt_start) gives the program
+segment one's words only, and running segment one on page table 2 with segment two on page table 1 needs the nd100x
+run library and sintranx. Not built here (ndmonlib BUGS.md M158).
+
+## 9. READ-PROGFILE of a two-bank :PROG (lane 2)
+
+UE-PSERVER-C03:PROG (Bank 1 0 to 153430B, Bank 2 0 to 76762B) onto NEW-SEGMENT segments, then BINARY-DUMP of each to
+a :BPUN taken off the pack:
+
+| | WRITE-SEGMENT | LIST-SEGMENT | BINARY-DUMP from 0 |
+|---|---|---|---|
+| page table 1 | 0 to 277777B, PIT 1 | FIRST PAGE 100B, LENGTH 140B | 0 to 77777B, all equal to Bank 1 |
+| after SET-PAGE-TABLE 2 | 0 to 353777B, PIT 1 | - | 0 to 153777B; its first 32243 words equal Bank 2 |
+
+BINARY-DUMP takes no address above 177777B (asked for 0 to 277777B it gave 100000B words), so the bank above
+200000B was read from the upper address only: 200000B + 76762B ends in 277777B, 200000B + 153430B in 353777B. So the
+bank SET-PAGE-TABLE names goes from 0 and the other from 200000B. Built in ndmonlib (the second bank kept as
+`MonRtSegment.upper`).
+
+UE-PSERVER-B00:PROG (`~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09`) is one bank, 0 to 174551B. With it and the other B
+files in USER-ENVIRONMENT, UE-LOAD-NO on a copy of the root now runs through its READ-PROGFILE and END-LOAD and stops
+at `write-segment ueseg,,,` (MASS ADDR. not kept; M158).

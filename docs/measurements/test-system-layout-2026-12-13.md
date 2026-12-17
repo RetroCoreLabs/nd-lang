@@ -135,11 +135,19 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       UE-MENU-C00 (no NO in the name) would then call the NO version.
     - (c) Install User Environment through `(SYSTEM)UE-LOAD-NO:MODE`, as a real disc does. That file is on archive
       floppy S12, not in the root. It makes reentrant programs and the segment UESEG.
-      - It cannot run to the end today: ndmonlib's RT LOADER stops at `set-page-table 2` (BUGS M158), and `@unfix` is
-        not in sintranx.
-      - It reads `(user-environment)ue-pserver-b`. The note on the test-content page says no UE-PSERVER-B exists, and
-        that only C01 to C03 are in the archive catalogue. But `~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09` holds
-        UE-PSERVER-B00:PROG (checked 2026-12-17). Whether B00 is the file UE-LOAD-NO wants is NOT VALIDATED.
+      - SET-PAGE-TABLE 2, `@unfix`, segment names in small letters and READ-PROGFILE onto a named segment are now
+        built in ndmonlib (MON lane 2, 2026-12-17). On a copy of the root, with the B files below put in
+        USER-ENVIRONMENT, it now runs through `read-progfile (user-environment)ue-pserver-b,ueseg,,` (it took
+        UE-PSERVER-B00, a one-bank :PROG, 0 to 174551B) and END-LOAD.
+      - What still stops it: the next line, `write-segment ueseg,,,`. WRITE-SEGMENT prints the segment's page in
+        SINTRAN's segment file (MASS ADDR.), which sintranx does not keep (BUGS M158; on lane 2 the first new segment
+        got 17763B and each next one the page after the one before). The lines after it (DECLARE-PROGRAM,
+        CHANGE-RT-DESCRIPTION, @hold, DUMP-PROGRAM-REENTRANT of ten UE programs) were not reached.
+      - The files it names: `~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09` holds UE-PSERVER-B00, UE-MENU-B00,
+        UE-RUN-NO-B02, UE-LOGIN-NO-B00, UE-PMAN-NO-B00, UE-FUNC-NO-B01, UE-MEMAIN-NO-B01, UE-MEUTIL-NO-B01 and
+        FILE-MAN-NO-B00; FILE-MAN-PRI-B00 is in the root. They are the only files there with these names, so
+        SINTRAN's short names (`ue-pserver-b` and the rest) would find them; that they are the exact versions the
+        floppy set shipped with is NOT VALIDATED. (c) also needs them moved from ARCHIVE into USER-ENVIRONMENT.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
