@@ -452,6 +452,9 @@ def main():
                     help="the run's run-*.txt files: NAME<tab>USER<tab>result, one row a line")
     ap.add_argument("--stops", nargs="*", default=[],
                     help="the run's stop list(s): result<tab>NAME<tab>USER<tab>text")
+    ap.add_argument("--checks", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "checks.md"),
+                    help="hand-written checks of the work list rows, put in after the work list "
+                         "(default: checks.md beside this script)")
     a = ap.parse_args()
     for t in (a.nd100_dis, a.nd500_dis):
         if subprocess.run(["sh", "-c", "command -v \"$0\"", t], capture_output=True).returncode:
@@ -536,6 +539,14 @@ def main():
     w("")
     if a.results:
         work_list(w, a, order, used, status, names, lane2)
+        # Checks of the work list rows written by hand (who read which logs, what was found). They live
+        # in their own tracked file so that running this script again does not lose them; the file is
+        # put in as it is, after the work list. No file (or --checks ''): nothing is put in.
+        if a.checks and os.path.exists(a.checks):
+            with open(a.checks, encoding="utf-8") as fh:
+                for line in fh.read().rstrip("\n").split("\n"):
+                    w(line)
+            w("")
     w("## Programs per call (run time)")
     w("")
     for n in order:

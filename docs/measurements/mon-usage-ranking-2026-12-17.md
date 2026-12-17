@@ -416,9 +416,9 @@ Top-40 calls with no row stopped at them: 143B, 50B, 4B, 27B, 3B, 0B, 16B, 263B,
 
 Rows not "starts" with no log in the window (not placed): 19. BM-FILERE-B02:DOM (SINTRAN error), COP-VERIFY-H00:BPUN (SINTRAN error), COS-TADADM:BPUN (SINTRAN error), DB-GRAFS:BPUN (prints nothing), DB-SEGMENT-D:BPUN (prints nothing), DS-BDSEG-D04:BPUN (SINTRAN error), DS-DDSEG-D04:BPUN (SINTRAN error), F32-MAC-1628C:BPUN (SINTRAN error), FILE-EXTRACT:PROG (prints nothing), FILE-MAN-EN-C00:PROG (SINTRAN error), FLOPP-TO-WIN-E00:BPUN (SINTRAN error), FLOPPY-FU-1986F:BPUN (SINTRAN error), FLOPPY-MON-H01:BPUN (SINTRAN error), FMAC-1920C:PROG (prints nothing), MCOPY-HP-1650G:BPUN (SINTRAN error), TEST-REAL:DOM (SINTRAN error), WERRA-TEXT-PROC:PROG (prints nothing), WINCH-TO-FLO-E00:BPUN (SINTRAN error), XMSG-KERNEL-L03:BPUN (prints nothing)
 
-### Checks of the work list rows by MON lane 1 (2026-12-17, written by hand; the script does not make this part)
+### Checks of the work list rows by MON lane 1 (2026-12-17)
 
-Read in round 16's logs (`~/ts16-work/mon-logs` in WSL) by an AI session.
+Written by hand in `tools/mon-usage/checks.md`; `mon_usage.py` puts it in here. Read in round 16's logs (`~/ts16-work/mon-logs` in WSL) by an AI session.
 
 - **43B CLOSE (16 rows): all 16 ended by themselves.** In every log (BG-RAST-C04, DATABASE-GENERAT, IDB-SIMULATOR,
   MAKEDRL-F02, MELD-LINKER, NORA-FRANZ-LINK, NORA-LINKER, PICDISP-01, -02, -03, -05, -06, -11, -12, -22, Z) the last two
