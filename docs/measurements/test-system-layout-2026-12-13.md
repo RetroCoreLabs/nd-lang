@@ -626,6 +626,11 @@ partly by the way of counting. Details: Round 12 below.
    daemon, no XMP routines); (b) yes, XMSG work in ndmonlib in general; (c) no, keep the hold: both programs keep
    stopping by name. Blocks: IDB-XREF and VISI-SERVER-A05 (2 rows); also SSY-SERVER-A05 later, which reaches
    200B after its file calls.
+   Update 2026-12-17 (MON lane 2, `test-content-lane2-2026-12-17.md` section 12): the NOTIS-DS servers DSDS and DSBS
+   (RT programs from DS-LOAD-SW-D04) now run in sintranx up to their first XMSG call and stop only there, at the
+   registration of their server names (XSCRS of *DSSERVER and *BASERVER). So the XMSG hold blocks them too, and with
+   them DS-BACKUP-SW-D04 ("041102B: Unknown name") and the other NOTIS-DS rows that need the servers. Under (a) that
+   would be a third answer to measure (XSCRS from an RT program), not covered by the two above.
 26. **Which machine should sintranx run ND-100 programs on? (MON lane 2, 2026-12-17, ndmonlib BUGS.md M159.)**
    MULTI-FUNCTION prints what computer it runs on. sintranx runs ND-100 programs on an emulated ND-100/CX with the
    48-bit floating point unit; lane 2 (real SINTRAN on nd100x) is an ND-120/CX with the 32-bit unit. Measured on
