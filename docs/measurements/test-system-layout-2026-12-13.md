@@ -529,6 +529,18 @@ partly by the way of counting. Details: Round 12 below.
    on lane 2. Reading the SINTRAN source, each such call writes the program's memory back to the swap disc, but
    that this is where the time goes is a GUESS, NOT VALIDATED. It would make those 32 programs impossible to stop
    with ESCAPE.
+25. **May the second MON lane work on the XMSG monitor call (200B) in ndmonlib? (MON lane 2, 2026-12-17,
+   `200b-xmsg-rows-lane2-2026-12-17.md`.)** XMSG is the message system ND programs use to talk to each other. Two
+   test-system programs stop inside it in sintranx: IDB-XREF (it asks to be connected to a server called
+   A-DBSERV-IN that does not exist) and VISI-SERVER-A05 (it registers itself as a server). What real SINTRAN does
+   with both is already measured: IDB-XREF prints "Error when connecting to DBSERV input port ... status is 2" and
+   ends; VISI-SERVER-A05 starts and waits for clients. The standing rule is "no XMSG development until Ronny says
+   so" (nd-lang PLAN.md hold of 2026-10-12, and the ndmonlib rules), although other sessions have already put some
+   200B answers into ndmonlib. Options: (a) (recommended) yes, but only these two answers, each from a lane-2
+   measurement with a test that fails first, inside ndmonlib's existing 200B code (no new XMSG library, no XMSG
+   daemon, no XMP routines); (b) yes, XMSG work in ndmonlib in general; (c) no, keep the hold: both programs keep
+   stopping by name. Blocks: IDB-XREF and VISI-SERVER-A05 (2 rows); also SSY-SERVER-A05 later, which reaches
+   200B after its file calls.
 
 
 ## What the manuals say
