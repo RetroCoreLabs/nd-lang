@@ -1,0 +1,232 @@
+% MPEG - ND-100 probe: 215B (GetObjectEntry) of a file that is open, then of the same file closed. As SYSTEM.
+% UE-RENAME-A01 and UEER-RENAME-D00 walk SYSTEM's files with 215B; in sintranx a file an earlier program left
+% open stops the walk (test-system round 19).
+% 1: OPEN "QQ215":DATA (MON 50, T 2), " N" (P+1) or " S" (skip) and A (the file number or the error).
+% 2: the object index of QQ215 (found by a 215B walk of user 0, X 0 to 377B, words 1-3 "QQ21" "5'"), then
+%    215B with A the buffer, T 0, X the index: " N" or " S", A, the 32 words of the buffer.
+% 3: CLOSE (MON 43, T the file number), then the same 215B again.
+% 4: OPEN QQ215:DATA again with T 1, " N" or " S" and A, then the same 215B (the file left open at the end).
+START,  JPL I   (NL
+        SAA     61
+        JPL I   (HDR
+        LDX     (ONAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     OPN
+        STA     FNO
+        SAA     123
+        JMP     OPS
+OPN,    STA     FNO
+        SAA     116
+OPS,    JPL I   (OUT
+        JPL I   (SPC
+        LDA     FNO
+        JPL I   (POCT
+        SAA     0
+        STA     IDX
+FL,     LDA     (BUF
+        SAT     0
+        LDX     IDX
+        MON     215
+        JMP     FNX
+        LDA     (BUF
+        STA     WPT
+        MIN     WPT
+        LDA I   WPT
+        SUB     (50521
+        JAF     FNX
+        MIN     WPT
+        LDA I   WPT
+        SUB     (31061
+        JAF     FNX
+        MIN     WPT
+        LDA I   WPT
+        SUB     (32447
+        JAF     FNX
+        JMP     FND
+FNX,    MIN     IDX
+        LDA     IDX
+        SUB     (400
+        JAF     FL
+        JPL I   (NL
+        SAA     130
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+FND,    JPL I   (NL
+        SAA     62
+        JPL I   (HDR
+        LDA     IDX
+        JPL I   (POCT
+        JPL I   (SPC
+        JPL     C215
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        JPL I   (NL
+        SAA     63
+        JPL I   (HDR
+        JPL     C215
+        JPL I   (NL
+        SAA     64
+        JPL I   (HDR
+        LDX     (ONM2
+        LDA     (FTYP
+        SAT     1
+        MON     50
+        JMP     OP4
+        STA     FNO
+        SAA     123
+        JMP     OS4
+OP4,    STA     FNO
+        SAA     116
+OS4,    JPL I   (OUT
+        JPL I   (SPC
+        LDA     FNO
+        JPL I   (POCT
+        JPL I   (SPC
+        JPL     C215
+        JPL I   (NL
+        MON     0
+% C215: 215B with A the buffer, T 0, X IDX; " N" or " S", A, then the buffer
+C215,   COPY    SL DA
+        STA     CRET
+        LDA     (BUF
+        SAT     0
+        LDX     IDX
+        MON     215
+        JMP     CN1
+        STA     RA
+        SAA     123
+        JMP     CS1
+CN1,    STA     RA
+        SAA     116
+CS1,    JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (DUMP
+        JMP I   CRET
+FNO,    0
+IDX,    0
+WPT,     0
+RA,     0
+CRET,   0
+ONAM,   '"QQ215"'''
+FTYP,   'DATA'''
+ONM2,   'QQ215'''
+)FILL
+% DUMP: the 32 words of BUF, 8 a line
+DUMP,   COPY    SL DA
+        STA     DRET
+        LDA     (BUF
+        STA     DQ
+        SAA     -40
+        STA     DCN
+        SAA     0
+        STA     DK
+DLP,     LDA     DK
+        AND     (7
+        JAF     DS
+        JPL I   (NL
+DS,     JPL I   (SPC
+        LDA I   DQ
+        JPL I   (POCT
+        MIN     DQ
+        MIN     DK
+        MIN     DCN
+        JMP     DLP
+        JMP I   DRET
+DRET,   0
+DQ,     0
+DCN,    0
+DK,     0
+)FILL
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+% HDR: the case character in A, ":", a space
+HDR,    STA     HCH
+        COPY    SL DA
+        STA     HRET
+        LDA     HCH
+        JPL     OUT
+        SAA     72
+        JPL     OUT
+        JPL     SPC
+        JMP I   HRET
+HRET,   0
+HCH,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
