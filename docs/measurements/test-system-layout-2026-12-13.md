@@ -147,7 +147,7 @@ Details, and what each row did on a copy of the root: `test-content-lane2-2026-1
 
 - `SYSTEM/OR-DUMP-EN-C00.MODE` (the installer's lines, even parity, CR line ends, 1135 bytes) and
   `SYSTEM/SINTRAN.DATA` with its `.xat` (the lane-2 pack's 63 pages, 129024 bytes).
-- Run as SYSTEM, in one sintranx start (sintranx 3a02f49 built against ndmonlib 6437d8a): `MODE (NOTIS)` with
+- Run as SYSTEM, in one sintranx start (sintranx e70f287 built against ndmonlib 6437d8a): `MODE (NOTIS)` with
   DUMP-DRAW-B-100, BG-100-DUMP-C, DS-LOAD-SW-D04, WP-100-DUMP-N, IR-100-DUMP-G and NCALC-DMP-SW-D03, then
   `MODE OR-DUMP-EN-C00:MODE`. None aborted. LIST-REENTRANT then has NOTIS-DRAW-B, NOTIS-BG, BG-PROD-EN-C,
   BG-RAST-C, NOTIS-DS, DS-BACKUP, WP-PRINT, NOTIS-WP, NOTIS-TF, NOTIS-IR-SW-G, IR-SERVICE-SW-G, IR-UPDATE-SW-G,
