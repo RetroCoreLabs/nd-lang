@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json). Then Phase 2 from the "Phase 2 work list" in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows not built), 65B, 122B, 142B; MON lane 2 (200B up) with 317B (5 rows not built), 322B, 312B. The 49 rows in the 27B/323B loop: lane 2 runs the same loop for the rows lane C traced (rounds 13 to 15); not every one of the 49 was traced there; open point is ESCAPE timing (question 24).
+**Next:** Phase 0 step 1: fix ndmonlib CI (YAML copy by hand, regenerate mon_catalogue.json). Then Phase 2 from the "Phase 2 work list" (round 17) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows not built), 65B, 142B, 44B; MON lane 2 (200B up) with 317B (4 rows), 322B, 215B (UE-RENAME-A01, UEER-RENAME-D00), 201B (PICDISP-07). The 49 rows in the 27B/323B loop: lane 2 runs the same loop for the rows lane C traced (rounds 13 to 15); not every one of the 49 was traced there; open point is ESCAPE timing (question 24). Counts: round 17 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -187,6 +187,35 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 17)
+
+The same 253 rows, runner (round 15's `runner.py`, kept in `~/ts17-work/scripts`) and counting rule. **Round 16**: sintranx
+5f24513. **Now**: sintranx 3a02f49 (ndmonlib 5bcd199, nd100x cc735ad), Release build `build-20261217-r17`, two sintranx at
+a time (ports 5897 and 5898, checked free), each group of 15 rows on its own copy of `~/ts17-work/root-src`. That is a
+copy of the owner's root taken 2026-12-17 17:42:18 (1097 files, 103 091 102 bytes, no `link` in XMSG.json), before
+anything MON lane 2 may install during the run. Run 17:42 to 18:22. Results `~/ts17-work/res-r17-1.json`,
+`res-r17-2.json`; stop texts `stops-r17.tsv`; comparison `cmp-r17.txt`; monitor-call logs `mon-logs/` (236 written
+in the run), ranked in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md).
+
+| Phase | rows | starts (round 16 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 | 0 |
+| 2 compilers | 16 | 7 / 8 | 0 / 0 | 3 / 3 | 2 / 1 | 4 / 4 | 1 |
+| 3 NOTIS | 44 | 13 / 13 | 0 / 0 | 23 / 23 | 0 / 0 | 8 / 8 | 0 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 44 / 45 | 20 / 20 | 53 / 52 | 17 / 17 | 4 / 4 | 4 |
+
+Rows whose result changed:
+- ADA-INST-DD-A00 (2): a part not built (70B MODE) -> starts (`Initialising.....`).
+- UE-MENU-C00 (5): a part not built (70B UE-RUN) -> starts (`"UE-RUN" AMBIGUOUS FILE NAME`, then @).
+- UE-RENAME-A01, UEER-RENAME-D00 (5): prints nothing -> a part not built: 215B GetObjectEntry of a file that is open, not measured.
+- VISI-SERVER-A05 (5): a part not built (200B XROUT XSCRS) -> prints nothing.
+
+Same result, new stop text: INST-BASY-I05 (245B now "name index 0B: the device entry of the disc is not decided"),
+INSTALL-FH-C01 (70B TERMINAL-STATUS with another logged-in terminal), INSTALL-UNIQ (70B CREATE-USER, was
+DELETE-USERS-FILES), PICDISP-07 (201B not built, was 122B), SSY-SERVER-A05 (274B GetFileIndexes, was 200B XFGST),
+UE-INST-C07 (70B LIST-DIRECTORIES-ENTERED, a later case).
 
 ## Counts (round 16)
 

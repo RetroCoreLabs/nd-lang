@@ -233,7 +233,7 @@ def form_of(machine, num, regs, reads):
 def parse_log(path, dyn, forms):
     prog = None
     cur = None   # [machine, num, regs, reads, return text]
-    tail = []    # the last 3 calls: (num, form, return text)
+    tail = []    # the last 4 calls: (num, form, return text)
 
     def flush():
         if cur is None:
@@ -247,7 +247,7 @@ def parse_log(path, dyn, forms):
             e = forms.setdefault(fk, {})
             e[prog] = e.get(prog, 0) + 1
         tail.append((num, f, ret))
-        del tail[:-3]
+        del tail[:-4]
 
     with open(path, "r", errors="replace") as fh:
         for line in fh:
@@ -395,7 +395,8 @@ def work_list(w, a, order, used, status, names, lane2):
             num, form, ret = tail[-2]
             ret = "%s (then 0B LEAVE)" % ret
         nums = [t[0] for t in tail]
-        loop = len(nums) >= 3 and set(nums) == {0o27, 0o323}
+        # 27B and 323B, with 34B and 33B between them once nd100x logs those two (lane C round 14)
+        loop = len(nums) >= 4 and set(nums) <= {0o27, 0o323, 0o33, 0o34} and {0o27, 0o323} <= set(nums)
         if loop:
             num, form = 0o323, "27B/323B loop"
         entries.setdefault((num, form or "-"), []).append((name, res, ret, loop))
@@ -403,8 +404,8 @@ def work_list(w, a, order, used, status, names, lane2):
     w("")
     w("Made by the script from the round's rows: every row whose result is not \"starts\" is put under the LAST monitor "
       "call in its log (the call it stopped at, or the last one before it stopped); when that call is 0B LEAVE (the program "
-      "ended itself) the call before it is used. A row whose last three calls are only 27B "
-      "and 323B is put under \"27B/323B loop\". \"Lane 2\": \"cited\" when the call's YAML names a lane-2 measurement "
+      "ended itself) the call before it is used. A row whose last four calls are only 27B, 323B, 33B and 34B "
+      "(with both 27B and 323B among them) is put under \"27B/323B loop\". \"Lane 2\": \"cited\" when the call's YAML names a lane-2 measurement "
       "(the forms it covered are not checked), else NOT VALIDATED. \"Next evidence\" is chosen by a fixed rule from the "
       "answer in the log. Rank = place in the ranked list above.")
     w("")
