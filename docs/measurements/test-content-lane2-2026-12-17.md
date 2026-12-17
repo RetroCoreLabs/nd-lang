@@ -261,3 +261,29 @@ up): DS-LOAD runs to its end; `RT DSDS` and `RT DSBS` no longer end at a protect
 first output line: `OutByte (2B) of device 1 from an RT program with nobody logged in on the console: not measured`
 (DSDS at P 155740B, DSBS at 155176B, A 15B). On lane 2 DSDS printed its lines on the console, where SYSTEM was logged
 in. DS-BACKUP still prints `041102B: Unknown name (of server or system)`.
+
+## 12. Device 1 of an RT program with nobody logged in on the console (lane 2, probe DEV1L)
+
+DEV1L (one segment, ring 2, loaded as REGSA in RTL6) suspends itself for 30 seconds (MON 104B), then writes `X` and
+`Y` on device 1 with 2B and prints one line with the return of each (S: skip, N: normal) and A. Run: `RT DEV1L`,
+then at once `LOGOUT` on the console (`--EXIT--`). With nobody logged in, the console printed
+
+```
+XY
+S 000130 S 000131
+```
+
+within the next 60 seconds, before ESCAPE was typed. So device 1 of an RT program is the console with nobody logged
+in too, the same as with SYSTEM logged in (DEV1A, rt-loading-lane2-2026-12-05.md section 4): the byte on the
+console, skip return, A kept. After logging in again, LIST-RT-DESCRIPTION DEV1L showed PASSIVE, LAST STARTED 38 SECS,
+P 000044 (after its MON 0). Built in ndmonlib f13ecc3 (2B no longer stops for that case; YAML 2B in both copies).
+sintranx needs no change: an RT program's device-1 bytes already go to the console window (nd100.c rt_put) whether
+anyone is logged in there or not.
+
+Rerun on a fresh copy of the test root with a local build (sintranx with nd100x e831cb1, which carries 638ca77, and
+ndmonlib f13ecc3): DS-LOAD runs to its end. `RT DSDS` prints its banner (`NOTIS-DS ND-100 Version D04`) and, for
+DS-DB-DOCUMENTS, DS-DB-TEXTS and DS-DB-NAMES, `031516B: Filen (PACK-ONE:NOTIS-DS)... st{ngdes inte riktigt`
+(the file was not closed properly), then stops by name at its first XMSG call: `200B XMSGFunction: XROUT: XSCRS
+*DSSERVER with parameter 2 (25) and no parameter 3: not measured`. DSBS prints `031427B: NOTIS-DS Backup Server.` and
+its banner, then stops at `XSCRS *BASERVER` the same way. DS-BACKUP still prints `041102B: Unknown name (of server or
+system)`, since neither server has its name registered.

@@ -1,0 +1,95 @@
+% DEV1L - an RT program: MON 104B (suspend 30 seconds), then OUTBT (2B) of 'X' and 'Y' to device 1, for each
+% the return (S: skip, N: normal) and A, then one line with them: R1 A1 R2 A2. Started with RT, then the
+% console logs out at once: what device 1 of an RT program is with nobody logged in on the console.
+START,  LDA     KPAR
+        MON     104
+        SAA     130
+        SAT     1
+        MON     2
+        JMP     E1
+        STA     A1
+        SAA     123
+        JMP     X1
+E1,     STA     A1
+        SAA     116
+X1,     STA     R1
+        SAA     131
+        SAT     1
+        MON     2
+        JMP     E2
+        STA     A2
+        SAA     123
+        JMP     X2
+E2,     STA     A2
+        SAA     116
+X2,     STA     R2
+        JPL I   KNL
+        LDA     R1
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     A1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     R2
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     A2
+        JPL I   KPOCT
+        JPL I   KNL
+        MON     0
+KPAR,   PAR
+PAR,    TIM
+        BAS
+TIM,    36
+BAS,    2
+A1,     0
+R1,     0
+A2,     0
+R2,     0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
