@@ -1,0 +1,88 @@
+% INPAR - ND-100 probe (2026-12-17): the bytes MON 1B InByte gives from device 1 for typed HELP and RETURN,
+% after MON 3B SetEcho and MON 4B SetBreak with A 2 (the calls DMAC-1915E makes first, sintranx round 16 log).
+% Prints "<", reads five bytes, then prints each byte as six octal digits and a space, CR LF, MON 0.
+START,  SAA     2
+        MON     3
+        SAA     2
+        MON     4
+        SAA     74
+        JPL I   KOUT
+        SAA     -5
+        STA     CNT
+        LDA     KBUF
+        STA     PTR
+RD,     SAT     1
+        MON     1
+        JMP     RD
+        STA I   PTR
+        MIN     PTR
+        MIN     CNT
+        JMP     RD
+        JPL I   KNL
+        SAA     -5
+        STA     CNT
+        LDA     KBUF
+        STA     PTR
+PR,     LDA I   PTR
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     PTR
+        MIN     CNT
+        JMP     PR
+        JPL I   KNL
+        MON     0
+KBUF,   BUF
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CNT,    0
+PTR,    0
+BUF,    0
+        0
+        0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
