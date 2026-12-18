@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 2 from the "Phase 2 work list" (round 20) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2); MON lane 2 (200B up) with 317B (4 rows; INSTALL-UNIQ now stops at LIST-DIRECTORIES-ENTERED,,,,). Move the pins to ndmonlib 7983796 or later: it holds the 215B entry of an open file (db40a1a) and the files closed at a user break (BUGS M162), the two fixes for UE-RENAME-A01 and UEER-RENAME-D00, which round 20 (ndmonlib 3b824bc) does not have yet. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 20 below.
+**Next:** Phase 2 from the "Phase 2 work list" (round 21) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). Move the pins to ndmonlib 64e6ce6 or later: it builds LIST-DIRECTORIES-ENTERED,,,, (52c5f9b; sintranx then still stops on the disc's device name, BUGS M153), 122B of 1365B and 1371B (29a0b7b, PICDISP-08/09) and 201B on the PICDISP devices (994379a, PICDISP-07), which round 21 (ndmonlib 7983796) does not have yet. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 21 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,32 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 21)
+
+The same 253 rows, runner and counting rule as round 20 (scripts in `~/ts21-work/scripts`). **Round 20**: sintranx
+bb151f3. **Now**: sintranx 8890e9d (ndmonlib 7983796, nd100x a9294fb, nd500x 0a427bd), build `build-20261218-r21`,
+ports 5897 and 5898 (checked free). Root: a copy of the owner's root taken 2026-12-18 01:52:15 (1155 files,
+110 548 869 bytes, no `link` in XMSG.json). Run 01:52 to 02:32. Results `~/ts21-work/res-r21-1.json`, `res-r21-2.json`;
+`stops-r21.tsv`; `cmp-r21.txt`; 236 logs in `mon-logs/`, ranked in
+[mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md).
+
+| Phase | rows | starts (round 20 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 | 0 |
+| 2 compilers | 16 | 8 / 8 | 0 / 0 | 3 / 3 | 1 / 1 | 4 / 4 | 0 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 | 0 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 50 / 50 | 19 / 19 | 50 / 52 | 16 / 14 | 3 / 3 | 2 |
+
+Two rows changed, both in phase 5, from "a part not built" to "prints nothing": UE-RENAME-A01 and UEER-RENAME-D00.
+They no longer stop at the 215B of the open file (ndmonlib db40a1a and 7983796 are in this build). Each now walks the
+whole object list - 4048 and 4096 calls of 215B, the last ones answered error 305B - and then ends itself with MON 0
+(LEAVE), printing nothing but its name before the @ prompt. Whether lane 2 prints anything for these two rows was
+not run here (NOT VALIDATED). Stop texts: the same as round 20 except the date in UE-PSERVER-C03's own message, and
+PICDISP-02, whose text lost "9 / " after the "+" (cause not read). INSTALL-UNIQ, PICDISP-07, -08 and -09 stop as in
+round 20; their fixes (ndmonlib 52c5f9b, 29a0b7b, 994379a) are not in this build. The ranking's ndmonlib status column
+was read from `~/repos/ndmonlib` at 64e6ce6.
 
 ## Counts (round 20)
 
