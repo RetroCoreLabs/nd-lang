@@ -30,14 +30,13 @@ real memory pages.
     is long enough;
   - it links that run to the ND-500 (`SGFIXC`).
 
-  That function 5 does the same is NOT VALIDATED.
+  Function 5 was read later the same day and does the same (section 1b).
 - **315B function 12B calls MON 61 function 5 with first page 100B and last page 177777B.**
   - It then writes the LAMU entry: word 0 = the answer, word 1 = the pages, word 2 = 140000B.
   - It connects the LAMU to the calling RT program, which writes {LAMU number, first logical
     page} into the program's access table (`RCOL`).
   - Source: NDInsight `.../re/mon-analysis/315B-LAMUFunction/README.md`.
-  - That word 0 is the first physical page, which would make 500B the physical page, is NOT
-    VALIDATED.
+  - Word 0 is the first physical page, so 500B is the physical page: validated in section 1b.
 - **The page table is filled by `SLAMU`**, each time a program's segments are set up
   (`IP-P2-SEGADM.NPL` 035072B). For each connected LAMU it writes {protection, first physical
   page + i} at the connected logical pages. `CLAMU` clears these entries again.
@@ -48,6 +47,52 @@ real memory pages.
 
 So in SINTRAN one owner (the swapping system, under `SRESER`) hands out every real page of the
 machine. Segments, fixed segments, ND-500 areas and LAMUs all come out of that one map.
+
+### 1b. The open readings, closed the same day
+
+- **MON 61B function 5 (`5F500`, `RP-P2-MONCALLS.NPL` 100533B-100713B), read:**
+  1. It checks its parameters: pages 0, too few swapping pages left (`CHNSWPAGES`), or first >= last
+     all give error A = 3.
+  2. It takes a free entry in the table of reserved areas (`FXCTAB`); if there is none, A = 2.
+  3. It sets the range: the first legal page (0 becomes 1), and the last legal page capped at
+     `ENDPAGE` (315B passes 177777B, so the cap applies). If the run does not fit, A = 1.
+  4. It sorts the free list (`SORTDUMMY`), then walks the memory map UPWARD from the first legal
+     page. It takes the FIRST run of the asked number of pages in which no page has a `5CMMASK`
+     bit set, and fixes it (`SGFIXC`). If no run fits, A = 0.
+  5. It writes the calling RT program into the table entry (function 7 uses that to give back
+     everything one program holds). The skip return gives A = the first page and T = the table
+     index.
+
+  So it works the same way as function 1. Lane 2's 500B is the first run of 6 usable pages at or
+  above 100B on that machine.
+- **The LAMU entry's word 0 is the first physical page: validated.**
+  - The L07 symbol lists give `LMPP=000000`, `LMNP=000010` and `LMPR=000020` (NDInsight
+    `SINTRAN/NPL-SOURCE/SYMBOLS/L07/SYMBOL-1-LIST.SYMB.TXT` and the FILSYS, N500 and RTLO lists).
+    These are displacement fields of `LDATX`/`STATX`. The carve's own `STATX` = 143304B and
+    `STATX 1` = 143314B show 010 = one word, so `LMPP` is word 0, `LMNP` word 1 and `LMPR` word 2.
+  - `SLAMU` reads the first physical page with `*LDATX LMPP` (`IP-P2-SEGADM.NPL` 035172B).
+  - RCRS calls MON 61 at 065436B. Its skip return calls the resident routine 004116B (through the
+    word at 065513B), which saves A at 004073B and loads it back from there before `EXIT`
+    (004117B, 004130B). So A is kept. RCRS then stores A in B+23 (065441B) and B+23 in word 0
+    (065444B-065445B).
+  - So 500B is the first physical page of the LAMU, as MON 61 function 5 gave it.
+- **TELNET-SERV-B05 on lane 2, run as SYSTEM** (nd-lang `tools/image/lane2-commands.sh`, base pack
+  `~/core36-work/wp2/ND5000.IMG`, the program from that root's `TCP-IP` folder, 2026-12-18):
+  - The 315B call no longer stops it: there is no `MtResMb` error line.
+  - It then prints `TN: SLinit : Error when establishing contact with the protocol` and
+    `--- TELNET SERVER ABORTED ---`.
+  - ESCAPE then gave `USER BREAK AT 3201B`.
+  - The TCP-IP protocol part is not installed on lane 2 (round 6, B4: its install patches the
+    kernel). So on lane 2 no second program exists to connect to the LAMU, and the server stops
+    before it does any work with the pages.
+  - **Still NOT VALIDATED:** whether the protocol program (the TCP-IP part `SLinit` tries to reach)
+    would connect the same LAMU, and whether TELNET-SERV-B05 itself uses the 500B. Measuring that
+    needs TCP-IP installed on lane 2.
+  - Read in the program file, for where to look next: Bank 1 holds one `MON 315B` (153315B, at
+    053273B), and after it the code tests only A. A scan of every :PROG and :BPUN in that root found
+    the word 153315B in 12 other files (the JULIE and BATCH programs, COS-CONN-TO-E02, XBU0001R,
+    TERMINAL-ASYNC-C and others). Whether each is a real call and which function it uses was not
+    read.
 
 ## 2. How nd100x and sintranx hand out real pages today (read in the code)
 
@@ -125,14 +170,12 @@ stays with the program that sees it.
   sintranx's kernel. The hook stays as it is.
 - **Removes nothing:** the existing hooks and nd100x's fixed layout stay.
 
-Before building, two readings are needed:
-- the body of MON 61B function 5 (`5F500`): which run it picks, and why lane 2 got 500B;
-- that word 0 of the LAMU entry is the first physical page (`LMPP`).
+The two readings named here first are now done (section 1b): `5F500` picks the first usable run
+upward from the first legal page, and word 0 of the LAMU entry is the first physical page. So
+500B is lane 2's first run of 6 usable pages at or above 100B. ndmonlib gives the same number
+only if its map starts with the same pages in use. That start (which pages SINTRAN and its
+segments hold on lane 2 at that moment) is a separate measurement, NOT VALIDATED.
 
-If the map picks pages the way `1F500` does, then 500B is simply the first free run of 6 pages
-at or above 100B on lane 2's machine. ndmonlib can only give the same number if its map starts
-with the same pages in use, which needs its own measurement. Until then the number is a
-reproduction target, NOT VALIDATED.
-
-A program only learns where a LAMU's pages are physically through 315B function 12B's Para4.
-Whether TELNET-SERV-B05 uses that value is NOT VALIDATED.
+A program learns where a LAMU's pages are physically only through 315B function 12B's Para4.
+Whether TELNET-SERV-B05 uses that value, and whether a second program connects the LAMU, cannot
+be measured on lane 2 until TCP-IP is installed there (section 1b).
