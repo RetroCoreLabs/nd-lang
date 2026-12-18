@@ -523,6 +523,15 @@ partly by the way of counting. Details: Round 12 below.
   that can be quite big; analyse the correct response for SCSI". Lane B is measuring this.
 - **Question 8 (programs that start the ND-500):** "keep a started state for all CPUs (up to 4 CPUs)". The core lane
   builds it after 323B.
+- **Question 26 (which machine ND-100 programs run on):** a global setting - CPU 100, 110 or 120 (default 100), MMU1
+  or MMU2 (default MMU2), FPU 32 or 48 bits (default 48) - plus a per-file override for :PROG and :BPUN if needed.
+  Lane B is researching it.
+- **Question 27 (keeping the RT loader's work):** "do #1, but we should probably analyse the segment md documents in
+  NDInsight to learn more, even if most of them are LLM-made. So we may need to carve more SINTRAN code to be 100%
+  sure how to do this right." The test-system lane has it.
+- **Question 2 (SINTRAN's own RT programs):** yes, one at a time. MON lane 2 has it.
+- **Question 4 (memory a program borrows from SINTRAN):** start in ndmonlib, maybe move to the sintranx kernel later.
+  The core lane has it.
 
 1. **Starting a :BPUN by name at @ (S98).** On real SINTRAN III a :BPUN is started only with
    `@LOAD-BINARY NAME` (or `@PLACE-BINARY` and `@GOTO-USER`). Typing the bare name `NAME` gives NO SUCH FILE
@@ -533,7 +542,7 @@ partly by the way of counting. Details: Round 12 below.
    name; no one asked you directly. Should sintranx keep starting a :BPUN by name (an addition of our own),
    or answer as real SINTRAN III does?
 
-2. **SINTRAN's own RT programs (round 6, blocks XMSG-FIDO-L03).** A real SINTRAN III always has some RT
+2. **ANSWERED 2026-12-18 (see the top of this section).** **SINTRAN's own RT programs (round 6, blocks XMSG-FIDO-L03).** A real SINTRAN III always has some RT
    programs of its own, for example one called DUMMY. A program can ask SINTRAN for "the address of the RT
    program called DUMMY" (monitor call 151B). XMSG-FIDO-L03 does that first, and on real SINTRAN it gets an
    answer and goes on. sintranx has no such RT programs, answers "no such RT program", and XMSG-FIDO stops
@@ -551,7 +560,7 @@ partly by the way of counting. Details: Round 12 below.
    install X.25 the discs' way; leave TCP-IP red, since a kernel patch has no meaning in sintranx until the
    TCP-IP part of SINTRAN is built there; (b) leave both red for now. Blocks: the 7 programs of B4.
 
-4. **Memory that a program borrows from SINTRAN (round 26, B8, TELNET-SERV-B05).** TELNET-SERV-B05 asks
+4. **ANSWERED 2026-12-18 (see the top of this section).** **Memory that a program borrows from SINTRAN (round 26, B8, TELNET-SERV-B05).** TELNET-SERV-B05 asks
    SINTRAN (monitor call 315B, function 12B) for 6 pages of memory of its own and to see them at the top of
    its address space. On real SINTRAN III (lane 2) this works: SINTRAN takes 6 free pages of the machine's
    real memory (it answered page 500B) and records "this program sees those pages at its page 272B". The
@@ -825,7 +834,7 @@ partly by the way of counting. Details: Round 12 below.
    registration of their server names (XSCRS of *DSSERVER and *BASERVER). So the XMSG hold blocks them too, and with
    them DS-BACKUP-SW-D04 ("041102B: Unknown name") and the other NOTIS-DS rows that need the servers. Under (a) that
    would be a third answer to measure (XSCRS from an RT program), not covered by the two above.
-26. **Which machine should sintranx run ND-100 programs on? (MON lane 2, 2026-12-17, ndmonlib BUGS.md M159.)**
+26. **ANSWERED 2026-12-18 (see the top of this section).** **Which machine should sintranx run ND-100 programs on? (MON lane 2, 2026-12-17, ndmonlib BUGS.md M159.)**
    MULTI-FUNCTION prints what computer it runs on. sintranx runs ND-100 programs on an emulated ND-100/CX with the
    48-bit floating point unit; lane 2 (real SINTRAN on nd100x) is an ND-120/CX with the 32-bit unit. Measured on
    lane 2 with the same program and disc: as lane 2 is, it prints `Computer: Commercial extended with
@@ -838,7 +847,7 @@ partly by the way of counting. Details: Round 12 below.
    lane 2 (which programs do that was not checked); (b) keep the ND-100/CX with the 48-bit unit and change the
    262B answer to match it: a machine of its own that lane 2 cannot measure; (c) a setting per root, default (a).
    The change is in the nd100x run library (`src/ndmon/nd100_run_machine.c`), carried by sintranx.
-27. **Should the RT loader's work survive a sintranx restart, and where should it be kept? (MON lane 2,
+27. **ANSWERED 2026-12-18 (see the top of this section).** **Should the RT loader's work survive a sintranx restart, and where should it be kept? (MON lane 2,
    2026-12-17, `rt-loader-state-kept-2026-12-17.md`, ndmonlib BUGS.md M158.)** Install files such as
    DS-LOAD-SW-D04 use the RT LOADER to make segments and declare RT programs (here DSDS and DSBS, the servers
    DS-BACKUP talks to). sintranx keeps that only in memory, so it is gone at the next start; real SINTRAN writes it
