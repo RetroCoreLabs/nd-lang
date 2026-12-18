@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 2 from the "Phase 2 work list" (round 19) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md) (ndmonlib CI on main is green since 2026-12-17 19:50): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2); MON lane 2 (200B up) with 317B (5 rows), 215B (UE-RENAME-A01, UEER-RENAME-D00), 205B. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 49 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 19 below.
+**Next:** Phase 2 from the "Phase 2 work list" (round 20) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2); MON lane 2 (200B up) with 317B (4 rows; INSTALL-UNIQ now stops at LIST-DIRECTORIES-ENTERED,,,,). Move the pins to ndmonlib 7983796 or later: it holds the 215B entry of an open file (db40a1a) and the files closed at a user break (BUGS M162), the two fixes for UE-RENAME-A01 and UEER-RENAME-D00, which round 20 (ndmonlib 3b824bc) does not have yet. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 20 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,30 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 20)
+
+The same 253 rows, runner and counting rule as round 19 (scripts in `~/ts20-work/scripts`). **Round 19**: sintranx
+f5312a5. **Now**: sintranx bb151f3 (ndmonlib 3b824bc, nd100x 66f0dad, nd500x c477e4f), build `build-20261217-r20`,
+ports 5897 and 5898 (checked free). Root: a copy of the owner's root taken 2026-12-18 00:40:36 (1155 files,
+110 548 869 bytes, no `link` in XMSG.json). Run 00:40 to 01:20. Results `~/ts20-work/res-r20-1.json`,
+`res-r20-2.json`; `stops-r20.tsv`; `cmp-r20.txt`; 236 logs in `mon-logs/`, ranked in
+[mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md).
+
+| Phase | rows | starts (round 19 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 | 0 |
+| 2 compilers | 16 | 8 / 8 | 0 / 0 | 3 / 3 | 1 / 1 | 4 / 4 | 0 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 | 0 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 50 / 50 | 19 / 19 | 50 / 50 | 16 / 16 | 3 / 3 | 0 |
+
+No row changed its result. One row changed its stop text: INSTALL-UNIQ (phase 5, still "a part not built"). It
+gets past CREATE-USER DIALOG-SYS (ndmonlib 3b824bc, probe MPEF) and now stops at its next 317B line,
+`LIST-DIRECTORIES-ENTERED,,,,`: "LIST-DIRECTORIES-ENTERED through 70B with other than a directory name and an output
+file: not measured". UE-RENAME-A01 and UEER-RENAME-D00 still stop at the 215B of an open file. Their fixes are in
+ndmonlib db40a1a and 7983796, which this build does not carry. The ranking's ndmonlib status column was read from
+`~/repos/ndmonlib` at 7983796.
 
 ## Counts (round 19)
 
