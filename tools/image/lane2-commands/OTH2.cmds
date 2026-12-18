@@ -1,5 +1,5 @@
 # OTH2 - 215B from SYSTEM while terminal 2 (SYSTEM) holds OPENX:DATA open (COPY-FILE "OPENX:DATA",TERMINAL waiting
-# for its text), probe nd100-probes/MONOT.MAC (row g reads SYSTEM 134B, the first free entry on the base pack).
+# for its text), probe nd100-probes/MOTHU.MAC (on the pack MONOT) (row g reads SYSTEM 134B, the first free entry on the base pack).
 # Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, ND_BASE_IMAGE = the pack OTH1.cmds left ((LANE2)PMONOT:PROG on it).
 # docs/measurements/215b-105b-other-user-2026-12-18.md
 ^@	30	SET-AVAILABLE

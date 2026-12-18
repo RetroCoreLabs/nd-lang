@@ -1,6 +1,6 @@
 # OTH3 - 215B from LANE2 (not SYSTEM) of SYSTEM files whose public access is read only (IN-CONV-XX-A03:INST, 135B)
 # and write only (SINTRAN:DATA, 0), and of SYSTEM's OPENX:DATA (134B) held open by terminal 39 (COPY-FILE
-# "OPENX:DATA",TERMINAL leaves the new file open after NOT MASS STORAGE FILE, run OTH2). Probe nd100-probes/MONOT.MAC
+# "OPENX:DATA",TERMINAL leaves the new file open after NOT MASS STORAGE FILE, run OTH2). Probe nd100-probes/MOTHU.MAC (on the pack MONOT)
 # rows e, g, h. Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, ND_BASE_IMAGE = the pack OTH1.cmds left.
 # docs/measurements/215b-105b-other-user-2026-12-18.md
 ^@	30	SET-FILE-ACCESS IN-CONV-XX-A03:INST,R,N,RWACD
