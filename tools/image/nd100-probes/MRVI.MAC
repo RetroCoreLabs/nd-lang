@@ -1,0 +1,197 @@
+% MRVI - (MRVH again, run after it in the same boot) ND-100 probe: MON 60B N500M function 23B (REACS, read control store) the way
+% SYSTEM CONFIGURATION A00 (SYSTEM-CONFIG:PROG) calls it at its P=036727: a 15B reserve first,
+% then 23B with the address list (function, control-store address as two words, word count as
+% two words 0 and 11B, data area), A the list, D 11B, T 4 as that program had them; first at
+% control-store address 0, then at 7777B; then 16B release. The lists copy the program's
+% (read from a memory dump of the program at each call, lane 2 2026-12-18).
+% Prints per call: the case number, " N" (P+1) or " S" (skip), A D T X after the call; after a
+% 23B the nine data words.
+START,  SAA     1
+        STA     CI
+        LDA     (L1
+        STA     PLIS
+        SAA     6
+        STA     VD
+        SAA     3
+        STA     VT
+        JPL     DOIT
+        SAA     2
+        STA     CI
+        LDA     (L2
+        STA     PLIS
+        SAA     11
+        STA     VD
+        SAA     4
+        STA     VT
+        JPL     DOIT
+        JPL     DATA
+        SAA     3
+        STA     CI
+        LDA     (L3
+        STA     PLIS
+        JPL     DOIT
+        JPL     DATA
+        SAA     4
+        STA     CI
+        LDA     (L4
+        STA     PLIS
+        SAA     0
+        STA     VD
+        SAA     1
+        STA     VT
+        JPL     DOIT
+        MON     0
+)FILL
+DATA,   COPY    SL DA
+        STA     ARET
+        SAA     -11
+        STA     DCN
+        LDA     (BUF
+        STA     QPT
+QLP,     LDA I   QPT
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     QPT
+        MIN     DCN
+        JMP     QLP
+        JPL I   KNL
+        JMP I   ARET
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDA     VT
+        COPY    SA DT
+        SAA     4
+        COPY    SA DX
+        LDA     PLIS
+        MON     60
+        JMP     NRM
+        STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   DRET
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ARET,   0
+DCN,    0
+QPT,     0
+DRET,   0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VD,     0
+VT,     0
+PLIS,   0
+L1,     F15
+        Z1
+        Z2
+L2,     F23
+        CS0
+        CNT
+        BUF
+L3,     F23
+        CS7
+        CNT
+        BUF
+L4,     F16
+        Z1
+F15,    15
+F16,    16
+F23,    23
+Z1,     0
+        0
+Z2,     0
+        0
+CS0,    0
+        0
+CS7,    0
+        7777
+CNT,    0
+        11
+BUF,    125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
