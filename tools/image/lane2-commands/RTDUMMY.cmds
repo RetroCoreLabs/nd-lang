@@ -1,0 +1,5 @@
+# RTDUMMY: SINTRAN's own RT programs DUMMY and STSIN as LIST-RT-DESCRIPTION shows them (lane 2, SYSTEM).
+# docs/measurements/sintran-rt-programs-lane2-2026-12-18.md.
+@	30	LIST-RT-DESCRIPTION DUMMY
+@	30	LIST-RT-DESCRIPTION STSIN
+@	30	LIST-RT-DESCRIPTION DMASRV

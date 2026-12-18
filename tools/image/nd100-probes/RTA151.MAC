@@ -1,0 +1,66 @@
+% RTA151 - MON 151B (GetRTAddress) for STSIN' and DUMMY', A printed in octal, one line each.
+% Asked for by XMSG-FIDO-L03, which looks up both first (sintranx MON-LOG 2026-12-18).
+START,  LDA     KL1
+        MON     151
+        JPL I   KPOCT
+        JPL I   KNL
+        LDA     KL2
+        MON     151
+        JPL I   KPOCT
+        JPL I   KNL
+        MON     0
+KL1,    L1
+KL2,    L2
+L1,     N1
+L2,     N2
+N1,     051524
+        051511
+        047047
+N2,     042125
+        046515
+        054447
+KPOCT,  POCT
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
