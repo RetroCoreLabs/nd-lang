@@ -9047,3 +9047,13 @@ the NRF writer (src/ndtools/ndlink/emitnrf.c) and the loader are ours: the compi
 assembly text that the NRF writer turns into LIB groups and extra modules, and the loader can learn to read them.
 So this is work to do, not a limit of the tools. Built: a module that exports nothing (CMD06,
 CMD28, QG13 equal G's objects).
+
+## B33 - ND-500: a row of an INTEGER ARRAY ARRAY as a side of a store, `m(1) =: m(2)`, is refused (OPEN, found 2026-12-18)
+
+Probe `tests/oracle/gen/GEN21` line 39. Real PLANC-500 G builds the twelve-byte descriptor of each row
+(`W MOVE 3B,B.54B; W STZ B.50B; W2 := 4B; W1 LADDR m(W2); W1 =: B.44B`, the same for `m(2)` at B.60B), then
+for each side the eight bytes of the move (`W SUB3 B.54B,B.50B,B.24B; W1 := B.50B; W1 MULAD 4B,B.44B;
+W1 =: B.30B; W INCR B.24B`), `IF < GO`, `W1 CLR; W2 CLR; W SMOVE B.24B,B.34B`. Ours builds a row only for an
+array of BYTES (BUGS.md T15, row_desc_build) and refuses this one by name ("this kind of array or this number of
+indexes"). Needs: a row of an array of halfwords or words as an array argument, with the MULAD address. The
+other part stores of GEN21 (line 38, `ia(2:3) =: ic(4:5)`) are built; GEN21 stays unequal until this is.

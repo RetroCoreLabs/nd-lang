@@ -9151,6 +9151,8 @@ static int in_place_form(const ir_expr *e)
  */
 static int text_side_built(const ir_expr *x);
 static void text_side_build(emitter *em, const ir_expr *x, int d);
+static int part_array(const ir_expr *x);
+static int text_side_sub(emitter *em, const ir_expr *x, int d);
 
 /*
  * ONE VALUE STORED INTO A WHOLE ARRAY OF HALFWORDS OR WORDS: "7 =: a" (BUGS.md T7)
@@ -9193,9 +9195,30 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
         limit_hit("a single value that is no constant stored into a whole array that is not "
                   "BYTES (BUGS.md T7: not measured)");
     }
-    d = temp_take(em, 8);
     skip[0] = 0;
-    if (text_side_built(x))
+    if (x->kind == IRX_SUB_ARR)
+    {
+        /*
+         * A PART, "9 =: a(2:3)": its descriptor in twelve bytes of its own as for a move
+         *   (text_side_sub), no eight bytes besides, IF < GO, then W2 CLR; Wn := value;
+         *   Wn SFILL descriptor.
+         * Evidence: PLANC-500 G, tests/oracle/exp QE31 line 7: W1 := 2B; W2 LADDR a(W1);
+         *   W2 =: B.40B; W3 := 3B; W3 + -1B; W3 =: B.34B; IF < GO; W2 CLR; W4 := 11B;
+         *   W4 SFILL B.34B - and INIT's frame ends at 50B, behind those twelve bytes.
+         */
+        if (!part_array(x) || x->a->kind != IRX_VAR)
+        {
+            limit_hit("a single value stored into a part that is not a part of an array of "
+                      "the module with constant bounds (not measured)");
+        }
+        first = (int64_t)arr->value + ((int64_t)x->b->value * esz);
+        len = ((int64_t)x->c->value - (int64_t)x->b->value + 1) * esz;
+        d = text_side_sub(em, x, temp_take(em, 12));
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        if < go %s\n", skip);
+        snprintf(dsc, sizeof dsc, "b.%d", d);
+    }
+    else if ((d = temp_take(em, 8)), text_side_built(x))
     {
         text_side_build(em, x, d);
         snprintf(skip, sizeof skip, "M%d", own_label(em));
@@ -9421,8 +9444,32 @@ static int val_fill(emitter *em, const ir_expr *e)
 /* A part of a BYTES of the module with constant bounds, "s(5:15)" (BUGS.md T6). */
 static int part_array(const ir_expr *x)
 {
+    if (x->kind == IRX_SUB_ARR && x->a->kind == IRX_SUB_ARR)
+    {
+        /* a part of a part, "ia(1:3)(1:2)" (tests/oracle/dcl K4P411, K4P412) */
+        return part_array(x->a) && x->b && x->b->kind == IRX_CONST && x->c &&
+               x->c->kind == IRX_CONST;
+    }
     return x->kind == IRX_SUB_ARR && x->a->kind == IRX_VAR && x->a->shape == 0 && x->b &&
            x->b->kind == IRX_CONST && x->c && x->c->kind == IRX_CONST;
+}
+
+/* The array data-element under a part (or a part of a part). */
+static const ir_expr *part_root(const ir_expr *x)
+{
+    while (x->kind == IRX_SUB_ARR)
+    {
+        x = x->a;
+    }
+    return x;
+}
+
+/* A part whose descriptor takes its twelve bytes BEFORE the eight every built side takes
+ * (a part of halfwords or words, or a part of a part): see val_text_move. */
+static int part_twelve_first(const ir_expr *x)
+{
+    return x->kind == IRX_SUB_ARR && !row_array(x) &&
+           (x->a->kind == IRX_SUB_ARR || part_root(x)->size != 1);
 }
 
 static int text_side_known(const ir_expr *x, int target)
@@ -9489,7 +9536,7 @@ static int row_side_finish(emitter *em, int t)
 }
 
 /* text_side_build: a part of a BYTES (IRX_SUB_ARR) with two constant bounds. */
-static void text_side_sub(emitter *em, const ir_expr *x, int d)
+static int text_side_sub(emitter *em, const ir_expr *x, int d)
 {
     char sym[96];
 
@@ -9511,25 +9558,71 @@ static void text_side_sub(emitter *em, const ir_expr *x, int d)
      * Limit: a BYTES of the module, both bounds constants (part_array); anything
      *   else stops the compile by name in text_side_known.
      */
+    /*
+     * A PART OF AN ARRAY OF HALFWORDS OR WORDS: the same three steps, with H or W LADDR (the
+     *   instruction scales the index by the size of an element), and no "+ 0" when the
+     *   lowest index is 1.
+     * Evidence: PLANC-500 G, tests/oracle/dcl K4P402 line 8, ia(1:3) =: ib(1:3): W1 := 1B;
+     *   W2 LADDR ia(W1); W2 =: B.30B; W3 := 3B; W3 =: B.24B; then W4 := 1B; W1 LADDR ib(W4);
+     *   W1 =: B.44B; W2 := 3B; W2 =: B.40B; IF < GO - exp QE50 line 6, b(3:4): W2 := 4B;
+     *   W2 + -2B - gen GEN21 line 38. For BYTES the "+ 0" is left out too: K4P412 line 9,
+     *   the outer part (1:2) of s(1:3)(1:2): W4 := 2B; W4 =: B.40B.
+     *
+     * A PART OF A PART, "ia(1:3)(1:2)": the inner part's descriptor (address for index 0,
+     *   lowest, highest) is built in a temporary of twelve bytes B.t of its own, the highest
+     *   index first; the outer part is then cut out of it through IND(B.t):
+     *     W MOVE inner highest,B.t+10B ; W MOVE inner lowest,B.t+4
+     *     Wn := address for index 0 ; Wn =: B.t
+     *     Wi := lowest ; Xj LADDR IND(B.t)(Wi) ; Wj =: B.d+4 ; Wk := highest ... B.d
+     *   The outer bounds are not checked against the inner ones.
+     * Evidence: PLANC-500 G, tests/oracle/dcl K4P411 line 9 (W MOVE 3B,B.34B; W MOVE 1B,
+     *   B.30B; W1 := address of ia; W1 =: B.24B; W2 := 1B; W3 LADDR IND(B.24B)(W2);
+     *   W3 =: B.44B; W4 := 2B; W4 =: B.40B), K4P412 line 9 (the same with BY3 LADDR).
+     */
     struct regmem *rm = rm_of(em);
     int64_t lo = (int64_t)x->b->value;
     int64_t hi = (int64_t)x->c->value;
+    int esz = (int)part_root(x)->size;
     int ri;
     int rj;
     int rk;
+    if (x->a->kind == IRX_SUB_ARR)
+    {
+        const ir_expr *in = x->a;
+        int t = temp_take(em, 12);
+        int rn;
+        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)in->c->value, t + 8);
+        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)in->b->value, t + 4);
+        rn = giveout(em);
+        sym_text(in->a, sym, sizeof sym);
+        out(em, "        w%d := $%s\n", rn - E_W1 + 1, sym);
+        out(em, "        w%d =: b.%d\n", rn - E_W1 + 1, t);
+        snprintf(sym, sizeof sym, "ind(b.%d)", t);
+    }
+    else
+    {
+        sym_text(x->a, sym, sizeof sym);
+    }
+    if (d < 0)
+    {
+        d = temp_take(em, 12); /* after the inner part's twelve (K4P411) */
+    }
     ri = giveout(em);
     out(em, "        w%d := $%" PRId64 "\n", ri - E_W1 + 1, lo);
     rm->busy[ri] = 1;
     rj = giveout(em);
-    sym_text(x->a, sym, sizeof sym);
-    out(em, "        by%d laddr %s(r%d)\n", rj - E_W1 + 1, sym, ri - E_W1 + 1);
+    out(em, "        %s%d laddr %s(r%d)\n", ty(esz), rj - E_W1 + 1, sym, ri - E_W1 + 1);
     out(em, "        w%d =: b.%d\n", rj - E_W1 + 1, d + 4);
     rm->busy[rj] = 1;
     rk = giveout(em);
     rm->busy[ri] = rm->busy[rj] = 0;
     out(em, "        w%d := $%" PRId64 "\n", rk - E_W1 + 1, hi);
-    out(em, "        w%d + $%" PRId64 "\n", rk - E_W1 + 1, 1 - lo);
+    if (lo != 1)
+    {
+        out(em, "        w%d + $%" PRId64 "\n", rk - E_W1 + 1, 1 - lo);
+    }
     out(em, "        w%d =: b.%d\n", rk - E_W1 + 1, d);
+    return d;
 }
 
 /* text_side_build: a BYTES component of a record. */
@@ -9567,7 +9660,7 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
     char sym[96];
     if (x->kind == IRX_SUB_ARR)
     {
-        text_side_sub(em, x, d);
+        (void)text_side_sub(em, x, d);
         return;
     }
     if (comp_array(x))
@@ -9693,6 +9786,12 @@ static void text_move_src(emitter *em, const ir_expr *src, char *sa, size_t sa_c
         row_desc_build(em, src, t);
         snprintf(sa, sa_cap, "b.%d", row_side_finish(em, t));
     }
+    else if (part_twelve_first(src))
+    {
+        /* its twelve bytes only; the eight come behind the target's (val_text_move) */
+        d = text_side_sub(em, src, src->a->kind == IRX_SUB_ARR ? -1 : temp_take(em, 12));
+        snprintf(sa, sa_cap, "b.%d", d);
+    }
     else if (text_side_built(src))
     {
         d = temp_take(em, 8);
@@ -9730,6 +9829,17 @@ static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb
         out(em, "        if < go %s\n", skip);
         snprintf(sb, sb_cap, "b.%d", d);
     }
+    else if (part_twelve_first(dst))
+    {
+        if (dst->a->kind == IRX_SUB_ARR)
+        {
+            limit_hit("a part of a part as the target of a move (not measured)");
+        }
+        d = text_side_sub(em, dst, temp_take(em, 12));
+        snprintf(skip, skip_cap, "M%d", own_label(em));
+        out(em, "        if < go %s\n", skip);
+        snprintf(sb, sb_cap, "b.%d", d);
+    }
     else if (text_side_built(dst))
     {
         d = temp_take(em, 8);
@@ -9760,9 +9870,9 @@ static void text_move_forget(emitter *em, const ir_expr *src, const ir_expr *dst
     first = (int64_t)dst->a->value + ((int64_t)dst->lo * (int64_t)dst->a->size); /* 4 */
     len = ((int64_t)dst->hi - (int64_t)dst->lo + 1) * (int64_t)dst->a->size;
     if (dst->kind == IRX_SUB_ARR)
-    { /* a part: its bounds are the two constants */
-        first = (int64_t)dst->a->value + (int64_t)dst->b->value;
-        len = (int64_t)dst->c->value - (int64_t)dst->b->value + 1;
+    { /* a part: its bounds are the two constants, counted in elements */
+        first = (int64_t)dst->a->value + ((int64_t)dst->b->value * (int64_t)dst->a->size);
+        len = ((int64_t)dst->c->value - (int64_t)dst->b->value + 1) * (int64_t)dst->a->size;
     }
     /* a side that is a component of a record went through R: R is loaded again by the
      * next statement (TM02 "modrec" line 21: R := address of r1 once more) */
@@ -9854,6 +9964,23 @@ static int val_text_move(emitter *em, const ir_expr *e)
     }
     text_move_src(em, src, sa, sizeof sa);
     text_move_dst(em, dst, dst_row, sb, skip);
+    /*
+     * A PART OF HALFWORDS OR WORDS, OR A PART OF A PART: its twelve bytes are taken first
+     *   and the eight that every built side takes (and does not use) only behind the
+     *   target's descriptor.
+     * Evidence: PLANC-500 G - tests/oracle/dcl K4P402, QD42, exp QE50: the source's
+     *   descriptor at B.24B, the target's at B.40B, and INIT's frame 74B (two times eight
+     *   bytes behind B.54B); dcl K4P411, K4P412: inner part B.24B, outer B.40B, frame 74B;
+     *   gen GEN21 line 38: B.44B and a new B.60B with the eights of B.24B and B.34B.
+     */
+    if (part_twelve_first(src))
+    {
+        (void)temp_take(em, 8);
+    }
+    if (part_twelve_first(dst))
+    {
+        (void)temp_take(em, 8);
+    }
     savrg(em, E_W1); /* 3 */
     savrg(em, E_W1 + 1);
     out(em, "        w1 clr\n");

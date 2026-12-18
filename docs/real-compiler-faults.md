@@ -1641,3 +1641,21 @@ ir.h stack_again; src/planc/be-nd500/emit.c write_entry). Not measured and refus
 another statement, a second INISTACK in a routine that is not the main program, -g with a second INISTACK,
 a stack of 31 bytes or less. Measured on the ND-500 only; the ND-100 and the host back ends refuse a second
 INISTACK by name.
+
+## Stores of parts of arrays: eight frame bytes taken and never used, no bound check on a part of a part (K4P402, QD42, QE50, K4P411, K4P412, QE31, 2026-12-18)
+
+PLANC-500 G, listings and objects read (gap list rows 12 to 14, docs/measurements/cross-compiler-gaps-2026-12-17.md).
+- A part of an INTEGER array as a side of a move (`ia(1:3) =: ib(1:3)`, K4P402, QD42, QE50) and a part of a
+  part (`ia(1:3)(1:2) =: ib`, K4P411; BYTES K4P412) build their descriptors in twelve bytes of the frame each,
+  and then take eight bytes more per side that no instruction uses: INIT's frame is 74B where the code
+  reaches only B.54B. A value stored into a part (`9 =: a(2:3)`, QE31) takes no such eight bytes.
+- A part of a part is cut out of the inner part's descriptor (`W3 LADDR IND(B.24B)(W2)`) without any test
+  that the outer bounds lie inside the inner ones; only the target gets `IF < GO` (a part with no elements).
+- The length `highest + (1 - lowest)` is written without the add when the lowest index is 1
+  (`W3 := 3B; W3 =: B.24B`), for INTEGER (K4P402) and BYTES (K4P412) alike.
+Ours: copied (src/planc/fe/lower.c sub_array_argument, sub_array_text_move, fill_part_array;
+src/planc/be-nd500/regs.inc text_side_sub, val_text_move, val_fill_wide). The manual's rules for parts were
+not read again for this entry. Not measured and refused by name: a part and a whole array that is not BYTES,
+a part of a part as the target, a value into a part of BYTES or of a parameter, a value that is no constant,
+a row of an INTEGER ARRAY ARRAY (BUGS.md B33). Measured on the ND-500 only; the ND-100 and the host refuse
+these by name.

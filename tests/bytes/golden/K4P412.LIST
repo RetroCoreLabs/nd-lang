@@ -1,0 +1,64 @@
+     1          MODULE k4p412
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          BYTES : s(0:9), t(0:9)
+                   3    2264B: (REP,1 12B)
+                   3    2264B: . (LDI,1) DATA 0B  
+                   3    2276B: (REP,1 12B)
+                   3    2276B: . (LDI,1) DATA 0B  
+     4          INTEGER ARRAY : ia(0:9), ib(0:9)
+                   4    2310B: (REP,1 50B)
+                   4    2310B: . (LDI,1) DATA 0B  
+                   4    2360B: (REP,1 50B)
+                   4    2360B: . (LDI,1) DATA 0B  
+     5          INTEGER ARRAY ARRAY : m(0:3,0:3)
+                   5    2430B: (REP,1 100B)
+                   5    2430B: . (LDI,1) DATA 0B  
+     6          INTEGER : n
+                   6    2530B: (REP,1 4B)
+                   6    2530B: . (LDI,1) DATA 0B  
+     7          PROGRAM : main
+     8          INISTACK stack
+     9          s(1:3)(1:2) =: t
+    10          ENDROUTINE
+                  10    2534B: (PMO,0)
+                  10    0B: (MSA,0)
+                  10    0B: (LDI,1) INIT 
+                  10    1B: (ADA,4) #DCLC+37'777775244B,
+                  10    5B: (LDI,1) 
+                  10    6B: (LDI,4) +0B,
+                  10    12B: (LDI,3) 2264B
+                   9    15B: (LDI,2) W MOVE 3B,
+                   9    17B: (LDI,1) B.34B:S
+                   9    20B: (LDI,2) W MOVE 1B,
+                   9    22B: (LDI,1) B.30B:S
+                   9    23B: (LDI,2) W1 := 
+                   9    25B: (ADA,4) #DCLC++37777777530B
+                   9    31B: (LDI,2) W1 =: B.24B:S
+                   9    33B: (LDI,2) W2 := 1B
+                   9    35B: (LDI,4) BY3 LADDR IND(B.24B)(W2)
+                   9    41B: (LDI,2) W3 =: B.44B:S
+                   9    43B: (LDI,2) W4 := 2B
+                   9    45B: (LDI,2) W4 =: B.40B:S
+                   9    47B: (LDI,2) W1 CLR; W2 CLR
+                   9    51B: (LDI,3) BY SMOVE B.40B:S,
+                   9    54B: (LDI,1) 
+                   9    55B: (ADA,4) #DCLC+37777775244B
+                  10    61B: (LDI,6) CALL 37'0B,0B
+                  10    67B: (DMO,0)
+                  10    2534B: (PMO,0)
+                  10    67B: (FMO,4 #PCLC-12B)
+                  10    55B: (ADI,4) DATA (#DCLC)+2534B
+                  10    61B: (DMO,0)
+                  10    2534B: (LDI,4) DATA 12B     
+                  10    2540B: (ADA,4) DATA #DCLC+37777777536B
+                  10    2544B: (PMO,0)
+                  10    67B: (FMO,4 #PCLC-61B)
+                  10    6B: (ADI,4) DATA (#DCLC)+74B
+                  10    12B: (DMO,0)
+    11          ENDMODULE
+                  11    2544B: (END,0)
+    12          

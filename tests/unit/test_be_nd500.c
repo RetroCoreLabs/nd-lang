@@ -2137,6 +2137,79 @@ static void t_nested_modules(void)
     free(as);
 }
 
+/* Parts of arrays that are not BYTES, a part of a part, and a value into a part (PLANC-500 G:
+ * tests/oracle/dcl K4P402, K4P411, exp QE31; docs/measurements/cross-compiler-gaps-2026-12-17.md
+ * rows 12 to 14). ia(1:3) =: ib(1:3) is two descriptors built with W LADDR and a W SMOVE behind
+ * IF < GO; ia(1:3)(1:2) cuts the outer part through IND(B.24B) of the inner one's twelve bytes;
+ * 9 =: a(2:3) is W4 SFILL of the part's descriptor. A part and a whole array that is not BYTES
+ * was not measured: refused by name. */
+static void t_array_parts(void)
+{
+    static const char move[] = "MODULE k4p402\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER ARRAY : ia(0:9), ib(0:9)\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "ia(1:3) =: ib(1:3)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char pop[] = "MODULE k4p411\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : ia(0:9), ib(0:9)\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ia(1:3)(1:2) =: ib\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char fill[] = "MODULE qe31\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER ARRAY : a(1:4)\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "9 =: a(2:3)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char mixed[] = "MODULE mix\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER ARRAY : ia(0:9), ib(0:9)\n"
+                                "PROGRAM : main\n"
+                                "INISTACK stack\n"
+                                "ia(1:3) =: ib\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    char *a = compile("array parts: part into part", move, strlen(move), 1);
+    char *b = compile("array parts: part of a part", pop, strlen(pop), 1);
+    char *c = compile("array parts: value into a part", fill, strlen(fill), 1);
+    char *d = compile("array parts: part into a whole array", mixed, strlen(mixed), 0);
+    if (a && !(strstr(a, "w2 laddr ") && strstr(a, "if < go ") && strstr(a, "w smove b.")))
+    {
+        printf("    array parts: part into part is not W LADDR / IF < GO / W SMOVE; got:\n%s\n", a);
+        ptest_failed_checks++;
+    }
+    if (b && !(strstr(b, "w3 laddr ind(b.20)(r2)") && strstr(b, "w smove b.32,")))
+    {
+        printf("    array parts: a part of a part is not cut through IND(B.24B); got:\n%s\n", b);
+        ptest_failed_checks++;
+    }
+    if (c && !strstr(c, "w4 sfill b.20"))
+    {
+        printf("    array parts: a value into a part is not W4 SFILL of its descriptor; got:\n%s\n",
+               c);
+        ptest_failed_checks++;
+    }
+    if (d)
+    {
+        printf("    array parts: a part into a whole INTEGER array was compiled, it must be "
+               "refused (not measured); got:\n%s\n",
+               d);
+        ptest_failed_checks++;
+    }
+    free(a);
+    free(b);
+    free(c);
+    free(d);
+}
+
 /* A second INISTACK straight after the first in the main program (PLANC-500 G, tests/oracle
  * dcl INI08, STI10, STM03, STM10; docs/measurements/cross-compiler-gaps-2026-12-17.md,
  * row 11): G compiles only the last one - INIT takes the array of the second INISTACK
@@ -3937,6 +4010,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.nested_modules", t_nested_modules},
     {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.inistack_twice", t_inistack_twice},
+    {"be_nd500.array_parts", t_array_parts},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

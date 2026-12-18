@@ -5273,6 +5273,38 @@ static ir_expr *sub_array_argument(lowerer *lw, const fe_node *n)
     {
         return bytes_row_argument(lw, n);
     }
+    if (arr && arr->kind == N_INDEX && is_sub_array(arr) && !is_bytes_row(arr) &&
+        lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "a part of a part (measured on the ND-500 only)");
+        return NULL;
+    }
+    if (arr && arr->kind == N_INDEX && is_sub_array(arr) && !is_bytes_row(arr))
+    {
+        /* A PART OF A PART, "ia(1:3)(1:2)" (RM 5003: a part is an array, and an array can
+         * be cut again). `a` is the inner part, an IRX_SUB_ARR of an array data-element;
+         * the back end builds the inner part's descriptor in the frame and cuts the outer
+         * bounds out of it (tests/oracle/dcl K4P411, K4P412). */
+        ir_expr *inner = sub_array_argument(lw, arr);
+        if (!inner)
+        {
+            return NULL;
+        }
+        if (inner->kind != IRX_SUB_ARR || inner->a->kind == IRX_SUB_ARR)
+        {
+            refuse(lw, n, "a part of a part of a row, or a part of a part of a part");
+            return NULL;
+        }
+        e = new_expr(lw, IRX_SUB_ARR, 4);
+        e->a = inner;
+        e->b = fit(lw, lower_expr(lw, n->kids[1]->kids[0]), 4);
+        e->c = fit(lw, lower_expr(lw, n->kids[1]->kids[1]), 4);
+        if (!e->b || !e->c)
+        {
+            return NULL;
+        }
+        return e;
+    }
     if (!arr || arr->kind != N_NAME || !arr->sym || !arr->sym->type ||
         arr->sym->type->kind != TY_ARRAY)
     {
@@ -12013,20 +12045,60 @@ static int sub_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
              * The back end takes a part of a BYTES of the module with constant bounds and
              * stops by name for any other. */
         ir_expr *side[2];
+        const fe_type *elt[2];
         int k;
+        int wide;
         for (k = 0; k < 2; k++)
         {
             const fe_node *sn = e->kids[k];
-            const fe_node *an = is_sub_array(sn) ? sn->kids[0] : sn;
-            const fe_type *et = an->kind == N_STRING       ? NULL
-                                : an->sym && an->sym->type ? array_element(an->sym->type)
-                                                           : NULL;
+            const fe_node *an = sn;
+            while (is_sub_array(an) && !is_bytes_row(an))
+            {
+                an = an->kids[0]; /* a part of a part: the array data-element under it */
+            }
+            if (is_bytes_row(an))
+            {
+                an = an->kids[0];
+            }
+            elt[k] = an->kind == N_STRING       ? NULL
+                     : an->sym && an->sym->type ? array_element(an->sym->type)
+                                                : NULL;
+        }
+        {
+            /* A PART OF AN ARRAY OF HALFWORDS OR WORDS: the same move with H SMOVE / W SMOVE,
+             * as for a whole array (WM01), when both sides have elements of the same size,
+             * neither BOOLEAN nor BYTE (tests/oracle/dcl K4P402, QD42, K4P411; exp QE50; gen
+             * GEN21 line 38). A whole array on one side and a plain part on the other was not
+             * measured and is refused below. */
+            scalar ss;
+            scalar ds;
+            wide = elt[0] && elt[1] && elt[0]->kind != TY_BYTE && elt[1]->kind != TY_BYTE &&
+                   scalar_of(lw, elt[0], &ss) && scalar_of(lw, elt[1], &ds) &&
+                   ss.size == ds.size && (ds.size == 2 || ds.size == 4) && !ss.is_bool &&
+                   !ds.is_bool;
+        }
+        if (wide)
+        {
+            int part_of_part = is_sub_array(e->kids[0]) && is_sub_array(e->kids[0]->kids[0]);
+            if (!(is_sub_array(e->kids[0]) && is_sub_array(e->kids[1])) && !part_of_part)
+            {
+                refuse(lw, e,
+                       "a store between a part and a whole array that is not BYTES (not "
+                       "measured)");
+                return 1;
+            }
+        }
+        for (k = 0; k < 2; k++)
+        {
+            const fe_node *sn = e->kids[k];
+            const fe_type *et = elt[k];
             side[k] = is_sub_array(sn) ? sub_array_argument(lw, sn) : array_argument(lw, sn);
             if (!side[k])
             {
                 return 1;
             }
-            if ((an->kind != N_STRING && (!et || et->kind != TY_BYTE)) || side[k]->kind == IRX_DESC)
+            if ((sn->kind != N_STRING && !wide && (!et || et->kind != TY_BYTE)) ||
+                side[k]->kind == IRX_DESC)
             {
                 refuse(lw, e,
                        "a store of a part of an array that is not BYTES, or of a "
@@ -12268,6 +12340,61 @@ static int fill_whole_array(lowerer *lw, const fe_node *n, const fe_node *e)
     return 0;
 }
 
+/* A constant into a part of an array of halfwords or words of the module, "9 =: a(2:3)":
+ * every element of the part gets the value. The ND-500 back end builds the part's descriptor
+ * and fills it (W4 := value; W4 SFILL descriptor; tests/oracle/exp QE31 line 7). A part of
+ * BYTES, a value that is no constant, an array that is not of the module and the ND-100
+ * are not measured and refused by name; the host back end refuses it too. Returns 1 when
+ * the statement was lowered (also when refused). */
+static int fill_part_array(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    const fe_node *dn;
+    const fe_type *dt;
+    scalar fsc;
+    ir_expr *v;
+    ir_expr *dst;
+    ir_expr *x;
+
+    if (!(e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
+          !is_array_node(e->kids[0]) && !is_sub_array(e->kids[0]) && is_sub_array(e->kids[1]) &&
+          !is_bytes_row(e->kids[1])))
+    {
+        return 0;
+    }
+    dn = e->kids[1]->kids[0];
+    if (!dn || dn->kind != N_NAME || !is_array_node(dn))
+    {
+        return 0;
+    }
+    dt = array_element(dn->sym->type);
+    if (lw->res->opt.data_layout == 100 || !dt || dt->kind == TY_BYTE ||
+        array_dims(dn->sym->type) != 1 || !scalar_of(lw, dt, &fsc) || fsc.is_bool ||
+        (fsc.size != 2 && fsc.size != 4))
+    {
+        refuse(lw, e, "a store of a single value into a part of an array (not measured)");
+        return 1;
+    }
+    v = lower_expr(lw, e->kids[0]);
+    dst = sub_array_argument(lw, e->kids[1]);
+    if (!v || !dst)
+    {
+        return 1;
+    }
+    if (v->kind != IRX_CONST || dst->kind != IRX_SUB_ARR || dst->a->kind != IRX_VAR)
+    {
+        refuse(lw, e,
+               "a store of a single value that is no constant, or into a part of an array "
+               "that is not of the module (not measured)");
+        return 1;
+    }
+    v->size = 4;
+    x = new_expr(lw, IRX_FILL, 1);
+    x->a = v;
+    x->b = dst;
+    emit(lw, IRS_EVAL, n)->e = x;
+    return 1;
+}
+
 static void lower_expr_statement(lowerer *lw, const fe_node *n)
 {
     const fe_node *e = n->nkids ? n->kids[0] : NULL;
@@ -12319,6 +12446,10 @@ static void lower_expr_statement(lowerer *lw, const fe_node *n)
         return;
     }
     if (fill_whole_array(lw, n, e))
+    {
+        return;
+    }
+    if (fill_part_array(lw, n, e))
     {
         return;
     }

@@ -1766,6 +1766,16 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         *addr = t;
         *len = mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)(e->c->value - e->b->value + 1));
     }
+    else if (e->kind == IRX_SUB_ARR && e->a->kind != IRX_ELEM && e->a->kind != IRX_SUB_ARR &&
+             e->a->size > 1)
+    {
+        /* a part of an array of halfwords or words moved or filled: measured on PLANC-500 G
+         * only (tests/oracle/dcl K4P402, exp QE31) */
+        refuse(g, "a part of an array that is not BYTES moved or filled (measured on the "
+                  "ND-500 only)");
+        *addr = mk("0u");
+        *len = mk("0u");
+    }
     else if (e->kind == IRX_SUB_ARR && e->a->kind != IRX_ELEM)
     {
         /* a part of a BYTES, s(lowest:highest) (BUGS.md H15; the ND-500 back end's
