@@ -1564,3 +1564,16 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   (`docs/measurements/k4-routine-levels-2026-12-13.md`).
 - **Ours:** on the ND-100 the compiler gives F's messages and stops at the second routine end
   (`orphan_end_run` in parse.c); the linter and the language server read on as on G.
+
+## MONITOR_CALL with no parameters: a call with no number (STJ29, STK29, STH12, 2026-12-18)
+
+- **Manual:** RM ND-60.117.5 p.200: the first parameter of MONITOR_CALL must be an INTEGER (the number) or
+  a BYTES constant (the name).
+- **Real (PLANC-500 G, the listings read):** the bare name `monitor_call` compiles without a message to
+  `CALL #MON_P,0B; IF K RET` - the count 0 and no number at all - and, used as a value, W1 after it
+  (`monitor_call =: n`: `W1 =: n`; `monitor_call + 1 =: n`: `W1 + 1B; W1 =: n`). `1 =: monitor_call` (STH12)
+  is the same call; the 1 is not stored anywhere. PLANC-100 F was not measured.
+- **Ours:** on the ND-500 the bare name and the value of any MONITOR_CALL are G's code (`monitor_call_expr`
+  in lower.c); STJ29 and STK29 give G's object byte for byte (not yet on tests/bytes/MATCH: their real domain
+  file is not kept, see cross-compiler-gaps-2026-12-17.md). The store into the name (STH12) stays refused
+  ("a store into this kind of data-element"); the host and the ND-100 refuse the bare name.

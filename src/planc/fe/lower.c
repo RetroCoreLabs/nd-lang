@@ -2263,6 +2263,7 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
 #include "packed.inc" /* packing by bits: what is built, what is refused by name */
 
 static ir_expr *lower_expr(lowerer *lw, const fe_node *n);
+static ir_expr *monitor_call_expr(lowerer *lw, const fe_node *call);
 static ir_expr *lower_place(lowerer *lw, const fe_node *n);
 static ir_expr *desc_place(lowerer *lw, const fe_node *n);
 static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align);
@@ -4823,6 +4824,20 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         return e;
     case N_INDEX:
         return index_place(lw, n);
+    case N_ERRCODE:
+        /*
+         * A STORE INTO ERRCODE (ND-500)
+         *
+         * Rule: ERRCODE is the word of the frame a handler reads it from; a store writes it.
+         * Evidence: PLANC-500 G, tests/oracle exp QE56 line 5 "5 =: ERRCODE": W MOVE 5B,B.14B:S.
+         * Limit: the ND-500; PLANC-100 F was not measured.
+         */
+        if (lw->res->opt.data_layout == 100)
+        {
+            refuse(lw, n, "a store into this kind of data-element");
+            return NULL;
+        }
+        return new_local(lw, frame_errcode(lw), (int)fe_layout(lw->res->opt.data_layout)->frame_addr);
     case N_FIELD:
         e = field_place(lw, n);
         if (e && (n->flags & NF_USING_NAME) && e->kind == IRX_AT)
@@ -7074,6 +7089,34 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     {
         return std_size(lw, n);
     }
+    if (strcmp(key, "BIT_SIZE") == 0 && n->nkids == 1 && n->kids[0] &&
+        n->kids[0]->kind == N_NAME && n->kids[0]->sym && n->kids[0]->sym->kind == SY_VAR &&
+        n->kids[0]->sym->type && n->kids[0]->sym->type->kind == TY_INTEGER &&
+        lw->res->opt.data_layout != 100)
+    {
+        /*
+         * BIT_SIZE OF AN INTEGER DATA-ELEMENT
+         *
+         * Rule: a constant, the bits of the data-element: SIZE times 8.
+         * Evidence: PLANC-500 G, tests/oracle dcl STL18 "bit_size(n) =: n" with n an
+         *   INTEGER: W MOVE 40B,n (32). RM p.198 names only a RECORD component or a
+         *   simple data type as its parameter; UG (ND-860117) says "the size of
+         *   variables in bits", and G takes the data-element.
+         * Limit: an INTEGER data-element on the ND-500; other types and the ND-100 were
+         *   not measured.
+         */
+        ir_expr *sz = std_size(lw, n);
+        if (sz && (sz->kind != IRX_CONST || sz->value != 4))
+        {
+            refuse(lw, n, "BIT_SIZE of an INTEGER that is not one word (not measured)");
+            return NULL;
+        }
+        if (sz)
+        {
+            sz->value *= 8;
+        }
+        return sz;
+    }
     if ((strcmp(key, "CONVERT") == 0 || strcmp(key, "FORCE") == 0) && n->nkids == 2 && n->kids[1] &&
         n->kids[1]->kind == N_TYPE)
     {
@@ -7112,6 +7155,19 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     if (strcmp(key, "NEW") == 0)
     {
         return std_new(lw, n);
+    }
+    if (strcmp(key, "MONITOR_CA") == 0 && lw->res->opt.data_layout != 100)
+    {
+        /*
+         * THE VALUE OF A MONITOR_CALL
+         *
+         * Rule: the call is written as the statement is, and its value is W1 after the
+         *   IF K RET:   CALL #MON_P,2B,B.24B:S,tm; IF K RET; W1 =: g
+         * Evidence: PLANC-500 G, tests/oracle exp QL06 "MONITOR_CALL(11B, tm) =: g",
+         *   dcl STL29 "monitor_call(n) =: n" (CALL #MON_P,1B,n; IF K RET; W1 =: n).
+         * Limit: the ND-500 only; PLANC-100 F was not measured.
+         */
+        return monitor_call_expr(lw, n);
     }
     if (strcmp(key, "MININDEX") == 0)
     {
@@ -8203,7 +8259,15 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
     case N_ERRCODE:
         /* inside a handler: the ERRCODE slot of the frame, which the handler filled
          * from W1 on entry (CP 6.7). Outside a handler it is not measured (CP 13). */
-        if (!lw->in_handler)
+        /*
+         * ERRCODE OUTSIDE A HANDLER (ND-500)
+         *
+         * Rule: the same word of the frame as inside one, read as it stands.
+         * Evidence: PLANC-500 G, tests/oracle exp QF19 line 6 and QJ11 line 11,
+         *   "OUTPUT(1,'I8',ERRCODE)" with no handler around it: W MOVE B.14B:S,R.44B:S.
+         * Limit: the ND-500; PLANC-100 F was not measured.
+         */
+        if (!lw->in_handler && lw->res->opt.data_layout == 100)
         {
             refuse(lw, n, "ERRCODE outside ON ... ENDON");
             return NULL;
@@ -11153,23 +11217,44 @@ static int monitor_argument(lowerer *lw, const fe_node *k, ir_arg *a)
  * already put the number in place of a name. What is passed for each kind of parameter is
  * measured in BE29 and written down at IRX_MON_CALL in ir.h; kinds that were not measured
  * are refused. */
-static void lower_monitor_call(lowerer *lw, const fe_node *call)
+static ir_expr *monitor_call_expr(lowerer *lw, const fe_node *call)
 {
     ir_expr *e = new_expr(lw, IRX_MON_CALL, 4);
     ir_expr *num;
     uint32_t i;
 
+    if (!call->nkids && lw->res->opt.data_layout != 100)
+    {
+        /*
+         * MONITOR_CALL WITH NO PARAMETERS AT ALL
+         *
+         * Rule: the bare name is a call of #MON_P with the count 0 and no operand - no
+         *   number either - followed by what stands after any call:
+         *       CALL #MON_P,0B; IF K RET      (and W1 =: n when its value is used)
+         * Evidence: PLANC-500 G, tests/oracle dcl STJ29 "monitor_call =: n" and STK29
+         *   "monitor_call + 1 =: n" (W1 + 1B; W1 =: n). RM p.200 says the first
+         *   parameter must be the number; G does not ask for one (real-compiler faults).
+         * Limit: the ND-500 only; PLANC-100 F was not measured.
+         */
+        e->a = NULL;
+        e->handler = lw->on_error;
+        e->leave_slot = lw->leave_slot;
+        e->nargs = 0;
+        e->args = fe_alloc(lw->res, sizeof *e->args);
+        memset(e->args, 0, sizeof *e->args);
+        return e;
+    }
     if (!call->nkids || !call->kids[0] || is_array_node(call->kids[0]))
     {
         /* a BYTES data-element first: the real compiler takes it for a parameter and
          * passes no number at all (probe BE30 line 11) - that is no monitor call */
         refuse(lw, call, "MONITOR_CALL without a number or a name as its first parameter");
-        return;
+        return NULL;
     }
     num = lower_expr(lw, call->kids[0]);
     if (!num)
     {
-        return;
+        return NULL;
     }
     if (num->kind == IRX_BITFIELD)
     {
@@ -11186,7 +11271,7 @@ static void lower_monitor_call(lowerer *lw, const fe_node *call)
         refuse(lw, call,
                "MONITOR_CALL with a number that is neither a constant nor an "
                "INTEGER data-element");
-        return;
+        return NULL;
     }
     e->a = num;
     e->handler = lw->on_error;
@@ -11198,10 +11283,20 @@ static void lower_monitor_call(lowerer *lw, const fe_node *call)
     {
         if (!monitor_argument(lw, call->kids[i], &e->args[i - 1]))
         {
-            return;
+            return NULL;
         }
     }
-    emit(lw, IRS_EVAL, call)->e = e;
+    return e;
+}
+
+/* MONITOR_CALL(number, parameters) as a statement. */
+static void lower_monitor_call(lowerer *lw, const fe_node *call)
+{
+    ir_expr *e = monitor_call_expr(lw, call);
+    if (e)
+    {
+        emit(lw, IRS_EVAL, call)->e = e;
+    }
 }
 
 /* "record =: record" as a statement: the bytes of the record are block moved (CP 7.2

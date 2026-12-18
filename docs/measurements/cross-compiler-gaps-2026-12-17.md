@@ -272,3 +272,82 @@ as exp/QF25 does on the ND-500 (cmp.sh compiles ours with the 1988 date of the o
 New real results made by this run (not added to the repository): real PLANC-500 G objects and listings for the
 446 ND-500 probes, and real PLANC-100 F objects and listings for 526 ND-100 probes and the 212 tutorial
 programs, kept in the session scratch folder.
+
+## ND-500 refusals against the manuals (2026-12-18)
+
+The five largest ND-500 refusal groups, read against the manuals: RM = ND-60.117.5 PLANC Reference Manual,
+UG = ND-860117-6 PLANC User Guide and Reference Manual (page numbers are the printed ones in the Markdown copies
+in NDInsight). "Ours" is what the code at the refusal (`src/planc/fe/lower.c`) assumes. The real objects
+are G's from the 2026-12-17 run.
+
+| Group (probes) | What the manuals say | What ours assumed | Misunderstanding? |
+|---|---|---|---|
+| this standard routine (10): MONITOR_CALL used as a value or with no parameters (QL06, QM23, QO13, QP24, STJ29, STK29, STL29), BIT read (QR11, QR14), BIT_SIZE of a data-element (STL18) | RM p.200: `MONITOR_CALL(param1, ...)`, number and types of parameters vary, the first must be an INTEGER or a BYTES name. RM p.198: BIT reads or stores one bit, `BIT(int,3)` is bit 3 of `int`. RM p.198: BIT_SIZE takes a RECORD component or a simple data type; UG p.151 (line 663): "BIT_SIZE ... gives the size of variables in bits" | MONITOR_CALL is built as a statement only (`lower_monitor_call`); its value and the bare name fall to the generic refusal. BIT is not built as a value. BIT_SIZE of a data-element not built | No. The constructs are as the manuals say; ours only lacks them. Two differences of the real compiler from RM p.200, read in G's listings: a bare `monitor_call` (STJ29) is `CALL #MON_P,0B` - no number at all, count 0; `1 =: monitor_call` (STH12) is the same call and the store is dropped. RM p.198 and UG differ on BIT_SIZE: G takes a data-element (STL18: `W MOVE 40B` = 32) |
+| this kind of data-element in an expression (8): IN with an array (K4P162), IN with a pointer-implied range `h:next` (K4P347, K4P350-353, QG19), FORCE of a record (QG26) | RM p.124 and p.149: the second operand of IN is a list that may hold identifiers, expressions or implied ranges; a pointer implied range runs until NIL (RM section 4.6). FORCE moves a value regardless of type (RM p.198, section 5.5) | `lower_name_value` finds no place for an array name or a record used as a value and refuses | No. Not built |
+| $OPTION ARRAY-INDEX-CHECK (7) | RM p.262: "each access to an array element will be checked at either compile time or during execution"; UG p.150: after a bad index an `ON RANGEERROR` handler can run | Refused because the option changes G's code (directives.inc) and the check code is not measured | No |
+| a store into this kind of data-element (6) | BIT as a store target: RM p.198. ERRCODE (QE56 `5 =: ERRCODE`): RM p.146 calls it a system variable set by ERRETURN; no text found that allows or forbids a store. ADP09, K4P268, QF09 are broken sources (an unclosed bracket, `ADDR(stack)` as a statement, `ADDR (a + 1)`) G compiles anyway; STH12 is the store into `monitor_call` above | Stores built only into data-elements with a place | No for BIT. The rest are error-recovery forms (owner 2026-12-14: no error-parity hunt) |
+| nested modules (6) | RM p.220 (section 8.5): modules may nest to any level; an inner module reaches outer data only through EXPORT/IMPORT, "exactly the same as if the inner module was removed and compiled as a separate module"; TYPE and CONSTANT by IMPORT alone | One module per unit; any inner MODULE refused | No |
+
+No group rests on a misreading of the manuals: every one is a construct that is simply not built yet.
+For the IN group, `docs/real-compiler-faults.md` already records (2026-12-13) that G and F give TRUE for a
+pointer implied range for every pointer tried.
+
+Built on 2026-12-18; the object is equal to G's byte for byte (measured with bytes_nd500): QL06, QM23, QO13, QP24, STJ29,
+STK29, STL29 (MONITOR_CALL as a value and the bare name) and STL18 (BIT_SIZE of an INTEGER). Still refused from
+the first group: QR11, QR14 (BIT read: G writes `W STZ temp; W1 GETBI word,bit; IF = GO; W SET1 temp`, not built).
+
+## ND-500: one list of constructs not built (2026-12-18)
+
+Made from each probe's first refusal (our compiler, fresh build) and G's listing lines for the same source line
+(`orc500/NAME/NAME.LIST` of the 2026-12-17 run). "Needed" is the work, not a measured design. The 8 probes built
+on 2026-12-18 (above) are left out. The "differs" rows are listed by their first difference only: the cause of
+each was not read yet.
+
+| # | Construct | Probes | What G emits (from its listing) | Needed |
+|---|---|---|---|---|
+| 1 | BIT as a value | QR11, QR14 | `W STZ tmp; Wn GETBI i,bit; IF = GO +4; W SET1 tmp; W MOVE tmp,b` (bit a constant, or a data-element as BY1 operand) | value form with a frame word and a jump |
+| 2 | BIT as a store target | QE38 | `W1 := 1B; W1 PUTBI i,3B` | store form |
+| 3 | IN with an array | K4P162 | `W TEST i; IF < GO; W COMP2 i,2B; IF > GO ...` (index range test, then the element) | IN over the elements of an array |
+| 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 | `W2 LADDR p; W1 := h; W3 := 4B (component offset); CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO` | call of library #NIP (fault: TRUE for every pointer, 2026-12-13 entry) |
+| 5 | IN with an element of an array of arrays | K4P165 | descriptor of `m(1)` built in the frame, then a loop with W COMP2 | array of arrays |
+| 6 | FORCE of a record to INTEGER | QG26 | `W MOVE p,i` (the record's first word) | FORCE of a one-word record |
+| 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 | changed code for every index (not yet read probe by probe) | read OPT1 against OPT4, then build the check |
+| 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 | changed code (not read) | read, then build |
+| 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 | two-byte BOOLEAN and enumerations (RM p.263) | data layout + code for two-byte values |
+| 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 | several modules in one object (not read probe by probe) | more than one module per unit |
+| 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 | (not read) | INISTACK later in the routine, also `INISTACK (stack)` |
+| 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21 | descriptor of each part into the frame (LADDR, length), `IF < GO`, then a move | part-to-part store |
+| 13 | Part of a part | K4P411, K4P412 | `W3 LADDR IND(B.24B)(W2)` ... `W SMOVE` / `BY SMOVE` | a part of a part |
+| 14 | A part as a store target with a value | QE31 | `W2 LADDR a(2); W3 := 3B; W3 + -1B; ... W4 := 11B; W4 SFILL` | fill a part |
+| 15 | Start values of arrays of arrays and BYTES arrays | QF36, QF37, QF42, QF43 | the data words in order, short rows filled with 0 | start value forms |
+| 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 | library marks in the NRF (not read) | NRF library marks |
+| 17 | EXPORT with ALIAS; ALIAS on a predeclaration | EXS04, QH01, QH02; QJ10 | names in the object (not read) | alias names |
+| 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 | (not read) | these headings |
+| 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 | `W1 := a; CALL rtn-routine,0B; IF K RET` - the store CALLS the routine with the value | binder: G takes the name as a call (fault candidate) |
+| 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 | QF20: `W1 := 5B; R := B.0B; R := R.10B; TOS := R.0B; RETK`; QM15, QO05: `W1 := 5B; SETK; JUMPG B.24B` | these exits |
+| 21 | ERRCODE outside ON...ENDON; a store into ERRCODE | QF19, QJ11; QE56 | `W MOVE B.14B,R.44B` (read the frame word); `W MOVE 5B,B.14B` | ERRCODE as the frame word B.14B |
+| 22 | SIZE of a type name / record | MD06, PKD01 | a constant (2, 1) | SIZE forms |
+| 23 | Packed layouts not measured | PKW01, PKW02, PKR02; PKR04 (packed array parameter); PKU03 (ADDR of a bit component); PKU11 (equivalence of another size) | data words / `BY2 LADDR R.1B` | BUGS.md A2 layout work |
+| 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 | (not read) | these imports |
+| 25 | INLINE routine with another heading word | QH05, QH06 | `W MOVE 4B,B.24B; W1 := IND(B.24B); W1 + 1B; GO +2; W1 =: n` | these INLINE forms |
+| 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14 | descriptor in the frame, `MULAD` | multi-dimension indexing |
+| 27 | INCASE range with an end not known at compile time | K4P397 | (not read) | read G 0800D190 |
+| 28 | REAL in this place | K4P323 | (not read) | read |
+| 29 | Inline assembly word with operands | ASP139 | `RPHS n` | BUGS.md A1 |
+| 30 | Error-recovery forms G compiles | ADP09 (`ADDR ia(2`), K4P268 (`ADDR(stack)`), QF09 (`ADDR (a + 1)`: value into a frame word, its address), STH12 (`1 =: monitor_call`), QE19 (`a:=:b=:a` in OUTPUT), QK42 (`)` alone) | QF09: `W1 := a; W1 + 1B; W1 =: B.24B; W2 LADDR B.24B; W2 =: p` | owner 2026-12-14: no error-parity hunt; QF09 is a real form |
+| 31 | Our back end stops | QK16 (jump-length table has no form for `+!:`), GEN28 (two BYTES compared whole, BUGS.md T8) | (not read) | back end |
+| 32 | nd500-as fails on our text | EXS05, QR01, QH13 (crash 139), QP01 (status 256) | - | read our .s |
+| 33 | Differs (22) | IL06, FWD07, IND03, K4P257, K4P401, NIC03, QD23, QD25, QD34, QF02, QG04, QM11, QE21, QE45, QF25 ($DATE, not a gap), QH09, QH16, QJ12, QK18, QM19, QN10, GEN23 | first difference in the table above | read each |
+
+Row 21 built on 2026-12-18 (ERRCODE as the frame word B.14B outside a handler, read and stored): QF19, QJ11, QE56
+have objects equal to G's. Rows 1 to 20 and 22 to 33 are still open.
+
+Row 7, read in G's OPT1 listing (2026-12-18): a constant index has no check (`7 =: b(1)`: `W1 := 1B; W MOVE 7B,b(W1)`).
+For a data-element index (`9 =: a(n)`, a(1:3)), the check comes first:
+`W COMP2 n,1B; IF < GO +13B; W COMP2 n,3B; IF <= GO +6B; W1 LIND W1,1B,0B; W2 := n; W MOVE 11B,a(W2)`.
+The data area is also 2 bytes longer (`DATA 0B` at 2322B); why was not read. Not built.
+
+The 11 built probes are NOT on `tests/bytes/MATCH` yet: every probe there must also have its real domain file
+in `tests/ndlink/whole`, and the domain files of the 2026-12-17 run differ from the ones kept so far in byte 1
+of the file header (03 there, 01 in a new oracle run of QF19 the same day, 00 in the kept files), while our
+linker writes 00. What sets that byte was not read. The real objects are in `tests/bytes/golden`.

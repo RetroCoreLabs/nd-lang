@@ -6170,6 +6170,16 @@ static int eval_node_leaf(emitter *em, const ir_expr *e, value *res)
         return 1;
     case IRX_CHANGE:
         return eval_change(em, e, res);
+    case IRX_MON_CALL:
+        /* the value of a MONITOR_CALL is W1 after the IF K RET (lower.c
+         * monitor_call_expr; tests/oracle exp QL06, dcl STL29: W1 =: n) */
+        if (!mon_call_plain(e))
+        {
+            return 0;
+        }
+        val_mon_call(em, e);
+        take(em, res, E_W1, 4);
+        return 1;
     default:
         return 0;
     }
@@ -8256,7 +8266,11 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
 static int mon_call_plain(const ir_expr *e)
 {
     int i;
-    if (!e->a || e->nargs > 64 ||
+    if (!e->a)
+    {
+        return e->nargs == 0; /* the bare name: CALL #MON_P,0B (STJ29) */
+    }
+    if (e->nargs > 64 ||
         !(e->a->kind == IRX_CONST || is_operand(e->a, 4) ||
           (e->a->kind == IRX_BITFIELD && plain_expr(e->a))))
     {
@@ -8383,9 +8397,14 @@ static void val_mon_call(emitter *em, const ir_expr *e)
     size_t used = 0;
     int i;
     int t;
-    int count = 1;
-    mon_call_number(em, e, src, sizeof src);
-    used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+    int count = 0;
+    if (e->a)
+    {
+        /* no number at all for the bare name: CALL #MON_P,0B (lower.c monitor_call_expr) */
+        mon_call_number(em, e, src, sizeof src);
+        used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+        count = 1;
+    }
     for (i = 0; i < e->nargs && i < 64; i++)
     {
         const ir_arg *a = &e->args[i];

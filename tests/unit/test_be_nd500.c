@@ -1988,6 +1988,64 @@ static void t_monitor_call(void)
     planc_source_free(source);
 }
 
+/* ERRCODE outside a handler is the frame word B.14B, read and written (PLANC-500 G,
+ * tests/oracle exp QF19 "W MOVE B.14B:S,R.44B:S", QE56 "W MOVE 5B,B.14B:S"). */
+static void t_errcode_outside_handler(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "5 =: ERRCODE\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w move $5,b.12\n"};
+    expect_program("errcode outside a handler", src, want, sizeof want / sizeof want[0]);
+}
+
+/* BIT_SIZE of an INTEGER data-element: the constant 32 (PLANC-500 G, tests/oracle dcl STL18:
+ * W MOVE 40B,n). */
+static void t_bit_size_of_integer(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : n\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "bit_size(n) =: n\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w move $32,d_N\n"};
+    expect_program("bit size of an integer", src, want, sizeof want / sizeof want[0]);
+}
+
+/* MONITOR_CALL as a value, and the bare name with no parameters (PLANC-500 G, tests/oracle
+ * exp QL06, dcl STL29, STJ29, STK29): the call as the statement is written, then W1 is the
+ * value; the bare name is CALL #MON_P,0B with no number. */
+static void t_monitor_call_value(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : n\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "MONITOR_CALL(n) =: n\n"
+                              "monitor_call + 1 =: n\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {
+        /* STL29: CALL #MON_P,1B,n; IF K RET; W1 =: n */
+        "        call ndlib_MON_P,$1,d_N\n"
+        "        if k ret\n"
+        "        w1 =: d_N\n",
+        /* STK29: CALL #MON_P,0B; IF K RET; W1 + 1B; W1 =: n */
+        "        call ndlib_MON_P,$0\n"
+        "        if k ret\n"
+        "        w1 + $1\n"
+        "        w1 =: d_N\n"};
+    expect_program("monitor call value", src, want, sizeof want / sizeof want[0]);
+}
+
 /* MONITOR_CALL with a value that is a call, and an ARRAY parameter beside it (card T7,
  * probe be/OE04, the real listing read in order). The number in the pair of W ADD2 B.10B
  * around the inner call is 24B + 4 * the number of the parameter, and an array - three words
@@ -3573,6 +3631,9 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.records_as_parameters", t_records_as_parameters},
     {"be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack},
     {"be_nd500.monitor_call", t_monitor_call},
+    {"be_nd500.monitor_call_value", t_monitor_call_value},
+    {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
+    {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},
     {"be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one},
     {"be_nd500.pointer_store_forgets_nothing", t_pointer_store_forgets_nothing},

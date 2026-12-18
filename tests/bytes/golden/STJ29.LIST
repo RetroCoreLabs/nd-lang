@@ -1,0 +1,35 @@
+     1          MODULE stj29
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          INTEGER : n
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+     4          PROGRAM : main
+     5          INISTACK stack
+     6          monitor_call =: n
+     7          ENDROUTINE
+                   7    2270B: (PMO,0)
+                   7    0B: (MSA,0)
+                   7    0B: (LDI,1) INIT 
+                   7    1B: (ADA,4) #DCLC+37'777775510B,
+                   7    5B: (LDI,1) 
+                   7    6B: (LDI,4) +0B,
+                   7    12B: (LDI,3) 2264B
+                   6    15B: (LDI,1) CALL 
+                   6    16B: (REF,0) #MON_P,
+                   6    22B: (LDI,1) 0B
+                   6    23B: (LDI,1) IF K  RET
+                   6    24B: (LDI,2) W1 =: 
+                   6    26B: (ADA,4) #DCLC+37777777774B
+                   7    32B: (LDI,6) CALL 37'0B,0B
+                   7    40B: (DMO,0)
+                   7    2270B: (PMO,0)
+                   7    40B: (FMO,4 #PCLC-32B)
+                   7    6B: (ADI,4) DATA (#DCLC)+24B
+                   7    12B: (DMO,0)
+     8          ENDMODULE
+                   8    2270B: (END,0)
+     9          

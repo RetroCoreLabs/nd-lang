@@ -2128,6 +2128,12 @@ static void gen_mon_call(cg *g, const ir_expr *e)
         refuse(g, "a monitor call with this many parameters");
         return;
     }
+    if (!e->a)
+    {
+        /* the bare name (lower.c monitor_call_expr): measured on the ND-500 object only */
+        refuse(g, "MONITOR_CALL with no parameters");
+        return;
+    }
     ops[count] = new_temp(g);
     if (e->a->kind == IRX_CONST)
     {
