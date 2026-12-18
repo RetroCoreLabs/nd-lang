@@ -174,6 +174,8 @@ typedef struct
     int modules_open;           /* MODULE statements read whose ENDMODULE is not read yet
                                         (end_command_on_f) */
     fe_node *outer_module;      /* the open MODULE of the outer level, or NULL */
+    int squeeze;                /* $OPTION SQUEEZE (not OFF) was read before the first
+                                        MODULE; the ND-500 only (directives.inc) */
     int library_mode;           /* the last $LIBRARY-MODE said ON; the ND-500 only
                                         (directives.inc) */
     int module_read;            /* 1: a MODULE statement has been read (08008E34 set to 1
@@ -13541,6 +13543,10 @@ static void parse_module(parser *p, fe_node *parent)
     if (p->modules_open == 1 && p->library_mode)
     {
         m->flags |= NF_LIBRARY_MODE; /* $LIBRARY-MODE ON before the outer module (CMD06) */
+    }
+    if (p->modules_open == 1 && p->squeeze)
+    {
+        m->flags |= NF_SQUEEZE; /* $OPTION SQUEEZE before the outer module (OPT2, QG11) */
     }
     if (p->real_double)
     {

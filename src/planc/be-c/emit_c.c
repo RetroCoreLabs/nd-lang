@@ -4051,6 +4051,10 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
         {
             refuse(g, "$LIBRARY-MODE ON (built for the ND-500 only)");
         }
+        if (u->squeeze)
+        {
+            refuse(g, "$OPTION SQUEEZE (built for the ND-500 only)");
+        }
         emit_declarations(g, u);
     }
 

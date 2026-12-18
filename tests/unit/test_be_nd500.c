@@ -2497,6 +2497,45 @@ static void t_library_mode(void)
     free(d);
 }
 
+/* $OPTION SQUEEZE (PLANC-500 G, tests/oracle pre OPT2, OPT6, OPT8, QG11;
+ * docs/measurements/cross-compiler-gaps-2026-12-17.md, row 8): G's objects for OPT2 ("ON"),
+ * OPT6 ("SQ ON") and OPT8 (the name alone) are byte for byte the object of OPT4, the same
+ * program without the option. The option takes no code of its own on the ND-500: the text
+ * with it is the text without it, before MODULE and inside it. */
+static void t_squeeze(void)
+{
+    static const char plain[] = "MODULE cmd\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER ARRAY : a(1:3)\n"
+                                "INTEGER : n\n"
+                                "PROGRAM : main\n"
+                                "  INISTACK stack\n"
+                                "  4 =: n\n"
+                                "  9 =: a(n)\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    static const char *const lines[] = {"$OPTION SQUEEZE ON\n", "$OPTION SQ ON\n",
+                                        "$OPTION SQUEEZE\n", "$OPTION SQUEEZE OFF\n"};
+    char *a = compile("squeeze: without", plain, strlen(plain), 1);
+    size_t i;
+    for (i = 0; i < sizeof lines / sizeof lines[0]; i++)
+    {
+        char src[600];
+        char *b;
+        snprintf(src, sizeof src, "%s%s", lines[i], plain);
+        b = compile("squeeze: with the option", src, strlen(src), 1);
+        if (a && b && strcmp(a, b) != 0)
+        {
+            printf("    squeeze: the text with %s is not the text without it; without:\n%s\n"
+                   "with:\n%s\n",
+                   lines[i], a, b);
+            ptest_failed_checks++;
+        }
+        free(b);
+    }
+    free(a);
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -4170,6 +4209,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.in_pointer_range", t_in_pointer_range},
     {"be_nd500.nested_modules", t_nested_modules},
     {"be_nd500.library_mode", t_library_mode},
+    {"be_nd500.squeeze", t_squeeze},
     {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.array_parts", t_array_parts},
     {"be_nd500.start_values_no_bounds", t_start_values_no_bounds},

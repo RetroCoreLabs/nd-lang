@@ -603,6 +603,11 @@ typedef enum
  * the lowering refuses a marked module that exports, the host and the ND-100 refuse it. */
 #define NF_LIBRARY_MODE 0x10000u
 
+/* N_MODULE, outer level only: $OPTION SQUEEZE (not OFF) was read before the module or while it
+ * was open, on the ND-500 (directives.inc option_command). PLANC-500 G's object is the one
+ * without the option (probes OPT2, OPT6, OPT8, QG11); the host refuses it by name. */
+#define NF_SQUEEZE 0x20000u
+
 struct fe_node
 {
     node_kind kind;

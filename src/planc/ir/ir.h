@@ -1220,6 +1220,10 @@ struct ir_unit
                                    CMD28, QG13), so the ND-500 back end writes nothing for it.
                                    The host and the ND-100 back ends refuse it by name: not
                                    measured there */
+    int squeeze;         /* $OPTION SQUEEZE covered the module (ND-500 only): PLANC-500 G's
+                                   object is the one without it (probes OPT2, OPT6, OPT8,
+                                   QG11), so the ND-500 back end writes nothing for it. The
+                                   host back end refuses it by name: not measured there */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

@@ -1693,3 +1693,15 @@ Ours: copied (src/planc/fe/lower.c std_bit; src/planc/be-nd500/regs.inc val_jump
 Not measured and refused by name: a store of anything but TRUE, a bit number that is not a constant in a store,
 a bit number that is an operation, BIT of anything but an INTEGER data-element. Measured on the ND-500 only;
 the ND-100 and the host refuse BIT by name.
+
+## $OPTION SQUEEZE changes nothing in PLANC-500 G's object
+
+- **Manual:** RM ND-60.117.5 (COMPILER COMMANDS, p.258-259): with `$OPTION SQUEEZE ON` "optimization of
+  memory requirements and execution speed will be attempted by the compiler"; the index names it
+  "option SQUEEZE, for code optimization on ND-100".
+- **Real PLANC-500 G:** the objects of probes pre/OPT2 (`SQUEEZE ON`), pre/OPT6 (`SQ ON`) and pre/OPT8 (the
+  name alone) are byte for byte the object of pre/OPT4, the same program without the option; pre/QG11 is
+  the object of the same program without it. G's $OPTION case 08002AE7 stores nothing (taken to be
+  SQUEEZE's case from the order of the names in G's table; see cross-compiler-gaps-2026-12-17.md row 8).
+- **Ours:** the ND-500 takes the option and changes nothing (src/planc/fe/directives.inc,
+  option_command). PLANC-100 F is not measured: the ND-100 and the host refuse the option by name.

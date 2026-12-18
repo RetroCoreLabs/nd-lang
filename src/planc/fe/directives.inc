@@ -994,9 +994,10 @@ static int names_option(const char *given, const char *full)
  *                          this option for every probe);
  *   ARRAY-INDEX-CHECK ON   the object is another one (probe OPT1 against OPT4): index
  *                          checks are compiled in (RM 11027);
- *   SQUEEZE ON             "optimization ... will be attempted" (RM 11010). One probe
- *                          gave the same object (OPT2); one probe is no rule, so it is
- *                          refused like an option that changes code;
+ *   SQUEEZE ON             "optimization ... will be attempted" (RM 11010). OPT2, OPT6,
+ *                          OPT8 give the object of OPT4 (no option), QG11 the object
+ *                          without it: taken on the ND-500 (below), refused on the
+ *                          ND-100 and the host (not measured there);
  *   BOOLEAN2-ENUMERATION2  taken by version G (OPT9) and listed by PLANC-100 F; what it
  *                          does is not measured, its name says it changes sizes: refused;
  *   a name cut short       is taken (OPT6, "SQ"); the option name alone, without ON or
@@ -1070,6 +1071,31 @@ static void option_command(parser *p, const planc_token *t)
         if (found == 2)
         {
             p->index_check = 0; /* G 08002AEB stores the state into bit 5 of 0800710C */
+        }
+        return;
+    }
+    if (found == 3 && p->lay->machine == 500)
+    {
+        /* SQUEEZE on the ND-500: G's objects for OPT2 ("ON"), OPT6 ("SQ ON") and OPT8 (the
+         * name alone) are byte for byte the object of OPT4, the same program without the
+         * option, and QG11 is the object of the same program without it too
+         * (docs/measurements/cross-compiler-gaps-2026-12-17.md, row 8). In G the $OPTION
+         * cases are entries 30-34 of the command jump table 080084E0 (file offsets
+         * 2F558-2F56B); the entry 08002AE7 jumps straight to the end of the command
+         * (08002B48, 08002BB8) and stores nothing, beside 08002AE9 (ARRAY-INDEX-CHECK, bit 5
+         * of 0800710C) and 08002AF5 (bit 11). That 08002AE7 is SQUEEZE's entry follows from
+         * the order of the names in G's table (2F170) and is not read from the matching
+         * code. G holds the text SQUEEZE OPTION GENERATES INCORRECT CODE FOR THIS ROUTINE
+         * (0800B83C, descriptor 0800BEC8, used at 08013EF6); when it is given is not read.
+         * The host keeps the option out by name (unit->squeeze, emit_c.c); PLANC-100 F is
+         * not measured, refused below. */
+        if (p->outer_module)
+        {
+            p->outer_module->flags |= NF_SQUEEZE;
+        }
+        else
+        {
+            p->squeeze = 1;
         }
         return;
     }

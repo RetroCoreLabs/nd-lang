@@ -850,7 +850,10 @@ static void t_commands_that_change_code_fail_the_compile(void)
         {"$OPTION ARRAY-INDEX-CHECK ON\n", 0, 1},  /* ND-500: built (OPT1, K4P197) */
         {"$OPTION ARRAY-INDEX-CHECK ON\n", 100, 0}, /* PLANC-100 F not measured */
         {"$OPTION ARRAY-INDEX-CHECK OFF\n", 0, 1}, /* OPT5 */
-        {"$OPTION SQ ON\n", 0, 0},                 /* OPT6: a short name is SQUEEZE */
+        {"$OPTION SQ ON\n", 0, 1},                 /* OPT6: a short name is SQUEEZE */
+        {"$OPTION SQUEEZE ON\n", 0, 1},            /* OPT2, QG11: the object without it */
+        {"$OPTION SQUEEZE\n", 0, 1},               /* OPT8 */
+        {"$OPTION SQUEEZE ON\n", 100, 0},          /* PLANC-100 F not measured */
         {"$OPTION OBLIST ON\n", 0, 1},             /* the listing */
         {"$LIST OFF\n", 0, 1},
         {"$EJECT\n", 0, 1} /* CMD09 */

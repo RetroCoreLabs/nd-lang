@@ -15282,6 +15282,10 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
         }
         lw->unit->library_mode = 1;
     }
+    if (module->flags & NF_SQUEEZE)
+    {
+        lw->unit->squeeze = 1; /* only the host back end reads it (it refuses) */
+    }
     check_imports(lw, module);
     lower_data(lw, module);
     resolve_inner_data_imports(lw);
