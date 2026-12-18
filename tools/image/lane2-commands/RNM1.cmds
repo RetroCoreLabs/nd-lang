@@ -1,0 +1,9 @@
+# RNM1 - UE-RENAME-A01 and UEER-RENAME-D00 as SYSTEM on lane 2: what they print and how long their 215B walk of
+# SYSTEM's objects takes (in sintranx they print nothing for 2.5 s and the test-system runner breaks them).
+# Run with ND_WORK_USER=SYSTEM, LANE2_FILES = the two programs from the test-system root:
+#   <root>/SYSTEM/UE-RENAME-A01.PROG=SYSTEM/UE-RENAME-A01:PROG <root>/SYSTEM/UEER-RENAME-D00.PROG=SYSTEM/UEER-RENAME-D00:PROG
+# docs/measurements/ue-rename-walk-2026-12-18.md
+^@	30	UE-RENAME-A01
+@|[:?] *$	300	
+@|[:?] *$	60	UEER-RENAME-D00
+@|[:?] *$	300	

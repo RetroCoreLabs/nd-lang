@@ -1,0 +1,132 @@
+% MNDIR - ND-100 probe: 50B OpenFile of a name whose directory is not entered (IN-CONV-XX-A03 gives
+% "(211229:F)IN-" type INIT with T 3 at 104160B). Per row: the letter, then " N" (P+1) and A, or " S", the file
+% number, then 43B CLOSE of it. a-c (211229:F)IN-:INIT with T 3, 1, 0; d (NOSUCH:SYSTEM)SINTRAN:DATA T 1;
+% e (211229:SYSTEM)SINTRAN:DATA T 1; f "(211229:F)NEWX":DATA T 2 (a new name); g SINTRAN:DATA T 1 (the control).
+START,  LDA     (TAB
+        STA     TP
+LP,     LDA I   TP
+        JAZ     FIN
+        STA     CH
+        JPL I   (NL
+        LDA     CH
+        JPL I   (OUT
+        MIN     TP
+        LDA I   TP
+        STA     NM
+        MIN     TP
+        LDA I   TP
+        STA     TY
+        MIN     TP
+        LDA I   TP
+        STA     CD
+        MIN     TP
+        LDX     NM
+        LDA     TY
+        LDT     CD
+        MON     50
+        JMP     NO
+        STA     RA
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDT     RA
+        MON     43
+        JMP     *+1
+        JMP     LP
+NO,     STA     RA
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JMP     LP
+FIN,    JPL I   (NL
+        MON     0
+TP,     0
+CH,     0
+NM,     0
+TY,     0
+CD,     0
+RA,     0
+)FILL
+TAB,    141
+        N1
+        TI
+        3
+        142
+        N1
+        TI
+        1
+        143
+        N1
+        TI
+        0
+        144
+        N2
+        TD
+        1
+        145
+        N3
+        TD
+        1
+        146
+        N4
+        TD
+        2
+        147
+        N5
+        TD
+        1
+        0
+N1,     '(211229:F)IN-'''
+N2,     '(NOSUCH:SYSTEM)SINTRAN'''
+N3,     '(211229:SYSTEM)SINTRAN'''
+N4,     '"(211229:F)NEWX"'''
+N5,     'SINTRAN'''
+TI,     'INIT'''
+TD,     'DATA'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
