@@ -3506,6 +3506,12 @@ static int routine_entry(cg *g, const ir_routine *rt, uint32_t demand)
             refuse(g, "a main program without INISTACK");
             return 0;
         }
+        if (rt->stack_again)
+        {
+            /* measured on PLANC-500 G only (ir.h, stack_again) */
+            refuse(g, "a second INISTACK in the main program (measured on the ND-500 only)");
+            return 0;
+        }
         out(g, "    (void)pb;\n");
         if (g->line_source != NULL && rt->stack_line != 0)
         {

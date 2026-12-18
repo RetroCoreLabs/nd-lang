@@ -2137,6 +2137,76 @@ static void t_nested_modules(void)
     free(as);
 }
 
+/* A second INISTACK straight after the first in the main program (PLANC-500 G, tests/oracle
+ * dcl INI08, STI10, STM03, STM10; docs/measurements/cross-compiler-gaps-2026-12-17.md,
+ * row 11): G compiles only the last one - INIT takes the array of the second INISTACK
+ * (STM10: a2, size 50B) and the first leaves no code. `INISTACK (stack)` is `INISTACK
+ * stack` (STM03). INISTACK after another statement, and a second INISTACK in a routine that
+ * is not the main program, were not measured: refused by name. */
+static void t_inistack_twice(void)
+{
+    static const char once[] = "MODULE stm10\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER ARRAY : a2(0:9)\n"
+                               "PROGRAM : main\n"
+                               "INISTACK a2\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char twice[] = "MODULE stm10\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER ARRAY : a2(0:9)\n"
+                                "PROGRAM : main\n"
+                                "INISTACK stack\n"
+                                "INISTACK a2\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    static const char paren[] = "MODULE stm10\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER ARRAY : a2(0:9)\n"
+                                "PROGRAM : main\n"
+                                "INISTACK a2\n"
+                                "INISTACK (a2)\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    static const char later[] = "MODULE stm10\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER : n\n"
+                                "PROGRAM : main\n"
+                                "INISTACK stack\n"
+                                "1 =: n\n"
+                                "INISTACK stack\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    char *a = compile("inistack twice: once", once, strlen(once), 1);
+    char *b = compile("inistack twice: twice", twice, strlen(twice), 1);
+    char *c = compile("inistack twice: in brackets", paren, strlen(paren), 1);
+    char *d = compile("inistack twice: after a statement", later, strlen(later), 0);
+    if (a && b && c && (strcmp(a, b) != 0 || strcmp(a, c) != 0))
+    {
+        printf("    inistack twice: the text is not the text of the last INISTACK alone; "
+               "once:\n%s\ntwice:\n%s\nin brackets:\n%s\n",
+               a, b, c);
+        ptest_failed_checks++;
+    }
+    if (a && !(strstr(a, "init d_A2,") && strstr(a, ":w,$40:b\n")))
+    {
+        /* G writes the size 40 as CD and one byte (STM10: "(LDI,2) 50B") */
+        printf("    inistack twice: the size of a 40-byte stack is not one byte; got:\n%s\n", a);
+        ptest_failed_checks++;
+    }
+    if (d)
+    {
+        printf("    inistack twice: INISTACK after a statement was compiled, it must be "
+               "refused (not measured); got:\n%s\n",
+               d);
+        ptest_failed_checks++;
+    }
+    free(a);
+    free(b);
+    free(c);
+    free(d);
+}
+
 /* $LIBRARY-MODE (PLANC-500 G, tests/oracle pre CMD06, CMD28, QG13, CMD11;
  * docs/measurements/cross-compiler-gaps-2026-12-17.md, row 16): over a module that exports
  * nothing G writes no library mark, the object is the one without the command, whether the
@@ -3866,6 +3936,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.in_pointer_range", t_in_pointer_range},
     {"be_nd500.nested_modules", t_nested_modules},
     {"be_nd500.library_mode", t_library_mode},
+    {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

@@ -1095,6 +1095,10 @@ struct ir_routine
                                    makes no ir_stmt: its code is the head of the routine, and
                                    with -g the ND-100 back end gives that head this line
                                    (BUGS.md P3) */
+    int stack_again;      /* the main program had a second INISTACK straight after the first;
+                                   stack is the array of the last one (PLANC-500 G, probes
+                                   INI08, STM10). Measured on the ND-500 without -g only:
+                                   with -g, and on the ND-100 and the host, it is refused */
     uint32_t param_bytes; /* a routine with a stack of its own that is not STANDARD:
                                    the bytes of its parameters and value slot. Its caller
                                    put them where the frame would have been on the old

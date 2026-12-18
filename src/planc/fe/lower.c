@@ -11968,6 +11968,16 @@ static int std_call_statement(lowerer *lw, const fe_node *e)
                    "something that is not an array of the module");
             return 1;
         }
+        if (lw->routine->stack && lw->routine->is_main && !lw->routine->body)
+        {
+            /* A second INISTACK straight after the first in the main program: PLANC-500 G
+             * compiles only the last one, INIT takes its array and the first leaves no
+             * code (probes INI08, STI10, STM03, STM10; real-compiler-faults.md). Measured on
+             * the ND-500 only; the ND-100 and host back ends refuse it (ir.h, stack_again). */
+            lw->routine->stack = var_of(lw, arr->sym);
+            lw->routine->stack_again = 1;
+            return 1;
+        }
         if (lw->routine->stack || (lw->routine->body && !lw->routine->is_main))
         {
             /* in a routine that is not the main program it is measured only

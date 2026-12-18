@@ -3247,6 +3247,12 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
  * form of debug_line. */
 static void debug_stack_line(emitter *em, const ir_routine *rt)
 {
+    if (em->debug && rt->stack_again)
+    {
+        /* which line G gives the INIT of a second INISTACK (ir.h, stack_again) with -g
+         * was not measured */
+        limit_hit("-g with a second INISTACK in the main program (not measured)");
+    }
     if (em->debug && rt->stack_line != 0)
     {
         out(em, "\t.stabd\t0104,0,0%" PRIo32 "\n", rt->stack_line);
@@ -3269,9 +3275,29 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
              * demand of the main program as a word, the size of the array as a halfword
              * (CP 2.1). */
         debug_stack_line(em, rt);
-        out(em, "        init %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp, rt->stack->name,
-            (uint64_t)demand, (uint64_t)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
-        late_mark(em, rt->stack->size <= 32767 ? 3 : 5); /* N21: mode byte + 2 or 4 bytes follow */
+        if (rt->stack->size <= 31)
+        {
+            /* G writes the size as the shortest constant (below); a size that fits the
+             * one-byte form (-32 to 31) was not measured in this place */
+            limit_hit("an INISTACK array of 31 bytes or less (the size form of INIT was not "
+                      "measured)");
+        }
+        if (rt->stack->size <= 127)
+        {
+            /* the size as CD and one byte: PLANC-500 G, probe STM10 (a2(0:9), 40 bytes:
+             * "(LDI,2) 50B", CD 28); 244 bytes and more are CE and two bytes (probes with
+             * a stack of 0:60, "(LDI,3) 364B") - the rule of raw_number */
+            out(em, "        init %s%s,$%" PRIu64 ":w,$%" PRIu64 ":b\n", em->dp,
+                rt->stack->name, (uint64_t)demand, (uint64_t)rt->stack->size);
+            late_mark(em, 2); /* N21: mode byte + 1 byte follow */
+        }
+        else
+        {
+            out(em, "        init %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp,
+                rt->stack->name, (uint64_t)demand, (uint64_t)rt->stack->size,
+                rt->stack->size <= 32767 ? "h" : "w");
+            late_mark(em, rt->stack->size <= 32767 ? 3 : 5); /* N21: mode byte + 2 or 4 bytes follow */
+        }
     }
     else
     {

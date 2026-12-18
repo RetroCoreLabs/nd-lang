@@ -315,7 +315,7 @@ each was not read yet.
 | 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 | changed code (not read) | read, then build |
 | 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 | two-byte BOOLEAN and enumerations (RM p.263) | data layout + code for two-byte values |
 | 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 | ONE module in the object (table below row 4) | BUILT 2026-12-18, the 6 objects equal G's |
-| 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 | (not read) | INISTACK later in the routine, also `INISTACK (stack)` |
+| 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 | all four are a second INISTACK straight after the first in the main program: ONE INIT with the array of the last one, the first leaves no code; `INISTACK (stack)` is `INISTACK stack`; INIT's size operand the shortest constant (STM10, 40 bytes: CD 28) (real-compiler-faults.md) | BUILT 2026-12-18, the 4 objects equal G's; INISTACK after another statement, a second one outside the main program, -g with a second one and a stack of 31 bytes or less refused by name (not measured) |
 | 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21 | descriptor of each part into the frame (LADDR, length), `IF < GO`, then a move | part-to-part store |
 | 13 | Part of a part | K4P411, K4P412 | `W3 LADDR IND(B.24B)(W2)` ... `W SMOVE` / `BY SMOVE` | a part of a part |
 | 14 | A part as a store target with a value | QE31 | `W2 LADDR a(2); W3 := 3B; W3 + -1B; ... W4 := 11B; W4 SFILL` | fill a part |

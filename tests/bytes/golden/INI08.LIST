@@ -1,0 +1,33 @@
+     1          MODULE probe
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          INTEGER : n
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+     4          PROGRAM : main
+     5            INISTACK stack
+     6            INISTACK stack
+     7            7 =: n
+     8          ENDROUTINE
+                   8    2270B: (PMO,0)
+                   8    0B: (MSA,0)
+                   8    0B: (LDI,1) INIT 
+                   8    1B: (ADA,4) #DCLC+37'777775510B,
+                   8    5B: (LDI,1) 
+                   8    6B: (LDI,4) +0B,
+                   8    12B: (LDI,3) 2264B
+                   7    15B: (LDI,2) W MOVE 7B,
+                   7    17B: (LDI,1) 
+                   7    20B: (ADA,4) #DCLC+37777777774B
+                   8    24B: (LDI,6) CALL 37'0B,0B
+                   8    32B: (DMO,0)
+                   8    2270B: (PMO,0)
+                   8    32B: (FMO,4 #PCLC-24B)
+                   8    6B: (ADI,4) DATA (#DCLC)+24B
+                   8    12B: (DMO,0)
+     9          ENDMODULE
+                   9    2270B: (END,0)
+    10          

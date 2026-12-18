@@ -4164,6 +4164,12 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
         refuse(em, "a main program without INISTACK");
         return start;
     }
+    if (rt->stack_again)
+    {
+        /* measured on PLANC-500 G only (ir.h, stack_again) */
+        refuse(em, "a second INISTACK in the main program (measured on the ND-500 only)");
+        return start;
+    }
     if (rt->stack->external || !rt->stack->is_array || rt->stack->lower != 0 ||
         rt->stack->elem_size != 2)
     {

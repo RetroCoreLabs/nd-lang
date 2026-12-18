@@ -1625,3 +1625,19 @@ PLANC-500 G, objects read group by group (gap list row 16, docs/measurements/cro
   on the first level in a module becomes a separate library module" - it does not except the PROGRAM.
 Ours: the first shape is copied (src/planc/fe/directives.inc, lower.c); CMD11, CMD07 and QG15 are refused by
 name (BUGS.md B32). Measured on the ND-500 only.
+
+## INISTACK twice at the start of the main program: only the last one is compiled (INI08, STI10, STM03, STM10, 2026-12-18)
+
+PLANC-500 G, listings and objects read (gap list row 11, docs/measurements/cross-compiler-gaps-2026-12-17.md).
+- `INISTACK stack` followed straight by `INISTACK a2` (STM10): the one INIT at the head of the program takes
+  `a2` and its size; the first INISTACK leaves no code at all. Two of the same array (INI08, STI10) give the
+  object of one. RM ND-60.117.5 section 8.6 (p.175) says the array "will remain the current stack until another
+  INISTACK invocation" - a second invocation as a run-time step; G folds it into the INIT instead.
+- `INISTACK (stack)` (STM03) is `INISTACK stack`; the manual gives only the form without brackets.
+- The size operand of INIT is the shortest constant: 40 bytes (STM10, `a2(0:9)`) is CD and one byte
+  (`(LDI,2) 50B`), 244 bytes and more are CE and two bytes, as in every other word G writes.
+Ours: copied for a second INISTACK before any other statement of the main program (src/planc/fe/lower.c,
+ir.h stack_again; src/planc/be-nd500/emit.c write_entry). Not measured and refused by name: INISTACK after
+another statement, a second INISTACK in a routine that is not the main program, -g with a second INISTACK,
+a stack of 31 bytes or less. Measured on the ND-500 only; the ND-100 and the host back ends refuse a second
+INISTACK by name.
