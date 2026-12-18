@@ -187,6 +187,7 @@ SECTIONS = [
         "docs/plan-sintran-commands.md",
         "docs/sintran-commands-manual-differences.md",
         "docs/xmsg-kernel-architecture-2026-12-13.md",
+        "docs/nd1xx-machine-setting-2026-12-18.md",
     ]),
 ]
 
