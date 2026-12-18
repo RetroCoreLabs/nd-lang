@@ -117,11 +117,11 @@ From the carve and the manuals, nothing run:
   carve's table read for it.
 
 **Still to measure before coding:**
-1. A second SCSI disc of another size: the MB rounding, and 245B for T 2. Not possible yet (section 5): the
-   control record cannot be changed by hand.
+1. 245B for T 2 (a second SCSI directory entered at once): not possible on this pack, which takes one SCSI unit
+   (section 6). The MB rounding is settled (section 6).
 2. A disc entered with subunits (`DISC-2-SCSI-1`): asked, section 5; a disc that takes subunits is still needed.
-3. The largest directory a SCSI disc may hold (section 3). Same blocker as item 1.
-4. What flags bit 4 is. Not run.
+3. Using pages above the drive's end on a directory that claims more (section 6): not run. A larger drive needs
+   nd100x to offer one.
 
 ## 5. Second run, 2026-12-18 (lane B): another size cannot be made by hand
 
@@ -153,12 +153,63 @@ What this shows:
   ERROR, so word 0 (`080054d9`) is most likely a checksum of the block, not a fixed value. Where the check is
   made is NOT VALIDATED: a search of nd100x's SCSI disc code (`src/devices/scsi`) finds no checksum, so it is
   most likely SINTRAN's (the function-42 control-record read); the carve of that code settles it and gives the
-  algorithm. Until then a control record for another size cannot be made, and items 1 and 3 stay open.
-- **The 125 MB comes from the control record, not from the disc's capacity:** 122072 blocks x 1024 =
-  125.0 million bytes, while the whole disc (129312 blocks) would be 132.
+  algorithm. (Settled in section 6: the check is SINTRAN's, an XOR of the 512 words.)
+- ~~The 125 MB comes from the control record~~ **WRONG, corrected in section 6:** it comes from the directory's
+  "Pages Available" in the NDFS master area, not from the control record.
 - The hand-made discs: `ndtool --create custom --pages 40000 --boot scsi`, the file grown to UHLIM plus the real
   disc's 7240 spare blocks, and the real control record copied to its last block with UHLIM and the spare
   extents moved. They tell nothing beyond the checksum finding above.
+
+## 6. Third run, 2026-12-18 (lane B): the control record's check, the size printed, the limits
+
+**How SINTRAN checks the control record** (carved `065-S3SIPIT`, NDInsight
+`SINTRAN/Devices/SCSI/SCSI-DISKLAYER-CONTROL-RECORD-PSEUDOCODE.md` section 7b, re-read here):
+- the 16-bit words of the last block are XORed together and the result must be 0; NPART, the high byte of word 0,
+  must be 3 to 10; otherwise the record is refused (T := 11B, NOCRC) and ENTER-DIRECTORY prints TRANSFER ERROR;
+- the loop count is the cell `060007`, read by `057677 LDA 110` (057677 + 110 = 060007). The carved listing has
+  `060007 177000`, which is -512: all 512 words, the whole 1024-byte block. (The write-up had this cell as not
+  checked; the listing line settles it.)
+- On the real block: the 512 words XOR to 0, NPART = 8, and word 1 (`052331` = 0x54D9) is the word that makes the
+  XOR 0. So word 0x54D9 is not a magic number; it closes the checksum.
+- **Checked on the machine:** the real disc with one byte of the zero tail changed and word 1 made to close the XOR
+  again enters (run D); the same byte change without that gives TRANSFER ERROR (section 5). A program that makes
+  the record, run with the real size, gives back the real image byte for byte.
+
+**Where the printed size comes from.** With the control record's partition-0 size changed to 125500 blocks
+(62750 pages) and the checksum closed, the disc still printed `** 125 MB **` (run E). The size printed is the
+directory's **Pages Available** (NDFS page 0, bytes 7DC-7DF hex, with its additive checksum at 7D0;
+norskdata-ndfs `docs/NDFS-FORMAT.md`). Discs made from the real one with Pages Available and the control record
+both set to N pages (both checksums closed; the real 126 MB file, so the drive is unchanged):
+
+| Pages | N x 2048 bytes | Printed | Rounded | 2^20 units |
+|---|---|---|---|---|
+| 61036 (the real disc) | 125,001,728 | `** 125 MB **` | 125 | 119 |
+| 62750 | 128,512,000 | `** 128 MB **` | 129 | 122 or 123 |
+| 65535 | 134,215,680 | `** 134 MB **` | 134 | 127 or 128 |
+| 65536 | 134,217,728 | `** 134 MB **` | 134 | 128 |
+| 131072 | 268,435,456 | `** 268 MB **` | 268 | 256 |
+| 1000000 | 2,048,000,000 | `** 2048 MB **` | 2048 | 1953 |
+
+**The MB number is pages x 2048 / 1,000,000, cut off** (62750 settles it: rounding would give 129, 2^20 units 122
+or 123).
+
+**The largest directory:** every size above entered, up to 1,000,000 pages (more than 16 bits, and more than
+the drive holds: SINTRAN does not compare Pages Available or the control record with the drive's READ CAPACITY
+at ENTER-DIRECTORY). What happens when a page above the drive's end is used was not tested. A real larger drive
+cannot be run: nd100x has one ND SCSI drive, the Micropolis 1375-ND, 898 x 8 x 18 blocks of 1024 bytes, whatever
+the image file's size (`src/devices/scsi/disk_scsi.c`). An image file grown past that (runs A, G, H) gives
+TRANSFER ERROR, because the drive's last block, where SINTRAN reads the control record, stays at 129311.
+
+**Flags bit 4:** "SCSI disk", in the manual's list for GetNameEntry (ND-860228.2 page 256): bit 10 EEC disks,
+bit 4 SCSI disk, bits 2-0 the most subunits (001 = one). The measured flags fit it exactly: SMD 2001B = EEC + one
+subunit; SCSI 2021B = EEC + SCSI disk + one subunit.
+
+**Unit to SCSI ID:** on this pack, SINTRAN refuses unit 1 of DISC-SCSI-1 itself. `ENTER-DIRECTORY
+SCSI-PACK,DISC-SCSI-1,1` gave TRANSFER ERROR with the real disc alone at SCSI ID 1, and with discs at ID 0 and 1.
+With nd100x's `--scsi-debug` the SCSI log had no line after the controller's start-up (40 lines), while
+unit 0 in the same machine gave 119,689 lines, 245 of them naming target 0. So unit 1 never reaches the
+emulator, and which SCSI ID a second unit would use cannot be measured on this pack. Only one SCSI disc per
+controller is usable on it.
 
 ## Files
 
