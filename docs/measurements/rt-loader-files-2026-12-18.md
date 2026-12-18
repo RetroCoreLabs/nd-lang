@@ -96,7 +96,7 @@ The REGSA record before and after CHANGE-RT-DESCRIPTION: `011024 072301 000000 0
 
 ## 4. What ndmonlib now keeps (option 1)
 
-ndmonlib (`src/support/mon_rt.c`, `mon_rt_store_save`; test `test_rt_loader` `kept_between_starts`, 4 checks
+ndmonlib 01aba5f and f923689 (`src/support/mon_rt.c`, `mon_rt_store_save`; test `test_rt_loader` `kept_between_starts`, 4 checks
 failed before the code): after each RT LOADER line the loader's work is written to the SINTRAN root:
 
 - `SINTRANX/RT-LOADER.json`: each RT program's place, name, RT description address, INITIAL line (segments one
@@ -105,7 +105,9 @@ failed before the code): after each RT LOADER line the loader's work is written 
 - `SINTRANX/RT-LOADER/<segment in octal>.WORDS` and `<segment>-UPPER.WORDS`: the segment's words, written only
   when they changed; files of a released segment are removed.
 
-At the first use after a start the file is read back. Programs start PASSIVE with ACTUAL 0B 0B 0B 0B 0 0B,
+At the first use of the table after a start the file is read back, once; the root must be set by then, as
+sintranx does (its `core_start_call` sets the root before `mon_init`). Setting the RT host reads nothing
+(f923689: in 01aba5f it read the file, and the release build of `test_host_services` crashed). Programs start PASSIVE with ACTUAL 0B 0B 0B 0B 0 0B,
 never started, CPU time 0 and registers 0, as RTP4 showed. A line whose work cannot be written stops by name.
 What is not kept, because lane 2 does not show it on the pack or it was not measured: the run state (actual
 line, started, CPU time, registers, REPEAT), RTOFF, the user who started it, the RT account block and
