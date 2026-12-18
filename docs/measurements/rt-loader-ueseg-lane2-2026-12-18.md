@@ -1,10 +1,11 @@
 # RT LOADER for User Environment's UEXPS on lane 2 (2026-12-18)
 
-Two runs on lane 2 (`tools/image/lane2-commands.sh`):
+Three runs on lane 2 (`tools/image/lane2-commands.sh`):
 - the base pack is `~/core36-work/wp2/ND5000.IMG`;
 - the work user is SYSTEM;
-- `UE-PSERVER-C03:PROG` was put on SYSTEM. It is a two-bank :PROG: Bank 1 is 0 to 76762B, Bank 2 is
-  0 to 153430B.
+- `UE-PSERVER-C03:PROG` was put on SYSTEM. It is a two-bank :PROG: Bank 1 is 0 to 153430B, Bank 2 is
+  0 to 76762B (header words 2 to 5, read 2026-12-18 in run UE3's check; an earlier version of this page had
+  them the other way round).
 
 The lines are those of `xmsg-200b-plan-2026-12-18.md` section 9, step 2.
 
@@ -67,17 +68,65 @@ segments before it. The number comes from SINTRAN's own segment file.
   - UESEG, ring 0, gave RING 0 here.
 
   This is read from those two cases only.
+- WRITE-SEGMENT of a segment with words (ndmonlib e64411a): the table as run UE1 printed it, with the
+  MASS ADDR. column taken from sintranx's own count of segment-file pages (Ronny's answer to question 11 of
+  `test-system-layout-2026-12-13.md`), given at END-LOAD and kept in the RT loader's file.
+
+## Run UE3: where RT UEXPS fails (page faults logged)
+
+Same lines as UE1, with nd100x started with `--trace-nd110=<file>`, which writes one line for every page
+fault: the address, the hardware page table, the page, the kind of access (4 fetch, 1 read, 2 write) and P.
+The console gave the same report as UE1 (`15B:16B`, `UEXPS.47326B`, `Page number...........277B`).
+
+UEXPS's page faults, all on level 1, in order (P is the address after the instruction for a read, the
+instruction itself for a fetch):
+
+| address | table | page | access | P |
+|---|---|---|---|---|
+| 000000 | 2 | 0 | fetch | 000000 |
+| 042516 | 2 | 17 | read | 000016 |
+| 026524 | 2 | 11 | read | 000037 |
+| 020040 | 2 | 8 | read | 000102 |
+| 052505 | 2 | 21 | read | 000135 |
+| 047055 | 2 | 19 | write | 000143 |
+| 002000 ... 044000 | 2 | 1 to 18 | fetch, one each | the same address |
+| 066440 | 2 | 27 | read | 047317 |
+| **177777** | **2** | **63** | **read** | **047327** |
+
+What this shows, each point checked against the file `UE-PSERVER-C03:PROG` (header: Bank 1 words
+0..153430B, Bank 2 words 0..76762B):
+
+- **Hardware page table 2 holds Bank 2, from address 0.** The instructions just before each read fault
+  are memory reads in Bank 2 (`LDT I ,B 124` at 15B, `LDT I ,B 107` at 36B, `AND I 142` at 47316B,
+  `AND I ,B 145` at 47326B), while Bank 1 has jumps and skips there (`JMP 10` at 15B, `JMP 3` at 36B), which
+  read nothing. Bank 1 at 47326B is `SUB I 64`, whose pointer word is 5, not 177777.
+- **So UEXPS, started at 0 with NPIT 2, runs Bank 2, and Bank 2 is not code.** It holds a header and
+  message texts (`C03`, `SYSTEM`, `UE-ERMSG-E...`). The reads at 42516B, 26524B, 20040B and 52505B are text
+  read as addresses ("EM"-like, "-T", two spaces, "UE").
+- **Page 277B is hardware page table 2, page 77B**: SINTRAN numbers the pages of all page tables as one
+  row, 100B to 177B table 1, 200B to 277B table 2. The read at 177777B is in it.
+- **Why it is outside the segment.** WRITE-SEGMENT shows UESEG as 0..277777B: 140B pages, Bank 1 on pages
+  0 to 77B (table 1), Bank 2 on pages 100B to 137B (table 2, pages 0 to 37B; Bank 2 ends at 76762B, page
+  37B). Table 2's page 77B would be the segment's page 177B, past its last page 137B. The page 27B read at
+  47317B (segment page 127B) was inside and was served.
+- The RT description gives APIT 1, yet every data read and write of UEXPS faulted in table 2. This fits
+  probe PTA (`test-content-lane2-2026-12-17.md` section 11): status bit 0 is 0 when a program starts, so
+  its data goes through the normal page table until the program sets it. Whether UEXPS's own references
+  would have set it was not read.
+
+Built from run UE3 (each with a test that failed first):
+
+- ndmonlib 0f474d9: RT of a program on one segment holding two banks, NPIT 2 and APIT 1, goes to the host
+  (other page tables with a second bank still stop by name).
+- sintranx: the RT host maps the second bank in the normal page table and the first bank in the alternative
+  one (test `run/rt_two_banks`, ring 0: a program at 2000B in the second bank reads the second bank's word).
 
 ## Not built
 
-- **WRITE-SEGMENT of a segment with words.** The MASS ADDR. column is the segment's page in
-  SINTRAN's segment file, which sintranx does not have. Question 11 of
-  `test-system-layout-2026-12-13.md` (a segment-file page counter of sintranx's own, or leave it
-  stopped) has no answer yet, so it still stops by name.
-- **RT UEXPS** (NPIT 2, APIT 1, one segment holding a second bank). To match lane 2 the host must:
-  - map the segment as SINTRAN does;
-  - run UE-PSERVER-C03 until it fails at 47326B;
-  - print the "Outside segment bounds" report for an RT program. sintranx does not print that
-    report yet (sintranx BUGS.md, the `15B:16B` note).
-
-  Still stopped by name.
+- **The "Outside segment bounds" report for an RT program.** With the banks mapped, UEXPS now meets the
+  page fault where lane 2 did (table 2 page 77B is not mapped). The page in the report is the hardware's
+  page-status word's low ten bits (page table << 6 | page: 2 << 6 | 77B = 277B). nd100x's run library
+  still ends the program with its own "page fault at P=..." stop text, and sintranx does not print the
+  report (`ERROR   * 15B:16B * <date> * UEXPS.47326B`, `SINTRAN III Runtime System`, `Outside segment
+  bounds`, `Page number...........277B`; sintranx BUGS.md, the `15B:16B` note). Also not read: whether the
+  P printed (47326B, the instruction) is the run library's fault P or one less.
