@@ -34,6 +34,11 @@ setting in the system's settings window.
   foreslår jeg at du begynner med spillet Othello", where the 48-bit machine says Mastermind), then ran 516 million
   instructions in 65 s with no output and no error, until ESCAPE (`USER BREAK AT 140003B`). SPILL-32 on the same
   32-bit machine and SPILL-48 on the 48-bit machine both reach the game menu.
+- **IDB-XREF needs 32 (a real program, not a game; measured 2026-12-18).** `(SYSTEM)IDB-XREF:PROG` in the test root
+  turns its XMSG status into text with floating-point instructions (NLZ, FDV, DNZ). With fpu 32 (cpu 100 or 120) it
+  prints `" A-DBSERV-IN ", status is  2`, as lane 2 (fpp 32) does; with fpu 48 it prints a 0 byte where the `2`
+  belongs. Memory dumps at the digit on both showed no other difference (ndmonlib BUGS M165, closed). A candidate for
+  the per-file override.
 
 The owner's answer to test-system-layout question 26 (2026-12-18): "There should be a global setting for what
 ND-1xx runs as: CPU 100/110/120 (default 100), MMU1 or MMU2 (default MMU2), FPU 32 or 48 (default 48). FPP code
