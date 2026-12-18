@@ -1,0 +1,15 @@
+# RTP1: what the RT LOADER writes to the pack (question 27, rt-loader-files-2026-12-18.md). REGSA is the
+# lane-2 BRF of sintranx src/tests/data. The run keeps OUT-DIR/ND5000.IMG; compare it with the base pack.
+# Needs LANE2_FILES: REGSA:BRF as SYSTEM.
+LOADER	60	RT-LOADER
+\*	30	NEW-SEGMENT 135,2,,,
+ADDRESS	30	DECLARE-PROGRAM REGSA
+\*	30	
+\*	60	LOAD REGSA,135,
+\*	60	END-LOAD
+\*	30	DEFINE-SEGMENT-NAME RTPSEG,135
+\*	30	LIST-SEGMENT-NAMES
+\*	30	
+\*	30	WHAT-IS REGSA
+@	30	EXIT-LOADER
+@	30	LIST-RT-DESCRIPTION REGSA

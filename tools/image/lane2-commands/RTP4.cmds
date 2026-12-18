@@ -1,0 +1,8 @@
+# RTP4: started from the pack RTP3 left (ND_BASE_IMAGE = its ND5000.IMG): does the RT description of REGSA,
+# made with CHANGE-RT-DESCRIPTION and started once, survive SINTRAN being started again? (question 27)
+@	30	LIST-RT-DESCRIPTION REGSA
+[0-7]{6} [0-7]{6} [0-7]{6} [0-7]{6} [0-7]{6} [0-7]{6}	30	RT REGSA
+LOADER	60	RT-LOADER
+\*	30	WHAT-IS REGSA
+\*	30	WHAT-IS RTPSEG
+@	30	EXIT-LOADER
