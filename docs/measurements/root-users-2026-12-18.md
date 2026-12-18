@@ -423,3 +423,20 @@ UEER-RENAME-D00 on other terminals then met it in their 215B walk. 215b-access-2
 open; ndmonlib 8047edb builds it.
 
 The group root copies were deleted after this write-up (6.8 GB); the results, logs and MON logs are kept.
+
+## Round 28
+
+Round 28 (`~/ts28-work`), all 253 rows, on sintranx fe524fb as built at 20:52 (ndmonlib c866050, with 0208e03 and
+8047edb in it; nd100x 9a0c0ee). Counts, round 27 -> round 28: phase 1 to 4 the same; phase 5 starts 55 -> 57, stops on a
+file 19 -> 19, prints nothing 49 -> 51, a part not built 14 -> 9, SINTRAN error 1 -> 2.
+
+| Row | Round 27 | Round 28 |
+|---|---|---|
+| SSY-SERVER-A05 (ND-OPERATIONS) | 215B from a user other than SYSTEM | starts: "SPRINT server error: 56 (octal)" |
+| UE-INSTALL-C | 215B of a file open with code 0 | starts: "starting the installation procedure", FILE ALREADY EXISTS, then DIRECTORY NOT ENTERED for "(210518:FL-US)UE-INSTALL:PROG" and "(210518:FL-US)UE-INSTAL:COM" |
+| UE-PSERVER-C03 (USER-ENVIRONMENT) | 105B stop | SINTRAN error: "Cannot open the error message file: UE-ERMSG-EN-D:ERR", status 56, then ERROR 00 AT 146252 ILLEGAL MONITOR CALL 105, as lane 2 answers |
+| UE-RENAME-A01, UEER-RENAME-D00 | 215B of another terminal's open | print nothing (the runner's USER BREAK) |
+| IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02 | 50B stop | 50B stop, now named: directory 211229 (211224, 210319) not entered (026B), its answer not measured |
+| ND-500-MON-J | 60B function 170B stop | the same call, the stop text changed |
+
+The group root copies were deleted after this write-up; results, logs and MON logs are kept.
