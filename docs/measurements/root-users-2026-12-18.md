@@ -371,3 +371,34 @@ New users (not in the root before): CVS, N500-USER-TEST, ND5000-SEMICS, NT-NETAD
 | UE-RUN-C03:PROG | USER-ENVIRONMENT | real disc, another version: USER-ENVIRONMENT[110.2:UE-RUN-C02] | VALIDATED (other version) |
 | UE-RUN-NO-B02:PROG | USER-ENVIRONMENT | same product as UE-*-C03, which disc 110.2 keeps in USER-ENVIRONMENT | NOT VALIDATED (Norwegian version on no disc) |
 
+
+## The move, and round 26 after it
+
+Done 2026-12-18 on `~/sintranx-test/root`, with no sintranx running on it (pgrep). Backup first: the whole root as
+`~/sintranx-test/ARCHIVE/root-before-user-move-2026-12-18.tar.gz` and the row list as
+`ARCHIVE/rows.tsv-before-user-move-2026-12-18`. 138 files moved with their `.xat` side files. The 6 new users went into
+the lowest free user indexes (7, 21, 22, 23, 29, 30), with their pages used and 100 more reserved. A target that
+already counted pages had the moved pages added. SYSTEM had no pinned object numbers for any moved file.
+`ndfs.object_blocks` 4 for SYSTEM was recorded before this (ndmonlib a516c9f reads it). 46 rows of
+`~/ts14-evidence/rows.tsv` now run as the new user. SYSTEM now holds 212 files.
+
+Round 26 (`~/ts26-work`), all 253 rows. The binary is `~/repos/sintranx/build/sintranx` as built at 16:36 by another
+session, which is newer than round 25's. So a change below is the root move only where the row's user changed or its
+answer depends on SYSTEM's files. Counts, round 25 -> round 26: phase 1 to 4 the same; phase 5 starts 53 -> 57, stops on
+a file 22 -> 20, prints nothing 52 -> 49, a part not built 8 -> 11, SINTRAN error 3 -> 1.
+
+| Row | User now | Round 25 | Round 26 | Why |
+|---|---|---|---|---|
+| SPILL-48 | GAMES | SINTRAN error | starts | moved: GAMES holds the files it opens |
+| STAR-TREK | GAMES | prints nothing | starts (asks the terminal type) | moved |
+| SYSTEM-CONFIG | N500-USER-TEST | N500M 60B function 23B stop | starts ("You must logg into user SYSTEM to verify ND500") | moved: as a user other than SYSTEM it does not ask the ND-500 |
+| UE-INSTALL-C | SYSTEM | starts ("You must delete 4 file(s) from the Sintran user SYSTEM") | stop by name: 215B of SYSTEM's object 312B, a file open with an access code other than 1 or 2 | SYSTEM now has free entries, so the installer goes on to the next unmeasured case |
+| UE-RENAME-A01, UEER-RENAME-D00 | SYSTEM | prints nothing | stop by name: 215B of SYSTEM's object 312B, a file another terminal has open | SYSTEM's numbering changed; which file 312B was is NOT VALIDATED (each group's root copy is deleted after its group) |
+| SSY-SERVER-A05 | ND-OPERATIONS | starts | stop by name: 215B from a user other than SYSTEM | moved: 215B as another user was never measured |
+| UE-PSERVER-C03 | USER-ENVIRONMENT | SINTRAN error | stop by name: 105B from a program that is not an RT program | moved: the user it runs as changed |
+| IDB-XREF | SYSTEM | XRMTL stop | starts | the newer binary (XRMTL built), not the move |
+| IN-CONV-XX-A03, IN-NLL-XX-H02 | SYSTEM | stops on a file | starts (the same NO SUCH FILE NAME text) | classification; not looked at |
+
+No row went from an answer to a wrong answer. Five rows now stop by name at a case that was never measured, where
+they printed something before: 215B as another user, 215B of an open file (two kinds), and 105B. Those are the next
+measurements on lane 2.
