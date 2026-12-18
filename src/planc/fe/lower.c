@@ -12646,9 +12646,211 @@ static void lower_assert_statement(lowerer *lw, const fe_node *n)
     emit_label(lw, ok, n);
 }
 
+/* The index lists of a statement read under $OPTION ARRAY-INDEX-CHECK ON (NF_INDEX_CHECK),
+ * not those of the statements nested in it (they are lowered as statements themselves).
+ * Returns how many there are; the first `cap` go into `out`. */
+static uint32_t checked_indexes(const fe_node *n, const fe_node **out, uint32_t cap, uint32_t have)
+{
+    uint32_t k;
+    if (!n || n->kind == N_BLOCK || n->kind == N_ROUTINE)
+    {
+        return have;
+    }
+    if (n->kind == N_INDEX && (n->flags & NF_INDEX_CHECK))
+    {
+        if (have < cap)
+        {
+            out[have] = n;
+        }
+        have++;
+    }
+    for (k = 0; k < n->nkids; k++)
+    {
+        have = checked_indexes(n->kids[k], out, cap, have);
+    }
+    return have;
+}
+
+/* Does the index list need a test: an index that is no constant, or a constant outside its
+ * bounds? 0 when every index is a constant inside the bounds of its dimension (or the array
+ * has no known bounds - then index_check_statement refuses it if a test is needed). */
+static int needs_index_test(const fe_node *ix)
+{
+    const fe_sym *arr = ix->nkids > 0 && ix->kids[0] && ix->kids[0]->kind == N_NAME ? ix->kids[0]->sym : NULL;
+    uint32_t k;
+    for (k = 1; k < ix->nkids; k++)
+    {
+        int32_t v;
+        if (!const_int(ix->kids[k], &v))
+        {
+            return 1;
+        }
+        if (!arr || k - 1 >= (uint32_t)arr->nbounds || v < arr->bound_lo[k - 1] ||
+            v > arr->bound_hi[k - 1])
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/*
+ * $OPTION ARRAY-INDEX-CHECK ON: THE TEST OF THE INDEXES COMES IN FRONT OF THE STATEMENT
+ *
+ * Rule: for an element whose index list needs a test (needs_index_test), the statement is
+ *   preceded by, dimension by dimension in the order written:
+ *     an index that is a data-element x with bounds lo:hi:
+ *       W TEST x ; IF < GO T          (lo = 0)    or  W COMP2 x,lo ; IF < GO T
+ *       W COMP2 x,hi ; IF <= GO ok    (the last test)  or  IF > GO T  (a later one fails)
+ *     a constant outside its bounds:  GO T (written where its test would stand)
+ *   then T: W1 LIND W1,1B,0B (IRS_INDEX_TRAP) and ok:. A constant inside its bounds gets no
+ *   test, and the element itself is then reached as without the option.
+ * Why: that is what PLANC-500 G writes (RM ND-60.117.5 p.262: "each access to an array
+ *   element will be checked at either compile time or during execution"; UG p.150).
+ * Evidence: G's listings of tests/oracle dcl K4P193 (a(2) of a(0:3): no test), K4P197
+ *   (a(n) =: n: W TEST n; IF < GO 13B; W COMP2 n,3B; IF <= GO 6B; W1 LIND W1,1B,0B;
+ *   W1 := n ...), K4P227 (a(5,n) of a(0:2,0:3): GO 23B to the LIND first), K4P228
+ *   (a(n,5): W COMP2 n,2B; IF > GO 2B, straight into the LIND), pre OPT1 (9 =: a(n) of
+ *   a(1:3): W COMP2 n,1B; IF < GO; ... W2 := n; 7 =: b(1): no test). All five objects are
+ *   G's byte for byte.
+ * Limit: only these forms are built, everything else is refused by name: one element with
+ *   a test in the statement, the statement a store whose value or target is that element,
+ *   the array a data-element of the module, the index a data-element INTEGER of the module
+ *   or a constant, one index that is no constant, and at most one constant outside its
+ *   bounds. Where G puts the test inside a longer expression is not measured.
+ */
+static int index_check_statement(lowerer *lw, const fe_node *n)
+{
+    const fe_node *ix[2];
+    const fe_node *ix0;
+    const fe_node *e;
+    const fe_node *what = NULL;
+    uint32_t count = checked_indexes(n, ix, 2, 0);
+    uint32_t k;
+    uint32_t i;
+    int nvar = 0;
+    int nbad = 0;
+    int bad_first = 0;
+    int trap;
+    int ok;
+    ir_expr *x = NULL;
+    int32_t lo = 0;
+    int32_t hi = 0;
+    const fe_sym *arr;
+    ir_expr *el;
+    int needed = 0;
+
+    for (i = 0; i < count && i < 2; i++)
+    {
+        if (needs_index_test(ix[i]))
+        {
+            needed++;
+            what = ix[i];
+        }
+    }
+    if (count > 2)
+    {
+        needed = 2; /* not counted further: more than one is refused anyway */
+    }
+    if (needed == 0)
+    {
+        return 1; /* every index a constant inside its bounds: no test (K4P193, OPT1) */
+    }
+    if (needed > 1)
+    {
+        refuse(lw, n, "$OPTION ARRAY-INDEX-CHECK: more than one element with a test in one "
+                      "statement (not measured)");
+        return 0;
+    }
+    ix0 = what;
+    e = n->kind == N_EXPR && n->nkids ? n->kids[0] : NULL;
+    if (!e || e->kind != N_STORE || e->nkids != 2 || (e->kids[0] != ix0 && e->kids[1] != ix0))
+    {
+        refuse(lw, ix0, "$OPTION ARRAY-INDEX-CHECK: the test of an element that is not the "
+                        "whole value or target of a store (not measured)");
+        return 0;
+    }
+    arr = ix0->kids[0] && ix0->kids[0]->kind == N_NAME ? ix0->kids[0]->sym : NULL;
+    el = lower_place(lw, ix0);
+    if (!arr || arr->kind != SY_VAR || arr->formal || arr->nbounds < 1 ||
+        (uint32_t)arr->nbounds + 1 != ix0->nkids || !el || el->kind != IRX_ELEM || !el->a ||
+        el->a->kind != IRX_VAR)
+    {
+        if (!lw->failed)
+        {
+            refuse(lw, ix0, "$OPTION ARRAY-INDEX-CHECK: the test of an element of an array "
+                            "that is no data-element of the module with known bounds (not "
+                            "measured)");
+        }
+        return 0;
+    }
+    for (k = 1; k < ix0->nkids; k++)
+    {
+        int32_t v;
+        if (const_int(ix0->kids[k], &v))
+        {
+            if (v < arr->bound_lo[k - 1] || v > arr->bound_hi[k - 1])
+            {
+                nbad++;
+                bad_first = nvar == 0;
+            }
+            continue;
+        }
+        x = lower_expr(lw, ix0->kids[k]);
+        if (!x || x->kind != IRX_VAR || x->size != 4 || x->value != 0 || x->is_bool ||
+            ix0->kids[k]->kind != N_NAME)
+        {
+            if (!lw->failed)
+            {
+                refuse(lw, ix0->kids[k], "$OPTION ARRAY-INDEX-CHECK: the test of an index that is "
+                                         "no INTEGER data-element of the module or constant "
+                                         "(not measured)");
+            }
+            return 0;
+        }
+        lo = arr->bound_lo[k - 1];
+        hi = arr->bound_hi[k - 1];
+        nvar++;
+    }
+    if (nvar != 1 || nbad > 1)
+    {
+        refuse(lw, ix0, "$OPTION ARRAY-INDEX-CHECK: an index list with no index or more than one "
+                        "index that is no constant, or two constants outside their bounds (not "
+                        "measured)");
+        return 0;
+    }
+    trap = new_label(lw);
+    ok = -1;
+    if (nbad && bad_first)
+    {
+        emit_jump(lw, trap, n); /* K4P227 */
+    }
+    emit_jump_rel(lw, IRS_JUMP_IF, x, new_const(lw, lo), &(jump_rel){IRC_LT, 0, trap, n});
+    if (nbad && !bad_first)
+    {
+        emit_jump_rel(lw, IRS_JUMP_IF, x, new_const(lw, hi), &(jump_rel){IRC_GT, 0, trap, n});
+    }
+    else
+    {
+        ok = new_label(lw);
+        emit_jump_rel(lw, IRS_JUMP_IF, x, new_const(lw, hi), &(jump_rel){IRC_LE, 0, ok, n});
+    }
+    emit_label(lw, trap, n);
+    emit(lw, IRS_INDEX_TRAP, n);
+    if (ok >= 0)
+    {
+        emit_label(lw, ok, n);
+    }
+    return 1;
+}
+
 static void lower_statement(lowerer *lw, const fe_node *n)
 {
     if (!n)
+    {
+        return;
+    }
+    if (!index_check_statement(lw, n))
     {
         return;
     }

@@ -1,0 +1,42 @@
+     1          $OPTION ARRAY-INDEX-CHECK ON
+     2          MODULE m
+                   2    0B: (BEG,2 0B 2B)
+                   2    0B: (DMO,0)
+     3          INTEGER ARRAY : a(0:3)
+                   3    0B: (REP,1 20B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          INTEGER : n
+                   4    20B: (REP,1 4B)
+                   4    20B: . (LDI,1) DATA 0B  
+     5          ROUTINE VOID, VOID : r1
+     6          a(n) =: n
+     7          ENDROUTINE
+                   7    24B: (PMO,0)
+                   7    0B: (LDI,1) ENTS 
+                   7    1B: (LDI,1) 
+                   7    2B: (LDI,4) +0B
+                   6    6B: (LDI,2) W TEST 
+                   6    10B: (ADA,4) #DCLC+37777777774B
+                   6    14B: (LDI,1) IF <  GO 
+                   6    15B: (LDI,1) 13B
+                   6    16B: (LDI,2) W COMP2 
+                   6    20B: (ADA,4) #DCLC+37777777774B,
+                   6    24B: (LDI,1) 3B
+                   6    25B: (LDI,1) IF <= GO 
+                   6    26B: (LDI,1) 6B
+                   6    27B: (LDI,4) W1 LIND W1,1B,0B
+                   6    33B: (LDI,2) W1 := 
+                   6    35B: (ADA,4) #DCLC+37777777774B
+                   6    41B: (LDI,2) W MOVE 
+                   6    43B: (ADA,4) #DCLC+37777777754B(W1),
+                   6    47B: (LDI,1) 
+                   6    50B: (ADA,4) #DCLC+37777777774B
+                   7    54B: (LDI,1) RET
+                   7    55B: (DMO,0)
+                   7    24B: (PMO,0)
+                   7    55B: (FMO,4 #PCLC-53B)
+                   7    2B: (ADI,4) DATA (#DCLC)+24B
+                   7    6B: (DMO,0)
+     8          ENDMODULE
+                   8    24B: (END,0)
+     9          

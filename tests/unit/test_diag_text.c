@@ -844,7 +844,8 @@ static void t_commands_that_change_code_fail_the_compile(void)
         {"$CPU-EXTENSION 2\n", 0, 1},              /* CMD03 */
         {"$CPU-EXTENSION\n", 0, 1},                /* CMD13 */
         {"$CPU-EXTENSION 7\n", 0, 0},              /* not measured */
-        {"$OPTION ARRAY-INDEX-CHECK ON\n", 0, 0},  /* OPT1 against OPT4 */
+        {"$OPTION ARRAY-INDEX-CHECK ON\n", 0, 1},  /* ND-500: built (OPT1, K4P197) */
+        {"$OPTION ARRAY-INDEX-CHECK ON\n", 100, 0}, /* PLANC-100 F not measured */
         {"$OPTION ARRAY-INDEX-CHECK OFF\n", 0, 1}, /* OPT5 */
         {"$OPTION SQ ON\n", 0, 0},                 /* OPT6: a short name is SQUEEZE */
         {"$OPTION OBLIST ON\n", 0, 1},             /* the listing */

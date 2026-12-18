@@ -1078,6 +1078,14 @@ static void option_command(parser *p, const planc_token *t)
         /* the index tests of postfix_index (ARRAY INDEX OUT OF RANGE, probes dcl/K4P192,
          * K4P196, K4P198). The name alone (OPT8) sets a state not measured: not taken here. */
         p->index_check = 1;
+        if (p->lay->machine != 100)
+        {
+            /* ND-500: the tests are built (lower.c, index_check_statement: the forms G
+             * writes in K4P193, K4P197, K4P227, K4P228 and OPT1; any other form is refused
+             * there by name). The host back end refuses a unit with a test (IRS_INDEX_TRAP).
+             * PLANC-100 F's code for the option is not measured: refused below. */
+            return;
+        }
     }
     {
         char what[120];

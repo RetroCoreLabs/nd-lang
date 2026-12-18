@@ -913,6 +913,13 @@ typedef enum
     IRS_INPUT_REAL   /* e = the device, format, e2 = the place of a 32-bit REAL the number read
                         goes into (#INRE; it comes back in R.44B and is moved into the place
                         with F MOVE; probes tests/oracle/real RX03 to RX05). ND-500 only.  */
+    ,
+    IRS_INDEX_TRAP   /* $OPTION ARRAY-INDEX-CHECK ON: an index lies outside its bounds. The
+                        tests in front of it are ordinary IRS_JUMP / IRS_JUMP_IF to a label
+                        just before it (src/planc/fe/lower.c, index_check_statement).
+                        PLANC-500 G writes W1 LIND W1,1B,0B there (tests/oracle dcl K4P197,
+                        pre OPT1); what it does when run was not measured.
+                        ND-500 only; the host and the ND-100 back ends refuse it by name. */
 } ir_stmt_kind;
 
 /* The most data-elements of one IRS_ASM beyond e to e4 ("%5" to "%40", in `more`): PLANC-500 G

@@ -592,6 +592,11 @@ typedef enum
  * REAL8 (probes RD56 to RD73, docs/measurements/real8-2026-10-19.md section 6) */
 #define NF_REAL_DOUBLE 0x4000u
 
+/* N_INDEX: read while $OPTION ARRAY-INDEX-CHECK ON held (parse.c postfix_index). The
+ * lowering writes the test of each index in front of the statement (lower.c,
+ * index_check_statement); the ND-500 builds it, the ND-100 refuses the option. */
+#define NF_INDEX_CHECK 0x8000u
+
 struct fe_node
 {
     node_kind kind;

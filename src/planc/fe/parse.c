@@ -3274,6 +3274,7 @@ static fe_node *postfix_index(parser *p, fe_node *n)
     if (!p->failed && p->index_check && n->type && n->type->kind == TY_ARRAY)
     {
         index_range_warning(p, ix); /* the whole list, as the joined test (08010233) */
+        ix->flags |= NF_INDEX_CHECK;
     }
     expect_punct(p, ')');
     p->ranges = saved;

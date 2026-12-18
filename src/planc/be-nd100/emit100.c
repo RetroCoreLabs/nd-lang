@@ -3612,6 +3612,9 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         on_statement(em, s); /* a handler: emit100_on.inc; the rest is refused there */
         break;
+    case IRS_INDEX_TRAP: /* the front end refuses the option for the ND-100 already */
+        refuse(em, "$OPTION ARRAY-INDEX-CHECK: the test of an index (built for the ND-500 only)");
+        break;
     default:
         refuse(em, "a statement the ND-100 back end does not make code for yet");
     }

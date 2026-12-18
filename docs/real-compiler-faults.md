@@ -1577,3 +1577,13 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   in lower.c); STJ29 and STK29 give G's object byte for byte (not yet on tests/bytes/MATCH: their real domain
   file is not kept, see cross-compiler-gaps-2026-12-17.md). The store into the name (STH12) stays refused
   ("a store into this kind of data-element"); the host and the ND-100 refuse the bare name.
+
+## ARRAY-INDEX-CHECK: a constant outside its bounds beside a data-element index is no warning but code that always fails (K4P227, K4P228, 2026-12-18)
+
+PLANC-500 G, `$OPTION ARRAY-INDEX-CHECK ON`, `a` declared `a(0:2,0:3)`. A constant index outside its bounds
+alone (`a(5,1)`) gives the warning ARRAY INDEX OUT OF RANGE; beside an index that is a data-element it gives
+none, and the run-time test is written so that every path reaches the failing instruction `W1 LIND W1,1B,0B`:
+`a(5,n)` starts with `GO` to it (K4P227); `a(n,5)` ends the test of `n` with `IF > GO +2`, which jumps to
+the very instruction it would fall into anyway (K4P228). RM ND-60.117.5 p.262 says each access "will be
+checked at either compile time or during execution"; it does not say a check known to fail at compile time
+is left for the run. Ours copies both forms (src/planc/fe/lower.c, index_check_statement).

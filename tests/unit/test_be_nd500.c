@@ -2046,6 +2046,89 @@ static void t_monitor_call_value(void)
     expect_program("monitor call value", src, want, sizeof want / sizeof want[0]);
 }
 
+/* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
+ * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
+ * index inside its bounds gets no test; an index that is a data-element is tested against
+ * both bounds (W TEST for a lowest index 0, else W COMP2), a bad index runs W1 LIND
+ * W1,1B,0B; a constant outside its bounds is a jump to that instruction, written where its
+ * test would stand. */
+static void t_index_check(void)
+{
+    static const char src[] = "$OPTION ARRAY-INDEX-CHECK ON\n"
+                              "MODULE m\n"
+                              "INTEGER ARRAY : a(0:3)\n"
+                              "INTEGER ARRAY : b(1:3)\n"
+                              "INTEGER ARRAY ARRAY : c(0:2,0:3)\n"
+                              "INTEGER : n\n"
+                              "ROUTINE VOID, VOID : r1\n"
+                              "a(2) =: n\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID, VOID : r2\n"
+                              "a(n) =: n\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID, VOID : r3\n"
+                              "9 =: b(n)\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID, VOID : r4\n"
+                              "c(5,n) =: n\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID, VOID : r5\n"
+                              "c(n,5) =: n\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {
+        /* K4P197 */
+        "        w test d_N\n"
+        "        if < go L0:b\n"
+        "        w comp2 d_N,$3\n"
+        "        if <= go L1:b\n"
+        "L0:\n"
+        "        w1 lind r1,$1,$0\n"
+        "L1:\n",
+        /* OPT1: a lowest index 1 */
+        "        w comp2 d_N,$1\n"
+        "        if < go L2:b\n"
+        "        w comp2 d_N,$3\n"
+        "        if <= go L3:b\n"
+        "L2:\n"
+        "        w1 lind r1,$1,$0\n"
+        "L3:\n",
+        /* K4P227: the constant outside its bounds first */
+        "        go L4:b\n"
+        "        w test d_N\n"
+        "        if < go L4:b\n"
+        "        w comp2 d_N,$3\n"
+        "        if <= go L5:b\n"
+        "L4:\n"
+        "        w1 lind r1,$1,$0\n"
+        "L5:\n",
+        /* K4P228: the constant outside its bounds last */
+        "        w test d_N\n"
+        "        if < go L6:b\n"
+        "        w comp2 d_N,$2\n"
+        "        if > go L6:b\n"
+        "L6:\n"
+        "        w1 lind r1,$1,$0\n"};
+    char *as = compile("index check", src, sizeof src - 1, 1);
+    size_t i;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+    {
+        if (!strstr(as, want[i]))
+        {
+            printf("    index check: these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+            break;
+        }
+    }
+    /* K4P193: a constant inside its bounds gets no test; r1 holds no LIND */
+    if (as && strstr(as, "lind") && strstr(as, "lind") < strstr(as, "d_N,$3"))
+    {
+        printf("    index check: a test was written for a constant index\n");
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
 /* MONITOR_CALL with a value that is a call, and an ARRAY parameter beside it (card T7,
  * probe be/OE04, the real listing read in order). The number in the pair of W ADD2 B.10B
  * around the inner call is 24B + 4 * the number of the parameter, and an array - three words
@@ -3632,6 +3715,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack},
     {"be_nd500.monitor_call", t_monitor_call},
     {"be_nd500.monitor_call_value", t_monitor_call_value},
+    {"be_nd500.index_check", t_index_check},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

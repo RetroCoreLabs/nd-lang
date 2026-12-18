@@ -11028,6 +11028,12 @@ static int val_statement(emitter *em, const ir_stmt *s)
         }
         call_done(em);
         return 1;
+    case IRS_INDEX_TRAP:
+        /* $OPTION ARRAY-INDEX-CHECK ON, an index outside its bounds: PLANC-500 G writes
+         * W1 LIND W1,1B,0B (tests/oracle dcl K4P197, K4P227, K4P228, pre OPT1; the tests
+         * in front of it are IRS_JUMP_IF / IRS_JUMP of the front end). */
+        out(em, "        w1 lind r1,$1,$0\n");
+        return 1;
     default:
         return 0;
     }

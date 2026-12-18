@@ -311,7 +311,7 @@ each was not read yet.
 | 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 | `W2 LADDR p; W1 := h; W3 := 4B (component offset); CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO` | call of library #NIP (fault: TRUE for every pointer, 2026-12-13 entry) |
 | 5 | IN with an element of an array of arrays | K4P165 | descriptor of `m(1)` built in the frame, then a loop with W COMP2 | array of arrays |
 | 6 | FORCE of a record to INTEGER | QG26 | `W MOVE p,i` (the record's first word) | FORCE of a one-word record |
-| 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 | changed code for every index (not yet read probe by probe) | read OPT1 against OPT4, then build the check |
+| 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 | a test in front of the statement (table under the list) | BUILT 2026-12-18, the 7 objects equal G's |
 | 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 | changed code (not read) | read, then build |
 | 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 | two-byte BOOLEAN and enumerations (RM p.263) | data layout + code for two-byte values |
 | 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 | several modules in one object (not read probe by probe) | more than one module per unit |
@@ -346,6 +346,26 @@ Row 7, read in G's OPT1 listing (2026-12-18): a constant index has no check (`7 
 For a data-element index (`9 =: a(n)`, a(1:3)), the check comes first:
 `W COMP2 n,1B; IF < GO +13B; W COMP2 n,3B; IF <= GO +6B; W1 LIND W1,1B,0B; W2 := n; W MOVE 11B,a(W2)`.
 The data area is also 2 bytes longer (`DATA 0B` at 2322B); why was not read. Not built.
+
+Row 7, all seven listings read (2026-12-18). Manual: RM ND-60.117.5 p.262 (each access "checked at either
+compile time or during execution"), UG p.150 (`ON RANGEERROR`). The shapes G writes, the test in front of
+the statement, the element then reached as without the option (the same registers as OPT4):
+
+| Shape | Probe | G's code |
+|---|---|---|
+| constant index inside its bounds | K4P193 `a(2)`, OPT1 `b(1)` | no test |
+| one index, a data-element, lowest bound 0 | K4P197 `a(n) =: n`, a(0:3) | `W TEST n; IF < GO T; W COMP2 n,3B; IF <= GO ok; T: W1 LIND W1,1B,0B; ok:` |
+| one index, lowest bound not 0 | OPT1 `9 =: a(n)`, a(1:3) | `W COMP2 n,1B; IF < GO T; W COMP2 n,3B; IF <= GO ok; T: ...` |
+| two dimensions, bad constant first | K4P227 `a(5,n)`, a(0:2,0:3) | `GO T`, then the test of n as above |
+| two dimensions, bad constant last | K4P228 `a(n,5)` | `W TEST n; IF < GO T; W COMP2 n,2B; IF > GO T; T: W1 LIND ...` (no ok label) |
+| no index in the program | LKN13, QG12 | object as without the option |
+
+The 2 extra data bytes in OPT1 are the padding of the format text 'I4' (OPT4 has them too); not from the
+option. Built 2026-12-18 (`src/planc/fe/lower.c`, index_check_statement; IR `IRS_INDEX_TRAP`): all seven
+objects equal G's byte for byte, real NRF/LIST in `tests/bytes/golden`, not on MATCH (header byte question
+below). Refused by name, not measured: more than one element with a test in a statement, a tested element
+inside a longer expression, an array that is a parameter/local/component, an index that is an expression or a
+local, two indexes that are no constants. ND-100 and host: refused.
 
 The 11 built probes are NOT on `tests/bytes/MATCH` yet: every probe there must also have its real domain file
 in `tests/ndlink/whole`, and the domain files of the 2026-12-17 run differ from the ones kept so far in byte 1

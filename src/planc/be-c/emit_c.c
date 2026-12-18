@@ -3070,6 +3070,9 @@ static void gen_statement(cg *g, const ir_stmt *s)
     case IRS_SUB_RETURN:
         gen_sub_return_stmt(g, s);
         return;
+    case IRS_INDEX_TRAP:
+        refuse(g, "$OPTION ARRAY-INDEX-CHECK: the test of an index (built for the ND-500 only)");
+        return;
     default:
         /* every kind of ir.h is handled above; a new kind must get a case, and until it
          * has one the unit is refused and not written without the statement */
