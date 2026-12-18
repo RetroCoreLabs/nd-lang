@@ -1626,6 +1626,9 @@ static txt gen_node_record(cg *g, const ir_expr *e, int *done)
     case IRX_LIST_IN:
         refuse(g, "IN with a pointer implied range (built for the ND-500 only)");
         return mk("0u");
+    case IRX_WORDBIT:
+        refuse(g, "BIT as a value (built for the ND-500 only)");
+        return mk("0u");
     case IRX_COPY:
         return gen_copy(g, e);
     case IRX_NEW:

@@ -1676,3 +1676,20 @@ dimension of an array of arrays (or of a BYTES ARRAY given texts) are found. G:
 Ours: copied (src/planc/fe/parse.c declare_init; src/planc/fe/lower.c, the bounds of the declaration).
 Not measured: three levels, a list that mixes lists and single values. Measured on the ND-500 only; the
 ND-100 refuses the form by name.
+
+## BIT(word, bit): a read is a jump into a word of the frame, a bit number in a data-element a byte register (QR11, QR14, QE38, 2026-12-18)
+
+PLANC-500 G, listings and objects read (gap list rows 1 and 2, docs/measurements/cross-compiler-gaps-2026-12-17.md).
+RM ND-60.117.5 p.198: BIT stores or reads one bit of a data-element, `BIT(int,3)` is "bit 3 (the fourth bit
+from the right)"; the next sentence of the manual calls the same bit "the third bit". G counts from the bottom,
+bit 0 the lowest: `8 =: i; BIT(i,3)` gives TRUE (QR14 prints 1). G:
+- reads BIT not as the one-bit component of a RECORD PACKED is read (`Wn GETBI word,bit; W MOVE Wn,b`), but as a
+  relation as a value: `W STZ B.24B; W1 GETBI i,3B; IF = GO; W SET1 B.24B; W MOVE B.24B,b` - the register of
+  the GETBI is never used, only the flag it leaves, and the frame grows by that word (QR14, QR11);
+- loads a bit number that is a data-element as a WORD (`W1 := n`) and gives it to GETBI as the BYTE register
+  (`W2 GETBI i,BY1`, QR11). What a bit number above 255 or below 0 does was not measured;
+- stores TRUE as a one-bit component is stored: `W1 := 1B; W1 PUTBI i,3B` (QE38).
+Ours: copied (src/planc/fe/lower.c std_bit; src/planc/be-nd500/regs.inc val_jump_wordbit; ir.h IRX_WORDBIT).
+Not measured and refused by name: a store of anything but TRUE, a bit number that is not a constant in a store,
+a bit number that is an operation, BIT of anything but an INTEGER data-element. Measured on the ND-500 only;
+the ND-100 and the host refuse BIT by name.

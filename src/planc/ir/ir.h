@@ -492,6 +492,21 @@ typedef enum
                        With `real` IR_REAL_D (both sides a REAL8, behind $REAL-PRECISION 8
                        or more) it is no conversion: the operand is loaded, D1 := a (probe
                        RD57 "a CONVERT REAL8 =: e" is D1 := a; D1 =: e) */
+        ,
+    IRX_WORDBIT   /* the standard routine BIT(word, bit) READ AS A VALUE (RM ND-60.117.5
+                       p.198), ND-500 layout: a = the 4-byte place of the INTEGER word
+                       (IRX_VAR or IRX_LOCAL); b = the number of the bit, COUNTED FROM THE
+                       BOTTOM of the word as for IRX_BITFIELD (tests/oracle dcl QR14: 8,
+                       bit 3 gives TRUE) - a constant or a 4-byte data-element. A
+                       BOOLEAN of 4 bytes. PLANC-500 G writes it as a relation as a value:
+                           W STZ B.t; Wn GETBI word,bit; IF = GO over; W SET1 B.t
+                       a constant bit as the operand itself (QR14: W1 GETBI i,3B), a
+                       data-element loaded as a word first and given as its register
+                       (QR11: W1 := n; W2 GETBI i,BY1). Only the ND-500 back end writes
+                       it; the host refuses it by name. BIT AS A STORE TARGET is an
+                       IRX_BITFIELD of width 1 with `shape` 1 (QE38 "TRUE =: BIT(i,3)":
+                       W1 := 1B; W1 PUTBI i,3B, the code of a one-bit component); the
+                       host refuses that shape by name. */
 } ir_expr_kind;
 
 typedef enum

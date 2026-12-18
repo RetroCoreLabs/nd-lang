@@ -294,7 +294,8 @@ pointer implied range for every pointer tried.
 
 Built on 2026-12-18; the object is equal to G's byte for byte (measured with bytes_nd500): QL06, QM23, QO13, QP24, STJ29,
 STK29, STL29 (MONITOR_CALL as a value and the bare name) and STL18 (BIT_SIZE of an INTEGER). Still refused from
-the first group: QR11, QR14 (BIT read: G writes `W STZ temp; W1 GETBI word,bit; IF = GO; W SET1 temp`, not built).
+the first group: QR11, QR14 (BIT read: G writes `W STZ temp; W1 GETBI word,bit; IF = GO; W SET1 temp`), built later
+the same day (rows 1 and 2 of the list below).
 
 ## ND-500: one list of constructs not built (2026-12-18)
 
@@ -305,8 +306,8 @@ each was not read yet.
 
 | # | Construct | Probes | What G emits (from its listing) | Needed |
 |---|---|---|---|---|
-| 1 | BIT as a value | QR11, QR14 | `W STZ tmp; Wn GETBI i,bit; IF = GO +4; W SET1 tmp; W MOVE tmp,b` (bit a constant, or a data-element as BY1 operand) | value form with a frame word and a jump |
-| 2 | BIT as a store target | QE38 | `W1 := 1B; W1 PUTBI i,3B` | store form |
+| 1 | BIT as a value | QR11, QR14 | `W STZ tmp; Wn GETBI i,bit; IF = GO +4; W SET1 tmp; W MOVE tmp,b` (bit a constant, or a data-element as BY1 operand) | BUILT 2026-12-18: QR11, QR14 equal G's objects. Shapes: a constant bit, `W STZ B.24B; W1 GETBI i,3B; IF = GO; W SET1 B.24B; W MOVE B.24B,b` (QR14); a bit in an INTEGER data-element, loaded as a word and given as the byte register, `W STZ B.24B; W1 := n; W2 GETBI i,BY1; IF = GO; W SET1 B.24B` (QR11). Bit 0 is the lowest (QR14: 8, bit 3, prints 1; RM p.198 "the fourth bit from the right"). Refused by name (not measured): a bit number that is an operation, BIT of anything but an INTEGER data-element; ND-100 and host refuse (real-compiler-faults.md) |
+| 2 | BIT as a store target | QE38 | `W1 := 1B; W1 PUTBI i,3B` | BUILT 2026-12-18: QE38 equal G's object; the only shape measured is TRUE into a constant bit of an INTEGER data-element, the code of a one-bit component. Refused by name (not measured): any other value (FALSE too), a bit number that is not a constant; ND-100 and host refuse |
 | 3 | IN with an array | K4P162 | `W TEST i; IF < GO; W COMP2 i,2B; IF > GO ...` (index range test, then the element) | IN over the elements of an array |
 | 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 | `W2 := ADDR h (or W2 LADDR h); W1 := p; W3 := 4B (link offset); CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO` (table under the list) | BUILT 2026-12-18, the 6 objects equal G's |
 | 5 | IN with an element of an array of arrays | K4P165 | descriptor of `m(1)` built in the frame, then a loop with W COMP2 | array of arrays |

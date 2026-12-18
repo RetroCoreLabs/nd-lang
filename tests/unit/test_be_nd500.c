@@ -2281,6 +2281,96 @@ static void t_start_values_no_bounds(void)
     free(c);
 }
 
+/* The standard routine BIT(word, bit) (PLANC-500 G, tests/oracle dcl QR11, QR14, exp QE38;
+ * docs/measurements/cross-compiler-gaps-2026-12-17.md rows 1 and 2). As a value it is a
+ * relation as a value with GETBI: W STZ B.t; W1 GETBI i,3B; IF = GO; W SET1 B.t - a bit in a
+ * data-element is loaded as a word first and is the bit operand (W1 := n; W2 GETBI i,BY1).
+ * "TRUE =: BIT(i,3)" is W1 := 1B; W1 PUTBI i,3B. A store of anything but TRUE, the host and
+ * the ND-100 refuse by name (not measured). */
+static void t_bit_standard_routine(void)
+{
+    static const char rd_const[] = "MODULE qr14\n"
+                                   "INTEGER ARRAY : stack(0:300)\n"
+                                   "INTEGER : i\n"
+                                   "BOOLEAN : b\n"
+                                   "PROGRAM : main\n"
+                                   "INISTACK stack\n"
+                                   "8 =: i\n"
+                                   "BIT(i,3) =: b\n"
+                                   "ENDROUTINE\n"
+                                   "ENDMODULE\n";
+    static const char rd_var[] = "MODULE qr11\n"
+                                 "INTEGER ARRAY : stack(0:300)\n"
+                                 "INTEGER : i, n\n"
+                                 "BOOLEAN : b\n"
+                                 "PROGRAM : main\n"
+                                 "INISTACK stack\n"
+                                 "3 =: n\n"
+                                 "BIT(i,n) =: b\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char st[] = "MODULE qe38\n"
+                             "INTEGER ARRAY : stack(0:300)\n"
+                             "INTEGER : i\n"
+                             "PROGRAM : main\n"
+                             "INISTACK stack\n"
+                             "0 =: i\n"
+                             "TRUE =: BIT(i,3)\n"
+                             "ENDROUTINE\n"
+                             "ENDMODULE\n";
+    static const char st_false[] = "MODULE qe38f\n"
+                                   "INTEGER ARRAY : stack(0:300)\n"
+                                   "INTEGER : i\n"
+                                   "PROGRAM : main\n"
+                                   "INISTACK stack\n"
+                                   "FALSE =: BIT(i,3)\n"
+                                   "ENDROUTINE\n"
+                                   "ENDMODULE\n";
+    char *a = compile("BIT: constant bit read", rd_const, strlen(rd_const), 1);
+    char *b = compile("BIT: bit in a data-element read", rd_var, strlen(rd_var), 1);
+    char *c = compile("BIT: TRUE stored", st, strlen(st), 1);
+    char *d = compile("BIT: FALSE stored is refused", st_false, strlen(st_false), 0);
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    if (a && !strstr(a, "        w stz b.20\n"
+                        "        w1 getbi d_I,$3\n"
+                        "        if = go M0:b\n"
+                        "        w set1 b.20\n"))
+    {
+        printf("    BIT: BIT(i,3) is not W STZ; W1 GETBI i,3B; IF = GO; W SET1; got:\n%s\n", a);
+        ptest_failed_checks++;
+    }
+    if (b && !strstr(b, "        w2 getbi d_I,r1\n"))
+    {
+        printf("    BIT: BIT(i,n) is not W1 := n; W2 GETBI i,BY1; got:\n%s\n", b);
+        ptest_failed_checks++;
+    }
+    if (c && !strstr(c, "        w1 := $1\n"
+                        "        w1 putbi d_I,$3\n"))
+    {
+        printf("    BIT: TRUE =: BIT(i,3) is not W1 := 1B; W1 PUTBI i,3B; got:\n%s\n", c);
+        ptest_failed_checks++;
+    }
+    memset(&opt, 0, sizeof opt);
+    opt.data_layout = 100;
+    opt.target_machine = 100;
+    src = planc_source_from_buffer("BIT nd100", rd_const, strlen(rd_const));
+    res = planc_analyse(src, &opt);
+    if (planc_lower(res))
+    {
+        printf("    BIT: the ND-100 compiled it; it must be refused (PLANC-100 F not "
+               "measured)\n");
+        ptest_failed_checks++;
+    }
+    planc_free(res);
+    planc_source_free(src);
+    free(a);
+    free(b);
+    free(c);
+    free(d);
+}
+
 /* A second INISTACK straight after the first in the main program (PLANC-500 G, tests/oracle
  * dcl INI08, STI10, STM03, STM10; docs/measurements/cross-compiler-gaps-2026-12-17.md,
  * row 11): G compiles only the last one - INIT takes the array of the second INISTACK
@@ -4083,6 +4173,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.array_parts", t_array_parts},
     {"be_nd500.start_values_no_bounds", t_start_values_no_bounds},
+    {"be_nd500.bit_standard_routine", t_bit_standard_routine},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

@@ -6282,6 +6282,8 @@ static int eval_node_rel(emitter *em, const ir_expr *e, value *res)
     case IRX_SETREL:
         eval_setrel_value(em, e, res);
         return 1;
+    case IRX_WORDBIT: /* BIT(word, bit) as a value: the same word of the frame, with
+                           GETBI for the compare (ir.h; tests/oracle dcl QR11, QR14) */
     case IRX_BIT: /* "member IN set" as a value: the same word of the frame, with
                            BI TEST for the compare (tests/oracle/dcl DCL38 line 17;
                            tests/oracle/be BE21 lines 41 and 83) */
@@ -8831,6 +8833,52 @@ static void val_jump_rel(emitter *em, const ir_expr *e, const char *target, labe
 }
 
 /*
+ * BIT(word, bit) IN A JUMP (ir.h, IRX_WORDBIT)
+ *
+ * Rule: a constant bit is the operand itself, Wn GETBI word,bit with Wn the register
+ *   GIREG gives; a bit in a data-element is loaded as a word first, and the GETBI goes
+ *   to the next register with that register as its bit operand. Then IF = GO when the
+ *   bit is 0 (IF >< GO for the other way round).
+ * Why: PLANC-500 G writes that.
+ * Evidence: tests/oracle dcl QR14 "BIT(i,3) =: b": W STZ B.24B; W1 GETBI i,3B;
+ *   IF = GO; W SET1 B.24B. dcl QR11 "BIT(i,n) =: b": W STZ B.24B; W1 := n;
+ *   W2 GETBI i,BY1; IF = GO; W SET1 B.24B.
+ * Limit: measured as a value only (the STZ / SET1 of eval_rel_value around it); in a
+ *   condition (IF BIT(i,3) THEN) the same jump is written, which was not measured. The
+ *   register of the GETBI holds the bit afterwards and names nothing.
+ */
+static void val_jump_wordbit(emitter *em, const ir_expr *e, const char *target, int when)
+{
+    struct regmem *rm = rm_of(em);
+    char word[96];
+    char bit[32];
+    value v;
+    int ri = 0;
+    int r;
+
+    if (e->b->kind == IRX_CONST)
+    {
+        snprintf(bit, sizeof bit, "$%" PRId64, (int64_t)e->b->value);
+    }
+    else
+    {
+        eval(em, e->b, &v);
+        ri = load_value(em, &v, 0);
+        snprintf(bit, sizeof bit, "r%d", ri - E_W1 + 1);
+        rm->busy[ri] = 1;
+    }
+    r = giveout(em);
+    if (ri)
+    {
+        rm->busy[ri] = 0;
+    }
+    asm_place(em, e->a, NULL, word, sizeof word);
+    out(em, "        w%d getbi %s,%s\n", r - E_W1 + 1, word, bit);
+    rm->stamp[r] = em->pos;
+    out(em, "        if %s go %s\n", when ? "><" : "=", target);
+}
+
+/*
  * A JUMP ON A BOOLEAN (GENRLOP 08018193 for a relation)
  *
  * The forms are those of the old gen_jump (CP 5, CP 6.1), with two things added: an operand
@@ -8917,6 +8965,10 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
          * probes). The old code did this between two fences in register 2. */
         out(em, "        bi test %s\n", bit_operand(em, e, sa, sizeof sa));
         out(em, "        if %s go %s\n", when ? "><" : "=", target);
+        jump_note(em, ls);
+        return;
+    case IRX_WORDBIT:
+        val_jump_wordbit(em, e, target, when);
         jump_note(em, ls);
         return;
     case IRX_REL:

@@ -244,6 +244,14 @@ static txt packed_store(cg *g, const ir_expr *e, int used)
     int width;
     int lazy;
 
+    if (dst->kind == IRX_BITFIELD && dst->shape == 1)
+    {
+        /* BIT(word, bit) as a store target (ir.h, IRX_WORDBIT): measured on PLANC-500 G
+         * only */
+        refuse(g, "BIT as a store target (built for the ND-500 only)");
+        return mk("0u");
+    }
+
     if (dst->kind == IRX_BITFIELD)
     {
         width = (int)dst->lo;

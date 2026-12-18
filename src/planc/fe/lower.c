@@ -2269,6 +2269,7 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
 static ir_expr *lower_expr(lowerer *lw, const fe_node *n);
 static ir_expr *monitor_call_expr(lowerer *lw, const fe_node *call);
 static ir_expr *lower_place(lowerer *lw, const fe_node *n);
+static ir_expr *std_bit(lowerer *lw, const fe_node *n, int store);
 static ir_expr *desc_place(lowerer *lw, const fe_node *n);
 static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align);
 static ir_expr *once(lowerer *lw, ir_expr *e, int size, const fe_node *at);
@@ -7181,6 +7182,84 @@ static ir_expr *std_word_op(lowerer *lw, const fe_node *n, const char *key)
     return binary(lw, n, k, a, b);
 }
 
+/*
+ * THE STANDARD ROUTINE BIT(word, bit) (RM ND-60.117.5 p.198)
+ *
+ * Rule: BIT reads or stores one bit of an INTEGER word, bit 0 the lowest bit (ir.h,
+ *   IRX_WORDBIT). As a value it is IRX_WORDBIT; as a store target (store = 1) it is a
+ *   one-bit IRX_BITFIELD with shape 1.
+ * Evidence: PLANC-500 G, tests/oracle dcl QR14 "BIT(i,3) =: b" (i = 8 prints 1):
+ *   W STZ B.24B; W1 GETBI i,3B; IF = GO; W SET1 B.24B; W MOVE B.24B,b. dcl QR11
+ *   "BIT(i,n) =: b": W STZ B.24B; W1 := n; W2 GETBI i,BY1; ... exp QE38
+ *   "TRUE =: BIT(i,3)": W1 := 1B; W1 PUTBI i,3B.
+ * Limit: the ND-500 layout; an INTEGER data-element of one word as the word; the bit a
+ *   constant 0 to 31 or a 4-byte data-element when read, a constant when stored. All
+ *   else refused by name (not measured); PLANC-100 F was not measured.
+ */
+static ir_expr *std_bit(lowerer *lw, const fe_node *n, int store)
+{
+    ir_expr *w;
+    ir_expr *b;
+    ir_expr *e;
+    if (lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "BIT on the ND-100 (PLANC-100 F not measured)");
+        return NULL;
+    }
+    if (n->nkids != 2 || !n->kids[0] || n->kids[0]->kind != N_NAME || !n->kids[0]->sym ||
+        n->kids[0]->sym->kind != SY_VAR || !n->kids[0]->sym->type ||
+        n->kids[0]->sym->type->kind != TY_INTEGER)
+    {
+        refuse(lw, n, "BIT of something other than an INTEGER data-element (not measured)");
+        return NULL;
+    }
+    w = lower_expr(lw, n->kids[0]);
+    b = lower_expr(lw, n->kids[1]);
+    if (!w || !b)
+    {
+        return NULL;
+    }
+    if ((w->kind != IRX_VAR && w->kind != IRX_LOCAL) || w->size != 4 || w->real || w->is_bool)
+    {
+        refuse(lw, n, "BIT of something other than an INTEGER data-element (not measured)");
+        return NULL;
+    }
+    if (b->kind == IRX_CONST && (b->value < 0 || b->value > 31))
+    {
+        refuse(lw, n, "BIT with a bit number outside 0 to 31 (not measured)");
+        return NULL;
+    }
+    if (store)
+    {
+        if (b->kind != IRX_CONST)
+        {
+            refuse(lw, n, "BIT as a store target with a bit number that is not a constant (not "
+                          "measured)");
+            return NULL;
+        }
+        e = new_expr(lw, IRX_BITFIELD, 4);
+        e->a = w;
+        e->value = b->value;
+        e->lo = 1;
+        e->hi = 0;
+        e->shape = 1; /* ir.h, IRX_WORDBIT: BIT as a store target */
+        e->is_bool = 1;
+        return e;
+    }
+    if (b->kind != IRX_CONST &&
+        ((b->kind != IRX_VAR && b->kind != IRX_LOCAL) || b->size != 4 || b->real || b->is_bool))
+    {
+        refuse(lw, n, "BIT with a bit number that is an operation (not measured)");
+        return NULL;
+    }
+    e = new_expr(lw, IRX_WORDBIT, 4);
+    e->a = w;
+    e->b = b;
+    e->is_bool = 1;
+    e->nonneg = 1;
+    return e;
+}
+
 /* The standard routines and word operators that are compiled (R-086..R-118). */
 static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
 {
@@ -7301,6 +7380,10 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     if (n->nkids == 1 && (strcmp(key, "ABS") == 0 || strcmp(key, "NOT") == 0))
     {
         return std_abs_not(lw, n, key);
+    }
+    if (strcmp(key, "BIT") == 0)
+    {
+        return std_bit(lw, n, 0);
     }
     if (n->nkids == 2)
     {
@@ -7730,10 +7813,26 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
     value = lower_expr(lw, n->kids[0]);
     /* a plain store, and ":=:" for the ND-500 layout (probe PKU02): src/planc/fe/packed.inc */
     lw->bits_ok = n->kind == N_STORE || lw->res->opt.data_layout != 100;
-    place = lower_place(lw, target);
+    if (target->kind == N_CALL && target->sym && target->sym->std &&
+        strcmp(target->sym->key, "BIT") == 0)
+    {
+        place = std_bit(lw, target, 1); /* BIT(word, bit) as a store target */
+    }
+    else
+    {
+        place = lower_place(lw, target);
+    }
     lw->bits_ok = 0;
     if (!value || !place)
     {
+        return NULL;
+    }
+    if (place->kind == IRX_BITFIELD && place->shape == 1 &&
+        (n->kind != N_STORE || value->kind != IRX_CONST || value->value != 1))
+    {
+        /* BIT(word, bit) as a store target: only "TRUE =: BIT(i,3)" is measured
+         * (tests/oracle exp QE38; std_bit) */
+        refuse(lw, n, "a store into BIT of anything but TRUE (not measured)");
         return NULL;
     }
     if (value->is_bool != place->is_bool && value->kind != IRX_CONST)
