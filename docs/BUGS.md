@@ -1487,8 +1487,10 @@ measured", or the back end's own text), nothing dropped:
 - a routine, a constant or a label as an operand (`LDA main` is `JMP I *`, `LDA k` is `SAA 3`, IO24, IE10);
   a name that is not a one-word INTEGER (INTEGER1, BOOLEAN, INTEGER4 and REAL assemble on the real compiler,
   IE08, IE09; their words were not read); a record or an array (IE07);
-- `,B` behind a PLANC name (`LDA n,B` is 45423: the B bit added to the instruction that reaches the address
-  word; `nd100-as` has no way to write that word; IO27, IO38, IZ01 to IZ23);
+- `,B` behind a local or a parameter: on a local the real word does not change (IX03, `LDA l,B` is 044606B,
+  the ordinary `LDA ,B -172`); on a parameter not measured, and the back end does not tell the two apart.
+  (`,B` behind a data-element of the module is built: the `I` word with the B bit added and the same distance
+  from P, IO27 045417B, written `lda i ,b Lp-.`; IO25, IO27, IO38 to IO40, IZ01 to IZ22 equal the real objects.)
 - `JPL` behind a PLANC name: the real compiler shares the word of the name with the `STA I` before it, the
   list rule of this back end writes it twice and every distance behind it is one off (JA25);
 - a flag or `*` before or behind a local or a parameter (the real objects exist, IX01 to IX04, not read);

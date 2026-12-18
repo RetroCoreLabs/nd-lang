@@ -56,6 +56,10 @@ static int idx_may_change(const emitter *em, const item *it, const ir_var *v)
     int n;
     if (it->kind == IT_REF)
     {
+        if (it->pdist)
+        {
+            return 1; /* ",b" behind a name in a "$*" line: through B, any place */
+        }
         if (strcmp(it->op, "sta i") == 0 || strcmp(it->op, "stz i") == 0 ||
             strcmp(it->op, "std i") == 0 || strcmp(it->op, "stf i") == 0)
         {

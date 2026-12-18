@@ -15,11 +15,13 @@
  *   LDA ,B - 172), ID04 (",X" gives LDA ,X I *), IC01, IC02, IC10, IC11 (A: the load of n
  *   after the line is written again), IU01 and IU02 (T: RADD ST DA becomes LDA, ADD), IU03
  *   (the STZ memory), IU04 and IU05 (X: LDX ,B - 176 again).
- * LIMIT, refused by name here: JPL behind a name (see asm_line); ",B" behind a name (the
- *   real word is the instruction with the B bit ORed in and the displacement to the word of
- *   the list, which nd100-as cannot write: it takes the displacement of ",b" as a number); a
- *   flag or "*" behind a local or a parameter (not measured); an array or a part of a record
- *   (the front end gives only INTEGER data-elements).
+ *   ",B" behind a data-element of the module: the same word with the B bit (00400B) added,
+ *   the displacement still the distance from P to the word of the list ("lda i ,b Lp-.";
+ *   IO25, IO27, IO38 to IO40, IZ01 to IZ22: all equal to the real objects).
+ * LIMIT, refused by name here: JPL behind a name (see asm_line); a flag or "*" behind a
+ *   local or a parameter (",B" on a local is measured, IX03, on a parameter not, and the two
+ *   are not told apart here); an array or a part of a record (the front end gives only
+ *   INTEGER data-elements).
  */
 
 /* The mnemonic of a memory reference opcode (the table of src/planc/fe/asm100.inc). */
@@ -114,27 +116,36 @@ static void asm_line(emitter *em, const ir_stmt *s)
                    "writes the word twice, the real compiler once)");
         return;
     }
-    if ((s->slot & 4u) != 0)
-    {
-        refuse(em, "an inline assembly instruction with ,B behind a name (nd100-as cannot "
-                   "write the word the real compiler writes)");
-        return;
-    }
     if (is_local(em, e))
     {
         if (s->slot != 0)
         {
-            refuse(em, "an inline assembly instruction with I, ,X or * in front of or behind "
-                       "a local or a parameter (not measured)");
+            /* ",B" alone on a LOCAL was measured (tests/oracle100 IX03: "$* LDA l,B" is
+             * 044606B, LDA ,B -172, the ordinary word of l - its B bit is set already);
+             * on a parameter it was not, and this back end cannot tell the two apart (both
+             * are IRX_LOCAL), so it stays refused with the other flags. */
+            refuse(em, "an inline assembly instruction with I, ,X, ,B or * in front of or "
+                       "behind a local or a parameter (not measured)");
             return;
         }
         place_op(em, mn, e);
     }
     else if (is_global(em, e) && !e->var->is_array)
     {
-        check_fit(em, snprintf(op, sizeof op, (s->slot & 2u) != 0 ? "%s ,x i" : "%s i", mn),
+        check_fit(em,
+                  snprintf(op, sizeof op, "%s%s i%s", mn, (s->slot & 2u) != 0 ? " ,x" : "",
+                           (s->slot & 4u) != 0 ? " ,b" : ""),
                   sizeof op);
         ref(em, op, address_of_x(em, e));
+        if ((s->slot & 4u) != 0)
+        {
+            /* ",B": the real word is the one above with the B bit (00400B) added and the
+             * same displacement, the distance from P to the word of the list (IO27:
+             * 045417B at 500B, the STA I 20 at 477B before it reaches the same word 517B).
+             * nd100-as takes the operand of ",b" as the displacement itself, so the
+             * distance is written out: "lda i ,b Lp-." */
+            em->items[em->nitems - 1].pdist = 1;
+        }
     }
     else
     {

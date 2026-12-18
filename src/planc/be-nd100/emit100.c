@@ -193,6 +193,9 @@ typedef struct
     /* emit100_long.inc, long_const_add: the two words of ONE constant pair used by two
      * instructions */
     int half;  /* IT_REF: 1 = the instruction takes the SECOND word of a pair */
+    int pdist; /* IT_REF: the operand is written "Lp-.", the distance from P to the word:
+                               an instruction with ",b" (nd100-as takes the operand of ",b"
+                               as the displacement itself; emit100_asm.inc) */
     int share; /* IT_REF: 1 + the line whose word this one uses too; 0: none */
     int on_a;  /* IT_JUMP: `jax` is the instruction itself, a jump on A that
                                was never a skip and a jump (long_cond_jump) */
@@ -3835,7 +3838,11 @@ static void print_routine(emitter *em)
             break;
         case IT_REF:
             /* `half`: the second word of a constant pair (emit100_long.inc) */
-            if (it->half)
+            if (it->pdist)
+            {
+                out(em, "\t%s Lp%d-.\n", it->op, it->entry + em->lp_base);
+            }
+            else if (it->half)
             {
                 out(em, "\t%s Lp%d+%d\n", it->op, it->entry + em->lp_base, it->half);
             }

@@ -45,8 +45,13 @@
  *
  * NOT BUILT, each refused by name: the expressions that were not measured ("*+5", "2*3"), a
  * routine, a constant or a label as an operand, a PLANC name behind a word of the sum class,
- * a symbol behind a word it was not measured with, ",B" behind a PLANC name (the back end:
- * nd100-as has no way to write it), and the order of two mistakes inside one instruction.
+ * a symbol behind a word it was not measured with, and the order of two mistakes inside one
+ * instruction. ",B" behind a PLANC name is made here (flag 4) and written by the back end
+ * (src/planc/be-nd100/emit100_asm.inc): behind a data-element of the module it is the "I"
+ * word with 00400B added and the same displacement (IO27: 045417B; IO25, IO38 to IO40, IZ01
+ * to IZ22 equal), nd100-as writes it as "lda i ,b Lp-."; behind a local or a parameter the
+ * back end refuses it (IX03, a local, is measured: the word does not change; a parameter is
+ * not measured).
  */
 
 typedef enum

@@ -567,6 +567,32 @@ static void t_asm_sum_words(void)
     }
 }
 
+/* Inline assembly of PLANC-100 F, ",B" behind a PLANC name of the module (BUGS.md A1;
+ * src/planc/be-nd100/emit100_asm.inc). The real object of tests/oracle100 IO27 ("20 =: n",
+ * "$* LDA ,B n") has STA I 20 at 477B and LDA I ,B 17 (045417B) at 500B: both reach the
+ * same address word at 517B. So the word is the ordinary "lda i" to the word of the list
+ * with the B bit added, the displacement still the distance from P; nd100-as writes that
+ * as "lda i ,b Lp-.". */
+static void t_asm_b_behind_name(void)
+{
+    char want[64];
+    const char *sta;
+    int lp = -1;
+    char *as = compile_probe("IO27");
+    if (!as)
+    {
+        return;
+    }
+    sta = strstr(as, "\tsta i Lp");
+    CHECK(sta != NULL);
+    if (sta != NULL && sscanf(sta, "\tsta i Lp%d", &lp) == 1)
+    {
+        snprintf(want, sizeof want, "\tsta i Lp%d\n\tlda i ,b Lp%d-.\n", lp, lp);
+        expect_run("IO27", as, want);
+    }
+    free(as);
+}
+
 /* Start values with lists inside lists on the ND-100 (BUGS.md T5; src/planc/fe/lower.c,
  * init_nested). The words are the data words of the real PLANC-100 F objects of the probes
  * (NAME.CODE of tools/oracle/planc100-oracle.sh, words 456 on): SVA an array of arrays in the
@@ -684,4 +710,5 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                       t_file_random_int_array_refused},
                                      {"be_nd100.start_values_nested", t_start_values_nested},
                                      {"be_nd100.asm_sum_words", t_asm_sum_words},
+                                     {"be_nd100.asm_b_behind_name", t_asm_b_behind_name},
                                      {NULL, NULL}};

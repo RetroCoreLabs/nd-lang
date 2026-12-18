@@ -1019,6 +1019,12 @@ static const char *const object_only[] = {
     "IZ28", "IZ29", "IZ30", "IZ31", "JA01", "JA02", "JA03", "JA04", "JA05", "JA06", "JA07", "JA08",
     "JA09", "JA10", "JA11", "JA12", "JA13", "JA14", "JA15", "JA16", "JA17", "JA18", "JA19", "JA20",
     "JA21", "JA22", "JA24", "JB01", "JB02",
+    /* ",B" behind a data-element of the module: the "I" word with the B bit added, the same
+     * distance from P (emit100_asm.inc; IO27 045417B): one form each (IO25, IO27, IO38 to
+     * IO40) and every memory reference instruction against 27 operand forms (IZ01 to IZ22) */
+    "IO25", "IO27", "IO38", "IO39", "IO40", "IZ01", "IZ02", "IZ03", "IZ04", "IZ05", "IZ06", "IZ07",
+    "IZ08", "IZ09", "IZ10", "IZ11", "IZ12", "IZ13", "IZ14", "IZ15", "IZ16", "IZ17", "IZ18", "IZ19",
+    "IZ20", "IZ21", "IZ22",
     /* the words that add their operands (docs/measurements/inline-asm100-2026-10-18.md
      * section 7): every word bare and with 5 (IM, IQ), the symbols (IS, IT, IW), sums of
      * numbers (IN, IW) and a name with a sign and a number (IO) */
