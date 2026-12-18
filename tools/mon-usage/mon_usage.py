@@ -400,7 +400,9 @@ def work_list(w, a, order, used, status, names, lane2):
         if loop:
             num, form = 0o323, "27B/323B loop"
         entries.setdefault((num, form or "-"), []).append((name, res, ret, loop))
-    w("## Phase 2 work list (round 16)")
+    # the round in the heading comes from --run-name ("Round 21 (...)"); without one the heading names none
+    rm = re.match(r"\s*[Rr]ound\s+(\d+)", a.run_name or "")
+    w("## Phase 2 work list" + (" (round %s)" % rm.group(1) if rm else ""))
     w("")
     w("Made by the script from the round's rows: every row whose result is not \"starts\" is put under the LAST monitor "
       "call in its log (the call it stopped at, or the last one before it stopped); when that call is 0B LEAVE (the program "

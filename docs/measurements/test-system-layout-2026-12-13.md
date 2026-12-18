@@ -233,8 +233,12 @@ ports 5897 and 5898 (checked free). Root: a copy of the owner's root taken 2026-
 Two rows changed, both in phase 5, from "a part not built" to "prints nothing": UE-RENAME-A01 and UEER-RENAME-D00.
 They no longer stop at the 215B of the open file (ndmonlib db40a1a and 7983796 are in this build). Each now walks the
 whole object list - 4048 and 4096 calls of 215B, the last ones answered error 305B - and then ends itself with MON 0
-(LEAVE), printing nothing but its name before the @ prompt. Whether lane 2 prints anything for these two rows was
-not run here (NOT VALIDATED). Stop texts: the same as round 20 except the date in UE-PSERVER-C03's own message, and
+(LEAVE), printing nothing but its name before the @ prompt. Lane 2 the runner's way (2026-12-18,
+`tools/image/lane2-commands.sh`, SYSTEM, both :PROG files from the round's root put on the pack, each typed at @,
+then ESCAPE; `~/ts21-work/l2-uerename/session.log`): each printed its name, CR LF, CR LF and came back to @ - the
+same bytes as round 21 (the name and CR LF, then CR LF and @ before the runner's HELP). How many 215B calls lane 2
+made and how its walk ended cannot be seen on the console, and its pack holds other files than the round's root,
+so the 4048/4096 counts are not compared. Stop texts: the same as round 20 except the date in UE-PSERVER-C03's own message, and
 PICDISP-02, whose text lost "9 / " after the "+" (cause not read). INSTALL-UNIQ, PICDISP-07, -08 and -09 stop as in
 round 20; their fixes (ndmonlib 52c5f9b, 29a0b7b, 994379a) are not in this build. The ranking's ndmonlib status column
 was read from `~/repos/ndmonlib` at 64e6ce6.

@@ -367,7 +367,7 @@ Order: programs calling it at run time, then calls at run time, then programs wi
 | 200B | function 36B | 1 | 1 |
 | 200B | function 15B | 1 | 1 |
 
-## Phase 2 work list (round 16)
+## Phase 2 work list (round 21)
 
 Made by the script from the round's rows: every row whose result is not "starts" is put under the LAST monitor call in its log (the call it stopped at, or the last one before it stopped); when that call is 0B LEAVE (the program ended itself) the call before it is used. A row whose last four calls are only 27B, 323B, 33B and 34B (with both 27B and 323B among them) is put under "27B/323B loop". "Lane 2": "cited" when the call's YAML names a lane-2 measurement (the forms it covered are not checked), else NOT VALIDATED. "Next evidence" is chosen by a fixed rule from the answer in the log. Rank = place in the ranked list above.
 
