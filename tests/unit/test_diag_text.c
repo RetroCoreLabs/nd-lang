@@ -762,13 +762,22 @@ static void t_inline_assembly_fails_the_compile(void)
                         &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 1);
-    CHECK(compile_says(PROG_HEAD "$* SKP IF DA EQL ST\n" PROG_TAIL, 100,
+    /* measured and built: the operands added in (IT40), a name with a sign and a number is
+     * the name (IO01) */
+    CHECK(!compile_says(PROG_HEAD "$* SKP IF DA EQL ST\n" PROG_TAIL, 100, "not compiled yet",
+                        &front, &compiled));
+    CHECK(compiled == 1);
+    CHECK(!compile_says(PROG_HEAD "$* LDA n+2\n" PROG_TAIL, 100, "not compiled yet", &front,
+                        &compiled));
+    CHECK(compiled == 1);
+    /* not measured: a symbol behind a word it was not measured with, a number behind a name */
+    CHECK(compile_says(PROG_HEAD "$* COPY SA DA ZIN\n" PROG_TAIL, 100,
                        "not compiled yet: an inline assembly instruction of a form that was "
                        "not measured",
                        &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
-    CHECK(compile_says(PROG_HEAD "$* LDA n+2\n" PROG_TAIL, 100,
+    CHECK(compile_says(PROG_HEAD "$* LDA n 5\n" PROG_TAIL, 100,
                        "not compiled yet: an inline assembly instruction of a form that was "
                        "not measured",
                        &front, &compiled));

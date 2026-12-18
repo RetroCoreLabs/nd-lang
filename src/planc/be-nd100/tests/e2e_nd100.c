@@ -1018,7 +1018,24 @@ static const char *const object_only[] = {
     "IV10", "IV11", "IV12", "IV13", "IV14", "IW17", "IW20", "IX05", "IZ24", "IZ25", "IZ26", "IZ27",
     "IZ28", "IZ29", "IZ30", "IZ31", "JA01", "JA02", "JA03", "JA04", "JA05", "JA06", "JA07", "JA08",
     "JA09", "JA10", "JA11", "JA12", "JA13", "JA14", "JA15", "JA16", "JA17", "JA18", "JA19", "JA20",
-    "JA21", "JA22", "JA24", "JB01", "JB02"};
+    "JA21", "JA22", "JA24", "JB01", "JB02",
+    /* the words that add their operands (docs/measurements/inline-asm100-2026-10-18.md
+     * section 7): every word bare and with 5 (IM, IQ), the symbols (IS, IT, IW), sums of
+     * numbers (IN, IW) and a name with a sign and a number (IO) */
+    "IM020", "IM021", "IM022", "IM023", "IM024", "IM025", "IM026", "IM027", "IM028", "IM037", "IM038", "IM039",
+    "IM040", "IM041", "IM042", "IM043", "IM044", "IM045", "IM046", "IM047", "IM048", "IM050", "IM051", "IM052",
+    "IM053", "IM054", "IM056", "IM058", "IM059", "IM060", "IM061", "IM062", "IM063", "IM064", "IM065", "IM066",
+    "IM072", "IM077", "IM078", "IM080", "IM081", "IM082", "IM083", "IM089", "IM090", "IM095", "IM100", "IM101",
+    "IM127", "IM128", "IN23", "IN24", "IN25", "IO01", "IO02", "IO04", "IO05", "IO06", "IO49", "IQ020",
+    "IQ021", "IQ022", "IQ023", "IQ024", "IQ025", "IQ026", "IQ027", "IQ028", "IQ037", "IQ038", "IQ039", "IQ040",
+    "IQ041", "IQ042", "IQ043", "IQ044", "IQ045", "IQ046", "IQ047", "IQ048", "IQ049", "IQ050", "IQ051", "IQ052",
+    "IQ053", "IQ054", "IQ056", "IQ058", "IQ059", "IQ060", "IQ061", "IQ062", "IQ063", "IQ064", "IQ065", "IQ066",
+    "IQ068", "IQ069", "IQ072", "IQ073", "IQ074", "IQ075", "IQ076", "IQ077", "IQ078", "IQ080", "IQ081", "IQ082",
+    "IQ083", "IQ089", "IQ090", "IQ095", "IQ100", "IQ101", "IQ127", "IQ128", "IS02", "IS03", "IS05", "IT05",
+    "IT06", "IT07", "IT08", "IT09", "IT10", "IT15", "IT22", "IT23", "IT24", "IT25", "IT31", "IT32",
+    "IT33", "IT35", "IT36", "IT37", "IT38", "IT39", "IT40", "IT41", "IT42", "IT43", "IT44", "IT49",
+    "IT50", "IT51", "IT52", "IT54", "IT55", "IT56", "IT57", "IT60", "IW11", "IW12", "IW13", "IW21",
+    "IW22", "IW23", "IW24"};
 // clang-format on
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints

@@ -534,6 +534,39 @@ static void t_file_random_int_array_refused(void)
     free(as);
 }
 
+/* Inline assembly of PLANC-100 F, the words that add their operands (BUGS.md A1;
+ * src/planc/fe/asm100.inc, a1_sum and a1_const; docs/measurements/inline-asm100-2026-10-18.md
+ * section 7). The words are those of the real objects of the probes: IS05 SKP with its
+ * symbols, IOX 305; IT33 SHA ZIN SHR 3 = 156575B; IW23 COPY SA DD 5 = 146156B; IN25 SAA 5-1 =
+ * 170404B; IW12 LDA 5 5 = 044012B. */
+static void t_asm_sum_words(void)
+{
+    static const struct
+    {
+        const char *probe;
+        const char *lines;
+    } rows[] = {
+        {"IS05", "\t.word 0140005\n\t.word 0141005\n\t.word 0143056\n\t.word 0140000\n"
+                 "\t.word 0150401\n\t.word 0150402\n\t.word 0150404\n\t.word 0150410\n"
+                 "\t.word 0151077\n\t.word 0164305\n"},
+        {"IT33", "\t.word 0156575\n"},
+        {"IW23", "\t.word 0146156\n"},
+        {"IN25", "\t.word 0170404\n"},
+        {"IW12", "\t.word 044012\n"},
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        char *as = compile_probe(rows[i].probe);
+        if (as)
+        {
+            expect_run(rows[i].probe, as, rows[i].lines);
+            free(as);
+        }
+    }
+}
+
 /* Start values with lists inside lists on the ND-100 (BUGS.md T5; src/planc/fe/lower.c,
  * init_nested). The words are the data words of the real PLANC-100 F objects of the probes
  * (NAME.CODE of tools/oracle/planc100-oracle.sh, words 456 on): SVA an array of arrays in the
@@ -650,4 +683,5 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.file_random_int_array_refused",
                                       t_file_random_int_array_refused},
                                      {"be_nd100.start_values_nested", t_start_values_nested},
+                                     {"be_nd100.asm_sum_words", t_asm_sum_words},
                                      {NULL, NULL}};
