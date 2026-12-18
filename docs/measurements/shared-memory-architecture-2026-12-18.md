@@ -5,6 +5,10 @@ calls for one nd100x instance. If we need shared memory we need to analyse that.
 that analysis. No code was changed, and nothing is proposed for removal or moving. Every claim
 names where it was read; anything not read is marked NOT VALIDATED.
 
+**Ronny's decision (2026-12-18):**
+- ndmonlib keeps the system-wide tables, as built since 2026-12-01.
+- Shared memory (option B) waits until a program really needs it. The page stays as written.
+
 ## 1. SINTRAN features that need memory shared between programs
 
 On a real ND-100 every program runs in the same physical memory, so these features share it
