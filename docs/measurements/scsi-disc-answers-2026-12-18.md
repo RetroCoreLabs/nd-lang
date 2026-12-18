@@ -117,10 +117,48 @@ From the carve and the manuals, nothing run:
   carve's table read for it.
 
 **Still to measure before coding:**
-1. A second SCSI disc of another size: the MB rounding, and 245B for T 2.
-2. A disc entered with subunits (`DISC-2-SCSI-1`).
-3. The largest directory a SCSI disc may hold (section 3).
-4. What flags bit 4 is.
+1. A second SCSI disc of another size: the MB rounding, and 245B for T 2. Not possible yet (section 5): the
+   control record cannot be changed by hand.
+2. A disc entered with subunits (`DISC-2-SCSI-1`): asked, section 5; a disc that takes subunits is still needed.
+3. The largest directory a SCSI disc may hold (section 3). Same blocker as item 1.
+4. What flags bit 4 is. Not run.
+
+## 5. Second run, 2026-12-18 (lane B): another size cannot be made by hand
+
+**No second real SCSI disc exists on this machine.** Every image of 10 MB or more under the WSL home, E: and D: (to
+depth 7) whose last block starts `0800 54d9` is 132415488 bytes, and all eleven named differently (SCSI-K.image,
+HD00_imaged, MacDisk, SI1, scsi-1, scsi-125, test.IMG, tor-disk, disk.image, nd-scsi-disk, and copies) carry the
+very same last block, byte for byte: one disc. The ND software archive has SCSI test programs (ND-210523,
+`SCSI-TV-*:TEST`, stand-alone test programs) but no SCSI disc image and nothing on SINTRAN's side that writes a
+control record. ndtool makes only the 126 MB size and copies the real control page into it.
+
+Runs on the lane-2 machine with the SCSI controller (as section 1), each disc a copy, released first:
+
+| Disc at SCSI ID | Typed | Printed |
+|---|---|---|
+| the real disc, ID 0 | `ENTER-DIRECTORY SCSI-PACK,DISC-SCSI-1,0` | nothing; then listed as `DIR INDEX 1 : DISC-SCSI-1 UNIT 0 ** 125 MB ** : SCSI-PACK` (as section 1) |
+| none at 1 | `ENTER-DIRECTORY SCSI-TWO,DISC-SCSI-2,0` | `NO SUCH DEVICE NAME` |
+| none at 2 | `ENTER-DIRECTORY SCSI-THREE,DISC-SCSI-3,0` | `NO SUCH DEVICE NAME` |
+| the real disc, ID 0 | `ENTER-DIRECTORY SCSI-PACK,DISC-2-SCSI-1,0` | `DEVICE SUB-UNIT: `; answered `0`: `CONFLICTING DEVICE TYPE ALREADY DEFINED FOR THIS UNIT` (the disc had been entered and released as DISC-SCSI-1 in the same run) |
+| hand-made discs at ID 1 and 2 | `ENTER-DIRECTORY ...,DISC-SCSI-1,1` and `,2` | `TRANSFER ERROR` each; afterwards the real disc entered as `DIR INDEX 3`, so the two refused ENTERs used up indexes 1 and 2 |
+| hand-made disc at ID 0, the real disc at ID 1 | `...,DISC-SCSI-1,0` and `SCSI-PACK,DISC-SCSI-1,1` | `TRANSFER ERROR` each |
+| the real disc, only UHLIM changed (122072 -> 125500 blocks) | `ENTER-DIRECTORY SCSI-PACK,DISC-SCSI-1,0` | `TRANSFER ERROR` |
+| the real disc, only one byte of the zero tail of the last block changed (offset 200 hex, 00 -> 01) | the same | `TRANSFER ERROR` |
+
+What this shows:
+- **The device name carries the controller's disc number, not the SCSI ID:** `DISC-SCSI-2` and `-3` do not
+  exist on this pack. Unit 1 of DISC-SCSI-1 gave TRANSFER ERROR with the real disc at SCSI ID 1, so how SINTRAN's
+  unit maps to nd100x's `disk1` is not known (NOT VALIDATED that unit n is SCSI ID n).
+- **The last block is checked as a whole.** Changing one byte in its unused zero tail is enough for TRANSFER
+  ERROR, so word 0 (`080054d9`) is most likely a checksum of the block, not a fixed value. Where the check is
+  made is NOT VALIDATED: a search of nd100x's SCSI disc code (`src/devices/scsi`) finds no checksum, so it is
+  most likely SINTRAN's (the function-42 control-record read); the carve of that code settles it and gives the
+  algorithm. Until then a control record for another size cannot be made, and items 1 and 3 stay open.
+- **The 125 MB comes from the control record, not from the disc's capacity:** 122072 blocks x 1024 =
+  125.0 million bytes, while the whole disc (129312 blocks) would be 132.
+- The hand-made discs: `ndtool --create custom --pages 40000 --boot scsi`, the file grown to UHLIM plus the real
+  disc's 7240 spare blocks, and the real control record copied to its last block with UHLIM and the spare
+  extents moved. They tell nothing beyond the checksum finding above.
 
 ## Files
 
