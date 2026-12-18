@@ -1,6 +1,33 @@
 # One setting for the ND-1xx machine sintranx offers: CPU, paging system, floating point (plan, 2026-12-18)
 
-Next: the owner answers the questions in section 5; then the measurements in section 4, then code.
+Next: the owner decides the per-file override (section 5); then code the setting and 262B (section 2).
+
+**Answers, 2026-12-18:** CPU "100" means ND-100/CX. 32-bit floating point is allowed as a setting; the default
+stays 48. The per-file override is still open.
+
+**Measured, 2026-12-18** (`measurements/262b-machine-variants-lane2-2026-12-18.md` and section 4 below):
+- **262B bytes 2 and 3 on every model and floating-point size:**
+
+  | Model and floating point | Byte 2 | Byte 3 | Bytes 4:5 |
+  |---|---|---|---|
+  | ND-100/CX, 48 / 32 | 2 / 3 | 2 | 0 |
+  | ND-110/CX, 48 / 32 | 4 / 5 | 7 | 003410B |
+  | ND-120/CX, 48 / 32 | 6 / 7 | 8 | 100014B |
+
+  `cpu = 100` gives the same answers as `cpu = ND100CX`. Byte 3 is SINTRAN's count of which instructions do not
+  trap, not the paging system.
+- **Paging system I (mmu 1) cannot run this SINTRAN.** The pack's start-up code (042674B) writes the paging control
+  register with 003606B and 000166B. Both have bit 2 set, which selects the 16-page-table layout, and then it turns
+  paging on. A machine with paging system I has no bit 2. It reads 003606B in the 4-table layout: instructions come
+  through page table 3 instead of 0. In nd100x the next fetch after `PION` gives zeros (`STZ 0`) from 042710B, where
+  the same run on paging system II runs `BSET ONE SSPTM`. SINTRAN L's own page tables are numbered past 3 as
+  well: RPIT 10B, SPIT 11B, MPIT 12B, IPIT 15B (L07 symbols). The 4-table layout is the one ND's test program
+  manual gives for MMS-1 (ND-830005.3: "With a MMS-1 type, only bits 0,1,7,8,9,10 may be read back"). So `mmu` is
+  not offered as a setting: this SINTRAN needs paging system II.
+- **A program built for 48 on a 32-bit machine hangs.** SPILL-48 with fpp 32: it printed its first line ("I mellomtiden
+  foreslår jeg at du begynner med spillet Othello", where the 48-bit machine says Mastermind), then ran 516 million
+  instructions in 65 s with no output and no error, until ESCAPE (`USER BREAK AT 140003B`). SPILL-32 on the same
+  32-bit machine and SPILL-48 on the 48-bit machine both reach the game menu.
 
 The owner's answer to test-system-layout question 26 (2026-12-18): "There should be a global setting for what
 ND-1xx runs as: CPU 100/110/120 (default 100), MMU1 or MMU2 (default MMU2), FPU 32 or 48 (default 48). FPP code
@@ -94,8 +121,9 @@ agrees with the NPL.
 - MULTI-FUNCTION:PROG on lane 2 prints `Computer : Commercial extended with "micro-segadm" (CX)` after its 262B
   call (`measurements/321b-262b-263b-312b-lane2-2026-12-17.md`). Which byte it prints that from was not read.
 - Lane 2 runs nd100x with `cpu = 100` (the plain ND100 model), `fpp` 48 and `mms` 2 left at their defaults, and
-  SINTRAN answers byte 3 = 2, the 4-PIT form. **Not explained:** why the 4-PIT form on a machine with 16 page
-  tables. Section 4 measures it.
+  SINTRAN answers byte 3 = 2, the 4-PIT form. Explained since: SYSEVAL counts instructions that do not trap
+  (CE set, ICLEP, WGLOB, then VERSN), and nd100x gives WGLOB to the ND-110/ND-120 models only, so any ND-100
+  model answers 2 whatever the paging system (top of page).
 
 ## 2. The plan
 
@@ -106,14 +134,14 @@ LINE-EDITOR.json pattern, `shell.c`):
 
 ```
 SINTRANX/settings/ND100.json
-{ "cpu": 100, "mmu": 2, "fpu": 48 }
+{ "cpu": 100, "fpu": 48 }
 ```
 
-- `cpu`: 100, 110 or 120 (the owner's three). Mapped to nd100x models: 100 -> ND100CX, 110 -> ND110CX,
-  120 -> ND120CX. ND100CX, not the plain ND100: the run library's default is already ND100CX, and 262B on
-  lane 2 says CX. To be confirmed by the measurement in section 4.
-- `mmu`: 1 or 2 -> `mms_type`.
-- `fpu`: 32 or 48 -> `fpp_bits`.
+- `cpu`: 100, 110 or 120. Mapped to nd100x models: 100 -> ND100CX (the owner's answer), 110 -> ND110CX,
+  120 -> ND120CX.
+- `fpu`: 32 or 48 -> `fpp_bits`, default 48 (the owner's answer).
+- No `mmu` key: paging system II always, because this SINTRAN does not run on paging system I (measured, top of
+  page). Written in the file's comment text so nobody adds it back by mistake.
 - Read once, before `nd100_bring_up` (the kernel thread), into `Nd100MachineSettings`. A value outside the list
   stops the start with the file name and the value, as XMSG.json's errors do. No silent default for a bad value.
 - Shown read-only in the system's settings window; changed by editing the file and starting again (the machine
@@ -121,9 +149,8 @@ SINTRANX/settings/ND100.json
 
 ### 2.2 MON calls that must follow it
 
-- **262B GetSystemInfo:** byte 2 from cpu and fpu (the table in 1.1); byte 3 from cpu and mmu. Only the
-  measured combination (2, 2) is known now. Every other combination gets its bytes from a lane-2 run on that
-  machine (section 4) before it is built; a combination not yet measured stops by name.
+- **262B GetSystemInfo:** bytes 2 to 5 from cpu and fpu, the measured table at the top of this page (all six
+  combinations measured). The other words stay as they are.
 - **MULTI-FUNCTION and every other program** then follow through 262B. No program-specific code.
 - **VERSN and the ND-110 instructions** follow by themselves, since nd100x builds the instruction table from the
   model.
@@ -153,22 +180,16 @@ words instead of three) and its numbers come out wrong. On the real machines the
 file. With one global setting of 48 (the owner's default), every -48 program and every program built only for 48
 runs; -32 programs need either the per-file override or a 32-bit system.
 
-## 4. Measurements before code (lane 2, one machine.ini change each)
+## 4. Measurements
 
-1. `cpu = ND100CX` instead of `100`: 262B bytes 2 and 3, and what MULTI-FUNCTION prints. Settles the model to map
-   100 to.
-2. `fpp = 32`: does SINTRAN L start, and 262B byte 2 (expected 3 by the manual).
-3. `cpu = 110` and `cpu = 120` (`ND110CX`, `ND120CX`): 262B bytes 2 to 5 (the microprogram version is in 4:5).
-4. `mms = 1`: does SINTRAN VSX start at all; 262B byte 3.
-5. SPILL-32 on the 48-bit machine and SPILL-48 on a 32-bit one: what the user sees.
+Done 2026-12-18, results at the top of this page. Still open: what MULTI-FUNCTION prints on the ND-110 and ND-120
+machines, and SPILL-32 on the 48-bit machine (the other direction).
 
-## 5. Questions for the owner
+## 5. Question for the owner
 
-1. The default model for "100": ND-100/CX (what lane 2's SINTRAN reports) rather than the plain ND-100?
-2. The per-file override: wanted now, or only if a program needs it? It needs nd100x to keep the floating-point
-   size per CPU.
-3. Should a system with 32-bit floating point (fpu 32) be offered at all, or 48 only with the override for -32
-   programs?
+The per-file override: wanted now, or only if a program needs it? It needs nd100x to keep the floating-point size
+per CPU. Without it, a 48-bit system hangs on -32 programs and a 32-bit system hangs on -48 programs (SPILL-48
+measured), with no message.
 
 ## Sources
 
