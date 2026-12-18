@@ -15004,6 +15004,26 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     }
 
     lower_exports(lw, module);
+    if (module->flags & NF_LIBRARY_MODE)
+    {
+        /* $LIBRARY-MODE ON over this outer module (parse.c, directives.inc). PLANC-500 G
+         * writes one LIB group per exported name in front of the module's definitions
+         * (probe CMD11: BEG, DMO, LIB SHARED, DDF SHARED); our object (nd500-as a.out)
+         * has no place for a LIB group, so a module that exports is refused (BUGS.md
+         * B32). With nothing exported G writes no mark and the object is the one
+         * without the command (CMD06, CMD28, QG13). Nested modules under the command
+         * were not measured. */
+        if (lw->nexports > 0)
+        {
+            refuse(lw, module,
+                   "$LIBRARY-MODE ON for a module that exports (a library mark in the object)");
+        }
+        else if (lw->unit->nested_modules)
+        {
+            refuse(lw, module, "$LIBRARY-MODE ON for nested modules (not measured)");
+        }
+        lw->unit->library_mode = 1;
+    }
     check_imports(lw, module);
     lower_data(lw, module);
     resolve_inner_data_imports(lw);

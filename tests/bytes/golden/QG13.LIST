@@ -1,0 +1,26 @@
+     1          MODULE qg13
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          $LIBRARY-MODE
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          PROGRAM : main
+     5          INISTACK stack
+     6          ENDROUTINE
+                   6    2264B: (PMO,0)
+                   6    0B: (MSA,0)
+                   6    0B: (LDI,1) INIT 
+                   6    1B: (ADA,4) #DCLC+37'777775514B,
+                   6    5B: (LDI,1) 
+                   6    6B: (LDI,4) +0B,
+                   6    12B: (LDI,3) 2264B
+                   6    15B: (LDI,6) CALL 37'0B,0B
+                   6    23B: (DMO,0)
+                   6    2264B: (PMO,0)
+                   6    23B: (FMO,4 #PCLC-15B)
+                   6    6B: (ADI,4) DATA (#DCLC)+24B
+                   6    12B: (DMO,0)
+     7          ENDMODULE
+                   7    2264B: (END,0)
+     8          

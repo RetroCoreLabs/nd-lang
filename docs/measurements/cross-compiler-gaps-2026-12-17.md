@@ -320,7 +320,7 @@ each was not read yet.
 | 13 | Part of a part | K4P411, K4P412 | `W3 LADDR IND(B.24B)(W2)` ... `W SMOVE` / `BY SMOVE` | a part of a part |
 | 14 | A part as a store target with a value | QE31 | `W2 LADDR a(2); W3 := 3B; W3 + -1B; ... W4 := 11B; W4 SFILL` | fill a part |
 | 15 | Start values of arrays of arrays and BYTES arrays | QF36, QF37, QF42, QF43 | the data words in order, short rows filled with 0 | start value forms |
-| 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 | library marks in the NRF (not read) | NRF library marks |
+| 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 | no mark for a module that exports nothing; `LIB name` per exported name; a data module + one LIB module per routine (table below row 33) | BUILT 2026-12-18 for a module that exports nothing: CMD06, CMD28, QG13 equal G's; CMD11, CMD07, QG15 refused by name (BUGS.md B32) |
 | 17 | EXPORT with ALIAS; ALIAS on a predeclaration | EXS04, QH01, QH02; QJ10 | names in the object (not read) | alias names |
 | 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 | (not read) | these headings |
 | 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 | `W1 := a; CALL rtn-routine,0B; IF K RET` - the store CALLS the routine with the value | binder: G takes the name as a call (fault candidate) |
@@ -341,6 +341,16 @@ each was not read yet.
 
 Row 21 built on 2026-12-18 (ERRCODE as the frame word B.14B outside a handler, read and stored): QF19, QJ11, QE56
 have objects equal to G's. Rows 1 to 20 and 22 to 33 are still open.
+
+Row 16, read in G's objects group by group (2026-12-18; RM ND-60.117.5 p.259-260):
+
+| Source | What G writes |
+|---|---|
+| `$LIBRARY-MODE ON` (or the bare word) before MODULE or inside it, module exports nothing (CMD06, CMD28, QG13) | no mark: the object is the one without the command |
+| `$LIBRARY-MODE ON`, module `lib` with `EXPORT shared` (CMD11) | `BEG, DMO, LIB SHARED, DDF SHARED, LDI 5, END`; the next module (no export) has no mark. ND Linker B01 skips `lib` (nothing wants SHARED when it is read): "1 undefined entries" |
+| `$MODULE-LIBRARY-MODE ON` before MODULE or inside it (CMD07, QG15) | module 1: `BEG, DMO, DDF STACK@CMD, REP, ..., DDF N@CMD, ..., END` (the data only); module 2: `BEG, DMO, LIB MAIN, PMO, DEF MAIN@CMD, MSA`, code with `DRF STACK@CMD`, `DRF N@CMD`, `REF #UTI4@CMD`, `REF #UTBY@CMD`, its own constants in its data from 0B; the linker loads no program ("Program 4B") |
+
+Our object (nd500-as a.out) holds one module and no LIB group, so the last two stay refused (BUGS.md B32).
 
 Row 7, read in G's OPT1 listing (2026-12-18): a constant index has no check (`7 =: b(1)`: `W1 := 1B; W MOVE 7B,b(W1)`).
 For a data-element index (`9 =: a(n)`, a(1:3)), the check comes first:

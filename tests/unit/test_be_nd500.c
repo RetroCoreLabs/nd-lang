@@ -2137,6 +2137,62 @@ static void t_nested_modules(void)
     free(as);
 }
 
+/* $LIBRARY-MODE (PLANC-500 G, tests/oracle pre CMD06, CMD28, QG13, CMD11;
+ * docs/measurements/cross-compiler-gaps-2026-12-17.md, row 16): over a module that exports
+ * nothing G writes no library mark, the object is the one without the command, whether the
+ * command stands before MODULE (CMD06) or inside it (QG13). A module that exports gets a LIB
+ * group our object cannot hold (CMD11): refused by name (BUGS.md B32). */
+static void t_library_mode(void)
+{
+    static const char plain[] = "MODULE qg13\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "PROGRAM : main\n"
+                                "INISTACK stack\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    static const char before[] = "$LIBRARY-MODE ON\n"
+                                 "MODULE qg13\n"
+                                 "INTEGER ARRAY : stack(0:300)\n"
+                                 "PROGRAM : main\n"
+                                 "INISTACK stack\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char inside[] = "MODULE qg13\n"
+                                 "$LIBRARY-MODE\n"
+                                 "INTEGER ARRAY : stack(0:300)\n"
+                                 "PROGRAM : main\n"
+                                 "INISTACK stack\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char exports[] = "$LIBRARY-MODE ON\n"
+                                  "MODULE lib\n"
+                                  "EXPORT shared\n"
+                                  "INTEGER : shared := 5\n"
+                                  "ENDMODULE\n";
+    char *a = compile("library mode: without", plain, strlen(plain), 1);
+    char *b = compile("library mode: before MODULE", before, strlen(before), 1);
+    char *c = compile("library mode: inside MODULE", inside, strlen(inside), 1);
+    char *d = compile("library mode: a module that exports", exports, strlen(exports), 0);
+    if (a && b && c && (strcmp(a, b) != 0 || strcmp(a, c) != 0))
+    {
+        printf("    library mode: the text with $LIBRARY-MODE is not the text without it; "
+               "without:\n%s\nbefore MODULE:\n%s\ninside:\n%s\n",
+               a, b, c);
+        ptest_failed_checks++;
+    }
+    if (d)
+    {
+        printf("    library mode: a module that exports was compiled, it must be refused "
+               "(no LIB group in our object); got:\n%s\n",
+               d);
+        ptest_failed_checks++;
+    }
+    free(a);
+    free(b);
+    free(c);
+    free(d);
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -3809,6 +3865,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.index_check", t_index_check},
     {"be_nd500.in_pointer_range", t_in_pointer_range},
     {"be_nd500.nested_modules", t_nested_modules},
+    {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

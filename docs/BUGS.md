@@ -9031,3 +9031,19 @@ rule for every listed file: ndlink's default segments, and LINKLOCK checked (rea
 DOM_LINKLOCK) then left out. The ELINK bytes are compared. The open line taken out of tests/bytes/DOMAINS.
 Before: ndlink_oracle 846 of 847 (FW01, 9 bytes). After: 847 of 847, domains_nd500 997 of 997.
 
+
+## B32 - ND-500: $LIBRARY-MODE over a module that exports, and $MODULE-LIBRARY-MODE, are refused: our object has no place for a library mark (OPEN, found 2026-12-18)
+
+Real PLANC-500 G writes a `LIB` group per exported name in front of a module's definitions under
+`$LIBRARY-MODE ON` (probe `tests/oracle/pre/CMD11`), and under `$MODULE-LIBRARY-MODE ON` splits the module into
+a data module plus one `LIB`-marked module per routine, with `@MODULE` names (`CMD07`, `QG15`;
+docs/real-compiler-faults.md). Our ND-500 object is an nd500-as a.out: one module, no `LIB` group
+(src/ndtools/ndlink/aout.h, emitnrf.h "one NRF module"). So these three are refused by name
+("$LIBRARY-MODE ON for a module that exports", "$MODULE-LIBRARY-MODE ON"). The byte test cannot compare them
+either: ndlink's loader, given the real CMD11 alone, stops at the first `LIB` ("NOT FOLLOWED LIB at 00000004",
+`ndlink --dump-nrf`), and loads only the data module of CMD07. Needs: a way for our object to carry LIB groups
+and more than one module, and a compare of LIB-marked objects. The a.out of nd500-as has no LIB group, but
+the NRF writer (src/ndtools/ndlink/emitnrf.c) and the loader are ours: the compiler can leave a mark in its
+assembly text that the NRF writer turns into LIB groups and extra modules, and the loader can learn to read them.
+So this is work to do, not a limit of the tools. Built: a module that exports nothing (CMD06,
+CMD28, QG13 equal G's objects).

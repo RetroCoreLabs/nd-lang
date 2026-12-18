@@ -173,6 +173,9 @@ typedef struct
     struct scope *open_self_scope; /* that record's component scope */
     int modules_open;           /* MODULE statements read whose ENDMODULE is not read yet
                                         (end_command_on_f) */
+    fe_node *outer_module;      /* the open MODULE of the outer level, or NULL */
+    int library_mode;           /* the last $LIBRARY-MODE said ON; the ND-500 only
+                                        (directives.inc) */
     int module_read;            /* 1: a MODULE statement has been read (08008E34 set to 1
                                         by the module handler, 08005177) */
     int rec_list;               /* 1: the module's statement list is reading the body of a
@@ -13499,6 +13502,14 @@ static void parse_module(parser *p, fe_node *parent)
     p->module_broken = 0;
     p->module_read = 1;
     p->modules_open++;
+    if (p->modules_open == 1)
+    {
+        p->outer_module = m;
+    }
+    if (p->modules_open == 1 && p->library_mode)
+    {
+        m->flags |= NF_LIBRARY_MODE; /* $LIBRARY-MODE ON before the outer module (CMD06) */
+    }
     if (p->real_double)
     {
         m->flags |= NF_REAL_DOUBLE; /* every REAL of this module is a REAL8 (RD56 to RD73) */
@@ -13593,6 +13604,10 @@ static void module_tail(parser *p, struct module_ctx *c)
         p->res->symrecs[sym_index].closed = 1;
     }
     p->modules_open--;
+    if (p->modules_open == 0)
+    {
+        p->outer_module = NULL;
+    }
 }
 
 static void init_type(fe_type *t, ty_kind kind)

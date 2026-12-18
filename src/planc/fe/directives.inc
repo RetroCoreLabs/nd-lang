@@ -1651,14 +1651,37 @@ static int command(parser *p)
      * Measured on both compilers: with a module that exports, the object is another one
      * and the program no longer links as before (probes CMD11 against CMD12, CH18
      * against CH19); with a main program alone the object is the same (CMD06, CH06). No
-     * back end here writes library marks: ON is refused, OFF is the state it starts in.
+     * back end here writes library marks.
+     * PLANC-500 G (objects read group by group, docs/measurements/cross-compiler-gaps-
+     * 2026-12-17.md row 16): a module that exports nothing gets no mark, its object is the
+     * one without the command (CMD06, CMD28 with the command before MODULE, QG13 with it
+     * inside the module); a module that exports gets one LIB group per exported name in
+     * front of its definitions (CMD11: BEG, DMO, LIB SHARED, DDF SHARED). So on the ND-500
+     * the command is taken and the outer module it covers is marked (NF_LIBRARY_MODE); the
+     * lowering refuses a marked module that exports, as our object (nd500-as a.out) has
+     * no place for a LIB group. The ND-100 and the host refuse ON as before: PLANC-100 F's
+     * object was not read for this row.
      * $MODULE-LIBRARY-MODE ON (RM 11083-11093) makes every routine a library module of
      * its own; the object differs and the program fails when run or loaded (CMD07,
-     * CH07): refused the same way. */
+     * CH07): refused the same way. G writes a data module (DDF NAME@MODULE per variable)
+     * and then one module per routine (LIB name, DEF name@MODULE, DRF NAME@MODULE for
+     * each variable used, REF #X@MODULE for a library routine) - more than one module and
+     * LIB groups, which our object cannot hold (CMD07, QG15; BUGS.md B32). */
     case PLANC_CMD_LIBRARY_MODE:
-        if (!command_is_off(t))
+        if (p->lay->machine != 500)
         {
-            fe_refuse(p->res, t, "$LIBRARY-MODE ON (library marks in the object)");
+            if (!command_is_off(t))
+            {
+                fe_refuse(p->res, t, "$LIBRARY-MODE ON (library marks in the object)");
+            }
+        }
+        else
+        {
+            p->library_mode = !command_is_off(t);
+            if (p->library_mode && p->outer_module)
+            {
+                p->outer_module->flags |= NF_LIBRARY_MODE; /* QG13: inside the module */
+            }
         }
         next(p);
         return 1;

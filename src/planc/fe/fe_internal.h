@@ -597,6 +597,12 @@ typedef enum
  * index_check_statement); the ND-500 builds it, the ND-100 refuses the option. */
 #define NF_INDEX_CHECK 0x8000u
 
+/* N_MODULE, outer level only: $LIBRARY-MODE was ON at the MODULE line or while the module was
+ * open (parse.c parse_module, directives.inc). PLANC-500 G writes no library mark for a module
+ * that exports nothing (probes CMD06, CMD28, QG13: the object is the one without the command);
+ * the lowering refuses a marked module that exports, the host and the ND-100 refuse it. */
+#define NF_LIBRARY_MODE 0x10000u
+
 struct fe_node
 {
     node_kind kind;

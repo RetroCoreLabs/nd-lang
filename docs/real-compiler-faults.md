@@ -1606,3 +1606,22 @@ RM ND-60.117.5:
   each by its offset in the program area (the ALIAS is never used). The run prints 7 and 8.
 Ours copies all three (src/planc/fe/lower.c, flatten_module). Measured on the ND-500 only; the ND-100 and
 the host back ends refuse nested modules by name.
+
+## $LIBRARY-MODE / $MODULE-LIBRARY-MODE: the program's own modules are left out by the linker (CMD11, CMD07, QG15, 2026-12-18)
+
+PLANC-500 G, objects read group by group (gap list row 16, docs/measurements/cross-compiler-gaps-2026-12-17.md).
+- `$LIBRARY-MODE ON` over a module that exports nothing writes no mark: the object is the one without the
+  command (CMD06, CMD28, QG13). RM ND-60.117.5 p.260 says the option "will generate a preceding BRF or NRF
+  library mark for each outer level module"; G writes one only for a module that exports, one LIB group per
+  exported name (CMD11: `LIB SHARED` in front of `DDF SHARED`).
+- CMD11: the marked module comes first in the file, the module that uses `shared` after it. ND Linker B01
+  skips the marked module (nothing wants `SHARED` yet when it is read) and ends with "1 undefined entries
+  ... SHARED". The manual's example does not say the order in one file matters.
+- `$MODULE-LIBRARY-MODE ON` (CMD07, QG15): G writes a module with the data only (`DDF STACK@CMD`, `DDF N@CMD`:
+  the module's name after `@`), then one module per routine with `LIB MAIN`, `DEF MAIN@CMD`, `DRF STACK@CMD`.
+  The library routines are named with the module too: `REF #UTI4@CMD`, `REF #UTBY@CMD`, names the real
+  PLANC-LIB does not define. The PROGRAM itself becomes a library module, so the linker never loads it
+  (CMD07: "Program 4B", "Program segment 1 not loaded upon") and the run traps. RM p.260: "every routine
+  on the first level in a module becomes a separate library module" - it does not except the PROGRAM.
+Ours: the first shape is copied (src/planc/fe/directives.inc, lower.c); CMD11, CMD07 and QG15 are refused by
+name (BUGS.md B32). Measured on the ND-500 only.

@@ -1196,6 +1196,11 @@ struct ir_unit
                                    flatten_module; measured on PLANC-500 G only, probes K4P210,
                                    MOD08, QL20, QL21, QM18, QO11). The host and the ND-100 back
                                    ends refuse it by name: not measured there */
+    int library_mode;    /* $LIBRARY-MODE ON covered the module and it exports nothing:
+                                   PLANC-500 G writes no library mark then (probes CMD06,
+                                   CMD28, QG13), so the ND-500 back end writes nothing for it.
+                                   The host and the ND-100 back ends refuse it by name: not
+                                   measured there */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

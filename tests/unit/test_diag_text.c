@@ -827,7 +827,10 @@ static void t_commands_that_change_code_fail_the_compile(void)
         int machine;
         int compiles;
     } rows[] = {
-        {"$LIBRARY-MODE ON\n", 0, 0},        /* CMD11 against CMD12 */
+        /* ND-500: a module that exports nothing gets no library mark, so the program is
+         * compiled (CMD06, CMD28, QG13); the ND-100 still refuses it (CMD11 against CMD12) */
+        {"$LIBRARY-MODE ON\n", 0, 1},
+        {"$LIBRARY-MODE ON\n", 100, 0},
         {"$LIBRARY-MODE OFF\n", 0, 1},       /* CMD29 */
         {"$MODULE-LIBRARY-MODE ON\n", 0, 0}, /* CMD07 */
         {"$MODULE-LIBRARY-MODE OFF\n", 0, 1},

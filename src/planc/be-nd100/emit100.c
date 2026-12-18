@@ -4389,6 +4389,17 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
     {
         refuse(&em, "nested modules (built for the ND-500 only)");
     }
+    {
+        const ir_unit *lu;
+        for (lu = unit; lu; lu = lu->next)
+        {
+            if (lu->library_mode)
+            {
+                refuse(&em, "$LIBRARY-MODE ON (built for the ND-500 only)");
+                break;
+            }
+        }
+    }
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");
