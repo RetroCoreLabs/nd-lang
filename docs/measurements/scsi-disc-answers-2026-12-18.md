@@ -1,0 +1,130 @@
+# SCSI disc answers on lane 2: LIST-DIRECTORIES-ENTERED and 245B GetNameEntry (2026-12-18)
+
+Why: the owner's answer to test-system-layout questions 21/22 (2026-12-18): "Mounted HDD files will be easy to map
+to a DISC-xxxx; maybe we need to map folders to a SCSI disc that can be quite big. Analyse the correct response for
+SCSI." This page gives what SINTRAN III VSX/500 L prints and returns for a directory on a SCSI disc, the size limits
+found in the carve and the manuals, and a proposal for sintranx. Nothing is coded yet.
+
+## 1. The run
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x, the base pack ND5000.IMG as in `tools/image/lane2-nd100.sh`), as SYSTEM,
+with one thing added to the machine: nd100x's ND-3201 SCSI controller (IOX 144300B, thumbwheel 0) with a copy of the
+nd100x repository's `SCSI-K.image` as SCSI ID 0:
+
+```
+[controller.scsi.0]
+enabled = yes
+disk0 = SCSI0.IMG
+```
+
+The copy was released first (`ndtool --release`: entered flag cleared, system number 51366B -> 0). No telnet and no
+HDLC in the machine, so no network port was opened. The image (132415488 bytes = 129312 blocks of 1024 bytes) holds
+the directory SCSI-PACK, 64656 pages by ndtool. Its last block is the SCSI control record: header
+`0800 54d9 8000 0000 0000 0000 0001 dcd8`, so UHLIM = 0001DCD8 hex = 122072 blocks = 61036 pages (NDInsight
+`SINTRAN/Devices/SCSI/scsi-control-record-and-mount-math.md` section 1 decodes the same bytes on `tor-disk.img`).
+
+Typed at @, in order, each answered with @:
+
+| Line | Printed (CR LF line ends, from session.log) |
+|---|---|
+| `LIST-DIRECTORIES-ENTERED ,TERMINAL` | CR LF CR LF `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE` |
+| `ENTER-DIRECTORY SCSI-PACK,DISC-SCSI-1,0` | nothing |
+| `LIST-DIRECTORIES-ENTERED ,TERMINAL` | the line of index 0, then `DIR INDEX 1 : DISC-SCSI-1 UNIT 0 ** 125 MB ** : SCSI-PACK` |
+| `LIST-DIRECTORIES-ENTERED SCSI-PACK,TERMINAL` | CR LF CR LF `DIR INDEX 1 : DISC-SCSI-1 UNIT 0 ** 125 MB ** : SCSI-PACK` |
+| `RELEASE-DIRECTORY SCSI-PACK` | nothing; the list afterwards has index 0 only |
+
+So the SCSI line has the SMD line's shape with ` ** 125 MB **` put between the unit and the colon. An SMD disc's
+size is in its device name (DISC-75MB-1); a SCSI disc's name has none, and SINTRAN prints the size there instead.
+61036 pages x 2048 bytes = 125001728 bytes, which fits "125 MB" as millions of bytes (as the 75MB of DISC-75MB-1 =
+36945 pages = 75.7 million bytes). **Not validated:** only one SCSI size was run, so how the MB number is rounded
+(and whether it is millions of bytes or 2^20) is open; one more run with a disc of another size settles it.
+
+## 2. MON 245B GetNameEntry with the SCSI directory entered
+
+Probe `tools/image/nd100-probes/MB9B.MAC` (unchanged, as in `monb9-2026-12-14.md` section 3), run after the
+ENTER-DIRECTORY above: T the index, X a 14-word buffer filled with 052525B, A 11B and D 22B loaded. All skip return.
+
+| T | A D T X after | The 14 words |
+|---|---|---|
+| 0 | 11 22 0 66 | `042111 051503 026467 032515 041055 030447 0 0 0 110121 001000 002001 030346 000515` (as on 2026-12-14) |
+| 1 | 11 22 1 66 | `042111 051503 026523 041523 044455 030447 0 0 0 167154 001000 002021 030346 000515` |
+| 2, 3, 4, 10B | as loaded | 14 words of 0 |
+| 177777B | as loaded | `0 0 0 127504 127505 127506 127506 127506 127506 127507 000010 000073 0 000044` (as on 2026-12-14) |
+
+T 1 decoded in the manual's layout (the same reading as T 0 on 2026-12-14):
+- name, words 0-7: `DISC-SCSI-1'`;
+- capacity, words 8-9 as one double: 0, 167154B = **61036 pages**, the control record's UHLIM / 2 - not the 64656 pages
+  ndtool reads in the directory entry;
+- sector size, word 10: 1000B, the same as the SMD entry;
+- flags, word 11: **2021B**; the SMD entry has 2001B, so bit 4 (20B) is the difference. What bit 4 means was not
+  looked up;
+- words 12 and 13: 030346B and 515B, the same values as the SMD entry (the 2026-12-14 page reads them as transfer
+  routine and semaphore LDN). NDInsight `tools/boot-floppy/CARVED-DISC-SUPPORT.md` section 2A.2 names word 12 BABST
+  (030346B) and leaves word 13 undecoded; that the SCSI entry carries the SMD's values here was not explained.
+
+So T is the DIR INDEX of LIST-DIRECTORIES-ENTERED: T 1 gave nothing on 2026-12-14 (one directory entered) and the
+SCSI disc's entry now (two entered). One run, one SCSI disc: what T 1 gives for a second SCSI disc, a disc with
+subunits, or after a RELEASE of index 0 was not measured.
+
+## 3. How big a SCSI disc SINTRAN takes
+
+From the carve and the manuals, nothing run:
+- **No size table.** Every `DISC-[n-]SCSI-m` name entry has size 0 and points at the disc-type record DTSSS, whose
+  geometry is all zero (CARVED-DISC-SUPPORT.md sections 2A.3 and 4.3, byte-verified in L07). The size is asked from
+  the drive (READ CAPACITY) and from the control record on its last block, a 32-bit block count (UHLIM), which
+  245B then gives as a 32-bit page count (section 2 above).
+- **The one hard limit is the block size:** READ CAPACITY's block length must fit in 16 bits, be more than 1 and be a
+  power of two, else ILLEGAL RECORD SIZE (same file, section 4.3, carved `065-S3SIPIT` 062757B-063121B). The
+  control record must have 2 < NPART <= 10 (section 4.4).
+- **Addresses:** 32-bit LBA, with a 10-byte CDB when the 6-byte form cannot hold it (section 4.3).
+- **The manuals:** the K-version release information (ND-60230-5, section 22) lists SCSI discs of 60 to 630 MB and a
+  1 GB optical disc. Section 22.8: on a SCSI disc the directory size is the disc's capacity divided by its number of
+  subunits; SET-MASS-STORAGE-SIZE changes it, and all units of one device name get the same size (error 3204
+  INCOMPATIBLE DIRECTORY SIZES ON THIS CONTROLLER). Section 22.9.1 advises subunits of at least 125 MB. The M-version
+  adds EXPAND-DIRECTORY, for directories on SCSI and DOMINO discs only.
+- **Not found: a largest directory.** No manual page or carve found so far states the most pages one directory (one
+  subunit) may have. The 32-bit capacity says nothing about the file system's own page numbers (object entries,
+  index blocks, the bit file). **Open:** carve where the file system keeps a page address (object entry, index
+  block) and its width, or measure on lane 2 with a control record of a large UHLIM. Until then a size above the
+  largest measured (61036 pages here; 630 MB in the manual's list) is a guess.
+
+## 4. Proposal for sintranx (not built; for the owner)
+
+**A host folder as a SCSI disc.**
+- Each folder the owner mounts gets the next free SCSI disc number m (1 to 14) and is entered as
+  `DISC-SCSI-m UNIT 0`, one directory, no subunits (n left out of the name, as measured).
+- LIST-DIRECTORIES-ENTERED prints, for it, `DIR INDEX i : DISC-SCSI-m UNIT 0 ** N MB ** : NAME` with NAME the
+  directory name the folder is given.
+- 245B with T = i gives the entry measured in section 2:
+  - the name;
+  - the capacity as the double page count;
+  - 1000B as the sector size;
+  - 2021B as the flags;
+  - 030346B and 515B in words 12 and 13 - measured, but their meaning on a SCSI entry is not known.
+- **The size to report** is the owner's choice, since a folder has no fixed size. Suggestion: a fixed size per
+  folder, written in its settings, no larger than a measured size until the limit in section 3 is found.
+- What the MB number in the list is for another size is open (section 1).
+
+**A mounted HDD image as its DISC-xxxx.**
+- SMD and Winchester images carry their size in the device name (DISC-75MB-1 for the lane-2 pack; the families
+  and their page counts are in CARVED-DISC-SUPPORT.md section 2A.3: 36945 pages for 75MB, 69530 for 140MB, and so
+  on).
+- An image is matched to the family whose page count equals the directory's size in the image. The lane-2 pack's
+  directory entry and 245B T 0 both give DISC-75MB-1 with 110121B = 36945 pages.
+- A SCSI image (with a control record) is entered as DISC-SCSI-m, as a folder is, with the control record's
+  UHLIM / 2 as its pages.
+- **Not checked:** which family an image of another size belongs to; each family used needs one lane-2 run, or the
+  carve's table read for it.
+
+**Still to measure before coding:**
+1. A second SCSI disc of another size: the MB rounding, and 245B for T 2.
+2. A disc entered with subunits (`DISC-2-SCSI-1`).
+3. The largest directory a SCSI disc may hold (section 3).
+4. What flags bit 4 is.
+
+## Files
+
+- Machine and steps: the private run used the lane2-nd100.sh machine plus the SCSI section above, and the MB9B
+  steps of lane2-nd100.sh; no new tool was added to this repository.
+- Run 2026-12-18 (lane B), base pack `ND5000.IMG` and `SCSI-K.image` of the nd100x repository (copies; the images
+  themselves were only read).
