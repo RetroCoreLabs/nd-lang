@@ -1,6 +1,6 @@
 # RT LOADER for User Environment's UEXPS on lane 2 (2026-12-18)
 
-Three runs on lane 2 (`tools/image/lane2-commands.sh`):
+Five runs on lane 2 (`tools/image/lane2-commands.sh`):
 - the base pack is `~/core36-work/wp2/ND5000.IMG`;
 - the work user is SYSTEM;
 - `UE-PSERVER-C03:PROG` was put on SYSTEM. It is a two-bank :PROG: Bank 1 is 0 to 153430B, Bank 2 is
@@ -121,12 +121,27 @@ Built from run UE3 (each with a test that failed first):
 - sintranx: the RT host maps the second bank in the normal page table and the first bank in the alternative
   one (test `run/rt_two_banks`, ring 0: a program at 2000B in the second bank reads the second bank's word).
 
+## Runs UE4 and UE5: the report's terminal and bytes
+
+- UE5, `RT UEXPS` typed on the console: after RT's CR LF and the `@`, the console showed CR LF and
+  `ERROR   * 15B:16B * 1988-12-16 09:35:23 * UEXPS.47326B`, `          SINTRAN III Runtime System`,
+  `          Outside segment bounds`, `          Page number...........277B` (three blanks after ERROR, ten
+  before each later line, eleven dots). Afterwards (UE1) PASSIVE with P 047326, the faulting instruction:
+  nd100x's fault stop gives that P for a data fault (P - 1, as the CPU had counted P up).
+- UE4 typed `RT UEXPS` on a second terminal that was not logged in: it printed nothing and RT did not run, so
+  where the report goes for an RT started from another terminal is still not measured.
+
+Built (each with a test that failed first):
+
+- nd100x de05f5f and 5b26c4a: the run result carries the page status register of a page fault
+  (`Nd100RunResult.fault_pgs`; test `run_end`).
+- sintranx: an RT program that ends on a page fault prints this report on the console, with the program's
+  name, the faulting P and the page number from the page status register (bits 9-0), and is left with P at
+  the faulting instruction (test `run/rt_outside_segment`: page table 2 page 77B gives `Page number...........277B`).
+
 ## Not built
 
-- **The "Outside segment bounds" report for an RT program.** With the banks mapped, UEXPS now meets the
-  page fault where lane 2 did (table 2 page 77B is not mapped). The page in the report is the hardware's
-  page-status word's low ten bits (page table << 6 | page: 2 << 6 | 77B = 277B). nd100x's run library
-  still ends the program with its own "page fault at P=..." stop text, and sintranx does not print the
-  report (`ERROR   * 15B:16B * <date> * UEXPS.47326B`, `SINTRAN III Runtime System`, `Outside segment
-  bounds`, `Page number...........277B`; sintranx BUGS.md, the `15B:16B` note). Also not read: whether the
-  P printed (47326B, the instruction) is the run library's fault P or one less.
+- The report for an RT program started from a terminal other than the console, and after
+  SET-ERROR-DEVICE: not measured.
+- Not run end to end: UE-PSERVER-C03 itself in sintranx (RT-LOADER, READ-PROGFILE, RT UEXPS) to see the
+  same report with UEXPS.47326B.
