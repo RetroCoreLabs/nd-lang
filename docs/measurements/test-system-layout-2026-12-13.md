@@ -213,6 +213,20 @@ What each stopped lane was doing, for the next start:
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
 
+## Round 23 (only the rows that read terminal input through 1B)
+
+Build `build-20261218-r23` (round 22's build plus the nd100x parity fix 334a42f), the same runner on port 5897,
+a fresh copy of the owner's root taken 2026-12-18 05:08:52 (1155 files, 110 548 869 bytes, no `link`), folder
+`~/ts23-work`. Rows: those whose round-22 monitor-call log has a 1B InByte call with T = 1 (the own terminal): 24
+names, 25 rows (GPM-2365B as :BPUN and :PROG): ADA-INST-DD-A00, BACKGAMMON, BACKUP-H06, BACKUP-SYS-I05,
+BACKUP-SYSTEM-B:BPUN, BG-PR0-EN-C04, CASTLE, CC-COM-100, DMAC-1915E, DS-BACKUP-SW-D04, F32-EXTR-2232B:BPUN, FONTLOAD,
+GPM-2365B:BPUN, GPM-2365B, GREP, INSTALL-ADA-A00, INSTALL-FH-C01, KERMIT, LOOK-FILE-2244E:BPUN, P-BACKUP-25I,
+PICASSO-LINKER, TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C, TRON-48-NO, XKATTEJAKT.
+
+Compared with round 22 row by row (result, and the screen text after the start, HELP and ESCAPE): 24 rows are
+byte for byte the same. BACKGAMMON's result is the same; its start text differs only in the dice it throws
+("Ditt kast er  5  og  4" in round 22, "3  og  6" in round 23). No row changed. Results `~/ts23-work/res-r23.json`.
+
 ## Counts (round 22)
 
 The same 253 rows, runner and counting rule as round 21 (scripts in `~/ts22-work/scripts`). **Round 21**: sintranx
@@ -499,6 +513,17 @@ partly by the way of counting. Details: Round 12 below.
 
 ## Questions for Ronny
 
+**Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
+
+- **Question 24 (ESCAPE while a program loops on 323B):** "carve out the binary to disassembly for mon 323b to
+  understand what's going on instead of guessing". The core lane is carving it.
+- **Question 25 (XMSG, monitor call 200B):** "XMSG is super important to get finished early with high quality to
+  unblock all systems needing missing functionality". The hold is lifted; MON lane 2 is planning and building it.
+- **Questions 21 and 22 (the disc name):** "mounted HDD files map to a DISC-xxxx; maybe map folders to a SCSI disc
+  that can be quite big; analyse the correct response for SCSI". Lane B is measuring this.
+- **Question 8 (programs that start the ND-500):** "keep a started state for all CPUs (up to 4 CPUs)". The core lane
+  builds it after 323B.
+
 1. **Starting a :BPUN by name at @ (S98).** On real SINTRAN III a :BPUN is started only with
    `@LOAD-BINARY NAME` (or `@PLACE-BINARY` and `@GOTO-USER`). Typing the bare name `NAME` gives NO SUCH FILE
    NAME, and typing `NAME:BPUN` loads the file as if it were a :PROG, which does not run it properly
@@ -585,7 +610,7 @@ partly by the way of counting. Details: Round 12 below.
    (another drive, a box of floppies not yet imaged); (c) take the 8 programs out of the test system as
    programs that cannot be run without their missing parts. Blocks: those 8 programs.
 
-8. **ND-100 programs that drive the ND-500 (MON lane 2, 6 programs blocked).** NFS-PLACE-FS/-PC/-PM-A00,
+8. **ANSWERED 2026-12-18 (see the top of this section).** **ND-100 programs that drive the ND-500 (MON lane 2, 6 programs blocked).** NFS-PLACE-FS/-PC/-PM-A00,
    ND-500-MON-J and SYSTEM-CONFIG first ask SINTRAN to reserve an ND-500 process (monitor call 60B, function
    15B); OEP-PERFO-A00 first reads ND-500 register 5 (function 0B). On real SINTRAN the very first use of the
    ND-500 after a boot starts it: "> Loading Control Store" and "> Loading Swapper" appear on the terminal
@@ -734,7 +759,7 @@ partly by the way of counting. Details: Round 12 below.
    of programs on other terminals, as on real SINTRAN; (b) sintranx also prints those lines on the program's
    own terminal (not what SINTRAN does); (c) leave them unshown. Blocks: nothing stops, but the owner cannot
    see why TELNET-SERV-B05 ends.
-21. **Which disc sintranx names for a directory (lane B round 9, `lane-b-round9-2026-12-14.md` section 2).**
+21. **ANSWERED 2026-12-18 (see the top of this section).** **Which disc sintranx names for a directory (lane B round 9, `lane-b-round9-2026-12-14.md` section 2).**
    On real SINTRAN, LIST-DIRECTORIES-ENTERED prints one line per directory, with the disc it sits on:
    `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE` on lane 2. The disc name and unit number are given when a
    directory is entered (ENTER-DIRECTORY). sintranx has no discs: its directory is a folder on the PC, and
@@ -746,7 +771,7 @@ partly by the way of counting. Details: Round 12 below.
    M140). Also on the sintranx plan, item I2. Since 2026-12-17 ndmonlib (971a2b8) writes the line from a disc
    name and unit the host gives; only this answer is missing, then sintranx passes it in and UE-INST-C07 goes
    on (`317b-lane2-2026-12-17.md`). The same name is question 22's.
-22. **What sintranx answers when a program asks for the description of its disc (second MON lane round 9,
+22. **ANSWERED 2026-12-18 (see the top of this section).** **What sintranx answers when a program asks for the description of its disc (second MON lane round 9,
    `monb9-2026-12-14.md` section 3).** INST-BASY-I05 (SYSTEM) asks SINTRAN for the description of disc number 0
    (monitor call 245B GetNameEntry). On real SINTRAN (lane 2) the answer describes the real disc drive: its name
    `DISC-75MB-1`, its size (110121B pages, about 75 MB), sector size, kind-of-drive flags, the address of the
@@ -769,7 +794,7 @@ partly by the way of counting. Details: Round 12 below.
    no sintranx running), the exact name the program asks for; (b) Claude copies the floppy's `DDBTABLES-C08:VTM`
    under the name `DDBTABLES-C:VTM`; (c) leave it out. Blocks: PED-ENG-J in the owner's test system.
 
-24. **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
+24. **ANSWERED 2026-12-18 (see the top of this section).** **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
    section 1).** 32 of the programs that print nothing (FILE-MAN-PRI-B00 and others) go round a small loop for ever.
    In each turn they call SINTRAN's 323B, which puts a shared program segment over part of the program's memory.
    While 323B runs, SINTRAN switches ESCAPE off for that terminal and switches it back on at the end. An ESCAPE typed
@@ -783,7 +808,7 @@ partly by the way of counting. Details: Round 12 below.
    on lane 2. Reading the SINTRAN source, each such call writes the program's memory back to the swap disc, but
    that this is where the time goes is a GUESS, NOT VALIDATED. It would make those 32 programs impossible to stop
    with ESCAPE.
-25. **May the second MON lane work on the XMSG monitor call (200B) in ndmonlib? (MON lane 2, 2026-12-17,
+25. **ANSWERED 2026-12-18 (see the top of this section).** **May the second MON lane work on the XMSG monitor call (200B) in ndmonlib? (MON lane 2, 2026-12-17,
    `200b-xmsg-rows-lane2-2026-12-17.md`.)** XMSG is the message system ND programs use to talk to each other. Two
    test-system programs stop inside it in sintranx: IDB-XREF (it asks to be connected to a server called
    A-DBSERV-IN that does not exist) and VISI-SERVER-A05 (it registers itself as a server). What real SINTRAN does
