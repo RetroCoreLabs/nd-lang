@@ -402,3 +402,24 @@ a file 22 -> 20, prints nothing 52 -> 49, a part not built 8 -> 11, SINTRAN erro
 No row went from an answer to a wrong answer. Five rows now stop by name at a case that was never measured, where
 they printed something before: 215B as another user, 215B of an open file (two kinds), and 105B. Those are the next
 measurements on lane 2.
+
+## Round 27
+
+Round 27 (`~/ts27-work`), all 253 rows, on sintranx d244a98 as built at 18:32 (ndmonlib ee106f6, nd100x 5b26c4a). That
+binary has none of the 215B and 105B work (ndmonlib 0208e03 and 8047edb came after it). The runner now keeps each
+group's root copy. Counts, round 26 -> round 27: phase 1 to 4 the same; phase 5 starts 57 -> 55, stops on a file
+20 -> 19, prints nothing 49 -> 49, a part not built 11 -> 14, SINTRAN error 1 -> 1.
+
+| Row | Round 26 | Round 27 | Why |
+|---|---|---|---|
+| IN-CONV-XX-A03, IN-NLL-XX-H02 | starts | stop by name: 50B of `(2111229:F)IN-:INIT` ("a file name with / or \, a user of dots only, or a name whose host path does not fit") | round 26 answered 56B there and the program went on; a regression in the newer build, which the core lane is fixing |
+| IN-LINK-XX-B01 | stops on a file | the same 50B stop | the same |
+
+The five rows of round 26's new stops stop the same way (the binary does not have their fix).
+
+**Object 312B** (kept roots `g5897-07`, `g5898-07`): SYSTEM's X-COM-050:MODE. UE-INST-C07 on terminal 50 opened it
+with access code 0 and stopped by name later with it still open; UE-INSTALL-C on the same terminal and UE-RENAME-A01,
+UEER-RENAME-D00 on other terminals then met it in their 215B walk. 215b-access-2026-12-18.md measures 215B of such an
+open; ndmonlib 8047edb builds it.
+
+The group root copies were deleted after this write-up (6.8 GB); the results, logs and MON logs are kept.
