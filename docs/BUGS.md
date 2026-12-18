@@ -693,8 +693,9 @@ Measured and left open:
   compiler reads through a null pointer, and what it then gets is what nd500x gives for a trapped
   read, not a rule of the compiler. Not copied; QF03 and QF34 stay out of the MANIFEST.
 - QF42 and QF43 (a shorter later inner list, `((1,2,3),(4,5))`, `('abc','de')`): no message on the
-  real compiler and none from ours, but the host refuses the start value ("not compiled yet: this
-  kind of start value"), so they are not in the MANIFEST.
+  real compiler and none from ours. The start value was refused until 2026-12-18; it now compiles on
+  the ND-500 (equal to G's objects, gap list row 15) and on the host; the ND-100 refuses it by name
+  (PLANC-100 F not measured). Not added to the MANIFEST.
 - Seen with QD40 and not built (the probes were not kept): `INTEGER ARRAY : x?` with no bounds
   gives ARRAY BOUNDS MISSING on the predeclaration line as well (ours only on the declaration);
   `INTEGER : x?` twice gives ERROR IDENTIFIER ALREADY SPECIFIED/DECLARED (ours nothing);
@@ -882,7 +883,7 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   host follows the ND-500; MOD 0 the manual does not cover.
 - Refused by name on the host ("not compiled yet"), so not compared: QF09 (store through ADDR of an
   expression), QF10 (`t(2) (3)`, `IND (ap) (2)`), QF19 (ERRCODE outside ON), QF20 (ERRETURN in the main
-  program), QF27 ($OPTION BOOLEAN2-ENUMERATION2), QF36 and QF37 (start value with no bounds), QD42 and QE50 (store of a part of
+  program), QF27 ($OPTION BOOLEAN2-ENUMERATION2), QD42 and QE50 (store of a part of
   an array that is not BYTES), QE31 (a part of an array as a target), QR11 and QR14 (BIT), QE38
   (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
 - **C13 round 9 (probes QL01-QL21, 2026-12-11).** Equal and in the MANIFEST: QL01, QL03, QL04,

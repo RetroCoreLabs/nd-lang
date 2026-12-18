@@ -1659,3 +1659,20 @@ not read again for this entry. Not measured and refused by name: a part and a wh
 a part of a part as the target, a value into a part of BYTES or of a parameter, a value that is no constant,
 a row of an INTEGER ARRAY ARRAY (BUGS.md B33). Measured on the ND-500 only; the ND-100 and the host refuse
 these by name.
+
+## Start values with no bounds for an array of arrays: the first inner list fixes the row length (QF36, QF37, QF42, QF43, 2026-12-18)
+
+PLANC-500 G, listings and objects read (gap list row 15, docs/measurements/cross-compiler-gaps-2026-12-17.md).
+RM ND-60.117.5 p.102 says that with a list of start values "the index set may be omitted" and the implicit
+bounds are "zero (0) and the number of elements minus one"; it does not say how the bounds of the SECOND
+dimension of an array of arrays (or of a BYTES ARRAY given texts) are found. G:
+- takes both from 0: as many rows as the outer list, each row as long as the FIRST inner list or text
+  (`((1,2),(3,4))`, QF36: MAXINDEX 1 in both dimensions, `a(1,1)` is the fourth word, `W2 := 3B`;
+  `('ab','cd')`, QF37: MAXINDEX(ba,1) 1);
+- fills a shorter later row with zeros behind its values (`((1,2,3),(4,5))`, QF42: words 1 2 3 4 5 0;
+  `('abc','de')`, QF43: bytes abcde and a 0 byte), as RM p.102 says for fewer values than elements;
+- gives ERROR INITIALIZATION VALUES OVERFLOW DECLARED SIZE for a later row LONGER than the first (QF03,
+  QF34; src/planc/fe/parse.c, declare_init).
+Ours: copied (src/planc/fe/parse.c declare_init; src/planc/fe/lower.c, the bounds of the declaration).
+Not measured: three levels, a list that mixes lists and single values. Measured on the ND-500 only; the
+ND-100 refuses the form by name.

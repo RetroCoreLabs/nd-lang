@@ -1,0 +1,33 @@
+     1          MODULE qf42
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          INTEGER ARRAY ARRAY : a := ((1,2,3),(4,5))
+                   3    2264B: (LDI,4) DATA 1B     
+                   3    2270B: (LDI,4) DATA 2B     
+                   3    2274B: (LDI,4) DATA 3B     
+                   3    2300B: (LDI,4) DATA 4B     
+                   3    2304B: (LDI,4) DATA 5B     
+                   3    2310B: (LDI,4) DATA 0B     
+     4          PROGRAM : main
+     5          INISTACK stack
+     6          
+     7          ENDROUTINE
+                   7    2314B: (PMO,0)
+                   7    0B: (MSA,0)
+                   7    0B: (LDI,1) INIT 
+                   7    1B: (ADA,4) #DCLC+37'777775464B,
+                   7    5B: (LDI,1) 
+                   7    6B: (LDI,4) +0B,
+                   7    12B: (LDI,3) 2264B
+                   7    15B: (LDI,6) CALL 37'0B,0B
+                   7    23B: (DMO,0)
+                   7    2314B: (PMO,0)
+                   7    23B: (FMO,4 #PCLC-15B)
+                   7    6B: (ADI,4) DATA (#DCLC)+24B
+                   7    12B: (DMO,0)
+     8          ENDMODULE
+                   8    2314B: (END,0)
+     9          

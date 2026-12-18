@@ -7776,6 +7776,38 @@ static void declare_init(parser *p, decl_state *s)
             y->bound_lo[0] = 0;
             y->bound_hi[0] = (int32_t)y->count - 1;
         }
+        /* An array of arrays (INTEGER ARRAY ARRAY, BYTES ARRAY) without bounds, its start
+         * value a list of lists or of texts: two dimensions, both counted from 0 - as many
+         * rows as the list has, each as long as the FIRST inner list or text. A shorter row
+         * is filled with zeros behind its values. Measured on PLANC-500 G 2026-12-18, the
+         * data of the real objects (probes dcl/QF36, QF37, QF42, QF43): ((1,2),(3,4)) is
+         * the words 1 2 3 4 and MAXINDEX 1 in both dimensions, a(1,1) the fourth word;
+         * ('ab','cd') the bytes abcd; ((1,2,3),(4,5)) the words 1 2 3 4 5 0; ('abc','de')
+         * the bytes abcde and a 0 byte. A longer row is an error (above). */
+        else if (s->bounded && init->kind == N_LIST && type->base &&
+                 type->base->kind == TY_ARRAY && type->base->base &&
+                 type->base->base->kind != TY_ARRAY && init->kids[0] &&
+                 (init->kids[0]->kind == N_LIST || init->kids[0]->kind == N_STRING))
+        {
+            const fe_node *k0 = init->kids[0];
+            uint32_t row = k0->kind == N_LIST ? k0->nkids : p->t[k0->tok].text_len;
+            uint32_t i;
+            int all = row > 0;
+            for (i = 0; all && i < init->nkids; i++)
+            {
+                const fe_node *k = init->kids[i];
+                all = k && (k->kind == N_LIST || k->kind == N_STRING);
+            }
+            if (all)
+            {
+                y->nbounds = 2;
+                y->bound_lo[0] = 0;
+                y->bound_hi[0] = (int32_t)init->nkids - 1;
+                y->bound_lo[1] = 0;
+                y->bound_hi[1] = (int32_t)row - 1;
+                y->count = init->nkids * row;
+            }
+        }
     }
 }
 

@@ -2210,6 +2210,77 @@ static void t_array_parts(void)
     free(d);
 }
 
+/* An array of arrays with no bounds, its start value a list of lists or of texts (PLANC-500 G,
+ * tests/oracle dcl QF36, QF37, QF42, QF43; docs/measurements/cross-compiler-gaps-2026-12-17.md
+ * row 15): as many rows as the list, each as long as the first inner list, both from 0; a
+ * shorter row is filled with zeros. ((1,2,3),(4,5)) is the words 1 2 3 4 5 0, ('abc','de') the
+ * bytes abcde 0, and a(1,1) of ((1,2),(3,4)) the fourth word (W2 := 3B). The ND-100 refuses it
+ * (PLANC-100 F not measured). */
+static void t_start_values_no_bounds(void)
+{
+    static const char words[] = "MODULE qf42\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER ARRAY ARRAY : a := ((1,2,3),(4,5))\n"
+                                "PROGRAM : main\n"
+                                "INISTACK stack\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    static const char text[] = "MODULE qf43\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "BYTES ARRAY : ba := ('abc','de')\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char use[] = "MODULE qf36\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY ARRAY : a := ((1,2),(3,4))\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "OUTPUT(1,'I8',MAXINDEX(a,2))\n"
+                              "OUTPUT(1,'I8',a(1,1))\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    char *a = compile("no bounds: words", words, strlen(words), 1);
+    char *b = compile("no bounds: texts", text, strlen(text), 1);
+    char *c = compile("no bounds: MAXINDEX and an element", use, strlen(use), 1);
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    if (a && !strstr(a, ".byte 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3\n"
+                        "        .byte 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 0\n"))
+    {
+        printf("    no bounds: ((1,2,3),(4,5)) is not the words 1 2 3 4 5 0; got:\n%s\n", a);
+        ptest_failed_checks++;
+    }
+    if (b && !strstr(b, ".byte 97, 98, 99, 100, 101, 0\n"))
+    {
+        printf("    no bounds: ('abc','de') is not the bytes abcde 0; got:\n%s\n", b);
+        ptest_failed_checks++;
+    }
+    if (c && !strstr(c, "w2 := $3"))
+    {
+        printf("    no bounds: a(1,1) of ((1,2),(3,4)) is not the fourth word; got:\n%s\n", c);
+        ptest_failed_checks++;
+    }
+    memset(&opt, 0, sizeof opt);
+    opt.data_layout = 100;
+    opt.target_machine = 100;
+    src = planc_source_from_buffer("no bounds nd100", words, strlen(words));
+    res = planc_analyse(src, &opt);
+    if (planc_lower(res))
+    {
+        printf("    no bounds: the ND-100 compiled it; it must be refused (PLANC-100 F not "
+               "measured)\n");
+        ptest_failed_checks++;
+    }
+    planc_free(res);
+    planc_source_free(src);
+    free(a);
+    free(b);
+    free(c);
+}
+
 /* A second INISTACK straight after the first in the main program (PLANC-500 G, tests/oracle
  * dcl INI08, STI10, STM03, STM10; docs/measurements/cross-compiler-gaps-2026-12-17.md,
  * row 11): G compiles only the last one - INIT takes the array of the second INISTACK
@@ -4011,6 +4082,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.array_parts", t_array_parts},
+    {"be_nd500.start_values_no_bounds", t_start_values_no_bounds},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

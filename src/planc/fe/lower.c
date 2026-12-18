@@ -14092,6 +14092,24 @@ static const fe_node *place_data_var(lowerer *lw, const fe_node *d, fe_sym *y, i
         g->lo[0] = 0;
         g->hi[0] = (int32_t)y->count - 1;
     }
+    else if (v->is_array && array_dims(y->type) == 2 && y->nbounds == 2 && y->count)
+    {
+        /* an array of arrays with both bounds taken from its start value (parse.c,
+         * declare_init; probes QF36, QF37, QF42, QF43). Measured on PLANC-500 G only:
+         * PLANC-100 F was not asked, so the ND-100 refuses it by name. */
+        bounds *g = &lw->gdims[v - u->vars];
+        if (lw->res->opt.data_layout == 100)
+        {
+            refuse(lw, d,
+                   "an array of arrays with its bounds taken from the start value (measured "
+                   "on the ND-500 only)");
+        }
+        g->ndims = 2;
+        g->lo[0] = y->bound_lo[0];
+        g->hi[0] = y->bound_hi[0];
+        g->lo[1] = y->bound_lo[1];
+        g->hi[1] = y->bound_hi[1];
+    }
     /* ir.h, index0: where the element with index 0 in every dimension would lie -
          * the same sum the index of an element is worked out with ("first * length of
          * the second + second", lower_index). Only the ND-100 back end reads it. */
