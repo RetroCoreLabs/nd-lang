@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 2 from the "Phase 2 work list" (round 22) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Round 23 (the 1B terminal-input rows on build-20261218-r23) changed no row. Question 27 is built: ndmonlib f923689 (01aba5f and its CI fix) keeps the RT LOADER's work in the root's SINTRANX folder ([rt-loader-files-2026-12-18.md](rt-loader-files-2026-12-18.md)); move the pins to it or later, then check in sintranx that DSDS and DSBS from DS-LOAD-SW-D04 are there after a restart (not yet run). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 22 below.
+**Next:** Phase 2 from the "Phase 2 work list" (round 24) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Rounds 23 and 24 changed no row. Question 27 is done: with ndmonlib f923689 (r24) DSDS and DSBS from DS-LOAD-SW-D04 are there after a sintranx restart (round 24 section). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 24 (as round 22) below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,25 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Round 24
+
+Build `build-20261218-r24` (ndmonlib f923689, nd100x 21f37ef, nd500x 944989a; ndmonlib 6bd8152 and 5e13f65 not
+in it), the same 253 rows, runner and counting rule, ports 5897 and 5898, a fresh copy of the owner's root taken
+2026-12-18 13:00:01 (1155 files, 110 548 869 bytes, no `link`), run 13:00 to 13:40 with 37 GB free, folder
+`~/ts24-work`; no row shows a disk error. The counts are the same as round 22 in every phase and column (table
+below), and no row changed its result. Two stop texts differ: UE-PSERVER-C03 by its clock time only, and PICDISP-02,
+whose screen bytes between `+` and the open error changed (`+)7` in round 22, `+` and a new line now; which part of
+the build changed them was not looked into, NOT VALIDATED). The ranking is regenerated from this round; its ndmonlib
+status column was read from `~/repos/ndmonlib` at 7da4086.
+
+**Question 27 in sintranx (r24):** on a copy of the same root, as SYSTEM, port 5899. First start: LIST-RT-DESCRIPTION
+DSDS gave ILLEGAL PARAMETER; `MODE (NOTIS)DS-LOAD-SW-D04:MODE,,,` ran to its end; then DSDS INITIAL `210B 211B 2B 1B
+1 40B` and DSBS `212B 213B 2B 1B 1 35B`, ACTUAL with their priorities; the root then held `SINTRANX/RT-LOADER.json`
+and `SINTRANX/RT-LOADER/210.WORDS` to `213.WORDS`. Second start of sintranx on that root: DSDS and DSBS there with
+the same INITIAL lines, ACTUAL `0B 0B 0B 0B 0 0B`, CPU 0, registers 0, as lane 2 showed for REGSA after a new start
+([rt-loader-files-2026-12-18.md](rt-loader-files-2026-12-18.md), RTP4). In both starts the log-in stopped at
+`MON 60B from an ND-100 program is not built` in the root's log-in programs (SYSTEM CONFIGURATION A00), as before.
 
 ## Round 23 (only the rows that read terminal input through 1B)
 
