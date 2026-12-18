@@ -2046,6 +2046,50 @@ static void t_monitor_call_value(void)
     expect_program("monitor call value", src, want, sizeof want / sizeof want[0]);
 }
 
+/* "p IN (h:nxt)", IN with a pointer implied range: a call of #NIP (PLANC-500 G, tests/oracle
+ * dcl K4P347, K4P353; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 4). K4P353:
+ * W1 holds p after "h =: p", and W1 := p is loaded again; the address of h is the number.
+ * K4P347: W1 holds h, so the address is W2 LADDR h. */
+static void t_in_pointer_range(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : i\n"
+                              "TYPE node = RECORD\n"
+                              "  INTEGER : val\n"
+                              "  node POINTER : nxt\n"
+                              "ENDRECORD\n"
+                              "node : n1\n"
+                              "node POINTER : p, h\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ADDR n1 =: h\n"
+                              "h =: p\n"
+                              "IF p IN (h:nxt) THEN 1 =: i ENDIF\n"
+                              "ADDR n1 =: h\n"
+                              "IF p IN h:nxt THEN 1 =: i ENDIF\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {
+        /* K4P353 */
+        "        w1 =: d_P\n"
+        "        w2 := $d_H\n"
+        "        w1 := d_P\n"
+        "        w3 := $4\n"
+        "        clrk\n"
+        "        call ndlib_NIP,$0\n"
+        "        if k ret\n"
+        "        w test r1\n"
+        "        if = go L",
+        /* K4P347 */
+        "        w2 laddr d_H\n"
+        "        w1 := d_P\n"
+        "        w3 := $4\n"
+        "        clrk\n"
+        "        call ndlib_NIP,$0\n"};
+    expect_program("in pointer range", src, want, sizeof want / sizeof want[0]);
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -3716,6 +3760,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.monitor_call", t_monitor_call},
     {"be_nd500.monitor_call_value", t_monitor_call_value},
     {"be_nd500.index_check", t_index_check},
+    {"be_nd500.in_pointer_range", t_in_pointer_range},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

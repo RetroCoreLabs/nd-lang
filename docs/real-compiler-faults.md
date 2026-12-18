@@ -1532,7 +1532,8 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **Real (PLANC-500 G and PLANC-100 F alike, measured with the programs run):** in a list of three nodes
   linked through `nxt`, `IF p IN (h:nxt) THEN 1 =: i ENDIF` sets i to 1 with p = ADDR n2, ADDR n3, h, NIL,
   and p never set. No value of p was found for which it is FALSE. What the code does was not read.
-- **Ours:** refused in the lowering ("not compiled yet"); the probes are in no MANIFEST.
+- **What G writes (listings read 2026-12-18):** one call of the library routine `#NIP` - `W2 := address of h; W1 := p; W3 := link offset; CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO` (docs/measurements/cross-compiler-gaps-2026-12-17.md, row 4). Why `#NIP` answers TRUE was not read.
+- **Ours:** on the ND-500 the same code, the six objects equal G's byte for byte (lower.c in_pointer_range); our objects were not run. ND-100 and host: refused by name.
 
 ## INCASE with a pointer range: F gives REQUIRE ELSE 256 times (K4P331, 2026-12-13)
 

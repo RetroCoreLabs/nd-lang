@@ -6391,6 +6391,63 @@ static ir_expr *set_bit(lowerer *lw, const fe_node *set, const fe_node *member)
     return e;
 }
 
+/*
+ * "p IN head:link" - IN WITH A POINTER IMPLIED RANGE (RM p.124, p.149; ir.h, IRX_LIST_IN)
+ *
+ * Rule: one call of the library routine #NIP with the address of head, p and the
+ *   offset of link; its value (W1) is the answer:
+ *     W2 := address of head; W1 := p; W3 := link offset; CLRK; CALL #NIP,0B; IF K RET;
+ *     W TEST W1; IF = GO
+ * Evidence: PLANC-500 G, tests/oracle dcl K4P347, K4P350 to K4P353, exp QG19 (with and
+ *   without the brackets around the range).
+ * Limit: the ND-500, a record pointer data-element as head, in a condition, outside the
+ *   reach of an ON ROUTINEERROR handler: the rest was not measured and is refused by name.
+ *   The real objects, run, print TRUE for every pointer tried (docs/real-compiler-faults.md);
+ *   ours are the same bytes.
+ */
+static ir_expr *in_pointer_range(lowerer *lw, const fe_node *n, const fe_node *range)
+{
+    const fe_sym *link = range->kids[1]->sym;
+    ir_expr *head;
+    ir_expr *a;
+    ir_expr *e;
+    if (lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "IN with a pointer implied range on the ND-100 (not measured)");
+        return NULL;
+    }
+    if (lw->on_error)
+    {
+        refuse(lw, n, "IN with a pointer implied range under ON ROUTINEERROR (not measured)");
+        return NULL;
+    }
+    if (!range->kids[0] || range->kids[0]->kind != N_NAME)
+    {
+        refuse(lw, n, "IN with a pointer implied range whose head is not a name (not measured)");
+        return NULL;
+    }
+    head = lower_place(lw, range->kids[0]);
+    a = lower_expr(lw, n->kids[0]);
+    if (!a || !head)
+    {
+        return NULL;
+    }
+    if (!link->placed || head->size != 4 || head->kind != IRX_VAR || a->kind != IRX_VAR ||
+        a->size != 4)
+    {
+        refuse(lw, n, "IN with this kind of pointer implied range (not measured)");
+        return NULL;
+    }
+    e = new_expr(lw, IRX_LIST_IN, 4);
+    e->a = a;
+    e->b = new_expr(lw, IRX_ADDR, 4);
+    e->b->a = head;
+    e->value = (int32_t)link->offset;
+    e->is_bool = 1;
+    e->leave_slot = lw->leave_slot;
+    return e;
+}
+
 /* value IN right side (RM 5645): a set - one bit is tested (CP 9.2 line 13); an implied
  * range lo:hi - lo <= value AND value <= hi; a list of values - value = one of them.
  * The last two as measured in probe BE22. */
@@ -6415,6 +6472,30 @@ static ir_expr *lower_in(lowerer *lw, const fe_node *n)
     if (set_type_of(right))
     {
         return set_bit(lw, right, n->kids[0]);
+    }
+    {
+        const fe_node *one = right->kind == N_LIST && right->nkids == 1 ? right->kids[0] : right;
+        if (one && one->kind == N_RANGE && one->nkids == 2 && one->kids[1] &&
+            one->kids[1]->kind == N_NAME && one->kids[1]->sym &&
+            one->kids[1]->sym->kind == SY_FIELD)
+        {
+            return in_pointer_range(lw, n, one);
+        }
+        if (right->kind == N_LIST)
+        {
+            for (k = 0; k < right->nkids; k++)
+            {
+                const fe_node *it = right->kids[k];
+                if (it && it->kind == N_RANGE && it->nkids == 2 && it->kids[1] &&
+                    it->kids[1]->kind == N_NAME && it->kids[1]->sym &&
+                    it->kids[1]->sym->kind == SY_FIELD)
+                {
+                    refuse(lw, it, "IN with a pointer implied range beside other items "
+                                   "(not measured)");
+                    return NULL;
+                }
+            }
+        }
     }
     x = lower_expr(lw, n->kids[0]);
     if (!x)

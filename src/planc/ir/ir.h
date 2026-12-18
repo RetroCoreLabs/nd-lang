@@ -306,6 +306,16 @@ typedef enum
                            into the last link. Under nd500x that word reads 0, so the
                            list is left as it was (BE41 prints the same list after it).
                        Only as a statement.                                            */
+    IRX_LIST_IN,   /* "p IN head:link" (RM p.124, p.149: IN with an implied range of
+                       pointers). a = the record pointer, a 4-byte value; b = the ADDRESS
+                       of the pointer data-element that heads the list; value = the offset
+                       of the link component. PLANC-500 G calls the library routine #NIP:
+                       W2 := address of head, W1 := p, W3 := link offset; CLRK; CALL
+                       #NIP,0B; IF K RET; the value is W1, tested with W TEST W1 (probes
+                       tests/oracle dcl K4P347, K4P350-K4P353, exp QG19). The real objects,
+                       run, give TRUE for every pointer tried (docs/real-compiler-faults.md).
+                       Only as a condition, ND-500 only; the host and the ND-100 refuse
+                       it by name.                                                     */
     IRX_COPY,      /* value bytes are copied from the place a to the place b: an array
                        pointer stored into another (12 bytes, probe BE20 "ap =: ap2"), a
                        record into a record (CP 7.2 line 23: BY BMOVE). a and b are

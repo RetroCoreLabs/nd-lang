@@ -308,7 +308,7 @@ each was not read yet.
 | 1 | BIT as a value | QR11, QR14 | `W STZ tmp; Wn GETBI i,bit; IF = GO +4; W SET1 tmp; W MOVE tmp,b` (bit a constant, or a data-element as BY1 operand) | value form with a frame word and a jump |
 | 2 | BIT as a store target | QE38 | `W1 := 1B; W1 PUTBI i,3B` | store form |
 | 3 | IN with an array | K4P162 | `W TEST i; IF < GO; W COMP2 i,2B; IF > GO ...` (index range test, then the element) | IN over the elements of an array |
-| 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 | `W2 LADDR p; W1 := h; W3 := 4B (component offset); CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO` | call of library #NIP (fault: TRUE for every pointer, 2026-12-13 entry) |
+| 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 | `W2 := ADDR h (or W2 LADDR h); W1 := p; W3 := 4B (link offset); CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO` (table under the list) | BUILT 2026-12-18, the 6 objects equal G's |
 | 5 | IN with an element of an array of arrays | K4P165 | descriptor of `m(1)` built in the frame, then a loop with W COMP2 | array of arrays |
 | 6 | FORCE of a record to INTEGER | QG26 | `W MOVE p,i` (the record's first word) | FORCE of a one-word record |
 | 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 | a test in front of the statement (table under the list) | BUILT 2026-12-18, the 7 objects equal G's |
@@ -367,7 +367,30 @@ below). Refused by name, not measured: more than one element with a test in a st
 inside a longer expression, an array that is a parameter/local/component, an index that is an expression or a
 local, two indexes that are no constants. ND-100 and host: refused.
 
-The 11 built probes are NOT on `tests/bytes/MATCH` yet: every probe there must also have its real domain file
+Row 4, all six listings read (2026-12-18). Manual: RM ND-60.117.5 section 3.8 (a pointer implied range
+`first:link` is a linked list that ends at NIL) and section 5.4 (the second operand of IN may be an implied
+range). G calls the library routine `#NIP`, with the address of the head in W2, the pointer in W1 and the
+offset of the link component in W3; the answer is W1. The shapes, h the head and p the pointer (both module
+data-elements), line `IF p IN (h:nxt) THEN ...` or `IF q IN head:link THEN ... ELSE ...` (QG19, no brackets):
+
+| Shape | Probe | G's code in front of the CALL |
+|---|---|---|
+| a register holds h (W1, from `ADDR n1 =: h`), p in no register | K4P347, K4P351, K4P352 | `W2 LADDR h; W1 := p` |
+| as above, p in W4 / W3 from the statement before | K4P350, QG19 | `W2 LADDR h; W1 := W4` / `W1 := W3`, then `W3 := 4B` |
+| W1 holds p after `h =: p` (W1 =: p) | K4P353 | `W2 := ADDR h` (the number); `W1 := p` loaded again from memory |
+
+Every shape then: `W3 := 4B; CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO else`. The rule that fits all
+six: W2, W1 and W3 are each emptied just before each is loaded, in that order (K4P353 reloads p from memory
+though W1 holds it; QG19 copies q from W3 before W3 is emptied); the same reload is in front of `#APPD` in
+BE41 line 33. The routine of G that writes this call was not read. The real programs print TRUE for every
+pointer (real-compiler-faults.md, the 2026-12-13 entry); ours are the same bytes.
+Built 2026-12-18 (`src/planc/fe/lower.c`, in_pointer_range; IR `IRX_LIST_IN`; `src/planc/be-nd500/regs.inc`,
+val_list_in): all six objects equal G's byte for byte, real NRF/LIST in `tests/bytes/golden`, not on MATCH.
+Refused by name, not measured: a pointer range beside other items in the list, a head that is not a module
+data-element, a pointer that is not a module data-element, IN under ON ROUTINEERROR, the IN as a value (not a
+condition). ND-100 and host: refused by name.
+
+The 11 built probes (17 with row 4) are NOT on `tests/bytes/MATCH` yet: every probe there must also have its real domain file
 in `tests/ndlink/whole`, and the domain files of the 2026-12-17 run differ from the ones kept so far in byte 1
 of the file header (03 there, 01 in a new oracle run of QF19 the same day, 00 in the kept files), while our
 linker writes 00. What sets that byte was not read. The real objects are in `tests/bytes/golden`.

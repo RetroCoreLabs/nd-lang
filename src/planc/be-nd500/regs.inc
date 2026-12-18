@@ -3414,6 +3414,8 @@ static int std_call_plain(const ir_expr *e);
 static void val_std_call(emitter *em, const ir_expr *e, value *res);
 static int mon_call_plain(const ir_expr *e);
 static void val_mon_call(emitter *em, const ir_expr *e);
+static void val_list_in(emitter *em, const ir_expr *e, const char *target, label_state *ls,
+                        int when);
 
 /* Is the expression one whose calls can each be written with FREES moved up around it
  * (val_call, "a call inside the value of a parameter")? Like plain_expr, and a call of an
@@ -8920,6 +8922,13 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
     case IRX_REL:
         val_jump_rel(em, e, target, ls, when);
         return;
+    case IRX_LIST_IN:
+        if (plain_expr(e->a) && plain_expr(e->b))
+        {
+            val_list_in(em, e, target, ls, when);
+            return;
+        }
+        break;
     default:
         break;
     }
@@ -9935,6 +9944,55 @@ static int val_list(emitter *em, const ir_expr *e)
      * with ON ROUTINEERROR; ir.h, IRX_LIST_*) */
     after_call(em, 0, e->leave_slot);
     return 1;
+}
+
+/*
+ * "p IN head:link" IN A CONDITION (lower.c in_pointer_range; ir.h, IRX_LIST_IN)
+ *
+ * Rule: W2 := the address of head (LADDR when a register holds head, as any ADDR),
+ *   W1 := p, W3 := the link offset; CLRK; CALL #NIP,0B; IF K RET; W TEST W1; IF = GO.
+ *   Each of W2, W1, W3 is emptied (SAVRG) just before it is loaded, in that order, so a
+ *   value that is in the very register it goes to is loaded again, and one in another
+ *   register is copied.
+ * Evidence: PLANC-500 G, tests/oracle dcl K4P347 (W1 held h: W2 LADDR h), K4P350 (p
+ *   in W4: W1 := W4), K4P353 (W1 held p after "h =: p": W2 := address, W1 := p loaded
+ *   again from memory), exp QG19 (p in W3: W1 := W3, then W3 := 4B); the same reload in
+ *   front of #APPD (tests/oracle be BE41 line 33: W1 := q right behind W1 =: q).
+ * Limit: the emptying order is what these listings show; the routine of the real compiler
+ *   that writes the call of #NIP was not read. A head held in W2 or W3 was not measured.
+ */
+static void val_list_in(emitter *em, const ir_expr *e, const char *target, label_state *ls,
+                        int when)
+{
+    value vb;
+    value va;
+    value vo;
+    savrg(em, E_W1 + 1);
+    eval_src(em, e->b, &vb);
+    load_value(em, &vb, E_W1 + 1);
+    consume(em, &vb);
+    rm_of(em)->busy[E_W1 + 1] = 1;
+    savrg(em, E_W1);
+    eval_src(em, e->a, &va);
+    load_value(em, &va, E_W1);
+    consume(em, &va);
+    rm_of(em)->busy[E_W1 + 1] = 0;
+    savrg(em, E_W1 + 2);
+    memset(&vo, 0, sizeof vo);
+    vo.kind = V_CONST;
+    vo.k = e->value;
+    vo.size = 4;
+    load_value(em, &vo, E_W1 + 2);
+    consume(em, &vo);
+    call_clobber(em);
+    out(em, "        clrk\n");
+    out(em, "        call ndlib_NIP,$0\n");
+    call_done(em);
+    after_call(em, 0, e->leave_slot);
+    out(em, "        w test r1\n");
+    forget(rm_of(em), E_W1);
+    out(em, "        if %s go %s\n", when ? "><" : "=", target);
+    jump_note(em, ls);
 }
 
 /* Writes the statement if it is one this file knows; returns 0 for one that is not built
