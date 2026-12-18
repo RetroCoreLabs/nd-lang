@@ -78,7 +78,12 @@ Already there (`mon_host_files.h`): `stat`, `list`, `make_dir`, `remove_dir`, `r
 
 norskdata-ndfs reads and writes a file only whole today (`ndfs_read_file`, `ndfs_write_file`). SINTRAN reads and
 writes at any byte and grows files, so ndfs-c needs an open-file API of its own first: open, read and write at an
-offset through the file's page pointers, size, set size, close (root repository first).
+offset through the file's page pointers, size, set size, close (root repository first). Only the C library gets
+these calls for now: they do not change the disc format, so norskdata-ndfs's rule (the C, Python and TypeScript
+libraries kept in step on on-disk behaviour) does not ask for ports. The Python and TypeScript copies are not done.
+
+sintranx's virtual file system is built by the same lane as the rest of this feature; the core lane only moves the
+pins.
 
 ### 4.1 The file calls in ndmonlib and how each goes through the interface
 
@@ -102,7 +107,11 @@ Counted in ndmonlib at 4b7732e (grep for the host calls, then each site read for
 
 ## 5. Build order (each piece test-first, root repository first, then the pins)
 
-Done: ndmonlib 4b7732e, `(DIR:USER)` through the entered list, `host_root`.
+Done: ndmonlib 4b7732e, `(DIR:USER)` through the entered list, `host_root`; norskdata-ndfs e9f0188 (read at any
+byte) and the write calls after it (`ndfs_file_pwrite`, `ndfs_file_set_size`); ndmonlib 9daf12b, the byte calls
+in `MonDirectoryHost` (`open`, `pread`, `pwrite`, `size`, `truncate`, `flush`, `close`) with the folder built-in.
+Not built in ndfs-c, refused by name: an indexed file growing past page 511 (to sub-indexed; not measured on
+SINTRAN); what happens to the pages past a smaller size (not measured).
 
 1. norskdata-ndfs (`ndfs-c`): an open-file API - open, read and write at an offset, size, set size, close - with
    tests on a made image.
