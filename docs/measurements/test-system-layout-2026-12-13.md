@@ -243,6 +243,29 @@ PICDISP-02, whose text lost "9 / " after the "+" (cause not read). INSTALL-UNIQ,
 round 20; their fixes (ndmonlib 52c5f9b, 29a0b7b, 994379a) are not in this build. The ranking's ndmonlib status column
 was read from `~/repos/ndmonlib` at 64e6ce6.
 
+**Rows that end themselves after an ok answer, run on lane 2 the runner's way (2026-12-18).** Each as its row's user
+(SYSTEM, UTILITY, X25-NETWORK, NOTIS; GAMES, X25-NETWORK and NOTIS added to a private copy of the pack), its file from
+the round's root put on the pack, then the program name, HELP and ESCAPE as the runner types them (`~/ts21-work/l2-sys`,
+`l2-util`, `l2-x25`, `l2-notis`, each `transcript.txt`). Round 21's screen is quoted from `res-r21-*.json`.
+
+| Row | Round 21 (sintranx) | Lane 2 |
+|---|---|---|
+| X25-CLEAR-C00 (X25-NETWORK) | name, CR LF, CR LF, @ | the same |
+| STAR-TREK (SYSTEM) | name, CR LF, CR LF, @ (50B of `DDB999`, default type VTM: error 56B) | the same, with GAMES' DDB999-G02:VTM put on the pack: SYSTEM's program does not find GAMES' file there either |
+| XBU0001R (UTILITY) | name only | `XBU0001R, Text=Rutinfel, status=21` |
+| NFS-FSTAD-A00 (SYSTEM) | name only | `Return status from TAD-LOGIN module: / Terminal access not running or unknown port name` |
+| TCCOM (SYSTEM) | name only, then USER BREAK at the ESCAPE | `Reading from socket 0 / SLrecv data error = 47403[TCCOM]: ...` repeated |
+| XMSG-FIDO-L03 (UTILITY) | name only | `XMFIDO: Set_Privileged, position: 2, error # 16920 / XMFIDO: ABORTS, cannot initialize.` (XMSG: question 25) |
+| DS-DSSEG-D04:BPUN (NOTIS) | name, then USER BREAK at the ESCAPE (sintranx ran the :BPUN) | `"DS-DSSEG-D04"` / `NO SUCH FILE NAME`: typing the name did not run the :BPUN |
+
+XBU0001R, NFS-FSTAD-A00 and TCCOM write all their text with 2B OutByte to device 2 (the error device: 88 and 23 307
+calls with T 2B in their round-21 logs; XBU0001R's bytes decode to exactly the lane-2 line). sintranx sends device 2 to
+its console, which the runner does not read; on lane 2 the run's terminal IS the console (terminal 1), so these lane-2
+runs cannot tell where SINTRAN sends device 2 for a program started on another terminal. A run from the second
+(telnet) terminal was tried four ways and terminal 39 answered SYSTEM UNAVAILABLE to ESCAPE each time (cause not
+read), so that is NOT VALIDATED and nothing was changed. DS-DSSEG-D04: SINTRAN did not run a :BPUN by its bare name on
+lane 2, sintranx did; that is the front end's command lookup (core lane), not a monitor call.
+
 ## Counts (round 20)
 
 The same 253 rows, runner and counting rule as round 19 (scripts in `~/ts20-work/scripts`). **Round 19**: sintranx
