@@ -2090,6 +2090,53 @@ static void t_in_pointer_range(void)
     expect_program("in pointer range", src, want, sizeof want / sizeof want[0]);
 }
 
+/* Nested modules (PLANC-500 G, tests/oracle dcl K4P210, MOD08, QL20, QL21, QM18, QO11;
+ * docs/measurements/cross-compiler-gaps-2026-12-17.md, row 10): one module in the object.
+ * The data of a nested module lies in the outer module's data area in source order (MOD08:
+ * q of the nested module at 0B, stack after it); an EXPORT in a nested module writes no
+ * name (QL20: no DEF for r1 or its ALIAS XRONE); an IMPORT of a routine another nested
+ * module has is a call inside the object (QL20: CALL #PCLC+offset, no REF). */
+static void t_nested_modules(void)
+{
+    static const char src[] = "MODULE ql20\n"
+                              "MODULE m0\n"
+                              "INTEGER : q\n"
+                              "ENDMODULE\n"
+                              "MODULE m1\n"
+                              "EXPORT r1\n"
+                              "ROUTINE VOID,VOID : r1 ALIAS 'XRONE'\n"
+                              "OUTPUT(1,'I4',7)\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n"
+                              "MODULE m2\n"
+                              "IMPORT (ROUTINE VOID,VOID : r1)\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "r1\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n"
+                              "ENDMODULE\n";
+    char *as = compile("nested modules", src, strlen(src), 1);
+    const char *q;
+    const char *stack;
+    if (!as)
+    {
+        return;
+    }
+    q = strstr(as, "d_Q:");
+    stack = strstr(as, "d_STACK:");
+    if (!q || !stack || q > stack || !strstr(as, "call p_R1,$0") || strstr(as, "XRONE") ||
+        strstr(as, "ndref_") || strstr(as, ".globl p_R1"))
+    {
+        printf("    nested modules: q not before stack, the call of r1 not inside the object, "
+               "or a name of r1 written for other files; got:\n%s\n",
+               as);
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -3761,6 +3808,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.monitor_call_value", t_monitor_call_value},
     {"be_nd500.index_check", t_index_check},
     {"be_nd500.in_pointer_range", t_in_pointer_range},
+    {"be_nd500.nested_modules", t_nested_modules},
     {"be_nd500.bit_size_of_integer", t_bit_size_of_integer},
     {"be_nd500.errcode_outside_handler", t_errcode_outside_handler},
     {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},

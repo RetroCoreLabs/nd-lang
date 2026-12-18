@@ -1,0 +1,71 @@
+     1          MODULE ql20
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % D-16: two modules nested in one; the routine exported by the first has an ALIAS.
+     3          MODULE m1
+     4          EXPORT r1
+     5          ROUTINE VOID,VOID : r1 ALIAS 'XRONE'
+     6          OUTPUT(1,'I4',7)
+     7          ENDROUTINE
+                   7    0B: (PMO,0)
+                   7    0B: (LDI,1) ENTS 
+                   7    1B: (LDI,1) 
+                   7    2B: (LDI,4) +0B
+                   6    6B: (LDI,2) R := B.10B:S
+                   6    10B: (LDI,2) W SET1 R.24B:S
+                   6    12B: (LDI,3) BY BMOVE 
+                   6    15B: (ADA,4) #DCLC,
+                   6    21B: (LDI,2) R.30B:S,14B
+                   6    23B: (LDI,2) W MOVE 7B,
+                   6    25B: (LDI,1) R.44B:S
+                   6    26B: (LDI,1) CALL 
+                   6    27B: (REF,0) #UTI4,
+                   6    33B: (LDI,1) 0B
+                   6    34B: (LDI,1) IF K  RET
+                   7    35B: (LDI,1) RET
+                   7    36B: (DMO,0)
+                   7    0B: (LDI,1) DATA 111B I
+                   7    1B: (LDI,1) DATA 64B 4
+                   7    2B: (LDI,2) DATA 0B   
+                   7    4B: (PMO,0)
+                   7    36B: (FMO,4 #PCLC-21B)
+                   7    15B: (ADI,4) DATA (#DCLC)+4B
+                   7    21B: (DMO,0)
+                   7    4B: (ADA,4) DATA #DCLC+37777777774B
+                   7    10B: (LDI,4) DATA 0B     
+                   7    14B: (LDI,4) DATA 1B     
+                   7    20B: (PMO,0)
+                   7    36B: (FMO,4 #PCLC-34B)
+                   7    2B: (ADI,4) DATA (#DCLC)+24B
+                   7    6B: (DMO,0)
+     8          ENDMODULE
+     9          MODULE m2
+    10          IMPORT (ROUTINE VOID,VOID : r1)
+    11          INTEGER ARRAY : stack(0:300)
+                  11    20B: (REP,4 2264B)
+                  11    20B: . (LDI,1) DATA 0B  
+    12          PROGRAM : main
+    13          INISTACK stack
+    14          r1
+    15          ENDROUTINE
+                  15    2304B: (PMO,0)
+                  15    36B: (MSA,0)
+                  15    36B: (LDI,1) INIT 
+                  15    37B: (ADA,4) #DCLC+37'777775514B,
+                  15    43B: (LDI,1) 
+                  15    44B: (LDI,4) +0B,
+                  15    50B: (LDI,3) 2264B
+                  14    53B: (LDI,1) CALL 
+                  14    54B: (APA,4) #PCLC+37'777777724B,
+                  14    60B: (LDI,1) 0B
+                  14    61B: (LDI,1) IF K  RET
+                  15    62B: (LDI,6) CALL 37'0B,0B
+                  15    70B: (DMO,0)
+                  15    2304B: (PMO,0)
+                  15    70B: (FMO,4 #PCLC-24B)
+                  15    44B: (ADI,4) DATA (#DCLC)+24B
+                  15    50B: (DMO,0)
+    16          ENDMODULE
+    17          ENDMODULE
+                  17    2304B: (END,0)
+    18          

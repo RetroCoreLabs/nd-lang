@@ -4024,6 +4024,10 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
         unit->module);
     for (u = unit, g->module = 0; u; u = u->next, g->module++)
     {
+        if (u->nested_modules)
+        {
+            refuse(g, "nested modules (built for the ND-500 only)");
+        }
         emit_declarations(g, u);
     }
 

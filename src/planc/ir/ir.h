@@ -1192,6 +1192,10 @@ struct ir_unit
                                    code in a program area of its own, each counted from its first
                                    word (docs/measurements/two-bank-nd100-2026-11-29.md). Only the
                                    ND-100 back end reads it */
+    int nested_modules;  /* the module had MODULEs nested in it, lowered as one module (lower.c,
+                                   flatten_module; measured on PLANC-500 G only, probes K4P210,
+                                   MOD08, QL20, QL21, QM18, QO11). The host and the ND-100 back
+                                   ends refuse it by name: not measured there */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

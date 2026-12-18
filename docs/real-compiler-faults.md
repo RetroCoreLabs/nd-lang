@@ -1588,3 +1588,21 @@ none, and the run-time test is written so that every path reaches the failing in
 the very instruction it would fall into anyway (K4P228). RM ND-60.117.5 p.262 says each access "will be
 checked at either compile time or during execution"; it does not say a check known to fail at compile time
 is left for the run. Ours copies both forms (src/planc/fe/lower.c, index_check_statement).
+
+## Nested modules: routines in an outer module, one ALIAS on two routines, no DEF for a nested EXPORT (MOD08, QL21, QL20, 2026-12-18)
+
+PLANC-500 G. A source with MODULEs nested in a module gives the object of ONE module: one BEG and one
+END, the data and the routines of every nested module in the outer module's one data area and one
+program area, in source order (MOD08: the nested module's `q` at data 0B, the outer `stack` at 4B). Against
+RM ND-60.117.5:
+- RM p.221, section 8.5 ("If modules are nested, routines and executable code may only be within the innermost
+  module"): MOD08 has its PROGRAM in the outer module, after a nested module; G gives 0 diagnostics and
+  compiles it.
+- An EXPORT in a nested module writes no DEF into the object (QL20, QL21: neither `r1` nor its ALIAS);
+  the routine is reachable only from inside the object. RM p.220, section 8.5, says a nested module behaves "exactly
+  the same as if the inner module was removed and compiled as a separate module"; a separate module
+  would write the DEF.
+- QL21: two routines of two nested modules carry the same ALIAS `'XSAME'`; G gives no message and calls
+  each by its offset in the program area (the ALIAS is never used). The run prints 7 and 8.
+Ours copies all three (src/planc/fe/lower.c, flatten_module). Measured on the ND-500 only; the ND-100 and
+the host back ends refuse nested modules by name.

@@ -205,7 +205,11 @@ typedef struct
         bounds dims;       /* its OWN bounds, for indexing */
     } same[16];
     size_t nsame;
-    uint32_t alloc_at;      /* frame_alloc: the offset it gave last, and how far the */
+    const fe_node **inner_imports; /* the IMPORT statements of the modules nested in this
+                                      one (flatten_module): each names a thing of this same
+                                      object, never one outside it */
+    size_t ninner_imports;
+    uint32_t alloc_at;     /* frame_alloc: the offset it gave last, and how far the */
     uint32_t alloc_before;   /* frame reached just before that (note_hidden) */
     int keep_next;           /* set by set_op: the next statement made uses the words it
                                    made, so it keeps the pool of temporaries (ir.h,
@@ -14793,6 +14797,181 @@ static void collect_imported_routines(lowerer *lw, const fe_node *n)
     }
 }
 
+/* MODULEs nested in a module (RM ND-60.117.5 p.220). How PLANC-500 G compiles them, read
+ * from the six probes K4P210, MOD08, QL20, QL21, QM18, QO11 (tests/oracle/dcl; listings and
+ * objects in docs/measurements/cross-compiler-gaps-2026-12-17.md, row 10): the object is
+ * that of ONE module. One BEG and one END; the data-elements and the routines of the nested
+ * modules lie in the one data area and the one program area of the outer module, in the
+ * order of the source, as if their ENDMODULE and MODULE lines were not there (MOD08: the
+ * nested module's q at data 0B, the outer stack after it at 4B). An EXPORT in a nested
+ * module writes no name into the object (QL20, QL21: no DEF for r1 or its ALIAS). An IMPORT
+ * in a nested module of a routine another nested module exports is a call inside the
+ * object (QL20, QL21: CALL #PCLC+offset, no REF).
+ *
+ * flatten_module gives such a list: the kids of `module` with every nested module's kids
+ * put in its place, its EXPORT statements left out and its IMPORT statements kept aside in
+ * lw->inner_imports (resolve_inner_imports). NULL: `module` has no nested module. */
+static uint32_t flat_count(const fe_node *module)
+{
+    uint32_t i;
+    uint32_t n = 0;
+    for (i = 0; i < module->nkids; i++)
+    {
+        n += module->kids[i]->kind == N_MODULE ? flat_count(module->kids[i]) : 1;
+    }
+    return n;
+}
+
+static void flat_fill(lowerer *lw, const fe_node *module, int nested, fe_node **out,
+                      uint32_t *n)
+{
+    uint32_t i;
+    for (i = 0; i < module->nkids; i++)
+    {
+        fe_node *k = module->kids[i];
+        if (k->kind == N_MODULE)
+        {
+            if ((k->flags & NF_REAL_DOUBLE) != (module->flags & NF_REAL_DOUBLE))
+            {
+                /* not measured: a nested module with another REAL precision */
+                refuse(lw, k, "a nested module with a REAL precision of its own");
+            }
+            flat_fill(lw, k, 1, out, n);
+        }
+        else if (nested && k->kind == N_EXPORT)
+        {
+            continue; /* QL20, QL21: no name in the object */
+        }
+        else if (nested && k->kind == N_IMPORT)
+        {
+            lw->inner_imports[lw->ninner_imports++] = k;
+        }
+        else
+        {
+            out[(*n)++] = k;
+        }
+    }
+}
+
+static const fe_node *flatten_module(lowerer *lw, const fe_node *module)
+{
+    uint32_t i;
+    uint32_t n = 0;
+    uint32_t total;
+    fe_node *flat;
+
+    for (i = 0; i < module->nkids; i++)
+    {
+        if (module->kids[i]->kind == N_MODULE)
+        {
+            break;
+        }
+    }
+    if (i == module->nkids)
+    {
+        return NULL;
+    }
+    total = flat_count(module);
+    flat = fe_alloc(lw->res, sizeof *flat);
+    *flat = *module;
+    flat->kids = fe_alloc(lw->res, (total + 1) * sizeof *flat->kids);
+    lw->inner_imports = fe_alloc(lw->res, (total + 1) * sizeof *lw->inner_imports);
+    flat_fill(lw, module, 0, flat->kids, &n);
+    flat->nkids = n;
+    flat->capkids = total + 1;
+    return flat;
+}
+
+/* The data-elements an IMPORT of a nested module names. Measured (K4P210): the outer
+ * module imports x and the nested one imports it again - the name is the outer module's
+ * x, nothing more is written into the object. A data-element the IMPORT names that is no
+ * data-element the outer module imports is not measured and is refused. */
+static void resolve_inner_data_imports(lowerer *lw)
+{
+    size_t i;
+    uint32_t k;
+    size_t v;
+    for (i = 0; i < lw->ninner_imports; i++)
+    {
+        const fe_node *im = lw->inner_imports[i];
+        if (im->flags & NF_SYSTEM)
+        {
+            refuse(lw, im, "IMPORT (SYSTEM) and IMPORT (COMMON)");
+            continue;
+        }
+        for (k = 0; k < im->nkids; k++)
+        {
+            const fe_node *d = im->kids[k];
+            if (d->kind != N_DECL || !d->sym)
+            {
+                continue; /* a routine: resolve_inner_routine_imports */
+            }
+            for (v = 0; v < lw->unit->nvars; v++)
+            {
+                if (lw->unit->vars[v].external && lw->unit->vars[v].name &&
+                    strcmp(lw->unit->vars[v].name, d->sym->name) == 0)
+                {
+                    break;
+                }
+            }
+            if (v == lw->unit->nvars ||
+                lw->nagain >= sizeof lw->again / sizeof lw->again[0])
+            {
+                refuse(lw, d,
+                       "IMPORT in a nested module of a data-element the outer module does "
+                       "not import");
+                continue;
+            }
+            lw->again[lw->nagain].sym = d->sym;
+            lw->again[lw->nagain++].var = v;
+        }
+    }
+}
+
+/* The routines an IMPORT of a nested module names. Measured (QL20, QL21): a routine with
+ * its body in another nested module of the same object; the call goes to it inside the
+ * object. Any other routine (one the outer module imports, one of no module here) is not
+ * measured and is refused. */
+static void resolve_inner_routine_imports(lowerer *lw)
+{
+    size_t i;
+    uint32_t k;
+    size_t r;
+    for (i = 0; i < lw->ninner_imports; i++)
+    {
+        const fe_node *im = lw->inner_imports[i];
+        for (k = 0; k < im->nkids; k++)
+        {
+            const fe_node *d = im->kids[k];
+            if (d->kind != N_ROUTINE || !d->sym)
+            {
+                continue;
+            }
+            for (r = 0; r < lw->nrinfos; r++)
+            {
+                if (!lw->rinfos[r].ir->external && lw->rinfos[r].sym &&
+                    lw->rinfos[r].node && lw->rinfos[r].node->nkids &&
+                    strcmp(lw->rinfos[r].sym->name, d->sym->name) == 0)
+                {
+                    break;
+                }
+            }
+            if (r == lw->nrinfos)
+            {
+                refuse(lw, d,
+                       "IMPORT in a nested module of a routine that no other module of "
+                       "this object has");
+                continue;
+            }
+            /* a second entry for the same routine: the name of the IMPORT means it */
+            lw->rinfos[lw->nrinfos] = lw->rinfos[r];
+            lw->rinfos[lw->nrinfos].sym = d->sym;
+            lw->rinfos[lw->nrinfos].node = d;
+            lw->nrinfos++;
+        }
+    }
+}
+
 /* One module of the source file. */
 static ir_unit *lower_module(planc_result *res, const fe_node *module, int *failed)
 {
@@ -14800,6 +14979,7 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     lowerer *lw = &lws;
     uint32_t i;
     uint32_t nroutines;
+    const fe_node *flat;
 
     memset(lw, 0, sizeof *lw);
     lw->res = res;
@@ -14810,18 +14990,24 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     lw->unit->module = res->tokens[module->tok + 1].text;
     lw->unit->two_bank = res->two_bank;
 
+    /* nested modules: one module of the outer one's name (flatten_module) */
+    flat = flatten_module(lw, module);
+    if (flat)
+    {
+        lw->unit->nested_modules = 1; /* the host and the ND-100 refuse it (ir.h) */
+        nroutines = count_routines(module, 0); /* the IMPORTs of the nested ones too */
+        module = flat;
+    }
+    else
+    {
+        nroutines = count_routines(module, 0);
+    }
+
     lower_exports(lw, module);
     check_imports(lw, module);
     lower_data(lw, module);
+    resolve_inner_data_imports(lw);
 
-    for (i = 0; i < module->nkids; i++)
-    {
-        if (module->kids[i]->kind == N_MODULE)
-        {
-            refuse(lw, module->kids[i], "nested modules");
-        }
-    }
-    nroutines = count_routines(module, 0);
     /* room for the six library routines of the file standard routines (lower_file_call) */
     lw->unit->routines = fe_alloc(res, (nroutines + 7) * sizeof *lw->unit->routines);
     lw->rinfos = fe_alloc(res, (nroutines + 1) * sizeof *lw->rinfos);
@@ -14839,6 +15025,7 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
             collect_imported_routines(lw, n);
         }
     }
+    resolve_inner_routine_imports(lw);
     for (i = 0; i < module->nkids; i++)
     {
         const fe_node *r = module->kids[i];

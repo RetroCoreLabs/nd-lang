@@ -1,0 +1,60 @@
+     1          MODULE qm18
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % D-40: a TYPE of the outer module brought into a nested module by IMPORT name (RM 9637).
+     3          TYPE goods = INTEGER
+     4          MODULE inner
+     5          IMPORT goods
+     6          INTEGER ARRAY : stack(0:300)
+                   6    0B: (REP,4 2264B)
+                   6    0B: . (LDI,1) DATA 0B  
+     7          goods : g
+                   7    2264B: (REP,1 4B)
+                   7    2264B: . (LDI,1) DATA 0B  
+     8          PROGRAM : main
+     9          INISTACK stack
+    10          5 =: g
+    11          OUTPUT(1,'I4',g)
+    12          ENDROUTINE
+                  12    2270B: (PMO,0)
+                  12    0B: (MSA,0)
+                  12    0B: (LDI,1) INIT 
+                  12    1B: (ADA,4) #DCLC+37'777775510B,
+                  12    5B: (LDI,1) 
+                  12    6B: (LDI,4) +0B,
+                  12    12B: (LDI,3) 2264B
+                  10    15B: (LDI,2) W MOVE 5B,
+                  10    17B: (LDI,1) 
+                  10    20B: (ADA,4) #DCLC+37777777774B
+                  11    24B: (LDI,2) R := B.10B:S
+                  11    26B: (LDI,2) W SET1 R.24B:S
+                  11    30B: (LDI,3) BY BMOVE 
+                  11    33B: (ADA,4) #DCLC+37777775510B,
+                  11    37B: (LDI,2) R.30B:S,14B
+                  11    41B: (LDI,2) W MOVE 
+                  11    43B: (ADA,4) #DCLC+37777777774B,
+                  11    47B: (LDI,1) R.44B:S
+                  11    50B: (LDI,1) CALL 
+                  11    51B: (REF,0) #UTI4,
+                  11    55B: (LDI,1) 0B
+                  11    56B: (LDI,1) IF K  RET
+                  12    57B: (LDI,6) CALL 37'0B,0B
+                  12    65B: (DMO,0)
+                  12    2270B: (LDI,1) DATA 111B I
+                  12    2271B: (LDI,1) DATA 64B 4
+                  12    2272B: (LDI,2) DATA 0B   
+                  12    2274B: (PMO,0)
+                  12    65B: (FMO,4 #PCLC-32B)
+                  12    33B: (ADI,4) DATA (#DCLC)+2274B
+                  12    37B: (DMO,0)
+                  12    2274B: (ADA,4) DATA #DCLC+37777777774B
+                  12    2300B: (LDI,4) DATA 0B     
+                  12    2304B: (LDI,4) DATA 1B     
+                  12    2310B: (PMO,0)
+                  12    65B: (FMO,4 #PCLC-57B)
+                  12    6B: (ADI,4) DATA (#DCLC)+24B
+                  12    12B: (DMO,0)
+    13          ENDMODULE
+    14          ENDMODULE
+                  14    2310B: (END,0)
+    15          

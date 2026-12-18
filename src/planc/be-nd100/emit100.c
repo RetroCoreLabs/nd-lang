@@ -4385,6 +4385,10 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
     emit_init(&em, unit);
     em.dbg_src = source_name;
     check_unit(&em, unit);
+    if (unit->nested_modules)
+    {
+        refuse(&em, "nested modules (built for the ND-500 only)");
+    }
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");

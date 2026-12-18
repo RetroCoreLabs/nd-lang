@@ -1,0 +1,10 @@
+     1          MODULE m
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          IMPORT (INTEGER : x)
+     3          MODULE inner
+     4          IMPORT (INTEGER : x)
+     5          ENDMODULE
+     6          ENDMODULE
+                   6    0B: (END,0)
+     7          

@@ -314,7 +314,7 @@ each was not read yet.
 | 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 | a test in front of the statement (table under the list) | BUILT 2026-12-18, the 7 objects equal G's |
 | 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 | changed code (not read) | read, then build |
 | 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 | two-byte BOOLEAN and enumerations (RM p.263) | data layout + code for two-byte values |
-| 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 | several modules in one object (not read probe by probe) | more than one module per unit |
+| 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 | ONE module in the object (table below row 4) | BUILT 2026-12-18, the 6 objects equal G's |
 | 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 | (not read) | INISTACK later in the routine, also `INISTACK (stack)` |
 | 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21 | descriptor of each part into the frame (LADDR, length), `IF < GO`, then a move | part-to-part store |
 | 13 | Part of a part | K4P411, K4P412 | `W3 LADDR IND(B.24B)(W2)` ... `W SMOVE` / `BY SMOVE` | a part of a part |
@@ -390,7 +390,34 @@ Refused by name, not measured: a pointer range beside other items in the list, a
 data-element, a pointer that is not a module data-element, IN under ON ROUTINEERROR, the IN as a value (not a
 condition). ND-100 and host: refused by name.
 
-The 11 built probes (17 with row 4) are NOT on `tests/bytes/MATCH` yet: every probe there must also have its real domain file
+Row 10, all six listings and objects read (2026-12-18). Manual: RM ND-60.117.5 section 8.5, p.220-221
+(modules may be nested to any depth; a nested module reaches the outer one's data only by EXPORT/IMPORT, and
+TYPE/CONSTANT names by IMPORT name; "routines and executable code may only be within the innermost module"),
+p.216 (in a nest the ALIAS names "would not be necessary"). What G writes, from the NRF records (ndlink
+--dump-nrf) and the listings:
+
+| Shape | Probe | G's object |
+|---|---|---|
+| order of modules | all six | ONE module: one BEG (`BEG,2 0B 2B`) at the outer MODULE line, one END at the last ENDMODULE; no record at a nested MODULE or ENDMODULE |
+| data | MOD08 | one data area, source order across the nest: nested `q` at 0B, outer `stack` at 4B, outer `n` at 2270B |
+| routines | QL20, QL21 | one program area, source order: m1's `r1` at 0B, m2's `r2` / `main` after it; each routine's format constants follow it in the data area as in a single module (QL20: r1's 'I4' at data 0B, `stack` at 20B) |
+| EXPORT in a nested module | QL20, QL21 | no DEF record for the routine or its ALIAS (`XRONE`, `XSAME`) |
+| IMPORT of a routine of a sibling nested module | QL20, QL21 | `CALL #PCLC+offset` (APA to the program area), no REF |
+| two routines with one ALIAS in two nested modules | QL21 | no message; each called by its offset |
+| IMPORT of data the outer module imports, nothing used | K4P210 | BEG, DMO, END only: no REF |
+| IMPORT name of an outer TYPE / CONSTANT | QM18, QO11 | nothing in the object; the code as if the name were the nested module's own |
+| PROGRAM in the outer module after a nested module | MOD08 | compiled, 0 diagnostics (against RM p.221) |
+
+Built 2026-12-18 (`src/planc/fe/lower.c`, flatten_module, resolve_inner_data_imports,
+resolve_inner_routine_imports): the nest is lowered as one module, the nested EXPORTs left out, a nested
+IMPORT bound to the thing of the same name in the object. All six objects equal G's byte for byte, real
+NRF/LIST in `tests/bytes/golden`, not on MATCH. Refused by name, not measured: a nested IMPORT of data the
+outer module does not import, a nested IMPORT of a routine no module of the object has (also one the outer
+module imports), IMPORT (SYSTEM)/(COMMON) in a nested module, a nested module with its own REAL precision.
+ND-100 and host: refused by name (ir.h, `nested_modules`). Odd G behaviour: real-compiler-faults.md, the
+2026-12-18 nested-modules entry.
+
+The 11 built probes (23 with rows 4 and 10) are NOT on `tests/bytes/MATCH` yet: every probe there must also have its real domain file
 in `tests/ndlink/whole`, and the domain files of the 2026-12-17 run differ from the ones kept so far in byte 1
 of the file header (03 there, 01 in a new oracle run of QF19 the same day, 00 in the kept files), while our
 linker writes 00. What sets that byte was not read. The real objects are in `tests/bytes/golden`.
