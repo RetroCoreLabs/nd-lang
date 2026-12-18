@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 2 from the "Phase 2 work list" (round 24) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Rounds 23 and 24 changed no row. Question 27 is done: with ndmonlib f923689 (r24) DSDS and DSBS from DS-LOAD-SW-D04 are there after a sintranx restart (round 24 section). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 24 (as round 22) below.
+**Next:** Phase 2 from the "Phase 2 work list" (round 25) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Rounds 23 and 24 changed no row; round 25 moved NFS-PLACE-FS/PC/PM-A00 to "starts" (they now end at NO SUCH USER NAME IN MAIN DIRECTORY), and the SYSTEM log-in now stops at N500M function 23B. Question 27 is done: with ndmonlib f923689 (r24) DSDS and DSBS from DS-LOAD-SW-D04 are there after a sintranx restart (round 24 section). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 25 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,22 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Round 25
+
+Build `build-20261218-r25` (ndmonlib 3382175), the same 253 rows, runner and counting rule, ports 5897 and 5898, a
+fresh copy of the owner's root taken 2026-12-18 14:20:46, folder `~/ts25-work`; no row shows a disk error. Against
+round 24 three rows changed, all in phase 5 from "a part not built" to "starts" (phase 5 now 53 / 22 / 52 / 8 / 3;
+phases 1-4 as before): NFS-PLACE-FS-A00, NFS-PLACE-PC-A00 and NFS-PLACE-PM-A00 get past 60B and end at the @ prompt
+after `BAKnn:` and `NO SUCH USER NAME IN MAIN DIRECTORY`. Watched and unchanged: XMSG-FIDO-L03 prints nothing and is
+back at @; IDB-XREF still stops at the 200B XROUT letter whose length field says more (XRMTL), as the build note
+said; DS-BACKUP-SW-D04 still prints `041102B: Unknown name (of server or system)`. The ranking is regenerated from this
+round (its ndmonlib status column read at 5ca2fd2).
+
+**Log-in and question 27 (r25, port 5899, a copy of the same root):** the log-in as SYSTEM now stops one step later,
+at `N500M (60B) function 23B from an ND-100 program: not measured` (round 24: `MON 60B from an ND-100 program is not
+built`), at the same P=036727, in the root's log-in programs (SYSTEM CONFIGURATION A00). DSDS and DSBS from
+DS-LOAD-SW-D04 were there after a restart with the same INITIAL lines and ACTUAL 0B, as in round 24.
 
 ## Round 24
 
