@@ -1,9 +1,15 @@
 # One setting for the ND-1xx machine sintranx offers: CPU, paging system, floating point (plan, 2026-12-18)
 
-Next: the owner decides the per-file override (section 5); then code the setting and 262B (section 2).
+Next: the per-file override (section 2.3), a later item of its own; nd100x first.
 
 **Answers, 2026-12-18:** CPU "100" means ND-100/CX. 32-bit floating point is allowed as a setting; the default
-stays 48. The per-file override is still open.
+stays 48. The global setting first; the per-file override later, as its own item.
+
+**Built, 2026-12-18 (section 2.1 and 2.2):** ndmonlib dbde187 (262B from `mon_config_set_nd100_machine`, test
+`test_262B_machine`), nd500x 0a84685 and nd100x cbd5013 (the ndmonlib pin), and sintranx b71eb36 (the setting
+file, read by the core, given to ndmonlib and to the nd100 machine; tests `core_nd100_machine` and
+`nd100_machine_setting`), on the pins ndmonlib 3382175 and nd100x c6c293a (sintranx 384364f). Not built: showing the
+setting in the system's settings window.
 
 **Measured, 2026-12-18** (`measurements/262b-machine-variants-lane2-2026-12-18.md` and section 4 below):
 - **262B bytes 2 and 3 on every model and floating-point size:**
@@ -35,7 +41,7 @@ uses NLZ, if I remember right, to detect which FPP is on the machine and should 
 for 32 and some for 48. We need to decide up front what we want to be, but in the worst case have an override on
 the :PROG or :BPUN file for what to offer."
 
-Nothing here is built. Section 1 is what was checked; sections 2 and 3 are the plan.
+Section 1 is what was checked before the build; sections 2.1 and 2.2 are built (top of page); 2.3 is still to do.
 
 ## 1. What is true today (checked)
 
@@ -144,8 +150,12 @@ SINTRANX/settings/ND100.json
   page). Written in the file's comment text so nobody adds it back by mistake.
 - Read once, before `nd100_bring_up` (the kernel thread), into `Nd100MachineSettings`. A value outside the list
   stops the start with the file name and the value, as XMSG.json's errors do. No silent default for a bad value.
-- Shown read-only in the system's settings window; changed by editing the file and starting again (the machine
-  is made once per process).
+- Changed by editing the file and starting again (the machine is made once per process). Still to do: show it
+  read-only in the system's settings window.
+- As built: sintranx `core/core.c` reads the file at the core's start (`nd100_machine_setting`), gives it to
+  ndmonlib (`mon_config_set_nd100_machine`); `subsys/nd100/nd100.c` `nd100_bring_up` takes it from ndmonlib into
+  `Nd100MachineSettings` (`cpu_type`, `fpp_bits`). A bad or missing key, or a file that is not JSON, stops the core's
+  start with the file named on stderr. ndmonlib 262B stops the program by name for a CPU/FPU pair not in the table.
 
 ### 2.2 MON calls that must follow it
 
@@ -159,18 +169,27 @@ SINTRANX/settings/ND100.json
 
 ### 2.3 The per-file override
 
-Only if the owner wants it (question 2 in section 5). A key in the program's `.xat` side file, which ndmonlib
-already keeps as JSON per host file:
+A later item of its own (the owner, 2026-12-18: "global setting first, per-file override later"). A key in the
+program's `.xat` side file, which ndmonlib already keeps as JSON per host file:
 
 ```
 PROG-NAME.PROG.xat:  { ..., "nd100": { "fpu": 32 } }
 ```
 
 - Only `fpu` (and perhaps `cpu`); `mmu` concerns SINTRAN's paging, which no user program sees except through 262B.
-- **This needs nd100x changed first:** the FPP width (and for `cpu` the instruction table) must move from process
-  variables into each CPU (`Nd100Cpu`), so that two programs can run side by side on different settings. That is
-  nd100x work for its owner session, through the external chain (nd100x, then the pin in sintranx). The FPP
-  width alone is the smaller change: the float code already tests it at each instruction.
+- **What nd100x needs first** (today `g_current_cpu_type`, `g_current_fpp_type` and `g_mms_type` are process
+  variables, set once by `nd100_run_machine_start`, and the instruction table is made once):
+  - **per-CPU model:** the CPU model in each CPU (`Nd100Cpu`), and an instruction table per model (or per CPU), so
+    VERSN, the CE/CX instructions and the ND-110 group follow the program's CPU;
+  - **per-CPU FPU:** the FPP width in each CPU; the float code (NLZ, DNZ, the float instructions) already tests
+    it at each instruction, so this is the smaller change;
+  - **per-CPU paging:** the paging system in each CPU. Not needed by user programs (only SINTRAN's own start-up
+    code sees it, and this SINTRAN needs paging system II), but it is the same process variable, so it moves
+    with the other two;
+  - the run library's `Nd100MachineSettings` given per program run instead of once per process.
+  That is nd100x work through the external chain (nd100x, then the pin in sintranx).
+- **Then sintranx and ndmonlib:** the `.xat` key read when a program starts; 262B must answer from the program's
+  own machine, not the global setting (ndmonlib would take the pair per session instead of from MonSystem).
 - A tag in the name (`-32`/`-48`) is not used to guess: SPILL-32 has no `-NO` and other programs carry no tag.
 
 ## 3. What a wrong setting does (for the decision)
@@ -187,9 +206,9 @@ machines, and SPILL-32 on the 48-bit machine (the other direction).
 
 ## 5. Question for the owner
 
-The per-file override: wanted now, or only if a program needs it? It needs nd100x to keep the floating-point size
-per CPU. Without it, a 48-bit system hangs on -32 programs and a 32-bit system hangs on -48 programs (SPILL-48
-measured), with no message.
+Answered 2026-12-18: the global setting first, the per-file override later as its own item (section 2.3). Until
+then a 48-bit system hangs on -32 programs and a 32-bit system hangs on -48 programs (SPILL-48 measured), with no
+message.
 
 ## Sources
 
