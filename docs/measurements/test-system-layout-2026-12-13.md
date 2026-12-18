@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 2 from the "Phase 2 work list" (round 21) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). Move the pins to ndmonlib 64e6ce6 or later: it builds LIST-DIRECTORIES-ENTERED,,,, (52c5f9b; sintranx then still stops on the disc's device name, BUGS M153), 122B of 1365B and 1371B (29a0b7b, PICDISP-08/09) and 201B on the PICDISP devices (994379a, PICDISP-07), which round 21 (ndmonlib 7983796) does not have yet. NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 21 below.
+**Next:** Phase 2 from the "Phase 2 work list" (round 22) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Round 23: only the rows that read terminal input through 1B, on build-20261218-r23 (the nd100x parity fix). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 22 below.
 
 ## Living plan (from 2026-12-17; this page is the plan)
 
@@ -212,6 +212,36 @@ What each stopped lane was doing, for the next start:
 
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
+
+## Counts (round 22)
+
+The same 253 rows, runner and counting rule as round 21 (scripts in `~/ts22-work/scripts`). **Round 21**: sintranx
+8890e9d. **Now**: sintranx 0271812 (ndmonlib c798ba8, nd100x f2f5e04, nd500x 9c9e3b0), build `build-20261218-r22`,
+ports 5897 and 5898 (checked free). Root: a copy of the owner's root taken 2026-12-18 03:41:49 (1155 files,
+110 548 869 bytes, no `link` in XMSG.json). A first run (03:45 to 04:24) ran while the WSL disk was full: six rows
+answered "program name: not done: cannot write ... .xat", so its results were deleted and the round was run again on
+the same root copy, 04:26 to 05:05, with 37 GB free; no row of the second run shows that text. Results
+`~/ts22-work/res-r22-1.json`, `res-r22-2.json`; `stops-r22.tsv`; 234 logs in `mon-logs/`, ranked in
+[mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md). The round-21 folder was deleted for disk space
+before this comparison, so round 21 is taken from its counts below and its rows in the committed ranking page.
+
+| Phase | rows | starts (round 21 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error | changed |
+|---|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 | 0 |
+| 2 compilers | 16 | 8 / 8 | 0 / 0 | 3 / 3 | 1 / 1 | 4 / 4 | 0 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 | 0 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| 5 the rest | 138 | 50 / 50 | 19 / 22 | 52 / 52 | 14 / 11 | 3 / 3 | 3 |
+
+Three rows changed, all from "a part not built" to "stops on a file": PICDISP-07, -08 and -09 (ndmonlib 29a0b7b 122B,
+994379a 201B). Each now prints `--- HDLC device reserved by another user. / --- Waiting for device to be released /
+--- HDLC released, continue / HDLC device clear error: - / Error when dr.resp. to dev. clear: -`. Their 201B calls,
+now logged: receive (1) on 1363B with USize 6 and MSize 0, then send (0) on 1363B with USize 6 and MSize 6, each
+answered A 177776B. Probe MPEL measured receive with USize 0 and send with USize 2, MSize 40B; that the sizes do not
+change the answer is NOT VALIDATED, and what lane 2 prints for these three rows was not run. INSTALL-UNIQ is still
+"a part not built", now at the disc's device name (`LIST-DIRECTORIES-ENTERED through 70B: no device name is known
+for the directory`, BUGS M153), as expected. The ranking's ndmonlib status column was read from `~/repos/ndmonlib`
+at c798ba8.
 
 ## Counts (round 21)
 
