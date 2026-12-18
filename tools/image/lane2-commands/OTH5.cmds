@@ -1,0 +1,12 @@
+# OTH5 - which background program terminal 39 has (the ERROR line of 105B names BAKnn), to tell whether the low byte
+# of an open file's object-entry header (047B in OTH4) is the terminal number or the background program number.
+# Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, ND_BASE_IMAGE = the pack OTH1.cmds left.
+# docs/measurements/215b-105b-other-user-2026-12-18.md
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	60	(LANE2)PMONOT\r
+SLEEP	15	
+2:KEYS	15	WHO-IS-ON\r
+SLEEP	5	

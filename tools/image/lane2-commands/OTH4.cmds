@@ -1,0 +1,15 @@
+# OTH4 - 215B of SYSTEM's OPENX:DATA (134B) while terminal 48 (060B, telnet choice 2) holds it open, then after
+# terminal 48 logs out: which words of the object entry come from the open. Probe nd100-probes/MONOT.MAC row g.
+# Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, ND_BASE_IMAGE = the pack OTH1.cmds left.
+# docs/measurements/215b-105b-other-user-2026-12-18.md
+^@	30	SET-AVAILABLE
+2:KEYS	10	2\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	COPY-FILE "OPENX:DATA",TERMINAL\r
+KEYS	60	(LANE2)PMONOT\r
+SLEEP	10	
+2:KEYS	15	LOGOUT\r
+SLEEP	5	
+KEYS	60	(LANE2)PMONOT\r
+SLEEP	10	
