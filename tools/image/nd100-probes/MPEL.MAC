@@ -1,0 +1,157 @@
+% MPEL - ND-100 probe: MON 201B HDLCfunction on the devices PICDISP-07/08/09 ask for (1363B, 1365B, 1371B), with none
+% of them reserved (122B gave 177777B for them, probes MPEA and MPEK). PICDISP-07 stopped at 201B in test-system
+% round 20. A the address of the list FN, DV, BUF, US, MS (the manual's order: function, logical device number,
+% buffer, used size, max size / wait flag). Each line: the case letter, " N" (P+1) or " S" (skip), A after the call,
+% then US after the call.
+%   A send (0) 1363B US 2 MS 40   B receive (1) 1363B MS 0 (do not wait)
+%   C send 1365B   D receive 1365B   E send 1371B   F receive 1371B   G function 7 on 1363B
+START,  LDA     (1363
+        STA     DV
+        SAA     101
+        JPL I   KSR
+        SAA     102
+        JPL I   KRC
+        LDA     (1365
+        STA     DV
+        SAA     103
+        JPL I   KSR
+        SAA     104
+        JPL I   KRC
+        LDA     (1371
+        STA     DV
+        SAA     105
+        JPL I   KSR
+        SAA     106
+        JPL I   KRC
+        LDA     (1363
+        STA     DV
+        SAA     7
+        STA     FN
+        SAA     107
+        STA     LET
+        JPL I   KCL
+        JPL I   KNL
+        MON     0
+KSR,    SND
+KRC,    RCV
+KCL,    CALL
+KNL,    NL
+)FILL
+LET,    0
+RA,     0
+FN,     0
+DV,     0
+US,     0
+MS,     0
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+PLH,    FN
+        DV
+        BUF
+        US
+        MS
+KPL,    PLH
+SNRT,   0
+SND,    STA     LET
+        COPY    SL DA
+        STA     SNRT
+        SAA     0
+        STA     FN
+        SAA     2
+        STA     US
+        SAA     40
+        STA     MS
+        JPL     CALL
+        JMP I   SNRT
+RCV,    STA     LET
+        COPY    SL DA
+        STA     SNRT
+        SAA     1
+        STA     FN
+        SAA     0
+        STA     US
+        STA     MS
+        JPL     CALL
+        JMP I   SNRT
+CRET,   0
+CALL,   COPY    SL DA
+        STA     CRET
+        JPL     NL
+        LDA     LET
+        JPL     OUT
+        LDA     KPL
+        MON     201
+        JMP     CN
+        STA     RA
+        SAA     123
+        JMP     CW
+CN,     STA     RA
+        SAA     116
+CW,     STA     LET
+        JPL     SPC
+        LDA     LET
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     US
+        JPL     POCT
+        JMP I   CRET
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
