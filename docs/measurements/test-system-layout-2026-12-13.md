@@ -261,10 +261,16 @@ the round's root put on the pack, then the program name, HELP and ESCAPE as the 
 XBU0001R, NFS-FSTAD-A00 and TCCOM write all their text with 2B OutByte to device 2 (the error device: 88 and 23 307
 calls with T 2B in their round-21 logs; XBU0001R's bytes decode to exactly the lane-2 line). sintranx sends device 2 to
 its console, which the runner does not read; on lane 2 the run's terminal IS the console (terminal 1), so these lane-2
-runs cannot tell where SINTRAN sends device 2 for a program started on another terminal. A run from the second
-(telnet) terminal was tried four ways and terminal 39 answered SYSTEM UNAVAILABLE to ESCAPE each time (cause not
-read), so that is NOT VALIDATED and nothing was changed. DS-DSSEG-D04: SINTRAN did not run a :BPUN by its bare name on
-lane 2, sintranx did; that is the front end's command lookup (core lane), not a monitor call.
+runs cannot tell where SINTRAN sends device 2 for a program started on another terminal. Measured from the second
+(telnet) terminal (`~/ts21-work/l2-xbu-t2`; terminal 39 answers SYSTEM UNAVAILABLE to ESCAPE after a boot until
+SYSTEM types SET-AVAILABLE on terminal 1, `log-in-out-2026-12-02.md`): UTILITY on terminal 39 ran XBU0001R; terminal
+39 got `XBU0001R`, CR LF, CR LF, `@` (term2.log) and the console (terminal 1) got CR LF, `XBU0001R, Text=Rutinfel,
+status=21`, CR LF, CR LF (session.log). So device 2 goes to the console, as sintranx does, and the program's own
+terminal shows only its name - the same bytes as round 21. Not a defect; nothing changed. The runner does not read the
+console, so for these rows "prints nothing" means "nothing on the program's own terminal". DS-DSSEG-D04: SINTRAN
+did not run a :BPUN by its bare name on lane 2, sintranx did - differs on purpose (owner decision of 2026-12-09:
+sintranx `src/core/core.c`, `mon_file_set_program_bpun(1)` and its comment; `bare-name-dom-2026-12-09.md`), not a
+defect.
 
 ## Counts (round 20)
 
