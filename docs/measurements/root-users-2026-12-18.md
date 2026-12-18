@@ -440,3 +440,10 @@ file 19 -> 19, prints nothing 49 -> 51, a part not built 14 -> 9, SINTRAN error 
 | ND-500-MON-J | 60B function 170B stop | the same call, the stop text changed |
 
 The group root copies were deleted after this write-up; results, logs and MON logs are kept.
+
+## Round 29
+
+sintranx 71feb91 (ndmonlib 8530406, nd100x a09bf63), build 22:39. Every phase count is the same as round 28. This build
+does NOT hold the 50B directory answer (ndmonlib 530e297 is not in 8530406): IN-CONV-XX-A03, IN-LINK-XX-B01 and
+IN-NLL-XX-H02 still stop at 50B with "directory not entered (026B)". The first sintranx with it is 24b6347 (ndmonlib
+f2b00b0); that round has not been run.
