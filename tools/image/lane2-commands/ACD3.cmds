@@ -1,0 +1,9 @@
+# ACD3 - 215B from LANE2 (not SYSTEM, no friend of SYSTEM) of SINTRAN:DATA with public access C only (row e).
+# Probe nd100-probes/MOTHU.MAC (on the pack MONOT). Run with ND_WORK_USER=SYSTEM, ND_BASE_IMAGE = the pack OTH1.cmds
+# left. docs/measurements/215b-access-2026-12-18.md
+^@	30	SET-FILE-ACCESS SINTRAN:DATA,C,N,RWA
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	LANE2\r\r
+KEYS	60	PMONOT\r
+SLEEP	10	

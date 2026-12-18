@@ -1,0 +1,10 @@
+# ACD1 - 215B from LANE2 (not SYSTEM) of SYSTEM files whose public access is A only (SINTRAN:DATA, object 0) and
+# D only (IN-CONV-XX-A03:INST, 135B). Probe nd100-probes/MOTHU.MAC (on the pack MONOT, rows e and h).
+# Run with ND_WORK_USER=SYSTEM, ND_BASE_IMAGE = the pack OTH1.cmds left. docs/measurements/215b-access-2026-12-18.md
+^@	30	SET-FILE-ACCESS SINTRAN:DATA,A,N,RWA
+^@	30	SET-FILE-ACCESS IN-CONV-XX-A03:INST,D,N,RWACD
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	LANE2\r\r
+KEYS	60	PMONOT\r
+SLEEP	10	
