@@ -1,0 +1,10 @@
+# S3GV1 (carving lane): which versions DELETE-FILE (DLFIL, via GFILI) deletes for a name with and without a
+# version number. Three versions, delete ;2, list, delete with no version, list. ND_WORK_USER=SYSTEM. Private copy only.
+@|[:?] *$	20	CREATE-FILE S3-V:DATA,0
+@|[:?] *$	20	CREATE-NEW-VERSION S3-V:DATA;3
+@|[:?] *$	20	0
+@|[:?] *$	20	LIST-FILES S3-V,TERMINAL
+@|[:?] *$	20	DELETE-FILE S3-V:DATA;2
+@|[:?] *$	20	LIST-FILES S3-V,TERMINAL
+@|[:?] *$	20	DELETE-FILE S3-V:DATA
+@|[:?] *$	20	LIST-FILES S3-V,TERMINAL
