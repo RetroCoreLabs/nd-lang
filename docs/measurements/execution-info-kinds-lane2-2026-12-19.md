@@ -78,3 +78,19 @@ or a read of the batch input's number by a program stays as any open file answer
 
 As section 5. In ndmonlib's batch session the input and output are 100B and 101B, one lower than lane 2's 101B
 and 102B, as nothing holds 100B there (ndmonlib BUGS M169, open).
+
+## 7. What holds 100B in a batch job (2026-12-19, third run)
+
+`@LIST-OPEN-FILES TERMINAL` as a line of the batch job (SYSTEM, play pack), written to the batch output file:
+
+    FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH35:DATA;1
+    FILE NUMBER 000101 : (PACK-ONE:SYSTEM)BJOB:SYMB;1
+    FILE NUMBER 000102 : (PACK-ONE:SYSTEM)BOUT:SYMB;1
+
+A MODE inside the job added `000103 MJOB:MODE` and it was gone again after that MODE ended. Batch process 2
+(started with `BATCH`, run first) gave `SCRATCH36` on 100B and the same 101B and 102B; process 1 then gave
+SCRATCH35 again. At the terminal the same command gave only 100B SCRATCH01. So a batch process has its own scratch
+file, opened as 100B before the batch input and the output. Why the numbers start at 35 is not known.
+
+Built in ndmonlib (BUGS M169, now fixed): the batch process opens
+(SCRATCH)SCRATCH(34 + process number) as 100B before the batch-input file, so the numbers are as on lane 2.
