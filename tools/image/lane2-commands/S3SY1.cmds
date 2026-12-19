@@ -1,0 +1,4 @@
+# S3SY1 (carving lane), run 1 of 2, as owner S3A: file with public N, friend N, owner RWACD. Run 2 (S3SY2) as SYSTEM
+# shows whether SYSTEM gets access beyond the public group (GFIAC 057771B). Private copies only.
+@|[:?] *$	20	CREATE-FILE S3-F:DATA,0
+@|[:?] *$	20	SET-FILE-ACCESS S3-F:DATA,N,N,RWACD

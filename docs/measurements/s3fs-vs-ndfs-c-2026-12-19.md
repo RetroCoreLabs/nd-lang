@@ -290,3 +290,15 @@ Command files `tools/image/lane2-commands/S3OW1.cmds` (as owner S3A) and `S3OW2.
 The owner gets the owner group only and does not fall back to public. SYSTEM's write does not show whether
 SYSTEM gets special access, since public allowed write here. Still NOT VALIDATED: SYSTEM's rule, and NAME-table
 field 13B bit 3 (when clear, every group is cut to read and common; written only by ENTER-DIRECTORY).
+
+## Lane-2 runs S3SY1-S3SY2: SYSTEM has no special file access (2026-12-19)
+
+Command files `tools/image/lane2-commands/S3SY1.cmds` (as owner S3A: `SET-FILE-ACCESS S3-F:DATA,N,N,RWACD`) and
+`S3SY2.cmds` (as SYSTEM, on the disc run 1 left). SYSTEM, who is not a friend of S3A:
+
+| Read `(S3A)S3-F:DATA` | Write `(S3A)S3-F:DATA` |
+|---|---|
+| **NOT READ ACCESS** | **NOT WRITE ACCESS** |
+
+So SYSTEM gets the public group like anyone else who is not the owner or a friend. An access layer for ndfs must
+not give SYSTEM a bypass.
