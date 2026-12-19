@@ -117,6 +117,9 @@ find_program(ORACLE_PYTHON3 python3)
 if(ORACLE_PYTHON3)
   add_test(NAME oracle_shell100_unit
            COMMAND ${ORACLE_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tools/oracle/test_shell100.py)
+  # tools/npl/kernel-match.py: which kernel routines are proved to come from NPL source lines.
+  add_test(NAME npl_kernel_match_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_kernel_match.py)
 else()
   message(STATUS "python3 not found: the test oracle_shell100_unit is NOT RUN")
 endif()

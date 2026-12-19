@@ -1,0 +1,149 @@
+{
+ "version": "M06",
+ "generator": "tools/npl/kernel-match.py",
+ "rule": "(a routine is linked to source only when all of it holds):\n  1. one of the routine's names in the version's symbol list (5 characters) is a label defined in a\n     unit (the \"symbol\" column of `mac -L`);\n  2. the words from that label up to the end of its SUBR ... RBUS block (the last word the block's\n     lines emit, the literal pool after RBUS included) are compared with the image words from the\n     routine's start address; every word must be equal, except\n  3. a word that is an address in our assembly (it moves when the unit is assembled 10000B higher)\n     may differ, and only when\n       a. it points inside the compared range and the image word is the same place in the image\n          (our word + (routine start - our label address)), or\n       b. it points at a label of the unit whose name has exactly ONE value in the version's symbol\n          lists, and the image word is that value.\n     No other word may differ. Everything not proved this way is kind \"none\", with the reason.",
+ "counts": {
+  "routines": 1039,
+  "source": 1,
+  "none_no_label": 735,
+  "none_words_differ": 301,
+  "none_other": 2
+ },
+ "reasons_when_a_label_was_found": {
+  "a word differs": 124,
+  "no RBUS after it, or its block emits no words in our assembly (no library marks are set)": 308
+ },
+ "routines": [
+  {
+   "start": "074717",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "F2533",
+    "PANEL"
+   ],
+   "kind": "source",
+   "file": "08-CDR1.NPL",
+   "first_line": 383,
+   "last_line": 385,
+   "source_version": "J",
+   "unit": "J08",
+   "check": {
+    "label": "PANEL",
+    "words_compared": 6,
+    "words_equal": 6,
+    "address_words": [],
+    "how": "our npl+mac words from label PANEL to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 383,
+     "text": " PANEL: *TRR 0",
+     "addresses": [
+      "074717"
+     ]
+    },
+    {
+     "line": 384,
+     "text": "        X:=TIMOX; *TRA 0; BSKP ONE 140 DA; JNC *-2",
+     "addresses": [
+      "074720",
+      "074721",
+      "074722",
+      "074723"
+     ]
+    },
+    {
+     "line": 385,
+     "text": "        EXIT",
+     "addresses": [
+      "074724"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "105322",
+   "segment": "006-S3FS",
+   "names": [
+    "RDISK"
+   ],
+   "kind": "none",
+   "why": "label RDISK in U30 (2808 words): word 0 at 105322: ours 000000, image 174020"
+  },
+  {
+   "start": "105324",
+   "segment": "006-S3FS",
+   "names": [
+    "WDISK"
+   ],
+   "kind": "none",
+   "why": "label WDISK in U30 (2808 words): word 0 at 105324: ours 000000, image 174220"
+  },
+  {
+   "start": "044117",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "COBUF",
+    "PL006"
+   ],
+   "kind": "none",
+   "why": "label PL006 in U30 (2923 words): word 0 at 044117: ours 001076, image 135050"
+  },
+  {
+   "start": "033557",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "M8OUT"
+   ],
+   "kind": "none",
+   "why": "label M8OUT in J09 (7 words): word 3 at 033562: ours 153606, image 153616"
+  },
+  {
+   "start": "033561",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "B8OUT",
+    "X144A",
+    "X144A"
+   ],
+   "kind": "none",
+   "why": "label B8OUT in J09 (5 words): word 1 at 033562: ours 153606, image 153616"
+  },
+  {
+   "start": "033002",
+   "segment": "026-S3IMPIT",
+   "names": [
+    "PRTEX",
+    "RTEXT"
+   ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  },
+  {
+   "start": "033565",
+   "segment": "026-S3IMPIT",
+   "names": [
+    "YBRTW"
+   ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  },
+  {
+   "start": "032471",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "INBT"
+   ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  },
+  {
+   "start": "072447",
+   "segment": "026-S3IMPIT",
+   "names": [],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  }
+ ],
+ "note": "sample: up to half linked routines, then routines whose label was found but the words differ, then routines with no label"
+}

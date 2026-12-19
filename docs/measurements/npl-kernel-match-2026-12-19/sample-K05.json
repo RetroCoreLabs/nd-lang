@@ -1,0 +1,317 @@
+{
+ "version": "K05",
+ "generator": "tools/npl/kernel-match.py",
+ "rule": "(a routine is linked to source only when all of it holds):\n  1. one of the routine's names in the version's symbol list (5 characters) is a label defined in a\n     unit (the \"symbol\" column of `mac -L`);\n  2. the words from that label up to the end of its SUBR ... RBUS block (the last word the block's\n     lines emit, the literal pool after RBUS included) are compared with the image words from the\n     routine's start address; every word must be equal, except\n  3. a word that is an address in our assembly (it moves when the unit is assembled 10000B higher)\n     may differ, and only when\n       a. it points inside the compared range and the image word is the same place in the image\n          (our word + (routine start - our label address)), or\n       b. it points at a label of the unit whose name has exactly ONE value in the version's symbol\n          lists, and the image word is that value.\n     No other word may differ. Everything not proved this way is kind \"none\", with the reason.",
+ "counts": {
+  "routines": 1077,
+  "source": 3,
+  "none_no_label": 772,
+  "none_words_differ": 300,
+  "none_other": 2
+ },
+ "reasons_when_a_label_was_found": {
+  "a word differs": 116,
+  "no RBUS after it, or its block emits no words in our assembly (no library marks are set)": 317
+ },
+ "routines": [
+  {
+   "start": "014063",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "MNTH1"
+   ],
+   "kind": "source",
+   "file": "XC-P2-2.NPL",
+   "first_line": 76,
+   "last_line": 85,
+   "source_version": "L",
+   "unit": "U44",
+   "check": {
+    "label": "MNTH1",
+    "words_compared": 20,
+    "words_equal": 20,
+    "address_words": [],
+    "how": "our npl+mac words from label MNTH1 to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 76,
+     "text": "  MNTH1: IF A-14<=0 THEN A+14 FI",
+     "addresses": [
+      "014063",
+      "014064",
+      "014065",
+      "014066"
+     ]
+    },
+    {
+     "line": 77,
+     "text": "         IF A-2=0 THEN   %FEBRUARY",
+     "addresses": [
+      "014067",
+      "014070"
+     ]
+    },
+    {
+     "line": 78,
+     "text": "               T:=-35",
+     "addresses": [
+      "014071"
+     ]
+    },
+    {
+     "line": 79,
+     "text": "               IF 3/\\D=0 THEN T-1 FI",
+     "addresses": [
+      "014072",
+      "014073",
+      "014074",
+      "014075"
+     ]
+    },
+    {
+     "line": 80,
+     "text": "               EXIT",
+     "addresses": [
+      "014076"
+     ]
+    },
+    {
+     "line": 82,
+     "text": "         IF A-6<0 THEN ;*BSET BCM 0 DA",
+     "addresses": [
+      "014077",
+      "014100",
+      "014101"
+     ]
+    },
+    {
+     "line": 84,
+     "text": "         T:=-37; IF A NBIT 0 THEN T-1 FI",
+     "addresses": [
+      "014102",
+      "014103",
+      "014104",
+      "014105"
+     ]
+    },
+    {
+     "line": 85,
+     "text": "         EXIT",
+     "addresses": [
+      "014106"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "061422",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "PANEL"
+   ],
+   "kind": "source",
+   "file": "08-CDR1.NPL",
+   "first_line": 383,
+   "last_line": 385,
+   "source_version": "J",
+   "unit": "J08",
+   "check": {
+    "label": "PANEL",
+    "words_compared": 6,
+    "words_equal": 6,
+    "address_words": [],
+    "how": "our npl+mac words from label PANEL to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 383,
+     "text": " PANEL: *TRR 0",
+     "addresses": [
+      "061422"
+     ]
+    },
+    {
+     "line": 384,
+     "text": "        X:=TIMOX; *TRA 0; BSKP ONE 140 DA; JNC *-2",
+     "addresses": [
+      "061423",
+      "061424",
+      "061425",
+      "061426"
+     ]
+    },
+    {
+     "line": 385,
+     "text": "        EXIT",
+     "addresses": [
+      "061427"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "014062",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "MONTH"
+   ],
+   "kind": "source",
+   "file": "XC-P2-2.NPL",
+   "first_line": 75,
+   "last_line": 85,
+   "source_version": "L",
+   "unit": "U44",
+   "check": {
+    "label": "MONTH",
+    "words_compared": 21,
+    "words_equal": 21,
+    "address_words": [],
+    "how": "our npl+mac words from label MONTH to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 75,
+     "text": "  MONTH: AD:=D9CL5",
+     "addresses": [
+      "014062"
+     ]
+    },
+    {
+     "line": 76,
+     "text": "  MNTH1: IF A-14<=0 THEN A+14 FI",
+     "addresses": [
+      "014063",
+      "014064",
+      "014065",
+      "014066"
+     ]
+    },
+    {
+     "line": 77,
+     "text": "         IF A-2=0 THEN   %FEBRUARY",
+     "addresses": [
+      "014067",
+      "014070"
+     ]
+    },
+    {
+     "line": 78,
+     "text": "               T:=-35",
+     "addresses": [
+      "014071"
+     ]
+    },
+    {
+     "line": 79,
+     "text": "               IF 3/\\D=0 THEN T-1 FI",
+     "addresses": [
+      "014072",
+      "014073",
+      "014074",
+      "014075"
+     ]
+    },
+    {
+     "line": 80,
+     "text": "               EXIT",
+     "addresses": [
+      "014076"
+     ]
+    },
+    {
+     "line": 82,
+     "text": "         IF A-6<0 THEN ;*BSET BCM 0 DA",
+     "addresses": [
+      "014077",
+      "014100",
+      "014101"
+     ]
+    },
+    {
+     "line": 84,
+     "text": "         T:=-37; IF A NBIT 0 THEN T-1 FI",
+     "addresses": [
+      "014102",
+      "014103",
+      "014104",
+      "014105"
+     ]
+    },
+    {
+     "line": 85,
+     "text": "         EXIT",
+     "addresses": [
+      "014106"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "075154",
+   "segment": "006-S3FS",
+   "names": [
+    "RDISK"
+   ],
+   "kind": "none",
+   "why": "label RDISK in U30 (2808 words): word 0 at 075154: ours 000000, image 174020"
+  },
+  {
+   "start": "075156",
+   "segment": "006-S3FS",
+   "names": [
+    "WDISK"
+   ],
+   "kind": "none",
+   "why": "label WDISK in U30 (2808 words): word 0 at 075156: ours 000000, image 174220"
+  },
+  {
+   "start": "034665",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "TIME",
+    "PUTIN"
+   ],
+   "kind": "none",
+   "why": "label PUTIN in U43 (3 words): word 0 at 034665: ours 144067, image 135004"
+  },
+  {
+   "start": "027563",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "M8OUT"
+   ],
+   "kind": "none",
+   "why": "label M8OUT in J09 (7 words): word 3 at 027566: ours 153606, image 153616"
+  },
+  {
+   "start": "026663",
+   "segment": "026-S3IMPIT",
+   "names": [
+    "PRTEX",
+    "RTEXT"
+   ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  },
+  {
+   "start": "027304",
+   "segment": "026-S3IMPIT",
+   "names": [
+    "YBRTW"
+   ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  },
+  {
+   "start": "026465",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "INBT"
+   ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  }
+ ],
+ "note": "sample: up to half linked routines, then routines whose label was found but the words differ, then routines with no label"
+}
