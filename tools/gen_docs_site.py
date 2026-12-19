@@ -190,6 +190,7 @@ SECTIONS = [
         "docs/nd1xx-machine-setting-2026-12-18.md",
         "docs/entered-directories-2026-12-18.md",
         "docs/nd100x-ndmon-architecture-2026-12-19.md",
+        "docs/ndmon-to-ndmonlib-2026-12-19.md",
         "docs/xmsg-link-interface-2026-12-19.md",
         "docs/sintran-guide-vs-sintranx-2026-12-19.md",
         "docs/time-manager-host-time-2026-12-19.md",
