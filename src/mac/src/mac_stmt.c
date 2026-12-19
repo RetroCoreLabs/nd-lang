@@ -748,9 +748,12 @@ void assemble_stmt(mac_state *st, char *stmt)
 }
 
 /* ---------------------------------------------------------------------- */
-/* library-mark condition: value is TRUE iff EXPR's symbols are all
- * *undefined* (referenced but not defined) - the classic MAC library mark.
- * A leading '-' in a token negates that token's truth.                    */
+/* library-mark condition (ND-60.096.01 3.2.3.10): a symbol is TRUE when it
+ * is in the undefined symbol table (referenced but not defined) - the
+ * classic MAC library mark. Operators: space = AND, '+' = OR, '-' = NOT of
+ * the next term; evaluated strictly left to right, no brackets. Measured on
+ * the real MAC with P1, P2 referred: "P3+P1 P2 is true, "P1+P2 P3 false,
+ * "P1 P3+P2 true (left to right, not AND before OR).                      */
 /* ---------------------------------------------------------------------- */
 bool eval_mark(mac_state *st, const char *expr)
 {
@@ -768,12 +771,19 @@ bool eval_mark(mac_state *st, const char *expr)
     const char *p = expr;
     bool any = false;
     bool negate_next = false;
+    bool or_next = false; /* '+' seen: the next term is ORed, else ANDed */
 
     while (*p != '\0')
     {
         while (isspace((unsigned char)*p))
         {
             p++;
+        }
+        if (*p == '+')
+        {
+            or_next = true;
+            p++;
+            continue;
         }
         if (*p == '-')
         {
@@ -783,7 +793,7 @@ bool eval_mark(mac_state *st, const char *expr)
         }
         int i = 0;
         while (*p != '\0' && !isspace((unsigned char)*p) && *p != '-' &&
-               i < 63)
+               *p != '+' && i < 63)
         {
             tok[i++] = *p++;
         }
@@ -796,12 +806,24 @@ bool eval_mark(mac_state *st, const char *expr)
             }
             continue;
         }
-        any = true;
         mac_sym *s = sym_find(st, tok);
         bool is_mark = (s != NULL && !s->defined); /* present but undefined */
         bool tval = negate_next ? !is_mark : is_mark;
         negate_next = false;
-        result = result && tval;
+        if (!any)
+        {
+            result = tval; /* first term */
+        }
+        else if (or_next)
+        {
+            result = result || tval;
+        }
+        else
+        {
+            result = result && tval;
+        }
+        or_next = false;
+        any = true;
     }
     return any ? result : true;
 }

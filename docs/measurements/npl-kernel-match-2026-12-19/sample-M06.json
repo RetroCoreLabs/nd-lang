@@ -2,61 +2,267 @@
  "version": "M06",
  "generator": "tools/npl/kernel-match.py",
  "rule": "(a routine is linked to source only when all of it holds):\n  1. one of the routine's names in the version's symbol list (5 characters) is a label defined in a\n     unit (the \"symbol\" column of `mac -L`);\n  2. the words from that label up to the end of its SUBR ... RBUS block (the last word the block's\n     lines emit, the literal pool after RBUS included) are compared with the image words from the\n     routine's start address; every word must be equal, except\n  3. a word that is an address in our assembly (it moves when the unit is assembled 10000B higher)\n     may differ, and only when\n       a. it points inside the compared range and the image word is the same place in the image\n          (our word + (routine start - our label address)), or\n       b. it points at a label of the unit whose name has exactly ONE value in the version's symbol\n          lists, and the image word is that value.\n     No other word may differ. Everything not proved this way is kind \"none\", with the reason.",
+ "library_marks": {
+  "file": "LIBRARY-MARKS.SYMB.TXT",
+  "count": 908
+ },
  "counts": {
   "routines": 1039,
-  "source": 1,
-  "none_no_label": 735,
-  "none_words_differ": 301,
+  "source": 2,
+  "none_no_label": 736,
+  "none_words_differ": 299,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 124,
-  "no RBUS after it, or its block emits no words in our assembly (no library marks are set)": 308
+  "a word differs": 330,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 87
  },
  "routines": [
   {
-   "start": "074717",
-   "segment": "025-S3IRPIT",
+   "start": "126623",
+   "segment": "026-S3IMPIT",
    "names": [
-    "F2533",
-    "PANEL"
+    "MSAMP"
    ],
    "kind": "source",
-   "file": "08-CDR1.NPL",
-   "first_line": 383,
-   "last_line": 385,
-   "source_version": "J",
-   "unit": "J08",
+   "file": "MP-P2-PERF-SAMP.NPL",
+   "first_line": 191,
+   "last_line": 205,
+   "source_version": "L",
+   "unit": "U23",
    "check": {
-    "label": "PANEL",
-    "words_compared": 6,
-    "words_equal": 6,
-    "address_words": [],
-    "how": "our npl+mac words from label PANEL to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+    "label": "MSAMP",
+    "words_compared": 31,
+    "words_equal": 20,
+    "address_words": [
+     {
+      "offset": 10,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 12,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 14,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 16,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 18,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 20,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 22,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 24,
+      "target": "+31 in the range",
+      "value": "126654"
+     },
+     {
+      "offset": 28,
+      "target": "ACTMP",
+      "value": "010745"
+     },
+     {
+      "offset": 29,
+      "target": "M13FR",
+      "value": "010747"
+     },
+     {
+      "offset": 30,
+      "target": "MPERF",
+      "value": "010746"
+     }
+    ],
+    "how": "our npl+mac words from label MSAMP to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
    "lines": [
     {
-     "line": 383,
-     "text": " PANEL: *TRR 0",
+     "line": 191,
+     "text": "  MSAMP: IF ACTMPERFORM=0 THEN EXIT FI",
      "addresses": [
-      "074717"
+      "126623",
+      "126624",
+      "126625"
      ]
     },
     {
-     "line": 384,
-     "text": "        X:=TIMOX; *TRA 0; BSKP ONE 140 DA; JNC *-2",
+     "line": 192,
+     "text": "         MIN M13FREQUENCY; EXIT",
      "addresses": [
-      "074720",
-      "074721",
-      "074722",
-      "074723"
+      "126626",
+      "126627"
      ]
     },
     {
-     "line": 385,
-     "text": "        EXIT",
+     "line": 193,
+     "text": "         A:=L=:\"LREG\"",
      "addresses": [
-      "074724"
+      "126630",
+      "126631"
+     ]
+    },
+    {
+     "line": 194,
+     "text": "         MPERFREQUENCY=:M13FREQUENCY",
+     "addresses": [
+      "126632",
+      "126633"
+     ]
+    },
+    {
+     "line": 196,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126634",
+      "126635"
+     ]
+    },
+    {
+     "line": 197,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126636",
+      "126637"
+     ]
+    },
+    {
+     "line": 198,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126640",
+      "126641"
+     ]
+    },
+    {
+     "line": 199,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126642",
+      "126643"
+     ]
+    },
+    {
+     "line": 200,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126644",
+      "126645"
+     ]
+    },
+    {
+     "line": 201,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126646",
+      "126647"
+     ]
+    },
+    {
+     "line": 202,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126650",
+      "126651"
+     ]
+    },
+    {
+     "line": 203,
+     "text": "         *JPL I *1; XENDX",
+     "addresses": [
+      "126652",
+      "126653"
+     ]
+    },
+    {
+     "line": 204,
+     "text": "  XENDX: \"LREG\"=:L; EXIT",
+     "addresses": [
+      "126654",
+      "126655",
+      "126656"
+     ]
+    },
+    {
+     "line": 205,
+     "text": "  RBUS",
+     "addresses": [
+      "126657",
+      "126660",
+      "126661"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "126654",
+   "segment": "026-S3IMPIT",
+   "names": [
+    "XENDX"
+   ],
+   "kind": "source",
+   "file": "MP-P2-PERF-SAMP.NPL",
+   "first_line": 204,
+   "last_line": 205,
+   "source_version": "L",
+   "unit": "U23",
+   "check": {
+    "label": "XENDX",
+    "words_compared": 6,
+    "words_equal": 3,
+    "address_words": [
+     {
+      "offset": 3,
+      "target": "ACTMP",
+      "value": "010745"
+     },
+     {
+      "offset": 4,
+      "target": "M13FR",
+      "value": "010747"
+     },
+     {
+      "offset": 5,
+      "target": "MPERF",
+      "value": "010746"
+     }
+    ],
+    "how": "our npl+mac words from label XENDX to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 204,
+     "text": "  XENDX: \"LREG\"=:L; EXIT",
+     "addresses": [
+      "126654",
+      "126655",
+      "126656"
+     ]
+    },
+    {
+     "line": 205,
+     "text": "  RBUS",
+     "addresses": [
+      "126657",
+      "126660",
+      "126661"
      ]
     }
    ]
@@ -68,7 +274,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (2808 words): word 0 at 105322: ours 000000, image 174020"
+   "why": "label RDISK in U30 (3173 words): word 0 at 105322: ours 055153, image 174020"
   },
   {
    "start": "105324",
@@ -77,7 +283,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (2808 words): word 0 at 105324: ours 000000, image 174220"
+   "why": "label WDISK in U30 (3173 words): word 0 at 105324: ours 055153, image 174220"
   },
   {
    "start": "044117",
@@ -87,7 +293,7 @@
     "PL006"
    ],
    "kind": "none",
-   "why": "label PL006 in U30 (2923 words): word 0 at 044117: ours 001076, image 135050"
+   "why": "label PL006 in U30 (3288 words): word 0 at 044117: ours 001076, image 135050"
   },
   {
    "start": "033557",
@@ -97,17 +303,6 @@
    ],
    "kind": "none",
    "why": "label M8OUT in J09 (7 words): word 3 at 033562: ours 153606, image 153616"
-  },
-  {
-   "start": "033561",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "B8OUT",
-    "X144A",
-    "X144A"
-   ],
-   "kind": "none",
-   "why": "label B8OUT in J09 (5 words): word 1 at 033562: ours 153606, image 153616"
   },
   {
    "start": "033002",

@@ -3,7 +3,7 @@
 
     python3 -I tools/npl/kernel-match.py --npl NPL --mac MAC --kb KB.json --carve VERSION_DIR
             --units L:UNIT_DIR:SOURCE_DIR [--units J:UNIT_DIR:SOURCE_DIR ...]
-            --work WORK_DIR -o OUT.json [--sample N SAMPLE.json]
+            --work WORK_DIR -o OUT.json [--sample N SAMPLE.json] [--marks LIBRARY-MARKS.SYMB.TXT]
 
 Inputs:
   NPL, MAC      our NPL compiler and MAC assembler (src/npl/compiler, src/mac).
@@ -204,8 +204,39 @@ def parse_listing(path):
     return rows
 
 
-def compile_unit(npl, mac, unit, work):
-    """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT). Returns a dict."""
+MARK_LINE = re.compile(r"^[0-7]+/\^([A-Z0-9]+)")
+
+
+def parse_marks(text):
+    """Library marks of one version from NDInsight SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT.
+
+    Each "LOC/^NAME" line is a symbol the system build referred at LOC without defining it - a
+    library mark (ND-60.096.01 3.2.3.10: a mark is true when the symbol is in the undefined symbol
+    table). 0.SIN-GEN.NPL refers them the same way ("175777/8SCSI; 8SCOD"), which is why the LOC
+    column is 175777 and the words after it. Lines of another form ("PN016=0" definitions in M06,
+    the blank first line, the "@" last line) are not marks. What the "^" itself stands for is not
+    checked; every such line is read as one mark. Returns the names once each, in file order."""
+    out = []
+    seen = set()
+    for raw in text.split("\n"):
+        m = MARK_LINE.match(raw.strip())
+        if m and m.group(1) not in seen:
+            seen.add(m.group(1))
+            out.append(m.group(1))
+    return out
+
+
+def mark_args(marks):
+    """mac options that set the marks: one "-m NAME" each (src/mac main.c, mac_reference_mark)."""
+    args = []
+    for nm in marks:
+        args += ["-m", nm]
+    return args
+
+
+def compile_unit(npl, mac, unit, work, marks=()):
+    """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
+    library marks set. Returns a dict."""
     name = os.path.splitext(os.path.basename(unit))[0]
     d = os.path.join(work, name)
     os.makedirs(d, exist_ok=True)
@@ -220,7 +251,7 @@ def compile_unit(npl, mac, unit, work):
         f.write("%o/\n" % SHIFT + text)
     lst, img0p, img1p = (os.path.join(d, name + x) for x in (".lst", ".0.img", ".1.img"))
     for src, img, extra in ((macf, img0p, ["-L", lst]), (mac1, img1p, [])):
-        subprocess.run([mac] + extra + ["-o", img, src], stdin=subprocess.DEVNULL,
+        subprocess.run([mac] + mark_args(marks) + extra + ["-o", img, src], stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if not os.path.exists(img):
             return None
@@ -270,7 +301,7 @@ def try_candidate(cu, label, routine_start, kimg, syms):
     br = block_range(cu, label)
     if br is None:
         return None, ("label %s in %s: no RBUS after it, or its block emits no words in our assembly "
-                      "(no library marks are set)" % (label, cu["name"]))
+                      "(with the library marks given)" % (label, cu["name"]))
     o, n = br
     labels = {k: v[0] for k, v in cu["labels"].items() if k not in cu["twice"]}
     res = compare_range(cu["img0"], cu["img1"], o, n, labels, kimg, routine_start, syms)
@@ -315,6 +346,8 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("-o", required=True)
     ap.add_argument("--sample", nargs=2, metavar=("N", "FILE"))
+    ap.add_argument("--marks", help="the version's LIBRARY-MARKS.SYMB.TXT (NDInsight SINTRAN/NPL-SOURCE/"
+                    "SYMBOLS/<v>); every mark in it is set for every unit's assembly")
     a = ap.parse_args()
 
     kb = json.load(open(a.kb))
@@ -323,6 +356,7 @@ def main():
         for nm in s["names"]:
             syms.setdefault(nm["name"], set()).add(int(s["addr"], 8))
     imgs = load_images(a.carve)
+    marks = parse_marks(open(a.marks, encoding="latin-1").read()) if a.marks else []
 
     units = []
     for spec in a.units:
@@ -331,7 +365,7 @@ def main():
         ufiles = sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f))
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
-            cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver))
+            cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks)
             if cu is None:
                 print("compile failed: %s" % uf, file=sys.stderr)
                 continue
@@ -396,7 +430,9 @@ def main():
         out.append(entry)
 
     doc = {"version": kb.get("version"), "generator": "tools/npl/kernel-match.py",
-           "rule": __doc__.split("The rule")[1].strip(), "counts": counts,
+           "rule": __doc__.split("The rule")[1].strip(),
+           "library_marks": {"file": os.path.basename(a.marks) if a.marks else None, "count": len(marks)},
+           "counts": counts,
            "reasons_when_a_label_was_found": reasons, "routines": out}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)

@@ -38,7 +38,80 @@ The rule (also in the tool's header and in every output file):
 
 A name or an address alone never counts. Anything else is `kind: none`, with the reason.
 
-## Result
+## Library marks (second run)
+
+What a mark condition means, from ND-60.096.01 section 3.2.3.10 (MAC manual): a symbol is TRUE when
+it is in the undefined symbol table (referred, not defined); space is AND, `+` is OR, a leading `-`
+is NOT; left to right, no brackets; a true condition assembles the text up to the next `"`.
+
+Measured on the real MAC (ND-100 oracle, `tools/oracle/run-probes-npl.sh` with `ORACLE_MAC=2`), a
+probe that refers P1 and P2 and leaves P3, P4 unreferred, one data word per condition, read from the
+BRF the real MAC wrote:
+
+| Condition | Real MAC assembled it | Our mac before |
+|---|---|---|
+| `"P1+P3` | yes | no |
+| `"P3+P1` | yes | no |
+| `"P3+P4` | no | no |
+| `"P3+P1 P2` | yes | no |
+| `"P1+P2 P3` | no | no |
+| `"P3+P1 -P2` | no | no |
+| `"-P3+P4` | yes | yes |
+| `"P1 P3+P2` | yes (left to right: (P1 AND P3) OR P2) | no |
+
+The real MAC printed an I/O error (`NO SUCH PAGE`) after the last line of the probe; the BRF it had
+written holds the six words above. Our `mac` did not know `+`: it read `P1+P3` as one name. Fixed in
+`src/mac/src/mac_stmt.c` (`eval_mark`), with the eight rows as a unit case in
+`src/mac/tests/test_mac.c` (seen failing first). The kernel units use `+`, for example
+`"8MT1+8MT2+8MT3+8MT4 8DTMT` in U03.
+
+The marks of each version: NDInsight `SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT`. Lines
+`LOC/^NAME` (some with a `%value` comment), a blank first line, `@` last; M06 starts with
+`PNnnn=0` lines, which are definitions and not marks. LOC is 175777 for most lines and 176000 or
+176001 for the rest, as 0.SIN-GEN.NPL refers marks with lines like `175777/8SCSI; 8SCOD` (the
+second name lands at 176000). Every `^NAME` is read as one mark: 666 names (K05), 691 (L07),
+908 (M06). NOT CHECKED: what the `^` itself stands for, and that the file is the complete final
+list of the build. `kernel-match.py --marks FILE` sets every one with `mac -m` for every unit.
+
+Second run (2026-12-19, our `mac` with `+`, each version with its own marks file). The first run
+was repeated first with only the `mac` fix and no marks: the counts were the same as the first run.
+
+| | K05 first run | K05 marks | L07 first run | L07 marks | M06 first run | M06 marks |
+|---|---|---|---|---|---|---|
+| routines in the browser list | 1077 | 1077 | 1017 | 1017 | 1039 | 1039 |
+| linked to source (all words equal) | 3 | 2 | 1 | 2 | 1 | 2 |
+| a source label exists, words not equal | 300 | 299 | 290 | 288 | 301 | 299 |
+| no source label with the routine's names | 772 | 774 | 724 | 725 | 735 | 736 |
+| image not loaded | 2 | 2 | 2 | 2 | 2 | 2 |
+
+Reasons when a label exists (one routine can have several candidate labels; counted per candidate):
+
+| Reason | K05 first | K05 marks | L07 first | L07 marks | M06 first | M06 marks |
+|---|---|---|---|---|---|---|
+| the label's block emits no words | 317 | 96 | 247 | 75 | 308 | 87 |
+| a word differs | 116 | 317 | 107 | 277 | 124 | 330 |
+
+What happened to the routines (counted per routine, first run -> marks):
+
+| | K05 | L07 | M06 |
+|---|---|---|---|
+| no words -> now emits words, a word differs | 189 | 169 | 180 |
+| no words -> linked | 0 | 2 (MSAMP, XENDX) | 2 (MSAMP, XENDX) |
+| no words -> label now inside a false region | 2 | 1 | 1 |
+| words differ -> label now inside a false region | 21 | 21 | 23 |
+| linked -> label now inside a false region | 1 (PANEL) | 1 (PANEL) | 1 (PANEL) |
+
+New links: MSAMP (L07 126022, M06 126623, segment 026-S3IMPIT) from MP-P2-PERF-SAMP.NPL (L) lines
+191-205, 31 words, 11 of them address words allowed by rule 3; XENDX is a second entry into the same
+block (lines 204-205, 6 words, 3 address words).
+
+PANEL is lost: in the version J unit (08-CDR1.NPL, unit J08) it sits between `"-8PACL` and `"`,
+and all three versions' lists hold 8PACL, so with the marks the block is not assembled. The image
+has PANEL with the same 6 words. The J units are version J source, not the source of K05, L07 or
+M06, so a later version's marks need not fit them; why the block is there in the images is not
+analysed. The link rule was not loosened for it.
+
+## Result - first run (no library marks)
 
 | | K05 | L07 | M06 |
 |---|---|---|---|
@@ -70,9 +143,8 @@ text; one routine can have several candidate labels):
 | an address word does not resolve to the right symbol | 1 | 0 | 1 |
 
 - **No words emitted.** Checked for CNVERR in U42: the code sits inside a MAC library-mark block
-  (`"BADAD` ... `"-BADAD`), and with no marks set our `mac` skips it. The real build chose marks
-  per configuration; the versions' `LIBRARY-MARKS` symbol files list them, but how to read that
-  file (the two groups 175777 and 176000) is NOT CHECKED, so no marks are set yet.
+  (`"BADAD` ... `"-BADAD`), and with no marks set our `mac` skips it. The second run (above) sets
+  the marks.
 - **A plain word differs.** The units are compiled alone with every outside name declared as
   `INTEGER`: the real build's declarations (pass 1) are missing, and the jump form depends on
   labels from earlier units (`npl-decompile-feasibility-2026-12-12.md` section 2). Example:
@@ -80,10 +152,12 @@ text; one routine can have several candidate labels):
 
 ## Files
 
+The files hold the second run (with marks); the first run's files are in git history.
+
 - `npl-kernel-match-2026-12-19/sample-K05.json`, `sample-L07.json`, `sample-M06.json`: 10 routines
   per version (the linked ones, then some with a label whose words differ, then some with no label).
 - `npl-kernel-match-2026-12-19/match-K05.json`, `match-L07.json`, `match-M06.json`: every routine
-  (246, 206 and 230 KB).
+  (237, 204 and 225 KB); `library_marks` names the marks file and the number of marks set.
 
 Made with:
 
@@ -91,11 +165,15 @@ Made with:
       --kb sintran-<v>.json --carve <NDInsight>/tools/sintran-segment-carver/versions/<V>-VSX-500 \
       --units L:<units>:<NDInsight>/SINTRAN/NPL-SOURCE/NPL \
       --units J:<junits>:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL-CLEAN \
-      --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json
+      --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json \
+      --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT
 
 ## Open
 
-- Library marks per version: what the `LIBRARY-MARKS` files say, then `mac -m` per version.
+- Whether the version J units should get a version's marks at all (PANEL, above).
+- The words that differ (now about 300 per version): next lever to measure is declaring outside
+  names with their values from `SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT` instead of the `INTEGER`
+  stand-in - NOT done, not checked yet that such a declaration gives the real build's word.
 - The missing pass-1 declarations and compiling the units in build order: without them most words
   differ.
 - 724-772 routines per version have no source label: most are in parts with no NPL source

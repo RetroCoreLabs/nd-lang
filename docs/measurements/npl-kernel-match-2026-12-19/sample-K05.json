@@ -2,16 +2,20 @@
  "version": "K05",
  "generator": "tools/npl/kernel-match.py",
  "rule": "(a routine is linked to source only when all of it holds):\n  1. one of the routine's names in the version's symbol list (5 characters) is a label defined in a\n     unit (the \"symbol\" column of `mac -L`);\n  2. the words from that label up to the end of its SUBR ... RBUS block (the last word the block's\n     lines emit, the literal pool after RBUS included) are compared with the image words from the\n     routine's start address; every word must be equal, except\n  3. a word that is an address in our assembly (it moves when the unit is assembled 10000B higher)\n     may differ, and only when\n       a. it points inside the compared range and the image word is the same place in the image\n          (our word + (routine start - our label address)), or\n       b. it points at a label of the unit whose name has exactly ONE value in the version's symbol\n          lists, and the image word is that value.\n     No other word may differ. Everything not proved this way is kind \"none\", with the reason.",
+ "library_marks": {
+  "file": "LIBRARY-MARKS.SYMB.TXT",
+  "count": 666
+ },
  "counts": {
   "routines": 1077,
-  "source": 3,
-  "none_no_label": 772,
-  "none_words_differ": 300,
+  "source": 2,
+  "none_no_label": 774,
+  "none_words_differ": 299,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 116,
-  "no RBUS after it, or its block emits no words in our assembly (no library marks are set)": 317
+  "a word differs": 317,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 96
  },
  "routines": [
   {
@@ -100,52 +104,6 @@
      "text": "         EXIT",
      "addresses": [
       "014106"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "061422",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "PANEL"
-   ],
-   "kind": "source",
-   "file": "08-CDR1.NPL",
-   "first_line": 383,
-   "last_line": 385,
-   "source_version": "J",
-   "unit": "J08",
-   "check": {
-    "label": "PANEL",
-    "words_compared": 6,
-    "words_equal": 6,
-    "address_words": [],
-    "how": "our npl+mac words from label PANEL to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 383,
-     "text": " PANEL: *TRR 0",
-     "addresses": [
-      "061422"
-     ]
-    },
-    {
-     "line": 384,
-     "text": "        X:=TIMOX; *TRA 0; BSKP ONE 140 DA; JNC *-2",
-     "addresses": [
-      "061423",
-      "061424",
-      "061425",
-      "061426"
-     ]
-    },
-    {
-     "line": 385,
-     "text": "        EXIT",
-     "addresses": [
-      "061427"
      ]
     }
    ]
@@ -254,7 +212,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (2808 words): word 0 at 075154: ours 000000, image 174020"
+   "why": "label RDISK in U30 (3601 words): word 0 at 075154: ours 044016, image 174020"
   },
   {
    "start": "075156",
@@ -263,7 +221,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (2808 words): word 0 at 075156: ours 000000, image 174220"
+   "why": "label WDISK in U30 (3597 words): word 0 at 075156: ours 040327, image 174220"
   },
   {
    "start": "034665",
@@ -309,6 +267,13 @@
    "names": [
     "INBT"
    ],
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
+  },
+  {
+   "start": "046354",
+   "segment": "026-S3IMPIT",
+   "names": [],
    "kind": "none",
    "why": "no label with any of the routine's names in the source"
   }

@@ -2,16 +2,20 @@
  "version": "K05",
  "generator": "tools/npl/kernel-match.py",
  "rule": "(a routine is linked to source only when all of it holds):\n  1. one of the routine's names in the version's symbol list (5 characters) is a label defined in a\n     unit (the \"symbol\" column of `mac -L`);\n  2. the words from that label up to the end of its SUBR ... RBUS block (the last word the block's\n     lines emit, the literal pool after RBUS included) are compared with the image words from the\n     routine's start address; every word must be equal, except\n  3. a word that is an address in our assembly (it moves when the unit is assembled 10000B higher)\n     may differ, and only when\n       a. it points inside the compared range and the image word is the same place in the image\n          (our word + (routine start - our label address)), or\n       b. it points at a label of the unit whose name has exactly ONE value in the version's symbol\n          lists, and the image word is that value.\n     No other word may differ. Everything not proved this way is kind \"none\", with the reason.",
+ "library_marks": {
+  "file": "LIBRARY-MARKS.SYMB.TXT",
+  "count": 666
+ },
  "counts": {
   "routines": 1077,
-  "source": 3,
-  "none_no_label": 772,
-  "none_words_differ": 300,
+  "source": 2,
+  "none_no_label": 774,
+  "none_words_differ": 299,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 116,
-  "no RBUS after it, or its block emits no words in our assembly (no library marks are set)": 317
+  "a word differs": 317,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 96
  },
  "routines": [
   {
@@ -131,7 +135,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (2808 words): word 0 at 075154: ours 000000, image 174020"
+   "why": "label RDISK in U30 (3601 words): word 0 at 075154: ours 044016, image 174020"
   },
   {
    "start": "075156",
@@ -140,7 +144,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (2808 words): word 0 at 075156: ours 000000, image 174220"
+   "why": "label WDISK in U30 (3597 words): word 0 at 075156: ours 040327, image 174220"
   },
   {
    "start": "026571",
@@ -482,7 +486,7 @@
     "CLOFI"
    ],
    "kind": "none",
-   "why": "label CLOFI in U34: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CLOFI in U34: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "100104",
@@ -558,7 +562,7 @@
     "PL002"
    ],
    "kind": "none",
-   "why": "label MRSEG in J11: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PL002 in U30 (3729 words): word 0 at 034150: address word to an unnamed place, image 135062 does not resolve to it"
+   "why": "label MRSEG in J11 (52 words): word 0 at 034150: ours 050056, image 135062; label PL002 in U30 (4595 words): word 0 at 034150: address word to an unnamed place, image 135062 does not resolve to it"
   },
   {
    "start": "101147",
@@ -648,7 +652,7 @@
     "YGETA"
    ],
    "kind": "none",
-   "why": "label YGETA in U30 (170 words): word 0 at 046370: ours 146106, image 044023"
+   "why": "label YGETA in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "026315",
@@ -913,7 +917,7 @@
     "MUNFI"
    ],
    "kind": "none",
-   "why": "label MUNFI in U41: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MUNFI in U41: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "026404",
@@ -998,7 +1002,7 @@
     "PL003"
    ],
    "kind": "none",
-   "why": "label PL003 in U30 (3354 words): word 0 at 034527: ours 174206, image 135027"
+   "why": "label PL003 in U30 (4220 words): word 0 at 034527: ours 174206, image 135027"
   },
   {
    "start": "034371",
@@ -1090,7 +1094,7 @@
     "RTOFF"
    ],
    "kind": "none",
-   "why": "label RTOFF in J07: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RTOFF in J07: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "033131",
@@ -1181,7 +1185,7 @@
     "ENTSG"
    ],
    "kind": "none",
-   "why": "label ENTSG in U41: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ENTSG in U41: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "064102",
@@ -1235,7 +1239,7 @@
     "REENT"
    ],
    "kind": "none",
-   "why": "label REENT in U41: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label REENT in U41: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "077732",
@@ -1294,7 +1298,7 @@
     "XMSGY"
    ],
    "kind": "none",
-   "why": "label XMSGY in U15: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "no label with any of the routine's names in the source"
   },
   {
    "start": "070273",
@@ -1303,7 +1307,7 @@
     "XTLX"
    ],
    "kind": "none",
-   "why": "label XTLX in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XTLX in U37 (79 words): word 0 at 070273: ours 070111, image 046017"
   },
   {
    "start": "026230",
@@ -1603,7 +1607,7 @@
     "PIDUN"
    ],
    "kind": "none",
-   "why": "label PIDUN in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PIDUN in U40 (64 words): word 0 at 102140: ours 170401, image 174220"
   },
   {
    "start": "103241",
@@ -1658,7 +1662,7 @@
     "PIOCM"
    ],
    "kind": "none",
-   "why": "label PIOCM in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PIOCM in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PIOCM in U40 (48 words): word 0 at 100531: ours 015052, image 015076; label PIOCM in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "104210",
@@ -1714,7 +1718,7 @@
     "GDEVT"
    ],
    "kind": "none",
-   "why": "label 5MHPR in U22: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5MHPR in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "026374",
@@ -1877,7 +1881,7 @@
     "MAPSI"
    ],
    "kind": "none",
-   "why": "label MAPSI in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MAPSI in U37 (252 words): word 1 at 071201: ours 045134, image 170404"
   },
   {
    "start": "026423",
@@ -1895,7 +1899,7 @@
     "MSIBB"
    ],
    "kind": "none",
-   "why": "label MSIBB in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MSIBB in U37 (75 words): word 1 at 071514: ours 045046, image 170404"
   },
   {
    "start": "041452",
@@ -2104,7 +2108,7 @@
     "MUDMA"
    ],
    "kind": "none",
-   "why": "label MUDMA in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MUDMA in U14 (19 words): word 0 at 033777: ours 000421, image 153616"
   },
   {
    "start": "075643",
@@ -2176,7 +2180,7 @@
     "MNADP"
    ],
    "kind": "none",
-   "why": "label MNADP in U36: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MNADP in U36: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "111327",
@@ -2185,7 +2189,7 @@
     "MNCFG"
    ],
    "kind": "none",
-   "why": "label MNCFG in U35 (667 words): word 0 at 111327: ours 045104, image 135111"
+   "why": "label MNCFG in U35: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "102424",
@@ -2194,7 +2198,7 @@
     "MMPER"
    ],
    "kind": "none",
-   "why": "label MMPER in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MMPER in U23 (11 words): word 0 at 102424: ours 055010, image 055013"
   },
   {
    "start": "074501",
@@ -2203,7 +2207,7 @@
     "MOPER"
    ],
    "kind": "none",
-   "why": "label MOPER in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MOPER in U21 (234 words): word 0 at 074501: ours 045152, image 135167"
   },
   {
    "start": "156115",
@@ -2212,7 +2216,7 @@
     "MTSTA"
    ],
    "kind": "none",
-   "why": "label MTSTA in U26 (94 words): word 0 at 156115: ours 000662, image 153615"
+   "why": "label MTSTA in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "162010",
@@ -2272,7 +2276,7 @@
     "ZGETA"
    ],
    "kind": "none",
-   "why": "label ZGETA in U30 (166 words): word 0 at 046376: ours 171002, image 044020"
+   "why": "label ZGETA in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "046632",
@@ -2282,7 +2286,7 @@
     "MFELL"
    ],
    "kind": "none",
-   "why": "label MFELL in U15: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "no label with any of the routine's names in the source"
   },
   {
    "start": "026175",
@@ -2311,7 +2315,7 @@
     "MODUT"
    ],
    "kind": "none",
-   "why": "label MODUT in U18: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label MODUT in J16: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MODUT in U18 (24 words): word 1 at 056410: ours 045032, image 044416; label MODUT in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "146740",
@@ -2320,7 +2324,7 @@
     "MNMAI"
    ],
    "kind": "none",
-   "why": "label MNMAI in U26 (41 words): word 0 at 146740: ours 051050, image 050775"
+   "why": "label MNMAI in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "033302",
@@ -2330,7 +2334,7 @@
     "CTRVE"
    ],
    "kind": "none",
-   "why": "label CTRVE in U06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CTRVE in U06 (30 words): word 0 at 033302: ours 001030, image 052014"
   },
   {
    "start": "060366",
@@ -2339,7 +2343,7 @@
     "UDDRV"
    ],
    "kind": "none",
-   "why": "label UDDRV in U06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label UDDRV in U06 (166 words): word 1 at 060367: ours 004400, image 004764"
   },
   {
    "start": "134611",
@@ -2358,7 +2362,7 @@
     "MODI1"
    ],
    "kind": "none",
-   "why": "label MODI1 in U18: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label MODI1 in J16: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MODI1 in U18 (469 words): word 0 at 055507: ours 051064, image 050775; label MODI1 in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "110761",
@@ -2367,7 +2371,7 @@
     "N500"
    ],
    "kind": "none",
-   "why": "label N500 in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label N500 in U20 (98 words): word 0 at 110761: ours 045052, image 044415"
   },
   {
    "start": "061732",
@@ -2394,7 +2398,7 @@
     "BUSEX"
    ],
    "kind": "none",
-   "why": "label BUSEX in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BUSEX in U14: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "036550",
@@ -2403,7 +2407,7 @@
     "BUSCD"
    ],
    "kind": "none",
-   "why": "label BUSCD in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BUSCD in U14 (65 words): word 4 at 036554: ours 061071, image 060775"
   },
   {
    "start": "151561",
@@ -2430,7 +2434,7 @@
     "SMCLE"
    ],
    "kind": "none",
-   "why": "label SMCLE in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SMCLE in U19 (58 words): word 0 at 063364: ours 051064, image 050775"
   },
   {
    "start": "063460",
@@ -2439,7 +2443,7 @@
     "HDSIN"
    ],
    "kind": "none",
-   "why": "label HDSIN in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HDSIN in U19 (99 words): word 0 at 063460: ours 045135, image 044503"
   },
   {
    "start": "063757",
@@ -2448,7 +2452,7 @@
     "SPSTA"
    ],
    "kind": "none",
-   "why": "label SPSTA in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SPSTA in U19 (45 words): word 0 at 063757: ours 135047, image 173773"
   },
   {
    "start": "062562",
@@ -2457,7 +2461,7 @@
     "XSSND"
    ],
    "kind": "none",
-   "why": "label XSSND in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XSSND in U19 (26 words): word 0 at 062562: ours 135047, image 135035"
   },
   {
    "start": "063353",
@@ -2466,7 +2470,7 @@
     "XSHDR"
    ],
    "kind": "none",
-   "why": "label XSHDR in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XSHDR in U19 (11 words): word 0 at 063353: ours 135013, image 135006"
   },
   {
    "start": "062067",
@@ -2475,7 +2479,7 @@
     "FALSE"
    ],
    "kind": "none",
-   "why": "label FALSE in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label FALSE in U19 (93 words): word 0 at 062067: ours 135127, image 135471"
   },
   {
    "start": "063640",
@@ -2484,7 +2488,7 @@
     "TRASE"
    ],
    "kind": "none",
-   "why": "label TRASE in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label TRASE in U19 (59 words): word 1 at 063641: ours 051064, image 050775"
   },
   {
    "start": "062266",
@@ -2493,7 +2497,7 @@
     "XSSDA"
    ],
    "kind": "none",
-   "why": "label XSSDA in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XSSDA in U19 (215 words): word 0 at 062266: ours 045066, image 044503"
   },
   {
    "start": "063067",
@@ -2502,7 +2506,7 @@
     "HIINT"
    ],
    "kind": "none",
-   "why": "label HIINT in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HIINT in U19 (155 words): word 0 at 063067: ours 051111, image 050775"
   },
   {
    "start": "063665",
@@ -2511,7 +2515,7 @@
     "RECSE"
    ],
    "kind": "none",
-   "why": "label RECSE in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RECSE in U19 (41 words): word 0 at 063665: ours 045054, image 044475"
   },
   {
    "start": "062622",
@@ -2520,7 +2524,7 @@
     "HDREC"
    ],
    "kind": "none",
-   "why": "label HDREC in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HDREC in U19 (313 words): word 0 at 062622: ours 045110, image 044503"
   },
   {
    "start": "062066",
@@ -2529,7 +2533,7 @@
     "HDSTA"
    ],
    "kind": "none",
-   "why": "label HDSTA in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HDSTA in U19 (93 words): word 0 at 062066: ours 135127, image 135147"
   },
   {
    "start": "062464",
@@ -2538,7 +2542,7 @@
     "HOINT"
    ],
    "kind": "none",
-   "why": "label HOINT in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HOINT in U19 (84 words): word 0 at 062464: ours 001116, image 000773"
   },
   {
    "start": "036720",
@@ -2547,7 +2551,7 @@
     "TYENT"
    ],
    "kind": "none",
-   "why": "label TYENT in U26 (219 words): word 0 at 036720: ours 045123, image 044404"
+   "why": "label TYENT in U26 (165 words): word 0 at 036720: ours 045123, image 044404"
   },
   {
    "start": "106562",
@@ -2556,7 +2560,7 @@
     "RL5PD"
    ],
    "kind": "none",
-   "why": "label RL5PD in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RL5PD in U20 (31 words): word 4 at 106566: ours 124025, image 135045"
   },
   {
    "start": "026722",
@@ -2613,7 +2617,7 @@
     "1RL5P"
    ],
    "kind": "none",
-   "why": "label 1RL5P in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 1RL5P in U20 (32 words): word 0 at 106561: ours 055034, image 055051"
   },
   {
    "start": "017635",
@@ -2623,7 +2627,7 @@
     "GETDA"
    ],
    "kind": "none",
-   "why": "label GETDA in U03 (24 words): word 0 at 017635: ours 045023, image 045026"
+   "why": "label GETDA in U03 (22 words): word 0 at 017635: ours 045022, image 045026"
   },
   {
    "start": "005414",
@@ -3164,7 +3168,7 @@
     "WPOSS"
    ],
    "kind": "none",
-   "why": "label ADREG in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U03 (165 words): word 0 at 000002: ours 000015, image 150401; label AREG in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U25: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U37 (38 words): word 0 at 000002: ours 000000, image 150401; label AREG in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U44: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in J11 (16 words): word 0 at 000002: ours 144053, image 150401; label AREG in J12 (11 words): word 0 at 000002: ours 000000, image 150401; label AREG in J17 (46 words): word 0 at 000002: ours 000000, image 150401; label AREG in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CSGNO in U32: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NOTOK in U30 (6 words): word 0 at 000002: ours 034341, image 150401; label 0NX21 in U28: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NHDLC in U28: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PMREA in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label AREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U25 (40 words): word 0 at 000002: ours 000000, image 150401; label AREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U37 (38 words): word 0 at 000002: ours 000000, image 150401; label AREG in U44 (414 words): word 0 at 000002: ours 000000, image 150401; label AREG in J11: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in J12 (11 words): word 0 at 000002: ours 000000, image 150401; label AREG in J17 (46 words): word 0 at 000002: ours 000000, image 150401; label AREG in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label CSGNO in U32: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NOTOK in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label 0NX21 in U28: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NHDLC in U28: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label PMREA in U02 (74 words): word 0 at 000002: ours 011022, image 150401"
   },
   {
    "start": "046710",
@@ -3239,7 +3243,7 @@
     "SG50S"
    ],
    "kind": "none",
-   "why": "label PARAN in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PARAN in U02 (74 words): word 0 at 026000: ours 011022, image 150402"
   },
   {
    "start": "037321",
@@ -3264,7 +3268,7 @@
     "XISTA"
    ],
    "kind": "none",
-   "why": "label XISTA in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XISTA in U03 (52 words): word 5 at 020171: ours 124000, image 124002"
   },
   {
    "start": "104330",
@@ -3273,7 +3277,7 @@
     "BBREC"
    ],
    "kind": "none",
-   "why": "label BBREC in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BBREC in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BBREC in U42 (8 words): word 1 at 104331: ours 171001, image 006021; label BBREC in J06 (18 words): word 1 at 104331: ours 135014, image 006021"
   },
   {
    "start": "037361",
@@ -3415,7 +3419,7 @@
     "MSERD"
    ],
    "kind": "none",
-   "why": "label GET0 in J12 (22 words): word 0 at 000112: ours 146173, image 146106; label 5STOL in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GET0 in J12 (22 words): word 0 at 000112: ours 146173, image 146106; label 5STOL in U02 (74 words): word 0 at 000112: ours 011022, image 146106"
   },
   {
    "start": "027046",
@@ -3547,7 +3551,7 @@
     "NNC54"
    ],
    "kind": "none",
-   "why": "label CSTYP in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NNC54 in U44: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CSTYP in U42 (42 words): word 0 at 105034: ours 174020, image 046375; label NNC54 in U44 (149 words): word 0 at 105034: ours 000000, image 046375"
   },
   {
    "start": "030437",
@@ -3594,7 +3598,7 @@
     "BB8IN"
    ],
    "kind": "none",
-   "why": "label BB8IN in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BB8IN in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BB8IN in U42 (125 words): word 0 at 107034: ours 045167, image 170404; label BB8IN in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "106634",
@@ -3603,7 +3607,7 @@
     "BB4IN"
    ],
    "kind": "none",
-   "why": "label BB4IN in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BB4IN in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BB4IN in U42 (120 words): word 0 at 106634: ours 045162, image 170404; label BB4IN in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "032557",
@@ -3622,7 +3626,7 @@
     "X058X"
    ],
    "kind": "none",
-   "why": "label M8OIN in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label M8OIN in J17 (84 words): word 0 at 031217: ours 044116, image 174220"
   },
   {
    "start": "031234",
@@ -3642,7 +3646,7 @@
     "STBUF"
    ],
    "kind": "none",
-   "why": "label BB8OU in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BB8OU in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BB8OU in U42 (84 words): word 1 at 106474: ours 045117, image 170404; label BB8OU in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "106471",
@@ -3652,7 +3656,7 @@
     "OCQ11"
    ],
    "kind": "none",
-   "why": "label BM8OU in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BM8OU in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BM8OU in U42 (86 words): word 3 at 106474: ours 045117, image 170404; label BM8OU in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "030203",
@@ -3662,7 +3666,7 @@
     "M8OTE"
    ],
    "kind": "none",
-   "why": "label M8OTE in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label M8OTE in J17 (337 words): word 0 at 030203: ours 146101, image 135065"
   },
   {
    "start": "030206",
@@ -3722,7 +3726,7 @@
     "WPHSG"
    ],
    "kind": "none",
-   "why": "label GET1 in J12 (26 words): word 0 at 000110: ours 045030, image 171001; label WPHSG in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GET1 in J12 (26 words): word 0 at 000110: ours 045030, image 171001; label WPHSG in U02 (74 words): word 0 at 000110: ours 011022, image 171001"
   },
   {
    "start": "143427",
@@ -3749,7 +3753,7 @@
     "X9CL3"
    ],
    "kind": "none",
-   "why": "label X9CL3 in J08 (1 words): word 0 at 005140: ours 000000, image 150401"
+   "why": "label X9CL3 in J08 (21 words): word 0 at 005140: ours 000000, image 150401"
   },
   {
    "start": "005057",
@@ -3841,7 +3845,7 @@
     "LINKT"
    ],
    "kind": "none",
-   "why": "label 9LREG in U06: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label 9LREG in U18: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label 9LREG in U29: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GET2 in J12 (26 words): word 0 at 000106: ours 045030, image 171002; label LINKT in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 9LREG in U06 (343 words): word 0 at 000106: ours 000000, image 171002; label 9LREG in U29: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label GET2 in J12 (26 words): word 0 at 000106: ours 045030, image 171002; label LINKT in U02 (74 words): word 0 at 000106: ours 011022, image 171002"
   },
   {
    "start": "000561",
@@ -3933,7 +3937,7 @@
     "WSYSP"
    ],
    "kind": "none",
-   "why": "label PAR3 in U16: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label 9TADR in U18: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GET3 in J12 (30 words): word 0 at 000104: ours 045033, image 171003; label WSYSP in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PAR3 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label 9TADR in U18 (115 words): word 0 at 000104: ours 014377, image 171003; label GET3 in J12 (30 words): word 0 at 000104: ours 045033, image 171003; label WSYSP in U02 (74 words): word 0 at 000104: ours 011022, image 171003"
   },
   {
    "start": "020162",
@@ -3942,7 +3946,7 @@
     "XISWT"
    ],
    "kind": "none",
-   "why": "label XISWT in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XISWT in U03 (54 words): word 7 at 020171: ours 124000, image 124002"
   },
   {
    "start": "105636",
@@ -3951,7 +3955,7 @@
     "NWSTA"
    ],
    "kind": "none",
-   "why": "label NWSTA in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NWSTA in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NWSTA in U04 (80 words): word 0 at 105636: ours 000000, image 146151; label NWSTA in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "063770",
@@ -4030,7 +4034,7 @@
     "FILUS"
    ],
    "kind": "none",
-   "why": "label FILUS in U03 (161 words): word 0 at 020631: ours 000063, image 021163"
+   "why": "label FILUS in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "100016",
@@ -4141,7 +4145,7 @@
     "BTMOD"
    ],
    "kind": "none",
-   "why": "label BTMOD in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BTMOD in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BTMOD in U42 (39 words): word 0 at 104703: ours 174020, image 052375; label BTMOD in J06 (28 words): word 0 at 104703: ours 146546, image 052375"
   },
   {
    "start": "034344",
@@ -4203,7 +4207,7 @@
     "RELHI"
    ],
    "kind": "none",
-   "why": "label RELHI in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RELHI in U02 (74 words): word 0 at 000066: ours 011022, image 171012"
   },
   {
    "start": "000610",
@@ -4262,7 +4266,7 @@
     "FSEMA"
    ],
    "kind": "none",
-   "why": "label FSEMA in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label FSEMA in U04 (7 words): word 0 at 022525: ours 054005, image 054017"
   },
   {
    "start": "031314",
@@ -4310,7 +4314,7 @@
     "TOSWP"
    ],
    "kind": "none",
-   "why": "label GET6 in J12 (42 words): word 0 at 000076: ours 045044, image 171006; label TOSWP in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GET6 in J12 (42 words): word 0 at 000076: ours 045044, image 171006; label TOSWP in U02 (74 words): word 0 at 000076: ours 011022, image 171006"
   },
   {
    "start": "065273",
@@ -4406,7 +4410,7 @@
     "MNNA0"
    ],
    "kind": "none",
-   "why": "label CCESC in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CCESC in U42 (48 words): word 0 at 105077: ours 174020, image 046375"
   },
   {
    "start": "066576",
@@ -4540,7 +4544,7 @@
     "FORGE"
    ],
    "kind": "none",
-   "why": "label PAR2 in U16: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U08 (21 words): word 0 at 000102: ours 000000, image 171004; label XREG in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U25: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U41 (27 words): word 0 at 000102: ours 000000, image 171004; label XREG in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U44: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in U45 (37 words): word 0 at 000102: ours 000000, image 171004; label XREG in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in J09: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XREG in J12 (9 words): word 0 at 000102: ours 000000, image 171004; label XREG in J14 (1 words): word 0 at 000102: ours 000000, image 171004; label XREG in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GET4 in J12 (34 words): word 0 at 000102: ours 045036, image 171004; label FORGE in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PAR2 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U02 (20 words): word 0 at 000102: ours 000000, image 171004; label XREG in U08 (21 words): word 0 at 000102: ours 000000, image 171004; label XREG in U14 (95 words): word 0 at 000102: ours 000000, image 171004; label XREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U41 (27 words): word 0 at 000102: ours 000000, image 171004; label XREG in U44 (352 words): word 0 at 000102: ours 000000, image 171004; label XREG in U45 (37 words): word 0 at 000102: ours 000000, image 171004; label XREG in J09 (69 words): word 0 at 000102: ours 000000, image 171004; label XREG in J12 (9 words): word 0 at 000102: ours 000000, image 171004; label XREG in J14 (7 words): word 0 at 000102: ours 000000, image 171004; label XREG in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label GET4 in J12 (34 words): word 0 at 000102: ours 045036, image 171004; label FORGE in U02 (74 words): word 0 at 000102: ours 011022, image 171004"
   },
   {
    "start": "034516",
@@ -4684,7 +4688,7 @@
     "SG10"
    ],
    "kind": "none",
-   "why": "label PAR1 in U16: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label ADREG in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U03 (165 words): word 0 at 000100: ours 000015, image 171005; label AREG in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U25: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U37 (38 words): word 0 at 000100: ours 000000, image 171005; label AREG in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in U44: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label AREG in J11 (16 words): word 0 at 000100: ours 144053, image 171005; label AREG in J12 (11 words): word 0 at 000100: ours 000000, image 171005; label AREG in J17 (46 words): word 0 at 000100: ours 000000, image 171005; label AREG in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GET5 in J12 (38 words): word 0 at 000100: ours 045041, image 171005; label 5RFLA in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PAR1 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U25 (40 words): word 0 at 000100: ours 000000, image 171005; label AREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U37 (38 words): word 0 at 000100: ours 000000, image 171005; label AREG in U44 (414 words): word 0 at 000100: ours 000000, image 171005; label AREG in J11: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in J12 (11 words): word 0 at 000100: ours 000000, image 171005; label AREG in J17 (46 words): word 0 at 000100: ours 000000, image 171005; label AREG in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label GET5 in J12 (38 words): word 0 at 000100: ours 045041, image 171005; label 5RFLA in U02 (74 words): word 0 at 000100: ours 011022, image 171005"
   },
   {
    "start": "014063",
@@ -4783,7 +4787,7 @@
     "SETCL"
    ],
    "kind": "none",
-   "why": "label SETCL in J08 (4 words): word 0 at 061430: ours 146145, image 045137"
+   "why": "label SETCL in J08: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "014110",
@@ -4854,7 +4858,7 @@
     "UREMS"
    ],
    "kind": "none",
-   "why": "label UREMS in U41: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label UREMS in U41: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "005102",
@@ -4919,7 +4923,7 @@
     "SG7"
    ],
    "kind": "none",
-   "why": "label GPRTE in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GPRTE in U02 (74 words): word 0 at 000070: ours 011022, image 171011"
   },
   {
    "start": "026445",
@@ -4937,7 +4941,7 @@
     "HDOFE"
    ],
    "kind": "none",
-   "why": "label HDOFE in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HDOFE in U14 (70 words): word 0 at 032774: ours 005004, image 146145"
   },
   {
    "start": "026141",
@@ -4981,7 +4985,7 @@
     "SPRNM"
    ],
    "kind": "none",
-   "why": "label GETS2 in J12 (47 words): word 0 at 000074: ours 025400, image 171007; label SPRNM in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GETS2 in J12 (47 words): word 0 at 000074: ours 025400, image 171007; label SPRNM in U02 (74 words): word 0 at 000074: ours 011022, image 171007"
   },
   {
    "start": "052721",
@@ -5066,7 +5070,7 @@
     "GSGTE"
    ],
    "kind": "none",
-   "why": "label GSGTE in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GSGTE in U02 (74 words): word 0 at 000072: ours 011022, image 171010"
   },
   {
    "start": "021414",
@@ -5351,7 +5355,7 @@
     "5STOH"
    ],
    "kind": "none",
-   "why": "label 5STOH in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5STOH in U02 (74 words): word 0 at 000064: ours 011022, image 171013"
   },
   {
    "start": "070444",
@@ -5360,7 +5364,7 @@
     "HDLC"
    ],
    "kind": "none",
-   "why": "label HDLC in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label HDLC in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HDLC in U37 (154 words): word 1 at 070445: ours 045145, image 004457; label HDLC in J17 (161 words): word 1 at 070445: ours 045140, image 004457"
   },
   {
    "start": "072265",
@@ -5448,7 +5452,7 @@
     "CSDAE"
    ],
    "kind": "none",
-   "why": "label CSDAE in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CSDAE in U42 (43 words): word 0 at 105172: ours 174020, image 046375"
   },
   {
    "start": "104736",
@@ -5556,7 +5560,7 @@
     "CNVER"
    ],
    "kind": "none",
-   "why": "label CNVER in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CNVER in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CNVER in U42 (4 words): word 0 at 103567: ours 146755, image 004402; label CNVER in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "100620",
@@ -5567,7 +5571,7 @@
     "PIRET"
    ],
    "kind": "none",
-   "why": "label PIRET in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PIRET in J25: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PIRET in U40 (11 words): word 0 at 100620: ours 055005, image 055007; label PIRET in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "100653",
@@ -5576,7 +5580,7 @@
     "EXEL"
    ],
    "kind": "none",
-   "why": "label EXEL in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label EXEL in J25: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label EXEL in U40 (44 words): word 0 at 100653: ours 045046, image 135102; label EXEL in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "104627",
@@ -5636,7 +5640,7 @@
     "CBRER"
    ],
    "kind": "none",
-   "why": "label CBRER in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CBRER in U42 (12 words): word 0 at 102460: ours 045010, image 044403"
   },
   {
    "start": "071505",
@@ -5834,7 +5838,7 @@
     "SG6"
    ],
    "kind": "none",
-   "why": "label LIMEM in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label LIMEM in U02 (74 words): word 0 at 000060: ours 011022, image 171015"
   },
   {
    "start": "076227",
@@ -5873,7 +5877,7 @@
     "CXCFR"
    ],
    "kind": "none",
-   "why": "label CXCFR in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CXCFR in U03 (25 words): word 4 at 021454: ours 055024, image 055032"
   },
   {
    "start": "004072",
@@ -6008,7 +6012,7 @@
     "CHLAM"
    ],
    "kind": "none",
-   "why": "label CHLAM in U03 (66 words): word 5 at 021203: ours 051067, image 171026"
+   "why": "label CHLAM in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "156254",
@@ -6060,7 +6064,7 @@
     "MNRES"
    ],
    "kind": "none",
-   "why": "label MNRES in U26 (34 words): word 0 at 151177: ours 051034, image 050406"
+   "why": "label MNRES in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "146666",
@@ -6148,7 +6152,7 @@
     "CNTHR"
    ],
    "kind": "none",
-   "why": "label WREG in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CNTHR in U10 (759 words): word 0 at 135663: ours 015030, image 014720"
+   "why": "label WREG in U02 (74 words): word 0 at 135663: ours 011022, image 014720; label CNTHR in U10 (759 words): word 0 at 135663: ours 015030, image 014720"
   },
   {
    "start": "135763",
@@ -6200,7 +6204,7 @@
     "MODIN"
    ],
    "kind": "none",
-   "why": "label MODIN in U18: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label MODIN in J16: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MODIN in U18 (469 words): word 0 at 055506: ours 051064, image 135071; label MODIN in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "111042",
@@ -6209,7 +6213,7 @@
     "CALLI"
    ],
    "kind": "none",
-   "why": "label CALLI in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CALLI in U20 (59 words): word 1 at 111043: ours 125022, image 124316"
   },
   {
    "start": "111067",
@@ -6218,7 +6222,7 @@
     "XN500"
    ],
    "kind": "none",
-   "why": "label XN500 in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XN500 in U20 (39 words): word 0 at 111067: ours 054043, image 054053"
   },
   {
    "start": "061715",
@@ -6258,7 +6262,7 @@
     "PANEL"
    ],
    "kind": "none",
-   "why": "label PANEL in J08 (6 words): word 0 at 061422: ours 150100, image 143370"
+   "why": "label PANEL in J08: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "061074",
@@ -6274,7 +6278,7 @@
     "SHIST"
    ],
    "kind": "none",
-   "why": "label SHIST in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SHIST in U14 (69 words): word 0 at 036261: ours 054102, image 054114"
   },
   {
    "start": "102446",
@@ -6283,7 +6287,7 @@
     "MSAMP"
    ],
    "kind": "none",
-   "why": "label MSAMP in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MSAMP in U23 (31 words): word 1 at 102447: ours 131402, image 142005"
   },
   {
    "start": "035625",
@@ -6292,7 +6296,7 @@
     "NACCO"
    ],
    "kind": "none",
-   "why": "label NACCO in U14: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NACCO in J11: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NACCO in U14: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NACCO in J11 (57 words): word 0 at 035625: ours 000000, image 045051"
   },
   {
    "start": "013361",
@@ -6344,7 +6348,7 @@
     "SADTS"
    ],
    "kind": "none",
-   "why": "label SADTS in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SADTS in U19 (27 words): word 0 at 062207: ours 051035, image 050441"
   },
   {
    "start": "062133",
@@ -6353,7 +6357,7 @@
     "BACKX"
    ],
    "kind": "none",
-   "why": "label BACKX in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BACKX in U19 (63 words): word 0 at 062133: ours 055105, image 054502"
   },
   {
    "start": "062215",
@@ -6362,7 +6366,7 @@
     "RACTB"
    ],
    "kind": "none",
-   "why": "label RACTB in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RACTB in U19 (21 words): word 0 at 062215: ours 051027, image 050441"
   },
   {
    "start": "062173",
@@ -6372,7 +6376,7 @@
     "SPR18"
    ],
    "kind": "none",
-   "why": "label LTOUT in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label LTOUT in U19 (39 words): word 2 at 062175: ours 045060, image 170504"
   },
   {
    "start": "062220",
@@ -6381,7 +6385,7 @@
     "RBYTC"
    ],
    "kind": "none",
-   "why": "label RBYTC in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RBYTC in U19 (18 words): word 0 at 062220: ours 051024, image 050441"
   },
   {
    "start": "062212",
@@ -6390,7 +6394,7 @@
     "SCRET"
    ],
    "kind": "none",
-   "why": "label SCRET in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SCRET in U19 (24 words): word 0 at 062212: ours 051032, image 050441"
   },
   {
    "start": "062203",
@@ -6399,7 +6403,7 @@
     "SBYTC"
    ],
    "kind": "none",
-   "why": "label SBYTC in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SBYTC in U19 (31 words): word 1 at 062204: ours 051040, image 050441"
   },
   {
    "start": "022312",
@@ -6408,7 +6412,7 @@
     "OCHAI"
    ],
    "kind": "none",
-   "why": "label OCHAI in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label OCHAI in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label OCHAI in U03 (35 words): word 0 at 022312: ours 051040, image 050441; label OCHAI in J17 (43 words): word 0 at 022312: ours 051046, image 050441"
   },
   {
    "start": "062246",
@@ -6417,7 +6421,7 @@
     "ZXCHK"
    ],
    "kind": "none",
-   "why": "label ZXCHK in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ZXCHK in U19 (18 words): word 0 at 062246: ours 051015, image 050441"
   },
   {
    "start": "062335",
@@ -6433,7 +6437,7 @@
     "HXST"
    ],
    "kind": "none",
-   "why": "label HXST in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HXST in U19 (24 words): word 0 at 063336: ours 045022, image 044474"
   },
   {
    "start": "062646",
@@ -6449,7 +6453,7 @@
     "XMPAT"
    ],
    "kind": "none",
-   "why": "label XMPAT in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XMPAT in U19 (56 words): word 0 at 062146: ours 146175, image 002001"
   },
   {
    "start": "062747",
@@ -6472,7 +6476,7 @@
     "DICHA"
    ],
    "kind": "none",
-   "why": "label DICHA in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label DICHA in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DICHA in U03 (30 words): word 0 at 022357: ours 045030, image 044461; label DICHA in J17 (30 words): word 0 at 022357: ours 045030, image 044461"
   },
   {
    "start": "062223",
@@ -6481,7 +6485,7 @@
     "DRERR"
    ],
    "kind": "none",
-   "why": "label DRERR in U19: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DRERR in U19 (15 words): word 0 at 062223: ours 075033, image 074467"
   },
   {
    "start": "162014",
@@ -7024,7 +7028,7 @@
     "PML10"
    ],
    "kind": "none",
-   "why": "label PML10 in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PML10 in U23 (95 words): word 1 at 105311: ours 146142, image 124355"
   },
   {
    "start": "027256",
@@ -7076,7 +7080,7 @@
     "BDECH"
    ],
    "kind": "none",
-   "why": "label BDECH in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BDECH in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BDECH in U42 (69 words): word 13 at 104423: ours 051063, image 050445; label BDECH in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "104524",
@@ -7085,7 +7089,7 @@
     "BDBRE"
    ],
    "kind": "none",
-   "why": "label BDBRE in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BDBRE in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BDBRE in U42 (96 words): word 8 at 104534: ours 124005, image 124010; label BDBRE in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "037426",
@@ -7218,7 +7222,7 @@
     "CREME"
    ],
    "kind": "none",
-   "why": "label CREME in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CREME in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CREME in U42 (38 words): word 4 at 102634: ours 045034, image 044414; label CREME in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "144273",
@@ -7250,7 +7254,7 @@
     "BISWT"
    ],
    "kind": "none",
-   "why": "label BISWT in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BISWT in U03 (32 words): word 3 at 020233: ours 030343, image 030323"
   },
   {
    "start": "103537",
@@ -7260,7 +7264,7 @@
     "SPPR9"
    ],
    "kind": "none",
-   "why": "label IEDCH in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label IEDCH in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label IEDCH in U42 (20 words): word 0 at 103537: ours 045020, image 044442; label IEDCH in J06 (16 words): word 0 at 103537: ours 045015, image 044442"
   },
   {
    "start": "032510",
@@ -7276,7 +7280,7 @@
     "M88IW"
    ],
    "kind": "none",
-   "why": "label M88IW in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label M88IW in J17 (61 words): word 0 at 031317: ours 045071, image 044412"
   },
   {
    "start": "031175",
@@ -7320,7 +7324,7 @@
     "BOSWT"
    ],
    "kind": "none",
-   "why": "label BOSWT in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BOSWT in U03 (19 words): word 3 at 020260: ours 030326, image 030276"
   },
   {
    "start": "103160",
@@ -7330,7 +7334,7 @@
     "LTCP5"
    ],
    "kind": "none",
-   "why": "label GETMB in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GETMB in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label LTCP5 in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GETMB in U42 (21 words): word 0 at 103160: ours 045020, image 044402; label GETMB in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label LTCP5 in U23 (140 words): word 0 at 103160: ours 146402, image 044402"
   },
   {
    "start": "106451",
@@ -7339,7 +7343,7 @@
     "BDTCH"
    ],
    "kind": "none",
-   "why": "label BDTCH in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BDTCH in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BDTCH in U42 (102 words): word 1 at 106452: ours 055137, image 054420; label BDTCH in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "030137",
@@ -7357,7 +7361,7 @@
     "SNDBU"
    ],
    "kind": "none",
-   "why": "label SNDBU in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label SNDBU in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SNDBU in U42 (19 words): word 0 at 102434: ours 150401, image 044414; label SNDBU in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "103567",
@@ -7366,7 +7370,7 @@
     "CNVER"
    ],
    "kind": "none",
-   "why": "label CNVER in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CNVER in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CNVER in U42 (4 words): word 1 at 103570: ours 075002, image 074002; label CNVER in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "030161",
@@ -7464,7 +7468,7 @@
     "CRHEE"
    ],
    "kind": "none",
-   "why": "label CRHEE in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CRHEE in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CRHEE in U42 (39 words): word 4 at 102774: ours 045035, image 044414; label CRHEE in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "103503",
@@ -7473,7 +7477,7 @@
     "REDOM"
    ],
    "kind": "none",
-   "why": "label REDOM in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label REDOM in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label REDOM in U42 (14 words): word 1 at 103504: ours 045012, image 044407; label REDOM in J06 (8 words): word 0 at 103503: address word to PON, image 144031 does not resolve to it"
   },
   {
    "start": "064130",
@@ -7501,7 +7505,7 @@
     "21SA4"
    ],
    "kind": "none",
-   "why": "label 21SA4 in U22: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 21SA4 in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "063707",
@@ -7527,7 +7531,7 @@
     "GETFU"
    ],
    "kind": "none",
-   "why": "label GETFU in U03 (37 words): word 0 at 021103: ours 045037, image 045054"
+   "why": "label GETFU in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "021070",
@@ -7675,7 +7679,7 @@
     "5CONO"
    ],
    "kind": "none",
-   "why": "label 5CONO in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5CONO in U04 (8 words): word 0 at 023115: ours 051023, image 171014"
   },
   {
    "start": "035662",
@@ -7747,7 +7751,7 @@
     "CXRES"
    ],
    "kind": "none",
-   "why": "label CXRES in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CXRES in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CXRES in U03 (16 words): word 0 at 020311: ours 146175, image 046003; label CXRES in J06 (19 words): word 0 at 020311: ours 146404, image 046003"
   },
   {
    "start": "067053",
@@ -7764,7 +7768,7 @@
     "2XL1I"
    ],
    "kind": "none",
-   "why": "label 2XL1I in U22: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 2XL1I in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "067054",
@@ -7807,45 +7811,8 @@
    "names": [
     "PANEL"
    ],
-   "kind": "source",
-   "file": "08-CDR1.NPL",
-   "first_line": 383,
-   "last_line": 385,
-   "source_version": "J",
-   "unit": "J08",
-   "check": {
-    "label": "PANEL",
-    "words_compared": 6,
-    "words_equal": 6,
-    "address_words": [],
-    "how": "our npl+mac words from label PANEL to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 383,
-     "text": " PANEL: *TRR 0",
-     "addresses": [
-      "061422"
-     ]
-    },
-    {
-     "line": 384,
-     "text": "        X:=TIMOX; *TRA 0; BSKP ONE 140 DA; JNC *-2",
-     "addresses": [
-      "061423",
-      "061424",
-      "061425",
-      "061426"
-     ]
-    },
-    {
-     "line": 385,
-     "text": "        EXIT",
-     "addresses": [
-      "061427"
-     ]
-    }
-   ]
+   "kind": "none",
+   "why": "label PANEL in J08: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "014062",
@@ -8089,7 +8056,7 @@
     "P36R2"
    ],
    "kind": "none",
-   "why": "label P36R2 in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label P36R2 in U21 (88 words): word 0 at 077565: ours 030373, image 044422"
   },
   {
    "start": "011536",
@@ -8123,7 +8090,7 @@
     "DOCHA"
    ],
    "kind": "none",
-   "why": "label DOCHA in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label DOCHA in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DOCHA in U03 (19 words): word 0 at 022372: ours 045020, image 044462; label DOCHA in J17 (19 words): word 0 at 022372: ours 045020, image 044462"
   },
   {
    "start": "070775",
@@ -8132,7 +8099,7 @@
     "ZBGET"
    ],
    "kind": "none",
-   "why": "label ZBGET in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ZBGET in U37 (106 words): word 6 at 071003: ours 070333, image 070331"
   },
   {
    "start": "070710",
@@ -8141,7 +8108,7 @@
     "ZCRAS"
    ],
    "kind": "none",
-   "why": "label ZCRAS in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label ZCRAS in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ZCRAS in U37 (10 words): word 5 at 070715: ours 061003, image 172413; label ZCRAS in J17 (10 words): word 5 at 070715: ours 061003, image 172413"
   },
   {
    "start": "022003",
@@ -8150,7 +8117,7 @@
     "Z0PHY"
    ],
    "kind": "none",
-   "why": "label Z0PHY in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label Z0PHY in U37 (45 words): word 1 at 022004: ours 146137, image 004451"
   },
   {
    "start": "022303",
@@ -8159,7 +8126,7 @@
     "ICHAI"
    ],
    "kind": "none",
-   "why": "label ICHAI in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label ICHAI in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ICHAI in U03 (42 words): word 0 at 022303: ours 045046, image 044461; label ICHAI in J17 (50 words): word 0 at 022303: ours 045054, image 044461"
   },
   {
    "start": "070736",
@@ -8168,7 +8135,7 @@
     "ZBINI"
    ],
    "kind": "none",
-   "why": "label ZBINI in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ZBINI in U37 (135 words): word 4 at 070742: ours 124000, image 124006"
   },
   {
    "start": "070674",
@@ -8177,7 +8144,7 @@
     "PZCRA"
    ],
    "kind": "none",
-   "why": "label PZCRA in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PZCRA in J17: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PZCRA in U37 (11 words): word 2 at 070676: ours 124002, image 124003; label PZCRA in J17 (27 words): word 2 at 070676: ours 124002, image 124003"
   },
   {
    "start": "072054",
@@ -8243,7 +8210,7 @@
     "MTDTO"
    ],
    "kind": "none",
-   "why": "label MTDTO in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MTDTO in U42 (34 words): word 0 at 102517: ours 146145, image 146035"
   },
   {
    "start": "001143",
@@ -8278,7 +8245,7 @@
     "TSL5C"
    ],
    "kind": "none",
-   "why": "label TSL5C in U39: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label TSL5C in U39 (61 words): word 0 at 125026: ours 051067, image 004402"
   },
   {
    "start": "070466",
@@ -8296,7 +8263,7 @@
     "FIXOK"
    ],
    "kind": "none",
-   "why": "label FIXOK in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label FIXOK in J25 (39 words): word 0 at 101121: ours 051041, image 174220"
+   "why": "label FIXOK in U40 (44 words): word 1 at 101122: ours 051045, image 050775; label FIXOK in J25 (39 words): word 0 at 101121: ours 051041, image 174220"
   },
   {
    "start": "052042",
@@ -8437,7 +8404,7 @@
     "SG50S"
    ],
    "kind": "none",
-   "why": "label PARAN in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PARAN in U02 (74 words): word 0 at 026000: ours 011022, image 146173"
   },
   {
    "start": "003260",
@@ -8565,7 +8532,7 @@
     "DOTER"
    ],
    "kind": "none",
-   "why": "label DOTER in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DOTER in U21 (21 words): word 2 at 075537: ours 001031, image 001052"
   },
   {
    "start": "076220",
@@ -8574,7 +8541,7 @@
     "RSBST"
    ],
    "kind": "none",
-   "why": "label RSBST in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RSBST in U21 (14 words): word 0 at 076220: ours 045016, image 045026"
   },
   {
    "start": "025074",
@@ -8652,7 +8619,7 @@
     "CHN5S"
    ],
    "kind": "none",
-   "why": "label CHN5S in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CHN5S in U20 (48 words): word 2 at 111153: ours 146153, image 135057"
   },
   {
    "start": "121721",
@@ -8661,7 +8628,7 @@
     "XRSTA"
    ],
    "kind": "none",
-   "why": "label XRSTA in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XRSTA in J06: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XRSTA in U20 (164 words): word 0 at 121721: ours 020120, image 020174; label XRSTA in J06 (25 words): word 0 at 121721: ours 150401, image 020174"
   },
   {
    "start": "062020",
@@ -8677,7 +8644,7 @@
     "XRTEN"
    ],
    "kind": "none",
-   "why": "label XRTEN in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XRTEN in U03 (45 words): word 0 at 021612: ours 000164, image 174200"
   },
   {
    "start": "162215",
@@ -8730,7 +8697,7 @@
     "XENDX"
    ],
    "kind": "none",
-   "why": "label XENDX in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XENDX in U23 (6 words): word 2 at 102501: ours 146142, image 125002"
   },
   {
    "start": "024721",
@@ -8741,7 +8708,7 @@
     "DT11W"
    ],
    "kind": "none",
-   "why": "label CARTT in U43: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CATES in U43: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CARTT in U43: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label CATES in U43: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "162046",
@@ -8789,7 +8756,7 @@
     "CRHEO"
    ],
    "kind": "none",
-   "why": "label CRHEO in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label CRHEO in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CRHEO in U42 (44 words): word 4 at 103042: ours 045042, image 044414; label CRHEO in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "102350",
@@ -8798,7 +8765,7 @@
     "GETPO"
    ],
    "kind": "none",
-   "why": "label GETPO in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GETPO in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GETPO in U42 (32 words): word 0 at 102350: ours 150401, image 125001; label GETPO in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "074076",
@@ -8845,7 +8812,7 @@
     "DFSYD"
    ],
    "kind": "none",
-   "why": "label DFSYD in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DFSYD in U02 (74 words): word 0 at 000127: ours 011022, image 146062"
   },
   {
    "start": "000233",
@@ -8866,7 +8833,7 @@
     "WRMHE"
    ],
    "kind": "none",
-   "why": "label WRMHE in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label WRMHE in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label WRMHE in U42 (33 words): word 1 at 102571: ours 051033, image 050415; label WRMHE in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "144316",
@@ -8976,7 +8943,7 @@
     "ZGETA"
    ],
    "kind": "none",
-   "why": "label ZGETA in U30 (166 words): word 0 at 046376: ours 171002, image 040404"
+   "why": "label ZGETA in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "046367",
@@ -9001,7 +8968,7 @@
     "5RESW"
    ],
    "kind": "none",
-   "why": "label 5RESW in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5RESW in U02 (44 words): word 0 at 026156: ours 045046, image 045055"
   },
   {
    "start": "026211",
@@ -9010,7 +8977,7 @@
     "5RELW"
    ],
    "kind": "none",
-   "why": "label 5RELW in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5RELW in U02 (22 words): word 0 at 026211: ours 045020, image 045022"
   },
   {
    "start": "022711",
@@ -9019,7 +8986,7 @@
     "CALLR"
    ],
    "kind": "none",
-   "why": "label CALLR in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CALLR in U04 (86 words): word 9 at 022722: ours 070107, image 070114"
   },
   {
    "start": "030350",
@@ -9053,7 +9020,7 @@
     "2TRA3"
    ],
    "kind": "none",
-   "why": "label 2TRA3 in U22: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 2TRA3 in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "142512",
@@ -9110,7 +9077,7 @@
     "ZDALT"
    ],
    "kind": "none",
-   "why": "label ZDALT in U03: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ZDALT in U03 (11 words): word 2 at 022164: ours 050007, image 050013"
   },
   {
    "start": "073635",
@@ -9119,7 +9086,7 @@
     "FINDI"
    ],
    "kind": "none",
-   "why": "label FINDI in J24: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label FINDI in J24: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "005255",
@@ -9248,7 +9215,7 @@
     "5PRAC"
    ],
    "kind": "none",
-   "why": "label 5PRAC in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5PRAC in U04 (14 words): word 0 at 023107: ours 051026, image 171011"
   },
   {
    "start": "144676",
@@ -9319,7 +9286,7 @@
     "PISEF"
    ],
    "kind": "none",
-   "why": "label PISEF in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PISEF in J25 (44 words): word 1 at 101203: ours 051045, image 050775"
+   "why": "label PISEF in U40 (46 words): word 1 at 101203: ours 051047, image 050775; label PISEF in J25 (44 words): word 1 at 101203: ours 051045, image 050775"
   },
   {
    "start": "101034",
@@ -9328,7 +9295,7 @@
     "PM160"
    ],
    "kind": "none",
-   "why": "label PM160 in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PM160 in J25: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PM160 in U40 (12 words): word 0 at 101034: ours 044010, image 021010; label PM160 in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "101117",
@@ -9337,7 +9304,7 @@
     "PIFIX"
    ],
    "kind": "none",
-   "why": "label PIFIX in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PIFIX in U40 (46 words): word 3 at 101122: ours 051045, image 050775"
   },
   {
    "start": "012360",
@@ -9392,7 +9359,7 @@
     "5DEFH"
    ],
    "kind": "none",
-   "why": "label 5DEFH in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5DEFH in U02 (74 words): word 0 at 000062: ours 011022, image 171014"
   },
   {
    "start": "141410",
@@ -9432,7 +9399,7 @@
     "CLALP"
    ],
    "kind": "none",
-   "why": "label CLALP in U21: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CLALP in U21 (60 words): word 0 at 076037: ours 030370, image 030371"
   },
   {
    "start": "021235",
@@ -9464,7 +9431,7 @@
     "GCPUD"
    ],
    "kind": "none",
-   "why": "label GCPUD in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GCPUD in U04 (19 words): word 1 at 024416: ours 173400, image 173772"
   },
   {
    "start": "024453",
@@ -9473,7 +9440,7 @@
     "RN5ST"
    ],
    "kind": "none",
-   "why": "label RN5ST in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RN5ST in U04 (10 words): word 2 at 024455: ours 000000, image 143320"
   },
   {
    "start": "121216",
@@ -9482,7 +9449,7 @@
     "XTER5"
    ],
    "kind": "none",
-   "why": "label XTER5 in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XTER5 in U20 (47 words): word 0 at 121216: ours 045052, image 044763"
   },
   {
    "start": "023207",
@@ -9491,7 +9458,7 @@
     "5RRTW"
    ],
    "kind": "none",
-   "why": "label 5RRTW in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5RRTW in U20 (42 words): word 3 at 023212: ours 051044, image 051060"
   },
   {
    "start": "111404",
@@ -9500,7 +9467,7 @@
     "DECOE"
    ],
    "kind": "none",
-   "why": "label DECOE in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DECOE in U20 (46 words): word 0 at 111404: ours 051050, image 051042"
   },
   {
    "start": "106172",
@@ -9509,7 +9476,7 @@
     "P67L1"
    ],
    "kind": "none",
-   "why": "label P67L1 in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label P67L1 in U23 (83 words): word 2 at 106174: ours 146135, image 051123"
   },
   {
    "start": "111325",
@@ -9518,7 +9485,7 @@
     "DECOM"
    ],
    "kind": "none",
-   "why": "label DECOM in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label DECOM in U20 (48 words): word 1 at 111326: ours 173432, image 173543"
   },
   {
    "start": "024477",
@@ -9528,7 +9495,7 @@
     "SLOCK"
    ],
    "kind": "none",
-   "why": "label NNJ05 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label SLOCK in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NNJ05 in U04 (101 words): word 6 at 024505: ours 045131, image 045150; label SLOCK in U04 (101 words): word 6 at 024505: ours 045131, image 045150"
   },
   {
    "start": "111250",
@@ -9537,7 +9504,7 @@
     "HISTS"
    ],
    "kind": "none",
-   "why": "label HISTS in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label HISTS in U20 (42 words): word 0 at 111250: ours 051044, image 051046"
   },
   {
    "start": "013412",
@@ -9555,7 +9522,7 @@
     "WN5ST"
    ],
    "kind": "none",
-   "why": "label WN5ST in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label WN5ST in U04 (4 words): word 1 at 024462: ours 000000, image 143324"
   },
   {
    "start": "023474",
@@ -9564,7 +9531,7 @@
     "IFM50"
    ],
    "kind": "none",
-   "why": "label IFM50 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label IFM50 in U04 (37 words): word 0 at 023474: ours 051043, image 051055"
   },
   {
    "start": "023263",
@@ -9573,7 +9540,7 @@
     "5XACT"
    ],
    "kind": "none",
-   "why": "label 5XACT in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5XACT in U20 (10 words): word 1 at 023264: ours 004334, image 004320"
   },
   {
    "start": "122121",
@@ -9592,7 +9559,7 @@
     "XACTR"
    ],
    "kind": "none",
-   "why": "label NNJ13 in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label XACTR in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NNJ13 in U20 (159 words): word 2 at 121314: ours 051076, image 051106; label XACTR in U20 (159 words): word 2 at 121314: ours 051076, image 051106"
   },
   {
    "start": "122274",
@@ -9601,7 +9568,7 @@
     "CHACT"
    ],
    "kind": "none",
-   "why": "label CHACT in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CHACT in U20 (25 words): word 2 at 122276: ours 054023, image 054031"
   },
   {
    "start": "025250",
@@ -9657,7 +9624,7 @@
     "TIAPD"
    ],
    "kind": "none",
-   "why": "label TIAPD in U26 (34 words): word 0 at 043252: ours 051034, image 050775"
+   "why": "label TIAPD in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "036717",
@@ -9682,7 +9649,7 @@
     "STORB"
    ],
    "kind": "none",
-   "why": "label STORB in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label STORB in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label STORB in U42 (35 words): word 2 at 103446: ours 051033, image 050415; label STORB in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "142545",
@@ -9751,7 +9718,7 @@
     "SG50S"
    ],
    "kind": "none",
-   "why": "label PARAN in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PARAN in U02 (74 words): word 0 at 026000: ours 011022, image 026000"
   },
   {
    "start": "025332",
@@ -9809,7 +9776,7 @@
     "SUNLO"
    ],
    "kind": "none",
-   "why": "label NNJ06 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label SUNLO in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NNJ06 in U04 (22 words): word 2 at 024634: ours 030245, image 030231; label SUNLO in U04 (22 words): word 2 at 024634: ours 030245, image 030231"
   },
   {
    "start": "142116",
@@ -9845,7 +9812,7 @@
     "ESC5O"
    ],
    "kind": "none",
-   "why": "label ESC5O in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label ESC5O in J12 (1 words): word 0 at 022551: ours 146542, image 004377"
+   "why": "label ESC5O in U04 (26 words): word 1 at 022552: ours 014375, image 046001; label ESC5O in J12: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "045425",
@@ -9970,7 +9937,7 @@
     "PM116"
    ],
    "kind": "none",
-   "why": "label PM116 in U40: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PM116 in J25: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PM116 in U40 (43 words): word 0 at 100773: ours 005046, image 005051; label PM116 in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "130053",
@@ -9995,7 +9962,7 @@
     "TER50"
    ],
    "kind": "none",
-   "why": "label TER50 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label TER50 in U04 (40 words): word 0 at 023055: ours 045044, image 044763"
   },
   {
    "start": "023553",
@@ -10005,7 +9972,7 @@
     "NNJ03"
    ],
    "kind": "none",
-   "why": "label LOWAC in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NNJ03 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label LOWAC in U04 (10 words): word 2 at 023555: address word to an unnamed place, image 153543 does not resolve to it; label NNJ03 in U04 (10 words): word 2 at 023555: address word to an unnamed place, image 153543 does not resolve to it"
   },
   {
    "start": "122336",
@@ -10014,7 +9981,7 @@
     "XKICK"
    ],
    "kind": "none",
-   "why": "label XKICK in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label XKICK in U20 (66 words): word 3 at 122341: ours 070071, image 070075"
   },
   {
    "start": "024440",
@@ -10023,7 +9990,7 @@
     "GETC5"
    ],
    "kind": "none",
-   "why": "label GETC5 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GETC5 in U04 (12 words): word 2 at 024442: ours 055011, image 054422"
   },
   {
    "start": "023070",
@@ -10032,7 +9999,7 @@
     "RSTAR"
    ],
    "kind": "none",
-   "why": "label RSTAR in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label RSTAR in U04 (29 words): word 0 at 023070: ours 051035, image 171004"
   },
   {
    "start": "111034",
@@ -10042,7 +10009,7 @@
     "NXTMS"
    ],
    "kind": "none",
-   "why": "label NNJ08 in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label NXTMS in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NNJ08 in U20 (65 words): word 3 at 111037: ours 044332, image 044316; label NXTMS in U20 (65 words): word 3 at 111037: ours 044332, image 044316"
   },
   {
    "start": "111474",
@@ -10051,7 +10018,7 @@
     "ITRAP"
    ],
    "kind": "none",
-   "why": "label ITRAP in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ITRAP in U20 (50 words): word 0 at 111474: ours 051057, image 051044"
   },
   {
    "start": "111456",
@@ -10060,7 +10027,7 @@
     "TRAPD"
    ],
    "kind": "none",
-   "why": "label TRAPD in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label TRAPD in U20 (63 words): word 0 at 111456: ours 051071, image 051056"
   },
   {
    "start": "113033",
@@ -10069,7 +10036,7 @@
     "MCHAN"
    ],
    "kind": "none",
-   "why": "label MCHAN in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MCHAN in U20 (316 words): word 0 at 113033: ours 010356, image 010360"
   },
   {
    "start": "021615",
@@ -10085,7 +10052,7 @@
     "FSPEE"
    ],
    "kind": "none",
-   "why": "label FSPEE in U26 (75 words): word 3 at 043134: ours 045102, image 044733"
+   "why": "label FSPEE in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "102352",
@@ -10148,7 +10115,7 @@
     "CLLAM"
    ],
    "kind": "none",
-   "why": "label CLLAM in U03 (36 words): word 2 at 021336: ours 044042, image 044041"
+   "why": "label CLLAM in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "011530",
@@ -10176,7 +10143,7 @@
     "BAK68"
    ],
    "kind": "none",
-   "why": "label 1TL1O in U22: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 1TL1O in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "072563",
@@ -10208,7 +10175,7 @@
     "SWT11"
    ],
    "kind": "none",
-   "why": "label SWT11 in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SWT11 in U09 (17 words): word 0 at 123535: ours 055015, image 055030"
   },
   {
    "start": "127706",
@@ -10233,7 +10200,7 @@
     "5ACTS"
    ],
    "kind": "none",
-   "why": "label 5ACTS in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5ACTS in U20 (108 words): word 2 at 121010: ours 144400, image 135163"
   },
   {
    "start": "105500",
@@ -10242,7 +10209,7 @@
     "PML50"
    ],
    "kind": "none",
-   "why": "label PML50 in U23: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PML50 in U23 (115 words): word 1 at 105501: ours 146142, image 124357"
   },
   {
    "start": "160623",
@@ -10267,7 +10234,7 @@
     "SVRBL"
    ],
    "kind": "none",
-   "why": "label SVRBL in U03 (4 words): word 0 at 021165: ours 000126, image 150405"
+   "why": "label SVRBL in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "036155",
@@ -10333,7 +10300,7 @@
     "CACOB"
    ],
    "kind": "none",
-   "why": "label CACOB in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label CACOB in U09 (117 words): word 2 at 131376: ours 045155, image 044423"
   },
   {
    "start": "131027",
@@ -10342,7 +10309,7 @@
     "EXCOM"
    ],
    "kind": "none",
-   "why": "label EXCOM in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label EXCOM in U09 (360 words): word 0 at 131027: ours 004365, image 004363"
   },
   {
    "start": "130115",
@@ -10353,7 +10320,7 @@
     "SCEIO"
    ],
    "kind": "none",
-   "why": "label SCEIO in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SCEIO in U09 (824 words): word 2 at 130117: ours 124346, image 124335"
   },
   {
    "start": "130104",
@@ -10371,7 +10338,7 @@
     "GUSCB"
    ],
    "kind": "none",
-   "why": "label GUSCB in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GUSCB in U09 (338 words): word 0 at 131055: ours 045040, image 024421"
   },
   {
    "start": "023634",
@@ -10380,7 +10347,7 @@
     "MCCO"
    ],
    "kind": "none",
-   "why": "label MCCO in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MCCO in U04 (20 words): word 0 at 023634: ours 051020, image 051024"
   },
   {
    "start": "163535",
@@ -10405,7 +10372,7 @@
     "EXINT"
    ],
    "kind": "none",
-   "why": "label EXINT in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label EXINT in U09 (368 words): word 0 at 131015: ours 045066, image 024442"
   },
   {
    "start": "127757",
@@ -10481,7 +10448,7 @@
     "EXRQS"
    ],
    "kind": "none",
-   "why": "label EXRQS in U09: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label EXRQS in U09 (390 words): word 0 at 130763: ours 051105, image 050442"
   },
   {
    "start": "033266",
@@ -10623,7 +10590,7 @@
     "WORDP"
    ],
    "kind": "none",
-   "why": "label WORDP in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label WORDP in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label WORDP in U42 (54 words): word 3 at 103264: ours 045055, image 044414; label WORDP in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "102672",
@@ -10632,7 +10599,7 @@
     "GETME"
    ],
    "kind": "none",
-   "why": "label GETME in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label GETME in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label GETME in U42 (64 words): word 0 at 102672: ours 045072, image 044414; label GETME in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "105725",
@@ -10641,7 +10608,7 @@
     "SNDRF"
    ],
    "kind": "none",
-   "why": "label SNDRF in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label SNDRF in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SNDRF in U42 (59 words): word 4 at 105731: ours 045061, image 045117; label SNDRF in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "106057",
@@ -10650,7 +10617,7 @@
     "SNDRE"
    ],
    "kind": "none",
-   "why": "label SNDRE in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label SNDRE in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SNDRE in U42 (73 words): word 2 at 106061: ours 045101, image 045145; label SNDRE in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "103343",
@@ -10659,7 +10626,7 @@
     "BYTGE"
    ],
    "kind": "none",
-   "why": "label BYTGE in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BYTGE in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BYTGE in U42 (40 words): word 0 at 103343: ours 045042, image 044414; label BYTGE in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "103204",
@@ -10668,7 +10635,7 @@
     "BYTPU"
    ],
    "kind": "none",
-   "why": "label BYTPU in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label BYTPU in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label BYTPU in U42 (46 words): word 4 at 103210: ours 045045, image 044414; label BYTPU in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "027212",
@@ -10684,7 +10651,7 @@
     "5GBUF"
    ],
    "kind": "none",
-   "why": "label 5GBUF in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label 5GBUF in U04 (10 words): word 0 at 023113: ours 051024, image 171013"
   },
   {
    "start": "027256",
@@ -10700,7 +10667,7 @@
     "Z0USR"
    ],
    "kind": "none",
-   "why": "label Z0USR in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label Z0USR in U37 (45 words): word 1 at 022071: ours 146137, image 004451"
   },
   {
    "start": "071065",
@@ -10709,7 +10676,7 @@
     "ZBREL"
    ],
    "kind": "none",
-   "why": "label ZBREL in U37: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ZBREL in U37 (50 words): word 4 at 071071: ours 070245, image 070243"
   },
   {
    "start": "027441",
@@ -10763,7 +10730,7 @@
     "XONRE"
    ],
    "kind": "none",
-   "why": "label XONRE in U26 (24 words): word 0 at 043447: ours 070023, image 070046"
+   "why": "label XONRE in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "113014",
@@ -10772,7 +10739,7 @@
     "NORMM"
    ],
    "kind": "none",
-   "why": "label NORMM in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label NORMM in U20 (331 words): word 0 at 113014: ours 044375, image 044377"
   },
   {
    "start": "123221",
@@ -10781,7 +10748,7 @@
     "MBSUS"
    ],
    "kind": "none",
-   "why": "label MBSUS in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MBSUS in U20 (22 words): word 0 at 123221: ours 045020, image 045021"
   },
   {
    "start": "113411",
@@ -10790,7 +10757,7 @@
     "N5FUD"
    ],
    "kind": "none",
-   "why": "label N5FUD in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label N5FUD in U20 (126 words): word 0 at 113411: ours 014000, image 014142"
   },
   {
    "start": "113350",
@@ -10806,7 +10773,7 @@
     "MONIC"
    ],
    "kind": "none",
-   "why": "label MONIC in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MONIC in U04 (32 words): word 1 at 023621: ours 051033, image 051037"
   },
   {
    "start": "111547",
@@ -10815,7 +10782,7 @@
     "SWPDE"
    ],
    "kind": "none",
-   "why": "label SWPDE in U20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SWPDE in U20 (586 words): word 1 at 111550: ours 173400, image 173501"
   },
   {
    "start": "074615",
@@ -10859,7 +10826,7 @@
     "UPDMB"
    ],
    "kind": "none",
-   "why": "label UPDMB in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label UPDMB in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label UPDMB in U42 (45 words): word 1 at 103107: ours 051046, image 050415; label UPDMB in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "102407",
@@ -10869,7 +10836,7 @@
     "MOVIT"
    ],
    "kind": "none",
-   "why": "label MOVIT in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label MOVIT in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MOVIT in U42 (11 words): word 0 at 102407: ours 055007, image 055024; label MOVIT in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "142571",
@@ -10885,7 +10852,7 @@
     "IN5FU"
    ],
    "kind": "none",
-   "why": "label IN5FU in U02: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label IN5FU in U02: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "023103",
@@ -10894,7 +10861,7 @@
     "MSINI"
    ],
    "kind": "none",
-   "why": "label MSINI in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label MSINI in U04 (18 words): word 0 at 023103: ours 051030, image 171007"
   },
   {
    "start": "113604",
@@ -10928,7 +10895,7 @@
     "PUTPO"
    ],
    "kind": "none",
-   "why": "label PUTPO in U42: no RBUS after it, or its block emits no words in our assembly (no library marks are set); label PUTPO in J20: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PUTPO in U42 (14 words): word 1 at 102331: ours 133013, image 133015; label PUTPO in J20: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "106014",
@@ -10952,7 +10919,7 @@
     "XONCH"
    ],
    "kind": "none",
-   "why": "label XONCH in U26 (25 words): word 0 at 043327: ours 140007, image 142007"
+   "why": "label XONCH in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "024155",
@@ -10961,7 +10928,7 @@
     "PNW5S"
    ],
    "kind": "none",
-   "why": "label PNW5S in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label PNW5S in U04 (73 words): word 0 at 024155: ours 055104, image 054400"
   },
   {
    "start": "036733",
@@ -10985,7 +10952,7 @@
     "F2540"
    ],
    "kind": "none",
-   "why": "label ECHSU in U26 (52 words): word 3 at 037262: ours 150402, image 046020"
+   "why": "label ECHSU in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "006131",
@@ -11021,7 +10988,7 @@
     "INW5S"
    ],
    "kind": "none",
-   "why": "label INW5S in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label INW5S in U04 (70 words): word 1 at 024162: ours 004366, image 004365"
   },
   {
    "start": "037337",
@@ -11031,7 +10998,7 @@
     "F2554"
    ],
    "kind": "none",
-   "why": "label ECAPD in U26 (21 words): word 1 at 037340: ours 051020, image 050775"
+   "why": "label ECAPD in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "041346",
@@ -11041,7 +11008,7 @@
     "PRCHA"
    ],
    "kind": "none",
-   "why": "label PRCHA in U26 (23 words): word 0 at 041346: ours 051024, image 050775"
+   "why": "label PRCHA in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "037137",
@@ -11084,7 +11051,7 @@
     "OKMON"
    ],
    "kind": "none",
-   "why": "label OKMON in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label OKMON in U04 (35 words): word 4 at 023621: ours 051033, image 051037"
   },
   {
    "start": "023062",
@@ -11093,7 +11060,7 @@
     "IACT5"
    ],
    "kind": "none",
-   "why": "label IACT5 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label IACT5 in U04 (35 words): word 0 at 023062: ours 051041, image 171002"
   },
   {
    "start": "023514",
@@ -11102,7 +11069,7 @@
     "FR5TM"
    ],
    "kind": "none",
-   "why": "label FR5TM in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label FR5TM in U04 (25 words): word 0 at 023514: ours 051027, image 051035"
   },
   {
    "start": "024111",
@@ -11111,7 +11078,7 @@
     "SPITM"
    ],
    "kind": "none",
-   "why": "label SPITM in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label SPITM in U04 (27 words): word 8 at 024121: ours 173400, image 173504"
   },
   {
    "start": "023360",
@@ -11120,7 +11087,7 @@
     "ITO50"
    ],
    "kind": "none",
-   "why": "label ITO50 in U04: no RBUS after it, or its block emits no words in our assembly (no library marks are set)"
+   "why": "label ITO50 in U04 (63 words): word 0 at 023360: ours 051074, image 051110"
   },
   {
    "start": "010220",

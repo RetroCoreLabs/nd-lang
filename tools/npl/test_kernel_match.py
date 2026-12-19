@@ -95,4 +95,16 @@ check("unit lines map to original lines past the prelude and a dropped @DEV",
       m == {2: 1, 3: 3, 4: 4, 5: 5})
 check("a changed line makes the map fail", km.align_unit(unitlines, orig[:3] + ["   XX", orig[4]]) is None)
 
+# Library-marks file (NDInsight SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT): CRLF lines
+# "LOC/^NAME" (some with a "%value" comment after), a blank first line, an "@" last line, and in M06
+# "PNnnn=0" lines first. Every "^NAME" is a mark; a "NAME=value" line is a definition, not a mark.
+text = ("\r\n175777/^MAGTP\r\n175777/^8ECBR\r\n176000/^8SCSI   %000004\r\n176001/^8SCS1   %100000\r\n"
+        "176000/^8SCSI   %000004\r\n@\r\n")
+check("marks file: every ^NAME once, in file order",
+      km.parse_marks(text) == ["MAGTP", "8ECBR", "8SCSI", "8SCS1"])
+check("marks file: PNnnn=0 definition lines are not marks",
+      km.parse_marks("PN016=0\r\nPN053=0\r\n175777/^8N500\r\n") == ["8N500"])
+check("marks become mac -m options",
+      km.mark_args(["8N500", "8SCSI"]) == ["-m", "8N500", "-m", "8SCSI"])
+
 sys.exit(1 if FAILS else 0)

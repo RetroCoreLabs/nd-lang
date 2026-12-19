@@ -694,6 +694,39 @@ static void test_library_marks(void)
     mac_line(&st, "SAA 1");
     mac_line(&st, "\"");
     check_word("defined symbol is not a mark", st.mem[04000], 0);
+
+    /* '+' is OR, space is AND, '-' is NOT, left to right, no brackets
+     * (ND-60.096.01 3.2.3.10). Each row was measured on the real MAC with
+     * P1 and P2 referred and P3, P4 not: which words the real assembler
+     * wrote into the BRF (docs/measurements/npl-kernel-match-sample-2026-12-19.md,
+     * "Library marks"). The NPL kernel units use this form, e.g.
+     * "8MT1+8MT2+8MT3+8MT4 8DTMT.                                          */
+    {
+        static const struct
+        {
+            const char *expr;
+            int want;
+        } rows[] = {
+            {"P1+P3", 1},     {"P3+P1", 1},     {"P3+P4", 0},
+            {"P3+P1 P2", 1},  {"P1+P2 P3", 0},  {"P3+P1 -P2", 0},
+            {"-P3+P4", 1},    {"P1 P3+P2", 1},
+        };
+        for (size_t r = 0; r < sizeof rows / sizeof rows[0]; r++)
+        {
+            char line[64];
+            fresh(&st);
+            mac_reference_mark(&st, "P1");
+            mac_reference_mark(&st, "P2");
+            st.loc = 05000;
+            st.mem[05000] = 0;
+            snprintf(line, sizeof line, "\"%s", rows[r].expr);
+            mac_line(&st, line);
+            mac_line(&st, "SAA 1");
+            mac_line(&st, "\"");
+            snprintf(line, sizeof line, "\"%-27s", rows[r].expr);
+            check_word(line, st.mem[05000], rows[r].want ? 0170401 : 0);
+        }
+    }
     release_states();
 }
 
