@@ -741,16 +741,18 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
 static int raw_number(rawbuf *r, const char *s)
 {
     char *end = NULL;
-    long v;
+    /* long long, not long: long is 32 bits on Windows, where (long)UINT32_MAX is -1 and
+     * every positive number was refused (GitHub windows-x64 run of 813b4b095) */
+    long long v;
     uint32_t u;
 
     if (s[0] != '$' || !((s[1] >= '0' && s[1] <= '9') || s[1] == '-'))
     {
         return 0;
     }
-    v = strtol(s + 1, &end, 10);
+    v = strtoll(s + 1, &end, 10);
     if (end == s + 1 || (*end != 0 && strcmp(end, ":h") != 0 && strcmp(end, ":w") != 0) ||
-        v < INT32_MIN || v > (long)UINT32_MAX)
+        v < INT32_MIN || v > (long long)UINT32_MAX)
     {
         return 0;
     }
@@ -1066,7 +1068,7 @@ static const char *raw_plain_line(const char *line, rawbuf *r, int *bad)
         else if (o[0] == '$' && k == 0 && rows[i].bare)
         {
             char *end = NULL;
-            long v = strtol(o + 1, &end, 10);
+            long long v = strtoll(o + 1, &end, 10); /* long is 32 bits on Windows */
             uint32_t u = (uint32_t)v;
             if (end == o + 1 || (*end != 0 && strcmp(end, ":h") != 0 && strcmp(end, ":w") != 0) ||
                 v < INT32_MIN || v > INT32_MAX)
