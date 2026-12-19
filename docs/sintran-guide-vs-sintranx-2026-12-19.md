@@ -149,6 +149,36 @@ The design:
   number of BAK01 is 331B; every record's generated words equal the carve; LIST-RT-DESCRIPTION DUMMY and
   STSIN print what lane 2 printed (ndmonlib `mon_session.h:606-609`).
 
+### Built 2026-12-19 (ndmonlib 1effbf6, 90a827e, 1ce2168)
+
+What was built, and where it differs from the design above:
+
+- **The table:** `include/ndmon/mon_rt_table.h`, lookups in `src/support/mon_rt_table.c`, and the
+  table itself in `src/support/mon_rt_table_gen.c`. It is made by `tools/gen_rt_table.py`; ctest
+  `rt_table_check` runs it with `--check`. The output names the SHA-256 of each input file.
+- **348 places, 198 named:**
+  - 106 names come from the carved RT file `010-S3RTFIL`. Its records hold the full names, up to
+    7 characters (XTRACE, MTSERV, RWRT10).
+  - 92 come from `SYMBOL-2-LIST`: BAK35-BK121 and BCH06-BCH10. The RT file of neither pack lists
+    them.
+  - `SYMBOL-1-LIST` is not used. Its code labels have the same values as some RT addresses
+    (GETOL = 026677B, the place of BAK81).
+  - The symbol lists cut names to 5 characters, and not always by keeping the first five:
+    RWRT10 appears there as RWR10.
+- **Correction to "Tests first" above:** DMASRV is not a generated program. In the RT file of the
+  lane-2 pack (`(SYSTEM)RTFIL:DATA`), DMASRV, DMAFR and DMATO come after a gap that follows the
+  generated records, so the RT LOADER added them. On the carved pack, the same place 014773B holds
+  XFTRAD. The two packs' `044-S3IDPIT` records differ only in those RT LOADER places and in one word
+  of COSPO. So 151B DMASRV gives 177777B in ndmonlib until something RT-loads it. The tests check
+  RTERR 012145B, TIMRT 012221B, XROUT 014411B and BCH01 030505B instead; lane 2's LIST-RT-PROGRAMS
+  printed those addresses.
+- **Not built yet:**
+  - `background_rt[]` and the RT LOADER's records still live where they did.
+  - LIST-RT-DESCRIPTION does not read the table.
+  - Word 20B (the record's own address) is 0 in 8 of the generated records (DIMWD, NKSERV, NKNAME,
+    PROMAN, EVMESG, BOPCOM, MTSERV, RTREC). The generator copies them as they are. Why they are 0 is
+    NOT VALIDATED.
+
 ### What sintranx must provide so these calls give real answers (proposal)
 
 1. **One RT description table laid out as SINTRAN's**: records at `RTSTA` + 26B x number for all 348
