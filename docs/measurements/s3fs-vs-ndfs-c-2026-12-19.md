@@ -133,10 +133,9 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 
 | # | S3FS (L07) | ndfs-c (011fa07) | Same? |
 |---|---|---|---|
-| 35 | Contiguous file: page n = start + n, with no check against the file's length (051517B-051544B) | NOT VALIDATED: not looked up | Open |
-| 36 | Indexed file: pages 512 and up read as pointer 0, not an error (051571B-051606B). Sub-indexed: a missing index page reads as eight 0 pointers (051723B-051744B) | NOT VALIDATED: not looked up | Open |
-| 37 | First page 2^24 or more: error 22B (051474B-051500B) | NOT VALIDATED | Open |
-
+| 35 | Contiguous file: page n = start + n, with no check against the file's length (051517B-051544B) | ``ndfs_read_file`` (``src/filesystem.c`` near line 903) reads a contiguous file page by page up to ``pages_in_file`` and ``bytes_in_file`` | Not the same layer: ndfs-c reads whole files and stops at the length; SINTRAN maps single pages |
+| 36 | Indexed file: pages 512 and up read as pointer 0, not an error (051571B-051606B). Sub-indexed: a missing index page reads as eight 0 pointers (051723B-051744B) | ``read_indexed_data`` (line 799): a 0 pointer is read as a page of zeros | Same for holes |
+| 37 | First page 2^24 or more: error 22B (051474B-051500B) | whole files only, at most 512*512 pages (``NDFS_MAX_OBJECT_FILE_PAGES``, line 29) | Not comparable (no page-number call in ndfs-c) |
 ## Round 4: giving back a file's pages (DLPAG 060151B)
 
 | # | S3FS (L07) | ndfs-c (011fa07) | Same? |
@@ -159,15 +158,14 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 |---|---|---|---|
 | 44 | Writing a page that does not exist takes a new page; the index pages `WINDX` takes for it are **charged to the file's owner** (`CUSED` with their count, GPADR 075514B-075526B) | `src/filesystem.c` lines 1826-1827 and 1967-1968 add `struct_pages` (index pages) to `pages_used`, while the comment just above them says index pages are never charged | Same in the code. The ndfs-c comment says the opposite of what its own code and SINTRAN do |
 | 45 | Over the user's page limit (75B) while writing: the new page is given back and the write is refused with 75B (075601B-075632B) | no check against ``pages_reserved`` when writing (row 27) | **Differs**: ndfs-c never refuses with "over the limit" |
-| 46 | Reading a page that does not exist: GPREA gives error 22B; GPCOP gives 22B plus the distance to the next page that exists (copying skips holes) | NOT VALIDATED: not looked up | Open |
-| 47 | DFPAG gives back one page of an open file: pointer cleared, page count (open-file block words 23B-24B) and the user's pages-in-use lowered by one (075151B-075202B) | NOT VALIDATED: not looked up | Open |
-
+| 46 | Reading a page that does not exist: GPREA gives error 22B; GPCOP gives 22B plus the distance to the next page that exists (copying skips holes) | no call that maps one page of an open file | Not comparable (ndfs-c has no open files) |
+| 47 | DFPAG gives back one page of an open file: pointer cleared, page count (open-file block words 23B-24B) and the user's pages-in-use lowered by one (075151B-075202B) | no call that gives back one page of a file | Not comparable |
 ## Round 5: taking a data page (GPAGE 076205B) and finding a file by name (GOBJI 056326B)
 
 | # | S3FS (L07) | ndfs-c (011fa07) | Same? |
 |---|---|---|---|
 | 48 | A new data page is charged to the owner (`CUSED` +1, over the limit = 75B) **before** `RSPAG` takes it; the file's page count (open-file block words 23B-24B) + 1; unreserved pages not touched. GPAGE 076662B-076721B | data pages added to `pages_used` (lines 1826-1827) | Same in effect. ndfs-c does not check the limit (row 27) |
-| 49 | If `RSPAG` fails after the charge, GPAGE returns the error without taking the +1 back (076675B). NOT VALIDATED whether a caller does | - | Open |
+| 49 | If `RSPAG` fails after the charge, GPAGE returns the error without taking the +1 back (076675B). NOT VALIDATED whether a caller does | - | Not comparable (ndfs-c has no GPAGE step) |
 | 50 | Writing needs the open-file block's word 7 bit 2 (by its use: opened for writing), else error 120B | - | Open (ndfs-c has no open files of this kind) |
 | 51 | A file is found by its name **or by any start of it that fits only one file** of that user; an exact name wins at once; none = 56B, several = 57B. Searched in the allocated object blocks only, in order. GOBJI 056326B-056613B | `find_object` (`src/filesystem.c` line 396): whole name only, with or without the type, case not counted | **Differs**: no abbreviations in ndfs-c |
 
@@ -175,5 +173,13 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 
 | # | S3FS (L07) | ndfs-c (011fa07) | Same? |
 |---|---|---|---|
-| 52 | Close lowers object entry word 22B (bytes 36-37) by one, not below 0; at 0 it clears bits 14 and 12 of entry word 0. FCL2 070317B-070327B | `current_open_count` at byte 36 (`src/object_entry.c` line 104); `ndfs_update_object` writes it as given | Same place. Whether ndfs-c clears word 0 bits 14 and 12 when the count reaches 0: NOT VALIDATED |
+| 52 | Close lowers object entry word 22B (bytes 36-37) by one, not below 0; at 0 it clears bits 14 and 12 of entry word 0. FCL2 070317B-070327B | ``ndfs_update_object`` writes the open count as given; entry word 0 is kept as read (``src/object_entry.c`` lines 138-149) and never changed by ndfs-c | **Differs** if a host lowers the open count to 0 through ndfs-c: SINTRAN would also clear word 0 bits 14 and 12 |
 | 53 | Entry layout cross-check: the words S3FS uses sit where ndfs-c reads them: word 13B/14B next/prev = bytes 22/24, 15B access = 26, 16B (block << 12) = 28, 21B own index = 34, 22B open count = 36, 24B-25B created = 40, 34B-35B (-1 when new) = 56 (bytes - 1; -1 = empty) | `src/object_entry.c` lines 87-116 | Same |
+
+## Round 5: opening and the end of a close (FCON 067002B, SOFT 066123B, FCL2 071235B-071365B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 54 | Open copies from the object entry: file pointer (bytes 60-63), bytes - 1 (56-59), the file-type flags (28-29), and pages in file (52-55) only when flag bit 4, 5 or 6 is set. If the flags AND 7777B are not 0, open sets flag bit 3 in the entry. SOFT 066132B-066241B | ndfs-c has no open; it never sets flag bit 3 | Not comparable; noted for anyone writing entries for SINTRAN to open |
+| 55 | Close writes back: file pointer (bytes 60-63), bytes - 1 (56-59), pages in file (52-55, as rule above), open count - 1; at 0 entry word 0 keeps only bits 15, 13, 12. The directory's word 0 bits 0-9 (open files, by its use) go down by one. FCL2 071235B-071360B | ``object_entry.c`` reads and writes the same bytes (lines 103-119); how ``write_file_impl`` fills them is NOT VALIDATED | Open; the open-count and word-0 rules: see row 52 |
+| 56 | "Block word 6 bit 2" in GPAGE, GPADR and FCL2 (the wait for room, the spool path at close) is flag bit 2 of the object entry (bytes 28-29), which ndfs-c calls ``NDFS_FT_SPOOLING`` | ``include/ndfs/object_entry.h`` line 37 | Same bit |
