@@ -101,6 +101,11 @@ static void test_forms(void)
         "SUBR S\nIF A<T THEN EXIT FI\nRBUS\n",                         /* REL_FORM */
         "SUBR S\nL1:\nX:=5\nGO L1\nRBUS\n",                            /* a label and GO */
         "SUBR S\nA:=1\nRBUS\nSUBR S2\nA:=2\nRBUS\n",                   /* two SUBRs */
+        "SUBR S\nINTEGER 9AB\nA:=9AB\nRBUS\n",          /* a name starting with a digit (U02 9FLER) */
+        "SUBR S\nINTEGER IOF\nA:=IOF\nRBUS\n",          /* a MAC word as a name: ,IOF (U02) */
+        "SUBR S\nDO\nWHILE A=0\nA:=A+1\nOD\nRBUS\n",    /* DO, WHILE, OD (do_do, do_while_body, do_od) */
+        "SUBR S\nDO\nWHILE A<T\nIF X=0 THEN EXIT FI\nOD\nRBUS\n", /* WHILE by REL_FORM, an IF inside */
+        "SUBR S\nDO\nA:=A+1\nDO\nWHILE T=0\nOD\nOD\nRBUS\n",      /* two DOs, one inside the other */
     };
     for (size_t i = 0; i < sizeof SRC / sizeof SRC[0]; i++)
     {
@@ -123,6 +128,32 @@ static void test_star_line(void)
     CHECK(rv.lines_star == 1, "IOX: %d * lines, want 1", rv.lines_star);
     CHECK(rv.npl && strstr(rv.npl, "*IOX") != NULL, "IOX: no * line in the result");
     npl_rev_free(&rv);
+}
+
+/* Declarations outside the SUBRs, told by the caller (npl_reverse_ctx), come back outside, with the routine's name. */
+static void test_outside(void)
+{
+    static const char SRC[] = "INTEGER G\nINTEGER IOF\nSUBR AB,CD\nAB:\nA:=G\nCD:\nA=:IOF\nRBUS\n";
+    npl_result a, b;
+    npl_rev_result rv;
+    npl_rev_ctx ctx;
+    int same = 0;
+    memset(&rv, 0, sizeof rv);
+    npl_compile(SRC, sizeof SRC - 1, &a);
+    ctx.outside_lines = 2;
+    ctx.subr_names = "AB,CD";
+    if (npl_reverse_ctx(a.mac, a.mac_len, &ctx, &rv) == 0)
+    {
+        npl_compile(rv.npl, rv.npl_len, &b);
+        same = b.mac_len == a.mac_len && memcmp(a.mac, b.mac, a.mac_len) == 0;
+        npl_result_free(&b);
+    }
+    CHECK(same, "outside declarations do not round trip (%s)", rv.refused ? rv.reason : "different");
+    CHECK(rv.npl && !strncmp(rv.npl, "INTEGER G\nINTEGER IOF\nSUBR AB,CD\n", 33),
+          "outside declarations: not in front of SUBR AB,CD");
+    CHECK(rv.lines_star == 0, "outside declarations: %d * lines", rv.lines_star);
+    npl_rev_free(&rv);
+    npl_result_free(&a);
 }
 
 /* Text outside a SUBR is refused by name, never guessed. */
@@ -267,6 +298,7 @@ int main(void)
 {
     test_forms();
     test_star_line();
+    test_outside();
     test_refuse();
     test_probes();
     printf("%d checks, %d failed\n", g_checks, g_fail);

@@ -27,6 +27,18 @@ typedef struct
 
 /* Reverse one MAC text (the whole output of one compile). Returns 0 with NPL text, 1 when refused, -1 when memory ran out. */
 int npl_reverse(const char *mac, size_t len, npl_rev_result *out);
+
+/* What the MAC text cannot say, given by the caller (the unit round trip, tests/npl/test_nplrev_units.c):
+ * outside_lines: the first lines after the leading empty line are declarations outside any SUBR (global names); they come
+ *                back as declarations before the first SUBR and stay known as variables in every SUBR, or the text is
+ *                refused ("outside text");
+ * subr_names:    the names of the first SUBR ("NAME" or "N1,N2"), from a symbol list; NULL: RV1, RV2, ... */
+typedef struct
+{
+    size_t outside_lines;
+    const char *subr_names;
+} npl_rev_ctx;
+int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev_result *out);
 void npl_rev_free(npl_rev_result *r);
 
 #endif

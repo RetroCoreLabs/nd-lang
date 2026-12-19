@@ -23,7 +23,8 @@ enum
 {
     MAXTOK = 8,
     TOKCAP = 24,
-    MAXVARS = 256
+    MAXVARS = 4096, /* unit U02 declares 297 INTEGER names before its first SUBR */
+    MAXLOOP = 32
 };
 
 /* one MAC line split at spaces; label: the line starts with spaces and is NAME=* (a label line) */
@@ -49,7 +50,11 @@ typedef struct
     char vars[MAXVARS][8]; /* local variables of the SUBR being read */
     int vwords[MAXVARS];   /* their words: 1 INTEGER, 2 DOUBLE, 3 TRIPLE */
     int nvars;
+    int nglobal; /* the first nglobal of vars are declared outside every SUBR */
     int nsubr;
+    npl_rev_ctx ctx;
+    char loop_sl[MAXLOOP][TOKCAP], loop_el[MAXLOOP][TOKCAP]; /* the open DOs: start and end labels */
+    int nloop;
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -175,21 +180,39 @@ static int is_line(const Line *l, const char *s)
     return l->len == strlen(s) && memcmp(l->text, s, l->len) == 0;
 }
 
-/* an NPL name as the compiler keeps it: a letter, then letters and digits, five at most */
+/* an NPL name as the compiler keeps it: letters and digits, five at most, at least one letter (a name may start with a
+ * digit: the lexer reads digits followed by a letter as a name, npl.c "hasalpha"; units U02 9FLER, 5RTSI) */
 static int is_name(const char *s)
 {
     size_t n = strlen(s);
-    if (n == 0 || n > 5 || !isupper((unsigned char)s[0]))
+    int alpha = 0;
+    if (n == 0 || n > 5)
     {
         return 0;
     }
-    for (size_t i = 1; i < n; i++)
+    for (size_t i = 0; i < n; i++)
     {
-        if (!isupper((unsigned char)s[i]) && !isdigit((unsigned char)s[i]))
+        if (isupper((unsigned char)s[i]))
+        {
+            alpha = 1;
+        }
+        else if (!isdigit((unsigned char)s[i]))
         {
             return 0;
         }
     }
+    return alpha;
+}
+/* A name as it stands in the MAC text, back to the NPL name: a name that is a word of MAC is written with a comma in front
+ * (npl.h npl_is_mac_word; unit U02 ",IOF=*;0" from INTEGER IOF), any other name as it is. Returns 1 with the name in out. */
+static int mac_name(const char *tok, char *out, size_t cap)
+{
+    const char *nm = tok[0] == ',' ? tok + 1 : tok;
+    if (!is_name(nm) || (tok[0] == ',') != (npl_is_mac_word(nm) != 0) || strlen(nm) >= cap)
+    {
+        return 0;
+    }
+    snprintf(out, cap, "%s", nm);
     return 1;
 }
 static int is_octal(const char *s)
@@ -238,6 +261,17 @@ static const char *reg16_field(const char *f, char want)
         return NULL;
     }
     return f + 1;
+}
+static int is_global(const R *r, const char *nm)
+{
+    for (int i = 0; i < r->nglobal; i++)
+    {
+        if (!strcmp(r->vars[i], nm))
+        {
+            return 1;
+        }
+    }
+    return 0;
 }
 static int is_var(const R *r, const char *nm)
 {
@@ -316,17 +350,21 @@ static int declaration(R *r, size_t i)
         {"=*;0;0;0", 3, "TRIPLE"}, /* D06 (REAL writes the same line, D07: TRIPLE is chosen) */
     };
     const Line *l = &r->lines[i];
-    char s[96], nm[8], num[16];
+    char s[96], mnm[TOKCAP], nm[8], vn[8], num[16];
     const char *eq;
     size_t n;
     if (l->indented || l->ntok != 1 || !(eq = strchr(l->tok[0], '=')) ||
-        (size_t)(eq - l->tok[0]) >= sizeof nm)
+        (size_t)(eq - l->tok[0]) >= sizeof mnm)
     {
         return 0;
     }
     n = (size_t)(eq - l->tok[0]);
-    memcpy(nm, l->tok[0], n);
-    nm[n] = 0;
+    memcpy(mnm, l->tok[0], n);
+    mnm[n] = 0;
+    if (!mac_name(mnm, nm, sizeof nm))
+    {
+        return 0;
+    }
     for (size_t k = 0; k < sizeof DECL / sizeof DECL[0]; k++)
     {
         if (!strcmp(eq, DECL[k].tail))
@@ -350,9 +388,9 @@ static int declaration(R *r, size_t i)
         return 2;
     }
     /* W=V, V a variable of the SUBR: INTEGER W=V, the same word under a second name (D04) */
-    if (is_var(r, eq + 1) == 1 && add_var(r, nm, 1))
+    if (mac_name(eq + 1, vn, sizeof vn) && is_var(r, vn) == 1 && add_var(r, nm, 1))
     {
-        snprintf(s, sizeof s, "INTEGER %s=%s", nm, eq + 1);
+        snprintf(s, sizeof s, "INTEGER %s=%s", nm, vn);
         stmt(r, s);
         return 1;
     }
@@ -363,9 +401,9 @@ static int declaration(R *r, size_t i)
 static int one_line(R *r, size_t i)
 {
     const Line *l = &r->lines[i];
-    char s[96], num[16];
+    char s[96], num[16], opn[8] = "";
     const char *a, *b;
-    int nd;
+    int nd, opw = 0;
     if (l->ntok > MAXTOK || l->ntok == 0)
     {
         return 0;
@@ -378,12 +416,12 @@ static int one_line(R *r, size_t i)
     if (l->indented && l->ntok == 1)
     {
         size_t n = strlen(l->tok[0]);
-        if (n > 2 && !strcmp(l->tok[0] + n - 2, "=*") && n - 2 < 8)
+        if (n > 2 && !strcmp(l->tok[0] + n - 2, "=*") && n - 2 < TOKCAP)
         {
-            char nm[8];
-            memcpy(nm, l->tok[0], n - 2);
-            nm[n - 2] = 0;
-            if (is_name(nm) && !is_var(r, nm))
+            char mnm[TOKCAP], nm[8];
+            memcpy(mnm, l->tok[0], n - 2);
+            mnm[n - 2] = 0;
+            if (mac_name(mnm, nm, sizeof nm) && !is_var(r, nm))
             {
                 snprintf(s, sizeof s, "%s:", nm);
                 stmt(r, s);
@@ -401,26 +439,59 @@ static int one_line(R *r, size_t i)
         stmt(r, "EXIT");
         return 1;
     }
-    if (l->ntok == 2 && !strcmp(l->tok[0], "JMP") && is_name(l->tok[1]) && !is_var(r, l->tok[1]))
+    if (l->ntok == 2 && mac_name(l->tok[1], opn, sizeof opn))
     {
-        snprintf(s, sizeof s, "GO %s", l->tok[1]);
+        opw = is_var(r, opn);
+    }
+    if (l->ntok == 2 && !strcmp(l->tok[0], "JMP") && opn[0] && !opw)
+    {
+        snprintf(s, sizeof s, "GO %s", opn);
         stmt(r, s);
         return 1;
     }
     /* a memory instruction on a local INTEGER, the plain operand form (the last row of OPND_FORM): MEM_MN backwards,
      * the register chosen by REG_WIDTH from the width of the variable (FAD V is AD+V for a DOUBLE, TAD+V for a TRIPLE) */
-    if (l->ntok == 2 && is_name(l->tok[1]) && is_var(r, l->tok[1]))
+    /* NAME through a literal, "I (NAME": CALL is JPL I (NAME, a far GO or a GO to an entry JMP I (NAME (stmt.inc, the
+     * image of CALL/GO); a global variable used inside a SUBR is MN I (NAME (the MEM_MN mnemonic; unit U02 LDA I (A5PIT) */
+    if (l->ntok == 3 && !strcmp(l->tok[1], "I") && l->tok[2][0] == '(' &&
+        mac_name(l->tok[2] + 1, opn, sizeof opn))
+    {
+        int w = is_var(r, opn);
+        if (!strcmp(l->tok[0], "JPL") && !w)
+        {
+            snprintf(s, sizeof s, "CALL %s", opn);
+            stmt(r, s);
+            return 1;
+        }
+        /* JMP I (NAME stays a * line: in a unit NAME is an entry of another SUBR (U40 GO PIRET), which the routine alone
+         * does not know; GO FAR NAME gives the same jump but lists NAME in )KILL, so the round trip refuses it */
+        if (w && is_global(r, opn))
+        {
+            for (size_t k = 0; k < npl_mem_form_count(); k++)
+            {
+                npl_mem_form f;
+                npl_mem_form_at(k, &f);
+                if (!strcmp(f.mn, l->tok[0]) && npl_reg_words(f.reg) == w && op_text(f.op))
+                {
+                    snprintf(s, sizeof s, "%s%s%s", f.reg, op_text(f.op), opn);
+                    stmt(r, s);
+                    return 1;
+                }
+            }
+        }
+        return 0;
+    }
+    if (opw)
     {
         for (size_t i = 0; i < npl_mem_form_count(); i++)
         {
             npl_mem_form f;
             npl_mem_form_at(i, &f);
-            if (strcmp(f.mn, l->tok[0]) || npl_reg_words(f.reg) != is_var(r, l->tok[1]) ||
-                !op_text(f.op))
+            if (strcmp(f.mn, l->tok[0]) || npl_reg_words(f.reg) != opw || !op_text(f.op))
             {
                 continue;
             }
-            snprintf(s, sizeof s, "%s%s%s", f.reg, op_text(f.op), l->tok[1]);
+            snprintf(s, sizeof s, "%s%s%s", f.reg, op_text(f.op), opn);
             stmt(r, s);
             return 1;
         }
@@ -533,6 +604,29 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
     }
     /* SKP Sr DR cc + JMP ,0001 : the REL_FORM table backwards; IF..THEN jumps on FALSE, so the row whose cc_false is cc;
      * not exchanged: the S field is the right side and D the left (stmt.inc, emit of SKP f6 f10 cc) */
+    /* SKP DR cc + JMP ,0001 : a register against zero, no S field (the S field 0 reads the value 0); only the rows whose
+     * sides are not exchanged, so the text is "R rel 0" (round trip: unit test form 12, WHILE T=0) */
+    if (l->ntok == 3 && !l->indented && !strcmp(l->tok[0], "SKP") && i + 1 < r->n)
+    {
+        const Line *j = &r->lines[i + 1];
+        const char *b = reg16_field(l->tok[1], 'D');
+        if (!b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_genlab(j->tok[1]))
+        {
+            return 0;
+        }
+        for (size_t k = 0; k < npl_rel_form_count(); k++)
+        {
+            npl_rel_form f;
+            npl_rel_form_at(k, &f);
+            if (!f.swap && !strcmp(f.cc_false, l->tok[2]))
+            {
+                snprintf(cond, ccap, "%s%s0", b, f.rel);
+                snprintf(lab, lcap, "%s", j->tok[1]);
+                return 2;
+            }
+        }
+        return 0;
+    }
     if (l->ntok == 4 && !l->indented && !strcmp(l->tok[0], "SKP") && i + 1 < r->n)
     {
         const Line *j = &r->lines[i + 1];
@@ -587,8 +681,53 @@ static void block(R *r, size_t *i, const char *stop)
             {
                 return; /* the caller reads the label */
             }
+            /* DO (do_do): the label of the loop's start ,s is written at DO; the end label ,s+1 was taken with it and is
+             * written at OD after JMP ,s (do_od). WHILE inside is a jump on FALSE to ,s+1 (do_while_body). */
+            if (r->nloop < MAXLOOP)
+            {
+                char el[TOKCAP];
+                unsigned long sn = strtoul(gl + 1, NULL, 8);
+                snprintf(el, sizeof el, ",%04lo", (sn + 1) & 0xFFFFu);
+                snprintf(r->loop_sl[r->nloop], TOKCAP, "%s", gl);
+                snprintf(r->loop_el[r->nloop], TOKCAP, "%s", el);
+                r->nloop++;
+                stmt(r, "DO");
+                r->lines_npl++;
+                (*i)++;
+                block(r, i, el);
+                if (r->refused)
+                {
+                    return;
+                }
+                /* block stopped at JMP ,s followed by ,s+1 (the OD), or at ,s+1 with no JMP before it */
+                if (!(*i + 1 < r->n && r->lines[*i].ntok == 2 && !strcmp(r->lines[*i].tok[0], "JMP") &&
+                      !strcmp(r->lines[*i].tok[1], r->loop_sl[r->nloop - 1])))
+                {
+                    refuse(r, "compiler label", "a label of the compiler that starts no DO", l);
+                    return;
+                }
+                r->nloop--;
+                *i += 2;
+                r->lines_npl += 2;
+                stmt(r, "OD");
+                continue;
+            }
             refuse(r, "compiler label", "a label of the compiler that ends no IF", l);
             return;
+        }
+        /* the OD of the innermost DO: JMP ,s and the label ,s+1; the DO above reads them */
+        if (r->nloop && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "JMP") &&
+            !strcmp(l->tok[1], r->loop_sl[r->nloop - 1]) && *i + 1 < r->n)
+        {
+            const char *nl = genlab_line(&r->lines[*i + 1], lb2, sizeof lb2);
+            if (nl && !strcmp(nl, r->loop_el[r->nloop - 1]))
+            {
+                if (!stop || strcmp(stop, nl))
+                {
+                    refuse(r, "compiler label", "an OD inside an IF of its loop", l);
+                }
+                return;
+            }
         }
         if (l->len == 0)
         {
@@ -596,6 +735,16 @@ static void block(R *r, size_t *i, const char *stop)
             return;
         }
         nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
+        if (nh && r->nloop && !strcmp(lab, r->loop_el[r->nloop - 1]))
+        {
+            /* a jump on FALSE to the end of the innermost loop: WHILE (do_while_body, the same forms as IF) */
+            char s[96];
+            snprintf(s, sizeof s, "WHILE %s", cond);
+            stmt(r, s);
+            r->lines_npl += nh;
+            *i += (size_t)nh;
+            continue;
+        }
         if (nh)
         {
             char s[96];
@@ -677,14 +826,36 @@ static void unit(R *r)
         return;
     }
     i = 1;
+    /* the declarations outside every SUBR, as many lines as the caller says (the MAC text has no mark where a SUBR starts) */
+    while (i < 1 + r->ctx.outside_lines && !r->refused)
+    {
+        int used = i < r->n ? declaration(r, i) : 0;
+        if (used <= 0 || i + (size_t)used > 1 + r->ctx.outside_lines)
+        {
+            refuse(r, "outside text", "a line outside the SUBRs that is no declaration",
+                   i < r->n ? &r->lines[i] : NULL);
+            return;
+        }
+        r->lines_npl += used;
+        i += (size_t)used;
+    }
+    r->nglobal = r->nvars;
     /* then the SUBRs one after the other, each up to its )FILL and )KILL lines */
     while (i < r->n && !r->refused)
     {
-        char s[32];
-        r->nvars = 0;
+        char s[64];
+        r->nvars = r->nglobal;
+        r->nloop = 0;
         r->nsubr++;
-        /* the routine's name is not in the MAC text: one is made up (reverse-npl.md section 3) */
-        snprintf(s, sizeof s, "SUBR RV%d", r->nsubr);
+        /* the routine's name is not in the MAC text: the caller's, else one is made up (reverse-npl.md section 3) */
+        if (r->nsubr == 1 && r->ctx.subr_names)
+        {
+            snprintf(s, sizeof s, "SUBR %s", r->ctx.subr_names);
+        }
+        else
+        {
+            snprintf(s, sizeof s, "SUBR RV%d", r->nsubr);
+        }
         stmt(r, s);
         block(r, &i, NULL);
         if (r->refused)
@@ -702,12 +873,21 @@ static void unit(R *r)
 
 int npl_reverse(const char *mac, size_t len, npl_rev_result *out)
 {
+    return npl_reverse_ctx(mac, len, NULL, out);
+}
+
+int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev_result *out)
+{
     R *r = (R *)calloc(1, sizeof(R));
     int rc;
     memset(out, 0, sizeof *out);
     if (!r)
     {
         return -1;
+    }
+    if (ctx)
+    {
+        r->ctx = *ctx;
     }
     if (split_lines(r, mac, len) < 0)
     {

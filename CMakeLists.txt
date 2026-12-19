@@ -257,6 +257,12 @@ add_executable(npl_rev_unit_tests tests/npl/test_nplrev.c)
 target_link_libraries(npl_rev_unit_tests PRIVATE nplrev)
 target_compile_definitions(npl_rev_unit_tests PRIVATE NPL_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 add_test(NAME npl_rev_unit COMMAND npl_rev_unit_tests)
+# The surviving SINTRAN units as reverse round trips, per routine (plan-npl-mac-editor.md, Reverse NPL step 2). The units
+# are outside the repository (NPL_UNITS_DIR, default $HOME/npl-work): without them NOT RUN (exit 77, "Skipped").
+add_executable(npl_rev_units_tests tests/npl/test_nplrev_units.c)
+target_link_libraries(npl_rev_units_tests PRIVATE nplrev)
+add_test(NAME npl_rev_units COMMAND npl_rev_units_tests)
+set_tests_properties(npl_rev_units PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 
 # The NPL colouring grammar (vscode-npl/syntaxes/npl.tmLanguage.json) must call a word what the compiler calls a word:
 # its word rules are generated from `npl --grammar` (docs/plan-npl-mac-editor.md, D6). This test fails

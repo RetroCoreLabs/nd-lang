@@ -118,3 +118,11 @@ the compiler writes it; ND-100 words come later (plan step 3).
 
 Measured 2026-12-19 over the real compiler's MAC text of the 632 error-free probes: 189 all NPL, 153 with `*` lines,
 290 refused; in the reversed texts 1634 MAC lines came back as NPL and 317 as `*` lines.
+
+Added 2026-12-19 (plan step 2): `npl_reverse_ctx` takes what the MAC text cannot say - how many lines in front are
+declarations outside every SUBR, and the routine's names. New rules: names that start with a digit (the lexer's
+"hasalpha" rule), a MAC word as a name written `,NAME` (`npl_is_mac_word`), DO/WHILE/OD (`do_do`, `do_while_body`,
+`do_od`: `,s=*` at DO, a jump on FALSE to `,s+1` for WHILE, `JMP ,s` and `,s+1=*` at OD), CALL NAME from `JPL I (NAME`, a
+global variable through a literal (`LDA I (G`), and a register against zero (`SKP DT EQL`, rows not exchanged). Over the
+632 probes: 210 all NPL, 160 with `*` lines, 262 refused. The SINTRAN units per routine:
+`docs/measurements/npl-reverse-sintran-units-2026-12-19.md`.
