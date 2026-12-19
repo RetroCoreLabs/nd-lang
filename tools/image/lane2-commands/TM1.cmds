@@ -1,0 +1,12 @@
+# TM1: the time manager on lane 2 - the clock against host time while idle, and TIME-USED of an idle terminal.
+# docs/time-manager-host-time-2026-12-19.md section 4
+@|[:?] *$	60	DATCL
+@|[:?] *$	60	TIME-USED
+SLEEP	120	
+@|[:?] *$	60	DATCL
+@|[:?] *$	60	TIME-USED
+SLEEP	120	
+@|[:?] *$	60	DATCL
+@|[:?] *$	60	TIME-USED
+@|[:?] *$	60	LIST-RT-DESCRIPTION DUMMY
+@|[:?] *$	60	LIST-RT-PROGRAMS

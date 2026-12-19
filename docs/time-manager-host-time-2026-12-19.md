@@ -3,9 +3,9 @@
 Asked by Ronny: "a deep dive into 'time manager' to see if we could use host time instead of ticking
 the time with the clock driver on l13".
 
-**Status: round 1 - the first map.** Sections 1 and 2 are read in the carved L07 bytes and in the
-code. Section 3 (the answer and the design options) is a first answer; round 2 adds the full carve
-of every time call, the lane 2 measurements, and the carved listings in NDInsight.
+**Status: round 2.** Section 1 is read in the carved L07 bytes; the listings and pseudo-code are in
+NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/time-manager/` (README and `listings/`).
+Section 2 is read in our code. Section 3 is the answer, section 4 the lane 2 measurement.
 
 Tags: **[V]** read by this lane in the carved L07 bytes (NDInsight
 `tools/sintran-segment-carver/versions/L-VSX-500/`, disassembled with `nd100-dis`), **[S]** read in
@@ -55,7 +55,12 @@ loop:   X := BTIMQ                     ; first program in the time queue
         goto loop
 ```
 
-### 1.4 KALDR, the calendar [S] `XC-P2-2.NPL` 027247-027320 (L07 bytes not found yet, see open items)
+### 1.4 KALDR, the calendar [V] `061-S3IECOM` (load 026000B) 027345B; [S] `XC-P2-2.NPL` 027247-027320
+
+The L07 bytes are in the ECOM segment, not in the resident image (which reads 0 there). Its first
+loop is `LDA ATIM2 ; SUB MTIM2 ; if <= 0 return ; MTIME += 1 ; MIN 9CLO0 ...`, as the NPL below.
+MONTH/MNTH1 are beside it (027307B/027310B), so ndmonlib's note that "L07's own MNTH1 reads 0 in the
+carve" (`mon_clock.c`, before `mnth1`) looked in the wrong image; the L07 code does the same as K05's.
 
 ```
 KALDR:  while ATIM2 - MTIM2 > 0:       ; one pass per tick that the monitor level has not seen
@@ -75,13 +80,16 @@ Page table 10 = RPIT, image `025-S3IRPIT` (load `032000B`).
 | Call | Worker | What the worker does | Tag |
 |---|---|---|---|
 | 11B TIME | `TIME 040747B` | A,D := `ATIME`: the raw tick count since start. | [V] |
-| 113B CLOCK | `CLOCK 040756B` | reads the seven calendar words (not read in full yet). | [V] address, body round 2 |
+| 113B CLOCK | `CLOCK 040756B` | copies the seven calendar words `9CLO0`..`9CLO6` to the caller's array. | [V] |
 | 114B TUSED | `TUSED 041303B` | A,D := `CPUTI` of `CURPROG`: **CPU ticks of the calling program**, not elapsed time. | [V] |
 | 104B HOLD | `HOLD 040645B` | count and unit through `CLCON 041235B` to ticks; `DTIME := ATIME + ticks`; `TTIMQ 011100B` puts the program in the time queue; status bits set; leaves the execution queue. | [V] outline |
 | 267B TMOUT | `TMOUT 040713B` | the same shape as HOLD (`CLCON`, `ATIME`, `TTIMQ`), other status bits. | [V] outline |
-| 101B SET, 102B ABSET, 103B INTV | `SET 040470B`, `ABSET 040527B`, `INTV 040444B` | put an RT program in the time queue (relative, absolute clock time, interval). | [V] addresses only |
+| 101B SET | `SET 040470B` | `DTIME := ATIME + CLCON(count, unit)`; status bit 11 := 0 (relative); `TTIMQ`. | [V] |
+| 102B ABSET | `ABSET 040527B` | checks the clock time given; `DTIME` from the calendar and `MTIME`, a day on if passed; status bit 11 := 1 (a clock time); `TTIMQ`. | [V] outline |
+| 103B INTV | `INTV 040444B` | words 6-7 := the interval; status bit 12 := 1 (periodic). | [V] |
 | 111B UPDAT | `UPDAT 041147B` | sets the calendar (already carved for ndmonlib `mon_clock_set`). | [P] ndmonlib `mon_clock.h:45-56` |
-| 112B CLADJ | `CLADJ 041037B` | adjusts the clock; calls `KALNX` [S]. | [V] address |
+| 112B CLADJ | `CLADJ 041037B` | ticks := `CLCON`; the calendar is stepped (`KALNX`, ECOM 027335B); then **every program in the time queue with bit 11 set (waiting for a clock time) has its `DTIME` moved by the same amount** and is put back; relative waits are not moved. | [V] outline |
+| (queue) | `TTIMQ 011100B`, `FTIMQ 011144B` (resident) | put in / take out of the time queue; the queue is in `DTIME` order. Tie order: NOT VALIDATED. | [V] |
 | 135B RTWT, 136B RTON | `RTWT 032650B` (page table 0), `RTON 072045B` | wait / wake, no time. | [V] addresses |
 
 ### 1.6 The slicer
@@ -118,24 +126,95 @@ nd100x itself (real SINTRAN booted, lane 2) already drives level 13 from host ti
 fires every 20 ms of host monotonic time by default (`src/devices/rtc/device_rtc.c:56-64`), not by
 instruction count.
 
-## 3. First answer (round 2 completes it)
+## 3. Can sintranx use host time instead of a level-13 tick?
 
-sintranx **already uses host time** for every time call. What the tick still decides in SINTRAN, and
-what host time would have to copy:
+**Yes - and it already does.** sintranx has no level 13; every time call is answered from the host
+clock. The real question is what SINTRAN's tick *decides* that host time must still copy. From the
+carve (section 1), each behaviour and what host time does to it:
 
-- **CPU time (114B, the slicer, accounting):** counted by sampling which program runs when the tick
-  comes. Host time can measure it better (per thread CPU clock), but the numbers then differ from
-  SINTRAN's sampled ones. ndmonlib today counts instructions over the CPU rate.
-- **Order of RT wake-ups:** SINTRAN wakes in `DTIME` order, all due programs in one monitor-level pass,
-  and two programs due on the same tick start in queue order. Separate host timers per thread keep
-  none of that.
-- **Resolution:** 11B moves in steps of one tick; between two ticks a program reads the same value.
-  Host time divided by 20 ms keeps that.
-- **A host clock jump:** 11B and the waits use the monotonic clock (no jump); 113B uses `time(NULL)`
-  and jumps with the host.
-- **Time-slicing and priorities:** sintranx has no scheduler (each terminal has its own host thread),
-  so there is nothing to slice yet.
+| Behaviour that depends on the tick | In SINTRAN (section 1) | With host time |
+|---|---|---|
+| What a program reads between two ticks | 11B gives `ATIME`: the same value until the next tick; 113B gives the calendar words, also stepped per tick (unit 9CLO0 = 1/50 s) | ndmonlib divides host time by 20 ms: the same steps. The phase differs (SINTRAN's ticks start at its own start), which no program can see |
+| Order of RT wake-ups | one time queue in `DTIME` order; on each tick every due program is started in queue order, before the monitor level does anything else | **missing today** (no time queue, section 2). Separate host timers per program thread would lose the order; one queue on the kernel thread keeps it |
+| Late monitor level | level 13 only counts; KALDR replays each missed tick, so no wake-up and no calendar step is lost | the kernel thread's `run_clock` already makes up each missed 20 ms step the same way (`src/kernel/kernel.c`) |
+| Due time of a wait | `DTIME = ATIME + ticks` (SET, HOLD, TMOUT), compared with `MTIME` | host monotonic time + the wait; rounding to whole ticks is the only difference (SINTRAN: a wait of n ticks ends between n-1 and n tick lengths later, NOT VALIDATED by measurement) |
+| CPU time (114B, the slicer, accounting) | sampled: each tick adds 1 to the running program, only if level 1 or 4 was interrupted | ndmonlib counts instructions over the CPU's rate (section 2). Closer to true CPU time; differs from SINTRAN for short programs (SINTRAN can show 0) and is not the low-bit "random" source RTSLI uses |
+| Time-slicing and priorities | RTSLI every 25 ticks, by `CPUTI` | sintranx runs it on its 20 ms tick, as records only; nothing chooses who runs |
+| Setting the clock | UPDAT sets the calendar; CLADJ moves the calendar **and moves every ABSET wait (bit 11) with it**; relative waits stay | `mon_clock_set` keeps an offset; no queue to move |
+| The host clock jumps (daylight saving, a time sync) | cannot happen: SINTRAN's calendar only moves by ticks, UPDAT and CLADJ | 11B and waits use the monotonic clock: no jump. 113B and file dates use `time(NULL)`: they jump, like an UPDAT nobody gave. With a time queue, ABSET waits would have to be moved as CLADJ moves them |
 
-To do in round 2: the full carve of CLOCK, HOLD, TMOUT, SET/ABSET/INTV, CLADJ, KALDR in L07 bytes;
-lane 2 measurements (tick length, 11B and 113B resolution, 114B against a busy and an idle program);
-the carved listings in NDInsight beside the S3FS carve; design options and a recommendation.
+### The design options
+
+**A. Today's way, kept: host time per call, no queue.** Keeps 11B/113B values and their steps; 104B and
+267B work. Changes: no RT program can be started by time (101B-103B, 126B-130B stay stubs), no wake-up
+order, LIST-TIME-QUEUE impossible.
+
+**B. One time queue in ndmonlib, stepped by the kernel thread's 20 ms tick (SINTRAN's own shape).**
+`ATIME` is computed from the host monotonic clock (whole 20 ms steps since the system start, as 11B is
+now); each tick of `run_clock` does what ICLK does: step `MTIME` up to `ATIME` one tick at a time and
+start every due program in `DTIME` order; INTV programs are queued again; 104B/267B become queue
+entries instead of a sleep on the program's thread. Keeps: the order, the same-tick grouping, the
+catch-up, CLADJ's two kinds of waits, LIST-TIME-QUEUE. Changes: a wake-up comes on the next tick, as in
+SINTRAN, not to the microsecond. Cost: the queue (small) plus making "start a program" go through it
+(the same work as the guide page's proposal 1).
+
+**C. One time queue with an exact host timer for its first entry (no tick).** Like B, but the kernel
+thread sleeps until the first `DTIME` instead of waking every 20 ms. Keeps the order; loses the
+same-tick grouping unless `DTIME` is kept in whole ticks. Saves the idle wake-ups; the 20 ms tick is
+already there for the slicer, so it saves nothing today.
+
+**D. A real level-13 clock driving each program CPU.** Not proposed: the program CPUs run no SINTRAN
+code to take the interrupt, and every time answer is already right from host time.
+
+### Recommendation
+
+**B.** Use host time for the time itself (as now), and add SINTRAN's one time queue stepped on the tick
+the kernel thread already has. It is the only option that keeps the wake-up order and CLADJ's rule while
+needing no new clock. With it:
+
+- keep 11B and 113B as they are (host time, 20 ms steps, Ronny's date rule);
+- on a host calendar jump (113B moved by more than a few ticks against the monotonic clock), move ABSET
+  waits as CLADJ does, and leave relative waits; NOT VALIDATED: what SINTRAN's UPDAT does to ABSET waits
+  (UPDAT's tail not read);
+- CPU time: keep the instruction count, and write down that it is not SINTRAN's sampled count; if a
+  program is found that needs the sampled one, count a tick to the program running on each 20 ms step;
+- deterministic runs: the queue steps on a counted tick instead of the host clock (as nd100x's
+  `--rtc=ticks`).
+
+It is the same step as item 1 of `docs/sintran-guide-vs-sintranx-2026-12-19.md` section 3; one design
+covers both.
+
+## 4. Measured on lane 2
+
+Run 2026-12-19 with `tools/image/lane2-commands.sh` and `tools/image/lane2-commands/TM1.cmds`
+(private copy of the lane-2 pack, SINTRAN III VSX/500 L on nd100x, user LANE2 on terminal 1, idle
+machine). Two host waits of 120 s between readings:
+
+| Reading | DATCL | TIME-USED: CPU | TIME-USED: logged on |
+|---|---|---|---|
+| 1 | 09.34.39 | 0 s | 21 s |
+| 2 (after 120 s + typing) | 09.36.42 | 0 s | 2 min 25 s |
+| 3 (after 120 s + typing) | 09.38.46 | 0 s | 4 min 29 s |
+
+- SINTRAN's calendar moved 123 s and 124 s, the logged-on time 124 s and 124 s, over host waits of 120 s
+  plus the typing and prompt waits between the readings (a few seconds; the run does not stamp host
+  time per line, so the exact host interval is NOT VALIDATED to the second). The clock keeps host wall
+  time: nd100x's clock device fires every 20 ms of host time (section 2).
+- An idle terminal's CPU time stays 0: CPU time is not elapsed time.
+- `LIST-RT-DESCRIPTION DUMMY` after about 5 minutes: ACTIVE, priority 0, START ADDRESS 40441B, P 040442B,
+  **"ND-100 CPU TIME USED: 0 BASIC TIME UNITS"**. DUMMY's code is `WAIT` (section 1, NDInsight README),
+  and ENT13 counts CPU time only when level 1 or 4 was interrupted; DUMMY idles in `WAIT`, so it is never
+  counted. This agrees with the carve; why `WAIT` leaves no level 1 time to count is read from the
+  instruction, not traced (NOT VALIDATED by a trace).
+- `LIST-RT-PROGRAMS` answered PROTECTED COMMAND for user LANE2 (needs SYSTEM).
+
+Not measured this round: 11B's step (it needs a probe program reading 11B in a loop) and the 104B
+rounding to whole ticks. The earlier probe MC29 gave 50 units a second for 11B (ndmonlib `mon_clock.c`
+comment before `mon_clock_system_basic_units`) [P].
+
+## 5. Open
+
+- Where an INTV program gets its next `DTIME` (ICLK leaves it in the queue; RTENT's tail not read).
+- The tie order of equal `DTIME`s in `TTIMQ`.
+- `500HI` and `CLXMS` (ND-500 and XMSG clock work on each tick).
+- What UPDAT does to programs waiting for a clock time.
