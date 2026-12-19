@@ -1,0 +1,8 @@
+# S3AC1 (carving lane), run 1 of 3, as owner S3A: file access for friend and public (GFIAC 057771B).
+# S3B is made a friend with friend access R; the file gives public RW, friends RW, owner RWACD.
+# Runs 2 (S3AC2, as S3B) and 3 (S3AC3, as S3C) use the disc this run leaves. Private copies only.
+@|[:?] *$	20	CREATE-FILE S3-F:DATA,0
+@|[:?] *$	20	CREATE-FRIEND S3B
+@|[:?] *$	20	SET-FRIEND-ACCESS S3B,R
+@|[:?] *$	20	SET-FILE-ACCESS S3-F:DATA,RW,RW,RWACD
+@|[:?] *$	20	LIST-FRIENDS

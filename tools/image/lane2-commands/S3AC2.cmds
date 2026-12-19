@@ -1,0 +1,5 @@
+# S3AC2 (carving lane), run 2 of 3, as S3B on the disc S3AC1 left: read, then write, (S3A)S3-F:DATA.
+# Read = copy it into an own file; write = copy an own file into it. Private copies only.
+@|[:?] *$	20	CREATE-FILE S3-X:DATA,0
+@|[:?] *$	20	COPY-FILE S3-X:DATA,(S3A)S3-F:DATA
+@|[:?] *$	20	COPY-FILE (S3A)S3-F:DATA,S3-X:DATA

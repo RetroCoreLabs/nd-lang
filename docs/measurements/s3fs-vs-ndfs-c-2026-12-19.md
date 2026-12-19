@@ -253,5 +253,26 @@ So `GFILI` gives first = last = version v for a name with `;v`, and the first an
 without one (DLFIL row 64). A version number is the place in the version list, not a stored number: after
 deleting `;2`, object 97 is shown as `;2`. This matches ND-60.128.5 (DELETE-FILE, rule 2). Rows 75 (rename one
 version or all) follow the same rule, as RNFIL also takes its range from `GFILI`.
-| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is clear. GFIAC 057771B; owner test NOT VALIDATED | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
+| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is clear. GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test NOT VALIDATED | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
 | 77 | A new-name part `'` keeps the old part; `"` anywhere is error 21B, a too long part 44B. SEPFS 042622B | `parse_path` (`filesystem.c`) | Different (no `'` rule) |
+
+## Lane-2 runs S3AC1-S3AC3: friend and public access (2026-12-19)
+
+Command files `tools/image/lane2-commands/S3AC1.cmds` to `S3AC3.cmds`. A private copy of the lane-2 base image
+got users S3B and S3C (ndtool --useradd); run 1 ran as owner S3A, runs 2 and 3 as S3B and S3C on the disc run 1
+left. Setup in run 1: `CREATE-FILE S3-F:DATA,0`, `CREATE-FRIEND S3B`, `SET-FRIEND-ACCESS S3B,R`,
+`SET-FILE-ACCESS S3-F:DATA,RW,RW,RWACD` (public RW, friend RW, owner RWACD).
+
+| User | Read: `COPY-FILE S3-X:DATA,(S3A)S3-F:DATA` | Write: `COPY-FILE (S3A)S3-F:DATA,S3-X:DATA` |
+|---|---|---|
+| S3B (friend, setting R) | SOURCE EMPTY (opened) | **NOT WRITE ACCESS** |
+| S3C (not a friend) | SOURCE EMPTY (opened) | SOURCE EMPTY (opened) |
+
+So a friend gets the file's friend group AND the friend's own setting (RW AND R = R), and does not fall back to
+public even when public gives more; a user who is not a friend gets public. This is what GFIAC 057771B does and
+what ND-60.128.5 says (SET-FRIEND-ACCESS rule 2, CREATE-FRIEND rule 4). "SOURCE EMPTY" is read as "the open
+passed the access check": the write refusal in run 2 came before it for the same command, so the destination is
+checked first. The plain rule list for an access layer is in the GFIAC write-up (NDInsight
+`tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`).
+Not measured: the owner group for the owner, and directory-table field 13B bit 3 (all groups cut to read and
+common when clear).
