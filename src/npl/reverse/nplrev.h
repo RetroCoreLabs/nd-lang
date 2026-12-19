@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
+/* nplrev.h - reverse NPL: MAC text as the NPL compiler writes it, back to NPL source (docs/npl/reverse-npl.md).
+ *
+ * The forward compiler writes one MAC instruction per NPL operation, so the reverse is the forward compiler's tables
+ * (npl.h, npl_mem_form_at and the others) read backwards, plus forms measured in the probes (each rule names its probe).
+ * A line with no known NPL form is written as a `*` line (the source had a MAC line there anyway). Where the structure
+ * cannot be rebuilt (a compiler label that is not an IF, text outside a SUBR) the whole text is refused by name.
+ *
+ * Every result is proved before it is given out: the NPL text is compiled again with npl_compile and must give the
+ * same MAC text, line for line. If it does not, the text is refused ("round trip: ...") - nothing unproved is written.
+ */
+#ifndef NPLREV_H
+#define NPLREV_H
+
+#include <stddef.h>
+
+typedef struct
+{
+    char *npl; /* the NPL text (owned), or NULL when refused */
+    size_t npl_len;
+    int refused;      /* 1: no NPL text; reason says why */
+    char reason[200]; /* "kind: detail"; the kind is the word before the colon */
+    int lines_npl;    /* MAC lines given an NPL form */
+    int lines_star;   /* MAC lines written as `*` lines */
+} npl_rev_result;
+
+/* Reverse one MAC text (the whole output of one compile). Returns 0 with NPL text, 1 when refused, -1 when memory ran out. */
+int npl_reverse(const char *mac, size_t len, npl_rev_result *out);
+void npl_rev_free(npl_rev_result *r);
+
+#endif

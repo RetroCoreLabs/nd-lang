@@ -246,6 +246,17 @@ add_executable(npl_unit_tests tests/npl/test_npl.c)
 target_link_libraries(npl_unit_tests PRIVATE nplcore)
 target_compile_definitions(npl_unit_tests PRIVATE NPL_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 add_test(NAME npl_unit COMMAND npl_unit_tests)
+# Reverse NPL (docs/npl/reverse-npl.md): MAC text back to NPL source, reading the compiler's own tables backwards.
+# Every result is proved by a round trip through the compiler; the test does it over the probes.
+add_library(nplrev STATIC src/npl/reverse/nplrev.c)
+target_include_directories(nplrev PUBLIC src/npl/reverse)
+target_link_libraries(nplrev PUBLIC nplcore)
+add_executable(npl-rev src/npl/reverse/main.c)
+target_link_libraries(npl-rev PRIVATE nplrev)
+add_executable(npl_rev_unit_tests tests/npl/test_nplrev.c)
+target_link_libraries(npl_rev_unit_tests PRIVATE nplrev)
+target_compile_definitions(npl_rev_unit_tests PRIVATE NPL_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+add_test(NAME npl_rev_unit COMMAND npl_rev_unit_tests)
 
 # The NPL colouring grammar (vscode-npl/syntaxes/npl.tmLanguage.json) must call a word what the compiler calls a word:
 # its word rules are generated from `npl --grammar` (docs/plan-npl-mac-editor.md, D6). This test fails

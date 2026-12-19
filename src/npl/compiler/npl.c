@@ -4171,3 +4171,50 @@ static void emit_lit_addr(C *c, const char *mn, const char *text)
     img_put(&im, COL_ARG, text);
     img_out(c, &im);
 }
+
+/* ---------------------------------------------------------------- the tables for the reverse program */
+/* The reverse program (src/npl/reverse) reads these tables backwards; it keeps no copy of its own (docs/npl/reverse-npl.md). */
+size_t npl_mem_form_count(void)
+{
+    return sizeof MEM_MN / sizeof MEM_MN[0];
+}
+void npl_mem_form_at(size_t i, npl_mem_form *out)
+{
+    out->reg = REGNAME[MEM_MN[i].reg];
+    out->op = MEM_MN[i].op;
+    out->mn = MEM_MN[i].mn;
+}
+int npl_reg_words(const char *reg)
+{
+    for (size_t i = 0; i < sizeof REG_WIDTH / sizeof REG_WIDTH[0]; i++)
+    {
+        if (!strcmp(REGNAME[REG_WIDTH[i].reg], reg))
+        {
+            return REG_WIDTH[i].words;
+        }
+    }
+    return 0;
+}
+size_t npl_rel_form_count(void)
+{
+    return sizeof REL_FORM / sizeof REL_FORM[0];
+}
+void npl_rel_form_at(size_t i, npl_rel_form *out)
+{
+    out->rel = REL_FORM[i].rel;
+    out->cc_true = REL_FORM[i].cc_true;
+    out->cc_false = REL_FORM[i].cc_false;
+    out->swap = REL_FORM[i].swap;
+}
+size_t npl_jump_form_count(void)
+{
+    return sizeof JUMP_FORM / sizeof JUMP_FORM[0];
+}
+void npl_jump_form_at(size_t i, npl_jump_form *out)
+{
+    out->reg = REGNAME[JUMP_FORM[i].reg];
+    out->on_true = JUMP_FORM[i].on_true;
+    out->rel = JUMP_FORM[i].rel;
+    out->near_only = JUMP_FORM[i].tgt != T_ANY;
+    out->mn = JUMP_FORM[i].mn;
+}

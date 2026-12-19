@@ -5,7 +5,9 @@ carved SINTRAN segment) and a symbol list, and writes NPL source. The aim is the
 SINTRAN III whose NPL source is missing (file system, command processor, the rest of the
 list in NDInsight `SINTRAN/NPL-SOURCE/NPL-COVERAGE-AND-GAPS.md`). This page says why it is
 more realistic for NPL than for any high-level language, what it needs, and what it cannot
-give back. Nothing here is built; every claim is marked with what would prove it.
+give back. The first part is built (section 6): `npl-rev` reads the MAC text of the compiler
+back to NPL. The steps still to do are in `docs/plan-npl-mac-editor.md`, section "Reverse NPL".
+Every claim here is marked with what would prove it.
 
 ## 1. Why NPL can be reversed where PLANC cannot
 
@@ -94,3 +96,25 @@ With the forward compiler (`src/npl/compiler/`), as `npl-rev` (or inside `plancc
 it shares the mnemonic table, the addressing forms and the declaration rules. Its tests are
 round trips over `tests/npl/` and over the surviving SINTRAN units. The segment carver and
 the symbol lists stay in NDInsight; the program reads them, it does not copy them.
+
+## 6. What is built (2026-12-19)
+
+`src/npl/reverse` (library `nplrev`, program `npl-rev IN.mac [OUT.npl]`, test `npl_rev_unit`). Input is MAC text as
+the compiler writes it; ND-100 words come later (plan step 3).
+
+- **No second copy of the tables.** The forward compiler gives its tables through `npl.h`: `npl_mem_form_at` (MEM_MN,
+  the memory instruction of a register and an operation), `npl_reg_words` (REG_WIDTH), `npl_rel_form_at` (REL_FORM) and
+  `npl_jump_form_at` (JUMP_FORM). Forms written inline in the compiler (SAx, AAx, COPY, RADD and the declarations) are
+  rules in `nplrev.c`, each naming the probe that measured it.
+- **Every result is proved.** The NPL text is compiled again inside `npl_reverse`; if the MAC text is not the same, the
+  text is refused with the first line that differs. Nothing that does not round trip is given out.
+- **A line no rule reads** is a `*` line. A compiler label (`,0001`) that ends no IF or ELSE cannot be written in NPL,
+  so such a text is refused by name, as is text outside the SUBR structure.
+- **Facts learned while building it** (each proved by the round trip over the probes): the object text starts with one
+  empty line for the whole text, not one per SUBR, and ends `%`, `)LINE`, `%` and a form feed with no line end; the
+  compiler writes no `)KILL` for a name defined only in a `*` line, so a variable or array left as a `*` line breaks
+  the round trip (the main refused kind today); `SAA 0` and `AAT 0` do not come back from `A:=0` and `T+0`.
+- The routine's name is not in the MAC text; `npl-rev` names the routines `RV1`, `RV2`, ... (section 3).
+
+Measured 2026-12-19 over the real compiler's MAC text of the 632 error-free probes: 189 all NPL, 153 with `*` lines,
+290 refused; in the reversed texts 1634 MAC lines came back as NPL and 317 as `*` lines.

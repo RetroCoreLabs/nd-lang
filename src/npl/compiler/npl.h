@@ -71,6 +71,40 @@ size_t npl_register_count(void);
 const char *npl_register_at(size_t i);
 int npl_is_mac_word(const char *name);
 
+/* The forward compiler's own tables, for the reverse program (src/npl/reverse, docs/npl/reverse-npl.md), which reads them
+ * backwards instead of keeping a copy. A register is named as NPL writes it ("A", "AD", "TAD").
+ * Memory instructions: the mnemonic of a register and an operation ('L' load, 'S' store, '+', '-', '*', '/', '&' and,
+ * '|' or). */
+typedef struct
+{
+    const char *reg;
+    char op;
+    const char *mn;
+} npl_mem_form;
+size_t npl_mem_form_count(void);
+void npl_mem_form_at(size_t i, npl_mem_form *out);
+/* the words a variable must have to be loaded or stored by a register (1, 2, 3), 0 when any width is taken */
+int npl_reg_words(const char *reg);
+/* The relations: the SKP condition that skips the jump when the test is TRUE / FALSE, and whether the sides are exchanged. */
+typedef struct
+{
+    const char *rel, *cc_true, *cc_false;
+    int swap;
+} npl_rel_form;
+size_t npl_rel_form_count(void);
+void npl_rel_form_at(size_t i, npl_rel_form *out);
+/* The jump instructions written for a test against zero instead of SKP and JMP; near_only: only to a label not seen yet. */
+typedef struct
+{
+    const char *reg;
+    int on_true;
+    const char *rel;
+    int near_only;
+    const char *mn;
+} npl_jump_form;
+size_t npl_jump_form_count(void);
+void npl_jump_form_at(size_t i, npl_jump_form *out);
+
 /* One name the compiler entered, for the editor (outline, go to definition, hover, completion). The records come from the
  * compiler's own symbol table, read when a name dies at RBUS or at the end of the text. Lines and columns are 1-based. */
 enum

@@ -172,9 +172,45 @@ real object shows it: argument-instruction forward references, `,B`/`,X` address
 ## Phase 8: later, each its own go-ahead
 
 - [ ] nd-lang public when PLANC, NPL and MAC are done (owner 2026-10-15); then the TSS token goes.
-- [ ] Reverse NPL (`docs/npl/reverse-npl.md`, Q-NPL7 a): after phase 1.
+- [ ] Reverse NPL: see the section "Reverse NPL" below.
 - [ ] `MODULE`/`IMPORT`/`EXPORT` (Q-NPL6): only if a probe or the binary gives the syntax; the SINTRAN sources never use it.
 - [ ] FMAC: oracle experiments feeding `(SYSTEM)FMAC-1408D:PROG` small inputs; not started, not planned in detail.
+
+## Reverse NPL (owner 2026-12-19; design `docs/npl/reverse-npl.md`, Q-NPL7 a)
+
+NPL source back from ND-100 machine code: SINTRAN kernel routines first, BPUN and :PROG later. The program is `npl-rev`
+(`src/npl/reverse`); it reads the forward compiler's tables backwards (accessors in `src/npl/compiler/npl.h`) and every
+result is proved by a round trip: the NPL text it writes, compiled again, gives the same MAC text, or it is refused by name.
+A word with no NPL form is written as a `*` line. Steps in the order they depend on each other:
+
+1. [ ] **The core, MAC text of the compiler -> NPL.** Built 2026-12-19 for local INTEGER/DOUBLE/TRIPLE variables
+   (`NAME=*;0`, `=*;0;0`, `=*;0;0;0`, `=*` + value, `W=V`), the memory instructions of the MEM_MN table on them, SAx/AAx
+   numbers, COPY/RADD/RSUB/RAND/RORA between registers, EXIT, user labels and GO, IF..THEN..FI and ELSE from the
+   JUMP_FORM and REL_FORM tables. Test `npl_rev_unit` (`tests/npl/test_nplrev.c`) reverses the real compiler's MAC text
+   of every error-free probe. Measured 2026-12-19: of 632 probes, 189 come back as all NPL, 153 with some `*` lines,
+   290 refused (174 round trip, 74 compiler label, 42 structure). The refused kinds left, by what the probes show:
+   arrays, pointers, globals and DISP fields written as `*` lines (their names are then missing from the compiler's
+   `)KILL` list: 86 probes), CALL/JPL with data words (13), loops (DO/OD, FOR, WHILE: a compiler label that ends no
+   IF), the zero-side SKP forms, text outside a SUBR, the text that ends inside a SUBR, blank lines from error paths.
+   Done when: every one of these kinds has a rule from a forward table or a named probe, or is written down here as
+   a form that cannot come back; the count of probes refused for a kind that has a rule is 0.
+2. [ ] **The surviving SINTRAN units as round trips.** `~/npl-work/units` (270 files) and `~/npl-work/junits` (100) in
+   WSL: compile each with our compiler, reverse, compile again, compare. Needs: those units compile without errors
+   with our compiler today (not checked), step 1's array, pointer, DISP and CALL rules. Done when: a ctest runs over
+   them with the count of units that come back word for word and every refused unit with its reason; the units live
+   outside the repo, so the test reports NOT RUN when they are missing, never passed.
+3. [ ] **Words, not MAC text: code and data told apart, names, DISP fields.** Input becomes ND-100 words: a words-to-MAC
+   text step (which existing ND-100 disassembler fits - in this repo or NDInsight - is not checked yet), code told from
+   data by the forward layout (locals in front of the entry, literals after `)FILL`), names from the symbol lists
+   (`SINTRAN/NPL-SOURCE/SYMBOLS/<version>/*.SYMB.TXT` in NDInsight, read only), which DISP is in B from the `"NAME"=:B`
+   loads. Done when: the units of step 2, assembled by `src/mac` to words and fed back as words with their symbol list,
+   give the same words after reverse and forward compile and assemble.
+4. [ ] **Carved kernel images (K05, L07, M06).** Input from the NDInsight carved segments; every output line carries the
+   code addresses it came from and is marked generated; output also as the JSON the kernel browser reads
+   (`kind = generated`). Done when: one carved routine whose NPL source survives comes back word for word against its
+   kernel words, and a routine with no source comes out with addresses on every line and a JSON file the browser opens.
+5. [ ] **BPUN and :PROG input.** Read the file formats into words plus load address, then step 3. Done when: a BPUN made
+   from one of the step 2 units comes back to the same words.
 
 ## Phase 9: one ND development extension (moved 2026-12-19)
 

@@ -1,0 +1,790 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
+/* nplrev.c - reverse NPL: MAC text of the NPL compiler back to NPL source (docs/npl/reverse-npl.md).
+ *
+ * The text is read as the compiler writes it: per SUBR a blank line, the body, )FILL and its )KILL lines; at the end
+ * %, )LINE, %. Inside a body every MAC line becomes one NPL statement where a rule says how; the rules are the forward
+ * compiler's tables read backwards (npl.h: npl_mem_form_at, npl_reg_words, npl_rel_form_at, npl_jump_form_at) and forms
+ * measured in the probes (named at each rule). A line no rule reads becomes a `*` line. A compiler label (,0001) that is
+ * not the end of an IF or ELSE cannot be written in NPL, so such a text is refused by name.
+ *
+ * Every result is proved: the NPL text is compiled again and must give the same MAC text, or it is refused.
+ */
+#include "nplrev.h"
+
+#include "npl.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum
+{
+    MAXTOK = 8,
+    TOKCAP = 24,
+    MAXVARS = 256
+};
+
+/* one MAC line split at spaces; label: the line starts with spaces and is NAME=* (a label line) */
+typedef struct
+{
+    const char *text;
+    size_t len;
+    int ntok;
+    char tok[MAXTOK][TOKCAP];
+    int indented;
+} Line;
+
+typedef struct
+{
+    Line *lines;
+    size_t n;
+    char *out;
+    size_t out_len, out_cap;
+    int oom;
+    int refused;
+    char reason[200];
+    int lines_npl, lines_star;
+    char vars[MAXVARS][8]; /* local variables of the SUBR being read */
+    int vwords[MAXVARS];   /* their words: 1 INTEGER, 2 DOUBLE, 3 TRIPLE */
+    int nvars;
+    int nsubr;
+} R;
+
+/* ---------------------------------------------------------------- output */
+static void put(R *r, const char *s)
+{
+    size_t n = strlen(s);
+    if (r->oom)
+    {
+        return;
+    }
+    if (r->out_len + n + 1 > r->out_cap)
+    {
+        size_t cap = r->out_cap ? r->out_cap * 2 : 4096;
+        char *nb;
+        while (cap < r->out_len + n + 1)
+        {
+            cap *= 2;
+        }
+        nb = (char *)realloc(r->out, cap);
+        if (!nb)
+        {
+            r->oom = 1;
+            return;
+        }
+        r->out = nb;
+        r->out_cap = cap;
+    }
+    memcpy(r->out + r->out_len, s, n);
+    r->out_len += n;
+    r->out[r->out_len] = 0;
+}
+static void stmt(R *r, const char *s)
+{
+    put(r, s);
+    put(r, "\n");
+}
+static void refuse(R *r, const char *kind, const char *detail, const Line *l)
+{
+    if (r->refused)
+    {
+        return;
+    }
+    r->refused = 1;
+    if (l)
+    {
+        snprintf(r->reason, sizeof r->reason, "%s: %s (MAC line \"%.*s\")", kind, detail,
+                 (int)(l->len > 60 ? 60 : l->len), l->text);
+    }
+    else
+    {
+        snprintf(r->reason, sizeof r->reason, "%s: %s", kind, detail);
+    }
+}
+
+/* ---------------------------------------------------------------- reading the MAC text */
+static int split_lines(R *r, const char *mac, size_t len)
+{
+    size_t cap = 64, i = 0;
+    r->lines = (Line *)malloc(cap * sizeof(Line));
+    if (!r->lines)
+    {
+        return -1;
+    }
+    while (i < len)
+    {
+        size_t e = i, p;
+        Line *l;
+        while (e < len && mac[e] != '\n')
+        {
+            e++;
+        }
+        if (r->n == cap)
+        {
+            Line *nl;
+            cap *= 2;
+            nl = (Line *)realloc(r->lines, cap * sizeof(Line));
+            if (!nl)
+            {
+                return -1;
+            }
+            r->lines = nl;
+        }
+        l = &r->lines[r->n++];
+        memset(l, 0, sizeof *l);
+        l->text = mac + i;
+        l->len = e - i;
+        l->indented = l->len > 0 && mac[i] == ' ';
+        for (p = i; p < e;)
+        {
+            size_t s;
+            while (p < e && mac[p] == ' ')
+            {
+                p++;
+            }
+            if (p >= e)
+            {
+                break;
+            }
+            s = p;
+            while (p < e && mac[p] != ' ')
+            {
+                p++;
+            }
+            if (l->ntok < MAXTOK && p - s < TOKCAP)
+            {
+                memcpy(l->tok[l->ntok], mac + s, p - s);
+                l->tok[l->ntok][p - s] = 0;
+            }
+            else
+            {
+                l->ntok = MAXTOK + 1; /* too many or too long: no rule reads it */
+                break;
+            }
+            l->ntok++;
+        }
+        i = e < len ? e + 1 : e;
+    }
+    return 0;
+}
+
+static int is_line(const Line *l, const char *s)
+{
+    return l->len == strlen(s) && memcmp(l->text, s, l->len) == 0;
+}
+
+/* an NPL name as the compiler keeps it: a letter, then letters and digits, five at most */
+static int is_name(const char *s)
+{
+    size_t n = strlen(s);
+    if (n == 0 || n > 5 || !isupper((unsigned char)s[0]))
+    {
+        return 0;
+    }
+    for (size_t i = 1; i < n; i++)
+    {
+        if (!isupper((unsigned char)s[i]) && !isdigit((unsigned char)s[i]))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+static int is_octal(const char *s)
+{
+    if (!*s)
+    {
+        return 0;
+    }
+    for (; *s; s++)
+    {
+        if (*s < '0' || *s > '7')
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+/* a compiler label ,0001 */
+static int is_genlab(const char *s)
+{
+    return s[0] == ',' && is_octal(s + 1);
+}
+/* a compiler label line "              ,0001=*": the label, or NULL */
+static const char *genlab_line(const Line *l, char *buf, size_t cap)
+{
+    size_t n;
+    if (!l->indented || l->ntok != 1)
+    {
+        return NULL;
+    }
+    n = strlen(l->tok[0]);
+    if (n < 4 || strcmp(l->tok[0] + n - 2, "=*") || n - 2 >= cap)
+    {
+        return NULL;
+    }
+    memcpy(buf, l->tok[0], n - 2);
+    buf[n - 2] = 0;
+    return is_genlab(buf) ? buf : NULL;
+}
+/* a 16-bit register of a COPY/RADD field "SA" / "DT": the register letter, or NULL */
+static const char *reg16_field(const char *f, char want)
+{
+    static const char *const R16 = "AXTBLDP";
+    if (f[0] != want || !f[1] || f[2] || !strchr(R16, f[1]))
+    {
+        return NULL;
+    }
+    return f + 1;
+}
+static int is_var(const R *r, const char *nm)
+{
+    for (int i = 0; i < r->nvars; i++)
+    {
+        if (!strcmp(r->vars[i], nm))
+        {
+            return r->vwords[i];
+        }
+    }
+    return 0;
+}
+/* an octal number as the compiler prints it (16 bits): NPL text, negative when the top bit is set */
+static void number_text(char *dst, size_t cap, const char *oct)
+{
+    unsigned long v = strtoul(oct, NULL, 8) & 0xFFFFu;
+    if (v >= 0x8000u)
+    {
+        snprintf(dst, cap, "-%lo", 0x10000u - v);
+    }
+    else
+    {
+        snprintf(dst, cap, "%lo", v);
+    }
+}
+
+/* the text of an NPL operator for an operation of the MEM_MN table */
+static const char *op_text(char op)
+{
+    switch (op)
+    {
+    case 'L':
+        return ":=";
+    case 'S':
+        return "=:";
+    case '+':
+        return "+";
+    case '-':
+        return "-";
+    case '*':
+        return "*";
+    case '/':
+        return "/";
+    case '&':
+        return "/\\";
+    case '|':
+        return "\\/";
+    default:
+        return NULL;
+    }
+}
+
+/* ---------------------------------------------------------------- one line, one statement */
+static int add_var(R *r, const char *nm, int words)
+{
+    if (!is_name(nm) || r->nvars >= MAXVARS || is_var(r, nm))
+    {
+        return 0;
+    }
+    r->vwords[r->nvars] = words;
+    snprintf(r->vars[r->nvars++], sizeof r->vars[0], "%s", nm);
+    return 1;
+}
+
+/* The declarations of a local variable (measured: T01, D01, D03, D04, D05, D06, D15, D16). Returns the MAC lines read. */
+static int declaration(R *r, size_t i)
+{
+    static const struct
+    {
+        const char *tail; /* what follows NAME */
+        int words;
+        const char *npl;
+    } DECL[] = {
+        {"=*;0", 1, "INTEGER"},    /* D01, T01 */
+        {"=*;0;0", 2, "DOUBLE"},   /* D05 */
+        {"=*;0;0;0", 3, "TRIPLE"}, /* D06 (REAL writes the same line, D07: TRIPLE is chosen) */
+    };
+    const Line *l = &r->lines[i];
+    char s[96], nm[8], num[16];
+    const char *eq;
+    size_t n;
+    if (l->indented || l->ntok != 1 || !(eq = strchr(l->tok[0], '=')) ||
+        (size_t)(eq - l->tok[0]) >= sizeof nm)
+    {
+        return 0;
+    }
+    n = (size_t)(eq - l->tok[0]);
+    memcpy(nm, l->tok[0], n);
+    nm[n] = 0;
+    for (size_t k = 0; k < sizeof DECL / sizeof DECL[0]; k++)
+    {
+        if (!strcmp(eq, DECL[k].tail))
+        {
+            if (!add_var(r, nm, DECL[k].words))
+            {
+                return 0;
+            }
+            snprintf(s, sizeof s, "%s %s", DECL[k].npl, nm);
+            stmt(r, s);
+            return 1;
+        }
+    }
+    /* NAME=* and a number on the next line: INTEGER NAME:=n (D03, D15, D16 - the number in octal, 16 bits) */
+    if (!strcmp(eq, "=*") && i + 1 < r->n && r->lines[i + 1].ntok == 1 &&
+        !r->lines[i + 1].indented && is_octal(r->lines[i + 1].tok[0]) && add_var(r, nm, 1))
+    {
+        number_text(num, sizeof num, r->lines[i + 1].tok[0]);
+        snprintf(s, sizeof s, "INTEGER %s:=%s", nm, num);
+        stmt(r, s);
+        return 2;
+    }
+    /* W=V, V a variable of the SUBR: INTEGER W=V, the same word under a second name (D04) */
+    if (is_var(r, eq + 1) == 1 && add_var(r, nm, 1))
+    {
+        snprintf(s, sizeof s, "INTEGER %s=%s", nm, eq + 1);
+        stmt(r, s);
+        return 1;
+    }
+    return 0;
+}
+
+/* Returns the number of MAC lines written as one NPL statement, 0 when no rule reads line i. */
+static int one_line(R *r, size_t i)
+{
+    const Line *l = &r->lines[i];
+    char s[96], num[16];
+    const char *a, *b;
+    int nd;
+    if (l->ntok > MAXTOK || l->ntok == 0)
+    {
+        return 0;
+    }
+    if ((nd = declaration(r, i)) > 0)
+    {
+        return nd;
+    }
+    /* "              L1=*" : the label L1 (the label line of print_label; GO L1 is JMP L1) */
+    if (l->indented && l->ntok == 1)
+    {
+        size_t n = strlen(l->tok[0]);
+        if (n > 2 && !strcmp(l->tok[0] + n - 2, "=*") && n - 2 < 8)
+        {
+            char nm[8];
+            memcpy(nm, l->tok[0], n - 2);
+            nm[n - 2] = 0;
+            if (is_name(nm) && !is_var(r, nm))
+            {
+                snprintf(s, sizeof s, "%s:", nm);
+                stmt(r, s);
+                return 1;
+            }
+        }
+        return 0;
+    }
+    if (l->indented)
+    {
+        return 0;
+    }
+    if (l->ntok == 1 && !strcmp(l->tok[0], "EXIT"))
+    {
+        stmt(r, "EXIT");
+        return 1;
+    }
+    if (l->ntok == 2 && !strcmp(l->tok[0], "JMP") && is_name(l->tok[1]) && !is_var(r, l->tok[1]))
+    {
+        snprintf(s, sizeof s, "GO %s", l->tok[1]);
+        stmt(r, s);
+        return 1;
+    }
+    /* a memory instruction on a local INTEGER, the plain operand form (the last row of OPND_FORM): MEM_MN backwards,
+     * the register chosen by REG_WIDTH from the width of the variable (FAD V is AD+V for a DOUBLE, TAD+V for a TRIPLE) */
+    if (l->ntok == 2 && is_name(l->tok[1]) && is_var(r, l->tok[1]))
+    {
+        for (size_t i = 0; i < npl_mem_form_count(); i++)
+        {
+            npl_mem_form f;
+            npl_mem_form_at(i, &f);
+            if (strcmp(f.mn, l->tok[0]) || npl_reg_words(f.reg) != is_var(r, l->tok[1]) ||
+                !op_text(f.op))
+            {
+                continue;
+            }
+            snprintf(s, sizeof s, "%s%s%s", f.reg, op_text(f.op), l->tok[1]);
+            stmt(r, s);
+            return 1;
+        }
+        return 0;
+    }
+    /* SAx n : x:=n, a small number into A, T, X (CONST_LOAD H_SET; measured A01, R11). Not for 0: SAA 0 and AAT 0 come
+     * from other source forms (E03, K29, NQ05: the round trip refused x:=0 and x+0), so they stay * lines. */
+    if (l->ntok == 2 && strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "SA", 2) &&
+        strchr("ATX", l->tok[0][2]) && strcmp(l->tok[1], "0") && is_octal(l->tok[1]))
+    {
+        number_text(num, sizeof num, l->tok[1]);
+        snprintf(s, sizeof s, "%c:=%s", l->tok[0][2], num);
+        stmt(r, s);
+        return 1;
+    }
+    /* AAx n : x+n or x-n, a small number added (expr.inc, the AA%s of a + or - constant) */
+    if (l->ntok == 2 && strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "AA", 2) &&
+        strchr("ATX", l->tok[0][2]) && strcmp(l->tok[1], "0") && is_octal(l->tok[1]))
+    {
+        number_text(num, sizeof num, l->tok[1]);
+        snprintf(s, sizeof s, "%c%s%s", l->tok[0][2], num[0] == '-' ? "" : "+", num);
+        stmt(r, s);
+        return 1;
+    }
+    /* COPY Sx Dy : y:=x (do_load, a 16-bit register from another); COPY SA DA AD1 : A:=A+1 (A01) */
+    if ((l->ntok == 3 || l->ntok == 4) && !strcmp(l->tok[0], "COPY") &&
+        (a = reg16_field(l->tok[1], 'S')) && (b = reg16_field(l->tok[2], 'D')))
+    {
+        if (l->ntok == 3 && strcmp(a, b))
+        {
+            snprintf(s, sizeof s, "%s:=%s", b, a);
+            stmt(r, s);
+            return 1;
+        }
+        if (l->ntok == 4 && !strcmp(a, b) && !strcmp(l->tok[3], "AD1"))
+        {
+            snprintf(s, sizeof s, "%s:=%s+1", b, a);
+            stmt(r, s);
+            return 1;
+        }
+        return 0;
+    }
+    /* RADD/RSUB/RAND/RORA Sx Dy : y+x, y-x, y/\x, y\/x (expr.inc, an operation with a register) */
+    if (l->ntok == 3 && (a = reg16_field(l->tok[1], 'S')) && (b = reg16_field(l->tok[2], 'D')))
+    {
+        const char *op = !strcmp(l->tok[0], "RADD")   ? "+"
+                         : !strcmp(l->tok[0], "RSUB") ? "-"
+                         : !strcmp(l->tok[0], "RAND") ? "/\\"
+                         : !strcmp(l->tok[0], "RORA") ? "\\/"
+                                                      : NULL;
+        if (op)
+        {
+            snprintf(s, sizeof s, "%s%s%s", b, op, a);
+            stmt(r, s);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* a line that is not read: a `*` line, unless it names a compiler label (that cannot be written in NPL) */
+static void star_line(R *r, const Line *l)
+{
+    for (int i = 0; i < l->ntok && i < MAXTOK; i++)
+    {
+        if (strstr(l->tok[i], ",0") || is_genlab(l->tok[i]))
+        {
+            refuse(r, "compiler label", "a jump or label of the compiler that is not an IF or ELSE",
+                   l);
+            return;
+        }
+    }
+    if (l->len >= 1 && (l->text[0] == ')' || l->text[0] == '%'))
+    {
+        refuse(r, "structure", "a ) or % line inside a SUBR", l);
+        return;
+    }
+    put(r, "*");
+    {
+        char tmp[200];
+        size_t n = l->len < sizeof tmp - 1 ? l->len : sizeof tmp - 1;
+        memcpy(tmp, l->text, n);
+        tmp[n] = 0;
+        put(r, tmp);
+    }
+    put(r, "\n");
+    r->lines_star++;
+}
+
+/* The condition of an IF whose jump to its FI or ELSE label is at line i: the NPL text, and the label. Returns the number
+ * of MAC lines it takes (1 or 2), 0 when the lines are not an IF. */
+static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
+{
+    const Line *l = &r->lines[i];
+    /* JAF ,0001 : the JUMP_FORM table backwards (a jump on FALSE, so on_true 0), the comparand is zero (C01) */
+    if (l->ntok == 2 && !l->indented && is_genlab(l->tok[1]))
+    {
+        for (size_t k = 0; k < npl_jump_form_count(); k++)
+        {
+            npl_jump_form f;
+            npl_jump_form_at(k, &f);
+            if (f.on_true == 0 && !strcmp(f.mn, l->tok[0]))
+            {
+                snprintf(cond, ccap, "%s%s0", f.reg, f.rel);
+                snprintf(lab, lcap, "%s", l->tok[1]);
+                return 1;
+            }
+        }
+        return 0;
+    }
+    /* SKP Sr DR cc + JMP ,0001 : the REL_FORM table backwards; IF..THEN jumps on FALSE, so the row whose cc_false is cc;
+     * not exchanged: the S field is the right side and D the left (stmt.inc, emit of SKP f6 f10 cc) */
+    if (l->ntok == 4 && !l->indented && !strcmp(l->tok[0], "SKP") && i + 1 < r->n)
+    {
+        const Line *j = &r->lines[i + 1];
+        const char *a = reg16_field(l->tok[1], 'S'), *b = reg16_field(l->tok[2], 'D');
+        if (!a || !b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") ||
+            !is_genlab(j->tok[1]))
+        {
+            return 0;
+        }
+        for (size_t k = 0; k < npl_rel_form_count(); k++)
+        {
+            npl_rel_form f;
+            npl_rel_form_at(k, &f);
+            if (!strcmp(f.cc_false, l->tok[3]))
+            {
+                if (f.swap)
+                {
+                    snprintf(cond, ccap, "%s%s%s", a, f.rel, b);
+                }
+                else
+                {
+                    snprintf(cond, ccap, "%s%s%s", b, f.rel, a);
+                }
+                snprintf(lab, lcap, "%s", j->tok[1]);
+                return 2;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Read the lines from *i up to the compiler label line `stop` (or )FILL when stop is NULL). */
+static void block(R *r, size_t *i, const char *stop)
+{
+    char cond[64], lab[TOKCAP], lb2[TOKCAP];
+    while (*i < r->n && !r->refused)
+    {
+        const Line *l = &r->lines[*i];
+        const char *gl = genlab_line(l, lb2, sizeof lb2);
+        int nh;
+        if (is_line(l, ")FILL"))
+        {
+            if (stop)
+            {
+                refuse(r, "compiler label", "an IF whose end label is missing", l);
+            }
+            return;
+        }
+        if (gl)
+        {
+            if (stop && !strcmp(gl, stop))
+            {
+                return; /* the caller reads the label */
+            }
+            refuse(r, "compiler label", "a label of the compiler that ends no IF", l);
+            return;
+        }
+        if (l->len == 0)
+        {
+            refuse(r, "structure", "a blank line inside a SUBR", l);
+            return;
+        }
+        nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
+        if (nh)
+        {
+            char s[96];
+            snprintf(s, sizeof s, "IF %s THEN", cond);
+            stmt(r, s);
+            r->lines_npl += nh;
+            /* the THEN part (and an ELSE part, below), up to the label that ends the IF */
+            *i += (size_t)nh;
+            block(r, i, lab);
+            if (r->refused)
+            {
+                return;
+            }
+            (*i)++; /* the label line that ends the IF (or its ELSE part) */
+            r->lines_npl++;
+            stmt(r, "FI");
+            continue;
+        }
+        /* ELSE (C02): the THEN part ends with JMP ,m directly followed by the label ,n of the IF; the ELSE part runs up
+         * to ,m. It returns at ,m, which the IF above steps over as the end of the IF. */
+        if (stop && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "JMP") &&
+            is_genlab(l->tok[1]) && *i + 1 < r->n)
+        {
+            const char *nl = genlab_line(&r->lines[*i + 1], lb2, sizeof lb2);
+            if (nl && !strcmp(nl, stop))
+            {
+                char m[TOKCAP];
+                snprintf(m, sizeof m, "%s", l->tok[1]);
+                *i += 2; /* the JMP and the label of the IF */
+                r->lines_npl += 2;
+                stmt(r, "ELSE");
+                block(r, i, m);
+                return;
+            }
+        }
+        {
+            int used = one_line(r, *i);
+            if (used > 0)
+            {
+                r->lines_npl += used;
+                *i += (size_t)used;
+                continue;
+            }
+        }
+        star_line(r, l);
+        (*i)++;
+    }
+    if (!r->refused)
+    {
+        refuse(r, "structure", "the text ends inside a SUBR", NULL);
+    }
+}
+
+/* the whole text: SUBRs, then the end lines */
+static void unit(R *r)
+{
+    size_t i = 0;
+    /* the end: %, )LINE, %, then a form feed with no newline (A01.mac ends "%\n)LINE\n%\n\f") */
+    if (r->n > 0 && is_line(&r->lines[r->n - 1], "\f"))
+    {
+        r->n--;
+    }
+    else
+    {
+        refuse(r, "structure", "the text does not end with a form feed", NULL);
+        return;
+    }
+    if (r->n < 3 || !is_line(&r->lines[r->n - 3], "%") || !is_line(&r->lines[r->n - 2], ")LINE") ||
+        !is_line(&r->lines[r->n - 1], "%"))
+    {
+        refuse(r, "structure", "the text does not end with %, )LINE, %", NULL);
+        return;
+    }
+    r->n -= 3;
+    /* the object text starts with one empty line (npl.c: "the real compiler starts its object text with an empty line") */
+    if (r->n == 0 || r->lines[0].len != 0)
+    {
+        refuse(r, "structure", "the text does not start with an empty line", NULL);
+        return;
+    }
+    i = 1;
+    /* then the SUBRs one after the other, each up to its )FILL and )KILL lines */
+    while (i < r->n && !r->refused)
+    {
+        char s[32];
+        r->nvars = 0;
+        r->nsubr++;
+        /* the routine's name is not in the MAC text: one is made up (reverse-npl.md section 3) */
+        snprintf(s, sizeof s, "SUBR RV%d", r->nsubr);
+        stmt(r, s);
+        block(r, &i, NULL);
+        if (r->refused)
+        {
+            return;
+        }
+        i++; /* )FILL */
+        stmt(r, "RBUS");
+        while (i < r->n && r->lines[i].len > 6 && !memcmp(r->lines[i].text, ")KILL ", 6))
+        {
+            i++; /* the compiler writes the )KILL lines again from the names it entered */
+        }
+    }
+}
+
+int npl_reverse(const char *mac, size_t len, npl_rev_result *out)
+{
+    R *r = (R *)calloc(1, sizeof(R));
+    int rc;
+    memset(out, 0, sizeof *out);
+    if (!r)
+    {
+        return -1;
+    }
+    if (split_lines(r, mac, len) < 0)
+    {
+        free(r->lines);
+        free(r);
+        return -1;
+    }
+    unit(r);
+    if (r->oom)
+    {
+        free(r->lines);
+        free(r->out);
+        free(r);
+        return -1;
+    }
+    if (!r->refused)
+    {
+        /* the proof: compiled again, the same MAC text */
+        npl_result b;
+        int crc = npl_compile(r->out ? r->out : "", r->out_len, &b);
+        if (crc < 0)
+        {
+            r->oom = 1;
+        }
+        else if (crc != 0)
+        {
+            refuse(r, "round trip", "the NPL text has compile errors", NULL);
+        }
+        else if (b.mac_len != len || memcmp(b.mac, mac, len) != 0)
+        {
+            size_t k = 0, line = 1;
+            while (k < len && k < b.mac_len && b.mac[k] == mac[k])
+            {
+                if (mac[k] == '\n')
+                {
+                    line++;
+                }
+                k++;
+            }
+            {
+                char d[64];
+                snprintf(d, sizeof d, "the NPL text gives other MAC text from line %zu", line);
+                refuse(r, "round trip", d, line - 1 < r->n ? &r->lines[line - 1] : NULL);
+            }
+        }
+        npl_result_free(&b);
+    }
+    if (r->oom)
+    {
+        free(r->lines);
+        free(r->out);
+        free(r);
+        return -1;
+    }
+    out->lines_npl = r->lines_npl;
+    out->lines_star = r->lines_star;
+    if (r->refused)
+    {
+        out->refused = 1;
+        snprintf(out->reason, sizeof out->reason, "%s", r->reason);
+        free(r->out);
+        rc = 1;
+    }
+    else
+    {
+        out->npl = r->out ? r->out : (char *)calloc(1, 1);
+        out->npl_len = r->out_len;
+        rc = out->npl ? 0 : -1;
+    }
+    free(r->lines);
+    free(r);
+    return rc;
+}
+
+void npl_rev_free(npl_rev_result *r)
+{
+    free(r->npl);
+    r->npl = NULL;
+    r->npl_len = 0;
+}

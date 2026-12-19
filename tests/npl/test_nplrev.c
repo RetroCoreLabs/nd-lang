@@ -1,0 +1,274 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
+/* test_nplrev.c - unit tests of reverse NPL (src/npl/reverse, docs/npl/reverse-npl.md).
+ *
+ * The proof of a reversed text is the round trip: the NPL text it gives, compiled again, writes the same MAC text.
+ * The probe test takes the MAC text the REAL compiler wrote (tests/npl/probes/NAME.mac, from the ND-100 oracle lane)
+ * for every probe of MANIFEST that compiled without errors and is not in OPEN, reverses it, compiles the result with our
+ * compiler and compares it with the real compiler's text. A reversed text that does not give the same MAC text is a
+ * failure; a refused text is counted by the kind of its reason and printed, never passed as reversed.
+ */
+#include "npl.h"
+#include "nplrev.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifndef NPL_TEST_DATA_DIR
+#error "NPL_TEST_DATA_DIR must be defined by the build"
+#endif
+
+static int g_fail, g_checks;
+
+#define CHECK(cond, ...)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        g_checks++;                                                                                \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            g_fail++;                                                                              \
+            printf("FAIL %s:%d: ", __FILE__, __LINE__);                                            \
+            printf(__VA_ARGS__);                                                                   \
+            printf("\n");                                                                          \
+        }                                                                                          \
+    } while (0)
+
+static char *read_file(const char *path, size_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    char *b;
+    long n;
+    if (!f)
+    {
+        return NULL;
+    }
+    n = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    if (n < 0 || fseek(f, 0, SEEK_SET) != 0)
+    {
+        fclose(f);
+        return NULL;
+    }
+    b = (char *)malloc((size_t)n + 1);
+    if (b == NULL)
+    {
+        fclose(f);
+        return NULL;
+    }
+    if (fread(b, 1, (size_t)n, f) != (size_t)n)
+    {
+        fclose(f);
+        free(b);
+        return NULL;
+    }
+    fclose(f);
+    b[n] = 0;
+    *len = (size_t)n;
+    return b;
+}
+
+/* compile src, reverse its MAC text; 1 when the reversed text compiles to the same MAC text */
+static int round_trip(const char *src, npl_rev_result *rv)
+{
+    npl_result a, b;
+    int same = 0;
+    memset(rv, 0, sizeof *rv);
+    if (npl_compile(src, strlen(src), &a) != 0)
+    {
+        npl_result_free(&a);
+        return 0;
+    }
+    if (npl_reverse(a.mac, a.mac_len, rv) == 0)
+    {
+        npl_compile(rv->npl, rv->npl_len, &b);
+        same = b.mac_len == a.mac_len && memcmp(a.mac, b.mac, a.mac_len) == 0;
+        npl_result_free(&b);
+    }
+    npl_result_free(&a);
+    return same;
+}
+
+/* Small texts, each a rule of the reverse: every line must come back as NPL, none as a `*` line. */
+static void test_forms(void)
+{
+    static const char *const SRC[] = {
+        "SUBR S\nA:=A+1\nRBUS\n",                                      /* COPY SA DA AD1 (A01) */
+        "SUBR S\nINTEGER V\nA:=V\nA=:V\nA+V\nA-V\nT:=V\nX=:V\nRBUS\n", /* the MEM_MN table */
+        "SUBR S\nT:=-1\nA-3\nX:=5\nA+12\nRBUS\n",                      /* SAx and AAx */
+        "SUBR S\nA:=T\nA+T\nA-X\nRBUS\n",                              /* COPY and RADD/RSUB */
+        "SUBR S\nIF A=0 THEN EXIT FI\nRBUS\n",                         /* JUMP_FORM (C01) */
+        "SUBR S\nIF A=0 THEN A:=1 ELSE A:=2 FI\nRBUS\n",               /* ELSE (C02) */
+        "SUBR S\nIF A<T THEN EXIT FI\nRBUS\n",                         /* REL_FORM */
+        "SUBR S\nL1:\nX:=5\nGO L1\nRBUS\n",                            /* a label and GO */
+        "SUBR S\nA:=1\nRBUS\nSUBR S2\nA:=2\nRBUS\n",                   /* two SUBRs */
+    };
+    for (size_t i = 0; i < sizeof SRC / sizeof SRC[0]; i++)
+    {
+        npl_rev_result rv;
+        int same = round_trip(SRC[i], &rv);
+        CHECK(same, "form %zu does not round trip (%s)", i,
+              rv.refused ? rv.reason : "different MAC text");
+        CHECK(rv.lines_star == 0, "form %zu: %d lines written as * lines", i, rv.lines_star);
+        CHECK(rv.lines_npl > 0, "form %zu: no line reversed", i);
+        npl_rev_free(&rv);
+    }
+}
+
+/* A MAC line with no NPL form comes back as a `*` line, and the text still round trips. */
+static void test_star_line(void)
+{
+    npl_rev_result rv;
+    int same = round_trip("SUBR S\n*IOX 300\nA:=1\nRBUS\n", &rv);
+    CHECK(same, "IOX line does not round trip (%s)", rv.refused ? rv.reason : "different MAC text");
+    CHECK(rv.lines_star == 1, "IOX: %d * lines, want 1", rv.lines_star);
+    CHECK(rv.npl && strstr(rv.npl, "*IOX") != NULL, "IOX: no * line in the result");
+    npl_rev_free(&rv);
+}
+
+/* Text outside a SUBR is refused by name, never guessed. */
+static void test_refuse(void)
+{
+    npl_rev_result rv;
+    static const char MAC[] = "GARBAGE\n";
+    int rc = npl_reverse(MAC, sizeof MAC - 1, &rv);
+    CHECK(rc == 1 && rv.refused && rv.npl == NULL, "text outside a SUBR is not refused");
+    npl_rev_free(&rv);
+}
+
+#define MAXKINDS 32
+static void test_probes(void)
+{
+    char path[512];
+    size_t mlen = 0, olen = 0;
+    char *manifest, *open_list, *p;
+    int n_tried = 0, n_full = 0, n_part = 0, n_refused = 0, n_skip = 0;
+    long l_npl = 0, l_star = 0;
+    char kinds[MAXKINDS][48];
+    int kind_n[MAXKINDS];
+    int nk = 0;
+
+    snprintf(path, sizeof path, "%s/npl/probes/MANIFEST", NPL_TEST_DATA_DIR);
+    manifest = read_file(path, &mlen);
+    CHECK(manifest != NULL, "cannot read %s", path);
+    if (!manifest)
+    {
+        return;
+    }
+    snprintf(path, sizeof path, "%s/npl/probes/OPEN", NPL_TEST_DATA_DIR);
+    open_list = read_file(path, &olen);
+
+    for (p = manifest; *p;)
+    {
+        char name[64];
+        size_t k = 0, ml = 0, dl = 0;
+        char *mac, *diag;
+        while (*p && *p != '\n' && *p != '\r' && k < sizeof name - 1)
+        {
+            name[k++] = *p++;
+        }
+        name[k] = 0;
+        while (*p == '\n' || *p == '\r')
+        {
+            p++;
+        }
+        if (!k)
+        {
+            continue;
+        }
+        if (open_list)
+        {
+            /* a probe in OPEN: our compiler does not yet write the real compiler's text */
+            char *q = strstr(open_list, name);
+            if (q && (q == open_list || q[-1] == '\n') && (q[k] == '\n' || q[k] == '\r' || !q[k]))
+            {
+                n_skip++;
+                continue;
+            }
+        }
+        snprintf(path, sizeof path, "%s/npl/probes/%s.mac", NPL_TEST_DATA_DIR, name);
+        mac = read_file(path, &ml);
+        snprintf(path, sizeof path, "%s/npl/probes/%s.diag", NPL_TEST_DATA_DIR, name);
+        diag = read_file(path, &dl);
+        if (!mac || !diag || !strstr(diag, "\n0 ERRORS DETECTED"))
+        {
+            n_skip++; /* the real compiler found errors: no source to come back to */
+        }
+        else
+        {
+            npl_rev_result rv;
+            n_tried++;
+            if (npl_reverse(mac, ml, &rv) == 0)
+            {
+                npl_result b;
+                int same;
+                npl_compile(rv.npl, rv.npl_len, &b);
+                same = b.mac_len == ml && memcmp(b.mac, mac, ml) == 0;
+                CHECK(same, "%s: reversed text does not give the real MAC text", name);
+                npl_result_free(&b);
+                l_npl += rv.lines_npl;
+                l_star += rv.lines_star;
+                if (rv.lines_star == 0)
+                {
+                    n_full++;
+                }
+                else
+                {
+                    n_part++;
+                }
+            }
+            else
+            {
+                char kind[48];
+                size_t c = strcspn(rv.reason, ":");
+                int j;
+                n_refused++;
+                if (c >= sizeof kind)
+                {
+                    c = sizeof kind - 1;
+                }
+                memcpy(kind, rv.reason, c);
+                kind[c] = 0;
+                for (j = 0; j < nk && strcmp(kinds[j], kind); j++)
+                {
+                }
+                if (j == nk && nk < MAXKINDS)
+                {
+                    snprintf(kinds[nk], sizeof kinds[nk], "%s", kind);
+                    kind_n[nk++] = 0;
+                }
+                if (j < nk)
+                {
+                    kind_n[j]++;
+                }
+                if (getenv("NPLREV_VERBOSE"))
+                {
+                    printf("  refused %s: %s\n", name, rv.reason);
+                }
+            }
+            npl_rev_free(&rv);
+        }
+        free(mac);
+        free(diag);
+    }
+    printf("reverse: %d probes tried (%d skipped: errors or OPEN): %d all NPL, %d with * lines, %d "
+           "refused\n",
+           n_tried, n_skip, n_full, n_part, n_refused);
+    printf("reverse: in the reversed texts %ld MAC lines came back as NPL, %ld as * lines\n", l_npl,
+           l_star);
+    for (int j = 0; j < nk; j++)
+    {
+        printf("reverse: refused, %s: %d\n", kinds[j], kind_n[j]);
+    }
+    free(manifest);
+    free(open_list);
+}
+
+int main(void)
+{
+    test_forms();
+    test_star_line();
+    test_refuse();
+    test_probes();
+    printf("%d checks, %d failed\n", g_checks, g_fail);
+    return g_fail ? 1 : 0;
+}
