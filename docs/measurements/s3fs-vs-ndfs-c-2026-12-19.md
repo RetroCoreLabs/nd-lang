@@ -216,3 +216,21 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 | 69 | Modes 6-10B need a contiguous or allocated file (flag bit 4 or 5), else error 102B. FFILE 065747B-065765B | - | Missing |
 | 70 | Opening raises entry word 22B (open count, byte 36) and word 23B (byte 38) by one. SOFT 066531B-066534B | names them `current_open_count` / `total_open_count` (`object_entry.c` lines 104-105) but `ndfs_file_open` changes neither | Different |
 | 71 | A peripheral file (flag bit 1, not bit 0) opened with access code 0 is emptied (bytes-1 = -1); code 5 starts at the old end. SOFT 066355B-066513B | - | Missing |
+
+## Lane-2 run S3SP2: writing into a spooling file (2026-12-19)
+
+Command file `tools/image/lane2-commands/S3SP2.cmds`, user SYSTEM, private copy of the lane-2 base image. It follows
+the System Supervisor manual (ND-30.003.7 section 6.2.5): write to the printer's peripheral file, and SINTRAN copies
+the data onto an unused spooling file.
+
+| Step | Answer |
+|---|---|
+| SET-PERIPHERAL-FILE "S3-PRINT",5B; CREATE-NEW-VERSION S3-PRINT:;3 with 0 pages | accepted |
+| SPOOLING-PAGES-LEFT | 500 SPOOLING PAGES LEFT |
+| COPY-FILE S3-PRINT:,LIBRARY-MARKS:SYMB | NO SUCH LOGICAL UNIT |
+| SPOOLING-PAGES-LEFT | 500 SPOOLING PAGES LEFT |
+
+The pack's own (SYSTEM)LINE-PRINTER;1 also carries device 5B (flags 2, device word 5, read off the copy), so the
+peripheral file is right but this generated system has no device at logical unit 5B. The spooling write path (GPAGE
+with flag bit 2, the spooling page pool) cannot be reached on this machine until a printer device with spooling is
+present. Still NOT VALIDATED: GPAGE's spooling branch and close on a spooling file.

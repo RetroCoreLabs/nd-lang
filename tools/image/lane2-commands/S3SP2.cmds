@@ -1,0 +1,9 @@
+# S3SP2 (carving lane): write into a spooling file the way the System Supervisor manual (ND-30.003.7, section
+# 6.2.5) shows: write to the printer's peripheral file and SINTRAN copies the data onto an unused spooling file.
+# SPOOLING-PAGES-LEFT before and after shows the spooling page pool. ND_WORK_USER=SYSTEM. Private copy only.
+@|[:?] *$	20	SET-PERIPHERAL-FILE "S3-PRINT",5B
+@|[:?] *$	20	CREATE-NEW-VERSION S3-PRINT:;3
+@|[:?] *$	20	0
+@|[:?] *$	20	SPOOLING-PAGES-LEFT
+@|[:?] *$	60	COPY-FILE S3-PRINT:,LIBRARY-MARKS:SYMB
+@|[:?] *$	20	SPOOLING-PAGES-LEFT
