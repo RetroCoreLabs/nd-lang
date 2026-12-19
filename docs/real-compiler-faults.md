@@ -1845,3 +1845,17 @@ the ND-100 and the host refuse BIT by name.
   the element as for an INTEGER index.
 - **Ours:** copied on the ND-500 for this shape (src/planc/fe/lower.c, dims_index). A REAL index on any
   other array or of any other form, the ND-100 and the host stay refused by name.
+
+## CALL lines carry UNREASONABLE NO. OF OPERANDS in the listing but count as no diagnostic (ASP139, ASP140, 2026-12-19)
+
+- **Manual:** ND-05.009.4 (ND-500 Reference Manual), CALL: `CALL <<subr. addr.>>,<<no of arg/s/BY>>,
+  <arg1>,...`, opcode 0C3H; "When using CALL the address follows the instruction code in the following four
+  bytes"; "The ENTF and ENTFN instructions are followed by the address of the local data area" (ENTF 0DDH,
+  ENTFN 0DEH). RM ND-60.117.5 does not list the words PLANC-500 G takes after `$*`.
+- **Real PLANC-500 G** (gap list row 29 in docs/measurements/cross-compiler-gaps-2026-12-17.md): pre/ASP139
+  and pre/ASP140. `$* CALL n,m` and `$* CALLG n,m` have UNREASONABLE NO. OF OPERANDS behind their line in the
+  listing, yet the compile ends with 0 DIAGNOSTICS and the object is written. The first operand of CALL, ENTF
+  and ENTFN is written as the manual says, four bytes with no operand byte; a number there is four bytes too
+  (`ENTF 5` DD 00 00 00 05, `ENTF -3` DD FF FF FF FD, `CALL 5,m` C3 00 00 00 05 C4 ..), so `ENTF 5` names
+  address 5. The listing's disassembly of these lines is out of order and partly wrong (it is not the object).
+- **Ours:** copied on the ND-500 (src/planc/be-nd500/emit.c raw_plain_line); no message is given, as on G.

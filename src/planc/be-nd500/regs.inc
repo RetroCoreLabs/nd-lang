@@ -10982,6 +10982,18 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
          * (emit.c raw_long_written_line, probe ASP71), and the 1987 words (probe ASP51) */
         rawbuf raw;
         const char *bytes = raw_long_written_line(line, &raw);
+        int bad = 0;
+        if (!bytes)
+        {
+            /* RPHS n, CALL n,m, ENTD ...: the words of one name (emit.c raw_plain_line,
+             * probes ASP139, ASP140) */
+            bytes = raw_plain_line(line, &raw, &bad);
+            if (bad)
+            {
+                limit_hit("an operand of an inline assembly word of one name (RPHS, CALL, "
+                          "ENTD ...) of a kind that was not measured (BUGS.md A1)");
+            }
+        }
         if (bytes)
         {
             out(em, "%s", bytes);

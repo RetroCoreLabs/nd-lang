@@ -3813,6 +3813,51 @@ static void t_real_index(void)
     expect_program("REAL index", src, want, sizeof want / sizeof want[0]);
 }
 
+/* Inline assembly words of one name with operands (probes pre/ASP139 and pre/ASP140 on
+ * PLANC-500 G, gap list row 29): the opcode, then each operand, an INTEGER data-element as
+ * C4 and its address, a number as one byte, CD or CF; the first operand of CALL, ENTF and
+ * ENTFN has no operand byte and a number there is four bytes (docs/real-compiler-faults.md). */
+static void t_inline_plain_words(void)
+{
+    static const char src[] = "MODULE asp\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : n, m\n"
+                              "ROUTINE VOID, VOID : never\n"
+                              "$* RPHS n\n"
+                              "$* RPHS 70000\n"
+                              "$* CALL n,m\n"
+                              "$* ENTF -3\n"
+                              "$* ENTD\n"
+                              "$* PUPACKR n,5\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        .byte 0xff,0xf5,0xc4\n"
+                                       "        .long d_N\n"
+                                       "        .byte 0xff,0xf5,0xcf,0x00,0x01,0x11,0x70\n"
+                                       "        .byte 0xc3\n"
+                                       "        .long d_N\n"
+                                       "        .byte 0xc4\n"
+                                       "        .long d_M\n"
+                                       "        .byte 0xdd,0xff,0xff,0xff,0xfd\n"
+                                       "        .byte 0x9c\n"
+                                       "        .byte 0xfe,0x93,0xc4\n"
+                                       "        .long d_N\n"
+                                       "        .byte 0x05\n"};
+    /* expect_program passes when the compile gives no text; this case must compile */
+    char *as = compile("inline words of one name", src, sizeof src - 1, 1);
+    if (!as)
+    {
+        printf("    inline words of one name: not compiled\n");
+        ptest_failed_checks++;
+        return;
+    }
+    free(as);
+    expect_program("inline words of one name", src, want, sizeof want / sizeof want[0]);
+}
+
 /* INLINE with STANDARD in its heading, in either order (probes exp/QH05, exp/QH06 on
  * PLANC-500 G, gap list row 25). The QH05 and QH06 objects are equal byte for byte: the
  * body is expanded at the call, the constant stored as a value into a slot and read
@@ -4827,6 +4872,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.inline_standard", t_inline_standard},
     {"be_nd500.index_on_row", t_index_on_row},
     {"be_nd500.real_index", t_real_index},
+    {"be_nd500.inline_plain_words", t_inline_plain_words},
     {"be_nd500.incase_range_unknown_end", t_incase_range_unknown_end},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},

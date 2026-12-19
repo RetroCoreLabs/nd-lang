@@ -1,0 +1,19 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+ROUTINE VOID, VOID : never
+$* ENTF -3
+$* ENTF 100
+$* ENTF 70000
+$* CALL 5,m
+$* ENTFN 5,m
+$* ENTFN -3,m
+$* CALL n,5
+$* RPHS 100
+$* RPHS 70000
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

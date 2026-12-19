@@ -1056,13 +1056,16 @@ static const struct
  * REFERENCE(S) but "ENTD n" TOO MANY OPERANDS, "RPHS 8B,n" BAD NUMBER, "CALL zz,8B,n" ILLEGAL
  * REFERENCE(S) (ASP138). Measured with data-elements of the module and numbers; a mistake in an
  * operand beyond the most the word takes (but for ENTD), a register, a label or an empty
- * operand are refused by name. The forms taken are not built yet: the bytes are read in probe
- * ASP139 (CALL's operand is written without the operand byte, ENTF 5 as four bytes), not yet
- * written by the back end (BUGS.md A1). */
+ * operand are refused by name. Built (the back end writes the bytes, src/planc/be-nd500/emit.c
+ * raw_plain_line): every word with no, one or two operands, and CALL with two, each operand an
+ * INTEGER data-element or a number (probes ASP139 and ASP140, the real objects). CALL with
+ * three operands and the words of three and four (LCNTXT INIT ENTM PADD ...) are refused by
+ * name: their bytes are not measured (BUGS.md A1). */
 static int a5_plain_form(const a5_ctx *c, size_t row, const char *r)
 {
     const char *e = c->e;
     a5_operand op;
+    a5_operand ops[3];
     int k = 0;
     int rc;
     unsigned max = a5_plain_counts[row].max;
@@ -1108,6 +1111,10 @@ static int a5_plain_form(const a5_ctx *c, size_t row, const char *r)
         {
             return a5_message(c->p, c->t, PLANC_D_TOO_MANY_OPERANDS);
         }
+        if (k < 3)
+        {
+            ops[k] = op;
+        }
         k++;
         if (q >= e)
         {
@@ -1119,9 +1126,52 @@ static int a5_plain_form(const a5_ctx *c, size_t row, const char *r)
     {
         return a5_message(c->p, c->t, PLANC_D_MISSING_OPERANDS);
     }
-    return a5_refused(c->p, c->t,
-                      "an inline assembly word of one name with operands (RPHS, CALL, ENTD ...): "
-                      "the bytes are measured, not built (BUGS.md A1)");
+    /* built: the words of no, one and two operands, CALL with two (ASP139, ASP140) */
+    if (k > 2 ||
+        (a5_plain_counts[row].max > 2 && strcmp(a5_plain_counts[row].word, "CALL") != 0))
+    {
+        return a5_refused(c->p, c->t,
+                          "an inline assembly word of one name with three or more operands "
+                          "(CALL n,m,k, LCNTXT, INIT, ENTM, PADD ...): the bytes are not "
+                          "measured (BUGS.md A1)");
+    }
+    {
+        char buf[96];
+        size_t at = 0;
+        size_t i;
+        int names = 0;
+        int j;
+        const char *w = a5_plain_counts[row].word;
+        for (i = 0; w[i] && at + 1 < sizeof buf; i++)
+        {
+            buf[at++] = (char)(w[i] | 0x20);
+        }
+        buf[at] = 0;
+        for (j = 0; j < k; j++)
+        {
+            /* an INTEGER data-element or a number: the kinds measured (ASP139, ASP140) */
+            if (ops[j].kind == A5_NAME &&
+                (!ops[j].sym || !ops[j].sym->type || ops[j].sym->type->kind != TY_INTEGER))
+            {
+                return a5_refused(c->p, c->t,
+                                  "an inline assembly word of one name with an operand that is "
+                                  "not an INTEGER data-element or a number: not measured "
+                                  "(BUGS.md A1)");
+            }
+            if (ops[j].kind == A5_NAME)
+            {
+                names++;
+                at += (size_t)snprintf(buf + at, sizeof buf - at, "%s%%%d", j ? "," : " ", names);
+            }
+            else
+            {
+                at += (size_t)snprintf(buf + at, sizeof buf - at, "%s%s", j ? "," : " ",
+                                       ops[j].text);
+            }
+        }
+        add(c->p, c->line, a5_node(c->p, buf, ops, k));
+    }
+    return 0;
 }
 
 /* One instruction [s, e) of the line. Returns 0 (taken), 1 (message) or 2 (refused). */

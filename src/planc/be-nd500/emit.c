@@ -951,6 +951,144 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
     return r->text;
 }
 
+/*
+ * THE INLINE ASSEMBLY WORDS OF ONE NAME WITH OPERANDS, AS BYTES ("rphs d_N", "call d_N,$5",
+ * "entd"; src/planc/fe/asm500.inc a5_plain_form)
+ *
+ * Rule: the opcode (one or two bytes), then each operand in order: an INTEGER data-element of
+ *   the module as C4 and its address (.long), a number as raw_number writes it (05, CD 64,
+ *   CF 00 01 11 70). The first operand of CALL, ENTF and ENTFN is written with no operand
+ *   byte: the address alone, or a number as four bytes ("ENTF 5" DD 00 00 00 05, "ENTF -3"
+ *   DD FF FF FF FD, "CALL 5,m" C3 00 00 00 05 C4 ..). nd500-as is not used for these.
+ * Opcodes (read from the real object): RPHS FF F5, WPHS FF F4, SREGBL FF F7, LREGBL FF F6,
+ *   SCNTXT FF F9, JUMPS B9, SVERS FF FB, SCPUNO FF FC, JUMPG B4, CALL C3, CALLG B5, ENTD 9C,
+ *   ENTS B8, ENTF DD, ENTSN BA, ENTFN DE, ENTT BC, ENTB BD, FREEB FD B6, SETE FD 39,
+ *   CLTE FD 3A, PSHIFT FE B2, PSHIFTR FE 87, PCOMP FE B3, PPACK FE B5, PPACKR FE 92,
+ *   PUPACK FE B6, PUPACKR FE 93.
+ * Evidence: probes tests/oracle/pre ASP139 (every word with "n", "5", "n,m" or nothing) and
+ *   ASP140 (ENTF -3, 100, 70000; CALL 5,m; ENTFN 5,m and -3,m; CALL n,5; RPHS 100 and
+ *   70000), the real objects in tests/bytes/golden, matched byte for byte by bytes_nd500.
+ * Limit: any other operand (a local, a parameter, a register, an indexed place) stops the
+ *   compile by name (*bad = 1); the front end refuses three operands and other types.
+ */
+static const char *raw_plain_line(const char *line, rawbuf *r, int *bad)
+{
+    static const struct
+    {
+        const char *word;
+        unsigned char op[2];
+        int nop;  /* opcode bytes */
+        int nops; /* operands */
+        int bare; /* 1: the first operand has no operand byte, a number is four bytes */
+    } rows[] = {
+        {"rphs", {0xFF, 0xF5}, 2, 1, 0},    {"wphs", {0xFF, 0xF4}, 2, 1, 0},
+        {"sregbl", {0xFF, 0xF7}, 2, 2, 0},  {"lregbl", {0xFF, 0xF6}, 2, 2, 0},
+        {"scntxt", {0xFF, 0xF9}, 2, 2, 0},  {"jumps", {0xB9, 0}, 1, 1, 0},
+        {"svers", {0xFF, 0xFB}, 2, 1, 0},   {"scpuno", {0xFF, 0xFC}, 2, 1, 0},
+        {"jumpg", {0xB4, 0}, 1, 1, 0},      {"call", {0xC3, 0}, 1, 2, 1},
+        {"callg", {0xB5, 0}, 1, 2, 0},      {"entd", {0x9C, 0}, 1, 0, 0},
+        {"ents", {0xB8, 0}, 1, 1, 0},       {"entf", {0xDD, 0}, 1, 1, 1},
+        {"entsn", {0xBA, 0}, 1, 2, 0},      {"entfn", {0xDE, 0}, 1, 2, 1},
+        {"entt", {0xBC, 0}, 1, 2, 0},       {"entb", {0xBD, 0}, 1, 1, 0},
+        {"freeb", {0xFD, 0xB6}, 2, 2, 0},   {"sete", {0xFD, 0x39}, 2, 1, 0},
+        {"clte", {0xFD, 0x3A}, 2, 1, 0},    {"pshift", {0xFE, 0xB2}, 2, 2, 0},
+        {"pshiftr", {0xFE, 0x87}, 2, 2, 0}, {"pcomp", {0xFE, 0xB3}, 2, 2, 0},
+        {"ppack", {0xFE, 0xB5}, 2, 2, 0},   {"ppackr", {0xFE, 0x92}, 2, 2, 0},
+        {"pupack", {0xFE, 0xB6}, 2, 2, 0},  {"pupackr", {0xFE, 0x93}, 2, 2, 0}};
+    char buf[256];
+    char *ops[2];
+    char *w;
+    char *p;
+    int n = 0;
+    size_t i;
+    int k;
+
+    *bad = 0;
+    r->len = 0;
+    r->npend = 0;
+    r->text[0] = 0;
+    if (strlen(line) >= sizeof buf)
+    {
+        return NULL;
+    }
+    snprintf(buf, sizeof buf, "%s", line);
+    w = buf;
+    while (*w == ' ')
+    {
+        w++;
+    }
+    p = strchr(w, ' ');
+    if (p)
+    {
+        *p++ = 0;
+    }
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        if (strcmp(rows[i].word, w) == 0)
+        {
+            break;
+        }
+    }
+    if (i == sizeof rows / sizeof rows[0])
+    {
+        return NULL;
+    }
+    while (p && n < 2)
+    {
+        ops[n++] = p;
+        p = strchr(p, ',');
+        if (p)
+        {
+            *p++ = 0;
+        }
+    }
+    if (p || n != rows[i].nops)
+    {
+        *bad = 1;
+        return NULL;
+    }
+    raw_byte(r, rows[i].op[0]);
+    if (rows[i].nop == 2)
+    {
+        raw_byte(r, rows[i].op[1]);
+    }
+    for (k = 0; k < n; k++)
+    {
+        const char *o = ops[k];
+        if (strncmp(o, "d_", 2) == 0 && strpbrk(o, "()+-") == NULL)
+        {
+            if (!(k == 0 && rows[i].bare))
+            {
+                raw_byte(r, 0xC4u);
+            }
+            raw_long(r, o);
+        }
+        else if (o[0] == '$' && k == 0 && rows[i].bare)
+        {
+            char *end = NULL;
+            long v = strtol(o + 1, &end, 10);
+            uint32_t u = (uint32_t)v;
+            if (end == o + 1 || (*end != 0 && strcmp(end, ":h") != 0 && strcmp(end, ":w") != 0) ||
+                v < INT32_MIN || v > INT32_MAX)
+            {
+                *bad = 1;
+                return NULL;
+            }
+            raw_byte(r, u >> 24);
+            raw_byte(r, (u >> 16) & 0xFFu);
+            raw_byte(r, (u >> 8) & 0xFFu);
+            raw_byte(r, u & 0xFFu);
+        }
+        else if (o[0] != '$' || !raw_number(r, o))
+        {
+            *bad = 1;
+            return NULL;
+        }
+    }
+    raw_flush(r);
+    return r->text;
+}
+
 /* 1 when the line names a temporary of the frame by its offset while the body is written
  * ("b.N" with N from TEMP_VIRTUAL up). */
 static int d8_line_has_temp(const char *line)

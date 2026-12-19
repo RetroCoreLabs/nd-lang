@@ -9089,3 +9089,10 @@ W SET1 R.60B; ...`) and calls the library: `W1 := +1000002B; CALL #MOVF,0B`. Our
 kind of array or this number of indexes", "a store of a single value into a whole array that is not BYTES").
 Needs: B33's word row move, a row of three dimensions, and the #MOVF call with the two-dimension descriptors.
 QL14 stays off tests/bytes/MATCH until then. Built in the same row: an index on one row, `t(2) (3)` (QF10 equal).
+
+A1, gap list row 29 (2026-12-19): the inline assembly words of one name are built on the ND-500 with no, one
+or two operands (and CALL with two), each operand an INTEGER data-element of the module or a number (probes
+pre/ASP139, pre/ASP140 equal G's objects). Still refused by name, bytes not measured: CALL with three operands
+and the words of three and four (LCNTXT, INIT, ENTM, PADD, PMPY, PADDR, PSUB, PSUBR, PMPYR); an operand of
+another type; a local, parameter, register or indexed operand (the back end stops by name); the ND-100 and the
+host.
