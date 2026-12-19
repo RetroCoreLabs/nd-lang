@@ -612,10 +612,16 @@ def cmd_run(manifest, fallback_path):
             items.append((f[0], f[1].split(), f[2].split(), f[3].split(), f[4].split(),
                           f[5] == "1", f[6] if len(f) > 6 else ""))
     t0 = time.time()
-    why = make_root(root)
     fb_lines = []
     for idx, item in enumerate(items):
         name = item[1][0]
+        # A fresh root for every item, as the SINTRAN lane starts each item on a fresh copy of the
+        # pack. One root for a whole batch kept every item's PLNC, BRF, LIST and PROG in SYSTEM; the
+        # pack's SYSTEM holds 253 files in one object block of 256 entries, so from the fourth new
+        # file on every create stopped with 077B ATTEMPT TO CREATE TOO MANY FILES (ndmonlib's
+        # object-block rule, ndmonlib docs/users-json.md "ndfs.object_blocks"; measured 2026-12-19,
+        # 1517 of 1517 shell loads of e2e_nd100 fell back to SINTRAN).
+        why = make_root(root)
         if why:
             fb = {"reason": why, "step": "set-up", "call": "-", "stop": "-"}
         else:
