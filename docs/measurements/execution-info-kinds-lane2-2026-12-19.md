@@ -35,3 +35,41 @@ terminal printed 143B `0 1 1 0` and 16B `S 020040` for devices 0, 1 and 1, `S 0`
 ndmonlib 8d425b5 (YAML NDInsight 9634c56c): 143B for an RT program and for a MODE job with the terminal as output; 16B
 device 0 in an RT program (33B) and devices 0 and 1 in a batch job (240B). 143B in a batch job and in a MODE job with a
 file as output stop by name (ndmonlib BUGS M169). Not measured: an RT program started by another user, the ND-500 forms.
+
+## 4. A MODE job with a file as output, and MODE inside a batch job (2026-12-19, second run)
+
+Same probe and pack, as SYSTEM. `MODE MJOB:MODE,MOUT:SYMB,` at the console (MOUT made first with CREATE-FILE), then a
+batch job `@ENTER SYSTEM,,,`, `@PMEXA`, `@MODE MJOB:MODE,MOU2:SYMB,`, `@PMEXA` with output BOUT. What the files held:
+
+| Where | 143B: A D T X | 16B: 0, 1, 47B, 143B's D |
+|---|---|---|
+| MODE at the console, output MOUT | 2 102 101 0 | S 0, S 0, S 0, N 2 |
+| batch job, first PMEXA | 1 102 101 0 | N 240, N 240, S 0, N 2 |
+| MODE inside the batch job, output MOU2 | 1 104 103 0 | N 240, N 240, S 0, N 2 |
+| batch job, PMEXA after that MODE ended | 1 102 101 0 | N 240, N 240, S 0, N 2 |
+
+So 143B gives T = the file the job's commands come from (RIFIL) and D = the file its output goes to (ROFIL), the
+terminal's number when that is the terminal; A is 1 for as long as a batch job runs, also inside a MODE it starts
+(B-103 stays 1), and 2 in a MODE job at a terminal. The numbers are the job's open files in the order they were
+opened: the batch input 101B, the batch output 102B, the inner MODE's input 103B and output 104B (100B is the
+terminal scratch file in every case seen). 16B of devices 0 and 1 is 240B everywhere in a batch job.
+
+## 5. Design: how ndmonlib keeps the batch input (before building)
+
+Today `mon_batch.c` opens the batch-input file, reads it whole into memory and closes it; the job reads the bytes
+(`mon_mode_begin_batch`, RIFIL = a private mark, no number). Then it opens the output file, which takes the lowest
+free number. That gives no number for T, and gives the output the number the input had.
+
+Change:
+1. `take_entry` keeps the batch-input file open after reading it whole and keeps its number (`in_file`); the bytes
+   are still read from memory as now. The output file is opened after it, so it takes the next number, as on lane 2.
+2. `mon_mode_begin_batch` takes the input file's number too; the job state keeps it, and `mon_mode_job_files`
+   gives it as RIFIL instead of the private mark. Nothing else reads it.
+3. The input file is closed where the output file is closed (the batch end), and on every error path after
+   `take_entry` that closes the output today.
+4. 143B: A 1 while a batch job runs (also in an inner MODE), 2 in a MODE job at a terminal; T RIFIL, D ROFIL, each
+   the terminal's number when it is the terminal; X the index as before.
+
+What it changes: the batch-input file is open (one more entry in the session's file table) while the job runs,
+as on SINTRAN III. Not measured: whether a program in the batch job can read or close file 101B itself, so a 43B
+or a read of the batch input's number by a program stays as any open file answers.
