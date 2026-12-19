@@ -143,6 +143,24 @@ So:
 - the pages came in falling order in these runs (43246B, 43245B, 43244B, then 43243B). How SINTRAN picks a free page
   is for the carving lane's page-allocation write-up; these four pages are only what this pack gave.
 
+## 5c. SINTRAN III K: the same placement (OBGK1)
+
+OBGK1 (tools/image/lane2-commands/OBGK1.cmds) ran on a private copy of nd100x's BIGDISK0-K-100.IMG, which boots
+`SINTRAN III - VSX/500 K`. SYSTEM had 253 files; KF001-KF003 filled block 0, GIVE-OBJECT-BLOCKS SYSTEM,1, then KF004.
+
+| | object file | sub-index slot 4 (index page 43236B) |
+|---|---|---|
+| before | sub-indexed at 43237B; sub-index slots 0 and 4 in use | slots 64-71 in use (user 8, BIGMAN, block 1), user 0 none |
+| after | the same | **slot 0 = page 16550** (user 0, block 1, first page) |
+
+So on K, block 1 of user 0 is at object-file page 2048 (sub-index slot 4, index slot 0), with users 64, 128 and 192
+absent (the pack has 14 users) and groups 1-3 left empty: the same as L and the carve's `b*2048 + u*8`. The pack as
+shipped also has user 8's block 1 at pages 2112-2119 (sub-index slot 4, slots 64-71), the same formula.
+This contradicts norskdata-ndfs `docs/NDFS-OBJECT-BLOCKS-SPEC.md` section 6.1, which records user 8's block 1 in
+group 2, then group 3, on a K pack with 201 users. That sequence was not run again here (it needs 201 users).
+SYSTEM's files went 253 -> 257 and its pages in use 16007 -> 16014 (data, and pages this table does not show, not
+split out).
+
 ## 6. Still to measure
 
 - A file deleted from the middle of a block whose page has other entries (is the page kept?). DELETE of the last

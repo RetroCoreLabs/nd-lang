@@ -1,0 +1,10 @@
+# OBGK1: on a copy of nd100x's BIGDISK0-K-100.IMG (SINTRAN III K; SYSTEM has 253 files, 3 short of a full block 0):
+# KF001..KF003 fill block 0, GIVE-OBJECT-BLOCKS SYSTEM,1, then KF004 is the first file of SYSTEM's block 1. Where its
+# object-file page goes: the K-pack record in norskdata-ndfs docs/NDFS-OBJECT-BLOCKS-SPEC.md section 6.1 against the L
+# formula b*2048 + u*8 (gap row 9 of docs/measurements/s3fs-vs-ndfs-c-2026-12-19.md). ND_WORK_USER=SYSTEM,
+# ND_BASE_IMAGE=the K pack.
+@|[:?] *$	20	CREATE-FILE KF001:DATA,0
+@|[:?] *$	20	CREATE-FILE KF002:DATA,0
+@|[:?] *$	20	CREATE-FILE KF003:DATA,0
+@|[:?] *$	20	GIVE-OBJECT-BLOCKS SYSTEM,1
+@|[:?] *$	20	CREATE-FILE KF004:DATA,0
