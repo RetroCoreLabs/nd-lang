@@ -7,25 +7,107 @@
   "count": 908
  },
  "prelude": {
-  "mode": "symbol",
+  "mode": "uses",
+  "open_as": "default",
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7174
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 11801
+  "diagnostic_lines": 5763,
+  "error_records": 5573,
+  "units_with_no_errors": 4,
+  "routines": 1011,
+  "routines_clean": 748
  },
+ "prelude_kinds": {
+  "read": 4117,
+  "mark": 636,
+  "unused": 2027,
+  "none": 927,
+  "disp": 1155,
+  "store": 1196,
+  "symbol": 612,
+  "conflict": 13
+ },
+ "prelude_conflicts": [
+  {
+   "unit": "U02",
+   "name": "SLOCK",
+   "why": "call/go and read; no value in the symbol list"
+  },
+  {
+   "unit": "U02",
+   "name": "M1MEX",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U20",
+   "name": "STUPR",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U21",
+   "name": "RET",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U26",
+   "name": "ERRFA",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U31",
+   "name": "ERRFA",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U33",
+   "name": "RETST",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U43",
+   "name": "WT11",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "J13",
+   "name": "CXRBP",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "J13",
+   "name": "CHDL1",
+   "why": "call/go and read; no value in the symbol list"
+  },
+  {
+   "unit": "J13",
+   "name": "CXRBG",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "J13",
+   "name": "CHDL2",
+   "why": "call/go and read; no value in the symbol list"
+  },
+  {
+   "unit": "J14",
+   "name": "ERRFA",
+   "why": "call/go and read"
+  }
+ ],
  "counts": {
   "routines": 1039,
-  "source": 10,
-  "none_no_label": 737,
-  "none_words_differ": 290,
+  "source": 21,
+  "none_no_label": 736,
+  "none_words_differ": 280,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 354,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 53
+  "a word differs": 333,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 51
  },
  "routines": [
   {
@@ -37,13 +119,13 @@
    "kind": "source",
    "file": "RP-P2-MSYSU.NPL",
    "first_line": 641,
-   "last_line": 661,
+   "last_line": 659,
    "source_version": "L",
    "unit": "U38",
    "check": {
     "label": "R1USR",
-    "words_compared": 21,
-    "words_equal": 21,
+    "words_compared": 19,
+    "words_equal": 19,
     "address_words": [],
     "how": "our npl+mac words from label R1USR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
@@ -156,14 +238,6 @@
      "addresses": [
       "135472"
      ]
-    },
-    {
-     "line": 661,
-     "text": "  RBUS",
-     "addresses": [
-      "135473",
-      "135474"
-     ]
     }
    ]
   },
@@ -176,13 +250,13 @@
    "kind": "source",
    "file": "RP-P2-MSYSU.NPL",
    "first_line": 655,
-   "last_line": 661,
+   "last_line": 659,
    "source_version": "L",
    "unit": "U38",
    "check": {
     "label": "W1USR",
-    "words_compared": 9,
-    "words_equal": 9,
+    "words_compared": 7,
+    "words_equal": 7,
     "address_words": [],
     "how": "our npl+mac words from label W1USR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
@@ -222,14 +296,6 @@
      "text": "         GO HOME",
      "addresses": [
       "135472"
-     ]
-    },
-    {
-     "line": 661,
-     "text": "  RBUS",
-     "addresses": [
-      "135473",
-      "135474"
      ]
     }
    ]
@@ -428,6 +494,135 @@
    ]
   },
   {
+   "start": "116765",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "BTRAC",
+    "CREME",
+    "DTRAC"
+   ],
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 198,
+   "last_line": 207,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CREME",
+    "words_compared": 34,
+    "words_equal": 32,
+    "address_words": [
+     {
+      "offset": 32,
+      "target": "GETPO",
+      "value": "116471"
+     },
+     {
+      "offset": 33,
+      "target": "WRMHE",
+      "value": "116725"
+     }
+    ],
+    "how": "our npl+mac words from label CREME to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 198,
+     "text": "  CREMES: A=:AREG:=L=:\"LREG\"; T=:TREG",
+     "addresses": [
+      "116765",
+      "116766",
+      "116767",
+      "116770"
+     ]
+    },
+    {
+     "line": 199,
+     "text": "         IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI          % NO BUFFER",
+     "addresses": [
+      "116771",
+      "116772",
+      "116773",
+      "116774"
+     ]
+    },
+    {
+     "line": 200,
+     "text": "         T:=TREG                                             % GET REQUIRED IFIELD SIZE",
+     "addresses": [
+      "116775"
+     ]
+    },
+    {
+     "line": 201,
+     "text": "         IF TDBTPT BIT \"0\" THEN T+3 ELSE T+2 FI              % ODD OR EVEN START IN BUFFER",
+     "addresses": [
+      "116776",
+      "116777",
+      "117000",
+      "117001",
+      "117002",
+      "117003"
+     ]
+    },
+    {
+     "line": 202,
+     "text": "         IF REMSIZ<T THEN A:=2; GO LREG FI                   % NOT ENOUGH SPACE",
+     "addresses": [
+      "117004",
+      "117005",
+      "117006",
+      "117007",
+      "117010"
+     ]
+    },
+    {
+     "line": 203,
+     "text": "         AREG SHZ 10; CALL WRMHEAD                           % WRITE MESSAGE HEADER",
+     "addresses": [
+      "117011",
+      "117012",
+      "117013"
+     ]
+    },
+    {
+     "line": 204,
+     "text": "         TDBTPT-1=:NOBDIS; AREG=:CURMES                      % UPDATE MESSAGE INFO",
+     "addresses": [
+      "117014",
+      "117015",
+      "117016",
+      "117017",
+      "117020"
+     ]
+    },
+    {
+     "line": 205,
+     "text": "         MIN \"LREG\"; GO LREG",
+     "addresses": [
+      "117021",
+      "117022"
+     ]
+    },
+    {
+     "line": 206,
+     "text": "  NOPOL: A:=1; GO LREG",
+     "addresses": [
+      "117023",
+      "117024"
+     ]
+    },
+    {
+     "line": 207,
+     "text": "  RBUS",
+     "addresses": [
+      "117025",
+      "117026"
+     ]
+    }
+   ]
+  },
+  {
    "start": "117724",
    "segment": "025-S3IRPIT",
    "names": [
@@ -475,62 +670,13 @@
    ]
   },
   {
-   "start": "024205",
-   "segment": "resident SINTRAN-M-DATA_commoncode",
-   "names": [
-    "5CONO"
-   ],
-   "kind": "source",
-   "file": "CC-P2-N500.NPL",
-   "first_line": 203,
-   "last_line": 204,
-   "source_version": "L",
-   "unit": "U04",
-   "check": {
-    "label": "5CONO",
-    "words_compared": 4,
-    "words_equal": 2,
-    "address_words": [
-     {
-      "offset": 2,
-      "target": "CALLR",
-      "value": "024001"
-     },
-     {
-      "offset": 3,
-      "target": "FSEMA",
-      "value": "023615"
-     }
-    ],
-    "how": "our npl+mac words from label 5CONO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 203,
-     "text": "  5CONOMD:    T:=05CONOMD;     GO CALLROUT",
-     "addresses": [
-      "024205",
-      "024206"
-     ]
-    },
-    {
-     "line": 204,
-     "text": "  RBUS",
-     "addresses": [
-      "024207",
-      "024210"
-     ]
-    }
-   ]
-  },
-  {
    "start": "105322",
    "segment": "006-S3FS",
    "names": [
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3077 words): word 0 at 105322: ours 055154, image 174020"
+   "why": "label RDISK in U30 (3525 words): word 0 at 105322: ours 055156, image 174020"
   },
   {
    "start": "105324",
@@ -539,7 +685,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3077 words): word 0 at 105324: ours 055154, image 174220"
+   "why": "label WDISK in U30 (3525 words): word 0 at 105324: ours 055156, image 174220"
   },
   {
    "start": "044117",
@@ -549,7 +695,7 @@
     "PL006"
    ],
    "kind": "none",
-   "why": "label PL006 in U30 (3198 words): word 0 at 044117: ours 001100, image 135050"
+   "why": "label PL006 in U30 (3655 words): word 0 at 044117: ours 001105, image 135050"
   },
   {
    "start": "033002",

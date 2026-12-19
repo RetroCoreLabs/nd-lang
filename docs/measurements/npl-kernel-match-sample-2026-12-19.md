@@ -209,9 +209,112 @@ The same prelude for other tools: the tool writes the unit text it compiles into
 can make the same text with `rewrite_prelude(lines, "symbol", parse_symbol_list(...),
 set(parse_marks(...)))` from `tools/npl/kernel-match.py`.
 
+## Fourth run: each stand-in declared as the kind its uses need (2026-12-20)
+
+Mode `--prelude uses`. For each stand-in name the tool reads how the unit uses it, from the tokens of
+our npl's own lexer (`npl --tokens`), and declares it in the one form that accepts those uses, with
+the version's value from SYMBOL-1-LIST. The rules, each in `tools/npl/kernel-match.py`
+(`name_uses`, `choose_kind`, `uses_prelude`) with its source:
+
+| Use in the unit | Form written on the stand-in's line | Source |
+|---|---|---|
+| after a period (`X.TYPRING`, `B.NAME`, `VAR.NAME`) | `DISP v; INTEGER NAME; PSID` (NAME=v) | npl.c chain after a period: only a DISP variable, any other name ERROR IN EXPR (measured K01, K11-K14, Y59); ND-60.047.03 3.1.2.2 |
+| the same name also read or stored plainly | still the DISP variable (LDA NAME,B / STA NAME,B) | ND-60.047.03 3.1.2 and the Disp example (`M1 * M2 =: RES` is `LDA M1,B ... STA RES,B`) |
+| operand of BIT, NBIT, SHZ, SH, SHR, SHL, BONE, BZERO, STEP | `SYMBOL NAME=v` | stmt.inc bit test and FOR STEP, expr.inc shift/bit words: the operand must be a constant (measured U20, U37) |
+| after CALL only | no declaration (empty line) | stmt.inc do_go_call: CALL of a name not seen is an entry, JPL I (NAME (measured T07); CALL of an INTEGER is ILL. OPERATION (U02 CALL 9FLER) |
+| after GO (or GO FAR) only | no declaration | do_go_call: a name not seen becomes a label, JMP NAME |
+| loaded or stored by AD / TAD (`AD:=NAME`, `AD=:X.NAME`) | DOUBLE / REAL instead of INTEGER (also inside the DISP) | npl.h npl_reg_words: AD needs 2 words, TAD 3 (our REAL is 3 words); AD:=INTEGER is ILL. OPERATION (U06 CADRG) |
+| inside a `"..."` quote | needs no kind | npl.c quote expression: a name not seen is an address MAC resolves (measured U05) |
+
+The uses do NOT decide two cases, and the page says what was written for them:
+
+- **stored (with or without reads), no field, no constant use**: a global variable and a DISP variable
+  both compile. Written: `INTEGER NAME` with its MAC word `NAME=*;0` changed to `NAME=v` (the
+  run-3 `value` form). NOT proved.
+- **read only**, and names with no use outside quotes: a constant, a global and a DISP variable all
+  compile. Written: `SYMBOL NAME=v` (the run-3 form). A read-only name loaded by AD/TAD gets the
+  global DOUBLE/REAL form instead (a SYMBOL is one value). NOT proved.
+
+Both choices were measured against the other one (`--open-as disp`: every undecided name a DISP
+variable). Linked with `--open-as disp`: K05 7, L07 8, M06 8, against 10, 20, 21 below, so the run
+keeps the forms above. The link rule is unchanged (label AND every word equal), so a wrong form can
+only fail to link.
+
+A name with no value in the list keeps `INTEGER NAME` (no value is made up); the reason is in the
+prelude file. Library marks keep their empty line (third run).
+
+Kinds given, counted per unit and name (L07; K05 and M06 differ only in read/unused/mark, because
+the lists and marks differ): read only 4155, unused 2083, DISP field 1155, stored 1196, SYMBOL
+(constant use) 612, no declaration (call/go) 927, mark 542, conflict 13.
+
+**Conflicts (13, the same in all three versions): a name both called or jumped to and read.** The
+tool keeps the run-3 form for them and lists them in `prelude_conflicts` of each match file:
+CHDL1, CHDL2, CXRBG, CXRBP (J13), ERRFA (J14, U26, U31), M1MEX (U02), SLOCK (U02), RET (U21), RETST
+(U33), STUPR (U20), WT11 (U43). CHDL1, CHDL2 and SLOCK have no value in the list. No name was found
+used both as a field and as a constant.
+
+Results (before = the third run, mode `symbol`, run again with the same build for the new columns):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 4 | 10 | 10 | 20 | 10 | 21 |
+| label found, words not equal | 296 | 291 | 279 | 270 | 290 | 280 |
+| no label | 775 | 774 | 726 | 725 | 737 | 736 |
+| image not loaded | 2 | 2 | 2 | 2 | 2 | 2 |
+| units with no error (of 70) | 2 | 3 | 2 | 4 | 2 | 4 |
+| npl diagnostic lines, all 70 units | 12000 | 6955 | 11804 | 5759 | 11801 | 5763 |
+| errors (from `--messages=json`) | 11810 | 6765 | 11614 | 5569 | 11611 | 5573 |
+| routines with no error in their own lines (of 1011) | 409 | 664 | 408 | 749 | 408 | 748 |
+
+- "units with no diagnostics" in the earlier runs counted units with an empty console text; that is
+  never empty (the console always ends with `END OF COMPILATION` and the error count), so it was 0
+  in every run. The row above counts units whose compile has zero error records.
+- Routines here are the `SUBR ... RBUS` bodies found in the unit text (line starting SUBR to the
+  next line starting RBUS): 1011. The reverse-NPL page counts 734 routines from the compiler's
+  symbol records; the two counts are not the same thing and are not compared.
+- No routine linked in the third run is lost.
+
+New links (words compared, of them address words allowed by rule 3; all source version L):
+
+| Routine | K05 | L07 | M06 | Source | Lines | Words |
+|---|---|---|---|---|---|---|
+| CRHEE | 102770 | 116374 | 117125 | RP-P2-TAD.NPL | 263-272 | 35, 2 |
+| CRHEO | 103036 | 116442 | 117173 | RP-P2-TAD.NPL | 293-303 | 39, 1 |
+| SNDRE | 106057 | 121640 | 122356 | RP-P2-TAD.NPL | 1161-1201 | 109, 5 |
+| MOVIT (K05 also MODE) | 102407 | 116001 | 116532 | RP-P2-TAD.NPL | 64-69 | 21, 1 |
+| ZDALT | 022162 | 021575 | 023255 | CC-P2-COMMON.NPL | 860-866 | 16, 0 |
+| VSXGE | 006101 | - | - | XC-P2-1.NPL | 10-17 | 22, 0 |
+| SNDRF | - | 121511 | 122227 | RP-P2-TAD.NPL | 1115-1147 | 86, 6 |
+| ACT5C/CREME (M06 BTRAC/CREME/DTRAC) | - | 116234 | 116765 | RP-P2-TAD.NPL | 198-207 | 34, 2 |
+| DMSWQ | - | 151057 | 153374 | MP-P2-DIMIR.NPL | 421-427 | 16, 0 |
+| 5XACT | - | 132426 | 133236 | MP-P2-N500.NPL | 44-47 | 10, 1 |
+| IACT5 | - | 022514 | 024152 | CC-P2-N500.NPL | 188-204 | 31, 2 |
+| ACTRD/NNJ01 | - | - | 024154 | CC-P2-N500.NPL | 191-204 | 29, 2 |
+
+What still stops most units (L07, error records by text, NOT analysed): ILL. STATEMENT 2375 (first
+one: U01 line 496 `STGPA=*`), ERROR IN DATA EXPR 346 (first: U01 line 560, a line holding `"`),
+ILL. ELSE/FI/OD 340, ERROR IN ELEMENT 208 (first: J01 line 573 `)MCDEF DFFLD $NUM`), DOUBLE DEF
+-SGMAD- 66 and -SGLEN- 65 (J04 lines 735-736, MAC-style lines that define and kill these names).
+
+### The prelude for other tools
+
+`npl-kernel-match-2026-12-19/prelude-<v>.json` (K05, L07, M06; about 370 KB each), one JSON object:
+
+    {"version": ..., "generator": "tools/npl/kernel-match.py --prelude uses", "format": ...,
+     "units": {"U01": {"lines": [...], "kinds": {"NAME": "disp", ...}}, ...}}
+
+`lines` replaces the unit's first `len(lines)` lines (its stand-in lines), one for one; an empty
+string is an empty line, so the line numbers of the unit do not move. `kinds` gives each stand-in's
+kind: disp, symbol, none, store, read, unused, mark, conflict. One more step is needed to get the
+same MAC text as the matcher: for a `store` name (and a wide read) with a value, the MAC line
+`NAME=*;0` (or `;0;0`, `;0;0;0`) becomes `NAME=octal` (`rewrite_mac`); the NPL text alone does not
+carry that value.
+
 ## Files
 
-The files hold the third run (mode `symbol`, with marks); earlier runs' files are in git history.
+The files hold the fourth run (mode `uses`, with marks); earlier runs' files are in git history.
+`prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
+the kinds and the conflicts.
 `prelude` in each file names the mode and list, `units_compiled` the diagnostic count.
 
 - `npl-kernel-match-2026-12-19/sample-K05.json`, `sample-L07.json`, `sample-M06.json`: 10 routines
@@ -227,13 +330,15 @@ Made with:
       --units J:<junits>:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL-CLEAN \
       --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json \
       --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT \
-      --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT --prelude symbol
+      --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT --prelude uses \
+      --prelude-out prelude-<v>.json
 
 ## Open
 
 - Whether the version J units should get a version's marks at all (PANEL, above).
-- The words that still differ (about 280-300 per version): the kind of each outside name (variable,
-  displacement, constant) is not in the symbol list; a mix per name is not tried.
+- The words that still differ (about 270-290 per version). Since the fourth run each name gets the
+  kind its uses need; for stored-only and read-only names the uses do not decide the kind, and a
+  choice per name (not one rule for all) is not tried.
 - The missing pass-1 declarations and compiling the units in build order: without them most words
   differ.
 - 724-772 routines per version have no source label: most are in parts with no NPL source

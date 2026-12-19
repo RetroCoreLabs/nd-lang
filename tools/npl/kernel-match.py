@@ -4,7 +4,8 @@
     python3 -I tools/npl/kernel-match.py --npl NPL --mac MAC --kb KB.json --carve VERSION_DIR
             --units L:UNIT_DIR:SOURCE_DIR [--units J:UNIT_DIR:SOURCE_DIR ...]
             --work WORK_DIR -o OUT.json [--sample N SAMPLE.json] [--marks LIBRARY-MARKS.SYMB.TXT]
-            [--symbols SYMBOL-1-LIST.SYMB.TXT --prelude integer|symbol|value]
+            [--symbols SYMBOL-1-LIST.SYMB.TXT --prelude integer|symbol|value|uses [--open-as default|disp]
+             [--prelude-out PRELUDE.json]]
 
 Inputs:
   NPL, MAC      our NPL compiler and MAC assembler (src/npl/compiler, src/mac).
@@ -290,6 +291,183 @@ def rewrite_prelude(lines, mode, values, marks):
     return out
 
 
+# ---------------------------------------------------------------------------------------------
+# Mode "uses": each stand-in declared as the kind its uses in the unit need
+# ---------------------------------------------------------------------------------------------
+
+# Words whose operand must be a constant (O_CONST) in our npl, so a name there must be a SYMBOL:
+#   BIT, NBIT         src/npl/compiler/stmt.inc, bit tests: "a bit number that is a variable ... ILL. ELEM";
+#   SHZ SH SHR SHL BONE BZERO  expr.inc (the shift/bit words): "a count or bit number that is a variable:
+#                     ILL. OPERATION"; ND-60.047.03 3.1.3: a SYMBOL is a compile-time value;
+#   STEP              stmt.inc, FOR ... STEP: the step must be O_CONST.
+CONST_WORDS = {"BIT", "NBIT", "SHZ", "SH", "SHR", "SHL", "BONE", "BZERO", "STEP"}
+
+
+def canon5(text):
+    """A name as NPL keeps it: the first five characters, upper case (ND-60.047.03 2.1.1)."""
+    return text[:5].upper()
+
+
+def name_uses(src_lines, tokens, names, first_line):
+    """How each stand-in name is used in the unit, from the tokens of our npl's lexer (npl --tokens:
+    line, col, end, class; the text is cut from the source line). Only lines >= first_line count
+    (the prelude is not a use). Kinds of use:
+      field  the name after a period (X.NAME, B.NAME, VAR.NAME);
+      const  the operand of a word in CONST_WORDS (a FAR between is passed over);
+      call   after CALL;  go  after GO;
+      store  after =: , or before := ;
+      read   any other place in an expression.
+    A name inside a "..." quote is one token of class quote and is not read here: in a data
+    expression a name not declared is an address that MAC resolves (npl.c, the quote expression:
+    "a name not seen yet is an address to MAC", measured U05), so a quote needs no kind.
+    Returns {name: {kind: count}}."""
+    want = set(names)
+    toks = []
+    for t in tokens:
+        ln = t["line"]
+        line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
+        end = t["end"] if t["end"] >= 0 else len(line)
+        toks.append((ln, t["class"], line[t["col"]:end]))
+    out = {}
+    for i, (ln, cls, text) in enumerate(toks):
+        if ln < first_line or cls != "name":
+            continue
+        nm = canon5(text)
+        if nm not in want:
+            continue
+        j = i - 1
+        while j >= 0 and toks[j][0] == ln and toks[j][2].upper() == "FAR":
+            j -= 1
+        prev = toks[j] if j >= 0 and toks[j][0] == ln else (ln, "", "")
+        nxt = toks[i + 1] if i + 1 < len(toks) and toks[i + 1][0] == ln else (ln, "", "")
+        pw = prev[2].upper()
+        if pw == ".":
+            k = "field"
+        elif canon5(pw) in CONST_WORDS and prev[1].startswith("word"):
+            k = "const"
+        elif pw == "CALL":
+            k = "call"
+        elif pw == "GO":
+            k = "go"
+        elif pw == "=:" or nxt[2] == ":=":
+            k = "store"
+        else:
+            k = "read"
+        d = out.setdefault(nm, {})
+        d[k] = d.get(k, 0) + 1
+        # the width: the name (or the chain it ends) loaded by "R:=" or stored by "R=:" with R = AD or
+        # TAD needs a 2- or 3-word variable (npl.h npl_reg_words; AD:=INTEGER is ILL. OPERATION, U06 CADRG)
+        j = i - 1
+        while j >= 0 and toks[j][0] == ln and (toks[j][1] == "name" or toks[j][2] == "." or
+                                                toks[j][1] == "register" and toks[j + 1][2] == "."):
+            j -= 1
+        if j >= 1 and toks[j][0] == ln and toks[j][2] in (":=", "=:") and toks[j - 1][0] == ln:
+            r = toks[j - 1][2].upper()
+            if r in WIDE_REGS:
+                w = "words%d" % WIDE_REGS[r]
+                d[w] = d.get(w, 0) + 1
+    return out
+
+
+# registers that load or store more than one word: AD 2 words (DOUBLE), TAD 3 words (REAL in our npl,
+# W_REAL 3 words; ND-60.047.03 2.2: REAL is TRIPLE with the 48-bit format)
+WIDE_REGS = {"AD": 2, "TAD": 3}
+
+
+def choose_kind(uses):
+    """The kind a stand-in needs for its uses, or ("conflict", why). Returns (kind, why, words).
+      disp    "DISP v; INTEGER NAME; PSID": NAME=v, a DISP variable. Only a DISP variable may stand
+              after a period (npl.c, the chain after a period: kind SK_VAR with attribute DISP, any other
+              name is ERROR IN EXPR, measured K01 K11..K14, Y59; ND-60.047.03 3.1.2.2: a DISP variable
+              is a displacement, it reserves no memory). A plain read or store of the same name is the
+              B-relative form (3.1.2 "Disp variables are B-relative addressed", the Disp example on page
+              3-8: M1 * M2 =: RES is LDA M1,B ... STA RES,B), so field with read/store is still disp.
+      symbol  "SYMBOL NAME=v": a constant (3.1.3); needed after the CONST_WORDS.
+      none    no declaration: CALL of a name not seen is an entry, JPL I (NAME (stmt.inc do_go_call,
+              measured T07); CALL of an INTEGER is ILL. OPERATION (measured U02 CALL 9FLER). GO to a name
+              not seen is a jump to a label of that name (do_go_call, JMP NAME).
+      store   stores (and maybe reads), no field, no const: a variable is needed (a SYMBOL is not a
+              place, 3.1.3 "not possible to change the value of a symbolic constant"); a global
+              variable and a DISP variable both compile: NOT decided by the uses (see open_as).
+      read    reads only: a constant, a global and a DISP variable all compile: NOT decided.
+      unused  no use outside quotes.
+    words: 2 or 3 when the name is loaded or stored by AD or TAD (WIDE_REGS), else 1. A wide name is
+    a variable, never a SYMBOL (a SYMBOL is one value, 3.1.3).
+    Conflicts: a field with a const, call or go use; call/go with any other use; const with store
+    or with a wide use; two widths."""
+    ks = {k for k in uses if not k.startswith("words")}
+    wides = sorted(int(k[5:]) for k in uses if k.startswith("words"))
+    if len(wides) > 1:
+        return "conflict", "loaded/stored by AD and by TAD", 1
+    words = wides[0] if wides else 1
+    if "field" in ks:
+        bad = ks & {"const", "call", "go"}
+        if bad:
+            return "conflict", "field and " + "/".join(sorted(bad)), words
+        return "disp", None, words
+    if ks & {"call", "go"}:
+        bad = ks - {"call", "go"}
+        if bad or wides:
+            return "conflict", "call/go and " + "/".join(sorted(bad) + (["wide"] if wides else [])), words
+        return "none", None, 1
+    if "const" in ks and ("store" in ks or wides):
+        return "conflict", "const and " + ("store" if "store" in ks else "wide"), words
+    if "const" in ks:
+        return "symbol", None, 1
+    if "store" in ks:
+        return "store", None, words
+    if "read" in ks:
+        return "read", None, words
+    return "unused", None, words
+
+
+TYPE_OF_WORDS = {1: "INTEGER", 2: "DOUBLE", 3: "REAL"}
+
+
+def uses_prelude(lines, values, marks, uses, open_as="default"):
+    """mode "uses": the prelude lines rewritten by choose_kind, one line for one line. A name whose
+    kind needs a value the list does not have keeps "INTEGER NAME" (no value is made up).
+    The kinds the uses do not decide (store, read, unused, and a conflict) get, with open_as
+    "default": store -> a global variable with the list's value as its address (its MAC word
+    NAME=*;0 becomes NAME=v, rewrite_mac); read, unused and conflict -> SYMBOL NAME=v (the run-3 form),
+    a wide read -> a global variable as for store;
+    "disp": store and read (and wide ones) -> a DISP variable with the list's value.
+    Returns (lines, {name: (kind, why)}, names whose MAC word gets the value)."""
+    out = list(lines)
+    decided = {}
+    mac_value = set()
+    for i, nm in enumerate(prelude_names(lines)):
+        if nm in marks:
+            out[i] = ""
+            decided[nm] = ("mark", None)
+            continue
+        kind, why, words = choose_kind(uses.get(nm, {}))
+        has = nm in values
+        typ = TYPE_OF_WORDS[words]
+        form = kind
+        if kind in ("store", "read") and open_as == "disp":
+            form = "disp"
+        elif kind == "store" or (kind == "read" and words > 1):
+            form = "global"
+        elif kind in ("read", "unused", "conflict"):
+            form = "symbol"
+        if kind == "none":
+            out[i] = ""
+        elif not has:
+            if words > 1:
+                out[i] = "%s %s" % (typ, nm)
+            why = (why + "; " if why else "") + "no value in the symbol list"
+        elif form == "disp":
+            out[i] = "DISP %o; %s %s; PSID" % (values[nm], typ, nm)
+        elif form == "global":
+            out[i] = "%s %s" % (typ, nm)
+            mac_value.add(nm)
+        elif form == "symbol":
+            out[i] = "SYMBOL %s=%o" % (nm, values[nm])
+        decided[nm] = (kind, why)
+    return out, decided, mac_value
+
+
 def rewrite_mac(text, standins, values):
     """mode "value": our npl writes a stand-in INTEGER as the MAC line "NAME=*;0" (a word of the
     unit). For a stand-in the symbol list has, that line becomes "NAME=octal": the NPL code for
@@ -298,14 +476,14 @@ def rewrite_mac(text, standins, values):
     want = {nm for nm in standins if nm in values}
     out = []
     for ln in text.split("\n"):
-        m = re.match(r"^([A-Z0-9]{1,5})=\*;0$", ln)
+        m = re.match(r"^([A-Z0-9]{1,5})=\*(?:;0)+$", ln)
         if m and m.group(1) in want:
             ln = "%s=%o" % (m.group(1), values[m.group(1)])
         out.append(ln)
     return "\n".join(out)
 
 
-def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None):
+def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default"):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
     library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
     file itself is never changed: the text compiled is written into WORK. Returns a dict."""
@@ -315,19 +493,44 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None):
     values = values or {}
     ulines = open(unit, encoding="latin-1").read().split("\n")
     src = os.path.join(d, name + ".npl")
+    decided, mac_value = {}, set()
+    if mode == "uses":
+        tk = subprocess.run([npl, "--tokens", unit], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL)
+        names = prelude_names(ulines)
+        uses = name_uses(ulines, json.loads(tk.stdout.decode("latin-1") or "[]"), names, len(names) + 1)
+        text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as)
+    else:
+        text_lines = rewrite_prelude(ulines, mode, values, set(marks))
     with open(src, "w", encoding="latin-1", newline="\n") as f:
-        f.write("\n".join(rewrite_prelude(ulines, mode, values, set(marks))))
+        f.write("\n".join(text_lines))
     macf, diag, mapf = (os.path.join(d, name + x) for x in (".mac", ".diag", ".map"))
     for p in (macf, diag, mapf):
         if os.path.exists(p):
             os.remove(p)
     subprocess.run([npl, src, macf, diag, mapf], stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # the messages again as JSON, for their line numbers (npl --messages=json; the MAC text is the same)
+    jdiag = os.path.join(d, name + ".diag.json")
+    subprocess.run([npl, "--messages=json", src, os.devnull, jdiag], stdin=subprocess.DEVNULL,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    err_lines = []
+    if os.path.exists(jdiag):
+        try:
+            err_lines = [m["line"] for m in json.load(open(jdiag, encoding="latin-1"))
+                         if m.get("severity") == "error"]
+        except ValueError:
+            err_lines = []
+    routines = routine_ranges(text_lines, len(prelude_names(ulines)))
+    clean = sum(1 for a, b in routines if not any(a <= e <= b for e in err_lines))
+    nerr = len(err_lines)
     if not os.path.exists(macf):
         return None
     text = open(macf, encoding="latin-1").read()
     if mode == "value":
         text = rewrite_mac(text, prelude_names(ulines), values)
+    if mode == "uses":
+        text = rewrite_mac(text, sorted(mac_value), values)
         with open(macf, "w", encoding="latin-1", newline="\n") as f:
             f.write(text)
     mac1 = os.path.join(d, name + ".shift.mac")
@@ -353,7 +556,22 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None):
             labels.setdefault(sym, (addr, nl))
     return {"name": name, "rows": rows, "labels": labels, "twice": twice,
             "img0": read_macimg(img0p), "img1": read_macimg(img1p),
-            "lines": ulines}
+            "lines": ulines, "prelude": text_lines[:len(prelude_names(ulines))], "decided": decided,
+            "routines": len(routines), "routines_clean": clean, "errors": nerr}
+
+
+def routine_ranges(lines, first):
+    """(first line, last line) of each SUBR ... RBUS body, 1-based, from line index `first` on."""
+    out = []
+    start = None
+    for i in range(first, len(lines)):
+        s = lines[i].strip().upper()
+        if re.match(r"^SUBR\b", s):
+            start = i + 1
+        elif re.match(r"^RBUS\b", s) and start is not None:
+            out.append((start, i + 1))
+            start = None
+    return out
 
 
 # ---------------------------------------------------------------------------------------------
@@ -434,8 +652,11 @@ def main():
                     "SYMBOLS/<v>); every mark in it is set for every unit's assembly")
     ap.add_argument("--symbols", help="the version's SYMBOL-1-LIST.SYMB.TXT (NDInsight SINTRAN/NPL-SOURCE/"
                     "SYMBOLS/<v>): values for the stand-in names (--prelude symbol or value)")
-    ap.add_argument("--prelude", choices=("integer", "symbol", "value"), default="integer",
-                    help="what a stand-in name becomes (rewrite_prelude); default integer")
+    ap.add_argument("--prelude", choices=("integer", "symbol", "value", "uses"), default="integer",
+                    help="what a stand-in name becomes (rewrite_prelude, uses_prelude); default integer")
+    ap.add_argument("--open-as", choices=("default", "disp"), default="default",
+                    help="mode uses: the form for names whose uses do not decide the kind (uses_prelude)")
+    ap.add_argument("--prelude-out", help="write the prelude lines of every unit as JSON (mode uses)")
     a = ap.parse_args()
 
     kb = json.load(open(a.kb))
@@ -449,6 +670,7 @@ def main():
     compiled = {"units": 0, "no_diagnostics": 0}
 
     units = []
+    prel_out, kinds, conflicts = {}, {}, []
     for spec in a.units:
         ver, udir, sdir = spec.split(":", 2)
         srcs = sorted(f for f in os.listdir(sdir) if f.upper().endswith(".NPL"))
@@ -456,7 +678,7 @@ def main():
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
             cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks,
-                              a.prelude, values)
+                              a.prelude, values, a.open_as)
             compiled["units"] += 1
             dg = os.path.join(a.work, ver, uf[:-4], uf[:-4] + ".diag")
             ndg = 0
@@ -468,6 +690,17 @@ def main():
             if cu is None:
                 print("compile failed: %s" % uf, file=sys.stderr)
                 continue
+            errs = cu["errors"]
+            compiled["error_records"] = compiled.get("error_records", 0) + errs
+            compiled["units_with_no_errors"] = compiled.get("units_with_no_errors", 0) + (errs == 0)
+            compiled["routines"] = compiled.get("routines", 0) + cu["routines"]
+            compiled["routines_clean"] = compiled.get("routines_clean", 0) + cu["routines_clean"]
+            prel_out[cu["name"]] = {"lines": cu["prelude"],
+                                    "kinds": {k: v[0] for k, v in cu["decided"].items()}}
+            for k, (kind, why) in cu["decided"].items():
+                kinds[kind] = kinds.get(kind, 0) + 1
+                if kind == "conflict":
+                    conflicts.append({"unit": cu["name"], "name": k, "why": why})
             cu["version"] = ver
             cu["linemap"] = None
             if 0 <= idx < len(srcs):
@@ -531,13 +764,20 @@ def main():
     doc = {"version": kb.get("version"), "generator": "tools/npl/kernel-match.py",
            "rule": __doc__.split("The rule")[1].strip(),
            "library_marks": {"file": os.path.basename(a.marks) if a.marks else None, "count": len(marks)},
-           "prelude": {"mode": a.prelude, "symbol_list": os.path.basename(a.symbols) if a.symbols else None,
+           "prelude": {"mode": a.prelude, "open_as": a.open_as, "symbol_list": os.path.basename(a.symbols) if a.symbols else None,
                        "names_with_one_value": len(values)},
            "units_compiled": compiled,
+           "prelude_kinds": kinds, "prelude_conflicts": conflicts,
            "counts": counts,
            "reasons_when_a_label_was_found": reasons, "routines": out}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)
+    if a.prelude_out:
+        with open(a.prelude_out, "w") as f:
+            json.dump({"version": kb.get("version"), "generator": "tools/npl/kernel-match.py --prelude " + a.prelude,
+                       "format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, "
+                                 "one for one (an empty string is an empty line); kinds: {name: kind}}}",
+                       "units": prel_out}, f, indent=0)
     print(json.dumps(counts), json.dumps(reasons), json.dumps(compiled), file=sys.stderr)
     if a.sample:
         n = int(a.sample[0])

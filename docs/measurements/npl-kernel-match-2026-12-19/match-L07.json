@@ -7,24 +7,106 @@
   "count": 691
  },
  "prelude": {
-  "mode": "symbol",
+  "mode": "uses",
+  "open_as": "default",
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7004
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 11804
+  "diagnostic_lines": 5759,
+  "error_records": 5569,
+  "units_with_no_errors": 4,
+  "routines": 1011,
+  "routines_clean": 749
  },
+ "prelude_kinds": {
+  "read": 4155,
+  "mark": 542,
+  "unused": 2083,
+  "none": 927,
+  "disp": 1155,
+  "store": 1196,
+  "symbol": 612,
+  "conflict": 13
+ },
+ "prelude_conflicts": [
+  {
+   "unit": "U02",
+   "name": "SLOCK",
+   "why": "call/go and read; no value in the symbol list"
+  },
+  {
+   "unit": "U02",
+   "name": "M1MEX",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U20",
+   "name": "STUPR",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U21",
+   "name": "RET",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U26",
+   "name": "ERRFA",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U31",
+   "name": "ERRFA",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U33",
+   "name": "RETST",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "U43",
+   "name": "WT11",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "J13",
+   "name": "CXRBP",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "J13",
+   "name": "CHDL1",
+   "why": "call/go and read; no value in the symbol list"
+  },
+  {
+   "unit": "J13",
+   "name": "CXRBG",
+   "why": "call/go and read"
+  },
+  {
+   "unit": "J13",
+   "name": "CHDL2",
+   "why": "call/go and read; no value in the symbol list"
+  },
+  {
+   "unit": "J14",
+   "name": "ERRFA",
+   "why": "call/go and read"
+  }
+ ],
  "counts": {
   "routines": 1017,
-  "source": 10,
-  "none_no_label": 726,
-  "none_words_differ": 279,
+  "source": 20,
+  "none_no_label": 725,
+  "none_words_differ": 270,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 296,
+  "a word differs": 279,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 46
  },
  "routines": [
@@ -63,7 +145,7 @@
     "SRESE"
    ],
    "kind": "none",
-   "why": "label SRESE in U41 (80 words): word 0 at 071633: ours 146145, image 044033"
+   "why": "label SRESE in U41 (86 words): word 0 at 071633: ours 146145, image 044033"
   },
   {
    "start": "032355",
@@ -144,7 +226,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3071 words): word 0 at 102021: ours 055154, image 174020"
+   "why": "label RDISK in U30 (3511 words): word 0 at 102021: ours 055156, image 174020"
   },
   {
    "start": "102023",
@@ -153,7 +235,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3071 words): word 0 at 102023: ours 055154, image 174220"
+   "why": "label WDISK in U30 (3511 words): word 0 at 102023: ours 055156, image 174220"
   },
   {
    "start": "026572",
@@ -277,7 +359,7 @@
     "M8OUT"
    ],
    "kind": "none",
-   "why": "label M8OUT in J09 (7 words): word 3 at 033562: ours 153606, image 153616"
+   "why": "label M8OUT in J09 (6 words): word 3 at 033562: ours 153606, image 153616"
   },
   {
    "start": "071641",
@@ -309,7 +391,7 @@
     "B8OUT"
    ],
    "kind": "none",
-   "why": "label B8OUT in J09 (5 words): word 1 at 033562: ours 153606, image 153616"
+   "why": "label B8OUT in J09 (4 words): word 1 at 033562: ours 153606, image 153616"
   },
   {
    "start": "071645",
@@ -372,7 +454,7 @@
     "GTRT"
    ],
    "kind": "none",
-   "why": "label GTRT in U33 (5 words): word 0 at 072036: ours 135003, image 135004; label GTRT in J07 (5 words): word 0 at 072036: ours 135003, image 135004"
+   "why": "label GTRT in J07 (7 words): word 1 at 072037: ours 044004, image 045004"
   },
   {
    "start": "045037",
@@ -401,7 +483,7 @@
     "MSG"
    ],
    "kind": "none",
-   "why": "label MSG in U37 (38 words): word 0 at 102453: ours 135041, image 135043"
+   "why": "label MSG in U37 (37 words): word 0 at 102453: ours 135042, image 135043"
   },
   {
    "start": "037246",
@@ -563,7 +645,7 @@
     "MRSEG"
    ],
    "kind": "none",
-   "why": "label MRSEG in J11 (55 words): word 0 at 040232: ours 171001, image 135062"
+   "why": "label MRSEG in J11 (60 words): word 0 at 040232: ours 171001, image 135062"
   },
   {
    "start": "106063",
@@ -590,7 +672,7 @@
     "MPASE"
    ],
    "kind": "none",
-   "why": "label MPASE in U37 (22 words): word 3 at 102366: ours 135020, image 135021"
+   "why": "label MPASE in U37 (23 words): word 10 at 102375: ours 171020, image 050420"
   },
   {
    "start": "102365",
@@ -599,7 +681,7 @@
     "MPAGE"
    ],
    "kind": "none",
-   "why": "label MPAGE in U37 (20 words): word 1 at 102366: ours 135020, image 135021"
+   "why": "label MPAGE in U37 (21 words): word 8 at 102375: ours 171020, image 050420"
   },
   {
    "start": "032236",
@@ -626,7 +708,7 @@
     "FIXC5"
    ],
    "kind": "none",
-   "why": "label FIXC5 in U37 (1390 words): word 0 at 076540: ours 135034, image 135037"
+   "why": "label FIXC5 in U37 (1497 words): word 0 at 076540: ours 135036, image 135037"
   },
   {
    "start": "103767",
@@ -907,7 +989,7 @@
     "MOFIX"
    ],
    "kind": "none",
-   "why": "label MOFIX in U41 (36 words): word 0 at 067130: ours 135151, image 135167"
+   "why": "label MOFIX in U41 (42 words): word 0 at 067130: ours 135157, image 135167"
   },
   {
    "start": "067341",
@@ -1037,7 +1119,7 @@
     "MCALL"
    ],
    "kind": "none",
-   "why": "label MCALL in U41 (238 words): word 0 at 066355: ours 135063, image 135077"
+   "why": "label MCALL in U41 (264 words): word 0 at 066355: ours 135075, image 135077"
   },
   {
    "start": "066410",
@@ -1046,7 +1128,7 @@
     "MEXIT"
    ],
    "kind": "none",
-   "why": "label MEXIT in U41 (218 words): word 0 at 066410: ours 135037, image 135044"
+   "why": "label MEXIT in U41 (237 words): word 0 at 066410: ours 135042, image 135044"
   },
   {
    "start": "033352",
@@ -1082,7 +1164,7 @@
     "RTON"
    ],
    "kind": "none",
-   "why": "label RTON in U33 (2 words): word 0 at 072045: ours 135000, image 135013; label RTON in J07 (6 words): word 0 at 072045: ours 135000, image 135013"
+   "why": "label RTON in J07 (11 words): word 2 at 072047: ours 046017, image 046001"
   },
   {
    "start": "072052",
@@ -1091,7 +1173,7 @@
     "RTOFF"
    ],
    "kind": "none",
-   "why": "label RTOFF in J07 (3 words): word 0 at 072052: ours 135000, image 135006"
+   "why": "label RTOFF in J07 (6 words): word 2 at 072054: ours 046017, image 046001"
   },
   {
    "start": "037213",
@@ -1118,7 +1200,7 @@
     "ERRMO"
    ],
    "kind": "none",
-   "why": "label ERRMO in U33 (28 words): word 0 at 071776: ours 135026, image 135027; label ERRMO in J07 (29 words): word 1 at 071777: ours 170412, image 024412"
+   "why": "label ERRMO in U33 (30 words): word 1 at 071777: ours 025027, image 024412; label ERRMO in J07 (30 words): word 1 at 071777: ours 045027, image 024412"
   },
   {
    "start": "032341",
@@ -1237,7 +1319,7 @@
     "FIXC"
    ],
    "kind": "none",
-   "why": "label FIXC in U37 (1506 words): word 0 at 076342: ours 000000, image 135160"
+   "why": "label FIXC in U37 (1615 words): word 0 at 076342: ours 000000, image 135160"
   },
   {
    "start": "112430",
@@ -1274,7 +1356,7 @@
     "WSEG"
    ],
    "kind": "none",
-   "why": "label WSEG in U41 (42 words): word 0 at 071537: ours 135044, image 135054"
+   "why": "label WSEG in U41 (49 words): word 0 at 071537: ours 135051, image 135054"
   },
   {
    "start": "067623",
@@ -1353,7 +1435,7 @@
     "XTLX"
    ],
    "kind": "none",
-   "why": "label XTLX in U37 (82 words): word 0 at 102566: ours 070114, image 046017"
+   "why": "label XTLX in U37 (95 words): word 2 at 102570: ours 070127, image 070131"
   },
   {
    "start": "032234",
@@ -1392,7 +1474,7 @@
     "EDTRM"
    ],
    "kind": "none",
-   "why": "label EDTRM in U37 (39 words): word 0 at 102265: ours 135042, image 135067"
+   "why": "label EDTRM in U37 (48 words): word 0 at 102265: ours 135051, image 135067"
   },
   {
    "start": "102413",
@@ -1401,7 +1483,7 @@
     "RERRP"
    ],
    "kind": "none",
-   "why": "label RERRP in U37 (26 words): word 0 at 102413: ours 135025, image 135026"
+   "why": "label RERRP in U37 (26 words): word 5 at 102420: ours 170420, image 044420"
   },
   {
    "start": "105012",
@@ -1685,7 +1767,7 @@
     "GERDV"
    ],
    "kind": "none",
-   "why": "label GERDV in U37 (19 words): word 0 at 102525: ours 135017, image 135032; label GERDV in J08 (10 words): word 0 at 102525: ours 135010, image 135032"
+   "why": "label GERDV in U37 (30 words): word 8 at 102535: ours 004400, image 004421; label GERDV in J08 (17 words): word 0 at 102525: ours 135015, image 135032"
   },
   {
    "start": "032226",
@@ -1703,7 +1785,7 @@
     "PIOCM"
    ],
    "kind": "none",
-   "why": "label PIOCM in U40 (49 words): word 0 at 114120: ours 146135, image 015076; label PIOCM in J20 (1 words): word 0 at 114120: ours 045000, image 015076"
+   "why": "label PIOCM in U40 (66 words): word 17 at 114141: ours 170412, image 044412; label PIOCM in J20 (1 words): word 0 at 114120: ours 045000, image 015076"
   },
   {
    "start": "111015",
@@ -1922,7 +2004,7 @@
     "MAPSI"
    ],
    "kind": "none",
-   "why": "label MAPSI in U37 (237 words): word 3 at 103700: ours 044136, image 045154"
+   "why": "label MAPSI in U37 (306 words): word 3 at 103700: ours 044152, image 045154"
   },
   {
    "start": "032434",
@@ -1940,7 +2022,7 @@
     "MSIBB"
    ],
    "kind": "none",
-   "why": "label MSIBB in U37 (64 words): word 3 at 104224: ours 170411, image 044411"
+   "why": "label MSIBB in U37 (91 words): word 3 at 104224: ours 045061, image 044411"
   },
   {
    "start": "046716",
@@ -2038,7 +2120,7 @@
     "SLRMO"
    ],
    "kind": "none",
-   "why": "no label with any of the routine's names in the source"
+   "why": "label SLRMO in J07 (10 words): word 3 at 027533: ours 045005, image 044412"
   },
   {
    "start": "050701",
@@ -2075,7 +2157,7 @@
     "SP09J"
    ],
    "kind": "none",
-   "why": "label SP09J in U13 (54 words): word 0 at 041424: ours 125057, image 170405"
+   "why": "label SP09J in U13 (54 words): word 0 at 041424: ours 125060, image 170405"
   },
   {
    "start": "071066",
@@ -2084,7 +2166,7 @@
     "SPLRE"
    ],
    "kind": "none",
-   "why": "label SPLRE in U41 (184 words): word 0 at 071066: ours 135056, image 135103"
+   "why": "label SPLRE in U41 (200 words): word 0 at 071066: ours 135075, image 135103"
   },
   {
    "start": "051476",
@@ -2130,7 +2212,7 @@
     "P67R1"
    ],
    "kind": "none",
-   "why": "label P67R1 in U21 (66 words): word 0 at 122606: ours 030373, image 175165"
+   "why": "label P67R1 in U21 (79 words): word 0 at 122606: ours 030373, image 175165"
   },
   {
    "start": "032272",
@@ -2148,7 +2230,7 @@
     "MSYSU"
    ],
    "kind": "none",
-   "why": "label MSYSU in U38 (39 words): word 0 at 132567: ours 000000, image 135145"
+   "why": "label MSYSU in U38 (46 words): word 0 at 132567: ours 000000, image 135145"
   },
   {
    "start": "106715",
@@ -2166,7 +2248,7 @@
     "MUDMA"
    ],
    "kind": "none",
-   "why": "label MUDMA in U14 (25 words): word 0 at 053276: address word to ALLRT, image 153616 does not resolve to it"
+   "why": "label MUDMA in U14 (30 words): word 0 at 053276: address word to ALLRT, image 153616 does not resolve to it"
   },
   {
    "start": "110770",
@@ -2215,7 +2297,7 @@
     "SPCHG"
    ],
    "kind": "none",
-   "why": "label MTG14 in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label SPCHG in U41 (38 words): word 0 at 067043: ours 070040, image 046013"
+   "why": "label MTG14 in U26: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label SPCHG in U41 (50 words): word 43 at 067116: ours 124000, image 125011"
   },
   {
    "start": "037745",
@@ -2233,7 +2315,7 @@
     "SGMTY"
    ],
    "kind": "none",
-   "why": "label SGMTY in U41 (180 words): word 1 at 066464: ours 135100, image 135127"
+   "why": "label SGMTY in U41 (193 words): word 1 at 066464: ours 135106, image 135127"
   },
   {
    "start": "123534",
@@ -2260,7 +2342,7 @@
     "MMPER"
    ],
    "kind": "none",
-   "why": "label MMPER in U23 (16 words): word 0 at 126000: ours 054013, image 055013"
+   "why": "label MMPER in U23 (14 words): word 0 at 126000: ours 054013, image 055013"
   },
   {
    "start": "116417",
@@ -2269,7 +2351,7 @@
     "MOPER"
    ],
    "kind": "none",
-   "why": "label MOPER in U21 (231 words): word 0 at 116417: ours 135157, image 135167"
+   "why": "label MOPER in U21 (264 words): word 3 at 116422: ours 044165, image 045165"
   },
   {
    "start": "064636",
@@ -2400,7 +2482,7 @@
     "MODUT"
    ],
    "kind": "none",
-   "why": "label MODUT in U18 (26 words): word 1 at 102224: ours 170416, image 044416; label MODUT in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
+   "why": "label MODUT in U18 (29 words): word 1 at 102224: ours 170416, image 044416; label MODUT in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "061472",
@@ -2419,7 +2501,7 @@
     "SCINT"
    ],
    "kind": "none",
-   "why": "label SCINT in U10 (1103 words): word 0 at 067247: ours 171375, image 050775"
+   "why": "label SCINT in U10 (1455 words): word 0 at 067247: ours 171375, image 050775"
   },
   {
    "start": "044000",
@@ -2434,7 +2516,7 @@
     "NSPIT"
    ],
    "kind": "none",
-   "why": "label CTRVE in U06 (25 words): word 0 at 044000: ours 170752, image 052014"
+   "why": "label CTRVE in U06 (43 words): word 2 at 044002: ours 031045, image 030752"
   },
   {
    "start": "050437",
@@ -2461,7 +2543,7 @@
     "MODI1"
    ],
    "kind": "none",
-   "why": "label MODI1 in U18 (469 words): word 0 at 101323: ours 171375, image 050775; label MODI1 in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
+   "why": "label MODI1 in U18 (479 words): word 0 at 101323: ours 171375, image 050775; label MODI1 in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "135013",
@@ -2470,7 +2552,7 @@
     "N500"
    ],
    "kind": "none",
-   "why": "label N500 in U20 (109 words): word 0 at 135013: ours 170415, image 044415"
+   "why": "label N500 in U20 (115 words): word 1 at 135014: ours 070067, image 070066"
   },
   {
    "start": "103637",
@@ -2479,7 +2561,7 @@
     "FALSE"
    ],
    "kind": "none",
-   "why": "label FALSE in U19 (100 words): word 0 at 103637: ours 135136, image 135471"
+   "why": "label FALSE in U19 (110 words): word 0 at 103637: ours 135147, image 135471"
   },
   {
    "start": "101166",
@@ -2508,7 +2590,7 @@
     "RDR02"
    ],
    "kind": "none",
-   "why": "label RENTR in U24 (240 words): word 0 at 054504: ours 000000, image 135007; label PL042 in U30 (559 words): word 0 at 054504: ours 044044, image 135007"
+   "why": "label RENTR in U24 (240 words): word 0 at 054504: ours 000000, image 135007; label PL042 in U30 (620 words): word 0 at 054504: ours 044045, image 135007"
   },
   {
    "start": "054520",
@@ -2553,7 +2635,7 @@
     "HIINT"
    ],
    "kind": "none",
-   "why": "label HIINT in U19 (147 words): word 0 at 104636: ours 171375, image 050775"
+   "why": "label HIINT in U19 (196 words): word 0 at 104636: ours 171375, image 050775"
   },
   {
    "start": "105133",
@@ -2562,7 +2644,7 @@
     "SMCLE"
    ],
    "kind": "none",
-   "why": "label SMCLE in U19 (47 words): word 0 at 105133: ours 171375, image 050775"
+   "why": "label SMCLE in U19 (63 words): word 0 at 105133: ours 171375, image 050775"
   },
   {
    "start": "105227",
@@ -2571,7 +2653,7 @@
     "HDSIN"
    ],
    "kind": "none",
-   "why": "label HDSIN in U19 (95 words): word 0 at 105227: ours 170503, image 044503"
+   "why": "label HDSIN in U19 (109 words): word 5 at 105234: ours 125142, image 125143"
   },
   {
    "start": "105525",
@@ -2580,7 +2662,7 @@
     "SPSTA"
    ],
    "kind": "none",
-   "why": "label SPSTA in U19 (46 words): word 1 at 105526: ours 135050, image 135055"
+   "why": "label SPSTA in U19 (52 words): word 12 at 105541: ours 015045, image 014502"
   },
   {
    "start": "104331",
@@ -2589,7 +2671,7 @@
     "XSSND"
    ],
    "kind": "none",
-   "why": "label XSSND in U19 (25 words): word 0 at 104331: ours 135034, image 135035"
+   "why": "label XSSND in U19 (26 words): word 0 at 104331: ours 135044, image 135035"
   },
   {
    "start": "105122",
@@ -2598,7 +2680,7 @@
     "XSHDR"
    ],
    "kind": "none",
-   "why": "label XSHDR in U19 (9 words): word 2 at 105124: ours 171041, image 050441"
+   "why": "label XSHDR in U19 (11 words): word 0 at 105122: ours 135011, image 135006"
   },
   {
    "start": "105406",
@@ -2607,7 +2689,7 @@
     "TRASE"
    ],
    "kind": "none",
-   "why": "label TRASE in U19 (54 words): word 1 at 105407: ours 171375, image 050775"
+   "why": "label TRASE in U19 (77 words): word 1 at 105407: ours 171375, image 050775"
   },
   {
    "start": "104036",
@@ -2616,7 +2698,7 @@
     "XSSDA"
    ],
    "kind": "none",
-   "why": "label XSSDA in U19 (196 words): word 0 at 104036: ours 170503, image 044503"
+   "why": "label XSSDA in U19 (218 words): word 5 at 104043: ours 125074, image 125075"
   },
   {
    "start": "105433",
@@ -2625,7 +2707,7 @@
     "RECSE"
    ],
    "kind": "none",
-   "why": "label RECSE in U19 (38 words): word 0 at 105433: ours 170475, image 044475"
+   "why": "label RECSE in U19 (56 words): word 1 at 105434: ours 074071, image 074065"
   },
   {
    "start": "104371",
@@ -2634,7 +2716,7 @@
     "HDREC"
    ],
    "kind": "none",
-   "why": "label HDREC in U19 (295 words): word 0 at 104371: ours 170503, image 044503"
+   "why": "label HDREC in U19 (359 words): word 5 at 104376: ours 125121, image 125127"
   },
   {
    "start": "103636",
@@ -2643,7 +2725,7 @@
     "HDSTA"
    ],
    "kind": "none",
-   "why": "label HDSTA in U19 (100 words): word 0 at 103636: ours 135136, image 135147"
+   "why": "label HDSTA in U19 (111 words): word 1 at 103637: ours 135147, image 135471"
   },
   {
    "start": "104233",
@@ -2652,7 +2734,7 @@
     "HOINT"
    ],
    "kind": "none",
-   "why": "label HOINT in U19 (81 words): word 0 at 104233: ours 171375, image 000773"
+   "why": "label HOINT in U19 (88 words): word 0 at 104233: ours 001122, image 000773"
   },
   {
    "start": "055011",
@@ -2661,7 +2743,7 @@
     "TYENT"
    ],
    "kind": "none",
-   "why": "label TYENT in U26 (183 words): word 0 at 055011: ours 170404, image 044404"
+   "why": "label TYENT in U26 (208 words): word 1 at 055012: ours 005155, image 005154"
   },
   {
    "start": "056726",
@@ -2691,7 +2773,7 @@
     "RL5PD"
    ],
    "kind": "none",
-   "why": "label RL5PD in U20 (40 words): word 4 at 132575: ours 124034, image 135047"
+   "why": "label RL5PD in U20 (46 words): word 26 at 132623: ours 000000, image 143304"
   },
   {
    "start": "032732",
@@ -2746,7 +2828,7 @@
     "1RL5P"
    ],
    "kind": "none",
-   "why": "label 1RL5P in U20 (41 words): word 0 at 132570: ours 054043, image 055053"
+   "why": "label 1RL5P in U20 (47 words): word 0 at 132570: ours 054053, image 055053"
   },
   {
    "start": "017307",
@@ -2756,7 +2838,7 @@
     "GETDA"
    ],
    "kind": "none",
-   "why": "label GETDA in U03 (24 words): word 0 at 017307: ours 044024, image 045026"
+   "why": "label GETDA in U03 (20 words): word 0 at 017307: ours 025023, image 045026"
   },
   {
    "start": "004515",
@@ -2963,7 +3045,7 @@
     "XISTA"
    ],
    "kind": "none",
-   "why": "label XISTA in U03 (56 words): word 6 at 017632: ours 135061, image 135110"
+   "why": "label XISTA in U03 (84 words): word 6 at 017632: ours 135115, image 135110"
   },
   {
    "start": "117710",
@@ -2972,7 +3054,7 @@
     "BBREC"
    ],
    "kind": "none",
-   "why": "label BBREC in U42 (8 words): word 1 at 117711: ours 171001, image 006021; label BBREC in J06 (17 words): word 1 at 117711: ours 135014, image 006021"
+   "why": "label BBREC in U42 (13 words): word 1 at 117711: ours 046375, image 006021; label BBREC in J06 (23 words): word 1 at 117711: ours 046375, image 006021"
   },
   {
    "start": "044367",
@@ -3068,7 +3150,7 @@
     "VDCSE"
    ],
    "kind": "none",
-   "why": "label GET0 in J12 (20 words): word 0 at 000374: ours 146173, image 146106"
+   "why": "label GET0 in J12 (25 words): word 0 at 000374: ours 146173, image 146106"
   },
   {
    "start": "027056",
@@ -3197,7 +3279,7 @@
     "XISWT"
    ],
    "kind": "none",
-   "why": "label XISWT in U03 (58 words): word 8 at 017632: ours 135061, image 135110"
+   "why": "label XISWT in U03 (86 words): word 8 at 017632: ours 135115, image 135110"
   },
   {
    "start": "120462",
@@ -3207,7 +3289,7 @@
     "CRTRG"
    ],
    "kind": "none",
-   "why": "label CMSTY in U42 (45 words): word 4 at 120466: ours 146545, image 046375"
+   "why": "label CMSTY in U42 (49 words): word 40 at 120532: ours 054010, image 055010"
   },
   {
    "start": "031067",
@@ -3252,7 +3334,7 @@
     "BB8IN"
    ],
    "kind": "none",
-   "why": "label BB8IN in U42 (101 words): word 3 at 122633: ours 135134, image 135167; label BB8IN in J20 (94 words): word 0 at 122630: ours 124130, image 170404"
+   "why": "label BB8IN in U42 (129 words): word 10 at 122642: ours 001163, image 000776; label BB8IN in J20 (125 words): word 0 at 122630: ours 135165, image 170404"
   },
   {
    "start": "122430",
@@ -3262,7 +3344,7 @@
     "XKMAX"
    ],
    "kind": "none",
-   "why": "label BB4IN in U42 (100 words): word 3 at 122433: ours 135133, image 135162; label BB4IN in J20 (93 words): word 0 at 122430: ours 124127, image 170404"
+   "why": "label BB4IN in U42 (124 words): word 26 at 122462: ours 045137, image 044776; label BB4IN in J20 (120 words): word 0 at 122430: ours 135160, image 170404"
   },
   {
    "start": "036553",
@@ -3280,7 +3362,7 @@
     "M8OIN"
    ],
    "kind": "none",
-   "why": "label M8OIN in J17 (79 words): word 0 at 035213: ours 170407, image 174220"
+   "why": "label M8OIN in J17 (93 words): word 0 at 035213: ours 044126, image 174220"
   },
   {
    "start": "035230",
@@ -3299,7 +3381,7 @@
     "BB8OU"
    ],
    "kind": "none",
-   "why": "label BB8OU in U42 (81 words): word 4 at 122273: ours 055110, image 135121; label BB8OU in J20 (75 words): word 0 at 122267: ours 170401, image 171001"
+   "why": "label BB8OU in U42 (89 words): word 4 at 122273: ours 135120, image 135121; label BB8OU in J20 (83 words): word 0 at 122267: ours 170401, image 171001"
   },
   {
    "start": "122265",
@@ -3308,7 +3390,7 @@
     "BM8OU"
    ],
    "kind": "none",
-   "why": "label BM8OU in U42 (83 words): word 6 at 122273: ours 055110, image 135121; label BM8OU in J20 (76 words): word 0 at 122265: ours 124002, image 146106"
+   "why": "label BM8OU in U42 (91 words): word 6 at 122273: ours 135120, image 135121; label BM8OU in J20 (85 words): word 0 at 122265: ours 001117, image 146106"
   },
   {
    "start": "034177",
@@ -3317,7 +3399,7 @@
     "M8OTE"
    ],
    "kind": "none",
-   "why": "label M8OTE in J17 (319 words): word 0 at 034177: ours 146101, image 135065"
+   "why": "label M8OTE in J17 (349 words): word 0 at 034177: ours 146101, image 135065"
   },
   {
    "start": "034202",
@@ -3348,7 +3430,7 @@
     "VDCRE"
    ],
    "kind": "none",
-   "why": "label GET1 in J12 (24 words): word 0 at 000372: ours 170400, image 171001"
+   "why": "label GET1 in J12 (29 words): word 0 at 000372: ours 170400, image 171001"
   },
   {
    "start": "032571",
@@ -3409,7 +3491,7 @@
     "X0LNK"
    ],
    "kind": "none",
-   "why": "label GET2 in J12 (24 words): word 0 at 000370: ours 170400, image 171002"
+   "why": "label GET2 in J12 (29 words): word 0 at 000370: ours 170400, image 171002"
   },
   {
    "start": "102447",
@@ -3429,7 +3511,7 @@
     "GET3"
    ],
    "kind": "none",
-   "why": "label GET3 in J12 (28 words): word 0 at 000366: ours 170402, image 171003"
+   "why": "label GET3 in J12 (33 words): word 0 at 000366: ours 170402, image 171003"
   },
   {
    "start": "121422",
@@ -3438,7 +3520,7 @@
     "NOWTS"
    ],
    "kind": "none",
-   "why": "label NOWTS in U42 (50 words): word 1 at 121423: ours 146545, image 046375"
+   "why": "label NOWTS in U42 (53 words): word 29 at 121457: ours 044027, image 045027"
   },
   {
    "start": "067772",
@@ -3630,7 +3712,7 @@
     "BMTMO"
    ],
    "kind": "none",
-   "why": "label BMTMO in U42 (42 words): word 4 at 120270: ours 051040, image 052375"
+   "why": "label BMTMO in U42 (47 words): word 8 at 120274: ours 051041, image 051042"
   },
   {
    "start": "040426",
@@ -3732,7 +3814,7 @@
     "FSEMA"
    ],
    "kind": "none",
-   "why": "label FSEMA in U04 (14 words): word 0 at 022157: ours 171420, image 054017"
+   "why": "label FSEMA in U04 (17 words): word 0 at 022157: ours 171420, image 054017"
   },
   {
    "start": "031352",
@@ -3755,7 +3837,7 @@
     "SG36"
    ],
    "kind": "none",
-   "why": "label GET6 in J12 (40 words): word 0 at 000360: ours 170405, image 171006"
+   "why": "label GET6 in J12 (45 words): word 0 at 000360: ours 170405, image 171006"
   },
   {
    "start": "077557",
@@ -3839,7 +3921,7 @@
     "CMESC"
    ],
    "kind": "none",
-   "why": "label CMESC in U42 (51 words): word 4 at 120644: ours 146545, image 046375"
+   "why": "label CMESC in U42 (65 words): word 28 at 120674: ours 050043, image 051043"
   },
   {
    "start": "002361",
@@ -3857,7 +3939,7 @@
     "CXRES"
    ],
    "kind": "none",
-   "why": "label CXRES in U03 (18 words): word 0 at 017751: ours 146175, image 046003; label CXRES in J06 (19 words): word 0 at 017751: ours 146404, image 046003"
+   "why": "label CXRES in U03 (22 words): word 11 at 017764: ours 000141, image 153523; label CXRES in J06 (22 words): word 0 at 017751: ours 146404, image 046003"
   },
   {
    "start": "072620",
@@ -3945,7 +4027,7 @@
     "GET4"
    ],
    "kind": "none",
-   "why": "label GET4 in J12 (32 words): word 0 at 000364: ours 170403, image 171004"
+   "why": "label GET4 in J12 (37 words): word 0 at 000364: ours 170403, image 171004"
   },
   {
    "start": "040600",
@@ -4067,7 +4149,7 @@
     "GET5"
    ],
    "kind": "none",
-   "why": "label GET5 in J12 (36 words): word 0 at 000362: ours 170404, image 171005"
+   "why": "label GET5 in J12 (41 words): word 0 at 000362: ours 170404, image 171005"
   },
   {
    "start": "027310",
@@ -4096,7 +4178,7 @@
     "KALNX"
    ],
    "kind": "none",
-   "why": "label KALNX in U44 (39 words): word 0 at 027335: ours 146146, image 000000"
+   "why": "label KALNX in U44 (45 words): word 0 at 027335: ours 146146, image 000000"
   },
   {
    "start": "066714",
@@ -4138,7 +4220,7 @@
     "CHNSW"
    ],
    "kind": "none",
-   "why": "label CHNSW in U37 (40 words): word 6 at 101715: ours 054036, image 055036"
+   "why": "label CHNSW in U37 (39 words): word 11 at 101722: ours 050033, image 051033"
   },
   {
    "start": "067610",
@@ -4223,7 +4305,7 @@
     "GETS2"
    ],
    "kind": "none",
-   "why": "label GETS2 in J12 (45 words): word 0 at 000356: ours 025400, image 171007"
+   "why": "label GETS2 in J12 (50 words): word 0 at 000356: ours 025400, image 171007"
   },
   {
    "start": "066753",
@@ -4242,7 +4324,7 @@
     "F2535"
    ],
    "kind": "none",
-   "why": "label DECO in U41 (83 words): word 5 at 066662: ours 135037, image 052021"
+   "why": "label DECO in U41 (86 words): word 7 at 066664: ours 124047, image 124067"
   },
   {
    "start": "010506",
@@ -4274,7 +4356,7 @@
     "LAMIN"
    ],
    "kind": "none",
-   "why": "label LAMIN in U03 (30 words): word 7 at 021163: ours 064023, image 065023"
+   "why": "label LAMIN in U03 (29 words): word 7 at 021163: ours 064023, image 065023"
   },
   {
    "start": "041722",
@@ -4301,7 +4383,7 @@
     "LAMEN"
    ],
    "kind": "none",
-   "why": "label LAMEN in U03 (25 words): word 2 at 021163: ours 064023, image 065023"
+   "why": "label LAMEN in U03 (24 words): word 2 at 021163: ours 064023, image 065023"
   },
   {
    "start": "070161",
@@ -4356,7 +4438,7 @@
     "SELEC"
    ],
    "kind": "none",
-   "why": "label SELEC in U10 (711 words): word 0 at 070165: ours 030374, image 170775"
+   "why": "label SELEC in U10 (956 words): word 0 at 070165: ours 030374, image 170775"
   },
   {
    "start": "112130",
@@ -4441,7 +4523,7 @@
     "SRESE"
    ],
    "kind": "none",
-   "why": "label SRESE in U41 (80 words): word 5 at 071640: ours 054105, image 055123"
+   "why": "label SRESE in U41 (86 words): word 5 at 071640: ours 044114, image 055123"
   },
   {
    "start": "071717",
@@ -4450,7 +4532,7 @@
     "SRELE"
    ],
    "kind": "none",
-   "why": "label SRELE in U41 (35 words): word 0 at 071717: ours 044035, image 045044"
+   "why": "label SRELE in U41 (38 words): word 0 at 071717: ours 025051, image 045044"
   },
   {
    "start": "066341",
@@ -4460,7 +4542,7 @@
     "CLRBM"
    ],
    "kind": "none",
-   "why": "label CLRBM in U41 (11 words): word 0 at 066341: ours 173400, image 056025"
+   "why": "label CLRBM in U41 (12 words): word 1 at 066342: ours 173400, image 173410"
   },
   {
    "start": "066715",
@@ -4489,7 +4571,7 @@
     "SHRSO"
    ],
    "kind": "none",
-   "why": "label SHRSO in U41 (35 words): word 10 at 070621: ours 060026, image 061026"
+   "why": "label SHRSO in U41 (34 words): word 10 at 070621: ours 060026, image 061026"
   },
   {
    "start": "070571",
@@ -4539,7 +4621,7 @@
     "HDLC"
    ],
    "kind": "none",
-   "why": "label HDLC in U37 (137 words): word 1 at 103113: ours 170440, image 004457; label HDLC in J17 (141 words): word 1 at 103113: ours 170440, image 004457"
+   "why": "label HDLC in U37 (167 words): word 1 at 103113: ours 045166, image 004457; label HDLC in J17 (178 words): word 1 at 103113: ours 045160, image 004457"
   },
   {
    "start": "104777",
@@ -4556,7 +4638,7 @@
     "UDO06"
    ],
    "kind": "none",
-   "why": "label FINDI in J24 (18 words): word 1 at 106371: ours 051022, image 051017"
+   "why": "label FINDI in J24 (18 words): word 1 at 106371: ours 051025, image 051017"
   },
   {
    "start": "106407",
@@ -4605,7 +4687,7 @@
     "CMSDA"
    ],
    "kind": "none",
-   "why": "label CMSDA in U42 (46 words): word 4 at 120752: ours 146545, image 046375"
+   "why": "label CMSDA in U42 (51 words): word 42 at 121020: ours 054011, image 055011"
   },
   {
    "start": "101127",
@@ -4700,7 +4782,7 @@
     "PIRET"
    ],
    "kind": "none",
-   "why": "label PIRET in U40 (12 words): word 0 at 114207: ours 054011, image 055007; label PIRET in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
+   "why": "label PIRET in U40 (11 words): word 2 at 114211: ours 171401, image 054401; label PIRET in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "114242",
@@ -4709,7 +4791,7 @@
     "EXEL"
    ],
    "kind": "none",
-   "why": "label EXEL in U40 (44 words): word 0 at 114242: ours 135046, image 135102; label EXEL in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
+   "why": "label EXEL in U40 (73 words): word 1 at 114243: ours 044102, image 045102; label EXEL in J25: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "061044",
@@ -4950,7 +5032,7 @@
     "WSEGX"
    ],
    "kind": "none",
-   "why": "label WSEGX in U41 (7 words): word 0 at 071607: ours 124346, image 005006"
+   "why": "label WSEGX in U41 (12 words): word 0 at 071607: ours 005016, image 005006"
   },
   {
    "start": "051644",
@@ -5016,7 +5098,7 @@
     "DMCCU"
    ],
    "kind": "none",
-   "why": "label DMCCU in U16 (11 words): word 2 at 150013: ours 045007, image 045011"
+   "why": "label DMCCU in U16 (13 words): word 11 at 150024: ours 000000, image 127431"
   },
   {
    "start": "000336",
@@ -5041,13 +5123,13 @@
    "kind": "source",
    "file": "RP-P2-MSYSU.NPL",
    "first_line": 641,
-   "last_line": 661,
+   "last_line": 659,
    "source_version": "L",
    "unit": "U38",
    "check": {
     "label": "R1USR",
-    "words_compared": 21,
-    "words_equal": 21,
+    "words_compared": 19,
+    "words_equal": 19,
     "address_words": [],
     "how": "our npl+mac words from label R1USR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
@@ -5160,14 +5242,6 @@
      "addresses": [
       "134452"
      ]
-    },
-    {
-     "line": 661,
-     "text": "  RBUS",
-     "addresses": [
-      "134453",
-      "134454"
-     ]
     }
    ]
   },
@@ -5180,13 +5254,13 @@
    "kind": "source",
    "file": "RP-P2-MSYSU.NPL",
    "first_line": 655,
-   "last_line": 661,
+   "last_line": 659,
    "source_version": "L",
    "unit": "U38",
    "check": {
     "label": "W1USR",
-    "words_compared": 9,
-    "words_equal": 9,
+    "words_compared": 7,
+    "words_equal": 7,
     "address_words": [],
     "how": "our npl+mac words from label W1USR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
@@ -5226,14 +5300,6 @@
      "text": "         GO HOME",
      "addresses": [
       "134452"
-     ]
-    },
-    {
-     "line": 661,
-     "text": "  RBUS",
-     "addresses": [
-      "134453",
-      "134454"
      ]
     }
    ]
@@ -5319,7 +5385,7 @@
     "YNREM"
    ],
    "kind": "none",
-   "why": "label CXCFR in U03 (25 words): word 4 at 021222: ours 054024, image 055032"
+   "why": "label CXCFR in U03 (30 words): word 4 at 021222: ours 055031, image 055032"
   },
   {
    "start": "043165",
@@ -5351,7 +5417,7 @@
     "X219"
    ],
    "kind": "none",
-   "why": "label X219 in U27 (12 words): word 0 at 111364: ours 170401, image 170574"
+   "why": "label X219 in U27 (17 words): word 0 at 111364: ours 170401, image 170574"
   },
   {
    "start": "107601",
@@ -5642,7 +5708,7 @@
     "SCIDE"
    ],
    "kind": "none",
-   "why": "label SCIDE in U10 (24 words): word 0 at 071754: ours 170743, image 044743"
+   "why": "label SCIDE in U10 (32 words): word 0 at 071754: ours 045035, image 044743"
   },
   {
    "start": "071746",
@@ -5651,7 +5717,7 @@
     "SCMPE"
    ],
    "kind": "none",
-   "why": "label SCMPE in U10 (29 words): word 0 at 071746: ours 170743, image 044743"
+   "why": "label SCMPE in U10 (38 words): word 0 at 071746: ours 045043, image 044743"
   },
   {
    "start": "071031",
@@ -5667,7 +5733,7 @@
     "RFWAQ"
    ],
    "kind": "none",
-   "why": "label RFWAQ in U10 (672 words): word 0 at 070250: ours 171721, image 054721"
+   "why": "label RFWAQ in U10 (905 words): word 0 at 070250: ours 055007, image 054721"
   },
   {
    "start": "070321",
@@ -5677,7 +5743,7 @@
     "CNTHR"
    ],
    "kind": "none",
-   "why": "label CNTHR in U10 (650 words): word 0 at 070321: ours 070024, image 014720"
+   "why": "label CNTHR in U10 (859 words): word 0 at 070321: ours 015046, image 014720"
   },
   {
    "start": "070421",
@@ -5686,7 +5752,7 @@
     "ENTIM"
    ],
    "kind": "none",
-   "why": "label ENTIM in U10 (612 words): word 0 at 070421: ours 030035, image 030053"
+   "why": "label ENTIM in U10 (794 words): word 0 at 070421: ours 030056, image 030053"
   },
   {
    "start": "067745",
@@ -5702,7 +5768,7 @@
     "RSTMR"
    ],
    "kind": "none",
-   "why": "label RSTMR in U10 (625 words): word 0 at 070375: ours 170742, image 044742"
+   "why": "label RSTMR in U10 (814 words): word 0 at 070375: ours 045073, image 044742"
   },
   {
    "start": "070500",
@@ -5711,7 +5777,7 @@
     "TEROP"
    ],
    "kind": "none",
-   "why": "label TEROP in U10 (579 words): word 0 at 070500: ours 170720, image 046033"
+   "why": "label TEROP in U10 (744 words): word 2 at 070502: ours 045127, image 044720"
   },
   {
    "start": "070341",
@@ -5720,7 +5786,7 @@
     "DCTHR"
    ],
    "kind": "none",
-   "why": "label DCTHR in U10 (643 words): word 2 at 070343: ours 175315, image 052033"
+   "why": "label DCTHR in U10 (845 words): word 5 at 070346: ours 045026, image 044743"
   },
   {
    "start": "032002",
@@ -5738,7 +5804,7 @@
     "ERR22"
    ],
    "kind": "none",
-   "why": "label ERR22 in U43 (15 words): word 0 at 026451: ours 146156, image 000000"
+   "why": "label ERR22 in U43 (14 words): word 0 at 026451: ours 146156, image 000000"
   },
   {
    "start": "101322",
@@ -5747,7 +5813,7 @@
     "MODIN"
    ],
    "kind": "none",
-   "why": "label MODIN in U18 (470 words): word 0 at 101322: ours 135065, image 135071; label MODIN in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
+   "why": "label MODIN in U18 (480 words): word 1 at 101323: ours 171375, image 050775; label MODIN in J16: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "135075",
@@ -5757,7 +5823,7 @@
     "CALLI"
    ],
    "kind": "none",
-   "why": "label CALLI in U20 (62 words): word 0 at 135075: ours 135021, image 135023"
+   "why": "label CALLI in U20 (65 words): word 4 at 135101: ours 000027, image 135075"
   },
   {
    "start": "135123",
@@ -5766,7 +5832,7 @@
     "XN500"
    ],
    "kind": "none",
-   "why": "label XN500 in U20 (42 words): word 0 at 135123: ours 054046, image 054053"
+   "why": "label XN500 in U20 (43 words): word 0 at 135123: ours 054047, image 054053"
   },
   {
    "start": "103770",
@@ -5775,7 +5841,7 @@
     "RBYTC"
    ],
    "kind": "none",
-   "why": "label RBYTC in U19 (15 words): word 0 at 103770: ours 171041, image 050441"
+   "why": "label RBYTC in U19 (21 words): word 0 at 103770: ours 171041, image 050441"
   },
   {
    "start": "021725",
@@ -5784,7 +5850,7 @@
     "OCHAI"
    ],
    "kind": "none",
-   "why": "label OCHAI in U03 (32 words): word 0 at 021725: ours 171041, image 050441; label OCHAI in J17 (39 words): word 0 at 021725: ours 171041, image 050441"
+   "why": "label OCHAI in U03 (35 words): word 1 at 021726: ours 000000, image 143310; label OCHAI in J17 (42 words): word 0 at 021725: ours 171041, image 050441"
   },
   {
    "start": "103762",
@@ -5793,7 +5859,7 @@
     "SCRET"
    ],
    "kind": "none",
-   "why": "label SCRET in U19 (21 words): word 0 at 103762: ours 171041, image 050441"
+   "why": "label SCRET in U19 (27 words): word 0 at 103762: ours 171041, image 050441"
   },
   {
    "start": "103753",
@@ -5802,7 +5868,7 @@
     "SBYTC"
    ],
    "kind": "none",
-   "why": "label SBYTC in U19 (28 words): word 1 at 103754: ours 171041, image 050441"
+   "why": "label SBYTC in U19 (34 words): word 1 at 103754: ours 171041, image 050441"
   },
   {
    "start": "103703",
@@ -5811,7 +5877,7 @@
     "BACKX"
    ],
    "kind": "none",
-   "why": "label BACKX in U19 (66 words): word 0 at 103703: ours 171502, image 054502"
+   "why": "label BACKX in U19 (74 words): word 0 at 103703: ours 055110, image 054502"
   },
   {
    "start": "101151",
@@ -5866,7 +5932,7 @@
     "SHIST"
    ],
    "kind": "none",
-   "why": "label SHIST in U14 (69 words): word 0 at 054174: ours 054102, image 054114"
+   "why": "label SHIST in U14 (73 words): word 0 at 054174: ours 054105, image 054114"
   },
   {
    "start": "126022",
@@ -6077,7 +6143,7 @@
     "NACCO"
    ],
    "kind": "none",
-   "why": "label NACCO in U14: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NACCO in J11 (60 words): word 0 at 053547: ours 000000, image 045051"
+   "why": "label NACCO in U14: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NACCO in J11 (65 words): word 0 at 053547: ours 000000, image 045051"
   },
   {
    "start": "054503",
@@ -6118,7 +6184,7 @@
     "XMPAT"
    ],
    "kind": "none",
-   "why": "label XMPAT in U19 (56 words): word 0 at 103716: ours 146175, image 002001"
+   "why": "label XMPAT in U19 (63 words): word 2 at 103720: ours 172701, image 064477"
   },
   {
    "start": "103757",
@@ -6128,7 +6194,7 @@
     "X21F1"
    ],
    "kind": "none",
-   "why": "label SADTS in U19 (24 words): word 0 at 103757: ours 171041, image 050441"
+   "why": "label SADTS in U19 (30 words): word 0 at 103757: ours 171041, image 050441"
   },
   {
    "start": "104516",
@@ -6151,7 +6217,7 @@
     "RACTB"
    ],
    "kind": "none",
-   "why": "label RACTB in U19 (18 words): word 0 at 103765: ours 171041, image 050441"
+   "why": "label RACTB in U19 (24 words): word 0 at 103765: ours 171041, image 050441"
   },
   {
    "start": "103743",
@@ -6160,7 +6226,7 @@
     "LTOUT"
    ],
    "kind": "none",
-   "why": "label LTOUT in U19 (36 words): word 3 at 103746: ours 171041, image 050441"
+   "why": "label LTOUT in U19 (42 words): word 3 at 103746: ours 171041, image 050441"
   },
   {
    "start": "104016",
@@ -6186,7 +6252,7 @@
     "HXST"
    ],
    "kind": "none",
-   "why": "label HXST in U19 (20 words): word 0 at 105105: ours 170474, image 044474"
+   "why": "label HXST in U19 (22 words): word 0 at 105105: ours 045020, image 044474"
   },
   {
    "start": "104415",
@@ -6202,7 +6268,7 @@
     "DICHA"
    ],
    "kind": "none",
-   "why": "label DICHA in U03 (18 words): word 0 at 021772: ours 170461, image 044461; label DICHA in J17 (18 words): word 0 at 021772: ours 170461, image 044461"
+   "why": "label DICHA in U03 (28 words): word 0 at 021772: ours 045030, image 044461; label DICHA in J17 (28 words): word 0 at 021772: ours 045030, image 044461"
   },
   {
    "start": "103773",
@@ -6211,7 +6277,7 @@
     "DRERR"
    ],
    "kind": "none",
-   "why": "label DRERR in U19 (12 words): word 0 at 103773: ours 074017, image 074467"
+   "why": "label DRERR in U19 (18 words): word 0 at 103773: ours 075026, image 074467"
   },
   {
    "start": "027212",
@@ -6220,7 +6286,7 @@
     "SET12"
    ],
    "kind": "none",
-   "why": "label SET12 in U44 (31 words): word 0 at 027212: ours 044362, image 000000"
+   "why": "label SET12 in U44 (33 words): word 0 at 027212: ours 044361, image 000000"
   },
   {
    "start": "070157",
@@ -6229,7 +6295,7 @@
     "BFYIC"
    ],
    "kind": "none",
-   "why": "label BFYIC in U26 (29 words): word 0 at 070157: ours 170404, image 044404"
+   "why": "label BFYIC in U26 (32 words): word 1 at 070160: ours 005035, image 005036"
   },
   {
    "start": "061177",
@@ -6256,7 +6322,7 @@
     "TWRIT"
    ],
    "kind": "none",
-   "why": "label TWRIT in U26 (384 words): word 0 at 055771: ours 134332, image 134304"
+   "why": "label TWRIT in U26 (448 words): word 0 at 055771: ours 134305, image 134304"
   },
   {
    "start": "013031",
@@ -6430,7 +6496,7 @@
     "D1234"
    ],
    "kind": "none",
-   "why": "label BDECH in U42 (68 words): word 5 at 117775: ours 045071, image 045072; label BDECH in J20 (52 words): word 0 at 117770: ours 146156, image 004374"
+   "why": "label BDECH in U42 (69 words): word 13 at 120005: ours 051063, image 050445; label BDECH in J20 (67 words): word 0 at 117770: ours 146156, image 004374"
   },
   {
    "start": "120106",
@@ -6439,7 +6505,7 @@
     "BDBRE"
    ],
    "kind": "none",
-   "why": "label BDBRE in U42 (94 words): word 8 at 120116: ours 124005, image 124010; label BDBRE in J20 (70 words): word 0 at 120106: ours 146156, image 004373"
+   "why": "label BDBRE in U42 (105 words): word 60 at 120202: ours 171016, image 050416; label BDBRE in J20 (98 words): word 0 at 120106: ours 146156, image 004373"
   },
   {
    "start": "012704",
@@ -6550,8 +6616,126 @@
     "ACT5C",
     "CREME"
    ],
-   "kind": "none",
-   "why": "label ACT5C in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label CREME in U42 (32 words): word 4 at 116240: ours 170414, image 044414; label CREME in J20 (22 words): word 0 at 116234: ours 146141, image 004375"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 198,
+   "last_line": 207,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CREME",
+    "words_compared": 34,
+    "words_equal": 32,
+    "address_words": [
+     {
+      "offset": 32,
+      "target": "GETPO",
+      "value": "115740"
+     },
+     {
+      "offset": 33,
+      "target": "WRMHE",
+      "value": "116174"
+     }
+    ],
+    "how": "our npl+mac words from label CREME to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 198,
+     "text": "  CREMES: A=:AREG:=L=:\"LREG\"; T=:TREG",
+     "addresses": [
+      "116234",
+      "116235",
+      "116236",
+      "116237"
+     ]
+    },
+    {
+     "line": 199,
+     "text": "         IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI          % NO BUFFER",
+     "addresses": [
+      "116240",
+      "116241",
+      "116242",
+      "116243"
+     ]
+    },
+    {
+     "line": 200,
+     "text": "         T:=TREG                                             % GET REQUIRED IFIELD SIZE",
+     "addresses": [
+      "116244"
+     ]
+    },
+    {
+     "line": 201,
+     "text": "         IF TDBTPT BIT \"0\" THEN T+3 ELSE T+2 FI              % ODD OR EVEN START IN BUFFER",
+     "addresses": [
+      "116245",
+      "116246",
+      "116247",
+      "116250",
+      "116251",
+      "116252"
+     ]
+    },
+    {
+     "line": 202,
+     "text": "         IF REMSIZ<T THEN A:=2; GO LREG FI                   % NOT ENOUGH SPACE",
+     "addresses": [
+      "116253",
+      "116254",
+      "116255",
+      "116256",
+      "116257"
+     ]
+    },
+    {
+     "line": 203,
+     "text": "         AREG SHZ 10; CALL WRMHEAD                           % WRITE MESSAGE HEADER",
+     "addresses": [
+      "116260",
+      "116261",
+      "116262"
+     ]
+    },
+    {
+     "line": 204,
+     "text": "         TDBTPT-1=:NOBDIS; AREG=:CURMES                      % UPDATE MESSAGE INFO",
+     "addresses": [
+      "116263",
+      "116264",
+      "116265",
+      "116266",
+      "116267"
+     ]
+    },
+    {
+     "line": 205,
+     "text": "         MIN \"LREG\"; GO LREG",
+     "addresses": [
+      "116270",
+      "116271"
+     ]
+    },
+    {
+     "line": 206,
+     "text": "  NOPOL: A:=1; GO LREG",
+     "addresses": [
+      "116272",
+      "116273"
+     ]
+    },
+    {
+     "line": 207,
+     "text": "  RBUS",
+     "addresses": [
+      "116274",
+      "116275"
+     ]
+    }
+   ]
   },
   {
    "start": "117107",
@@ -6561,7 +6745,7 @@
     "REDOM"
    ],
    "kind": "none",
-   "why": "label PRIMH in U21 (115 words): word 0 at 117107: ours 030366, image 144031; label REDOM in U42 (12 words): word 1 at 117110: ours 170407, image 044407; label REDOM in J06 (7 words): word 0 at 117107: address word to RTRES,STATU,5WAIT,STUPR,PON, image 144031 does not resolve to it"
+   "why": "label PRIMH in U21 (153 words): word 0 at 117107: ours 030366, image 144031; label REDOM in U42 (27 words): word 1 at 117110: ours 045030, image 044407; label REDOM in J06 (14 words): word 0 at 117107: address word to RTRES,STATU,5WAIT,PON, image 144031 does not resolve to it"
   },
   {
    "start": "116036",
@@ -6570,7 +6754,7 @@
     "SNDBU"
    ],
    "kind": "none",
-   "why": "label SNDBU in U42 (17 words): word 1 at 116037: ours 170414, image 044414; label SNDBU in J20 (10 words): word 0 at 116036: ours 146141, image 150401"
+   "why": "label SNDBU in U42 (23 words): word 4 at 116042: ours 055020, image 055017; label SNDBU in J20 (18 words): word 0 at 116036: ours 146141, image 150401"
   },
   {
    "start": "036362",
@@ -6586,7 +6770,7 @@
     "SETBF"
    ],
    "kind": "none",
-   "why": "label SETBF in U44 (13 words): word 0 at 027265: ours 176770, image 000000"
+   "why": "label SETBF in U44 (15 words): word 0 at 027265: ours 176770, image 000000"
   },
   {
    "start": "017670",
@@ -6595,7 +6779,7 @@
     "BISWT"
    ],
    "kind": "none",
-   "why": "label BISWT in U03 (34 words): word 3 at 017673: ours 030341, image 030323"
+   "why": "label BISWT in U03 (48 words): word 9 at 017701: ours 135046, image 135041"
   },
   {
    "start": "117143",
@@ -6604,7 +6788,7 @@
     "IEDCH"
    ],
    "kind": "none",
-   "why": "label IEDCH in U42 (23 words): word 0 at 117143: ours 170442, image 044442; label IEDCH in J06 (21 words): word 0 at 117143: ours 170442, image 044442"
+   "why": "label IEDCH in U42 (25 words): word 0 at 117143: ours 045026, image 044442; label IEDCH in J06 (22 words): word 0 at 117143: ours 045024, image 044442"
   },
   {
    "start": "036504",
@@ -6620,7 +6804,7 @@
     "M88IW"
    ],
    "kind": "none",
-   "why": "label M88IW in J17 (54 words): word 0 at 035313: ours 170412, image 044412"
+   "why": "label M88IW in J17 (67 words): word 0 at 035313: ours 170412, image 044412"
   },
   {
    "start": "035171",
@@ -6661,7 +6845,7 @@
     "BOSWT"
    ],
    "kind": "none",
-   "why": "label BOSWT in U03 (20 words): word 3 at 017720: ours 030323, image 030276"
+   "why": "label BOSWT in U03 (27 words): word 9 at 017726: ours 135021, image 135014"
   },
   {
    "start": "116564",
@@ -6670,7 +6854,7 @@
     "GETMB"
    ],
    "kind": "none",
-   "why": "label GETMB in U42 (18 words): word 0 at 116564: ours 170402, image 044402; label GETMB in J20 (18 words): word 0 at 116564: ours 170402, image 044402"
+   "why": "label GETMB in U42 (18 words): word 6 at 116572: ours 171015, image 050415; label GETMB in J20 (19 words): word 0 at 116564: ours 045020, image 044402"
   },
   {
    "start": "122245",
@@ -6679,7 +6863,7 @@
     "BDTCH"
    ],
    "kind": "none",
-   "why": "label BDTCH in U42 (99 words): word 1 at 122246: ours 171420, image 054420; label BDTCH in J20 (92 words): word 1 at 122246: ours 171420, image 054420"
+   "why": "label BDTCH in U42 (107 words): word 8 at 122255: ours 070135, image 070136; label BDTCH in J20 (101 words): word 1 at 122246: ours 055136, image 054420"
   },
   {
    "start": "034133",
@@ -6774,8 +6958,127 @@
    "names": [
     "CRHEE"
    ],
-   "kind": "none",
-   "why": "label CRHEE in U42 (33 words): word 4 at 116400: ours 170414, image 044414; label CRHEE in J20 (23 words): word 0 at 116374: ours 146141, image 004375"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 263,
+   "last_line": 272,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CRHEE",
+    "words_compared": 35,
+    "words_equal": 33,
+    "address_words": [
+     {
+      "offset": 33,
+      "target": "GETPO",
+      "value": "115740"
+     },
+     {
+      "offset": 34,
+      "target": "WRMHE",
+      "value": "116174"
+     }
+    ],
+    "how": "our npl+mac words from label CRHEE to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 263,
+     "text": "  CRHEEV: A=:AREG:=L=:\"LREG\"; T=:TREG",
+     "addresses": [
+      "116374",
+      "116375",
+      "116376",
+      "116377"
+     ]
+    },
+    {
+     "line": 264,
+     "text": "         IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI          % NO BUFFER",
+     "addresses": [
+      "116400",
+      "116401",
+      "116402",
+      "116403"
+     ]
+    },
+    {
+     "line": 265,
+     "text": "         T:=TREG                                             % GET REQUIRED IFIELD SIZE",
+     "addresses": [
+      "116404"
+     ]
+    },
+    {
+     "line": 266,
+     "text": "         IF TDBTPT BIT \"0\" THEN T+3 ELSE T+2 FI              % ODD OR EVEN START IN BUFFER",
+     "addresses": [
+      "116405",
+      "116406",
+      "116407",
+      "116410",
+      "116411",
+      "116412"
+     ]
+    },
+    {
+     "line": 267,
+     "text": "         IF REMSIZ<T THEN A:=2; GO LREG FI                   % NOT ENOUGH SPACE",
+     "addresses": [
+      "116413",
+      "116414",
+      "116415",
+      "116416",
+      "116417"
+     ]
+    },
+    {
+     "line": 268,
+     "text": "         AREG SHZ 10+TREG; CALL WRMHEAD                      % WRITE MESSAGE HEADER",
+     "addresses": [
+      "116420",
+      "116421",
+      "116422",
+      "116423"
+     ]
+    },
+    {
+     "line": 269,
+     "text": "         TDBTPT-1=:NOBDIS; AREG=:CURMES                      % UPDATE MESSAGE INFO",
+     "addresses": [
+      "116424",
+      "116425",
+      "116426",
+      "116427",
+      "116430"
+     ]
+    },
+    {
+     "line": 270,
+     "text": "         MIN \"LREG\" GO LREG",
+     "addresses": [
+      "116431",
+      "116432"
+     ]
+    },
+    {
+     "line": 271,
+     "text": "  NOPOL: A:=1; GO LREG",
+     "addresses": [
+      "116433",
+      "116434"
+     ]
+    },
+    {
+     "line": 272,
+     "text": "  RBUS",
+     "addresses": [
+      "116435",
+      "116436"
+     ]
+    }
+   ]
   },
   {
    "start": "070132",
@@ -6803,7 +7106,7 @@
     "BDROU"
    ],
    "kind": "none",
-   "why": "label BDROU in U25 (107 words): word 0 at 077230: ours 135145, image 021112; label BDROU in J20 (41 words): word 0 at 077230: ours 045044, image 021112"
+   "why": "label BDROU in U25 (113 words): word 0 at 077230: ours 135153, image 021112; label BDROU in J20 (42 words): word 0 at 077230: ours 045051, image 021112"
   },
   {
    "start": "067711",
@@ -6879,7 +7182,7 @@
     "SG66S"
    ],
    "kind": "none",
-   "why": "label MDUMP in U29 (1634 words): word 0 at 026000: ours 000000, image 026000; label MTPG in U29 (1634 words): word 0 at 026000: ours 000000, image 026000; label PARAN in U02 (76 words): word 0 at 026000: ours 011022, image 026000"
+   "why": "label MDUMP in U29 (1649 words): word 0 at 026000: ours 000000, image 026000; label MTPG in U29 (1649 words): word 0 at 026000: ours 000000, image 026000; label PARAN in U02 (75 words): word 0 at 026000: ours 011022, image 026000"
   },
   {
    "start": "020720",
@@ -7225,7 +7528,7 @@
     "DOCHA"
    ],
    "kind": "none",
-   "why": "label DOCHA in U03 (10 words): word 0 at 022005: ours 170462, image 044462; label DOCHA in J17 (10 words): word 0 at 022005: ours 170462, image 044462"
+   "why": "label DOCHA in U03 (17 words): word 0 at 022005: ours 045017, image 044462; label DOCHA in J17 (17 words): word 0 at 022005: ours 045017, image 044462"
   },
   {
    "start": "103443",
@@ -7244,7 +7547,7 @@
     "ZCRAS"
    ],
    "kind": "none",
-   "why": "label ZCRAS in U37 (14 words): word 12 at 103372: ours 124057, image 125457; label ZCRAS in J17 (14 words): word 12 at 103372: ours 124057, image 125457"
+   "why": "label ZCRAS in U37 (13 words): word 12 at 103372: ours 124000, image 125457; label ZCRAS in J17 (13 words): word 12 at 103372: ours 124000, image 125457"
   },
   {
    "start": "102737",
@@ -7253,7 +7556,7 @@
     "Z0PHY"
    ],
    "kind": "none",
-   "why": "label Z0PHY in U37 (46 words): word 1 at 102740: ours 146137, image 004451"
+   "why": "label Z0PHY in U37 (51 words): word 1 at 102740: ours 146137, image 004451"
   },
   {
    "start": "021716",
@@ -7262,7 +7565,7 @@
     "ICHAI"
    ],
    "kind": "none",
-   "why": "label ICHAI in U03 (38 words): word 0 at 021716: ours 170461, image 044461; label ICHAI in J17 (45 words): word 0 at 021716: ours 170461, image 044461"
+   "why": "label ICHAI in U03 (42 words): word 0 at 021716: ours 045047, image 044461; label ICHAI in J17 (49 words): word 0 at 021716: ours 045055, image 044461"
   },
   {
    "start": "103404",
@@ -7280,7 +7583,7 @@
     "PZCRA"
    ],
    "kind": "none",
-   "why": "label PZCRA in U37 (9 words): word 4 at 103346: ours 124057, image 125457; label PZCRA in J17 (25 words): word 4 at 103346: ours 124057, image 125457"
+   "why": "label PZCRA in U37 (9 words): word 4 at 103346: ours 124000, image 125457; label PZCRA in J17 (28 words): word 4 at 103346: ours 124000, image 125457"
   },
   {
    "start": "051552",
@@ -7336,7 +7639,7 @@
     "FIXOK"
    ],
    "kind": "none",
-   "why": "label FIXOK in U40 (41 words): word 1 at 114511: ours 171375, image 050775; label FIXOK in J25 (36 words): word 0 at 114510: ours 171375, image 174220"
+   "why": "label FIXOK in U40 (47 words): word 1 at 114511: ours 171375, image 050775; label FIXOK in J25 (44 words): word 0 at 114510: ours 171375, image 174220"
   },
   {
    "start": "061367",
@@ -7353,7 +7656,7 @@
     "BCCOM"
    ],
    "kind": "none",
-   "why": "label BCCOM in U09 (326 words): word 0 at 061451: ours 046357, image 021025"
+   "why": "label BCCOM in U09 (357 words): word 0 at 061451: ours 046357, image 021025"
   },
   {
    "start": "056645",
@@ -7381,7 +7684,7 @@
     "SP03J"
    ],
    "kind": "none",
-   "why": "label SP03J in U13 (107 words): word 0 at 035365: ours 124003, image 146145"
+   "why": "label SP03J in U13 (112 words): word 0 at 035365: ours 124003, image 146145"
   },
   {
    "start": "047365",
@@ -7444,8 +7747,73 @@
    "names": [
     "DMSWQ"
    ],
-   "kind": "none",
-   "why": "label DMSWQ in U16 (13 words): word 5 at 151064: ours 146153, image 046005"
+   "kind": "source",
+   "file": "MP-P2-DIMIR.NPL",
+   "first_line": 421,
+   "last_line": 427,
+   "source_version": "L",
+   "unit": "U16",
+   "check": {
+    "label": "DMSWQ",
+    "words_compared": 16,
+    "words_equal": 16,
+    "address_words": [],
+    "how": "our npl+mac words from label DMSWQ to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 421,
+     "text": "  DMSWQ: A=:X:=L=:\"HOME\":=B=:SAVB",
+     "addresses": [
+      "151057",
+      "151060",
+      "151061",
+      "151062",
+      "151063"
+     ]
+    },
+    {
+     "line": 423,
+     "text": "            WHILE X.DLINK><0",
+     "addresses": [
+      "151064",
+      "151065"
+     ]
+    },
+    {
+     "line": 424,
+     "text": "            A=:B; DLINK=:X.DLINK; 0=:DLINK    % REMOVE FROM QUEUE",
+     "addresses": [
+      "151066",
+      "151067",
+      "151070",
+      "151071"
+     ]
+    },
+    {
+     "line": 425,
+     "text": "            CALL RTACT                        % RESTART OPERATION",
+     "addresses": [
+      "151072"
+     ]
+    },
+    {
+     "line": 426,
+     "text": "         OD",
+     "addresses": [
+      "151073"
+     ]
+    },
+    {
+     "line": 427,
+     "text": "         SAVB=:B; GO HOME",
+     "addresses": [
+      "151074",
+      "151075",
+      "151076"
+     ]
+    }
+   ]
   },
   {
    "start": "022203",
@@ -7454,7 +7822,7 @@
     "ESC5O"
    ],
    "kind": "none",
-   "why": "label ESC5O in U04 (29 words): word 1 at 022204: ours 014375, image 046001; label ESC5O in J12: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
+   "why": "label ESC5O in U04 (42 words): word 3 at 022206: ours 172420, image 060043; label ESC5O in J12: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "043130",
@@ -7507,7 +7875,7 @@
     "DOTER"
    ],
    "kind": "none",
-   "why": "label DOTER in U21 (23 words): word 2 at 117411: ours 001031, image 001032"
+   "why": "label DOTER in U21 (23 words): word 7 at 117416: ours 004352, image 004351"
   },
   {
    "start": "120035",
@@ -7518,7 +7886,7 @@
     "RSBST"
    ],
    "kind": "none",
-   "why": "label RSBST in U21 (19 words): word 0 at 120035: ours 044023, image 045026"
+   "why": "label RSBST in U21 (21 words): word 0 at 120035: ours 044025, image 045026"
   },
   {
    "start": "015374",
@@ -7541,7 +7909,7 @@
     "SET10"
    ],
    "kind": "none",
-   "why": "label SET10 in U44 (44 words): word 0 at 027170: ours 044376, image 000000"
+   "why": "label SET10 in U44 (47 words): word 0 at 027170: ours 044376, image 000000"
   },
   {
    "start": "027234",
@@ -7550,7 +7918,7 @@
     "RES10"
    ],
    "kind": "none",
-   "why": "label RES10 in U44 (18 words): word 0 at 027234: ours 044344, image 000000"
+   "why": "label RES10 in U44 (19 words): word 0 at 027234: ours 044342, image 000000"
   },
   {
    "start": "033514",
@@ -7580,7 +7948,7 @@
     "SCTIO"
    ],
    "kind": "none",
-   "why": "label SCTIO in U10 (971 words): word 0 at 067471: ours 170731, image 044731"
+   "why": "label SCTIO in U10 (1297 words): word 0 at 067471: ours 045075, image 044731"
   },
   {
    "start": "070165",
@@ -7589,7 +7957,7 @@
     "SELEC"
    ],
    "kind": "none",
-   "why": "label SELEC in U10 (711 words): word 3 at 070170: ours 171721, image 004701"
+   "why": "label SELEC in U10 (956 words): word 3 at 070170: ours 005066, image 004701"
   },
   {
    "start": "032005",
@@ -7616,7 +7984,7 @@
     "CHN5S"
    ],
    "kind": "none",
-   "why": "label CHN5S in U20 (44 words): word 2 at 135207: ours 135047, image 135057"
+   "why": "label CHN5S in U20 (55 words): word 15 at 135224: ours 171365, image 050765"
   },
   {
    "start": "146100",
@@ -7627,7 +7995,7 @@
     "XRSTA"
    ],
    "kind": "none",
-   "why": "label XRSTA in U20 (202 words): word 0 at 146100: ours 020133, image 020151; label XRSTA in J06 (25 words): word 0 at 146100: ours 150401, image 020151"
+   "why": "label XRSTA in U20 (227 words): word 0 at 146100: ours 020147, image 020151; label XRSTA in J06 (24 words): word 0 at 146100: ours 150401, image 020151"
   },
   {
    "start": "021361",
@@ -7636,7 +8004,7 @@
     "XRTEN"
    ],
    "kind": "none",
-   "why": "label XRTEN in U03 (52 words): word 5 at 021366: ours 051052, image 053063"
+   "why": "label XRTEN in U03 (56 words): word 5 at 021366: ours 051060, image 053063"
   },
   {
    "start": "100121",
@@ -7653,7 +8021,7 @@
     "RES12"
    ],
    "kind": "none",
-   "why": "label RES12 in U44 (10 words): word 0 at 027245: ours 044335, image 000000"
+   "why": "label RES12 in U44 (11 words): word 0 at 027245: ours 044333, image 000000"
   },
   {
    "start": "100246",
@@ -7809,8 +8177,132 @@
    "names": [
     "CRHEO"
    ],
-   "kind": "none",
-   "why": "label CRHEO in U42 (37 words): word 4 at 116446: ours 170414, image 044414; label CRHEO in J20 (25 words): word 0 at 116442: ours 146141, image 004375"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 293,
+   "last_line": 303,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CRHEO",
+    "words_compared": 39,
+    "words_equal": 38,
+    "address_words": [
+     {
+      "offset": 38,
+      "target": "GETPO",
+      "value": "115740"
+     }
+    ],
+    "how": "our npl+mac words from label CRHEO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 293,
+     "text": "  CRHEOD: A=:AREG:=L=:\"LREG\"; T=:TREG",
+     "addresses": [
+      "116442",
+      "116443",
+      "116444",
+      "116445"
+     ]
+    },
+    {
+     "line": 294,
+     "text": "         IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI          % NO BUFFER",
+     "addresses": [
+      "116446",
+      "116447",
+      "116450",
+      "116451"
+     ]
+    },
+    {
+     "line": 295,
+     "text": "         T:=TREG                                             % GET REQUIRED IFIELD SIZE",
+     "addresses": [
+      "116452"
+     ]
+    },
+    {
+     "line": 296,
+     "text": "         IF TDBTPT NBIT \"0\" THEN T+3 ELSE T+2 FI             % ODD OR EVEN START IN BUFFER",
+     "addresses": [
+      "116453",
+      "116454",
+      "116455",
+      "116456",
+      "116457",
+      "116460"
+     ]
+    },
+    {
+     "line": 297,
+     "text": "         IF REMSIZ<T THEN A:=2; GO LREG FI                   % NOT ENOUGH SPACE",
+     "addresses": [
+      "116461",
+      "116462",
+      "116463",
+      "116464",
+      "116465"
+     ]
+    },
+    {
+     "line": 298,
+     "text": "         IF TDBTPT NBIT \"0\" THEN A:=0; CALL STORBYT FI       % EVEN START, CREATE PAD BYTE",
+     "addresses": [
+      "116466",
+      "116467",
+      "116470",
+      "116471",
+      "116472"
+     ]
+    },
+    {
+     "line": 299,
+     "text": "         AREG; CALL STORBYT; TREG; CALL STORBYT              % WRITE TYPE AND BYTE COUNTER",
+     "addresses": [
+      "116473",
+      "116474",
+      "116475",
+      "116476"
+     ]
+    },
+    {
+     "line": 300,
+     "text": "         TDBTPT-1=:NOBDIS; AREG=:CURMES                      % UPDATE MESSAGE INFO",
+     "addresses": [
+      "116477",
+      "116500",
+      "116501",
+      "116502",
+      "116503"
+     ]
+    },
+    {
+     "line": 301,
+     "text": "         MIN \"LREG\"; GO LREG",
+     "addresses": [
+      "116504",
+      "116505"
+     ]
+    },
+    {
+     "line": 302,
+     "text": "  NOPOL: A:=1; GO LREG",
+     "addresses": [
+      "116506",
+      "116507"
+     ]
+    },
+    {
+     "line": 303,
+     "text": "  RBUS",
+     "addresses": [
+      "116510"
+     ]
+    }
+   ]
   },
   {
    "start": "115740",
@@ -7819,7 +8311,7 @@
     "GETPO"
    ],
    "kind": "none",
-   "why": "label GETPO in U42 (22 words): word 1 at 115741: ours 170414, image 044414; label GETPO in J20 (18 words): word 1 at 115741: ours 170405, image 044414"
+   "why": "label GETPO in U42 (34 words): word 3 at 115743: ours 025035, image 024405; label GETPO in J20 (30 words): word 1 at 115741: ours 024405, image 044414"
   },
   {
    "start": "012673",
@@ -7916,7 +8408,7 @@
     "WRMHE"
    ],
    "kind": "none",
-   "why": "label 5PCIN in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label WRMHE in U42 (25 words): word 1 at 116175: ours 171015, image 050415; label WRMHE in J20 (25 words): word 1 at 116175: ours 171015, image 050415"
+   "why": "label 5PCIN in U22: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label WRMHE in U42 (29 words): word 1 at 116175: ours 171015, image 050415; label WRMHE in J20 (29 words): word 1 at 116175: ours 171015, image 050415"
   },
   {
    "start": "050273",
@@ -8012,7 +8504,7 @@
     "5RESW"
    ],
    "kind": "none",
-   "why": "label 5RESW in U02 (49 words): word 0 at 026156: ours 044053, image 045055"
+   "why": "label 5RESW in U02 (48 words): word 0 at 026156: ours 044053, image 045055"
   },
   {
    "start": "026211",
@@ -8021,7 +8513,7 @@
     "5RELW"
    ],
    "kind": "none",
-   "why": "label 5RELW in U02 (23 words): word 0 at 026211: ours 044021, image 045022"
+   "why": "label 5RELW in U02 (22 words): word 0 at 026211: ours 044021, image 045022"
   },
   {
    "start": "022343",
@@ -8030,7 +8522,7 @@
     "CALLR"
    ],
    "kind": "none",
-   "why": "label CALLR in U04 (86 words): word 9 at 022354: ours 070107, image 070114"
+   "why": "label CALLR in U04 (88 words): word 9 at 022354: ours 070111, image 070114"
   },
   {
    "start": "030354",
@@ -8075,8 +8567,79 @@
    "names": [
     "ZDALT"
    ],
-   "kind": "none",
-   "why": "label ZDALT in U03 (11 words): word 2 at 021577: ours 050007, image 050013"
+   "kind": "source",
+   "file": "CC-P2-COMMON.NPL",
+   "first_line": 860,
+   "last_line": 866,
+   "source_version": "L",
+   "unit": "U03",
+   "check": {
+    "label": "ZDALT",
+    "words_compared": 16,
+    "words_equal": 16,
+    "address_words": [],
+    "how": "our npl+mac words from label ZDALT to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 860,
+     "text": "         TAD=:TADREG; X=:XREG",
+     "addresses": [
+      "021575",
+      "021576"
+     ]
+    },
+    {
+     "line": 861,
+     "text": "         T:=3600/\\D",
+     "addresses": [
+      "021577",
+      "021600"
+     ]
+    },
+    {
+     "line": 862,
+     "text": "         CURPROG.ACTPRI/\\ACLEAR\\/T",
+     "addresses": [
+      "021601",
+      "021602",
+      "021603",
+      "021604"
+     ]
+    },
+    {
+     "line": 863,
+     "text": "  OUT:   A=:X.ACTPRI; *TRR PCR",
+     "addresses": [
+      "021605",
+      "021606"
+     ]
+    },
+    {
+     "line": 864,
+     "text": "         TADREG; X:=XREG",
+     "addresses": [
+      "021607",
+      "021610"
+     ]
+    },
+    {
+     "line": 865,
+     "text": "         EXIT",
+     "addresses": [
+      "021611"
+     ]
+    },
+    {
+     "line": 866,
+     "text": "  RBUS",
+     "addresses": [
+      "021612",
+      "021613",
+      "021614"
+     ]
+    }
+   ]
   },
   {
    "start": "075557",
@@ -8186,7 +8749,7 @@
     "P77R4"
    ],
    "kind": "none",
-   "why": "label P77R4 in U21 (45 words): word 0 at 123415: ours 030373, image 004402"
+   "why": "label P77R4 in U21 (60 words): word 0 at 123415: ours 030373, image 004402"
   },
   {
    "start": "011175",
@@ -8214,7 +8777,7 @@
     "S25D"
    ],
    "kind": "none",
-   "why": "label CLALP in U21 (61 words): word 5 at 117675: ours 120070, image 120113"
+   "why": "label CLALP in U21 (71 words): word 5 at 117675: ours 120102, image 120113"
   },
   {
    "start": "070563",
@@ -8223,7 +8786,7 @@
     "DITIM"
    ],
    "kind": "none",
-   "why": "label DITIM in U10 (549 words): word 0 at 070563: ours 030336, image 030311"
+   "why": "label DITIM in U10 (693 words): word 4 at 070567: ours 171722, image 054722"
   },
   {
    "start": "067746",
@@ -8257,7 +8820,7 @@
     "XTER5"
    ],
    "kind": "none",
-   "why": "label XTER5 in U20 (51 words): word 0 at 145372: ours 170763, image 044763"
+   "why": "label XTER5 in U20 (56 words): word 0 at 145372: ours 045066, image 044763"
   },
   {
    "start": "132352",
@@ -8266,7 +8829,7 @@
     "5RRTW"
    ],
    "kind": "none",
-   "why": "label 5RRTW in U20 (48 words): word 3 at 132355: ours 050051, image 051060"
+   "why": "label 5RRTW in U20 (54 words): word 3 at 132355: ours 050060, image 051060"
   },
   {
    "start": "135440",
@@ -8284,7 +8847,7 @@
     "P67L1"
    ],
    "kind": "none",
-   "why": "label P67L1 in U23 (83 words): word 4 at 130637: ours 051111, image 051124"
+   "why": "label P67L1 in U23 (93 words): word 4 at 130637: ours 051123, image 051124"
   },
   {
    "start": "135361",
@@ -8303,7 +8866,7 @@
     "SLOCK"
    ],
    "kind": "none",
-   "why": "label NNJ05 in U04 (101 words): word 6 at 023714: ours 044131, image 045150; label SLOCK in U04 (101 words): word 6 at 023714: ours 044131, image 045150"
+   "why": "label NNJ05 in U04 (116 words): word 6 at 023714: ours 044150, image 045150; label SLOCK in U04 (116 words): word 6 at 023714: ours 044150, image 045150"
   },
   {
    "start": "135304",
@@ -8312,7 +8875,7 @@
     "HISTS"
    ],
    "kind": "none",
-   "why": "label HISTS in U20 (42 words): word 0 at 135304: ours 050044, image 051046"
+   "why": "label HISTS in U20 (44 words): word 0 at 135304: ours 050046, image 051046"
   },
   {
    "start": "012325",
@@ -8339,7 +8902,7 @@
     "IFM50"
    ],
    "kind": "none",
-   "why": "label IFM50 in U04 (43 words): word 0 at 022704: ours 050052, image 051055"
+   "why": "label IFM50 in U04 (45 words): word 0 at 022704: ours 050053, image 051055"
   },
   {
    "start": "132426",
@@ -8347,8 +8910,55 @@
    "names": [
     "5XACT"
    ],
-   "kind": "none",
-   "why": "label 5XACT in U20 (11 words): word 1 at 132427: ours 004327, image 004320"
+   "kind": "source",
+   "file": "MP-P2-N500.NPL",
+   "first_line": 44,
+   "last_line": 47,
+   "source_version": "L",
+   "unit": "U20",
+   "check": {
+    "label": "5XACT",
+    "words_compared": 10,
+    "words_equal": 9,
+    "address_words": [
+     {
+      "offset": 9,
+      "target": "XRSTA",
+      "value": "146100"
+     }
+    ],
+    "how": "our npl+mac words from label 5XACT to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 44,
+     "text": "  5XACTRT:  A:=L=:\"LREG\"; GO ACTRT                      % MESSAGE OF PROCESS TO RESTART, NOT IN EX-QUEUE",
+     "addresses": [
+      "132426",
+      "132427",
+      "132430"
+     ]
+    },
+    {
+     "line": 45,
+     "text": "  5SWACTRT: A:=L=:\"LREG\"; X:=\"S500S\"; GO ACT5SWAP       % START 5SWAP",
+     "addresses": [
+      "132431",
+      "132432",
+      "132433",
+      "132434"
+     ]
+    },
+    {
+     "line": 47,
+     "text": "  RBUS",
+     "addresses": [
+      "132435",
+      "132436",
+      "132437"
+     ]
+    }
+   ]
   },
   {
    "start": "146311",
@@ -8367,7 +8977,7 @@
     "XACTR"
    ],
    "kind": "none",
-   "why": "label NNJ13 in U20 (164 words): word 2 at 145470: ours 050104, image 051106; label XACTR in U20 (164 words): word 2 at 145470: ours 050104, image 051106"
+   "why": "label NNJ13 in U20 (173 words): word 2 at 145470: ours 050106, image 051106; label XACTR in U20 (173 words): word 2 at 145470: ours 050106, image 051106"
   },
   {
    "start": "146464",
@@ -8376,7 +8986,7 @@
     "CHACT"
    ],
    "kind": "none",
-   "why": "label CHACT in U20 (25 words): word 2 at 146466: ours 054024, image 054031"
+   "why": "label CHACT in U20 (30 words): word 9 at 146475: ours 050024, image 051024"
   },
   {
    "start": "101066",
@@ -8429,7 +9039,7 @@
     "STORB"
    ],
    "kind": "none",
-   "why": "label STORB in U42 (29 words): word 2 at 117052: ours 171015, image 050415; label STORB in J20 (29 words): word 0 at 117050: ours 150401, image 030374"
+   "why": "label STORB in U42 (31 words): word 2 at 117052: ours 171015, image 050415; label STORB in J20 (31 words): word 0 at 117050: ours 150401, image 030374"
   },
   {
    "start": "033676",
@@ -8507,7 +9117,7 @@
     "SUNLO"
    ],
    "kind": "none",
-   "why": "label NNJ06 in U04 (22 words): word 2 at 024043: ours 030245, image 030231; label SUNLO in U04 (22 words): word 2 at 024043: ours 030245, image 030231"
+   "why": "label NNJ06 in U04 (25 words): word 6 at 024047: ours 172400, image 060017; label SUNLO in U04 (25 words): word 6 at 024047: ours 172400, image 060017"
   },
   {
    "start": "052501",
@@ -8661,7 +9271,7 @@
     "XKICK"
    ],
    "kind": "none",
-   "why": "label XKICK in U20 (69 words): word 3 at 146531: ours 070074, image 070075"
+   "why": "label XKICK in U20 (70 words): word 26 at 146560: ours 171017, image 050417"
   },
   {
    "start": "023647",
@@ -8680,7 +9290,7 @@
     "NXTMS"
    ],
    "kind": "none",
-   "why": "label NNJ08 in U20 (68 words): word 0 at 135067: ours 125014, image 125015; label NXTMS in U20 (68 words): word 0 at 135067: ours 125014, image 125015"
+   "why": "label NNJ08 in U20 (71 words): word 10 at 135101: ours 000027, image 135075; label NXTMS in U20 (71 words): word 10 at 135101: ours 000027, image 135075"
   },
   {
    "start": "135536",
@@ -8689,7 +9299,7 @@
     "ITRAP"
    ],
    "kind": "none",
-   "why": "label ITRAP in U20 (54 words): word 0 at 135536: ours 051063, image 051073"
+   "why": "label ITRAP in U20 (59 words): word 0 at 135536: ours 051071, image 051073"
   },
   {
    "start": "135520",
@@ -8698,7 +9308,7 @@
     "TRAPD"
    ],
    "kind": "none",
-   "why": "label TRAPD in U20 (67 words): word 0 at 135520: ours 050075, image 051105"
+   "why": "label TRAPD in U20 (73 words): word 0 at 135520: ours 050103, image 051105"
   },
   {
    "start": "137206",
@@ -8707,7 +9317,7 @@
     "MCHAN"
    ],
    "kind": "none",
-   "why": "label MCHAN in U20 (312 words): word 0 at 137206: ours 010357, image 010356"
+   "why": "label MCHAN in U20 (334 words): word 3 at 137211: ours 050057, image 051057"
   },
   {
    "start": "052663",
@@ -8741,7 +9351,7 @@
     "BDDSC"
    ],
    "kind": "none",
-   "why": "label BDDSC in U25 (261 words): word 0 at 076741: ours 135025, image 004402; label BDDSC in J20 (54 words): word 0 at 076741: ours 170442, image 004402"
+   "why": "label BDDSC in U25 (299 words): word 0 at 076741: ours 135047, image 004402; label BDDSC in J20 (70 words): word 0 at 076741: ours 045100, image 004402"
   },
   {
    "start": "076651",
@@ -8775,7 +9385,7 @@
     "5ACTS"
    ],
    "kind": "none",
-   "why": "label 5ACTS in U20 (109 words): word 2 at 145164: ours 144400, image 135163"
+   "why": "label 5ACTS in U20 (120 words): word 2 at 145164: ours 135157, image 135163"
   },
   {
    "start": "130137",
@@ -8802,7 +9412,7 @@
     "NORMM"
    ],
    "kind": "none",
-   "why": "label NORMM in U20 (326 words): word 3 at 137172: ours 124005, image 124006"
+   "why": "label NORMM in U20 (349 words): word 18 at 137211: ours 050057, image 051057"
   },
   {
    "start": "147407",
@@ -8811,7 +9421,7 @@
     "MBSUS"
    ],
    "kind": "none",
-   "why": "label MBSUS in U20 (22 words): word 0 at 147407: ours 044020, image 045021"
+   "why": "label MBSUS in U20 (23 words): word 0 at 147407: ours 044021, image 045021"
   },
   {
    "start": "137727",
@@ -8820,7 +9430,7 @@
     "N5FUD"
    ],
    "kind": "none",
-   "why": "label N5FUD in U20 (136 words): word 0 at 137727: ours 014000, image 014142"
+   "why": "label N5FUD in U20 (151 words): word 0 at 137727: ours 014000, image 014142"
   },
   {
    "start": "137666",
@@ -8836,7 +9446,7 @@
     "MONIC"
    ],
    "kind": "none",
-   "why": "label MONIC in U04 (30 words): word 1 at 023031: ours 050033, image 051037"
+   "why": "label MONIC in U04 (35 words): word 1 at 023031: ours 050037, image 051037"
   },
   {
    "start": "135643",
@@ -8845,7 +9455,7 @@
     "SWPDE"
    ],
    "kind": "none",
-   "why": "label SWPDE in U20 (601 words): word 0 at 135643: ours 050016, image 051016"
+   "why": "label SWPDE in U20 (693 words): word 0 at 135643: ours 050016, image 051016"
   },
   {
    "start": "023044",
@@ -8854,7 +9464,7 @@
     "MCCO"
    ],
    "kind": "none",
-   "why": "label MCCO in U04 (18 words): word 0 at 023044: ours 050020, image 051024"
+   "why": "label MCCO in U04 (23 words): word 0 at 023044: ours 050024, image 051024"
   },
   {
    "start": "051444",
@@ -9173,7 +9783,7 @@
     "GETME"
    ],
    "kind": "none",
-   "why": "label GETME in U42 (48 words): word 0 at 116276: ours 170414, image 044414; label GETME in J20 (48 words): word 0 at 116276: ours 170414, image 044414"
+   "why": "label GETME in U42 (59 words): word 10 at 116310: ours 171015, image 050415; label GETME in J20 (59 words): word 10 at 116310: ours 171015, image 050415"
   },
   {
    "start": "121511",
@@ -9181,8 +9791,300 @@
    "names": [
     "SNDRF"
    ],
-   "kind": "none",
-   "why": "label SNDRF in U42 (59 words): word 4 at 121515: ours 045061, image 045114; label SNDRF in J20 (48 words): word 0 at 121511: ours 146141, image 146145"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 1115,
+   "last_line": 1147,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "SNDRF",
+    "words_compared": 86,
+    "words_equal": 80,
+    "address_words": [
+     {
+      "offset": 80,
+      "target": "41OTA",
+      "value": "061160"
+     },
+     {
+      "offset": 81,
+      "target": "41ITA",
+      "value": "061157"
+     },
+     {
+      "offset": 82,
+      "target": "CREME",
+      "value": "116234"
+     },
+     {
+      "offset": 83,
+      "target": "SNDBU",
+      "value": "116036"
+     },
+     {
+      "offset": 84,
+      "target": "PUTPO",
+      "value": "115720"
+     },
+     {
+      "offset": 85,
+      "target": "MOVIT",
+      "value": "116001"
+     }
+    ],
+    "how": "our npl+mac words from label SNDRF to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 1115,
+     "text": "  SNDRFI: A:=L=:\"LREG\"; B=:X=:D; 41OTAD=:B",
+     "addresses": [
+      "121511",
+      "121512",
+      "121513",
+      "121514",
+      "121515",
+      "121516"
+     ]
+    },
+    {
+     "line": 1116,
+     "text": "         IF X.TDRADDR.ISTATE<0 THEN                % NOWAIT MODE",
+     "addresses": [
+      "121517",
+      "121520",
+      "121521"
+     ]
+    },
+    {
+     "line": 1117,
+     "text": "            IF D.DFLAG BIT 5RQI GO SOUT            % RFI ALREADY SENT, TRY TO SEND OUTPUT",
+     "addresses": [
+      "121522",
+      "121523",
+      "121524",
+      "121525"
+     ]
+    },
+    {
+     "line": 1119,
+     "text": "         IF BUFFID=0 AND 41ITAD.BUFFID><0 GO USINP % OUTPUT BUFFER PRESENT?",
+     "addresses": [
+      "121526",
+      "121527",
+      "121530",
+      "121531",
+      "121532"
+     ]
+    },
+    {
+     "line": 1120,
+     "text": "         A:=7RFI; T:=0; CALL CREMES; GO NOSPA      % GENERATE MESSAGE",
+     "addresses": [
+      "121533",
+      "121534",
+      "121535",
+      "121536"
+     ]
+    },
+    {
+     "line": 1121,
+     "text": "         GO SBU",
+     "addresses": [
+      "121537"
+     ]
+    },
+    {
+     "line": 1123,
+     "text": "  NOSPA: IF A<0 GO RETU                            % XMSG ERROR",
+     "addresses": [
+      "121540"
+     ]
+    },
+    {
+     "line": 1124,
+     "text": "         IF A=1 GO NOPOL                           % NO BUFFERS IN POOL",
+     "addresses": [
+      "121541",
+      "121542",
+      "121543"
+     ]
+    },
+    {
+     "line": 1125,
+     "text": "         CALL SNDBUF; GO RETU                      % OUTPUT BUFFER FULL, SEND",
+     "addresses": [
+      "121544",
+      "121545"
+     ]
+    },
+    {
+     "line": 1126,
+     "text": "         IF BUFFID=0 GO USINP                      % NO BUFFER, USE INPUT",
+     "addresses": [
+      "121546",
+      "121547"
+     ]
+    },
+    {
+     "line": 1127,
+     "text": "         A:=7RFI; T:=0; CALL CREMES; GO RETU       % GENERATE MESSAGE",
+     "addresses": [
+      "121550",
+      "121551",
+      "121552",
+      "121553"
+     ]
+    },
+    {
+     "line": 1129,
+     "text": "  SBU:   41ITAD.DFLAG BONE 5RQI=:X.DFLAG           % MARK RFI SENT IN INPUT-DATAFIELD",
+     "addresses": [
+      "121554",
+      "121555",
+      "121556",
+      "121557"
+     ]
+    },
+    {
+     "line": 1130,
+     "text": "  SOUT:  IF 41ITAD.BUFFID><0 THEN",
+     "addresses": [
+      "121560",
+      "121561",
+      "121562"
+     ]
+    },
+    {
+     "line": 1131,
+     "text": "            0=:X.BUFFID=:X.REMSIZ=:X.CURMES=:X.REMBYT",
+     "addresses": [
+      "121563",
+      "121564",
+      "121565",
+      "121566"
+     ]
+    },
+    {
+     "line": 1132,
+     "text": "            A=:T; AD:=X.TDTADD; T=:X; CALL PUTPOOL % RETURN INPUT BUFFER TO POOL",
+     "addresses": [
+      "121567",
+      "121570",
+      "121571",
+      "121572"
+     ]
+    },
+    {
+     "line": 1134,
+     "text": "         CALL SNDBUF; 0/\\0",
+     "addresses": [
+      "121573",
+      "121574"
+     ]
+    },
+    {
+     "line": 1135,
+     "text": "  OKRET: 41ITAD=:B; MIN \"LREG\"; GO LREG            % OK RETURN",
+     "addresses": [
+      "121575",
+      "121576",
+      "121577",
+      "121600"
+     ]
+    },
+    {
+     "line": 1137,
+     "text": "  USINP: IF 41ITAD.BUFFID=0 GO NOPOL               % POOL IS EMPTY",
+     "addresses": [
+      "121601",
+      "121602",
+      "121603"
+     ]
+    },
+    {
+     "line": 1138,
+     "text": "         CALL MOVITO                               % MOVE INP. BUFF. TO OUTPUT",
+     "addresses": [
+      "121604"
+     ]
+    },
+    {
+     "line": 1139,
+     "text": "         A:=7RFI; T:=0; CALL CREMES; GO RETU       % GENERATE MESSAGE",
+     "addresses": [
+      "121605",
+      "121606",
+      "121607",
+      "121610"
+     ]
+    },
+    {
+     "line": 1140,
+     "text": "         CALL SNDBUF; GO RETU                      % SEND MESSAGE",
+     "addresses": [
+      "121611",
+      "121612"
+     ]
+    },
+    {
+     "line": 1141,
+     "text": "         41ITAD.DFLAG BONE 5RQI=:X.DFLAG           % MARK RFI SENT IN INPUT-DATAFIELD",
+     "addresses": [
+      "121613",
+      "121614",
+      "121615",
+      "121616"
+     ]
+    },
+    {
+     "line": 1142,
+     "text": "         GO OKRET                                  % OK RETURN",
+     "addresses": [
+      "121617"
+     ]
+    },
+    {
+     "line": 1143,
+     "text": "  RETU:  X:=41ITAD=:B; GO LREG",
+     "addresses": [
+      "121620",
+      "121621",
+      "121622"
+     ]
+    },
+    {
+     "line": 1145,
+     "text": "  NOPOL: 41ITAD.DFLAG BZERO 5RQI BONE 5WRQI=:X.DFLAG",
+     "addresses": [
+      "121623",
+      "121624",
+      "121625",
+      "121626",
+      "121627"
+     ]
+    },
+    {
+     "line": 1146,
+     "text": "         GO OKRET                                  % DRIVER SENDS RFI WHEN BUFFER AVAILABLE",
+     "addresses": [
+      "121630"
+     ]
+    },
+    {
+     "line": 1147,
+     "text": "  RBUS",
+     "addresses": [
+      "121631",
+      "121632",
+      "121633",
+      "121634",
+      "121635",
+      "121636"
+     ]
+    }
+   ]
   },
   {
    "start": "121640",
@@ -9190,8 +10092,348 @@
    "names": [
     "SNDRE"
    ],
-   "kind": "none",
-   "why": "label SNDRE in U42 (73 words): word 2 at 121642: ours 045101, image 045145; label SNDRE in J20 (66 words): word 0 at 121640: ours 146141, image 146145"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 1161,
+   "last_line": 1201,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "SNDRE",
+    "words_compared": 109,
+    "words_equal": 104,
+    "address_words": [
+     {
+      "offset": 103,
+      "target": "41OTA",
+      "value": "061160"
+     },
+     {
+      "offset": 104,
+      "target": "41ITA",
+      "value": "061157"
+     },
+     {
+      "offset": 106,
+      "target": "CREME",
+      "value": "116234"
+     },
+     {
+      "offset": 107,
+      "target": "BYTPU",
+      "value": "116610"
+     },
+     {
+      "offset": 108,
+      "target": "SNDBU",
+      "value": "116036"
+     }
+    ],
+    "how": "our npl+mac words from label SNDRE to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 1161,
+     "text": "  SNDREJ: A:=L=:\"LREG\":=41OTAD=:B",
+     "addresses": [
+      "121640",
+      "121641",
+      "121642",
+      "121643"
+     ]
+    },
+    {
+     "line": 1162,
+     "text": "         IF BUFFID=0 AND 41ITAD.BUFFID><0 GO USINP    % OUTPUT BUFFER PRESENT?",
+     "addresses": [
+      "121644",
+      "121645",
+      "121646",
+      "121647",
+      "121650"
+     ]
+    },
+    {
+     "line": 1163,
+     "text": "         IF 41ITAD.CURMES=7BDAT THEN T:=3 ELSE T:=1 FI % INCLUDING RFI?",
+     "addresses": [
+      "121651",
+      "121652",
+      "121653",
+      "121654",
+      "121655",
+      "121656",
+      "121657",
+      "121660"
+     ]
+    },
+    {
+     "line": 1164,
+     "text": "         A:=7REJE; CALL CREMES; GO NOSPA              % GENERATE REJECT",
+     "addresses": [
+      "121661",
+      "121662",
+      "121663"
+     ]
+    },
+    {
+     "line": 1165,
+     "text": "         41ITAD.CURMES; CALL BYTPUT; GO RETU          %",
+     "addresses": [
+      "121664",
+      "121665",
+      "121666",
+      "121667"
+     ]
+    },
+    {
+     "line": 1166,
+     "text": "         A:=7RFI; T:=0; CALL CREMES; GO RETU          % GENERATE RFI",
+     "addresses": [
+      "121670",
+      "121671",
+      "121672",
+      "121673"
+     ]
+    },
+    {
+     "line": 1167,
+     "text": "         GO SBU",
+     "addresses": [
+      "121674"
+     ]
+    },
+    {
+     "line": 1169,
+     "text": "  NOSPA: IF A<0 GO RETU                            % XMSG ERROR",
+     "addresses": [
+      "121675"
+     ]
+    },
+    {
+     "line": 1170,
+     "text": "         CALL SNDBUF; GO RETU                      % OUTPUT BUFFER FULL, SEND",
+     "addresses": [
+      "121676",
+      "121677"
+     ]
+    },
+    {
+     "line": 1171,
+     "text": "         IF BUFFID=0 GO USINP                      % NO BUFFER, USE INPUT",
+     "addresses": [
+      "121700",
+      "121701"
+     ]
+    },
+    {
+     "line": 1172,
+     "text": "         A:=7REJE; T:=1; CALL CREMES; GO RETU      % GENERATE REJECT",
+     "addresses": [
+      "121702",
+      "121703",
+      "121704",
+      "121705"
+     ]
+    },
+    {
+     "line": 1173,
+     "text": "         41ITAD.CURMES; CALL BYTPUT; GO RETU",
+     "addresses": [
+      "121706",
+      "121707",
+      "121710",
+      "121711"
+     ]
+    },
+    {
+     "line": 1174,
+     "text": "         IF 41ITAD.CURMES=7BDAT THEN",
+     "addresses": [
+      "121712",
+      "121713",
+      "121714",
+      "121715",
+      "121716"
+     ]
+    },
+    {
+     "line": 1175,
+     "text": "            A:=7RFI; T:=0; CALL CREMES; GO RETU    % GENERATE RFI",
+     "addresses": [
+      "121717",
+      "121720",
+      "121721",
+      "121722"
+     ]
+    },
+    {
+     "line": 1178,
+     "text": "  SBU:   CALL SNDBUF; GO RETU                      % SEND BUFFER",
+     "addresses": [
+      "121723",
+      "121724"
+     ]
+    },
+    {
+     "line": 1179,
+     "text": "         IF 41ITAD.BUFFID><0 THEN",
+     "addresses": [
+      "121725",
+      "121726",
+      "121727"
+     ]
+    },
+    {
+     "line": 1180,
+     "text": "            0=:X.BUFFID=:X.REMSIZ=:X.CURMES=:X.REMBYT",
+     "addresses": [
+      "121730",
+      "121731",
+      "121732",
+      "121733"
+     ]
+    },
+    {
+     "line": 1181,
+     "text": "            A=:T; AD:=X.TDTADD; T=:X; CALL PUTPOOL % RETURN INPUT BUFFER TO POOL",
+     "addresses": [
+      "121734",
+      "121735",
+      "121736",
+      "121737"
+     ]
+    },
+    {
+     "line": 1183,
+     "text": "  OKRET: 41ITAD=:B; MIN \"LREG\"; GO LREG             % OK RETURN",
+     "addresses": [
+      "121740",
+      "121741",
+      "121742",
+      "121743"
+     ]
+    },
+    {
+     "line": 1185,
+     "text": "  USINP: IF 41ITAD.BUFFID=0 THEN                   % NO BUFFERS AVAILABLE",
+     "addresses": [
+      "121744",
+      "121745",
+      "121746"
+     ]
+    },
+    {
+     "line": 1186,
+     "text": "            IF X.CURMES=7BDAT THEN",
+     "addresses": [
+      "121747",
+      "121750",
+      "121751",
+      "121752"
+     ]
+    },
+    {
+     "line": 1187,
+     "text": "               X.DFLAG BONE 5WRQI=:X.DFLAG         % RFI MUST BE SENT BY DRIVER",
+     "addresses": [
+      "121753",
+      "121754",
+      "121755"
+     ]
+    },
+    {
+     "line": 1189,
+     "text": "            GO OKRET                               % REJECT IS NOT POSSIBLE",
+     "addresses": [
+      "121756"
+     ]
+    },
+    {
+     "line": 1191,
+     "text": "         CALL MOVITO                               % MOVE INP. BUFF. TO OUTPUT",
+     "addresses": [
+      "121757"
+     ]
+    },
+    {
+     "line": 1192,
+     "text": "         A:=7REJE; T:=1; CALL CREMES; GO RETU      % GENERATE REJECT",
+     "addresses": [
+      "121760",
+      "121761",
+      "121762",
+      "121763"
+     ]
+    },
+    {
+     "line": 1193,
+     "text": "         41ITAD.CURMES; CALL BYTPUT; GO RETU",
+     "addresses": [
+      "121764",
+      "121765",
+      "121766",
+      "121767"
+     ]
+    },
+    {
+     "line": 1194,
+     "text": "         IF 41ITAD.CURMES=7BDAT THEN",
+     "addresses": [
+      "121770",
+      "121771",
+      "121772",
+      "121773",
+      "121774"
+     ]
+    },
+    {
+     "line": 1195,
+     "text": "            A:=7RFI; T:=0; CALL CREMES; GO RETU    % GENERATE RFI",
+     "addresses": [
+      "121775",
+      "121776",
+      "121777",
+      "122000"
+     ]
+    },
+    {
+     "line": 1197,
+     "text": "         CALL SNDBUF; GO RETU                      % SEND BUFFER",
+     "addresses": [
+      "122001",
+      "122002"
+     ]
+    },
+    {
+     "line": 1198,
+     "text": "         GO OKRET                                  % OK RETURN",
+     "addresses": [
+      "122003"
+     ]
+    },
+    {
+     "line": 1200,
+     "text": "  RETU: X:=41ITAD=:B; GO LREG",
+     "addresses": [
+      "122004",
+      "122005",
+      "122006"
+     ]
+    },
+    {
+     "line": 1201,
+     "text": "  RBUS",
+     "addresses": [
+      "122007",
+      "122010",
+      "122011",
+      "122012",
+      "122013",
+      "122014"
+     ]
+    }
+   ]
   },
   {
    "start": "116747",
@@ -9200,7 +10442,7 @@
     "BYTGE"
    ],
    "kind": "none",
-   "why": "label BYTGE in U42 (31 words): word 0 at 116747: ours 170414, image 044414; label BYTGE in J20 (31 words): word 0 at 116747: ours 170414, image 044414"
+   "why": "label BYTGE in U42 (35 words): word 17 at 116770: ours 171015, image 050415; label BYTGE in J20 (35 words): word 17 at 116770: ours 171015, image 050415"
   },
   {
    "start": "116610",
@@ -9209,7 +10451,7 @@
     "BYTPU"
    ],
    "kind": "none",
-   "why": "label BYTPU in U42 (41 words): word 0 at 116610: ours 070046, image 070050; label BYTPU in J20 (33 words): word 0 at 116610: ours 146141, image 070050"
+   "why": "label BYTPU in U42 (43 words): word 16 at 116630: ours 171015, image 050415; label BYTPU in J20 (48 words): word 0 at 116610: ours 146141, image 070050"
   },
   {
    "start": "027222",
@@ -9291,7 +10533,7 @@
     "Z0USR"
    ],
    "kind": "none",
-   "why": "label Z0USR in U37 (46 words): word 1 at 103025: ours 146137, image 004451"
+   "why": "label Z0USR in U37 (51 words): word 1 at 103025: ours 146137, image 004451"
   },
   {
    "start": "103533",
@@ -9387,8 +10629,84 @@
    "names": [
     "MOVIT"
    ],
-   "kind": "none",
-   "why": "label MOVIT in U42 (6 words): word 0 at 116001: ours 055005, image 055024; label MOVIT in J20 (5 words): word 0 at 116001: ours 171412, image 055024"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 64,
+   "last_line": 69,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "MOVIT",
+    "words_compared": 21,
+    "words_equal": 20,
+    "address_words": [
+     {
+      "offset": 20,
+      "target": "41ITA",
+      "value": "061157"
+     }
+    ],
+    "how": "our npl+mac words from label MOVIT to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 64,
+     "text": "  MOVITO: 41ITAD.BUFFID=:BUFFID; X.TDTADD=:TDTADD",
+     "addresses": [
+      "116001",
+      "116002",
+      "116003",
+      "116004",
+      "116005"
+     ]
+    },
+    {
+     "line": 65,
+     "text": "          X.FBSIZ-BUDIS=:REMSIZ; BUDIS=:TDBTPT; 0=:CURMES",
+     "addresses": [
+      "116006",
+      "116007",
+      "116010",
+      "116011",
+      "116012",
+      "116013"
+     ]
+    },
+    {
+     "line": 66,
+     "text": "          A:=0=:D; AD=:X.TDTADD",
+     "addresses": [
+      "116014",
+      "116015",
+      "116016"
+     ]
+    },
+    {
+     "line": 67,
+     "text": "          0=:X.BUFFID=:X.REMBYT=:X.TDBTPT=:X.REMSIZ=:X.CURMES",
+     "addresses": [
+      "116017",
+      "116020",
+      "116021",
+      "116022",
+      "116023"
+     ]
+    },
+    {
+     "line": 68,
+     "text": "          EXIT",
+     "addresses": [
+      "116024"
+     ]
+    },
+    {
+     "line": 69,
+     "text": "  RBUS",
+     "addresses": [
+      "116025"
+     ]
+    }
+   ]
   },
   {
    "start": "115720",
@@ -9397,7 +10715,7 @@
     "PUTPO"
    ],
    "kind": "none",
-   "why": "label PUTPO in U42 (14 words): word 1 at 115721: ours 133013, image 133015; label PUTPO in J20 (14 words): word 1 at 115721: ours 133013, image 133015"
+   "why": "label PUTPO in U42 (17 words): word 5 at 115725: ours 025013, image 024405; label PUTPO in J20 (16 words): word 6 at 115726: ours 000000, image 143306"
   },
   {
    "start": "116512",
@@ -9406,7 +10724,7 @@
     "UPDMB"
    ],
    "kind": "none",
-   "why": "label UPDMB in U42 (42 words): word 1 at 116513: ours 171015, image 050415; label UPDMB in J20 (42 words): word 1 at 116513: ours 171015, image 050415"
+   "why": "label UPDMB in U42 (42 words): word 1 at 116513: ours 171015, image 050415; label UPDMB in J20 (43 words): word 1 at 116513: ours 171015, image 050415"
   },
   {
    "start": "026250",
@@ -9522,7 +10840,7 @@
     "PNW5S"
    ],
    "kind": "none",
-   "why": "label PNW5S in U04 (77 words): word 0 at 023364: ours 171400, image 054400"
+   "why": "label PNW5S in U04 (96 words): word 0 at 023364: ours 171400, image 054400"
   },
   {
    "start": "055034",
@@ -9554,7 +10872,7 @@
     "TECHO"
    ],
    "kind": "none",
-   "why": "label TECHO in U43 (41 words): word 0 at 026031: ours 004376, image 000000"
+   "why": "label TECHO in U43 (44 words): word 0 at 026031: ours 004376, image 000000"
   },
   {
    "start": "026106",
@@ -9564,7 +10882,7 @@
     "TBREA"
    ],
    "kind": "none",
-   "why": "label TBREA in U43 (77 words): word 0 at 026106: ours 004376, image 000000"
+   "why": "label TBREA in U43 (91 words): word 0 at 026106: ours 004376, image 000000"
   },
   {
    "start": "007050",
@@ -9605,7 +10923,7 @@
     "M5TOR"
    ],
    "kind": "none",
-   "why": "label M5TOR in U26 (121 words): word 1 at 057432: ours 004070, image 004107"
+   "why": "label M5TOR in U26 (142 words): word 6 at 057437: ours 005104, image 004427"
   },
   {
    "start": "057022",
@@ -9642,7 +10960,7 @@
     "INW5S"
    ],
    "kind": "none",
-   "why": "label INW5S in U04 (74 words): word 1 at 023371: ours 004366, image 004365"
+   "why": "label INW5S in U04 (92 words): word 20 at 023414: ours 050104, image 051104"
   },
   {
    "start": "055440",
@@ -9679,7 +10997,7 @@
     "RSLET"
    ],
    "kind": "none",
-   "why": "label XCLNU in J08 (14 words): word 0 at 005212: ours 000000, image 145465; label XCLNU in J08 (14 words): word 0 at 005212: ours 000000, image 145465"
+   "why": "label XCLNU in J08 (15 words): word 0 at 005212: ours 000000, image 145465; label XCLNU in J08 (15 words): word 0 at 005212: ours 000000, image 145465"
   },
   {
    "start": "056721",
@@ -9716,7 +11034,7 @@
     "LOG1"
    ],
    "kind": "none",
-   "why": "label LOG1 in U14 (69 words): word 0 at 053631: ours 054102, image 054073"
+   "why": "label LOG1 in U14 (73 words): word 0 at 053631: ours 054105, image 054073; label LOG1 in J18: no RBUS after it, or its block emits no words in our assembly (with the library marks given)"
   },
   {
    "start": "141256",
@@ -9748,7 +11066,7 @@
     "5CMOR"
    ],
    "kind": "none",
-   "why": "label 5CMOR in U26 (64 words): word 0 at 057315: ours 131232, image 131105"
+   "why": "label 5CMOR in U26 (76 words): word 0 at 057315: ours 131052, image 131105"
   },
   {
    "start": "023025",
@@ -9757,7 +11075,7 @@
     "OKMON"
    ],
    "kind": "none",
-   "why": "label OKMON in U04 (33 words): word 4 at 023031: ours 050033, image 051037"
+   "why": "label OKMON in U04 (38 words): word 4 at 023031: ours 050037, image 051037"
   },
   {
    "start": "022514",
@@ -9765,8 +11083,153 @@
    "names": [
     "IACT5"
    ],
-   "kind": "none",
-   "why": "label IACT5 in U04 (31 words): word 9 at 022525: ours 170401, image 044401"
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 188,
+   "last_line": 204,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "IACT5",
+    "words_compared": 31,
+    "words_equal": 29,
+    "address_words": [
+     {
+      "offset": 29,
+      "target": "CALLR",
+      "value": "022343"
+     },
+     {
+      "offset": 30,
+      "target": "FSEMA",
+      "value": "022157"
+     }
+    ],
+    "how": "our npl+mac words from label IACT5 to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 188,
+     "text": "  IACT500:    T:=0ACT500;      GO CALLROUT        % Common activate for ND500/ND5000",
+     "addresses": [
+      "022514",
+      "022515"
+     ]
+    },
+    {
+     "line": 191,
+     "text": "              P+1; EXIT                           % Direct exit if \"old\" 500",
+     "addresses": [
+      "022516",
+      "022517"
+     ]
+    },
+    {
+     "line": 192,
+     "text": "              T:=0ACTRDY;      GO CALLROUT        % Process ready; activate ND5000 (exit is patched in if ND500)",
+     "addresses": [
+      "022520",
+      "022521"
+     ]
+    },
+    {
+     "line": 193,
+     "text": "  RSTARTALL:  T:=0RSTARTALL;   GO CALLROUT",
+     "addresses": [
+      "022522",
+      "022523"
+     ]
+    },
+    {
+     "line": 194,
+     "text": "  IBMOVE:     X=:B; RTRES=:D; CALL FSEMA          % Check if prog. still has reserved an nd-500 proc",
+     "addresses": [
+      "022524",
+      "022525",
+      "022526",
+      "022527"
+     ]
+    },
+    {
+     "line": 195,
+     "text": "              GO 5IORESTART                       % No 500-proc reserved, continue in iorestart",
+     "addresses": [
+      "022530"
+     ]
+    },
+    {
+     "line": 196,
+     "text": "              T:=0IBMOVE;      GO CALLROUT",
+     "addresses": [
+      "022531",
+      "022532"
+     ]
+    },
+    {
+     "line": 197,
+     "text": "  CLEAN:      T:=0CLEAN;       GO CALLROUT",
+     "addresses": [
+      "022533",
+      "022534"
+     ]
+    },
+    {
+     "line": 198,
+     "text": "  MSINIT:     T:=0MSINIT;      GO CALLROUT",
+     "addresses": [
+      "022535",
+      "022536"
+     ]
+    },
+    {
+     "line": 199,
+     "text": "  5ERACTIVATE:T:=05ERACTIVATE; GO CALLROUT",
+     "addresses": [
+      "022537",
+      "022540"
+     ]
+    },
+    {
+     "line": 200,
+     "text": "  5PRACTIVATE:T:=05PRACTIVATE; GO CALLROUT",
+     "addresses": [
+      "022541",
+      "022542"
+     ]
+    },
+    {
+     "line": 201,
+     "text": "  5XGBUFF:    T:=05XGBUFF;     GO CALLROUT",
+     "addresses": [
+      "022543",
+      "022544"
+     ]
+    },
+    {
+     "line": 202,
+     "text": "  5GBUFF:     T:=05GBUFF;      GO CALLROUT",
+     "addresses": [
+      "022545",
+      "022546"
+     ]
+    },
+    {
+     "line": 203,
+     "text": "  5CONOMD:    T:=05CONOMD;     GO CALLROUT",
+     "addresses": [
+      "022547",
+      "022550"
+     ]
+    },
+    {
+     "line": 204,
+     "text": "  RBUS",
+     "addresses": [
+      "022551",
+      "022552"
+     ]
+    }
+   ]
   },
   {
    "start": "022724",
@@ -9775,7 +11238,7 @@
     "FR5TM"
    ],
    "kind": "none",
-   "why": "label FR5TM in U04 (28 words): word 0 at 022724: ours 050033, image 051035"
+   "why": "label FR5TM in U04 (29 words): word 0 at 022724: ours 050033, image 051035"
   },
   {
    "start": "023320",
@@ -9793,7 +11256,7 @@
     "ITO50"
    ],
    "kind": "none",
-   "why": "label ITO50 in U04 (67 words): word 0 at 022570: ours 050101, image 051110"
+   "why": "label ITO50 in U04 (68 words): word 0 at 022570: ours 050102, image 051110"
   },
   {
    "start": "054102",

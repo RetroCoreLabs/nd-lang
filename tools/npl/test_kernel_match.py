@@ -132,4 +132,79 @@ MAC = "TODF=*;0\nNOVAL=*;0\nLOCAL=*;0\n  LDA TODF\n"
 check("value mode: a listed stand-in's word in the MAC text becomes NAME=octal, others unchanged",
       km.rewrite_mac(MAC, ["TODF", "NOVAL"], VALS) == "TODF=142\nNOVAL=*;0\nLOCAL=*;0\n  LDA TODF\n")
 
+
+# Mode "uses": the kind of each stand-in from its uses. Tokens as npl --tokens gives them (line, col,
+# end, class); the made-up unit has one stand-in line, then statements.
+def toks(lines, spec):
+    """spec: per line a list of (text, class); columns are found in the line text in order."""
+    out = []
+    for ln, items in spec.items():
+        pos = 0
+        for text, cls in items:
+            c = lines[ln - 1].index(text, pos)
+            out.append({"line": ln, "col": c, "end": c + len(text), "class": cls})
+            pos = c + len(text)
+    return out
+
+
+SRC = ["INTEGER TYPRI", "INTEGER 5TERM", "IF X.TYPRING BIT 5TERM GO FAR OUTGO",
+       "CALL OUTSI; A=:STORV; A:=READV", "AD:=WIDEV; AD=:X.WFLD; TAD:=FLT3"]
+T = toks(SRC, {1: [("INTEGER", "word:type"), ("TYPRI", "name")],
+               3: [("IF", "word:control"), ("X", "register"), (".", "operator"), ("TYPRING", "name"),
+                   ("BIT", "word:operator"), ("5TERM", "name"), ("GO", "word:control"),
+                   ("FAR", "word:control"), ("OUTGO", "name")],
+               4: [("CALL", "word:control"), ("OUTSI", "name"), (";", "operator"), ("A", "register"),
+                   ("=:", "operator"), ("STORV", "name"), (";", "operator"), ("A", "register"),
+                   (":=", "operator"), ("READV", "name")],
+               5: [("AD", "register"), (":=", "operator"), ("WIDEV", "name"), (";", "operator"),
+                   ("AD", "register"), ("=:", "operator"), ("X", "register"), (".", "operator"),
+                   ("WFLD", "name"), (";", "operator"), ("TAD", "register"), (":=", "operator"),
+                   ("FLT3", "name")]})
+U = km.name_uses(SRC, T, ["TYPRI", "5TERM", "OUTGO", "OUTSI", "STORV", "READV", "WIDEV", "WFLD", "FLT3"], 3)
+check("uses: a name after a period is a field, only its first 5 letters count", U.get("TYPRI") == {"field": 1})
+check("uses: the operand of BIT is a constant", U.get("5TERM") == {"const": 1})
+check("uses: GO FAR NAME is a jump, CALL NAME a call",
+      U.get("OUTGO") == {"go": 1} and U.get("OUTSI") == {"call": 1})
+check("uses: after =: a store, after := a read",
+      U.get("STORV") == {"store": 1} and U.get("READV") == {"read": 1})
+check("uses: AD:= needs 2 words, TAD:= 3, AD=:X.FIELD gives the field 2 words",
+      U.get("WIDEV") == {"read": 1, "words2": 1} and U.get("FLT3") == {"read": 1, "words3": 1}
+      and U.get("WFLD") == {"field": 1, "words2": 1})
+
+check("kind: a field, with a store and a read, is a DISP variable",
+      km.choose_kind({"field": 2, "store": 1, "read": 1})[:2] == ("disp", None))
+check("kind: a field that is also a bit number is a conflict",
+      km.choose_kind({"field": 1, "const": 1})[0] == "conflict")
+check("kind: called or jumped to only gets no declaration",
+      km.choose_kind({"call": 2})[0] == "none" and km.choose_kind({"go": 1})[0] == "none")
+check("kind: called and read is a conflict", km.choose_kind({"call": 1, "read": 1})[0] == "conflict")
+check("kind: a bit number or shift count is a SYMBOL", km.choose_kind({"const": 1, "read": 1})[0] == "symbol")
+check("kind: a constant that is stored into is a conflict",
+      km.choose_kind({"const": 1, "store": 1})[0] == "conflict")
+check("kind: AD and TAD on one name is a conflict", km.choose_kind({"words2": 1, "words3": 1})[0] == "conflict")
+check("kind: store only and read only are not decided (store / read), with their width",
+      km.choose_kind({"store": 1}) == ("store", None, 1)
+      and km.choose_kind({"read": 1, "words2": 1}) == ("read", None, 2))
+
+PL = ["INTEGER TYPRI", "INTEGER 5TERM", "INTEGER OUTSI", "INTEGER STORV", "INTEGER READV",
+      "INTEGER WIDEV", "INTEGER WFLD", "INTEGER NOVAL", "INTEGER 8SCSI", "  SUBR FOO"]
+USES = {"TYPRI": {"field": 1}, "5TERM": {"const": 1}, "OUTSI": {"call": 1}, "STORV": {"store": 1},
+        "READV": {"read": 1}, "WIDEV": {"read": 1, "words2": 1}, "WFLD": {"field": 1, "words2": 1},
+        "NOVAL": {"field": 1}}
+VALS2 = {"TYPRI": 0o177770, "5TERM": 4, "STORV": 0o100, "READV": 0o7, "WIDEV": 0o200, "WFLD": 0o12}
+lines, dec, macv = km.uses_prelude(PL, VALS2, {"8SCSI"}, USES)
+check("uses prelude: one line per stand-in, each in the form its kind needs",
+      lines == ["DISP 177770; INTEGER TYPRI; PSID", "SYMBOL 5TERM=4", "", "INTEGER STORV", "SYMBOL READV=7",
+                "DOUBLE WIDEV", "DISP 12; DOUBLE WFLD; PSID", "INTEGER NOVAL", "", "  SUBR FOO"])
+check("uses prelude: stored and wide globals get the list value in MAC, a name with no value is kept and said",
+      macv == {"STORV", "WIDEV"} and "no value" in dec["NOVAL"][1] and dec["8SCSI"][0] == "mark")
+lines_d, _, macv_d = km.uses_prelude(PL, VALS2, {"8SCSI"}, USES, "disp")
+check("uses prelude, open_as disp: store and read names become DISP variables",
+      lines_d[3] == "DISP 100; INTEGER STORV; PSID" and lines_d[4] == "DISP 7; INTEGER READV; PSID"
+      and not macv_d)
+check("value in MAC: a DOUBLE stand-in's word NAME=*;0;0 becomes NAME=octal",
+      km.rewrite_mac("WIDEV=*;0;0\nX=*;0;0;0\n", ["WIDEV", "X"], {"WIDEV": 0o200}) == "WIDEV=200\nX=*;0;0;0\n")
+check("routine ranges: SUBR to RBUS, 1-based, after the prelude",
+      km.routine_ranges(["INTEGER A", "  SUBR F", "F: EXIT", "  RBUS", "SUBR G", "RBUS"], 1) == [(2, 4), (5, 6)])
+
 sys.exit(1 if FAILS else 0)
