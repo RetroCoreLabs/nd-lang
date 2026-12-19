@@ -194,6 +194,7 @@ SECTIONS = [
         "docs/sintran-guide-vs-sintranx-2026-12-19.md",
         "docs/time-manager-host-time-2026-12-19.md",
         "docs/ndfs-security-layer-2026-12-19.md",
+        "docs/retrofs-retirement-analysis-2026-12-19.md",
     ]),
 ]
 
