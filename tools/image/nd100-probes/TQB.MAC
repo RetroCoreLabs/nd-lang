@@ -1,0 +1,16 @@
+% TQB - an RT program for the time-queue measurements (nd-lang docs/time-manager-host-time-2026-12-19.md):
+% writes the letter B and a newline on device 1 and ends. Started by SET, INTV and RT in TQ2.cmds, the
+% order and the count of the letters on the console show when and in which order SINTRAN started it.
+START,  SAA     102
+        JPL I   KOUT
+        SAA     15
+        JPL I   KOUT
+        SAA     12
+        JPL I   KOUT
+        MON     0
+KOUT,   OUT
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+)FILL

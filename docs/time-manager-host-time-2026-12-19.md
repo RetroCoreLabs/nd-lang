@@ -212,7 +212,52 @@ Not measured this round: 11B's step (it needs a probe program reading 11B in a l
 rounding to whole ticks. The earlier probe MC29 gave 50 units a second for 11B (ndmonlib `mon_clock.c`
 comment before `mon_clock_system_basic_units`) [P].
 
-## 5. Open
+### 4b. The time queue through its commands (run TQ2, 2026-12-19)
+
+How it was run:
+- `tools/image/lane2-commands.sh` with `tools/image/lane2-commands/TQ2.cmds`, on a private copy of the
+  lane-2 pack, as SYSTEM on terminal 1.
+- Two RT programs were loaded with RT-LOADER, from `tools/image/nd100-probes/TQA.MAC` and `TQB.MAC`:
+  TQA (segment 135B, priority 50B) writes `A` and ends; TQB (segment 136B, priority 60B) writes `B`.
+- The commands SET, INTV, CLADJ and PRIOR are table entries that run MON 101B, 103B, 112B and 110B
+  with a parameter list (ndmonlib `mon_s3cp_cmdtable_gen.c` rows 18, 20, 25, 23). So this measures
+  the workers, but not the ND-100 calling form of a program's own MON (its error returns, address 0
+  for "itself").
+
+| Step | Typed | Seen |
+|---|---|---|
+| 1 | `RT TQA`, `RT TQB` | `A`, `B`, each right after its command |
+| 2 | `SET TQA,5,2`, `SET TQB,5,2`, `LIST-TIME-QUEUE` | both in the list among the system programs (RTSLI, TIMRT, MTSERV, BOPCOM, PROMAN, NKNAME, BPTMP, NKSERV, XMFIDO); 8 s later `A` then `B`, and neither is in the list any more |
+| 3 | `INTV TQA,3,2`, `SET TQA,2,2`, then 11 s, `ABORT TQA` | one `A` before the wait and four during it: the first start after the SET, then one every 3 s. After ABORT, TQA is out of the list and writes no more |
+| 4 | `SET TQB,30,2`, then `CLADJ 60,2` | DATCL 09.36.50 before, 09.37.54 after: the calendar moved 60 s plus the typing. TQB stayed in the list; its `B` came only in the 30 s wait after it, so **CLADJ did not move the relative (SET) wait**, as the carve says (section 1.5) |
+| 5 | `PRIOR TQA,70`, `LIST-RT-DESCRIPTION TQA` | PRIORITY `106B` in both the INITIAL and the ACTUAL line: the command reads 70 as decimal (70 = 106B), and PRIOR sets the initial priority as well as the actual one |
+
+What it does not settle:
+- **The tie order** of equal due times: the two SETs in step 2 were typed a few seconds apart, so
+  TQA's due time was earlier. `A` before `B` shows only that.
+- **The order the list prints in** changed between looks for the periodic system programs. That
+  agrees with a list kept in due-time order, but it is NOT VALIDATED (no due times are printed).
+- An ABSET wait under CLADJ (should move, by the carve) was not run: ABSET needs a clock time the
+  command file cannot work out.
+- 106B CONCT (start on a device interrupt) was not run.
+
+### 4c. Where ndmonlib's queue, and separate CPUs, could differ from SINTRAN
+
+Ronny's decision (2026-12-19): one time queue in ndmonlib, only for waking, stepped by sintranx's
+20 ms tick, with each program still on its own CPU and host thread. Every case where the result can
+differ from SINTRAN:
+
+| Case | SINTRAN | ndmonlib with the queue | Can a program see it? |
+|---|---|---|---|
+| Who runs after a wake-up | one CPU: the highest priority in the execution queue runs, the rest wait | every woken program runs at once on its own CPU; priority decides nothing | yes, when two programs share data without a lock and rely on priority to keep out of each other's way |
+| Two programs due on the same tick | started in queue order, then run one at a time by priority | started in queue order (the same), then run side by side | as above |
+| A low-priority program while a high one runs | does not run until the high one waits | runs | a program that busy-waits on a flag another sets: on SINTRAN it can stop the lower one for good; here it does not |
+| Shared memory, RT common, a TCP/IP library (talk outside XMSG) | one CPU, so a sequence of instructions between two MON calls is never cut by another RT program of lower or equal priority; a higher one can cut in only on an interrupt | two programs can run the same instructions at the same moment on two host threads | **yes**: any read-change-write of a shared word with no MON call between can mix. Not checked which programs do this (NOT VALIDATED); the TCP/IP library and RT common users are the first to read |
+| Time of a wake-up | on the tick at or after the due time | the same tick rule (20 ms host tick) | no, within a tick |
+| CPU time per tick (114B, the slicer) | sampled per tick from the program the clock interrupted | instructions run over the CPU's rate | only in the numbers printed (section 2) |
+| A late tick | KALDR catches up one tick at a time | `run_clock` catches up one tick at a time | no |
+| CLADJ / host clock jump | moves the clock-time (ABSET) waits only | the same rule, for CLADJ and for a host calendar jump | a jump of the host clock is new: SINTRAN's calendar never jumps by itself |
+| Tie order of equal due times | not measured | first in, first out | NOT VALIDATED |
 
 - Where an INTV program gets its next `DTIME` (ICLK leaves it in the queue; RTENT's tail not read).
 - The tie order of equal `DTIME`s in `TTIMQ`.
