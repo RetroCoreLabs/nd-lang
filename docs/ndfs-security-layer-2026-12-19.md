@@ -121,6 +121,18 @@ test table, then Python, TypeScript and C#; RetroIO's backend then maps `ISecuri
 unused access helpers are replaced by the layer, not kept beside it (their friend rule is not SINTRAN's) - that
 removal is part of this decision and is listed here so it is not done without it.
 
+## 6. Decision (Ronny, 2026-12-19)
+
+- Option A: a caller object, and checked calls that run before any disc I/O, in a file of their own in each
+  language. Today's calls stay as they are, with full operator rights.
+- A replaces the three unused access helpers (TypeScript `checkAccess`, Python `check_access`, C#
+  `AccessControl.CheckAccess`); their removal is approved as part of A.
+- Order: after block placement in ndfs-c; test-first, C first, then Python, TypeScript and C#.
+- GNFLA bit 3 and the owner match stay stopped by name (a test that fails and says so, never a guessed rule) until
+  the carving lane settles them.
+- `ndfs_set_strict_quota`, the whole-pack switch, stays for now.
+- Wiring RetroIO's `ISecurityContext` to the caller is a later step, for RetroIO's own session.
+
 Open before building:
 - GNFLA bit 3 and the owner match (carve, NOT VALIDATED);
 - whether `ndfs_set_strict_quota` stays as a whole-pack switch beside the caller's choice, or goes (it is used by
