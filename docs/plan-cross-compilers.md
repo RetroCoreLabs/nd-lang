@@ -42,20 +42,20 @@ Step 3 on the ND-500, by rows of section 5:
 ```mermaid
 pie showData
     title ND-500 rows (33)
-    "Done" : 21
+    "Done" : 23
     "Part done" : 4
-    "Open" : 8
+    "Open" : 6
 ```
 
-**Next:** step 3 - the open rows of the ND-500 list in section 5: the small rows 27, 28, 29 first, then 9, 30, 31, 32 and 33 (owner 2026-12-19: small rows first).
+**Next:** step 3 - the open rows of the ND-500 list in section 5: the small row 29 first, then 9, 30, 31, 32 and 33 (owner 2026-12-19: small rows first).
 
-**Where it stands (2026-12-19), ND-500 list of 33 rows:** 21 done, 4 part done, 8 open.
+**Where it stands (2026-12-19), ND-500 list of 33 rows:** 23 done, 4 part done, 6 open.
 
 | State | Rows | What is left in them |
 |---|---|---|
-| Done [X] | 1-8, 10, 11, 13-15, 17-22, 24, 25 | nothing |
+| Done [X] | 1-8, 10, 11, 13-15, 17-22, 24, 25, 27, 28 | nothing |
 | Part done [_] | 12, 16, 23, 26 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34) |
-| Open [ ] | 9, 27-33 | BOOLEAN2-ENUMERATION2; INCASE range; REAL in one place; inline assembly with operands; error-recovery forms; our back end stops; nd500-as fails on our text; the 22 that differ |
+| Open [ ] | 9, 29-33 | BOOLEAN2-ENUMERATION2; inline assembly with operands; error-recovery forms; our back end stops; nd500-as fails on our text; the 22 that differ |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
 
@@ -80,6 +80,8 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | ND-500: a REAL as an array index, `ma(x)` (G cuts it with `F WCONV x,W1` and indexes with the word); K4P323 equals G's object, on tests/bytes/MATCH - row 28 |
+| 2026-12-19 | ND-500: an INCASE range with an end not known at compile time, `INCASE 1 : x` (G sets no member: a table of one entry to the end, limit 0, the group never reached); K4P397 equals G's object, on tests/bytes/MATCH - row 27 |
 | 2026-12-19 | ND-500: an index on one row of an array of arrays, `t(2) (3)` (the row's descriptor built in the frame, the element read through it); QF10 equals G's object, on tests/bytes/MATCH - row 26. QL14 (rows and planes of a three-dimension array as a side of a store) stays refused, BUGS.md B34 |
 | 2026-12-19 | ND-500: ROUTINE INLINE STANDARD and STANDARD INLINE (the constant stored as a value, read through its slot as an address, the value kept in W1 with `GO 2B`); QH05, QH06 equal G's objects, on tests/bytes/MATCH - row 25 |
 | 2026-12-19 | ND-500: IMPORT (SYSTEM) and IMPORT (COMMON) of a data-element that is not used (nothing in the object), and IMPORT of a REAL (`F MOVE` through its DRF); QJ05, QK17, EXS06 equal G's objects - row 24 |
@@ -203,8 +205,8 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 |
 | [X] 25 | INLINE routine with another heading word | QH05, QH06 |
 | [_] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14 (QL14 refused, BUGS.md B34) |
-| [ ] 27 | INCASE range with an end not known at compile time | K4P397 |
-| [ ] 28 | REAL in this place | K4P323 |
+| [X] 27 | INCASE range with an end not known at compile time | K4P397 |
+| [X] 28 | REAL in this place | K4P323 |
 | [ ] 29 | Inline assembly word with operands | ASP139 |
 | [ ] 30 | Error-recovery forms G compiles | ADP09 (`ADDR ia(2`), K4P268 (`ADDR(stack)`), QF09 (`ADDR (a + 1)`: value into a frame w... |
 | [ ] 31 | Our back end stops | QK16 (jump-length table has no form for `+!:`), GEN28 (two BYTES compared whole, BUGS.m... |

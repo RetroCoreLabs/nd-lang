@@ -479,7 +479,11 @@ typedef enum
     IRX_ITOR,     /* a, a 4-byte INTEGER, as a 32-bit REAL ("i CONVERT REAL"): W FCONV
                        a,F1. `real` is set, size 4. ND-500 layout only (BUGS.md B3) */
     IRX_RTOI,     /* a, a 32-bit REAL (`real` set) as a 4-byte INTEGER ("r CONVERT
-                       INTEGER"): F WCONV a,W1. ND-500 layout only (BUGS.md B3) */
+                       INTEGER"): F WCONV a,W1. ND-500 layout only (BUGS.md B3).
+                       `shape` 1: a REAL used as the index of an array of the module, which
+                       PLANC-500 G cuts to a word the same way (tests/oracle dcl K4P323:
+                       F WCONV x,W1; W MOVE ma(W1),n). The host refuses that shape by
+                       name */
     IRX_FTOD,     /* a, a 32-bit REAL (a->real IR_REAL_F), as a REAL8 ("r CONVERT REAL8"):
                        F DCONV a,D1. `real` IR_REAL_D, size 8 (BUGS.md B3, REAL8).
                        `shape` 1: the conversion that a STORE of a REAL into a REAL8 makes
@@ -1023,6 +1027,10 @@ struct ir_stmt
     int ntable;
     ir_stmt *chain_end; /* IRS_CASE: see there */
     uint8_t case_signed; /* IRS_CASE, ND-100: see there */
+    uint8_t case_unknown_end; /* IRS_CASE, ND-500 sizes: 1 when the CASE's only INCASE values
+                                 are ranges whose end is not known at compile time, which
+                                 name no value (PLANC-500 G, probe dcl/K4P397; lower.c,
+                                 case_unknown_end); the host refuses it (not measured) */
     const char *text;   /* IRS_ASM with format 500: the instruction (see there) */
     uint8_t wide_real;  /* IRS_OUTPUT_REAL, IRS_INPUT_REAL: 1 when the 8 bytes of a REAL8 go to or
                                    come from R.44B as they are (D MOVE), as behind $REAL-PRECISION

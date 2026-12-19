@@ -3708,6 +3708,55 @@ static void t_import_system_common_real(void)
     expect_program("IMPORT of a REAL", src_real, want_real, 1);
 }
 
+/* An INCASE range whose end is a data-element, "INCASE 1 : x" (probe dcl/K4P397 on PLANC-500
+ * G, gap list row 27): G's member walk sets no member for it and gives no message, so the
+ * table has one entry, value 0 to the end of the CASE, with the limit 0: BY COMP2 r,limit;
+ * IF >> GO end; BY1 := r; JUMPG table(W1). The group is still compiled behind it and is never
+ * reached. */
+static void t_incase_range_unknown_end(void)
+{
+    static const char src[] = "MODULE k4p397\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER RANGE (0:7) : r\n"
+                              "INTEGER : x, b\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "CASE r\n"
+                              "INCASE 1 : x\n"
+                              "1 =: b\n"
+                              "ENDCASE\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        by comp2 d_R,", "        by1 := d_R\n",
+                                       "        w set1 d_B\n", "   .byte 0\n"};
+    char *as = compile("incase range unknown end", src, strlen(src), 1);
+    size_t i;
+    const char *t;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+    {
+        if (!strstr(as, want[i]))
+        {
+            printf("    incase range unknown end: missing %s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+            free(as);
+            return;
+        }
+    }
+    if (!as)
+    {
+        ptest_failed_checks++;
+        return;
+    }
+    /* one entry in the table, the end of the CASE */
+    t = strstr(as, "   .long L");
+    if (!t || (strchr(t, ',') && strchr(t, ',') < strchr(t, '\n')))
+    {
+        printf("    incase range unknown end: the table is not one entry:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
 /* An index on one row of an array of arrays, "t(2) (3)" (probe exp/QF10 on PLANC-500 G, gap
  * list row 26): the descriptor of the row is built in the frame as for "i IN m(1)" -
  * highest, lowest, the row index times the length of a row, Wn LADDR, Wn =: B.t - and the
@@ -3741,6 +3790,27 @@ static void t_index_on_row(void)
                                        "        w1 := $2\n"
                                        "        w4 := ind(b.32)(r1)\n"};
     expect_program("index on a row", src, want, sizeof want / sizeof want[0]);
+}
+
+/* A REAL as the index of an INTEGER ARRAY of the module, "ma(x) =: n" (probe dcl/K4P323 on
+ * PLANC-500 G, gap list row 28): G takes it with no message, cuts it to a word with the
+ * instruction of x CONVERT INTEGER and indexes with that word: F WCONV x,W1;
+ * W MOVE ma(W1),n (docs/real-compiler-faults.md). */
+static void t_real_index(void)
+{
+    static const char src[] = "MODULE k4p323\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : ma(1:3)\n"
+                              "INTEGER : n\n"
+                              "REAL : x\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ma(x) =: n\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        f wconv d_X,r1\n"
+                                       "        w move d_MA-4(r1),d_N\n"};
+    expect_program("REAL index", src, want, sizeof want / sizeof want[0]);
 }
 
 /* INLINE with STANDARD in its heading, in either order (probes exp/QH05, exp/QH06 on
@@ -4756,6 +4826,8 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.import_system_common_real", t_import_system_common_real},
     {"be_nd500.inline_standard", t_inline_standard},
     {"be_nd500.index_on_row", t_index_on_row},
+    {"be_nd500.real_index", t_real_index},
+    {"be_nd500.incase_range_unknown_end", t_incase_range_unknown_end},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

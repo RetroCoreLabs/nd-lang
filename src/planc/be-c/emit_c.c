@@ -918,6 +918,13 @@ static txt gen_convert(cg *g, const ir_expr *e)
     txt r;
     int size;
 
+    if (e->kind == IRX_RTOI && e->shape == 1)
+    {
+        /* tests/oracle dcl K4P323, measured on PLANC-500 G only (ir.h, IRX_RTOI) */
+        refuse(g, "a REAL as an array index (built for the ND-500 only)");
+        return mk("0u");
+    }
+
     if (e->kind == IRX_ITOR)
     {
         if (e->a->kind == IRX_CONST)
@@ -3085,6 +3092,11 @@ static void gen_statement(cg *g, const ir_stmt *s)
         /* the CASE said a second way, as one jump through a table (src/planc/ir/ir.h): the
          * native program runs the compares and jumps that follow it, which pick the same
          * group. Nothing is written for it. */
+        if (s->case_unknown_end)
+        {
+            refuse(g, "an INCASE range with an end not known at compile time (built for the "
+                      "ND-500 only)");
+        }
         return;
     case IRS_FATAL:
         /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7).

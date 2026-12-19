@@ -3623,6 +3623,29 @@ static ir_expr *dims_index(lowerer *lw, const fe_node *n, const bounds *dims, in
     {
         ir_expr *ix = fit(lw, lower_expr(lw, n->kids[k + 1]), 4);
         int32_t len = dims->hi[k] - dims->lo[k] + 1;
+        if (ix && ix->real == IR_REAL_F && nidx == 1 && lw->res->opt.data_layout != 100 &&
+            n->kids[0] && n->kids[0]->sym && var_of(lw, n->kids[0]->sym) &&
+            !find_fsym(lw, n->kids[0]->sym) && n->kids[1]->kind == N_NAME && n->kids[1]->sym &&
+            var_of(lw, n->kids[1]->sym) && !find_fsym(lw, n->kids[1]->sym))
+        {
+            /*
+             * A REAL AS THE INDEX OF AN ARRAY OF THE MODULE
+             *
+             * Rule: the REAL is cut to a word as "x CONVERT INTEGER" does (IRX_RTOI, the
+             *   fraction dropped) and that word is the index. `shape` 1 marks it for the
+             *   host, which refuses it by name (ir.h, IRX_RTOI).
+             * Evidence: PLANC-500 G, tests/oracle dcl K4P323 line 14, "ma(x) =: n" with
+             *   ma(1:3) an INTEGER ARRAY and x a REAL of the module: F WCONV x,W1;
+             *   W MOVE ma(W1),n, 0 diagnostics. RM ND-60.117.5 p.100 names integer and
+             *   enumeration index values only (docs/real-compiler-faults.md).
+             * Limit: one dimension, an array of the module, the index a plain REAL of the
+             *   module; any other REAL index reaches the refusal "a REAL in this place".
+             */
+            ir_expr *c = new_expr(lw, IRX_RTOI, 4);
+            c->a = ix;
+            c->shape = 1;
+            ix = c;
+        }
         if (k == 0)
         {
             index = ix;
@@ -10631,6 +10654,62 @@ typedef struct case_ctx
                          * negative (case_int_kind) */
 } case_ctx;
 
+/*
+ * AN INCASE RANGE WHOSE END IS NOT KNOWN AT COMPILE TIME ("INCASE 1 : x")
+ *
+ * Rule: on the ND-500 such a range names no value. A CASE whose every INCASE value is
+ *   such a range, with no ELSE group, is one jump through a table of ONE entry - value 0
+ *   to the end - with the limit 0; the groups are compiled behind it and never reached.
+ * Why: PLANC-500 G's member walk (0800D12E) takes the two ends of a ":" by their word +18
+ *   (0800D190-0800D1A3) and for a data-element as the end sets no member (0800D1AF not
+ *   reached, traced on dcl/K4P397); its table is built from the members set, from 0 up.
+ * Evidence: dcl/K4P397 (CASE r, r an INTEGER RANGE (0:7), INCASE 1 : x, no ELSE): G's
+ *   object is BY COMP2 r,limit; IF >> GO end; BY1 := r; JUMPG table(W1), the limit word
+ *   0 and the one entry the end; W SET1 b; GO 2B behind it; 0 diagnostics.
+ * Limit - refused by name (not measured): a first end that is not a constant, an end that
+ *   is not a plain name, such a range beside other values or with an ELSE group, a
+ *   selector that gets no table; the host (the IRS_CASE mark, emit_c.c); the ND-100 (the
+ *   front end refuses it, types.inc check_incase).
+ */
+static int case_unknown_end(const fe_node *v)
+{
+    int32_t lo;
+    int32_t hi;
+    return v->kind == N_RANGE && v->nkids == 2 && const_int(v->kids[0], &lo) &&
+           !const_int(v->kids[1], &hi) && v->kids[1]->kind == N_NAME;
+}
+
+/* 1 when the CASE has an INCASE range whose end is not known at compile time; *only is 1
+ * when every INCASE value is such a range and there is no ELSE group. */
+static int case_has_unknown_end(const fe_node *n, int *only)
+{
+    uint32_t i;
+    uint32_t k;
+    int any = 0;
+    *only = 1;
+    for (i = 1; i < n->nkids; i++)
+    {
+        const fe_node *arm = n->kids[i];
+        if (arm->kind != N_INCASE)
+        {
+            *only = 0;
+            continue;
+        }
+        for (k = 0; k + 1 < arm->nkids; k++)
+        {
+            if (case_unknown_end(arm->kids[k]))
+            {
+                any = 1;
+            }
+            else
+            {
+                *only = 0;
+            }
+        }
+    }
+    return any;
+}
+
 /* MOD, AND and OR are standard routines written between their two operands (N_CALL). */
 static int case_int_infix(const fe_node *s)
 {
@@ -10845,6 +10924,10 @@ static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel,
         for (k = 0; k + 1 < arm->nkids; k++)
         {
             const fe_node *v = arm->kids[k];
+            if (case_unknown_end(v))
+            {
+                continue; /* names no value (case_unknown_end) */
+            }
             if (v->kind == N_RANGE && v->nkids == 2 && const_int(v->kids[0], &lo) &&
                 const_int(v->kids[1], &hi))
             {
@@ -10928,12 +11011,28 @@ static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx
     uint32_t i;
     uint32_t k;
     int ok;
+    int unknown_end = 0;
 
     if (sel->kind == IRX_CONST && !(nd100 && c->int_kind))
     {
         return 1;
     }
     ok = case_table_extent(lw, n, sel, c, &nvalues, &top);
+    {
+        int only;
+        if (!nd100 && case_has_unknown_end(n, &only))
+        {
+            if (!only || !ok || nvalues <= 0 || is_enum || top >= 0)
+            {
+                refuse(lw, n,
+                       "an INCASE range with an end not known at compile time beside other "
+                       "values, with an ELSE group or with this selector (not measured)");
+                return 0;
+            }
+            top = 0; /* G: one entry, value 0, to the end (case_unknown_end) */
+            unknown_end = 1;
+        }
+    }
     if (ok && nvalues > 0 && (top >= 0 || c->int_kind))
     {
         int32_t ntable = is_enum || nd100 ? nvalues : top + 1;
@@ -10953,6 +11052,10 @@ static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx
             for (k = 0; k + 1 < arm->nkids; k++)
             {
                 const fe_node *vn = arm->kids[k];
+                if (case_unknown_end(vn))
+                {
+                    continue; /* names no value */
+                }
                 if (vn->kind == N_RANGE)
                 {
                     const_int(vn->kids[0], &lo);
@@ -10984,6 +11087,7 @@ static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx
         case_stmt->slot = (uint32_t)c->end;
         case_stmt->table = table;
         case_stmt->ntable = (int)ntable;
+        case_stmt->case_unknown_end = (uint8_t)unknown_end;
     }
     else if (nd100)
     {
@@ -11019,6 +11123,10 @@ static int case_compares(lowerer *lw, const fe_node *n, ir_expr *sel, const case
             const fe_node *v = arm->kids[k];
             int32_t lo;
             int32_t hi;
+            if (case_unknown_end(v))
+            {
+                continue; /* names no value (case_unknown_end) */
+            }
             if (v->kind == N_RANGE && v->nkids == 2 && const_int(v->kids[0], &lo) &&
                 const_int(v->kids[1], &hi))
             {

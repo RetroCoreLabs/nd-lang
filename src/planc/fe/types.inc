@@ -1177,7 +1177,14 @@ static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc
                  * +18 (0800D190-0800D1A3) whatever they are, and sets the members from one to
                  * the other (0800D1AF); for "1 : x" that word of the data-element gave no
                  * member and no message (dcl/K4P397, traced: 0800D190 reached, 0800D1AF not;
-                 * equal on PLANC-100 F). What the word holds for a data-element was not read. */
+                 * equal on PLANC-100 F). What the word holds for a data-element was not read.
+                 * On the ND-500 the range is taken as no member (lower.c, case_unknown_end;
+                 * G's object for K4P397 has a table of one entry); PLANC-100 F's code was
+                 * not measured, so the ND-100 refuses it. */
+                if (p->lay->machine != 100)
+                {
+                    continue;
+                }
                 fe_refuse(p->res, &p->t[v->tok],
                           "an INCASE range with an end that is not known at compile time "
                           "(PLANC-500 G 0800D190 takes the word +18 of the end, not read)");

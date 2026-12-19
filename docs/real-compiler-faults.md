@@ -1818,3 +1818,30 @@ the ND-100 and the host refuse BIT by name.
 - **Ours:** copied on the ND-500 (src/planc/fe/lower.c lower_imports, check_imports): no check of the
   type across modules, the REAL read with F MOVE through the DRF. REAL8, a used IMPORT (SYSTEM)/(COMMON),
   the ND-100 and the host stay refused by name.
+
+## An INCASE range with a data-element as its end names no value, with no message (K4P397, 2026-12-19)
+
+- **Manual:** RM ND-60.117.5 p.111 (the CASE statement): a value-list "is a list of integer or enumeration
+  literal values", it "may be expressed as an implied range"; "if the value-lists do not contain all possible
+  values, an ELSE must be present".
+- **Real PLANC-500 G** (gap list row 27 in docs/measurements/cross-compiler-gaps-2026-12-17.md): dcl/K4P397,
+  `CASE r` (r an `INTEGER RANGE (0:7)`), `INCASE 1 : x` (x an INTEGER of the module), `1 =: b`, no ELSE. 0
+  diagnostics, no REQUIRE ELSE, no message for the data-element in the list. The member walk sets no member
+  (traced: 0800D190 reached, 0800D1AF not), so the table has one entry: `BY COMP2 r,limit; IF >> GO end;
+  BY1 := r; JUMPG table(W1)`, the limit word 0, the one entry the end of the CASE. The group is compiled
+  behind it (`W SET1 b; GO 2B`) and is never reached, whatever x holds.
+- **Ours:** copied on the ND-500 for this shape (src/planc/fe/lower.c case_unknown_end; the front end lets
+  it pass, src/planc/fe/types.inc check_incase). Such a range beside other values or with an ELSE group, a
+  first end that is not a constant, the ND-100 and the host stay refused by name.
+
+## A REAL as an array index is taken with no message and cut to a word (K4P323, 2026-12-19)
+
+- **Manual:** RM ND-60.117.5 p.100 (OCR page marker): the elements of an array are "uniquely identified by
+  an index value from a continuous integer range or from a range of values of an enumeration set". A REAL
+  index is not described.
+- **Real PLANC-500 G** (gap list row 28 in docs/measurements/cross-compiler-gaps-2026-12-17.md): dcl/K4P323,
+  `ma(x) =: n` with `ma(1:3)` an INTEGER ARRAY and `x` a REAL of the module. 0 diagnostics. The code is
+  `F WCONV x,W1; W MOVE ma(W1),n` - the instruction `x CONVERT INTEGER` makes (the fraction dropped), then
+  the element as for an INTEGER index.
+- **Ours:** copied on the ND-500 for this shape (src/planc/fe/lower.c, dims_index). A REAL index on any
+  other array or of any other form, the ND-100 and the host stay refused by name.
