@@ -1,6 +1,27 @@
 # Plan: finish the cross compilers
 
-**Next:** step 1 (the measurement), once the owner has agreed to this plan. Nothing runs before that.
+**Next:** step 3 - the open rows of the ND-500 list in section 5 (small rows first, owner 2026-12-19), then BUGS.md A19 (copy G's width, owner 2026-12-19).
+
+How to read this page (owner 2026-12-19): steps and rows stay in place and are marked **[X]** done, **[_]** part
+done, **[ ]** open. New work is a new row. "New" below lists what was finished, latest first.
+
+## New (latest first)
+
+| Date | What was finished |
+|---|---|
+| 2026-12-19 | ND-500: IN with an array and with a row of an array of arrays (K4P162, K4P165) - rows 3, 5 |
+| 2026-12-19 | 52 new real goldens on tests/bytes/MATCH; the domain header byte explained (the linker's link lock from the clock, docs/measurements/domain-header-byte-2026-12-19.md) |
+| 2026-12-19 | BUGS.md A19 re-analysed from G's bytes: G really gives (-1:1) one bit (docs/measurements/a19-packed-range-width-2026-12-19.md); owner: copy G's width |
+| 2026-12-19 | Shell lane: a fresh root per item; e2e_nd100 back from 60-110 min to 16 min |
+| 2026-12-19 | ND-500: SIZE of a packed record with MOD 4 (MD06) - row 22 (PKD01 waits for A19) |
+| 2026-12-18 | ND-500: EXPORT with ALIAS (EXS04, QH01, QH02, QJ10) - row 17 |
+| 2026-12-18 | ND-500: $OPTION SQUEEZE (OPT2, OPT6, OPT8, QG11) - row 8 |
+| 2026-12-18 | ND-500: BIT read and store (QR11, QR14, QE38) - rows 1, 2 |
+| 2026-12-18 | ND-500: start values of arrays of arrays and BYTES arrays (QF36, QF37, QF42, QF43) - row 15 |
+| 2026-12-18 | ND-500: array parts (rows 12-14), INISTACK (row 11), $LIBRARY-MODE (row 16), nested modules (row 10), IN over a pointer range (row 4), ARRAY-INDEX-CHECK (row 7), MONITOR_CALL as a value, BIT_SIZE, ERRCODE outside a handler (row 21) |
+| 2026-12-18 | ND-100: ,B after a module name (27 probes); inline assembly (159 probes, 186 of 196) |
+| 2026-12-17 | Step 1 measurement; step 2 (E20 nested start values) committed |
+
 
 A cross compiler here: a program on the PC that takes an ND source and gives what the real ND tool chain gives -
 the same object, byte for byte, and the same program file after linking. The real compilers under nd500x and
@@ -59,13 +80,58 @@ written down with the program and the monitor call and sent to the sintranx sess
 
 | Step | What | Done when |
 |---|---|---|
-| 1 | Measure: real PLANC-100 F on all 212 tutorial programs and the 550 uncompared ND-100 probes; the 450 uncompared ND-500 probes onto the byte lists. Every result sorted into: equal / differs / ours refuses what F takes / F refuses too | a table of groups with counts, in docs/measurements |
-| 2 | Commit the half-done ND-100 nested start values (E20) after `e2e_nd100` | E20 committed, gate green |
-| 3 | Build group by group, largest first, from the step 1 table, on both machines (candidates already known: ND-100 set operations E21, record layout E22, REAL and REAL8 B3-B6, ND-500 inline assembly D4, the ND-100 refusal places) | each group's programs equal the real object |
-| 4 | Larger real programs (phase R), on both machines | table rows equal |
-| 5 | ndlink for the ND-100 (`:PROG`) (F7) | our `:PROG` equals the real one for the tutorial |
-| 6 | Gates green on GitHub; the four tests of section 2 measured and written down | the ND-500 and ND-100 compilers called finished |
-| 7 | Later: PLANC for the PC, in a focused round | the same four tests on the PC |
-| 8 | Later, low priority: the NDInsight language chapters and the SINTRAN disk input and output research | chapters written |
+| [X] 1 | Measure: real PLANC-100 F on all 212 tutorial programs and the 550 uncompared ND-100 probes; the 450 uncompared ND-500 probes onto the byte lists. Every result sorted into: equal / differs / ours refuses what F takes / F refuses too | a table of groups with counts, in docs/measurements |
+| [X] 2 | Commit the half-done ND-100 nested start values (E20) after `e2e_nd100` | E20 committed, gate green |
+| [_] 3 | Build group by group, largest first, from the step 1 table, on both machines (candidates already known: ND-100 set operations E21, record layout E22, REAL and REAL8 B3-B6, ND-500 inline assembly D4, the ND-100 refusal places) | each group's programs equal the real object |
+| [ ] 4 | Larger real programs (phase R), on both machines | table rows equal |
+| [ ] 5 | ndlink for the ND-100 (`:PROG`) (F7) | our `:PROG` equals the real one for the tutorial |
+| [ ] 6 | Gates green on GitHub; the four tests of section 2 measured and written down | the ND-500 and ND-100 compilers called finished |
+| [ ] 7 | Later: PLANC for the PC, in a focused round | the same four tests on the PC |
+| [ ] 8 | Later, low priority: the NDInsight language chapters and the SINTRAN disk input and output research | chapters written |
 Each step: one agent at a time, a progress line every 20 minutes, stopped when silent, checked and committed by the
 coordinating session; a running cost note in each report.
+
+## 5. Step 3 on the ND-500: the list of constructs not built
+
+The rows of `docs/measurements/cross-compiler-gaps-2026-12-17.md` section "ND-500: one list of constructs not built",
+where each row has G's code and the shapes found. One agent per row (owner 2026-12-18).
+
+| Row | Construct | Programs |
+|---|---|---|
+| [X] 1 | BIT as a value | QR11, QR14 |
+| [X] 2 | BIT as a store target | QE38 |
+| [X] 3 | IN with an array | K4P162 |
+| [X] 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 |
+| [X] 5 | IN with an element of an array of arrays | K4P165 |
+| [ ] 6 | FORCE of a record to INTEGER | QG26 |
+| [X] 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 |
+| [X] 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 |
+| [ ] 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 |
+| [X] 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 |
+| [X] 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 |
+| [_] 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21 (GEN21 refused, BUGS.md B33) |
+| [X] 13 | Part of a part | K4P411, K4P412 |
+| [X] 14 | A part as a store target with a value | QE31 |
+| [X] 15 | Start values of arrays of arrays and BYTES arrays | QF36, QF37, QF42, QF43 |
+| [_] 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 (CMD11, CMD07, QG15 refused, BUGS.md B32) |
+| [X] 17 | EXPORT with ALIAS; ALIAS on a predeclaration | EXS04, QH01, QH02; QJ10 |
+| [ ] 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 |
+| [ ] 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 |
+| [ ] 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 |
+| [X] 21 | ERRCODE outside ON...ENDON; a store into ERRCODE | QF19, QJ11; QE56 |
+| [_] 22 | SIZE of a type name / record | MD06, PKD01 (PKD01 waits for A19) |
+| [ ] 23 | Packed layouts not measured | PKW01, PKW02, PKR02; PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |
+| [ ] 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 |
+| [ ] 25 | INLINE routine with another heading word | QH05, QH06 |
+| [ ] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14 |
+| [ ] 27 | INCASE range with an end not known at compile time | K4P397 |
+| [ ] 28 | REAL in this place | K4P323 |
+| [ ] 29 | Inline assembly word with operands | ASP139 |
+| [ ] 30 | Error-recovery forms G compiles | ADP09 (`ADDR ia(2`), K4P268 (`ADDR(stack)`), QF09 (`ADDR (a + 1)`: value into a frame w... |
+| [ ] 31 | Our back end stops | QK16 (jump-length table has no form for `+!:`), GEN28 (two BYTES compared whole, BUGS.m... |
+| [ ] 32 | nd500-as fails on our text | EXS05, QR01, QH13 (crash 139), QP01 (status 256) |
+| [ ] 33 | Differs (22) | IL06, FWD07, IND03, K4P257, K4P401, NIC03, QD23, QD25, QD34, QF02, QG04, QM11, QE21, QE... |
+
+Also open in step 3: BUGS.md A19 (copy G's width for a packed range with a negative bound, then PKD01 and row 23);
+the 7 probes with a monitor call whose domains need MON-CALL-LIB in link-nrf.sh (QL06, QM23, QO13, QP24, STJ29,
+STK29, STL29, not on MATCH); the ND-100 rows of the measurement page; ND-100 inline assembly, 10 of 196 left.
