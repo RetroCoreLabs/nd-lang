@@ -189,6 +189,8 @@ SECTIONS = [
         "docs/xmsg-kernel-architecture-2026-12-13.md",
         "docs/nd1xx-machine-setting-2026-12-18.md",
         "docs/entered-directories-2026-12-18.md",
+        "docs/nd100x-ndmon-architecture-2026-12-19.md",
+        "docs/xmsg-link-interface-2026-12-19.md",
     ]),
 ]
 
