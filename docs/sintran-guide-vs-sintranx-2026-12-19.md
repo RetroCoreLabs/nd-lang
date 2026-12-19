@@ -119,14 +119,43 @@ answer when the address and the record are SINTRAN's.
 - 151B answers from all three lists; any other system program (DMASRV, RTERR, XROUT, ...) gives 177777B,
   where lane 2 gives an address.
 
+### Decided 2026-12-19 (Ronny): fill the table from the carve
+
+Ronny's decision, relayed by the coordinating session: build one RT description table laid out like
+SINTRAN's, with every system RT program at its real address and the values copied from the carved
+image; any behaviour behind a program still stops by name until it is measured. This replaces the
+"one at a time as measured" rule of 2026-12-18 for the table's contents. The question in item 1 below
+is answered by this.
+
+The design:
+
+- **Where:** ndmonlib, in `MonSystem` (it replaces `sintran_rt[]` and takes in `background_rt[]` and the
+  RT LOADER's records, which then get real addresses). Built test-first, as its own step after this
+  lane's round 2, coordinated with the MON lane that is moving code in ndmonlib now.
+- **Shape:** an array of 348 records of 26B words, record n at `012071B + 26B x n`, `RTSTA` = 012071B,
+  `RTEND` = 031041B (the cells 004020B and 004323B of `044-S3IDPIT`). A program's number is its index.
+- **Contents:** generated once from the carve into a C table with a check script (like ndmonlib's other
+  generated tables): every record's 26B words as they are in `044-S3IDPIT` (L07), and its name from
+  the L07 symbol lists. The generator names the carve file and its hash; a test re-reads it.
+- **Who writes what:** the words SINTRAN changes at run time (status, actual priority, queue links,
+  time) are changed only by the handlers that are built (100B-110B, 136B/137B, the slicer, log-in);
+  the generated words are the start values.
+- **Behaviour:** starting, stopping or waiting for a system program whose job is not built stops by
+  name (as every unbuilt call does). DUMMY is "always ready, priority 0" from the carve and needs no
+  code. RTSLI already has its job (`mon_slicer.c`).
+- **RT LOADER programs:** put in free records (the first record whose name word is 0 after the system
+  programs; which records SINTRAN's RT loader picks is to be measured on lane 2 before relying on it).
+- **Tests first:** 151B gives the lane-2 addresses (DUMMY 012071B, DMASRV 014773B, BAK01 023337B); the
+  number of BAK01 is 331B; every record's generated words equal the carve; LIST-RT-DESCRIPTION DUMMY and
+  STSIN print what lane 2 printed (ndmonlib `mon_session.h:606-609`).
+
 ### What sintranx must provide so these calls give real answers (proposal)
 
 1. **One RT description table laid out as SINTRAN's**: records at `RTSTA` + 26B x number for all 348
    places, the first ones filled with SINTRAN's own programs (names, addresses and the generated words
    are in the carve above, so they need not wait for a lane-2 measurement each), BAKnn and BCHnn at their
    places, and RT LOADER programs put in free places so their addresses and numbers are real too.
-   This conflicts with the "one at a time as measured" decision of 2026-12-18 for the generated words:
-   **a question for Ronny** - the carve gives the words as generated, lane 2 gives them as running.
+   Decided 2026-12-19: filled from the carve (the design above).
 2. **A state for each record that the queues of section 3 item 1 use** (DUMMY always ready at
    priority 0, the rest passive or waiting), so 100B-110B, 136B/137B and the LIST commands read and
    change one thing.
