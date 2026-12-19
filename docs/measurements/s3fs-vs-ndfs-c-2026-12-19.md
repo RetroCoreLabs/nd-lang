@@ -276,3 +276,17 @@ checked first. The plain rule list for an access layer is in the GFIAC write-up 
 `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`).
 Not measured: the owner group for the owner, and directory-table field 13B bit 3 (all groups cut to read and
 common when clear).
+
+## Lane-2 runs S3OW1-S3OW2: the owner's access (2026-12-19)
+
+Command files `tools/image/lane2-commands/S3OW1.cmds` (as owner S3A) and `S3OW2.cmds` (as SYSTEM, on the disc run
+1 left). File access: public RWA, friend RWA, owner R.
+
+| User | Read | Write |
+|---|---|---|
+| S3A (owner) | SOURCE EMPTY (opened) | **NOT WRITE ACCESS** |
+| SYSTEM | SOURCE EMPTY (opened) | SOURCE EMPTY (opened) |
+
+The owner gets the owner group only and does not fall back to public. SYSTEM's write does not show whether
+SYSTEM gets special access, since public allowed write here. Still NOT VALIDATED: SYSTEM's rule, and NAME-table
+field 13B bit 3 (when clear, every group is cut to read and common; written only by ENTER-DIRECTORY).

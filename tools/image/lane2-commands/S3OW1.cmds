@@ -1,0 +1,7 @@
+# S3OW1 (carving lane), run 1 of 2, as owner S3A: the owner test of GFIAC 057771B. The file gives public RWA,
+# friend RWA, owner R. Does the owner get the owner group (write refused) or more? Run 2 (S3OW2) as SYSTEM. Private copies only.
+@|[:?] *$	20	CREATE-FILE S3-F:DATA,0
+@|[:?] *$	20	CREATE-FILE S3-X:DATA,0
+@|[:?] *$	20	SET-FILE-ACCESS S3-F:DATA,RWA,RWA,R
+@|[:?] *$	20	COPY-FILE S3-X:DATA,S3-F:DATA
+@|[:?] *$	20	COPY-FILE S3-F:DATA,S3-X:DATA

@@ -1,0 +1,5 @@
+# S3OW2 (carving lane), run 2 of 2, as SYSTEM on the disc S3OW1 left: read, then write, (S3A)S3-F:DATA
+# (public RWA, owner R). Private copies only.
+@|[:?] *$	20	CREATE-FILE S3-X:DATA,0
+@|[:?] *$	20	COPY-FILE S3-X:DATA,(S3A)S3-F:DATA
+@|[:?] *$	20	COPY-FILE (S3A)S3-F:DATA,S3-X:DATA
