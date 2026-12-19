@@ -16,7 +16,8 @@ written NOT VALIDATED. Error numbers are octal.
 
 | Area | Carved | Compared |
 |---|---|---|
-| Give / take object blocks | `GIOBL`/`TAOBL` 144767B-145213B, `RUSER` 053246B | yes, below |
+| Give / take object blocks | `GIOBL`/`TAOBL` 144767B-145213B, `RUSER` 053246B, `FINDX` 052066B (with the code under `PRKEY`), the directory table `GDDRT` 050121B | yes, below |
+| Bit file: one page used / free | `ALPAG`/`XRLPA`/`RLPAG` 050627B-051024B, `TPAGF` 051025B | yes, below |
 | Everything else | index and `.ASM` only | not yet |
 
 ## Object blocks (@GIVE-OBJECT-BLOCKS, @TAKE-OBJECT-BLOCKS)
@@ -31,11 +32,38 @@ S3FS routine: `GIOBL` 144771B (give) and `TAOBL` 144767B (take), one body; user 
 | 2 | Size of the count | Must fit in one word and be at most 17B (15), else error 174B (145026B-145032B). 0 passes this test and would change nothing (whether `CLPAR` itself refuses 0 is NOT VALIDATED). | `count < 1` refused with `NDFS_ERR_INVALID_ARG`; no own upper bound (`ndfs_give_object_blocks`, `ndfs_take_object_blocks`) | ndfs-c refuses 0; SINTRAN may accept it (see the S3FS cell). Over 15 cannot fit in either. |
 | 3 | Give: ceiling | max - 1 + count over 17B gives error 210B (145050B-145055B) | new max over 16 gives `NDFS_ERR_OUT_OF_RANGE` | Same limit (16 blocks). |
 | 4 | Take: floor | max - 1 - count below 0 gives error 174B (145064B-145067B) | new max below 1 refused | Same limit. |
-| 5 | Take below the allocated number | ALLOWED. For each block above the new maximum, from the top: build `block*2^13 + user*2^3`, call `FINDX`; if `FINDX` gives 8 double words, all must be 0, else error 52B. Then allocated - 1. The new allocated number is written with the new maximum (145075B-145154B). | REFUSED: `new_max < allocated_object_blocks` gives `NDFS_ERR_OUT_OF_RANGE` (`ndfs_take_object_blocks`) | **ndfs-c lacks this.** SINTRAN gives back empty blocks above the new maximum and lowers the allocated count. What the 8 double words are (object-file index entries is the guess) is NOT VALIDATED. |
+| 5 | Take below the allocated number | ALLOWED. For each block above the new maximum, from the top: ask `FINDX` whether any of the block's 8 object-file pages exists (row 9 gives the pages); if one does, error 52B (USER HAS FILES). Else allocated - 1. The new allocated number is written with the new maximum (145075B-145154B). No page is given back. | REFUSED: `new_max < allocated_object_blocks` gives `NDFS_ERR_OUT_OF_RANGE` (`ndfs_take_object_blocks`) | **ndfs-c lacks this.** SINTRAN takes back blocks above the new maximum that have no object-file pages, and lowers the allocated count. Lane 2 OBG6 agrees (TAKE worked after the only file of block 1 was deleted, byte 47 back to 00). |
 | 6 | Who may do it | `GNFLA` flag bit 3 set: error 3212B. Bit 13 clear: `TUSSY` must succeed (145011B-145022B). The manual (ND-60.128.5 page 152) says only SYSTEM may give blocks on a hard disk. What the bits mean and which right `TUSSY` tests: NOT VALIDATED. | none | ndfs-c has no rights check. Is that wanted in a library? A question for the ndfs-c lanes, not a defect by itself. |
 | 7 | Writing the byte back | Stores the computed word as it is (145154B), no clamp | `ndfs_ue_to_bytes` clamps max to 1..16 and allocated to 1..max | ndfs-c silently changes values it did not compute: an entry with allocated over max would be rewritten. SINTRAN cannot produce one (row 5), so this matters only for damaged discs. |
+| 9 | Where object block b of user u lives | Pages `b*2048 + u*8` .. `+7` of the object file. Read in TAOBL 145101B-145110B (`SAD ZIN 13`, `SHT ZIN 3`: shift counts octal, 11 and 3) and FINDX (K = page number in the file, 052066B-052500B). Block 0 = page u*8. Block 1 of user 0 = page 2048 = sub-index entry 4: lane 2 OBG6 saw that entry appear. | `find_free_user_slot` / `physical_slot_in_group`: block 0 at page u*8 (same); a further block goes to the first HIGHER group of 512 pages whose slot (u mod 64) is free and is not another user's home, at page group*512 + (u mod 64)*8 | **Differs.** For user 0, block 1, ndfs-c uses group 1 (page 512) when there is no user 64; SINTRAN uses page 2048. The SINTRAN formula can never hit another user's home (homes are pages 0-2047), so the "SINTRAN relocates the block if the home owner needs it" note in ndfs-c has nothing behind it in this code. Not yet read: the creating side (`CROBJ`/`CRNEW`), which TAKE's formula must match for a TAKE to work. |
 | 8 | Users per directory | User file read 32 entries per page, at most 8 pages (256 users); a user index over 377B stops the system with ERRFATAL (RUSER 053310B-053314B) | not checked yet | Open. |
 
-Not measured on the running machine yet: TAKE-OBJECT-BLOCKS below the allocated number (row 5),
-the error texts of 52B, 174B, 210B and 3212B, and a count of 0 (row 2). The 2026-12-18 run
-(`user-file-limit-2026-12-18.md`) measured GIVE and the 257th file only.
+### Checked against lane 2 (`object-blocks-on-disc-2026-12-19.md`, runs OBG1-OBG6)
+
+| Lane-2 result | What the code reading says | Agrees? |
+|---|---|---|
+| GIVE and TAKE change only byte 47 of the user entry | GIOBL stores the whole word 27B (bytes 46-47), but the new value of byte 46 is `(max-1+n) >> 4` inside the word, which is 0 whenever the 16-block limit holds (row 3). So byte 46 is written, with the value 0 it already had. | Yes. Row 1's "byte 46 counts" matters only for a disc where byte 46 is already non-zero. |
+| TAKE of more than was given beyond the first: ILLEGAL PARAMETER, nothing written | max-1-n below 0 gives error 174B before WUSER (145064B-145067B) | Yes. So 174B prints ILLEGAL PARAMETER (the text is from the console, the link is this one path). |
+| OBG6: TAKE SYSTEM,1 with F162 in block 1: USER HAS FILES | block above the new maximum not empty gives error 52B (145135B) | Yes. So 52B prints USER HAS FILES. |
+| OBG6: after DELETE-FILE F162, TAKE works and byte 47 is 00 again | TAKE lowers the allocated nibble while it is above the new maximum and the block is empty (145075B-145154B) | Yes, if the allocated nibble was 1 after CREATE-FILE F162 (lane 2 has not yet read byte 47 at that moment). This is row 5: ndfs-c refuses that TAKE. |
+| TAKE did not give back pages and did not turn the object file back from sub-indexed | GIOBL frees nothing: it only reads through FINDX and writes the user entry | Yes. |
+| The object-file pages of a new block are made by the first file in it, not by GIVE | GIOBL does not touch the object file | Yes (the making itself is not carved yet: CROBJ/CRNEW are next). |
+
+Open from this check: after F162 was deleted, FINDX either answered 
+othing there or gave 8 zero double
+words, while the object-file pages of block 1 stayed allocated. Which, and what the 8 double words are, is NOT
+VALIDATED; FINDX is read next.
+
+Not measured yet: a count of 0 (row 2), the texts of 210B and 3212B.
+
+## Bit file: marking one page (ALPAG, XRLPA, RLPAG, TPAGF)
+
+S3FS: one body at 050637B with three doors, and TPAGF 051025B. ndfs-c: `src/bit_file.c` `ndfs_bf_mark_used`, `ndfs_bf_mark_free`, `ndfs_bf_is_used`.
+
+| # | Behaviour | S3FS (address) | ndfs-c (file, function) | Verdict |
+|---|---|---|---|---|
+| 10 | Which bit is page p | word p/16, bit p AND 17B, bit 0 = least significant (built `BSTA`/`BSKP` instruction run with `EXR`, 050744B-050761B, 051060B-051073B) | word N/16, bit N%16 from the least significant bit (`bf_byte_index`, `bf_bit_mask`) | Same. |
+| 11 | Page out of range | page must be below the disc size from `GSIZE` and have the top two bits of the high word clear, else error 100B (050653B-050673B) | `block_id >= total_pages` refused with `NDFS_ERR_OUT_OF_RANGE` | Same idea. ndfs-c's limit is its own bitmap size, SINTRAN's is `GSIZE` (not read yet). |
+| 12 | Marking a page that is already in that state | not checked: the bit is simply written | not checked either | Same. Neither catches a double free. |
+| 13 | Clearing a freed page | `RLPAG` writes 1024 zero words over the page before freeing it when bit 3 of the resident cell `EXSEC` (004266B) is set; `XRLPA` never does (050674B-050715B) | never | ndfs-c lacks the option. What sets `EXSEC` bit 3 is NOT VALIDATED. |
+| 14 | Free-page count | not changed when a bit is changed | `ndfs_bf_count_free` counts the bitmap | No difference found yet: SINTRAN keeps no counter in this code. Whether it keeps one elsewhere is open. |
