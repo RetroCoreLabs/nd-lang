@@ -51,8 +51,8 @@ batch job `@ENTER SYSTEM,,,`, `@PMEXA`, `@MODE MJOB:MODE,MOU2:SYMB,`, `@PMEXA` w
 So 143B gives T = the file the job's commands come from (RIFIL) and D = the file its output goes to (ROFIL), the
 terminal's number when that is the terminal; A is 1 for as long as a batch job runs, also inside a MODE it starts
 (B-103 stays 1), and 2 in a MODE job at a terminal. The numbers are the job's open files in the order they were
-opened: the batch input 101B, the batch output 102B, the inner MODE's input 103B and output 104B (100B is the
-terminal scratch file in every case seen). 16B of devices 0 and 1 is 240B everywhere in a batch job.
+opened: the batch input 101B, the batch output 102B, the inner MODE's input 103B and output 104B. 100B was given to none of them;
+that it is the terminal scratch file is NOT VALIDATED. 16B of devices 0 and 1 is 240B everywhere in a batch job.
 
 ## 5. Design: how ndmonlib keeps the batch input (before building)
 
@@ -73,3 +73,8 @@ Change:
 What it changes: the batch-input file is open (one more entry in the session's file table) while the job runs,
 as on SINTRAN III. Not measured: whether a program in the batch job can read or close file 101B itself, so a 43B
 or a read of the batch input's number by a program stays as any open file answers.
+
+## 6. Built (ndmonlib 80b8b90, YAML NDInsight 090a3d32)
+
+As section 5. In ndmonlib's batch session the input and output are 100B and 101B, one lower than lane 2's 101B
+and 102B, as nothing holds 100B there (ndmonlib BUGS M169, open).
