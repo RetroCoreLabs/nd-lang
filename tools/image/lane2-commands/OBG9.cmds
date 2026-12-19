@@ -1,6 +1,6 @@
-# OBG9: as OBG7 (block 0 of SYSTEM full, GIVE SYSTEM,1, CREATE-FILE F162 = first file of block 1), then DELETE-FILE F162, and stop:
-# does DELETE-FILE itself give back the object-file page of block 1 (43246B in OBG7), before any TAKE?
-# docs/measurements/s3fs-vs-ndfs-c-2026-12-19.md. ND_WORK_USER=SYSTEM.
+# OBG9: as OBG7 (SYSTEM full, GIVE SYSTEM,1, F162), then F163..F194: entries 1-32 of block 1, so entry 32 needs a
+# second object-file page of block 1. Compared with OBG7.
+# docs/measurements/object-blocks-on-disc-2026-12-19.md section 6. ND_WORK_USER=SYSTEM.
 @|[:?] *$	20	CREATE-FILE F001:DATA,0
 @|[:?] *$	20	CREATE-FILE F002:DATA,0
 @|[:?] *$	20	CREATE-FILE F003:DATA,0
@@ -164,4 +164,35 @@
 @|[:?] *$	20	CREATE-FILE F161:DATA,0
 @|[:?] *$	20	GIVE-OBJECT-BLOCKS SYSTEM,1
 @|[:?] *$	20	CREATE-FILE F162:DATA,0
-@|[:?] *$	20	DELETE-FILE F162:DATA
+@|[:?] *$	20	CREATE-FILE F163:DATA,0
+@|[:?] *$	20	CREATE-FILE F164:DATA,0
+@|[:?] *$	20	CREATE-FILE F165:DATA,0
+@|[:?] *$	20	CREATE-FILE F166:DATA,0
+@|[:?] *$	20	CREATE-FILE F167:DATA,0
+@|[:?] *$	20	CREATE-FILE F168:DATA,0
+@|[:?] *$	20	CREATE-FILE F169:DATA,0
+@|[:?] *$	20	CREATE-FILE F170:DATA,0
+@|[:?] *$	20	CREATE-FILE F171:DATA,0
+@|[:?] *$	20	CREATE-FILE F172:DATA,0
+@|[:?] *$	20	CREATE-FILE F173:DATA,0
+@|[:?] *$	20	CREATE-FILE F174:DATA,0
+@|[:?] *$	20	CREATE-FILE F175:DATA,0
+@|[:?] *$	20	CREATE-FILE F176:DATA,0
+@|[:?] *$	20	CREATE-FILE F177:DATA,0
+@|[:?] *$	20	CREATE-FILE F178:DATA,0
+@|[:?] *$	20	CREATE-FILE F179:DATA,0
+@|[:?] *$	20	CREATE-FILE F180:DATA,0
+@|[:?] *$	20	CREATE-FILE F181:DATA,0
+@|[:?] *$	20	CREATE-FILE F182:DATA,0
+@|[:?] *$	20	CREATE-FILE F183:DATA,0
+@|[:?] *$	20	CREATE-FILE F184:DATA,0
+@|[:?] *$	20	CREATE-FILE F185:DATA,0
+@|[:?] *$	20	CREATE-FILE F186:DATA,0
+@|[:?] *$	20	CREATE-FILE F187:DATA,0
+@|[:?] *$	20	CREATE-FILE F188:DATA,0
+@|[:?] *$	20	CREATE-FILE F189:DATA,0
+@|[:?] *$	20	CREATE-FILE F190:DATA,0
+@|[:?] *$	20	CREATE-FILE F191:DATA,0
+@|[:?] *$	20	CREATE-FILE F192:DATA,0
+@|[:?] *$	20	CREATE-FILE F193:DATA,0
+@|[:?] *$	20	CREATE-FILE F194:DATA,0

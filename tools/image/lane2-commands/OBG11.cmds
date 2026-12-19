@@ -1,0 +1,5 @@
+# OBG11: on the base pack (SYSTEM 95 files, block 0 not full): GIVE-OBJECT-BLOCKS SYSTEM,1, then CREATE-FILE G001:
+# which block the new file goes to. Compared with OBG0.
+# docs/measurements/object-blocks-on-disc-2026-12-19.md section 6. ND_WORK_USER=SYSTEM.
+@|[:?] *$	20	GIVE-OBJECT-BLOCKS SYSTEM,1
+@|[:?] *$	20	CREATE-FILE G001:DATA,0

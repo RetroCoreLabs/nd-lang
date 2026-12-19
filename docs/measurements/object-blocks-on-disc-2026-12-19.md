@@ -115,10 +115,27 @@ Checked against the carve:
   FILES, which is the carve's 052B (the text of 052B from the console, not from an error table);
 - TAKE below one block gives ILLEGAL PARAMETER, the carve's 174B.
 
+## 5b. Round 3: a second page, GIVE when sub-indexed, GIVE before block 0 is full (OBG9, OBG10, OBG11)
+
+| Run | Compared with | SYSTEM word 27B | Pages taken | What else |
+|---|---|---|---|---|
+| OBG9: as OBG7, then F163..F194 (block 1 entries 1-32) | OBG7 | 000021B, unchanged | **one: 43243B** | the new index page 43244B gets slot 1 = 43243B; F194 is file number 288 (256 + 32) |
+| OBG10: as OBG7, then GIVE-OBJECT-BLOCKS SYSTEM,1 again | OBG7 | 000021B -> **000041B** (max-1 2, allocated-1 1) | none | nothing: the object file stays as it was |
+| OBG11: base pack (SYSTEM 95 files), GIVE SYSTEM,1, CREATE-FILE G001 | OBG0 | 000000B -> 000020B (allocated-1 stays 0) | none | G001 is file number 92 in block 0 (the lowest free number); the object file stays indexed |
+
+So:
+- an object-file page of a block is taken when the first entry of that page (entries 0, 32, 64, ... of the block) is
+  first used; one page at a time, never the whole block of 8;
+- the allocated count goes up only when a file goes into a block that was not allocated before; GIVE never takes a
+  page, whether the object file is indexed or sub-indexed;
+- a new file takes the lowest free number of the user, block 0 first, even when more blocks are given;
+- the pages came in falling order in these runs (43246B, 43245B, 43244B, then 43243B). How SINTRAN picks a free page
+  is for the carving lane's page-allocation write-up; these four pages are only what this pack gave.
+
 ## 6. Still to measure
 
-- A second and later file in block 1 (entries 32 and up: a second object-file page); GIVE when the object file is
-  already sub-indexed; a block given to a user whose block 0 is not full.
+- A file deleted from the middle of a block whose page has other entries (is the page kept?); DELETE of the last
+  file of an object-file page when the block stays allocated.
 - GIVE and TAKE on a floppy as a user other than SYSTEM; the 16-block top (GIVE past 16 blocks).
 
 The carving lane's write-up of the S3FS routines is to be checked against every row above before any API is written.
