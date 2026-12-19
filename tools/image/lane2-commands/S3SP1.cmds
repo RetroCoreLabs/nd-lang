@@ -1,0 +1,7 @@
+# S3SP1 (carving lane): make spooling files the way the System Supervisor manual shows (ND-30.003.7, section
+# 'Example of creating spooling files'): a peripheral file, then CREATE-NEW-VERSION of it. Then the object entries
+# are read off the pack to see which flag bits SINTRAN sets. ND_WORK_USER=SYSTEM. Private copy only.
+@|[:?] *$	20	SET-PERIPHERAL-FILE "S3-PRINT",5B
+@|[:?] *$	20	CREATE-NEW-VERSION S3-PRINT:;3
+@|[:?] *$	20	0
+@|[:?] *$	20	FILE-STATISTICS S3-PRINT:
