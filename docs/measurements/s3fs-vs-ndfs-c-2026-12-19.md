@@ -18,6 +18,7 @@ written NOT VALIDATED. Error numbers are octal.
 |---|---|---|
 | Give / take object blocks | `GIOBL`/`TAOBL` 144767B-145213B, `RUSER` 053246B, `FINDX` 052066B (with the code under `PRKEY`), the directory table `GDDRT` 050121B | yes, below |
 | Bit file: one page used / free | `ALPAG`/`XRLPA`/`RLPAG` 050627B-051024B, `TPAGF` 051025B | yes, below |
+| Bit file: taking a free page | `RSPAG` 051120B with `TESTB`/`TESTP` | yes, below |
 | Everything else | index and `.ASM` only | not yet |
 
 ## Object blocks (@GIVE-OBJECT-BLOCKS, @TAKE-OBJECT-BLOCKS)
@@ -67,3 +68,16 @@ S3FS: one body at 050637B with three doors, and TPAGF 051025B. ndfs-c: `src/bit_
 | 12 | Marking a page that is already in that state | not checked: the bit is simply written | not checked either | Same. Neither catches a double free. |
 | 13 | Clearing a freed page | `RLPAG` writes 1024 zero words over the page before freeing it when bit 3 of the resident cell `EXSEC` (004266B) is set; `XRLPA` never does (050674B-050715B) | never | ndfs-c lacks the option. What sets `EXSEC` bit 3 is NOT VALIDATED. |
 | 14 | Free-page count | not changed when a bit is changed | `ndfs_bf_count_free` counts the bitmap | No difference found yet: SINTRAN keeps no counter in this code. Whether it keeps one elsewhere is open. |
+
+## Taking a free page (RSPAG, TESTB, TESTP)
+
+S3FS: `RSPAG` 051120B-051450B. ndfs-c: `src/bit_file.c` `ndfs_bf_find_free`, `ndfs_bf_find_free_near`, `ndfs_bf_find_free_hint`.
+
+| # | Behaviour | S3FS (address) | ndfs-c (file, function) | Verdict |
+|---|---|---|---|---|
+| 15 | Unit of the search | groups of 16 bit-file words = 256 pages (051145B-051170B) | single words of 16 pages (`ndfs_bf_find_free_near`) | **Differs.** The same start gives a different page whenever the start word's group has free pages in other words. |
+| 16 | Where the search starts | the group the LAST page was taken from (bit-file buffer word 3, kept between calls); if none, directory-table field 21B-22B >> 8 (051135B-051146B) | `bit_address - 1` (the bit file's own pointer, `filesystem.c` line 727), or the top of the disc | **Differs**: ndfs-c has no memory of the last group. Whether field 21B is the bit-file pointer is NOT VALIDATED. |
+| 17 | Order of the search | inside every group: words from the last down, bits from 15 down, in BOTH directions; groups start, start+1, start-1, start+2, ...; the last partial group last (051257B-051335B, 051355B-051450B) | from the start word: bits down; then word+step with bits UP, word-step with bits down (`ndfs_bf_find_free_near`) | **Differs** in the upward direction (ndfs-c takes the lowest free bit, SINTRAN the highest free page of the group). |
+| 18 | When the bit reaches the disc | the bit is set in the 16-word buffer only; written when the buffer moves to another group (`WBFBL`) (051416B-051420B) | in-memory bitmap, written when ndfs-c flushes | Same idea. When else SINTRAN writes the buffer back is NOT VALIDATED. |
+| 19 | Lowest page handed out | no floor in RSPAG or TESTP; TESTP stops at the start of the group buffer | `NDFS_FIRST_ALLOC_BLOCK` floor; the comment in `bit_file.c` speaks of a block-7 floor in TESTP | The floor is not in this code. Pages 0-6 must be kept by their bits being set on the disc (NOT VALIDATED). |
+| 20 | No free page | error 37B (051336B) | `NDFS_ERR_NO_SPACE` | Same. |
