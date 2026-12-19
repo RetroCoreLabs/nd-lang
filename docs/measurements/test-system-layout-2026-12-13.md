@@ -968,6 +968,20 @@ partly by the way of counting. Details: Round 12 below.
    SEGFILE0:DATA and RTFIL files laid out as SINTRAN does: most faithful, the layout must be carved first, much
    larger; (d) keep as now: the load files must be run again after every start.
 
+28. **Should a HOLD (monitor call 104B, "wait this long") become an entry in the new time queue? (architecture
+   lane, 2026-12-20, ndmonlib BUGS.md M171, `time-manager-host-time-2026-12-19.md`.)** ndmonlib now has SINTRAN's
+   time queue: programs started with SET or INTV wait in it, and sintranx steps it every 20 ms. In real SINTRAN a
+   program in HOLD also waits in that queue, so LIST-TIME-QUEUE shows it and the clock tick ends it. In ndmonlib a
+   HOLD still waits on the host clock on the program's own thread (it also ends at once when an XMSG message
+   reaches a port the program armed, measured on lane 2). The catch: only sintranx has the 20 ms tick. nd100x
+   (shell mode) and nd500x also run 104B and step no queue, so a HOLD that only the queue ends would never end
+   there. Options: (a) (recommended) ndmonlib steps the queue itself when the program it runs in gives no tick
+   (nd100x, nd500x), and sintranx keeps its own tick: HOLD then behaves as in SINTRAN everywhere; cost: a timer
+   inside ndmonlib, and two ways the tick can come; (b) give nd100x and nd500x the same 20 ms tick sintranx has:
+   one way only; cost: work in two emulators that today need no tick; (c) keep HOLD on the host clock and the
+   queue for SET and INTV only: no work; cost: LIST-TIME-QUEUE never shows a program in HOLD, and setting the
+   clock does not touch it, unlike SINTRAN. Until answered, HOLD stays as it is.
+
 
 ## What the manuals say
 
