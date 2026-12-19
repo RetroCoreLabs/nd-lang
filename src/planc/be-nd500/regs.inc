@@ -3891,7 +3891,32 @@ static int addr_load(emitter *em, value *v, int wanted)
     }
     else if (p->kind == IRX_LOCAL)
     {
+        /*
+         * THE REGISTER THAT HOLDS A WORD OF THE FRAME WHOSE ADDRESS IS TAKEN
+         *
+         * Rule: once the register of the address is given out, a register that holds the
+         *   word is forgotten (stamp 0), so it is the first to be given out again.
+         * Evidence: PLANC-500 G, tests/oracle exp QF09 lines 7-8, "ADDR (a + 1) =: p" then
+         *   OUTPUT(1,'I8',IND p): W1 := a; W1 + 1B; W1 =: B.24B:S; W2 LADDR B.24B:S;
+         *   W2 =: p; ... R := W2; W1 := R.0B:S - the load takes W1, which only a stamp of
+         *   0 gives (giveout_in) while W3 and W4 are unused; and the LADDR itself takes W2,
+         *   so W1 still counts as used when the register of the address is given out.
+         * Limit: the routine of G that does this was not read. Forgetting the word at its
+         *   LADDR, and not at the store into it, is chosen here; both give QF09's bytes and
+         *   no other probe of tests/bytes/MATCH changes. Which of the two G does is NOT
+         *   VALIDATED (docs/real-compiler-faults.md, QF09).
+         */
+        int i;
         r = addr_register(em, wanted);
+        for (i = E_W1; i <= E_W1 + 3; i++)
+        {
+            const what *w = &rm->ent[i];
+            if (i != r && w->kind == WH_ELEM && !w->var && w->at < p->value + p->size &&
+                p->value < w->at + w->size)
+            {
+                forget(rm, i);
+            }
+        }
         out(em, "        %s%d laddr b.%" PRId64 "\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
             (int64_t)p->value);
     }

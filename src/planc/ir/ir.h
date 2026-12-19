@@ -1289,6 +1289,9 @@ struct ir_unit
                                    object is the one without it (probes OPT2, OPT6, OPT8,
                                    QG11), so the ND-500 back end writes nothing for it. The
                                    host back end refuses it by name: not measured there */
+    int addr_value;      /* the unit has "ADDR (a + b)", the address of a word of the frame
+                                   that holds a worked-out INTEGER (ND-500, probe QF09). The
+                                   host back end refuses it by name: not measured there */
     int bool2;           /* $OPTION BOOLEAN2-ENUMERATION2 was taken (ND-500 only): a BOOLEAN
                                    of the module is 2 bytes (probe QF27). The host back end
                                    refuses it by name: not measured there */

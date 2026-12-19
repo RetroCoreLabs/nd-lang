@@ -7231,6 +7231,37 @@ static ir_expr *std_addr(lowerer *lw, const fe_node *n)
         }
         return record_address(lw, &loc);
     }
+    if (k && k->kind == N_BINARY)
+    {
+        /*
+         * ADDR OF A WORKED-OUT VALUE (ND-500)
+         *
+         * Rule: the value is stored into a word of the frame and ADDR is the address of
+         *   that word.
+         * Evidence: PLANC-500 G, tests/oracle exp QF09 line 7 "ADDR (a + 1) =: p" with an
+         *   INTEGER a: W1 := a; W1 + 1B; W1 =: B.24B:S; W2 LADDR B.24B:S; W2 =: p, no
+         *   diagnostic; IND p then reads 1 (docs/real-compiler-faults.md).
+         * Limit: only + of two 4-byte INTEGER values, the one form measured; every other
+         *   value under ADDR stays refused, and the ND-100 and the host are not measured.
+         */
+        scalar s;
+        ir_expr *v;
+        if (k->op != PLANC_OP_PLUS || lw->res->opt.data_layout == 100 ||
+            !scalar_of(lw, k->type, &s) || s.size != 4 || s.is_real || s.is_bool)
+        {
+            refuse(lw, n, "ADDR of this kind of value (only ADDR of an INTEGER sum is measured)");
+            return NULL;
+        }
+        v = lower_expr(lw, k);
+        if (!v)
+        {
+            return NULL;
+        }
+        lw->unit->addr_value = 1; /* only the host back end reads it (it refuses) */
+        e = new_expr(lw, IRX_ADDR, 4);
+        e->a = once_copy(lw, v, 4, k);
+        return e;
+    }
     pl = lower_place(lw, k);
     if (!pl)
     {

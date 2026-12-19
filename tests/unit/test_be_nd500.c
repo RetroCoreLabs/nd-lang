@@ -2786,6 +2786,55 @@ static void t_bool2(void)
     }
 }
 
+/* ADDR of a worked-out INTEGER value (PLANC-500 G, tests/oracle exp/QF09 line 7,
+ * "ADDR (a + 1) =: p"; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 30): the
+ * value goes into the first free word of the frame (B.24B) and ADDR is that word's address:
+ * W1 := a; W1 + 1B; W1 =: B.24B:S; W2 LADDR B.24B:S; W2 =: p. Any other value under ADDR,
+ * and every other target, stays refused. */
+static void t_addr_value(void)
+{
+    static const char qf09[] = "MODULE qf09\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER : a\n"
+                               "INTEGER POINTER : p\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "ADDR (a + 1) =: p\n"
+                               "OUTPUT(1,'I8',IND p)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char *const refused[] = {
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : a\nINTEGER POINTER : p\n"
+        "PROGRAM : main\nINISTACK stack\nADDR (a * 2) =: p\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER2 : a\nINTEGER2 POINTER : p\n"
+        "PROGRAM : main\nINISTACK stack\nADDR (a + 1) =: p\nENDROUTINE\nENDMODULE\n"};
+    char *q = compile("addr value: QF09", qf09, strlen(qf09), 1);
+    size_t i;
+    CHECK(q != NULL);
+    if (q && (!strstr(q, "        w1 := d_A\n"
+                         "        w1 + $1\n"
+                         "        w1 =: b.20\n"
+                         "        w2 laddr b.20\n"
+                         "        w2 =: d_P\n") ||
+              !strstr(q, "        r := r2\n"
+                         "        w1 := r.0\n")))
+    {
+        printf("    addr value: QF09 text is not G's:\n%s\n", q);
+        ptest_failed_checks++;
+    }
+    free(q);
+    for (i = 0; i < sizeof refused / sizeof refused[0]; i++)
+    {
+        char *r = compile("addr value: refused", refused[i], strlen(refused[i]), 0);
+        if (r)
+        {
+            printf("    addr value: case %u compiled, it should be refused\n", (unsigned)i);
+            ptest_failed_checks++;
+        }
+        free(r);
+    }
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -4924,6 +4973,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.squeeze", t_squeeze},
     {"be_nd500.boolean2", t_bool2},
+    {"be_nd500.addr_value", t_addr_value},
     {"be_nd500.export_alias", t_export_alias},
     {"be_nd500.packed_mod4_size", t_packed_mod4_size},
     {"be_nd500.in_array", t_in_array},

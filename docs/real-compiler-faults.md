@@ -1859,3 +1859,20 @@ the ND-100 and the host refuse BIT by name.
   (`ENTF 5` DD 00 00 00 05, `ENTF -3` DD FF FF FF FD, `CALL 5,m` C3 00 00 00 05 C4 ..), so `ENTF 5` names
   address 5. The listing's disassembly of these lines is out of order and partly wrong (it is not the object).
 - **Ours:** copied on the ND-500 (src/planc/be-nd500/emit.c raw_plain_line); no message is given, as on G.
+
+## ADDR of a worked-out value is the address of a word of the frame that holds it (QF09, 2026-12-19)
+
+- **Manual:** RM ND-60.117.5 p.197 (OCR page marker): "The ADDR standard routine takes as a parameter, an
+  identifier of any data type ... It will return the address in memory of the corresponding data element."
+  p.90: a pointer may be started with `ADDR(10)`, "the address of the integer constant 10". An expression
+  such as `a + 1` under ADDR in a statement is not described.
+- **Real PLANC-500 G** (gap list row 30 in docs/measurements/cross-compiler-gaps-2026-12-17.md): exp/QF09,
+  `ADDR (a + 1) =: p` with INTEGER a and INTEGER POINTER p, 0 diagnostics. The code is `W1 := a; W1 + 1B;
+  W1 =: B.24B:S; W2 LADDR B.24B:S; W2 =: p`: the value goes into the first free word of the frame and p
+  gets that word's address. `OUTPUT(1,'I8',IND p)` then prints 1. The load of `IND p` that follows takes
+  W1 (`R := W2; W1 := R.0B:S`), so after the LADDR W1 no longer counts as holding the word. Whether G
+  forgets W1 at the LADDR or at the store into the word was not read in G's code (NOT VALIDATED); ours
+  forgets it at the LADDR, which gives QF09's bytes and changes no other probe of tests/bytes/MATCH.
+- **Ours:** copied on the ND-500 for `+` of two 4-byte INTEGER values (src/planc/fe/lower.c std_addr,
+  src/planc/be-nd500/regs.inc addr_load). Every other value under ADDR, the ND-100 and the host stay
+  refused by name.
