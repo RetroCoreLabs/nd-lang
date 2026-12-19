@@ -4,7 +4,8 @@ Next: step 1 below (a test that starts every language's features from one list, 
 
 Asked by the owner on 2026-12-14: one extension for all ND languages, tools and tool chains (NPL, MAC, PLANC,
 ND-100 and ND-500 assembly, ND C, and later more ND languages such as SIMULA), with modern compiler messages,
-quick fixes and language server features. The name was decided earlier (`docs/plan-npl-mac-editor.md` phase 9):
+quick fixes and language server features. The name was decided earlier (section 6 below, moved here on 2026-12-19
+from `docs/plan-npl-mac-editor.md` phase 9):
 repository `vscode-nd-dev`, extension id `nd-dev`, display name "ND Development", publisher `retrocorelabs`
 (`NAMING.md`: "Editor / tool plugin: host first, lowercase").
 
@@ -47,7 +48,7 @@ semantic colouring only NPL and PLANC; quick fixes only NPL (one); references an
 | `brf` tools | `src/ndtools/brf` | read BRF objects, `aout2brf` |
 | `nd100-as`, `nd100-ld`, `nd100-dis`, `nd100-dump`, `nd100-nd-bsd-pcc` | `toolchain/nd100` | ND-100 assemble, link, disassemble, C |
 | `nd500-as`, `nd500-ld`, `nd500-cc` | `toolchain/nd500/pcc-nd500` | ND-500 assemble, link, C |
-| `nd100x`, `nd500x` | sibling repositories (WSL `~/repos/nd100x`, `~/repos/nd500x`) | the emulators, DAP through libdap; on Windows `nd100x` is built without the debugger (phase 9 facts) |
+| `nd100x`, `nd500x` | sibling repositories (WSL `~/repos/nd100x`, `~/repos/nd500x`) | the emulators, DAP through libdap; on Windows `nd100x` is built without the debugger (section 6 facts) |
 | `ndtool` | norskdata-ndfs (WSL `/usr/local/bin/ndtool`, checked 2026-12-14) | read and write SINTRAN disc images. The extension does not use it. |
 | `nd100-mkfs` | `toolchain/nd100/nd100-tools` | marked deprecated in its README (use nd-bsd mkfs) |
 
@@ -124,10 +125,10 @@ Today's order is kept and written down as the rule:
 On Windows the native tools (`npl`, `mac`, `planc`) run as `.exe`; the ND tool chain (`nd100-as`, `nd500-as`,
 `ndlink`, the emulators, `planc-run`) runs inside WSL through `wsl.exe`, with paths changed by `wslPath`. Under
 VS Code Remote - WSL the extension runs inside Linux and takes the Linux branch. macOS: no package has been
-built or tested there; the same rule applies (**open**: is macOS wanted, Q8). WebAssembly (phase 9 step 3) is
+built or tested there; the same rule applies (**open**: is macOS wanted, Q8). WebAssembly (section 6 step 3, todo 13 in section 4) is
 a later fourth source in this list; `npl` already builds as WASI.
 
-One settings prefix: `nd-dev.*`, with one group per language and one per tool (`nd-dev.tools.<name>`, as phase 9
+One settings prefix: `nd-dev.*`, with one group per language and one per tool (`nd-dev.tools.<name>`, as section 6
 named them). The 31 settings of today move to it; the old names are read once and copied (**open**: keep the old
 names working or not, Q3).
 
@@ -160,6 +161,11 @@ Each step ends with a test on a real file in the repository; a step without such
    providers registered.
 2. **Rename the extension** to `nd-dev` / "ND Development", settings prefix `nd-dev.*`, command prefix kept or
    changed per Q3. Done when the package test reads the new names and an old setting value is still found.
+   Merged here from the old phase 9 todo (2026-12-19), its text: "Rename the repository to `nd-lang` (owner, later)
+   and the folder `vscode-npl` with it. The extension is already `retrocorelabs.nd-lang` ("ND Languages", 0.2.0);
+   the publisher was already `retrocorelabs`. Add PLANC to it (next item)." State 2026-12-19: the repository is
+   `RetroCoreLabs/nd-lang` already (`git remote -v`); PLANC is in the extension (`vscode-npl/package.json` 0.5.0,
+   section 1); the folder is still `vscode-npl`.
 3. **Modern messages into the editor (PLANC).** When the other session's form is merged: the diagnostic carries
    the span and help. Done when a `tools_unit` LSP case on a real probe with a known error checks code, range and
    help text equal to `planc` on the command line.
@@ -172,12 +178,63 @@ Each step ends with a test on a real file in the repository; a step without such
 7. **Folding from the parser, PLANC and NPL** (LS). Done when the ranges of a real probe equal its blocks.
 8. **One task provider** for every language's build (compile, assemble, link) with one problem matcher on the
    modern form. Done when a test runs the task line on a real file with an error and the matcher yields the same
-   file, line, column and code as the tool.
+   file, line, column and code as the tool. The same item as the old phase 9 todo (moved 2026-12-19): "Step 1
+   settings and the task provider for `npl`, `mac`, `plancc`, `ndlink` with problem matchers for the modern
+   message form."
 9. **NPL modern messages** (if Q2 says so): the same as 3 and 4 for NPL.
 10. **`mac --lsp`** (if Q10 says so), then the MAC TypeScript providers go, each after the server gives the same
     answers on `tests/data/npl/LINES.mac`.
-11. **Remove `vscode/`** only when the owner says (B1).
-12. **New repository `vscode-nd-dev`** (phase 9 way 1) when the owner says; per-platform packages after.
+11. **Remove `vscode/`** only when the owner says (B1). The old phase 9 todo, merged here (2026-12-19): "Remove
+    `vscode/` (the old separate PLANC extension). Its start code moved into `vscode-npl` on 2026-11-02 (`src/planc.ts`,
+    extension 0.5.0: `planc --lsp`, run on PC / ND-500 / ND-100 / all three, the three views beside the file, the
+    settings window). Waits for the owner to see 0.5.0 work (docs/TODO.md B1)."
+12. **New repository `vscode-nd-dev`** (section 6 way 1) when the owner says; per-platform packages after. The old
+    phase 9 todo on the packages, merged here (2026-12-19): "Step 2 per-platform packages. Done for win32-x64
+    (2026-11-02, `scripts/package.js`): `npl`, `mac`, `planc`, `planc-run` and the PLANC runtime (`planc_rt.h`,
+    `libplanc.a`) under `bin/` and `runtime/`. Not done: linux-x64 and darwin packages built on those platforms."
+13. **Step 3, WebAssembly, at the very end** (owner 2026-10-15; moved here from the old phase 9 on 2026-12-19, its
+    text as it was). In order (updated 2026-11-02; the owner: "we will start it later"). Done 2026-10-18: `npl`
+    (compiler and `--lsp`) built as one WASI module with Emscripten 4.0.8 (`vscode-npl/scripts/build-wasm.sh`,
+    188 KB, imports only `wasi_snapshot_preview1`): `vscode-npl/tests/wasi-test.js` runs it with `node:wasi` (the
+    stand-in for the engine in VS Code): the MAC text and the console text of 100 probes are byte-equal to the real
+    compiler's (`npl -` reads standard input, writes the MAC text to standard output and the messages to standard
+    error), and `--lsp` answers initialize, documentSymbol and publishes the diagnostics over standard input and
+    output. Two things that were needed: a 4 MB stack (the default 64 KB overflows) and a stub for
+    `env.emscripten_notify_memory_growth`.
+
+    Read 2026-11-02 for the order below: a search of `src/planc/fe`, `src/planc/be-nd500`, `src/planc/be-nd100`,
+    `src/planc/be-c`, `src/planc/lsp`, `src/planc/lint`, `src/planc/ir`, `src/ndtools/brf`, `src/ndtools/ndlink`
+    and `src/npl/lsp` for calls that start a process, a thread or a socket found none (the one hit, in
+    `src/npl/compiler/main.c`, is a comment). Emscripten 4.0.8 is still in `~/repos/emsdk` in WSL; no WASM build of
+    planc has been tried. `planc-run` (`src/planc/run/planc_run.c`) starts other programs (planc, gcc, nd500-as,
+    ndlink, nd500x, nd100-as, aout2brf and the shell script `tools/oracle/planc100-oracle.sh`), so it cannot become
+    one WASI program: in WASM its chain must be driven by the extension, one tool after another, the way the `pcc`
+    passes must be.
+
+    The order, the quickest value first:
+    1. `npl` from the extension: run `npl.wasm` with `@vscode/wasm-wasi-core` and its `--lsp` with
+       `@vscode/wasm-wasi-lsp`, in place of `bin/<platform>/npl` (a setting still overrides). Needs a VS Code to
+       test (`npm run test:vscode`).
+    2. `planc` as WASI (compiler, `--lint`, `--lsp`): the editor's errors and the three views beside the file (show
+       ND-500 assembly, ND-100 assembly, C code) then need no native program. planc writes its output only with
+       `-o FILE`; either mount a temporary folder into the WASI file system or give planc a standard-output mode as
+       `npl -` has.
+    3. `mac` (it reads and writes files: the same standard I/O mode or a mounted folder): the NPL MAC view and
+       listing.
+    4. The ND-500 run without WSL: `nd500-as` (repository pcc-nd500), `ndlink` (here), `nd500x` (`BUILD_WASM`
+       exists) as WASI or browser builds, driven step by step from the extension instead of `planc-run`; the
+       SINTRAN folder and PLANC-LIB stay files the user names.
+    5. The ND-100 run without WSL: `nd100-as`, `aout2brf`, `nd100x` (its WebAssembly front end exists), and the
+       work of `planc100-oracle.sh` (boot SINTRAN, type the BRF-LINKER commands, read the output) moved into the
+       extension.
+    6. `nd100x` debugging with an in-extension DAP channel (gives Windows a debugger without WSL), then `nd500x`
+       the same.
+
+    What stays native: run on PC builds C with the user's C compiler; a WASM planc makes the C, it cannot build it.
+    Gate for step 3: a fresh VS Code with only the `.vsix`, no tool on the PATH, compiles a probe `.npl`, assembles
+    it, boots it in `nd100x` and stops at the first NPL line.
+14. **User documentation** (section 7; PLAN.md row H6).
+15. **The syntax tree for the editor** (section 8; PLAN.md row H2).
 
 ## 5. Open questions for the owner
 
@@ -206,3 +263,124 @@ Each step ends with a test on a real file in the repository; a step without such
    copy, and which comes first? Open until the owner names one.
 10. **MAC server**: move MAC's TypeScript features into `mac --lsp` in C? Options: yes, one place per language
     (recommended); no, keep TypeScript.
+
+## 6. Name, home and the three tool steps (moved from `docs/plan-npl-mac-editor.md` phase 9, 2026-12-19)
+
+Phase 9 of the NPL/MAC/editor plan, "one ND development extension; where it lives; WebAssembly at the very end"
+(owner 2026-10-15), moved here as it was. Its todos are now steps 2, 8, 11, 12 and 13 of section 4.
+
+Facts this rests on (read 2026-10-15):
+
+- Naming standard `NAMING.md` ("Editor / tool plugin: host first, lowercase": `vscode-nd-dev`, `ghidra-nd100`, `rz-nd100`). The org
+  has `vscode-nd-dev` (PUBLIC; it was `vscode-nd100-dev` when read), `vscode-nd100-assembly` (PUBLIC, the older name; the extension's `package.json` still says publisher
+  `hackercorplabs` and the repository URL `HackerCorpLabs/vscode-nd100-assembly`), and `vs-extension-nd110-uc` (PUBLIC, the microcode
+  editor, a name outside the standard).
+- Visibility: `nd-lang`, `nd100-pcc`, `nd100-tools`, `pcc-nd500` are PRIVATE; `nd100x`, `nd500x`, `libdap`, `libsymbols`,
+  `nd100-definitions` are PUBLIC. A public extension repository cannot carry a private repository as a submodule for the public; it can
+  carry a built file. (`nd-lang` is public since 2026-11-28, `docs/TODO.md` state table.)
+- `nd100x` has a WebAssembly front end (`src/frontend/nd100wasm`, Emscripten 4.0.8 in `~/repos/emsdk`) that links the debugger and
+  `libdap`; `nd500x` has `BUILD_WASM`. `libdap` is in `nd100x` as a submodule. On Windows `nd100x` is built WITHOUT the debugger
+  (`CMakeLists.txt`: "libdap/libsymbols not ported yet"), so native debugging today means the emulator runs in WSL or Linux.
+- Our compilers and servers (`npl`, `planc-lsp`, `plancc`, `ndlink`, `mac`) include only `stdio`, `stdlib`, `string`,
+  `ctype`, `fcntl`/`io.h` (binary mode); no threads, sockets or directory reading. `nd100-ld` and `nd100-as` likewise; the `pcc` driver
+  (`cc/cc/cc.c`) forks its passes, the passes themselves do not.
+- VS Code can run WASI programs inside an extension: `@vscode/wasm-wasi-core` 1.0.1 and `@vscode/wasm-wasi-lsp` 0.1.0-pre.1 are on
+  npm (the "WebAssembly Execution Engine" extension; a language server over stdio). Not run in the session that wrote this.
+
+### Name
+
+`vscode-nd-dev` follows the standard (host first, then the subject; the subject is now ND, not ND-100). The extension id becomes
+`nd-dev`, display name "ND Development", publisher `retrocorelabs` (the current `hackercorplabs` must go in the same change). GitHub
+keeps a redirect from `vscode-nd100-dev`; the `.git/config` of every clone gets the new URL. `vscode-nd100-assembly` is the older
+repository with the same extension; it stays or is archived, the owner's call.
+
+### Where the extension lives: three ways, best first
+
+1. **Its own repository `vscode-nd-dev`, the tools as externals only when they are built into it.** The extension is a product of many
+   repositories (nd-lang, nd100-tools, nd100-pcc, pcc-nd500, nd100x, nd500x, libdap, libsymbols, nd100-definitions), so it belongs to
+   none of them. In the early phases it calls programs found on the PATH or named in settings (what `vscode-nd-dev` does today, and
+   what the owner wants as the override anyway). Later phases add submodules and build steps for the tools it embeds. Release: a `.vsix`
+   on the GitHub release of this one repository, built by its workflow (`release-vsix.yml` exists). Cost: versions of the tools and the
+   extension are kept in step by the submodule pins; a private tool repository is pinned but not fetchable by the public until it is
+   public (binaries built from it can still ship).
+2. **Inside nd-lang** (`vscode/` and `vscode-npl/` today). Cost: the emulator and `nd100-tools` parts of the extension do not belong to a
+   compiler repository; the .NET generator of the `ndasm` data would come into a C repository; nd-lang is private, so the `.vsix` cannot
+   be released from it; two small client extensions already exist there and would have to merge. Easiest for the NPL part, worse for all
+   the rest.
+3. **Keep several extensions** (an extension pack). Cost: three installs, three READMEs, shared settings in three places; the owner
+   already said one extension.
+
+### Tools inside the extension, in three steps (the last is WebAssembly)
+
+- **Step 1, PATH and settings (phases 3 to 4c of `docs/plan-npl-mac-editor.md`).** Every tool is a setting with a PATH default (`nd-dev.tools.npl`, `.mac`, `.plancc`,
+  `.ndlink`, `.nd100as`, `.nd100ld`, `.pcc`, `.nd100x`, `.nd500x`); the settings panel of `vscode-nd-dev` shows them. This stays for
+  good as the override and the upgrade path, whatever the later steps bring.
+- **Step 2, native binaries in the package.** One `.vsix` per platform (`vsce package --target win32-x64 | linux-x64 | darwin-arm64`)
+  with the tools under `bin/<platform>/`; a setting left empty means the bundled one. The emulators are the exception on Windows (no
+  debugger there), so a Windows user still debugs through WSL in this step. Gain: "no external tools" for compiling and the language
+  servers, long before WebAssembly.
+- **Step 3, WebAssembly (the very end).** Each tool built with Emscripten or wasi-sdk to a WASI program and run by `wasm-wasi-core`
+  inside the extension, the workspace mounted as its file system; the language servers through `wasm-wasi-lsp`. What the facts say:
+  - the compilers, assemblers, linkers and language servers: plain C with files and stdio, no reason found that blocks a WASI build;
+    `pcc` needs the extension to run its passes one by one instead of the forking driver. Not tried yet; the first todo is to build
+    `npl` (compiler and `--lsp`) as WASI and run a probe through them in the extension.
+  - the emulators: `nd100x` already builds for the browser with the debugger inside; for the extension the DAP must flow over a
+    message channel instead of TCP (an in-extension debug adapter that passes DAP messages into the WebAssembly instance), and the
+    console over a pseudo-terminal. Biggest piece; it also gives Windows users a debugger without WSL. `nd500x` the same, after.
+  - then the extension works with nothing installed, on every platform VS Code runs on, including the web; the settings of step 1
+    still override any tool.
+
+## 7. User documentation (moved from `docs/tools/editor-plan.md` section 6, 2026-12-19)
+
+The row that carries it is PLAN.md H6. State there on 2026-12-19: the pages in `docs/plugin/` (writing code, reading
+code, errors and lint rules, what works where) are written and on the docs site; install, build, run, debug,
+settings and problems stay in `vscode-npl/README.md`. Left: item 9's test, and the pictures.
+
+The list as it was written (2026-10-13):
+
+Written for someone who codes PLANC, not for someone who builds the compiler. A folder `docs/plugin/` and the
+extension's own README, with one page per task, each with a screenshot or a short recording taken by a person (no
+screenshots of the desktop are taken by a session):
+
+1. Install and first project: install the `.vsix`, choose the target, open a `.PLNC` file.
+2. Writing code: colours, completion, signature help, snippets, formatting, folding.
+3. Reading code: outline, hover, go to definition, find references, rename, include links.
+4. Errors: how messages show up, what a quick fix does, which lint rules exist and how to turn one off, how many chained
+   errors are shown and why the compiler stops sooner than the editor.
+5. Build: the tasks for host, ND-500 and ND-100, the output files, where the assemblers and libraries are found.
+6. Run and debug: for each target, how to start, set a breakpoint, step, look at variables, the limits.
+7. Settings: every setting with its default and effect.
+8. Troubleshooting: the server does not start, WSL not found, wrong path, no output.
+9. A feature table that says per target what works (host, ND-500, ND-100), kept in step with the code by a test that
+   reads the server's capability list and the table.
+
+## 8. The syntax tree for the editor (moved from `docs/tools/editor-plan.md` section 3, 2026-12-19)
+
+The row that carries it is PLAN.md H2 (trivia, error nodes, round trip; none of it built). The owner chose to grow
+the present tree (Q17, 2026-10-13). `planc_root` exists (`src/planc/fe/planc.h`, checked 2026-12-19). What the
+tree is to become, as written on 2026-10-13:
+
+1. **Lossless.** Every token is in the tree, with the comments and blanks before it (leading and trailing trivia). The
+   source text can be written back from the tree byte for byte. This is what formatting, rename and quick fixes
+   need.
+2. **Error tolerant.** A malformed construct becomes an error node that holds the tokens it swallowed, and parsing goes
+   on at the next point where a statement or declaration can start. A file that is being typed still has a tree.
+3. **Ranges everywhere.** Each node has a start and end offset, so the language server never recomputes positions.
+4. **Uses recorded.** Each use of a name points to its declaration, and each declaration has a list of its uses.
+   References and rename then need no second pass.
+5. **Stable to walk.** A public read-only API (`planc_root`, a node kind, children, range, text) that does not expose
+   `fe_node` itself, so the compiler may change its inside.
+
+The way, as recommended then: step one adds trivia, ranges and error nodes to the tokens and nodes and proves with
+the existing unit suite and the byte tests that no output of the compiler changes. Step two adds the recovery that
+the editor wants, behind an option the compiler does not set (the same way `max_chained_illegal_characters` already
+differs between `planc` and the linter). Step three adds the use lists and the public API. Which of points 3 to 5
+and steps two and three are built today was not checked on 2026-12-19 beyond `planc_root` existing.
+
+Tests for the tree:
+
+- The tree written back is the source file, for every file under `tests/` and `tests/corpus` (round trip).
+- For every probe that has a real compiler message, the tree path and the old path give the same messages.
+- A set of broken files (each probe with a message, cut at every statement) must give a tree and no crash; run under the
+  sanitizers.
+- Ranges: every node's range lies inside its parent's, and the children do not overlap.

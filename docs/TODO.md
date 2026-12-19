@@ -2,8 +2,6 @@
 
 **Next:** (2026-12-19) the cross compilers, led by `docs/plan-cross-compilers.md` (owner 2026-12-17: PLANC, NPL and MAC; ND-500 and ND-100 first).
 
-Earlier next, before that plan: B1 - K4, dispatch on the real statement table and symbol kinds (A4 waits for the owner to read the README).
-
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger.
 
@@ -18,7 +16,7 @@ sintranx repository: `src/docs/PLAN.md`. Since 2026-12-03 this repository does t
 
 Measured 2026-12-13 with `tools/run-gates.sh --nd100` in a fresh build folder: Debug build (the script's
 `-DCMAKE_BUILD_TYPE=Debug`, no other flags), working tree at HEAD 707ed4ded with other sessions' uncommitted changes in it.
-Rows with another date are not part of that run. The counts of each gate are in `docs/PLAN.md` "Where it stands".
+Rows with another date are not part of that run. The counts of each gate were in `docs/PLAN.md` "Where it stands" (taken out 2026-12-19, in its git history); the newest counts are in `docs/plan-cross-compilers.md` section 1 (2026-12-14).
 
 | Gate | Result |
 |---|---|
@@ -49,17 +47,14 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## B - Front end exact
 
-- [ ] B1 K4 - dispatch on the real statement table and symbol kinds ([PLAN.md](PLAN.md) row K4).
-- [ ] B2 C13 - the doubtful-point rows of `docs/spec/` (42 rows left; PLAN.md row C13).
+- [ ] B1 K4 - dispatch on the real statement table and symbol kinds ([PLAN.md](PLAN.md) row K4). Parked by the owner 2026-12-14 (PLAN.md "Next").
 - [ ] B3 C7 - the last type-word case, FIB23 on PLANC-100 F (PLAN.md row C7).
 - [ ] B4 K5 - PLANC-100 F against G for the ND-100 target (PLAN.md row K5).
 - [ ] B5 C17 part 2 - the real scanners (PLAN.md row C17).
 
 ## C - Back ends complete
 
-- [ ] C1 ND-100 REAL and REAL8: what is still refused by name (PLAN.md rows B3 and B6).
-- [ ] C2 E10 - ND-100 routines inside routines and FOR forms still refused (PLAN.md row E10).
-- [ ] C3 D4 - the inline assembly forms still refused by name (PLAN.md row D4).
+- [ ] C1-C3 ND-100 REAL and REAL8 (PLAN.md B3, B6), the ND-100 forms still refused (PLAN.md E10), the inline assembly forms still refused (PLAN.md D4): in `docs/plan-cross-compilers.md` step 3.
 - [ ] C4 PLAN.md row B4 - REAL on the host, what is left (`r ** n` where the result needs rounding).
 - [ ] C5 PLAN.md row B5 - the real compiler's trap on DCL06.
 
@@ -84,7 +79,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] F2 Q14 - option name for checked arithmetic (PLAN.md row Q14).
 - [ ] F3 D19 - `nd500-as` C3, C5, C6, C7 in pcc-nd500 (PLAN.md row D19).
 - [ ] F4 E17 - commit the fixed nd100-as in its repository (PLAN.md row E17).
-- [ ] F5 F7 - common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer (PLAN.md row F7).
+- [ ] F5 F7 - the ND-100 BRF reader and `:PROG` writer and the rest of ndlink: in `docs/plan-cross-compilers.md` step 5.
 - [ ] F6 Machine code back to PLANC, for programs the real PLANC compilers made (owner 2026-12-12: the very last item,
   after everything else). Builds on the NPL work started 2026-12-12 (`docs/measurements/npl-decompile-feasibility-2026-12-12.md`,
   `docs/measurements/npl-to-mac-patterns-2026-12-12.md`) and on the measured code shapes of PLANC-500 G and PLANC-100 F.
@@ -127,7 +122,7 @@ These were in this page before 2026-12-12 and are not covered by an item above. 
   generator since 2026-12-12 (nd500x 4b4cf49); left: retire the two Python case scripts when the owner says so; `.snx`
   runtime for `wasm32` (`docs/snx-format.md`).
 - Release: the rename of the repository and of `vscode-npl`, the `.vsix` files on the release, Linux and macOS packages
-  (`docs/plan-npl-mac-editor.md` phases 4, 8, 9); TSS takes nd-lang as a submodule; NPL training chapters; the manual
+  (`docs/plan-npl-mac-editor.md` phases 4, 8; the rename and the WebAssembly work in `docs/plan-nd-dev-extension.md` section 4 steps 2, 12, 13); TSS takes nd-lang as a submodule; NPL training chapters; the manual
   text out of the repository (G6); repository sweep (J6; a stray folder `C:` in the root, look before deleting).
 - After everything else (owner 2026-11-22): npl, mac and planc inside the extension as WebAssembly, one toolchain per
   machine, a web page that edits any ND language; step back in the debugger.

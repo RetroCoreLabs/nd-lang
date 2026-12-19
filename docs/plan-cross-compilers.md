@@ -107,12 +107,12 @@ the same object, byte for byte, and the same program file after linking. The rea
 nd100x are the reference. Numbers below are from `docs/measurements/work-left-2026-12-14.md` and
 `docs/measurements/real-programs-2026-12-14.md` unless a row says otherwise.
 
-## 1. The compilers and where each stands
+## 1. The compilers and where each stands (numbers from 2026-12-14)
 
 | Compiler | In | Out | Where it stands | What is left to call it finished |
 |---|---|---|---|---|
 | PLANC for the ND-500 | PLANC | ND-500 object (NRF), then a `:DOM` with ndlink | 993 of 993 probe objects equal; 996 domains equal; all 12 chat sources equal | inline assembly still refused (row D4, 23 places); REAL leftovers (B3-B6); 450 of 1443 real-compiled probes compared by neither bytes nor output |
-| PLANC for the ND-100 | PLANC | ND-100 object (BRF), then `:PROG` | 789 of 789 probes equal; all 12 chat sources equal | set operations not built (8 tutorial programs); nested start values built, not committed (E20); record layout after BYTES (E22); REAL8 (B3, B6); 282 refusal places in the ND-100 back end; 63 tutorial programs refused, 550 of 2125 probes not compared |
+| PLANC for the ND-100 | PLANC | ND-100 object (BRF), then `:PROG` | 789 of 789 probes equal; all 12 chat sources equal | set operations not built (8 tutorial programs); record layout after BYTES (E22); REAL8 (B3, B6); 282 refusal places in the ND-100 back end; 63 tutorial programs refused, 550 of 2125 probes not compared |
 | PLANC for the PC | PLANC | C, built with libplanc on ndmonlib | 463 of 463 probes print the same as the ND-500; tutorial passes | 49 refusal places; REAL on the host (B4); 1007 of 1443 probes not on the host list |
 | NPL | NPL | MAC text, the same as NPL-1896D | 1475 probes equal; 622 of 622 objects equal; the SINTRAN units equal | nothing open in the compiler itself (`docs/plan-npl-mac-editor.md`) |
 | MAC | ND-100 assembly | BRF, the same as the real MAC | BRF equal on its tests | nothing open in the assembler itself |
@@ -211,6 +211,6 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [ ] 32 | nd500-as fails on our text | EXS05, QR01, QH13 (crash 139), QP01 (status 256) |
 | [ ] 33 | Differs (22) | IL06, FWD07, IND03, K4P257, K4P401, NIC03, QD23, QD25, QD34, QF02, QG04, QM11, QE21, QE... |
 
-Also open in step 3: BUGS.md A19 (copy G's width for a packed range with a negative bound, then PKD01 and row 23);
+Also open in step 3: the rest of row 23 (BUGS.md A19 is done 2026-12-19: G's width copied, PKD01 equals G's object - see "New");
 the 7 probes with a monitor call whose domains need MON-CALL-LIB in link-nrf.sh (QL06, QM23, QO13, QP24, STJ29,
 STK29, STL29, not on MATCH); the ND-100 rows of the measurement page; ND-100 inline assembly, 10 of 196 left.

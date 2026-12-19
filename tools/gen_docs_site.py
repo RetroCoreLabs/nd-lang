@@ -26,7 +26,6 @@ matches that an earlier entry already placed is not placed twice.
 
 OFF the site (OFF_SITE below), linked to github.com where a page points at them:
   .claude/                 instructions for AI sessions, not documentation
-  docs/agent-briefs/       task briefs for AI sessions, not documentation
   vscode/README.md         the older PLANC-only extension, to be removed (docs/TODO.md 1.3)
 
 A tracked .md that no pattern covers makes --check fail, so a new document is placed on
@@ -199,7 +198,6 @@ SECTIONS = [
 
 OFF_SITE = [
     ".claude/*",
-    "docs/agent-briefs/*.md",
     "vscode/README.md",
     # put into the mon-usage work-list page by tools/mon-usage/mon_usage.py --checks, not a page of its own
     "tools/mon-usage/checks.md",
