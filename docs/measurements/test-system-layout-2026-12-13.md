@@ -256,6 +256,38 @@ OR-ADUTILITY-C00, PG-JULIE-K66, TELEFIX-A-TRAN-C, FONTLOAD, OR-COMMAND-C00, PLAN
 INSTALL-TLX-B01, OR-DISPLAY-C00, OR-UTILITY-C00, PG-PAGINATE-K66, OR-EDITOR-C00, PG-BATCH-2-K66, PG-UTILITY-K66,
 OR-INVEDIT-C00, PG-BATCH-3-K66, TCCOM, TLX-RP1-B00.
 
+### The 45 on lane 2 (2026-12-20)
+
+The 21 error-text rows and the 24 silent rows run on lane 2 (real SINTRAN III on nd100x, a private copy of the
+lane-2 pack, SYSTEM, each :PROG put from the test root; only the program file, so a data or segment file the test
+root has and the pack lacks counts against lane 2 and the other way round): typed at `@`, 25 s, then ESCAPE
+(`tools/image/lane2-commands/LBP2.cmds`). After OR-JULIE-C00 took no ESCAPE the rest of that run typed into it, so
+the 23 silent rows from OR-JULIE-C00 on were run again each on its own boot (the same two lines). sintranx side: the
+sweep again on build 9bfe130 (a private copy of `~/m2-sxpin/sintranx`), and seven rows run alone with the
+monitor-call log on. The sweep leaves a program with ESCAPE first, then EXIT, ctrl-C, QUIT, then closes the terminal
+(`src/tests/test_console_sweep.py:171`), so "closed" means ESCAPE got no answer.
+
+**Same as SINTRAN (25):** AD-PROD-C00, OR-MAIN-C00 (NO ROUTINEERROR HANDLER, ERRETURN=000056B); MELD-LINKER,
+NORA-LINKER, DATABASE-GENERAT (PICASSO-DABAS:DATA, NO SUCH FILE NAME); PG-MAIN-NO-K66, PG-BATCH-1-K66, SIMPLE-MAIN,
+TLX-RP0-B00 (NO SUCH SEGMENT NAME); IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02 (callfile `(2112xx:f)`, DIRECTORY
+NOT ENTERED); P-BACKUP-SERV-I (DMA-SERVER Illegal execution mode); silent in both, ESCAPE answered with USER BREAK
+in both: INST-BG-500-C02, INSTALL-TLX-B01; silent in both, ESCAPE not answered in both: OR-ADUTILITY-C00,
+OR-COMMAND-C00, OR-DISPLAY-C00, OR-EDITOR-C00, OR-JULIE-C00, OR-UTILITY-C00, PG-PAGINATE-K66, PLANC-100-B-I01,
+TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C (these two print three ACK bytes, 006, in both: 2B OutByte A=6 in the log; 71B
+DisableEscape).
+
+**Differs (20), ranked as new Phase 2 items:**
+
+| # | Programs | sintranx | lane 2 | Points at |
+|---|---|---|---|---|
+| P2-1 | GREP, CC-COM-100, FMAC-1920C, FONTLOAD, PG-EDITOR-K66, TLX-RP1-B00 (6) | silent; ESCAPE gave no USER BREAK line (the sweep needed EXIT, ctrl-C or closing; GREP alone: back at `@` with no line) | silent; ESCAPE: `USER BREAK AT 2176B` (GREP), 154020B, 144046B, 2176B, 37313B, 304B | GREP's log ends at 1B InByte: "ESCAPE while MONED read the line, the program ends", printing nothing: the USER BREAK text and address on ESCAPE in 1B |
+| P2-2 | OR-INVEDIT-C00, PG-BATCH-2-K66, PG-BATCH-3-K66, PG-JULIE-K66, PG-UTILITY-K66 (5) | silent; ESCAPE: `USER BREAK AT 27B` (PG-BATCH-2) | silent; ESCAPE not answered in 15 s | PG-BATCH-2's log: 108190 calls in a 27B GetRTDescr / 323B SegmentOverlay / 33B / 34B loop, broken at 27B (the 27B/323B loop of question 24); what keeps ESCAPE out on lane 2 was not seen |
+| P2-3 | NFS-PLACE-PC-A00, -PM-A00, -FS-A00 (3) | `BAK02:` / `NO SUCH USER NAME IN MAIN DIRECTORY` / `@` | `NO SUCH USER NAME IN MAIN DIRECTORY` / `NFSPC RT : Error 39D` / `@` (no `BAK02:`) | log: 60B N500M x2, 50B OpenFile, 104B x4, then 0B; which call makes the difference was not found |
+| P2-4 | ACC-S-32-203900A, ACC-S-48-203899B, CPU-TYPE (3) | `NO SUCH FILE NAME` (CPU-TYPE: `NOT OPEN FOR SEQUENTIAL WRITE`), `@` | the same, then after `@`: `ERROR * 15B:35B * <date> * BAK01.66154B` / `SINTRAN III Runtime System` / `File-system error` / `No such file name` | CPU-TYPE's log: 2B OutByte error 123B, then 65B ErrorMessage ends the program; lane 2's runtime-system error report after it is missing |
+| P2-5 | IDB-XREF (1) | `" A-DBSERV-IN ", status is` (no number) | `" A-DBSERV-IN ", status is  2` | log: 12 x 200B XMSGFunction, all answered ok; the status lane 2 prints (2) does not come back |
+| P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | log: 200B x39, 347B NucleusFunction x12, then the OutByte flood; the socket call was not pinned |
+| P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | not sintranx: the test root lacks `DDBTABLES-C:VTM`, the pack has it |
+
 ## Round 25
 
 Build `build-20261218-r25` (ndmonlib 3382175), the same 253 rows, runner and counting rule, ports 5897 and 5898, a
