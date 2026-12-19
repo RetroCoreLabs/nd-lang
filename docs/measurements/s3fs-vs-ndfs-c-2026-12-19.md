@@ -210,3 +210,9 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 | 63 | Unreserved pages stayed 4986: spooling versions with 0 pages took no index page | - | - |
 | 64 | DELETE-FILE deletes every version from the first to the last that the name gives, one by one; an error stops the loop with the earlier ones already gone. DLFIL 120143B-120171B | `ndfs_delete_file` (`filesystem.c`) deletes the one object `find_object` returns | Different; which versions GFILI gives is NOT VALIDATED |
 | 65 | Each version needs access bit 4 (directory / delete) for the caller, else error 70B. DLFIL 120152B-120157B | `ndfs_delete_file` checks no access | Missing |
+| 66 | Open takes a mode 0-10B, else error 104B. FFILE 065170B-065177B | `ndfs_file_open` (`filesystem.c`) takes no mode | Missing |
+| 67 | Open walks all versions and picks one by the caller's access; none fits: error 106B or 110B-114B, by the wanted access. FFILE 065212B-065564B | opens the one object `find_object` returns, checks no access | Missing (no versions, row 40) |
+| 68 | Open refuses a file already open for a conflicting mode: 105B/155B (open by others), 116B/156B (marked versions, modes 1 and 3). FFILE 065665B-065722B | `ndfs_file_open` does not look at or raise the open count | Missing |
+| 69 | Modes 6-10B need a contiguous or allocated file (flag bit 4 or 5), else error 102B. FFILE 065747B-065765B | - | Missing |
+| 70 | Opening raises entry word 22B (open count, byte 36) and word 23B (byte 38) by one. SOFT 066531B-066534B | names them `current_open_count` / `total_open_count` (`object_entry.c` lines 104-105) but `ndfs_file_open` changes neither | Different |
+| 71 | A peripheral file (flag bit 1, not bit 0) opened with access code 0 is emptied (bytes-1 = -1); code 5 starts at the old end. SOFT 066355B-066513B | - | Missing |
