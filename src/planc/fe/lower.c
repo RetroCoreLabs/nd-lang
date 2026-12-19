@@ -6812,6 +6812,41 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
     ir_expr *a;
     const fe_type *to = n->kids[1]->type;
     scalar ts;
+    /*
+     * FORCE OF A RECORD OF ONE INTEGER TO INTEGER (gap list row 6)
+     *
+     * Rule: "p FORCE INTEGER" with p a record of the module whose only component is a
+     *   plain INTEGER is the record's word as it is.
+     * Evidence: PLANC-500 G, tests/oracle exp/QG26 line 10, "p FORCE INTEGER =: i":
+     *   W MOVE p,i (docs/measurements/cross-compiler-gaps-2026-12-17.md row 6). RM
+     *   ND-60.117.5 p.198: FORCE takes the value as it is stored, whatever its type.
+     * Limit: the ND-500 layout, a record data-element of the module, one plain INTEGER
+     *   component, FORCE to a plain INTEGER. Other records (another size, other
+     *   components, a record of the frame or behind a pointer), FORCE to another type,
+     *   the ND-100 and the host were not measured and stay refused by name.
+     */
+    if (key[0] == 'F' && n->kids[0] && n->kids[0]->kind == N_NAME && n->kids[0]->sym &&
+        n->kids[0]->type && n->kids[0]->type->kind == TY_RECORD)
+    {
+        const fe_sym *y = n->kids[0]->sym;
+        const fe_type *r = n->kids[0]->type;
+        const fe_sym *c = r->fields;
+        ir_expr *e;
+        if (lw->res->opt.data_layout == 100 || !to || to->kind != TY_INTEGER || to->bits != 0 || to->has_range || r->packed ||
+            r->base || !c || c->next || !c->type || c->type->kind != TY_INTEGER ||
+            c->type->bits != 0 || c->type->has_range || y->kind != SY_VAR || find_fsym(lw, y) ||
+            y->count != 1 || !var_of(lw, y))
+        {
+            refuse(lw, n,
+                   "FORCE of a record other than one plain INTEGER of the module to INTEGER, "
+                   "or on the ND-100 or the host (not measured)");
+            return NULL;
+        }
+        e = new_expr(lw, IRX_VAR, 4);
+        set_var(lw, e, y);
+        lw->unit->force_record = 1; /* the host back end refuses it (ir.h) */
+        return e;
+    }
     a = lower_expr(lw, n->kids[0]);
     if (!a)
     {

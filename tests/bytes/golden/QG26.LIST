@@ -1,0 +1,39 @@
+     1          MODULE qg26
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          TYPE pair = RECORD
+     4            INTEGER : a
+     5          ENDRECORD
+     6          pair : p
+                   6    2264B: (REP,1 4B)
+                   6    2264B: . (LDI,1) DATA 0B  
+     7          INTEGER : i
+                   7    2270B: (REP,1 4B)
+                   7    2270B: . (LDI,1) DATA 0B  
+     8          PROGRAM : main
+     9          INISTACK stack
+    10          p FORCE INTEGER =: i
+    11          ENDROUTINE
+                  11    2274B: (PMO,0)
+                  11    0B: (MSA,0)
+                  11    0B: (LDI,1) INIT 
+                  11    1B: (ADA,4) #DCLC+37'777775504B,
+                  11    5B: (LDI,1) 
+                  11    6B: (LDI,4) +0B,
+                  11    12B: (LDI,3) 2264B
+                  10    15B: (LDI,2) W MOVE 
+                  10    17B: (ADA,4) #DCLC+37777777770B,
+                  10    23B: (LDI,1) 
+                  10    24B: (ADA,4) #DCLC+37777777774B
+                  11    30B: (LDI,6) CALL 37'0B,0B
+                  11    36B: (DMO,0)
+                  11    2274B: (PMO,0)
+                  11    36B: (FMO,4 #PCLC-30B)
+                  11    6B: (ADI,4) DATA (#DCLC)+24B
+                  11    12B: (DMO,0)
+    12          ENDMODULE
+                  12    2274B: (END,0)
+    13          

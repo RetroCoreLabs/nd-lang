@@ -9,6 +9,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | ND-500: FORCE of a record of one INTEGER to INTEGER (`W MOVE p,i`); QG26 equals G's object - row 6 |
 | 2026-12-19 | ND-500: a range with a negative bound in a RECORD PACKED gets G's width with a warning (BUGS.md A19); PKW01, PKW02, PKR02, PKD01 equal G's objects - row 22, ranges part of row 23 |
 | 2026-12-19 | ND-500: IN with an array and with a row of an array of arrays (K4P162, K4P165) - rows 3, 5 |
 | 2026-12-19 | 52 new real goldens on tests/bytes/MATCH; the domain header byte explained (the linker's link lock from the clock, docs/measurements/domain-header-byte-2026-12-19.md) |
@@ -104,7 +105,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 3 | IN with an array | K4P162 |
 | [X] 4 | IN with a pointer implied range | K4P347, K4P350-K4P353, QG19 |
 | [X] 5 | IN with an element of an array of arrays | K4P165 |
-| [ ] 6 | FORCE of a record to INTEGER | QG26 |
+| [X] 6 | FORCE of a record to INTEGER | QG26 |
 | [X] 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 |
 | [X] 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 |
 | [ ] 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 |

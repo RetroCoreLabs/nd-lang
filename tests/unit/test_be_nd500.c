@@ -3462,6 +3462,27 @@ static void t_succ_force_reverse_list(void)
     free(as);
 }
 
+/* FORCE of a record of one INTEGER to INTEGER (probe tests/oracle exp/QG26 on PLANC-500 G):
+ * "p FORCE INTEGER =: i" with p a record of the module is W MOVE p,i - the record's word as
+ * it is. */
+static void t_force_record_to_integer(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE pair = RECORD\n"
+                              "  INTEGER : a\n"
+                              "ENDRECORD\n"
+                              "pair : p\n"
+                              "INTEGER : i\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  p FORCE INTEGER =: i\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w move d_P,d_I\n"};
+    expect_program("FORCE of a record to INTEGER", src, want, sizeof want / sizeof want[0]);
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -4400,6 +4421,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes},
     {"be_nd500.start_values_nested", t_start_values_nested},
     {"be_nd500.succ_force_reverse_list", t_succ_force_reverse_list},
+    {"be_nd500.force_record_to_integer", t_force_record_to_integer},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},
