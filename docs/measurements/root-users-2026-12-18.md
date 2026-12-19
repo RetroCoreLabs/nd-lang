@@ -447,3 +447,22 @@ sintranx 71feb91 (ndmonlib 8530406, nd100x a09bf63), build 22:39. Every phase co
 does NOT hold the 50B directory answer (ndmonlib 530e297 is not in 8530406): IN-CONV-XX-A03, IN-LINK-XX-B01 and
 IN-NLL-XX-H02 still stop at 50B with "directory not entered (026B)". The first sintranx with it is 24b6347 (ndmonlib
 f2b00b0); that round has not been run.
+
+## Round 30
+
+sintranx 18de008 built 2026-12-19 04:53 (ndmonlib 349d216, pin and checkout the same; nd100x a2b6673): the first build
+with the 50B directory answer (ndmonlib 530e297). Against round 29:
+
+| Phase | starts | stops on a file | a part not built |
+|---|---|---|---|
+| 2 | 8 -> 9 | | 1 -> 0 |
+| 5 | 57 -> 59 | 19 -> 20 | 9 -> 6 |
+
+- IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02: 50B of `(211229:F)IN-` (211224, 210319) now answers 026B, and each
+  prints `SINTRAN file-error when calling file!`, `^callfile (211229:f)in-:init`, `DIRECTORY NOT ENTERED` and ends
+  with MON 0. IN-LINK-XX-B01 then goes on to its HELP prompt (counted as "stops on a file").
+- ND-500-MON-J starts: `ND-500/5000 MONITOR Version J04 88. 6.16`, `Command:` (the 60B function 170B answer of
+  ndmonlib 23480fc).
+- Every other row the same. This build does not hold the 50B block-full answer (ndmonlib e51c428).
+
+The group root copies were deleted after this write-up; results, logs and MON logs are kept.
