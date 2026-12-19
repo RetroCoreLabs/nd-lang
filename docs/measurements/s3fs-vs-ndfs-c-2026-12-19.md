@@ -253,3 +253,5 @@ So `GFILI` gives first = last = version v for a name with `;v`, and the first an
 without one (DLFIL row 64). A version number is the place in the version list, not a stored number: after
 deleting `;2`, object 97 is shown as `;2`. This matches ND-60.128.5 (DELETE-FILE, rule 2). Rows 75 (rename one
 version or all) follow the same rule, as RNFIL also takes its range from `GFILI`.
+| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is clear. GFIAC 057771B; owner test NOT VALIDATED | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
+| 77 | A new-name part `'` keeps the old part; `"` anywhere is error 21B, a too long part 44B. SEPFS 042622B | `parse_path` (`filesystem.c`) | Different (no `'` rule) |
