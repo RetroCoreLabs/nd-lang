@@ -1,0 +1,93 @@
+# Lane B, 2026-12-19: the 21 programs that ended with an error text and the 24 that printed nothing in the
+# sintranx Phase 2 sweep (docs/measurements/test-system-layout-2026-12-13.md), typed at @ as SYSTEM as the
+# sweep does: wait up to 25 s for the @ prompt, then ESCAPE. The :PROG files are put from the test root.
+^@ *$	25	NFS-PLACE-PC-A00
+ESC	15	
+^@ *$	25	NFS-PLACE-PM-A00
+ESC	15	
+^@ *$	25	NFS-PLACE-FS-A00
+ESC	15	
+^@ *$	25	AD-PROD-C00
+ESC	15	
+^@ *$	25	OR-MAIN-C00
+ESC	15	
+^@ *$	25	MELD-LINKER
+ESC	15	
+^@ *$	25	NORA-LINKER
+ESC	15	
+^@ *$	25	PG-MAIN-NO-K66
+ESC	15	
+^@ *$	25	PG-BATCH-1-K66
+ESC	15	
+^@ *$	25	ACC-S-32-203900A
+ESC	15	
+^@ *$	25	ACC-S-48-203899B
+ESC	15	
+^@ *$	25	CPU-TYPE
+ESC	15	
+^@ *$	25	IDB-XREF
+ESC	15	
+^@ *$	25	SIMPLE-MAIN
+ESC	15	
+^@ *$	25	IN-CONV-XX-A03
+ESC	15	
+^@ *$	25	DATABASE-GENERAT
+ESC	15	
+^@ *$	25	FILE-PATCHER
+ESC	15	
+^@ *$	25	IN-LINK-XX-B01
+ESC	15	
+^@ *$	25	TLX-RP0-B00
+ESC	15	
+^@ *$	25	IN-NLL-XX-H02
+ESC	15	
+^@ *$	25	P-BACKUP-SERV-I
+ESC	15	
+^@ *$	25	GREP
+ESC	15	
+^@ *$	25	OR-JULIE-C00
+ESC	15	
+^@ *$	25	PG-EDITOR-K66
+ESC	15	
+^@ *$	25	TELEFIX-A-RECE-C
+ESC	15	
+^@ *$	25	CC-COM-100
+ESC	15	
+^@ *$	25	FMAC-1920C
+ESC	15	
+^@ *$	25	OR-ADUTILITY-C00
+ESC	15	
+^@ *$	25	PG-JULIE-K66
+ESC	15	
+^@ *$	25	TELEFIX-A-TRAN-C
+ESC	15	
+^@ *$	25	FONTLOAD
+ESC	15	
+^@ *$	25	OR-COMMAND-C00
+ESC	15	
+^@ *$	25	PLANC-100-B-I01
+ESC	15	
+^@ *$	25	INST-BG-500-C02
+ESC	15	
+^@ *$	25	INSTALL-TLX-B01
+ESC	15	
+^@ *$	25	OR-DISPLAY-C00
+ESC	15	
+^@ *$	25	OR-UTILITY-C00
+ESC	15	
+^@ *$	25	PG-PAGINATE-K66
+ESC	15	
+^@ *$	25	OR-EDITOR-C00
+ESC	15	
+^@ *$	25	PG-BATCH-2-K66
+ESC	15	
+^@ *$	25	PG-UTILITY-K66
+ESC	15	
+^@ *$	25	OR-INVEDIT-C00
+ESC	15	
+^@ *$	25	PG-BATCH-3-K66
+ESC	15	
+^@ *$	25	TCCOM
+ESC	15	
+^@ *$	25	TLX-RP1-B00
+ESC	15	

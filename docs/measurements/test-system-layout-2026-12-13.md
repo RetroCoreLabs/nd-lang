@@ -261,7 +261,7 @@ OR-INVEDIT-C00, PG-BATCH-3-K66, TCCOM, TLX-RP1-B00.
 The 21 error-text rows and the 24 silent rows run on lane 2 (real SINTRAN III on nd100x, a private copy of the
 lane-2 pack, SYSTEM, each :PROG put from the test root; only the program file, so a data or segment file the test
 root has and the pack lacks counts against lane 2 and the other way round): typed at `@`, 25 s, then ESCAPE
-(`tools/image/lane2-commands/LBP2.cmds`). After OR-JULIE-C00 took no ESCAPE the rest of that run typed into it, so
+(`tools/image/lane2-commands/LANEB-P2-45.cmds`). After OR-JULIE-C00 took no ESCAPE the rest of that run typed into it, so
 the 23 silent rows from OR-JULIE-C00 on were run again each on its own boot (the same two lines). sintranx side: the
 sweep again on build 9bfe130 (a private copy of `~/m2-sxpin/sintranx`), and seven rows run alone with the
 monitor-call log on. The sweep leaves a program with ESCAPE first, then EXIT, ctrl-C, QUIT, then closes the terminal
