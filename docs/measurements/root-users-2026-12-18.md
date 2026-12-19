@@ -466,3 +466,29 @@ with the 50B directory answer (ndmonlib 530e297). Against round 29:
 - Every other row the same. This build does not hold the 50B block-full answer (ndmonlib e51c428).
 
 The group root copies were deleted after this write-up; results, logs and MON logs are kept.
+
+## Round 31
+
+sintranx 440e670 built 2026-12-19 05:59 (ndmonlib dc0628d, pin and checkout the same, holding the 50B block-full
+answer of e51c428; nd100x dc8d1be). Counts:
+
+| Phase | starts | stops on a file | prints nothing | a part not built | SINTRAN error |
+|---|---|---|---|---|---|
+| 1 | 26 | 1 | 10 | 0 | 14 |
+| 2 | 9 (9) | | 3 | 0 (0) | 4 |
+| 3 | 20 | | 22 | 0 | 2 |
+| 4 | 4 | | | | |
+| 5 | 61 (59) | 19 (20) | 51 | 5 (6) | 2 |
+
+Numbers in brackets are round 30's, where its write-up gave them.
+
+- IN-CONV-XX-A03, IN-LINK-XX-B01 and IN-NLL-XX-H02 print the same as in round 30 (`DIRECTORY NOT ENTERED`, then
+  MON 0). This round's sorting counts all three as "starts"; round 30's write-up counted IN-LINK-XX-B01 as "stops
+  on a file". So part of the phase-5 change may be sorting, not the build.
+- ND-500-MON-J starts as in round 30.
+- Phase 5 rows that do not start: stops on a file - ACC-S-32-203900A, ACC-S-48-203899B, DATABASE-GENERAT,
+  IDB-SIMULATOR, MELD-LINKER, NORA-FRANZ-LINK, NORA-LINKER, PICASSO-LINKER, PICDISP-01/02/03/05/06/07/08/09/11/12/22;
+  a part not built - ERFAR-S, INST-BASY-I05, INSTALL-FH-C01, TO-B06, UE-INST-C07; SINTRAN error - TEST-REAL:DOM,
+  UE-PSERVER-C03.
+- A row-by-row comparison with round 30 cannot be made: round 30's result files were deleted with its work folder.
+  This round's result files, logs and MON logs are kept until the next round has been compared with them.
