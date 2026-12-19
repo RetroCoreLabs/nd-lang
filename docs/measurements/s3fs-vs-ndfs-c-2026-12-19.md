@@ -171,3 +171,10 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 | 49 | If `RSPAG` fails after the charge, GPAGE returns the error without taking the +1 back (076675B). NOT VALIDATED whether a caller does | - | Open |
 | 50 | Writing needs the open-file block's word 7 bit 2 (by its use: opened for writing), else error 120B | - | Open (ndfs-c has no open files of this kind) |
 | 51 | A file is found by its name **or by any start of it that fits only one file** of that user; an exact name wins at once; none = 56B, several = 57B. Searched in the allocated object blocks only, in order. GOBJI 056326B-056613B | `find_object` (`src/filesystem.c` line 396): whole name only, with or without the type, case not counted | **Differs**: no abbreviations in ndfs-c |
+
+## Round 5: closing a file (FCL2 070132B, first parts)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 52 | Close lowers object entry word 22B (bytes 36-37) by one, not below 0; at 0 it clears bits 14 and 12 of entry word 0. FCL2 070317B-070327B | `current_open_count` at byte 36 (`src/object_entry.c` line 104); `ndfs_update_object` writes it as given | Same place. Whether ndfs-c clears word 0 bits 14 and 12 when the count reaches 0: NOT VALIDATED |
+| 53 | Entry layout cross-check: the words S3FS uses sit where ndfs-c reads them: word 13B/14B next/prev = bytes 22/24, 15B access = 26, 16B (block << 12) = 28, 21B own index = 34, 22B open count = 36, 24B-25B created = 40, 34B-35B (-1 when new) = 56 (bytes - 1; -1 = empty) | `src/object_entry.c` lines 87-116 | Same |
