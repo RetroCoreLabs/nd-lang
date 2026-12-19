@@ -507,6 +507,19 @@ typedef enum
                        IRX_BITFIELD of width 1 with `shape` 1 (QE38 "TRUE =: BIT(i,3)":
                        W1 := 1B; W1 PUTBI i,3B, the code of a one-bit component); the
                        host refuses that shape by name. */
+        ,
+    IRX_ROW_BOUND /* the lowest (value 1) or highest (value 2) index of ONE ROW OF AN
+                       ARRAY OF ARRAYS of words, "m(1)", as a 4-byte value. a = the row as
+                       an IRX_SUB_ARR whose a is the IRX_ELEM of the element (row, 0) with
+                       the index row * length of a row, b and c the constant bounds of the
+                       second dimension. PLANC-500 G builds the row's descriptor in a word
+                       triple of the frame each time a bound is read and loads the bound
+                       into a register:
+                           W MOVE hi,B.t+10B; W STZ B.t+4B; W2 := 3B; W1 LADDR m(W2);
+                           W1 =: B.t; W3 := B.t+4B
+                       (tests/oracle dcl K4P165, "i IN m(1)": two descriptors, B.24B and
+                       B.40B). ND-500 only; the host refuses it by name, the ND-100 is
+                       refused in the front end. */
 } ir_expr_kind;
 
 typedef enum

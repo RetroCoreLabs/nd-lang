@@ -1741,3 +1741,20 @@ the ND-100 and the host refuse BIT by name.
 - **Ours:** copied for MOD 4 on a component of 8, 16 or 32 plain bits on the ND-500 (src/planc/fe/layout.inc
   layout_packed_mod4). Every other MOD in a packed record, and every one on the ND-100 (PLANC-100 F gives
   SIZE 6 for MD06's record, tests/oracle100 RMD2), stays refused by name (BUGS.md, the row 22 note at the end of A19).
+
+## "i IN array" is the index set; for a row of an array of arrays the descriptor is built twice (K4P162, K4P165, 2026-12-19)
+
+- **Manual** (RM ND-60.117.5, p.149, the IN operator): the second operand is a list of values or implied
+  ranges, or a set. An array as the second operand is not named.
+- **Real PLANC-500 G** (gap list rows 3 and 5 in docs/measurements/cross-compiler-gaps-2026-12-17.md): an
+  array stands for its index set, as in `FOR i IN array` (CP 6.5): `i IN a` with `a(0:2)` is `W TEST i;
+  IF < GO out; W COMP2 i,2B; IF > GO out` (K4P162, prints 1 for i = 2). `i IN m(1)` with
+  `m(0:2,0:2)` builds the descriptor of the row in the frame once for the lowest index and once more, in a
+  second word triple, for the highest: `W MOVE 2B,B.34B; W STZ B.30B; W2 := 3B; W1 LADDR m(W2); W1 =:
+  B.24B; W3 := B.30B; W COMP2 i,W3; IF < GO out; W MOVE 2B,B.50B; W STZ B.44B; W4 LADDR m(W2); W4 =:
+  B.40B; W1 := B.50B; W COMP2 i,W1; IF > GO out` - the bounds are constants, yet each is stored, read back
+  into a register and compared from there; the frame grows by 24 bytes for it.
+- **Ours:** copied on the ND-500 (src/planc/fe/lower.c lower_in and in_array_row; ir.h IRX_ROW_BOUND;
+  src/planc/be-nd500/regs.inc row_desc_build). Both objects equal G's. A row of an array of arrays that is
+  not a module array of words with a constant row, and both forms on the ND-100, stay refused by name; the
+  host refuses the row form by name.

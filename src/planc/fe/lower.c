@@ -6492,6 +6492,69 @@ static ir_expr *in_pointer_range(lowerer *lw, const fe_node *n, const fe_node *r
     return e;
 }
 
+/*
+ * "i IN m(1)" - IN WITH ONE ROW OF AN ARRAY OF ARRAYS (ir.h, IRX_ROW_BOUND)
+ *
+ * Rule: as "i IN a" with an array, the index set of the row: lowest <= i AND i <= highest.
+ *   Each bound is read from a descriptor of the row that is built in the frame for it.
+ * Evidence: PLANC-500 G, tests/oracle dcl K4P165 (m(0:2,0:2) of the module, the row 1):
+ *   W MOVE 2B,B.34B; W STZ B.30B; W2 := 3B; W1 LADDR m(W2); W1 =: B.24B; W3 := B.30B;
+ *   W COMP2 i,W3; IF < GO out; and the same with B.40B for the highest, W1 := B.50B;
+ *   W COMP2 i,W1; IF > GO out.
+ * Limit: the ND-500, an array of words of the module, a constant row: the rest was not
+ *   measured and is refused by name.
+ */
+static ir_expr *in_array_row(lowerer *lw, const fe_node *n, const fe_node *it, ir_expr *x,
+                             int enumish)
+{
+    const fe_sym *y = it->kids[0]->sym;
+    bounds *dims;
+    scalar s;
+    int32_t row;
+    int32_t len;
+    ir_expr *bnd[2];
+    ir_expr *ix;
+    int k;
+
+    if (lw->res->opt.data_layout == 100 || find_fsym(lw, y) || !var_of(lw, y) ||
+        !elem_scalar_or_real(lw, array_element(y->type), &s) || s.size != 4 || s.is_real ||
+        !const_int(it->kids[1], &row))
+    {
+        refuse(lw, n, "IN with this kind of row of an array of arrays (not measured)");
+        return NULL;
+    }
+    dims = module_dims(lw, y);
+    if (!dims || dims->ndims != 2 || row < dims->lo[0] || row > dims->hi[0])
+    {
+        refuse(lw, n, "IN with this kind of row of an array of arrays (not measured)");
+        return NULL;
+    }
+    len = dims->hi[1] - dims->lo[1] + 1;
+    /* one index node for both descriptors: the back end loads it once (regs.inc,
+     * row_desc_build) */
+    ix = new_const(lw, (int32_t)((uint32_t)row * (uint32_t)len));
+    for (k = 0; k < 2; k++)
+    {
+        ir_expr *base = new_expr(lw, IRX_VAR, 4);
+        ir_expr *el = new_expr(lw, IRX_ELEM, 4);
+        ir_expr *sub = new_expr(lw, IRX_SUB_ARR, 4);
+        set_var(lw, base, y);
+        /* the address for the element (0, 0) of the whole array */
+        base->value -= ((dims->lo[0] * len) + dims->lo[1]) * 4;
+        el->a = base;
+        el->b = ix;
+        el->nonneg = 1;
+        sub->a = el;
+        sub->b = new_const(lw, dims->lo[1]);
+        sub->c = new_const(lw, dims->hi[1]);
+        bnd[k] = new_expr(lw, IRX_ROW_BOUND, 4);
+        bnd[k]->a = sub;
+        bnd[k]->value = k + 1;
+    }
+    return bool_op(lw, IRX_AND, make_rel(lw, IRC_GE, copy_expr(lw, x), bnd[0], enumish),
+                   make_rel(lw, IRC_LE, copy_expr(lw, x), bnd[1], enumish));
+}
+
 /* value IN right side (RM 5645): a set - one bit is tested (CP 9.2 line 13); an implied
  * range lo:hi - lo <= value AND value <= hi; a list of values - value = one of them.
  * The last two as measured in probe BE22. */
@@ -6573,7 +6636,40 @@ static ir_expr *lower_in(lowerer *lw, const fe_node *n)
     for (k = 0; k < nitems; k++)
     {
         const fe_node *it = items[k];
-        if (it && it->kind == N_RANGE && it->nkids == 2)
+        if (it && nitems == 1 && is_array_node(it) && it->kind == N_NAME)
+        {
+            /* "i IN a" with an array: the index set of the array, as FOR i IN a (CP 6.5).
+             * PLANC-500 G, tests/oracle dcl K4P162: W TEST i; IF < GO; W COMP2 i,2B; IF > GO
+             * for a(0:2) - the range test with the declared bounds. Measured on the ND-500
+             * only. */
+            fe_node fake = *n;
+            if (lw->res->opt.data_layout == 100)
+            {
+                refuse(lw, n, "IN with an array on this machine (not measured)");
+                return NULL;
+            }
+            fake.kids = (fe_node **)&items[k];
+            fake.nkids = 1;
+            lo = index_bound(lw, &fake, 0);
+            hi = index_bound(lw, &fake, 1);
+            if (!lo || !hi)
+            {
+                return NULL;
+            }
+            r = bool_op(lw, IRX_AND, make_rel(lw, IRC_GE, copy_expr(lw, x), lo, enumish),
+                        make_rel(lw, IRC_LE, copy_expr(lw, x), hi, enumish));
+        }
+        else if (it && nitems == 1 && it->kind == N_INDEX && it->nkids == 2 && it->kids[0] &&
+                 it->kids[0]->kind == N_NAME && is_array_node(it->kids[0]) &&
+                 array_dims(it->kids[0]->sym->type) == 2)
+        {
+            r = in_array_row(lw, n, it, x, enumish);
+            if (!r)
+            {
+                return NULL;
+            }
+        }
+        else if (it && it->kind == N_RANGE && it->nkids == 2)
         {
             lo = lower_expr(lw, it->kids[0]);
             hi = lower_expr(lw, it->kids[1]);

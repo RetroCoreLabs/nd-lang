@@ -214,6 +214,11 @@ typedef struct
 
 struct regmem
 {
+    const ir_expr *row_ix_node; /* row_desc_build: the constant index of a row of words last
+                                   loaded, the register it went into and that register's
+                                   stamp then (probe K4P165) */
+    int row_ix_reg;
+    int64_t row_ix_stamp;
     int want_stz; /* eval asks val_jump to take the word of a relation that
                                    is a value and to write its X STZ where PLANC-500 G
                                    writes it (eval, "A RELATION AS A VALUE") */
@@ -5236,6 +5241,7 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
 static void val_textrel(emitter *em, const ir_expr *e, int t);
 
 static void eval_node(emitter *em, const ir_expr *e, value *res);
+static void row_desc_build(emitter *em, const ir_expr *x, int t);
 
 /* The value of e, with the node it is the value of noted on it (value.node, for the
  * facts of a host program). */
@@ -6111,6 +6117,20 @@ static int eval_node_leaf(emitter *em, const ir_expr *e, value *res)
     case IRX_LOCAL:
         eval_var(em, e, res);
         return 1;
+    case IRX_ROW_BOUND:
+    {
+        /* a bound of one row of an array of arrays (ir.h, IRX_ROW_BOUND): the row's
+         * descriptor is built in a new word triple, then the bound is loaded into the next
+         * register (PLANC-500 G, tests/oracle dcl K4P165: W MOVE 2B,B.34B; W STZ B.30B;
+         * W2 := 3B; W1 LADDR m(W2); W1 =: B.24B; W3 := B.30B) */
+        int t = desc_take(em);
+        row_desc_build(em, e->a, t);
+        r = giveout(em);
+        out(em, "        w%d := b.%d\n", r - E_W1 + 1, t + 4 * (int)e->value);
+        rm->zext[r] = 4;
+        take(em, res, r, 4);
+        return 1;
+    }
     case IRX_ELEM:
     case IRX_AT:
         val_place(em, res, e); /* see "places that need a register" */
@@ -6806,6 +6826,7 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
     value *in;
     value lo;
     value hi;
+    value reuse;
     char pl[96];
     int r;
 
@@ -6840,9 +6861,40 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
     bound_store(em, &lo, t + 4);
     r = giveout(em);
     rm->busy[r] = 1;
+    /*
+     * THE CONSTANT INDEX OF A ROW OF WORDS IS LOADED ONCE FOR BOTH BOUNDS
+     *
+     * Rule: for "i IN m(1)" (IRX_ROW_BOUND) the second descriptor of the same row takes the
+     *   index from the register the first one loaded it into, while that register was not
+     *   given out again since: no second Wn := 3B.
+     * Evidence: PLANC-500 G, tests/oracle dcl K4P165: W2 := 3B; W1 LADDR m(W2) for the
+     *   lowest index, W4 LADDR m(W2) for the highest, nothing loaded in front of it; the
+     *   register for the highest bound that follows is W1, so the use of W2 counts as its
+     *   newest use (load_value stamps it).
+     * Limit: a constant index of a row of words; measured with that one probe only.
+     */
+    if (!in && x->a->size == 4 && x->a->b->kind == IRX_CONST && rm->row_ix_node == x->a->b &&
+        rm->row_ix_reg && rm->stamp[rm->row_ix_reg] == rm->row_ix_stamp)
+    {
+        memset(&reuse, 0, sizeof reuse);
+        reuse.kind = V_REG;
+        reuse.size = 4;
+        reuse.reg = rm->row_ix_reg;
+        reuse.temp = -1;
+        in = &reuse;
+    }
     asm_place(em, x->a, in, pl, sizeof pl);
     rm->busy[r] = 0;
-    out(em, "        by%d laddr %s\n", r - E_W1 + 1, pl);
+    if (x->a->size == 4 && x->a->b->kind == IRX_CONST)
+    {
+        /* the register the index is in: the "(rN)" that asm_elem wrote last */
+        const char *ix = strrchr(pl, 'r');
+        rm->row_ix_node = x->a->b;
+        rm->row_ix_reg = ix && ix[1] >= '1' && ix[1] <= '4' ? E_W1 + (ix[1] - '1') : 0;
+        rm->row_ix_stamp = rm->row_ix_reg ? rm->stamp[rm->row_ix_reg] : 0;
+    }
+    /* a row of BYTES: BYn LADDR; a row of words (IRX_ROW_BOUND, probe K4P165): Wn LADDR */
+    out(em, "        %s%d laddr %s\n", x->a->size == 4 ? "w" : "by", r - E_W1 + 1, pl);
     out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
     rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
     rm->ent[r].var = NULL;

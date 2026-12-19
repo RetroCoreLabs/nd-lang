@@ -2048,6 +2048,56 @@ static void t_packed_mod4_size(void)
     expect_program("packed mod 4 size", src, want, sizeof want / sizeof want[0]);
 }
 
+/* "i IN a" with an array: the index set of the array (PLANC-500 G, tests/oracle dcl K4P162):
+ * a lowest index 0 is W TEST, the highest a W COMP2 with the constant. */
+static void t_in_array(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : a(0:2)\n"
+                              "INTEGER : i, s\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "IF i IN a THEN\n1 =: s\nENDIF\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w test d_I\n        if < go ",
+                                       "        w comp2 d_I,$2\n        if > go "};
+    expect_program("in array", src, want, sizeof want / sizeof want[0]);
+}
+
+/* "i IN m(1)" with a row of an array of arrays (PLANC-500 G, tests/oracle dcl K4P165): the
+ * descriptor of the row is built in the frame once for the lowest index and once more for
+ * the highest, and the bound is loaded into a register before the compare. */
+static void t_in_array_row(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY ARRAY : m(0:2,0:2)\n"
+                              "INTEGER : i, s\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "IF i IN m(1) THEN\n1 =: s\nENDIF\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w move $2,b.28\n"
+                                       "        w stz b.24\n"
+                                       "        w2 := $3\n"
+                                       "        w1 laddr d_M(r2)\n"
+                                       "        w1 =: b.20\n"
+                                       "        w3 := b.24\n"
+                                       "        w comp2 d_I,r3\n"
+                                       "        if < go ",
+                                       "        w move $2,b.40\n"
+                                       "        w stz b.36\n"
+                                       "        w4 laddr d_M(r2)\n"
+                                       "        w4 =: b.32\n"
+                                       "        w1 := b.40\n"
+                                       "        w comp2 d_I,r1\n"
+                                       "        if > go "};
+    expect_program("in array row", src, want, sizeof want / sizeof want[0]);
+}
+
 /* MONITOR_CALL as a value, and the bare name with no parameters (PLANC-500 G, tests/oracle
  * exp QL06, dcl STL29, STJ29, STK29): the call as the statement is written, then W1 is the
  * value; the bare name is CALL #MON_P,0B with no number. */
@@ -4331,6 +4381,8 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.squeeze", t_squeeze},
     {"be_nd500.export_alias", t_export_alias},
     {"be_nd500.packed_mod4_size", t_packed_mod4_size},
+    {"be_nd500.in_array", t_in_array},
+    {"be_nd500.in_array_row", t_in_array_row},
     {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.array_parts", t_array_parts},
     {"be_nd500.start_values_no_bounds", t_start_values_no_bounds},
