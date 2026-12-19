@@ -11220,7 +11220,24 @@ static int val_return_stmt(emitter *em, const ir_stmt *s)
      * 21171B to 21204B (routine winGo) - W1 := w; W TEST winUsed(W1); IF >< GO; RET;
      * W1 COMP curWin - and tests/oracle/be RM12 line 15. Until round five ours
      * cleared W1 here always and wrote W COMP2 w,curWin. */
-    if (s->kind == IRS_ERRETURN)
+    if (s->kind == IRS_ERRETURN && s->slot)
+    {
+        /* in a routine inside a routine: K set, back through its own return address
+         * (probes exp/QM15, QO05 on PLANC-500 G: W1 := 5B; SETK; JUMPG B.24B) */
+        out(em, "        setk\n");
+        out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
+    }
+    else if (s->kind == IRS_ERRETURN && em->rt->is_main)
+    {
+        /* in the main program after INISTACK (the front end refuses it without): the old
+         * top of stack back, then RETK, as in a routine with a stack of its own (probe
+         * exp/QF20 on PLANC-500 G: W1 := 5B; R := B.0B; R := R.10B; TOS := R.0B; RETK) */
+        out(em, "        r := b.0\n");
+        out(em, "        r := r.8\n");
+        out(em, "        tos := r.0\n");
+        out(em, "        retk\n");
+    }
+    else if (s->kind == IRS_ERRETURN)
     {
         leave(em, "retk"); /* CP 2.2 */
     }

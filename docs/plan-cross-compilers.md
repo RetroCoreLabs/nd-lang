@@ -9,6 +9,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | ND-500: ERRETURN in the main program after INISTACK and in a routine inside a routine, and ON ROUTINEERROR in a routine inside a routine; QF20, QM15, QO05 equal G's objects - row 20 |
 | 2026-12-19 | ND-500: a routine as the target of a store, `a =: rtn` and `i =: rtn =: j` (the call, then `W2 := i; W2 =: j` - the value going on is i, RM p.183); QR24, QE30, QF05 equal G's objects - row 19 |
 | 2026-12-19 | ND-500: FORCE of a record of one INTEGER to INTEGER (`W MOVE p,i`); QG26 equals G's object - row 6 |
 | 2026-12-19 | ND-500: a range with a negative bound in a RECORD PACKED gets G's width with a warning (BUGS.md A19); PKW01, PKW02, PKR02, PKD01 equal G's objects - row 22, ranges part of row 23 |
@@ -120,7 +121,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 17 | EXPORT with ALIAS; ALIAS on a predeclaration | EXS04, QH01, QH02; QJ10 |
 | [ ] 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 |
 | [X] 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 |
-| [ ] 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 |
+| [X] 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 |
 | [X] 21 | ERRCODE outside ON...ENDON; a store into ERRCODE | QF19, QJ11; QE56 |
 | [X] 22 | SIZE of a type name / record | MD06, PKD01 |
 | [_] 23 | Packed layouts not measured | PKW01, PKW02, PKR02 (built 2026-12-19); PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |

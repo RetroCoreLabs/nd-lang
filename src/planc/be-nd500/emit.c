@@ -1749,7 +1749,10 @@ static void leave(emitter *em, const char *ret)
  * program: the real compiler writes neither. */
 static void after_call(emitter *em, int handler, uint32_t leave_slot)
 {
-    if (leave_slot)
+    /* a handler in force in a routine declared inside a routine wins over the way out
+     * through its return address (probe exp/QO05 on PLANC-500 G, routine "caller":
+     * CALL inner; IF -K GO 10B; CALL handler,0B) */
+    if (leave_slot && !handler)
     {
         /* in a routine that is declared inside a routine: IF -K GO over; JUMPG B.x -
          * back through its own return address, the error flag still set (probe BE15) */

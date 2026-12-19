@@ -3057,6 +3057,12 @@ static void gen_statement(cg *g, const ir_stmt *s)
         gen_return_stmt(g, s);
         return;
     case IRS_ERRETURN:
+        if (s->slot)
+        {
+            /* measured on the ND-500 only (probes exp/QM15, QO05) */
+            refuse(g, "ERRETURN in a routine inside a routine");
+            return;
+        }
         out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
         leave(g, 1);
         return;

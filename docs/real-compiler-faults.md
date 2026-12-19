@@ -1758,3 +1758,14 @@ the ND-100 and the host refuse BIT by name.
   src/planc/be-nd500/regs.inc row_desc_build). Both objects equal G's. A row of an array of arrays that is
   not a module array of words with a constant row, and both forms on the ND-100, stay refused by name; the
   host refuses the row form by name.
+
+## ERRETURN in the main program is RETK out of the frame INIT made (QF20, 2026-12-19)
+
+- **Real PLANC-500 G** (gap list row 20 in docs/measurements/cross-compiler-gaps-2026-12-17.md): `5
+  ERRETURN` in the main program after INISTACK is `W1 := 5B; R := B.0B; R := R.10B; TOS := R.0B; RETK` -
+  the old top of stack put back as in a routine with a stack of its own, then a return with K set from
+  the frame INIT made, which has no caller. The RM (ND-60.117.5 p.146, ERRETURN statement) speaks of
+  leaving a routine; a main program is not covered there (not found). Under nd500x the probe prints 1
+  and the OUTPUT behind the ERRETURN does not run.
+- **Ours:** copied on the ND-500 (src/planc/be-nd500/regs.inc val_return_stmt). A main program without
+  INISTACK, the ND-100 and the host stay refused by name.

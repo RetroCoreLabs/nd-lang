@@ -3514,6 +3514,86 @@ static void t_store_into_routine(void)
     expect_program("a store into a routine", src, want, sizeof want / sizeof want[0]);
 }
 
+/* ERRETURN in the main program and in a routine inside a routine (probes exp/QF20, QM15,
+ * QO05 on PLANC-500 G): in the main program with INISTACK the old top of stack is put
+ * back, then RETK (W1 := 5B; R := B.0B; R := R.10B; TOS := R.0B; RETK); in a routine
+ * inside a routine the value into W1, SETK and back through its own return address
+ * (W1 := 5B; SETK; JUMPG B.24B). */
+static void t_erreturn_main_and_nested(void)
+{
+    static const char src_main[] = "MODULE m\n"
+                                   "INTEGER ARRAY : stack(0:300)\n"
+                                   "PROGRAM : main\n"
+                                   "  INISTACK stack\n"
+                                   "  5 ERRETURN\n"
+                                   "ENDROUTINE\n"
+                                   "ENDMODULE\n";
+    static const char src_nest[] = "MODULE m\n"
+                                   "INTEGER ARRAY : stack(0:300)\n"
+                                   "ROUTINE VOID,VOID : r1\n"
+                                   "  ROUTINE VOID,VOID : r2\n"
+                                   "    5 ERRETURN\n"
+                                   "  ENDROUTINE\n"
+                                   "  r2\n"
+                                   "ENDROUTINE\n"
+                                   "PROGRAM : main\n"
+                                   "  INISTACK stack\n"
+                                   "  r1\n"
+                                   "ENDROUTINE\n"
+                                   "ENDMODULE\n";
+    static const char *const want_main[] = {"        w1 := $5\n"
+                                            "        r := b.0\n"
+                                            "        r := r.8\n"
+                                            "        tos := r.0\n"
+                                            "        retk\n"};
+    static const char *const want_nest[] = {"        w1 := $5\n"
+                                            "        setk\n"
+                                            "        jumpg b.20\n"};
+    expect_program("ERRETURN in the main program", src_main, want_main, 1);
+    expect_program("ERRETURN in a routine inside a routine", src_nest, want_nest, 1);
+}
+
+/* ON ROUTINEERROR in a routine inside a routine (probe exp/QO05 on PLANC-500 G): after a
+ * call there its handler is called (IF -K GO; CALL handler), not the way out through the
+ * return word; a failed call in the handler goes out through that word (IF -K GO; JUMPG
+ * B.30B); and the routine around it does not call that handler (IF K RET in its own
+ * handler). */
+static void t_on_in_nested_routine(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "ROUTINE VOID,VOID : outer\n"
+                              "  ROUTINE VOID,VOID : inner\n"
+                              "    5 ERRETURN\n"
+                              "  ENDROUTINE\n"
+                              "  ROUTINE VOID,VOID : caller\n"
+                              "    ON ROUTINEERROR DO\n"
+                              "      inner\n"
+                              "    ENDON\n"
+                              "    inner\n"
+                              "  ENDROUTINE\n"
+                              "  ON ROUTINEERROR DO\n"
+                              "    inner\n"
+                              "  ENDON\n"
+                              "  caller\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  outer\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        call L1,$0\n"
+                                       "        if -k go M0:b\n"
+                                       "        jumpg b.24\n",
+                                       "        call L1,$0\n"
+                                       "        if -k go M1:b\n"
+                                       "        call L5,$0\n",
+                                       "        w1 =: b.12\n"
+                                       "        call L1,$0\n"
+                                       "        if k ret\n"};
+    expect_program("ON in a routine inside a routine", src, want, sizeof want / sizeof want[0]);
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -4454,6 +4534,8 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.succ_force_reverse_list", t_succ_force_reverse_list},
     {"be_nd500.force_record_to_integer", t_force_record_to_integer},
     {"be_nd500.store_into_routine", t_store_into_routine},
+    {"be_nd500.erreturn_main_and_nested", t_erreturn_main_and_nested},
+    {"be_nd500.on_in_nested_routine", t_on_in_nested_routine},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

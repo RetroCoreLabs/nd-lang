@@ -12909,8 +12909,16 @@ static void lower_on_statement(lowerer *lw, const fe_node *n)
     /* ND-100: ON ... ENDON in the body of a FOR over a list is built (PLANC-100 F EYH, EYL:
      * the handler's word the next free one behind the body's word, -167 behind -170; the
      * handler stays in force behind the ENDFOR, EYL 540 "JPL * -24" to it). On the
-     * ND-500 it was not measured. */
-    if (lw->in_nested || (lw->sub_depth && lw->res->opt.data_layout != 100) || lw->in_handler)
+     * ND-500 it was not measured.
+     * ND-500: ON ROUTINEERROR in a routine one level inside a routine is built (probe
+     * exp/QO05 on PLANC-500 G, routine "caller": the handler's word the next free one behind
+     * the inner routine's return word, B.34B behind B.30B; ERRCODE the frame's B.14B; a
+     * failed call in the handler goes out through the inner routine's return word, IF -K
+     * GO; JUMPG B.30B). Deeper, and the other conditions there, stay refused. */
+    if ((lw->in_nested &&
+         !(lw->in_nested == 1 && cond == NF_ON_ROUTINEERROR &&
+           lw->res->opt.data_layout != 100)) ||
+        (lw->sub_depth && lw->res->opt.data_layout != 100) || lw->in_handler)
     {
         refuse(lw, n,
                "ON ... ENDON inside a routine that is inside a routine, inside "
@@ -13138,10 +13146,17 @@ static void lower_erreturn_statement(lowerer *lw, const fe_node *n)
      * word, which comes back at the caller's JPL I (5ERET). Two levels deep the same (EYK:
      * the innermost routine's JMP I ,B -167 comes back at the middle one's word behind the
      * call, JMP I ,B -171, and that at the outer routine's JPL I (5ERET). Deeper and on the
-     * ND-500 it was not measured. */
+     * ND-500 it was not measured.
+     * ND-500: one level inside a routine is built (probes exp/QM15 and QO05 on PLANC-500 G:
+     * W1 := 5B; SETK; JUMPG B.24B - back through the inner routine's own return address
+     * with K set, slot below); in the main program after INISTACK too (probe exp/QF20:
+     * W1 := 5B; R := B.0B; R := R.10B; TOS := R.0B; RETK). Deeper, in a main program
+     * without INISTACK, and in a FOR-list body stay refused: not measured. */
+    int nd500 = lw->res->opt.data_layout != 100;
     if ((lw->in_nested &&
-         !(lw->in_nested <= 3 && lw->res->opt.data_layout == 100)) ||
-        lw->sub_depth || lw->routine->is_main)
+         !(lw->in_nested <= 3 && !nd500) && !(lw->in_nested == 1 && nd500)) ||
+        lw->sub_depth ||
+        (lw->routine->is_main && !(nd500 && !lw->in_nested && lw->routine->stack)))
     {
         refuse(lw, n,
                "ERRETURN in the main program, in a routine inside a routine or "
@@ -13151,6 +13166,11 @@ static void lower_erreturn_statement(lowerer *lw, const fe_node *n)
     v = fit(lw, lower_expr(lw, n->nkids ? n->kids[0] : NULL), 4);
     s = emit(lw, IRS_ERRETURN, n);
     s->e = v;
+    if (lw->in_nested)
+    {
+        /* the frame slot of the inner routine's return address (IRS_ERRETURN, ir.h) */
+        s->slot = lw->cx->info->ir->sub_slot;
+    }
 }
 
 /* ASSERT condition: the condition as in IF, jumping over the call of the
@@ -13714,7 +13734,15 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
     lw->leave_slot = out->sub_slot;
     lw->loop_exit = -1;
     lw->sub_depth = 0;
+    /* a handler of the inner routine is in force in it only: the routine around it does
+     * not call it after its own calls or in its own handler (probe exp/QO05 on PLANC-500
+     * G: the handler of "outer" ends its call with IF K RET, not with a call of the
+     * handler of "caller") */
+    int saved_on_error = lw->on_error;
+    int saved_on_assert = lw->on_assert;
     lower_block(lw, r->kids[0]);
+    lw->on_error = saved_on_error;
+    lw->on_assert = saved_on_assert;
     /* ND-100: where the words of this routine end (its parameters, value word and
      * locals), for the back end to move what follows by the waiting words the routine
      * uses (BUGS.md nd100 D2, probe NAP) */

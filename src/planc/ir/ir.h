@@ -910,7 +910,9 @@ typedef enum
     IRS_RETURN,      /* e = the out-value or NULL: leave through the normal exit (CP 2.2).
                         In the main program: the program ends, as at its ENDROUTINE
                         (probe BE23: CALL 37'0B,0B)                                    */
-    IRS_ERRETURN,    /* e = the error value: leave through the error exit (CP 2.2)     */
+    IRS_ERRETURN,    /* e = the error value: leave through the error exit (CP 2.2).
+                        slot = 0, or in a routine inside a routine the frame offset of
+                        its return address (as IRS_SUB_RETURN; probe exp/QM15)         */
     IRS_SUB_ENTRY,   /* label = where it starts, slot = frame offset for the return
                         address. Control never runs into it from above: the front end
                         puts a jump around every local subroutine. e = NULL, or the
