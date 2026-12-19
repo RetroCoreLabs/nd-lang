@@ -153,3 +153,12 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 | 41 | The version list is linear, each end pointing to itself (entry words 13B next, 14B previous). CNEWV puts the new one after the old, CHIGV before; the neighbour on the other side is re-pointed. CHIGV 063416B-063513B | fields read and written (`object_entry.c` offsets 22 and 24), never linked | **Missing** |
 | 42 | The new version copies the name, entry words 11B-12B, the access word and the block number (word 16B AND 170000B) from the old one; dates new; words 34B-35B = -1. CHIGV 063534B-063621B | - | Missing (as row 40) |
 | 43 | If `WOBJE` refuses the new entry with 75B (the user is over the page limit), the links are put back. CHIGV 063636B-063706B | - | Missing (as row 40) |
+
+## Round 5: the disc address of a page of an open file (GPADR 074521B, outline)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 44 | Writing a page that does not exist takes a new page; the index pages `WINDX` takes for it are **charged to the file's owner** (`CUSED` with their count, GPADR 075514B-075526B) | `src/filesystem.c` lines 1826-1827 and 1967-1968 add `struct_pages` (index pages) to `pages_used`, while the comment just above them says index pages are never charged | Same in the code. The ndfs-c comment says the opposite of what its own code and SINTRAN do |
+| 45 | Over the user's page limit (75B) while writing: the new page is given back and the write is refused with 75B (075601B-075632B) | NOT VALIDATED: not looked up | Open |
+| 46 | Reading a page that does not exist: GPREA gives error 22B; GPCOP gives 22B plus the distance to the next page that exists (copying skips holes) | NOT VALIDATED: not looked up | Open |
+| 47 | DFPAG gives back one page of an open file: pointer cleared, page count (open-file block words 23B-24B) and the user's pages-in-use lowered by one (075151B-075202B) | NOT VALIDATED: not looked up | Open |
