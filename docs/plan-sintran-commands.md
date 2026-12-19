@@ -3830,7 +3830,9 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- From an ND-100 program's 70B (door built in ndmonlib 6cdec23, probes MOYA, MOYJ, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)): a name left out stops by name ("COPY-FILE from an ND-100 program with other than two names"); measure what SINTRAN asks at the terminal, then build it. A `(DIR:USER)` name, as INSTALL-WP-100-L gives (`(10079L-1:FL-USER)XCOM:PROG`), was not measured.
+- From an ND-100 program's 70B (door built in ndmonlib 6cdec23, probes MOYA, MOYJ, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)): a name left out stops by name ("COPY-FILE from an ND-100 program with other than two names"); measure what SINTRAN asks at the terminal, then build it. A `(DIR:USER)` name, as INSTALL-WP-100-L gives (`(10079L-1:FL-USER)XCOM:PROG`), is looked up as at the prompt (one lookup, `mon_name_owner`); a directory entered from a floppy was not measured at the prompt or from 70B.
+- A missing source file of a user with no pages reserved: SINTRAN printed NO SPACE IN DEFAULT DIRECTORIES (`(FL-US)X`, [short-names-lane2-2026-12-19.md](measurements/short-names-lane2-2026-12-19.md) section 1), ndmonlib NO SUCH FILE NAME (ndmonlib BUGS M170): find why, then build it.
+- Stops by name: "COPY-FILE to a file of another directory than the main one", "COPY-FILE to a new file in another directory than the main one", "COPY-FILE to another user's file that is there, with write access" - measure those forms on lane 2, then build them.
 - Stops by name: "COPY-FILE with other than two parameters" - measure that form on lane 2, then build it.
 - Stops by name: "a COPY-FILE parameter this long" - measure that form on lane 2, then build it.
 - Stops by name: "no logged-in user is set" - measure that form on lane 2, then build it.
