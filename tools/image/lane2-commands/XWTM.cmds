@@ -1,0 +1,39 @@
+# XWTM: a BACKGROUND program sends a letter by name to *XFWR, arms its port with XFRCV + XFWAK (040015B) and waits in
+# HOLD (104B) 30 s, as UE-FUNC-C does; the RT program XWRP (in HOLD on *XFWR) answers with XFSND 14B to -1, an
+# ordinary message. Files XWRP.MAC and XWTM.MAC put as SYSTEM/XWRP:MAC and SYSTEM/XWTM:MAC in the lane2-nd100.sh line
+# form, ND_WORK_USER=SYSTEM. XWRP has priority 5, below the background program, so it answers only once XWTM is in HOLD
+# (with priority 50 it answered before XWTM had armed its port; see the measurement page). docs/measurements/bg-hold-answer-lane2-2026-12-19.md.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM XWRP:MAC,,"XWRP:BRF"
+DIAGNOSTICS	120	)9ASSM XWTM:MAC,,"XWTM:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PXWTM"
+Brl: 	120	LOAD XWTM
+@	60	EXIT
+LOADER	60	RT-LOADER
+\*	30	NEW-SEGMENT 135,2,,,
+ADDRESS	30	DECLARE-PROGRAM XWRP
+\*	30	
+\*	60	LOAD XWRP,135,
+\*	60	END-LOAD
+PROGRAM	30	CHANGE-RT-DESCRIPTION
+PRIORITY	30	XWRP
+ONE	30	5
+TWO	30	135
+ADDRESS	30	
+RING	30	
+INITIAL	30	2
+ALTERNATIVE	30	
+\*	30	
+@	30	EXIT-LOADER
+SLEEP	2	
+@	30	RT XWRP
+SLEEP	5	
+@	30	LIST-RT-DESCRIPTION XWRP
+@	60	PXWTM
+SLEEP	2	
+@	30	LIST-RT-DESCRIPTION XWRP
+SLEEP	40	
+@	30	LIST-RT-DESCRIPTION XWRP
