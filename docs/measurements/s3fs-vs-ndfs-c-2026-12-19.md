@@ -18,7 +18,8 @@ written NOT VALIDATED. Error numbers are octal.
 |---|---|---|
 | Give / take object blocks | `GIOBL`/`TAOBL` 144767B-145213B, `RUSER` 053246B, `FINDX` 052066B (with the code under `PRKEY`), the directory table `GDDRT` 050121B | yes, below |
 | Bit file: one page used / free | `ALPAG`/`XRLPA`/`RLPAG` 050627B-051024B, `TPAGF` 051025B | yes, below |
-| Bit file: taking a free page | `RSPAG` 051120B with `TESTB`/`TESTP` | yes, below |
+| Bit file: taking a free page | `RSPAG` 051120B with `TESTB`/`TESTP`; buffers `FBFBU`/`RBFBL`/`WBFBL` | yes, below |
+| Creating an object entry | `CROBJ` 063726B, `COBJE` 061502B, `ROBJE` 055566B | yes, below |
 | Everything else | index and `.ASM` only | not yet |
 
 ## Object blocks (@GIVE-OBJECT-BLOCKS, @TAKE-OBJECT-BLOCKS)
@@ -36,7 +37,7 @@ S3FS routine: `GIOBL` 144771B (give) and `TAOBL` 144767B (take), one body; user 
 | 5 | Take below the allocated number | ALLOWED. For each block above the new maximum, from the top: ask `FINDX` whether any of the block's 8 object-file pages exists (row 9 gives the pages); if one does, error 52B (USER HAS FILES). Else allocated - 1. The new allocated number is written with the new maximum (145075B-145154B). No page is given back. | REFUSED: `new_max < allocated_object_blocks` gives `NDFS_ERR_OUT_OF_RANGE` (`ndfs_take_object_blocks`) | **ndfs-c lacks this.** SINTRAN takes back blocks above the new maximum that have no object-file pages, and lowers the allocated count. Lane 2 OBG6 agrees (TAKE worked after the only file of block 1 was deleted, byte 47 back to 00). |
 | 6 | Who may do it | `GNFLA` flag bit 3 set: error 3212B. Bit 13 clear: `TUSSY` must succeed (145011B-145022B). The manual (ND-60.128.5 page 152) says only SYSTEM may give blocks on a hard disk. What the bits mean and which right `TUSSY` tests: NOT VALIDATED. | none | ndfs-c has no rights check. Is that wanted in a library? A question for the ndfs-c lanes, not a defect by itself. |
 | 7 | Writing the byte back | Stores the computed word as it is (145154B), no clamp | `ndfs_ue_to_bytes` clamps max to 1..16 and allocated to 1..max | ndfs-c silently changes values it did not compute: an entry with allocated over max would be rewritten. SINTRAN cannot produce one (row 5), so this matters only for damaged discs. |
-| 9 | Where object block b of user u lives | Pages `b*2048 + u*8` .. `+7` of the object file. Read in TAOBL 145101B-145110B (`SAD ZIN 13`, `SHT ZIN 3`: shift counts octal, 11 and 3) and FINDX (K = page number in the file, 052066B-052500B). Block 0 = page u*8. Block 1 of user 0 = page 2048 = sub-index entry 4: lane 2 OBG6 saw that entry appear. | `find_free_user_slot` / `physical_slot_in_group`: block 0 at page u*8 (same); a further block goes to the first HIGHER group of 512 pages whose slot (u mod 64) is free and is not another user's home, at page group*512 + (u mod 64)*8 | **Differs.** For user 0, block 1, ndfs-c uses group 1 (page 512) when there is no user 64; SINTRAN uses page 2048. The SINTRAN formula can never hit another user's home (homes are pages 0-2047), so the "SINTRAN relocates the block if the home owner needs it" note in ndfs-c has nothing behind it in this code. Not yet read: the creating side (`CROBJ`/`CRNEW`), which TAKE's formula must match for a TAKE to work. |
+| 9 | Where object block b of user u lives | Pages `b*2048 + u*8` .. `+7` of the object file. Read in TAOBL 145101B-145110B (`SAD ZIN 13`, `SHT ZIN 3`: shift counts octal, 11 and 3) and FINDX (K = page number in the file, 052066B-052500B). Block 0 = page u*8. Block 1 of user 0 = page 2048 = sub-index entry 4: lane 2 OBG6 saw that entry appear. | `find_free_user_slot` / `physical_slot_in_group`: block 0 at page u*8 (same); a further block goes to the first HIGHER group of 512 pages whose slot (u mod 64) is free and is not another user's home, at page group*512 + (u mod 64)*8 | **Differs.** For user 0, block 1, ndfs-c uses group 1 (page 512) when there is no user 64; SINTRAN uses page 2048. The SINTRAN formula can never hit another user's home (homes are pages 0-2047), so the "SINTRAN relocates the block if the home owner needs it" note in ndfs-c has nothing behind it in this code. The creating side agrees (round 3): `ROBJE` 055607B-055611B turns (block, user*256+entry) into page `block*2048 + user*8 + entry/32` and `COBJE` hands it block numbers 0, 1, 2, ... So the formula is the same for reading, creating and TAKE. |
 | 8 | Users per directory | User file read 32 entries per page, at most 8 pages (256 users); a user index over 377B stops the system with ERRFATAL (RUSER 053310B-053314B) | not checked yet | Open. |
 
 ### Checked against lane 2 (`object-blocks-on-disc-2026-12-19.md`, runs OBG1-OBG6)
@@ -67,7 +68,7 @@ S3FS: one body at 050637B with three doors, and TPAGF 051025B. ndfs-c: `src/bit_
 | 11 | Page out of range | page must be below the disc size from `GSIZE` and have the top two bits of the high word clear, else error 100B (050653B-050673B) | `block_id >= total_pages` refused with `NDFS_ERR_OUT_OF_RANGE` | Same idea. ndfs-c's limit is its own bitmap size, SINTRAN's is `GSIZE` (not read yet). |
 | 12 | Marking a page that is already in that state | not checked: the bit is simply written | not checked either | Same. Neither catches a double free. |
 | 13 | Clearing a freed page | `RLPAG` writes 1024 zero words over the page before freeing it when bit 3 of the resident cell `EXSEC` (004266B) is set; `XRLPA` never does (050674B-050715B) | never | ndfs-c lacks the option. What sets `EXSEC` bit 3 is NOT VALIDATED. |
-| 14 | Free-page count | not changed when a bit is changed | `ndfs_bf_count_free` counts the bitmap | No difference found yet: SINTRAN keeps no counter in this code. Whether it keeps one elsewhere is open. |
+| 14 | Free-page count | not changed by `ALPAG`/`RLPAG` themselves; their callers keep it: `WUSER` lowers directory field 23B-24B by every page it takes and raises it by every page it gives back, then calls `WDIRE` (053512B-053526B, 053632B-053640B) | ``master_block.c`` reads and writes ``ext_pages_available`` (with the master-block checksum) | Correction of the round-2 row: SINTRAN DOES keep a count, in the directory table. Whether field 23B is what `WDIRE` writes to the master block's pages-available word is NOT VALIDATED until `WDIRE` is read; then ndfs-c's updating of ``ext_pages_available`` on every page taken or given back must be compared. |
 
 ## Taking a free page (RSPAG, TESTB, TESTP)
 
@@ -76,8 +77,37 @@ S3FS: `RSPAG` 051120B-051450B. ndfs-c: `src/bit_file.c` `ndfs_bf_find_free`, `nd
 | # | Behaviour | S3FS (address) | ndfs-c (file, function) | Verdict |
 |---|---|---|---|---|
 | 15 | Unit of the search | groups of 16 bit-file words = 256 pages (051145B-051170B) | single words of 16 pages (`ndfs_bf_find_free_near`) | **Differs.** The same start gives a different page whenever the start word's group has free pages in other words. |
-| 16 | Where the search starts | the group the LAST page was taken from (bit-file buffer word 3, kept between calls); if none, directory-table field 21B-22B >> 8 (051135B-051146B) | `bit_address - 1` (the bit file's own pointer, `filesystem.c` line 727), or the top of the disc | **Differs**: ndfs-c has no memory of the last group. Whether field 21B is the bit-file pointer is NOT VALIDATED. |
+| 16 | Where the search starts | the group the LAST page was taken from (bit-file buffer word 3, kept between calls); if none, directory-table field 21B-22B >> 8 (051135B-051146B) | `bit_address - 1` (the bit file's own pointer, `filesystem.c` line 727), or the top of the disc | **Differs**: ndfs-c has no memory of the last group. Field 21B IS the bit file's first page (round 3: `RBFBL` 050414B-050430B reads the bitmap from field 21B + group/64), so SINTRAN's cold start is the 256-page group that holds the bit file's first page; ndfs-c starts one page below the bit file. Close, but not the same page. |
 | 17 | Order of the search | inside every group: words from the last down, bits from 15 down, in BOTH directions; groups start, start+1, start-1, start+2, ...; the last partial group last (051257B-051335B, 051355B-051450B) | from the start word: bits down; then word+step with bits UP, word-step with bits down (`ndfs_bf_find_free_near`) | **Differs** in the upward direction (ndfs-c takes the lowest free bit, SINTRAN the highest free page of the group). |
 | 18 | When the bit reaches the disc | the bit is set in the 16-word buffer only; written when the buffer moves to another group (`WBFBL`) (051416B-051420B) | in-memory bitmap, written when ndfs-c flushes | Same idea. When else SINTRAN writes the buffer back is NOT VALIDATED. |
 | 19 | Lowest page handed out | no floor in RSPAG or TESTP; TESTP stops at the start of the group buffer | `NDFS_FIRST_ALLOC_BLOCK` floor; the comment in `bit_file.c` speaks of a block-7 floor in TESTP | The floor is not in this code. Pages 0-6 must be kept by their bits being set on the disc (NOT VALIDATED). |
 | 20 | No free page | error 37B (051336B) | `NDFS_ERR_NO_SPACE` | Same. |
+
+## Creating an object entry (CROBJ, COBJE, ROBJE)
+
+S3FS: `CROBJ` 063726B (name checks, then `COBJE`), `COBJE` 061502B (picks and fills the entry), `ROBJE` 055566B (reads entry (block, index)). ndfs-c: `src/filesystem.c` `find_free_user_slot`, `allocate_user_object_slot`, `physical_slot_in_group`; `src/object_entry.c`.
+
+| # | Behaviour | S3FS (address) | ndfs-c (file, function) | Verdict |
+|---|---|---|---|---|
+| 21 | Which entry a new file gets | block 0, 1, ... up to max-1; in each block entries 0..255; the first whose word 0 bit 15 is clear. An entry whose object-file page does not exist reads as free (`ROBJE` 055716B). (061546B-061611B) | home group first, slots ascending, then other groups (`find_free_user_slot`) | Same order inside block 0. For later blocks see row 9 (different page). |
+| 22 | The allocated nibble | set to the block number when a file is made in a block above it: word 27B := (word AND 360B) + block (061662B-061676B) | number of distinct groups in use (`allocate_user_object_slot`) | Same while blocks fill in order. **SINTRAN also clears byte 46 here** (mask 360B); ndfs-c keeps byte 46. |
+| 23 | Fields set in a new entry | word 0 bit 15; name; type; words 13B and 14B (next and previous version) := the entry's own index; word 16B := block << 12; word 15B := the user's default access (user-entry bytes 40-41); words 24B-25B := the date now (`GDATE`); word 21B := the index; words 34B-35B := -1,-1; everything else 0 (061612B-061655B) | `ndfs_oe_to_bytes` writes next/previous version at bytes 22, 24 (= words 13B, 14B) | To compare field by field with ndfs-c's create path next round. Word 21B and words 34B-35B = -1 are the ones to check first. |
+| 24 | Too many files | error 77B after every block up to the maximum is full (061714B) | `NDFS_ERR_OBJ_BLOCKS_FULL` / `_MAX` | Same limit. |
+| 25 | The bit file on the disc | treated as contiguous: its first page (directory field 21B) + group/64 (`RBFBL`, `WBFBL`) | contiguous: `bit_file_ptr.block_id + i` (`filesystem.c` lines 759, 2049) | Same. |
+| 26 | User-file pages | `WUSER` takes a new user-file page (zeroed) for the first user in an empty page, and gives the page back (bit file and index) when the last of its 32 users is gone (053444B-053527B, 053622B-053654B) | not checked yet | Open: compare with ndfs-c's user create and delete. |
+
+## Lane 2: does DELETE-FILE give back the object-file page? (run OBG9, round 3)
+
+`tools/image/lane2-commands/OBG9.cmds`: as OBG7 (SYSTEM's block 0 full, GIVE-OBJECT-BLOCKS SYSTEM,1, CREATE-FILE F162 = the first file of block 1), then DELETE-FILE F162, then stop. Private copy of the base pack. The image after it was compared page by page with the OBG7 image of the test-system lane (`object-blocks-on-disc-2026-12-19.md`, where OBG7 took pages 43244B, 43245B, 43246B).
+
+| Page | OBG7 -> OBG9 | Meaning |
+|---|---|---|
+| 43244B (the index page of block 1) | double word 0: 000000 043246 -> 000000 000000 | the object-file page is taken out of the index |
+| bit-file page 44045B, word 152B | 177760 -> 177660 (bit 6 cleared) | page 43246B is free again: word (43246B >> 4) = 2152B = page 44045B - 44044B (one page in) + 152B, bit 43246B AND 17B = 6 |
+| 43246B (the freed page) | only its word 25B changed (a date) | its old contents, F162's entry included, stay on the disc |
+| 43245B (sub-index), 43244B as a page | still in use | the object file stays sub-indexed |
+
+So **DELETE-FILE itself gives back the object-file page when its last entry goes**, before any TAKE. That is the rule read in `WUSER` for user-file pages (053622B-053654B: no entry in use in the page -> `RLPAG`, index slot cleared), and `WOBJE` calls the same routines. It also explains OBG6: TAKE found no pages for block 1 (`FINDX` answered 
+one), so it allowed the TAKE. (Assumed, not checked: that the bit file starts at page 44044B on this pack; the word and bit agree with page 43246B under that start, and no other bit-file word changed.)
+
+For ndfs-c: deleting the last file of an object-file page must take the page out of the object file's index and give it back to the bit file, and leave the index and sub-index pages in place.
