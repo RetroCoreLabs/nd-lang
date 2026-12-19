@@ -3834,10 +3834,20 @@ static void emit_declarations(cg *g, const ir_unit *u)
     {
         dbg_data_struct(g, u);
     }
+    if (u->system_import)
+    {
+        /* measured on the ND-500 only (probes exp/QJ05, QK17) */
+        refuse(g, "IMPORT (SYSTEM) and IMPORT (COMMON)");
+    }
     for (i = 0; i < u->nvars; i++)
     {
         const ir_var *v = &u->vars[i];
         cname(v->name, name, sizeof name);
+        if (v->external_real)
+        {
+            /* measured on the ND-500 only (probe dcl/EXS06) */
+            refuse(g, "IMPORT of a REAL");
+        }
         if (v->external)
         {
             out(g, "static uint32_t X%d_%" PRIu64 ";        /* imported: %s */\n", g->module,

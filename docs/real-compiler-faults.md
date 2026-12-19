@@ -1790,3 +1790,16 @@ the ND-100 and the host refuse BIT by name.
   in-value, an out-value, without INISTACK, with a call or an ERRETURN in it; STANDARD REFERENCE with an
   in-value or an array parameter; either one called outside the main program or where a handler is in
   force; inside a routine; the ND-100 and the host stay refused by name.
+
+## IMPORT does not check the type the exporting module gives (EXS06, 2026-12-19)
+
+- **Manual:** RM ND-60.117.5 section 8.3 (p.212): the declaration in an IMPORT "is the same as the
+  declaration of the data-element in the module containing the original declaration".
+- **Real PLANC-500 G** (gap list row 24 in docs/measurements/cross-compiler-gaps-2026-12-17.md): in EXS06
+  module cmd has `IMPORT (REAL : shared)` and module lib, in the same file, `EXPORT shared` with
+  `INTEGER : shared := 5`. G gives no message; the read is `F MOVE (DRF SHARED),R.44B`, the four bytes of the
+  INTEGER taken as a REAL, and under nd500x the program prints `    0.0000`. An IMPORT (SYSTEM) or
+  IMPORT (COMMON) of a data-element that is not used (QJ05, QK17) leaves nothing in the object.
+- **Ours:** copied on the ND-500 (src/planc/fe/lower.c lower_imports, check_imports): no check of the
+  type across modules, the REAL read with F MOVE through the DRF. REAL8, a used IMPORT (SYSTEM)/(COMMON),
+  the ND-100 and the host stay refused by name.

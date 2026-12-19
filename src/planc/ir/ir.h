@@ -77,7 +77,9 @@ struct ir_var
     int external;        /* declared in IMPORT: it lies in another module, which
                                    exports it under `name`; no room is made for it here
                                    (CP 1.6: a DRF group) */
-    const char *alias;   /* the ALIAS text of the declaration, or NULL. Only the
+    int external_real;   /* external, and a 32-bit REAL: read with F MOVE through its DRF
+                                   (ND-500 only, probe dcl/EXS06); the host back end refuses it */
+    const char *alias;  /* the ALIAS text of the declaration, or NULL. Only the
                                    name other modules and the loader see is affected; a
                                    back end for an ND machine cuts `name` to ten characters
                                    for that and writes an ALIAS in full (probe BE43; the
@@ -1237,6 +1239,9 @@ struct ir_unit
     size_t nroutines;
     int uses_real;       /* an expression of this unit has `real` set (1: only REAL; 2: a REAL8
                                    too): only the ND-500 back end writes a REAL8 (BUGS.md B3, B4) */
+    int system_import;   /* the unit has an IMPORT (SYSTEM) or IMPORT (COMMON), none of its
+                                   data-elements used: nothing is written for it (ND-500, probes
+                                   exp/QJ05, QK17); the host back end refuses it */
     int uses_file_lib;   /* the unit calls the file routines of PLANC-LIB (OPEN, CLOSE, FILESIZE,
                                    BLOCKSIZE, OUTPUT / INPUT with a record number): the ND-500
                                    and the host back end write them (BUGS.md B10) */

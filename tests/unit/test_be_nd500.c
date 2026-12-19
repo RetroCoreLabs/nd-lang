@@ -895,7 +895,7 @@ static void t_local_subroutine_has_its_own_temporaries(void)
  * the same (emit.c, link_name(); probe BE43) - the names in this test are shorter than
  * that, so the cut is not seen here; a name of the shape L1 or M1 is refused
  * because those are the emitter's own jump targets; IMPORT (SYSTEM) and
- * IMPORT (COMMON) are refused, not measured. */
+ * IMPORT (COMMON): t_import_system_common_real. */
 static void t_modules(void)
 {
     static const char src[] = "MODULE ma\n"
@@ -3643,6 +3643,71 @@ static void t_domain_and_standard_reference(void)
     }
 }
 
+/* IMPORT (SYSTEM), IMPORT (COMMON) and IMPORT of a REAL (probes exp/QJ05, exp/QK17, dcl/EXS06
+ * on PLANC-500 G, gap list row 24). An IMPORT (SYSTEM) or (COMMON) of a data-element that is
+ * never used writes nothing into G's object: the object is the program without the IMPORT
+ * (QJ05, QK17). One that is used is not measured and stays refused. An imported REAL is read
+ * with F MOVE through its DRF, whatever the exporting module declared it as (EXS06: the
+ * other module exports an INTEGER and G does not check it). */
+static void t_import_system_common_real(void)
+{
+    static const char src_com[] = "MODULE m\n"
+                                  "IMPORT (COMMON) INTEGER : cc\n"
+                                  "INTEGER ARRAY : stack(0:300)\n"
+                                  "PROGRAM : main\n"
+                                  "INISTACK stack\n"
+                                  "ENDROUTINE\n"
+                                  "ENDMODULE\n";
+    static const char src_sys[] = "MODULE m\n"
+                                  "IMPORT (SYSTEM) INTEGER : ss\n"
+                                  "INTEGER ARRAY : stack(0:300)\n"
+                                  "PROGRAM : main\n"
+                                  "INISTACK stack\n"
+                                  "ENDROUTINE\n"
+                                  "ENDMODULE\n";
+    static const char src_used[] = "MODULE m\n"
+                                   "IMPORT (COMMON) INTEGER : cc\n"
+                                   "INTEGER ARRAY : stack(0:300)\n"
+                                   "INTEGER : h\n"
+                                   "PROGRAM : main\n"
+                                   "INISTACK stack\n"
+                                   "cc =: h\n"
+                                   "ENDROUTINE\n"
+                                   "ENDMODULE\n";
+    static const char src_real[] = "MODULE m\n"
+                                   "IMPORT (REAL : shared)\n"
+                                   "INTEGER ARRAY : stack(0:300)\n"
+                                   "REAL : h\n"
+                                   "PROGRAM : main\n"
+                                   "INISTACK stack\n"
+                                   "shared =: h\n"
+                                   "ENDROUTINE\n"
+                                   "ENDMODULE\n";
+    static const char *const want_real[] = {"        f move nddrf_SHARED,d_H\n"};
+    char *as = compile("IMPORT (COMMON)", src_com, strlen(src_com), 1);
+    if (as && strstr(as, "CC"))
+    {
+        printf("    IMPORT (COMMON) unused: nothing of cc may be written; got:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
+    as = compile("IMPORT (SYSTEM)", src_sys, strlen(src_sys), 1);
+    if (as && strstr(as, "SS"))
+    {
+        printf("    IMPORT (SYSTEM) unused: nothing of ss may be written; got:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
+    as = compile("IMPORT (COMMON) used", src_used, strlen(src_used), 0);
+    if (as)
+    {
+        printf("    IMPORT (COMMON) used: not measured, must be refused; got:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
+    expect_program("IMPORT of a REAL", src_real, want_real, 1);
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -4586,6 +4651,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.erreturn_main_and_nested", t_erreturn_main_and_nested},
     {"be_nd500.on_in_nested_routine", t_on_in_nested_routine},
     {"be_nd500.domain_and_standard_reference", t_domain_and_standard_reference},
+    {"be_nd500.import_system_common_real", t_import_system_common_real},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

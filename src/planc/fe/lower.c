@@ -14241,8 +14241,9 @@ static void lower_imports(lowerer *lw, const fe_node *module)
     for (i = 0; i < module->nkids; i++)
     {
         const fe_node *im = module->kids[i];
-        if (im->kind != N_IMPORT)
+        if (im->kind != N_IMPORT || (im->flags & NF_SYSTEM))
         {
+            /* IMPORT (SYSTEM) / (COMMON): no entry; check_imports refuses one that is used */
             continue;
         }
         for (k2 = 0; k2 < im->nkids; k2++)
@@ -14267,8 +14268,16 @@ static void lower_imports(lowerer *lw, const fe_node *module)
                        "BOUNDS MISSING)");
                 continue;
             }
-            if (!storage_of(lw, d->sym->type, &size, &align) || d->sym->count == 0 ||
-                !decl_bounds(d, &dims) || dims.ndims != array_dims(d->sym->type))
+            if (real_class(lw, d->sym->type) == IR_REAL_F && d->sym->count == 1)
+            {
+                /* an imported REAL (ND-500): 4 bytes, read with F MOVE through its DRF
+                 * (probe dcl/EXS06; PLANC-500 G does not check the type the other module
+                 * gives it, real-compiler-faults.md). REAL8 is not measured. */
+                size = align = 4;
+                memset(&dims, 0, sizeof dims);
+            }
+            else if (!storage_of(lw, d->sym->type, &size, &align) || d->sym->count == 0 ||
+                     !decl_bounds(d, &dims) || dims.ndims != array_dims(d->sym->type))
             {
                 refuse(lw, d, "IMPORT of this kind of data-element");
                 continue;
@@ -14280,6 +14289,7 @@ static void lower_imports(lowerer *lw, const fe_node *module)
             v->name = d->sym->name;
             v->alias = alias_of(lw, d->sym);
             v->external = 1;
+            v->external_real = real_class(lw, d->sym->type) == IR_REAL_F;
             v->count = d->sym->count;
             v->elem_size = size;
             v->size = size * d->sym->count;
@@ -15322,7 +15332,42 @@ static void lower_exports(lowerer *lw, const fe_node *module)
     }
 }
 
-/* IMPORT (SYSTEM) and IMPORT (COMMON) are refused; the link names imported are checked. */
+/* 1 when a node under n, other than the declaration `decl` itself, names the symbol y. */
+static int tree_names_sym(const fe_node *n, const fe_node *decl, const fe_sym *y)
+{
+    uint32_t k;
+    if (!n)
+    {
+        return 0;
+    }
+    if (n != decl && n->sym == y)
+    {
+        return 1;
+    }
+    for (k = 0; k < n->nkids; k++)
+    {
+        if (tree_names_sym(n->kids[k], decl, y))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/*
+ * IMPORT (SYSTEM) AND IMPORT (COMMON)
+ *
+ * Rule: an IMPORT (SYSTEM) or IMPORT (COMMON) of data-elements that the module never uses
+ *   writes nothing: the object is the module without that IMPORT (lower_imports gives such
+ *   an IMPORT no entry).
+ * Evidence: tests/oracle exp/QJ05 ("IMPORT (COMMON) INTEGER : cc") and exp/QK17
+ *   ("IMPORT (SYSTEM) INTEGER : ss"), neither used: PLANC-500 G's objects hold no REF, DRF
+ *   or common record, byte for byte the program without the line (gap list row 24).
+ * Limit - REFUSED by name: such an IMPORT whose data-element is used, or one that names a
+ *   routine. What G writes for them (a common block, a system name) is not measured. The
+ *   ND-100 (PLANC-100 F not measured) and the host back end refuse every such IMPORT.
+ * The link names imported are checked for every IMPORT.
+ */
 static void check_imports(lowerer *lw, const fe_node *module)
 {
     uint32_t i;
@@ -15330,9 +15375,27 @@ static void check_imports(lowerer *lw, const fe_node *module)
 
     for (i = 0; i < module->nkids; i++)
     {
-        if (module->kids[i]->kind == N_IMPORT && (module->kids[i]->flags & NF_SYSTEM))
+        const fe_node *im = module->kids[i];
+        if (im->kind == N_IMPORT && (im->flags & NF_SYSTEM))
         {
-            refuse(lw, module->kids[i], "IMPORT (SYSTEM) and IMPORT (COMMON)");
+            lw->unit->system_import = 1; /* the host back end refuses it (emit_c.c) */
+            if (lw->res->opt.data_layout == 100)
+            {
+                /* PLANC-100 F not measured */
+                refuse(lw, im, "IMPORT (SYSTEM) and IMPORT (COMMON) on the ND-100");
+                continue;
+            }
+            for (k = 0; k < im->nkids; k++)
+            {
+                const fe_node *d = im->kids[k];
+                if (d->kind != N_DECL || !d->sym || tree_names_sym(module, d, d->sym))
+                {
+                    refuse(lw, im,
+                           "IMPORT (SYSTEM) and IMPORT (COMMON) of a data-element that is "
+                           "used, or of a routine");
+                    break;
+                }
+            }
         }
     }
     for (i = 0; i < module->nkids; i++)
