@@ -1725,3 +1725,19 @@ the ND-100 and the host refuse BIT by name.
   predeclare_routines). Not measured and refused by name: an ALIAS in both the EXPORT and the declaration; an
   ALIAS on a predeclaration of an exported routine, of a main program or of a list of names. PLANC-100 F not
   measured: the ND-100 and the host refuse all four forms by name (ir.h export_alias).
+
+## "name MOD 4" in a RECORD PACKED puts the component over the ones in front of it (MD06, 2026-12-19)
+
+- **Manual** (RM ND-60.117.5, "MOD" on a component, line 5257 of the transcription): the component is placed
+  at a multiple of the value. Nothing is said of a packed record.
+- **Real PLANC-500 G** (SIZE printed, places read from the stores in the listing; MD06 and two probes run
+  2026-12-19, gap list row 22 in docs/measurements/cross-compiler-gaps-2026-12-17.md): a component of whole
+  bytes with MOD 4 that fits into the pack word in use starts at the START of that word, over the components
+  already there: `INTEGER1 : c; INTEGER2 : a MOD 4` is SIZE 2 with a and c both at byte 0; `BOOLEAN : b;
+  INTEGER1 : c MOD 4` is SIZE 1, c at byte 0 over b's bit. One that does not fit starts at the next multiple
+  of 4 behind the bits used (`INTEGER1 : c; INTEGER : a MOD 4`: a at 4, SIZE 8). Other MOD values do not
+  follow this: MOD 8 and MOD 16 after one INTEGER1 put the component at 8 and 16, MOD 1, 2 and 3 at 1, 2 and
+  3.
+- **Ours:** copied for MOD 4 on a component of 8, 16 or 32 plain bits on the ND-500 (src/planc/fe/layout.inc
+  layout_packed_mod4). Every other MOD in a packed record, and every one on the ND-100 (PLANC-100 F gives
+  SIZE 6 for MD06's record, tests/oracle100 RMD2), stays refused by name (BUGS.md, the row 22 note at the end of A19).

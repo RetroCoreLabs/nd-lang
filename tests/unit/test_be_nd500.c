@@ -2019,6 +2019,35 @@ static void t_bit_size_of_integer(void)
     expect_program("bit size of an integer", src, want, sizeof want / sizeof want[0]);
 }
 
+/* MOD 4 in a RECORD PACKED (PLANC-500 G, tests/oracle dcl MD06 and the probes in
+ * src/planc/fe/layout.inc at layout_packed_mod4): a component of whole bytes that fits the
+ * pack word in use starts that word again; one that does not fit starts at the next multiple
+ * of 4 behind the bits used. SIZE of each type is a constant. */
+static void t_packed_mod4_size(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE t1 = RECORD PACKED\nINTEGER1 : c\nINTEGER2 : a MOD 4\nENDRECORD\n"
+                              "TYPE t2 = RECORD PACKED\nINTEGER1 : c\nINTEGER2 : a MOD 4\n"
+                              "INTEGER1 : e\nENDRECORD\n"
+                              "TYPE t3 = RECORD PACKED\nINTEGER1 : c\nINTEGER : a MOD 4\nENDRECORD\n"
+                              "TYPE t4 = RECORD PACKED\nBOOLEAN : b\nINTEGER1 : c MOD 4\nENDRECORD\n"
+                              "TYPE t5 = RECORD PACKED\nINTEGER1 : c1, c2, c3, c4, c5\n"
+                              "INTEGER2 : a MOD 4\nENDRECORD\n"
+                              "INTEGER : n1, n2, n3, n4, n5\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "SIZE t1 =: n1\nSIZE t2 =: n2\nSIZE t3 =: n3\n"
+                              "SIZE t4 =: n4\nSIZE t5 =: n5\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    /* MD06 / MDP1 p1: 2; p5: 3; p6: 8; p7: 1; MDP2 q11: 6 */
+    static const char *const want[] = {"        w move $2,d_N1\n", "        w move $3,d_N2\n",
+                                       "        w move $8,d_N3\n", "        w set1 d_N4\n",
+                                       "        w move $6,d_N5\n"};
+    expect_program("packed mod 4 size", src, want, sizeof want / sizeof want[0]);
+}
+
 /* MONITOR_CALL as a value, and the bare name with no parameters (PLANC-500 G, tests/oracle
  * exp QL06, dcl STL29, STJ29, STK29): the call as the statement is written, then W1 is the
  * value; the bare name is CALL #MON_P,0B with no number. */
@@ -4301,6 +4330,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.squeeze", t_squeeze},
     {"be_nd500.export_alias", t_export_alias},
+    {"be_nd500.packed_mod4_size", t_packed_mod4_size},
     {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.array_parts", t_array_parts},
     {"be_nd500.start_values_no_bounds", t_start_values_no_bounds},

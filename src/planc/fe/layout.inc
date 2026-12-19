@@ -954,6 +954,65 @@ static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, 
 }
 
 /*
+ * "name MOD 4" IN A RECORD PACKED (ND-500)
+ *
+ * Rule: for a component of whole bytes reached as plain bytes (INTEGER1, INTEGER2 or
+ *   INTEGER: 8, 16 or 32 bits, a type of just that size):
+ *   - it fits into what is left of the pack word in use, the word starts on a multiple of
+ *     4 and it takes at least the bits used so far: it starts AT THE START OF THAT WORD,
+ *     over the components already there, and the word is filled again from its top bit;
+ *   - it does not fit: it starts at the next multiple of 4 behind the last byte that holds
+ *     a bit, as a new pack word.
+ *   The record ends with the last byte that holds a bit counted from the component on (rule
+ *   4 of layout_record), so a component it lies over does not make the record longer.
+ * Why: these are the places and sizes PLANC-500 G gives. The manual (RM 5257) says "a
+ *   multiple of the resulting value" and says nothing of packed records; G's placing one
+ *   component over another is written in docs/real-compiler-faults.md.
+ * Evidence, PLANC-500 G (SIZE printed; the place read from the store in the listing):
+ *   tests/oracle/dcl MD06: INTEGER1 c; INTEGER2 a MOD 4 is SIZE 2. Probes run 2026-12-19
+ *   (MDP1, MDP2, not in the corpus; the table in docs/measurements/cross-compiler-gaps-2026-12-17.md row 22):
+ *   the same record, a at R.0B; INTEGER1 c; INTEGER2 a MOD 4; INTEGER1 e: SIZE 3, a at
+ *   R.0B, e at R.2B; INTEGER2 c; INTEGER2 a MOD 4: SIZE 2, a at 0; BOOLEAN b; INTEGER1 c
+ *   MOD 4: SIZE 1, c at R.0B and b bit 37B of the word at 0; INTEGER2 a MOD 4 alone: 2;
+ *   INTEGER1 c1 to c5; INTEGER2 a MOD 4: SIZE 6, a at R.4B (over c5); INTEGER1 c; INTEGER1
+ *   d MOD 4: 1; does not fit - INTEGER1 c; INTEGER a MOD 4: SIZE 8, a at R.4B; INTEGER c;
+ *   INTEGER2 a MOD 4: 6, a at 4; INTEGER1 c1 to c3; INTEGER2 a MOD 4: 6, a at 4.
+ * Limit: any other MOD value in a packed record does not follow this rule (MOD 8 and 16
+ *   after one INTEGER1 start at 8 and 16, MOD 1, 2, 3 at the next multiple of the byte
+ *   counter: MDP1, MDP2) and stays refused, as do MOD 4 on a component of bits, an array,
+ *   BYTES or a record, a pack word that does not start on a multiple of 4, a component
+ *   narrower than the bits already used (where the record ends is not measured), and the
+ *   ND-100 (PLANC-100 F: SIZE 6 for MD06's record, tests/oracle100 RMD2). Returns 1 with the
+ *   cursor set for the component, 0 when it is not this case.
+ */
+static int layout_packed_mod4(const target_layout *L, const fe_sym *f, uint32_t size, int w,
+                              pack_cursor *cur)
+{
+    uint32_t at;
+    if (L->machine == 100 || f->mod_value != 4u || cur->wbytes != 4u ||
+        !(w == 8 || w == 16 || w == 32) || (uint32_t)w != 8u * size)
+    {
+        return 0;
+    }
+    if (cur->used + (uint32_t)w <= cur->wbits)
+    {
+        if (cur->pos % 4u != 0u || cur->used > (uint32_t)w)
+        {
+            return 0;
+        }
+        at = cur->pos;
+    }
+    else
+    {
+        at = cur->pos + (cur->used + 7u) / 8u;
+        at = (at + 3u) / 4u * 4u;
+    }
+    cur->pos = at;
+    cur->used = 0;
+    return 1;
+}
+
+/*
  * Gives every component of a record its place and the record its size.
  *
  * A RECORD THAT IS NOT PACKED: each component aligned from the start of the record, as
@@ -1029,11 +1088,18 @@ static void layout_record(const target_layout *L, fe_type *rec)
             return;
         }
         w = rec->packed && f->count == 1 ? pack_width(L, f->type) : 0;
-        if (f->field_mod == 2 || (f->field_mod && (rec->packed || f->same_as)))
+        if (f->field_mod == 1 && rec->packed && !f->same_as &&
+            layout_packed_mod4(L, f, size, w, &cur))
+        {
+            /* MOD 4 in a RECORD PACKED on the ND-500: the place is set, the component is
+             * laid out below as the next one of a new pack word */
+        }
+        else if (f->field_mod == 2 || (f->field_mod && (rec->packed || f->same_as)))
         {
             /* MOD with a value that is not a constant at or above 0, MOD in a RECORD PACKED
              * and MOD on an equivalence: not measured, so the record gets no size and is
-             * refused (BUGS.md B12, QF04). One point each was read for PACKED and it does not
+             * refused (BUGS.md B12, QF04). MOD 4 in a packed record on the ND-500 is built
+             * above (layout_packed_mod4). One point each was read for PACKED and it does not
              * follow the rule below: "RECORD PACKED INTEGER1 : c; INTEGER2 : a MOD 4" is SIZE 2
              * on PLANC-500 G (probe tests/oracle/dcl MD02) and 6 on PLANC-100 F (probe
              * tests/oracle100 RMD2). */

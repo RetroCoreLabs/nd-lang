@@ -1954,6 +1954,13 @@ compiler's width holds the range and is what the manual asks for; probe
 real output on the ND-500 and natively. ND-100: the same rule is built since 2026-12-11 (probe
 `tests/oracle100/PKN8`, (-1:2) and (-100:128) from PKN4, in the `must` list of `e2e_nd100`).
 
+Gap list row 22 (2026-12-19): `tests/oracle/dcl/PKD01` stays refused on this entry - its record r9
+holds `INTEGER RANGE (-1:1)`, which PLANC-500 G gives one bit (SIZE 1), so `SIZE(r9)` is refused by
+name until the choice above is made. In the same row, MOD in a RECORD PACKED is built only for MOD 4
+on a component of 8, 16 or 32 plain bits on the ND-500 (`dcl/MD06` equals G's object); every other
+MOD value in a packed record, and every one on the ND-100, stays refused by name
+(`layout_packed_mod4` in `src/planc/fe/layout.inc`, docs/real-compiler-faults.md).
+
 ### A20 - `INTEGER1 ARRAY PACKED` on the ND-100: PLANC-100 F reads an element without its sign
 
 Measured 2026-10-13, probe `tests/oracle100/PKN3`. PLANC-100 F lays `INTEGER1 ARRAY PACKED`
