@@ -3594,6 +3594,55 @@ static void t_on_in_nested_routine(void)
     expect_program("ON in a routine inside a routine", src, want, sizeof want / sizeof want[0]);
 }
 
+/* ROUTINE DOMAIN and ROUTINE STANDARD REFERENCE (probes dcl/K4P128, exp/QG17, QG18 on
+ * PLANC-500 G, gap list row 18): the routine is made as an ordinary routine with a stack of
+ * its own (ENTM ...; R := B.0B; R := R.10B; TOS := R.0B; RET), and as a REFERENCE routine
+ * (ENTS; W1 := IND(B.24B)); in both the call is NOT followed by IF K RET (K4P128: CALL r,0B;
+ * QG17: CALL f,1B,B.24B; W1 =: n). STANDARD REFERENCE and REFERENCE STANDARD are the same. */
+static void t_domain_and_standard_reference(void)
+{
+    static const char src_dom[] = "MODULE m\n"
+                                  "INTEGER ARRAY : stack(0:300)\n"
+                                  "INTEGER : n\n"
+                                  "ROUTINE DOMAIN VOID,VOID : r\n"
+                                  "  INISTACK stack\n"
+                                  "  1 =: n\n"
+                                  "ENDROUTINE\n"
+                                  "PROGRAM : main\n"
+                                  "  INISTACK stack\n"
+                                  "  r\n"
+                                  "ENDROUTINE\n"
+                                  "ENDMODULE\n";
+    static const char src_sr[] = "MODULE m\n"
+                                 "INTEGER ARRAY : stack(0:300)\n"
+                                 "INTEGER : n\n"
+                                 "ROUTINE STANDARD REFERENCE VOID,INTEGER (INTEGER) : f(x)\n"
+                                 "  x + 1 RETURN\n"
+                                 "ENDROUTINE\n"
+                                 "PROGRAM : main\n"
+                                 "  INISTACK stack\n"
+                                 "  f(4) =: n\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char *const srcs[] = {src_dom, src_sr};
+    /* DOMAIN: the old top of stack is read through ALT (K4P128: R := ALT(R.10B); TOS :=
+     * ALT(R.0B); RET) */
+    static const char *const must[] = {"        r := alt(r.8)\n        tos := alt(r.0)\n        ret\n",
+                                       "        ents "};
+    size_t i;
+    for (i = 0; i < 2; i++)
+    {
+        char *as = compile(i ? "STANDARD REFERENCE" : "DOMAIN", srcs[i], strlen(srcs[i]), 1);
+        if (as && (!strstr(as, must[i]) || !strstr(as, "        call ") || strstr(as, "if k ret")))
+        {
+            printf("    %s: want %s, a call and no IF K RET; got:\n%s\n", i ? "STANDARD REFERENCE" : "DOMAIN",
+                   must[i], as);
+            ptest_failed_checks++;
+        }
+        free(as);
+    }
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -4536,6 +4585,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.store_into_routine", t_store_into_routine},
     {"be_nd500.erreturn_main_and_nested", t_erreturn_main_and_nested},
     {"be_nd500.on_in_nested_routine", t_on_in_nested_routine},
+    {"be_nd500.domain_and_standard_reference", t_domain_and_standard_reference},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

@@ -7421,7 +7421,12 @@ static void call_finish(emitter *em, const ir_expr *e, value *res, call_state *c
     int i;
 
     call_done(em);
-    after_call(em, e->handler, e->leave_slot);
+    if (!(e->callee && e->callee->no_kret))
+    {
+        /* ROUTINE DOMAIN: no IF K RET after its call (probe dcl/K4P128 on PLANC-500 G:
+         * CALL r,0B, then the next statement) */
+        after_call(em, e->handler, e->leave_slot);
+    }
     if (res)
     {
         take(em, res, REGFIRST(e->real), (int)e->size);
@@ -8296,9 +8301,10 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
     }
     out(em, "        call %s,$%d%s\n", src, words, ops);
     call_done(em);
-    if (callee->reference)
+    if (callee->reference && !callee->no_kret)
     {
-        /* a REFERENCE routine: IF K RET after the call, as after an ordinary call (probe
+        /* (STANDARD REFERENCE: none, probes exp/QG17, QG18: CALL f,1B,B.24B; W1 =: n)
+         * a REFERENCE routine: IF K RET after the call, as after an ordinary call (probe
          * tests/oracle/be AQ02 line 16: CALL byref,1B,w; IF K RET) */
         after_call(em, e->handler, e->leave_slot);
     }

@@ -1720,7 +1720,22 @@ static int own_stack(const emitter *em)
  *     R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
 static void leave(emitter *em, const char *ret)
 {
-    if (own_stack(em))
+    if (own_stack(em) && em->rt->no_kret)
+    {
+        /* ROUTINE DOMAIN (probe dcl/K4P128 on PLANC-500 G): the old top of stack is read
+         * through the alternative data segment, R := B.0B; R := ALT(R.10B); TOS :=
+         * ALT(R.0B); RET (bytes 18 40, 18 C8 82, FD BD C8 80, 80), where an ordinary
+         * routine with a stack of its own has no ALT (BE28). Only the RET at the end is
+         * measured: an error way out (RETK) is refused. */
+        if (strcmp(ret, "ret") != 0)
+        {
+            limit_hit("ERRETURN or an error way out of a ROUTINE DOMAIN (not measured)");
+        }
+        out(em, "        r := b.0\n");
+        out(em, "        r := alt(r.8)\n");
+        out(em, "        tos := alt(r.0)\n");
+    }
+    else if (own_stack(em))
     {
         out(em, "        r := b.0\n");
         out(em, "        r := r.8\n");
@@ -1749,6 +1764,11 @@ static void leave(emitter *em, const char *ret)
  * program: the real compiler writes neither. */
 static void after_call(emitter *em, int handler, uint32_t leave_slot)
 {
+    if (em->rt->no_kret && !em->rt->standard)
+    {
+        /* a call inside a ROUTINE DOMAIN: probe dcl/K4P128 has none */
+        limit_hit("a call inside a ROUTINE DOMAIN (not measured)");
+    }
     /* a handler in force in a routine declared inside a routine wins over the way out
      * through its return address (probe exp/QO05 on PLANC-500 G, routine "caller":
      * CALL inner; IF -K GO 10B; CALL handler,0B) */

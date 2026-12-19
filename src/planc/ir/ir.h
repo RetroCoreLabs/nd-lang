@@ -1188,6 +1188,12 @@ struct ir_routine
     int reference;        /* ROUTINE REFERENCE (probe tests/oracle/be AQ02): `standard` is
                                    set too, the call is made as for STANDARD, and IF K
                                    RET follows it as after an ordinary call */
+    int no_kret;          /* ROUTINE DOMAIN and ROUTINE STANDARD REFERENCE (probes
+                                   dcl/K4P128, exp/QG17, QG18 on PLANC-500 G): the routine
+                                   is made as an ordinary one (DOMAIN) or as a REFERENCE one
+                                   (STANDARD REFERENCE), but no IF K RET follows its call
+                                   (CALL r,0B; CALL f,1B,B.24B). ND-500 only; the host
+                                   back end refuses it by name */
     int end_unreached;      /* the last statement of the routine is a CASE in which
                                    every group ends with RETURN or ERRETURN (or with
                                    such a CASE). PLANC-500 G then writes no RET for the

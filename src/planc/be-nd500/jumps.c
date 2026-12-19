@@ -467,6 +467,18 @@ static int operand_length(span op, char cls)
     {
         return -1;
     }
+    if (op.n > 5 && memcmp(op.p, "alt(", 4) == 0 && op.p[op.n - 1] == ')' && op.p[4] != '$')
+    {
+        /* alt(X): the ALT prefix byte C8, then the operand X (nd500-as parse.y _alt_op;
+         * PLANC-500 G's ROUTINE DOMAIN, probe dcl/K4P128: "r := alt(r.8)" is 18 C8 82,
+         * "tos := alt(r.0)" FD BD C8 80) */
+        span t;
+        int inner;
+        t.p = op.p + 4;
+        t.n = op.n - 5;
+        inner = operand_length(t, cls);
+        return inner < 0 ? -1 : inner + 1;
+    }
     if (op.p[0] == '$')
     {
         span c;

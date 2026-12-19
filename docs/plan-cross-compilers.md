@@ -9,6 +9,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | ND-500: ROUTINE DOMAIN (own stack, out through ALT, no IF K RET after its call) and ROUTINE STANDARD REFERENCE (the REFERENCE routine, no IF K RET after its call); K4P128, QG17, QG18 equal G's objects - row 18 |
 | 2026-12-19 | ND-500: ERRETURN in the main program after INISTACK and in a routine inside a routine, and ON ROUTINEERROR in a routine inside a routine; QF20, QM15, QO05 equal G's objects - row 20 |
 | 2026-12-19 | ND-500: a routine as the target of a store, `a =: rtn` and `i =: rtn =: j` (the call, then `W2 := i; W2 =: j` - the value going on is i, RM p.183); QR24, QE30, QF05 equal G's objects - row 19 |
 | 2026-12-19 | ND-500: FORCE of a record of one INTEGER to INTEGER (`W MOVE p,i`); QG26 equals G's object - row 6 |
@@ -119,7 +120,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 15 | Start values of arrays of arrays and BYTES arrays | QF36, QF37, QF42, QF43 |
 | [_] 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 (CMD11, CMD07, QG15 refused, BUGS.md B32) |
 | [X] 17 | EXPORT with ALIAS; ALIAS on a predeclaration | EXS04, QH01, QH02; QJ10 |
-| [ ] 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 |
+| [X] 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 |
 | [X] 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 |
 | [X] 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 |
 | [X] 21 | ERRCODE outside ON...ENDON; a store into ERRCODE | QF19, QJ11; QE56 |

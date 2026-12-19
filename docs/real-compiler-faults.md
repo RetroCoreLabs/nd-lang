@@ -1769,3 +1769,24 @@ the ND-100 and the host refuse BIT by name.
   and the OUTPUT behind the ERRETURN does not run.
 - **Ours:** copied on the ND-500 (src/planc/be-nd500/regs.inc val_return_stmt). A main program without
   INISTACK, the ND-100 and the host stay refused by name.
+
+## ROUTINE DOMAIN leaves through ALT; DOMAIN and STANDARD REFERENCE calls have no IF K RET (K4P128, QG17, QG18, 2026-12-19)
+
+- **Manual:** the User Guide ND-860117-6 (p.178) says of DOMAIN only "For ND internal use"; RM ND-60.117.5
+  does not name it. STANDARD and REFERENCE are described one at a time (User Guide p.166: REFERENCE is like
+  STANDARD, parameters by address, but with in-values, array dimensions and ERRETURN); the two together are
+  not described.
+- **Real PLANC-500 G** (gap list row 18 in docs/measurements/cross-compiler-gaps-2026-12-17.md):
+  `ROUTINE DOMAIN VOID,VOID : r` with INISTACK in it is made as an ordinary routine with a stack of its own
+  (`ENTM stack,...`), but its way out reads the old top of stack through the alternative data segment:
+  `R := B.0B; R := ALT(R.10B); TOS := ALT(R.0B); RET` (bytes 18 40, 18 C8 82, FD BD C8 80, 80), where an
+  ordinary routine with INISTACK has no ALT (BE28). Its call is `CALL r,0B` with no IF K RET behind it.
+  `ROUTINE STANDARD REFERENCE` and `ROUTINE REFERENCE STANDARD` give the same object: the routine is the
+  REFERENCE routine (`ENTS; W1 := IND(B.24B)`), the call is the REFERENCE call (`W MOVE 4B,B.24B; CALL
+  f,1B,B.24B`) but without the IF K RET a REFERENCE call has (AQ02). Under nd500x K4P128 prints 1, QG17 and
+  QG18 print 5.
+- **Ours:** copied on the ND-500 (src/planc/fe/lower.c lay_out_signature; ir.h no_kret;
+  src/planc/be-nd500/emit.c leave, after_call; jumps.c counts the ALT byte). DOMAIN with parameters, an
+  in-value, an out-value, without INISTACK, with a call or an ERRETURN in it; STANDARD REFERENCE with an
+  in-value or an array parameter; either one called outside the main program or where a handler is in
+  force; inside a routine; the ND-100 and the host stay refused by name.

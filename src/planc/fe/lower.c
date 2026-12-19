@@ -106,7 +106,9 @@ typedef struct
                                            is laid out the same (probe tests/oracle/be AQ02) */
     int reference;                 /* ROUTINE REFERENCE: as STANDARD, and IF K RET follows
                                            the call (probe AQ02) */
-    int32_t value_slot;            /* in-value / out-value slot, or -1 */
+    int no_kret;                   /* DOMAIN, STANDARD REFERENCE: no IF K RET after the
+                                           call (ir_routine.no_kret) */
+    int32_t value_slot;           /* in-value / out-value slot, or -1 */
     uint8_t in_size;               /* 0: none */
     uint8_t out_size;              /* 0: none */
     uint8_t in_real;               /* IR_REAL_F or IR_REAL_D: the in-value is a REAL, REAL8 */
@@ -2252,6 +2254,52 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
     if (rt->nparams >= 0 && rt->nparams <= MAX_PARAMS && rt->mods == MOD_REFERENCE)
     {
         lay_out_reference_signature(lw, rt, at, sig);
+        return;
+    }
+    if (rt->nparams >= 0 && rt->nparams <= MAX_PARAMS &&
+        rt->mods == (MOD_REFERENCE | MOD_STANDARD))
+    {
+        /* ROUTINE STANDARD REFERENCE, and REFERENCE STANDARD, which is the same (probes
+         * exp/QG17, QG18 on PLANC-500 G): the routine is the REFERENCE routine of AQ02
+         * (ENTS; W1 := IND(B.24B); W1 + 1B; RET), and the call is too but without IF K
+         * RET behind it (CALL f,1B,B.24B; W1 =: n). Measured with one INTEGER parameter
+         * and an INTEGER out-value; an in-value or an array parameter is refused, and the
+         * ND-100 too (lay_out_reference_signature). The manuals do not name the pair. */
+        int i;
+        lay_out_reference_signature(lw, rt, at, sig);
+        sig->no_kret = 1;
+        if (sig->in_size)
+        {
+            sig->ok = 0;
+        }
+        for (i = 0; i < rt->nparams; i++)
+        {
+            if (sig->is_desc[i])
+            {
+                sig->ok = 0;
+            }
+        }
+        return;
+    }
+    if (rt->mods == MOD_DOMAIN)
+    {
+        /* ROUTINE DOMAIN ("for ND internal use", User Guide ND-860117-6 p.178, nothing
+         * more): probe dcl/K4P128 on PLANC-500 G makes "ROUTINE DOMAIN VOID,VOID" with
+         * INISTACK in it as an ordinary routine with a stack of its own (ENTM stack,...;
+         * R := B.0B; R := R.10B; TOS := R.0B; RET, as BE28), and its call without IF K
+         * RET (CALL r,0B). Measured only with no parameters, no in-value and no
+         * out-value, and with INISTACK (lower_routine checks it); the rest and the ND-100
+         * are refused. */
+        sig->no_kret = 1;
+        if (rt->nparams != 0 || lw->res->opt.data_layout == 100 ||
+            (rt->in && rt->in->kind != TY_VOID) || (rt->out && rt->out->kind != TY_VOID))
+        {
+            sig->ok = 0;
+            sig->nparams = rt->nparams < 0 ? 0 : sig->nparams;
+            return;
+        }
+        at = lay_out_parameters(lw, rt, at, sig);
+        lay_out_value_slot(lw, rt, at, sig);
         return;
     }
     if (rt->nparams < 0 || rt->nparams > MAX_PARAMS || (rt->mods & ~(MOD_MAIN | MOD_STANDARD)) != 0)
@@ -5628,6 +5676,16 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
     if (!sig->ok)
     {
         refuse(lw, n, "a call of a routine with this kind of heading");
+        return NULL;
+    }
+    if (sig->no_kret && (!lw->routine || !lw->routine->is_main || lw->on_error ||
+                         lw->on_assert || lw->in_handler || lw->sub_depth || lw->in_nested))
+    {
+        /* DOMAIN and STANDARD REFERENCE: the call is measured in the main program with no
+         * handler in force only (probes dcl/K4P128, exp/QG17, QG18) */
+        refuse(lw, n,
+               "a call of a DOMAIN or STANDARD REFERENCE routine outside the main program "
+               "or where a handler is in force");
         return NULL;
     }
     e = new_expr(lw, IRX_CALL, sig->out_size ? sig->out_size : 4);
@@ -13690,7 +13748,7 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
     out->sub_label = new_label(lw);
     lay_out_signature(lw, r->sym->type, lw->routine->frame_size, &ri->sig);
     if (!ri->sig.ok || (ri->sig.in_size && (lw->res->opt.data_layout != 100 || ri->sig.reference)) ||
-        (ri->sig.standard && !ri->sig.reference))
+        (ri->sig.standard && !ri->sig.reference) || ri->sig.no_kret)
     {
         /* a routine inside a routine with an in-value is not measured (CP 13); nor is a
          * STANDARD one. A REFERENCE one is built on the ND-500 only (lay_out_reference_
@@ -13837,6 +13895,12 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;
+        if (ri->sig.no_kret && !ri->sig.standard && !out->stack)
+        {
+            /* ROUTINE DOMAIN without INISTACK: not measured (probe dcl/K4P128 has it) */
+            refuse(lw, r, "ROUTINE DOMAIN without INISTACK");
+            return;
+        }
         if (!lw->failed)
         {
             check_real_places(lw, r, out);
@@ -15160,6 +15224,7 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
             lay_out_signature(lw, n->sym->type, frame_head(lw), &ri->sig);
             out->standard = ri->sig.standard;
             out->reference = ri->sig.reference;
+            out->no_kret = ri->sig.no_kret;
         }
         depth++;
     }
@@ -15318,6 +15383,7 @@ static void collect_imported_routines(lowerer *lw, const fe_node *n)
         out->out_real = ri->sig.out_real;
         out->standard = ri->sig.standard;
         out->reference = ri->sig.reference;
+        out->no_kret = ri->sig.no_kret;
     }
 }
 

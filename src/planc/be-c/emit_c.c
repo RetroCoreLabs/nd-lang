@@ -2415,6 +2415,12 @@ static txt gen_call(cg *g, const ir_expr *e)
     int have[MAX_ARGS];
     int copy_back;
 
+    if (callee && callee->no_kret)
+    {
+        /* measured on the ND-500 only (probes dcl/K4P128, exp/QG17, QG18) */
+        refuse(g, "a call of a DOMAIN or STANDARD REFERENCE routine");
+        return mk("0u");
+    }
     if (e->nargs > MAX_ARGS)
     {
         refuse(g, "a call with this many parameters");
