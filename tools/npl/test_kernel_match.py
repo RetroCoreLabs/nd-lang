@@ -107,4 +107,29 @@ check("marks file: PNnnn=0 definition lines are not marks",
 check("marks become mac -m options",
       km.mark_args(["8N500", "8SCSI"]) == ["-m", "8N500", "-m", "8SCSI"])
 
+# SYMBOL-1-LIST.SYMB.TXT: CRLF lines "NAME=octal", the name right-aligned in 5 columns; lines with
+# a comma name (",ST=000007") are register names, not outside names. A name with two values is not
+# usable (the rule never takes a name with more than one value).
+sl = " TODF=000142\r\nMIFLA=177770\r\n  ,ST=000007\r\nDUPLI=000001\r\nDUPLI=000002\r\n 5PIT=000005\r\n"
+check("symbol list: right-aligned names, one value each, duplicates and comma names left out",
+      km.parse_symbol_list(sl) == {"TODF": 0o142, "MIFLA": 0o177770, "5PIT": 0o5})
+
+# Prelude rewriting: the leading "INTEGER NAME" lines are the stand-ins (add-prelude.py). The line
+# count never changes, so the unit's line map stays the same.
+UNIT = ["INTEGER TODF", "INTEGER 8SCSI", "INTEGER NOVAL", "  SUBR FOO", "  INTEGER LOCAL"]
+VALS = {"TODF": 0o142, "LOCAL": 0o7}
+check("stand-in names: only the leading INTEGER lines",
+      km.prelude_names(UNIT) == ["TODF", "8SCSI", "NOVAL"])
+check("integer mode: a mark loses its stand-in (it must stay undefined), the rest unchanged",
+      km.rewrite_prelude(UNIT, "integer", VALS, {"8SCSI"}) ==
+      ["INTEGER TODF", "", "INTEGER NOVAL", "  SUBR FOO", "  INTEGER LOCAL"])
+check("symbol mode: a listed stand-in becomes SYMBOL NAME=octal, unlisted stays INTEGER",
+      km.rewrite_prelude(UNIT, "symbol", VALS, set()) ==
+      ["SYMBOL TODF=142", "INTEGER 8SCSI", "INTEGER NOVAL", "  SUBR FOO", "  INTEGER LOCAL"])
+check("value mode: the NPL text keeps the INTEGER stand-in",
+      km.rewrite_prelude(UNIT, "value", VALS, set()) == UNIT)
+MAC = "TODF=*;0\nNOVAL=*;0\nLOCAL=*;0\n  LDA TODF\n"
+check("value mode: a listed stand-in's word in the MAC text becomes NAME=octal, others unchanged",
+      km.rewrite_mac(MAC, ["TODF", "NOVAL"], VALS) == "TODF=142\nNOVAL=*;0\nLOCAL=*;0\n  LDA TODF\n")
+
 sys.exit(1 if FAILS else 0)

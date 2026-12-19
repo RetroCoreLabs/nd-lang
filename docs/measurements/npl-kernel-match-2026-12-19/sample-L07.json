@@ -6,18 +6,235 @@
   "file": "LIBRARY-MARKS.SYMB.TXT",
   "count": 691
  },
+ "prelude": {
+  "mode": "symbol",
+  "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
+  "names_with_one_value": 7004
+ },
+ "units_compiled": {
+  "units": 70,
+  "no_diagnostics": 0,
+  "diagnostic_lines": 11804
+ },
  "counts": {
   "routines": 1017,
-  "source": 2,
-  "none_no_label": 725,
-  "none_words_differ": 288,
+  "source": 10,
+  "none_no_label": 726,
+  "none_words_differ": 279,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 277,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 75
+  "a word differs": 296,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 46
  },
  "routines": [
+  {
+   "start": "134430",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "NNT05",
+    "R1USR"
+   ],
+   "kind": "source",
+   "file": "RP-P2-MSYSU.NPL",
+   "first_line": 641,
+   "last_line": 661,
+   "source_version": "L",
+   "unit": "U38",
+   "check": {
+    "label": "R1USR",
+    "words_compared": 21,
+    "words_equal": 21,
+    "address_words": [],
+    "how": "our npl+mac words from label R1USR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 641,
+     "text": "  R1USR: A:=L=:\"HOME\"",
+     "addresses": [
+      "134430",
+      "134431"
+     ]
+    },
+    {
+     "line": 642,
+     "text": "         CALL ALTON                           % USER ADDRESS SPACE IN PIT 2",
+     "addresses": [
+      "134432"
+     ]
+    },
+    {
+     "line": 643,
+     "text": "         *LDA ,X                              % GET WORD",
+     "addresses": [
+      "134433"
+     ]
+    },
+    {
+     "line": 644,
+     "text": "         CALL ALTOF                           % BACK TO NORMAL",
+     "addresses": [
+      "134434"
+     ]
+    },
+    {
+     "line": 645,
+     "text": "         GO HOME",
+     "addresses": [
+      "134435"
+     ]
+    },
+    {
+     "line": 648,
+     "text": "  R2USR: A:=L=:\"HOME\"",
+     "addresses": [
+      "134436",
+      "134437"
+     ]
+    },
+    {
+     "line": 649,
+     "text": "         CALL ALTON                           % USER ADDRESS SPACE IN PIT 2",
+     "addresses": [
+      "134440"
+     ]
+    },
+    {
+     "line": 650,
+     "text": "         *LDD ,X                              % GET WORDS",
+     "addresses": [
+      "134441"
+     ]
+    },
+    {
+     "line": 651,
+     "text": "         CALL ALTOF                           % BACK TO NORMAL",
+     "addresses": [
+      "134442"
+     ]
+    },
+    {
+     "line": 652,
+     "text": "         GO HOME",
+     "addresses": [
+      "134443"
+     ]
+    },
+    {
+     "line": 655,
+     "text": "  W1USR: A:=:L=:\"HOME\":=L",
+     "addresses": [
+      "134444",
+      "134445",
+      "134446"
+     ]
+    },
+    {
+     "line": 656,
+     "text": "         CALL ALTON                           % USER ADDRESS SPACE IN PIT 2",
+     "addresses": [
+      "134447"
+     ]
+    },
+    {
+     "line": 657,
+     "text": "         *STA ,X                              % PUT WORD",
+     "addresses": [
+      "134450"
+     ]
+    },
+    {
+     "line": 658,
+     "text": "         CALL ALTOF                           % BACK TO NORMAL",
+     "addresses": [
+      "134451"
+     ]
+    },
+    {
+     "line": 659,
+     "text": "         GO HOME",
+     "addresses": [
+      "134452"
+     ]
+    },
+    {
+     "line": 661,
+     "text": "  RBUS",
+     "addresses": [
+      "134453",
+      "134454"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "134444",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "W1USR"
+   ],
+   "kind": "source",
+   "file": "RP-P2-MSYSU.NPL",
+   "first_line": 655,
+   "last_line": 661,
+   "source_version": "L",
+   "unit": "U38",
+   "check": {
+    "label": "W1USR",
+    "words_compared": 9,
+    "words_equal": 9,
+    "address_words": [],
+    "how": "our npl+mac words from label W1USR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 655,
+     "text": "  W1USR: A:=:L=:\"HOME\":=L",
+     "addresses": [
+      "134444",
+      "134445",
+      "134446"
+     ]
+    },
+    {
+     "line": 656,
+     "text": "         CALL ALTON                           % USER ADDRESS SPACE IN PIT 2",
+     "addresses": [
+      "134447"
+     ]
+    },
+    {
+     "line": 657,
+     "text": "         *STA ,X                              % PUT WORD",
+     "addresses": [
+      "134450"
+     ]
+    },
+    {
+     "line": 658,
+     "text": "         CALL ALTOF                           % BACK TO NORMAL",
+     "addresses": [
+      "134451"
+     ]
+    },
+    {
+     "line": 659,
+     "text": "         GO HOME",
+     "addresses": [
+      "134452"
+     ]
+    },
+    {
+     "line": 661,
+     "text": "  RBUS",
+     "addresses": [
+      "134453",
+      "134454"
+     ]
+    }
+   ]
+  },
   {
    "start": "126022",
    "segment": "026-S3IMPIT",
@@ -212,57 +429,96 @@
    ]
   },
   {
-   "start": "126053",
-   "segment": "026-S3IMPIT",
+   "start": "117173",
+   "segment": "025-S3IRPIT",
    "names": [
-    "XENDX"
+    "CNVER"
    ],
    "kind": "source",
-   "file": "MP-P2-PERF-SAMP.NPL",
-   "first_line": 204,
-   "last_line": 205,
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 536,
+   "last_line": 537,
    "source_version": "L",
-   "unit": "U23",
+   "unit": "U42",
    "check": {
-    "label": "XENDX",
-    "words_compared": 6,
-    "words_equal": 3,
-    "address_words": [
-     {
-      "offset": 3,
-      "target": "ACTMP",
-      "value": "011072"
-     },
-     {
-      "offset": 4,
-      "target": "M13FR",
-      "value": "011074"
-     },
-     {
-      "offset": 5,
-      "target": "MPERF",
-      "value": "011073"
-     }
-    ],
-    "how": "our npl+mac words from label XENDX to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+    "label": "CNVER",
+    "words_compared": 4,
+    "words_equal": 4,
+    "address_words": [],
+    "how": "our npl+mac words from label CNVER to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
    "lines": [
     {
-     "line": 204,
-     "text": "  XENDX: \"LREG\"=:L; EXIT",
+     "line": 536,
+     "text": "  CNVERR: A-\\/XKXXX; EXIT",
      "addresses": [
-      "126053",
-      "126054",
-      "126055"
+      "117173",
+      "117174",
+      "117175"
      ]
     },
     {
-     "line": 205,
+     "line": 537,
      "text": "  RBUS",
      "addresses": [
-      "126056",
-      "126057",
-      "126060"
+      "117176"
+     ]
+    }
+   ],
+   "also_proved": [
+    {
+     "file": "20-COS-TAD-POF-CODE.NPL",
+     "source_version": "J",
+     "first_line": 626,
+     "last_line": 627
+    }
+   ]
+  },
+  {
+   "start": "022547",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "5CONO"
+   ],
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 203,
+   "last_line": 204,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "5CONO",
+    "words_compared": 4,
+    "words_equal": 2,
+    "address_words": [
+     {
+      "offset": 2,
+      "target": "CALLR",
+      "value": "022343"
+     },
+     {
+      "offset": 3,
+      "target": "FSEMA",
+      "value": "022157"
+     }
+    ],
+    "how": "our npl+mac words from label 5CONO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 203,
+     "text": "  5CONOMD:    T:=05CONOMD;     GO CALLROUT",
+     "addresses": [
+      "022547",
+      "022550"
+     ]
+    },
+    {
+     "line": 204,
+     "text": "  RBUS",
+     "addresses": [
+      "022551",
+      "022552"
      ]
     }
    ]
@@ -274,7 +530,7 @@
     "SRESE"
    ],
    "kind": "none",
-   "why": "label SRESE in U41 (72 words): word 0 at 071633: ours 146145, image 044033"
+   "why": "label SRESE in U41 (80 words): word 0 at 071633: ours 146145, image 044033"
   },
   {
    "start": "102021",
@@ -283,7 +539,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3159 words): word 0 at 102021: ours 055153, image 174020"
+   "why": "label RDISK in U30 (3071 words): word 0 at 102021: ours 055154, image 174020"
   },
   {
    "start": "102023",
@@ -292,16 +548,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3159 words): word 0 at 102023: ours 055153, image 174220"
-  },
-  {
-   "start": "033557",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "M8OUT"
-   ],
-   "kind": "none",
-   "why": "label M8OUT in J09 (7 words): word 3 at 033562: ours 153606, image 153616"
+   "why": "label WDISK in U30 (3071 words): word 0 at 102023: ours 055154, image 174220"
   },
   {
    "start": "032673",
@@ -318,24 +565,6 @@
    "segment": "026-S3IMPIT",
    "names": [
     "YBRTW"
-   ],
-   "kind": "none",
-   "why": "no label with any of the routine's names in the source"
-  },
-  {
-   "start": "032471",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "INBT"
-   ],
-   "kind": "none",
-   "why": "no label with any of the routine's names in the source"
-  },
-  {
-   "start": "032355",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "OUTBT"
    ],
    "kind": "none",
    "why": "no label with any of the routine's names in the source"

@@ -4,6 +4,7 @@
     python3 -I tools/npl/kernel-match.py --npl NPL --mac MAC --kb KB.json --carve VERSION_DIR
             --units L:UNIT_DIR:SOURCE_DIR [--units J:UNIT_DIR:SOURCE_DIR ...]
             --work WORK_DIR -o OUT.json [--sample N SAMPLE.json] [--marks LIBRARY-MARKS.SYMB.TXT]
+            [--symbols SYMBOL-1-LIST.SYMB.TXT --prelude integer|symbol|value]
 
 Inputs:
   NPL, MAC      our NPL compiler and MAC assembler (src/npl/compiler, src/mac).
@@ -234,18 +235,101 @@ def mark_args(marks):
     return args
 
 
-def compile_unit(npl, mac, unit, work, marks=()):
+SYMLIST_LINE = re.compile(r"^ *([A-Z0-9]{1,5})=([0-7]{1,6})$")
+
+
+def parse_symbol_list(text):
+    """Outside names of one version from NDInsight SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT:
+    lines "NAME=octal", the name right-aligned in 5 columns. Lines with a comma name (",ST=000007")
+    are left out. A name listed with more than one value is left out: which one a unit meant is not
+    known. The list does not say what kind of name it is (variable, displacement, constant)."""
+    vals = {}
+    dup = set()
+    for raw in text.split("\n"):
+        m = SYMLIST_LINE.match(raw.rstrip("\r"))
+        if not m:
+            continue
+        nm, v = m.group(1), int(m.group(2), 8)
+        if nm in vals and vals[nm] != v:
+            dup.add(nm)
+        vals.setdefault(nm, v)
+    return {k: v for k, v in vals.items() if k not in dup}
+
+
+PRELUDE_LINE = re.compile(r"^INTEGER (\S+)$")
+
+
+def prelude_names(lines):
+    """The stand-in names: the leading "INTEGER NAME" lines add-prelude.py put before the unit."""
+    out = []
+    for ln in lines:
+        m = PRELUDE_LINE.match(ln.rstrip("\r"))
+        if not m:
+            break
+        out.append(m.group(1))
+    return out
+
+
+def rewrite_prelude(lines, mode, values, marks):
+    """The unit text to compile, one line for one line (the line map stays valid).
+
+    Every mode: a stand-in for a library mark is dropped (left as an empty line). A mark is true
+    only while the symbol is referred and NOT defined (ND-60.096.01 3.2.3.10); the stand-in
+    "INTEGER NAME" defines it in our MAC text (NAME=*;0) and so would switch every mark off.
+    mode "integer": the other stand-ins stay.
+    mode "symbol":  a stand-in the version's symbol list has becomes "SYMBOL NAME=octal" (NPL
+                    writes it to MAC as NAME=octal, the way the unit's own SYMBOL/DISP names come
+                    out); the NPL code for a use then is the code for a constant.
+    mode "value":   the NPL text is not changed; rewrite_mac gives the stand-in its value."""
+    out = list(lines)
+    for i, nm in enumerate(prelude_names(lines)):
+        if nm in marks:
+            out[i] = ""
+        elif mode == "symbol" and nm in values:
+            out[i] = "SYMBOL %s=%o" % (nm, values[nm])
+    return out
+
+
+def rewrite_mac(text, standins, values):
+    """mode "value": our npl writes a stand-in INTEGER as the MAC line "NAME=*;0" (a word of the
+    unit). For a stand-in the symbol list has, that line becomes "NAME=octal": the NPL code for
+    each use stays the code for an INTEGER variable, and MAC puts the version's value into it, as
+    it would for a variable another unit declared."""
+    want = {nm for nm in standins if nm in values}
+    out = []
+    for ln in text.split("\n"):
+        m = re.match(r"^([A-Z0-9]{1,5})=\*;0$", ln)
+        if m and m.group(1) in want:
+            ln = "%s=%o" % (m.group(1), values[m.group(1)])
+        out.append(ln)
+    return "\n".join(out)
+
+
+def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
-    library marks set. Returns a dict."""
+    library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
+    file itself is never changed: the text compiled is written into WORK. Returns a dict."""
     name = os.path.splitext(os.path.basename(unit))[0]
     d = os.path.join(work, name)
     os.makedirs(d, exist_ok=True)
+    values = values or {}
+    ulines = open(unit, encoding="latin-1").read().split("\n")
+    src = os.path.join(d, name + ".npl")
+    with open(src, "w", encoding="latin-1", newline="\n") as f:
+        f.write("\n".join(rewrite_prelude(ulines, mode, values, set(marks))))
     macf, diag, mapf = (os.path.join(d, name + x) for x in (".mac", ".diag", ".map"))
-    subprocess.run([npl, unit, macf, diag, mapf], stdin=subprocess.DEVNULL,
+    for p in (macf, diag, mapf):
+        if os.path.exists(p):
+            os.remove(p)
+    subprocess.run([npl, src, macf, diag, mapf], stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if not os.path.exists(macf):
         return None
     text = open(macf, encoding="latin-1").read()
+    if mode == "value":
+        text = rewrite_mac(text, prelude_names(ulines), values)
+        with open(macf, "w", encoding="latin-1", newline="\n") as f:
+            f.write(text)
     mac1 = os.path.join(d, name + ".shift.mac")
     with open(mac1, "w", encoding="latin-1", newline="\n") as f:
         f.write("%o/\n" % SHIFT + text)
@@ -269,7 +353,7 @@ def compile_unit(npl, mac, unit, work, marks=()):
             labels.setdefault(sym, (addr, nl))
     return {"name": name, "rows": rows, "labels": labels, "twice": twice,
             "img0": read_macimg(img0p), "img1": read_macimg(img1p),
-            "lines": open(unit, encoding="latin-1").read().split("\n")}
+            "lines": ulines}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -348,6 +432,10 @@ def main():
     ap.add_argument("--sample", nargs=2, metavar=("N", "FILE"))
     ap.add_argument("--marks", help="the version's LIBRARY-MARKS.SYMB.TXT (NDInsight SINTRAN/NPL-SOURCE/"
                     "SYMBOLS/<v>); every mark in it is set for every unit's assembly")
+    ap.add_argument("--symbols", help="the version's SYMBOL-1-LIST.SYMB.TXT (NDInsight SINTRAN/NPL-SOURCE/"
+                    "SYMBOLS/<v>): values for the stand-in names (--prelude symbol or value)")
+    ap.add_argument("--prelude", choices=("integer", "symbol", "value"), default="integer",
+                    help="what a stand-in name becomes (rewrite_prelude); default integer")
     a = ap.parse_args()
 
     kb = json.load(open(a.kb))
@@ -357,6 +445,8 @@ def main():
             syms.setdefault(nm["name"], set()).add(int(s["addr"], 8))
     imgs = load_images(a.carve)
     marks = parse_marks(open(a.marks, encoding="latin-1").read()) if a.marks else []
+    values = parse_symbol_list(open(a.symbols, encoding="latin-1").read()) if a.symbols else {}
+    compiled = {"units": 0, "no_diagnostics": 0}
 
     units = []
     for spec in a.units:
@@ -365,7 +455,16 @@ def main():
         ufiles = sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f))
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
-            cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks)
+            cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks,
+                              a.prelude, values)
+            compiled["units"] += 1
+            dg = os.path.join(a.work, ver, uf[:-4], uf[:-4] + ".diag")
+            ndg = 0
+            if os.path.exists(dg):
+                ndg = sum(1 for ln in open(dg, encoding="latin-1") if ln.strip())
+            compiled["diagnostic_lines"] = compiled.get("diagnostic_lines", 0) + ndg
+            if cu is not None and ndg == 0:
+                compiled["no_diagnostics"] += 1
             if cu is None:
                 print("compile failed: %s" % uf, file=sys.stderr)
                 continue
@@ -432,11 +531,14 @@ def main():
     doc = {"version": kb.get("version"), "generator": "tools/npl/kernel-match.py",
            "rule": __doc__.split("The rule")[1].strip(),
            "library_marks": {"file": os.path.basename(a.marks) if a.marks else None, "count": len(marks)},
+           "prelude": {"mode": a.prelude, "symbol_list": os.path.basename(a.symbols) if a.symbols else None,
+                       "names_with_one_value": len(values)},
+           "units_compiled": compiled,
            "counts": counts,
            "reasons_when_a_label_was_found": reasons, "routines": out}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)
-    print(json.dumps(counts), json.dumps(reasons), file=sys.stderr)
+    print(json.dumps(counts), json.dumps(reasons), json.dumps(compiled), file=sys.stderr)
     if a.sample:
         n = int(a.sample[0])
         src = [e for e in out if e["kind"] == "source"]

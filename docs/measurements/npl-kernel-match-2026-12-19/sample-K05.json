@@ -6,16 +6,26 @@
   "file": "LIBRARY-MARKS.SYMB.TXT",
   "count": 666
  },
+ "prelude": {
+  "mode": "symbol",
+  "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
+  "names_with_one_value": 5420
+ },
+ "units_compiled": {
+  "units": 70,
+  "no_diagnostics": 0,
+  "diagnostic_lines": 12000
+ },
  "counts": {
   "routines": 1077,
-  "source": 2,
-  "none_no_label": 774,
-  "none_words_differ": 299,
+  "source": 4,
+  "none_no_label": 775,
+  "none_words_differ": 296,
   "none_other": 2
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 317,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 96
+  "a word differs": 344,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 63
  },
  "routines": [
   {
@@ -105,6 +115,52 @@
      "addresses": [
       "014106"
      ]
+    }
+   ]
+  },
+  {
+   "start": "103567",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "CNVER"
+   ],
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 536,
+   "last_line": 537,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CNVER",
+    "words_compared": 4,
+    "words_equal": 4,
+    "address_words": [],
+    "how": "our npl+mac words from label CNVER to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 536,
+     "text": "  CNVERR: A-\\/XKXXX; EXIT",
+     "addresses": [
+      "103567",
+      "103570",
+      "103571"
+     ]
+    },
+    {
+     "line": 537,
+     "text": "  RBUS",
+     "addresses": [
+      "103572"
+     ]
+    }
+   ],
+   "also_proved": [
+    {
+     "file": "20-COS-TAD-POF-CODE.NPL",
+     "source_version": "J",
+     "first_line": 626,
+     "last_line": 627
     }
    ]
   },
@@ -206,13 +262,90 @@
    ]
   },
   {
+   "start": "023553",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "LOWAC",
+    "NNJ03"
+   ],
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 321,
+   "last_line": 326,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "LOWAC",
+    "words_compared": 10,
+    "words_equal": 9,
+    "address_words": [
+     {
+      "offset": 8,
+      "target": "5STDR",
+      "value": "110756"
+     }
+    ],
+    "how": "our npl+mac words from label LOWAC to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 321,
+     "text": "         EXIT                           % Direct exit if nd5000",
+     "addresses": [
+      "023553"
+     ]
+    },
+    {
+     "line": 323,
+     "text": "         A:=B; *IRW LV12B DB",
+     "addresses": [
+      "023554",
+      "023555"
+     ]
+    },
+    {
+     "line": 324,
+     "text": "         \"5STDRIV\"; *IRW LV12B DP",
+     "addresses": [
+      "023556",
+      "023557"
+     ]
+    },
+    {
+     "line": 325,
+     "text": "         LV12; *MST PID; EXIT",
+     "addresses": [
+      "023560",
+      "023561",
+      "023562"
+     ]
+    },
+    {
+     "line": 326,
+     "text": "  RBUS",
+     "addresses": [
+      "023563",
+      "023564"
+     ]
+    }
+   ],
+   "also_proved": [
+    {
+     "file": "CC-P2-N500.NPL",
+     "source_version": "L",
+     "first_line": 321,
+     "last_line": 326
+    }
+   ]
+  },
+  {
    "start": "075154",
    "segment": "006-S3FS",
    "names": [
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3601 words): word 0 at 075154: ours 044016, image 174020"
+   "why": "label RDISK in U30 (3530 words): word 0 at 075154: ours 044020, image 174020"
   },
   {
    "start": "075156",
@@ -221,7 +354,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3597 words): word 0 at 075156: ours 040327, image 174220"
+   "why": "label WDISK in U30 (3525 words): word 0 at 075156: ours 040326, image 174220"
   },
   {
    "start": "034665",
@@ -231,16 +364,7 @@
     "PUTIN"
    ],
    "kind": "none",
-   "why": "label PUTIN in U43 (3 words): word 0 at 034665: ours 144067, image 135004"
-  },
-  {
-   "start": "027563",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "M8OUT"
-   ],
-   "kind": "none",
-   "why": "label M8OUT in J09 (7 words): word 3 at 027566: ours 153606, image 153616"
+   "why": "label PUTIN in U43 (4 words): word 0 at 034665: ours 144067, image 135004"
   },
   {
    "start": "026663",
@@ -267,13 +391,6 @@
    "names": [
     "INBT"
    ],
-   "kind": "none",
-   "why": "no label with any of the routine's names in the source"
-  },
-  {
-   "start": "046354",
-   "segment": "026-S3IMPIT",
-   "names": [],
    "kind": "none",
    "why": "no label with any of the routine's names in the source"
   }

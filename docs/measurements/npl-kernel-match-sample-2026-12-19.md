@@ -150,9 +150,69 @@ text; one routine can have several candidate labels):
   labels from earlier units (`npl-decompile-feasibility-2026-12-12.md` section 2). Example:
   M8OUT (J09) differs in one word, 153606 ours, 153616 image (K05/L07/M06); not analysed.
 
+## Third run: the stand-in names from the symbol list (2026-12-20)
+
+Two findings first:
+
+- **Mark names had stand-ins.** add-prelude.py also declares names it finds in `"..."` text, so
+  library marks got a stand-in (`INTEGER 8SCSI` in U01). Our npl writes a stand-in as the MAC
+  line `8SCSI=*;0`, which DEFINES the symbol, and a defined symbol is never a mark (3.2.3.10).
+  From this run on, the tool leaves a mark's stand-in out (an empty line, so the line map does
+  not move). With that alone (mode `integer` below) the routine counts are the same as the second
+  run; the candidate reasons move (no words 96 -> 64 in K05, 75 -> 47 L07, 87 -> 54 M06).
+- **The symbol list:** NDInsight `SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT`, lines `NAME=octal`, the
+  name right-aligned in 5 columns (` TODF=000142`), plus comma names (`  ,ST=000007`) that are
+  left out. Names with more than one value in the list are left out: 5420 names keep one value
+  (K05), 7004 (L07), 7174 (M06). The list does not say what kind a name is.
+
+Three ways to treat a stand-in that the list has (`--prelude`, `--symbols`):
+
+- `integer`: it stays `INTEGER NAME` (as before);
+- `symbol`: the unit line becomes `SYMBOL NAME=octal`; our npl then writes `NAME=octal` to MAC,
+  the same way the unit's own SYMBOL and DISP names come out, and compiles each use as a constant;
+- `value`: the NPL text stays `INTEGER NAME`, and in the MAC text the stand-in's word
+  `NAME=*;0` becomes `NAME=octal`: same code for each use, the list's value in it.
+
+Which kind each name had in the real build is NOT known, so neither form is proved right for every
+name. What protects the result is the link rule: a routine links only when every word equals the
+image, so a wrong kind gives a differing word and no link. It never gives a link that is not there.
+
+| | K05 integer | K05 symbol | K05 value | L07 integer | L07 symbol | L07 value | M06 integer | M06 symbol | M06 value |
+|---|---|---|---|---|---|---|---|---|---|
+| linked | 2 | 4 | 2 | 2 | 10 | 2 | 2 | 10 | 2 |
+| label found, words not equal | 299 | 296 | 299 | 288 | 279 | 288 | 299 | 290 | 299 |
+| no label | 774 | 775 | 774 | 725 | 726 | 725 | 736 | 737 | 736 |
+| image not loaded | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+| npl diagnostic lines, all 70 units | 12711 | 12000 | 12711 | 12712 | 11804 | 12712 | 12713 | 11801 | 12713 |
+
+No unit compiles with no diagnostics in any mode. `value` changes no count: the MAC lines were
+rewritten (checked in J09: `MCLRG=34`), but no compared word changed.
+
+New links in mode `symbol` (words compared, of them address words allowed by rule 3):
+
+| Routine | K05 | L07 | M06 | Source (version L) | Lines | Words |
+|---|---|---|---|---|---|---|
+| CNVER | 103567 | 117173 | 117724 | RP-P2-TAD.NPL | 536-537 | 4, 0 |
+| LOWAC / NNJ03 | 023553 | 022763 | 024421 | CC-P2-N500.NPL | 321-326 | 10, 1 |
+| R1USR | - | 134430 | 135450 | RP-P2-MSYSU.NPL | 641-661 | 21, 0 |
+| W1USR | - | 134444 | 135464 | RP-P2-MSYSU.NPL | 655-661 | 9, 0 |
+| MSINI | - | 022535 | 024173 | CC-P2-N500.NPL | 198-204 | 14, 2 |
+| 5PRAC | - | 022541 | 024177 | CC-P2-N500.NPL | 200-204 | 10, 2 |
+| 5GBUF | - | 022545 | 024203 | CC-P2-N500.NPL | 202-204 | 6, 2 |
+| 5CONO | - | 022547 | 024205 | CC-P2-N500.NPL | 203-204 | 4, 2 |
+
+MSINI, 5PRAC, 5GBUF and 5CONO are four entries into one block; W1USR is a second entry into
+R1USR's block. MONTH/MNTH1 (K05) and MSAMP/XENDX (L07, M06) stay linked.
+
+The same prelude for other tools: the tool writes the unit text it compiles into its work folder
+(`<work>/<L|J>/<unit>/<unit>.npl`); the units in the shared folder are not changed. Another tool
+can make the same text with `rewrite_prelude(lines, "symbol", parse_symbol_list(...),
+set(parse_marks(...)))` from `tools/npl/kernel-match.py`.
+
 ## Files
 
-The files hold the second run (with marks); the first run's files are in git history.
+The files hold the third run (mode `symbol`, with marks); earlier runs' files are in git history.
+`prelude` in each file names the mode and list, `units_compiled` the diagnostic count.
 
 - `npl-kernel-match-2026-12-19/sample-K05.json`, `sample-L07.json`, `sample-M06.json`: 10 routines
   per version (the linked ones, then some with a label whose words differ, then some with no label).
@@ -166,14 +226,14 @@ Made with:
       --units L:<units>:<NDInsight>/SINTRAN/NPL-SOURCE/NPL \
       --units J:<junits>:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL-CLEAN \
       --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json \
-      --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT
+      --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT \
+      --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT --prelude symbol
 
 ## Open
 
 - Whether the version J units should get a version's marks at all (PANEL, above).
-- The words that differ (now about 300 per version): next lever to measure is declaring outside
-  names with their values from `SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT` instead of the `INTEGER`
-  stand-in - NOT done, not checked yet that such a declaration gives the real build's word.
+- The words that still differ (about 280-300 per version): the kind of each outside name (variable,
+  displacement, constant) is not in the symbol list; a mix per name is not tried.
 - The missing pass-1 declarations and compiling the units in build order: without them most words
   differ.
 - 724-772 routines per version have no source label: most are in parts with no NPL source
