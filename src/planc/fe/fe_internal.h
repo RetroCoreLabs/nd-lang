@@ -610,6 +610,9 @@ typedef enum
  * was open, on the ND-500 (directives.inc option_command). PLANC-500 G's object is the one
  * without the option (probes OPT2, OPT6, OPT8, QG11); the host refuses it by name. */
 #define NF_SQUEEZE 0x20000u
+/* N_CALL: "value =: rtn", a routine as the target of a store (parse.c, store_into_routine;
+ * RM p.183). The value of the node is the in-value (kid 0), not the out-value. */
+#define NF_STORE_INTO 0x40000u
 
 struct fe_node
 {

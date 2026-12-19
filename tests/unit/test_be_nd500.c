@@ -3483,6 +3483,37 @@ static void t_force_record_to_integer(void)
     expect_program("FORCE of a record to INTEGER", src, want, sizeof want / sizeof want[0]);
 }
 
+/* A routine as the target of a store (probes tests/oracle dcl/QR24, exp/QE30 on PLANC-500 G;
+ * RM ND-60.117.5 section 7.3): "a =: rtn" calls rtn with a as its in-value and drops the
+ * out-value; in "i =: rtn =: j" the value stored into j is i, read again after the call
+ * (W2 := i; W2 =: j), not the out-value of rtn. */
+static void t_store_into_routine(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : i, j\n"
+                              "ROUTINE INTEGER,INTEGER : rtn\n"
+                              "  @ + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  4 =: i\n"
+                              "  i =: rtn\n"
+                              "  i =: rtn =: j\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w move $4,d_I\n"
+                                       "        w1 := d_I\n"
+                                       "        call p_RTN,$0\n"
+                                       "        if k ret\n"
+                                       "        w1 := d_I\n"
+                                       "        call p_RTN,$0\n"
+                                       "        if k ret\n"
+                                       "        w2 := d_I\n"
+                                       "        w2 =: d_J\n"};
+    expect_program("a store into a routine", src, want, sizeof want / sizeof want[0]);
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -4422,6 +4453,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.start_values_nested", t_start_values_nested},
     {"be_nd500.succ_force_reverse_list", t_succ_force_reverse_list},
     {"be_nd500.force_record_to_integer", t_force_record_to_integer},
+    {"be_nd500.store_into_routine", t_store_into_routine},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

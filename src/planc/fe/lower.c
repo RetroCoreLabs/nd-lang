@@ -8441,8 +8441,60 @@ static const fe_node *first_inline_call(const fe_node *e)
     return NULL;
 }
 
+/*
+ * A ROUTINE AS THE TARGET OF A STORE (gap list row 19)
+ *
+ * Rule: "a =: rtn" is a call of rtn with a as its in-value; the value of the expression is
+ *   a, read again after the call, not the out-value (RM ND-60.117.5 section 7.3, p.183).
+ * Evidence: PLANC-500 G, tests/oracle dcl/QR24 line 10 "a =: rtn": W1 := a; CALL rtn,0B;
+ *   IF K RET. exp/QE30 line 10 and exp/QF05 line 11 "i =: rtn =: j": the same call, then
+ *   W2 := i; W2 =: j - QE30 prints 4 (rtn gives 5), QF05 prints 3 (rtn gives 5)
+ *   (docs/measurements/cross-compiler-gaps-2026-12-17.md row 19).
+ * Limit: the ND-500 layout; the stored value a plain INTEGER data-element of the module;
+ *   rtn a routine of this module with a plain INTEGER in-value and out-value and no
+ *   parameters (parse.c store_into_routine). Any other value or routine, the ND-100 and the
+ *   host were not measured and stay refused by name.
+ */
+static ir_expr *store_into_routine_call(lowerer *lw, const fe_node *n)
+{
+    const fe_node *v = n->nkids == 1 ? n->kids[0] : NULL;
+    const fe_type *rt = n->sym ? n->sym->type : NULL;
+    ir_expr *e;
+    if (lw->res->opt.data_layout == 100 || !v || v->kind != N_NAME || !v->sym ||
+        v->sym->kind != SY_VAR || !v->type || v->type->kind != TY_INTEGER || v->type->bits != 0 ||
+        v->type->has_range || find_fsym(lw, v->sym) || v->sym->count != 1 || !var_of(lw, v->sym) ||
+        !rt || rt->kind != TY_ROUTINE || rt->nparams != 0 || !rt->in || rt->in->kind != TY_INTEGER ||
+        rt->in->bits != 0 || rt->in->has_range || !rt->out || rt->out->kind != TY_INTEGER ||
+        rt->out->bits != 0 || rt->out->has_range)
+    {
+        refuse(lw, n,
+               "a routine as the target of a store other than a plain INTEGER of the module "
+               "into a routine INTEGER,INTEGER without parameters, or on the ND-100 or the host "
+               "(not measured)");
+        return NULL;
+    }
+    e = lower_call(lw, n);
+    if (!e)
+    {
+        return NULL;
+    }
+    if (e->kind != IRX_CALL || !e->a || e->a->kind != IRX_VAR)
+    {
+        refuse(lw, n, "a routine as the target of a store whose call is not a plain call "
+                      "(not measured)");
+        return NULL;
+    }
+    e->keeps_in = 1;
+    lw->unit->store_into_rtn = 1; /* the host back end refuses it (ir.h) */
+    return e;
+}
+
 static ir_expr *lower_call_value(lowerer *lw, const fe_node *n)
 {
+    if (n->flags & NF_STORE_INTO)
+    {
+        return store_into_routine_call(lw, n);
+    }
     if (is_inline_call(n))
     {
         return lower_inline_call(lw, n);

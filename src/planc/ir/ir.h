@@ -650,6 +650,13 @@ struct ir_expr
                                    while an INTEGER4 local is two, and nothing else in
                                    the expression tells the two apart: without this mark
                                    the ND-100 back end would have to guess */
+    uint8_t keeps_in;      /* IRX_CALL: "value =: rtn", a routine as the target of a
+                                   store (RM ND-60.117.5 p.183). The value of the
+                                   expression is the in-value a, read again after the
+                                   call, not the out-value: "i =: rtn =: j" stores i into
+                                   j (probes tests/oracle exp/QE30, QF05 on PLANC-500 G:
+                                   W2 := i; W2 =: j). Only the ND-500 back end builds it;
+                                   the module has ir_unit.store_into_rtn set */
     uint8_t holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a
                                    POINTER type, so what is stored is an address. Only
                                    the ND-500 back end reads it, and only for a store
@@ -1247,6 +1254,10 @@ struct ir_unit
                                    predeclaration with an ALIAS: built from PLANC-500 G's objects
                                    only (probes EXS04, QH01, QH02, QJ10). The host and the
                                    ND-100 back ends refuse it by name: not measured there */
+    int store_into_rtn;  /* the module has "value =: rtn", a routine as the target of a
+                                   store (IRX_CALL keeps_in): built from PLANC-500 G's
+                                   objects only (probes QR24, QE30, QF05). The host back end
+                                   refuses it by name: not measured there */
     int force_record;    /* the module has "p FORCE INTEGER" with p a record of one INTEGER:
                                    built from PLANC-500 G's object only (probe QG26). The host
                                    back end refuses it by name: not measured there */

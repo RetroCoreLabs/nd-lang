@@ -6077,7 +6077,31 @@ static void store_as_binary(parser *p, fe_node **left)
  * message is out and the rest of the statement is given up), 0 when the target is read on. */
 static int shadow_kind(parser *p, const planc_token *t, int *klass);
 
-static int store_target_refused(parser *p)
+/*
+ * A ROUTINE AS THE TARGET OF A STORE: "a =: rtn" CALLS rtn WITH a AS ITS IN-VALUE
+ *
+ * Rule: "value =: rtn", with rtn a routine of the program that has an in-value, is a call
+ *   of rtn with the value as its in-value; the out-value is dropped. In "i =: rtn =: j"
+ *   the value that goes on to j is i, not the out-value of rtn (RM ND-60.117.5 section
+ *   7.3, p.183: "then the value of i will be the value stored in j, not the out-value of
+ *   the routine invocation").
+ * Evidence: PLANC-500 G, tests/oracle dcl/QR24 "a =: rtn" (W1 := a; CALL rtn,0B; IF K
+ *   RET), exp/QE30 and exp/QF05 "i =: rtn =: j" (the same call, then W2 := i; W2 =: j);
+ *   docs/measurements/cross-compiler-gaps-2026-12-17.md row 19.
+ * Limit: "=:" (not ":=:"), a routine of the program (not a standard one, not a family)
+ *   with an in-value and no parameters - the shape of the three probes. A routine with a
+ *   VOID in-value keeps ILLEGAL DATA TYPE "<routine>" (probes dcl/STO02, STO09); a
+ *   routine with parameters was not measured and keeps it too. The lowering takes it
+ *   further only where it was measured (lower.c, store_into_routine_call).
+ */
+static int store_into_routine(int op, const fe_sym *r)
+{
+    return op == PLANC_OP_STORE && r->type && r->type->kind == TY_ROUTINE && r->type->in &&
+           r->type->in->kind != TY_VOID && r->type->nparams == 0 && !r->family;
+}
+
+/* `op` is the store operator in front of the target (PLANC_OP_STORE or the :=: one) */
+static int store_target_refused(parser *p, int op)
 {
     if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))
     {
@@ -6187,7 +6211,7 @@ static int store_target_refused(parser *p)
             next(p);
             return 1;
         }
-        if (tsym && tsym->kind == SY_ROUTINE && !tsym->std)
+        if (tsym && tsym->kind == SY_ROUTINE && !tsym->std && !store_into_routine(op, tsym))
         {
             error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
             next(p);
@@ -6258,10 +6282,28 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
     st = node(p,t->sub == PLANC_OP_STORE ? N_STORE : N_CHANGE);
     next(p);
     add(p, st, *left);
-    if (store_target_refused(p))
+    if (store_target_refused(p, t->sub))
     {
         *left = st;
         return ES_RETURN;
+    }
+    if (tk(p)->kind == PLANC_TOK_IDENT && lookup(p, tk(p)->text) &&
+        lookup(p, tk(p)->text)->kind == SY_ROUTINE && !lookup(p, tk(p)->text)->std)
+    {
+        /* "value =: rtn" (store_into_routine, RM p.183): a call of rtn with the value as
+         * in-value, marked NF_STORE_INTO; the N_STORE node made above is not used. The
+         * value that goes on is the in-value, so the call has its type. */
+        const planc_token *rt = tk(p);
+        fe_node *call = node(p, N_CALL);
+        call->sym = lookup(p, rt->text);
+        sym_bind(p, rt, call->sym, 0);
+        call->type = (*left)->type;
+        call->flags |= NF_STORE_INTO;
+        add(p, call, *left);
+        next(p);
+        check_user_call(p, call, rt, 1);
+        *left = call;
+        return ES_CONTINUE;
     }
     add(p, st, parse_expr(p, 12));
     if (!p->failed && (*left)->kind == N_RANGE &&

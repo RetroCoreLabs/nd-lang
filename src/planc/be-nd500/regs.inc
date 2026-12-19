@@ -6188,6 +6188,17 @@ static int eval_node_leaf(emitter *em, const ir_expr *e, value *res)
         {
             return 0;
         }
+        if (e->keeps_in)
+        {
+            /* "i =: rtn =: j" (ir.h keeps_in; RM p.183): the call, its out-value dropped,
+             * then the in-value read again into the next register - W2 := i, as W1 held
+             * the in-value of the call (probes tests/oracle exp/QE30 line 10, QF05 line 11:
+             * W1 := i; CALL rtn,0B; IF K RET; W2 := i; W2 =: j) */
+            val_call(em, e, NULL);
+            eval(em, e->a, res);
+            load_value(em, res, 0);
+            return 1;
+        }
         val_call(em, e, res);
         return 1;
     case IRX_CHANGE:

@@ -4058,6 +4058,11 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
         {
             refuse(g, "$OPTION SQUEEZE (built for the ND-500 only)");
         }
+        if (u->store_into_rtn)
+        {
+            refuse(g, "a routine as the target of a store, \"value =: routine\" (built for "
+                      "the ND-500 only)");
+        }
         if (u->force_record)
         {
             refuse(g, "FORCE of a record (built for the ND-500 only)");
