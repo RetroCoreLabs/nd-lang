@@ -3708,6 +3708,41 @@ static void t_import_system_common_real(void)
     expect_program("IMPORT of a REAL", src_real, want_real, 1);
 }
 
+/* An index on one row of an array of arrays, "t(2) (3)" (probe exp/QF10 on PLANC-500 G, gap
+ * list row 26): the descriptor of the row is built in the frame as for "i IN m(1)" -
+ * highest, lowest, the row index times the length of a row, Wn LADDR, Wn =: B.t - and the
+ * element is read through its first word: W1 := 3B; W4 := IND(B.24B)(W1). The pointer
+ * element behind it takes the next free word, B.40B. */
+static void t_index_on_row(void)
+{
+    static const char src[] = "MODULE qf10\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY ARRAY : t(1:3,1:4)\n"
+                              "INTEGER ARRAY : v(1:3)\n"
+                              "INTEGER ARRAY POINTER : ap\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "23 =: t(2,3)\n"
+                              "OUTPUT(1,'I8',t(2) (3))\n"
+                              "8 =: v(2)\n"
+                              "ADDR(v) =: ap\n"
+                              "OUTPUT(1,'I8',IND (ap) (2))\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w move $4,b.28\n"
+                                       "        w move $1,b.24\n"
+                                       "        w3 := $8\n"
+                                       "        w2 laddr d_T-20(r3)\n"
+                                       "        w2 =: b.20\n"
+                                       "        w1 := $3\n"
+                                       "        w4 := ind(b.20)(r1)\n"
+                                       "        w4 =: r.36\n",
+                                       "        w move d_AP,b.32\n"
+                                       "        w1 := $2\n"
+                                       "        w4 := ind(b.32)(r1)\n"};
+    expect_program("index on a row", src, want, sizeof want / sizeof want[0]);
+}
+
 /* INLINE with STANDARD in its heading, in either order (probes exp/QH05, exp/QH06 on
  * PLANC-500 G, gap list row 25). The QH05 and QH06 objects are equal byte for byte: the
  * body is expanded at the call, the constant stored as a value into a slot and read
@@ -4720,6 +4755,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.domain_and_standard_reference", t_domain_and_standard_reference},
     {"be_nd500.import_system_common_real", t_import_system_common_real},
     {"be_nd500.inline_standard", t_inline_standard},
+    {"be_nd500.index_on_row", t_index_on_row},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

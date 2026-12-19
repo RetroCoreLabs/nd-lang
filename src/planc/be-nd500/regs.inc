@@ -214,6 +214,9 @@ typedef struct
 
 struct regmem
 {
+    const ir_expr *rowd_node; /* place_inner: the IRX_ROW_DESC whose descriptor was built
+                                 already, and its word triple in the frame (probe QF10) */
+    int rowd_slot;
     const ir_expr *row_ix_node; /* row_desc_build: the constant index of a row of words last
                                    loaded, the register it went into and that register's
                                    stamp then (probe K4P165) */
@@ -1626,6 +1629,8 @@ static int ptr_is_leaf(const ir_expr *p)
  * Limit: the result lives in a pool of the statement (statement_begin empties it), because
  *   SAVRG must be able to find and change it.
  */
+static void row_desc_build(emitter *em, const ir_expr *x, int t);
+
 static value *place_inner(emitter *em, const ir_expr *p)
 {
     struct regmem *rm = rm_of(em);
@@ -1635,6 +1640,22 @@ static value *place_inner(emitter *em, const ir_expr *p)
      * worked out first, then the index (tests/oracle/be RC02 line 68,
      * "ra(i).cv(j + 1) =: x": W2 := i; W2 * 21B; W3 := j; W3 + 1B; BY RLADDR ra(W2);
      * W4 LADDR R.4B; W4 =: B.50B; W MOVE IND(B.50B)(W3),x). */
+    /*
+     * AN INDEX ON A ROW OF AN ARRAY OF ARRAYS: THE ROW'S DESCRIPTOR FIRST
+     *
+     * Rule: for "t(2) (3)" (ir.h, IRX_ROW_DESC) the descriptor of the row is built before
+     *   the register for the value is given out; the index of the element is loaded after
+     *   it.
+     * Evidence: PLANC-500 G, tests/oracle exp QF10 line 9 (W1 last used in line 8):
+     *   W3 := 10B; W2 LADDR t(W3); W2 =: B.24B; W1 := 3B; W4 := IND(B.24B)(W1) - the value
+     *   register W4 was given out before W1, which was older.
+     */
+    if (p->kind == IRX_ELEM && p->a->kind == IRX_ROW_DESC)
+    {
+        rm->rowd_slot = desc_take(em);
+        row_desc_build(em, p->a->a, rm->rowd_slot);
+        rm->rowd_node = p->a;
+    }
     v = NULL;
     if (p->kind == IRX_ELEM && p->a->kind == IRX_AT)
     {
@@ -1955,6 +1976,22 @@ static const char *asm_elem(emitter *em, const ir_expr *p, value *inner, char *b
         out(em, "        w%d laddr %s\n", ra - E_W1 + 1, comp);
         out(em, "        w%d =: b.%d\n", ra - E_W1 + 1, t);
         snprintf(base, sizeof base, "ind(b.%d)", t);
+    }
+    else if (b->kind == IRX_ROW_DESC)
+    {
+        /* one row of an array of arrays, "t(2) (3)" (ir.h, IRX_ROW_DESC): the row's
+         * descriptor is built in a word triple of the frame and the element read through
+         * its first word (PLANC-500 G, tests/oracle exp QF10: W MOVE 4B,B.34B;
+         * W MOVE 1B,B.30B; W3 := 10B; W2 LADDR t(W3); W2 =: B.24B; W1 := 3B;
+         * W4 := IND(B.24B)(W1)) */
+        int d = rm->rowd_node == b ? rm->rowd_slot : -1;
+        if (d < 0)
+        {
+            d = desc_take(em);
+            row_desc_build(em, b->a, d);
+        }
+        rm->rowd_node = NULL;
+        snprintf(base, sizeof base, "ind(b.%d)", d);
     }
     else if (b->kind == IRX_VAR)
     {

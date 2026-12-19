@@ -9076,3 +9076,16 @@ W1 =: B.30B; W INCR B.24B`), `IF < GO`, `W1 CLR; W2 CLR; W SMOVE B.24B,B.34B`. O
 array of BYTES (BUGS.md T15, row_desc_build) and refuses this one by name ("this kind of array or this number of
 indexes"). Needs: a row of an array of halfwords or words as an array argument, with the MULAD address. The
 other part stores of GEN21 (line 38, `ia(2:3) =: ic(4:5)`) are built; GEN21 stays unequal until this is.
+
+## B34 - ND-500: a part of an array of arrays of three dimensions named with fewer indexes, `c(2,1) =: v` and `c(2) =: w`, is refused (OPEN, found 2026-12-19)
+
+Probe `tests/oracle/dcl/QL14` (gap list row 26; `INTEGER ARRAY ARRAY ARRAY : c(1:2,1:2,1:3)`). Real PLANC-500 G:
+line 9, `c(2,1) =: v`, builds the row's descriptor (`W MOVE 3B,B.34B; W MOVE 1B,B.30B; W2 := 17B; W1 LADDR c(W2);
+W1 =: B.24B`) and moves it with `W SUB3 B.34B,B.30B,B.40B; W3 := B.30B; W3 MULAD 4B,B.24B; W3 =: B.44B;
+W INCR B.40B; W ADD3 v,4B,B.54B; W MOVE 3B,B.50B; IF < GO; W1 CLR; W2 CLR; W SMOVE B.40B,B.50B` - the word-row
+move of B33. Line 12, `c(2) =: w`, builds a descriptor of two dimensions (address, 1, 2, 3, 1, 3 at B.60B to
+B.104B), copies it and one of `w` into the parameter block (`BY BMOVE B.60B,R.24B,30B`; `W4 := w; W4 =: R.54B;
+W SET1 R.60B; ...`) and calls the library: `W1 := +1000002B; CALL #MOVF,0B`. Ours refuses both by name ("this
+kind of array or this number of indexes", "a store of a single value into a whole array that is not BYTES").
+Needs: B33's word row move, a row of three dimensions, and the #MOVF call with the two-dimension descriptors.
+QL14 stays off tests/bytes/MATCH until then. Built in the same row: an index on one row, `t(2) (3)` (QF10 equal).

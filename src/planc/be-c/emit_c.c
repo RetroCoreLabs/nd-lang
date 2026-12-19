@@ -1632,6 +1632,9 @@ static txt gen_node_record(cg *g, const ir_expr *e, int *done)
     case IRX_ROW_BOUND:
         refuse(g, "IN with a row of an array of arrays (built for the ND-500 only)");
         return mk("0u");
+    case IRX_ROW_DESC:
+        refuse(g, "an index on a row of an array of arrays (built for the ND-500 only)");
+        return mk("0u");
     case IRX_COPY:
         return gen_copy(g, e);
     case IRX_NEW:

@@ -1,6 +1,8 @@
 # nd-lang - plan
 
-**Next:** (2026-12-14, owner: our own real programs are the yardstick, not error-message parity; K4 parked) commit and prove the ND-100 nested start values (row E20), then the ND-100 set operations (E21) and record layout (E22) that block tutorial programs, then the rows R1-R4. Done 2026-12-14: the 12 ndchat sources compile on real PLANC-500 G, real PLANC-100 F and ours with no message, and our objects equal the real ones on both machines (docs/measurements/real-programs-2026-12-14.md); whole-workspace names in the editor (M1); BUGS.md B30, B31 fixed. The rows below hold the detail.
+**Next:** (2026-12-19) the compiler work is led by `docs/plan-cross-compilers.md`; its "Next" line is the current one. E20 is committed (its step 2).
+
+Earlier next, before that plan: (2026-12-14, owner: our own real programs are the yardstick, not error-message parity; K4 parked) commit and prove the ND-100 nested start values (row E20), then the ND-100 set operations (E21) and record layout (E22) that block tutorial programs, then the rows R1-R4. Done 2026-12-14: the 12 ndchat sources compile on real PLANC-500 G, real PLANC-100 F and ours with no message, and our objects equal the real ones on both machines (docs/measurements/real-programs-2026-12-14.md); whole-workspace names in the editor (M1); BUGS.md B30, B31 fixed. The rows below hold the detail.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. The first plans (2026-10-11 to 2026-10-14) are in the git history; their design decisions

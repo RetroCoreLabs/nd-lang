@@ -3708,6 +3708,76 @@ static ir_expr *array_base(lowerer *lw, const fe_sym *y, const fsym *f, uint8_t 
     return base;
 }
 
+/*
+ * "t(2) (3)" - AN INDEX ON ONE ROW OF AN ARRAY OF ARRAYS (ir.h, IRX_ROW_DESC)
+ *
+ * Rule: the row t(2) is a part of the array as for "i IN m(1)" (in_array_row): the
+ *   element (row, 0) reached with the index row * length of a row, the bounds those of the
+ *   second dimension. Its descriptor is built in the frame and the element is read through
+ *   the descriptor's first word with the index as it is written.
+ * Evidence: PLANC-500 G, tests/oracle exp QF10 (t(1:3,1:4) of the module, line 9):
+ *   W MOVE 4B,B.34B; W MOVE 1B,B.30B; W3 := 10B; W2 LADDR t-24B(W3); W2 =: B.24B;
+ *   W1 := 3B; W4 := IND(B.24B)(W1). RM ND-60.117.5 names an array of arrays whose rows are
+ *   arrays; t(2,3) is the same element (QF10 prints 23 for t(2) (3) after 23 =: t(2,3)).
+ * Limit: the ND-500, an array of words of the module (no REAL), a constant row, one index
+ *   on the row: the rest was not measured and is refused by name.
+ */
+static ir_expr *row_index_place(lowerer *lw, const fe_node *n, const fe_node *arr)
+{
+    const fe_sym *y = arr->kids[0]->sym;
+    bounds *dims;
+    scalar s;
+    int32_t row;
+    int32_t len;
+    ir_expr *base;
+    ir_expr *el;
+    ir_expr *sub;
+    ir_expr *rd;
+    ir_expr *index;
+    ir_expr *e;
+
+    if (lw->res->opt.data_layout == 100 || n->nkids != 2 || !n->kids[1] ||
+        n->kids[1]->kind == N_RANGE || find_fsym(lw, y) || !var_of(lw, y) ||
+        !elem_scalar_or_real(lw, array_element(y->type), &s) || s.size != 4 || s.is_real ||
+        !const_int(arr->kids[1], &row))
+    {
+        refuse(lw, n, "an index on this kind of row of an array of arrays (not measured)");
+        return NULL;
+    }
+    dims = module_dims(lw, y);
+    if (!dims || dims->ndims != 2 || row < dims->lo[0] || row > dims->hi[0])
+    {
+        refuse(lw, n, "an index on this kind of row of an array of arrays (not measured)");
+        return NULL;
+    }
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!index)
+    {
+        return NULL;
+    }
+    len = dims->hi[1] - dims->lo[1] + 1;
+    base = new_expr(lw, IRX_VAR, 4);
+    set_var(lw, base, y);
+    /* the address for the element (0, 0) of the whole array */
+    base->value -= ((dims->lo[0] * len) + dims->lo[1]) * 4;
+    el = new_expr(lw, IRX_ELEM, 4);
+    el->a = base;
+    el->b = new_const(lw, (int32_t)((uint32_t)row * (uint32_t)len));
+    el->nonneg = 1;
+    sub = new_expr(lw, IRX_SUB_ARR, 4);
+    sub->a = el;
+    sub->b = new_const(lw, dims->lo[1]);
+    sub->c = new_const(lw, dims->hi[1]);
+    rd = new_expr(lw, IRX_ROW_DESC, 4);
+    rd->a = sub;
+    e = new_expr(lw, IRX_ELEM, 4);
+    e->a = rd;
+    e->b = index;
+    e->nonneg = s.nonneg;
+    e->is_bool = s.is_bool;
+    return e;
+}
+
 /* An element of an array: name ( index { , index } ). Arrays of the scalar types with one
  * or two dimensions; module-level, local, or an array parameter (one dimension). Also
  * IND(array-pointer) ( index ) - the element is reached through the first word of the
@@ -3734,6 +3804,12 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     if (arr && arr->kind == N_FIELD)
     {
         return field_elem_place(lw, n); /* an array inside a record */
+    }
+    if (arr && arr->kind == N_INDEX && arr->nkids == 2 && arr->kids[0] &&
+        arr->kids[0]->kind == N_NAME && is_array_node(arr->kids[0]) &&
+        array_dims(arr->kids[0]->sym->type) == 2)
+    {
+        return row_index_place(lw, n, arr);
     }
     base = ind_desc(lw, arr);
     if (base)

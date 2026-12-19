@@ -522,6 +522,17 @@ typedef enum
                        (tests/oracle dcl K4P165, "i IN m(1)": two descriptors, B.24B and
                        B.40B). ND-500 only; the host refuses it by name, the ND-100 is
                        refused in the front end. */
+        ,
+    IRX_ROW_DESC /* ONE ROW OF AN ARRAY OF ARRAYS of words as the base of an IRX_ELEM,
+                       "t(2) (3)": a = the row as for IRX_ROW_BOUND (an IRX_SUB_ARR whose a
+                       is the IRX_ELEM of the element (row, 0), b and c the constant bounds
+                       of the second dimension). PLANC-500 G builds the row's descriptor in
+                       a word triple of the frame and reads the element through its first
+                       word:
+                           W MOVE 4B,B.34B; W MOVE 1B,B.30B; W3 := 10B; W2 LADDR t(W3);
+                           W2 =: B.24B; W1 := 3B; W4 := IND(B.24B)(W1)
+                       (tests/oracle exp QF10, t(1:3,1:4)). ND-500 only; the host refuses
+                       it by name, the ND-100 is refused in the front end. */
 } ir_expr_kind;
 
 typedef enum

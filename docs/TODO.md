@@ -1,6 +1,8 @@
 # TODO - the order of the work
 
-**Next:** B1 - K4, dispatch on the real statement table and symbol kinds (A4 waits for the owner to read the README).
+**Next:** (2026-12-19) the cross compilers, led by `docs/plan-cross-compilers.md` (owner 2026-12-17: PLANC, NPL and MAC; ND-500 and ND-100 first).
+
+Earlier next, before that plan: B1 - K4, dispatch on the real statement table and symbol kinds (A4 waits for the owner to read the README).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger.
