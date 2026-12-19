@@ -161,6 +161,30 @@ group 2, then group 3, on a K pack with 201 users. That sequence was not run aga
 SYSTEM's files went 253 -> 257 and its pages in use 16007 -> 16014 (data, and pages this table does not show, not
 split out).
 
+## 5d. A block placed the old ndfs way is not seen by SINTRAN K (OBGK2)
+
+OBGK2 (tools/image/lane2-commands/OBGK2.cmds) on a copy of nd100x's BIGDISK0-K-100.IMG prepared with the ndtool built
+before norskdata-ndfs took the measured placement (`/usr/local/bin/ndtool`, 0.0.9, built 2026-12-03): it gave SYSTEM
+a second object block and put KF001-KF004. KF001-KF003 went into block 0 (KF003 at page 7 of the block, entry 30);
+KF004, the first file of block 1, went into index group 1 (sub-index slot 1, index slot 0, data page 16557) - the old
+"first free higher group" rule - instead of page 2048 (section 5c). The old tool also marked that sub-index pointer
+contiguous (type 0), the fault of gap row 31.
+
+What SINTRAN III VSX/500 K said (FILE-STATISTICS, LIST-FILES; an empty answer to OUTPUT FILE):
+
+| File | Where the old tool put it | SINTRAN |
+|---|---|---|
+| KF001 | block 0 | `FILE 111 : (PACK-ONE:SYSTEM)KF001:DATA;1`, 1 page, 3 bytes |
+| KF003 | block 0, page 7 of the block, entry 30 | `FILE 254` (= 7*32 + 30) |
+| KF004 | block 1 in group 1 | **nothing**: FILE-STATISTICS KF004:DATA and (SYSTEM)KF004:DATA print no line, LIST-FILES KF004:DATA prints no line |
+| KF005 | made by SINTRAN after the above | `FILE 251`, a free number in block 0 |
+
+So a file the old rule put past block 0 does not exist for SINTRAN: it looks for block 1 at page 2048 and never
+reads group 1. The file number comes from the position as `block*256 + entry`, with block 1 at page 2048 + u*8.
+This contradicts the norskdata-ndfs test vector `test_file_number_vector` ("F0500 on the live pack, user 8, position
+18483, SINTRAN reports FILE 307"), which, like spec section 6.1, puts block 1 in group 1; that case was not run again
+here.
+
 ## 6. Still to measure
 
 - A file deleted from the middle of a block whose page has other entries (is the page kept?). DELETE of the last

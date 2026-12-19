@@ -1,0 +1,19 @@
+# OBGK2: a copy of nd100x's BIGDISK0-K-100.IMG (SINTRAN III VSX/500 K) on which the OLD ndfs placement (ndtool built before
+# norskdata-ndfs placement change; /usr/local/bin/ndtool of 2026-12-03) gave SYSTEM a block and put KF001-KF004: KF004 is
+# block 1 placed in index group 1 (page 512), not where SINTRAN puts it (page 2048, OBGK1). What number does SINTRAN
+# give KF004, and where does SINTRAN put the next file? ND_WORK_USER=SYSTEM; ND_BASE_IMAGE = the prepared copy.
+@|[:?] *$	30	FILE-STATISTICS KF001:DATA
+@|[:?] *$	30	
+@|[:?] *$	30	FILE-STATISTICS KF003:DATA
+@|[:?] *$	30	
+@|[:?] *$	30	FILE-STATISTICS KF004:DATA
+@|[:?] *$	30	
+@|[:?] *$	30	FILE-STATISTICS (SYSTEM)KF004:DATA
+@|[:?] *$	30	
+@|[:?] *$	30	LIST-FILES KF004:DATA
+@|[:?] *$	30	
+@|[:?] *$	30	LIST-FILES KF003:DATA
+@|[:?] *$	30	
+@|[:?] *$	30	CREATE-FILE KF005:DATA,0
+@|[:?] *$	30	FILE-STATISTICS KF005:DATA
+@|[:?] *$	30	
