@@ -234,3 +234,7 @@ The pack's own (SYSTEM)LINE-PRINTER;1 also carries device 5B (flags 2, device wo
 peripheral file is right but this generated system has no device at logical unit 5B. The spooling write path (GPAGE
 with flag bit 2, the spooling page pool) cannot be reached on this machine until a printer device with spooling is
 present. Still NOT VALIDATED: GPAGE's spooling branch and close on a spooling file.
+| 72 | Creating a file with a page count makes it contiguous: a free run searched from the top of the pack downward, flag bit 4, other flag bits cleared; no run: error 67B (contiguous space not available). CRNVE 115436B | - | Missing; S3FS error names from the ND-60.128.5 error table |
+| 73 | Creating on pages the caller names: flag bit 5 (allocated); a page in use: 72B; outside the pack: 100B; several versions lie one after another. ALNVE 116136B | - | Missing |
+| 74 | Adding pages to a file needs append access (else 120B), the file closed (105B), contiguous or allocated (102B); pages in file grow by the count. EXFIL 116625B | - | Missing |
+| 75 | Rename: refused while open (105B), new name taken (76B), delete access needed on each version (70B); renaming one version of several takes it out of the version list, renaming all keeps the list. RNFIL 117354B | `ndfs_rename` (`filesystem.c` line 2978) writes the new name and type into the one entry: no open check, no check that the new name is free, no access check, no version list handling; an empty type part clears the type (no `'` keep-the-old-part) | Different |
