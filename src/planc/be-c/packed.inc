@@ -62,7 +62,16 @@ static uint64_t packed_mask(int width)
  */
 static txt packed_word(cg *g, const ir_expr *p)
 {
-    prep pr = place_prepare(g, p->a);
+    prep pr;
+    if (p->kind == IRX_BITFIELD && p->short_range)
+    {
+        /* a range with a negative bound in the fewer bits PLANC-500 G gives it (ir.h,
+         * short_range; BUGS.md A19): the owner's decision of 2026-12-19 copies G's width on
+         * the ND-500 only; every use reaches the pack word here, so this refuses them all */
+        refuse(g, "a range with a negative bound in fewer bits than its values need (BUGS.md "
+                  "A19; built for the ND-500 only)");
+    }
+    pr = place_prepare(g, p->a);
     txt r = new_temp(g);
     out(g, "    %s = %s;\n", r.s, place_addr(g, p->a, pr).s);
     return r;

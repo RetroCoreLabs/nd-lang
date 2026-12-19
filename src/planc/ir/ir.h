@@ -786,6 +786,12 @@ struct ir_expr
                                    USE06 line 16) - where a component written
                                    "pointer.component" is loaded, added to and stored
                                    (probe be/IP02, RC03). */
+    uint8_t short_range;   /* IRX_BITFIELD: the component is a range with a negative bound
+                                   in fewer bits than its values need - the width PLANC-500 G
+                                   gives it ((-1:1) one bit; BUGS.md A19, probes
+                                   tests/oracle/dcl PKW01, PKW02, PKR02). The ND-500 back end
+                                   writes the same code as for any component of that width;
+                                   the host back end refuses it by name. */
     uint8_t pin_index;     /* IRX_BITFIELD, the ND-500 layout: this is the control variable
                                    of a FOR, in the step and the compare at the end of the
                                    loop, and its record is an element of an array of

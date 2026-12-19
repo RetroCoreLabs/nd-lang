@@ -547,7 +547,11 @@ typedef enum
     /* an INLINE routine invoked while the body of an INLINE routine is read for its
      * expansion (G 08007DB2: the source kind word 080073C4 is 1, descriptor 08009D20);
      * probes dcl/K4P222, K4P361, K4P362, K4P365, K4P366 */
-    PLANC_D_ILLEGAL_INLINE_INVOCATION /* "ILLEGAL INLINE INVOCATION" */
+    PLANC_D_ILLEGAL_INLINE_INVOCATION /* "ILLEGAL INLINE INVOCATION" */,
+    /* Ours, a warning (PLANC-500 G gives none): a range with a negative bound in a RECORD
+     * PACKED that gets the bits PLANC-500 G gives it, too few for all its values - (-1:1)
+     * one bit (BUGS.md A19; probes dcl/PKW01, PKW02, PKR02, PKD01). ND-500 layout only. */
+    PLANC_D_PACKED_RANGE_SHORT
 } planc_diag_id;
 
 typedef struct

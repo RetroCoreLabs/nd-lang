@@ -1913,7 +1913,18 @@ meant and PLANC-500 G was not measured (`packed_component_refused` in `src/planc
 
 ### A19 - A range with a negative bound in a packed record: PLANC-500 G often gives it too few bits
 
-**For the owner to decide.** Measured 2026-10-13 with 52 ranges (probes
+**Decided 2026-12-19 and BUILT for the ND-500: the real compiler's width (choice 1 below),
+with a warning.** Our compiler gives such a range the bits PLANC-500 G gives it, bit for bit,
+and warns (PLANC093): "the range (-1:1) does not fit the 1 bit the real PLANC-500 compiler
+gives it in a RECORD PACKED: only -1 to 0 read back as stored". A constant stored into it is
+loaded in a register of the bytes of its bits and cut to them, as G does (-129 into
+(-129:127) is BY := 177B). PKW01, PKW02, PKR02 and PKD01 equal G's objects byte for byte
+(real NRF/LIST in tests/bytes/golden) and are in the e2e_nd500 list. The ND-100 (PLANC-100 F
+not measured for these ranges) and the host back end still refuse them by name. Code:
+pack_width_integer and fe_packed_range_short in src/planc/fe/layout.inc, warn_short_ranges in
+parse.c, short_range in ir.h.
+
+Measured 2026-10-13 with 52 ranges (probes
 `tests/oracle/dcl/PKW01`, `PKW02`, also `PKR02`; the table is section 9 of
 `docs/measurements/packed-2026-10-13.md`).
 

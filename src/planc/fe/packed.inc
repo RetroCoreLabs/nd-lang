@@ -167,6 +167,20 @@ static ir_expr *packed_bit_field(lowerer *lw, const fe_sym *fld, ir_expr *word, 
      * (tests/oracle/dcl PKR01 4133B) */
     e->hi = fld->type && fld->type->kind == TY_INTEGER &&
             (fld->type->has_range ? fld->type->lo < 0 : 1);
+    /* a range with a negative bound in the fewer bits PLANC-500 G gives it (BUGS.md A19,
+     * fe_packed_range_short): the ND-500 back end writes G's code for it, the host back end
+     * refuses it by name (ir.h, short_range) */
+    e->short_range = (uint8_t)(fe_packed_range_short(fld) != 0);
+    if (e->short_range)
+    {
+        /* PLANC-500 G works such a component in a register of the bytes its BITS take, not
+         * of the bytes of its type: a constant stored into (-128:128) (8 bits, a type of 2
+         * bytes) is BY3 := 200B, -129 into (-129:127) BY3 := 177B, -32769 into (-32769:0)
+         * (16 bits, 4 bytes) H3 := 77777B; (-1000:1000), 10 bits, H3 := 176030B (tests/oracle/dcl
+         * PKW01 listing lines 312, 320, 376, 400; PKR02 line 115). The value it holds,
+         * -2**(w-1) .. 2**(w-1) - 1, fits those bytes. */
+        e->size = fld->bit_width <= 8 ? 1 : fld->bit_width <= 16 ? 2 : 4;
+    }
     return e;
 }
 

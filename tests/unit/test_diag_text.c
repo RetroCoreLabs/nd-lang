@@ -28,6 +28,7 @@
 #include "ptest.h"
 #include "planc.h"
 #include "planc_lower.h"
+#include "emit_c.h"
 
 #include <dirent.h>
 #include <stdlib.h>
@@ -1294,10 +1295,9 @@ static void t_packed_by_bits_is_refused(void)
          "  take(v)\n", 1},
         {"TYPE r3 = RECORD PACKED\n  INTEGER RANGE (0:7) : a3\nENDRECORD\nr3 : v\n",
          "  5 =: v.a3\n  v.a3 + 1 =: m\n", 1},
-        /* a range the real compiler gives too few bits: no layout, refused (BUGS.md
-         * A19; probes PKW01, PKW02) */
-        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:1) : a9\nENDRECORD\nr9 : v\n",
-         "  1 =: v.a9\n", 0},
+        /* a range the real compiler gives too few bits, (-1:1): refused until 2026-12-19;
+         * now laid out and compiled with G's width and a warning (BUGS.md A19) - the case
+         * layout.packed_short_range_warns */
         {"TYPE c4 = ENUMERATION (red, green)\n"
          "TYPE r4 = RECORD PACKED\n  c4 : a4\nENDRECORD\nr4 : v\n",
          "  green =: v.a4\n", 1},
@@ -1328,6 +1328,81 @@ static void t_packed_by_bits_is_refused(void)
         CHECK(compiled == rows[i].compiles);
         CHECK(refused == !rows[i].compiles);
     }
+}
+
+/* BUGS.md A19 (owner 2026-12-19): a range with a negative bound in a RECORD PACKED whose
+ * values PLANC-500 G's width cannot all hold gets that width on the ND-500 and a WARNING of
+ * ours that says how many bits; the program compiles. The ND-100 (PLANC-100 F not measured
+ * for it) and the host back end refuse it by name. */
+static void t_packed_short_range_warns(void)
+{
+    static const char text[] =
+        "MODULE m\nTYPE r9 = RECORD PACKED\n  BOOLEAN : x9\n  INTEGER RANGE (-1:1) : a9\n"
+        "  BOOLEAN : z9\nENDRECORD\nTYPE r10 = RECORD PACKED\n"
+        "  INTEGER RANGE (-1000:1000) : a10\nENDRECORD\nr9 : v\nr10 : w\n"
+        "INTEGER ARRAY : stack(0:300)\nINTEGER : m\n"
+        "PROGRAM : main\n  INISTACK stack\n  1 =: v.a9\n  v.a9 =: m\n  5 =: w.a10\n"
+        "ENDROUTINE\nENDMODULE\n";
+    static const char right[] = /* (-2:1) fits its 2 bits: no warning */
+        "MODULE m\nTYPE r9 = RECORD PACKED\n  INTEGER RANGE (-2:1) : a9\nENDRECORD\nr9 : v\n"
+        "INTEGER ARRAY : stack(0:300)\nINTEGER : m\n"
+        "PROGRAM : main\n  INISTACK stack\n  1 =: v.a9\nENDROUTINE\nENDMODULE\n";
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *d;
+    const ir_unit *unit;
+    size_t n = 0;
+    size_t i;
+    int warned_1 = 0;
+    int warned_10 = 0;
+    size_t front = 99;
+    int compiled = -1;
+    const char *why = NULL;
+    char *c;
+
+    /* ND-500 layout: two warnings, one per range, on the line of the range; compiled */
+    memset(&opt, 0, sizeof opt);
+    src = planc_source_from_buffer("T", text, strlen(text));
+    res = planc_analyse(src, &opt);
+    d = planc_diagnostics(res, &n);
+    for (i = 0; i < n; i++)
+    {
+        if (n != 2)
+        {
+            printf("    [%u] line %u: %s\n", (unsigned)d[i].severity, (unsigned)d[i].line,
+                   d[i].text);
+        }
+        if (d[i].id == PLANC_D_PACKED_RANGE_SHORT && d[i].severity == PLANC_SEV_WARNING &&
+            !d[i].from_compiler)
+        {
+            warned_1 += d[i].line == 4 && strstr(d[i].text, "(-1:1)") &&
+                        strstr(d[i].text, " 1 bit") && strstr(d[i].text, "PLANC-500");
+            warned_10 += d[i].line == 8 && strstr(d[i].text, "(-1000:1000)") &&
+                         strstr(d[i].text, " 10 bits");
+        }
+    }
+    CHECK(n == 2);
+    CHECK(warned_1 == 1);
+    CHECK(warned_10 == 1);
+    unit = planc_lower(res);
+    CHECK(unit != NULL);
+    /* the host back end: refused by name */
+    c = unit ? c_emit(unit, NULL, &why) : NULL;
+    CHECK(c == NULL);
+    CHECK(why != NULL && strstr(why, "range") != NULL);
+    free(c);
+    planc_free(res);
+    planc_source_free(src);
+
+    /* a range its bits hold: no message */
+    CHECK(!compile_says(right, 0, "bit", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+
+    /* ND-100: refused, no layout */
+    CHECK(!compile_says(text, 100, "PLANC-500", &front, &compiled));
+    CHECK(compiled == 0);
 }
 
 /* BUGS.md A20 and A19 on the ND-100 (owner 2026-12-04: the real compiler's width and read
@@ -1659,6 +1734,7 @@ static void t_only_the_table_writes_texts(void)
 
 const ptest_case diag_text_cases[] = {
     {"layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused},
+    {"layout.packed_short_range_warns", t_packed_short_range_warns},
     {"layout.packed_nd100_int1_and_signed_ranges", t_packed_nd100_int1_and_signed_ranges},
     {"include.one_name_mapping_keeps_the_user", t_include_names},
     {"include.without_eof_ends_the_source", t_include_without_eof_ends_the_source},

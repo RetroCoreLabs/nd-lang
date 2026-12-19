@@ -7961,7 +7961,8 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
         place->holds_ptr = 1;
     }
     if (value->kind == IRX_CONST && place->size < 4 && !place->real && !place->is_bool &&
-        place->kind != IRX_BIT && place->kind != IRX_BITFIELD && place->kind != IRX_BITELEM)
+        place->kind != IRX_BIT && (place->kind != IRX_BITFIELD || place->short_range) &&
+        place->kind != IRX_BITELEM)
     {
         /*
          * A LITERAL STORED INTO A BYTE OR HALFWORD IS CUT AT COMPILE TIME
@@ -7979,7 +7980,11 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
          *   stored (RM 6146).
          * Not measured: a cut literal whose bits read with sign are small (511 into an
          *   INTEGER1); it is written here as the place's type reads it.
-         * Not here: a component of some bits (PKU08 hands on the uncut register).
+         * Not here: a component of some bits (PKU08 hands on the uncut register) - except
+         *   a range with a negative bound in fewer bits than it needs (ir.h, short_range;
+         *   BUGS.md A19), whose place has the bytes of its bits: PLANC-500 G cuts the
+         *   literal to them, -129 into (-129:127) is BY3 := 177B, -32769 into (-32769:0)
+         *   H3 := 77777B (tests/oracle/dcl PKR02 line 115, PKW01 line 376).
          */
         if (place->size == 1 && !(value->value >= -128 && value->value <= 255))
         {

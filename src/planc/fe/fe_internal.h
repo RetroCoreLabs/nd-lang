@@ -788,6 +788,16 @@ int fe_layout_kind(const fe_type *t, layout_kind *k);
 int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint32_t *byte,
                    uint32_t *bit);
 
+/**
+ * @brief Tells whether a component of a RECORD PACKED is a range with a negative bound
+ *        that its bits cannot all hold - the width PLANC-500 G gives it (BUGS.md A19,
+ *        pack_width_integer in layout.inc).
+ *
+ * @param f The component, laid out.
+ * @return Its width in bits when the range does not fit them; 0 otherwise.
+ */
+int fe_packed_range_short(const fe_sym *f);
+
 /* planc_lower (planc_lower.h) is the next phase; only the compiler driver runs it. */
 
 #endif /* FE_INTERNAL_H */

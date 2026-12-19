@@ -508,6 +508,13 @@ static const planc_message table[] = {
      "an INLINE routine cannot be invoked inside the body of an INLINE routine",
      "",
      ""},
+    {PLANC_D_PACKED_RANGE_SHORT, "PLANC093", "(ours)",
+     "A range with a negative bound in a RECORD PACKED gets the bits the real PLANC-500 "
+     "compiler gives it, and those bits cannot hold every value of the range: such a value "
+     "reads back as another one.",
+     "this range does not fit the bits the real compiler gives it",
+     "",
+     "use a range the bits can hold, for example (-2:1) in place of (-1:1)"},
 };
 
 const planc_message *planc_messages(size_t *count)

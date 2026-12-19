@@ -2266,6 +2266,62 @@ static int record_list(parser *p)
     return 0;
 }
 
+/*
+ * A WARNING FOR EACH RANGE OF A RECORD PACKED THAT ITS BITS CANNOT HOLD (ND-500)
+ *
+ * Rule: after the record is laid out, each of its own components (not those of the base
+ *   record of a variant, warned at that record) that is a range with a negative bound in
+ *   fewer bits than its values need gets a warning of ours on its name: which range, how
+ *   many bits, and which values the bits hold.
+ * Why: the owner's decision of 2026-12-19 (BUGS.md A19): such a range gets PLANC-500 G's
+ *   width bit for bit (pack_width_integer in layout.inc) and the programmer is told; G
+ *   itself says nothing (tests/oracle/dcl PKW01.diag, PKR02.diag: 0 DIAGNOSTICS).
+ */
+static void warn_short_ranges(parser *p, const fe_type *t, const fe_type *base)
+{
+    const fe_sym *f = t->fields;
+    const fe_sym *b;
+    char text[200];
+
+    if (base && base->kind == TY_RECORD)
+    {
+        for (b = base->fields; b && f; b = b->next)
+        {
+            f = f->next;
+        }
+    }
+    for (; f; f = f->next)
+    {
+        int w = fe_packed_range_short(f);
+        const fe_symrec *r = f->decl_id ? &p->res->symrecs[f->decl_id - 1] : NULL;
+        const planc_token *at = NULL;
+        size_t i;
+        if (!w || !r)
+        {
+            continue;
+        }
+        for (i = 0; i < p->res->ntokens; i++)
+        {
+            if (p->res->tokens[i].offset == r->info.name_offset &&
+                p->res->tokens[i].file == r->info.file)
+            {
+                at = &p->res->tokens[i];
+                break;
+            }
+        }
+        if (!at)
+        {
+            continue;
+        }
+        snprintf(text, sizeof text,
+                 "the range (%ld:%ld) does not fit the %d bit%s the real PLANC-500 compiler "
+                 "gives it in a RECORD PACKED: only %ld to %ld read back as stored",
+                 (long)f->type->lo, (long)f->type->hi, w, w == 1 ? "" : "s",
+                 -(1L << (w - 1)), (1L << (w - 1)) - 1);
+        fe_diag(p->res, PLANC_SEV_WARNING, PLANC_D_PACKED_RANGE_SHORT, 0, at, text);
+    }
+}
+
 /* RECORD [PACKED|READ|WRITE]... components ENDRECORD (RM 5163, 5422; in place: probe DCL13) */
 static fe_type *record_body_read(parser *p, fe_type *base, fe_type *self)
 {
@@ -2318,6 +2374,7 @@ static fe_type *record_body_read(parser *p, fe_type *base, fe_type *self)
         p->shadow.state = saved_state; /* 08008829 */
         record_make_fields(p, t, base);
         layout_record(p->lay, t);
+        warn_short_ranges(p, t, base);
         p->sc = outer;
         return t;
     }
@@ -2351,6 +2408,7 @@ static fe_type *record_body_read(parser *p, fe_type *base, fe_type *self)
     p->shadow.state = saved_state; /* 08008829 */
     record_make_fields(p, t, base);
     layout_record(p->lay, t);
+    warn_short_ranges(p, t, base);
     p->sc = outer;
     return t;
 }

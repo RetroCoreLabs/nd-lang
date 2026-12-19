@@ -459,15 +459,33 @@ static int pack_width_integer(const target_layout *L, const fe_type *t)
      *   PKN4 and PKN8 - (-1:2) 3 bits, (-100:128) 9 bits, read from the bytes of
      *   the BOOLEAN behind (40; 32 32), the lowest and highest value read back as
      *   stored: the same rule.
-     * Limit: the ranges the real compiler gives too FEW bits stay refused (BUGS.md
-     *   A19, the owner's decision).
+     * Limit: see the next comment for the ranges the real compiler gives too FEW bits.
      */
     if (t->lo < 0 && t->hi > 0 &&
         bits_to_hold((uint32_t)t->hi) > bits_to_hold(0u - (uint32_t)t->lo))
     {
         w = bits_to_hold((uint32_t)t->hi) + 1;
     }
-    if (t->lo < 0)
+    /*
+     * A RANGE WITH A NEGATIVE BOUND THAT THE REAL COMPILER GIVES TOO FEW BITS (ND-500)
+     *
+     * Rule: otherwise the width is the binary digits of L = -lowest (the larger of |lo| and
+     *   |hi|, computed above), with no bit added for the sign, also when those bits cannot
+     *   hold every value: (-1:1) 1 bit, (-3:3) 2, (-7:7) 3, (-129:127) 8, (-1000:1000) 10.
+     *   The component is read with the sign of its top bit, so a value outside
+     *   -2**(w-1) .. 2**(w-1) - 1 reads back as another one (1 into (-1:1) reads -1).
+     * Why: the owner's decision of 2026-12-19 (BUGS.md A19): copy PLANC-500 G bit for bit,
+     *   so the record lies as real code and files have it; the parser gives a warning of
+     *   ours for each such range (fe_packed_range_short, PLANC_D_PACKED_RANGE_SHORT).
+     * Evidence: tests/oracle/dcl PKW01, PKW02, PKR02 - the bit number of the BOOLEAN behind
+     *   each range in G's PUTBI, and the values read back (section 9 of
+     *   docs/measurements/packed-2026-10-13.md; G's operands decoded from the object bytes
+     *   in docs/measurements/a19-packed-range-width-2026-12-19.md).
+     * Limit: the ND-100 keeps refusing them (PLANC-100 F not measured for such ranges; the
+     *   PKN4 (-1:1) case stays refused); the host back end refuses a use of such a
+     *   component by name (IRX_BITFIELD short_range, ir.h).
+     */
+    if (t->lo < 0 && L->machine == 100)
     {
         /* the bits must hold the range as a number with sign */
         int64_t low = -((int64_t)1 << (w - 1));
@@ -482,6 +500,24 @@ static int pack_width_integer(const target_layout *L, const fe_type *t)
         return -1;
     }
     return w;
+}
+
+int fe_packed_range_short(const fe_sym *f)
+{
+    const fe_type *t = f ? f->type : NULL;
+    int64_t low;
+    int64_t high;
+    int w;
+
+    if (!t || t->kind != TY_INTEGER || !t->has_range || !t->range_known || t->lo >= 0 ||
+        f->bit_width == 0)
+    {
+        return 0;
+    }
+    w = (int)f->bit_width;
+    low = -((int64_t)1 << (w - 1));
+    high = ((int64_t)1 << (w - 1)) - 1;
+    return t->lo < low || t->hi > high ? w : 0;
 }
 
 /*
@@ -502,12 +538,12 @@ static int pack_width_integer(const target_layout *L, const fe_type *t)
  *   PKL1 for the ND-100 (ranges (0:7), (-8:7), (0:4095), BYTE, an enumeration of three,
  *   INTEGER1, INTEGER, INTEGER4), PKN4 and PKN8 (negative lowest values).
  * Limit - returns -1, the record then has no size and the compile is REFUSED (BUGS.md A2):
- *   - a range with a negative bound that the real compiler's bits cannot hold: it gives
- *     (-1:1) ONE bit, (-129:127) 8 and (-3:-2) 2, so 1 reads back as -1 and -129 as 127
- *     (PKR02). The manual wants the value kept, the real bytes say otherwise; neither is
- *     built (BUGS.md A19). A range whose highest value has more binary digits than the
- *     size of its lowest one is NOT of this kind: the real compiler adds a sign bit and
- *     holds it right - built, the comment in the function;
+ *   - ON THE ND-100 a range with a negative bound that the real compiler's bits cannot
+ *     hold. On the ND-500 such a range gets PLANC-500 G's width since 2026-12-19 ((-1:1)
+ *     ONE bit, (-129:127) 8, (-3:-2) 2, so 1 reads back as -1 and -129 as 127, PKR02) and
+ *     a warning (BUGS.md A19, the comment in pack_width_integer). A range whose highest
+ *     value has more binary digits than the size of its lowest one is NOT of this kind:
+ *     the real compiler adds a sign bit and holds it right;
  *   - a range of 21 to 31 bits on the ND-500 and of 17 to 31 bits on the ND-100, a range
  *     that holds only 0, an enumeration of one value or of more than 128, a pointer on
  *     the ND-100, an array pointer, a set, REAL: not measured.

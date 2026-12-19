@@ -326,6 +326,65 @@ static void t_packed_components_nd500(void)
     check_components("oracle", "dcl/PKR04", 500, w4, sizeof w4 / sizeof w4[0], NULL, 0);
 }
 
+/* ND-500, BUGS.md A19 (owner 2026-12-19: copy PLANC-500 G's width): every range with a
+ * negative bound of tests/oracle/dcl PKW01 and PKW02, one record "BOOLEAN aNN, range bNN,
+ * BOOLEAN cNN" each, gets the width of the measured table (section 9 of
+ * docs/measurements/packed-2026-10-13.md, read from G's bit numbers) - also the ranges whose
+ * values those bits cannot all hold ((-1:1) 1 bit, (-1000:1000) 10). aNN is bit 37B, bNN the
+ * w bits under it, cNN the bit under those. */
+static void t_packed_short_ranges_nd500(void)
+{
+    /* the widths of b00, b01 ... in the order of the probe's records */
+    static const unsigned w01[] = {1, 1, 2, 2, 2, 2, 3, 3, 3,  3,  4, 4,  4, 7, 8,
+                                   8, 8, 8, 8, 9, 9, 9, 16, 16, 2, 3, 10, 11, 3, 5};
+    static const unsigned w02[] = {3, 4, 4, 5, 2, 4, 4, 4, 4,  5,  3,
+                                   5, 8, 9, 7, 9, 9, 10, 16, 17, 3, 3};
+    const unsigned *ws[2] = {w01, w02};
+    size_t ns[2] = {sizeof w01 / sizeof w01[0], sizeof w02 / sizeof w02[0]};
+    const char *probes[2] = {"dcl/PKW01", "dcl/PKW02"};
+    static char names[3 * 30][2][8];
+    want_component w[3 * 30];
+    size_t k;
+    size_t i;
+
+    for (k = 0; k < 2; k++)
+    {
+        size_t n = 0;
+        for (i = 0; i < ns[k]; i++)
+        {
+            unsigned width = ws[k][i];
+            snprintf(names[n][0], sizeof names[n][0], "R%02u", (unsigned)i);
+            snprintf(names[n][1], sizeof names[n][1], "A%02u", (unsigned)i);
+            w[n].data = names[n][0];
+            w[n].component = names[n][1];
+            w[n].offset = 0;
+            w[n].size = 4;
+            w[n].bit_first = 037;
+            w[n].bit_width = 1;
+            n++;
+            snprintf(names[n][0], sizeof names[n][0], "R%02u", (unsigned)i);
+            snprintf(names[n][1], sizeof names[n][1], "B%02u", (unsigned)i);
+            w[n].data = names[n][0];
+            w[n].component = names[n][1];
+            w[n].offset = 0;
+            w[n].size = 4;
+            w[n].bit_first = 037 - width;
+            w[n].bit_width = width;
+            n++;
+            snprintf(names[n][0], sizeof names[n][0], "R%02u", (unsigned)i);
+            snprintf(names[n][1], sizeof names[n][1], "C%02u", (unsigned)i);
+            w[n].data = names[n][0];
+            w[n].component = names[n][1];
+            w[n].offset = 0;
+            w[n].size = 4;
+            w[n].bit_first = 036 - width;
+            w[n].bit_width = 1;
+            n++;
+        }
+        check_components("oracle", probes[k], 500, w, n, NULL, 0);
+    }
+}
+
 /* ND-500, tests/oracle/be PKA01 (section 7): TRUE into pa(3) and pa(15) of (0:15) printed
  * the bytes 16 and 1; into pb(1), pb(7), pb(16) of (1:16) 65, 0, 128; into pd(-8), pd(-1),
  * pd(7) of (-8:7) 129 and 1. */
@@ -553,6 +612,7 @@ const ptest_case layout_cases[] = {
     {"layout.packed_nd100", t_packed_nd100},
     {"layout.packed_signed_ranges_nd100", t_packed_signed_ranges_nd100},
     {"layout.packed_components_nd500", t_packed_components_nd500},
+    {"layout.packed_short_ranges_nd500", t_packed_short_ranges_nd500},
     {"layout.packed_elements_nd500", t_packed_elements_nd500},
     {"layout.packed_equivalence_nd500", t_packed_equivalence_nd500},
     {"layout.packed_components_and_elements_nd100", t_packed_components_nd100},

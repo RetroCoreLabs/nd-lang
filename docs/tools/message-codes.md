@@ -74,7 +74,7 @@ forms. Limits: a `;` inside `'...'` is not counted as a statement end, and other
 or string forms are not looked at; in the compiler, a message in an included file is
 taken as part 0 of its line.
 
-91 codes.
+92 codes.
 
 | Code | Shown | Real text | ND-100 text | Modern text | Empty word | Help | Long help |
 |---|---|---|---|---|---|---|---|
@@ -169,3 +169,4 @@ taken as part 0 of its line.
 | PLANC090 | C1038 | `CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT "<name>"` |  | '&lt;name&gt;' has another type, or is no data-element, in the module around it | an imported name has another type in the module around it |  | An inner module imports a name that the module around it has with another type, or as something that is no data-element. |
 | PLANC091 | C1039 | `ILLEGAL COMMAND IN DEBUG-MODE` |  | $MODULE-LIBRARY-MODE after $DEBUG-MODE ON is not carried out |  |  | $MODULE-LIBRARY-MODE after $DEBUG-MODE ON: PLANC-500 G does not carry the command out. |
 | PLANC092 | C1040 | `ILLEGAL INLINE INVOCATION` |  | an INLINE routine cannot be invoked inside the body of an INLINE routine |  |  | An INLINE routine is invoked inside the body of an INLINE routine; the body of an INLINE routine may not invoke one. |
+| PLANC093 | F1041 | `(ours)` |  | this range does not fit the bits the real compiler gives it |  | use a range the bits can hold, for example (-2:1) in place of (-1:1) | A range with a negative bound in a RECORD PACKED gets the bits the real PLANC-500 compiler gives it, and those bits cannot hold every value of the range: such a value reads back as another one. |

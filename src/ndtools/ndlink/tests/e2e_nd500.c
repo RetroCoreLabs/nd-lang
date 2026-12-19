@@ -960,6 +960,13 @@ static const program programs[] = {
      * card R2: ours copies the real compiler and prints 13 and 300 as the real program
      * does, where the manual gives 5 and 4 (docs/be-nd500/byte-differences.md 27). */
     P("dcl/PKW03"),
+    /* ranges with a negative bound in the fewer bits PLANC-500 G gives them (BUGS.md A19,
+     * owner 2026-12-19: copy G's width): the real program prints -1 after storing 1 into
+     * (-1:1), 24 after storing -1000 into (-1000:1000), and so does ours */
+    P("dcl/PKW01"),
+    P("dcl/PKW02"),
+    P("dcl/PKR02"),
+    P("dcl/PKD01"),
     P("be/PKU06"),
     P("be/PKU07"),
     P("be/PKU08"),

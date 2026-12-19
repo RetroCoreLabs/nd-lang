@@ -9,6 +9,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | ND-500: a range with a negative bound in a RECORD PACKED gets G's width with a warning (BUGS.md A19); PKW01, PKW02, PKR02, PKD01 equal G's objects - row 22, ranges part of row 23 |
 | 2026-12-19 | ND-500: IN with an array and with a row of an array of arrays (K4P162, K4P165) - rows 3, 5 |
 | 2026-12-19 | 52 new real goldens on tests/bytes/MATCH; the domain header byte explained (the linker's link lock from the clock, docs/measurements/domain-header-byte-2026-12-19.md) |
 | 2026-12-19 | BUGS.md A19 re-analysed from G's bytes: G really gives (-1:1) one bit (docs/measurements/a19-packed-range-width-2026-12-19.md); owner: copy G's width |
@@ -119,8 +120,8 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [ ] 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 |
 | [ ] 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 |
 | [X] 21 | ERRCODE outside ON...ENDON; a store into ERRCODE | QF19, QJ11; QE56 |
-| [_] 22 | SIZE of a type name / record | MD06, PKD01 (PKD01 waits for A19) |
-| [ ] 23 | Packed layouts not measured | PKW01, PKW02, PKR02; PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |
+| [X] 22 | SIZE of a type name / record | MD06, PKD01 |
+| [_] 23 | Packed layouts not measured | PKW01, PKW02, PKR02 (built 2026-12-19); PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |
 | [ ] 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 |
 | [ ] 25 | INLINE routine with another heading word | QH05, QH06 |
 | [ ] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14 |
