@@ -1,0 +1,156 @@
+% MFULL - ND-100 probe: 50B OpenFile creating a new file when every entry of the user's object blocks is used
+% (BRF-LINKER's PROGRAM-FILE "NAME" does 50B of a quoted name, T 2, type PROG). Run on a pack where SYSTEM holds
+% 256 files in its one block (lane2-commands/MFUL1.cmds). Per row: the letter, then " N" (P+1) and A, or " S" and the
+% file number, then 43B CLOSE of it. a-g "NQA".."NQG":DATA, new, with T 0, 1, 2, 3, 4, 5, 11B; h "PNQH":PROG T 2
+% (the linker's form); i NOSUCHQ:DATA T 2 unquoted, not there; j SINTRAN:DATA T 1 and k "SINTRAN":DATA T 2, both there.
+% docs/measurements/50b-create-block-full-2026-12-19.md
+START,  LDA     (TAB
+        STA     TP
+LP,     LDA I   TP
+        JAZ     FIN
+        STA     CH
+        JPL I   (NL
+        LDA     CH
+        JPL I   (OUT
+        MIN     TP
+        LDA I   TP
+        STA     NM
+        MIN     TP
+        LDA I   TP
+        STA     TY
+        MIN     TP
+        LDA I   TP
+        STA     CD
+        MIN     TP
+        LDX     NM
+        LDA     TY
+        LDT     CD
+        MON     50
+        JMP     NO
+        STA     RA
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDT     RA
+        MON     43
+        JMP     *+1
+        JMP     LP
+NO,     STA     RA
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JMP     LP
+FIN,    JPL I   (NL
+        MON     0
+TP,     0
+CH,     0
+NM,     0
+TY,     0
+CD,     0
+RA,     0
+)FILL
+TAB,    141
+        NA
+        TD
+        0
+        142
+        NB
+        TD
+        1
+        143
+        NC
+        TD
+        2
+        144
+        ND
+        TD
+        3
+        145
+        NE
+        TD
+        4
+        146
+        NF
+        TD
+        5
+        147
+        NG
+        TD
+        11
+        150
+        NH
+        TPR
+        2
+        151
+        NI
+        TD
+        2
+        152
+        NJ
+        TD
+        1
+        153
+        NK
+        TD
+        2
+        0
+NA,     '"NQA"'''
+NB,     '"NQB"'''
+NC,     '"NQC"'''
+ND,     '"NQD"'''
+NE,     '"NQE"'''
+NF,     '"NQF"'''
+NG,     '"NQG"'''
+NH,     '"PNQH"'''
+NI,     'NOSUCHQ'''
+NJ,     'SINTRAN'''
+NK,     '"SINTRAN"'''
+TD,     'DATA'''
+TPR,    'PROG'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
