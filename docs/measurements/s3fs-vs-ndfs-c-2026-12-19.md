@@ -302,3 +302,22 @@ Command files `tools/image/lane2-commands/S3SY1.cmds` (as owner S3A: `SET-FILE-A
 
 So SYSTEM gets the public group like anyone else who is not the owner or a friend. An access layer for ndfs must
 not give SYSTEM a bypass.
+
+## Lane-2 runs S3FN1-S3FN2: the file number of a file behind an empty block (2026-12-20)
+
+Asked by the test-system lane. Command files `tools/image/lane2-commands/S3FN1.cmds` (as SYSTEM:
+`GIVE-OBJECT-BLOCKS S3G,2`) and `S3FN2.cmds` (as S3G, a user added with ndtool to a private copy): create F000-F512
+(256 files fill block 0, 256 fill block 1, F512 is the first file of block 2), delete F256-F511 (all of block 1),
+then list. No create or delete gave an error.
+
+| Command | Answer |
+|---|---|
+| LIST-FILES F512,TERMINAL before the deletes | FILE 512 : (PACK-ONE:S3G)F512:DATA;1 |
+| LIST-FILES F512,TERMINAL after the deletes | FILE 512 : (PACK-ONE:S3G)F512:DATA;1 |
+| LIST-FILES F255,TERMINAL | FILE 255 : (PACK-ONE:S3G)F255:DATA;1 |
+| FILE-STATISTICS F512:DATA,TERMINAL | FILE 512 : (PACK-ONE:S3G)F512:DATA;1, public READ, friend READ WRITE APPEND, own all |
+
+So the file number is block * 256 + entry, the block from the file's place (block 2 stays 512 with block 1 empty),
+not the rank of the block among the user's used blocks (which would give 256). This matches ROBJE's fixed page
+formula (block*2048 + user*8 + entry/32). Whether the printer takes the block from the place or from entry word
+16B bits 15-12 is not shown, as both are 2 here.
