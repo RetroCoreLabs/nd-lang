@@ -266,6 +266,24 @@ What was built from TQ2 and TQ3 (ndmonlib `c5f83a7`):
 - the @ prompt commands SET, INTV, CLADJ and PRIOR, and ABORT of a queued program;
 - open cases in ndmonlib `docs/BUGS.md` M171. The MON calls themselves are still stubs.
 
+### 4e. The time calls from an RT program (run TQ4, 2026-12-19): the probe crashed
+
+How it was run:
+- `tools/image/lane2-commands/TQ4.cmds` loads TQA, TQB and `tools/image/nd100-probes/TQC.MAC` as RT
+  programs (TQC on segment 137B, priority 40B) and gives `RT TQC`.
+
+What happened:
+- TQC wrote its first marker `1`, after its two 151B calls.
+- Then SINTRAN stopped it: `ERROR 15B:15B ... TQC.661B, Page fault for non-demand, Page number 102B`.
+  LIST-RT-DESCRIPTION TQC afterwards showed P 000661, X 142440, T 3, A 034216, D 50, L 040471.
+- 661B lies past the end of TQC's code and data. So the program went wild after the first marker:
+  in or after the first MON 101B, or in the marker routine's return. Which one is NOT VALIDATED.
+- TQB was never started.
+- CLADJ 60,2 moved DATCL from 09.37.56 to 09.39.01, as in TQ2.
+
+Nothing about the time calls was learnt from this run. Next step: trace TQC on lane 2 (nd100x's
+breakpoint on 661B, or a marker after each MON) before any MON 101B-110B is built from it.
+
 ### 4c. Where ndmonlib's queue, and separate CPUs, could differ from SINTRAN
 
 Ronny's decision (2026-12-19): one time queue in ndmonlib, only for waking, stepped by sintranx's
