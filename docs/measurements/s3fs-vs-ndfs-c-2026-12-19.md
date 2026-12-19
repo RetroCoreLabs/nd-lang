@@ -68,7 +68,7 @@ S3FS: one body at 050637B with three doors, and TPAGF 051025B. ndfs-c: `src/bit_
 | 11 | Page out of range | page must be below the disc size from `GSIZE` and have the top two bits of the high word clear, else error 100B (050653B-050673B) | `block_id >= total_pages` refused with `NDFS_ERR_OUT_OF_RANGE` | Same idea. ndfs-c's limit is its own bitmap size, SINTRAN's is `GSIZE` (not read yet). |
 | 12 | Marking a page that is already in that state | not checked: the bit is simply written | not checked either | Same. Neither catches a double free. |
 | 13 | Clearing a freed page | `RLPAG` writes 1024 zero words over the page before freeing it when bit 3 of the resident cell `EXSEC` (004266B) is set; `XRLPA` never does (050674B-050715B) | never | ndfs-c lacks the option. What sets `EXSEC` bit 3 is NOT VALIDATED. |
-| 14 | Free-page count | not changed by `ALPAG`/`RLPAG` themselves; their callers keep it: `WUSER` lowers directory field 23B-24B by every page it takes and raises it by every page it gives back, then calls `WDIRE` (053512B-053526B, 053632B-053640B) | ``master_block.c`` reads and writes ``ext_pages_available`` (with the master-block checksum) | Correction of the round-2 row: SINTRAN DOES keep a count, in the directory table. Whether field 23B is what `WDIRE` writes to the master block's pages-available word is NOT VALIDATED until `WDIRE` is read; then ndfs-c's updating of ``ext_pages_available`` on every page taken or given back must be compared. |
+| 14 | Unreserved-pages count (master block words 16B-17B = directory field 23B-24B; round 4: it is a quota pool, not a free count, see rows 28-30) | not changed by `ALPAG`/`RLPAG` themselves; their callers keep it: `WUSER` lowers directory field 23B-24B by every page it takes and raises it by every page it gives back, then calls `WDIRE` (053512B-053526B, 053632B-053640B) | ``master_block.c`` reads and writes ``ext_pages_available`` (with the master-block checksum) | Correction of the round-2 row: SINTRAN DOES keep a count, in the directory table. Whether field 23B is what `WDIRE` writes to the master block's pages-available word is NOT VALIDATED until `WDIRE` is read; then ndfs-c's updating of ``ext_pages_available`` on every page taken or given back must be compared. |
 
 ## Taking a free page (RSPAG, TESTB, TESTP)
 
@@ -108,6 +108,48 @@ S3FS: `CROBJ` 063726B (name checks, then `COBJE`), `COBJE` 061502B (picks and fi
 | 43245B (sub-index), 43244B as a page | still in use | the object file stays sub-indexed |
 
 So **DELETE-FILE itself gives back the object-file page when its last entry goes**, before any TAKE. That is the rule read in `WUSER` for user-file pages (053622B-053654B: no entry in use in the page -> `RLPAG`, index slot cleared), and `WOBJE` calls the same routines. It also explains OBG6: TAKE found no pages for block 1 (`FINDX` answered 
-one), so it allowed the TAKE. (Assumed, not checked: that the bit file starts at page 44044B on this pack; the word and bit agree with page 43246B under that start, and no other bit-file word changed.)
+one), so it allowed the TAKE. The bit file starts at page 44044B on this pack: master block words 14B-15B = 000000 044044 (read on the OBG7 image, round 4). The code that does it is WOBJE (055750B) step 5, read in round 4.
 
 For ndfs-c: deleting the last file of an object-file page must take the page out of the object file's index and give it back to the bit file, and leave the index and sub-index pages in place.
+
+## Round 4: writing an object entry back (WOBJE 055750B, CUSED 055206B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 27 | The first entry in an empty object-file page takes a page (`RSPAG`), writes it as 1024 zeros, puts it in the object file's index (`WINDX`) and charges it to the owning user: `CUSED` +1 on user entry words 20B-21B (bytes 32-35), refused with error 75B if that goes over words 16B-17B (bytes 28-31). WOBJE 056033B-056100B, CUSED 055216B-055240B | `src/filesystem.c` near line 1360: takes a free page, zeroes it, links it, `pages_used++` for the owner. No check against `pages_reserved` there | Same, except the quota check: SINTRAN refuses (75B) when the page would go over the user's reserved pages. NOT VALIDATED whether ndfs-c checks it elsewhere. |
+| 28 | Unreserved pages (master block words 16B-17B = directory field 23B) is lowered by the index pages `WINDX` took, not by the object page itself, and only when `WINDX` took some (056101B). Lane 2: OBG8 -> OBG7 went 4986 -> 4984 (index page + sub-index page; the object page not counted) | `persist_master_block` (`src/filesystem.c` near line 1995) recomputes it as capacity - bit-file pages - 4 - sum of reserved pages. That does not change when index or sub-index pages are added | **Differs.** After ndfs-c adds a page to the object file's index structure, the unreserved count will not match SINTRAN's |
+| 29 | When the last entry in an object-file page is cleared: `RLPAG` gives the page back, `CUSED` -1 for the owner, the index slot is cleared (`WINDX`). Unreserved pages is not touched; the index and sub-index pages stay. WOBJE 056215B-056250B; lane 2 OBG9 and OBG6 (4984 unchanged) | NOT VALIDATED: not yet looked up in ndfs-c's delete path | Open |
+| 30 | User-file pages (WUSER): the take lowers unreserved pages by the page + index pages (`AAT 1` 053516B), the give-back raises it by one. They are not charged to any user | same recomputation as row 28 | Differs, as row 28 |
+
+## Round 4: growing a file's index (WINDX 052501B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 31 | A new index page linked into a sub-index page gets an **indexed** pointer (bit 14 set: `040000 xxxxxx`). WINDX 052725B-052727B (`BSET ONE 160`). Disc: OBG7 sub-index page 43245B, slot 4 = `040000 043244` | `src/filesystem.c` line 1346 (object file): `newp.type = NDFS_PTR_CONTIGUOUS` (type 0), so `000000 xxxxxx` | **Differs.** The same at line 1664 for a data file's sub-index; whether SINTRAN grows data files with WINDX too is NOT VALIDATED |
+| 32 | Indexed -> sub-indexed when a page of 512 or more is written: old index pointer kept as it is in slot 0 (`040000 044374` on disc) | line 1306-1313: slot 0 = old index block, type indexed | Same |
+| 33 | A file with no pages gets an index page if the first page written is below 512, a sub-index page if not. WINDX 052545B-052562B | NOT VALIDATED: not looked up | Open |
+| 34 | Index and sub-index pages are never given back when their pointers are cleared (WINDX writes zeros, frees nothing) | NOT VALIDATED: not looked up | Open |
+
+## Round 4: reading a file's index (RINDX 051453B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 35 | Contiguous file: page n = start + n, with no check against the file's length (051517B-051544B) | NOT VALIDATED: not looked up | Open |
+| 36 | Indexed file: pages 512 and up read as pointer 0, not an error (051571B-051606B). Sub-indexed: a missing index page reads as eight 0 pointers (051723B-051744B) | NOT VALIDATED: not looked up | Open |
+| 37 | First page 2^24 or more: error 22B (051474B-051500B) | NOT VALIDATED | Open |
+
+## Round 4: giving back a file's pages (DLPAG 060151B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 38 | Gives back the pages of an indexed or sub-indexed file from page K on, 8 at a time, writing zeros into the index for each. With K = 0 the index pages and the top (index or sub-index) page go too. A contiguous file: DLPAG gives back nothing (060176B-060204B), so the contiguous case is handled somewhere else, NOT VALIDATED where | NOT VALIDATED: ndfs-c's delete and truncate not looked up yet | Open |
+| 39 | DLPAG changes neither the unreserved-pages count nor the user's pages-in-use; the caller does | as row 28 | Open |
+
+## Round 4: new versions of a file (CNEWV 063313B / CHIGV 063315B, CRNEW 064410B outline)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 40 | A new version takes the lowest free entry of the **same user in the same object block** as the existing version (searches e = 0..255 there only); all used = error 345B. CHIGV 063327B-063357B | ndfs-c only makes entries whose next/prev point to themselves (`src/filesystem.c` lines 1815-1816, 2774-2775); it has no way to add a version | **Missing** in ndfs-c |
+| 41 | The version list is linear, each end pointing to itself (entry words 13B next, 14B previous). CNEWV puts the new one after the old, CHIGV before; the neighbour on the other side is re-pointed. CHIGV 063416B-063513B | fields read and written (`object_entry.c` offsets 22 and 24), never linked | **Missing** |
+| 42 | The new version copies the name, entry words 11B-12B, the access word and the block number (word 16B AND 170000B) from the old one; dates new; words 34B-35B = -1. CHIGV 063534B-063621B | - | Missing (as row 40) |
+| 43 | If `WOBJE` refuses the new entry with 75B (the user is over the page limit), the links are put back. CHIGV 063636B-063706B | - | Missing (as row 40) |
