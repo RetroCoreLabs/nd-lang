@@ -162,3 +162,12 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 | 45 | Over the user's page limit (75B) while writing: the new page is given back and the write is refused with 75B (075601B-075632B) | NOT VALIDATED: not looked up | Open |
 | 46 | Reading a page that does not exist: GPREA gives error 22B; GPCOP gives 22B plus the distance to the next page that exists (copying skips holes) | NOT VALIDATED: not looked up | Open |
 | 47 | DFPAG gives back one page of an open file: pointer cleared, page count (open-file block words 23B-24B) and the user's pages-in-use lowered by one (075151B-075202B) | NOT VALIDATED: not looked up | Open |
+
+## Round 5: taking a data page (GPAGE 076205B) and finding a file by name (GOBJI 056326B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 48 | A new data page is charged to the owner (`CUSED` +1, over the limit = 75B) **before** `RSPAG` takes it; the file's page count (open-file block words 23B-24B) + 1; unreserved pages not touched. GPAGE 076662B-076721B | data pages added to `pages_used` (lines 1826-1827) | Same in effect. ndfs-c does not check the limit (row 27) |
+| 49 | If `RSPAG` fails after the charge, GPAGE returns the error without taking the +1 back (076675B). NOT VALIDATED whether a caller does | - | Open |
+| 50 | Writing needs the open-file block's word 7 bit 2 (by its use: opened for writing), else error 120B | - | Open (ndfs-c has no open files of this kind) |
+| 51 | A file is found by its name **or by any start of it that fits only one file** of that user; an exact name wins at once; none = 56B, several = 57B. Searched in the allocated object blocks only, in order. GOBJI 056326B-056613B | `find_object` (`src/filesystem.c` line 396): whole name only, with or without the type, case not counted | **Differs**: no abbreviations in ndfs-c |
