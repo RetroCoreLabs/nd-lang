@@ -213,6 +213,49 @@ What each stopped lane was doing, for the next start:
 Also for the owner: three files written by mistake under a Windows folder named `wsl.localhost` on drive C (core round 36);
 an uncommitted 4933-line deletion in `docs/plan-sintran-commands.md` from another session.
 
+## Phase 2 sweep, lane B (2026-12-19)
+
+Every program in SYSTEM of a private copy of the owner's test root (166 :PROG, :BPUN and :DOM), XMSG link removed,
+sintranx's own `src/tests/test_console_sweep.py` (programs part, 6 jobs, each run on its own port), build
+`~/m2-sxpin/sintranx` (sintranx 6e21846: nd100x 3550f42, ndmonlib 805f7c1). Each program is typed at `@` and left
+with ESCAPE, EXIT, ctrl-C or QUIT when it waits. Not the 253-row runner of the rounds below, so the counts do not
+compare row for row.
+
+| Result | Programs |
+|---|---|
+| ended by itself, no error text | 24 |
+| waits for input (left by the sweep; not a stop) | 81 |
+| ended with an error text of its own or of SINTRAN | 21 |
+| no output in 20 s | 24 |
+| stopped | 15 (6 of them SINTRAN's own ERROR 24, measured on lane 2) |
+| loader text instead of a start | 1 (RONNY:BPUN, END OF FILE) |
+
+**Stops, ranked** (most hit first; ERROR 24 left out as SINTRAN's own answer):
+
+| # | Call | Case | Programs |
+|---|---|---|---|
+| 1 | 70B | CallCommand of a command not built here: RELEASE-DIRECTORY without one directory name (not measured); TERMINAL-STATUS with another terminal or batch process in the list | UE-INST-C07, INSTALL-FH-C01 |
+| 2 | 122B | ReserveResource: this device, part or wait flag was not measured | SERVER-ADM |
+| 3 | 245B | GetNameEntry name index 23B not measured | INST-BASY-I05 |
+| 4 | 321B | UEAdministrator function 7 after a program that ended neither by 0B, 65B nor a user break | ADA-INST-DD-A00 |
+| 5 | loader | "Cannot open the program file: the file is empty, or the host gave no size" | INSTALL-DS-D |
+| 6 | loader | AIM:PROG: Bank1 needs words to 025260B, the file ends at 011400B (6065 words short) | AIM |
+| 7 | - | DEBUGGER: ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS (not compared with lane 2) | DEBUGGER |
+| 8 | - | TEST-REAL:DOM needs `(SYSTEM)FORTRAN-LIB-K02:SEG` | TEST-REAL:DOM |
+
+**Ended with an error text** (each still to be compared with lane 2 before it counts as right or wrong): `DIRECTORY
+NOT ENTERED` from a callfile of `(211229:f)`, `(211224:f)`, `(210319:f)` (IN-CONV-XX-A03, IN-LINK-XX-B01,
+IN-NLL-XX-H02); `NO SUCH USER NAME IN MAIN DIRECTORY` after `BAK02:` (NFS-PLACE-FS/PC/PM-A00); `NO SUCH SEGMENT
+NAME` (PG-MAIN-NO-K66, PG-BATCH-1-K66, SIMPLE-MAIN, TLX-RP0-B00); `NO SUCH FILE NAME` (ACC-S-32-203900A,
+ACC-S-48-203899B, MELD-LINKER, NORA-LINKER, DATABASE-GENERAT); `NO ROUTINEERROR HANDLER, ERRETURN=000056B`
+(AD-PROD-C00, OR-MAIN-C00, FILE-PATCHER); `NOT OPEN FOR SEQUENTIAL WRITE` (CPU-TYPE); DBSERV input port (IDB-XREF);
+`Illegal execution mode` (P-BACKUP-SERV-I).
+
+**No output in 20 s** (24): GREP, OR-JULIE-C00, PG-EDITOR-K66, TELEFIX-A-RECE-C, CC-COM-100, FMAC-1920C,
+OR-ADUTILITY-C00, PG-JULIE-K66, TELEFIX-A-TRAN-C, FONTLOAD, OR-COMMAND-C00, PLANC-100-B-I01, INST-BG-500-C02,
+INSTALL-TLX-B01, OR-DISPLAY-C00, OR-UTILITY-C00, PG-PAGINATE-K66, OR-EDITOR-C00, PG-BATCH-2-K66, PG-UTILITY-K66,
+OR-INVEDIT-C00, PG-BATCH-3-K66, TCCOM, TLX-RP1-B00.
+
 ## Round 25
 
 Build `build-20261218-r25` (ndmonlib 3382175), the same 253 rows, runner and counting rule, ports 5897 and 5898, a
