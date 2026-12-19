@@ -4404,6 +4404,12 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
                 refuse(&em, "$LIBRARY-MODE ON (built for the ND-500 only)");
                 break;
             }
+            if (lu->export_alias)
+            {
+                refuse(&em, "EXPORT with ALIAS, or ALIAS on a routine predeclaration (built "
+                            "for the ND-500 only)");
+                break;
+            }
         }
     }
 

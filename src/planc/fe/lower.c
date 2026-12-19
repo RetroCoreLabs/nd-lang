@@ -183,6 +183,13 @@ typedef struct
     size_t caplabels;
     size_t room;          /* how many entries unit->vars has room for */
     const char **exports; /* the names in the EXPORT statements of the module */
+    const char **export_alias; /* per name: the one ALIAS text behind it in its EXPORT, or
+                                   NULL (none, or a list "ALIAS 'x' OR 'y'": row 17 of
+                                   docs/measurements/cross-compiler-gaps-2026-12-17.md) */
+    const char **export_first; /* per name: the first ALIAS text behind it in its EXPORT, or
+                                   NULL. fe_symbols_finish (support.c) copies it into the
+                                   symbol's info.alias for the editor when the declaration
+                                   has none; link_alias_of tells the two apart by it */
     size_t nexports;
     int bits_ok; /* 1 only while the place being lowered is read as a value
                                    or is the target of a plain store: the two uses of a
@@ -13902,7 +13909,8 @@ static const char *alias_of(lowerer *lw, const fe_sym *y)
     return y && y->decl_id ? lw->res->symrecs[y->decl_id - 1].info.alias : NULL;
 }
 
-static int is_exported(lowerer *lw, const fe_sym *y)
+/* The index + 1 of the symbol's name in the module's EXPORT statements, or 0. */
+static size_t export_index(lowerer *lw, const fe_sym *y)
 {
     size_t i;
     for (i = 0; i < lw->nexports; i++)
@@ -13910,10 +13918,38 @@ static int is_exported(lowerer *lw, const fe_sym *y)
         if (strncmp(lw->exports[i], y->key, PLANC_IDENT_SIGNIFICANT) == 0 &&
             strlen(lw->exports[i]) >= strlen(y->key))
         {
-            return 1;
+            return i + 1;
         }
     }
     return 0;
+}
+
+static int is_exported(lowerer *lw, const fe_sym *y)
+{
+    return export_index(lw, y) != 0;
+}
+
+/* The name the loader sees for a data-element or routine of this module, when it is not the
+ * plain name: the ALIAS of its declaration, or else the one ALIAS behind its name in EXPORT.
+ * Measured in PLANC-500 G's objects (row 17 of docs/measurements/cross-compiler-gaps-
+ * 2026-12-17.md): EXPORT first ALIAS 'ABCDEFG1' gives DDF ABCDEFG1 (EXS04); EXPORT r1 ALIAS
+ * 'XR1' gives DEF XR1 and REF XR1 for each call (QH02); EXPORT r1 ALIAS 'XR1' OR 'YR1' with
+ * no ALIAS on the declaration gives DEF R1 and REF R1, the plain name (QH01). An ALIAS on
+ * both the declaration and the EXPORT is not measured and is refused at `at`. */
+static const char *link_alias_of(lowerer *lw, const fe_sym *y, const fe_node *at)
+{
+    const char *own = alias_of(lw, y);
+    size_t k = y ? export_index(lw, y) : 0;
+    const char *ex = k ? lw->export_alias[k - 1] : NULL;
+    if (k && own == lw->export_first[k - 1])
+    {
+        own = NULL; /* the EXPORT's text, put there by fe_symbols_finish */
+    }
+    if (own && ex)
+    {
+        refuse(lw, at, "an ALIAS in both EXPORT and the declaration");
+    }
+    return own ? own : ex;
 }
 
 /* Imported data-elements: each gets an entry like the module's own. */
@@ -14143,7 +14179,7 @@ static const fe_node *place_data_var(lowerer *lw, const fe_node *d, fe_sym *y, i
     uint32_t k;
     bounds dims;
     v->exported = is_exported(lw, y);
-    v->alias = alias_of(lw, y);
+    v->alias = link_alias_of(lw, y, d);
     v->after = routines_before; /* a predeclared one: where it is declared in full */
     v->align = y->data_align;
     v->offset = y->offset;
@@ -14899,7 +14935,7 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
         ri->node = n;
         ri->ir = out;
         out->name = n->sym->name;
-        out->alias = alias_of(lw, n->sym);
+        out->alias = depth == 0 ? link_alias_of(lw, n->sym, n) : alias_of(lw, n->sym);
         out->is_main = n->sym->type && (n->sym->type->mods & MOD_MAIN) != 0;
         out->in_slot = -1;
         out->exported = depth == 0 && is_exported(lw, n->sym);
@@ -14971,6 +15007,8 @@ static void lower_exports(lowerer *lw, const fe_node *module)
         }
     }
     lw->exports = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->exports);
+    lw->export_alias = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->export_alias);
+    lw->export_first = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->export_first);
     lw->nexports = 0;
     for (i = 0; i < module->nkids; i++)
     {
@@ -14979,13 +15017,25 @@ static void lower_exports(lowerer *lw, const fe_node *module)
         {
             continue;
         }
-        if (ex->flags & NF_ALIAS)
-        {
-            refuse(lw, ex, "EXPORT with ALIAS");
-        }
         for (k = 0; k < ex->nkids; k++)
         {
-            lw->exports[lw->nexports++] = res->tokens[ex->kids[k]->tok].text;
+            /* name [ ALIAS 'x' { OR 'y' } ] (parse_export): one text is kept; a list is
+             * the plain name in G's object (QH01), so it keeps none */
+            uint32_t t = ex->kids[k]->tok;
+            const char *alias = NULL;
+            lw->export_first[lw->nexports] = NULL;
+            if (t + 2 < res->ntokens && res->tokens[t + 1].kind == PLANC_TOK_KEYWORD &&
+                res->tokens[t + 1].sub == (int)PLANC_KW_ALIAS &&
+                res->tokens[t + 2].kind == PLANC_TOK_STRING)
+            {
+                const planc_token *after = t + 3 < res->ntokens ? &res->tokens[t + 3] : NULL;
+                int list = after && ((after->kind == PLANC_TOK_OP && after->sub == (int)PLANC_OP_OR) ||
+                                     (after->kind == PLANC_TOK_IDENT && strcmp(after->text, "OR") == 0));
+                alias = list ? NULL : res->tokens[t + 2].text;
+                lw->export_first[lw->nexports] = res->tokens[t + 2].text;
+            }
+            lw->export_alias[lw->nexports] = alias;
+            lw->exports[lw->nexports++] = res->tokens[t].text;
             check_link_name(lw, ex, res->tokens[ex->kids[k]->tok].text);
         }
     }
@@ -15285,6 +15335,20 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     if (module->flags & NF_SQUEEZE)
     {
         lw->unit->squeeze = 1; /* only the host back end reads it (it refuses) */
+    }
+    {
+        size_t k;
+        for (k = 0; k < lw->nexports; k++)
+        {
+            if (lw->export_first[k])
+            {
+                lw->unit->export_alias = 1;
+            }
+        }
+        if (lw->res->predecl_alias)
+        {
+            lw->unit->export_alias = 1;
+        }
     }
     check_imports(lw, module);
     lower_data(lw, module);

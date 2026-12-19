@@ -6457,8 +6457,10 @@ static void predeclare_routines(parser *p, fe_node *r, fe_type *rt, const planc_
         sym_rec_of(p, y)->info.predeclared = 1;
     }
     r->sym = y;
+    int several = 0;
     while (accept_punct(p, ','))
     { /* name? , name? ... (RM 14480) */
+        several = 1;
         if (tk(p)->kind == PLANC_TOK_IDENT)
         {
             fe_sym *more = declare(p, tk(p), SY_ROUTINE, rt);
@@ -6478,10 +6480,28 @@ static void predeclare_routines(parser *p, fe_node *r, fe_type *rt, const planc_
     if (is_kw(p, PLANC_KW_ALIAS) && peek1(p)->kind == PLANC_TOK_STRING)
     {
         /* "ROUTINE VOID,VOID : r1? ALIAS 'XR1'": PLANC-500 G takes it with no message and the
-         * program runs (probe exp/QJ10, routines D-42). Which name the loader then sees for
-         * r1 (the ALIAS of the predeclaration or the name of the declaration) was not
-         * measured, so the ALIAS is read and the program is refused as not compiled. */
-        fe_refuse(p->res, tk(p), "ALIAS on a routine predeclaration");
+         * program runs (probe exp/QJ10, routines D-42). Read in G's object (row 17 of
+         * docs/measurements/cross-compiler-gaps-2026-12-17.md): for a routine that is not
+         * exported the text goes nowhere - no DEF, the call by offset - so it is read and
+         * dropped. Which name an exported routine would get from it is not measured: that
+         * is refused (lower.c, the routine headings). */
+        size_t i;
+        int exported = 0;
+        for (i = 0; i < p->res->nexports; i++)
+        {
+            if (p->res->exports[i].module == p->sym_module &&
+                strcmp(p->res->exports[i].key, y->key) == 0)
+            {
+                exported = 1;
+            }
+        }
+        if (exported || several || (rt->mods & MOD_MAIN))
+        {
+            fe_refuse(p->res, tk(p),
+                      "ALIAS on a predeclaration of an exported routine, a main program or "
+                      "a list of routines");
+        }
+        p->res->predecl_alias = 1;
         next(p);
         next(p);
     }
@@ -8712,9 +8732,9 @@ static void parse_import(parser *p, fe_node *parent)
 
 /* EXPORT [ (SYSTEM) ] name { , name } [ ALIAS 'x' { OR 'y' } ] (M-014, M-021)
  *
- * Read in full here, but the lowering refuses EXPORT with ALIAS (NF_ALIAS): what the
- * real compiler writes into the object for it is not measured
- * (docs/measurements/backend-2026-10-11.md 1.11). "(SYSTEM)" after EXPORT is read and
+ * Read in full here. The lowering keeps one ALIAS per name (lower.c lower_exports): a single text
+ * is the DEF/DDF name, a list "OR" the plain name, as in PLANC-500 G (probes EXS04, QH01, QH02).
+ * "(SYSTEM)" after EXPORT is read and
  * not kept: nothing later knows it was there, and what it changes in the real compiler
  * is not measured either. */
 static void parse_export(parser *p, fe_node *parent)
@@ -8821,7 +8841,8 @@ static void parse_export(parser *p, fe_node *parent)
                     made->alias = tk(p)->text;
                 }
                 next(p);
-                if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "OR") == 0)
+                if (is_op(p, PLANC_OP_OR) ||
+                    (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "OR") == 0))
                 {
                     next(p);
                 }

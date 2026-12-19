@@ -99,6 +99,9 @@ struct planc_result
     fe_export *exports;
     size_t nexports;
     size_t capexports;
+    int predecl_alias; /* a routine predeclaration "r? ALIAS 'x'" was read: the parser drops
+                          the text (PLANC-500 G puts it nowhere, probe QJ10); the lowering
+                          marks the unit (ir_unit.export_alias) for the other back ends */
     fe_using *usings;
     size_t nusings;
     size_t capusings;

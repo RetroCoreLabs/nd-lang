@@ -1705,3 +1705,23 @@ the ND-100 and the host refuse BIT by name.
   SQUEEZE's case from the order of the names in G's table; see cross-compiler-gaps-2026-12-17.md row 8).
 - **Ours:** the ND-500 takes the option and changes nothing (src/planc/fe/directives.inc,
   option_command). PLANC-100 F is not measured: the ND-100 and the host refuse the option by name.
+
+## EXPORT ... ALIAS 'x' OR 'y' writes the plain name; ALIAS on a predeclaration goes nowhere (EXS04, QH01, QH02, QJ10, 2026-12-18)
+
+- **Manual:** RM ND-60.117.5 p.260 ($LIBRARY-MODE): "If the EXPORTED identifier has one or more ALIAS names, an
+  ALIAS must be present in the EXPORT statement as well as in each relevant routine declaration", and the
+  EXPORT may then read `EXPORT ... ALIAS 'name' [OR 'name']...`. Section 7.1 / 8.4: the ALIAS is the name the
+  loader sees.
+- **Real PLANC-500 G** (objects read with ndlink --dump-nrf, gap list row 17 in
+  docs/measurements/cross-compiler-gaps-2026-12-17.md), all without $LIBRARY-MODE and with 0 diagnostics:
+  - `EXPORT first ALIAS 'ABCDEFG1'` on an INTEGER: `DDF ABCDEFG1` (dcl/EXS04);
+  - `EXPORT r1 ALIAS 'XR1', r2 ALIAS 'XR2'`, no ALIAS on the routines: `DEF XR1`, `DEF XR2`, and each call in
+    the same module is `REF XR1` / `REF XR2` (exp/QH02);
+  - `EXPORT r1 ALIAS 'XR1' OR 'YR1'`, no ALIAS on the routine: `DEF R1` and `REF R1` - the plain name; neither
+    text of the list is in the object (exp/QH01). Why G drops the list was not read in its code;
+  - `ROUTINE VOID,VOID : r1? ALIAS 'XR1'`, r1 not exported: no DEF or REF at all, the call by offset
+    (`APA #PCLC...`), the full declaration later without ALIAS (exp/QJ10).
+- **Ours:** copied for the ND-500 (src/planc/fe/lower.c link_alias_of, lower_exports; parse.c
+  predeclare_routines). Not measured and refused by name: an ALIAS in both the EXPORT and the declaration; an
+  ALIAS on a predeclaration of an exported routine, of a main program or of a list of names. PLANC-100 F not
+  measured: the ND-100 and the host refuse all four forms by name (ir.h export_alias).

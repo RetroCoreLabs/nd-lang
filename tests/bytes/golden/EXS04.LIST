@@ -1,0 +1,16 @@
+     1          MODULE exs04
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          EXPORT first ALIAS 'ABCDEFG1'
+     3          EXPORT second ALIAS 'ABCDEFG2'
+     4          INTEGER : first
+                   4    0B: (DDF,0 ABCDEFG1=#DCLC)
+                   4    0B: (REP,1 4B)
+                   4    0B: . (LDI,1) DATA 0B  
+     5          INTEGER : second
+                   5    4B: (DDF,0 ABCDEFG2=#DCLC)
+                   5    4B: (REP,1 4B)
+                   5    4B: . (LDI,1) DATA 0B  
+     6          ENDMODULE
+                   6    10B: (END,0)
+     7          

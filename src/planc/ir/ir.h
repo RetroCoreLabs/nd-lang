@@ -1224,6 +1224,10 @@ struct ir_unit
                                    object is the one without it (probes OPT2, OPT6, OPT8,
                                    QG11), so the ND-500 back end writes nothing for it. The
                                    host back end refuses it by name: not measured there */
+    int export_alias;    /* the module has EXPORT name ALIAS ..., or a routine
+                                   predeclaration with an ALIAS: built from PLANC-500 G's objects
+                                   only (probes EXS04, QH01, QH02, QJ10). The host and the
+                                   ND-100 back ends refuse it by name: not measured there */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

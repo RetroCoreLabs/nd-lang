@@ -894,7 +894,7 @@ static void t_local_subroutine_has_its_own_temporaries(void)
  * the real compiler cuts an external name at 10 characters (BLANKSCREE) and ours now does
  * the same (emit.c, link_name(); probe BE43) - the names in this test are shorter than
  * that, so the cut is not seen here; a name of the shape L1 or M1 is refused
- * because those are the emitter's own jump targets; EXPORT with ALIAS, IMPORT (SYSTEM) and
+ * because those are the emitter's own jump targets; IMPORT (SYSTEM) and
  * IMPORT (COMMON) are refused, not measured. */
 static void t_modules(void)
 {
@@ -2495,6 +2495,96 @@ static void t_library_mode(void)
     free(b);
     free(c);
     free(d);
+}
+
+/* EXPORT with ALIAS and ALIAS on a routine predeclaration (PLANC-500 G, tests/oracle dcl
+ * EXS04, exp QH01, QH02, QJ10; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 17).
+ * Read in G's objects: one ALIAS in the EXPORT is the name of the DDF / DEF and of the REF of
+ * each call (EXS04 DDF ABCDEFG1; QH02 DEF XR1, REF XR1); a list "ALIAS 'XR1' OR 'YR1'" with
+ * no ALIAS on the declaration leaves the plain name (QH01 DEF R1, REF R1); the ALIAS of a
+ * predeclaration of a routine that is not exported puts no name in the object (QJ10: the
+ * call is by offset). */
+static void t_export_alias(void)
+{
+    static const char exs04[] = "MODULE exs04\n"
+                                "EXPORT first ALIAS 'ABCDEFG1'\n"
+                                "EXPORT second ALIAS 'ABCDEFG2'\n"
+                                "INTEGER : first\n"
+                                "INTEGER : second\n"
+                                "ENDMODULE\n";
+    static const char *const want_exs04[] = {"        .globl ABCDEFG1\n"
+                                             "ABCDEFG1:\n"
+                                             "d_FIRST:\n",
+                                             "        .globl ABCDEFG2\n"
+                                             "ABCDEFG2:\n"
+                                             "d_SECOND:\n"};
+    static const char qh02[] = "MODULE qh02\n"
+                               "EXPORT r1 ALIAS 'XR1', r2 ALIAS 'XR2'\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "ROUTINE VOID,VOID : r1\n"
+                               "OUTPUT(1,'I4',1)\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,VOID : r2\n"
+                               "OUTPUT(1,'I4',2)\n"
+                               "ENDROUTINE\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "r1\n"
+                               "r2\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char *const want_qh02[] = {"        .globl XR1\n"
+                                            "XR1:\n"
+                                            "p_R1:\n",
+                                            "        .globl XR2\n"
+                                            "XR2:\n"
+                                            "p_R2:\n",
+                                            "        call ndref_XR1,$0\n",
+                                            "        call ndref_XR2,$0\n"};
+    static const char qh01[] = "MODULE qh01\n"
+                               "EXPORT r1 ALIAS 'XR1' OR 'YR1'\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "ROUTINE VOID,VOID : r1\n"
+                               "OUTPUT(1,'I4',1)\n"
+                               "ENDROUTINE\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "r1\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    static const char *const want_qh01[] = {"        .globl R1\n"
+                                            "R1:\n"
+                                            "p_R1:\n",
+                                            "        call ndref_R1,$0\n"};
+    static const char qj10[] = "MODULE qj10\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "ROUTINE VOID,VOID : r1? ALIAS 'XR1'\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "r1\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,VOID : r1\n"
+                               "  OUTPUT(1,'I4',7)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    char *as;
+    expect_program("export_alias EXS04", exs04, want_exs04, 2);
+    expect_program("export_alias QH02", qh02, want_qh02, 4);
+    expect_program("export_alias QH01", qh01, want_qh01, 2);
+    as = compile("export_alias QH01", qh01, sizeof qh01 - 1, 1);
+    if (as && (strstr(as, "XR1") || strstr(as, "YR1")))
+    {
+        printf("    export_alias: QH01 writes a name of its ALIAS list:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
+    as = compile("export_alias QJ10", qj10, sizeof qj10 - 1, 1);
+    if (as && (strstr(as, "XR1") || strstr(as, ".globl R1")))
+    {
+        printf("    export_alias: QJ10 writes a global name:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
 }
 
 /* $OPTION SQUEEZE (PLANC-500 G, tests/oracle pre OPT2, OPT6, OPT8, QG11;
@@ -4210,6 +4300,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.nested_modules", t_nested_modules},
     {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.squeeze", t_squeeze},
+    {"be_nd500.export_alias", t_export_alias},
     {"be_nd500.inistack_twice", t_inistack_twice},
     {"be_nd500.array_parts", t_array_parts},
     {"be_nd500.start_values_no_bounds", t_start_values_no_bounds},
