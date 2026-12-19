@@ -1289,6 +1289,9 @@ struct ir_unit
                                    object is the one without it (probes OPT2, OPT6, OPT8,
                                    QG11), so the ND-500 back end writes nothing for it. The
                                    host back end refuses it by name: not measured there */
+    int bool2;           /* $OPTION BOOLEAN2-ENUMERATION2 was taken (ND-500 only): a BOOLEAN
+                                   of the module is 2 bytes (probe QF27). The host back end
+                                   refuses it by name: not measured there */
     int export_alias;    /* the module has EXPORT name ALIAS ..., or a routine
                                    predeclaration with an ALIAS: built from PLANC-500 G's objects
                                    only (probes EXS04, QH01, QH02, QJ10). The host and the

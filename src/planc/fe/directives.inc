@@ -998,8 +998,12 @@ static int names_option(const char *given, const char *full)
  *                          OPT8 give the object of OPT4 (no option), QG11 the object
  *                          without it: taken on the ND-500 (below), refused on the
  *                          ND-100 and the host (not measured there);
- *   BOOLEAN2-ENUMERATION2  taken by version G (OPT9) and listed by PLANC-100 F; what it
- *                          does is not measured, its name says it changes sizes: refused;
+ *   BOOLEAN2-ENUMERATION2  "allocate two bytes for BOOLEAN and ENUMERATION variables" on
+ *                          the ND-500 (RM p.263). G's objects for OPT9 and LKN15 ("B ON"),
+ *                          programs with no BOOLEAN, are the objects of the same programs
+ *                          without the option; in QF27 a BOOLEAN of the module is 2 bytes
+ *                          and SIZE gives 2. Taken on the ND-500 (below) with the sizes of
+ *                          fe_layout_bool2; refused on the ND-100 and the host;
  *   a name cut short       is taken (OPT6, "SQ"); the option name alone, without ON or
  *                          OFF, is taken too (OPT8) - what state that sets is not
  *                          measured, so only the word OFF counts as "off" here;
@@ -1072,6 +1076,11 @@ static void option_command(parser *p, const planc_token *t)
         {
             p->index_check = 0; /* G 08002AEB stores the state into bit 5 of 0800710C */
         }
+        if (found == 4 && p->res->bool2)
+        {
+            /* BOOLEAN2-ENUMERATION2 OFF after it was taken: not measured */
+            fe_refuse(p->res, t, "$OPTION BOOLEAN2-ENUMERATION2 OFF after ON (not measured)");
+        }
         return;
     }
     if (found == 3 && p->lay->machine == 500)
@@ -1097,6 +1106,24 @@ static void option_command(parser *p, const planc_token *t)
         {
             p->squeeze = 1;
         }
+        return;
+    }
+    if (found == 4 && p->lay->machine == 500 && p->res->ndata == 0)
+    {
+        /* BOOLEAN2-ENUMERATION2 on the ND-500, read before the first data-element
+         * (docs/measurements/cross-compiler-gaps-2026-12-17.md, row 9). Measured, PLANC-500
+         * G: OPT9 ("ON" before MODULE) and LKN15 ("B ON", the name cut to one letter) give
+         * the objects of the same programs without the option - neither has a BOOLEAN; QF27
+         * ("ON" behind MODULE) makes "BOOLEAN : b" of the module 2 bytes, (REP,1 2B), and
+         * SIZE b the constant 2. So from here on the sizes are those of fe_layout_bool2.
+         * Not measured, so refused by name: the option after a data-element (would the
+         * earlier ones keep 4 bytes?), any BOOLEAN or enumeration but a BOOLEAN data-element
+         * of the outer module (declare_how in parse.c), and every BOOLEAN value - a
+         * comparison, TRUE, FALSE, a read or a store (lower.c, lower_expr): their code for
+         * a 2-byte BOOLEAN is not measured. The User Guide's "++" and "--" were not
+         * measured either; only OFF counts as off here, as for the other options. */
+        p->lay = fe_layout_bool2();
+        p->res->bool2 = 1;
         return;
     }
     if (found == 2 && command_word(text, state, sizeof state) == 2 && strcmp(state, "ON") == 0)

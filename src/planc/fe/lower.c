@@ -8867,6 +8867,15 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         lw->failed = 1;
         return NULL;
     }
+    if (lw->res->bool2 &&
+        (n->kind == N_BOOL || (n->type && (n->type->kind == TY_BOOLEAN || n->type->kind == TY_ENUM))))
+    {
+        /* $OPTION BOOLEAN2-ENUMERATION2 (directives.inc): a BOOLEAN is 2 bytes there and
+         * PLANC-500 G's code for a BOOLEAN value under the option is not measured (probe
+         * QF27 holds a BOOLEAN only as the operand of SIZE, a constant) */
+        refuse(lw, n, "a BOOLEAN or enumeration value under $OPTION BOOLEAN2-ENUMERATION2 (not measured)");
+        return NULL;
+    }
     e = lower_folded_real(lw, n, &handled);
     if (handled)
     {
@@ -15937,6 +15946,10 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     if (module->flags & NF_SQUEEZE)
     {
         lw->unit->squeeze = 1; /* only the host back end reads it (it refuses) */
+    }
+    if (lw->res->bool2)
+    {
+        lw->unit->bool2 = 1; /* only the host back end reads it (it refuses) */
     }
     {
         size_t k;

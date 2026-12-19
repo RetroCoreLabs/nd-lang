@@ -1627,12 +1627,62 @@ static int declare_clash(parser *p, const planc_token *t, sy_kind kind, const fe
 static int same_signature_in_scope(parser *p, const char *name, const fe_type *type);
 static int predeclared_same_type(const target_layout *L, const fe_type *a, const fe_type *b);
 
+/* Does a type hold a BOOLEAN or an enumeration anywhere (element, component, pointed-to
+ * type, in-value, out-value, parameter)? Deeper than `depth` counts as yes. */
+static int type_has_bool_or_enum(const fe_type *t, int depth)
+{
+    const fe_sym *f;
+    int i;
+    if (!t)
+    {
+        return 0;
+    }
+    if (depth <= 0 || t->kind == TY_BOOLEAN || t->kind == TY_ENUM)
+    {
+        return 1;
+    }
+    if (type_has_bool_or_enum(t->base, depth - 1) || type_has_bool_or_enum(t->in, depth - 1) ||
+        type_has_bool_or_enum(t->out, depth - 1))
+    {
+        return 1;
+    }
+    for (f = t->fields; f; f = f->next)
+    {
+        if (type_has_bool_or_enum(f->type, depth - 1))
+        {
+            return 1;
+        }
+    }
+    for (i = 0; t->params && i < t->nparams; i++)
+    {
+        if (type_has_bool_or_enum(t->params[i], depth - 1))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_type *type, int formal)
 {
     fe_sym *old;
     fe_sym *y;
     fe_sym *mark = NULL;
     planc_symbol_kind sk;
+
+    /* $OPTION BOOLEAN2-ENUMERATION2 on the ND-500 (directives.inc, option_command): the one
+     * measured shape is a BOOLEAN data-element of the outer module (PLANC-500 G, probe
+     * tests/oracle/exp QF27: 2 bytes, SIZE 2). Any other BOOLEAN or enumeration - in a
+     * routine, a parameter, an array, a record, a pointer, a routine type, an enumeration
+     * type or its values - is not measured under the option and is refused by name. */
+    if (p->res->bool2 && (kind == SY_ENUMLIT || type_has_bool_or_enum(type, 8)) &&
+        !(kind == SY_VAR && !formal && type && type->kind == TY_BOOLEAN &&
+          p->sc->kind == SC_MODULE && p->modules_open == 1))
+    {
+        fe_refuse(p->res, t,
+                  "a BOOLEAN or enumeration under $OPTION BOOLEAN2-ENUMERATION2 other than a "
+                  "BOOLEAN data-element of the module (not measured)");
+    }
 
     /* A name is looked for in every scope around the declaration, not only in its own:
      * PLANC-500 G has no hiding of an outer name by an inner one (RM 8593: a routine "may

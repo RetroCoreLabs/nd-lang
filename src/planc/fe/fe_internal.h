@@ -143,6 +143,9 @@ struct planc_result
      * Set in leave_compile (parse.c), read in order_diagnostics (support.c); the two must
      * stay in step (docs/measurements/recovery-2026-10-15.md; PLAN.md "Decided by
      * Ronny"). */
+    int bool2;             /* $OPTION BOOLEAN2-ENUMERATION2 (not OFF) was read for the ND-500
+                              (directives.inc): the lowering refuses every BOOLEAN value, the
+                              code for a 2-byte BOOLEAN is not measured */
     int two_bank;          /* $SEPARATE-DATA ON was read for the ND-100 (directives.inc); every
                                        unit of the file gets it (ir_unit.two_bank) */
     int quiet;             /* 1: the compile was left */
@@ -746,6 +749,14 @@ typedef struct target_layout
  * @return The row; static, never freed.
  */
 const target_layout *fe_layout(int data_layout);
+
+/**
+ * @brief Gives the ND-500 row of sizes under $OPTION BOOLEAN2-ENUMERATION2: a BOOLEAN of
+ *        2 bytes (PLANC-500 G, probe QF27; layout.inc).
+ *
+ * @return The row; static, never freed.
+ */
+const target_layout *fe_layout_bool2(void);
 
 /**
  * @brief Gives the unused byte in front of BYTES with an odd lowest index (ND-100), layout.inc.

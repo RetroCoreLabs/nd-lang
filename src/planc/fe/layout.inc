@@ -118,7 +118,26 @@ static const target_layout layouts[] = {
        * (listing 616-620), and in "lrec(v, r)" v is B -172 and r B -171 (526, 530).
        * record-patterns.md 1.5. */
      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 6, /* address */ 2,
+     /* for_start_first */ 1},
+    /* THE ND-500 UNDER $OPTION BOOLEAN2-ENUMERATION2 (directives.inc, option_command): the
+     * ND-500 row with a BOOLEAN of 2 bytes. Measured, PLANC-500 G, tests/oracle/exp QF27:
+     * "BOOLEAN : b" of the module is (REP,1 2B) at 2264B, the module's next data at 2266B,
+     * and SIZE b is 2 (the program prints 2). RM ND-60.117.5 p.263: the option "forces the
+     * compilers for ND-500 and MC68000 to allocate two bytes for BOOLEAN and ENUMERATION
+     * variables". The enumeration's 2 is that text only: no enumeration was measured, and
+     * the parser refuses every enumeration under the option (declare_how in parse.c). */
+    {500,
+     /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
+     /* simple  */ {4, 1, 2, 4, 1, 2, 4, 1, 2, 2, 4, 8, 4, 12},
+     /* element */ {4, 1, 2, 4, 1, 2, 4, 1, 2, 2, 4, 8, 4, 12},
+     /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
+     /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
      /* for_start_first */ 1}};
+
+const target_layout *fe_layout_bool2(void)
+{
+    return &layouts[2];
+}
 
 const target_layout *fe_layout(int data_layout)
 {

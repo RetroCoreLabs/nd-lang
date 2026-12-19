@@ -42,20 +42,20 @@ Step 3 on the ND-500, by rows of section 5:
 ```mermaid
 pie showData
     title ND-500 rows (33)
-    "Done" : 24
+    "Done" : 25
     "Part done" : 4
-    "Open" : 5
+    "Open" : 4
 ```
 
-**Next:** step 3 - the open rows of the ND-500 list in section 5: row 9, then 30, 31, 32 and 33 (owner 2026-12-19: small rows first).
+**Next:** step 3 - the four open rows of the ND-500 list in section 5, the larger ones: 30 (error-recovery forms G compiles), 31 (our back end stops), 32 (nd500-as fails on our text), 33 (22 programs that differ); then what is left of the part-done rows 12, 16, 23, 26. The small rows are all done (owner 2026-12-19: small rows first).
 
-**Where it stands (2026-12-19), ND-500 list of 33 rows:** 24 done, 4 part done, 5 open.
+**Where it stands (2026-12-19), ND-500 list of 33 rows:** 25 done, 4 part done, 4 open.
 
 | State | Rows | What is left in them |
 |---|---|---|
-| Done [X] | 1-8, 10, 11, 13-15, 17-22, 24, 25, 27-29 | nothing |
+| Done [X] | 1-11, 13-15, 17-22, 24, 25, 27-29 | nothing |
 | Part done [_] | 12, 16, 23, 26 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34) |
-| Open [ ] | 9, 30-33 | BOOLEAN2-ENUMERATION2; error-recovery forms; our back end stops; nd500-as fails on our text; the 22 that differ |
+| Open [ ] | 30-33 | error-recovery forms; our back end stops; nd500-as fails on our text; the 22 that differ |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
 
@@ -80,6 +80,8 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | Windows: inline assembly numbers read as long long (long is 32 bits there and refused every positive number); GitHub green on every platform again |
+| 2026-12-19 | ND-500: $OPTION BOOLEAN2-ENUMERATION2 before the first data-element (a BOOLEAN of the module is 2 bytes, SIZE 2); QF27, LKN15, OPT9 equal G's objects, on tests/bytes/MATCH - row 9 |
 | 2026-12-19 | ND-500: inline assembly words of one name with operands (an INTEGER of the module, a number; CALL, ENTF, ENTFN take four bytes); ASP139 and the new probe ASP140 equal G's objects, on tests/bytes/MATCH - row 29 |
 | 2026-12-19 | ND-500: a REAL as an array index, `ma(x)` (G cuts it with `F WCONV x,W1` and indexes with the word); K4P323 equals G's object, on tests/bytes/MATCH - row 28 |
 | 2026-12-19 | ND-500: an INCASE range with an end not known at compile time, `INCASE 1 : x` (G sets no member: a table of one entry to the end, limit 0, the group never reached); K4P397 equals G's object, on tests/bytes/MATCH - row 27 |
@@ -188,7 +190,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 6 | FORCE of a record to INTEGER | QG26 |
 | [X] 7 | $OPTION ARRAY-INDEX-CHECK | K4P193, K4P197, K4P227, K4P228, LKN13, OPT1, QG12 |
 | [X] 8 | $OPTION SQUEEZE | OPT2, OPT6, OPT8, QG11 |
-| [ ] 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 |
+| [X] 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 |
 | [X] 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 |
 | [X] 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 |
 | [_] 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21 (GEN21 refused, BUGS.md B33) |

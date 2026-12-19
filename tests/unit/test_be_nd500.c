@@ -2705,6 +2705,87 @@ static void t_squeeze(void)
     free(a);
 }
 
+/* $OPTION BOOLEAN2-ENUMERATION2 (PLANC-500 G, tests/oracle pre/OPT9, pre/LKN15, exp/QF27;
+ * docs/measurements/cross-compiler-gaps-2026-12-17.md, row 9): a program with no BOOLEAN is
+ * the program without the option ("B" is the name cut short); a BOOLEAN data-element of the
+ * module is 2 bytes and SIZE gives 2. A BOOLEAN value, a BOOLEAN in a routine, an
+ * enumeration and OFF after ON are not measured and refused. */
+static void t_bool2(void)
+{
+    static const char plain[] = "MODULE cmd\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER : n\n"
+                                "PROGRAM : main\n"
+                                "  INISTACK stack\n"
+                                "  4 =: n\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    static const char *const lines[] = {"$OPTION BOOLEAN2-ENUMERATION2 ON\n", "$OPTION B ON\n"};
+    static const char qf27[] = "MODULE qf27\n"
+                               "$OPTION BOOLEAN2-ENUMERATION2 ON\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "BOOLEAN : b\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "OUTPUT(1,'I8',SIZE b)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    /* each compiles without the option in front (checked below), so the refusal is the
+     * option's */
+    static const char *const refused[] = {
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nBOOLEAN : b\nPROGRAM : main\n"
+        "INISTACK stack\nTRUE =: b\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : n\nPROGRAM : main\n"
+        "INISTACK stack\nIF n = 1 THEN 2 =: n ENDIF\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nROUTINE VOID, VOID : r\n"
+        "BOOLEAN : x\nENDROUTINE\nPROGRAM : main\nINISTACK stack\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nTYPE c = ENUMERATION (red, blue)\n"
+        "PROGRAM : main\nINISTACK stack\nENDROUTINE\nENDMODULE\n",
+        "$OPTION B OFF\nMODULE m\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\n"
+        "INISTACK stack\nENDROUTINE\nENDMODULE\n"};
+    char *a = compile("boolean2: without", plain, strlen(plain), 1);
+    char *q;
+    size_t i;
+    for (i = 0; i < sizeof lines / sizeof lines[0]; i++)
+    {
+        char src[600];
+        char *b;
+        snprintf(src, sizeof src, "%s%s", lines[i], plain);
+        b = compile("boolean2: with the option", src, strlen(src), 1);
+        CHECK(a != NULL && b != NULL);
+        if (a && b && strcmp(a, b) != 0)
+        {
+            printf("    boolean2: the text with %s is not the text without it\n", lines[i]);
+            ptest_failed_checks++;
+        }
+        free(b);
+    }
+    free(a);
+    q = compile("boolean2: QF27", qf27, strlen(qf27), 1);
+    CHECK(q != NULL);
+    if (q)
+    {
+        CHECK(strstr(q, "d_B:\n        .space 2\n") != NULL);
+        CHECK(strstr(q, "w move $2,r.36\n") != NULL);
+    }
+    free(q);
+    for (i = 0; i < sizeof refused / sizeof refused[0]; i++)
+    {
+        char src[600];
+        char *r = compile("boolean2: the case without the option", refused[i],
+                          strlen(refused[i]), 1);
+        free(r);
+        snprintf(src, sizeof src, "$OPTION B ON\n%s", refused[i]);
+        r = compile("boolean2: refused", src, strlen(src), 0);
+        if (r)
+        {
+            printf("    boolean2: case %u compiled, it should be refused\n", (unsigned)i);
+            ptest_failed_checks++;
+        }
+        free(r);
+    }
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -4842,6 +4923,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.nested_modules", t_nested_modules},
     {"be_nd500.library_mode", t_library_mode},
     {"be_nd500.squeeze", t_squeeze},
+    {"be_nd500.boolean2", t_bool2},
     {"be_nd500.export_alias", t_export_alias},
     {"be_nd500.packed_mod4_size", t_packed_mod4_size},
     {"be_nd500.in_array", t_in_array},
