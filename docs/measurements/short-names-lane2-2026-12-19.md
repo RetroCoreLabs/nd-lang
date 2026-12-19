@@ -50,8 +50,7 @@ What this shows:
 - Another user's existing file as the destination: NOT WRITE ACCESS (106B); a new file of another user: NOT DIRECTORY
   ACCESS (070B).
 - `(FL-US)X`, a missing file of FLOPPY-USER (0 pages reserved), printed NO SPACE IN DEFAULT DIRECTORIES (073B), where
-  `(T)X` (TEST, 200 pages) printed NO SUCH FILE NAME. Why a source gives 073B is not known. ndmonlib answers NO SUCH
-  FILE NAME there: ndmonlib BUGS M170.
+  `(T)X` (TEST, 200 pages) printed NO SUCH FILE NAME. Section 5 measures this further.
 
 ## 2. DELETE-FILE and LIST-FILES (run 2)
 
@@ -94,5 +93,38 @@ ndmonlib: `mon_name_owner` (src/support/mon_path.c) is the one lookup of `(DIR:U
 entered list (whole or short, `mon_directory_find`), the user with COMPS against the users of that directory (the
 root's user list for the main directory, the folders of an entered directory that has its own). COPY-FILE (source and
 destination), DELETE-FILE and LIST-FILES use it; the COPY-FILE-only check `copy_name_without_directory` is gone.
-`mon_user_match` (44B, 213B, 241B, 50B's 047B check) compares with COMPS too. The 073B row of section 1 is not built
-(ndmonlib BUGS M170).
+`mon_user_match` (44B, 213B, 241B, 50B's 047B check) compares with COMPS too. The 073B rows: section 5.
+
+## 5. A user with no pages reserved (run 3, ndmonlib BUGS M170)
+
+FLOPPY-USER and RT have 0 pages reserved; BPUN-FILES has 1000 and no files; UTILITY and TEST have pages.
+
+| Typed | Printed |
+|---|---|
+| `COPY-FILE "Q1:DATA" (FLOPPY-USER)X` | `"(FLOPPY-USER)X"` NO SPACE IN DEFAULT DIRECTORIES |
+| `COPY-FILE "Q2:DATA" (FLOPPY-USER)X:DATA` | `"(FLOPPY-USER)X:DATA"` NO SPACE IN DEFAULT DIRECTORIES |
+| `COPY-FILE "Q3:DATA" (RT)X` | `"(RT)X"` NO SPACE IN DEFAULT DIRECTORIES |
+| `COPY-FILE "Q4:DATA" (BPUN-FILES)X` | `"(BPUN-FILES)X"` NO SUCH FILE NAME |
+| `COPY-FILE "Q5:DATA" (UTILITY)X` | `"(UTILITY)X"` NO SUCH FILE NAME |
+| `COPY-FILE "Q6:DATA" (TEST)X` | `"(TEST)X"` NO SUCH FILE NAME |
+| `DELETE-FILE (FLOPPY-USER)X:DATA` | NO SPACE IN DEFAULT DIRECTORIES |
+| `DELETE-FILE (RT)X:DATA` | NO SPACE IN DEFAULT DIRECTORIES |
+| `LIST-FILES (FLOPPY-USER)X,TERMINAL` | NO SPACE IN DEFAULT DIRECTORIES |
+| `LIST-FILES (RT),TERMINAL` | NO SPACE IN DEFAULT DIRECTORIES |
+| `COPY-FILE (FLOPPY-USER)X HELLO:C` | `"(FLOPPY-USER)X"` NO SPACE IN DEFAULT DIRECTORIES |
+| `COPY-FILE (RT)X HELLO:C` | `"(RT)X"` NO SPACE IN DEFAULT DIRECTORIES |
+| `GIVE-USER-SPACE FLOPPY-USER 10` | nothing |
+| `COPY-FILE "Q7:DATA" (FLOPPY-USER)X` | `"(FLOPPY-USER)X"` NO SUCH FILE NAME |
+| `GIVE-USER-SPACE RT 10` | nothing |
+| `COPY-FILE "Q8:DATA" (RT)X` | `"(RT)X"` NO SUCH FILE NAME |
+| `COPY-FILE "Q9:DATA" (BPUN-FILES)X:DATA` | `"(BPUN-FILES)X:DATA"` NO SUCH FILE NAME |
+
+So a file of a user with no pages reserved that is not there is NO SPACE IN DEFAULT DIRECTORIES (073B) in COPY-FILE
+(both names), DELETE-FILE (where another user's file that is there gave NOT DIRECTORY ACCESS) and LIST-FILES; it is
+the pages, not having no files (BPUN-FILES), and GIVE-USER-SPACE turns it back into NO SUCH FILE NAME. Why the file
+system answers so (a user with no pages has no place for its file entries) is NOT VALIDATED: read off the rows only.
+Not measured: a user with no pages that has a file; a monitor call (50B OPEN) on such a user.
+
+Built: ndmonlib's shared file lookup answers 073B for a file that is not there of a user whose USERS.JSON entry has
+`ndfs.pages_reserved` 0, in all three commands; DELETE-FILE looks such a user's file up before its 070B for another
+user.
