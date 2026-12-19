@@ -125,13 +125,14 @@ Checked against the carve:
   FILES, which is the carve's 052B (the text of 052B from the console, not from an error table);
 - TAKE below one block gives ILLEGAL PARAMETER, the carve's 174B.
 
-## 5b. Round 3: a second page, GIVE when sub-indexed, GIVE before block 0 is full (OBG9, OBG10, OBG11)
+## 5b. Round 3: a second page, GIVE when sub-indexed, GIVE before block 0 is full, DELETE alone (OBG13, OBG10, OBG11, OBG9)
 
 | Run | Compared with | SYSTEM word 27B | Pages taken | What else |
 |---|---|---|---|---|
-| OBG9: as OBG7, then F163..F194 (block 1 entries 1-32) | OBG7 | 000021B, unchanged | **one: 43243B** | the new index page 43244B gets slot 1 = 43243B; F194 is file number 288 (256 + 32) |
+| OBG13: as OBG7, then F163..F194 (block 1 entries 1-32) | OBG7 | 000021B, unchanged | **one: 43243B** | the new index page 43244B gets slot 1 = 43243B; F194 is file number 288 (256 + 32) |
 | OBG10: as OBG7, then GIVE-OBJECT-BLOCKS SYSTEM,1 again | OBG7 | 000021B -> **000041B** (max-1 2, allocated-1 1) | none | nothing: the object file stays as it was |
 | OBG11: base pack (SYSTEM 95 files), GIVE SYSTEM,1, CREATE-FILE G001 | OBG0 | 000000B -> 000020B (allocated-1 stays 0) | none | G001 is file number 92 in block 0 (the lowest free number); the object file stays indexed |
+| OBG9 (the carving lane's command file, run again here): as OBG7, then DELETE-FILE F162 alone, no TAKE | OBG7 | 000021B, unchanged | none; **freed: 43246B** | index page 43244B slot 0 cleared; index page 43244B and sub-index page 43245B stay; SYSTEM's pages in use (user entry bytes 32-35) 17098 -> 17097; reserved (bytes 28-31) 24750 unchanged; master block bytes 2016-2047 unchanged |
 
 So:
 - an object-file page of a block is taken when the first entry of that page (entries 0, 32, 64, ... of the block) is
@@ -144,8 +145,9 @@ So:
 
 ## 6. Still to measure
 
-- A file deleted from the middle of a block whose page has other entries (is the page kept?); DELETE of the last
-  file of an object-file page when the block stays allocated.
+- A file deleted from the middle of a block whose page has other entries (is the page kept?). DELETE of the last
+  file of an object-file page is measured (OBG9 above): the page is freed by DELETE itself, before any TAKE, and
+  the allocated count in word 27B does not change.
 - GIVE and TAKE on a floppy as a user other than SYSTEM; the 16-block top (GIVE past 16 blocks).
 
 The carving lane's write-up of the S3FS routines is to be checked against every row above before any API is written.
