@@ -98,10 +98,20 @@ The three pages OBG7 took:
   not eight.
 
 Which slots: in the indexed form (OBG8) the index pointers in use are 0-7 (SYSTEM, user 0, its 8 pages of block 0),
-16 (user 2), 32-33 (user 4), 48 (user 6), 56 (RONNY, user 7): slot = user * 8 + entry / 32. The first page of block 1
-of user 0 went to sub-index slot 4, index slot 0. Both fit one numbering: object-file page = block * 2048 + user * 8
-+ entry / 32, with 512 pages per index page (2048 / 512 = sub-index slot 4). The carve's FINDX key
-`block * 2^13 + user * 2^3` is that page number times 4; why the factor 4 is NOT VALIDATED until FINDX is read.
+16 (user 2), 32-33 (user 4), 48 (user 6), 56 (RONNY, user 7): block 0 of user U is at object-file page U * 8 + entry
+/ 32. Block 1 of user 0 went to object-file page 2048 (sub-index slot 4, index slot 0): index-block group 4, skipping
+groups 1, 2 and 3. One sample only.
+
+This does NOT agree with what norskdata-ndfs `docs/NDFS-OBJECT-BLOCKS-SPEC.md` section 6.1 measured on a SINTRAN III
+K pack with 201 users: there a block past block 0 takes slot U mod 64 in the next higher group, skipping only groups
+whose slot is the home of a user that exists (user 8 went to group 2 because user 72 existed). On this L pack users
+64, 128 and 192 do not exist (9 users), yet groups 1-3 were skipped. So the placement rule is NOT settled: it may
+differ between K and L, or depend on something else (the size of the user file, the directory's user count). The
+carving lane's FINDX and page-allocation write-up has to settle it; nothing may be coded from the one sample here.
+
+The carve's FINDX key `block * 2^13 + user * 2^3` does not match the page number in a simple way either (block 1,
+user 0 is page 2048 here, the key 8192; user U in block 0 is page 8U, the key 8U). What its unit is stays NOT
+VALIDATED until FINDX is read.
 
 TAKE of the empty block (OBG6): word 27B back to 0 (maximum and allocated both lowered, as the carve says), the
 index page's slot 0 cleared, page 43246B marked free (its old bytes stay on the disc), and the index page 43244B and
