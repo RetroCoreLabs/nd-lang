@@ -241,6 +241,31 @@ What it does not settle:
   command file cannot work out.
 - 106B CONCT (start on a device interrupt) was not run.
 
+### 4d. MON 101B from a background program (run TQ3, 2026-12-19)
+
+How it was run:
+- `tools/image/lane2-commands/TQ3.cmds` loads TQA and TQB as in TQ2, then runs
+  `tools/image/nd100-probes/TQC.MAC` from the terminal as SYSTEM, which makes it a background program.
+- TQC calls 151B for TQA and TQB, then `MON 101` (SET TQA, 3 s) with A the address of the list
+  (RT description, count, unit).
+
+What it showed:
+- SINTRAN stopped the program at once: `ERROR 00 AT 12; ILLEGAL MONITOR CALL 101`, then the
+  error-device message `15B:0B ... BAK01.12B ... Illegal monitor call, Monitor call number...101B`.
+  **A background program may not call SET.** Neither program was started, and LIST-TIME-QUEUE
+  showed only the system programs.
+- The 151B results that TQC printed came out as garbage (`!Bz[d M"z^z`): the probe's octal print
+  routine is wrong, so the probe needs fixing.
+- The same-tick order and an ABSET wait under CLADJ were therefore not measured. Measuring them
+  needs TQC loaded and started as an RT program.
+- 102B, 103B and 110B were not reached. Whether they are refused to background programs too is
+  NOT VALIDATED.
+
+What was built from TQ2 and TQ3 (ndmonlib `c5f83a7`):
+- the queue (`src/support/mon_timeq.c`), stepped first in each 20 ms tick;
+- the @ prompt commands SET, INTV, CLADJ and PRIOR, and ABORT of a queued program;
+- open cases in ndmonlib `docs/BUGS.md` M171. The MON calls themselves are still stubs.
+
 ### 4c. Where ndmonlib's queue, and separate CPUs, could differ from SINTRAN
 
 Ronny's decision (2026-12-19): one time queue in ndmonlib, only for waking, stepped by sintranx's

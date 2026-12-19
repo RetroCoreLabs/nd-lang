@@ -59,14 +59,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [LIST-TIME-QUEUE](#list-time-queue) | not built | 4 |
 | [LIST-EXECUTION-QUEUE](#list-execution-queue) | not built | 4 |
 | [RT](#rt) | partly done | 10 |
-| [SET](#set) | not built | 4 |
+| [SET](#set) | partly built | 4 |
 | [ABSET](#abset) | not built | 4 |
-| [INTV](#intv) | not built | 5 |
+| [INTV](#intv) | partly built | 5 |
 | [CONCT](#conct) | not built | 4 |
 | [DSCNT](#dscnt) | not built | 4 |
-| [PRIOR](#prior) | not built | 4 |
+| [PRIOR](#prior) | partly built | 4 |
 | [UPDAT](#updat) | not built | 4 |
-| [CLADJ](#cladj) | not built | 4 |
+| [CLADJ](#cladj) | partly built | 4 |
 | [FIX](#fix) | not built | 4 |
 | [UNFIX](#unfix) | not built | 4 |
 | [ABORT](#abort) | partly done | 4 |
@@ -603,14 +603,13 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## SET
 
-**State:** not built. Mark in HELP,,,: `RT`.
+**State:** partly built (2026-12-19). Mark in HELP,,,: `RT`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `SET: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET" program "," number-of-time-units "," time-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built in ndmonlib `src/support/mon_command_line.c` (`run_set`, with the time queue `src/support/mon_timeq.c`) from lane 2 run TQ2 ([time-manager-host-time-2026-12-19.md](time-manager-host-time-2026-12-19.md) section 4b), for the form with every parameter on the line. A missing parameter (SINTRAN prompts), a wrong one, and the open cases in ndmonlib `docs/BUGS.md` M171 stop by name.
+- Still to measure on lane 2: each parameter left out and wrong, and as a user of class 0 (TQ2 typed only right values, as SYSTEM).
+- Add cases to ndmonlib `test/commands/commands.json` for the measured lines (the row is on: `enabled` true); the time-queue behaviour is tested in ndmonlib `test/unit/test_rt_loader.c` `time_queue`.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
@@ -639,14 +638,13 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## INTV
 
-**State:** not built. Mark in HELP,,,: `RT`.
+**State:** partly built (2026-12-19). Mark in HELP,,,: `RT`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `INTV: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@INTV" program-name "," number-of-time-units "," time-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built in ndmonlib `src/support/mon_command_line.c` (`run_intv`, with the time queue `src/support/mon_timeq.c`) from lane 2 run TQ2 ([time-manager-host-time-2026-12-19.md](time-manager-host-time-2026-12-19.md) section 4b), for the form with every parameter on the line. A missing parameter (SINTRAN prompts), a wrong one, and the open cases in ndmonlib `docs/BUGS.md` M171 stop by name.
+- Still to measure on lane 2: each parameter left out and wrong, and as a user of class 0 (TQ2 typed only right values, as SYSTEM).
+- Add cases to ndmonlib `test/commands/commands.json` for the measured lines (the row is on: `enabled` true); the time-queue behaviour is tested in ndmonlib `test/unit/test_rt_loader.c` `time_queue`.
 - Listed in [not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -694,14 +692,13 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## PRIOR
 
-**State:** not built. Mark in HELP,,,: `RT`.
+**State:** partly built (2026-12-19). Mark in HELP,,,: `RT`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `PRIOR: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@PRIOR" program "," priority` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built in ndmonlib `src/support/mon_command_line.c` (`run_prior`, with the time queue `src/support/mon_timeq.c`) from lane 2 run TQ2 ([time-manager-host-time-2026-12-19.md](time-manager-host-time-2026-12-19.md) section 4b), for the form with every parameter on the line. A missing parameter (SINTRAN prompts), a wrong one, and the open cases in ndmonlib `docs/BUGS.md` M171 stop by name.
+- Still to measure on lane 2: each parameter left out and wrong, and as a user of class 0 (TQ2 typed only right values, as SYSTEM).
+- Add cases to ndmonlib `test/commands/commands.json` for the measured lines (the row is on: `enabled` true); the time-queue behaviour is tested in ndmonlib `test/unit/test_rt_loader.c` `time_queue`.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
@@ -730,14 +727,13 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## CLADJ
 
-**State:** not built. Mark in HELP,,,: `RT`.
+**State:** partly built (2026-12-19). Mark in HELP,,,: `RT`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `CLADJ: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLADJ" number-of-time-units "," time-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built in ndmonlib `src/support/mon_command_line.c` (`run_cladj`, with the time queue `src/support/mon_timeq.c`) from lane 2 run TQ2 ([time-manager-host-time-2026-12-19.md](time-manager-host-time-2026-12-19.md) section 4b), for the form with every parameter on the line. A missing parameter (SINTRAN prompts), a wrong one, and the open cases in ndmonlib `docs/BUGS.md` M171 stop by name.
+- Still to measure on lane 2: each parameter left out and wrong, and as a user of class 0 (TQ2 typed only right values, as SYSTEM).
+- Add cases to ndmonlib `test/commands/commands.json` for the measured lines (the row is on: `enabled` true); the time-queue behaviour is tested in ndmonlib `test/unit/test_rt_loader.c` `time_queue`.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**

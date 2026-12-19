@@ -1,0 +1,129 @@
+% TQC - the time calls from an ND-100 program (nd-lang docs/time-manager-host-time-2026-12-19.md section 4d).
+% Run from the terminal after TQA (priority 50B, writes A) and TQB (priority 60B, writes B) are RT-loaded.
+% 1. MON 101B SET TQA 3 s, then SET TQB 3 s, in the same tick; HOLD 5 s; writes X. The order of A and B
+%    shows what SINTRAN does with two programs due on the same tick.
+% 2. the same with TQB set first; writes Y.
+% 3. MON 113B the clock; MON 102B ABSET TQB at the same second one minute on; writes Z and ends.
+%    The commands then give CLADJ 60,2: B at once means CLADJ moved the clock-time wait.
+% After each MON the A register is written in octal.
+START,  LDA     KP1
+        MON     151
+        STA     AA
+        JPL I   KPOCT
+        LDA     KP2
+        MON     151
+        STA     AB
+        JPL I   KPOCT
+        LDA     KSA
+        MON     101
+        JPL I   KPOCT
+        LDA     KSB
+        MON     101
+        JPL I   KPOCT
+        LDA     KH5
+        MON     104
+        SAA     130
+        JPL I   KOUT
+        JPL I   KNL
+        LDA     KSB
+        MON     101
+        JPL I   KPOCT
+        LDA     KSA
+        MON     101
+        JPL I   KPOCT
+        LDA     KH5
+        MON     104
+        SAA     131
+        JPL I   KOUT
+        JPL I   KNL
+        LDA     KCL
+        MON     113
+        LDA     CMIN
+        AAA     1
+        STA     CMIN
+        LDA     KAB
+        MON     102
+        JPL I   KPOCT
+        SAA     132
+        JPL I   KOUT
+        JPL I   KNL
+        MON     0
+AA,     0
+AB,     0
+P1,     NA
+P2,     NB
+NA,     052121
+        040447
+NB,     052121
+        041047
+SA,     AA
+        T3
+        U2
+SB,     AB
+        T3
+        U2
+H5,     T5
+        U2
+CL,     CLK
+CLK,    0
+CSEC,    0
+CMIN,    0
+CHR,     0
+        0
+        0
+        0
+ABL,    AB
+        CSEC
+        CMIN
+        CHR
+T3,     3
+T5,     5
+U2,     2
+KP1,    P1
+KP2,    P2
+KSA,    SA
+KSB,    SB
+KH5,    H5
+KCL,    CL
+KAB,    ABL
+KOUT,   OUT
+KNL,    NL
+KPOCT,  POCT
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        SAA     40
+        JPL     OUT
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PRET,   0
+PV,     0
+PCN,    0
