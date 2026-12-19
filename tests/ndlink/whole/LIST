@@ -28,6 +28,7 @@
 # and without the pinned clock byte 1 (the LINKLOCK) is not 0.
 # CMD06 to STM10 at the end (2026-12-19): the same way, tools/oracle/link-nrf.sh with
 # ND500X_PIN_CLOCK=1 on tests/bytes/golden/NAME.NRF (docs/measurements/domain-header-byte-2026-12-19.md).
+# K4P162 to QO05 at the end (2026-12-19): the same way.
 #
 # probe     libraries
 AL01       planc
@@ -396,3 +397,16 @@ STI10      planc
 STL18      planc
 STM03      planc
 STM10      planc
+K4P162     planc
+K4P165     planc
+PKW01      planc
+PKW02      planc
+PKR02      planc
+PKD01      planc
+QG26       planc
+QR24       planc
+QE30       planc
+QF05       planc
+QF20       planc
+QM15       planc
+QO05       planc
