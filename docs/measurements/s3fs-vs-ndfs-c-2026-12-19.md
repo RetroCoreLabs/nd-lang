@@ -183,3 +183,12 @@ For ndfs-c: deleting the last file of an object-file page must take the page out
 | 54 | Open copies from the object entry: file pointer (bytes 60-63), bytes - 1 (56-59), the file-type flags (28-29), and pages in file (52-55) only when flag bit 4, 5 or 6 is set. If the flags AND 7777B are not 0, open sets flag bit 3 in the entry. SOFT 066132B-066241B | ndfs-c has no open; it never sets flag bit 3 | Not comparable; noted for anyone writing entries for SINTRAN to open |
 | 55 | Close writes back: file pointer (bytes 60-63), bytes - 1 (56-59), pages in file (52-55, as rule above), open count - 1; at 0 entry word 0 keeps only bits 15, 13, 12. The directory's word 0 bits 0-9 (open files, by its use) go down by one. FCL2 071235B-071360B | ``object_entry.c`` reads and writes the same bytes (lines 103-119); how ``write_file_impl`` fills them is NOT VALIDATED | Open; the open-count and word-0 rules: see row 52 |
 | 56 | "Block word 6 bit 2" in GPAGE, GPADR and FCL2 (the wait for room, the spool path at close) is flag bit 2 of the object entry (bytes 28-29), which ndfs-c calls ``NDFS_FT_SPOOLING`` | ``include/ndfs/object_entry.h`` line 37 | Same bit |
+
+## Round 6: deleting a file (DLOBJ 064146B)
+
+| # | S3FS (L07) | ndfs-c (011fa07) | Same? |
+|---|---|---|---|
+| 57 | A file whose open count (entry bytes 36-37) is not 0 is not deleted: error 105B. DLOBJ 064175B-064201B | `ndfs_delete_file` (line 2874) has no open-count check | **Differs** |
+| 58 | Delete unlinks the file from its version list: the previous and next versions are re-pointed (064214B-064262B) | `ndfs_delete_file` does not touch other entries | **Differs** (see rows 40-41: ndfs-c has no versions) |
+| 59 | Contiguous file: pages in file are taken off the owner, then each page from pointer + pages - 1 down to the pointer is given back (064326B-064376B). Indexed / sub-indexed: DLPAG with K = 0, then the owner is refunded the number given back, index pages included | `free_file_blocks` frees the same pages; the refund is data + index pages (`count_charged_pages_in_object`) | Same. Answers row 38's open point: DLOBJ frees contiguous files |
+| 60 | The entry is zeroed with 32 zero words, then written with `WOBJE` (which may give back the object-file page, row 29) | the entry is zeroed by rewriting the page | Same for the entry; row 29 for the page |
