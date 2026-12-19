@@ -1,0 +1,5 @@
+# OBG0: the run with no change (twice, to see what a run changes by itself)
+# docs/measurements/object-blocks-on-disc-2026-12-19.md. ND_WORK_USER=SYSTEM; the pack OUT-DIR/ND5000.IMG after the run is compared byte by byte with the one of OBG0.
+@|[:?] *$	20	TIME-USED
+@|[:?] *$	20	USER-STATISTICS RONNY
+FILE: *$	20	

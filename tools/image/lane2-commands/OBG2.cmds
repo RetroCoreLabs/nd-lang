@@ -1,0 +1,5 @@
+# OBG2: GIVE-OBJECT-BLOCKS RONNY,2
+# docs/measurements/object-blocks-on-disc-2026-12-19.md. ND_WORK_USER=SYSTEM; the pack OUT-DIR/ND5000.IMG after the run is compared byte by byte with the one of OBG0.
+@|[:?] *$	20	GIVE-OBJECT-BLOCKS RONNY,2
+@|[:?] *$	20	USER-STATISTICS RONNY
+FILE: *$	20	
