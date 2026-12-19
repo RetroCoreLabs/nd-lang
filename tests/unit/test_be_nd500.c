@@ -3708,6 +3708,73 @@ static void t_import_system_common_real(void)
     expect_program("IMPORT of a REAL", src_real, want_real, 1);
 }
 
+/* INLINE with STANDARD in its heading, in either order (probes exp/QH05, exp/QH06 on
+ * PLANC-500 G, gap list row 25). The QH05 and QH06 objects are equal byte for byte: the
+ * body is expanded at the call, the constant stored as a value into a slot and read
+ * through that slot as an address, the value kept in W1 with GO 2B behind it:
+ * W MOVE 4B,B.24B; W1 := IND(B.24B); W1 + 1B; GO 2B; W1 =: n. The plain INLINE routine
+ * (src_i) is another shape and must not change. On the host it is refused. */
+static void t_inline_standard(void)
+{
+    static const char src_is[] = "MODULE m\n"
+                                 "INTEGER ARRAY : stack(0:300)\n"
+                                 "INTEGER : n\n"
+                                 "ROUTINE INLINE STANDARD VOID,INTEGER (INTEGER) : f(x)\n"
+                                 "  x + 1 RETURN\n"
+                                 "ENDROUTINE\n"
+                                 "PROGRAM : main\n"
+                                 "INISTACK stack\n"
+                                 "f(4) =: n\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char src_si[] = "MODULE m\n"
+                                 "INTEGER ARRAY : stack(0:300)\n"
+                                 "INTEGER : n\n"
+                                 "ROUTINE STANDARD INLINE VOID,INTEGER (INTEGER) : f(x)\n"
+                                 "  x + 1 RETURN\n"
+                                 "ENDROUTINE\n"
+                                 "PROGRAM : main\n"
+                                 "INISTACK stack\n"
+                                 "f(4) =: n\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char src_i[] = "MODULE m\n"
+                                "INTEGER ARRAY : stack(0:300)\n"
+                                "INTEGER : n\n"
+                                "ROUTINE INLINE VOID,INTEGER (INTEGER) : f(x)\n"
+                                "  x + 1 RETURN\n"
+                                "ENDROUTINE\n"
+                                "PROGRAM : main\n"
+                                "INISTACK stack\n"
+                                "f(4) =: n\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    char *plain = compile("INLINE", src_i, strlen(src_i), 1);
+    char *is = compile("INLINE STANDARD", src_is, strlen(src_is), 1);
+    char *si = compile("STANDARD INLINE", src_si, strlen(src_si), 1);
+    static const char want[] = "        w move $4,b.20\n"
+                               "        w1 := ind(b.20)\n"
+                               "        w1 + $1\n"
+                               "        go M0:b\n"
+                               "M0:\n"
+                               "        w1 =: d_N\n";
+    if (!is || !si || strcmp(is, si) != 0 || !strstr(is, want))
+    {
+        printf("    INLINE STANDARD and STANDARD INLINE must both give G's QH05 code:\n%s"
+               "got:\n%s\n---\n%s\n",
+               want, is ? is : "(refused)", si ? si : "(refused)");
+        ptest_failed_checks++;
+    }
+    if (!plain || strstr(plain, "ind(") || strstr(plain, "go M"))
+    {
+        printf("    plain INLINE must keep its own shape; got:\n%s\n", plain ? plain : "(none)");
+        ptest_failed_checks++;
+    }
+    free(plain);
+    free(is);
+    free(si);
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -4652,6 +4719,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.on_in_nested_routine", t_on_in_nested_routine},
     {"be_nd500.domain_and_standard_reference", t_domain_and_standard_reference},
     {"be_nd500.import_system_common_real", t_import_system_common_real},
+    {"be_nd500.inline_standard", t_inline_standard},
     {"be_nd500.pointer_steps", t_pointer_steps},
     {"be_nd500.imported_record_store", t_imported_record_store},
     {"be_nd500.whole_array_store", t_whole_array_store},

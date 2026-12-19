@@ -9,6 +9,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-19 | ND-500: ROUTINE INLINE STANDARD and STANDARD INLINE (the constant stored as a value, read through its slot as an address, the value kept in W1 with `GO 2B`); QH05, QH06 equal G's objects, on tests/bytes/MATCH - row 25 |
 | 2026-12-19 | ND-500: IMPORT (SYSTEM) and IMPORT (COMMON) of a data-element that is not used (nothing in the object), and IMPORT of a REAL (`F MOVE` through its DRF); QJ05, QK17, EXS06 equal G's objects - row 24 |
 | 2026-12-19 | ND-500: ROUTINE DOMAIN (own stack, out through ALT, no IF K RET after its call) and ROUTINE STANDARD REFERENCE (the REFERENCE routine, no IF K RET after its call); K4P128, QG17, QG18 equal G's objects - row 18 |
 | 2026-12-19 | ND-500: ERRETURN in the main program after INISTACK and in a routine inside a routine, and ON ROUTINEERROR in a routine inside a routine; QF20, QM15, QO05 equal G's objects - row 20 |
@@ -128,7 +129,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 22 | SIZE of a type name / record | MD06, PKD01 |
 | [_] 23 | Packed layouts not measured | PKW01, PKW02, PKR02 (built 2026-12-19); PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |
 | [X] 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 |
-| [ ] 25 | INLINE routine with another heading word | QH05, QH06 |
+| [X] 25 | INLINE routine with another heading word | QH05, QH06 |
 | [ ] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14 |
 | [ ] 27 | INCASE range with an end not known at compile time | K4P397 |
 | [ ] 28 | REAL in this place | K4P323 |

@@ -4085,6 +4085,11 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
             refuse(g, "a routine as the target of a store, \"value =: routine\" (built for "
                       "the ND-500 only)");
         }
+        if (u->inline_standard)
+        {
+            refuse(g, "an INLINE routine with STANDARD in its heading (built for the ND-500 "
+                      "only)");
+        }
         if (u->force_record)
         {
             refuse(g, "FORCE of a record (built for the ND-500 only)");

@@ -1791,6 +1791,21 @@ the ND-100 and the host refuse BIT by name.
   in-value or an array parameter; either one called outside the main program or where a handler is in
   force; inside a routine; the ND-100 and the host stay refused by name.
 
+## INLINE STANDARD passes a constant as a value and reads it as an address (QH05, QH06, 2026-12-19)
+
+- **Manual:** RM ND-60.117.5, the list of routine modifiers (INLINE, STANDARD): INLINE puts the routine's code in place of each
+  invocation; STANDARD gives the FORTRAN/COBOL calling sequence, and the appendix on STANDARD routines says each
+  parameter word "contains the address of the data-element", for an expression the address of a temporary.
+  Nothing says how the two go together.
+- **Real PLANC-500 G** (gap list row 25 in docs/measurements/cross-compiler-gaps-2026-12-17.md): QH05
+  `ROUTINE INLINE STANDARD VOID,INTEGER (INTEGER) : f(x)` and QH06 `ROUTINE STANDARD INLINE ...`, body
+  `x + 1 RETURN`, `f(4) =: n`, both 0 diagnostics and the same object: `W MOVE 4B,B.24B; W1 := IND(B.24B);
+  W1 + 1B; GO 2B; W1 =: n`. The 4 itself goes into the slot, then is used as an address: under nd500x the
+  program stops at once, "protection violation at program address 1 24B, data address 0 4B".
+- **Ours:** copied on the ND-500 for this shape only (src/planc/fe/lower.c inline_standard_measured,
+  lower_inline_call; the GO 2B in src/planc/be-nd500/regs.inc eval_node). Other forms, the ND-100 and the host
+  stay refused by name.
+
 ## IMPORT does not check the type the exporting module gives (EXS06, 2026-12-19)
 
 - **Manual:** RM ND-60.117.5 section 8.3 (p.212): the declaration in an IMPORT "is the same as the

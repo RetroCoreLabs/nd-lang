@@ -6331,6 +6331,21 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
     e = elem_form(e); /* ir.h, shape 3 on IRX_AT */
     if (eval_node_leaf(em, e, res) || eval_node_arith(em, e, res) || eval_node_rel(em, e, res))
     {
+        if (e->inline_go)
+        {
+            /* the value of an INLINE STANDARD body's RETURN (ir.h inline_go): in its
+             * register, then GO 2B, a jump to the next instruction (probes exp/QH05,
+             * QH06 on PLANC-500 G: W1 + 1B; GO 2B; W1 =: n) */
+            int next;
+            if (res->kind != V_REG)
+            {
+                limit_hit("the value of an INLINE STANDARD body that is not in a register "
+                          "(not measured)");
+            }
+            next = own_label(em);
+            out(em, "        go M%d\n", next);
+            out(em, "M%d:\n", next);
+        }
         return;
     }
     /*

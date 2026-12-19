@@ -236,6 +236,8 @@ typedef struct
     int real_double;         /* the module stands behind a $REAL-PRECISION of 8 or more: every
                                    REAL is a REAL8, a literal is the 8-byte constant, and
                                    OUTPUT of one moves the 8 bytes (probes RD56 to RD73) */
+    const fe_node *inl_stmt;    /* the expression of the expression statement being lowered
+                                   (lower_expr_statement), for the INLINE STANDARD check */
     const fe_node *inl_allowed; /* the call of an INLINE routine that stands where its
                                    expansion may be put in front of the rest of the
                                    statement (lower_inline_call), or NULL */
@@ -8307,6 +8309,40 @@ static int inl_slot(lowerer *lw, const fe_node *at, const fe_node *a, const fe_t
     return 1;
 }
 
+/*
+ * INLINE WITH STANDARD IN ITS HEADING (gap list row 25)
+ *
+ * Rule: "ROUTINE INLINE STANDARD" and "ROUTINE STANDARD INLINE" give the same object. The
+ *   body is expanded at the invocation as for INLINE; the constant actual is stored as a
+ *   VALUE into a new slot of the frame, and the formal is read through that slot as if it
+ *   held an address (STANDARD: parameters by reference, RM ND-60.117.5 appendix, "the
+ *   corresponding word contains the address of the data-element"); the value of RETURN
+ *   stays in its register, GO 2B behind it.
+ * Evidence: PLANC-500 G, tests/oracle exp/QH05, exp/QH06 line 9, "f(4) =: n" with the body
+ *   "x + 1 RETURN": W MOVE 4B,B.24B; W1 := IND(B.24B); W1 + 1B; GO 2B; W1 =: n. The two
+ *   objects are equal byte for byte. Run under nd500x the program stops with a protection
+ *   violation at data address 4: the read goes through the value 4 (real-compiler-faults.md).
+ * Limit: one INTEGER parameter, an INTEGER out-value, no in-value, the body one
+ *   "value RETURN", the actual a constant, the invocation the left side of a store
+ *   statement, the ND-500. Anything else and the ND-100 stay refused by name; the host back
+ *   end refuses it (ir_unit.inline_standard).
+ */
+static int inline_standard_measured(lowerer *lw, const fe_node *n, const fe_node *r,
+                                    const fe_type *rt)
+{
+    const fe_node *body = r->kids[0];
+    const fe_node *st = lw->inl_stmt;
+    const fe_type *p = rt->nparams == 1 ? rt->params[0] : NULL;
+    return lw->res->opt.data_layout != 100 && rt->nparams == 1 && p &&
+           p->kind == TY_INTEGER && p->bits == 0 && !p->has_range &&
+           (!rt->in || rt->in->kind == TY_VOID) && rt->out && rt->out->kind == TY_INTEGER &&
+           rt->out->bits == 0 && !rt->out->has_range && n->nkids == 1 && n->kids[0] &&
+           n->kids[0]->kind == N_INT && body && body->nkids == 1 && body->kids[0] &&
+           body->kids[0]->kind == N_RETURN && body->kids[0]->nkids == 1 && st &&
+           st->kind == N_STORE && st->nkids == 2 && st->kids[0] == n && st->kids[1] &&
+           st->kids[1]->kind == N_NAME;
+}
+
 static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
 {
     const fe_node *r = n->inline_body;
@@ -8321,6 +8357,8 @@ static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
     int saved_exit;
     const char *why;
     ir_expr *result = NULL;
+    int std_inl;
+    fsym *f;
 
     if (!r || r->nkids != 1 || !r->kids[0])
     {
@@ -8342,10 +8380,19 @@ static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
                "ON (not measured)");
         return NULL;
     }
-    if (rt->mods != MOD_INLINE || rt->nparams < 0 || rt->nparams > MAX_PARAMS ||
-        (int)r->nformals != rt->nparams)
+    if ((rt->mods & ~MOD_STANDARD) != MOD_INLINE || rt->nparams < 0 ||
+        rt->nparams > MAX_PARAMS || (int)r->nformals != rt->nparams)
     {
         refuse(lw, n, "an INLINE routine with another word in its heading (not measured)");
+        return NULL;
+    }
+    std_inl = (rt->mods & MOD_STANDARD) != 0;
+    if (std_inl && !inline_standard_measured(lw, n, r, rt))
+    {
+        refuse(lw, n,
+               "an INLINE STANDARD routine other than VOID,INTEGER (INTEGER) with the body "
+               "\"value RETURN\", invoked with a constant and stored into a data-element, or "
+               "on the ND-100 (not measured)");
         return NULL;
     }
     memset(&st, 0, sizeof st);
@@ -8432,10 +8479,35 @@ static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
             return NULL;
         }
         (void)scalar_of(lw, rt->params[i], &s);
-        /* the formal is a local of the body's context */
+        /* the formal is a local of the body's context; with STANDARD it is read as an
+         * address, IND(slot), though the slot holds the value (G, QH05: W MOVE 4B,B.24B;
+         * W1 := IND(B.24B); real-compiler-faults.md) */
         lw->cx = &icx;
-        (void)add_fsym(lw, r->formals[i], F_SLOT, off);
+        f = add_fsym(lw, r->formals[i], std_inl ? F_REF : F_SLOT, off);
+        if (std_inl)
+        {
+            f->std_ref = 1;
+        }
         lw->cx = icx.up;
+    }
+    if (std_inl)
+    {
+        /* the value stays in its register, GO 2B behind it (G, QH05, QH06). G still takes
+         * a word of the frame for the out-value that nothing writes: its INIT gives the
+         * frame 34B bytes where the parameter slot alone ends at 30B (QH05, QH06) */
+        const fe_node *ret = r->kids[0]->kids[0];
+        (void)frame_alloc(lw, 4u, 4u);
+        lw->cx = &icx;
+        result = lower_expr(lw, ret->kids[0]);
+        lw->cx = icx.up;
+        if (!result)
+        {
+            return NULL;
+        }
+        result = fit(lw, result, 4);
+        result->inline_go = 1;
+        lw->unit->inline_standard = 1; /* the host back end refuses it (ir.h) */
+        return result;
     }
     if (rt->out && rt->out->kind != TY_VOID)
     {
@@ -12755,6 +12827,7 @@ static void lower_expr_statement(lowerer *lw, const fe_node *n)
     /* an INLINE invocation may be lowered in place of its call where it is the first thing
      * the statement works out (THE CODE OF AN INLINE INVOCATION) */
     lw->inl_allowed = first_inline_call(e);
+    lw->inl_stmt = e;
     if (e == lw->inl_allowed && e && (!e->sym->type->out || e->sym->type->out->kind == TY_VOID))
     {
         (void)lower_inline_call(lw, e); /* the call alone, no value (IL01, IL03) */

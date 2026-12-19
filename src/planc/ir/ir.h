@@ -659,6 +659,13 @@ struct ir_expr
                                    j (probes tests/oracle exp/QE30, QF05 on PLANC-500 G:
                                    W2 := i; W2 =: j). Only the ND-500 back end builds it;
                                    the module has ir_unit.store_into_rtn set */
+    uint8_t inline_go;     /* The value before the RETURN that ends an INLINE body that
+                                   is expanded with the value kept in a register (gap list
+                                   row 25, probes exp/QH05, QH06 on PLANC-500 G): the back end
+                                   works it out into its register and writes GO 2B behind it,
+                                   a jump to the next instruction (W1 + 1B; GO 2B; W1 =: n).
+                                   Only the ND-500 back end builds it; the module has
+                                   ir_unit.inline_standard set */
     uint8_t holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a
                                    POINTER type, so what is stored is an address. Only
                                    the ND-500 back end reads it, and only for a store
@@ -1271,6 +1278,10 @@ struct ir_unit
                                    store (IRX_CALL keeps_in): built from PLANC-500 G's
                                    objects only (probes QR24, QE30, QF05). The host back end
                                    refuses it by name: not measured there */
+    int inline_standard; /* the module invokes an INLINE routine with STANDARD in its
+                                   heading (IRX inline_go): built from PLANC-500 G's objects
+                                   only (probes QH05, QH06). The host back end refuses it by
+                                   name: not measured there */
     int force_record;    /* the module has "p FORCE INTEGER" with p a record of one INTEGER:
                                    built from PLANC-500 G's object only (probe QG26). The host
                                    back end refuses it by name: not measured there */
