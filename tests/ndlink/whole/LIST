@@ -26,6 +26,8 @@
 # with ND500X_PIN_CLOCK=1 and nd500x 32a1a04. An nd500x older than 57f6143 writes 18H in
 # place of 08H as the first byte of each entry of the link information (202000H and on),
 # and without the pinned clock byte 1 (the LINKLOCK) is not 0.
+# CMD06 to STM10 at the end (2026-12-19): the same way, tools/oracle/link-nrf.sh with
+# ND500X_PIN_CLOCK=1 on tests/bytes/golden/NAME.NRF (docs/measurements/domain-header-byte-2026-12-19.md).
 #
 # probe     libraries
 AL01       planc
@@ -342,3 +344,55 @@ ASP129     mon+planc
 ASP134     mon+planc
 ASP136     mon+planc
 ASP137     mon+planc
+CMD06      planc
+CMD28      planc
+EXS04      planc
+INI08      planc
+K4P193     planc
+K4P197     planc
+K4P210     planc
+K4P227     planc
+K4P228     planc
+K4P347     planc
+K4P350     planc
+K4P351     planc
+K4P352     planc
+K4P353     planc
+K4P402     planc
+K4P411     planc
+K4P412     planc
+LKN13      planc
+MD06       planc
+MOD08      planc
+OPT1       planc
+OPT2       planc
+OPT6       planc
+OPT8       planc
+QD42       planc
+QE31       planc
+QE38       planc
+QE50       planc
+QE56       planc
+QF19       planc
+QF36       planc
+QF37       planc
+QF42       planc
+QF43       planc
+QG11       planc
+QG12       planc
+QG13       planc
+QG19       planc
+QH01       planc
+QH02       planc
+QJ10       planc
+QJ11       planc
+QR11       planc
+QL20       planc
+QL21       planc
+QM18       planc
+QO11       planc
+QR14       planc
+STI10      planc
+STL18      planc
+STM03      planc
+STM10      planc
