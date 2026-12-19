@@ -51,7 +51,7 @@ blocks than were given beyond the first answers ILLEGAL PARAMETER and writes not
 
 This agrees with norskdata-ndfs `ndfs-py/src/ndfs/user_entry.py`, which reads byte 47 as two nibbles, high = MXOBL - 1
 (the most blocks the user may have) and low = ACOBL - 1 (blocks allocated so far). That the low nibble counts blocks
-that hold object-file pages is that file's claim; it is NOT VALIDATED here (see section 5).
+that hold object-file pages is that file's claim, checked in section 5.
 
 **OBG6, the first file in a new block** (SYSTEM, user 0). After the run (that is, after the second TAKE):
 - SYSTEM's byte 47 is 00 again;
@@ -71,13 +71,54 @@ the file was deleted did not turn it back.
   Different values in different runs: probably a date or counter, NOT VALIDATED.
 - The free-page count of OBG6 (7 fewer) mixes the 161 CREATE-FILEs with the new object-file pages.
 
-## 5. Still to measure (next round)
+## 5. Round 2: the first file of a new block, and TAKE of it (OBG7, OBG8), checked against the carve
 
-- OBG6 again, stopped right after `CREATE-FILE F162` (before TAKE), and a run stopped right after the fill: which
-  pages the first file of block 1 takes (the new index page, the sub-index page, the object-file pages of block 1),
-  what bits the bit file changes, what SYSTEM's byte 47 holds then (does its low nibble count block 1?), and whether
-  TAKE gives any of those pages back.
-- Why slot 4 of the sub-index: which object-file page numbers block 1 of user 0 maps to.
+The carving lane read GIVE-OBJECT-BLOCKS and TAKE-OBJECT-BLOCKS (GIOBL 144771B, TAOBL 144767B, S3FS of L07; NDInsight
+`tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/144771-GIOBL/`). It says: user entry word
+27B (bytes 46-47) holds, as the WHOLE word shifted, bits 4-15 = maximum blocks - 1 and bits 0-3 = allocated blocks - 1;
+GIVE adds to the maximum (past 16 blocks: error 210B); TAKE takes from it (below 0: 174B), and while the allocated
+number is above the new maximum it checks the top allocated block is empty (else 052B) and lowers the allocated number.
+
+OBG8 = SYSTEM filled to 256 files and nothing else; OBG7 = the same, then GIVE-OBJECT-BLOCKS SYSTEM,1 and CREATE-FILE
+F162 (the 257th file, the first of block 1), then stop. OBG6 (section 3) goes on from there: TAKE (USER HAS FILES),
+DELETE-FILE F162, TAKE, CREATE-FILE F162 (077B).
+
+| | SYSTEM word 27B | Object file (master block pointer) | Pages taken from / given to the free map |
+|---|---|---|---|
+| OBG8 (block 0 full) | 000000B | Indexed, index page 44374B, 13 pointers | - |
+| OBG7 (F162 made) | **000021B**: max-1 = 1, allocated-1 = 1 | **SubIndexed**, sub-index page 43245B | 3 taken: 43244B, 43245B, 43246B |
+| OBG6 (F162 deleted, TAKE done) | 000000B | SubIndexed, 43245B, unchanged | 1 given back: 43246B |
+
+The three pages OBG7 took:
+- **43245B, the new sub-index page**: double word 0 = 040000 044374 (type Indexed, the old index page 44374B),
+  double word 4 = 040000 043244 (type Indexed, the new index page). Nothing else.
+- **43244B, the new index page**: double word 0 = 000000 043246 (type Contiguous, page 43246B). Nothing else.
+- **43246B, one object-file page** holding F162's object entry at its start (word 0 = 100000B, the name F162 from
+  word 1, word 16 (entry word 16, bytes 32-33) = 010000B: block 1 in bits 15-12). Only one page of block 1 was taken,
+  not eight.
+
+Which slots: in the indexed form (OBG8) the index pointers in use are 0-7 (SYSTEM, user 0, its 8 pages of block 0),
+16 (user 2), 32-33 (user 4), 48 (user 6), 56 (RONNY, user 7): slot = user * 8 + entry / 32. The first page of block 1
+of user 0 went to sub-index slot 4, index slot 0. Both fit one numbering: object-file page = block * 2048 + user * 8
++ entry / 32, with 512 pages per index page (2048 / 512 = sub-index slot 4). The carve's FINDX key
+`block * 2^13 + user * 2^3` is that page number times 4; why the factor 4 is NOT VALIDATED until FINDX is read.
+
+TAKE of the empty block (OBG6): word 27B back to 0 (maximum and allocated both lowered, as the carve says), the
+index page's slot 0 cleared, page 43246B marked free (its old bytes stay on the disc), and the index page 43244B and
+the sub-index page stay in use: the object file is not turned back into indexed.
+
+Checked against the carve:
+- the field is the whole word 27B, not byte 47: on this pack byte 46 is 0 for every user looked at, so the two
+  readings give the same numbers here; a value with byte 46 not 0 was not seen;
+- the low 4 bits are the allocated count - 1: 0 after GIVE alone (OBG1), 1 once a file is in block 1 (OBG7);
+- TAKE lowers the allocated count when the dropped block is empty (OBG6), and refuses a block in use with USER HAS
+  FILES, which is the carve's 052B (the text of 052B from the console, not from an error table);
+- TAKE below one block gives ILLEGAL PARAMETER, the carve's 174B.
+
+## 6. Still to measure
+
+- A second and later file in block 1 (entries 32 and up: a second object-file page); GIVE when the object file is
+  already sub-indexed; a block given to a user whose block 0 is not full.
 - GIVE and TAKE on a floppy as a user other than SYSTEM; the 16-block top (GIVE past 16 blocks).
 
 The carving lane's write-up of the S3FS routines is to be checked against every row above before any API is written.
