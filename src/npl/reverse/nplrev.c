@@ -25,7 +25,8 @@ enum
     TOKCAP = 24,
     MAXVARS = 4096, /* unit U02 declares 297 INTEGER names before its first SUBR */
     MAXLOOP = 32,
-    MAXLAB = 4096 /* anonymous labels of a text written from words (ctx.words) */
+    MAXLAB = 4096, /* anonymous labels of a text written from words (ctx.words) */
+    MAXDISP = 256  /* made DISP names in one SUBR: one per 8-bit displacement at most */
 };
 
 /* one MAC line split at spaces; label: the line starts with spaces and is NAME=* (a label line) */
@@ -74,6 +75,10 @@ typedef struct
     char alt_reg;       /* ctx.words: the statement just written is a copy x=:y on its own line: y, else 0 */
     size_t alt_pos;     /* its start in out */
     char alt_text[16];  /* the same copy written y:=x */
+    /* ctx.words: the made DISP names of the SUBR being read, one per displacement of an operand "d,B" or "d,X" */
+    char disp_nm[MAXDISP][8];
+    int disp_off[MAXDISP];
+    int ndisp;
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -114,6 +119,12 @@ static char chain_reg(const char *s)
     }
     if (!strncmp(s + 1, ":=", 2) || !strncmp(s + 1, "=:", 2) || !strncmp(s + 1, "/\\", 2) ||
         !strncmp(s + 1, "\\/", 2) || (s[1] && strchr("+-*", s[1])))
+    {
+        return s[0];
+    }
+    /* R BONE n, R BZERO n, R SH n, R SHZ n ... on one register (our npl: A:=VV SH 3 BZERO 7=:VV and A BONE 2 BZERO 3:=X
+     * compile operation by operation, the same words as the statements one by one) */
+    if (s[1] == ' ' && (!strncmp(s + 2, "BONE ", 5) || !strncmp(s + 2, "BZERO ", 6) || !strncmp(s + 2, "SH", 2)))
     {
         return s[0];
     }
@@ -415,13 +426,49 @@ static void user_label(const char *gl, char *out, size_t cap)
     snprintf(out, cap, "L%lo", v);
 }
 /* Every anonymous label line and every token that names one (a jump, a literal "(,0003"). */
+static int data_label(const R *r, size_t i, char *nm, size_t cap);
+/* a label line "              NAME=*" with a name (not a compiler label): the name as the MAC text writes it, or NULL */
+static const char *named_label_line(const Line *l, char *buf, size_t cap)
+{
+    size_t n;
+    char nm[8];
+    if (!l->indented || l->ntok != 1)
+    {
+        return NULL;
+    }
+    n = strlen(l->tok[0]);
+    if (n < 3 || strcmp(l->tok[0] + n - 2, "=*") || n - 2 >= cap)
+    {
+        return NULL;
+    }
+    memcpy(buf, l->tok[0], n - 2);
+    buf[n - 2] = 0;
+    return !is_genlab(buf) && mac_name(buf, nm, sizeof nm) ? buf : NULL;
+}
 static void scan_labels(R *r)
 {
     char lb[TOKCAP];
+    /* ctx.words: the named label lines first (not data words), so that a jump to one ahead counts as a reference; an IF
+     * may end at such a label (U43 GETBIT: IF X>>=c THEN .. FI and then GETBIT:, the FI label at the same word) */
+    for (size_t i = 0; i < r->n; i++)
+    {
+        char dn[TOKCAP];
+        const char *nl = named_label_line(&r->lines[i], lb, sizeof lb);
+        if (nl && !data_label(r, i, dn, sizeof dn) && lab_index(r, nl) < 0 && r->nlab < MAXLAB)
+        {
+            snprintf(r->lab_name[r->nlab], TOKCAP, "%s", nl);
+            r->lab_line[r->nlab] = i;
+            r->nlab++;
+        }
+    }
     for (size_t i = 0; i < r->n; i++)
     {
         const Line *l = &r->lines[i];
         const char *gl = genlab_line(l, lb, sizeof lb);
+        if (!gl && named_label_line(l, lb, sizeof lb))
+        {
+            continue; /* its own line names no reference */
+        }
         if (gl)
         {
             int k = lab_index(r, gl);
@@ -439,7 +486,11 @@ static void scan_labels(R *r)
         for (int t = 0; t < l->ntok && t < MAXTOK; t++)
         {
             const char *s = l->tok[t][0] == '(' ? l->tok[t] + 1 : l->tok[t];
-            if (is_genlab(s))
+            if (!is_genlab(s) && lab_index(r, s) >= 0)
+            {
+                r->lab_refs[lab_index(r, s)]++; /* a named label of scan's first pass */
+            }
+            else if (is_genlab(s))
             {
                 int k = lab_index(r, s);
                 if (k < 0 && r->nlab < MAXLAB)
@@ -496,6 +547,65 @@ static void number_text(char *dst, size_t cap, const char *oct)
     else
     {
         snprintf(dst, cap, "%lo", v);
+    }
+}
+
+/* a signed octal number as disk-reverse.py's decoder writes it ("5", "-5"): 1 with its value */
+static int signed_octal(const char *s, int *v)
+{
+    int neg = s[0] == '-';
+    if (!is_octal(s + neg) || strlen(s + neg) > 6)
+    {
+        return 0;
+    }
+    *v = (int)strtol(s + neg, NULL, 8);
+    if (neg)
+    {
+        *v = -*v;
+    }
+    return 1;
+}
+
+/* an operand through B or X with no name, "-22,B", ",X", "5,X" (disk-reverse.py decode, the 8-bit displacement): 1 with
+ * the base letter and the displacement */
+static int rel_operand(const char *t, char *base, int *off)
+{
+    const char *c = strchr(t, ',');
+    char num[TOKCAP];
+    size_t n;
+    if (!c || (c[1] != 'B' && c[1] != 'X') || c[2])
+    {
+        return 0;
+    }
+    n = (size_t)(c - t);
+    if (n == 0)
+    {
+        *off = 0;
+    }
+    else
+    {
+        memcpy(num, t, n);
+        num[n] = 0;
+        if (!signed_octal(num, off) || *off < -128 || *off > 127)
+        {
+            return 0;
+        }
+    }
+    *base = c[1];
+    return 1;
+}
+
+/* the made DISP name of a displacement: D5, DM22 (M for minus); five characters at most (DM200) */
+static void disp_name(int off, char *out, size_t cap)
+{
+    /* off is -200..177 (rel_operand): three octal digits at most */
+    if (off < 0)
+    {
+        snprintf(out, cap, "DM%o", (unsigned)-off & 0777u);
+    }
+    else
+    {
+        snprintf(out, cap, "D%o", (unsigned)off & 0777u);
     }
 }
 
@@ -606,6 +716,64 @@ static void forward_data(R *r, size_t i, size_t f)
     }
     if (len)
     {
+        stmt(r, s);
+    }
+}
+
+/* a row of the MEM_MN table for mnemonic mn on a one-word operand: 1 with the register and the NPL operator */
+static int mem_form_1(const char *mn, const char **reg, const char **op)
+{
+    for (size_t k = 0; k < npl_mem_form_count(); k++)
+    {
+        npl_mem_form f;
+        npl_mem_form_at(k, &f);
+        if (!strcmp(f.mn, mn) && npl_reg_words(f.reg) == 1 && op_text(f.op))
+        {
+            *reg = f.reg;
+            *op = op_text(f.op);
+            return 1;
+        }
+    }
+    return 0;
+}
+/* the instruction of a statement on a one-word operand that a made DISP name can stand in: MEM_MN, STZ (0=:V), MIN */
+static int rel_mnemonic(const char *mn)
+{
+    const char *reg, *op;
+    return !strcmp(mn, "STZ") || !strcmp(mn, "MIN") || mem_form_1(mn, &reg, &op);
+}
+static int disp_index(const R *r, int off)
+{
+    for (int k = 0; k < r->ndisp; k++)
+    {
+        if (r->disp_off[k] == off)
+        {
+            return k;
+        }
+    }
+    return -1;
+}
+/* ctx.words, at the start of a SUBR: every displacement of an operand through B or X with no name gets a made DISP name,
+ * declared in the head (our npl: "DISP 177756; INTEGER DM22; PSID" adds no word; A:=DM22 is LDA ,B DM22 and T:=X.D5 is
+ * LDT ,X D5, the words of LDA -22,B and LDT 5,X) */
+static void disp_scan(R *r, size_t i, size_t f)
+{
+    char s[64];
+    r->ndisp = 0;
+    for (size_t k = i; k < f && !r->oom; k++)
+    {
+        const Line *l = &r->lines[k];
+        char base;
+        int off;
+        if (l->indented || l->ntok != 2 || !rel_mnemonic(l->tok[0]) || !rel_operand(l->tok[1], &base, &off) ||
+            disp_index(r, off) >= 0 || r->ndisp >= MAXDISP)
+        {
+            continue;
+        }
+        r->disp_off[r->ndisp] = off;
+        disp_name(off, r->disp_nm[r->ndisp], sizeof r->disp_nm[0]);
+        snprintf(s, sizeof s, "DISP %o; INTEGER %s; PSID", (unsigned)off & 0xFFFFu, r->disp_nm[r->ndisp]);
+        r->ndisp++;
         stmt(r, s);
     }
 }
@@ -797,6 +965,137 @@ static int one_line(R *r, size_t i)
         }
         return 0;
     }
+    if (r->ctx.words && l->ntok == 2)
+    {
+        const char *reg, *op;
+        char base, dn[16];
+        int off, v, k;
+        /* STZ V is 0=:V, MIN V is MIN V (our npl, measured with a local INTEGER and a DISP name) */
+        if (opw == 1 && (!strcmp(l->tok[0], "STZ") || !strcmp(l->tok[0], "MIN")))
+        {
+            snprintf(s, sizeof s, l->tok[0][0] == 'S' ? "0=:%s" : "MIN %s", opn);
+            stmt(r, s);
+            return 1;
+        }
+        /* through B or X with no name: the made DISP name of disp_scan; bare it is B-relative, X.NAME X-relative
+         * (our npl: A:=DM22 is LDA ,B DM22; T:=X.D5 is LDT ,X D5; 0=:X.D5 is STZ ,X D5; MIN X.D0 is MIN ,X D0) */
+        if (rel_operand(l->tok[1], &base, &off) && (k = disp_index(r, off)) >= 0)
+        {
+            snprintf(dn, sizeof dn, "%s%s", base == 'X' ? "X." : "", r->disp_nm[k]);
+            if (!strcmp(l->tok[0], "STZ") || !strcmp(l->tok[0], "MIN"))
+            {
+                snprintf(s, sizeof s, l->tok[0][0] == 'S' ? "0=:%s" : "MIN %s", dn);
+            }
+            else if (mem_form_1(l->tok[0], &reg, &op))
+            {
+                snprintf(s, sizeof s, "%s%s%s", reg, op, dn);
+            }
+            else
+            {
+                return 0;
+            }
+            stmt(r, s);
+            return 1;
+        }
+        /* MN (n, a number from the literal pool: the register's operation with the number (our npl: A:=200 is LDA (200,
+         * A+300 is ADD (300, A/\176000 is AND (176000); the number as an unsigned octal word */
+        /* ... but a load, + or - of a number -200..177 is SAx/AAx in our npl (A:=25 is SAA 25, A:=-200 SAA 177600,
+         * A:=200 LDA (200), so LDA (25 has no NPL form: a * line (U41 OVERL) */
+        unsigned long lv = l->tok[1][0] == '(' ? strtoul(l->tok[1] + 1, NULL, 8) & 0xFFFFu : 0;
+        int small = lv < 0200u || lv >= 0177600u;
+        if (l->tok[1][0] == '(' && is_octal(l->tok[1] + 1) && strlen(l->tok[1] + 1) <= 6 &&
+            mem_form_1(l->tok[0], &reg, &op) && strcmp(op, "=:") &&
+            !(small && (!strcmp(op, ":=") || !strcmp(op, "+") || !strcmp(op, "-"))))
+        {
+            snprintf(s, sizeof s, "%s%s%lo", reg, op, strtoul(l->tok[1] + 1, NULL, 8) & 0xFFFFu);
+            stmt(r, s);
+            return 1;
+        }
+        /* AAx -n: x-n (our npl: A-5 is AAA 177773, which the words give as AAA -5) */
+        if (strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "AA", 2) && strchr("ATX", l->tok[0][2]) &&
+            l->tok[1][0] == '-' && signed_octal(l->tok[1], &v) && v < 0)
+        {
+            snprintf(s, sizeof s, "%c-%o", l->tok[0][2], (unsigned)-v);
+            stmt(r, s);
+            return 1;
+        }
+    }
+    /* COPY AD1 SL DP: EXITA (stmt.inc do_exit writes EXIT AD1); COPY AD1 Sx Dy: y:=x+1 (our npl: A:=L+1; the words'
+     * decoder writes AD1 before the fields) */
+    if (r->ctx.words && l->ntok == 4 && !strcmp(l->tok[0], "COPY") && !strcmp(l->tok[1], "AD1") &&
+        (a = reg16_field(l->tok[2], 'S')) && (b = reg16_field(l->tok[3], 'D')))
+    {
+        if (a[0] == 'L' && b[0] == 'P')
+        {
+            stmt(r, "EXITA");
+            return 1;
+        }
+        if (b[0] != 'P')
+        {
+            snprintf(s, sizeof s, "%c:=%c+1", b[0], a[0]);
+            stmt(r, s);
+            return 1;
+        }
+    }
+    /* SWAP Sx Dy: y:=:x (our npl: A:=:X is SWAP SX DA, T:=:A is SWAP SA DT) */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "SWAP") && (a = reg16_field(l->tok[1], 'S')) &&
+        (b = reg16_field(l->tok[2], 'D')) && strcmp(a, b))
+    {
+        snprintf(s, sizeof s, "%c:=:%c", b[0], a[0]);
+        stmt(r, s);
+        return 1;
+    }
+    /* BSET ONE/ZRO n Dr: r BONE n/10, r BZERO n/10 (our npl: A BZERO 7 is BSET ZRO DA 70, T BONE 1 is BSET ONE DT 10;
+     * the bit number is a plain number, never a name) */
+    if (r->ctx.words && l->ntok == 4 && !strcmp(l->tok[0], "BSET") &&
+        (!strcmp(l->tok[1], "ONE") || !strcmp(l->tok[1], "ZRO")) && is_octal(l->tok[2]) &&
+        (b = reg16_field(l->tok[3], 'D')) && strchr("ATXBLD", b[0]))
+    {
+        unsigned long bit = strtoul(l->tok[2], NULL, 8);
+        if (bit % 8 == 0 && bit / 8 < 16)
+        {
+            snprintf(s, sizeof s, "%c %s %lo", b[0], l->tok[1][0] == 'O' ? "BONE" : "BZERO", bit / 8);
+            stmt(r, s);
+            return 1;
+        }
+    }
+    /* shifts: SHA/SHT/SHD/SAD [ZIN|ROT|LIN] [SHR] n is A/T/D/AD SH/SHZ/SHR/SHL n, SHR making the count negative (our npl:
+     * A SHZ -4 is SHA ZIN SHR 4, A SHR -2 is SHA ROT SHR 2, A SHL 3 is SHA LIN 3, AD SHZ -4 is SAD ZIN SHR 4) */
+    if (r->ctx.words && l->ntok >= 2 && l->ntok <= 4)
+    {
+        static const char *const SHIFT[][2] = {{"SHA", "A"}, {"SHT", "T"}, {"SHD", "D"}, {"SAD", "AD"}};
+        static const char *const MODE[][2] = {{"ZIN", "SHZ"}, {"ROT", "SHR"}, {"LIN", "SHL"}};
+        const char *rg = NULL, *md = "SH";
+        int t = 1, neg = 0;
+        for (size_t k = 0; k < 4; k++)
+        {
+            if (!strcmp(l->tok[0], SHIFT[k][0]))
+            {
+                rg = SHIFT[k][1];
+            }
+        }
+        for (size_t k = 0; rg && t < l->ntok && k < 3; k++)
+        {
+            if (!strcmp(l->tok[t], MODE[k][0]))
+            {
+                md = MODE[k][1];
+                t++;
+                break;
+            }
+        }
+        if (rg && t < l->ntok && !strcmp(l->tok[t], "SHR"))
+        {
+            neg = 1;
+            t++;
+        }
+        if (rg && t == l->ntok - 1 && is_octal(l->tok[t]) && strtoul(l->tok[t], NULL, 8) > 0 &&
+            strtoul(l->tok[t], NULL, 8) < 64)
+        {
+            snprintf(s, sizeof s, "%s %s %s%s", rg, md, neg ? "-" : "", l->tok[t]);
+            stmt(r, s);
+            return 1;
+        }
+    }
     if (opw)
     {
         for (size_t i = 0; i < npl_mem_form_count(); i++)
@@ -956,6 +1255,12 @@ static void star_line(R *r, const Line *l)
 static int is_target(const R *r, const char *t)
 {
     char nm[8];
+    int k;
+    /* ctx.words: a named label line of the text can end an IF too (scan_labels) */
+    if (r->ctx.words && !is_genlab(t) && (k = lab_index(r, t)) >= 0 && r->lab_line[k] != (size_t)-1)
+    {
+        return 1;
+    }
     return is_genlab(t) || (r->user_target && mac_name(t, nm, sizeof nm) && !is_var(r, nm));
 }
 
@@ -1003,6 +1308,50 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
             }
         }
         return 0;
+    }
+    /* ctx.words: LDT (c or LDT V in front of SKP ST Dr ...: the right side of the test is c or V (our npl: IF X>>=136000
+     * THEN is LDT (136000, SKP ST DX MGRE, JMP ,0001; IF X>>=V THEN is LDT V, ...; unit U43 GETBIT) */
+    if (r->ctx.words && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "LDT") && i + 1 < r->n &&
+        r->lines[i + 1].ntok == 4 && !strcmp(r->lines[i + 1].tok[0], "SKP") && !strcmp(r->lines[i + 1].tok[1], "ST"))
+    {
+        char opnd[16], vn[8], ul[TOKCAP];
+        size_t cl;
+        int n;
+        opnd[0] = 0;
+        if (l->tok[1][0] == '(' && is_octal(l->tok[1] + 1) && strlen(l->tok[1] + 1) <= 6)
+        {
+            /* a number -200..177 is SAT in our npl (the SAx rule above), so LDT (n is no test with n then */
+            unsigned long lv = strtoul(l->tok[1] + 1, NULL, 8) & 0xFFFFu;
+            if (lv >= 0200u && lv < 0177600u)
+            {
+                snprintf(opnd, sizeof opnd, "%lo", lv);
+            }
+        }
+        else if (mac_name(l->tok[1], vn, sizeof vn) && is_var(r, vn) == 1)
+        {
+            snprintf(opnd, sizeof opnd, "%s", vn);
+        }
+        else if (is_genlab(l->tok[1]))
+        {
+            user_label(l->tok[1], ul, sizeof ul);
+            if (strlen(ul) < sizeof vn && is_var(r, ul) == 1)
+            {
+                snprintf(opnd, sizeof opnd, "%s", ul);
+            }
+        }
+        if (!opnd[0])
+        {
+            return 0;
+        }
+        /* only the form "r rel T", T on the right and r not T */
+        n = test_one(r, i + 1, on_true, cond, ccap, lab, lcap);
+        cl = strlen(cond);
+        if (!n || cl < 3 || cond[cl - 1] != 'T' || cond[0] == 'T' || cl - 1 + strlen(opnd) + 1 > ccap)
+        {
+            return 0;
+        }
+        snprintf(cond + cl - 1, ccap - (cl - 1), "%s", opnd);
+        return n + 1;
     }
     /* JAF ,0001 : the JUMP_FORM table backwards, the comparand is zero (C01) */
     if (l->ntok == 2 && !l->indented && is_target(r, l->tok[1]))
@@ -1205,6 +1554,15 @@ static void block_in(R *r, size_t *i, const char *stop)
             }
             return;
         }
+        {
+            /* ctx.words: an IF that ends at a named label: the label line stays, written as NAME: after FI */
+            char nb[TOKCAP];
+            const char *nl = r->ctx.words ? named_label_line(l, nb, sizeof nb) : NULL;
+            if (stop && nl && !strcmp(nl, stop))
+            {
+                return;
+            }
+        }
         if (gl)
         {
             if (stop && !strcmp(gl, stop))
@@ -1345,6 +1703,15 @@ static void block_in(R *r, size_t *i, const char *stop)
             r->user_target = 1;
             ng = test_one(r, *i, 1, cond, sizeof cond, lab, sizeof lab);
             r->user_target = 0;
+            /* the end label of an open loop is written by OD with no name of its own: IF .. GO to it would name a label
+             * the NPL text lacks (J24 STSLI: IF X>>=L21 GO L13 failed the proof); the lines stay * lines */
+            for (int k = 0; ng > 0 && k < r->nloop; k++)
+            {
+                if (!strcmp(lab, r->loop_el[k]))
+                {
+                    ng = 0;
+                }
+            }
             if (ng > 0)
             {
                 char s[96], nm[8];
@@ -1352,8 +1719,11 @@ static void block_in(R *r, size_t *i, const char *stop)
                 {
                     user_label(lab, nm, sizeof nm);
                 }
-                else if (!mac_name(lab, nm, sizeof nm))
+                else if (!mac_name(lab, nm, sizeof nm) ||
+                         (r->ctx.subr_names && name_in_list(r->ctx.subr_names, nm)))
                 {
+                    /* GO to an entry of the SUBR is a far jump, JMP I (NAME (stmt.inc "U06 JMP I (CVCAL"), not the
+                     * P-relative jump of the words (U43 GETBIT: IF .. GO GETBIT failed the proof) */
                     nm[0] = 0;
                 }
                 if (nm[0])
@@ -1413,8 +1783,12 @@ static void block_in(R *r, size_t *i, const char *stop)
             {
                 return;
             }
-            (*i)++; /* the label line that ends the IF (or its ELSE part) */
-            r->lines_npl++;
+            /* the label line that ends the IF (or its ELSE part); a named one stays for one_line (NAME:) */
+            if (*i < r->n && genlab_line(&r->lines[*i], lb2, sizeof lb2))
+            {
+                (*i)++;
+                r->lines_npl++;
+            }
             stmt(r, "FI");
             continue;
         }
@@ -1574,6 +1948,7 @@ static void unit(R *r)
             r->limit = f;
             r->outer_limit = f;
             forward_data(r, i, f);
+            disp_scan(r, i, f);
         }
         block(r, &i, NULL);
         if (r->refused)

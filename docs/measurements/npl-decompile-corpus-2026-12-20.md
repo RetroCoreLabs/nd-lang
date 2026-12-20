@@ -118,8 +118,8 @@ routine:
 - then one row per word: its address, the word, the source line that starts at that word, and the decompiled line
   that starts there.
 
-The 18 files are 892 KB together; the largest are U42 (227 KB), J20 (179 KB) and U41 (108 KB). They hold the round 12
-output.
+The 18 files are 928 KB together. They hold the round 13 output (the last row of the round 13 table); `result.json`
+too.
 
 ## Round 12: the compiler's own rules first (same split, words only)
 
@@ -158,20 +158,349 @@ JMP 103, LDX 96, SKP 95, 1BANK 84, BSKP 75, COPY 73, BSET 72.
 1BANK and 2BANK, read: they are names in L07's SYMBOL-1 list (`1BANK=174000`, `2BANK=174200`). The training sources
 write them as MAC lines (U03 CABLO and XRTEN, `*1BANK`, `*2BANK`), so the table chose that form for those two words.
 
+## Round 13: the code generator's templates read backwards (same split, words only)
+
+The inventory below lists what our npl writes for each NPL form. Its templates were read backwards into rules of
+`nplrev.c` (npl-rev --words) and `decompile-corpus.py`. Before writing each rule, the template was measured with our npl
+on a small probe. Our npl and mac were not changed. Every rule has a unit test, and each test was seen failing against
+the committed code before the rule was written:
+- `tests/npl/test_nplrev.c`: test_words cases 18-28, run against `git show HEAD:src/npl/reverse/nplrev.c`.
+- `tools/npl/test_decompile_corpus.py`: the round 13 checks, run against the committed `decompile-corpus.py`.
+
+Rules added to nplrev.c (words only):
+
+| words | NPL | measured with our npl |
+|---|---|---|
+| `LDT (c` or `LDT V`, `SKP ST Dr cc`, `JMP` | `IF r rel c THEN` (c not -200..177; such c is `SAT c`) | `IF X>>=136000 THEN`: `LDT (136000`, `SKP ST DX MGRE`, `JMP ,0001` |
+| an IF whose jump goes to a named label (one jump names it) | `IF .. THEN .. FI` and then `NAME:` | U43 GETBIT: the FI label and `GETBIT` are the same word |
+| `SWAP Sx Dy` | `y:=:x`, in a chain | `A:=B/\176000:=:X/\1777`: `COPY SB DA`, `AND (176000`, `SWAP SX DA`, `AND (1777` |
+| `MN (n`, MN in MEM_MN | `r op n` (a load, + or - only when n is not -200..177) | `A:=200` `LDA (200`, `A+300` `ADD (300`, `A:=25` is `SAA 25` |
+| `AAx -n` | `x-n` | `A-5`: `AAA 177773` |
+| `STZ V`, `MIN V` | `0=:V`, `MIN V` | the same words |
+| `BSET ONE/ZRO 8n Dr` | `r BONE n`, `r BZERO n`; they chain on one register | `A BONE 2 BZERO 3`: `BSET ONE DA 20`, `BSET ZRO DA 30` |
+| `SHA/SHT/SHD/SAD [ZIN/ROT/LIN] [SHR] n` | `A/T/D/AD SH/SHZ/SHR/SHL [-]n`; they chain | `A SHZ -4`: `SHA ZIN SHR 4`; `A SHR -2`: `SHA ROT SHR 2`; `A SHL 3`: `SHA LIN 3` |
+| `MN d,B`, `MN d,X` (no DISP name) | a made DISP name per displacement, `DISP d; INTEGER Dd; PSID` in the SUBR's head; bare it is B-relative, `X.Dd` X-relative | `A:=DM22`: `LDA ,B DM22`; `T:=X.D5`: `LDT ,X D5`; `0=:X.D5`, `MIN X.D0` |
+| `COPY AD1 Sx Dy`, `COPY AD1 SL DP` | `y:=x+1`, `EXITA` | `EXITA` is `EXIT AD1` (stmt.inc do_exit) |
+| `IF .. GO` to an entry of the SUBR, or to the end label of an open loop | not written: the lines stay `*` lines | GO to an entry is `JMP I (NAME`; OD writes its label with no name (U43 GETBIT and J24 STSLI failed the proof so) |
+
+Rules added to decompile-corpus.py:
+- **Skip return.** A call followed by a jump is `CALL x; GO err`. The word after the jump is code too (`code_kinds`). Before
+  this rule it was data and printed as `*number` lines: 72 in J17 NN310, 59 in U42 SNDRE.
+- **Literal pool.** A word that no flow from the entries reaches, and that code words only read (a call through it
+  counts as a read), is a pool literal (`literal_pool`). In the table path it makes no line of its own, and an operand
+  that reads it is written `(value`. The table is trained the same way.
+- **Plain numbers.** A bit number is the field divided by 10 octal. It and a shift count are always printed as numbers,
+  never as a symbol-list name.
+- **Labels.** In the table path a label is written only where a jump goes.
+- **Made call names.** A routine called through a pool word may have no name in the symbol lists, or more than one. It
+  gets the made name `R<octal value>` (`made_call_names`), so the call is `CALL R54`. The name is defined outside the
+  SUBR and adds no word.
+- `result.json` now lists every routine the grammar path refused, with the reason. With `--work`, each routine's MAC text
+  and npl-rev text are kept under `WORK/keep`.
+
+Measured after each step (held-out split as above, words only; "proved" counts the routines taken by the grammar path):
+
+| step | U41-U45 statements equal | names masked | `*` share | proved | J statements equal | names masked | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 12 (07cc2aa32) | 420 (12.1 %) | 796 (23.0 %) | 1718 / 4347 (39.5 %) | 62 / 99 | 439 (12.7 %) | 849 (24.6 %) | 1590 / 4347 (36.6 %) | 69 / 168 |
+| nplrev.c rules (first nine rows above) | 443 (12.8 %) | 875 (25.3 %) | 1289 / 4567 (28.2 %) | 63 | 456 (13.2 %) | 918 (26.6 %) | 1181 / 4611 (25.6 %) | 68 |
+| + skip return, literal pool, plain numbers, labels, the IF..GO guards | 466 (13.5 %) | 940 (27.2 %) | 1025 / 4543 (22.6 %) | 63 | 474 (13.7 %) | 977 (28.3 %) | 1092 / 4655 (23.5 %) | 69 |
+| + `y:=x+1`, `EXITA` | 473 (13.7 %) | 946 (27.4 %) | 1005 / 4535 (22.2 %) | 63 | 485 (14.1 %) | 987 (28.6 %) | 1063 / 4649 (22.9 %) | 69 |
+| + made call names | 472 (13.7 %) | 987 (28.6 %) | 913 / 4522 (20.2 %) | 63 | 480 (13.9 %) | 1035 (30.0 %) | 982 / 4643 (21.2 %) | 69 |
+
+The real sources have 11.3 % (U41-U45) and 10.1 % (J) `*` statements. Statements equal (with names) fell by 1 and 5 in
+the last step: some table lines that matched by chance became proved `CALL R<value>` lines. The real name is not in the
+words. Names masked rose by 41 and 48.
+
+The faults found by hand in U43 (round 12 side by side):
+
+| fault | state |
+|---|---|
+| (a) a pool word read only as an operand decoded as code (`L42: *JPL ,X`) | fixed: the table path writes it as the literal; GETBIT is now proved through the grammar path |
+| (b) a symbol name for a bit number (`A BZERO 5ALEC`) | fixed: bit numbers and shift counts stay numbers (`A BZERO 7`) |
+| (c) `LDT` pool, `SKP ST DX MGRE`, `JMP` | fixed: `IF X>>=136000 THEN .. FI`, then `GETBI:`. The real source writes `ELSE` at the jump; our npl gives two jumps for an empty THEN part, so the real source's form is not known yet |
+| (d) `A=:T:=B/\176000:=:X/\1777; X+A; A:=T` | the chain comes back as one statement `A=:T:=B/\176000:=:X/\1777`; `X+A` and `A:=T` are lines of their own (the statements are equal) |
+| (e) a made local used as a pointer, declared INTEGER POINTER | not done |
+| (f) no label where nothing jumps | fixed in the table path; the grammar path labels only jump targets and entries already |
+
+U43 GETBIT now, words only (the real source on the left of `U43.side.txt`): `IF X>>=136000 THEN`,
+`A=:T:=B/\176000:=:X/\1777`, `X+A`, `A:=T`, `FI`, `GETBI:`, `A BZERO 7`, `AD SHZ -4`, `X+A`, `A:=L1`, `D SHZ -14+A`,
+`A:=X.D0`, `*EXR 10`, `EXIT`.
+
+### `*` lines left (grammar path output, by shape)
+
+| shape | lines | why there is no NPL for it yet |
+|---|---|---|
+| `*STZ L<n>` | 148 | a word reached as code (after a call) that reads as `STZ *+n`. J06 BBREC 001457: the word 000004 sits at the source's `*PON` (PON is 150410 in our mac). Not looked into |
+| `*<number>` | 128 | data words that no flow reaches and no operand reads as a literal |
+| `*R<n>=<value>` | 101 | the outside definition of a made call name. It stands before the SUBR and is not counted in the scores |
+| `*JPL I *+n`, `*JMP I *+n` | 78, 34 | a call or jump through a word outside the routine's words. CALL needs a name, and the pool word is not part of the routine |
+| `*LDX I (n`, `*LDA I (n`, `*LDT I (n` | 61, 35, 15 | a global variable read through a literal whose value has not exactly one name. A made name would be a variable declared in our assembly, which `compare_words` does not allow |
+| `*JMP I L<n>` | 40 | GO through a local pointer word: fault (e), not done |
+| `*IOF`, `*ION`, `*IRW n`, `*MST PID` | 35, 32, 22, 14 | no rule in nplrev.c; whether NPL has a form for them was not checked |
+| `*RAND` | 26 | `0/\0` in our npl (expr.inc, measured T10): a rule not written yet |
+| `*BSKP ONE/ZRO n Dr` | 26 + 21 + 19 | the BIT test of an IF (`IF A BIT n THEN`): a rule not written yet |
+
+The other 50 routines are still refused as "the routine's words are not one run", and 85 have no entry address. Those go
+through the table, as before.
+
+## Inventory: what our npl's code generator emits
+
+Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
+
+Line numbers in stmt.inc sections 9 and 12 that cover a range are approximate to a few lines; single numbers were checked with grep. Read from src/npl/compiler (npl.c, expr.inc, stmt.inc) on 2026-12-20. Paths are repo-relative. Line numbers are those of the files as read.
+
+### 0. Line layout and how fields are written
+
+- One instruction line is an 80-char image (npl.c:1960-1996): mnemonic col 0, `,X` col 4, ` I` col 6 (so `I` at col 7), `,B` col 8, the "D/cc field" col 10, `(` col 13, argument col 14. Trailing blanks cut. `emit_zero_cmd(mn, f6, f10, arg)` (npl.c:4000) puts f6 at col 6, f10 at col 10, arg at col 14. Below `<S r>`/`<D r>` mean the text `S`/`D` + register name (rfield, expr.inc:5): SA SX ST SB SL SD SP, DA DX DT ... (REGNAME npl.c:138).
+- Every number the generator writes is `octal()` = 16-bit two's complement octal, no sign (npl.c:1997): -1 -> `177777`, -3 -> `177775`.
+- "small" = -128..127 decimal = octal -200..177 (npl.c:2002).
+- Generated labels: `,%04o` (`,0001`, `,0010`), restart at 1 in every SUBR and after RBUS (npl.c:2013, stmt.inc:2600, 2849). Defined as 14 blanks + `,0007=*` (npl.c:2028).
+- **Symbol vs number rule (important).** A SYMBOL constant, a `-SYMBOL`, and a DISP name used as a value are folded to O_CONST before code is made (npl.c:3545-3556, ~3840, 3856-3860; probe KB12: `A:=-FIVE` -> `SAA 177775`). So every *value* field in an instruction (SAx/AAx operand, `(literal` from a number, BSET/BSKP bit field, shift count, FOR step) is ALWAYS a plain octal number, never a name. Names appear only in: memory operands (variable, DISP field, `NAME-BASE`), quoted address literals `(text` (text may be a data expression with names, + and -), jump/call targets, data/declaration lines whose value is not constant, alias lines `A=B`, CALL argument lines.
+
+### 1. Constants into a register (CONST_LOAD expr.inc:163-171, used by do_load expr.inc:193-246)
+
+Value classes: ZERO_REG = the token `0` (TK_NUM 0 -> O_ZERO, npl.c:3532); V_0 = a constant whose value is 0 but is not the token 0 (e.g. a SYMBOL =0, a quoted "0"); V_1; SMALL; LARGE. First row that fits wins.
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `D:=0` / `L:=0` / `P:=0` (also V_0) | `COPY <D r>` (f10 only) | r in D L P, value 0 or token 0 | expr.inc:164, 227 |
+| `D:=1` (L, P) | `COPY <D r> AD1` | r in D L P, value 1 | expr.inc:165, 227 |
+| `A:=177777` (X, T; not B) | `LD<r> (<octal number>` | r in A X T, value not small | expr.inc:166, 230; emit_literal npl.c:4026 |
+| `A:=5`, `B:=-3`, `A:=SYM` | `SA<r> <octal number>` (SAA SAX SAT SAB) | r in A X T B, value V_0, 1 or small | expr.inc:167, 234 |
+| `A:=0` (token 0) on any 16-bit reg not D/L/P | `COPY <D r>` (zero register, no source field) | token `0`; A X T B; rows above do not take ZERO_REG for letters | expr.inc:168, 227 |
+| `K:=1` (Z Q O C M) | `BSET ONE <SSK…SSM>` (f6=ONE, f10=SSK/SSZ/SSQ/SSO/SSC/SSM, no arg) | one-bit register, value 1 | expr.inc:169, 238; onebit_text expr.inc:71 |
+| `K:=0` | `BSET ZRO <SSx>` | one-bit register, value 0 or token 0 | expr.inc:170, 238 |
+| B:=large, D:=5 … | none: ILL. OPERATION | no row fits | expr.inc:244-246 |
+
+Value field: number only.
+
+### 2. Loads, stores, operations on memory (MEM_MN npl.c:4139-4151; do_load/do_store expr.inc)
+
+MEM_MN (reg, op -> mnemonic): A: L LDA, S STA, + ADD, - SUB, * MPY, & AND, | ORA. T: LDT STT. X: LDX STX. AD: LDD STD FAD FSB FMU FDV. TAD: LDF STF FAD FSB FMU FDV. No row = ILL. OPERATION (A has no `/`; B D L P have no memory form). Width check REG_WIDTH (expr.inc:179): A/T/X need a 1-word variable, AD 2, TAD 3; a chain is not checked.
+
+Primary register of a statement that starts with a variable: words 1 -> A, 2 -> AD, 3 -> TAD (expr.inc:758); a register name at the start is the primary (do_expr_stmt, expr.inc:538 onward).
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `A:=V`, `V` (starting a statement), `T:=V`… | `<LDx> <var operand>` (see §3 for the operand) | register has an 'L' row, width fits | expr.inc:262-281 (emit 280) |
+| `A=:V` | `<STx> <var operand>` | 'S' row, width fits | expr.inc:348-368 (emit 368) |
+| `0=:V` | `STZ <var operand>` | statement starts with token 0 followed by =: (zero_primary) | expr.inc:351, 693 |
+| `A+V` `A-V` `A*V` `A/\V` `A\/V`; `AD+V`… | `<ADD/SUB/MPY/AND/ORA/FAD/FSB/FMU/FDV> <var operand>` | MEM_MN row for (reg, op) | expr.inc:1265-1281 (mem_mn 1267) |
+| `A:="TEXT"` (quoted, not a pointer, not constant) | `LD<r> (<data expr text>` | r in A T X (not AD, TAD) | expr.inc:283-296 (emit 294) |
+| `A+"TEXT"` (- * /\ \/) | `<ADD/SUB/MPY/AND/ORA> (<data expr text>` | A only | expr.inc:1201-1254 (emit 1252) |
+| `A:="5"` quoted constant | as a constant (§1) | quote evaluates to constant | npl.c:3431-3435 |
+| `A:="PT"` (PT a POINTER) / `"PT"` starting a stmt | `LDA <self operand>`; global PT starting a statement: `LDA I (PT` | O_PTRSELF | expr.inc:305, 664-676 (LDA I ( at 672); emit_self expr.inc:18 |
+| `A=:"PT"` | `STA <self operand>`; `0=:"PT"` -> `STZ <self operand>` | O_PTRSELF | expr.inc:337-345 |
+| `TAD:=[1.5]` (float constant) | `LDF ([<text>` (`([` at col 12, text col 14); `+ - * /` -> `FAD/FSB/FMU/FDV ([<text>` | TAD only; =: refused | npl.c:4170-4204; expr.inc:309, 1258 |
+
+Self operand (emit_self expr.inc:18-36): local POINTER `<mn> PT`; DISP POINTER `<mn> ,B PT`; global POINTER `<mn> I (PT`.
+
+### 3. The memory operand of a variable (OPND_FORM npl.c:4069-4084, emit_var npl.c:4091). First matching row wins.
+
+| variable kind | template | source |
+|---|---|---|
+| caller forces literal | `<mn> (<name>` | 4070 |
+| last name of a chain (X.D) | `<mn> ,X <name>` | 4071 |
+| DISP ARRAY POINTER element | `<mn> ,X I,B <name>` (,X col4, I col7, ,B col8) | 4072 |
+| DISP ARRAY element | `<mn> ,X ,B <name>` | 4073 |
+| DISP POINTER (followed) | `<mn> I,B <name>` | 4074 |
+| DISP scalar | `<mn> ,B <name>` | 4075 |
+| ARRAY POINTER element (local) | `<mn> ,X I <name>` | 4076 |
+| ARRAY element (not pointer) | `<mn> ,X I (<name>` | 4077 |
+| global scalar (declared outside SUBR, no BASE) | `<mn> I (<name>` | 4078 |
+| scalar under a BASE | `<mn> ,B <name>-<basename>` | 4079 |
+| POINTER (local, followed) | `<mn> I <name>` | 4080 |
+| local scalar | `<mn> <name>` | 4081 |
+
+Name field: a symbol (variable or DISP field name). Global array pointer and global pointer followed are refused (npl.c:3985, 3990).
+
+### 4. Index (array subscript) and chains
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `V(X)` | nothing before the access | index is X | expr.inc:42-46 |
+| `V(A)` (any reg) | `COPY <S r> DX` | index register not X | expr.inc:47-48 |
+| `V(5)` | `SAX <octal>` | small constant | expr.inc:52-55 |
+| `V(1000)` | `LDX (<octal>` | large constant | expr.inc:56-59 |
+| `V(0)` | `SAX 0` (not the zero register) | token 0 | expr.inc:61-64 |
+| `V(W)` | `LDX <var operand of W>` | variable index | expr.inc:65-68 |
+| `A.D1.D2` (register chain) | `COPY <S r> DX` (if r not X), `LDX ,X D1`, then `<mn> ,X D2` | O_CHAIN | expr.inc:96-111 |
+| `V.D1` | `LDX <var operand of V>`, then `<mn> ,X D1` | V 1 word, not pointer | npl.c:3876-3889 |
+| `"ADDR".D1` / `"5".D1` | `LDX (<text>` or `LDX (<octal>`, then chain | quote before a period | npl.c:3586-3606 |
+| `SYM.D1` (SYMBOL) | `SAX <octal>`/`LDX (<octal>` (do_load X), then chain | SK_CONST before period | npl.c:3765-3782 |
+| `X."DPTR"` (quoted DISP field) | DISP pointer: chain element; DISP plain field: becomes `(NAME` address | chain_quote | npl.c:3467-3512 |
+
+Chain fields: DISP field names (symbols).
+
+### 5. Register-to-register operations (do_expr_stmt loop, expr.inc)
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `A:=X` | `COPY <S src> <D dst>` | both 16-bit (A X T B L D P); A:=A writes nothing | expr.inc:249-257 (emit 255) |
+| `A=:X` | `COPY <D dst> <S src>` (D field at col 6, S at col 10 - note the order) | both 16-bit | expr.inc:328-333 (emit 332) |
+| `0=:T` | `COPY <D t>` (f6 only) | zero_primary, 16-bit target | expr.inc:321-326 (emit 325) |
+| `A:=X+1` | `COPY <S X> <D A> AD1` | := register then `+ 1` (token 1) | expr.inc:958-967 |
+| `A:=X+C` | `COPY <S X> <D A> ADC` | := register then `+C` | expr.inc:968-978 |
+| `A+C` | `COPY <S A> <D A> ADC` | operand C, op + | expr.inc:1099-1105 |
+| `A:=:X` | `SWAP <S X> <D A>` | both 16-bit | expr.inc:1036-1047 |
+| `A+X` `A-X` `A/\X` `A\/X` | `RADD/RSUB/RAND/RORA <S X> <D A>` | both 16-bit; `*` `/` refused | expr.inc:1106-1140 |
+| `A+X+1` | `RADD <S X> <D A> AD1` | + reg followed by + 1 | expr.inc:1125 |
+| `A+X+C` | `RADD <S X> <D A> ADC` | + reg followed by +C | expr.inc:1134 |
+| `A-` / `A-,` (negate) | `COPY <D A> <S A> CM2` / `... CM1` | minus followed by end, =:, *, relation, +, /\ \/, a shift word, DO FI THEN GO OD | expr.inc:897-912, neg_follow above do_expr_stmt |
+| `A XOR X` | `REXO <S X> <D A>` | both 16-bit | expr.inc:819-829 |
+| `0+X` (alone) | `RADD <S X>` (no D field) | start token 0, `+ reg`, then end | expr.inc:700-711 |
+| `0/\0`, `0\/0` | `RAND` / `RORA` (no fields) | zero_primary and operand token 0 | expr.inc:1090-1097 |
+
+### 6. Constant operands of + - * /\ \/ (expr.inc:1141-1200)
+
+v = value, negated for `-`.
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `D+1` (L, P) | `RADD <D r> AD1` (f10) | r in D L P, `+1` | expr.inc:1150-1156 |
+| `D-1` | `RADD <D r> CM1` | r in D L P, `-1` | expr.inc:1157-1164 |
+| `A+0` / `A-0` (token 0) | `RADD <D r>` / `RSUB <D r>` | 16-bit reg | expr.inc:1165-1171 |
+| `A+5`, `X-3`, `T+SYM` | `AA<r> <octal of ±v>` (AAA AAX AAT AAB) | r in A X T B, ±v small | expr.inc:1172-1177 |
+| `A+1000` / `A-1000` | `ADD (<octal of value>` / `SUB (<octal of value as written, not negated>` | A only, not small | expr.inc:1178-1182 |
+| `A*76` | `MPY (<octal>` | A only, any size | expr.inc:1186-1190 |
+| `A/\17` / `A\/17` | `AND (<octal>` / `ORA (<octal>` | A only, any size (no short form) | expr.inc:1191-1195 |
+| `A/5` and others | ILL. OPERATION | | expr.inc:1196-1198 |
+
+### 7. Shifts and bit words in a statement (expr.inc:789-886; SHIFT_MN expr.inc:382)
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `A SH n` / `SHZ` / `SHR` / `SHL` | `SH<r> [ZIN/ROT/LIN] [SHR] <octal \|n\|>` : mnemonic col 0, type at col 6 (SH -> empty, SHZ -> ZIN, SHR -> ROT, SHL -> LIN), `SHR` at col 10 when n<0, magnitude col 14 | r: A -> SHA, T -> SHT, D -> SHD, AD -> SAD; count is a constant only | expr.inc:855-882 (SHR at 878) |
+| `A BONE n` / `A BZERO n` | `BSET ONE/ZRO <D r> <octal(n*8)>` (bit 3 -> `30`) | 16-bit reg, n constant | expr.inc:830-853 (emit 851) |
+| `0 BZERO n` | `BSET ZRO <octal(n*8)>` (no D field) | zero_primary | expr.inc:843-846 |
+| `T:=V GOSW L1,L2` | `RADD <S r> DP`, then per label `JMP <label>` or `JMP I (<label>` | entry or FAR -> `I (` | expr.inc:888; stmt.inc:1753-1874 (RADD 1759, JMP 1855) |
+
+Count and bit fields: plain numbers only (constant required, folded).
+
+### 8. Conditions (cond_one stmt.inc:152-537; REL_FORM stmt.inc:54-58; JUMP_FORM stmt.inc:96-101)
+
+on_true=0 (IF/AND/WHILE: jump to the false label when the test is false) uses cc_false; on_true=1 (before OR, and `IF cond GO L`) uses cc_true. The SKP always skips the following jump.
+
+REL_FORM (rel: cc_true / cc_false / swap): `=` UEQ/EQL/0; `><` EQL/UEQ/0; `<` GRE/LST/0; `>=` LST/GRE/0; `>` GRE/LST/1; `<=` LST/GRE/1; `>>` MGRE/MLST/1; `<<` MGRE/MLST/0; `>>=` MLST/MGRE/0; `<<=` MLST/MGRE/1.
+
+Left side: a register, or the primary of a loaded expression (`IF V=...` loads V into A/AD/TAD first by §2; `IF X:=V=...` loads then compares, stmt.inc:298-309). A relation with no left side is about A (stmt.inc:310-313). Right side: register kept as is, otherwise loaded into T by do_load (so `SAT <n>`, `LDT (<n>`, `LDT <var operand>`, `LDT (<text>`).
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `IF A <rel> B THEN` (right reg rr, or T after load) | swap=0: `SKP <S rr> <D l> <cc>`; swap=1: `SKP <S l> <D rr> <cc>`; then `JMP <target>` | right side not token 0 | stmt.inc:510-532 |
+| `IF A <rel> 0` | first a JUMP_FORM row if one fits (below); else swap=0: `SKP <D l> <cc>` (no S field); swap=1: `SKP <S l> <cc>`; then `JMP <target>` | right side token 0 | stmt.inc:378-419 |
+| JUMP_FORM, on_true=0 | A: `=` -> `JAF <t>`, `><` -> `JAZ`, `<` -> `JAP`, `>=` -> `JAN` (any target) | left is A, right 0 | stmt.inc:97-98 |
+| JUMP_FORM, on_true=1 | A: `=` -> `JAZ` (near label or local variable target; with a variable nothing at all is written), `><` -> `JAF`, `<` -> `JAN`, `>=` -> `JAP` (near only); X: on_true=0 `><` -> `JXZ`, on_true=1 `=` -> `JXZ` (near only) | near = a label not seen yet, no label waiting before the jump, not far/pointer | stmt.inc:96-112, 384-404 |
+| `IF 0=V` / `IF 0><V` | V into T (or the register named): `SKP <S rr> <UEQ/EQL>` then `JMP` | left token 0 and = or >< | stmt.inc:172-223 |
+| `IF T=X:=7 ...` | load of X (§1), then SKP/JMP as above | right register then := | stmt.inc:428-453 |
+| `IF A<T+3` | `AAT <octal ±n>` before the SKP | right reg is T, + or - number | stmt.inc:454-465 |
+| `IF X<D+A` | `RADD/RSUB <S A> <D D>` before the SKP | right reg + reg | stmt.inc:466-479 |
+| `IF A<V-3` | `LDT <V>`, `AAT <octal ±n>` | right side loaded into T then +/- constant | stmt.inc:490-510 |
+| `IF A=V SHZ -10`, `... BZERO 17` | after T load: `SHT ZIN SHR 10`, `BSET ZRO DT <n*8>` (word_on_t) | right side in T, a shift/bit word follows | stmt.inc:511-515; word_on_t expr.inc:459-510 (BSET 481, SHR 504) |
+| `IF A BIT n` / `NBIT n` | `BSKP ONE/ZRO <D r> <octal(n*8)>` + `JMP <target>`; ZRO when (NBIT xor on_true) | n constant | stmt.inc:316-338 |
+| `IF K BIT/NBIT` / `IF K` (one-bit reg) | `BSKP ONE/ZRO <SSK…SSM>` + `JMP <target>` | one-bit register | stmt.inc:225-237, 341-345 |
+| target forms in the JMP (emit_jmp stmt.inc:114-147) | `JMP <label>`; `JMP I (<name>` (entry, FAR, global var target); `JMP I <ptr>` (pointer); nothing (target a variable, `!`) | | stmt.inc:114-147 |
+
+Bit and cc fields: numbers/keywords only.
+
+### 9. IF / AND / OR / ELSE / FI / GO (do_if_body stmt.inc:633-991)
+
+| NPL form | MAC template | source |
+|---|---|---|
+| `IF c THEN` | tests with on_true=0 to false label `,fl`; nothing else | stmt.inc:906-955 |
+| `IF c1 AND c2 THEN` | each test jumps to `,fl` (on_true=0) | stmt.inc:788-807 |
+| `IF c1 OR c2 THEN` | c1 on_true=1 jumps to true label `,tl`; last test on_true=0 to `,fl`; after THEN `,tl=*` | stmt.inc:762-787, 974-978 |
+| `ELSE` | `JMP ,el` (left out when the previous statement was a GO), then `,fl=*` | stmt.inc:1000-1036 |
+| `FI` | `,el=*` if ELSE, else `,fl=*` | stmt.inc:1038-1070 |
+| `IF c GO L` / `GO FAR L` | test on_true=1 with target L (forms of §8), any waiting `,tl=*` before the JMP, then `,fl=*` (fl made if needed) | stmt.inc:808-935 |
+| `IF c GO V` (V a variable) | the test is written without its jump, then ILL. OPERATION | stmt.inc:833-880 |
+
+### 10. Loops (do_do, do_while_body, do_od, do_for: stmt.inc:1072-1550)
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `DO` | `,sl=*` (start label; end label `,el` reserved) | | stmt.inc:1072-1083 |
+| `WHILE c` (inside DO/FOR) | tests on_true=0 to `,el` of the loop; OR -> on_true=1 to new `,tl`, `,tl=*` after | | stmt.inc:1163-1209 |
+| `OD` (DO) | `JMP ,sl` then `,el=*` | | stmt.inc:1284-1287 |
+| `FOR V DO … OD` | `,sl=*` … `MIN <var operand>`, `JMP ,sl`, `,el=*` | V a variable followed by DO | stmt.inc:1305-1345, OD 1256 |
+| `FOR X DO … OD` | `,sl=*` … `JNC ,sl`, `,el=*` | primary X, step 1, DO | stmt.inc:1381-1396, OD 1247-1253 |
+| `FOR r:=init TO lim [STEP s] DO` | init by §1/§2; `,sl=*`; then the end test (rows below); `JMP ,el` | | stmt.inc:1410-1546 |
+| … lim token 0, step<0, r is X or A | `JXN ,el` / `JAN ,el` (no SKP) | | stmt.inc:1452-1458 |
+| … lim token 0 | `SKP <S r> GRE`, `JMP ,el` | | stmt.inc:1462-1467 |
+| … lim a 16-bit register not T | (optional load `lim:=v`) `SKP <S r> <D lim> GRE`, `JMP ,el` | | stmt.inc:1475-1495 |
+| … lim T or other register | `COPY <S lim> DT` unless T | | stmt.inc:1503-1508 |
+| … lim value/variable | load into T (§1/§2), then `AAT <octal ±n>` per `+n`/`-n` | | stmt.inc:1510-1539 |
+| … common end test | `SKP <S r> DT GRE`, `JMP ,el` | | stmt.inc:1542-1544 |
+| `OD` of FOR with a variable control | `LDA <var>`, `AAA <octal step>`, `STA <var>`, `JMP ,sl`, `,el=*` | FOR started from a variable (sym_out, expr.inc:751, 761) | stmt.inc:1260-1264 |
+| `OD` of FOR, register D/L/P, step 1 | `RADD <D r> AD1`, `JMP ,sl`, `,el=*` | | stmt.inc:1269-1274 |
+| `OD` of FOR, other register | `AA<r> <octal step>` (AAA when r has no letter), `JMP ,sl`, `,el=*` | | stmt.inc:1275-1280 |
+
+Step field: number only.
+
+### 11. GO / CALL / EXIT / MIN (stmt.inc:1552-1751, 3178-3293)
+
+| NPL form | MAC template | conditions | source |
+|---|---|---|---|
+| `GO L` | `JMP <L>` | local label (seen or not) | stmt.inc:1653, 1676-1680 |
+| `GO FAR L`, `GO ENTRY`, GO outside SUBR | `JMP I (<L>` | far, entry, or a new name outside a SUBR | stmt.inc:1670-1675 |
+| `GO PTR` | `JMP I <ptr>`; DISP pointer `JMP I,B <ptr>` | local/DISP POINTER | stmt.inc:1654-1662 |
+| `CALL X` | `JPL I (<X>` | default (entry, unknown, FAR) | stmt.inc:1670-1675 |
+| `CALL L` (local label already defined, not FAR) | `JPL <L>` | | stmt.inc:1664-1667 |
+| `CALL PTR` | `JPL I <ptr>` / `JPL I,B <ptr>` | POINTER | stmt.inc:1654-1662 |
+| `CALL X(a,b,…)` | after the JPL one line per argument: first line 14 blanks + arg, later lines arg at col 0; arg = variable name, `(<data expr text>`, or octal number | arg is variable, quote, number | stmt.inc:1681-1749 (line 1729) |
+| `CALL X; GO ERR` (skip return) | nothing special: the JPL, then the next statement's `JMP …` | | (no code; GUESS NOT VALIDATED that no special path exists elsewhere - none found in stmt.inc) |
+| `EXIT` / `EXITA` | `EXIT` / `EXIT AD1` written as a plain line from col 0 (not the column image) | | stmt.inc:3289-3293 |
+| `MIN V` | `MIN <var operand>` (§3) | | stmt.inc:3258 |
+| `MIN X.D1` | chain prelude, `MIN ,X <D1>` | | stmt.inc:3201-3204 |
+| `MIN V(i)` | index load (§4), `MIN ,X I (<V>` etc. | | stmt.inc:3217-3221 |
+| `MIN "TEXT"` | `MIN (<text>` | quote address | stmt.inc:3247 |
+| `MIN "PT"` | `MIN <self operand>` | pointer word | stmt.inc:3254 |
+
+Target fields: names (labels, entries, pointers); argument lines: name, `(text` or number.
+
+### 12. Declarations, data, framing (stmt.inc:1967-2865, 3051-3293; stmt.inc:4029, 4187-4190)
+
+All written with out_line from col 0 unless said.
+
+| NPL form | MAC text | conditions | source |
+|---|---|---|---|
+| `INTEGER V` / `DOUBLE V` / `TRIPLE V` / `REAL V` | `V=*;0` with one `;0` per word (1/2/3/3); a POINTER always one `;0` | no value | stmt.inc:2317-2324 |
+| `INTEGER V:=5` | `V=*` then a line `5` (octal) or the data expr text when not constant | | stmt.inc:2142-2262 (V=* at 2144) |
+| `INTEGER V:=(1,2,"X")` | `V=*` then one line per item: octal, text, or `(<octal>`/`(<text>` for a quoted item | | stmt.inc:2147-2210 |
+| `INTEGER V:='TEXT'` | `V=*` then the string token text as the lexer holds it (form GUESS, NOT VALIDATED) | | stmt.inc:2213-2216 |
+| `INTEGER ARRAY V(n)` | `V=*` then `*<octal n*words>/`; size not constant: `*0/` + error | | stmt.inc:2248-2282 |
+| `INTEGER V=W` | `V=W` | alias to a known variable | stmt.inc:2075, 2136 |
+| `INTEGER V=?` | nothing written (pending) | | stmt.inc:2118-2124 |
+| declaration inside DISP | `V=<octal displacement>`; displacement grows by words (pointer 1, `(n)` gives n) | | stmt.inc:2085-2111 (line 2109) |
+| `SYMBOL A=5, B` | `A=5` (octal), next without value = previous+1 | | stmt.inc:2370-2480 (line 2469) |
+| `DATA(…)` | one line per item, as the := list above | | stmt.inc:2498-2573 (string 2513) |
+| `BASE NAME` | `NAME=*200` | | stmt.inc:3065 |
+| `DISP n` / `DISP D=n`, `PSID`, `ESAB` | nothing written | | stmt.inc:3097-3176, 3263-3288 |
+| `SUBR A,B` | nothing written | | stmt.inc:2575-2673 |
+| `NAME:` (label, entry) | 14 blanks + `NAME=*` | | stmt.inc:2862-2917 (line ~2905) |
+| `RBUS` | `)FILL`, then `)KILL n1 n2 …` lines (max 8 names a line; user names sorted by kill_hash, a line break before an undefined name), then `)KILL ,0001 ,0002 …` for generated labels | | stmt.inc:2683-2790 ()KILL 2688, 2755, 2768), )FILL 2802 |
+| `*text` lines | copied verbatim | TK_STAR | stmt.inc:3552 |
+| MAC block | copied verbatim | TK_MACBLK | stmt.inc:3555-3592 |
+| start of text | an empty line | | stmt.inc:4029 |
+| end of text with no RBUS | `%` (14 blanks before it when inside a SUBR and the last line was an instruction), `)LINE`, `%`, form feed | | stmt.inc:4187-4190 |
+
+### Unclassified / not fully read
+
+- npl.c:3103 dexpr: the exact text it builds for a non-constant data expression (spacing, how `+`/`-`/`*` appear) was not read; templates above say `<data expr text>`.
+- npl.c:3600-3760 chain parsing from a register and quoted chain elements: read only in part; the template in §4 comes from chain_prelude/OPND_FORM, not from every branch.
+- stmt.inc:4040-4176 end-of-text branch when the text ended normally: no extra MAC writes found by grep (only 4029, 4187-4190), not read line by line.
+- Error paths that still write code before the error (e.g. expr.inc:650-653 (do_load) then ERROR IN EXPR; expr.inc:~1060-1066 `COPY D S CM2` (the - with an unknown name in a condition) then error; stmt.inc:1420-1427 FOR end test then ILL. ELEM) - these emit the same templates as above.
+
 ## Not done yet
 
-- The list of every construct our npl's code generator emits, with its template and source line.
-- The faults from the U43 check:
-  - names only in an operand role that takes a symbol (bit numbers: `A BZERO 5ALEC`);
-  - IF..THEN..ELSE where the test reads a pool literal;
-  - INTEGER POINTER for a made local used as a pointer;
-  - labels only where a jump goes.
-
-  The data-word rule covers part of the pool-word fault: a pool word reached only as an operand is now a literal, not
-  code.
-- Rules for the `*` kinds above: X- and B-relative loads and stores without a DISP name, STZ, calls through `*+n`.
-
-- IF/DO/GO rebuilt as structures (the next step), DISP field names, the check against ND-60.047.03 section 3.
+- U43 fault (e): INTEGER POINTER for a made local used as a pointer (`*JMP I L<n>`, 40 lines).
+- The `*` kinds of round 13's table that have no reason "no NPL form": the BIT test of an IF (`BSKP`), `*STZ L<n>` after
+  calls, `0/\0` (`RAND`), the reads through a literal with no single name.
+- DISP field names mined from the 40 training units, in place of the made `D<n>`/`DM<n>` names.
+- The 50 routines whose words are not one run (the grammar path refuses them).
+- The real form of U43 GETBIT's test (`ELSE` at the jump, fault c): what makes the real compiler write one jump.
+- The check against ND-60.047.03 section 3.
 - The test is not registered as a ctest: `CMakeLists.txt` has other sessions' uncommitted changes. Run it by hand:
   `python3 -I tools/npl/test_decompile_corpus.py`.
 - No disk segment has been decompiled with the table.

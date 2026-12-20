@@ -57,7 +57,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000574 124007                                                     | GO L4
 000575 150401  PSTWORD: *IOF                                      | *IOF
 000576 174220  K:=1                                               | *BSET ONE 20
-000577 000366  PS1: 0=:FLGX; GO FELLS                             | *STZ L2
+000577 000366  PS1: 0=:FLGX; GO FELLS                             | 0=:L2
 000600 124005                                                     | GO L5
 000601 150401  PLDWORD: *IOF                                      | *IOF
 000602 174220  K:=1                                               | *BSET ONE 20

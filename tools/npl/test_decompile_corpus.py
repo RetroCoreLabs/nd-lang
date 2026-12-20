@@ -79,6 +79,83 @@ check("fill words many", dc.fill_words("T:=$1", [("n", 4)], {4: ["CURME", "OTHER
 # names masked: every name that is not an NPL word becomes N, for a score of structure apart from names
 check("mask", dc.mask_names("NOSPA: IF A<0 GO RETU; CALL X1"), "N: IF A<0 GO N; CALL N")
 
+
+# ---- round 13: operand roles (npl-decompile-corpus-2026-12-20.md, inventory)
+# a bit number (the field divided by 10 octal) and a shift count are plain numbers, never a symbol-list name
+check("abstract bit", dc.abstract_words(["BSET ZRO 70 DA", "SHA ZIN SHR 4"], [0, 1]),
+      (("BSET ZRO $1 DA", "SHA ZIN SHR $2"), [("b", 7), ("b", 4)]))
+check("fill bit", dc.fill_words("A BZERO $1", [("b", 5)], {5: ["5ALEC"]}), "A BZERO 5")
+# an operand that reads a pool word is the literal, its value a number placeholder
+check("abstract pool", dc.abstract_words(["LDT *+3"], [0o10], {0o13: 0o136000}), (("LDT ($1",), [("n", 0o136000)]))
+# a pool word makes no line; a label only where a jump goes (LDT *+4 only reads word 4)
+check("decompile pool and labels",
+      dc.decompile_words(dc.WTable(), ["LDT *+4", "JMP *+2", "IOF", "EXIT", "136000"], [0, 1, 2, 3, 4], {},
+                         {4: 0o136000}),
+      [(0, "*LDT (136000"), (1, "*JMP *+2"), (2, "*IOF"), (3, "L3: *EXIT")])
+
+
+# the skip return: JPL then JMP is CALL x; GO err, and the word after the JMP is code too. A stand-in decoder and flow:
+# word 1 JPL, 2 JMP, 3 the code after it, 9 EXIT; flow follows a word to the next unless it is a JMP or EXIT
+class StubDR:
+    TEXT = {1: "JPL I *+10", 2: "JMP *+5", 3: "IOF", 9: "EXIT"}
+
+    @staticmethod
+    def decode(_p, w):
+        return StubDR.TEXT.get(w, "%o" % w), None
+
+    @staticmethod
+    def flow(_p, words, lo, hi, kinds):
+        seen, todo = set(), [a for a, k in kinds.items() if k == "code"]
+        while todo:
+            a = todo.pop()
+            if a in seen or not lo <= a <= hi or kinds.get(a) == "other":
+                continue
+            seen.add(a)
+            if StubDR.TEXT.get(words[a - lo], "").split(" ")[0] not in ("JMP", "EXIT"):
+                todo.append(a + 1)
+        return seen
+
+
+dc.DR = StubDR
+check("skip return", dc.code_kinds(None, [1, 2, 3, 9, 5], 0, 4, [0]),
+      {0: "code", 1: "code", 2: "code", 3: "code", 4: "data"})
+
+
+# a routine called through a pool word whose value has no symbol-list name gets a made name R<octal>; a value also
+# read as data, or one with a name, does not
+class StubDR2:
+    @staticmethod
+    def decode(_p, w):
+        return {1: ("JPL I *+3", ("prel", 3, True, "JPL")), 2: ("LDA I *+3", ("prel", 3, True, "LDA"))}.get(
+            w, ("%o" % w, None))
+
+
+dc.DR = StubDR2
+check("made call names", dc.made_call_names(None, {0: 1, 1: 2}, {3: 0o54, 4: 0o77}, {}), {0o54: {"R54"}})
+check("made call names named", dc.made_call_names(None, {0: 1}, {3: 0o54}, {0o54: {"XRSTA"}}), {})
+# several names for the value (a small number has many in the lists): which one is not known, so a made name
+check("made call names many", dc.made_call_names(None, {0: 1}, {3: 0o54}, {0o54: {"XRSTA", "OTHER"}}), {0o54: {"R54"}})
+
+
+# the literal pool: a word not reached as code that a code word only reads, also through I by a call (JPL I (X)
+class StubDR3(StubDR):
+    @staticmethod
+    def decode(_p, w):
+        return {1: ("JPL I *+3", ("prel", 3, True, "JPL")), 9: ("EXIT", None)}.get(w, ("%o" % w, None))
+
+    @staticmethod
+    def flow(_p, words, lo, hi, kinds):
+        StubDR.TEXT = {1: "JPL I *+3", 9: "EXIT"}
+        return StubDR.flow(_p, words, lo, hi, kinds)
+
+
+class Perm:
+    jump8 = {}
+
+
+dc.DR = StubDR3
+check("pool through a call", dc.literal_pool(Perm(), {0: 1, 1: 9, 3: 0o54}, [0]), {3: 0o54})
+
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

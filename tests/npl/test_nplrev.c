@@ -423,6 +423,47 @@ static void test_words(void)
         {"\n              EN=*\n              ,0001=*\nAAA 1\nSKP SA DT MGRE\nJMP ,0001\n              ,0002=*\nEXIT\n"
          ")FILL\n%\n)LINE\n%\n\f",
          0, "L1:\n"},
+        /* round 13 (npl-decompile-corpus-2026-12-20.md, inventory): each template measured with our npl.
+         * IF r rel c with c not a small number: LDT (c or LDT V, then SKP ST Dr cc, JMP (our npl: IF X>>=136000 THEN gives
+         * LDT (136000, SKP ST DX MGRE, JMP ,0001; unit U43 GETBIT), and the IF may end at a named label (the label of
+         * the next statement, GETBIT in U43): IF .. THEN .. FI and the label after it */
+        {"\n              EN=*\nLDT (136000\nSKP ST DX MGRE\nJMP LB\nSAA 1\n              LB=*\nEXIT\n)FILL\n%\n)LINE\n"
+         "%\n\f",
+         0, "IF X>>=136000 THEN\nA:=1\nFI\nLB:\n"},
+        {"\n              EN=*\nLDT VV\nSKP ST DX MGRE\nJMP ,0001\nSAA 1\n              ,0001=*\nEXIT\nVV=*\n0\n)FILL\n%\n"
+         ")LINE\n%\n\f",
+         0, "IF X>>=VV THEN\nA:=1\nFI\n"},
+        /* one chain over a literal operation and an exchange (our npl: A=:T:=B/\176000:=:X/\1777 is COPY DT SA,
+         * COPY SB DA, AND (176000, SWAP SX DA, AND (1777; unit U43 GETBIT) */
+        {"\n              EN=*\nCOPY SA DT\nCOPY SB DA\nAND (176000\nSWAP SX DA\nAND (1777\nRADD SA DX\nCOPY ST DA\nEXIT\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "A=:T:=B/\\176000:=:X/\\1777\nX+A\nA:=T\n"},
+        /* a literal load and add: A:=200 is LDA (200, A+300 is ADD (300 (our npl) */
+        {"\n              EN=*\nLDA (200\nADD (300\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "A:=200+300\n"},
+        /* a negative small number added: A-5 is AAA 177773 (our npl), the words give AAA -5 */
+        {"\n              EN=*\nAAA -5\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA-5\nEXIT\n"},
+        /* STZ V is 0=:V (our npl) */
+        {"\n              EN=*\nSTZ ,0001\nEXIT\n              ,0001=*\n5\n)FILL\n%\n)LINE\n%\n\f", 0, "\n0=:L1\nEXIT\n"},
+        /* MIN V (our npl) */
+        {"\n              EN=*\nMIN ,0001\nEXIT\n              ,0001=*\n5\n)FILL\n%\n)LINE\n%\n\f", 0, "\nMIN L1\nEXIT\n"},
+        /* bits: A BZERO 7 is BSET ZRO 70 DA, T BONE 1 is BSET ONE 10 DT; on one register they chain (our npl:
+         * A BONE 2 BZERO 3 is BSET ONE DA 20, BSET ZRO DA 30) */
+        {"\n              EN=*\nBSET ONE 20 DA\nBSET ZRO 30 DA\nBSET ONE 10 DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "\nA BONE 2 BZERO 3\nT BONE 1\nEXIT\n"},
+        /* shifts (our npl): A SH 3 SHA 3; A SHZ -4 SHA ZIN SHR 4; A SHR -2 SHA ROT SHR 2; A SHL 3 SHA LIN 3;
+         * AD SHZ -4 SAD ZIN SHR 4; T SH 5 SHT 5; D SHZ -14 SHD ZIN SHR 14 */
+        {"\n              EN=*\nSHA 3\nSHA ZIN SHR 4\nSHA ROT SHR 2\nSHA LIN 3\nSAD ZIN SHR 4\nSHT 5\nSHD ZIN SHR 14\nEXIT\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "\nA SH 3 SHZ -4 SHR -2 SHL 3\nAD SHZ -4\nT SH 5\nD SHZ -14\nEXIT\n"},
+        /* through B or X with no DISP name: a made DISP name per displacement, declared in the SUBR's head (our npl:
+         * DISP 177756; INTEGER DM22; PSID, then A:=DM22 is LDA ,B DM22 and T:=X.D5 is LDT ,X D5; the words are
+         * LDA -22,B and LDT 5,X) */
+        {"\n              EN=*\nLDA -22,B\nLDT 5,X\nSTZ ,X\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "DISP 177756; INTEGER DM22; PSID\nDISP 5; INTEGER D5; PSID\nDISP 0; INTEGER D0; PSID\nEN:\nA:=DM22\nT:=X.D5\n"
+         "0=:X.D0\nEXIT\n"},
+        /* COPY AD1 Sx Dy (the words' order of the fields) is y:=x+1 (our npl, A:=L+1; unit J06 BBREC
+         * "A:=L+1=:X.\"LRSA\""); COPY AD1 SL DP is EXITA (stmt.inc do_exit: EXIT AD1) */
+        {"\n              EN=*\nCOPY AD1 SL DA\nCOPY AD1 SL DP\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L+1\nEXITA\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

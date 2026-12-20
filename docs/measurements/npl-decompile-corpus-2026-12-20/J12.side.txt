@@ -24,21 +24,29 @@ address word    the real source (no comments, one blank)          | decompiled f
                SUBR ZXS12,ZXS13                                   |
                RBUS                                               |
 000142 144415  INTEGER POINTER HOME                               | INTEGER L1:=-33363
-000143 156577  ZXS12: A:=L=:"HOME"; *PIOF                         | *SHA ZIN SHR 1
+000143 156577  ZXS12: A:=L=:"HOME"; *PIOF                         | A SHZ -1
 000144 050364                                                     | *LDT *-14
-000145 156166                                                     | *SHT ZIN SHR 12
-000146 145456  CALL ICHAIN; CALL ACT12; GO UT                     | T\/A
+000145 156166                                                     | T SHZ -12\/A
+000146 145456  CALL ICHAIN; CALL ACT12; GO UT                     | 
 000147 044363                                                     | *LDA *-15
 000150 070000                                                     | *AND L2
 000151 146151  ZXS13: A:=L=:"HOME"; *PIOF                         | A=:D
 000152 044355                                                     | *LDA *-23
-000153 156776                                                     | *SAD ZIN SHR 2
+000153 156776                                                     | AD SHZ -2
 000154 145416  CALL ICHAIN; CALL ACT13;                           | T\/D
 000155 055000                                                     | *LDX I L3
 000156 150412  UT: *PION;                                         | *PON 2
 000157 125363  GO HOME                                            | *JMP I L1
 === GET0  (source lines with no words: 3)
                                                                   | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
+                                                                  | DISP 0; INTEGER D0; PSID
+                                                                  | DISP 24; INTEGER D24; PSID
+                                                                  | DISP 23; INTEGER D23; PSID
+                                                                  | DISP 22; INTEGER D22; PSID
+                                                                  | DISP 1; INTEGER D1; PSID
+                                                                  | DISP 21; INTEGER D21; PSID
+                                                                  | DISP 20; INTEGER D20; PSID
+                                                                  | DISP 17; INTEGER D17; PSID
                                                                   | GETS2:
                                                                   | GET6:
                                                                   | GET5:
@@ -59,27 +67,27 @@ address word    the real source (no comments, one blank)          | decompiled f
 000004 124025                                                     | *JMP GET1
 000005 170405  GET6: P5; *BSET ZRO 0; STA D5,X; BSET ONE 0        | A:=5
 000006 174000                                                     | *BSET
-000007 006000                                                     | *STA ,X
+000007 006000                                                     | A=:X.D0
 000010 174200                                                     | *BSET ONE 0
 000011 170404  GET5: P4; *BSET ZRO 0; STA D4,X; BSET ONE 0        | A:=4
 000012 174000                                                     | *BSET
-000013 006024                                                     | *STA 24,X
+000013 006024                                                     | A=:X.D24
 000014 174200                                                     | *BSET ONE 0
 000015 170403  GET4: P3; *BSET ZRO 0; STA D3,X; BSET ONE 0        | A:=3
 000016 174000                                                     | *BSET
-000017 006023                                                     | *STA 23,X
+000017 006023                                                     | A=:X.D23
 000020 174200                                                     | *BSET ONE 0
 000021 170402  GET3: P2; *BSET ZRO 0; STA D2,X; BSET ONE 0        | A:=2
 000022 174000                                                     | *BSET
-000023 006022                                                     | *STA 22,X
+000023 006022                                                     | A=:X.D22
 000024 174200                                                     | *BSET ONE 0
-000025 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | *LDA 1,B
+000025 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | A:=D1
 000026 174000                                                     | *BSET
-000027 006021                                                     | *STA 21,X
+000027 006021                                                     | A=:X.D21
 000030 174200                                                     | *BSET ONE 0
 000031 170400  GET1: P0; *BSET ZRO 0; STA D0,X; BSET ONE 0        | *SAA 0
 000032 174000                                                     | *BSET
-000033 006020                                                     | *STA 20,X
+000033 006020                                                     | A=:X.D20
 000034 174200                                                     | *BSET ONE 0
 000035 146173  GET0: X=:B; *PIOF                                  | X=:B
 000036 150405                                                     | *POF 1
@@ -87,13 +95,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000040 131006                                                     | IF A><0 THEN
 000041 146141                                                     | L=:D
 000042 150412                                                     | *PON 2
-000043 135020  CALL XBMRET; D=:L; *POF                            | *JPL I (2
+000043 135020  CALL XBMRET; D=:L; *POF                            | CALL R2
 000044 146114                                                     | D=:L
 000045 000003                                                     | *STZ L2
 000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (177177
-000047 046017                                                     | *LDA 17,X
-000050 070015                                                     | *AND (3773
-000051 006017                                                     | *STA 17,X
+000047 046017                                                     | A:=X.D17
+000050 070015                                                     | A/\3773=:X.D17
+000051 006017                                                     | 
 000052 070014                                                     | *AND *+14
 000053 146137                                                     | X:=B
 000054 150103                                                     | *TRR PCR

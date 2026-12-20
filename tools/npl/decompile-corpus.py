@@ -222,9 +222,18 @@ NPL_WORDS = {"IF", "THEN", "ELSE", "FI", "DO", "WHILE", "OD", "GO", "CALL", "EXI
              "RETURN", "AD1", "CM1", "CM2", "BZ", "BO", "NOT"}
 
 
-def abstract_words(texts, addrs):
+# Instructions whose number is a plain number in NPL, never a name (our npl's code generator: SYMBOL and DISP names are
+# made numbers before any code is made; npl-decompile-corpus-2026-12-20.md, inventory): the bit field of the bit
+# instructions, written in the word as the bit number times 10 octal (A BZERO 7 is BSET ZRO 70 DA), and a shift count.
+BIT_MN = {"BSET", "BSKP", "BSTC", "BSTA", "BLDC", "BLDA", "BANC", "BAND", "BORC", "BORA"}
+SHIFT_MN = {"SHA", "SHT", "SHD", "SAD"}
+
+
+def abstract_words(texts, addrs, pool=None):
     """decoded words -> (abstract texts, values); a value is ("p", target address) for a P-relative operand,
-    ("n", number) for a number; the same value is the same placeholder"""
+    ("n", number) for a number, ("b", number) for a bit number (the field divided by 10 octal) or a shift count, which
+    stay numbers; the same value is the same placeholder. pool: {address: word} of the literal pool, a P-relative
+    operand that reads one is the literal "(" and the word's value, as the compiler writes it"""
     vals, out = [], []
 
     def place(v):
@@ -232,12 +241,24 @@ def abstract_words(texts, addrs):
             vals.append(v)
         return "$%d" % (vals.index(v) + 1)
 
+    def prel(m, a):
+        t = (a + int(m.group(1), 8)) & 0xFFFF
+        if pool and t in pool:
+            return "(" + place(("n", pool[t]))
+        return place(("p", t))
+
     for t, a in zip(texts, addrs):
-        t = PREL.sub(lambda m: place(("p", (a + int(m.group(1), 8)) & 0xFFFF)), t)
+        t = PREL.sub(lambda m: prel(m, a), t)
         parts = t.split(None, 1)
         if len(parts) == 2:
-            rest = NUMTOK.sub(lambda m: place(("n", int(m.group(0), 8) & 0xFFFF)), parts[1])
-            t = parts[0] + " " + rest
+            mn = parts[0]
+            if mn in BIT_MN:
+                rest = NUMTOK.sub(lambda m: place(("b", (int(m.group(0), 8) & 0xFFFF) >> 3)), parts[1])
+            elif mn in SHIFT_MN:
+                rest = NUMTOK.sub(lambda m: place(("b", int(m.group(0), 8) & 0xFFFF)), parts[1])
+            else:
+                rest = NUMTOK.sub(lambda m: place(("n", int(m.group(0), 8) & 0xFFFF)), parts[1])
+            t = mn + " " + rest
         out.append(" ".join(t.split()))
     return tuple(out), vals
 
@@ -276,6 +297,8 @@ def fill_words(tmpl, vals, sym_by_value):
         kind, v = vals[int(m.group(1)) - 1]
         if kind == "p":
             return "L%o" % v
+        if kind == "b":
+            return "%o" % v  # a bit number or shift count: never a name (U43 printed A BZERO 7 as A BZERO 5ALEC)
         nm = sym_by_value.get(v, [])
         return nm[0] if len(nm) == 1 else "%o" % v
     return PLACE.sub(one, tmpl)
@@ -291,8 +314,8 @@ class WTable:
         self.t = collections.defaultdict(collections.Counter)
         self.maxlen = 1
 
-    def add(self, texts, addrs, src, value_of):
-        key, vals = abstract_words(texts, addrs)
+    def add(self, texts, addrs, src, value_of, pool=None):
+        key, vals = abstract_words(texts, addrs, pool)
         self.t[key][abstract_src_values(strip_labels(src), vals, value_of)] += 1
         self.maxlen = max(self.maxlen, len(key))
 
@@ -301,9 +324,51 @@ class WTable:
         return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if c else None
 
 
-def decompile_words(table, texts, addrs, sym_by_value):
+def pool_text(t, a, pool):
+    """a decoded word with an operand that reads a pool word written as that word's literal, (value"""
+    return PREL.sub(lambda m: "(%o" % pool[(a + int(m.group(1), 8)) & 0xFFFF]
+                    if pool and (a + int(m.group(1), 8)) & 0xFFFF in pool else m.group(0), t)
+
+
+def literal_pool(perm, wmap, entry_addrs):
+    """{address: word} of a routine's literal pool, from its words only: a word not reached as code from the entries
+    (disk-reverse.py flow, with the skip return of code_kinds) that only operands of code words read, not as a jump
+    target and never a store (a call or jump through I reads it: JPL I (X)"""
+    if not wmap or not entry_addrs:
+        return {}
+    lo, hi = min(wmap), max(wmap)
+    words = [wmap.get(a, 0) for a in range(lo, hi + 1)]
+    kinds = code_kinds(perm, words, lo, hi, [a for a in entry_addrs if lo <= a <= hi],
+                       other={a for a in range(lo, hi + 1) if a not in wmap})
+    reads, other = {}, set()
+    for a in range(lo, hi + 1):
+        if kinds.get(a) != "code":
+            continue
+        t, info = DR.decode(perm, wmap[a])
+        if info:
+            _k, d, ind, mn = info
+            tg = (a + d) & 0xFFFF
+            if (mn in ("JMP", "JPL") and not ind) or mn == "MIN" or mn.startswith("ST") or mn in perm.jump8.values():
+                other.add(tg)
+            else:
+                reads.setdefault(tg, []).append(a)
+    return {t: wmap[t] for t in reads if t in wmap and kinds.get(t) == "data" and t not in other}
+
+
+def decompile_words(table, texts, addrs, sym_by_value, pool=None):
     """a routine's decoded words -> [(address, NPL line)]: the fewest * lines, then the fewest lines; a line that
-    starts at a jump target of the routine gets the made label L<address>:"""
+    starts at a jump target of the routine gets the made label L<address>: (a jump: a J mnemonic, not through I; a word
+    only read gets no label). pool: {address: word} of the literal pool: those words make no line of their own, an
+    operand that reads one is its literal"""
+    pool = pool or {}
+    keep = [k for k, a in enumerate(addrs) if a not in pool]
+    targets = set()
+    for t, a in zip(texts, addrs):
+        parts = t.split()
+        if parts and parts[0].startswith("J") and "I" not in parts[1:]:
+            for m in PREL.finditer(t):
+                targets.add((a + int(m.group(1), 8)) & 0xFFFF)
+    texts, addrs = [texts[k] for k in keep], [addrs[k] for k in keep]
     n = len(texts)
     INF = (1 << 30, 1 << 30)
     best, how = [INF] * (n + 1), [None] * (n + 1)
@@ -313,20 +378,16 @@ def decompile_words(table, texts, addrs, sym_by_value):
         for L in range(1, min(table.maxlen, n - i) + 1):
             if addrs[i + L - 1] - addrs[i] != L - 1:
                 break
-            key, vals = abstract_words(texts[i:i + L], addrs[i:i + L])
+            key, vals = abstract_words(texts[i:i + L], addrs[i:i + L], pool)
             form = table.best(key)
             if form is not None:
                 c = (best[i + L][0], best[i + L][1] + 1)
                 if c < best[i]:
                     best[i], how[i] = c, (L, (form, vals))
-    targets = set()
-    for t, a in zip(texts, addrs):
-        for m in PREL.finditer(t):
-            targets.add((a + int(m.group(1), 8)) & 0xFFFF)
     out, i = [], 0
     while i < n:
         L, fv = how[i]
-        line = star_line(texts[i]) if fv is None else fill_words(fv[0], fv[1], sym_by_value)
+        line = star_line(pool_text(texts[i], addrs[i], pool)) if fv is None else fill_words(fv[0], fv[1], sym_by_value)
         if addrs[i] in targets:
             line = "L%o: %s" % (addrs[i], line)
         out.append((addrs[i], line))
@@ -414,29 +475,14 @@ def main():
     def rec_words(u, r):
         return [aw for k in r.get("macl", []) for aw in words_of[u].get(k, [])]
 
-    table = WTable()
-    for (u, _), recs in routines.items():
-        if u not in train:
-            continue
-        for r in recs:
-            s = norm(r["src"])
-            aw = rec_words(u, r)
-            if s and aw:
-                table.add([DR.decode(perm, w)[0] for _a, w in aw], [ad for ad, _w in aw], s, value_of[u])
-    per_unit = collections.OrderedDict()
-    stars = collections.Counter()
-    refusals = collections.Counter()
-    sides = collections.defaultdict(list)
-    for (u, rn), recs in routines.items():
-        if u in train:
-            continue
+    def frame(u, recs):
+        """a routine's words in address order, their decoded texts and addresses, {address: word} from its lowest to its
+        highest address (gaps from the unit's image, as a disk has them), and its entries [(address, name)]: the SUBR's
+        names (on a disk: the symbol lists' names at those addresses), five characters"""
         allw = sorted({aw for r in recs for aw in rec_words(u, r)})
-        texts = [DR.decode(perm, w)[0] for _a, w in allw]
-        addrs = [ad for ad, _w in allw]
-        # the routine's words: its lowest to highest address, gaps from the unit's image (a disk has them as well)
         img = words_of[u]["image"]
+        addrs = [ad for ad, _w in allw]
         wmap = {ad: img[ad] for ad in range(addrs[0], addrs[-1] + 1) if ad in img} if addrs else {}
-        # its entries: the SUBR's names (on a disk: the symbol lists' names at those addresses), five characters
         subr = next((norm(r["src"]) for r in recs if norm(r["src"]).startswith("SUBR ")), "")
         enames = [x.strip()[:5] for x in subr[5:].split(";")[0].split(",") if x.strip()]
         entries = []
@@ -444,16 +490,50 @@ def main():
             inside = [v for v in value_of[u].get(("all", nm), []) if v in wmap]
             if inside:
                 entries.append((inside[-1], nm))
+        return allw, [DR.decode(perm, w)[0] for _a, w in allw], addrs, wmap, entries
+
+    table = WTable()
+    for (u, _), recs in routines.items():
+        if u not in train:
+            continue
+        _allw, _t, _ad, wmap, entries = frame(u, recs)
+        pool = literal_pool(perm, wmap, [ad for ad, _n in entries])
+        for r in recs:
+            s = norm(r["src"])
+            aw = rec_words(u, r)
+            if s and aw:
+                table.add([DR.decode(perm, w)[0] for _a, w in aw], [ad for ad, _w in aw], s, value_of[u], pool)
+    per_unit = collections.OrderedDict()
+    stars = collections.Counter()
+    refusals = collections.Counter()
+    refused_by_routine = []  # [unit, routine, reason, address range, words]: why the grammar path did not take it
+    sides = collections.defaultdict(list)
+    for (u, rn), recs in routines.items():
+        if u in train:
+            continue
+        allw, texts, addrs, wmap, entries = frame(u, recs)
         got, why = (None, "no entry address") if not entries else rev_routine(
             perm, tools, wmap, entries, {v: set(n) for v, n in syms[u[0]].items()},
             {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"))
+        # every routine's MAC text and npl-rev text kept under WORK/keep/<unit>-<routine>.* to read a refusal
+        keep = os.path.join(a.work, "keep")
+        os.makedirs(keep, exist_ok=True)
+        for ext in ("mac", "npl"):
+            src_f = os.path.join(a.work, "r", "w." + ext)
+            if entries and os.path.exists(src_f):
+                with open(src_f, encoding="latin-1") as f_in, open(os.path.join(keep, "%s-%s.%s" % (u, rn, ext)), "w",
+                                                                  encoding="latin-1", newline="\n") as f_out:
+                    f_out.write(f_in.read())
+                os.remove(src_f)
         if got:
             gen = [g for g in routine_body(*got)]
             pu_path = "grammar"
         else:
-            gen = decompile_words(table, texts, addrs, syms[u[0]])
+            gen = decompile_words(table, texts, addrs, syms[u[0]],
+                                  literal_pool(perm, wmap, [ad for ad, _n in entries]))
             pu_path = "table"
             refusals[re.sub(r"[0-7]{6}", "N", why)[:90]] += 1
+            refused_by_routine.append([u, rn, why, "%o-%o" % (addrs[0], addrs[-1]) if addrs else "", len(wmap)])
         src = [norm(r["src"]) for r in recs if norm(r["src"])]
         src_w = [norm(r["src"]) for r in recs if norm(r["src"]) and rec_words(u, r)]
         gl = [g for _a, g in gen]
@@ -518,6 +598,7 @@ def main():
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
                "held_out": sorted(hold), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
+               "grammar_refused_routines": refused_by_routine,
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
         print("%s %d lines %d/%d (with words %d) stmts %d/%d star %d/%d src star %d | masked lines %d stmts %d" % (
@@ -534,11 +615,46 @@ def main():
 # only when this path refuses.
 # ---------------------------------------------------------------------------------------------
 
-def code_kinds(perm, words, lo, hi, starts):
+def code_kinds(perm, words, lo, hi, starts, other=None):
     """code: the words reached from the entry (disk-reverse.py flow); every other word is data. A pool word read only as
-    an operand is not reached, so it stays data and words_to_mac writes it as a literal."""
-    reached = DR.flow(perm, words, lo, hi, {s: "code" for s in starts})
-    return {a: ("code" if a in reached else "data") for a in range(lo, hi + 1)}
+    an operand is not reached, so it stays data and words_to_mac writes it as a literal.
+    The skip return: a call (JPL) followed by a jump is CALL x; GO err, and the routine called returns to the word
+    after the jump on success, so that word is reached too (our npl: "CALL X; GO E" is JPL I (X, JMP E; the code after
+    it was data before this, J17 NN310 72 words, U42 SNDRE 59). other: addresses that are not this routine's."""
+    other = other or set()
+    starts = list(starts)
+    while True:
+        kinds0 = {s: "code" for s in starts}
+        kinds0.update({a: "other" for a in other})
+        reached = DR.flow(perm, words, lo, hi, kinds0)
+        more = []
+        for a in sorted(reached):
+            t, _info = DR.decode(perm, words[a - lo])
+            if t.split(" ")[0] == "JPL" and a + 1 in reached and a + 2 <= hi and a + 2 not in reached and \
+                    a + 2 not in other and DR.decode(perm, words[a + 1 - lo])[0].split(" ")[0] == "JMP":
+                more.append(a + 2)
+        if not more:
+            break
+        starts += more
+    return {a: ("other" if a in other else "code" if a in reached else "data") for a in range(lo, hi + 1)}
+
+
+def made_call_names(perm, wmap, pool, vnames):
+    """{value: {made name}} for the routines called through a pool word whose value has not exactly one name in the symbol lists:
+    CALL needs a name (our npl: CALL X is JPL I (X), so the value gets R<octal value> (five characters at most), an
+    outside definition that adds no word. Only for a value that is read by JPL I / JMP I alone, never as data."""
+    calls, data = set(), set()
+    for a, w in wmap.items():
+        if a in pool:
+            continue
+        _t, info = DR.decode(perm, w)
+        if not info:
+            continue
+        _k, d, ind, mn = info
+        t = (a + d) & 0xFFFF
+        if t in pool:
+            (calls if ind and mn in ("JPL", "JMP") else data).add(pool[t])
+    return {v: {"R%o" % v} for v in calls - data if len(vnames.get(v, ())) != 1 and len("R%o" % v) <= 5}
 
 
 def rev_routine(perm, tools, wmap, entries, vnames, syms, work):
@@ -553,6 +669,12 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work):
     for ad, nm in entries[1:]:
         labels.setdefault(ad, []).append(nm)
     kinds = code_kinds(perm, words, lo, hi, [ad for ad, _n in entries])
+    # a routine called through a pool word with no name in the symbol lists: a made name, so the call is CALL R<value>
+    made = made_call_names(perm, {a: w for a, w in wmap.items() if kinds.get(a) == "code"},
+                           literal_pool(perm, wmap, [ad for ad, _n in entries]), vnames)
+    if made:
+        vnames = dict(vnames)
+        vnames.update(made)
     os.makedirs(work, exist_ok=True)
     why = "words to MAC"
     for use_pool in (True, False):
