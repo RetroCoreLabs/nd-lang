@@ -184,17 +184,34 @@ def read_macimg(path, shift=0):
     return out
 
 
-def parse_listing(path):
-    """Rows of `mac -L`: (mac line, address, [words], symbol)."""
+def parse_listing(path, continued=False):
+    """Rows of `mac -L`: (mac line, address, [words], symbol).
+
+    mac writes at most six words a row (src/mac/src/mac_stmt.c asm_list_flush, AL_WORDS_PER_ROW 6). A line that
+    emits more (a )FILL literal pool of seven or more cells) goes on in rows of their own: blank "source" column,
+    the address of the row's first word, the words, the ASCII column, and no symbol or statement. With
+    continued=True each such row is read too, as a row of its own (same MAC line as the row before it, its own
+    address, no symbol). continued=False skips them, as this function did before; disk-reverse.py calls it that
+    way and reads those rows itself (listing_rows), so with True it would get each such word twice."""
     rows = []
     cols = None
+    last = None
     for line in open(path, encoding="latin-1"):
         line = line.rstrip("\n")
         if line.startswith("source "):
             cols = [line.index(h) for h in ("addr", "emitted", "ascii", "symbol", "statement")]
             continue
-        if cols is None or not re.match(r"^\S+:\d+ ", line):
+        if cols is None:
             continue
+        if not re.match(r"^\S+:\d+ ", line):
+            # a continuation row: only spaces before the address column
+            if continued and last is not None and line[:cols[0]].strip() == "":
+                addr_s = line[cols[0]:cols[1]].strip()
+                words = [int(w, 8) for w in line[cols[1]:cols[2]].split() if re.match(r"^[0-7]{6}$", w)]
+                if re.match(r"^[0-7]+$", addr_s) and words:
+                    rows.append((last, int(addr_s, 8), words, ""))
+            continue
+        last = None
         src = line.split()[0]
         macline = int(src.rsplit(":", 1)[1])
         addr_s = line[cols[0]:cols[1]].strip()
@@ -203,6 +220,8 @@ def parse_listing(path):
         words = [int(w, 8) for w in line[cols[1]:cols[2]].split() if re.match(r"^[0-7]{6}$", w)]
         sym = line[cols[3]:cols[4]].strip()
         rows.append((macline, int(addr_s, 8), words, sym))
+        # only a row with words has continuation rows (asm_list_flush writes them for words 7 and on)
+        last = macline if words else None
     return rows
 
 
@@ -762,7 +781,7 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
             return None
     npl_of_mac = [int(x) for x in open(mapf).read().split()] if os.path.exists(mapf) else []
     rows = []
-    for macline, addr, words, sym in parse_listing(lst):
+    for macline, addr, words, sym in parse_listing(lst, continued=True):
         nl = npl_of_mac[macline - 1] if 0 < macline <= len(npl_of_mac) else 0
         rows.append((nl, addr, words, sym))
     labels = {}

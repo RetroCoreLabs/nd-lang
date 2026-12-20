@@ -382,9 +382,46 @@ words compared, all equal, no address words; K05 021450, L07 021216, M06 022776.
 New kinds in `prelude_kinds`: `array`, `declared`, and `missing <kind>` for the names the matcher adds (L07: array
 211, declared 80, missing symbol 219, missing disp 86, missing read 81, missing store 4, missing conflict 8).
 
+## Sixth run: every word of the listing (2026-12-20)
+
+`mac -L` writes at most six words a row (`src/mac/src/mac_stmt.c`, `asm_list_flush`, `AL_WORDS_PER_ROW`). A
+line that emits more - a `)FILL` literal pool of seven or more cells, or a long data line - goes on in rows of
+its own with a blank source column: only the address of the row's first word and the words. `parse_listing`
+read only rows that start with `file:line`, so it skipped those words. Seen in the L07 work folder of this run:
+36 of the U units have such rows, 477 rows in all; U03 line 455 is `)FILL` with six words at 000202, and the
+next row is `000212  176000` with no source.
+
+What it changed in the matcher: the end of a label's block (`block_range`, the last word its lines emit) and the
+words given to each source line. The words compared are read from the two image files, so they were right
+before; only the end of the range could be short, when the last words of a block were on such a row.
+
+`parse_listing` now reads those rows too (`continued=True`, given by `compile_unit`): a row of its own, the MAC
+line of the row before it, its own address, no symbol. The old reading stays the default, because
+`tools/npl/disk-reverse.py` calls `parse_listing` and reads the same rows itself (`listing_rows`); with the new
+reading it would get those words twice. Unit test in `tools/npl/test_kernel_match.py`, seen failing first.
+
+Run with the fifth-run settings (same build, same kernel browser files; "before" is the committed matcher run
+again now, and its three match, sample and prelude files are equal to the published fifth-run files):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| routines in the kernel browser | 1915 | 1915 | 1824 | 1824 | 1896 | 1896 |
+| linked | 13 | 13 | 25 | 25 | 25 | 25 |
+| a label, but the words differ | 354 | 354 | 321 | 321 | 338 | 338 |
+| no label | 1475 | 1475 | 1402 | 1402 | 1460 | 1460 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+
+No link gained and no link lost. One link changed in all three versions: SNDRE (RP-P2-TAD.NPL, unit U42; K05
+106057, L07 121640, M06 122356) now compares 111 words, not 109; the two words added are the last two cells of
+its literal pool, on source line 1201, and both are address words allowed by rule 3b (PUTPO and MOVIT, each with
+one value in the symbol list). For routines with a label whose words differ, only the word count in the reason
+changed (K05 105, L07 89, M06 98 routines); the first differing word is the same in every one. Sample and
+prelude files are unchanged.
+
 ## Files
 
-The files hold the fifth run (mode `uses`, with marks); earlier runs' files are in git history.
+The match files hold the sixth run, the sample and prelude files the fifth (the sixth gives the same ones); both are mode `uses`, with marks;
+earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
 the kinds and the conflicts.
 `prelude` in each file names the mode and list, `units_compiled` the diagnostic count.

@@ -296,4 +296,39 @@ T6 = toks(SRC6, {2: [("SUBR", "word:declaration"), ("SEGADM", "name")],
 check("missing: a name read in a statement and declared nowhere, not a jump or call target",
       km.missing_names(SRC6, T6, ["XREG"], 2) == ["FIXCR"])
 
+
+# mac -L writes six words a row (src/mac/src/mac_stmt.c asm_list_flush, AL_WORDS_PER_ROW): a )FILL of eight
+# literals gives one row with "file:line" and the first six words, then a row with no "file:line", only the address
+# of its first word and the words. The rows are written here in the same printf forms as mac's.
+def lst_row(pos, addr, words, label="", text=""):
+    return "%-16s %06o  %-*s %-*s %-*s %s" % (pos, addr, 41, " ".join("%06o" % w for w in words), 14, "", 8,
+                                                label, text)
+
+
+import tempfile  # noqa: E402
+
+LST = ["%-16s %-7s %-*s %-14s %-8s %s" % ("source", "addr", 41, "emitted words (octal)", "ascii", "symbol",
+                                          "statement"),
+       "%-16s %-7s %-*s %-14s %-8s %s" % ("-" * 16, "------", 41, "-" * 41, "-" * 14, "-" * 8, "-" * 9),
+       lst_row("u.mac:3", 0o100, [0o044402], "FOO", "LDA I (BAR"),
+       lst_row("u.mac:4", 0o101, [0o146142], "", "EXIT"),
+       lst_row("u.mac:5", 0o102, [1, 2, 3, 4, 5, 6], "", ")FILL"),
+       "%-16s %06o  %-*s %s" % ("", 0o110, 41, "000007 000010", ""),
+       lst_row("u.mac:6", 0o112, [], "", ")LINE")]
+with tempfile.TemporaryDirectory() as td:
+    p = os.path.join(td, "u.lst")
+    with open(p, "w", encoding="latin-1", newline="\n") as f:
+        f.write("\n".join(LST) + "\n")
+    rows = km.parse_listing(p, continued=True)
+    rows_old = km.parse_listing(p)
+words_of = {}
+for ml, addr, words, _sym in rows:
+    for k, w in enumerate(words):
+        words_of[addr + k] = (ml, w)
+check("listing: the words after the sixth of a )FILL row are read, at their own address, for its MAC line",
+      words_of.get(0o110) == (5, 7) and words_of.get(0o111) == (5, 8) and words_of.get(0o107) == (5, 6)
+      and len(words_of) == 10)
+check("listing: without continued the continuation row is skipped (the form disk-reverse.py reads on top)",
+      len(rows_old) == len(rows) - 1 and all(a != 0o110 for _m, a, _w, _s in rows_old))
+
 sys.exit(1 if FAILS else 0)
