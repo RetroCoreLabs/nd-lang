@@ -9147,7 +9147,7 @@ when run alone. So it is not tied to that change. What makes the first request g
 the wait between "attach now" and the request, how nd100x opens its debugger port, and whether another program held port 4793 at that moment, are not measured yet.
 Not hidden: the test stays in the gate set and fails when it fails.
 
-## B37 - Windows: the unit test crashes now and then inside the jump back from a back-end limit (OPEN, found 2026-12-20)
+## B37 - Windows: the unit test crashes now and then inside the jump back from a back-end limit (FIXED 2026-12-20, found 2026-12-20)
 
 Seen on GitHub CI, windows-x64 job, ctest `unit` (planc_unit_tests): `***Exception: SegFault` on runs 50610510282
 (9d46bc6dc), 50635101651 (42fc5525e), 50643226312 (9f0c181f1) and 50645084264 (1d0751a83); the runs between them
@@ -9191,10 +9191,28 @@ Measured 2026-12-20 on a local MinGW build (w64devkit gcc 16.2.0, Release -O3, t
   same; why `be_nd500.limits` (0 in 60) does not reach an unreadable address (GUESS, NOT VALIDATED: its
   stack is deeper, so rbp + 0x690 stays inside the stack).
 
-Possible fixes, not applied (owner decides). Neither changes GCC's wrong unwind data; the first stops
-the unwind from being run at all, which is safe because the C code has no SEH handlers: set `__USE_MINGW_SETJMP_NON_SEH` before `<setjmp.h>` in emit.c
-(the C code has no SEH handlers to run; the crash stopped in 200 runs, but the reason the unwind fails is
-not known), or end a limit without longjmp (every function between returns an error).
+Two fixes were possible: set `__USE_MINGW_SETJMP_NON_SEH` before `<setjmp.h>` (a plain jump, no unwind), or
+end a limit without longjmp. FIX CHOSEN (owner, 2026-12-20: "make it work like the PLANC-500 compiler"): no
+jump out at all. PLANC-500 G reports an error with its line and goes on, then prints a summary with the count
+(tests/oracle/be BE25.diag: five `*** ERROR` lines, `19 LINES COMPILED.       5 DIAGNOSTICS.`). So a limit
+of the ND-500 back end is now a compile error of the same kind: `limit_hit` (src/planc/be-nd500/emit.c, "A
+LIMIT OF THE BACK END ITSELF IS A COMPILE ERROR") prints and counts the message and RETURNS; the compile goes
+on with the next statement (one limit per statement is counted); `nd500_emit` then prints
+`nd500 back end: N errors, no code written`, gives back every buffer and returns NULL; `planc --counts` gives
+E = the number of limits. Each of the 81 call sites leaves its tables safe: a full table gives its last
+entry again (temporaries, descriptor words, the pool of inner parts), a register of the right kind is given
+out, a value a caller reads is set to the constant 0, a line that does not fit is not written, and a table
+that spans statements (routines inside a routine, local subroutines, more than 64 CASE statements) stops the
+rest of that routine. Out of memory stops the whole compile. A routine in which a limit was hit is not put
+together (its text is thrown away). `setjmp.h`, `limit_way_back` and the static copies made for `longjmp`
+are gone, so nothing reads GCC's wrong unwind entry any more; the GCC fault itself is still there.
+
+Proof, measured 2026-12-20: new test `be_nd500.limits_go_on` (two limits, lines 7 and 9, both reported, count
+2) failed on the old code (only line 7) and passes. MinGW w64devkit gcc 16.2.0, Release -O3, the CI configure
+line: `planc_unit_tests long_name` 400 runs, 0 crashed (before: 20 in 200); `planc_unit_tests limit` 200 runs,
+0 failed; full `planc_unit_tests` 294 of 294. The changed .c files compile clean with `-O3 -DNDEBUG -std=c99
+-Wall -Wextra -Wpedantic -Werror`. WSL: Debug -Werror build clean; valgrind on `limit` and `long_name` no
+error and no leak; ASan/UBSan full `planc_unit_tests` 294 of 294; Release full ctest 92 of 92. FIXED.
 
 Found in the same hunt and fixed: `val_mon_call` (src/planc/be-nd500/regs.inc) wrote its operand list unset
 for the bare name `monitor_call` (no number, no parameter): `call ndlib_MON_P,$0` followed by stack bytes,

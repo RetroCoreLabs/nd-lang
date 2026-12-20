@@ -1540,6 +1540,46 @@ static void t_limits(void)
     limit_case("limit_memory", src, 0, 0, 0, 4, 0, "out of memory", "nd500 back end");
 }
 
+/* A limit of the back end is a compile error, and the compile goes on behind it: a second
+ * limit in a later statement is reported too, each with its source line, as PLANC-500 G
+ * reports every error (tests/oracle/be BE25.diag; src/planc/be-nd500/emit.c, "A LIMIT OF
+ * THE BACK END ITSELF IS A COMPILE ERROR"). Until 2026-12-20 the first limit ended the
+ * compile (a longjmp, BUGS.md B37), and only line 11 was reported. A second limit in the
+ * same statement is not counted: line 12 has two indexed operands past the limit. */
+static void t_limits_go_on(void)
+{
+    static const char src[] = "MODULE m\n"                                  /* 1 */
+                              "INTEGER ARRAY : stack(0:300)\n"              /* 2 */
+                              "INTEGER ARRAY : ia(0:9)\n"                   /* 3 */
+                              "INTEGER : a, b, c\n"                         /* 4 */
+                              "PROGRAM : main\n"                            /* 5 */
+                              "INISTACK stack\n"                            /* 6 */
+                              "ia(a + 1) + ia(b + 2) =: c\n"                /* 7 */
+                              "1 =: a\n"                                    /* 8 */
+                              "ia(a + 1) + ia(b + 2) + ia(c + 3) =: c\n"    /* 9 */
+                              "ENDROUTINE\nENDMODULE\n";
+    char *as;
+    nd500_emit_test_limits(0, 1, 0, 4, -1);
+    as = compile("limits_go_on", src, strlen(src), 1);
+    nd500_emit_test_limits(0, 0, 0, 4, -1);
+    CHECK(as == NULL);
+    if (!strstr(nd500_emit_last_limit(), "(source line 7)") ||
+        !strstr(nd500_emit_last_limit(), "(source line 9)"))
+    {
+        printf("    limits_go_on: the messages are \"%s\", wanted lines 7 and 9\n",
+               nd500_emit_last_limit());
+        ptest_failed_checks++;
+    }
+    CHECK(nd500_emit_limit_count() == 2);
+    free(as);
+    /* the limits as they are: the same source compiles, and no limit is left over */
+    as = compile("limits_go_on", src, strlen(src), 1);
+    CHECK(as != NULL);
+    CHECK(nd500_emit_limit_count() == 0);
+    CHECK(strlen(nd500_emit_last_limit()) == 0);
+    free(as);
+}
+
 /* The module's own names keep every character (src/planc/be-nd500/emit.c, link_name), so a name
  * longer than an operand buffer ends the compile with a message - it is never cut into a
  * different name (var_name, sym_text, operand_fits). */
@@ -5113,6 +5153,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer},
     {"be_nd500.declared_twice", t_declared_twice},
     {"be_nd500.limits", t_limits},
+    {"be_nd500.limits_go_on", t_limits_go_on},
     {"be_nd500.long_name_is_a_limit", t_long_name_is_a_limit},
     {"be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard},
     {"be_nd500.local_subroutine_has_its_own_temporaries",

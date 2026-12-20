@@ -67,7 +67,9 @@
  *                     W is the number of warning diagnostics, E the number of error
  *                     diagnostics; when the compile fails without an error diagnostic
  *                     (a back end refuses the unit, the source cannot be read, the
- *                     output file cannot be written) E is 1. So E is 0 exactly when the exit status is 0. Not
+ *                     output file cannot be written) E is 1; when the ND-500 back end
+ *                     refuses it for limits of its own, E counts each limit it reported
+ *                     (nd500_emit_limit_count). So E is 0 exactly when the exit status is 0. Not
  *                     printed after a usage mistake. For build scripts: they decide on
  *                     these numbers, never on the text of the messages
  *                     (docs/how-it-builds.md, "Error and warning counts").
@@ -766,7 +768,11 @@ int main(int argc, char **argv)
     {
         planc_free(res);
         planc_source_free(src);
-        print_counts(&c, errors + 1, warnings);
+        /* the ND-500 back end reports every limit it hit as an error (emit.h,
+         * nd500_emit_limit_count; 0 after any other back end, which counts as one) */
+        print_counts(&c,
+                     errors + (nd500_emit_limit_count() > 0 ? (size_t)nd500_emit_limit_count() : 1u),
+                     warnings);
         return 1;
     }
     status = c.opt.data_layout != 100 && !c.emit_c

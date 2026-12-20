@@ -31,9 +31,9 @@
  *
  * @param unit  the first unit from the front end (src/planc/ir/ir.h); not changed.
  * @param len   if not NULL, gets the length of the text without the closing NUL.
- * @return the text, which the caller frees with free(); NULL when a limit of the back end
- *         was hit or memory ran out (one message went to stderr, and
- *         nd500_emit_last_limit() has it); *len is 0 then.
+ * @return the text, which the caller frees with free(); NULL when one or more limits of
+ *         the back end were hit or memory ran out (one message per limit and a count went
+ *         to stderr, and nd500_emit_last_limit() has the messages); *len is 0 then.
  */
 char *nd500_emit(const ir_unit *unit, size_t *len);
 
@@ -99,11 +99,21 @@ void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int reg
                             int64_t allocs);
 
 /**
- * @brief The message of the last limit nd500_emit ended a compile on: the limit by name
- *        and the source line. The same text went to stderr.
+ * @brief The messages of the limits the last run of nd500_emit hit, one line each: the
+ *        limit by name and the source line. A limit is a compile error: the compile goes
+ *        on with the next statement and reports every limit, as PLANC-500 G reports every
+ *        error; one statement gives at most one. The same lines went to stderr.
  *
- * @return the message, or "" if no limit was hit. Owned by the back end; do not free.
+ * @return the messages, or "" if no limit was hit. Owned by the back end; do not free.
  */
 const char *nd500_emit_last_limit(void);
+
+/**
+ * @brief The number of limits the last run of nd500_emit hit (the lines of
+ *        nd500_emit_last_limit()).
+ *
+ * @return the count; 0 when the compile gave its text.
+ */
+int nd500_emit_limit_count(void);
 
 #endif /* PLANC_BE_ND500_EMIT_H */

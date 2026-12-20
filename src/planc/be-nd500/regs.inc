@@ -337,13 +337,27 @@ static struct regmem *rm_of(emitter *em)
 {
     if (!em->rm)
     {
+        /* made once, at the start of nd500_emit; only that first call can come here */
         em->rm = calloc(1, sizeof *em->rm);
         if (!em->rm)
         {
-            limit_hit("out of memory");
+            limit_memory();
         }
     }
     return em->rm;
+}
+
+/* The next entry of the pool of inner parts of one statement. When the pool is full (a
+ * limit was hit, limit_indexed) the last entry is given again, so that nothing is written
+ * past its end; the statement's code is wrong then and is thrown away (routine_text). */
+static value *pool_next(struct regmem *rm)
+{
+    const int cap = (int)(sizeof rm->pool / sizeof rm->pool[0]);
+    if (rm->npool >= cap)
+    {
+        return &rm->pool[cap - 1];
+    }
+    return &rm->pool[rm->npool++];
 }
 
 static const char *regname(int size, int entry, char *buf, size_t cap)
@@ -760,6 +774,9 @@ static int desc_take(emitter *em)
     if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]))
     {
         limit_hit("more words of temporaries in one routine than the back end has room for");
+        /* the table is full: the last entry is given again, so that nothing is written
+         * past its end (the routine's text is thrown away, routine_text) */
+        return rm->desc_at[rm->ndesc - 1];
     }
     k = temp_new(em, 12, 2); /* one temporary of twelve bytes */
     rm->desc_at[rm->ndesc] = (int)em->temp_base + (int)em->slot_at[k];
@@ -804,6 +821,7 @@ static int desc_hold(emitter *em)
     if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]))
     {
         limit_hit("more words of temporaries in one routine than the back end has room for");
+        return rm->desc_at[rm->ndesc - 1]; /* as in desc_take */
     }
     k = temp_new(em, 12, 2); /* one temporary of twelve bytes */
     rm->desc_at[rm->ndesc] = (int)em->temp_base + (int)em->slot_at[k];
@@ -886,6 +904,8 @@ static int giveout_in(emitter *em, int first)
     if (!pick)
     {
         limit_hit("no register is free for a part result");
+        pick = first; /* a register of the right kind, so that no table is read out of
+                         its range; the statement's code is wrong and is thrown away */
     }
     for (i = first; i <= first + 3; i++)
     {
@@ -1507,7 +1527,11 @@ static void label_scan(emitter *em, const ir_routine *rt)
     if (!rm->lab || !seen)
     {
         free(seen);
-        limit_hit("out of memory");
+        free(rm->lab);
+        rm->lab = NULL;
+        rm->nlab = 0;
+        limit_memory(); /* no statement is written after this (make_body) */
+        return;
     }
     rm->nlab = n;
     for (s = rt->body; s; s = s->next)
@@ -1667,8 +1691,11 @@ static value *place_inner(emitter *em, const ir_expr *p)
         {
             limit_hit("more than 64 indexed operands with a worked-out index in one statement");
         }
-        rm->binner[rm->nbinner].base = p->a;
-        rm->binner[rm->nbinner++].val = v;
+        else
+        {
+            rm->binner[rm->nbinner].base = p->a;
+            rm->binner[rm->nbinner++].val = v;
+        }
     }
     /* Through BY RLADDR (is_rladdr): what needs code lies inside the place whose
      * address goes into R - the index of the array of records, or the pointer of the
@@ -1696,7 +1723,7 @@ static value *place_inner(emitter *em, const ir_expr *p)
     {
         limit_hit("more than 64 indexed operands with a worked-out index in one statement");
     }
-    v = &rm->pool[rm->npool++];
+    v = pool_next(rm);
     eval(em, x, v);
     return v;
 }
@@ -3727,7 +3754,7 @@ static void addr_lazy(emitter *em, const ir_expr *e, value *res)
                 limit_hit("more than 64 indexed operands with a worked-out index in one "
                           "statement");
             }
-            res->inner = &rm->pool[rm->npool++];
+            res->inner = pool_next(rm);
             eval(em, x, res->inner);
         }
     }
@@ -4709,8 +4736,11 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
         {
             limit_hit("a record element index that is not worked out into a register");
         }
-        savrg(em, ss->sv[0].reg);
-        ss->sv_tmp[0] = ss->sv[0].temp;
+        else
+        {
+            savrg(em, ss->sv[0].reg); /* .reg is a register only for V_REG */
+            ss->sv_tmp[0] = ss->sv[0].temp;
+        }
     }
     if ((e->b->kind == IRX_ELEM && e->b->b->kind != IRX_CONST) ||
         (addr_side_elem(e->b) && addr_side_elem(e->b)->b->kind != IRX_CONST))
@@ -4719,8 +4749,11 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
         {
             limit_hit("a record element index that is not worked out into a register");
         }
-        savrg(em, ss->sv[1].reg);
-        ss->sv_tmp[1] = ss->sv[1].temp;
+        else
+        {
+            savrg(em, ss->sv[1].reg);
+            ss->sv_tmp[1] = ss->sv[1].temp;
+        }
     }
     if (ss->var_idx)
     {
@@ -5185,12 +5218,22 @@ static void val_packed_incr(emitter *em, const ir_expr *e, value *res)
     {
         limit_hit("++ or -- on a component of a RECORD PACKED that is not a signed one-byte or "
                   "two-byte component of a record of the module (BUGS.md A2)");
+        if (res)
+        {
+            val_const(res, 0); /* the caller reads a value; the statement is thrown away */
+        }
+        return; /* pl->var may be NULL here */
     }
     rec = (int)pl->var->size;
     b = (int)pl->value;
     if (rec < 4)
     {
         limit_hit("++ or -- on a component of a RECORD PACKED of less than four bytes");
+        if (res)
+        {
+            val_const(res, 0);
+        }
+        return;
     }
     k = b;
     if (rec - k < 4)
@@ -6423,6 +6466,7 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
      */
     limit_hit("an expression the register memory does not write (the old expression code "
               "was taken out in round fourteen, BUGS.md C12)");
+    val_const(res, 0); /* the caller reads a value; the statement is thrown away */
 }
 
 /* ---- calls ----------------------------------------------------------------------------- */
@@ -6922,6 +6966,7 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
     {
         limit_hit("a row of an array of BYTES whose index needs a call (BUGS.md T15: not "
                   "measured)");
+        return; /* no descriptor is built; the statement is thrown away */
     }
     in = place_inner(em, x->a);
     if (x->b->kind == IRX_CONST && x->c->kind == IRX_CONST)
@@ -9397,6 +9442,7 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
     {
         limit_hit("a single value that is no constant stored into a whole array that is not "
                   "BYTES (BUGS.md T7: not measured)");
+        return 1; /* taken: nothing is written for it */
     }
     skip[0] = 0;
     if (x->kind == IRX_SUB_ARR)
@@ -9413,6 +9459,7 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
         {
             limit_hit("a single value stored into a part that is not a part of an array of "
                       "the module with constant bounds (not measured)");
+            return 1; /* x->b and x->c are read below as constant bounds */
         }
         first = (int64_t)arr->value + ((int64_t)x->b->value * esz);
         len = ((int64_t)x->c->value - (int64_t)x->b->value + 1) * esz;
@@ -9946,6 +9993,7 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
         {
             limit_hit("a side of a BYTES relation that is no BYTES of the module or of a "
                       "routine and no text (BUGS.md T8: not measured)");
+            return; /* the relation is not written; the statement is thrown away */
         }
         if (text_side_built(side[k]))
         {
@@ -10037,6 +10085,9 @@ static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb
         if (dst->a->kind == IRX_SUB_ARR)
         {
             limit_hit("a part of a part as the target of a move (not measured)");
+            snprintf(sb, sb_cap, "b.0"); /* the caller writes the move with these */
+            skip[0] = 0;
+            return;
         }
         d = text_side_sub(em, dst, temp_take(em, 12));
         snprintf(skip, skip_cap, "M%d", own_label(em));
@@ -10159,6 +10210,7 @@ static int val_text_move(emitter *em, const ir_expr *e)
     {
         limit_hit("a text move with a row of an array of BYTES on both sides (BUGS.md T15: "
                   "not measured)");
+        return 1; /* taken: nothing is written for it */
     }
     if (row_array(dst))
     { /* its twelve bytes first (row_side_finish) */
@@ -10453,8 +10505,9 @@ static void val_sub_entry(emitter *em, const ir_stmt *s)
 
     if (em->sub_depth >= (int)sizeof em->sub_kind)
     {
-        limit_hit("more local subroutines inside each other than the back end has "
-                  "room for");
+        limit_routine("more local subroutines inside each other than the back end has "
+                      "room for");
+        return;
     }
     for (i = E_W1; i <= E_W4; i++)
     {
@@ -10502,6 +10555,7 @@ static void val_sub_return(emitter *em, const ir_stmt *s)
     if (em->sub_depth <= 0)
     {
         limit_hit("a return of a local subroutine that has no entry");
+        return; /* there is no entry of sub_kind to read */
     }
     kind = em->sub_kind[em->sub_depth - 1];
     if (kind != 1)
@@ -10546,6 +10600,7 @@ static void val_sub_end(emitter *em)
     if (em->sub_depth <= 0)
     {
         limit_hit("the end of a local subroutine that has no entry");
+        return; /* there is no entry of sub_kind to read */
     }
     kind = em->sub_kind[em->sub_depth - 1];
     if (kind != 1)
@@ -10968,6 +11023,7 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
         if (at + sizeof a + 2 >= sizeof line)
         {
             limit_hit("an inline assembly instruction too long for the line buffer (BUGS.md A1)");
+            break; /* the line is written as far as it goes; the statement is thrown away */
         }
         if (tx[0] == '%' && tx[1] >= '1' && tx[1] <= '9')
         {
@@ -10990,6 +11046,8 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
             if (!o || !is_place(o))
             {
                 limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");
+                tx++; /* o may be NULL: no operand is written */
+                continue;
             }
             operand(o, a, sizeof a);
             at += (size_t)snprintf(line + at, sizeof line - at, "%s", a);
@@ -11050,6 +11108,13 @@ static void val_case_tables(emitter *em, const ir_stmt *s, int n_lim, int n_tab)
     /* the limit and the table wait for the label that ends the CASE */
     if (m->ncases >= limit_case_depth)
     {
+        if (m->ncases >= (int)(sizeof m->cases / sizeof m->cases[0]))
+        {
+            /* no entry is left: the CASE could not be closed, so the rest of the routine
+             * is not written */
+            limit_routine("more than 64 CASE statements inside each other");
+            return;
+        }
         limit_hit("more than 64 CASE statements inside each other");
     }
     m->cases[m->ncases].end = (int)s->slot;

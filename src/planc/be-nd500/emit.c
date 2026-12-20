@@ -75,7 +75,6 @@
 #include "jumps.h"
 
 #include <inttypes.h>
-#include <setjmp.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -237,23 +236,35 @@ typedef struct
 } emitter;
 
 /*
- * A LIMIT OF THE BACK END ITSELF ENDS THE COMPILE, NOT THE PROCESS
+ * A LIMIT OF THE BACK END ITSELF IS A COMPILE ERROR, NOT THE END OF THE PROCESS
  *
  * Rule: when a table of this back end is full - temporaries of one routine, registers,
- *   indexed operands of one statement, CASE statements inside each other - or the memory
- *   is used up, the compile of the file ends there: one message that names the limit and
- *   the source line, no text is given back, and the driver ends with a non-zero status.
+ *   indexed operands of one statement, CASE statements inside each other - or a construct
+ *   is met that is not built, that is an error of the compile: one message that names the
+ *   limit and the source line, and the compile goes on with the next statement, as
+ *   PLANC-500 G goes on after an error and reports every one (tests/oracle/be BE25.diag:
+ *   five "*** ERROR" lines, then "19 LINES COMPILED.       5 DIAGNOSTICS."). At the end
+ *   nd500_emit gives no text when any limit was hit, a summary line gives the count, and
+ *   the driver ends with a non-zero status.
  * Why: these six places printed a message and called abort(), which ends the PROCESS
  *   with a signal (exit 134). A compiler that is linked into another program (the unit
- *   tests, the language server) must never do that (BUGS.md C14).
- * How: nd500_emit sets the way back (setjmp) before it starts; limit_hit goes there.
- *   Nothing else is done on the way: the buffers of the emitter are given back by
- *   nd500_emit.
- * Evidence: tests/unit/test_be_nd500.c, "limits" - one case per limit.
+ *   tests, the language server) must never do that (BUGS.md C14). Until 2026-12-20 the
+ *   way back was a longjmp to nd500_emit; on Windows the unwind of that longjmp read a
+ *   wrong unwind entry GCC 16.2.0 writes for nd500_emit and crashed about one run in ten
+ *   (BUGS.md B37). There is no jump out any more: limit_hit records and returns, and
+ *   every caller leaves its tables and buffers in a safe state after it.
+ * How: limit_hit counts the error and keeps its message; a second limit in the SAME
+ *   statement is not counted (it follows from the first: the statement's code is already
+ *   wrong). Out of memory ends the compile at once: limit_out_of_memory is set, grow()
+ *   writes nothing more, and the loops over statements, routines and units stop. A routine
+ *   in which a limit was hit is not put together (routine_text): its text is thrown away.
+ * Evidence: tests/unit/test_be_nd500.c, "limits" - one case per limit, and
+ *   "limits_go_on" - two limits in two statements, both reported.
  * Limit: no probe and no corpus program reaches any of them. The numbers can be set
- *   lower for the tests (nd500_emit_test_limits); nothing else may call that.
+ *   lower for the tests (nd500_emit_test_limits); nothing else may call that. The summary
+ *   line is ours: the back end does not know how many lines the front end read, so it
+ *   is not PLANC-500 G's LINES COMPILED line.
  */
-static jmp_buf limit_way_back;
 static uint32_t limit_line; /* the source line of the statement being written */
 static int limit_temp_words = TEMP_SLOTS;
 static int limit_indexed = 64;
@@ -261,28 +272,63 @@ static int limit_case_depth = 64;
 static int limit_registers = 4;
 static int64_t limit_allocs = -1; /* tests: this many more buffer growths work */
 
-static char limit_text[200]; /* the message of the last limit that was hit */
+static char limit_text[2000];   /* the messages of the limits hit, one line each */
+static int limit_count;         /* limits hit in this run of nd500_emit */
+static int limit_in_statement;  /* 1: a limit was hit in the statement being written */
+static int limit_out_of_memory; /* 1: memory ran out; nothing more is written */
+static int limit_stop_routine;  /* 1: a table that spans statements is full (routines inside
+                                   the routine, local subroutines, CASE statements): the
+                                   rest of this routine is not written (make_body) */
 
 static void limit_hit(const char *what)
 {
+    char one[400];
+    size_t used;
+    if (limit_in_statement)
+    {
+        return; /* the first limit of this statement is the one reported */
+    }
+    limit_in_statement = 1;
     if (limit_line)
     {
-        snprintf(limit_text, sizeof limit_text, "nd500 back end: %s (source line %" PRIu64 ")",
-                 what, (uint64_t)limit_line);
+        snprintf(one, sizeof one, "nd500 back end: %s (source line %" PRIu64 ")", what,
+                 (uint64_t)limit_line);
     }
     else
     {
-        snprintf(limit_text, sizeof limit_text, "nd500 back end: %s", what);
+        snprintf(one, sizeof one, "nd500 back end: %s", what);
     }
-    fprintf(stderr, "%s\n", limit_text);
-    /* limit_hit is static and every caller runs inside nd500_emit, which has set
-     * limit_way_back before it starts; the library does not call exit() (rule 7.4): it
-     * goes back to nd500_emit, which returns the error to its caller. */
-    longjmp(limit_way_back, 1);
+    fprintf(stderr, "%s\n", one);
+    limit_count++;
+    used = strlen(limit_text);
+    if (used + strlen(one) + 2 < sizeof limit_text)
+    {
+        snprintf(limit_text + used, sizeof limit_text - used, "%s%s", used ? "\n" : "", one);
+    }
+}
+
+/* limit_hit for a table that spans statements: going on in this routine would build on
+ * an entry that was never made, so the statements left in it are skipped. */
+static void limit_routine(const char *what)
+{
+    limit_hit(what);
+    limit_stop_routine = 1;
+}
+
+/* limit_hit for memory that ran out: the compile ends (see above). */
+static void limit_memory(void)
+{
+    if (!limit_out_of_memory)
+    {
+        limit_in_statement = 0; /* always reported, even behind another limit */
+        limit_hit("out of memory");
+    }
+    limit_out_of_memory = 1;
 }
 
 /* The result of an snprintf that wrote an operand text: when the text did not fit it
- * would be cut and the assembler line wrong, so it ends the compile like any limit.
+ * was cut and the assembler line would be wrong, so it is a limit. The cut text still
+ * ends with its NUL (snprintf), so the caller may go on with it.
  * (GCC 16 -Wformat-truncation, BUGS.md H10: a symbol of 95 characters plus "(r2)" does
  * not fit in 96. PLANC names are at most 10 characters, so no program reaches this.) */
 static void operand_fits(int n, size_t cap)
@@ -298,6 +344,11 @@ const char *nd500_emit_last_limit(void)
     return limit_text;
 }
 
+int nd500_emit_limit_count(void)
+{
+    return limit_count;
+}
+
 void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
                             int64_t allocs)
 {
@@ -310,6 +361,10 @@ void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int reg
 
 static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
 {
+    if (limit_out_of_memory)
+    {
+        return; /* the compile ends: nothing more is written */
+    }
     if (*len + n + 1 > *cap)
     {
         char *more = NULL;
@@ -323,7 +378,8 @@ static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
         }
         if (!more)
         {
-            limit_hit("out of memory"); /* *buf is still the caller's to free */
+            limit_memory(); /* *buf is still the caller's to free, and unchanged */
+            return;
         }
         *buf = more;
         *cap = (*len + n + 1) * 2;
@@ -1133,6 +1189,7 @@ static void out(emitter *em, const char *fmt, ...)
     if (n < 0 || (size_t)n >= sizeof line)
     {
         limit_hit("an assembler line is longer than its buffer");
+        return; /* the cut line is not written */
     }
     if (strstr(line, "$d8:") != NULL)
     {
@@ -1160,6 +1217,7 @@ static void out(emitter *em, const char *fmt, ...)
             snprintf(what, sizeof what,
                      "a REAL8 constant in this form of instruction (BUGS.md B3): %.200s", line);
             limit_hit(what);
+            return; /* no bytes to write */
         }
         grow(&em->text, &em->len, &em->cap, bytes, strlen(bytes));
         em->pos++;
@@ -1185,6 +1243,7 @@ static void pool_desc(emitter *em, const char *fmt, ...)
     if (n < 0 || (size_t)n >= sizeof line) /* as in out() */
     {
         limit_hit("an assembler line is longer than its buffer");
+        return;
     }
     grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap, line, (size_t)n);
 }
@@ -1637,6 +1696,12 @@ static int temp_new(emitter *em, int size, int state)
     {
         limit_hit("more words of temporaries in one routine than the back end has "
                   "room for");
+        if (i >= TEMP_SLOTS)
+        {
+            /* no entry is left: the last one is given again, so that no table is written
+             * past its end; the routine's text is thrown away (routine_text) */
+            return TEMP_SLOTS - 1;
+        }
     }
     at = ((em->real_base + em->temp_top + align - 1u) / align * align) - em->real_base;
     em->slot[i] = (uint8_t)state;
@@ -2089,8 +2154,9 @@ static void frame_regions(emitter *em, const ir_routine *rt)
         {
             if (em->nregions >= NEST_MAX)
             {
-                limit_hit("more routines declared inside one routine than the back end "
-                          "has room for");
+                limit_routine("more routines declared inside one routine than the back end "
+                              "has room for");
+                return; /* the regions past the table are not planned */
             }
             cur = em->nregions++;
             em->reg_slot[cur] = s->slot;
@@ -2228,7 +2294,8 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         em->hid_real = calloc((size_t)n, sizeof *em->hid_real);
         if (!em->hid_slot || !em->hid_region || !em->hid_real)
         {
-            limit_hit("out of memory");
+            limit_memory(); /* the three are given back by nd500_emit (free_after_limit) */
+            return;
         }
         for (i = 0; i < n; i++)
         {
@@ -2437,6 +2504,10 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
                 if (em->len - at >= sizeof line)
                 {
                     limit_hit("an assembler line is longer than its buffer");
+                    em->len = at; /* the line is not written */
+                    run = next;
+                    p = next;
+                    continue;
                 }
                 memcpy(line, em->text + at, em->len - at);
                 line[em->len - at] = 0;
@@ -2449,6 +2520,9 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
                              "a REAL8 constant in this form of instruction (BUGS.md B3): %.200s",
                              line);
                     limit_hit(what);
+                    run = next; /* the line is not written */
+                    p = next;
+                    continue;
                 }
                 grow(&em->text, &em->len, &em->cap, bytes, strlen(bytes));
                 run = next;
@@ -2612,8 +2686,9 @@ static void nested_enter(emitter *em, const ir_stmt *s)
 
     if (em->sub_depth >= (int)sizeof em->sub_kind)
     {
-        limit_hit("more local subroutines inside each other than the back end has "
-                  "room for");
+        limit_routine("more local subroutines inside each other than the back end has "
+                      "room for");
+        return;
     }
     em->sub_kind[em->sub_depth++] = 0;
     /* a pool of temporaries of its own, right behind its locals (frame_plan). A
@@ -2630,8 +2705,9 @@ static void nested_enter(emitter *em, const ir_stmt *s)
     {
         if (em->next_id >= NEST_MAX)
         {
-            limit_hit("more routines declared inside one routine than the back end "
-                      "has room for");
+            limit_routine("more routines declared inside one routine than the back end "
+                          "has room for");
+            return;
         }
         em->open_id[em->nopen - 1] = em->next_id++;
         em->open_fe_end[em->nopen - 1] = inner_fe_end(s, em->open_fe_end[em->nopen - 2]);
@@ -2753,8 +2829,9 @@ static int nested_statement(emitter *em, const ir_stmt *s)
     {
         if (em->npieces + em->nopen >= NEST_MAX)
         {
-            limit_hit("more routines declared inside one routine than the back end has "
-                      "room for");
+            limit_routine("more routines declared inside one routine than the back end has "
+                          "room for");
+            return 1;
         }
         em->nest_open[em->nopen++] = em->len;
         return 1; /* the jump around it is not written */
@@ -2833,7 +2910,8 @@ static void gen_statement(emitter *em, const ir_stmt *s)
 
 static void gen_statement_1(emitter *em, const ir_stmt *s)
 {
-    limit_line = s->line; /* for the message of limit_hit */
+    limit_line = s->line;   /* for the message of limit_hit */
+    limit_in_statement = 0; /* a limit in this statement is a new error */
     if (em->debug)
     {
         debug_line(em, s);
@@ -3016,7 +3094,8 @@ static void emit_data(emitter *em, uint32_t after)
 
     if (!order)
     {
-        limit_hit("out of memory");
+        limit_memory();
+        return;
     }
     for (i = 0; i < u->nvars; i++)
     { /* by place; equal places keep their list order */
@@ -3207,7 +3286,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     em->const_done = calloc(unit->nvars + 1, 1);
     if (!em->text_done || !em->const_done)
     {
-        limit_hit("out of memory");
+        limit_memory(); /* both are given back by nd500_emit (free_after_limit) */
+        return;
     }
     if (em->module)
     {
@@ -3277,6 +3357,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
             continue;
         }
         routine_text(em, rt);
+        if (limit_out_of_memory)
+        {
+            return; /* the compile ends */
+        }
         em->label_base += rt->nlabels;
         /* the data-elements declared between this routine and the next: emit_data */
         emit_data(em, ++routines_done);
@@ -3336,8 +3420,13 @@ static void make_body(emitter *em, const ir_routine *rt, routine_body *b)
     em->nest_skip = NULL;
     em->dbg_last = 0; /* -g: every routine starts with its own line entry */
     em->prev = NULL;
+    limit_stop_routine = 0;
     for (s = rt->body; s; s = s->next)
     {
+        if (limit_out_of_memory || limit_stop_routine)
+        {
+            break; /* the rest of the routine is not written (limit_memory, limit_routine) */
+        }
         gen_statement(em, s);
         /* a CASE written as a jump through a table: the compares and jumps that say
          * the same are left out (ir.h, IRS_CASE; regs.inc, val_statement) */
@@ -3395,8 +3484,8 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
         em->pre = malloc(pre_len + 1 + (size_t)em->npieces * 40u); /* + the end marks */
         if (!em->pre)
         {
-            em->raw = body; /* given back by the way out */
-            limit_hit("out of memory");
+            limit_memory(); /* body is given back by routine_text */
+            return;
         }
         pre_len = 0;
         for (k = 0; k < em->npieces; k++)
@@ -3586,10 +3675,25 @@ static void routine_text(emitter *em, const ir_routine *rt)
     char *body;
     size_t body_len;
 
+    int limits_before = limit_count;
+
     make_body(em, rt, &b);
     body = b.body;
     body_len = b.body_len;
+    if (limit_count != limits_before)
+    {
+        /* a limit was hit in the body: its offsets and pieces may not be what the text
+         * holds, so it is not put together; no text is given back at the end anyway
+         * (nd500_emit) */
+        free(body);
+        return;
+    }
     write_nested_first(em, rt, body, &body_len);
+    if (limit_out_of_memory)
+    {
+        free(body);
+        return;
+    }
     write_entry(em, rt, b.demand);
     em->raw = body; /* given back by frame_rewrite, or by the way
                                            out after a limit */
@@ -3632,7 +3736,10 @@ char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts)
     return text;
 }
 
-/* Gives back every buffer of the emitter after a limit was hit, and clears it. */
+/* Gives back every buffer of the emitter after a limit was hit, and clears it. A limit
+ * can be hit while a routine body is made, with the text set aside (head) and the body
+ * or the pieces of the routines inside it in their own buffers (raw, pre): each of them
+ * is given back here, whichever is still held. */
 static void free_after_limit(emitter *em)
 {
     free(em->text);
@@ -3683,36 +3790,47 @@ char *nd500_emit_src(const ir_unit *unit, size_t *len, const char *source)
 
 char *nd500_emit(const ir_unit *unit, size_t *len)
 {
-    static emitter ems; /* static: it must keep its value over the longjmp */
-    /* The two arguments are copied to static variables BEFORE setjmp and only these
-     * copies are read after it. A local or an argument that lives in a register over
-     * a setjmp may have an old value after longjmp; GCC says so with -Wclobbered
-     * (BUGS.md H10, GCC 16 -O2). Static storage is not in a register. */
-    static const ir_unit *run_unit;
-    static size_t *run_len;
+    static emitter ems; /* static: the emitter is large (tables of NEST_MAX and
+                           TEMP_SLOTS entries) */
     emitter *em = &ems;
+    const ir_unit *run_unit = unit;
 
-    run_unit = unit;
-    run_len = len;
     memset(em, 0, sizeof *em);
     em->debug = run_debug;
     em->dbg_src = run_debug ? run_source : NULL;
     sym_em = em;
     limit_line = 0;
-    if (setjmp(limit_way_back))
+    limit_text[0] = '\0';
+    limit_count = 0;
+    limit_in_statement = 0;
+    limit_out_of_memory = 0;
+    limit_stop_routine = 0;
+    /* the register memory is made here, once for the run: every later rm_of finds it, so
+     * none of the many callers of rm_of has to cope with a NULL (regs.inc) */
+    if (rm_of(em) == NULL)
     {
-        /* a limit of the back end was hit (limit_hit): the message is printed; give
-         * the buffers back and end the compile of this file */
-        free_after_limit(em);
-        if (run_len)
+        if (len)
         {
-            *run_len = 0;
+            *len = 0;
         }
         return NULL;
     }
-    for (; run_unit; run_unit = run_unit->next)
+    for (; run_unit && !limit_out_of_memory; run_unit = run_unit->next)
     {
         emit_unit(em, run_unit);
+    }
+    if (limit_count)
+    {
+        /* one or more limits of the back end were hit: each message is printed; the
+         * count, then no text (A LIMIT OF THE BACK END ITSELF IS A COMPILE ERROR) */
+        fprintf(stderr, "nd500 back end: %d %s, no code written\n", limit_count,
+                limit_count == 1 ? "error" : "errors");
+        free_after_limit(em);
+        if (len)
+        {
+            *len = 0;
+        }
+        return NULL;
     }
     /*
      * WHERE THE CODE AND THE DATA END
@@ -3766,9 +3884,9 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
              * data-element declared twice had a label the pass could not read. */
             fprintf(stderr, "%s\n", why);
             free(em->text);
-            if (run_len)
+            if (len)
             {
-                *run_len = 0;
+                *len = 0;
             }
             return NULL;
         }
@@ -3776,9 +3894,9 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         em->text = sized;
         em->len = sized_len;
     }
-    if (run_len)
+    if (len)
     {
-        *run_len = em->len;
+        *len = em->len;
     }
     return em->text;
 }

@@ -67,7 +67,7 @@ static value *packed_inner(emitter *em, const ir_expr *p)
     {
         limit_hit("too many indexed operands in one statement");
     }
-    v = &rm->pool[rm->npool++];
+    v = pool_next(rm); /* the last entry again when the pool is full */
     eval(em, x, v);
     return v;
 }
@@ -740,6 +740,7 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
         {
             limit_hit("a store into an element of a BOOLEAN ARRAY PACKED inside a record used "
                       "as a value (not measured)");
+            val_const(res, 0); /* the caller reads a value; the statement is thrown away */
             return;
         }
         r = load_value(em, &v, 0);
@@ -841,6 +842,11 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     if (pl->kind != IRX_BITFIELD)
     {
         limit_hit("++ or -- on a place that is not a component of some bits (BUGS.md A2)");
+        if (res)
+        {
+            val_const(res, 0);
+        }
+        return; /* the code below reads pl as some bits */
     }
     din = packed_inner(em, pl);
     asm_place(em, pl->a, din, word, sizeof word); /* R := address; R.K */
@@ -972,6 +978,11 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     if (pl->kind != IRX_BITFIELD)
     {
         limit_hit(":=: on a place that is not a component of some bits (BUGS.md A2)");
+        if (res)
+        {
+            val_const(res, 0);
+        }
+        return 1; /* taken: the code below reads pl as some bits */
     }
     int cut = src->kind == IRX_NARROW || (int)src->size > size;
     if (src->kind == IRX_NARROW)
@@ -1006,6 +1017,11 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     {
         limit_hit(":=: on a component of a record reached by BY RLADDR other than an element "
                   "with a plain index (BUGS.md A2, not measured)");
+        if (res)
+        {
+            val_const(res, 0);
+        }
+        return 1;
     }
     ro = giveout(em);
     rm->busy[ro] = 1;
