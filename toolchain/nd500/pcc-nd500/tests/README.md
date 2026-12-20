@@ -23,6 +23,7 @@ Everything else below is run by hand.
 | `assembler/map_files/` | `nd500-as -am` map file output (8 checks) | `tests/assembler/map_files/run_tests.sh` | No |
 | `assembler/stabs/` | The `.stabs`, `.stabd` and `.stabn` entries in the symbol table are big-endian like every other entry (string index, line number, value; the value of a `.stabd` is the text offset) | `tests/assembler/stabs/run_tests.sh` | No |
 | `assembler/undefined_label/` | A jump to an undefined local label: without `-L` nd500-as reports `Bad expression` and exits with 1 (it crashed there before), with `-L` the label is an undefined external and the file assembles | `tests/assembler/undefined_label/run_tests.sh` | No |
+| `assembler/redefined_symbol/` | A label defined twice (one in text, one in data): nd500-as prints `<name> redefined` under each source line, goes on to the end of the file and exits with 1 (it crashed on the first one before) | `tests/assembler/redefined_symbol/run_tests.sh` | No |
 | `assembler/planc_inline/` | Forms the real ND-500 PLANC compiler (PLANC-500 G) takes in inline assembly give the same bytes as its object: a constant in a place that is written to (`w1 =: $5`, `w stz $6`, `w move n,$5`; assembled with a warning, the CPU traps IOS on it), `by rhole`, `ces =:`, `cas =:` | `tests/assembler/planc_inline/run_tests.sh` | No |
 | `tools/sintran_tests/` | Five small `.s` files for comparing `nd500-as` output with the original SINTRAN assembler | Nothing runs them; see its README | No |
 

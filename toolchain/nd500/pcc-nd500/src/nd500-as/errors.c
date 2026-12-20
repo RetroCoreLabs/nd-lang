@@ -27,14 +27,22 @@ static char *err_start = err_buf;
 static char warn_buf[200];
 static char *warn_start = warn_buf;
 
-yyerror (s, a1, a2, a3, a4, a5)
-char *s;
+/*
+ * yyerror and yywarn take a printf format and its arguments, like the
+ * pass 2 message functions below. They were K&R functions with five int
+ * parameters, so on a 64-bit host a pointer argument (the name in
+ * "%s redefined", the text in "%s is a bad floating point number") lost
+ * its top half and sprintf read a cut address: nd500-as crashed on a
+ * label defined twice. stdarg passes each argument with its own type.
+ * The prototypes are in externals.h.
+ */
+void
+yyerror(const char *fmt, ...)
 {
-
-	char dummy[100]; /* Save space on stack for all arguements */
+	va_list ap;
 
 #ifdef DEBUG
-	TRACE("yyerror",1, s, a1, a2, a3, a4, a5);
+	TRACE("yyerror",1, fmt);
 #endif
 	/* Flag parser: pass1 error in current statement */
 	s_errs = TRUE;
@@ -45,22 +53,25 @@ char *s;
 		return;	/* Enough errors, thank you */
 	nrerrs++;
 
-	/* save error message for end_line() in parser */
-	sprintf(err_start, s, a1, a2, a3, a4, a5);
+	/* save error message for end_line() in parser; cut to fit err_buf */
+	va_start(ap, fmt);
+	(void) vsnprintf(err_start,
+			 sizeof(err_buf) - (size_t) (err_start - err_buf),
+			 fmt, ap);
+	va_end(ap);
 	while (*err_start) err_start++;
 
 	/* Flag parser: pass1 error in current line */
 	l_errs = TRUE;
 }
 
-yywarn (s, a1, a2, a3, a4, a5)
-char *s;
+void
+yywarn(const char *fmt, ...)
 {
-
-	char dummy[100]; /* Save space on stack for all arguements */
+	va_list ap;
 
 #ifdef DEBUG
-	TRACE("yywarn",1, s, a1, a2, a3, a4, a5);
+	TRACE("yywarn",1, fmt);
 #endif
 	/* Flag parser: pass1 warnings in current statement */
 	s_warns = TRUE;
@@ -69,8 +80,12 @@ char *s;
 	if (silent)
 		return;	/* No error reporting */
 
-	/* save error message for end_line() in parser */
-	sprintf(warn_start, s, a1, a2, a3, a4, a5);
+	/* save warning for end_line() in parser; cut to fit warn_buf */
+	va_start(ap, fmt);
+	(void) vsnprintf(warn_start,
+			 sizeof(warn_buf) - (size_t) (warn_start - warn_buf),
+			 fmt, ap);
+	va_end(ap);
 	while (*warn_start) warn_start++;
 
 	/* Flag parser: pass1 warnings in current line */

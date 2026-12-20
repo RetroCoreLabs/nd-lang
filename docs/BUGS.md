@@ -9220,3 +9220,10 @@ which jumps.c refused; and `expect_program` in tests/unit/test_be_nd500.c passed
 so `be_nd500.monitor_call_value` passed with the refused program (it fails now without the fix). Also
 `a5_operand_parse` (src/planc/fe/asm500.inc) left `letter` unset for a number or a name, read by the AREMB
 test in `a5_word_form` (valgrind).
+
+## B38 - nd500-as: two map-file tests fail (OPEN, found 2026-12-20)
+
+`toolchain/nd500/pcc-nd500/tests/assembler/map_files/run_tests.sh` passes 6 of 8. The two failing checks are
+"Map file still exists after assembly error" and "Map file format is invalid". They failed the same way before and
+after the fix for the redefined-symbol crash (errors.c), so that fix did not cause them. Cause not measured yet.
+These scripts are run by hand: `make test` runs only `tests/tools`, so nothing gates on them.
