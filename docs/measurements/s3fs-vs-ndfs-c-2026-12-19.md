@@ -253,7 +253,7 @@ So `GFILI` gives first = last = version v for a name with `;v`, and the first an
 without one (DLFIL row 64). A version number is the place in the version list, not a stored number: after
 deleting `;2`, object 97 is shown as `;2`. This matches ND-60.128.5 (DELETE-FILE, rule 2). Rows 75 (rename one
 version or all) follow the same rule, as RNFIL also takes its range from `GFILI`.
-| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is SET (corrected 2026-12-20, see the live read below). GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test read 2026-12-20: the whole `CUSER` word (directory index high byte, user index low byte) must equal the file's object-index A word, so the owner is the same user in the same directory | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
+| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is SET (corrected 2026-12-20, see the live read below). GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test read 2026-12-20: the whole `CUSER` word (directory index high byte, user index low byte) must equal the file's object-index A word, so the owner is the same user in the same directory | `ndfs_get_file_access` (ndfs-c b1483c1 and the next commit) works it out by these rules, including the exact-name lookup for a user in another directory and the field 13B bit 3 cut; the same in ndfs-py `get_file_access`, ndfs-ts `getFileAccess` and RetroIO `GetFileRights`. It only answers: no library call checks it | Same (answers only) |
 | 77 | A new-name part `'` keeps the old part; `"` anywhere is error 21B, a too long part 44B. SEPFS 042622B | `parse_path` (`filesystem.c`) | Different (no `'` rule) |
 
 ## Lane-2 runs S3AC1-S3AC3: friend and public access (2026-12-19)
@@ -402,3 +402,22 @@ Full steps: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-s
   131537B). `GMAIN` refuses a reserved main directory with 147B; `TUSSY` lets a user whose own directory is
   reserved enter a bit-8 device. ndfs-c has no reserve flag handling; an ndfs library writing a directory must
   keep bit 11 as it finds it.
+
+## Field 13B comes from the generated device-name segment; RESERVE-DIRECTORY errors (2026-12-20, read)
+
+- `GNNAM` 133205B finds the device by name in segment 101-S3DNAM (base 164000B, 21B words an entry) and copies
+  the first 16B words into a free NAME-table entry (word 13B = 0). The DISC-75MB-1 and FLOPPY-DISC-1 entries
+  match the live values word for word. **No device in this generated table has field 13B bit 3 set**, so the
+  GFIAC read+common cut never happens on this system. What bit 3 means and which generation option sets it: open.
+- RESERVE-DIRECTORY errors: 326B "Directory already reserved for special use", 41B "Files open on this
+  directory", 53B "User is entered". Directory words 25B/26B count users entered with the directory as main
+  directory (checked with `CUSER`) and default directory (`USDI` 146275B); which two privileged users are
+  allowed (SYSTEM and RT per the manual) is not read.
+
+## Open points (2026-12-20)
+
+- Directory word 0 bit 11 (RESERVE-DIRECTORY): every ndfs library must keep it as it finds it when it writes a
+  directory entry. Not tested: word 0 is the directory-table entry in memory, and where (or whether) SINTRAN writes
+  it to disc is not read. The extended-info flag word 1754B (bit 15 = entered) is one candidate: GUESS, NOT
+  VALIDATED. ndfs-c, ndfs-py and RetroIO keep every bit of 1754B but bit 15 as read (checked in the code); ndfs-ts
+  not checked. The carving lane is stopped; tests wait for the disc location.
