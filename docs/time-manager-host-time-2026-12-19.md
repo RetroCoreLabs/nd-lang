@@ -308,6 +308,74 @@ What this means for ndmonlib: SET, ABSET, INTV, ABORT and PRIOR from an RT progr
 separate CPUs in sintranx, two programs started on the same tick run side by side, while SINTRAN runs the higher
 priority one first (table 4c).
 
+### 4f. Can LIST-TIME-QUEUE show every timed wait? (analysis asked by Ronny, 2026-12-20)
+
+Ronny's aim: in sintranx, LIST-TIME-QUEUE shows every program that waits for a time - background programs
+of every terminal, RT programs, servers such as UEXPS, ND-100 and ND-500 alike - although each runs on its
+own CPU. His decision of the same day: HOLD goes into the queue, and where the host has no 20 ms tick
+(nd100x, nd500x) ndmonlib keeps its own.
+
+**What the code has today** (read in ndmonlib 75f0ce4, nd100x, nd500x and sintranx, 2026-12-20):
+
+- **One queue per process.** `mon_system()` returns one `static MonSystem s_system` (ndmonlib
+  `src/support/mon_session.c`), and the queue is its field `timeq`. In sintranx every program, ND-100 or
+  ND-500, any terminal, runs its monitor calls in that one process, so all of them can reach the one queue.
+- **UEXPS and the other RT programs that sintranx runs** run as real ND-100 code through ndmonlib, so their
+  calls take the same path as any RT program's.
+- **Only SET, INTV and ABSET-style starts are in the queue now.** These timed waits are NOT in it. Each waits on
+  the host clock on the program's own thread:
+
+| Wait | Where | Who uses it |
+|---|---|---|
+| 104B HOLD of an RT program | `mon_104B_SuspendProgram.c`, `mon_clock_hold_call_cut` | RT programs (UEXPS waits so) |
+| 104B HOLD of a background program | the same file, `mon_clock_hold_call_typed_or_restart` | background programs of every terminal, ND-100 and ND-500 |
+| 267B TimeOut | `mon_267B_TimeOut.c`, `mon_clock_hold_call_until` | background programs |
+| the HOLD command given through 70B | `mon_command.c`, `hold_wait` | background programs |
+
+- **Waits that are not monitor calls.** Several sintranx threads wait with a host timeout: TAD, the
+  links, the console, ssh (`src/net/*.c`, `src/tad/tad.c`, `src/app/console.c`). They are parts of sintranx
+  written in C, not SINTRAN programs, so they have nothing to show. On real SINTRAN the matching work is done
+  by RT programs that LIST-TIME-QUEUE does show: run TQ4 listed RTSLI, TIMRT, MTSERV, BOPCOM, PROMAN,
+  NKNAME, BPTMP, XMFIDO and NKSERV. sintranx shows them only if it runs those programs.
+- **How SINTRAN lists a background program in HOLD** (its terminal's name, or something else) was not
+  measured (NOT VALIDATED). This needs one lane-2 run before the list's text is built.
+
+**Ronny's understanding, checked against nd100x's code.** "nd100x with ndmonlib is one CPU, even with several
+users connected, so the list works there." This holds only in part:
+
+- nd100x uses ndmonlib **only in shell mode**. `src/ndmon/nd100x_ndmon.c` says so, and sets the MON handler
+  only there; in normal running, MON goes to level 14 and SINTRAN handles it.
+- **In shell mode** nd100x runs one program on one console. The shell has no log-in
+  (`nd100x_shell.c`: "this shell has no log-in"), so there are never several users. nd500x's shell is the
+  same: one console, local or one telnet client.
+- **With real SINTRAN booted**, nd100x is one CPU with many users, and LIST-TIME-QUEUE is SINTRAN's own. It is
+  right there, but ndmonlib takes no part.
+
+So no multi-user case uses ndmonlib's queue outside sintranx. In nd100x and nd500x the queue holds at most
+the one running program, and that program's own waits are what its tick must end.
+
+**Options for the gaps:**
+
+- (a) (recommended) **One kind of queue entry for "a program waits until tick N", for any program.**
+  - The entry names the RT program, or the session and its background program.
+  - 104B (RT and background), 267B and the HOLD command put an entry in, then wait on ndmonlib's wake
+    signal. The queue's tick marks the entry due and wakes them.
+  - An XMSG message to an armed port, a typed byte or ESCAPE still ends the wait early, and removes the entry.
+  - Where the host gives no tick (nd100x, nd500x), the waiting call steps the queue itself from the host
+    clock, 20 ms at a time. It is the only program, and it is already inside ndmonlib on its own thread, so
+    no extra thread and no lock is needed.
+  - LIST-TIME-QUEUE then reads the queue and shows everything in it.
+  - Cost: three handlers change, and 267B's and the HOLD command's queue behaviour on SINTRAN must each be
+    measured first (NOT VALIDATED that SINTRAN puts them in the queue; the carve or a lane-2 probe says).
+- (b) Keep each wait on the host clock, and have LIST-TIME-QUEUE also walk every session for programs that
+  wait. Less work, but setting the clock and the tick still do not touch those waits, unlike SINTRAN.
+- (c) A separate ndmonlib timer thread for nd100x and nd500x. Not recommended: it would change MonSystem
+  while the program's thread is inside a handler, and that needs a lock that nothing else in these two
+  emulators takes.
+
+The C threads of sintranx (TAD, links, console) stay out of the list in every option. Showing SINTRAN's own
+RT programs (XMFIDO, NKSERV and the rest) is the separate work of running them (plan page question 2).
+
 ### 4c. Where ndmonlib's queue, and separate CPUs, could differ from SINTRAN
 
 Ronny's decision (2026-12-19): one time queue in ndmonlib, only for waking, stepped by sintranx's
