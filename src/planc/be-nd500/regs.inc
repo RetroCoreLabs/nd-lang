@@ -9738,6 +9738,10 @@ static int text_side_known(const ir_expr *x, int target)
         {
             limit_hit("a part of a BYTES in a text move that is not a part of a BYTES of "
                       "the module with constant bounds (BUGS.md T6: not measured)");
+            /* not known: the compile goes on after a limit (B37), and the callers refuse
+             * the statement; "known" here built the side from bounds that are no
+             * constants and crashed (tests/oracle100/TM25 line 8) */
+            return 0;
         }
         return 1;
     }

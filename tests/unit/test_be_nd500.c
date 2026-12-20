@@ -1609,6 +1609,34 @@ static void t_long_name_is_a_limit(void)
     free(as);
 }
 
+/* After a limit the compile goes on (B37); a limit that answers a question must answer
+ * it so that the caller refuses the statement. tests/oracle100/TM25 line 8: a part of a
+ * BYTES parameter as a text-move target is a limit (BUGS.md T6); text_side_known still
+ * answered "known" and the side was built from bounds that are no constants (segfault in
+ * var_name, GitHub CI run 50686759596). */
+static void t_part_of_bytes_parameter_is_a_limit(void)
+{
+    static const char src[] = "MODULE tm25\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "BYTES : g6(0:5), g4(0:3)\n"
+                              "ROUTINE VOID,VOID (BYTES WRITE) : mv(p)\n"
+                              "  g4 =: p(1:2)\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "mv(g6)\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    char *as = compile("part_param", src, strlen(src), 1);
+    CHECK(as == NULL);
+    if (!strstr(nd500_emit_last_limit(), "T6: not measured"))
+    {
+        printf("    part_param: the message is \"%s\"\n", nd500_emit_last_limit());
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
 /* A part of an array as a parameter, CONVERT, FORCE, SIZE, RETURN in the main program
  * (probe BE23) and STANDARD routines (code-patterns 3.5, probe BE24). */
 static void t_sub_arrays_convert_and_standard(void)
@@ -5155,6 +5183,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.limits", t_limits},
     {"be_nd500.limits_go_on", t_limits_go_on},
     {"be_nd500.long_name_is_a_limit", t_long_name_is_a_limit},
+    {"be_nd500.part_of_bytes_parameter_is_a_limit", t_part_of_bytes_parameter_is_a_limit},
     {"be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard},
     {"be_nd500.local_subroutine_has_its_own_temporaries",
      t_local_subroutine_has_its_own_temporaries},
