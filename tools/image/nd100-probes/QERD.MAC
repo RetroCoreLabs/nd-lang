@@ -1,0 +1,97 @@
+% QERD - ND-100 probe (2026-12-20, lane B): MON 65B with A 260B, for the error-device report after
+% 65B (core lane request; p2-3-to-p2-7-lane2-2026-12-20.md P2-4). Made from QERA.MAC: D 1B T 1747B X 20362B as
+% there, the call at 7B (return address 10B). Prints "<", makes the call; if it comes back: ">", N or S, A D T X.
+START,  SAA     74
+        JPL I   KOUT
+        LDA     KD
+        COPY    SA DD
+        LDT     KT
+        LDX     KX
+        LDA     KA
+        MON     65
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        SAA     76
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        MON     0
+KA,     260
+KD,     1
+KT,     1747
+KX,     20362
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

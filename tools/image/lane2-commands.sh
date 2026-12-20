@@ -20,6 +20,11 @@
 # telnet client on that port, lane2-term2.py): "2:REGEX", "2:KEYS" as above, and "2:ESC" types
 # ESCAPE and waits for TEXT as a REGEX ("@" when TEXT is empty). Terminal 2 is not logged in by
 # the run: the commands file does it (2:ESC, then 2:KEYS with "USER\r\r"), and logs it out.
+# FIRST type RETURN on terminal 2 ("2:KEYS<TAB>10<TAB>\r", then "SLEEP<TAB>5<TAB>"): nd100x's telnet
+# server first shows a menu ("Select terminal (1-4), ENTER for next available, or Q to quit") and
+# the first byte typed answers it. An ESCAPE typed first is used up by that menu, SINTRAN never
+# sees it and terminal 2 stays silent (lane B, 2026-12-20, docs/measurements/
+# p2-3-to-p2-7-lane2-2026-12-20.md). So: 2:KEYS \r, SLEEP, then 2:ESC or 2:KEYS \033.
 # Its text goes to the transcript under "[terminal 2]" and whole to OUT-DIR/term2.log.
 #
 # The pack: ND_BASE_IMAGE copied to OUT-DIR/ND5000.IMG (the base is only read), the work user

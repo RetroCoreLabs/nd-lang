@@ -1,0 +1,260 @@
+% IDBXR - ND-100 probe: MON 200B XMSG, the letter IDB-XREF sends to XROUT (sintranx MON-LOG of
+% 2026-12-20, calls #289-#294): the 30 words of its XFWRI, sent with XFSND T=003014B (XFSEC, XFROU)
+% A=0, 74B bytes. Made from MONXE.MAC (lane B, P2-5 of docs/measurements/p2-3-to-p2-7-lane2-2026-12-20.md);
+% the cases are MONXE's: A XFOPN, B XFGET, C XFWRI A=LET D=74B, D XFSND, E XFP2M, F XFRCV with XFWAK,
+% G XFRCV, H XFRHD, I XFREA (RBUF, 74B bytes) and RBUF's words on a line, J XFDCT.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        JPL     DOIT
+        LDA     RA
+        STA     MID
+        SAA     7
+        STA     VT
+        LDA     KLET
+        STA     VA
+        LDA     K132
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     K132
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        SAA     27
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     KWAK
+        STA     VT
+        LDA     P1
+        STA     VA
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        LDA     RT
+        JAZ     NOF
+        LDA     RD
+        STA     MID
+NOF,    SAA     15
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RT
+        JAZ     NOG
+        LDA     RD
+        STA     MID
+NOG,    SAA     4
+        STA     VT
+        LDA     MID
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KRBUF
+        STA     VA
+        LDA     K132
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     0
+        STA     WI
+WL,     LDA     KRBUF
+        ADD     WI
+        COPY    SA DX
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     WI
+        LDA     WI
+        SUB     K36
+        JAN     WL
+        JPL I   KNL
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        MON     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+MID,    0
+WI,     0
+KLET,   LET
+KRBUF,  RBUF
+K132,   74
+K36,    36
+K2000,  2000
+KSND,   003014
+KWAK,   040015
+K1777,  1777
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET: the 30 words of IDB-XREF's letter (sintranx MON-LOG call #290, buffer 005256B)
+LET,    000501
+        000074
+        177420
+        040455
+        042102
+        051505
+        051126
+        026511
+        047040
+        020040
+        020040
+        177002
+        040455
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        000000
+        000000
+        040455
+        054122
+        042506
+        026517
+        052524
+        020040
+        020040
+        020040
+% RBUF: 96 bytes the XFREA of case I reads into
+RBUF,   '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+)FILL
