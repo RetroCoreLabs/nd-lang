@@ -659,7 +659,8 @@ TYPE_OF_WORDS = {1: "INTEGER", 2: "DOUBLE", 3: "REAL"}
 PRELUDE_LINE_MAX = 120
 
 
-def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, declared=None, corpus=None):
+def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, declared=None, corpus=None,
+                 qpointers=None, entries=None):
     """mode "uses": the prelude lines rewritten by choose_kind, one line for one line. A name whose
     kind needs a value the list does not have keeps "INTEGER NAME" (no value is made up).
     The kinds the uses do not decide (store, read, unused, and a conflict) get, with open_as
@@ -669,10 +670,24 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
     "disp": store and read (and wide ones) -> a DISP variable with the list's value.
     corpus ({name: kind} from corpus_kinds): before the open_as default, a store, read or unused name
     takes the form the other units' uses decide (corpus_form).
+    qpointers (quoted_pointers): names declared "DISP v; INTEGER POINTER NAME; PSID", added to the stand-in
+    lines after the missing names, the same way.
+    entries (a set: the SUBR entry names of the other units, subr_entries; None = off): a stand-in whose only
+    uses here are GO (kind none, with a go use), that the unit does not declare, and that is a SUBR entry
+    of another unit or has a value in the symbol list, is declared as an entry with no body,
+    "SUBR NAME; RBUS". Measured on NPL-1896D (probes QK07..QK11): GO to an entry declared that way is
+    JMP I (NAME, and IF ... GO NAME is SKP .. UEQ then JMP I (NAME; GO to a name not seen is JMP NAME, and
+    IF ... GO NAME is JAZ NAME; GO to a label of the same unit is JMP NAME. A plain JMP NAME has an 8-bit
+    P-relative displacement, and a declared INTEGER cannot be a GO target (ILL. OPERATION), so a GO target
+    outside the unit is reached in the image only through a declared entry. Seen on L07: U37 MSG
+    (RP-P2-MONCALLS.NPL) GO RET is JMP I *+7 in the image at 102514; no unit of ours declares RET, it is a
+    stand-in of U37 with value 10341 in SYMBOL-1-LIST. Not every such name has to be an entry in the real
+    build; each routine is proved by the link rule only.
     Returns (lines, {name: (kind, why)}, names whose MAC word gets the value)."""
     out = list(lines)
     decided = {}
     mac_value = set()
+    qset = set(qpointers or ())
     for i, nm in enumerate(prelude_names(lines)):
         if nm in marks:
             out[i] = ""
@@ -685,6 +700,14 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
             decided[nm] = ("declared", None)
             continue
         kind, why, words = choose_kind(uses.get(nm, {}))
+        if kind == "none" and "go" in uses.get(nm, {}) and (nm in (entries or ()) or entries is not None and nm in values) and nm not in qset:
+            out[i] = "SUBR %s; RBUS" % nm
+            decided[nm] = ("entry", "GO to a SUBR entry of another unit")
+            continue
+        if nm in qset and kind in QPTR_KINDS and words == 1:
+            out[i] = "DISP %o; INTEGER POINTER %s; PSID" % (values[nm], nm)
+            decided[nm] = ("quoted pointer", "stored to through a quote, so a POINTER (quote_stores); own uses: " + kind)
+            continue
         has = nm in values
         typ = TYPE_OF_WORDS[words]
         form = kind
@@ -727,6 +750,14 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
     n = len(prelude_names(lines))
     for nm in sorted(missing or ()):
         kind, why, words = choose_kind(uses.get(nm, {}))
+        if nm in qset and kind in QPTR_KINDS and words == 1:
+            continue  # declared below as a quoted pointer
+        if kind == "none" and "go" in uses.get(nm, {}) and (nm in (entries or ()) or entries is not None and nm in values):
+            if n > 0 and _add_line(out, n, "SUBR %s; RBUS" % nm):
+                decided[nm] = ("missing entry", "GO to a SUBR entry of another unit")
+            else:
+                decided[nm] = ("missing entry", "not added: no stand-in line with room")
+            continue
         typ = TYPE_OF_WORDS[words]
         text = None
         cf = corpus_form(kind, (corpus or {}).get(nm), values.get(nm))
@@ -766,7 +797,37 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
                 if kind == "array":
                     mac_value.discard(nm)
         decided[nm] = ("missing " + kind, why)
+    done = set(prelude_names(lines))
+    for nm in qpointers or ():
+        if nm in done:
+            continue
+        kind = choose_kind(uses.get(nm, {}))[0]
+        if not (kind in QPTR_KINDS and choose_kind(uses.get(nm, {}))[2] == 1):
+            decided[nm] = ("quoted pointer", "not added: its own uses give kind " + kind)
+            continue
+        text = "DISP %o; INTEGER POINTER %s; PSID" % (values[nm], nm)
+        if n > 0 and _add_line(out, n, text):
+            decided[nm] = ("quoted pointer", "stored to through a quote, so a POINTER (quote_stores)")
+        else:
+            decided[nm] = ("quoted pointer", "not added: no stand-in line with room")
     return out, decided, mac_value
+
+
+# the kinds of the plain uses a DISP INTEGER POINTER also compiles for: none (GO NAME is JMP I,B NAME, measured
+# QK05) and unused. Not read, store or a field: a plain use of a pointer goes through it (LDA I ,B NAME), not
+# to its own word, so those uses would change their words; they are left to the kinds the uses give.
+QPTR_KINDS = {"none", "unused"}
+
+
+def _add_line(out, n, text):
+    """Add TEXT after a ";" to the first of the n stand-in lines, from the last one up, with room for it
+    (PRELUDE_LINE_MAX, as for the missing names). Returns True when it was added."""
+    for j in range(n - 1, -1, -1):
+        joined = out[j] + "; " + text if out[j] else text
+        if len(joined) <= PRELUDE_LINE_MAX:
+            out[j] = joined
+            return True
+    return False
 
 
 def rewrite_mac(text, standins, values):
@@ -795,13 +856,38 @@ def mac_defines(undefined, values, mac_text, marks):
     used in a literal "(NAME": with the value given, our mac puts that literal in the same pool cell as
     an equal one, and the image does not (U20 5XACT, L07 132426: LDX (S500S is LDX *+12 in the image,
     *+11 in ours with S500S=13552 given); how the real MAC pools a literal whose name is defined later
-    or in another unit is not measured, so such a name stays undefined, as before."""
+    or in another unit is not measured. So a name in a literal stays undefined when another literal of
+    the unit has the same value (an octal number, a name of the list, or a name the MAC text defines as
+    NAME=octal): only then can sharing a pool cell change a word. A literal name with a value no other
+    literal has gets its value (GO to an entry of another unit is JMP I (NAME, uses_prelude entries:
+    with NAME undefined our pool cell would be 0)."""
     cond = set()
     for ln in mac_text.split("\n"):
         t = ln.strip()
         if t.startswith('"'):
             cond.update(re.findall(r"[A-Z0-9]+", t.upper()))
-    cond.update(re.findall(r"\(\s*([A-Z0-9]+)", mac_text.upper()))
+    up = mac_text.upper()
+    local = {m.group(1): int(m.group(2), 8) for m in re.finditer(r"^\s*([A-Z0-9]{1,5})\s*=\s*([0-7]+)\s*$", up, re.M)}
+    lits = set(re.findall(r"\(\s*([A-Z0-9]+)", up))
+
+    def lit_value(t):
+        if re.match(r"^[0-7]+$", t):
+            return int(t, 8) & 0xFFFF
+        if t in local:
+            return local[t] & 0xFFFF
+        if t in values:
+            return values[t] & 0xFFFF
+        return None
+
+    lit_vals = {}
+    for t in lits:
+        v = lit_value(t)
+        if v is not None:
+            lit_vals.setdefault(v, set()).add(t)
+    for t in lits:
+        v = values.get(t)
+        if v is None or len(lit_vals.get(v & 0xFFFF, ())) > 1:
+            cond.add(t)
     out = []
     for nm in undefined:
         if nm in marks or nm in cond or nm not in values:
@@ -810,9 +896,92 @@ def mac_defines(undefined, values, mac_text, marks):
     return out
 
 
+QUOTE_ONE_NAME = re.compile(r'^"([A-Z0-9]+)"$')
+
+
+def quote_stores(src_lines, tokens, first_line):
+    """The names stored to through a quote of one name, "NAME", from line first_line on: {name: count}.
+    A store is the quote right after "=:" or after the word MIN, or the quote at the end of a chain
+    (R."NAME", V."NAME") whose head comes right after "=:". No ";" may stand between the tokens.
+    Measured on NPL-1896D (probes QK01..QK06 in tests/npl/probes, Y13, Y14, K04, K08): a store to a
+    quoted name compiles only when the name is a POINTER; it is the pointer's own word (DISP: STA ,B NAME,
+    A=:X."NAME" is STA ,X NAME, MIN "NAME" is MIN ,B NAME). A quoted INTEGER or SYMBOL stored to is
+    ILL. OPERATION -NAME- (QK03, Y13, K08), and a name nobody declared the same (GF01) with no word."""
+    toks = _token_list(src_lines, tokens)
+    out = {}
+    for i, (ln, cls, text, col, _e) in enumerate(toks):
+        if ln < first_line or cls != "quote":
+            continue
+        m = QUOTE_ONE_NAME.match(text.upper())
+        if not m:
+            continue
+        line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
+
+        def prev(j):
+            # the token before j on the same line with no ";" between, or None
+            if j - 1 < 0 or toks[j - 1][0] != ln or ";" in line[toks[j - 1][4]:toks[j][3]]:
+                return None
+            return j - 1
+
+        p = prev(i)
+        stored = False
+        if p is not None and (toks[p][2] == "=:" or toks[p][2].upper() == "MIN" and toks[p][1].startswith("word")):
+            stored = True
+        elif p is not None and toks[p][2] == ".":
+            # walk back over the chain to its head, then look for =: before it
+            j = p
+            while j is not None and (toks[j][2] == "." or toks[j][1] in ("name", "register", "quote")):
+                j = prev(j)
+            stored = j is not None and toks[j][2] == "=:"
+        if stored:
+            nm = canon5(m.group(1))
+            out[nm] = out.get(nm, 0) + 1
+    return out
+
+
+def quoted_pointers(qstores, have, corpus_q, values):
+    """The DISP pointers to declare for quoted names: a name stored to through a quote in this unit
+    (qstores, quote_stores) or in another unit (corpus_q, a set), not in HAVE (the unit's own
+    declarations), with a value in the symbol list between -128 and 127.
+    Only a POINTER can be stored to through a quote (quote_stores, measured). Whether the pointer is a
+    DISP pointer or a global one the uses do not decide; the DISP form is the one a B displacement can
+    hold (8-bit signed), and each routine is proved by the link rule (every word equal) only.
+    Returns sorted names."""
+    out = []
+    for nm in sorted(set(qstores) | set(corpus_q or ())):
+        if nm in have or nm not in values:
+            continue
+        v = values[nm] - 0o200000 if values[nm] & 0o100000 else values[nm]
+        if -128 <= v <= 127:
+            out.append(nm)
+    return out
+
+
+def subr_entries(src_lines, tokens, first_line):
+    """The names a unit declares as SUBR entries ("SUBR A, B"), from first_line on (a set): the names after
+    the word SUBR up to the end of the statement (a ";" or the line end)."""
+    toks = _token_list(src_lines, tokens)
+    out = set()
+    on = False
+    last_ln, last_end = -1, 0
+    for ln, cls, text, col, end in toks:
+        line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
+        if ln != last_ln or ";" in line[last_end:col] or text == ";":
+            on = False
+        last_ln, last_end = ln, end
+        if cls.startswith("word") and canon5(text.upper()) == "SUBR":
+            on = ln >= first_line
+            continue
+        if on and cls == "name":
+            out.add(canon5(text))
+    return out
+
+
 def unit_uses(npl, unit):
     """The uses of a unit's stand-in and missing names it does not declare itself (for corpus_kinds),
-    and what uses_prelude needs: (names, missing, uses, declared, lines)."""
+    and what uses_prelude needs: (names, missing, uses, declared, own, qstores, entries); qstores: the names
+    stored to through a quote (quote_stores) that the unit does not declare itself; entries: its SUBR
+    entry names (subr_entries)."""
     ulines = open(unit, encoding="latin-1").read().split("\n")
     tk = subprocess.run([npl, "--tokens", unit], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL)
@@ -822,11 +991,13 @@ def unit_uses(npl, unit):
     uses = name_uses(ulines, tokens, names + missing, len(names) + 1)
     declared = unit_declared(ulines, tokens, len(names) + 1)
     own = {nm: u for nm, u in uses.items() if nm not in declared}
-    return names, missing, uses, declared, own
+    qstores = {nm: n for nm, n in quote_stores(ulines, tokens, len(names) + 1).items() if nm not in declared}
+    entries = subr_entries(ulines, tokens, len(names) + 1)
+    return names, missing, uses, declared, own, qstores, entries
 
 
 def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default", corpus=None,
-                 define_undefined=False):
+                 define_undefined=False, corpus_q=None, corpus_e=None):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
     library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
     file itself is never changed: the text compiled is written into WORK. Returns a dict."""
@@ -838,9 +1009,13 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     src = os.path.join(d, name + ".npl")
     decided, mac_value = {}, set()
     if mode == "uses":
-        names, missing, uses, declared, _own = unit_uses(npl, unit)
+        names, missing, uses, declared, _own, qstores, _entries = unit_uses(npl, unit)
+        qptr = None
+        if corpus_q is not None:
+            # quoted pointers (quote_stores): only with --corpus, as the other evidence from the other units
+            qptr = quoted_pointers(qstores, set(declared), corpus_q, values)
         text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as, missing, declared,
-                                                      corpus)
+                                                      corpus, qptr, corpus_e)
     else:
         text_lines = rewrite_prelude(ulines, mode, values, set(marks))
     with open(src, "w", encoding="latin-1", newline="\n") as f:
@@ -1024,12 +1199,19 @@ def main():
     units = []
     prel_out, kinds, conflicts = {}, {}, []
     corpus = None
+    corpus_q = None
+    corpus_e = None
     if a.corpus and a.prelude == "uses":
+        corpus_q = set()
+        corpus_e = set()
         every = {}
         for spec in a.units:
             ver, udir, _sdir = spec.split(":", 2)
             for uf in sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f)):
-                every[ver + uf] = unit_uses(a.npl, os.path.join(udir, uf))[4]
+                uu = unit_uses(a.npl, os.path.join(udir, uf))
+                every[ver + uf] = uu[4]
+                corpus_q.update(uu[5])
+                corpus_e.update(uu[6])
         corpus = corpus_kinds(every)
     defined_names = 0
     for spec in a.units:
@@ -1039,7 +1221,7 @@ def main():
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
             cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks,
-                              a.prelude, values, a.open_as, corpus, a.define_undefined)
+                              a.prelude, values, a.open_as, corpus, a.define_undefined, corpus_q, corpus_e)
             compiled["units"] += 1
             dg = os.path.join(a.work, ver, uf[:-4], uf[:-4] + ".diag")
             ndg = 0

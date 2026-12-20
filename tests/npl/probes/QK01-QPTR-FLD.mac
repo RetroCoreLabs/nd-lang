@@ -1,0 +1,15 @@
+
+LRSA=21
+              S=*
+COPY  SL  DA  AD1
+STA ,X        LRSA
+              RETU=*
+LDT ,X        LRSA
+COPY  DL  ST
+EXIT
+)FILL
+)KILL LRSA RETU
+%
+)LINE
+%
+

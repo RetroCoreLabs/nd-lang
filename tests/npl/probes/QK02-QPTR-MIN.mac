@@ -1,0 +1,13 @@
+
+RSRET=57
+              S=*
+COPY  SL  DA
+STA     ,B    RSRET
+MIN     ,B    RSRET
+JMP    I,B    RSRET
+)FILL
+)KILL RSRET
+%
+)LINE
+%
+

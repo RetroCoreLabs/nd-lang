@@ -1,0 +1,12 @@
+
+XXHOM=51
+              S=*
+COPY  SL  DA
+STA     ,B    XXHOM
+JMP    I,B    XXHOM
+)FILL
+)KILL XXHOM
+%
+)LINE
+%
+

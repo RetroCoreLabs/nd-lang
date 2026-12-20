@@ -491,9 +491,103 @@ L07 after the fixes, first differing words counted the same way (234 with a word
 other pool distance 56, other code at the image start 53, other 30, indirect bit 9, address word not resolved 9,
 label on a stand-in line 9, field value 1.
 
+## Eighth run: GO to another unit, quoted pointers, MIN "P" (2026-12-20)
+
+Method. L07, seventh-run settings. For each of the 222 routines whose label's words differ, our block was lined up
+with the image words by a longest-common-run match. The 8-bit displacement of every P-relative word was masked, so
+that a pool moved by one cell does not count. The first place that does not line up was read with our MAC line.
+Counted per routine below, by the seventh-run group of its first differing word:
+
+- a = word 0 is other code;
+- b = the same P-relative instruction with another displacement;
+- other = every other first differing word.
+
+The sorting into rows was done by a script on the decoded words. About 30 routines were also read by hand (the
+examples). The rows "words inserted" and "other" are not resolved.
+
+| What the first place that does not line up shows | a | b | other | Examples |
+|---|---|---|---|---|
+| the image has a DISP variable (B-relative), ours a constant, a literal or a global | 8 | 8 | 52 | RFWAQ U10 `LDX I (SCWAQ` / image `LDX -57,B`; HDSIN U19 `STT I (CMODI` / `STT 104,B`; RECSE U19 `SAA 77` / `LDA 77,B` |
+| words inserted, or other words at a pool (`)FILL`) or after the code | 5 | 22 | 10 | BBREC U42: the image has `STA 21,X` after `COPY SL DA` (cause below); STSLI J24: the image starts with `BSET ONE 0`; MOFIX U41: 9 words more in the image at `LDASG SGSTA` |
+| the image words there are other code (under 1/5 of our words line up): the routine at that address is not the block of our label | 31 | 0 | 1 | RDISK/WDISK U30 (image `BSET ZRO 20; JMP *+2`); MSG/SWPLO in 071-S3SM (MSG of U37 links at 102453); GET0..GET6 J12 (version J source) |
+| GO to a name outside the unit: ours `JMP *+0`, the image `JMP I *+n` through a pool cell, so every later pool distance is one more | 0 | 8 | 15 | MSG U37 `GO RET`; MPASE U37 `GO RET`; BB8OU U42 `IF ... GO MOURE` (`JAZ` in ours, `SKP DA UEQ; JMP I` in the image) |
+| the image words are zero, or our block is not at that address | 11 | 1 | 0 | MNTH1, ERR22 and TECHO (resident, image words 000000); SET10 U44 |
+| a `CNVBYADR`/`CNVWADR` address line: one word 0 in ours, `SAD 5; ADD I; SAD ZIN SHR 6` in the image | 0 | 7 | 0 | XN500, XRSTA, IFM50 |
+| the indirect bit: ours a constant from the pool, the image a global | 1 | 0 | 6 | MBSUS U20 `LDA (4137` / `LDA I`; FIXC5 U37 `LDA (4227`; EDTRM U37 `LDA (4214` |
+| a name used only in a `*` MAC line is 0 in ours (`LDATX 0`, `IRR` field) | 0 | 2 | 4 | SHIST U14 `IRR ALEVB DP`; M88IW J17 `IRR ALEVB DA`; ZBGET U37 `LDATX 0` |
+| other, not resolved | 10 | 8 | 10 | MRSEG J11, FIXC U37, MCALL U41 |
+
+So group (b) is mostly not a pooling question: the extra pool cell in the image belongs to an instruction further
+on in the block (the `GO` rows, the quoted pointers, the address lines). No case was found where the real MAC pools
+an equal literal differently from our mac. Nothing in mac was changed.
+
+### Fixes (each test seen failing first)
+
+1. **Quoted names that are stored to are POINTERs** (`quote_stores`, `quoted_pointers` in `tools/npl/kernel-match.py`).
+   Measured on NPL-1896D with the new probes `tests/npl/probes/QK01..QK06`:
+   - with `DISP 21; INTEGER POINTER LRSA`, `A:=L+1=:X."LRSA"` is `STA ,X LRSA`;
+   - `A:=L=:"RSRET"` is `STA ,B RSRET` and `GO RSRET` is `JMP I,B RSRET`;
+   - `MIN "RSRET"` is `MIN ,B RSRET`;
+   - a quoted DISP INTEGER that is stored to is `ILL. OPERATION` (QK03).
+
+   The units store into `"LRSA"` (U42), `"RSRET"` and `"XXHOM"` (U37). Ours had no declaration for them, so npl
+   reported an error and wrote no word. The image has `STA 21,X` (BBREC) and `STA 57,B` (HDLC); the list values
+   are LRSA=21, RSRET=57, XXHOM=51. A name stored to through a quote, in this unit or another, that the unit does
+   not declare and whose value is in -128..127, is now declared `DISP v; INTEGER POINTER NAME; PSID`. If the
+   name's plain uses in the unit are only GO, it replaces the stand-in. A plain read or store of a pointer goes
+   through it, so a name with plain reads or stores keeps its old kind. DISP and not global is a choice (a B
+   displacement holds -128..127), not measured; each link is proved only by the rule. Tests:
+   `test_kernel_match.py`, "quote stores", "quoted pointers", "uses prelude: a quoted pointer".
+2. **npl: `MIN "P"` for a DISP pointer and for a global pointer** (`src/npl/compiler/stmt.inc`, `do_min`).
+   - Real compiler: `MIN ,B P` (QK02) and `MIN I (GP` (QK06).
+   - Ours wrote `MIN P` for both. It now uses the same form as a store to `"P"` (`emit_self`).
+   - Q10 (a SUBR's own pointer, `MIN PT`) is unchanged.
+   - Test: probes QK02 and QK06 in `npl_unit_tests` failed before the fix; with QK01..QK11 all 1504 probes are equal now.
+3. **GO to a name outside the unit** (`subr_entries`, `uses_prelude` argument `entries`).
+   Measured with probes `tests/npl/probes/QK07..QK11`:
+   - `GO RET` with `SUBR RET; RBUS` declared and no body is `JMP I (RET`;
+   - `IF A=0 GO RET` is `SKP DA UEQ; JMP I (RET`;
+   - with RET not seen, both are `JMP RET` / `JAZ RET`.
+
+   That is the image's form: MSG U37 `GO RET` is `JMP I *+7` at 102514. RET (list value 10341) is declared by no
+   unit of ours. A stand-in whose only uses in the unit are GO, that the unit does not declare, and that is a SUBR
+   entry of another unit or has a list value, is now declared `SUBR NAME; RBUS`.
+4. **A literal name gets its list value unless another literal has the same value** (`mac_defines`). The
+   seventh run kept every name in a `(NAME` literal undefined because of 5XACT: an equal literal, our mac shares
+   the cell, the image does not. With fix 3, `JMP I (RET` needs RET's value in its pool cell. A literal name is
+   now left undefined only when another literal of the unit (an octal number, a list name, or a NAME=octal of the
+   MAC text) has the same value. Only then can sharing a cell change a word. Test: "mac defines", two cases.
+
+Fixes 1, 3 and 4 work only with `--corpus` (and `--define-undefined` for 4), as before.
+
+### Results (before = the seventh run, the committed files)
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 31 | 42 | 53 | 75 | 54 | 73 |
+| a label, but the words differ | 336 | 323 | 293 | 272 | 309 | 288 |
+| no label | 1475 | 1477 | 1402 | 1401 | 1460 | 1462 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5568 | 5435 | 4347 | 4204 | 4351 | 4208 |
+
+No link was lost in any version. New links, by name (start address):
+
+| | New links |
+|---|---|
+| K05 | 5RESW 026156, 5RELW 026211, MODIN 055506, 5HIOU/MODI1 055507, GTRT 056266, MPASE 070070, MPAGE 070072, RERRP 070120, GERDV 070232, MMPER 102424, REDOM 103503 |
+| L07 | PNW5S 023364, INW5S 023370, 5RESW 026156, 5RELW 026211, SLRMO 027530, BUSCD 054641, SHRSO 070607, WSEG 071537, WSEGX 071607, GTRT 072036, MODIN 101322, MODI1 101323, MPASE 102363, MPAGE 102365, RERRP 102413, GERDV 102525, ETRN1/ZCRAS 103356, PRIMH/REDOM 117107, DOTER 117407, BBREC 117710, BMTMO 120264, MMPER 126000 |
+| M06 | 5RESW 026156, 5RELW 026211, BUSCD 055115, SHRSO 071706, WSEG 072636, WSEGX 072706, GTRT 073135, MODIN 102300, MODI1 102301, MPASE 103135, MPAGE 103137, RERRP 103165, GERDV 103275, ZCRAS 104126, REDOM/SX5D 117640, DOTER 120176, BBREC 120441, BMTMO 121002, MMPER 126601 |
+
+L07, step by step: fix 1 alone gave 56 (BBREC, BMTMO, ZCRAS); with fixes 2 to 4 it is 75. "No label" moved by one or
+two in each version; why was not looked at.
+
+The largest cause left is the first row of the table: a name the image addresses B-relative that our prelude makes a
+constant, a literal or a global. HDLC, Z0PHY and Z0USR (U37) now fail only there (`LDT I (XXSBK` in ours,
+`LDT 47,B` in the image).
+
 ## Files
 
-The match, sample and prelude files hold the seventh run (`--corpus --define-undefined`); all mode `uses`, with marks;
+The match, sample and prelude files hold the eighth run (`--corpus --define-undefined`); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
 the kinds and the conflicts.

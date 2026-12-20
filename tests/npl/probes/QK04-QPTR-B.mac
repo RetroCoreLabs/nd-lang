@@ -1,0 +1,16 @@
+
+LRSA=21
+              S=*
+COPY  SL  DT  AD1
+STT     ,B    LRSA
+LDA ,X        LRSA
+COPY  DB  SA
+LDA     ,B    LRSA
+COPY  DD  SA
+JMP    I,B    LRSA
+)FILL
+)KILL LRSA
+%
+)LINE
+%
+

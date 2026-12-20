@@ -3249,7 +3249,9 @@ static void do_min(C *c, int arg)
     } /* MIN "MTLRG": MIN (MTLRG */
     if (o.kind == O_PTRSELF)
     {
-        emit_arg(c, "MIN", c->sym[o.sym].name); /* MIN "PT": the word itself (measured: Q10) */
+        /* MIN "PT": the pointer's own word, the same form as a store to "PT" (measured: Q10 a SUBR's pointer MIN PT,
+         * QK02 a DISP pointer MIN ,B PT, QK06 a pointer declared outside the SUBR MIN I (PT) */
+        emit_self(c, "MIN", o.sym);
     }
     else
     {

@@ -12,31 +12,33 @@
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7004,
   "corpus_kinds": 1807,
-  "mac_undefined_given_values": 732
+  "mac_undefined_given_values": 1093
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 4537,
-  "error_records": 4347,
-  "units_with_no_errors": 17,
+  "diagnostic_lines": 4394,
+  "error_records": 4204,
+  "units_with_no_errors": 23,
   "routines": 1011,
-  "routines_clean": 890
+  "routines_clean": 936
  },
  "prelude_kinds": {
   "read": 3930,
   "mark": 542,
-  "unused": 1865,
-  "none": 953,
+  "unused": 1826,
+  "quoted pointer": 2099,
+  "none": 765,
   "disp": 1185,
   "array": 211,
   "store": 1216,
   "symbol": 691,
+  "entry": 148,
   "missing symbol": 219,
   "missing read": 81,
   "declared": 80,
-  "missing disp": 86,
-  "missing conflict": 8,
+  "missing disp": 85,
+  "missing conflict": 7,
   "conflict": 10,
   "missing store": 4
  },
@@ -94,742 +96,611 @@
  ],
  "counts": {
   "routines": 1824,
-  "source": 53,
-  "none_no_label": 1402,
-  "none_words_differ": 293,
+  "source": 75,
+  "none_no_label": 1401,
+  "none_words_differ": 272,
   "none_other": 76
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 281,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 74
+  "a word differs": 256,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 72
  },
  "routines": [
   {
-   "start": "070654",
+   "start": "072036",
    "segment": "025-S3IRPIT",
    "names": [
-    "SSSWP"
+    "GTRT"
+   ],
+   "kind": "source",
+   "file": "RP-P2-1.NPL",
+   "first_line": 34,
+   "last_line": 35,
+   "source_version": "L",
+   "unit": "U33",
+   "check": {
+    "label": "GTRT",
+    "words_compared": 7,
+    "words_equal": 7,
+    "address_words": [],
+    "how": "our npl+mac words from label GTRT to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 34,
+     "text": "  GTRT:  CALL GET0; CURPROG=:ZAREG; GO RET",
+     "addresses": [
+      "072036",
+      "072037",
+      "072040",
+      "072041"
+     ]
+    },
+    {
+     "line": 35,
+     "text": "  RBUS",
+     "addresses": [
+      "072042",
+      "072043",
+      "072044"
+     ]
+    }
+   ],
+   "also_proved": [
+    {
+     "file": "07-SINB-X.NPL",
+     "source_version": "J",
+     "first_line": 29,
+     "last_line": 30
+    }
+   ]
+  },
+  {
+   "start": "102363",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "MPASE"
+   ],
+   "kind": "source",
+   "file": "RP-P2-MONCALLS.NPL",
+   "first_line": 1253,
+   "last_line": 1263,
+   "source_version": "L",
+   "unit": "U37",
+   "check": {
+    "label": "MPASE",
+    "words_compared": 24,
+    "words_equal": 24,
+    "address_words": [],
+    "how": "our npl+mac words from label MPASE to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 1253,
+     "text": "  MPASET: K:=\"0\"; GO FSGPAR",
+     "addresses": [
+      "102363",
+      "102364"
+     ]
+    },
+    {
+     "line": 1254,
+     "text": "  MPAGET: K:=1",
+     "addresses": [
+      "102365"
+     ]
+    },
+    {
+     "line": 1255,
+     "text": "  FSGPAR: CALL GETP0                               % GET ADDR OF ARRAY",
+     "addresses": [
+      "102366"
+     ]
+    },
+    {
+     "line": 1256,
+     "text": "         MLEV; *MST PIE",
+     "addresses": [
+      "102367",
+      "102370"
+     ]
+    },
+    {
+     "line": 1257,
+     "text": "         IF K THEN",
+     "addresses": [
+      "102371",
+      "102372"
+     ]
+    },
+    {
+     "line": 1258,
+     "text": "            \"USPAR\"=:D; T:=D0                      % GET PARAMETERS",
+     "addresses": [
+      "102373",
+      "102374",
+      "102375"
+     ]
+    },
+    {
+     "line": 1259,
+     "text": "         ELSE",
+     "addresses": [
+      "102376"
+     ]
+    },
+    {
+     "line": 1260,
+     "text": "            D0=:D; T:=\"USPAR\"                      % SET PARAMETERS",
+     "addresses": [
+      "102377",
+      "102400",
+      "102401"
+     ]
+    },
+    {
+     "line": 1261,
+     "text": "         FI; X:=5; A:=OLDPAGE; CALL MOVUS          % COPY BETWEEN USER AND SYS.SEG",
+     "addresses": [
+      "102402",
+      "102403",
+      "102404"
+     ]
+    },
+    {
+     "line": 1262,
+     "text": "         0=:ZAREG; GO RET                          % A=0 ON RETURN",
+     "addresses": [
+      "102405",
+      "102406"
+     ]
+    },
+    {
+     "line": 1263,
+     "text": "  RBUS",
+     "addresses": [
+      "102407",
+      "102410",
+      "102411",
+      "102412"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "102365",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "MPAGE"
+   ],
+   "kind": "source",
+   "file": "RP-P2-MONCALLS.NPL",
+   "first_line": 1254,
+   "last_line": 1263,
+   "source_version": "L",
+   "unit": "U37",
+   "check": {
+    "label": "MPAGE",
+    "words_compared": 22,
+    "words_equal": 22,
+    "address_words": [],
+    "how": "our npl+mac words from label MPAGE to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 1254,
+     "text": "  MPAGET: K:=1",
+     "addresses": [
+      "102365"
+     ]
+    },
+    {
+     "line": 1255,
+     "text": "  FSGPAR: CALL GETP0                               % GET ADDR OF ARRAY",
+     "addresses": [
+      "102366"
+     ]
+    },
+    {
+     "line": 1256,
+     "text": "         MLEV; *MST PIE",
+     "addresses": [
+      "102367",
+      "102370"
+     ]
+    },
+    {
+     "line": 1257,
+     "text": "         IF K THEN",
+     "addresses": [
+      "102371",
+      "102372"
+     ]
+    },
+    {
+     "line": 1258,
+     "text": "            \"USPAR\"=:D; T:=D0                      % GET PARAMETERS",
+     "addresses": [
+      "102373",
+      "102374",
+      "102375"
+     ]
+    },
+    {
+     "line": 1259,
+     "text": "         ELSE",
+     "addresses": [
+      "102376"
+     ]
+    },
+    {
+     "line": 1260,
+     "text": "            D0=:D; T:=\"USPAR\"                      % SET PARAMETERS",
+     "addresses": [
+      "102377",
+      "102400",
+      "102401"
+     ]
+    },
+    {
+     "line": 1261,
+     "text": "         FI; X:=5; A:=OLDPAGE; CALL MOVUS          % COPY BETWEEN USER AND SYS.SEG",
+     "addresses": [
+      "102402",
+      "102403",
+      "102404"
+     ]
+    },
+    {
+     "line": 1262,
+     "text": "         0=:ZAREG; GO RET                          % A=0 ON RETURN",
+     "addresses": [
+      "102405",
+      "102406"
+     ]
+    },
+    {
+     "line": 1263,
+     "text": "  RBUS",
+     "addresses": [
+      "102407",
+      "102410",
+      "102411",
+      "102412"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "071537",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "WSEG"
    ],
    "kind": "source",
    "file": "RP-P2-SEGADM.NPL",
-   "first_line": 764,
-   "last_line": 768,
+   "first_line": 990,
+   "last_line": 1018,
    "source_version": "L",
    "unit": "U41",
    "check": {
-    "label": "SSSWP",
-    "words_compared": 9,
-    "words_equal": 8,
-    "address_words": [
-     {
-      "offset": 8,
-      "target": "+0 in the range",
-      "value": "070654"
-     }
-    ],
-    "how": "our npl+mac words from label SSSWP to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 764,
-     "text": "  SSSWP: *IOF",
-     "addresses": [
-      "070654"
-     ]
-    },
-    {
-     "line": 765,
-     "text": "         \"XRTEX\"; *IRW MLEVB DP",
-     "addresses": [
-      "070655",
-      "070656"
-     ]
-    },
-    {
-     "line": 766,
-     "text": "         MLEV; *MST PID; ION",
-     "addresses": [
-      "070657",
-      "070660",
-      "070661"
-     ]
-    },
-    {
-     "line": 767,
-     "text": "         GO SSSWP",
-     "addresses": [
-      "070662"
-     ]
-    },
-    {
-     "line": 768,
-     "text": "  RBUS",
-     "addresses": [
-      "070663",
-      "070664"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "120462",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "CMSTY",
-    "CRTRG"
-   ],
-   "kind": "source",
-   "file": "RP-P2-TAD.NPL",
-   "first_line": 862,
-   "last_line": 872,
-   "source_version": "L",
-   "unit": "U42",
-   "check": {
-    "label": "CMSTY",
-    "words_compared": 50,
-    "words_equal": 44,
-    "address_words": [
-     {
-      "offset": 43,
-      "target": "41OTA",
-      "value": "061160"
-     },
-     {
-      "offset": 44,
-      "target": "CREME",
-      "value": "116234"
-     },
-     {
-      "offset": 45,
-      "target": "41ITA",
-      "value": "061157"
-     },
-     {
-      "offset": 46,
-      "target": "WORDP",
-      "value": "116665"
-     },
-     {
-      "offset": 47,
-      "target": "SNDBU",
-      "value": "116036"
-     },
-     {
-      "offset": 49,
-      "target": "REDOM",
-      "value": "117107"
-     }
-    ],
-    "how": "our npl+mac words from label CMSTY to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 862,
-     "text": "  CMSTYP:K:=1; T=:WFI; GO FELL",
-     "addresses": [
-      "120462",
-      "120463",
-      "120464"
-     ]
-    },
-    {
-     "line": 863,
-     "text": "  CSTYP: K:=\"0\"",
-     "addresses": [
-      "120465"
-     ]
-    },
-    {
-     "line": 864,
-     "text": "  FELL:  IF X.PORTNO=0 THEN EXITA FI; A:=L+1=:\"LREG\"",
-     "addresses": [
-      "120466",
-      "120467",
-      "120470",
-      "120471",
-      "120472"
-     ]
-    },
-    {
-     "line": 865,
-     "text": "         X:=B=:BREG; 41OTAD=:B",
-     "addresses": [
-      "120473",
-      "120474",
-      "120475",
-      "120476"
-     ]
-    },
-    {
-     "line": 866,
-     "text": "  NXBUF: 7TTYP; T:=2; CALL CREMES; GO ECHEC",
-     "addresses": [
-      "120477",
-      "120500",
-      "120501",
-      "120502"
-     ]
-    },
-    {
-     "line": 867,
-     "text": "         41ITAD.CTTYP; CALL WORDPUT; GO RETU",
-     "addresses": [
-      "120503",
-      "120504",
-      "120505",
-      "120506"
-     ]
-    },
-    {
-     "line": 868,
-     "text": "  RETU:  X:=41ITAD; BREG=:B; GO LREG",
-     "addresses": [
-      "120507",
-      "120510",
-      "120511",
-      "120512"
-     ]
-    },
-    {
-     "line": 869,
-     "text": "  ECHEC: IF A=2 THEN CALL SNDBUF; 0/\\0; GO NXBUF; FI",
-     "addresses": [
-      "120513",
-      "120514",
-      "120515",
-      "120516",
-      "120517",
-      "120520"
-     ]
-    },
-    {
-     "line": 870,
-     "text": "         IF A=1 AND K THEN X:=WFI=:D:=41ITAD=:B:=RTREF; GO REDOM FI",
-     "addresses": [
-      "120521",
-      "120522",
-      "120523",
-      "120524",
-      "120525",
-      "120526",
-      "120527",
-      "120530",
-      "120531",
-      "120532",
-      "120533"
-     ]
-    },
-    {
-     "line": 871,
-     "text": "         GO RETU",
-     "addresses": [
-      "120534"
-     ]
-    },
-    {
-     "line": 872,
-     "text": "  RBUS",
-     "addresses": [
-      "120535",
-      "120536",
-      "120537",
-      "120540",
-      "120541",
-      "120542",
-      "120543"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "121422",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "NOWTS"
-   ],
-   "kind": "source",
-   "file": "RP-P2-TAD.NPL",
-   "first_line": 1086,
-   "last_line": 1102,
-   "source_version": "L",
-   "unit": "U42",
-   "check": {
-    "label": "NOWTS",
-    "words_compared": 54,
-    "words_equal": 48,
+    "label": "WSEG",
+    "words_compared": 55,
+    "words_equal": 52,
     "address_words": [
      {
       "offset": 47,
-      "target": "41OTA",
-      "value": "061160"
-     },
-     {
-      "offset": 48,
-      "target": "CRHEE",
-      "value": "116374"
-     },
-     {
-      "offset": 49,
-      "target": "STORB",
-      "value": "117050"
+      "target": "0LEGS",
+      "value": "066714"
      },
      {
       "offset": 50,
-      "target": "SNDBU",
-      "value": "116036"
+      "target": "SRESE",
+      "value": "071633"
      },
      {
-      "offset": 51,
-      "target": "41ITA",
-      "value": "061157"
-     },
-     {
-      "offset": 53,
-      "target": "REDOM",
-      "value": "117107"
+      "offset": 54,
+      "target": "SMWSE",
+      "value": "041746"
      }
     ],
-    "how": "our npl+mac words from label NOWTS to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+    "how": "our npl+mac words from label WSEG to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
    "lines": [
     {
-     "line": 1086,
-     "text": "  NOWTSTA:A=:D; IF X.PORTNO=0 THEN EXITA FI                  % NOT CONNECTED",
+     "line": 990,
+     "text": "  WSEG:  CALL GET1",
      "addresses": [
-      "121422",
-      "121423",
-      "121424",
-      "121425"
+      "071537"
      ]
     },
     {
-     "line": 1087,
-     "text": "         A:=L+1=:\"LREG\":=D; X:=:B=:BREG; A=:NWS",
+     "line": 991,
+     "text": "         \"RET\"=:\"CRETADR\"",
      "addresses": [
-      "121426",
-      "121427",
-      "121430",
-      "121431",
-      "121432",
-      "121433"
+      "071540",
+      "071541"
      ]
     },
     {
-     "line": 1088,
-     "text": "  NXBFF: IF A=0 THEN A:=7NOWT ELSE A:=7TNOW FI               % DETERMINE NOWT TYPE",
+     "line": 992,
+     "text": "         D0=:WSSG  ; A BZERO 17      % CLEAR BIT 17",
      "addresses": [
-      "121434",
-      "121435",
-      "121436",
-      "121437"
+      "071542",
+      "071543",
+      "071544"
      ]
     },
     {
-     "line": 1089,
-     "text": "         T:=41OTAD=:B; T:=1; CALL CRHEEV; GO ECHK            % CREATE MESSAGE",
+     "line": 993,
+     "text": "         CALL 0LEGSEG                % LEGAL SEGMENT",
      "addresses": [
-      "121440",
-      "121441",
-      "121442",
-      "121443",
-      "121444"
+      "071545"
      ]
     },
     {
-     "line": 1090,
-     "text": "         NWS; CALL STORBYT                                   % WRITE STATUS",
+     "line": 994,
+     "text": "         T:=SEGTBANK; *SGSTA@3 LDATX",
      "addresses": [
-      "121445",
-      "121446"
+      "071546",
+      "071547"
      ]
     },
     {
-     "line": 1091,
-     "text": "         CALL SNDBUF; 0/\\0; GO RETUO                         % SEND MESSAGE",
+     "line": 995,
+     "text": "         IF A BIT 5SPTFIXED GO RET   % IGNORE WSEG OF SEGMENTS FIXED IN PIT.",
      "addresses": [
-      "121447",
-      "121450",
-      "121451"
+      "071550",
+      "071551"
      ]
     },
     {
-     "line": 1093,
-     "text": "  ECHK:  IF A=1 THEN                                         % NO BUFFER",
+     "line": 996,
+     "text": "  FELLS: X=:WSSGA",
      "addresses": [
-      "121452",
-      "121453",
-      "121454"
+      "071552"
      ]
     },
     {
-     "line": 1094,
-     "text": "            41ITAD=:B; RTREF=:X; BREG=:D; GO REDOM           % TRY LATER",
+     "line": 997,
+     "text": "         CALL SRESER             % RESERVE SWAPPING RESOURCES",
      "addresses": [
-      "121455",
-      "121456",
-      "121457",
-      "121460",
-      "121461",
-      "121462",
-      "121463"
+      "071553"
      ]
     },
     {
-     "line": 1096,
-     "text": "         IF A=2 THEN                                         % NOT ENOUGH SPACE",
+     "line": 998,
+     "text": "         T:=SEGTBANK; X:=WSSGA; *FLAG@3 LDATX",
      "addresses": [
-      "121464",
-      "121465",
-      "121466"
+      "071554",
+      "071555",
+      "071556"
      ]
     },
     {
-     "line": 1097,
-     "text": "            CALL SNDBUF; GO RETUO",
+     "line": 999,
+     "text": "         A=:SVFLG BZERO 5OK;    *FLAG@3 STATX",
      "addresses": [
-      "121467",
-      "121470"
+      "071557",
+      "071560",
+      "071561"
      ]
     },
     {
-     "line": 1098,
-     "text": "            NWS; GO NXBFF                                    % NEXT BUFFER",
+     "line": 1000,
+     "text": "         RTREF=:SRTREF; X=:SEGREF",
      "addresses": [
-      "121471",
-      "121472"
+      "071562",
+      "071563",
+      "071564"
      ]
     },
     {
-     "line": 1100,
-     "text": "  RETUO: 41ITAD=:B",
+     "line": 1001,
+     "text": "         *IOF",
      "addresses": [
-      "121473",
-      "121474"
+      "071565"
      ]
     },
     {
-     "line": 1101,
-     "text": "  RETUI: B=:X; BREG=:B; GO LREG",
+     "line": 1002,
+     "text": "         A:=X;     *IRW SLEVB DB",
      "addresses": [
-      "121475",
-      "121476",
-      "121477",
-      "121500"
+      "071566",
+      "071567"
      ]
     },
     {
-     "line": 1102,
+     "line": 1003,
+     "text": "         \"SMWSEG\"; *IRW SLEVB DP % START SMWSEG ON SEGADM LEVEL",
+     "addresses": [
+      "071570",
+      "071571"
+     ]
+    },
+    {
+     "line": 1004,
+     "text": "         \"MLEV+SLEV\"; *MST PID   % TO DO THE ACTUAL WRITEBACK",
+     "addresses": [
+      "071572",
+      "071573"
+     ]
+    },
+    {
+     "line": 1005,
+     "text": "         MLEV; *MST PIE",
+     "addresses": [
+      "071574",
+      "071575"
+     ]
+    },
+    {
+     "line": 1006,
+     "text": "         *ION; IOF",
+     "addresses": [
+      "071576",
+      "071577"
+     ]
+    },
+    {
+     "line": 1007,
+     "text": "         MLEV; *MCL PIE",
+     "addresses": [
+      "071600",
+      "071601"
+     ]
+    },
+    {
+     "line": 1008,
+     "text": "         *ION",
+     "addresses": [
+      "071602"
+     ]
+    },
+    {
+     "line": 1009,
+     "text": "         A:=SVFLG; *FLAG@3 STATX % RESET OLD FLAG",
+     "addresses": [
+      "071603",
+      "071604"
+     ]
+    },
+    {
+     "line": 1010,
+     "text": "         CALL SRELES             % RELEASE SWAPPING RESOURCES",
+     "addresses": [
+      "071605"
+     ]
+    },
+    {
+     "line": 1011,
+     "text": "  WSOUT: GO CRETADR",
+     "addresses": [
+      "071606"
+     ]
+    },
+    {
+     "line": 1017,
+     "text": "  WSEGX: A=:WSSG:=L=:\"CRETADR\"; GO FELLS",
+     "addresses": [
+      "071607",
+      "071610",
+      "071611",
+      "071612"
+     ]
+    },
+    {
+     "line": 1018,
      "text": "  RBUS",
      "addresses": [
-      "121501",
-      "121502",
-      "121503",
-      "121504",
-      "121505",
-      "121506",
-      "121507"
+      "071613",
+      "071614",
+      "071615",
+      "071616",
+      "071617",
+      "071620",
+      "071622",
+      "071623",
+      "071624",
+      "071625"
      ]
     }
    ]
   },
   {
-   "start": "022157",
-   "segment": "resident SINTRAN-DATA_commoncode",
-   "names": [
-    "FSEMA"
-   ],
-   "kind": "source",
-   "file": "CC-P2-N500.NPL",
-   "first_line": 22,
-   "last_line": 26,
-   "source_version": "L",
-   "unit": "U04",
-   "check": {
-    "label": "FSEMA",
-    "words_compared": 18,
-    "words_equal": 16,
-    "address_words": [
-     {
-      "offset": 16,
-      "target": "S500S",
-      "value": "115542"
-     },
-     {
-      "offset": 17,
-      "target": "S500E",
-      "value": "117552"
-     }
-    ],
-    "how": "our npl+mac words from label FSEMA to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 22,
-     "text": "  FSEMA: X:=\"BRESLINK\"+D",
-     "addresses": [
-      "022157",
-      "022160"
-     ]
-    },
-    {
-     "line": 23,
-     "text": "         DO WHILE X:=X.RESLINK><D",
-     "addresses": [
-      "022161",
-      "022162",
-      "022163"
-     ]
-    },
-    {
-     "line": 24,
-     "text": "            IF X>>=\"S500S\"+5PRDSIZE AND X<<\"S500E\" THEN EXITA FI",
-     "addresses": [
-      "022164",
-      "022165",
-      "022166",
-      "022167",
-      "022170",
-      "022171",
-      "022172",
-      "022173"
-     ]
-    },
-    {
-     "line": 25,
-     "text": "         OD; EXIT",
-     "addresses": [
-      "022174",
-      "022175"
-     ]
-    },
-    {
-     "line": 26,
-     "text": "  RBUS",
-     "addresses": [
-      "022176",
-      "022177",
-      "022200"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "120640",
+   "start": "102413",
    "segment": "025-S3IRPIT",
    "names": [
-    "CMESC"
+    "RERRP"
    ],
    "kind": "source",
-   "file": "RP-P2-TAD.NPL",
-   "first_line": 907,
-   "last_line": 923,
+   "file": "RP-P2-MONCALLS.NPL",
+   "first_line": 1285,
+   "last_line": 1293,
    "source_version": "L",
-   "unit": "U42",
+   "unit": "U37",
    "check": {
-    "label": "CMESC",
-    "words_compared": 67,
-    "words_equal": 60,
-    "address_words": [
-     {
-      "offset": 59,
-      "target": "41OTA",
-      "value": "061160"
-     },
-     {
-      "offset": 60,
-      "target": "CREME",
-      "value": "116234"
-     },
-     {
-      "offset": 61,
-      "target": "41ITA",
-      "value": "061157"
-     },
-     {
-      "offset": 62,
-      "target": "BYTPU",
-      "value": "116610"
-     },
-     {
-      "offset": 64,
-      "target": "SNDWT",
-      "value": "116026"
-     },
-     {
-      "offset": 65,
-      "target": "SNDBU",
-      "value": "116036"
-     },
-     {
-      "offset": 66,
-      "target": "REDOM",
-      "value": "117107"
-     }
-    ],
-    "how": "our npl+mac words from label CMESC to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+    "label": "RERRP",
+    "words_compared": 28,
+    "words_equal": 28,
+    "address_words": [],
+    "how": "our npl+mac words from label RERRP to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
    "lines": [
     {
-     "line": 907,
-     "text": "  CMESC: K:=1; T=:WFI; GO FELL",
+     "line": 1285,
+     "text": "  RERRP: CALL GETP0",
      "addresses": [
-      "120640",
-      "120641",
-      "120642"
+      "102413"
      ]
     },
     {
-     "line": 908,
-     "text": "  CCESC: K:=\"0\"",
+     "line": 1286,
+     "text": "         MLEV; *MST PIE",
      "addresses": [
-      "120643"
+      "102414",
+      "102415"
      ]
     },
     {
-     "line": 909,
-     "text": "  FELL:  IF X.PORTNO=0 THEN EXITA FI; A:=L+1=:\"LREG\"",
+     "line": 1287,
+     "text": "         OLDPAG=:D; D0; T:=6; X:=RTREF; CALL CHLIM; GO ILLAD",
      "addresses": [
-      "120644",
-      "120645",
-      "120646",
-      "120647",
-      "120650"
+      "102416",
+      "102417",
+      "102420",
+      "102421",
+      "102422",
+      "102423",
+      "102424"
      ]
     },
     {
-     "line": 910,
-     "text": "         X:=B=:BREG; 41OTAD=:B",
+     "line": 1288,
+     "text": "         \"9ERRP\"=:D; T:=D0; X:=6; K:=\"1\";  A:=OLDPAGE; CALL MOVUS",
      "addresses": [
-      "120651",
-      "120652",
-      "120653",
-      "120654"
+      "102425",
+      "102426",
+      "102427",
+      "102430",
+      "102431",
+      "102432",
+      "102433"
      ]
     },
     {
-     "line": 911,
-     "text": "  NXBUF: 7CESC; T:=1; CALL CREMES; GO ECHECK",
+     "line": 1289,
+     "text": "         A:=0",
      "addresses": [
-      "120655",
-      "120656",
-      "120657",
-      "120660"
+      "102434"
      ]
     },
     {
-     "line": 912,
-     "text": "         IF 41ITAD.DFLAG BIT 5IESC THEN A:=0 ELSE A:=1 FI",
+     "line": 1290,
+     "text": "  OUT:   A=:ZAREG; GO RET",
      "addresses": [
-      "120661",
-      "120662",
-      "120663",
-      "120664",
-      "120665",
-      "120666",
-      "120667"
+      "102435",
+      "102436"
      ]
     },
     {
-     "line": 913,
-     "text": "         CALL BYTPUT; GO RETU",
+     "line": 1291,
+     "text": "  ILLAD: 153; GO OUT           % ILLEGAL ADDRESS REF. IN MONITOR CALL",
      "addresses": [
-      "120670",
-      "120671"
+      "102437",
+      "102440"
      ]
     },
     {
-     "line": 914,
-     "text": "         IF TDRADDR.RTRES=RTREF THEN",
-     "addresses": [
-      "120672",
-      "120673",
-      "120674",
-      "120675",
-      "120676"
-     ]
-    },
-    {
-     "line": 915,
-     "text": "            7CERS; CALL SNDWT; 0/\\0                           % SEND MESSAGE AND WAIT FOR RESPONSE",
-     "addresses": [
-      "120677",
-      "120700",
-      "120701"
-     ]
-    },
-    {
-     "line": 916,
-     "text": "         ELSE",
-     "addresses": [
-      "120702"
-     ]
-    },
-    {
-     "line": 917,
-     "text": "            CALL SNDBUF; 0/\\0                                 % JUST SEND MESSAGE",
-     "addresses": [
-      "120703",
-      "120704"
-     ]
-    },
-    {
-     "line": 919,
-     "text": "  RETU:  X:=41ITAD; BREG=:B; GO LREG",
-     "addresses": [
-      "120705",
-      "120706",
-      "120707",
-      "120710"
-     ]
-    },
-    {
-     "line": 920,
-     "text": "  ECHEC: IF A=2 THEN CALL SNDBUF; 0/\\0; GO NXBUF; FI",
-     "addresses": [
-      "120711",
-      "120712",
-      "120713",
-      "120714",
-      "120715",
-      "120716"
-     ]
-    },
-    {
-     "line": 921,
-     "text": "         IF A=1 AND K THEN X:=WFI=:D:=41ITAD=:B:=RTREF; GO REDOM FI",
-     "addresses": [
-      "120717",
-      "120720",
-      "120721",
-      "120722",
-      "120723",
-      "120724",
-      "120725",
-      "120726",
-      "120727",
-      "120730",
-      "120731"
-     ]
-    },
-    {
-     "line": 922,
-     "text": "         GO RETU",
-     "addresses": [
-      "120732"
-     ]
-    },
-    {
-     "line": 923,
+     "line": 1293,
      "text": "  RBUS",
      "addresses": [
-      "120733",
-      "120734",
-      "120735",
-      "120736",
-      "120737",
-      "120740",
-      "120741",
-      "120742"
+      "102441",
+      "102442",
+      "102443",
+      "102444",
+      "102445",
+      "102446"
      ]
     }
    ]
@@ -841,7 +712,7 @@
     "SRESE"
    ],
    "kind": "none",
-   "why": "label SRESE in U41 (92 words): word 0 at 071633: ours 146145, image 044033"
+   "why": "label SRESE in U41 (98 words): word 0 at 071633: ours 146145, image 044033"
   },
   {
    "start": "102021",

@@ -365,9 +365,55 @@ MT = "IRR ALEVB DT\n\"8ABC -XYZ\nLDA ABC\n\"\nJMP NOVAL\n"
 check("mac defines: undefined names with one list value, not marks or names in a mark condition",
       km.mac_defines(["ALEVB", "XYZ", "ABC", "NOVAL", "8DEF"], {"ALEVB": 0o10, "XYZ": 1, "ABC": 2, "8DEF": 3}, MT,
                      {"8DEF"}) == ["-d", "ALEVB=10", "-d", "ABC=2"])
-check("mac defines: a name used in a literal (NAME stays undefined (our mac would share a pool cell with an equal "
-      "literal, the image of 5XACT in U20 does not)",
-      km.mac_defines(["S500S", "ALEVB"], {"S500S": 0o13552, "ALEVB": 0o10}, "LDX  (S500S\nIRR ALEVB DT\n", set())
-      == ["-d", "ALEVB=10"])
+check("mac defines: a name used in a literal (NAME stays undefined when another literal has its value (our mac "
+      "would share a pool cell with it, the image of 5XACT in U20 does not)",
+      km.mac_defines(["S500S", "ALEVB"], {"S500S": 0o13552, "ALEVB": 0o10},
+                     "LDX  (S500S\nLDA  (13552\nIRR ALEVB DT\n", set()) == ["-d", "ALEVB=10"]
+      and km.mac_defines(["S500S"], {"S500S": 0o13552, "K": 0o13552}, "LDX  (S500S\nLDA  (K\n", set()) == []
+      and km.mac_defines(["S500S"], {"S500S": 0o13552}, "K=13552\nLDX  (S500S\nLDA  (K\n", set()) == [])
+check("mac defines: a literal name whose value no other literal has gets its value (JMP I (RET)",
+      km.mac_defines(["RET"], {"RET": 0o10341}, "JMP    I     (RET\nLDA  (377\n", set()) == ["-d", "RET=10341"])
+
+# GO to a name outside the unit: declared as an entry with no body (measured QK07..QK11: JMP I (NAME)
+PE = ["INTEGER RET", "INTEGER RETST", "INTEGER LOCAL", "INTEGER NOVAL"]
+le, de, _ = km.uses_prelude(PE, {"RET": 0o10341, "LOCAL": 5}, set(),
+                            {"RET": {"go": 2}, "RETST": {"go": 1}, "LOCAL": {"read": 1}, "NOVAL": {"go": 1}},
+                            "default", None, None, None, None, {"RETST"})
+check("uses prelude: a GO-only stand-in that is an entry elsewhere or has a list value -> SUBR NAME; RBUS; "
+      "one with neither keeps no declaration",
+      le == ["SUBR RET; RBUS", "SUBR RETST; RBUS", "SYMBOL LOCAL=5", ""] and de["RET"][0] == "entry")
+le0, _, _ = km.uses_prelude(PE, {"RET": 0o10341}, set(), {"RET": {"go": 2}}, "default")
+check("uses prelude: with entries off (no --corpus) a GO-only stand-in has no declaration, as before", le0[0] == "")
+SRCE = ["SUBR A1, B2; INTEGER V", "SUBR C3", "A1: GO X"]
+TE = toks(SRCE, {1: [("SUBR", "word:declaration"), ("A1", "name"), (",", "operator"), ("B2", "name"),
+                     ("INTEGER", "word:type"), ("V", "name")],
+                 2: [("SUBR", "word:declaration"), ("C3", "name")],
+                 3: [("A1", "name"), (":", "operator"), ("GO", "word:control"), ("X", "name")]})
+check("subr entries: the names after SUBR to the end of the statement",
+      km.subr_entries(SRCE, TE, 1) == {"A1", "B2", "C3"})
+
+# a name stored to through a quote must be a POINTER (measured on NPL-1896D, probes QK01..QK06): the
+# quote after =:, after MIN, or at the end of a chain stored to; a read through a quote is not a store
+SRCQ = ["INTEGER LRSA", "INTEGER RSRET",
+        'A:=L+1=:X."LRSA"; T:=X."LRSA"=:L', 'A:=L=:"RSRET"; MIN "RSRET"; "OTHER"=:D; GO LRSA']
+TQ = toks(SRCQ, {3: [("A", "register"), (":=", "operator"), ("L", "register"), ("+", "operator"),
+                     ("1", "number"), ("=:", "operator"), ("X", "register"), (".", "operator"),
+                     ('"LRSA"', "quote"), ("T", "register"), (":=", "operator"), ("X", "register"),
+                     (".", "operator"), ('"LRSA"', "quote"), ("=:", "operator"), ("L", "register")],
+                 4: [("A", "register"), (":=", "operator"), ("L", "register"), ("=:", "operator"),
+                     ('"RSRET"', "quote"), ("MIN", "word:operator"), ('"RSRET"', "quote"),
+                     ('"OTHER"', "quote"), ("=:", "operator"), ("D", "register"), ("GO", "word:control"),
+                     ("LRSA", "name")]})
+QS = km.quote_stores(SRCQ, TQ, 3)
+check("quote stores: =:X.\"N\", =:\"N\" and MIN \"N\" are stores; T:=X.\"N\" and \"N\"=:D are not",
+      QS == {"LRSA": 1, "RSRET": 2})
+check("quoted pointers: stored here or in another unit, not declared, value -128..127",
+      km.quoted_pointers(QS, {"RSRET"}, {"FAR1", "BIG"}, {"LRSA": 0o21, "RSRET": 0o57, "FAR1": 0o177760,
+                                                           "BIG": 0o4004}) == ["FAR1", "LRSA"])
+lq, dq, _ = km.uses_prelude(SRCQ, {"LRSA": 0o21, "RSRET": 0o57}, set(), {"LRSA": {"go": 1}, "RSRET": {"read": 1}},
+                            "default", None, None, None, ["LRSA", "RSRET"])
+check("uses prelude: a quoted pointer whose plain uses are only GO -> DISP INTEGER POINTER; one also read plainly "
+      "keeps its own kind (a plain read of a pointer goes through it)",
+      lq[:2] == ["DISP 21; INTEGER POINTER LRSA; PSID", "SYMBOL RSRET=57"] and dq["LRSA"][0] == "quoted pointer")
 
 sys.exit(1 if FAILS else 0)

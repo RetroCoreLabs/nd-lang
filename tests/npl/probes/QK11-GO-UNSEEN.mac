@@ -1,0 +1,13 @@
+
+              S=*
+JMP           RET
+JAZ           RET
+              ,0001=*
+)FILL
+
+)KILL RET
+)KILL ,0001
+%
+)LINE
+%
+
