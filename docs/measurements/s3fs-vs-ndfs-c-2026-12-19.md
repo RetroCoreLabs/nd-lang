@@ -35,7 +35,7 @@ S3FS routine: `GIOBL` 144771B (give) and `TAOBL` 144767B (take), one body; user 
 | 3 | Give: ceiling | max - 1 + count over 17B gives error 210B (145050B-145055B) | new max over 16 gives `NDFS_ERR_OUT_OF_RANGE` | Same limit (16 blocks). |
 | 4 | Take: floor | max - 1 - count below 0 gives error 174B (145064B-145067B) | new max below 1 refused | Same limit. |
 | 5 | Take below the allocated number | ALLOWED. For each block above the new maximum, from the top: ask `FINDX` whether any of the block's 8 object-file pages exists (row 9 gives the pages); if one does, error 52B (USER HAS FILES). Else allocated - 1. The new allocated number is written with the new maximum (145075B-145154B). No page is given back. | REFUSED: `new_max < allocated_object_blocks` gives `NDFS_ERR_OUT_OF_RANGE` (`ndfs_take_object_blocks`) | **ndfs-c lacks this.** SINTRAN takes back blocks above the new maximum that have no object-file pages, and lowers the allocated count. Lane 2 OBG6 agrees (TAKE worked after the only file of block 1 was deleted, byte 47 back to 00). |
-| 6 | Who may do it | `GNFLA` flag bit 3 set: error 3212B. Bit 13 clear: `TUSSY` must succeed (145011B-145022B). The manual (ND-60.128.5 page 152) says only SYSTEM may give blocks on a hard disk. What the bits mean and which right `TUSSY` tests: NOT VALIDATED. | none | ndfs-c has no rights check. Is that wanted in a library? A question for the ndfs-c lanes, not a defect by itself. |
+| 6 | Who may do it | `GNFLA` flag bit 3 set: error 3212B. Bit 13 clear: `TUSSY` must succeed (145011B-145022B). The manual (ND-60.128.5 page 152) says only SYSTEM may give blocks on a hard disk. What the bits mean: NOT VALIDATED. `TUSSY` was read 2026-12-20 (last section): it allows the user T that 055540B returns, nobody logged in, or a user whose own directory has word-0 bit 11 set; others get error 25B. | none | ndfs-c has no rights check. Is that wanted in a library? A question for the ndfs-c lanes, not a defect by itself. |
 | 7 | Writing the byte back | Stores the computed word as it is (145154B), no clamp | `ndfs_ue_to_bytes` clamps max to 1..16 and allocated to 1..max | ndfs-c silently changes values it did not compute: an entry with allocated over max would be rewritten. SINTRAN cannot produce one (row 5), so this matters only for damaged discs. |
 | 9 | Where object block b of user u lives | Pages `b*2048 + u*8` .. `+7` of the object file. Read in TAOBL 145101B-145110B (`SAD ZIN 13`, `SHT ZIN 3`: shift counts octal, 11 and 3) and FINDX (K = page number in the file, 052066B-052500B). Block 0 = page u*8. Block 1 of user 0 = page 2048 = sub-index entry 4: lane 2 OBG6 saw that entry appear. | `find_free_user_slot` / `physical_slot_in_group`: block 0 at page u*8 (same); a further block goes to the first HIGHER group of 512 pages whose slot (u mod 64) is free and is not another user's home, at page group*512 + (u mod 64)*8 | **Differs.** For user 0, block 1, ndfs-c uses group 1 (page 512) when there is no user 64; SINTRAN uses page 2048. The SINTRAN formula can never hit another user's home (homes are pages 0-2047), so the "SINTRAN relocates the block if the home owner needs it" note in ndfs-c has nothing behind it in this code. The creating side agrees (round 3): `ROBJE` 055607B-055611B turns (block, user*256+entry) into page `block*2048 + user*8 + entry/32` and `COBJE` hands it block numbers 0, 1, 2, ... So the formula is the same for reading, creating and TAKE. **Two sources disagree, K against L.** L (this carve, and lane 2 OBG6/OBG7: block 1 of user 0 at object-file page 2048, sub-index slot 4, with users 64, 128 and 192 absent) gives `b*2048 + u*8`. norskdata-ndfs `docs/NDFS-OBJECT-BLOCKS-SPEC.md` section 6.1 (a live SINTRAN III K pack with 201 users, 2026-08-02) records user 8's block 1 in group 2 (page 1088), then moved to group 3 (page 1600) when user 136 created files, then to group 4 (page 2112) when user 200 did. Its last place, group 4, is where the L formula puts it (2048 + 8*8 = 2112); its first two places cannot come from that formula, and the L carve has no code that moves a block. So either K's S3FS places blocks differently, or the K record misread where the block was before the last step. ndfs-c follows the K record. **Measured on K (lane 2 OBGK1, object-blocks-on-disc-2026-12-19.md section 5c):** SINTRAN III VSX/500 K put block 1 of user 0 at page 2048 too, with groups 1-3 empty, and the shipped K pack has user 8's block 1 at page 2112. K and L agree on `b*2048 + u*8`; the spec's group 2/3 record is contradicted (its 201-user sequence was not run again). |
 | 8 | Users per directory | User file read 32 entries per page, at most 8 pages (256 users); a user index over 377B stops the system with ERRFATAL (RUSER 053310B-053314B) | not checked yet | Open. |
@@ -253,7 +253,7 @@ So `GFILI` gives first = last = version v for a name with `;v`, and the first an
 without one (DLFIL row 64). A version number is the place in the version list, not a stored number: after
 deleting `;2`, object 97 is shown as `;2`. This matches ND-60.128.5 (DELETE-FILE, rule 2). Rows 75 (rename one
 version or all) follow the same rule, as RNFIL also takes its range from `GFILI`.
-| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is SET (corrected 2026-12-20, see the live read below). GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test NOT VALIDATED | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
+| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is SET (corrected 2026-12-20, see the live read below). GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test read 2026-12-20: the whole `CUSER` word (directory index high byte, user index low byte) must equal the file's object-index A word, so the owner is the same user in the same directory | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
 | 77 | A new-name part `'` keeps the old part; `"` anywhere is error 21B, a too long part 44B. SEPFS 042622B | `parse_path` (`filesystem.c`) | Different (no `'` rule) |
 
 ## Lane-2 runs S3AC1-S3AC3: friend and public access (2026-12-19)
@@ -337,6 +337,33 @@ The stop's code words matched the carve (050336B = 135014B, its pointer = GNAMT 
 size word 16B). Correction: GFIAC cuts every access group to read and common when field 13B bit 3 is **set**
 (060014B `BSKP ONE 30` skips the jump past the cut when the bit is one); earlier text on this page and in
 messages to the test-system lane said "clear". On this disc bit 3 is clear, so nothing is cut, which fits every
-lane-2 write. What bit 3 is called (most likely "device write-protected", a GUESS from its effect) and what sets
-it: NOT VALIDATED. The physical read at 004266B gave another value (027172B): that low area is not mapped one to
+lane-2 write. What bit 3 is called and what sets
+it: NOT VALIDATED. It is NOT the drive's write protection (measured in the last section, 2026-12-20). The physical read at 004266B gave another value (027172B): that low area is not mapped one to
 one, so only the page-table reads count.
+
+## Field 13B bit 3 is not write protection; owner test and TUSSY read (2026-12-20)
+
+Command files `tools/image/lane2-commands/S3WP1.cmds` (as SYSTEM: `HELP PROT`, `HELP WRITE` list no command;
+`HELP RESERV` lists RESERVE-FILE, RESERVE-DEVICE-UNIT, RESERVE-DIRECTORY, RESERVE-OPEN-FILE-ENTRIES) and
+`S3WP2.cmds`/`S3WP3.cmds` (as SYSTEM, archive floppy ND-disk-00178 in floppy unit 0, read-only on the host for
+S3WP2 so nd100x marks the drive write-protected, writable for S3WP3). Then the same two set-ups booted by hand
+with the debugger, the floppy entered, and NAME-table entry 1 (`FLOPPY-DISC-1'`) read at GNFLA's `GNAMT` call
+(050336B, T = 1) through the data page table:
+
+| Floppy | Field 13B | RELEASE-DIRECTORY |
+|---|---|---|
+| write-protected | **020401B** (bits 0, 8, 13) | MASTER BLOCK TRANSFER ERROR |
+| writable | **020401B** | worked |
+
+Read again after the failed release: unchanged. So no access cut comes from a write-protected drive, and an
+access layer must not cut access for that reason. What bit 3 means stays NOT VALIDATED.
+
+Owner test (GFIAC 060021B-060027B, read): `CUSER` (resident 146274B; high byte = the user's directory index, as
+`GMAIN` uses it, low byte = user index, as `TUSEN` uses it) is compared as one word with the caller's A of the
+object index. Owner = same directory and same user index.
+
+`TUSSY` 053047B (read; called by ENTER-DIRECTORY when field 13B bit 8 is set, which the floppy has and the main
+disc has not): allowed when 055540B fails with 147B or 47B, when nobody is logged in, when `CUSER` equals the
+word 055540B returns, or when word 0 bit 11 of the user's own directory entry is set; otherwise error 25B ("You
+are not authorised to do this"). Which user 055540B returns (it reads field 17B through 054527B): NOT VALIDATED.
+Full steps: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`.

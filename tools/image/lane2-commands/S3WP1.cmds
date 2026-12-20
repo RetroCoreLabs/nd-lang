@@ -1,0 +1,12 @@
+# S3WP1 (carving lane), as SYSTEM: which commands exist for write-protect / read-only, and what ENTER-DIRECTORY asks.
+# Looks for what sets device field 13B bit 3 (GFIAC 057771B). Private copies only.
+FILE:	20	HELP PROT
+@	30	
+FILE:	20	HELP DIREC
+@	30	
+FILE:	20	HELP WRITE
+@	30	
+FILE:	20	HELP RESERV
+@	30	
+FILE:	20	HELP ENTER-DIR
+@	30	

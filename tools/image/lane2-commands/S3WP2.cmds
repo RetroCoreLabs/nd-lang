@@ -1,0 +1,12 @@
+# S3WP2 (carving lane), as SYSTEM: does a write-protected disc set device field 13B bit 3, so GFIAC (057771B)
+# cuts file access to read + common? LANE2_FLOPPY = a READ-ONLY raw copy of archive floppy ND-disk-00178
+# (nd100x then marks the drive write-protected); S3WP3 is the same with a writable copy. Private copies only.
+(\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED ,TERMINAL
+(\*|:|[?]|@|>) *$	60	LIST-FILES (210518C03-SW-01D:FLOPPY-USER),TERMINAL
+(\*|:|[?]|@|>) *$	60	FILE-STATISTICS (210518C03-SW-01D:FLOPPY-USER)*,TERMINAL
+(\*|:|[?]|@|>) *$	60	OPEN-FILE (210518C03-SW-01D:FLOPPY-USER)*,R
+(\*|:|[?]|@|>) *$	60	OPEN-FILE (210518C03-SW-01D:FLOPPY-USER)*,W
+(\*|:|[?]|@|>) *$	60	CLOSE-FILE -1
+(\*|:|[?]|@|>) *$	60	CREATE-FILE (210518C03-SW-01D:FLOPPY-USER)S3WP:DATA,0
+(\*|:|[?]|@|>) *$	60	RELEASE-DIRECTORY 210518C03-SW-01D
