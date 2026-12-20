@@ -366,7 +366,7 @@ def literal_pool(perm, wmap, entry_addrs, chain=True):
         return {}
     lo, hi = min(wmap), max(wmap)
     words = [wmap.get(a, 0) for a in range(lo, hi + 1)]
-    kinds = code_kinds(perm, words, lo, hi, [a for a in entry_addrs if lo <= a <= hi], chain=chain,
+    kinds = code_kinds(perm, words, lo, hi, [a for a in entry_addrs if lo <= a <= hi], chain=chain, pac_rule=chain,
                        other={a for a in range(lo, hi + 1) if a not in wmap})
     reads, other = {}, set()
     for a in range(lo, hi + 1):
@@ -473,17 +473,17 @@ def literal_holes(perm, wmap, lo, hi, line_of, name_values):
         _t, info = DR.decode(perm, w)
         if not info or info[0] != "prel":
             continue
-        if not info[2]:
-            if lo <= a + info[1] <= hi and a + info[1] not in wmap:
-                m = re.search(r"\(([0-9A-Z]+)", line_of.get(a, ""))
-                HOLE_WHY["read direct (MN (NAME), not filled"] += 1
-                if m:
-                    HOLE_NAMES["(" + m.group(1)] += 1
-            continue
+        # round 18: a direct read of the literal (LDA (NAME: A gets NAME's address) reads the same word, NAME's linked
+        # value; filled by the same rule (316 such reads in round 17 were left as holes)
         t = a + info[1]
         if lo <= t <= hi and t not in wmap:
-            m = re.search(r"I\s+\(([0-9A-Z]+)", line_of.get(a, ""))
+            m = re.search(r"\s\(([0-9A-Z]+)" if not info[2] else r"I\s+\(([0-9A-Z]+)", line_of.get(a, ""))
             vs = name_values.get(m.group(1), set()) if m else set()
+            if not info[2] and len(vs) != 1:
+                # a direct read with no literal name of one value says nothing about the word (a local name the unit
+                # does not define, LDA OUT); it does not stop an indirect read from filling it
+                HOLE_WHY["read direct, no literal of one value"] += 1
+                continue
             got[t] |= vs if len(vs) == 1 else {None, -1}
             HOLE_WHY[("no name in the MAC line" if not m else "name not in the symbol lists" if not vs else
                       "name has %d values" % len(vs) if len(vs) > 1 else "one value") + ("" if not m else "")] += 1
@@ -579,6 +579,37 @@ def main():
                 entries.append((inside[-1], nm))
         return allw, [DR.decode(perm, w)[0] for _a, w in allw], addrs, wmap, entries
 
+    # round 18: the fields each training routine reads through B, keyed by the value B was loaded from (b_uses).
+    # frame() counts literal holes; this pass is not counted twice
+    holes0 = collections.Counter(HOLES)
+    for (u, _), recs in routines.items():
+        if u not in train:
+            continue
+        _allw, _t, _ad, wmap, entries = frame(u, recs)
+        if not wmap or not entries:
+            continue
+        lo, hi = min(wmap), max(wmap)
+        kinds = code_kinds(perm, [wmap.get(x, 0) for x in range(lo, hi + 1)], lo, hi, [ad for ad, _n in entries],
+                           other={x for x in range(lo, hi + 1) if x not in wmap})
+        names_at = {}
+        for r in recs:
+            toks = set(re.findall(r"[0-9A-Z]+", r["src"].split("%")[0]))
+            for k, ml in zip(r.get("macl", []), r.get("mac", [])):
+                mm = re.search(r",[BX]\s+([0-9A-Z]+)\b", ml)
+                if not mm or (",X" in ml and ",B" in ml):
+                    continue
+                full = {t for t in toks if t == mm.group(1) or (len(mm.group(1)) == 5 and t.startswith(mm.group(1)))}
+                if len(full) == 1:
+                    for ad, _w in words_of[u].get(k, []):
+                        names_at[ad] = next(iter(full))
+        got = bkey_fields(b_uses(lambda w: DR.decode(perm, w), wmap, {x for x, kk in kinds.items() if kk == "code"},
+                                 set(literal_pool(perm, wmap, [ad for ad, _n in entries]))), names_at)
+        for key, c in got.items():
+            BKEY_TABLE.setdefault(key, collections.Counter()).update(c)
+    HOLES.clear()
+    HOLES.update(holes0)
+    BKEY_STATS["keys"] = len(BKEY_TABLE)
+    BKEY_STATS["keys with one name"] = sum(1 for c in BKEY_TABLE.values() if len(c) == 1)
     table = WTable()
     for (u, _), recs in routines.items():
         if u not in train:
@@ -713,7 +744,7 @@ def main():
     for k, c in sorted(table.t.items(), key=lambda kv: -sum(kv[1].values()))[:300]:
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
-               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "literal_holes": dict(HOLES), "literal_hole_reads": dict(HOLE_WHY), "literal_hole_names": HOLE_NAMES.most_common(40), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
+               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "disp_mode": DISP_MODE, "b_load_keys": dict(BKEY_STATS), "literal_holes": dict(HOLES), "literal_hole_reads": dict(HOLE_WHY), "literal_hole_names": HOLE_NAMES.most_common(40), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
                "grammar_refused_routines": refused_by_routine,
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
@@ -731,7 +762,7 @@ def main():
 # only when this path refuses.
 # ---------------------------------------------------------------------------------------------
 
-def code_kinds(perm, words, lo, hi, starts, other=None, chain=True):
+def code_kinds(perm, words, lo, hi, starts, other=None, chain=True, pac_rule=True):
     """code: the words reached from the entry (disk-reverse.py flow); every other word is data. A pool word read only as
     an operand is not reached, so it stays data and words_to_mac writes it as a literal.
     The skip return: a call (JPL) followed by a jump is CALL x; GO err, and the routine called returns to the word
@@ -739,10 +770,28 @@ def code_kinds(perm, words, lo, hi, starts, other=None, chain=True):
     it was data before this, J17 NN310 72 words, U42 SNDRE 59). other: addresses that are not this routine's."""
     other = other or set()
     starts = list(starts)
+    pool_after_call = set()
     while True:
         kinds0 = {s: "code" for s in starts}
-        kinds0.update({a: "other" for a in other})
-        reached = DR.flow(perm, words, lo, hi, kinds0)
+        kinds0.update({a: "other" for a in other | pool_after_call})
+        # the table path (pac_rule False) keeps the round 17 flow: a register jump into P falls through there
+        reached = DR.flow(perm, words, lo, hi, kinds0) if pac_rule else DR.flow(perm, words, lo, hi, kinds0, False)
+        # round 18: the word after a call that is also read through I by the routine's code, and that no jump goes to,
+        # is the literal pool, not code: the routine called does not return there (J06 TSTOW "L=:D; CALL ERRFATAL" as
+        # its last line, then the literal of ERRFATAL; it printed *JPL I L1 and *STZ *-163). Grammar path only
+        # (pac_rule): in the table path's literal pools it changed the table's keys (J06 CTOBA, U44 DIALO worse)
+        ind_reads, jump_to = set(), set()
+        for a in reached:
+            _t, info = DR.decode(perm, words[a - lo])
+            if info:
+                tg = (a + info[1]) & 0xFFFF
+                (ind_reads if info[2] else jump_to if info[3] in ("JMP", "JPL") or info[3] in perm.jump8.values()
+                 else set()).add(tg)
+        pac = {x for x in reached if pac_rule and x - 1 in reached and x in ind_reads and x not in jump_to and x not in starts
+               and DR.decode(perm, words[x - 1 - lo])[0].split(" ")[0] == "JPL"} - pool_after_call
+        if pac:
+            pool_after_call |= pac
+            continue
         more = []
         for a in sorted(reached):
             t, _info = DR.decode(perm, words[a - lo])
@@ -791,6 +840,9 @@ def made_call_names(perm, wmap, pool, vnames, called=frozenset()):
 
 
 DISP_STATS = collections.Counter()  # made DISP names replaced by mined ones: "named" (lines), "proved", "fell back"
+BKEY_STATS = collections.Counter()  # round 18: size of BKEY_TABLE
+BKEY_TABLE = {}  # round 18: {(key, offset): Counter(name)} from the training routines (b_uses, bkey_fields)
+DISP_MODE = os.environ.get("DC_DISP_MODE", "fam")  # how DISP names are chosen (rev_routine); measured in round 18
 
 
 def mine_disp_names(recs_by_unit, value_of):
@@ -832,6 +884,115 @@ def family_names(offsets, fams):
     if len(cands) != 1:
         return {}
     return {("B", o): nm for o, nm in zip(offsets, cands.pop())}
+
+
+LOAD_REG = {"LDA": "A", "LDX": "X", "LDT": "T"}
+
+
+def b_uses(dec, wmap, code, pool=frozenset()):
+    """round 18: [(address, key, offset)] for every word of code that reads or writes a field through B alone (n,B), with
+    key the value B was loaded from, read from the words before it in address order:
+      ("G", w)        B came from a global: LDA I (G then COPY SA DB (w: the pool word, the global's address);
+      ("V", w)        B came from a literal: LDA (4530 then COPY SA DB (XSGRT=:B);
+      ("F", k, off)   B came from a field of the datafield of key k: LDT ,B DEDFA then SWAP SB DT;
+      None            not known: the entry's B (set by the caller), a register loaded some other way, or after a jump
+                      target (paths join there).
+    dec(word) -> (MAC text, info) is disk-reverse.py's decode; code is the set of addresses that are code; pool the
+    literal pool's addresses. A call (JPL) forgets A, D, T, X; B is kept (GUESS, NOT VALIDATED: the training sources
+    write B=:SAVB around calls where it matters; this is only a key, names are checked by the score)."""
+    regs, bkey, out = {}, None, []
+    targets = set()
+    for a in sorted(code):
+        t, info = dec(wmap[a])
+        if info and info[3].startswith("J") and not info[2]:
+            targets.add((a + info[1]) & 0xFFFF)
+    for a in sorted(code):
+        if a in targets:
+            regs, bkey = {}, None
+        t, info = dec(wmap[a])
+        toks = t.split()
+        mn = toks[0]
+        m = re.match(r"^(\w+)(?: I)? (-?[0-7]*),B$", t)
+        mx = re.match(r"^(\w+)(?: I)? (-?[0-7]*),X$", t)
+        if m:
+            out.append((a, "B", bkey, int(m.group(2) or "0", 8) & 0xFFFF))
+        if mx:
+            out.append((a, "X", regs.get("X"), int(mx.group(2) or "0", 8) & 0xFFFF))
+        if mn in LOAD_REG:
+            r, key = LOAD_REG[mn], None
+            if info and info[0] == "prel":
+                tg = (a + info[1]) & 0xFFFF
+                if tg in wmap and info[2]:
+                    key = ("G", wmap[tg])
+                elif tg in wmap and tg in pool:
+                    key = ("V", wmap[tg])
+            elif m and " I " not in t:
+                key = ("F", bkey, int(m.group(2) or "0", 8) & 0xFFFF)
+            elif mx and " I " not in t:
+                key = ("FX", regs.get("X"), int(mx.group(2) or "0", 8) & 0xFFFF)
+            regs[r] = key
+            continue
+        if mn in ("COPY", "SWAP") and len(toks) == 3 and toks[1][0] == "S" and toks[2][0] == "D":
+            s, d = toks[1][1:], toks[2][1:]
+            if mn == "SWAP":
+                vs, vd = (bkey if s == "B" else regs.get(s)), (bkey if d == "B" else regs.get(d))
+                for r, v in ((s, vd), (d, vs)):
+                    if r == "B":
+                        bkey = v
+                    else:
+                        regs[r] = v
+            elif d == "B":
+                bkey = regs.get(s)
+            else:
+                regs[d] = bkey if s == "B" else regs.get(s)
+            continue
+        if mn == "JPL":
+            regs = {}
+            continue
+        for tk in toks[1:]:
+            if re.match(r"^D[A-Z]$", tk):
+                if tk[1] == "B":
+                    bkey = None
+                else:
+                    regs.pop(tk[1], None)
+        if mn in ("LDD", "LDF"):
+            regs.pop("A", None)
+            regs.pop("D", None)
+            regs.pop("T", None)
+    return out
+
+
+def bkey_fields(uses, names_at):
+    """{(key, offset): Counter(name)} from one training routine's b_uses and {address: the source's name of the field
+    the word at that address reads through B}; uses with no key are left out"""
+    got = collections.defaultdict(collections.Counter)
+    for a, base, key, off in uses:
+        if key is not None and a in names_at:
+            got[(base, key, off)][names_at[a]] += 1
+    return got
+
+
+def bkey_names(uses, table):
+    """{("B", offset): name} for a held-out routine: an offset is named when it has a key at every one of its uses and
+    every such (key, offset) has exactly one name in the training table, the same for all (named nothing that is not
+    unique)"""
+    by_off = collections.defaultdict(set)
+    for _a, base, key, off in uses:
+        by_off[(base, off)].add(key)
+    out = {}
+    for (base, off), keys in by_off.items():
+        if None in keys:
+            continue
+        cands = set()
+        for k in keys:
+            c = table.get((base, k, off))
+            if not c or len(c) != 1:
+                cands = None
+                break
+            cands |= set(c)
+        if cands and len(cands) == 1:
+            out[(base, off)] = cands.pop()
+    return out
 
 
 def bare_disp_offsets(text):
@@ -916,11 +1077,34 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     plain = open(nplf, encoding="latin-1").read()
     names = dict(disp_names or {})
     fams = names.pop("__fam__", None)
-    if fams is not None:
-        fam = family_names(bare_disp_offsets(plain), fams)
-        if fam:
-            DISP_STATS["family routines"] += 1
-            names.update(fam)
+    fam = family_names(bare_disp_offsets(plain), fams) if fams is not None else {}
+    # round 18: the datafield B points to, from the words that load B (b_uses), named from the training routines'
+    # (key, offset) fields (bkey_names). DISP_MODE: "fam" the round 16 family names alone, "bload" the B-load names
+    # alone, "agree" only where both give the same name, "union" both, an offset where they differ named by neither
+    bl = {}
+    if BKEY_TABLE and DISP_MODE != "fam":
+        code = {a for a, k in kinds.items() if k == "code"}
+        bl = bkey_names(b_uses(lambda w: DR.decode(perm, w), wmap, code,
+                               set(literal_pool(perm, wmap, [ad for ad, _n in entries]))), BKEY_TABLE)
+    if DISP_MODE == "bload":
+        fam = {}
+    elif DISP_MODE == "agree":
+        fam = {k: v for k, v in fam.items() if bl.get(k) == v}
+        bl = {}
+    elif DISP_MODE == "union":
+        both = dict(fam)
+        for k, v in bl.items():
+            if k in both and both[k] != v:
+                del both[k]
+            elif k not in fam:
+                both[k] = v
+        fam, bl = both, {}
+    if fam:
+        DISP_STATS["family routines"] += 1
+        names.update(fam)
+    if bl:
+        DISP_STATS["B-load routines"] += 1
+        names.update(bl)
     named, nch = name_disps(plain, names)
     # the text with mined DISP names first; its proof failing, the text with the made names
     for npl_text in ([named, plain] if named != plain else [plain]):

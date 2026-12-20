@@ -165,6 +165,12 @@ def main():
         words11 = [gosw[0] if gosw else 0, 0o124002, 0o124002, 0o170401, 0o170402, 0o146142]
         reached11 = dr.flow(p, words11, lo, lo + 5, {lo: "code"})
         check("the JMP words after RADD .. DP are code", bool(gosw) and {lo + 1, lo + 2, lo + 3, lo + 4} <= reached11)
+        # round 18: EXIT AD1 (EXITA, 146542) goes back to the caller: the word after it is not reached (U41 CBERS)
+        reached12 = dr.flow(p, [0o146542, 0o000055, 0o146142], lo, lo + 2, {lo: "code"})
+        check("nothing falls through EXIT AD1", reached12 == {lo})
+        # P+1 (RADD AD1 DP) skips one word: the flow goes on two words further (U45 ITOFI "P+1; EXIT")
+        reached13 = dr.flow(p, [0o146402, 0o146142, 0o170401, 0o146142], lo, lo + 3, {lo: "code"})
+        check("P+1 skips the next word", dr.decode(p, 0o146402)[0] == "RADD AD1 DP" and reached13 == {lo, lo + 2, lo + 3})
         # a word that belongs to another routine (its start or its code: UECOM 050701 and UELOG 050726 lie inside
         # COMSB's span 050673..051024) is not this routine's: kind "other", and it splits the span into pieces
         rf = {"start": "001000", "decoded": True,

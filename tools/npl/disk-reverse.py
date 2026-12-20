@@ -397,7 +397,7 @@ def value_names(kb):
     return out
 
 
-def flow(p, words, lo, hi, kinds):
+def flow(p, words, lo, hi, kinds, dp_jump=True):
     """The words reached as code from the browser's code words of the span: a jump's target, the next word after any
     word that can go on (not after JMP or EXIT), both next words after a skip (SKP, BSKP). Also words before the entry
     and words the browser marked data, when a jump or flow of the span reaches them (PACK 006-S3FS 057374 ends
@@ -424,7 +424,15 @@ def flow(p, words, lo, hi, kinds):
         elif mn in ("SKP", "BSKP"):
             nxt += [a + 1, a + 2]
         else:
-            nxt.append(a + 1)
+            # round 18: a register operation into P is a jump, nothing falls through: EXIT AD1 (EXITA, COPY AD1 SL DP,
+            # our npl writes it for EXITA) and COPY SA DP. U41 CBERS printed the literal pool after EXITA as code
+            # (*STZ *+55). RADD Sr DP (GOSW) reaches its JMP words below. dp_jump=False: the round 17 flow (the
+            # words-to-NPL table's literal pools, decompile-corpus.py, were measured worse with it)
+            if not (dp_jump and text.split()[-1] == "DP" and mn in ("RADD", "COPY", "RSUB", "SWAP", "RAND", "REXO", "RORA")):
+                nxt.append(a + 1)
+            elif text == "RADD AD1 DP":
+                # P+1 (our npl: "P+1" is RADD AD1 DP): the word after it is skipped (U45 ITOFI "P+1; EXIT" at its entry)
+                nxt.append(a + 2)
             # RADD <S r> DP, a computed jump: r GOSW L1,L2,.. (our npl: RADD ST DP, then one JMP <label> per label,
             # expr.inc:888, stmt.inc:1753-1874). Every direct JMP word right after it is reached, not only the first.
             if mn == "RADD" and text.split()[-1] == "DP":

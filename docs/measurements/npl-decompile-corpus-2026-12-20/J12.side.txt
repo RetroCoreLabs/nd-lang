@@ -22,7 +22,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                RBUS                                               | RBUS
 === GET0  (source lines with no words: 3)
                SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
-               DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID | DISP 0; INTEGER D0; PSID
+               DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID | DISP 25; INTEGER D25; PSID
                                                                   | DISP 24; INTEGER D24; PSID
                                                                   | DISP 23; INTEGER D23; PSID
                                                                   | DISP 22; INTEGER D22; PSID
@@ -39,7 +39,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | GET6:
 000005 170405  GET6: P5; *BSET ZRO 0; STA D5,X; BSET ONE 0        | A:=5
 000006 174000                                                     | *BSET
-000007 006000                                                     | A=:X.D0
+000007 006025                                                     | A=:X.D25
 000010 174200                                                     | *BSET ONE 0
                                                                   | GET5:
 000011 170404  GET5: P4; *BSET ZRO 0; STA D4,X; BSET ONE 0        | A:=4
@@ -73,15 +73,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 000040 131006                                                     | IF A><0 THEN
 000041 146141                                                     | L=:D
 000042 150412                                                     | *PON 2
-000043 135020  CALL XBMRET; D=:L; *POF                            | CALL R2
+000043 135020  CALL XBMRET; D=:L; *POF                            | CALL S1135
 000044 146114                                                     | D=:L
 000045 150404                                                     | *POF
                FI                                                 | FI
-000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (177177
-000047 046017                                                     | A:=X.D17/\3773=:X.D17
+000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (2
+000047 046017                                                     | A:=X.D17/\177177=:X.D17/\3773
 000050 070015                                                     | 
 000051 006017                                                     | 
-000052 070014                                                     | *AND *+14
+000052 070014                                                     | 
 000053 146137                                                     | X:=B
 000054 150103                                                     | *TRR PCR
 000055 170404  MLEV; *MCL PIE; TRA PGS; PION                      | A:=4
@@ -90,20 +90,21 @@ address word    the real source (no comments, one blank)          | decompiled f
 000060 150412                                                     | *PON 2
 000061 146142  EXIT                                               | EXIT
 000062 000001  RBUS                                               | RBUS
-000063 000002                                                     | 
-000064 177177                                                     | 
-000065 003773                                                     | 
-=== PMTRA  (source lines with no words: 2)
+000063 001135                                                     | 
+000064 000002                                                     | 
+000065 177177                                                     | 
+000066 003773                                                     | 
+=== PMTRA  (source lines with no words: 1)
                SUBR PMTRANS                                       | SUBR PMTRA
                                                                   | INTEGER POINTER L1=?
 000101 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1:=0
                                                                   | PMTRA:
 000102 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | T:=L=:"L1"
 000103 010376                                                     | 
-000104 135003                                                     | *JPL I *+3
+000104 135003                                                     | CALL MTRAN
 000105 150404                                                     | *POF
 000106 125373  GO LREG                                            | GO L1
-               RBUS                                               | RBUS
+000107 000011  RBUS                                               | RBUS
 === PPAGE  (source lines with no words: 2)
                SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
                                                                   | PPAGE:

@@ -1,8 +1,8 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== MC144  (source lines with no words: 24)
-               SUBR MC144                                         | 
-               DISP 25; INTEGER CASUN; PSID                       | 
-               DISP 35                                            | 
+=== MC144  (source lines with no words: 22)
+               SUBR MC144                                         | SUBR MC144
+               DISP 25; INTEGER CASUN; PSID                       | DISP 34; INTEGER D34; PSID
+               DISP 35                                            | MC144:
                INTEGER DMLOG                                      | 
                INTEGER DMFLD                                      | 
                INTEGER IUNIT                                      | 
@@ -21,56 +21,56 @@ address word    the real source (no comments, one blank)          | decompiled f
                DISP 13                                            | 
                INTEGER BREGC                                      | 
                PSID                                               | 
-               MC144: A:=L=:"MCLRG"                               | 
-               CALL SPT3PIT; GO PT3MC144                          | 
-               RBUS                                               | 
+000002 146145  MC144: A:=L=:"MCLRG"                               | A:=L=:D34
+000003 004434                                                     | 
+000004 135002  CALL SPT3PIT; GO PT3MC144                          | *JPL I *+2
+000005 125002                                                     | *JMP I *+2
+               RBUS                                               | RBUS
 === PSTWO  (source lines with no words: 2)
                SUBR PSTWORD,PLDWORD,DBSTWORD,DBLDWORD             | SUBR PSTWO,PLDWO,DBSTW,DBLDW
                                                                   | INTEGER L1=?,L2=?
-000561 000000  INTEGER SVT,SVA,SVD,SVX,FLGX,PITAB; DOUBLE SVAD=SV | *0
-000562 000000                                                     | *0
-000563 000000                                                     | *0
-000564 000000                                                     | INTEGER L1:=0
-000565 000000                                                     | INTEGER L2:=0
-000566 000000                                                     | *0
-000567 000000  INTEGER 5BFAD(0); *5BFPA@12                        | *0
-000570 177400  INTEGER 5BFXX(0); *177400+5BFPA                    | *177400
+000567 000000  INTEGER SVT,SVA,SVD,SVX,FLGX,PITAB; DOUBLE SVAD=SV | *0
+000570 000000                                                     | *0
+000571 000000                                                     | *0
+000572 000000                                                     | INTEGER L1:=0
+000573 000000                                                     | INTEGER L2:=0
+000574 000000                                                     | *0
+000575 000000  INTEGER 5BFAD(0); *5BFPA@12                        | *0
+000576 177400  INTEGER 5BFXX(0); *177400+5BFPA                    | *177400
                                                                   | DBSTW:
-000571 174020  DBSTWORD: K:="0"; GO PS1                           | K:=0; GO L3
-000572 124005                                                     | 
-                                                                  | DBLDW:
-000573 174020  DBLDWORD: K:="0"; GO PL1                           | K:=0; GO L4
-000574 124007                                                     | 
-                                                                  | PSTWO:
-000575 150401  PSTWORD: *IOF                                      | *IOF
-000576 174220  K:=1                                               | K:=1
-                                                                  | L3:
-000577 000366  PS1: 0=:FLGX; GO FELLS                             | 0=:L2; GO L5
+000577 174020  DBSTWORD: K:="0"; GO PS1                           | K:=0; GO L3
 000600 124005                                                     | 
+                                                                  | DBLDW:
+000601 174020  DBLDWORD: K:="0"; GO PL1                           | K:=0; GO L4
+000602 124007                                                     | 
+                                                                  | PSTWO:
+000603 150401  PSTWORD: *IOF                                      | *IOF
+000604 174220  K:=1                                               | K:=1
+                                                                  | L3:
+000605 000366  PS1: 0=:FLGX; GO FELLS                             | 0=:L2; GO L5
+000606 124005                                                     | 
                                                                   | PLDWO:
-000601 150401  PLDWORD: *IOF                                      | *IOF
-000602 174220  K:=1                                               | K:=1
+000607 150401  PLDWORD: *IOF                                      | *IOF
+000610 174220  K:=1                                               | K:=1
                                                                   | L4:
-000603 171001  PL1: T:=1=:FLGX                                    | T:=1=:L2
-000604 010361                                                     | 
+000611 171001  PL1: T:=1=:FLGX                                    | T:=1=:L2
+000612 010361                                                     | 
                                                                   | L5:
-000605 014357  FELLS: X=:SVX                                      | X=:L1:=L2
-000606 054357  IF X:=FLGX=0 THEN                                  | 
-000607 140007                                                     | IF X><0 GO L7
-000610 124003                                                     | 
-                                                                  | L6:
-000611 000000  *DEPO                                              | *STZ L6
-000612 124002  ELSE                                               | GO L10
-                                                                  | L7:
-000613 000000  *EXAM                                              | *STZ L7
-                                                                  | L10:
-000614 150404  FI; *POF                                           | *POF
-000615 146401  D+1; A:=A+C; X:=SVX                                | D+1
-000616 147155                                                     | *COPY ADC SA DA
-000617 054345                                                     | X:=L1
-000620 175220  IF K THEN; *ION                                    | IF K THEN
-000621 124002                                                     | 
-000622 150402                                                     | *ION
+000613 014357  FELLS: X=:SVX                                      | X=:L1
+000614 054357  IF X:=FLGX=0 THEN                                  | IF X:=L2=0 THEN
+000615 140007                                                     | 
+000616 124003                                                     | 
+000617 150417  *DEPO                                              | *PON 7
+000620 124002  ELSE                                               | ELSE
+000621 150416  *EXAM                                              | *PON 6
                                                                   | FI
-000623 146142  FI; EXIT                                           | EXIT
+000622 150404  FI; *POF                                           | *POF
+000623 146401  D+1; A:=A+C; X:=SVX                                | D+1
+000624 147155                                                     | *COPY ADC SA DA
+000625 054345                                                     | X:=L1
+000626 175220  IF K THEN; *ION                                    | IF K THEN
+000627 124002                                                     | 
+000630 150402                                                     | *ION
+                                                                  | FI
+000631 146142  FI; EXIT                                           | EXIT
                RBUS                                               | RBUS

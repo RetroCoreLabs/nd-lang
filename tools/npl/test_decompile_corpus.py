@@ -125,6 +125,42 @@ check("skip return, two jumps", dc.code_kinds(None, [1, 2, 2, 3, 9, 5], 0, 5, [0
       {0: "code", 1: "code", 2: "code", 3: "code", 4: "code", 5: "data"})
 
 
+
+# round 18: the word after a call, read through I by the routine and jumped to by nothing, is the literal pool: the
+# routine called does not return there (J06 TSTOW "L=:D; CALL ERRFATAL", then ERRFATAL's literal)
+class StubPac(StubDR):
+    TEXT = {1: "COPY SL DD", 2: "JPL I *+1", 4: "JMP *-1"}
+    INFO = {2: ("prel", 1, True, "JPL"), 4: ("prel", -1, False, "JMP")}
+    jump8 = {}
+
+    @staticmethod
+    def decode(_p, w):
+        return StubPac.TEXT.get(w, "%o" % w), StubPac.INFO.get(w)
+
+    @staticmethod
+    def flow(_p, words, lo, hi, kinds):
+        seen, todo = set(), [a for a, k in kinds.items() if k == "code"]
+        while todo:
+            a = todo.pop()
+            if a in seen or not lo <= a <= hi or kinds.get(a) == "other":
+                continue
+            seen.add(a)
+            t, info = StubPac.decode(None, words[a - lo])
+            if info and not info[2]:
+                todo.append(a + info[1])
+            if t.split(" ")[0] not in ("JMP", "EXIT"):
+                todo.append(a + 1)
+        return seen
+
+
+dc.DR = StubPac
+check("pool word after a call", dc.code_kinds(StubPac, [1, 2, 0o215], 0, 2, [0]), {0: "code", 1: "code", 2: "data"})
+# the same word as a jump target stays code (a call that returns, then a loop back to it)
+check("pool word after a call, jumped to", dc.code_kinds(StubPac, [1, 2, 0o215, 4], 0, 3, [0, 3]),
+      {0: "code", 1: "code", 2: "code", 3: "code"})
+dc.DR = StubDR
+
+
 # a routine called through a pool word whose value has no symbol-list name gets a made name R<octal>; a value also
 # read as data, or one with a name, does not
 class StubDR2:
@@ -206,6 +242,18 @@ check("literal holes", dc.literal_holes(None, {0o105: 0o100004, 0o106: 0o100004,
                                          {0o105: "JPL    I     (GET0", 0o106: "LDA    I     (TWO", 0o107: "JMP    I     (RET"},
                                          {"GET0": {0o4711}, "TWO": {1, 2}, "RET": {0o5000}}),
       {0o111: 0o4711, 0o113: 0o5000})
+# round 18: a direct read of a literal our mac leaves out (LDA (NAME, the literal is NAME's address) is filled the same way
+class StubDirect:
+    @staticmethod
+    def decode(_p, w):
+        return ("x", ("prel", w & 0o377, False, "LDA")) if w & 0o40000 else ("y", None)
+
+
+dc.DR = StubDirect
+check("literal holes, direct read", dc.literal_holes(None, {0o105: 0o40004, 0o106: 1}, 0o105, 0o111,
+                                                     {0o105: "LDA           (MILLF"}, {"MILLF": {0o3412}}),
+      {0o111: 0o3412})
+dc.DR = StubPrel
 
 # round 16: one datafield kind per routine. The training routines whose B fields cover all of a routine's B offsets
 # must all give the same names; none, or two that differ, name nothing
@@ -214,6 +262,26 @@ fams = [{0o177767: "ECHOTAB", 0o177766: "DFLAG", 3: "HDEV"}, {0o177767: "ECHOTAB
 check("family names", [dc.family_names([0o177767, 0o177766], fams), dc.family_names([3], fams),
                        dc.family_names([0o177766], fams), dc.family_names([0o777], fams)],
       [{("B", 0o177766): "DFLAG", ("B", 0o177767): "ECHOTAB"}, {}, {}, {}])
+# round 18: the datafield B points to, from the words that load B. XSGRT=:B is LDA (4530, COPY SA DB; X:=FOO:=:B is
+# LDX I (FOO, SWAP SB DX; T:=DEDFA:=:B reads a field of the old B. The entry's B and B at a jump target (word 3, the
+# JMP at 10 goes there) are unknown
+TXT = {1: ("LDA *+20", ("prel", 0o20, False, "LDA")), 2: ("COPY SA DB", None), 3: ("LDA 5,B", None),
+       4: ("LDX I *+20", ("prel", 0o20, True, "LDX")), 5: ("SWAP SB DX", None), 6: ("STA -11,B", None),
+       7: ("LDT 3,B", None), 8: ("SWAP SB DT", None), 9: ("LDA ,B", None), 10: ("JMP *-7", ("prel", -7, False, "JMP")),
+       11: ("LDX 4,B", None), 12: ("LDA 2,X", None)}
+uses = dc.b_uses(lambda w: TXT[w], {k: k for k in range(1, 13)} | {0o21: 0o4530, 0o24: 0o1234},
+                 set(range(1, 13)), {0o21})
+F3 = ("F", ("G", 0o1234), 3)
+check("B loads", uses, [(3, "B", None, 5), (6, "B", ("G", 0o1234), 0o177767), (7, "B", ("G", 0o1234), 3),
+                        (9, "B", F3, 0), (11, "B", F3, 4), (12, "X", ("F", F3, 4), 2)])
+check("B load names", dc.bkey_names([(1, "B", ("V", 1), 5), (2, "B", ("V", 1), 5), (3, "B", None, 6),
+                                     (4, "B", ("G", 2), 7), (5, "B", ("G", 3), 7), (6, "X", ("G", 2), 7)],
+                                    {("B", ("V", 1), 5): {"HDEV": 3}, ("B", ("G", 2), 7): {"A1": 1},
+                                     ("B", ("G", 3), 7): {"A2": 1}, ("B", ("V", 1), 6): {"X": 1},
+                                     ("X", ("G", 2), 7): {"TINFO": 2}}),
+      {("B", 5): "HDEV", ("X", 7): "TINFO"})
+check("B load fields", dict(dc.bkey_fields([(1, "B", ("V", 1), 5), (2, "B", None, 5)], {1: "HDEV", 2: "PORTN"})),
+      {("B", ("V", 1), 5): {"HDEV": 1}})
 check("bare DISP offsets", dc.bare_disp_offsets("DISP 177767; INTEGER DM11; PSID\nDISP 5; INTEGER D5; PSID\nA:=DM11+X.D5\n"),
       [0o177767])
 # round 17: in the side files an address row holds only lines whose own first word it is; a line with no word stands on

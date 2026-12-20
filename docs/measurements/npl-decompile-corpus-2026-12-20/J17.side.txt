@@ -1,609 +1,740 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === M8OTE  (source lines with no words: 6)
-               SUBR M8OTERM,M8OINDV                               | 
-               DISP -1; INTEGER MN1; PSID                         | 
-000035 000377  INTEGER K377:=377,CBHOLD=?                         | 
-000036 146101  M8OTERM: 0=:D; IF CFREE-10<0 GO WDX                | =0
-000037 044420                                                     | 20
-000040 172770                                                     | *AAA -10
-000041 141005                                                     | *SKP DA GRE
-000042 125157                                                     | GO LREG
-000043 000162  M88FELLS: 0=:CBHOLD                                | INTEGER L225
-000044 050414  T:=BUFST; X:=FYLLE; IF X NBIT "0" GO EVEN          | =14
-000045 054421                                                     | =21
-000046 175207                                                     | IF X BIT 0 THEN
-000047 124157                                                     | 
-000050 153615  *IRR ALEVB DA                                      | *IRR ALEVB DP
-000051 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | *SHA ZIN SHR 10
-000052 131126                                                     | IF A><0 THEN
-000053 142600                                                     | *SBYT
-000054 040151  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000055 146201                                                     | *RADD CM1 DD
-000056 173401                                                     | X+1
-000057 044415                                                     | 15
-000060 140075                                                     | *SKP SX DA EQL
-000061 124002                                                     | ELSE
-000062 146107                                                     | =0
-000063 153615  *IRR ALEVB DA                                      | L63: *IRR ALEVB DP
-000064 070351  IF A/\K377=0 GO OKRET; *SBYT                       | IF A/\377=0 GO L200
-000065 131113                                                     | 
-000066 142600                                                     | *SBYT
-000067 040136  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000070 146201                                                     | *RADD CM1 DD
-000071 173401                                                     | X+1
-000072 044415                                                     | 15
-000073 140075                                                     | *SKP SX DA EQL
-000074 124002                                                     | ELSE
-000075 146107                                                     | =0
-000076 153611  *IRR ALEVB DD                                      | L76: *IRR ALEVB DP
-000077 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | *SHA ZIN SHR 10
-000100 131100                                                     | IF A><0 THEN
-000101 142600                                                     | *SBYT
-000102 040123  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000103 146201                                                     | *RADD CM1 DD
-000104 173401                                                     | X+1
-000105 044415                                                     | 15
-000106 140075                                                     | *SKP SX DA EQL
-000107 124002                                                     | ELSE
-000110 146107                                                     | =0
-000111 153611  *IRR ALEVB DD                                      | L111: *IRR ALEVB DP
-000112 070323  IF A/\K377=0 GO OKRET; *SBYT                       | IF A/\377=0 GO L200
-000113 131065                                                     | 
-000114 142600                                                     | *SBYT
-000115 040110  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000116 146201                                                     | *RADD CM1 DD
-000117 173401                                                     | X+1
-000120 044415                                                     | 15
-000121 140075                                                     | *SKP SX DA EQL
-000122 124002                                                     | ELSE
-000123 146107                                                     | =0
-000124 153614  *IRR ALEVB DL                                      | L124: *IRR ALEVB DP
-000125 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | *SHA ZIN SHR 10
-000126 131052                                                     | IF A><0 THEN
-000127 142600                                                     | *SBYT
-000130 040075  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000131 146201                                                     | *RADD CM1 DD
-000132 173401                                                     | X+1
-000133 044415                                                     | 15
-000134 140075                                                     | *SKP SX DA EQL
-000135 124002                                                     | ELSE
-000136 146107                                                     | =0
-000137 153614  *IRR ALEVB DL                                      | L137: *IRR ALEVB DP
-000140 070275  IF A/\K377=0 GO OKRET; *SBYT                       | IF A/\377=0 GO L200
-000141 131037                                                     | 
-000142 142600                                                     | *SBYT
-000143 040062  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000144 146201                                                     | *RADD CM1 DD
-000145 173401                                                     | X+1
-000146 044415                                                     | 15
-000147 140075                                                     | *SKP SX DA EQL
-000150 124002                                                     | ELSE
-000151 146107                                                     | =0
-000152 153617  *IRR ALEVB DX                                      | L152: *IRR ALEVB DP
-000153 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | *SHA ZIN SHR 10
-000154 131024                                                     | IF A><0 THEN
-000155 142600                                                     | *SBYT
-000156 040047  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000157 146201                                                     | *RADD CM1 DD
-000160 173401                                                     | X+1
-000161 044415                                                     | 15
-000162 140075                                                     | *SKP SX DA EQL
-000163 124002                                                     | ELSE
-000164 146107                                                     | =0
-000165 153617  *IRR ALEVB DX                                      | L165: *IRR ALEVB DP
-000166 070247  IF A/\K377=0 GO OKRET; *SBYT                       | IF A/\377=0 GO L200
-000167 131011                                                     | 
-000170 142600                                                     | *SBYT
-000171 040034  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *2BANK
-000172 146201                                                     | *RADD CM1 DD
-000173 173401                                                     | X+1
-000174 044415                                                     | 15
-000175 140075                                                     | *SKP SX DA EQL
-000176 124002                                                     | ELSE
-000177 146107                                                     | =0
-000200 014421  OKRET: X=:FYLLE; CFREE+D=:CFREE; BHOLD+CBHOLD=:BHO | L200: X=:21
-000201 044420                                                     | 20
-000202 146015                                                     | A+D
-000203 004420                                                     | A=:20
-000204 044416                                                     | 16
-000205 060020                                                     | *ADD *+20
-000206 004416                                                     | A=:16
-000207 153616  GORET: *IRR ALEVB DT; IOF                          | L207: *IRR ALEVB DP
-000210 150401                                                     | *IOF
-000211 171177  IF A>177 AND A<300 GO FAR RETINDV                  | =177
-000212 143056                                                     | *SKP SA DT LST
-000213 124004                                                     | ELSE
-000214 050006                                                     | ="CERNCODE"
-000215 141065                                                     | *SKP ST DA GRE
-000216 125005                                                     | GO LREG
-000217 135410  CALL STDEV; GO MOURET                              | L217: CALL STDEV
-000220 125004                                                     | GO MOURE
-000222 000300  *)FILL                                             | INTEGER L122
-000225 000000  INTEGER CBHOLD                                     | INTEGER L225
-000226 146175  EVEN: A:=X SHZ -1+T=:X; MAX SHZ -1+T=:L            | L226: =X SHZ -1
-000227 156577                                                     | 
-000230 146065                                                     | *RADD ST DA
-000231 146157                                                     | =A
-000232 044415                                                     | =15 SHZ -1
-000233 156577                                                     | 
-000234 146065                                                     | *RADD ST DA
-000235 146154                                                     | A=:L
-000236 153615  *IRR ALEVB DA                                      | *IRR ALEVB DP
-000237 146101  D:=0; AD SHZ -10; IF A=0 GO GORET; IF D=0 GO L1    | =0
-000240 156770                                                     | AD SHZ -10
-000241 131346                                                     | IF A><0 THEN
-000242 142001                                                     | IF D><0 THEN
-000243 124072                                                     | 
-000244 153615  *IRR ALEVB DA                                      | *IRR ALEVB DP
-000245 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI                 | *STA ,X
-000246 173401                                                     | X+1
-000247 140047                                                     | *SKP SL DX EQL
-000250 124002                                                     | ELSE
-000251 054414                                                     | =14
-000252 153611  *IRR ALEVB DD                                      | L252: *IRR ALEVB DP
-000253 146101  D:=0; AD SHZ -10; IF A=0 GO L2; IF D=0 GO L3       | =0
-000254 156770                                                     | AD SHZ -10
-000255 131072                                                     | IF A><0 THEN
-000256 142001                                                     | IF D><0 THEN
-000257 124077                                                     | 
-000260 153611  *IRR ALEVB DD                                      | *IRR ALEVB DP
-000261 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI                 | *STA ,X
-000262 173401                                                     | X+1
-000263 140047                                                     | *SKP SL DX EQL
-000264 124002                                                     | ELSE
-000265 054414                                                     | =14
-000266 153614  *IRR ALEVB DL                                      | L266: *IRR ALEVB DP
-000267 146101  D:=0; AD SHZ -10; IF A=0 GO L4; IF D=0 GO L5       | =0
-000270 156770                                                     | AD SHZ -10
-000271 131077                                                     | IF A><0 THEN
-000272 142001                                                     | IF D><0 THEN
-000273 124104                                                     | 
-000274 153614  *IRR ALEVB DL                                      | *IRR ALEVB DP
-000275 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI                 | *STA ,X
-000276 173401                                                     | X+1
-000277 140047                                                     | *SKP SL DX EQL
-000300 124002                                                     | ELSE
-000301 054414                                                     | =14
-000302 153617  *IRR ALEVB DX                                      | L302: *IRR ALEVB DP
-000303 146101  D:=0; AD SHZ -10; IF A=0 GO L6; IF D=0 GO L7       | =0
-000304 156770                                                     | AD SHZ -10
-000305 131104                                                     | IF A><0 THEN
-000306 142001                                                     | IF D><0 THEN
-000307 124111                                                     | 
-000310 153617  *IRR ALEVB DX                                      | *IRR ALEVB DP
-000311 006000  A=:X.S0; A:=X-BUFST SHZ 1+1=:X; T:=10              | *STA ,X
-000312 146175                                                     | *COPY SX DA
-000313 064414                                                     | *SUB 14,B
-000314 156401                                                     | *SHA ZIN 1
-000315 172401                                                     | *AAA 1
-000316 146157                                                     | =A
-000317 171010                                                     | =10
-000320 044416  FELLS: BHOLD+T=:BHOLD; CFREE-T=:CFREE              | L320: 16
-000321 146065                                                     | *RADD ST DA
-000322 004416                                                     | A=:16
-000323 044420                                                     | 20
-000324 146665                                                     | *RSUB ST DA
-000325 004420                                                     | A=:20
-000326 173401  IF X+1=MAX THEN X:=0 FI; X=:FYLLE                  | X+1
-000327 050415                                                     | =15
-000330 140067                                                     | *SKP ST DX EQL
-000331 124002                                                     | ELSE
-000332 146107                                                     | =0
-000333 014421                                                     | L333: X=:21
-000334 124253  GO GORET                                           | ELSE
-000335 146156  L1: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | L335: A=:T
-000336 146175                                                     | *COPY SX DA
-000337 064414                                                     | *SUB 14,B
-000340 156401                                                     | *SHA ZIN 1
-000341 146157                                                     | =A
-000342 146165                                                     | =T
-000343 050414                                                     | =14
-000344 142600                                                     | *SBYT
-000345 171001  T:=1; GO FELLS                                     | =1; GO OUT
-000346 124352                                                     | 
-000347 146175  L2: A:=X-BUFST SHZ 1-1=:X; T:=2; GO FELLS          | L347: *COPY SX DA
-000350 064414                                                     | *SUB 14,B
-000351 156401                                                     | *SHA ZIN 1
-000352 172777                                                     | *AAA -1
-000353 146157                                                     | =A
-000354 171002                                                     | =2; GO OUT
-000355 124343                                                     | 
-000356 146156  L3: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | L356: A=:T
-000357 146175                                                     | *COPY SX DA
-000360 064414                                                     | *SUB 14,B
-000361 156401                                                     | *SHA ZIN 1
-000362 146157                                                     | =A
-000363 146165                                                     | =T
-000364 050414                                                     | =14
-000365 142600                                                     | *SBYT
-000366 171003  T:=3; GO FELLS                                     | =3; GO OUT
-000367 124331                                                     | 
-000370 146175  L4: A:=X-BUFST SHZ 1-1=:X; T:=4; GO FELLS          | L370: *COPY SX DA
-000371 064414                                                     | *SUB 14,B
-000372 156401                                                     | *SHA ZIN 1
-000373 172777                                                     | *AAA -1
-000374 146157                                                     | =A
-000375 171004                                                     | =4; GO OUT
-000376 124322                                                     | 
-000377 146156  L5: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | L377: A=:T
-000400 146175                                                     | *COPY SX DA
-000401 064414                                                     | *SUB 14,B
-000402 156401                                                     | *SHA ZIN 1
-000403 146157                                                     | =A
-000404 146165                                                     | =T
-000405 050414                                                     | =14
-000406 142600                                                     | *SBYT
-000407 171005  T:=5; GO FELLS                                     | =5; GO OUT
-000410 124310                                                     | 
-000411 146175  L6: A:=X-BUFST SHZ 1-1=:X; T:=6; GO FELLS          | L411: *COPY SX DA
-000412 064414                                                     | *SUB 14,B
-000413 156401                                                     | *SHA ZIN 1
-000414 172777                                                     | *AAA -1
-000415 146157                                                     | =A
-000416 171006                                                     | =6; GO OUT
-000417 124301                                                     | 
-000420 146156  L7: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | L420: A=:T
-000421 146175                                                     | *COPY SX DA
-000422 064414                                                     | *SUB 14,B
-000423 156401                                                     | *SHA ZIN 1
-000424 146157                                                     | =A
-000425 146165                                                     | =T
-000426 050414                                                     | =14
-000427 142600                                                     | *SBYT
-000430 171007  T:=7; GO FELLS                                     | =7; GO OUT
-000431 124267                                                     | 
-               *)FILL                                             | 
-000432 044407  M8OINDV: IF "IOTRANS"><"IPTCH" GO M88IWORD         | 7
-000433 050125                                                     | IF A=45164 THEN
-000434 140065                                                     | 
-000435 124027                                                     | 
-000436 044412  DFOPP=:B; 0=:D                                     | 12
-000437 146153                                                     | A=:B
-000440 146101                                                     | =0
-000441 044420  IF CFREE-10<0 THEN                                 | 20
-000442 172770                                                     | *AAA -10
-000443 130004                                                     | IF A<0 THEN
-000444 044412  NOSPACE: DFOPP=:B; GO WDX                          | L444: 12
-000445 146153                                                     | A=:B
-000446 125113                                                     | GO 43
-000447 125113  FI; GO FAR M88FELLS                                | L447: GO 21
+               SUBR M8OTERM,M8OINDV                               | SUBR M8OTE,M8OIN
+               DISP -1; INTEGER MN1; PSID                         | INTEGER L1=?
+                                                                  | DISP 20; INTEGER D20; PSID
+                                                                  | DISP 14; INTEGER D14; PSID
+                                                                  | DISP 21; INTEGER D21; PSID
+                                                                  | DISP 15; INTEGER D15; PSID
+                                                                  | DISP 16; INTEGER D16; PSID
+                                                                  | DISP 0; INTEGER D0; PSID
+                                                                  | DISP 7; INTEGER D7; PSID
+                                                                  | DISP 12; INTEGER D12; PSID
+                                                                  | DISP 177777; INTEGER DM1; PSID
+001143 000377  INTEGER K377:=377,CBHOLD=?                         | INTEGER L1:=377
+                                                                  | M8OTE:
+001144 146101  M8OTERM: 0=:D; IF CFREE-10<0 GO WDX                | D:=0
+001145 044420                                                     | A:=D20-10
+001146 172770                                                     | 
+001147 141005                                                     | *SKP DA GRE
+001150 125157                                                     | *JMP I L15
+001151 000162  M88FELLS: 0=:CBHOLD                                | *STZ L21
+001152 050414  T:=BUFST; X:=FYLLE; IF X NBIT "0" GO EVEN          | T:=D14
+001153 054421                                                     | IF X:=D21 BIT 0 THEN
+001154 175207                                                     | 
+001155 124157                                                     | 
+001156 153615  *IRR ALEVB DA                                      | *IRR 15
+001157 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | A SHZ -10
+001160 131126                                                     | IF A><0 THEN
+001161 142600                                                     | *SBYT
+001162 040151  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001163 146201                                                     | D-1
+001164 173401                                                     | X+1
+001165 044415                                                     | IF A:=D15=X THEN
+001166 140075                                                     | 
+001167 124002                                                     | 
+001170 146107                                                     | X:=0
+                                                                  | FI
+001171 153615  *IRR ALEVB DA                                      | *IRR 15
+001172 070351  IF A/\K377=0 GO OKRET; *SBYT                       | A/\L1
+001173 131113                                                     | IF A><0 THEN
+001174 142600                                                     | *SBYT
+001175 040136  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001176 146201                                                     | D-1
+001177 173401                                                     | X+1
+001200 044415                                                     | IF A:=D15=X THEN
+001201 140075                                                     | 
+001202 124002                                                     | 
+001203 146107                                                     | X:=0
+                                                                  | FI
+001204 153611  *IRR ALEVB DD                                      | *IRR 11
+001205 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | A SHZ -10
+001206 131100                                                     | IF A><0 THEN
+001207 142600                                                     | *SBYT
+001210 040123  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001211 146201                                                     | D-1
+001212 173401                                                     | X+1
+001213 044415                                                     | IF A:=D15=X THEN
+001214 140075                                                     | 
+001215 124002                                                     | 
+001216 146107                                                     | X:=0
+                                                                  | FI
+001217 153611  *IRR ALEVB DD                                      | *IRR 11
+001220 070323  IF A/\K377=0 GO OKRET; *SBYT                       | A/\L1
+001221 131065                                                     | IF A><0 THEN
+001222 142600                                                     | *SBYT
+001223 040110  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001224 146201                                                     | D-1
+001225 173401                                                     | X+1
+001226 044415                                                     | A:=D15
+001227 140075                                                     | *SKP SX DA EQL
+                                                                  | L5:
+001230 124002                                                     | GO L6
+001231 146107                                                     | X:=0
+                                                                  | L6:
+001232 153614  *IRR ALEVB DL                                      | *IRR 14
+001233 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | A SHZ -10
+001234 131052                                                     | IF A><0 THEN
+001235 142600                                                     | *SBYT
+001236 040075  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001237 146201                                                     | D-1
+001240 173401                                                     | X+1
+001241 044415                                                     | IF A:=D15=X THEN
+001242 140075                                                     | 
+001243 124002                                                     | 
+001244 146107                                                     | X:=0
+                                                                  | FI
+001245 153614  *IRR ALEVB DL                                      | *IRR 14
+001246 070275  IF A/\K377=0 GO OKRET; *SBYT                       | A/\L1
+001247 131037                                                     | IF A><0 THEN
+001250 142600                                                     | *SBYT
+001251 040062  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001252 146201                                                     | D-1
+001253 173401                                                     | X+1
+001254 044415                                                     | IF A:=D15=X THEN
+001255 140075                                                     | 
+001256 124002                                                     | 
+001257 146107                                                     | X:=0
+                                                                  | FI
+001260 153617  *IRR ALEVB DX                                      | *IRR 17
+001261 156570  IF A SHZ -10=0 GO OKRET; *SBYT                     | A SHZ -10
+001262 131024                                                     | IF A><0 THEN
+001263 142600                                                     | *SBYT
+001264 040047  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001265 146201                                                     | D-1
+001266 173401                                                     | X+1
+001267 044415                                                     | IF A:=D15=X THEN
+001270 140075                                                     | 
+001271 124002                                                     | 
+001272 146107                                                     | X:=0
+                                                                  | FI
+001273 153617  *IRR ALEVB DX                                      | *IRR 17
+001274 070247  IF A/\K377=0 GO OKRET; *SBYT                       | A/\L1
+001275 131011                                                     | IF A><0 THEN
+001276 142600                                                     | *SBYT
+001277 040034  MIN CBHOLD; D-1; X+1; IF MAX=X THEN X:=0 FI        | *MIN L21
+001300 146201                                                     | D-1
+001301 173401                                                     | X+1
+001302 044415                                                     | IF A:=D15=X THEN
+001303 140075                                                     | 
+001304 124002                                                     | 
+001305 146107                                                     | X:=0
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+001306 014421  OKRET: X=:FYLLE; CFREE+D=:CFREE; BHOLD+CBHOLD=:BHO | X=:D21
+001307 044420                                                     | A:=D20+D=:D20:=D16
+001310 146015                                                     | 
+001311 004420                                                     | 
+001312 044416                                                     | 
+001313 060020                                                     | *ADD L21
+001314 004416                                                     | A=:D16
+                                                                  | L13:
+001315 153616  GORET: *IRR ALEVB DT; IOF                          | *IRR 16
+001316 150401                                                     | *IOF
+001317 171177  IF A>177 AND A<300 GO FAR RETINDV                  | T:=177
+001320 143056                                                     | IF T<A THEN
+001321 124004                                                     | 
+001322 050006                                                     | *LDT L16
+001323 141065                                                     | *SKP ST DA GRE
+001324 125005                                                     | *JMP I L17
+                                                                  | FI
+001325 135410  CALL STDEV; GO MOURET                              | *JPL I 10,B
+001326 125004                                                     | *JMP I L20
+                                                                  | L15:
+001327 033263  *)FILL                                             | *STF I -115,X
+                                                                  | L16:
+001330 000300                                                     | *STZ L5
+                                                                  | L17:
+001331 034140                                                     | *LDF L33
+                                                                  | L21:
+001333 000000  INTEGER CBHOLD                                     | *STZ L21
+                                                                  | FI
+001334 146175  EVEN: A:=X SHZ -1+T=:X; MAX SHZ -1+T=:L            | A:=X SHZ -1+T
+001335 156577                                                     | 
+001336 146065                                                     | 
+001337 146157                                                     | A=:X:=D15 SHZ -1+T=:L
+001340 044415                                                     | 
+001341 156577                                                     | 
+001342 146065                                                     | 
+001343 146154                                                     | 
+001344 153615  *IRR ALEVB DA                                      | *IRR 15
+001345 146101  D:=0; AD SHZ -10; IF A=0 GO GORET; IF D=0 GO L1    | D:=0
+001346 156770                                                     | AD SHZ -10
+001347 131346                                                     | IF A=0 GO L13
+001350 142001                                                     | IF D><0 THEN
+001351 124072                                                     | 
+001352 153615  *IRR ALEVB DA                                      | *IRR 15
+001353 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI                 | A=:X.D0
+001354 173401                                                     | X+1
+001355 140047                                                     | IF X=L THEN
+001356 124002                                                     | 
+001357 054414                                                     | X:=D14
+                                                                  | FI
+001360 153611  *IRR ALEVB DD                                      | *IRR 11
+001361 146101  D:=0; AD SHZ -10; IF A=0 GO L2; IF D=0 GO L3       | D:=0
+001362 156770                                                     | AD SHZ -10
+001363 131072                                                     | IF A=0 GO L31
+001364 142001                                                     | IF D=0 GO L32
+001365 124077                                                     | 
+001366 153611  *IRR ALEVB DD                                      | *IRR 11
+001367 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI                 | A=:X.D0
+001370 173401                                                     | X+1
+001371 140047                                                     | IF X=L THEN
+001372 124002                                                     | 
+001373 054414                                                     | X:=D14
+                                                                  | FI
+001374 153614  *IRR ALEVB DL                                      | *IRR 14
+001375 146101  D:=0; AD SHZ -10; IF A=0 GO L4; IF D=0 GO L5       | D:=0
+001376 156770                                                     | AD SHZ -10
+001377 131077                                                     | IF A=0 GO L34
+001400 142001                                                     | IF D=0 GO L35
+001401 124104                                                     | 
+001402 153614  *IRR ALEVB DL                                      | *IRR 14
+001403 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI                 | A=:X.D0
+001404 173401                                                     | X+1
+001405 140047                                                     | IF X=L THEN
+001406 124002                                                     | 
+001407 054414                                                     | X:=D14
+                                                                  | FI
+001410 153617  *IRR ALEVB DX                                      | *IRR 17
+001411 146101  D:=0; AD SHZ -10; IF A=0 GO L6; IF D=0 GO L7       | D:=0
+001412 156770                                                     | AD SHZ -10
+001413 131104                                                     | IF A=0 GO L36
+001414 142001                                                     | IF D=0 GO L37
+001415 124111                                                     | 
+001416 153617  *IRR ALEVB DX                                      | *IRR 17
+001417 006000  A=:X.S0; A:=X-BUFST SHZ 1+1=:X; T:=10              | A=:X.D0:=X-D14 SHZ 1+1
+001420 146175                                                     | 
+001421 064414                                                     | 
+001422 156401                                                     | 
+001423 172401                                                     | 
+001424 146157                                                     | X:=A
+001425 171010                                                     | T:=10
+                                                                  | L26:
+001426 044416  FELLS: BHOLD+T=:BHOLD; CFREE-T=:CFREE              | A:=D16+T=:D16:=D20-T=:D20
+001427 146065                                                     | 
+001430 004416                                                     | 
+001431 044420                                                     | 
+001432 146665                                                     | 
+001433 004420                                                     | 
+001434 173401  IF X+1=MAX THEN X:=0 FI; X=:FYLLE                  | X+1
+001435 050415                                                     | T:=D15
+001436 140067                                                     | IF X=T THEN
+001437 124002                                                     | 
+001440 146107                                                     | X:=0
+                                                                  | FI
+001441 014421                                                     | X=:D21; GO L13
+001442 124253  GO GORET                                           | 
+                                                                  | FI
+001443 146156  L1: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | A=:T:=X-D14 SHZ 1
+001444 146175                                                     | 
+001445 064414                                                     | 
+001446 156401                                                     | 
+001447 146157                                                     | A=:X:=T
+001450 146165                                                     | 
+001451 050414                                                     | T:=D14
+001452 142600                                                     | *SBYT
+001453 171001  T:=1; GO FELLS                                     | T:=1; GO L26
+001454 124352                                                     | 
+                                                                  | L31:
+001455 146175  L2: A:=X-BUFST SHZ 1-1=:X; T:=2; GO FELLS          | A:=X-D14 SHZ 1-1
+001456 064414                                                     | 
+001457 156401                                                     | 
+001460 172777                                                     | 
+001461 146157                                                     | X:=A
+001462 171002                                                     | T:=2; GO L26
+001463 124343                                                     | 
+                                                                  | L32:
+001464 146156  L3: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | A=:T:=X-D14 SHZ 1
+001465 146175                                                     | 
+001466 064414                                                     | 
+001467 156401                                                     | 
+001470 146157                                                     | X:=A
+                                                                  | L33:
+001471 146165                                                     | T=:A:=D14
+001472 050414                                                     | 
+001473 142600                                                     | *SBYT
+001474 171003  T:=3; GO FELLS                                     | T:=3; GO L26
+001475 124331                                                     | 
+                                                                  | L34:
+001476 146175  L4: A:=X-BUFST SHZ 1-1=:X; T:=4; GO FELLS          | A:=X-D14 SHZ 1-1
+001477 064414                                                     | 
+001500 156401                                                     | 
+001501 172777                                                     | 
+001502 146157                                                     | X:=A
+001503 171004                                                     | T:=4; GO L26
+001504 124322                                                     | 
+                                                                  | L35:
+001505 146156  L5: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | A=:T:=X-D14 SHZ 1
+001506 146175                                                     | 
+001507 064414                                                     | 
+001510 156401                                                     | 
+001511 146157                                                     | A=:X:=T
+001512 146165                                                     | 
+001513 050414                                                     | T:=D14
+001514 142600                                                     | *SBYT
+001515 171005  T:=5; GO FELLS                                     | T:=5; GO L26
+001516 124310                                                     | 
+                                                                  | L36:
+001517 146175  L6: A:=X-BUFST SHZ 1-1=:X; T:=6; GO FELLS          | A:=X-D14 SHZ 1-1
+001520 064414                                                     | 
+001521 156401                                                     | 
+001522 172777                                                     | 
+001523 146157                                                     | X:=A
+001524 171006                                                     | T:=6; GO L26
+001525 124301                                                     | 
+                                                                  | L37:
+001526 146156  L7: A=:T:=X-BUFST SHZ 1=:X:=T; T:=BUFST; *SBYT     | A=:T:=X-D14 SHZ 1
+001527 146175                                                     | 
+001530 064414                                                     | 
+001531 156401                                                     | 
+001532 146157                                                     | A=:X:=T
+001533 146165                                                     | 
+001534 050414                                                     | T:=D14
+001535 142600                                                     | *SBYT
+001536 171007  T:=7; GO FELLS                                     | T:=7; GO L26
+001537 124267                                                     | 
+               *)FILL                                             | M8OIN:
+001540 044407  M8OINDV: IF "IOTRANS"><"IPTCH" GO M88IWORD         | IF A:=D7=45164 THEN
+001541 050125                                                     | 
+001542 140065                                                     | 
+001543 124027                                                     | 
+001544 044412  DFOPP=:B; 0=:D                                     | A:=D12=:B
+001545 146153                                                     | 
+001546 146101                                                     | D:=0
+001547 044420  IF CFREE-10<0 THEN                                 | A:=D20-10
+001550 172770                                                     | 
+001551 130004                                                     | IF A<0 THEN
+                                                                  | L40:
+001552 044412  NOSPACE: DFOPP=:B; GO WDX                          | A:=D12=:B
+001553 146153                                                     | 
+001554 125113                                                     | *JMP I (33263
+                                                                  | FI
+001555 125113  FI; GO FAR M88FELLS                                | *JMP I (S1151
                @ELIB                                              | 
                @LIB CXCPU                                         | 
                M8IDRET:                                           | 
-000450 054421  RETINDV: IF X:=FYLLE=0 THEN X:=MAX FI; X-1; T:=BUF | IF X:=ACTRS=0 THEN
-000451 140007                                                     | 
-000452 124002                                                     | 
-000453 054415                                                     | =15
-000454 173777                                                     | L454: X+177777
-000455 050414                                                     | =14
-000456 142200                                                     | *LBYT
-000457 005104  INDRET: A=:CHARI; DFOPP=:B; CALL STDEV; GO MOURET  | L457: *2BANK
-000460 044412                                                     | 12
-000461 146153                                                     | A=:B
-000462 135410                                                     | CALL STDEV; GO FAR TMWT
-000463 125101                                                     | 
-000464 044412  M88IWORD: DFOPP=:B; CFREE=:D; IF A-4<0 GO NOSPACE  | L464: 12
-000465 146153                                                     | A=:B
-000466 044420                                                     | 20
-000467 146151                                                     | A=:D
-000470 172774                                                     | *AAA -4
-000471 130753                                                     | IF A>=0 THEN
-000472 044414  BUFST+FYLLE=:X; MAX+BUFST=:L; *IRR ALEVB DA        | 14
-000473 060421                                                     | *ADD 21,B
-000474 146157                                                     | =A
-000475 044415                                                     | 15
-000476 060414                                                     | *ADD 14,B
-000477 146154                                                     | A=:L
-000500 153615                                                     | *IRR ALEVB DP
-000501 131404  IF A=0 THEN DFOPP=:B; GO MOURET FI                 | IF A=0 THEN
-000502 044412                                                     | 12
-000503 146153                                                     | A=:B
-000504 125060                                                     | GO LREG
-000505 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI; D-1; MIN BHOLD | L505: *STA ,X
-000506 173401                                                     | X+1
-000507 140047                                                     | *SKP SL DX EQL
-000510 124002                                                     | ELSE
-000511 054414                                                     | =14
-000512 146201                                                     | L512: *RADD CM1 DD
-000513 040416                                                     | MIN "16"
-000514 153611                                                     | *IRR ALEVB DP
-000515 131030  IF A=0 GO NOMORE; A=:X.S0; IF X+1=L THEN X:=BUFST  | IF A><0 THEN
-000516 006000                                                     | *STA ,X
-000517 173401                                                     | X+1
-000520 140047                                                     | *SKP SL DX EQL
-000521 124002                                                     | ELSE
-000522 054414                                                     | =14
-000523 146201  D-1; MIN BHOLD; *IRR ALEVB DL                      | L523: *RADD CM1 DD
-000524 040416                                                     | MIN "16"
-000525 153614                                                     | *IRR ALEVB DP
-000526 131017  IF A=0 GO NOMORE; A=:X.S0; IF X+1=L THEN X:=BUFST  | IF A><0 THEN
-000527 006000                                                     | *STA ,X
-000530 173401                                                     | X+1
-000531 140047                                                     | *SKP SL DX EQL
-000532 124002                                                     | ELSE
-000533 054414                                                     | =14
-000534 146201  D-1; MIN BHOLD; *IRR ALEVB DX                      | L534: *RADD CM1 DD
-000535 040416                                                     | MIN "16"
-000536 153617                                                     | *IRR ALEVB DP
-000537 131006  IF A=0 GO NOMORE; A=:X.S0; IF X+1=L THEN X:=BUFST  | IF A><0 THEN
-000540 006000                                                     | *STA ,X
-000541 173401                                                     | X+1
-000542 140047                                                     | *SKP SL DX EQL
-000543 124002                                                     | ELSE
-000544 054414                                                     | =14
-000545 146175  NOMORE: A:=X-BUFST=:FYLLE; A:=D=:CFREE             | L545: *COPY SX DA
-000546 064414                                                     | *SUB 14,B
-000547 004421                                                     | A=:21:=D=:20
-000550 146115                                                     | 
-000551 004420                                                     | 
-000552 050414  IF X=BUFST THEN X:=L FI; X.MN1; GO INDRET          | =14
-000553 140067                                                     | *SKP ST DX EQL
-000554 124002                                                     | ELSE
-000555 146147                                                     | FI; X:=L
-000556 046377                                                     | L556: X.177777; GO L1
-000557 124300                                                     | 
-000560 045164  RBUS                                               | 
-000561 000043                                                     | 
-000562 000021                                                     | 
-=== NN310  (source lines with no words: 2)
+001556 054421  RETINDV: IF X:=FYLLE=0 THEN X:=MAX FI; X-1; T:=BUF | *54421
+001557 140007                                                     | *140007
+001560 124002                                                     | *124002
+001561 054415                                                     | *54415
+001562 173777                                                     | *173777
+001563 050414                                                     | *50414
+001564 142200                                                     | *142200
+                                                                  | L42:
+001565 005104  INDRET: A=:CHARI; DFOPP=:B; CALL STDEV; GO MOURET  | *STA I (21
+001566 044412                                                     | A:=D12=:B
+001567 146153                                                     | 
+001570 135410                                                     | *JPL I 10,B
+001571 125101                                                     | *JMP I (34140
+                                                                  | FI
+001572 044412  M88IWORD: DFOPP=:B; CFREE=:D; IF A-4<0 GO NOSPACE  | A:=D12=:B:=D20=:D-4
+001573 146153                                                     | 
+001574 044420                                                     | 
+001575 146151                                                     | 
+001576 172774                                                     | 
+001577 130753                                                     | IF A<0 GO L40
+001600 044414  BUFST+FYLLE=:X; MAX+BUFST=:L; *IRR ALEVB DA        | A:=D14+D21
+001601 060421                                                     | 
+001602 146157                                                     | A=:X:=D15+D14=:L
+001603 044415                                                     | 
+001604 060414                                                     | 
+001605 146154                                                     | 
+001606 153615                                                     | *IRR 15
+001607 131404  IF A=0 THEN DFOPP=:B; GO MOURET FI                 | IF A=0 THEN
+001610 044412                                                     | A:=D12=:B
+001611 146153                                                     | 
+001612 125060                                                     | *JMP I (34140
+                                                                  | FI
+001613 006000  A=:X.S0; IF X+1=L THEN X:=BUFST FI; D-1; MIN BHOLD | A=:X.D0
+001614 173401                                                     | X+1
+001615 140047                                                     | IF X=L THEN
+001616 124002                                                     | 
+001617 054414                                                     | X:=D14
+                                                                  | FI
+001620 146201                                                     | D-1
+001621 040416                                                     | MIN D16
+001622 153611                                                     | *IRR 11
+001623 131030  IF A=0 GO NOMORE; A=:X.S0; IF X+1=L THEN X:=BUFST  | IF A><0 THEN
+001624 006000                                                     | A=:X.D0
+001625 173401                                                     | X+1
+001626 140047                                                     | IF X=L THEN
+001627 124002                                                     | 
+001630 054414                                                     | X:=D14
+                                                                  | FI
+001631 146201  D-1; MIN BHOLD; *IRR ALEVB DL                      | D-1
+001632 040416                                                     | MIN D16
+001633 153614                                                     | *IRR 14
+001634 131017  IF A=0 GO NOMORE; A=:X.S0; IF X+1=L THEN X:=BUFST  | IF A><0 THEN
+001635 006000                                                     | A=:X.D0
+001636 173401                                                     | X+1
+001637 140047                                                     | IF X=L THEN
+001640 124002                                                     | 
+001641 054414                                                     | X:=D14
+                                                                  | FI
+001642 146201  D-1; MIN BHOLD; *IRR ALEVB DX                      | D-1
+001643 040416                                                     | MIN D16
+001644 153617                                                     | *IRR 17
+001645 131006  IF A=0 GO NOMORE; A=:X.S0; IF X+1=L THEN X:=BUFST  | IF A><0 THEN
+001646 006000                                                     | A=:X.D0
+001647 173401                                                     | X+1
+001650 140047                                                     | IF X=L THEN
+001651 124002                                                     | 
+001652 054414                                                     | X:=D14
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+001653 146175  NOMORE: A:=X-BUFST=:FYLLE; A:=D=:CFREE             | A:=X-D14=:D21:=D=:D20
+001654 064414                                                     | 
+001655 004421                                                     | 
+001656 146115                                                     | 
+001657 004420                                                     | 
+001660 050414  IF X=BUFST THEN X:=L FI; X.MN1; GO INDRET          | T:=D14
+001661 140067                                                     | IF X=T THEN
+001662 124002                                                     | 
+001663 146147                                                     | X:=L
+                                                                  | FI
+001664 046377                                                     | A:=X.DM1; GO L42
+001665 124300                                                     | 
+001666 045164  RBUS                                               | RBUS
+001667 033263                                                     | 
+001670 001151                                                     | 
+001671 000021                                                     | 
+001672 034140                                                     | 
+                                                                  | L20:
+                                                                  | *SUB I ,B ,X 162
+=== NN310  (source lines with no words: 1)
                SUBR NN310                                         | SUBR NN310
                                                                   | INTEGER L1=?,L2=?
                                                                   | DISP 177766; INTEGER DM12; PSID
-000651 000000  INTEGER CCHAR,BR310                                | INTEGER L1:=0
-000652 000000                                                     | INTEGER L2:=0
+001757 000000  INTEGER CCHAR,BR310                                | INTEGER L1:=0
+001760 000000                                                     | INTEGER L2:=0
                                                                   | L3:
-000653 044766  BRCNN: IF DFLAG BIT 5SPEC THEN 1=:BR310; EXIT FI;  | IF DM12 BIT 2 THEN
-000654 175225                                                     | 
-000655 124004                                                     | 
-000656 170401                                                     | A:=1=:L2
-000657 004373                                                     | 
-000660 146142                                                     | EXIT
+001761 044766  BRCNN: IF DFLAG BIT 5SPEC THEN 1=:BR310; EXIT FI;  | IF DM12 BIT 2 THEN
+001762 175225                                                     | 
+001763 124004                                                     | 
+001764 170401                                                     | A:=1=:L2
+001765 004373                                                     | 
+001766 146142                                                     | EXIT
                                                                   | FI
-000661 146542                                                     | EXITA
+001767 146542                                                     | EXITA
                                                                   | NN310:
-000662 000370  NN310: 0=:BR310; *POF                              | 0=:L2
-000663 150404                                                     | *POF
-000664 135407  CALL IOTRANS; GO WDX; A SHZ 10=:CCHAR; *IRW ALEVB  | *JPL I 7,B
-000665 125101                                                     | *JMP I *+101
-000666 156410                                                     | A SHZ 10=:L1
-000667 004362                                                     | 
-000670 153415                                                     | *IRW 15
-000671 171401  X:=1; CALL BRCNN; GO GORET                         | X:=1
-000672 134361                                                     | *JPL L3
-000673 124065                                                     | GO L5
-000674 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DA;   | *JPL I 7,B
-000675 124063                                                     | GO L5
-000676 074353                                                     | A\/L1
-000677 153415                                                     | *IRW 15
-000700 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000701 134352                                                     | *JPL L3
-000702 124056                                                     | GO L5
-000703 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
-000704 124054                                                     | GO L5
-000705 156410                                                     | A SHZ 10=:L1
-000706 004343                                                     | 
-000707 153411                                                     | *IRW 11
-000710 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000711 134342                                                     | *JPL L3
-000712 124046                                                     | GO L5
-000713 135407  CALL IOTRANS; GO GORET; A \/CCHAR; *IRW ALEVB DD;  | *JPL I 7,B
-000714 124044                                                     | GO L5
-000715 074334                                                     | A\/L1
-000716 153411                                                     | *IRW 11
-000717 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000720 134333                                                     | *JPL L3
-000721 124037                                                     | GO L5
-000722 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
-000723 124035                                                     | GO L5
-000724 156410                                                     | A SHZ 10=:L1
-000725 004324                                                     | 
-000726 153414                                                     | *IRW 14
-000727 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000730 134323                                                     | *JPL L3
-000731 124027                                                     | GO L5
-000732 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DL;   | *JPL I 7,B
-000733 124025                                                     | GO L5
-000734 074315                                                     | A\/L1
-000735 153414                                                     | *IRW 14
-000736 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000737 134314                                                     | *JPL L3
-000740 124020                                                     | GO L5
-000741 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
-000742 124016                                                     | GO L5
-000743 156410                                                     | A SHZ 10=:L1
-000744 004305                                                     | 
-000745 153417                                                     | *IRW 17
-000746 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000747 134304                                                     | *JPL L3
-000750 124010                                                     | GO L5
-000751 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DX;   | *JPL I 7,B
-000752 124006                                                     | GO L5
-000753 074276                                                     | A\/L1
-000754 153417                                                     | *IRW 17
-000755 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000756 134275                                                     | *JPL L3
-000757 124001                                                     | GO L5
+001770 000370  NN310: 0=:BR310; *POF                              | 0=:L2
+001771 150404                                                     | *POF
+001772 135407  CALL IOTRANS; GO WDX; A SHZ 10=:CCHAR; *IRW ALEVB  | *JPL I 7,B
+001773 125101                                                     | *JMP I (33263
+001774 156410                                                     | A SHZ 10=:L1
+001775 004362                                                     | 
+001776 153415                                                     | *IRW 15
+001777 171401  X:=1; CALL BRCNN; GO GORET                         | X:=1
+002000 134361                                                     | *JPL L3
+002001 124065                                                     | GO L5
+002002 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DA;   | *JPL I 7,B
+002003 124063                                                     | GO L5
+002004 074353                                                     | A\/L1
+002005 153415                                                     | *IRW 15
+002006 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002007 134352                                                     | *JPL L3
+002010 124056                                                     | GO L5
+002011 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
+002012 124054                                                     | GO L5
+002013 156410                                                     | A SHZ 10=:L1
+002014 004343                                                     | 
+002015 153411                                                     | *IRW 11
+002016 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002017 134342                                                     | *JPL L3
+002020 124046                                                     | GO L5
+002021 135407  CALL IOTRANS; GO GORET; A \/CCHAR; *IRW ALEVB DD;  | *JPL I 7,B
+002022 124044                                                     | GO L5
+002023 074334                                                     | A\/L1
+002024 153411                                                     | *IRW 11
+002025 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002026 134333                                                     | *JPL L3
+002027 124037                                                     | GO L5
+002030 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
+002031 124035                                                     | GO L5
+002032 156410                                                     | A SHZ 10=:L1
+002033 004324                                                     | 
+002034 153414                                                     | *IRW 14
+002035 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002036 134323                                                     | *JPL L3
+002037 124027                                                     | GO L5
+002040 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DL;   | *JPL I 7,B
+002041 124025                                                     | GO L5
+002042 074315                                                     | A\/L1
+002043 153414                                                     | *IRW 14
+002044 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002045 134314                                                     | *JPL L3
+002046 124020                                                     | GO L5
+002047 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
+002050 124016                                                     | GO L5
+002051 156410                                                     | A SHZ 10=:L1
+002052 004305                                                     | 
+002053 153417                                                     | *IRW 17
+002054 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002055 134304                                                     | *JPL L3
+002056 124010                                                     | GO L5
+002057 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DX;   | *JPL I 7,B
+002060 124006                                                     | GO L5
+002061 074276                                                     | A\/L1
+002062 153417                                                     | *IRW 17
+002063 173401  X+1; CALL BRCNN; GO GORET                          | X+1
+002064 134275                                                     | *JPL L3
+002065 124001                                                     | GO L5
                                                                   | L5:
-000760 146175  GORET: A:=X; IF X:=BR310><0 THEN A BONE 17 FI; *IR | A:=X
-000761 054271                                                     | IF X:=L2><0 THEN
-000762 133002                                                     | 
-000763 174375                                                     | A BONE 17
+002066 146175  GORET: A:=X; IF X:=BR310><0 THEN A BONE 17 FI; *IR | A:=X
+002067 054271                                                     | IF X:=L2><0 THEN
+002070 133002                                                     | 
+002071 174375                                                     | A BONE 17
                                                                   | FI
-000764 153416                                                     | *IRW 16
-000765 125002  GO MOURET                                          | *JMP I *+2
-               RBUS                                               | RBUS
+002072 153416                                                     | *IRW 16
+002073 125002  GO MOURET                                          | *JMP I (34140
+002074 033263  RBUS                                               | RBUS
+002075 034140                                                     | 
 === HDLC  (source lines with no words: 6)
-               SUBR HDLC,ACT12,ACT13,IMHDLC                       | 
-               DISP -1; INTEGER BCOMT; PSID                       | 
-001076 000000  INTEGER MESSM:=0                                   | INTEGER L1076
-001077 146145  HDLC: A:=L=:"RSRET"                                | =L=:"57"
-001100 004457                                                     | 
-001101 044440  IF HINIF >< -1 THEN                                | IF 40 >< -1 THEN
-001102 171377                                                     | 
-001103 142065                                                     | 
-001104 124020                                                     | 
-001105 044441  MASTB =: XXSBK                                     | 41=:NOCHAR
-001106 005153                                                     | 
-001107 044415  MAX -1 SHZ -1 + BUFST =: D; A:=BUFST               | 15 -1 SHZ -1 + 14 =: D
-001110 172777                                                     | 
-001111 156577                                                     | 
-001112 060414                                                     | 
-001113 146151                                                     | 
-001114 044414                                                     | 14
-001115 146137  X:=B; T:=MASTB; *AAX XBBNK                         | =B; T:=41; *AAX 42
-001116 050441                                                     | 
-001117 173442                                                     | 
-001120 135142  CALL ZBINI; CALL PZCRA; -1=:HINIF                  | CALL XPUT
-001121 135142                                                     | CALL LOWACT500; 177777=:40
-001122 170777                                                     | 
-001123 004440                                                     | 
-               FI                                                 | 
-001124 045140  IF DDD0 = FSEND THEN                               | L1124: IF 5HIFLAG=0 THEN
-001125 171000                                                     | 
-001126 140065                                                     | 
-001127 124064                                                     | 
-001130 170436  IF DDD3 < 0 THEN T:=EMSGS; GO RSRET FI             | 36
-001131 130003                                                     | IF A<0 THEN
-001132 171373                                                     | =177773; GO RSRET
-001133 125457                                                     | 
-001134 171037  IF A > DDD4 THEN T:=EMAXS; GO RSRET FI             | L1134: IF A > 37 THEN T:=177771; GO RSRET FI
-001135 143056                                                     | 
-001136 124003                                                     | 
-001137 171371                                                     | 
-001140 125457                                                     | 
-001141 171442  X:="XBBNK"+B; "BHEAD+BHEAD"+DDD4; CALL ZBGET; CALL | L1141: ="42"+B; "BHEAD+BHEAD"+37; CALL ZBGET; CALL ZCRAS
-001142 146037                                                     | 
-001143 170412                                                     | 
-001144 172437                                                     | 
-001145 135120                                                     | 
-001146 135120                                                     | 
-001147 131403  IF A = 0 THEN T:=ENBUF; GO RSRET FI                | IF A = 0 THEN T:=177774; GO RSRET FI
-001150 171374                                                     | 
-001151 125457                                                     | 
-001152 005115  A=:RSCUR=:X                                        | L1152: A=:RSCUR=:X
-001153 146157                                                     | 
-001154 044322  IF MESSM + 1 < 0 THEN 1=:MESSM FI                  | IF L1076 + 1 < 0 THEN 1=:L1076 FI
-001155 172401                                                     | 
-001156 130003                                                     | 
-001157 170401                                                     | 
-001160 004316                                                     | 
-001161 004315  A=:MESSM=:MESSID; T:=MASTB; * BBID@3 STATX         | L1161: A=:L1076=:MESSID; T:=41; * BBID@3 STATX
-001162 005106                                                     | 
-001163 050441                                                     | 
-001164 000000                                                     | 
-001165 170437  DDD4; * BMBYT@3 STATX                              | 37; *MICFU@3 STATX
-001166 000000                                                     | 
-001167 170436  DDD3; * BBYTC@3 STATX                              | 36; *MICFU@3 STATX
-001170 000000                                                     | 
-001171 044100  "OCHAIN"; *XCAHI@3 STATX                           | L1271; *STATX
-001172 000000                                                     | 
-001173 170435  DDD2=:XXUBF; T:=DDD3=:D; X+BHEAD=:XXSBF; *AAB XXUB | ELSE
-001174 005076                                                     | 
-001175 171036                                                     | =36
-001176 146161                                                     | *COPY ST DD
-001177 173405                                                     | X + 5 =: OMSG
-001200 015073                                                     | 
-001201 172027                                                     | B+27
-001202 135072  CALL Z0PHY; * AAB -XXUBF; IOF                      | CALL Z0PHY
-001203 172351                                                     | B+177751
-001204 150401                                                     | *IOF
-001205 055062  X:=RSCUR; CALL ICHAIN; *ION                        | =RSCUR; CALL ICHAIN; *ION
-001206 135067                                                     | 
-001207 150402                                                     | 
-001210 135410  CALL STDEV                                         | CALL STDEV
-001211 146106  0=:T; GO RSRET;                                    | 0=:T; GO RSRET;
-001212 125457                                                     | 
-               FI                                                 | 
-001213 150401  REMSG: *IOF                                        | L1213: *IOF
-001214 135062  CALL DOCHAIN; GO CHEMTY                            | CALL SLOCK; GO L1302
-001215 124065                                                     | 
-001216 150402  *ION                                               | *ION
-001217 015050  X=:RSCUR; T:=MASTB; * BBID@3 LDATX                 | X=:RSCUR; T:=41; * BBID@3 LDATX
-001220 050441                                                     | 
-001221 000000                                                     | 
-001222 005046  A=:MESSID                                          | A=:X2NEW; *2BANK
-001223 000000  * BBYTC@3 LDATX                                    | 
-001224 146156  A=:T                                               | A=:T
-001225 045037  IF DDD0-FMXRECV=0 AND DDD3<<T THEN                 | *2BANK
-001226 172776                                                     | IF A+177776=0 THEN
-001227 131410                                                     | 
-001230 170436                                                     | 36
-001231 143465                                                     | *SKP ST DA MLST
-001232 124005                                                     | ELSE
-001233 171373  T:=EMSGS=:DDD0; T:=A                               | =177773=:DDD0; T:=A
-001234 011030                                                     | 
-001235 146156                                                     | 
-001236 124002  ELSE                                               | ELSE
-001237 001025  0=:DDD0                                            | L1237: ELSE IF A=4 THEN
-001240 135037  FI; CALL STUSP;                                    | L1240: CALL STUSP
-               IMHDLC:                                            | 
-001241 170435  DDD2=:XXUBF; T=:D                                  | ELSE
-001242 005030                                                     | 
-001243 146161                                                     | *COPY ST DD
-001244 055023  X:=RSCUR; X+BHEAD=:XXSBF; * AAB XXUBF              | =RSCUR; X+5=:XXSBF
-001245 173405                                                     | 
-001246 015025                                                     | 
-001247 172027                                                     | B+27
-001250 135030  CALL Z0USR                                         | CALL Z0USR
-001251 172351  * AAB -XXUBF; COPY SB DX; AAX XBBNK                | B+177751
-001252 146137                                                     | =B; *AAX QPFRH
-001253 173442                                                     | 
-001254 045013  RSCUR; CALL ZBREL; CALL ZCRAS                      | RSCUR; CALL ZBREL; CALL ZCRAS
-001255 135024                                                     | 
-001256 135010                                                     | 
-001257 051005  T:=DDD0; GO RSRET                                  | =DDD0; GO RSRET
-001260 125457                                                     | 
-001261 000023  *)FILL                                             | *)FILL
-001262 000024                                                     | 
-001263 000025                                                     | 
-001264 000026                                                     | 
-001265 000027                                                     | 
-001266 000030                                                     | 
-001302 170437  CHEMT: DDD4=:XWAITF                                | L1302: ELSE
-001303 005051                                                     | 
-001304 171001  IF A = 1 THEN                                      | IF A=1 THEN
-001305 140065                                                     | 
-001306 124012                                                     | 
-001307 055046  X:=CURPR; CALL WDATA                               | =12DFOPP
-001310 135046                                                     | CALL PT5RST; *ION
-001311 150402  *ION                                               | 
-001312 172013  B+OFSET; ZPREG-1=:ZPREG                            | B+13; 7-1=:7
-001313 044407                                                     | 
-001314 172777                                                     | 
-001315 004407                                                     | 
-001316 135041  CALL RETSTUPR                                      | CALL PNW5ST; GO L1323; *ION
-001317 124004  ELSE                                               | 
-001320 150402  *ION                                               | 
-001321 171375  T:=EEMTY; GO RSRET                                 | =177775; GO RSRET
-001322 125457                                                     | 
-               FI                                                 | 
-001323 125457  GO RSRET                                           | L1323: GO RSRET
-001324 171002  PZCRA: IF A = 2 THEN T:=ENBUF; GO RSRET; FI        | IF A = 2 THEN T:=177774; GO RSRET; FI
-001325 140065                                                     | 
-001326 124003                                                     | 
-001327 171374                                                     | 
-001330 125457                                                     | 
-001331 135027  CALL ZCRAS                                         | L1331: CALL XPUT
-001332 044463  ACT12: IF WAKEF = 1 THEN EXIT FI                   | IF 63 = 1 THEN EXIT FI
-001333 171001                                                     | 
-001334 140065                                                     | 
-001335 124002                                                     | 
-001336 146142                                                     | 
-001337 050776  T:="STDRIV"; D:=L; CALL STL12; D=:P                | L1337: ="177776"; D:=L; CALL STL12; D=:P
-001340 146141                                                     | 
-001341 135020                                                     | 
-001342 146112                                                     | 
-001343 044463  ACT13: IF WAKEF = 1 THEN EXIT FI                   | IF 63 = 1 THEN EXIT FI
-001344 171001                                                     | 
-001345 140065                                                     | 
-001346 124002                                                     | 
-001347 146142                                                     | 
-001350 050776  T:="STDRIV"; D:=L; CALL STL13; D=:P                | L1350: ="177776"; D:=L; CALL STL12; D=:P
-001351 146141                                                     | 
-001352 135010                                                     | 
-001353 146112                                                     | 
-001354 000031  RBUS                                               | INTEGER L1405,L1407
-001355 000032                                                     | 
+               SUBR HDLC,ACT12,ACT13,IMHDLC                       | SUBR HDLC,ACT12,ACT13,IMHDL
+               DISP -1; INTEGER BCOMT; PSID                       | INTEGER L1=?
+                                                                  | DISP 57; INTEGER RSRET; PSID
+                                                                  | DISP 40; INTEGER D40; PSID
+                                                                  | DISP 41; INTEGER D41; PSID
+                                                                  | DISP 15; INTEGER D15; PSID
+                                                                  | DISP 14; INTEGER D14; PSID
+                                                                  | DISP 7; INTEGER D7; PSID
+                                                                  | DISP 63; INTEGER WAKEF; PSID
+                                                                  | DISP 177776; INTEGER DM2; PSID
+002204 000000  INTEGER MESSM:=0                                   | INTEGER L1:=0
+                                                                  | HDLC:
+002205 146145  HDLC: A:=L=:"RSRET"                                | A:=L=:RSRET
+002206 004457                                                     | 
+                                                                  | L2:
+002207 044440  IF HINIF >< -1 THEN                                | A:=D40
+002210 171377                                                     | *SAT -1
+002211 142065                                                     | IF A><T THEN
+002212 124020                                                     | 
+002213 044441  MASTB =: XXSBK                                     | A:=D41
+002214 005153                                                     | *STA I L13
+002215 044415  MAX -1 SHZ -1 + BUFST =: D; A:=BUFST               | A:=D15-1 SHZ -1+D14=:D:=D14
+002216 172777                                                     | 
+002217 156577                                                     | 
+002220 060414                                                     | 
+002221 146151                                                     | 
+002222 044414                                                     | 
+002223 146137  X:=B; T:=MASTB; *AAX XBBNK                         | X:=B
+002224 050441                                                     | T:=D41
+002225 173442                                                     | X+42
+002226 135142  CALL ZBINI; CALL PZCRA; -1=:HINIF                  | *JPL I L14
+002227 135142                                                     | *JPL I L15
+002230 170777                                                     | *SAA -1
+002231 004440                                                     | A=:D40
+               FI                                                 | FI
+002232 045140  IF DDD0 = FSEND THEN                               | *LDA I L16
+002233 171000                                                     | *SAT 0
+002234 140065                                                     | IF A=T THEN
+002235 124064                                                     | 
+002236 170436  IF DDD3 < 0 THEN T:=EMSGS; GO RSRET FI             | A:=36
+002237 130003                                                     | IF A<0 THEN
+002240 171373                                                     | *SAT -5
+002241 125457                                                     | *JMP I 57,B
+                                                                  | FI
+002242 171037  IF A > DDD4 THEN T:=EMAXS; GO RSRET FI             | T:=37
+002243 143056                                                     | IF T<A THEN
+002244 124003                                                     | 
+002245 171371                                                     | *SAT -7
+002246 125457                                                     | *JMP I 57,B
+                                                                  | FI
+002247 171442  X:="XBBNK"+B; "BHEAD+BHEAD"+DDD4; CALL ZBGET; CALL | X:=42+B
+002250 146037                                                     | 
+002251 170412                                                     | A:=12+37
+002252 172437                                                     | 
+002253 135120                                                     | *JPL I L17
+002254 135120                                                     | *JPL I L20
+002255 131403  IF A = 0 THEN T:=ENBUF; GO RSRET FI                | IF A=0 THEN
+002256 171374                                                     | *SAT -4
+002257 125457                                                     | *JMP I 57,B
+                                                                  | FI
+002260 005115  A=:RSCUR=:X                                        | *STA I L21
+002261 146157                                                     | A=:X:=L1+1
+002262 044322  IF MESSM + 1 < 0 THEN 1=:MESSM FI                  | 
+002263 172401                                                     | 
+002264 130003                                                     | IF A<0 THEN
+002265 170401                                                     | A:=1=:L1
+002266 004316                                                     | 
+                                                                  | FI
+002267 004315  A=:MESSM=:MESSID; T:=MASTB; * BBID@3 STATX         | A=:L1
+002270 005106                                                     | *STA I L22
+002271 050441                                                     | T:=D41
+002272 143314                                                     | *STATX 10
+002273 170437  DDD4; * BMBYT@3 STATX                              | A:=37
+002274 143334                                                     | *STATX 30
+002275 170436  DDD3; * BBYTC@3 STATX                              | A:=36
+002276 143324                                                     | *STATX 20
+002277 044100  "OCHAIN"; *XCAHI@3 STATX                           | *LDA L23
+002300 143304                                                     | *STATX
+002301 170435  DDD2=:XXUBF; T:=DDD3=:D; X+BHEAD=:XXSBF; *AAB XXUB | A:=35
+002302 005076                                                     | *STA I L24
+002303 171036                                                     | T:=36=:D
+002304 146161                                                     | 
+002305 173405                                                     | X+5
+002306 015073                                                     | *STX I L25
+002307 172027                                                     | *AAB 27
+002310 135072  CALL Z0PHY; * AAB -XXUBF; IOF                      | *JPL I L26
+002311 172351                                                     | *AAB -27
+002312 150401                                                     | *IOF
+002313 055062  X:=RSCUR; CALL ICHAIN; *ION                        | *LDX I L21
+002314 135067                                                     | *JPL I L27
+002315 150402                                                     | *ION
+002316 135410  CALL STDEV                                         | *JPL I 10,B
+002317 146106  0=:T; GO RSRET;                                    | T:=0
+002320 125457                                                     | *JMP I 57,B
+               FI                                                 | FI
+002321 150401  REMSG: *IOF                                        | *IOF
+002322 135062  CALL DOCHAIN; GO CHEMTY                            | *JPL I L30
+002323 124065                                                     | GO L34
+002324 150402  *ION                                               | *ION
+002325 015050  X=:RSCUR; T:=MASTB; * BBID@3 LDATX                 | *STX I L21
+002326 050441                                                     | T:=D41
+002327 143310                                                     | *LDATX 10
+002330 005046  A=:MESSID                                          | *STA I L22
+002331 143320  * BBYTC@3 LDATX                                    | *LDATX 20
+002332 146156  A=:T                                               | A=:T
+002333 045037  IF DDD0-FMXRECV=0 AND DDD3<<T THEN                 | *LDA I L16
+002334 172776                                                     | A-2
+002335 131410                                                     | IF A=0 THEN
+002336 170436                                                     | A:=36
+002337 143465                                                     | IF T>>A THEN
+002340 124005                                                     | 
+002341 171373  T:=EMSGS=:DDD0; T:=A                               | *SAT -5
+002342 011030                                                     | *STT I L16
+002343 146156                                                     | A=:T; GO L12
+002344 124002  ELSE                                               | 
+                                                                  | FI
+                                                                  | FI
+002345 001025  0=:DDD0                                            | *STZ I L16
+                                                                  | L12:
+002346 135037  FI; CALL STUSP;                                    | *JPL I L31
+               IMHDLC:                                            | IMHDL:
+002347 170435  DDD2=:XXUBF; T=:D                                  | A:=35
+002350 005030                                                     | *STA I L24
+002351 146161                                                     | T=:D
+002352 055023  X:=RSCUR; X+BHEAD=:XXSBF; * AAB XXUBF              | *LDX I L21
+002353 173405                                                     | X+5
+002354 015025                                                     | *STX I L25
+002355 172027                                                     | *AAB 27
+002356 135030  CALL Z0USR                                         | *JPL I L32
+002357 172351  * AAB -XXUBF; COPY SB DX; AAX XBBNK                | *AAB -27
+002360 146137                                                     | X:=B+42
+002361 173442                                                     | 
+002362 045013  RSCUR; CALL ZBREL; CALL ZCRAS                      | *LDA I L21
+002363 135024                                                     | *JPL I L33
+002364 135010                                                     | *JPL I L20
+002365 051005  T:=DDD0; GO RSRET                                  | *LDT I L16
+002366 125457                                                     | *JMP I 57,B
+                                                                  | L13:
+002367 000023  *)FILL                                             | *STZ L35
+                                                                  | L14:
+002370 000024                                                     | *STZ L36
+                                                                  | L15:
+002371 000025                                                     | *STZ L37
+                                                                  | L16:
+002372 000026                                                     | *STZ L40
+                                                                  | L17:
+002373 000027                                                     | *STZ L41
+                                                                  | L20:
+002374 000030                                                     | *STZ L42
+                                                                  | L34:
+002410 170437  CHEMT: DDD4=:XWAITF                                | A:=37
+002411 005051                                                     | *STA I (31
+                                                                  | L35:
+002412 171001  IF A = 1 THEN                                      | T:=1
+002413 140065                                                     | *SKP ST DA EQL
+                                                                  | L36:
+002414 124012                                                     | GO L43
+002415 055046  X:=CURPR; CALL WDATA                               | *LDX I (32
+                                                                  | L37:
+002416 135046                                                     | CALL R3527
+002417 150402  *ION                                               | *ION
+                                                                  | L40:
+002420 172013  B+OFSET; ZPREG-1=:ZPREG                            | *AAB 13
+002421 044407                                                     | A:=D7
+                                                                  | L41:
+002422 172777                                                     | A-1=:D7
+002423 004407                                                     | 
+                                                                  | L42:
+002424 135041  CALL RETSTUPR                                      | *JPL I (10331
+002425 124004  ELSE                                               | GO L44
+                                                                  | L43:
+002426 150402  *ION                                               | *ION
+002427 171375  T:=EEMTY; GO RSRET                                 | *SAT -3
+002430 125457                                                     | *JMP I 57,B
+               FI                                                 | L44:
+002431 125457  GO RSRET                                           | *JMP I 57,B
+002432 171002  PZCRA: IF A = 2 THEN T:=ENBUF; GO RSRET; FI        | IF A=2 THEN
+002433 140065                                                     | 
+002434 124003                                                     | 
+002435 171374                                                     | *SAT -4
+002436 125457                                                     | *JMP I 57,B
+                                                                  | FI
+002437 135027  CALL ZCRAS                                         | *JPL I *+27
+                                                                  | ACT12:
+002440 044463  ACT12: IF WAKEF = 1 THEN EXIT FI                   | A:=WAKEF
+002441 171001                                                     | T:=1
+                                                                  | FI
+002442 140065                                                     | IF A=T THEN
+002443 124002                                                     | 
+002444 146142                                                     | EXIT
+                                                                  | FI
+002445 050776  T:="STDRIV"; D:=L; CALL STL12; D=:P                | T:=DM2
+                                                                  | L50:
+002446 146141                                                     | L=:D
+002447 135020                                                     | *JPL I *+20
+002450 146112                                                     | D=:P
+                                                                  | ACT13:
+002451 044463  ACT13: IF WAKEF = 1 THEN EXIT FI                   | A:=WAKEF
+002452 171001                                                     | T:=1
+002453 140065                                                     | *SKP ST DA EQL
+                                                                  | L51:
+002454 124002                                                     | GO L53
+                                                                  | L52:
+002455 146142                                                     | EXIT
+                                                                  | L53:
+002456 050776  T:="STDRIV"; D:=L; CALL STL13; D=:P                | T:=DM2
+002457 146141                                                     | L=:D
+002460 135010                                                     | *JPL I *+10
+002461 146112                                                     | D=:P
+002462 000031  RBUS                                               | RBUS
+002463 000032                                                     | 
+002464 003527                                                     | 
+002465 010331                                                     | 
+                                                                  | L21:
+                                                                  | *STZ L52
+                                                                  | L22:
+                                                                  | *STZ L51
+                                                                  | L23:
+                                                                  | *JMP I ,B ,X -31
+                                                                  | L24:
+                                                                  | *STZ L50
+                                                                  | L25:
+                                                                  | *STZ ACT13
+                                                                  | L26:
+                                                                  | *AND I -36,X
+                                                                  | L27:
+                                                                  | *JMP I ,B ,X -40
+                                                                  | L30:
+                                                                  | IF A<0 THEN
+                                                                  | L31:
+                                                                  | *AND L2
+                                                                  | L32:
+                                                                  | *AND I ,B ,X 14
+                                                                  | L33:
+                                                                  | *FMU ,B ,X -124
 === ICHAI  (source lines with no words: 4)
                SUBR ICHAIN,OCHAIN                                 | SUBR ICHAI,OCHAI
                                                                   | DISP 61; INTEGER IQUEU; PSID
@@ -611,66 +742,61 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 4; INTEGER ISTATE; PSID
                                                                   | DISP 62; INTEGER OQUEU; PSID
                                                                   | ICHAI:
-001363 044461  ICHAIN: IF IQUEU =0 THEN                           | IF A:=IQUEU=0 THEN
-001364 131405                                                     | 
-001365 014461  X=:IQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:IQUEU
-001366 050441                                                     | T:=MASTB
-                                                                  | L1:
-001367 000000                                                     | *STZ L1
-001370 146142  EXIT                                               | EXIT
+002471 044461  ICHAIN: IF IQUEU =0 THEN                           | IF A:=IQUEU=0 THEN
+002472 131405                                                     | 
+002473 014461  X=:IQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:IQUEU
+002474 050441                                                     | T:=MASTB
+002475 143344                                                     | *STATX 40
+002476 146142  EXIT                                               | EXIT
                FI                                                 | FI
-001371 124032  GO ICOC                                            | GO L10
+002477 124032  GO ICOC                                            | GO L5
                                                                   | OCHAI:
-001372 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | T:=MASTB
-                                                                  | L3:
-001373 000000                                                     | *STZ L3
-001374 050044  IF A >< "OCHAIN" THEN                              | *LDT (OCHAI
-001375 142065                                                     | IF A><T THEN
-001376 124012                                                     | 
-001377 171043  IF A >> XBSTR AND A << XBEND THEN EXIT FI          | T:=43
-001400 143456                                                     | IF A>>T THEN
-001401 124005                                                     | 
-001402 171044                                                     | T:=44
-001403 143465                                                     | IF T>>A THEN
-001404 124002                                                     | 
-001405 146142                                                     | EXIT
+002500 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | T:=MASTB
+002501 143300                                                     | *LDATX
+002502 050044  IF A >< "OCHAIN" THEN                              | *LDT (OCHAI
+002503 142065                                                     | IF A><T THEN
+002504 124012                                                     | 
+002505 171043  IF A >> XBSTR AND A << XBEND THEN EXIT FI          | T:=43
+002506 143456                                                     | IF A>>T THEN
+002507 124005                                                     | 
+002510 171044                                                     | T:=44
+002511 143465                                                     | IF T>>A THEN
+002512 124002                                                     | 
+002513 146142                                                     | EXIT
                                                                   | FI
                                                                   | FI
-001406 150402  *ION; COPY SA DP                                   | *ION
-001407 146152                                                     | A=:P
+002514 150402  *ION; COPY SA DP                                   | *ION
+002515 146152                                                     | A=:P
                FI                                                 | FI
-001410 044404  IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | IF A:=ISTATE><0 THEN
-001411 131004                                                     | 
-001412 146141                                                     | L=:D
-001413 135026                                                     | *JPL I *+26
-001414 146114                                                     | D=:L
+002516 044404  IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | IF A:=ISTATE><0 THEN
+002517 131004                                                     | 
+002520 146141                                                     | L=:D
+002521 135026                                                     | *JPL I (13552
+002522 146114                                                     | D=:L
                                                                   | FI
-001415 044462  IF OQUEU =0 THEN                                   | A:=OQUEU
-001416 131405                                                     | IF A><0 GO L10
-001417 014462  X=:OQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:OQUEU
-001420 050441                                                     | T:=MASTB
-                                                                  | L7:
-001421 000000                                                     | *STZ L7
-001422 146142  EXIT                                               | EXIT
-               FI                                                 | L10:
-001423 146171  ICOC: X=:D:=A; T:=MASTB                            | X=:D:=A
-001424 146157                                                     | 
-001425 050441                                                     | T:=MASTB
+002523 044462  IF OQUEU =0 THEN                                   | A:=OQUEU
+002524 131405                                                     | IF A><0 GO L5
+002525 014462  X=:OQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:OQUEU
+002526 050441                                                     | T:=MASTB
+002527 143344                                                     | *STATX 40
+002530 146142  EXIT                                               | EXIT
+               FI                                                 | L5:
+002531 146171  ICOC: X=:D:=A; T:=MASTB                            | X=:D:=A
+002532 146157                                                     | 
+002533 050441                                                     | T:=MASTB
                                                                   | DO
-001426 131004  DO WHILE A >< 0                                    | WHILE A><0
-001427 146157  A=:X; * BCHAI@3 LDATX                              | X:=A
-                                                                  | L12:
-001430 000000                                                     | *STZ L12
-001431 124375  OD                                                 | OD
-001432 146115  A:=D; * BCHAI@3 STATX                              | A:=D
-                                                                  | L14:
-001433 000000                                                     | *STZ L14
-001434 146157  A=:X:=0; * BCHAI@3 STATX                           | A=:X:=0
-001435 146105                                                     | 
-                                                                  | L15:
-001436 000000                                                     | *STZ L15
-001437 146142  EXIT                                               | EXIT
-001440 001372  RBUS                                               | RBUS
+002534 131004  DO WHILE A >< 0                                    | WHILE A><0
+002535 146157  A=:X; * BCHAI@3 LDATX                              | X:=A
+002536 143340                                                     | *LDATX 40
+002537 124375  OD                                                 | OD
+002540 146115  A:=D; * BCHAI@3 STATX                              | A:=D
+002541 143344                                                     | *STATX 40
+002542 146157  A=:X:=0; * BCHAI@3 STATX                           | A=:X:=0
+002543 146105                                                     | 
+002544 143344                                                     | *STATX 40
+002545 146142  EXIT                                               | EXIT
+002546 002500  RBUS                                               | RBUS
+002547 013552                                                     | 
 === DICHA  (source lines with no words: 3)
                SUBR DICHAIN,DOCHAIN,TSTCH                         | SUBR DICHA,DOCHA,TSTCH
                                                                   | DISP 61; INTEGER IQUEU; PSID
@@ -679,120 +805,116 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 62; INTEGER OQUEU; PSID
                                                                   | DISP 4; INTEGER ISTATE; PSID
                                                                   | TSTCH:
-001442 044461  TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | IF A:=IQUEU><0 THEN
-001443 131002                                                     | 
-001444 146542                                                     | EXITA
+002550 044461  TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | IF A:=IQUEU><0 THEN
+002551 131002                                                     | 
+002552 146542                                                     | EXITA
                                                                   | FI
-001445 146142                                                     | EXIT
+002553 146142                                                     | EXIT
                                                                   | DICHA:
-001446 044461  DICHAIN: IF IQUEU =0 THEN 0=:WAKEF; EXIT FI        | IF A:=IQUEU=0 THEN
-001447 131403                                                     | 
-001450 000463                                                     | 0=:WAKEF
-001451 146142                                                     | EXIT
+002554 044461  DICHAIN: IF IQUEU =0 THEN 0=:WAKEF; EXIT FI        | IF A:=IQUEU=0 THEN
+002555 131403                                                     | 
+002556 000463                                                     | 0=:WAKEF
+002557 146142                                                     | EXIT
                                                                   | FI
-001452 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
-001453 050441                                                     | T:=MASTB
-                                                                  | L3:
-001454 000000                                                     | *STZ L3
-001455 004461  A =:IQUEU; 1=:WAKEF; EXITA;                        | A=:IQUEU:=1=:WAKEF
-001456 170401                                                     | 
-001457 004463                                                     | 
-001460 146542                                                     | EXITA
+002560 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
+002561 050441                                                     | T:=MASTB
+002562 143340                                                     | *LDATX 40
+002563 004461  A =:IQUEU; 1=:WAKEF; EXITA;                        | A=:IQUEU:=1=:WAKEF
+002564 170401                                                     | 
+002565 004463                                                     | 
+002566 146542                                                     | EXITA
                                                                   | DOCHA:
-001461 044462  DOCHAIN: IF OQUEU =0 THEN                          | IF A:=OQUEU=0 THEN
-001462 131406                                                     | 
-001463 170437  IF DDD4 = 0 THEN -1=:ISTATE FI                     | A:=37
-001464 131403                                                     | IF A=0 THEN
-001465 170777                                                     | *SAA -1
-001466 004404                                                     | A=:ISTATE
+002567 044462  DOCHAIN: IF OQUEU =0 THEN                          | IF A:=OQUEU=0 THEN
+002570 131406                                                     | 
+002571 170437  IF DDD4 = 0 THEN -1=:ISTATE FI                     | A:=37
+002572 131403                                                     | IF A=0 THEN
+002573 170777                                                     | *SAA -1
+002574 004404                                                     | A=:ISTATE
                                                                   | FI
-001467 146142  EXIT                                               | EXIT
+002575 146142  EXIT                                               | EXIT
                FI                                                 | FI
-001470 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
-001471 050441                                                     | T:=MASTB
-                                                                  | L6:
-001472 000000                                                     | *STZ L6
-001473 004462  A=:OQUEU; 0=:ISTATE; EXITA;                        | A=:OQUEU
-001474 000404                                                     | 0=:ISTATE
-001475 146542                                                     | EXITA
+002576 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
+002577 050441                                                     | T:=MASTB
+002600 143340                                                     | *LDATX 40
+002601 004462  A=:OQUEU; 0=:ISTATE; EXITA;                        | A=:OQUEU
+002602 000404                                                     | 0=:ISTATE
+002603 146542                                                     | EXITA
                RBUS                                               | RBUS
-=== ZCRAS  (source lines with no words: 2)
+=== ZCRAS  (source lines with no words: 1)
                SUBR ZCRAS                                         | SUBR ZCRAS
                                                                   | INTEGER L1=?,L2=?
-001476 000000  INTEGER DHAAA                                      | INTEGER L1:=0
-001477 000000  INTEGER DHLLL                                      | INTEGER L2:=0
+                                                                  | DISP 177610; INTEGER DM170; PSID
+002604 000000  INTEGER DHAAA                                      | INTEGER L1:=0
+002605 000000  INTEGER DHLLL                                      | INTEGER L2:=0
                                                                   | ZCRAS:
-001500 004376  ZCRAS: A=:DHAAA; A:=L=:DHLLL                       | A=:L1:=L=:L2
-001501 146145                                                     | 
-001502 004375                                                     | 
-001503 146146  L=:T; A:=B+OFSET=:B; CALL 9ERR(#33)                | T:=L
-001504 146135                                                     | A:=B+13=:B
-001505 172413                                                     | 
-001506 146153                                                     | 
-001507 135006                                                     | *JPL I *+6
-001510 031463                                                     | *STF I 63,B
-001511 172365  B-OFSET=:B; T:=HXERF; GO RSRET                     | *AAB -13
-001512 146133                                                     | *COPY SB DB
-001513 171367                                                     | *SAT -11
-001514 125457                                                     | *JMP I 57,B
-               RBUS                                               | RBUS
+002606 004376  ZCRAS: A=:DHAAA; A:=L=:DHLLL                       | A=:L1:=L=:L2
+002607 146145                                                     | 
+002610 004375                                                     | 
+002611 146146  L=:T; A:=B+OFSET=:B; CALL 9ERR(#33)                | T:=L
+002612 146135                                                     | A:=B+13=:B
+002613 172413                                                     | 
+002614 146153                                                     | 
+002615 135006                                                     | *JPL I L3
+002616 031463                                                     | *STF I 63,B
+002617 172365  B-OFSET=:B; T:=HXERF; GO RSRET                     | *AAB -13
+002620 146133                                                     | *COPY SB DB
+002621 171367                                                     | *SAT -11
+002622 125457                                                     | *JMP I 57,B
+                                                                  | L3:
+002623 012210  RBUS                                               | T=:X.DM170
+                                                                  | RBUS
 === PRTCG  (source lines with no words: 2)
                SUBR PRTCGPLOC                                     | SUBR PRTCG
                                                                   | INTEGER L1=?,L2=?,L3=?
                                                                   | DISP 177751; INTEGER XRG; PSID
-001516 000000  INTEGER TREG,AREG,DREG,CCDISP; TRIPLE SVTAD=TREG   | INTEGER L1:=0
-001517 000000                                                     | INTEGER L2:=0
-001520 000000                                                     | *0
-001521 000000                                                     | INTEGER L3:=0
-001522 000000  INTEGER ARRAY POINTER ACCTAB:=CCTAB                | *0
+002624 000000  INTEGER TREG,AREG,DREG,CCDISP; TRIPLE SVTAD=TREG   | INTEGER L1:=0
+002625 000000                                                     | INTEGER L2:=0
+002626 000000                                                     | *0
+002627 000000                                                     | INTEGER L3:=0
+002630 000000  INTEGER ARRAY POINTER ACCTAB:=CCTAB                | *0
                PRTCGPLOC:                                         | PRTCG:
-001523 030373  TAD=:SVTAD; X=:XRG; A:=X/\1777=:CCDISP:=X SHZ -12+ | *STF L1
-001524 014751                                                     | X=:XRG
-001525 146175                                                     | A:=X
-001526 070044                                                     | *AND L14
-001527 004372                                                     | A=:L3:=X SHZ -12+100=:D
-001530 146175                                                     | 
-001531 156566                                                     | 
-001532 172500                                                     | 
-001533 146151                                                     | 
-001534 146107                                                     | X:=0
+002631 030373  TAD=:SVTAD; X=:XRG; A:=X/\1777=:CCDISP:=X SHZ -12+ | *STF L1
+002632 014751                                                     | X=:XRG
+002633 146175                                                     | A:=X/\1777=:L3:=X SHZ -12+100=:D
+002634 070044                                                     | 
+002635 004372                                                     | 
+002636 146175                                                     | 
+002637 156566                                                     | 
+002640 172500                                                     | 
+002641 146151                                                     | 
+002642 146107                                                     | X:=0
                                                                   | DO
-001535 047365  DO WHILE ACCTAB(X)><-1                             | *LDA I -13,X
-001536 171377                                                     | *SAT -1
-001537 142065                                                     | WHILE A><T
-001540 124026                                                     | 
-001541 070032  IF A/\377=D THEN                                   | *AND L15
-001542 140015                                                     | IF A=D THEN
-001543 124021                                                     | 
-001544 173401  X+1; A:=ACCTAB(X)=:D:=0; AD SH 12; X:=CCDISP       | X+1
-001545 047355                                                     | *LDA I -23,X
-001546 146151                                                     | A=:D:=0
-001547 146105                                                     | 
-001550 154612                                                     | AD SH 12
-001551 054350                                                     | X:=L3+D
-001552 146017  X+D; T:=A                                          | 
-001553 146156                                                     | A=:T
-001554 044342  IF TREG=0 THEN                                     | IF A:=L1=0 THEN
-001555 131404                                                     | 
-                                                                  | L5:
-001556 000000  *LDATX; STA AREG                                   | *STZ L5
-001557 004340                                                     | A=:L2
-001560 124003  ELSE                                               | ELSE
-001561 044336  AREG; *STATX                                       | A:=L2
-                                                                  | L7:
-001562 000000                                                     | *STZ L7
+002643 047365  DO WHILE ACCTAB(X)><-1                             | *LDA I -13,X
+002644 171377                                                     | *SAT -1
+002645 142065                                                     | WHILE A><T
+002646 124026                                                     | 
+002647 070032  IF A/\377=D THEN                                   | A/\377
+002650 140015                                                     | IF A=D THEN
+002651 124021                                                     | 
+002652 173401  X+1; A:=ACCTAB(X)=:D:=0; AD SH 12; X:=CCDISP       | X+1
+002653 047355                                                     | *LDA I -23,X
+002654 146151                                                     | A=:D:=0
+002655 146105                                                     | 
+002656 154612                                                     | AD SH 12
+002657 054350                                                     | X:=L3+D
+002660 146017  X+D; T:=A                                          | 
+002661 146156                                                     | A=:T
+002662 044342  IF TREG=0 THEN                                     | IF A:=L1=0 THEN
+002663 131404                                                     | 
+002664 143300  *LDATX; STA AREG                                   | *LDATX
+002665 004340                                                     | A=:L2
+002666 124003  ELSE                                               | ELSE
+002667 044336  AREG; *STATX                                       | A:=L2
+002670 143304                                                     | *STATX
                                                                   | FI
-001563 124004  FI; GO OUT                                         | GO L13
+002671 124004  FI; GO OUT                                         | GO L11
                                                                   | FI
-001564 173402  FI; X+2                                            | X+2
-001565 124350  OD; L-1                                            | OD
-001566 146204                                                     | L-1
-                                                                  | L13:
-001567 034327  OUT: TAD:=SVTAD; X:=XRG; EXITA                     | *LDF L1
-001570 054751                                                     | X:=XRG
-001571 146542                                                     | EXITA
-                                                                  | L14:
-001572 001777  RBUS                                               | *STZ I -1,B
-                                                                  | L15:
-001573 000377                                                     | *STZ L14
-                                                                  | RBUS
+002672 173402  FI; X+2                                            | X+2
+002673 124350  OD; L-1                                            | OD
+002674 146204                                                     | L-1
+                                                                  | L11:
+002675 034327  OUT: TAD:=SVTAD; X:=XRG; EXITA                     | *LDF L1
+002676 054751                                                     | X:=XRG
+002677 146542                                                     | EXITA
+002700 001777  RBUS                                               | RBUS
+002701 000377                                                     | 

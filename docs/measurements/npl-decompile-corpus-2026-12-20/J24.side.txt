@@ -103,10 +103,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 002363 077061                                                     | *ORA I 61,X
 002364 004401                                                     | A=:D1
 002365 146137  X:=B; CALL FRWQU                                   | X:=B
-002366 135057                                                     | CALL R16
+002366 135057                                                     | CALL TIME
 002367 131003  IF A><0 THEN B:=A; CALL TOWQU FI                   | IF A><0 THEN
 002370 146153                                                     | A=:B
-002371 135055                                                     | CALL R52
+002371 135055                                                     | *JPL I (10760
                                                                   | FI
 002372 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | A:=L17
 002373 054024                                                     | X:=L15
@@ -120,14 +120,14 @@ address word    the real source (no comments, one blank)          | decompiled f
 002400 124240  OD; MLEV; *MST PIE                                 | OD
 002401 170404                                                     | A:=4
 002402 150307                                                     | *MST PIE
-002403 135044  CALL N500SCHEDULER                                 | *JPL I (32000
+002403 135044  CALL N500SCHEDULER                                 | CALL R16
 002404 150401  *IOF                                               | *IOF
-002405 055043  X:=RTREF; CALL FREXQ; 1=:MTOR                      | *LDX I *+43
-002406 135043                                                     | *JPL I *+43
+002405 055043  X:=RTREF; CALL FREXQ; 1=:MTOR                      | *LDX I (11016
+002406 135043                                                     | CALL R52
 002407 170401                                                     | A:=1
-002410 005042                                                     | *STA I *+42
-002411 044042  "MONEN"; *IRW MLEVB DP                             | *LDA *+42
-002412 153402                                                     | *IRW 2
+002410 005042                                                     | *STA I (6
+002411 044042  "MONEN"; *IRW MLEVB DP                             | A:=32000
+002412 153422                                                     | *IRW 22
 002413 170404  MLEV; *MST PID; ION; JMP *                         | A:=4
 002414 150306                                                     | *MST PID
 002415 150402                                                     | *ION
@@ -155,6 +155,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 002442 006641                                                     | INTEGER L31:=6641
 002443 177400                                                     | INTEGER L32:=-400
 002444 000051                                                     | *51
-002445 000016                                                     | RBUS
-002446 000052                                                     | 
-002447 032000                                                     | 
+002445 011025                                                     | RBUS
+002446 010760                                                     | 
+002447 000016                                                     | 
+002450 011016                                                     | 
+002451 000052                                                     | 
+002453 032000                                                     | 

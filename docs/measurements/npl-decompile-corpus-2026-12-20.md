@@ -118,8 +118,7 @@ routine:
 - then one row per word: its address, the word, the source line that starts at that word, and the decompiled line
   that starts there.
 
-The 18 files are 913 KB together. They hold the round 17 output (the last row of the round 17 table); `result.json`
-too.
+The 18 files hold the round 18 output (the last row of the round 18 table); `result.json` too.
 
 ## Round 12: the compiler's own rules first (same split, words only)
 
@@ -493,6 +492,84 @@ No routine fails its proof. The last row only changes what is counted (8 routine
 Not done in this round: step 2 (DISP names from the load into B and X) and step 3 (local code words read or called,
 `*JMP I (R<n>`).
 
+## Round 18: a fresh corpus, B and X loads, the flow after EXITA and P+1, direct literal reads (same split, words only)
+
+Every rule has a test that was seen failing against the round 17 code (`tools/npl/test_decompile_corpus.py` "B loads",
+"B load names", "B load fields", "pool word after a call", "literal holes, direct read"; `tools/npl/test_disk_reverse.py`
+"nothing falls through EXIT AD1", "P+1 skips the next word"). Our npl, our mac and `nplrev.c` were not changed.
+
+**Step 0: the corpus made fresh after the matcher's tenth run (3d333035a), round 17's code.**
+- J09 MC144 and U43 CATES make words now (the marks `8MT1`.. and `CAMA` are read); both are decompiled.
+- The 164 `*STZ` lines: the ND-100 words the units write as MAC names (`*PION`, `*STZTX`, `*LDATX`, `*STATX`) now
+  assemble to their symbol-list values. 86 `*STZ` lines are left; they are data words with small values (literal
+  pools, local variables), not instructions. `*LDATX` (57) and `*STATX` (40) are new `*` kinds: our npl never writes
+  these words (they are only in `macwords.inc`), the sources write them as `*` lines too.
+- A new corpus fault, not fixed: a line `NAME/` sets the location counter to NAME's value. When NAME is a stand-in of
+  the prelude (`98END=*;0`), that value is a small address in the unit itself, and the code after it is assembled over
+  words already there. Our mac's `-L` listing prints each address's final word (`asm_list_flush` writes the image after
+  every fixup), so the earlier lines get the later words: J12 ZXS12 `COPY SL DA` is listed as 000000. Addresses
+  written twice per unit: J01 443, J04 597, J20 177, J21 88, J12 78, U30 76, U24 63 ... (U41 5, U42 10, U43 1, U44 2,
+  J06 3, J09 1, J17 5, J23 8, J24 11, J25 3). The fix belongs to the prelude (`kernel-match.py`), not done here.
+
+**Step 1: DISP names from the value B (and X) was loaded from** (`b_uses`, `bkey_fields`, `bkey_names`). The words
+of each routine are read in address order; the key of B is the global it was loaded from (`LDA I (G` then `COPY SA DB`),
+a literal (`LDA (4530`, `XSGRT=:B`), or a field of the datafield of an earlier key (`T:=DEDFA:=:B`); X the same. The
+key is lost at a jump target and for the entry's B. A call keeps B (GUESS, NOT VALIDATED; only a key, the names are
+checked by the score). The training units give **37 keys** only: a routine seldom loads B itself, the caller does.
+Measured on the held-out units:
+
+| DISP names | lines named | routines | U statements equal | J statements equal |
+|---|---|---|---|---|
+| family names (round 16) | 171 | 27 by family | 637 | 634 |
+| B and X loads alone (+ round 15 unique names) | 40 | 6 by B load | 623 | 614 |
+| only where both agree | 33 | 0 | 623 | 614 |
+| both, a difference named by neither | 178 | 32 | 637 | 634 |
+
+The two never name the same offset. The family names stay the default (`DC_DISP_MODE=fam`); the B-load names add 7
+lines and no equal statement, so they are kept only as a switch (`DC_DISP_MODE=union`).
+
+**Step 2: words that are read or called as local code.** Most `*JPL I L<n>` / `*LDA L<n>` were literal pool words the
+flow took for code:
+- after `EXIT AD1` (EXITA, `COPY AD1 SL DP`) and any other register operation into P, nothing falls through (U41/J06
+  CBERS printed its literals as `*STZ *+55`, `*LDA L3`; now `A:=33513`, `A:=2000`);
+- `P+1` (`RADD AD1 DP`) goes on two words further (U45 ITOFI `P+1; EXIT`: 38 `*` lines -> 13);
+- the word after a call that the routine reads through I and that no jump goes to is the literal pool (the routine
+  called does not return there: J06 TSTOW `L=:D; CALL ERRFATAL` as its last line).
+Grammar path only: with the table path's literal pools the table's keys changed and J06 CTOBA and U44 DIALO got worse,
+as the round 17 skip return did. `*JMP I (R<n>` (14) was not worked.
+
+**Step 3: direct reads of a literal hole** (`LDA (NAME`): the literal holds NAME's address, so it is filled by the same
+rule as the indirect reads (one value in the version's symbol lists). A direct read with no literal name of one value
+leaves the word alone and does not stop an indirect read from filling it. Holes filled 588 -> 626, left 432 -> 394;
+J17 HDLC is one run now and goes through the proved path (its `*` lines 9 -> 88: the table had guessed lines there).
+
+**Joined statements.** UPDMB (U42, J20) now gives the proved `A=:T/\177400:=:T/\377+D` where the source writes
+`A=:T; A/\177400; A:=:T; A/\377; A+D`, so fewer statements are equal although the words are right. Counted in the 40
+training units: after `=:R` the operation is chained 50 times and starts a new statement 10 times; after `:=:R`, 9
+and 8. So the layout by count is the chain the decompiler already writes; nothing changed.
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 17 (56176994d), old corpus | 578 / 3196 (18.1 %) | 37.2 % | 18.9 % | 77 / 83 | 567 / 3149 (18.0 %) | 36.3 % | 20.4 % | 72 / 99 |
+| round 17 code, fresh corpus (3d333035a) | 637 (19.9 %) | 39.2 % | 20.9 % | 80 / 83 | 634 (20.1 %) | 37.0 % | 19.9 % | 74 / 99 |
+| + B and X loads (default stays the family names) | 637 (19.9 %) | 39.2 % | 20.9 % | 80 | 634 (20.1 %) | 37.0 % | 19.9 % | 74 |
+| + pool word after a call, EXITA | 633 (19.8 %) | 39.1 % | 20.6 % | 80 | 631 (20.0 %) | 37.0 % | 19.4 % | 74 |
+| + P+1 | 638 (20.0 %) | 39.5 % | 20.1 % | 80 | 631 (20.0 %) | 37.0 % | 19.4 % | 74 |
+| + direct literal reads | 638 / 3196 (20.0 %) | 39.5 % | 20.1 % | 80 / 83 | 614 / 3149 (19.5 %) | 36.5 % | 20.4 % | 75 / 99 |
+
+No routine fails its proof. The last row's J loss is J17 HDLC alone, moved from the table's guesses to the proved path.
+
+**`*` kinds left** (both paths, the side files of the last row), with the reason:
+
+| shape | lines | reason |
+|---|---|---|
+| `*<number>` | 230 | words no flow reaches; some are the overwritten words of the `NAME/` fault above (GUESS, NOT VALIDATED: U42 001061 146105 beside `A:=0=:CURMES; EXIT`) |
+| `*IRW`, `*IRR`, `*IOF`, `*ION`, `*MST`, `*MCL`, `*PON`, `*POF`, `*LDATX`, `*STATX`, `*2BANK`, `*SAT -n` ... | 71, 33, 57, 55, 20, 16, 23, ... | our npl's code generator never writes these words (only `macwords.inc`); the sources write them as `*` lines too |
+| `*LDX I (n`, `*LDA I (n`, `*LDT I (n` | 70, 48, 18 | a read through a literal whose value has no single name (holes with no name in the symbol lists: MILLF, MODPI, SETST ...) |
+| `*JPL I L<n>`, `*STZ L<n>`, `*MIN L<n>` | 59, 33, 19 | local words read, called or counted that are still not literals by the rules above; not read further |
+| `*JPL I *+n`, `*JMP I *+n` | 45, 23 | a call or jump through a literal outside the routine's words; our npl keeps a routine's literals in its own words |
+| `*BORA n Dr` | 52 | our npl's code generator never writes BORA |
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
@@ -744,19 +821,19 @@ All written with out_line from col 0 unless said.
 ## Not done yet
 
 - The reads through a literal with no single name (`*LDA I (n` and the like).
-- DISP field names where several training names share a base and offset (334 of 353 uses): needs the datafield B points to.
+- DISP field names where several training names share a base and offset: the datafield B points to is known only where the routine loads B (round 18).
 - The `*` kinds of round 15's last table that are marked "not looked into".
 - The 31 routines still not one run (literal holes with no single symbol-list value), and the 10 whose source has
   code our assembly of the corpus made no words for (J08 PANEL, J11 PRTDR, ...).
-- DISP names from the load into B (`A:=L=:"LREG":=41OTAD=:B`, `X:=DFPNT`), not built.
+- DISP names from the load into B and X: built in round 18, 37 keys only; kept as a switch.
 - The check against ND-60.047.03 section 3.
 - The test is not registered as a ctest: `CMakeLists.txt` has other sessions' uncommitted changes. Run it by hand:
   `python3 -I tools/npl/test_decompile_corpus.py`.
 - No disk segment has been decompiled with the table.
-- `kernel-match.py` parse_marks drops the marks written `175777/^ NAME` (round 17); J09 MC144 and U43 CATES make no
-  words because of it.
-- Holes read by a direct operand (`MN (NAME`, 316 reads) and holes whose name is not in the symbol lists (328 reads).
-- DISP names from the load into B and X; local code words read or called; `*JMP I (R<n>`.
+- A `NAME/` line with a prelude stand-in moves the location counter back and later code overwrites earlier words
+  (round 18); the fix is in the prelude.
+- Holes whose name is not in the symbol lists (537 reads in round 18).
+- `*JMP I (R<n>`; the local words of the last table that are still `*`.
 
 Files: `npl-decompile-corpus-2026-12-20/result.json` (per-unit numbers, the 300 most used table keys with their forms,
 the leftover `*` kinds), `not-compiled.txt`, and the `.side.txt` files.

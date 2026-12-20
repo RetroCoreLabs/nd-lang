@@ -97,7 +97,10 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
 000112 170777  A:=-1;EXIT;*)FILL                                  | *SAA -1
 000113 146142                                                     | EXIT
+000114 007763                                                     | INTEGER POINTER L12:=7763
+000115 013552                                                     | INTEGER POINTER L13:=13552
 000116 000001                                                     | INTEGER L14:=1
+000117 005444                                                     | INTEGER POINTER L15:=5444
                                                                   | HOSTO:
 000120 146151  HOSTO: A=:D                                        | A=:D
 000121 050767  IF T:=HDXOK><X21OP THEN 12=:DERROR; EXIT FI        | T:=DM11
@@ -174,9 +177,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000213 000765  MOSCL: 0=:HOWSTAT=:TMR=:DERROR                     | 0=:DM13
 000214 000773                                                     | 0=:DM5
 000215 000413                                                     | 0=:D13
-000216 125044  GO FAR CLBUF                                       | *JMP I (R2
+000216 125044  GO FAR CLBUF                                       | *JMP I (R7763
                                                                   | L34:
-000217 044044  MOS0: "MODXX"=:"DRIVER"                            | *LDA (1
+000217 044044  MOS0: "MODXX"=:"DRIVER"                            | *LDA (2
 000220 004777                                                     | A=:DM1:=1
 000221 170401  1; T:=HDEV+BWTCR; *EXR ST                          | 
 000222 050775                                                     | T:=DM3+7
@@ -198,8 +201,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000241 146142                                                     | EXIT
                                                                   | FI
 000242 146404  L+1; T:=MBSYMOD; GO TDBPUT                         | L+1
-000243 051021                                                     | *LDT I *+21
-000244 125021                                                     | *JMP I *+21
+000243 051021                                                     | *LDT I (1
+000244 125021                                                     | *JMP I (R5357
                                                                   | HOTMO:
 000245 170412  HOTMO: 12=:DERROR                                  | A:=12=:D13:=0
 000246 004413                                                     | 
@@ -209,27 +212,33 @@ address word    the real source (no comments, one blank)          | decompiled f
 000252 140660                                                     | *EXR ST
 000253 044404  IF ISTATE>0 GO FAR RTACT                           | A:=D4
 000254 141050                                                     | *SKP SA GRE
-000255 125011                                                     | *JMP I *+11
+000255 125011                                                     | *JMP I (13552
 000256 000765  0=:HOWSTAT                                         | 0=:DM13
 000257 146142  EXIT                                               | EXIT
 000260 000377  RBUS                                               | RBUS
 000261 000226                                                     | 
-000262 000002                                                     | 
-000263 000001                                                     | 
-                                                                  | INTEGER POINTER L12:=16663
-                                                                  | INTEGER POINTER L13:=12327
-                                                                  | INTEGER POINTER L15:=-66214
-=== IOREM  (source lines with no words: 2)
+000262 007763                                                     | 
+000263 000002                                                     | 
+000264 000001                                                     | 
+000265 005357                                                     | 
+000266 013552                                                     | 
+=== IOREM  (source lines with no words: 1)
                SUBR IOREM                                         | SUBR IOREM
                                                                   | DISP 1; INTEGER D1; PSID
                                                                   | IOREM:
 000267 056001  IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | IF X:=X.D1><0 THEN
 000270 133003                                                     | 
-000271 135003                                                     | *JPL I *+3
-000272 135003                                                     | *JPL I *+3
+000271 135003                                                     | *JPL I L2
+000272 135003                                                     | *JPL I L3
                                                                   | FI
-000273 135003  CALL STUPR                                         | *JPL I *+3
-               RBUS                                               | RBUS
+000273 135003  CALL STUPR                                         | *JPL I L4
+                                                                  | L2:
+000274 011647  RBUS                                               | *STT I -131,B
+                                                                  | L3:
+000275 011144                                                     | *STT I *+144
+                                                                  | L4:
+000276 032034                                                     | *STF 34,X
+                                                                  | RBUS
 === EX113  (source lines with no words: 2)
                SUBR EX113M,EX112M                                 | SUBR EX113,EX112
                                                                   | EX113:
@@ -243,7 +252,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000405 150405                                                     | *POF 1
 000406 146142                                                     | EXIT
                RBUS                                               | RBUS
-=== GERDV  (source lines with no words: 2)
+=== GERDV  (source lines with no words: 1)
                SUBR GERDV                                         | SUBR GERDV
                                                                   | INTEGER L1=?
                                                                   | DISP 12; INTEGER D12; PSID
@@ -251,17 +260,19 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 13; INTEGER D13; PSID
 000407 144031  INTEGER POINTER PTTNO:=TTNO                        | INTEGER L1:=-33747
                                                                   | GERDV:
-000410 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | *JPL I *+15
+000410 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | CALL R374
 000411 170404                                                     | A:=4
 000412 150307                                                     | *MST PIE
 000413 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | T:=5
-000414 135012                                                     | *JPL I *+12
+000414 135012                                                     | *JPL I (10376
 000415 045372                                                     | *LDA I L1
-000416 135010                                                     | *JPL I *+10
+000416 135010                                                     | *JPL I (10376
 000417 004412                                                     | A=:D12
-000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I *+7
+000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I (10341
 000421 146117                                                     | X:=D
 000422 046001                                                     | A:=X.D1=:D13
 000423 004413                                                     | 
 000424 125004                                                     | *JMP I *+4
-               RBUS                                               | RBUS
+000425 000374  RBUS                                               | RBUS
+000426 010376                                                     | 
+000427 010341                                                     | 

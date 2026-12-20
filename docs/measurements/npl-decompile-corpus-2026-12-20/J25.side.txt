@@ -2,21 +2,19 @@ address word    the real source (no comments, one blank)          | decompiled f
 === PREAD  (source lines with no words: 1)
                SUBR PREAD,PWRIT,KREAD                             | SUBR PREAD,PWRIT,KREAD
                                                                   | INTEGER L1=?
-                                                                  | DISP 0; INTEGER D0; PSID
 000073 000000  INTEGER SAVL                                       | INTEGER L1:=0
                                                                   | PREAD:
-000074 044024  PREAD: A:=K1024; X+A; T:=PIOCA; *LDATX             | *LDA L3
+000074 044024  PREAD: A:=K1024; X+A; T:=PIOCA; *LDATX             | *LDA (35
 000075 146057                                                     | X+A
-000076 051023                                                     | *LDT I *+23
+000076 051023                                                     | *LDT I (PREAD
 000077 143300                                                     | *LDATX
-000100 044020  A:=K1024; X-A; *LDATX; EXIT                        | *LDA L3
+000100 044020  A:=K1024; X-A; *LDATX; EXIT                        | *LDA (35
 000101 146657                                                     | X-A
 000102 143300                                                     | *LDATX
 000103 146142                                                     | EXIT
                                                                   | PWRIT:
-000104 051015  PWRIT: T:=PIOCA; *STATX; EXIT                      | *LDT I *+15
-                                                                  | L2:
-000105 000000                                                     | *STZ L2
+000104 051015  PWRIT: T:=PIOCA; *STATX; EXIT                      | *LDT I (PREAD
+000105 143304                                                     | *STATX
 000106 146142                                                     | EXIT
                                                                   | KREAD:
 000107 146145  KREAD: A:=L=:SAVL; CALL PREAD; A SHZ -1; T:=SAVL=: | A:=L=:L1
@@ -25,12 +23,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000112 156577                                                     | A SHZ -1
 000113 050360                                                     | T:=L1=:P
 000114 146162                                                     | 
-000115 000063  RBUS                                               | *STZ *+63
-000116 002000                                                     | 0=:X.D0
-000117 000035                                                     | *STZ *+35
-                                                                  | L3:
-000120 000074                                                     | *STZ *+74
-                                                                  | RBUS
+000115 000063  RBUS                                               | *63
+000116 000374                                                     | *374
+000117 002000                                                     | *2000
+000120 000035                                                     | RBUS
+000121 000074                                                     | 
 === PICAC  (source lines with no words: 1)
                SUBR PICAC                                         | SUBR PICAC
                                                                   | INTEGER L1=?
@@ -66,8 +63,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000150 000000                                                     | INTEGER L2:=0
                                                                   | FIXOK:
 000151 050775  FIXOK: T:=HDEV; *IOXT; SHA ZIN SHR 10              | T:=HDEV
-                                                                  | L3:
-000152 000000                                                     | *STZ L3
+000152 150415                                                     | *PON 5
 000153 156570                                                     | A SHZ -10
 000154 005043  A =: PIOCA; *SHA ZIN 6                             | *STA I (35
 000155 156406                                                     | A SHZ 6*4=:L1
@@ -126,8 +122,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | PISEF:
 000233 004376  PISEF: A=:SEG; T:=HDEV; *IOXT; SHA ZIN SHR 10      | A=:L3
 000234 050775                                                     | T:=DM3
-                                                                  | L5:
-000235 000000                                                     | *STZ L5
+000235 150415                                                     | *PON 5
 000236 156570                                                     | A SHZ -10
 000237 005047  A =: PIOCA; *SHA ZIN 6                             | *STA I (35
 000240 156406                                                     | A SHZ 6*4=:L1
@@ -203,7 +198,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000362 146157  PIOCE: PIENT(A)=:P                                 | X:=A
 000363 047002                                                     | *LDA I 2,X
 000364 146152                                                     | A=:P
-000365 000352  RBUS                                               | *STZ *-26
+000365 000352  RBUS                                               | *352
                                                                   | RBUS
 === PILOA  (source lines with no words: 3)
                SUBR PILOA                                         | SUBR PILOA
@@ -215,8 +210,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000367 000000                                                     | INTEGER L2:=0
                DOUBLE SEGPA = SEG                                 | PILOA:
 000370 050775  PILOA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | T:=DM3
-                                                                  | L3:
-000371 000000                                                     | *STZ L3
+000371 150415                                                     | *PON 5
 000372 156570                                                     | A SHZ -10*100
 000373 120023  A*100+DEMSV.ZDREG =: PAGE; X.ZAREG =: SEG          | 
 000374 055023                                                     | *LDX I (63
@@ -250,8 +244,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000425 173003                                                     | 
 000426 170560                                                     | A:=160
 000427 005010                                                     | *STA I (43
-                                                                  | L1:
-000430 000000                                                     | *STZ L1
+000430 150415                                                     | *PON 5
 000431 135007  CALL FIXOK                                         | CALL R151
 000432 054007  X:=1002; A:=0; CALL PWRIT                          | X:=1002
 000433 146105                                                     | A:=0
@@ -267,7 +260,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000446 000000  INTEGER ASAD,DELAY                                 | INTEGER L446,L447
 000447 000000                                                     | 
 000450 050775  PISTA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | =177775; *IOXT; SHA ZIN SHR 10
-000451 000000                                                     | 
+000451 150415                                                     | 
 000452 156570                                                     | 
 000453 005201  A=:PIOCA; * SHA ZIN 6                              | A =: PIOCA; *SHA ZIN 6
 000454 156406                                                     | 
@@ -276,13 +269,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000457 054200  X:=1002; A:=0; CALL PWRIT                          | =1002; A:=0; CALL 104
 000460 146105                                                     | 
 000461 135177                                                     | 
-000462 050775  T:=HDEV+3; A:=60; *IOXT                            | =177775+3; A:=60; *IOXT
+000462 050775  T:=HDEV+3; A:=60; *IOXT                            | =177775+3; A:="60"; *IOXT
 000463 173003                                                     | 
 000464 170460                                                     | 
-000465 000000                                                     | 
+000465 150415                                                     | 
 000466 146105  A:=0=:PWCR; *IOXT                                  | =0=:PWCR; *IOXT
 000467 005172                                                     | 
-000470 000000                                                     | 
+000470 150415                                                     | 
 000471 170775  -3 =: TMR                                          | 177775=:177773
 000472 004773                                                     | 
                DO                                                 | 
@@ -304,72 +297,72 @@ address word    the real source (no comments, one blank)          | decompiled f
 000512 135155                                                     | CALL KREAD; A=:MASTA
 000513 005155                                                     | 
 000514 044427  A:=PIMPG; X:=LPOINT; *AAX PSIZ                     | 27
-000515 055153                                                     | =MASTA; *AAX NPFUN
-000516 173400                                                     | 
+000515 055153                                                     | =MASTA; *AAX 30
+000516 173430                                                     | 
 000517 135141  CALL PWRIT; A:=PIOCN; X:=LPOINT; *AAX PINO         | CALL 104
 000520 170430                                                     | 30
-000521 055147                                                     | =MASTA; *AAX NPFUN
-000522 173400                                                     | 
+000521 055147                                                     | =MASTA; *AAX 31
+000522 173431                                                     | 
 000523 135135  CALL PWRIT                                         | CALL 104
-000524 055144  X:=LPOINT; *AAX PIMBL                              | =MASTA; *AAX NPFUN
-000525 173400                                                     | 
+000524 055144  X:=LPOINT; *AAX PIMBL                              | =MASTA; *AAX 23
+000525 173423                                                     | 
 000526 135135  CALL PREAD; A=:D; X:=LPOINT; *AAX PIMBH            | CALL GETC5PROC; A=:D
 000527 146151                                                     | 
-000530 055140                                                     | =MASTA; *AAX NPFUN
-000531 173400                                                     | 
+000530 055140                                                     | =MASTA; *AAX 22
+000531 173422                                                     | 
 000532 135131  CALL PREAD; AD=: MBOXH                             | CALL PREAD; AD=: MBOXH
 000533 021136                                                     | 
-000534 055134  X:=LPOINT; *AAX RTBL                               | =MASTA; *AAX NPFUN
-000535 173400                                                     | 
+000534 055134  X:=LPOINT; *AAX RTBL                               | =MASTA; *AAX 25
+000535 173425                                                     | 
 000536 135125  CALL PREAD; A=:D; X:=LPOINT; *AAX RTBH             | CALL GETC5PROC; A=:D
 000537 146151                                                     | 
-000540 055130                                                     | =MASTA; *AAX NPFUN
-000541 173400                                                     | 
+000540 055130                                                     | =MASTA; *AAX 24
+000541 173424                                                     | 
 000542 135121  CALL PREAD; AD=:RTBOX                              | CALL PREAD; AD=: MBOXH
 000543 021127                                                     | 
-000544 055124  X:=LPOINT; *AAX CPUNR                              | =MASTA; *AAX NPFUN
-000545 173400                                                     | 
+000544 055124  X:=LPOINT; *AAX CPUNR                              | =MASTA; *AAX 32
+000545 173432                                                     | 
 000546 045125  A:=SYSNO; CALL PWRIT                               | =SYSNO; CALL 104
 000547 135111                                                     | 
-000550 055120  X:=LPOINT; *AAX PNOPC                              | =MASTA; *AAX NPFUN
-000551 173400                                                     | 
+000550 055120  X:=LPOINT; *AAX PNOPC                              | =MASTA; *AAX 3
+000551 173403                                                     | 
 000552 135115  CALL KREAD; A=:PNBOX                               | CALL KREAD; A=:MASTA
 000553 005121                                                     | 
-000554 055114  X:=LPOINT; *AAX NPOPC                              | =MASTA; *AAX NPFUN
-000555 173400                                                     | 
+000554 055114  X:=LPOINT; *AAX NPOPC                              | =MASTA; *AAX 1
+000555 173401                                                     | 
 000556 135111  CALL KREAD; A=:MASTA                               | CALL KREAD; A=:MASTA
 000557 005116                                                     | 
-000560 055110  X:=LPOINT; *AAX KICKP                              | =MASTA; *AAX NPFUN
-000561 173400                                                     | 
+000560 055110  X:=LPOINT; *AAX KICKP                              | =MASTA; *AAX 21
+000561 173421                                                     | 
 000562 135105  CALL KREAD; A =:LKICKP=:PKICK                      | CALL KREAD; A=:MASTA
 000563 005113                                                     | 
 000564 005113                                                     | *2BANK
-000565 055111  X:=LKICKP; *AAX XPTN                               | =MASTA; *AAX NPFUN
-000566 173400                                                     | 
+000565 055111  X:=LKICKP; *AAX XPTN                               | =MASTA; *AAX 2
+000566 173402                                                     | 
 000567 135100  CALL KREAD; A=:"PTN"                               | CALL KREAD; A=:"17"
 000570 004417                                                     | 
-000571 055105  X:=LKICKP; *AAX XNTP                               | =MASTA; *AAX NPFUN
-000572 173400                                                     | 
+000571 055105  X:=LKICKP; *AAX XNTP                               | =MASTA; *AAX 6
+000572 173406                                                     | 
 000573 135074  CALL KREAD; A=:"NTP"                               | CALL KREAD; A=:"20"
 000574 004420                                                     | 
-000575 055101  X:=LKICKP; *AAX XPIPR                              | =MASTA; *AAX NPFUN
-000576 173400                                                     | 
+000575 055101  X:=LKICKP; *AAX XPIPR                              | =MASTA; *AAX 12
+000576 173412                                                     | 
 000577 135070  CALL KREAD; A=:"PIPRO"                             | CALL KREAD; A=:"21"
 000600 004421                                                     | 
-000601 055075  X:=LKICKP; *AAX XNDPR                              | =MASTA; *AAX NPFUN
-000602 173400                                                     | 
+000601 055075  X:=LKICKP; *AAX XNDPR                              | =MASTA; *AAX 16
+000602 173416                                                     | 
 000603 135064  CALL KREAD; A=:"NDPRO"                             | CALL KREAD; A=:"22"
 000604 004422                                                     | 
-000605 055071  X:=LKICKP; *AAX XNMAI                              | =MASTA; *AAX NPFUN
-000606 173400                                                     | 
+000605 055071  X:=LKICKP; *AAX XNMAI                              | =MASTA; *AAX 22
+000606 173422                                                     | 
 000607 135060  CALL KREAD; A=:"PNMAIL"                            | CALL KREAD; A=:"23"
 000610 004423                                                     | 
-000611 055065  X:=LKICKP; *AAX XPMAI                              | =MASTA; *AAX NPFUN
-000612 173400                                                     | 
+000611 055065  X:=LKICKP; *AAX XPMAI                              | =MASTA; *AAX 26
+000612 173426                                                     | 
 000613 135054  CALL KREAD; A=:"NPMAIL"                            | CALL KREAD; A=:"24"
 000614 004424                                                     | 
-000615 055053  X:=LPOINT; *AAX PIOCO                              | =MASTA; *AAX NPFUN
-000616 173400                                                     | 
+000615 055053  X:=LPOINT; *AAX PIOCO                              | =MASTA; *AAX 11
+000616 173411                                                     | 
 000617 135050  CALL KREAD; A=:ASAD                                | CALL KREAD; A=:L446
 000620 004226                                                     | 
 000621 055057  IF DEMSV.ZAREG >< 0 THEN                           | IF DEMSV.12 >< 0 THEN
@@ -385,18 +378,18 @@ address word    the real source (no comments, one blank)          | decompiled f
 000632 173401                                                     | 
 000633 135025                                                     | 
                FI                                                 | 
-000634 055041  X:=MASTA; *AAX NPFUN                               | L634: =MASTA; *AAX NPFUN
-000635 173400                                                     | 
+000634 055041  X:=MASTA; *AAX NPFUN                               | L634: =MASTA; *AAX 1
+000635 173401                                                     | 
 000636 170405  A:=MPIOC; CALL PWRIT                               | =5; CALL 104
 000637 135021                                                     | 
-000640 055035  X:=MASTA; *AAX NPTIG                               | =MASTA; *AAX NPFUN
+000640 055035  X:=MASTA; *AAX NPTIG                               | =MASTA; *AAX 0
 000641 173400                                                     | 
 000642 170401  A:=TRIG; CALL PWRIT                                | =1; CALL 104
 000643 135015                                                     | 
-000644 170411  A:=11; T:=HDEV+3; *IOXT                            | =11; T:=177775+3; *IOXT
+000644 170411  A:=11; T:=HDEV+3; *IOXT                            | "11"; T:=177775+3; *IOXT
 000645 050775                                                     | 
 000646 173003                                                     | 
-000647 000000                                                     | 
+000647 150415                                                     | 
 000650 170403  3 =: PISTT                                         | ELSE
 000651 005030                                                     | 
 000652 170401  POK; GO PIRET                                      | =1; GO FAR XRXX
@@ -462,8 +455,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001003 174225                                                     | A BONE 2
 001004 050775                                                     | T:=DM3+3
 001005 173003                                                     | 
-                                                                  | L3:
-001006 000000                                                     | *STZ L3
+001006 150415                                                     | *PON 5
 001007 170401  POK; GO PIRET                                      | A:=1
 001010 125005                                                     | *JMP I (R104
 001011 000341  RBUS                                               | RBUS
@@ -515,15 +507,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 001053 000000                                                     | INTEGER L3:=0
                                                                   | PIUNL:
 001054 050775  PIUNL: T:=HDEV; *IOXT                              | T:=DM3
-                                                                  | L4:
-001055 000000                                                     | *STZ L4
+001055 150415                                                     | *PON 5
 001056 070043  A/\ 177400 =: FPAG; 0=: DPAG                       | A/\177400=:L2
 001057 004373                                                     | 
 001060 000373                                                     | 0=:L3
 001061 173003  T+3; A:=160; *IOXT                                 | T+3
 001062 170560                                                     | A:=160
-                                                                  | L5:
-001063 000000                                                     | *STZ L5
+001063 150415                                                     | *PON 5
                                                                   | DO
 001064 044367  DO WHILE DPAG <=PIMPG                              | A:=L3
 001065 050427                                                     | WHILE T:=D27>=A
