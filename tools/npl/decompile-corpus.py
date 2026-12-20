@@ -740,7 +740,24 @@ def routine_body(npl_text, at):
     for i, ln in enumerate(lines):
         if ln.strip().startswith("SUBR "):
             k = i
-    return [(at.get(i + 1), norm(x)) for i, x in enumerate(lines) if i >= k and norm(x)]
+    out = [(at.get(i + 1), norm(x)) for i, x in enumerate(lines) if i >= k and norm(x)]
+    # a line that makes no word (a label, FI, ELSE, OD, a declaration) stands at the address of the next line that makes
+    # one, the place it has in the NPL text; at the end, at the last address. Before this every such line was printed at
+    # the top of the routine in the side-by-side files (U43 TECHO "L3: / L4: / FI / L6:"), though the NPL text had it
+    # in its place.
+    nxt = None
+    for j in range(len(out) - 1, -1, -1):
+        if out[j][0] is None:
+            out[j] = (nxt, out[j][1])
+        else:
+            nxt = out[j][0]
+    last = None
+    for j, (ad, ln) in enumerate(out):
+        if ad is None:
+            out[j] = (last, ln)
+        else:
+            last = ad
+    return out
 
 
 if __name__ == "__main__":

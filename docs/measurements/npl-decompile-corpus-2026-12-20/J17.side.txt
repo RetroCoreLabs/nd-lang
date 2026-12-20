@@ -356,31 +356,24 @@ address word    the real source (no comments, one blank)          | decompiled f
 000565 000047                                                     | 
 000566 000024                                                     | INTEGER L612
 === NN310  (source lines with no words: 2)
-                                                                  | SUBR NN310
-                                                                  | INTEGER L1=?,L2=?
-                                                                  | DISP 177766; INTEGER DM12; PSID
-                                                                  | L3:
-                                                                  | L4:
-                                                                  | NN310:
-                                                                  | L5:
-                                                                  | L6:
-                                                                  | L7:
-                                                                  | L10:
-                                                                  | L11:
-                                                                  | FI
-                                                                  | RBUS
                SUBR NN310                                         |
                RBUS                                               |
-000655 000000  INTEGER CCHAR,BR310                                | INTEGER L1:=0
+000655 000000  INTEGER CCHAR,BR310                                | SUBR NN310
+                                                                  | INTEGER L1=?,L2=?
+                                                                  | DISP 177766; INTEGER DM12; PSID
+                                                                  | INTEGER L1:=0
 000656 000000                                                     | INTEGER L2:=0
-000657 044766  BRCNN: IF DFLAG BIT 5SPEC THEN 1=:BR310; EXIT FI;  | A:=DM12
-000660 175225                                                     | *BSKP ONE 20 DA
-000661 124004                                                     | GO L4
+000657 044766  BRCNN: IF DFLAG BIT 5SPEC THEN 1=:BR310; EXIT FI;  | L3:
+                                                                  | A:=DM12
+000660 175225                                                     | IF A BIT 2 THEN
+000661 124004                                                     | 
 000662 170401                                                     | A:=1=:L2
 000663 004373                                                     | 
 000664 146142                                                     | EXIT
-000665 146542                                                     | EXITA
-000666 000370  NN310: 0=:BR310; *POF                              | 0=:L2
+000665 146542                                                     | FI
+                                                                  | EXITA
+000666 000370  NN310: 0=:BR310; *POF                              | NN310:
+                                                                  | 0=:L2
 000667 150404                                                     | *POF
 000670 135407  CALL IOTRANS; GO WDX; A SHZ 10=:CCHAR; *IRW ALEVB  | *JPL I 7,B
 000671 125101                                                     | *JMP I *+101
@@ -420,34 +413,41 @@ address word    the real source (no comments, one blank)          | decompiled f
 000733 173401  X+1; CALL BRCNN; GO GORET                          | X+1
 000734 134323                                                     | *JPL L3
 000735 124027                                                     | GO L11
-000736 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DL;   | *JPL I 7,B
+000736 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DL;   | L5:
+                                                                  | *JPL I 7,B
 000737 124025                                                     | GO L11
 000740 074315                                                     | A\/L1
 000741 000041                                                     | *STZ *+41
 000742 173401  X+1; CALL BRCNN; GO GORET                          | X+1
 000743 134314                                                     | *JPL L3
 000744 124020                                                     | GO L11
-000745 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *JPL I 7,B
+000745 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | L6:
+                                                                  | *JPL I 7,B
 000746 124016                                                     | GO L11
 000747 156410                                                     | A SHZ 10=:L1
 000750 004305                                                     | 
-000751 000044                                                     | *STZ *+44
+000751 000044                                                     | L7:
+                                                                  | *STZ *+44
 000752 173401  X+1; CALL BRCNN; GO GORET                          | X+1
 000753 134304                                                     | *JPL L3
 000754 124010                                                     | GO L11
 000755 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DX;   | *JPL I 7,B
 000756 124006                                                     | GO L11
 000757 074276                                                     | A\/L1
-000760 000044                                                     | *STZ *+44
+000760 000044                                                     | L10:
+                                                                  | *STZ *+44
 000761 173401  X+1; CALL BRCNN; GO GORET                          | X+1
 000762 134275                                                     | *JPL L3
 000763 124001                                                     | GO L11
-000764 146175  GORET: A:=X; IF X:=BR310><0 THEN A BONE 17 FI; *IR | X=:A:=L2
-000765 054271                                                     | 
-000766 133002                                                     | IF X><0 THEN
+000764 146175  GORET: A:=X; IF X:=BR310><0 THEN A BONE 17 FI; *IR | L11:
+                                                                  | A:=X
+000765 054271                                                     | IF X:=L2><0 THEN
+000766 133002                                                     | 
 000767 174375                                                     | A BONE 17
-000770 000043                                                     | *STZ *+43
+000770 000043                                                     | FI
+                                                                  | *STZ *+43
 000771 125002  GO MOURET                                          | *JMP I *+2
+                                                                  | RBUS
 === HDLC  (source lines with no words: 6)
                SUBR HDLC,ACT12,ACT13,IMHDLC                       |
                DISP -1; INTEGER BCOMT; PSID                       |
@@ -621,133 +621,133 @@ address word    the real source (no comments, one blank)          | decompiled f
 001360 000035  RBUS                                               | INTEGER L1415,L1417
 001361 000036                                                     | 
 === ICHAI  (source lines with no words: 4)
-                                                                  | SUBR ICHAI,OCHAI
+               SUBR ICHAIN,OCHAIN                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+001367 044461  ICHAIN: IF IQUEU =0 THEN                           | SUBR ICHAI,OCHAI
                                                                   | DISP 61; INTEGER D61; PSID
                                                                   | DISP 41; INTEGER D41; PSID
                                                                   | DISP 4; INTEGER D4; PSID
                                                                   | DISP 62; INTEGER D62; PSID
                                                                   | ICHAI:
-                                                                  | L1:
-                                                                  | FI
-                                                                  | OCHAI:
-                                                                  | L3:
-                                                                  | L4:
-                                                                  | FI
-                                                                  | FI
-                                                                  | L7:
-                                                                  | L10:
-                                                                  | DO
-                                                                  | L12:
-                                                                  | L14:
-                                                                  | L15:
-               SUBR ICHAIN,OCHAIN                                 |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-001367 044461  ICHAIN: IF IQUEU =0 THEN                           | A:=D61
+                                                                  | A:=D61
 001370 131405                                                     | IF A=0 THEN
 001371 014461  X=:IQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:D61
 001372 050441                                                     | T:=D41
-001373 000000                                                     | *STZ L1
+001373 000000                                                     | L1:
+                                                                  | *STZ L1
 001374 146142  EXIT                                               | EXIT
-001375 124032  GO ICOC                                            | GO L10
-001376 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | T:=D41
-001377 000000                                                     | *STZ L3
+001375 124032  GO ICOC                                            | FI
+                                                                  | GO L10
+001376 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | OCHAI:
+                                                                  | T:=D41
+001377 000000                                                     | L3:
+                                                                  | *STZ L3
 001400 050044  IF A >< "OCHAIN" THEN                              | *LDT (OCHAI
 001401 142065                                                     | IF A><T THEN
 001402 124012                                                     | 
 001403 171043  IF A >> XBSTR AND A << XBEND THEN EXIT FI          | T:=43
-001404 143456                                                     | IF T>>=A GO L4
+001404 143456                                                     | IF A>>T THEN
 001405 124005                                                     | 
-001406 171044                                                     | IF A>>=44 GO L4
-001407 143465                                                     | 
+001406 171044                                                     | T:=44
+001407 143465                                                     | IF T>>A THEN
 001410 124002                                                     | 
 001411 146142                                                     | EXIT
-001412 150402  *ION; COPY SA DP                                   | *ION
+001412 150402  *ION; COPY SA DP                                   | FI
+                                                                  | FI
+                                                                  | *ION
 001413 146152                                                     | A=:P
-001414 044404  IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | A:=D4
+001414 044404  IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | FI
+                                                                  | A:=D4
 001415 131004                                                     | IF A><0 THEN
 001416 146141                                                     | L=:D
 001417 135026                                                     | *JPL I *+26
 001420 146114                                                     | D=:L
-001421 044462  IF OQUEU =0 THEN                                   | A:=D62
+001421 044462  IF OQUEU =0 THEN                                   | FI
+                                                                  | A:=D62
 001422 131405                                                     | IF A><0 GO L10
 001423 014462  X=:OQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:D62
 001424 050441                                                     | T:=D41
-001425 000000                                                     | *STZ L7
+001425 000000                                                     | L7:
+                                                                  | *STZ L7
 001426 146142  EXIT                                               | EXIT
-001427 146171  ICOC: X=:D:=A; T:=MASTB                            | X=:D:=A
+001427 146171  ICOC: X=:D:=A; T:=MASTB                            | L10:
+                                                                  | X=:D:=A
 001430 146157                                                     | 
 001431 050441                                                     | T:=D41
-001432 131004  DO WHILE A >< 0                                    | WHILE A><0
+001432 131004  DO WHILE A >< 0                                    | DO
+                                                                  | WHILE A><0
 001433 146157  A=:X; * BCHAI@3 LDATX                              | X:=A
-001434 000000                                                     | *STZ L12
+001434 000000                                                     | L12:
+                                                                  | *STZ L12
 001435 124375  OD                                                 | OD
 001436 146115  A:=D; * BCHAI@3 STATX                              | A:=D
-001437 000000                                                     | *STZ L14
+001437 000000                                                     | L14:
+                                                                  | *STZ L14
 001440 146157  A=:X:=0; * BCHAI@3 STATX                           | A=:X:=0
 001441 146105                                                     | 
-001442 000000                                                     | *STZ L15
+001442 000000                                                     | L15:
+                                                                  | *STZ L15
 001443 146142  EXIT                                               | EXIT
 001444 001376  RBUS                                               | RBUS
 === DICHA  (source lines with no words: 3)
-                                                                  | SUBR DICHA,DOCHA,TSTCH
+               SUBR DICHAIN,DOCHAIN,TSTCH                         |
+               FI                                                 |
+               RBUS                                               |
+001446 044461  TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | SUBR DICHA,DOCHA,TSTCH
                                                                   | DISP 61; INTEGER D61; PSID
                                                                   | DISP 63; INTEGER D63; PSID
                                                                   | DISP 41; INTEGER D41; PSID
                                                                   | DISP 62; INTEGER D62; PSID
                                                                   | DISP 4; INTEGER D4; PSID
                                                                   | TSTCH:
-                                                                  | FI
-                                                                  | DICHA:
-                                                                  | FI
-                                                                  | L3:
-                                                                  | DOCHA:
-                                                                  | FI
-                                                                  | FI
-                                                                  | L6:
-                                                                  | RBUS
-               SUBR DICHAIN,DOCHAIN,TSTCH                         |
-               FI                                                 |
-               RBUS                                               |
-001446 044461  TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | A:=D61
+                                                                  | A:=D61
 001447 131002                                                     | IF A><0 THEN
 001450 146542                                                     | EXITA
-001451 146142                                                     | EXIT
-001452 044461  DICHAIN: IF IQUEU =0 THEN 0=:WAKEF; EXIT FI        | A:=D61
+001451 146142                                                     | FI
+                                                                  | EXIT
+001452 044461  DICHAIN: IF IQUEU =0 THEN 0=:WAKEF; EXIT FI        | DICHA:
+                                                                  | A:=D61
 001453 131403                                                     | IF A=0 THEN
 001454 000463                                                     | 0=:D63
 001455 146142                                                     | EXIT
-001456 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
+001456 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | FI
+                                                                  | X:=A
 001457 050441                                                     | T:=D41
-001460 000000                                                     | *STZ L3
+001460 000000                                                     | L3:
+                                                                  | *STZ L3
 001461 004461  A =:IQUEU; 1=:WAKEF; EXITA;                        | A=:D61:=1=:D63
 001462 170401                                                     | 
 001463 004463                                                     | 
 001464 146542                                                     | EXITA
-001465 044462  DOCHAIN: IF OQUEU =0 THEN                          | A:=D62
+001465 044462  DOCHAIN: IF OQUEU =0 THEN                          | DOCHA:
+                                                                  | A:=D62
 001466 131406                                                     | IF A=0 THEN
 001467 170437  IF DDD4 = 0 THEN -1=:ISTATE FI                     | A:=37
 001470 131403                                                     | IF A=0 THEN
 001471 170777                                                     | *SAA -1
 001472 004404                                                     | A=:D4
-001473 146142  EXIT                                               | EXIT
-001474 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
+001473 146142  EXIT                                               | FI
+                                                                  | EXIT
+001474 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | FI
+                                                                  | X:=A
 001475 050441                                                     | T:=D41
-001476 000000                                                     | *STZ L6
+001476 000000                                                     | L6:
+                                                                  | *STZ L6
 001477 004462  A=:OQUEU; 0=:ISTATE; EXITA;                        | A=:D62
 001500 000404                                                     | 0=:D4
 001501 146542                                                     | EXITA
-=== ZCRAS  (source lines with no words: 2)
-                                                                  | SUBR ZCRAS
-                                                                  | INTEGER L1=?,L2=?
-                                                                  | ZCRAS:
                                                                   | RBUS
+=== ZCRAS  (source lines with no words: 2)
                SUBR ZCRAS                                         |
                RBUS                                               |
-001502 000000  INTEGER DHAAA                                      | INTEGER L1:=0
+001502 000000  INTEGER DHAAA                                      | SUBR ZCRAS
+                                                                  | INTEGER L1=?,L2=?
+                                                                  | INTEGER L1:=0
 001503 000000  INTEGER DHLLL                                      | INTEGER L2:=0
-001504 004376  ZCRAS: A=:DHAAA; A:=L=:DHLLL                       | A=:L1:=L=:L2
+001504 004376  ZCRAS: A=:DHAAA; A:=L=:DHLLL                       | ZCRAS:
+                                                                  | A=:L1:=L=:L2
 001505 146145                                                     | 
 001506 004375                                                     | 
 001507 146146  L=:T; A:=B+OFSET=:B; CALL 9ERR(#33)                | T:=L
@@ -760,28 +760,20 @@ address word    the real source (no comments, one blank)          | decompiled f
 001516 146133                                                     | *COPY SB DB
 001517 171367                                                     | *SAT -11
 001520 125457                                                     | *JMP I 57,B
-=== PRTCG  (source lines with no words: 2)
-                                                                  | SUBR PRTCG
-                                                                  | INTEGER L1=?,L2=?,L3=?
-                                                                  | DISP 177751; INTEGER DM27; PSID
-                                                                  | PRTCG:
-                                                                  | DO
-                                                                  | L5:
-                                                                  | L7:
-                                                                  | FI
-                                                                  | FI
-                                                                  | L13:
-                                                                  | L14:
-                                                                  | L15:
                                                                   | RBUS
+=== PRTCG  (source lines with no words: 2)
                SUBR PRTCGPLOC                                     |
                PRTCGPLOC:                                         |
-001522 000000  INTEGER TREG,AREG,DREG,CCDISP; TRIPLE SVTAD=TREG   | INTEGER L1:=0
+001522 000000  INTEGER TREG,AREG,DREG,CCDISP; TRIPLE SVTAD=TREG   | SUBR PRTCG
+                                                                  | INTEGER L1=?,L2=?,L3=?
+                                                                  | DISP 177751; INTEGER DM27; PSID
+                                                                  | INTEGER L1:=0
 001523 000000                                                     | INTEGER L2:=0
 001524 000000                                                     | *0
 001525 000000                                                     | INTEGER L3:=0
 001526 000000  INTEGER ARRAY POINTER ACCTAB:=CCTAB                | *0
-001527 030373  TAD=:SVTAD; X=:XRG; A:=X/\1777=:CCDISP:=X SHZ -12+ | *STF L1
+001527 030373  TAD=:SVTAD; X=:XRG; A:=X/\1777=:CCDISP:=X SHZ -12+ | PRTCG:
+                                                                  | *STF L1
 001530 014751                                                     | X=:DM27
 001531 146175                                                     | A:=X
 001532 070044                                                     | *AND L14
@@ -791,7 +783,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 001536 172500                                                     | 
 001537 146151                                                     | 
 001540 146107                                                     | X:=0
-001541 047365  DO WHILE ACCTAB(X)><-1                             | *LDA I -13,X
+001541 047365  DO WHILE ACCTAB(X)><-1                             | DO
+                                                                  | *LDA I -13,X
 001542 171377                                                     | *SAT -1
 001543 142065                                                     | WHILE A><T
 001544 124026                                                     | 
@@ -805,20 +798,28 @@ address word    the real source (no comments, one blank)          | decompiled f
 001554 154612                                                     | AD SH 12
 001555 054350                                                     | X:=L3+D
 001556 146017  X+D; T:=A                                          | 
-001557 146156                                                     | A=:T:=L1
-001560 044342  IF TREG=0 THEN                                     | 
-001561 131404                                                     | IF A=0 THEN
-001562 000000  *LDATX; STA AREG                                   | *STZ L5
+001557 146156                                                     | A=:T
+001560 044342  IF TREG=0 THEN                                     | IF A:=L1=0 THEN
+001561 131404                                                     | 
+001562 000000  *LDATX; STA AREG                                   | L5:
+                                                                  | *STZ L5
 001563 004340                                                     | A=:L2
 001564 124003  ELSE                                               | ELSE
 001565 044336  AREG; *STATX                                       | A:=L2
-001566 000000                                                     | *STZ L7
-001567 124004  FI; GO OUT                                         | GO L13
-001570 173402  FI; X+2                                            | X+2
+001566 000000                                                     | L7:
+                                                                  | *STZ L7
+001567 124004  FI; GO OUT                                         | FI
+                                                                  | GO L13
+001570 173402  FI; X+2                                            | FI
+                                                                  | X+2
 001571 124350  OD; L-1                                            | OD
 001572 146204                                                     | *RADD CM1 DL
-001573 034327  OUT: TAD:=SVTAD; X:=XRG; EXITA                     | *LDF L1
+001573 034327  OUT: TAD:=SVTAD; X:=XRG; EXITA                     | L13:
+                                                                  | *LDF L1
 001574 054751                                                     | X:=DM27
 001575 146542                                                     | EXITA
-001576 001777  RBUS                                               | *STZ I -1,B
-001577 000377                                                     | *STZ L14
+001576 001777  RBUS                                               | L14:
+                                                                  | *STZ I -1,B
+001577 000377                                                     | L15:
+                                                                  | *STZ L14
+                                                                  | RBUS

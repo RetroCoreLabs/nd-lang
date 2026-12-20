@@ -47,14 +47,14 @@
    "routines": 21,
    "lines": 745,
    "lines_words": 421,
-   "lines_same": 45,
+   "lines_same": 49,
    "stmts": 1037,
-   "stmts_same": 94,
-   "gen_stmts": 875,
-   "star": 241,
+   "stmts_same": 98,
+   "gen_stmts": 871,
+   "star": 235,
    "src_star": 181,
-   "lines_same_masked": 82,
-   "stmts_same_masked": 176,
+   "lines_same_masked": 87,
+   "stmts_same_masked": 184,
    "by_grammar": 9,
    "by_table": 12
   },
@@ -63,14 +63,14 @@
    "routines": 52,
    "lines": 892,
    "lines_words": 766,
-   "lines_same": 101,
+   "lines_same": 114,
    "stmts": 1609,
-   "stmts_same": 223,
-   "gen_stmts": 2536,
-   "star": 379,
+   "stmts_same": 242,
+   "gen_stmts": 2518,
+   "star": 337,
    "src_star": 103,
-   "lines_same_masked": 183,
-   "stmts_same_masked": 550,
+   "lines_same_masked": 196,
+   "stmts_same_masked": 586,
    "by_grammar": 36,
    "by_table": 16
   },
@@ -79,14 +79,14 @@
    "routines": 18,
    "lines": 267,
    "lines_words": 204,
-   "lines_same": 45,
+   "lines_same": 52,
    "stmts": 369,
-   "stmts_same": 79,
-   "gen_stmts": 521,
-   "star": 98,
+   "stmts_same": 89,
+   "gen_stmts": 510,
+   "star": 83,
    "src_star": 38,
-   "lines_same_masked": 63,
-   "stmts_same_masked": 135,
+   "lines_same_masked": 67,
+   "stmts_same_masked": 144,
    "by_grammar": 11,
    "by_table": 7
   },
@@ -98,8 +98,8 @@
    "lines_same": 36,
    "stmts": 353,
    "stmts_same": 66,
-   "gen_stmts": 442,
-   "star": 130,
+   "gen_stmts": 438,
+   "star": 128,
    "src_star": 49,
    "lines_same_masked": 58,
    "stmts_same_masked": 106,
@@ -111,13 +111,13 @@
    "routines": 3,
    "lines": 49,
    "lines_words": 41,
-   "lines_same": 3,
+   "lines_same": 4,
    "stmts": 89,
    "stmts_same": 10,
-   "gen_stmts": 148,
-   "star": 65,
+   "gen_stmts": 144,
+   "star": 61,
    "src_star": 20,
-   "lines_same_masked": 8,
+   "lines_same_masked": 9,
    "stmts_same_masked": 20,
    "by_grammar": 3,
    "by_table": 0
@@ -127,14 +127,14 @@
    "routines": 27,
    "lines": 343,
    "lines_words": 289,
-   "lines_same": 43,
+   "lines_same": 45,
    "stmts": 636,
-   "stmts_same": 117,
-   "gen_stmts": 957,
-   "star": 204,
+   "stmts_same": 119,
+   "gen_stmts": 949,
+   "star": 197,
    "src_star": 82,
-   "lines_same_masked": 71,
-   "stmts_same_masked": 246,
+   "lines_same_masked": 73,
+   "stmts_same_masked": 248,
    "by_grammar": 20,
    "by_table": 7
   },
@@ -211,10 +211,10 @@
    "stmts": 83,
    "stmts_same": 12,
    "gen_stmts": 133,
-   "star": 48,
+   "star": 46,
    "src_star": 21,
-   "lines_same_masked": 10,
-   "stmts_same_masked": 17,
+   "lines_same_masked": 12,
+   "stmts_same_masked": 19,
    "by_grammar": 4,
    "by_table": 8
   },
@@ -258,8 +258,8 @@
    "lines_same": 20,
    "stmts": 490,
    "stmts_same": 90,
-   "gen_stmts": 704,
-   "star": 189,
+   "gen_stmts": 705,
+   "star": 188,
    "src_star": 74,
    "lines_same_masked": 41,
    "stmts_same_masked": 160,
@@ -271,14 +271,14 @@
    "routines": 49,
    "lines": 743,
    "lines_words": 616,
-   "lines_same": 53,
+   "lines_same": 60,
    "stmts": 1403,
-   "stmts_same": 147,
-   "gen_stmts": 1977,
-   "star": 338,
+   "stmts_same": 155,
+   "gen_stmts": 1953,
+   "star": 322,
    "src_star": 89,
-   "lines_same_masked": 114,
-   "stmts_same_masked": 411,
+   "lines_same_masked": 119,
+   "stmts_same_masked": 416,
    "by_grammar": 22,
    "by_table": 27
   },
@@ -305,11 +305,11 @@
    "lines_words": 45,
    "lines_same": 5,
    "stmts": 80,
-   "stmts_same": 9,
-   "gen_stmts": 130,
-   "star": 37,
+   "stmts_same": 10,
+   "gen_stmts": 125,
+   "star": 33,
    "src_star": 6,
-   "lines_same_masked": 9,
+   "lines_same_masked": 10,
    "stmts_same_masked": 20,
    "by_grammar": 1,
    "by_table": 7
@@ -319,19 +319,19 @@
    "routines": 13,
    "lines": 188,
    "lines_words": 163,
-   "lines_same": 37,
+   "lines_same": 41,
    "stmts": 312,
-   "stmts_same": 66,
-   "gen_stmts": 474,
-   "star": 102,
+   "stmts_same": 70,
+   "gen_stmts": 472,
+   "star": 99,
    "src_star": 42,
-   "lines_same_masked": 43,
-   "stmts_same_masked": 122,
+   "lines_same_masked": 47,
+   "stmts_same_masked": 125,
    "by_grammar": 11,
    "by_table": 2
   }
  ],
- "keys": 4242,
+ "keys": 4244,
  "star_kinds": [
   [
    "STZ",
@@ -342,16 +342,8 @@
    107
   ],
   [
-   "JMP",
-   106
-  ],
-  [
    "SKP",
    97
-  ],
-  [
-   "BSKP",
-   87
   ],
   [
    "LDA",
@@ -360,6 +352,10 @@
   [
    "LDX",
    70
+  ],
+  [
+   "JMP",
+   67
   ],
   [
    "RADD",
@@ -388,6 +384,10 @@
   [
    "2BANK",
    37
+  ],
+  [
+   "MIN",
+   36
   ],
   [
    "BSET",
@@ -419,10 +419,6 @@
   ],
   [
    "COPY",
-   25
-  ],
-  [
-   "MIN",
    25
   ],
   [
@@ -467,6 +463,10 @@
   ],
   [
    "AAX",
+   13
+  ],
+  [
+   "BSKP",
    13
   ],
   [
@@ -3955,7 +3955,7 @@
     "SAA $1",
     "SAT $2",
     "AAT $3",
-    "EXR $4"
+    "EXR ST"
    ],
    "forms": [
     [
@@ -5012,27 +5012,6 @@
   },
   {
    "words": [
-    "SAA $1",
-    "EXR $2"
-   ],
-   "forms": [
-    [
-     "=$1; *EXR ST",
-     5
-    ],
-    [
-     "=$1; *EXR SD",
-     2
-    ],
-    [
-     "$1; *EXR ST",
-     2
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "words": [
     "LDX $1",
     "JPL I $2"
    ],
@@ -5081,7 +5060,7 @@
    "words": [
     "LDT $1,B",
     "AAT $2",
-    "EXR $3"
+    "EXR ST"
    ],
    "forms": [
     [
@@ -5336,7 +5315,7 @@
    "words": [
     "SAT $1",
     "AAT $2",
-    "EXR $3"
+    "EXR ST"
    ],
    "forms": [
     [
@@ -6355,6 +6334,23 @@
     [
      "DOUBLE $1,$3,$5",
      1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "SAA $1",
+    "EXR ST"
+   ],
+   "forms": [
+    [
+     "=$1; *EXR ST",
+     5
+    ],
+    [
+     "$1; *EXR ST",
+     2
     ]
    ],
    "total": 7
@@ -7549,7 +7545,7 @@
     "COPY DA",
     "SAT $1",
     "AAT $2",
-    "EXR $3"
+    "EXR ST"
    ],
    "forms": [
     [
@@ -8267,7 +8263,7 @@
     "SAA $1",
     "LDT $2,B",
     "AAT $3",
-    "EXR $4"
+    "EXR ST"
    ],
    "forms": [
     [
@@ -8442,7 +8438,7 @@
    "words": [
     "SAA $1",
     "AAT $2",
-    "EXR $3"
+    "EXR ST"
    ],
    "forms": [
     [

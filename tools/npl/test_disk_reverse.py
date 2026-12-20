@@ -39,6 +39,7 @@ def main():
         check("SAT -1 for 171377 (signed byte)", dr.decode(p, 0o171377)[0] == "SAT -1")
         check("EXIT is the table's whole word", dr.decode(p, 0o146142)[0] == "EXIT")
         check("SKP ST DA LST order", dr.decode(p, 0o143065)[0] == "SKP ST DA LST")
+        check("EXR SD: the register by name (U43 GETBIT)", dr.decode(p, 0o140610)[0] == "EXR SD")
         # a routine of 4 words: LDA (pool), JAZ to the EXIT, EXIT, the pool word (browser: code, code, code, data)
         words = [0o044003, 0o131001, 0o146142, 0o000005]
         lo = 0o1000

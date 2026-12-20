@@ -14,33 +14,24 @@ address word    the real source (no comments, one blank)          | decompiled f
 === WT12  (source lines with no words: 1)
                SUBR WT12; RBUS                                    |
 === STSLI  (source lines with no words: 6)
-                                                                  | SUBR STSLI
-                                                                  | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
-                                                                  | INTEGER L25=?,L26=?,L27=?,L30=?,L31=?,L32=?
-                                                                  | DISP 13; INTEGER D13; PSID
-                                                                  | DISP 1; INTEGER D1; PSID
-                                                                  | STSLI:
-                                                                  | DO
-                                                                  | L2:
-                                                                  | L3:
-                                                                  | L4:
-                                                                  | L5:
-                                                                  | FI
-                                                                  | FI
-                                                                  | L11:
-                                                                  | FI
-                                                                  | L14:
                SUBR STSLICE                                       |
                INTEGER CINDEX=?,CTSLPROC=?,CTSLSTATUS=?           |
                STSLICE:                                           |
                FI                                                 |
                FI                                                 |
                FI                                                 |
-002243 170404  MLEV; *MCL PIE                                     | A:=4
+002243 170404  MLEV; *MCL PIE                                     | SUBR STSLI
+                                                                  | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
+                                                                  | INTEGER L25=?,L26=?,L27=?,L30=?,L31=?,L32=?
+                                                                  | DISP 13; INTEGER D13; PSID
+                                                                  | DISP 1; INTEGER D1; PSID
+                                                                  | STSLI:
+                                                                  | A:=4
 002244 150207                                                     | *MCL PIE
 002245 000161  0=:CINDEX; X:=FPTSLICE                             | 0=:L15
 002246 054163                                                     | X:=L20
-002247 050163  DO WHILE X<<LPTSLICE                               | T:=L21
+002247 050163  DO WHILE X<<LPTSLICE                               | DO
+                                                                  | T:=L21
 002250 143467                                                     | WHILE T>>X
 002251 124137                                                     | 
 002252 046013  IF X.WLINK=0 GO NXTSLPROG                          | A:=X.D13
@@ -49,13 +40,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 002255 014152                                                     | 
 002256 054150  IF TSLSTATUS(CINDEX) NBIT 5NOSLICE AND NBIT 5SPRF  | 
 002257 047154                                                     | *LDA I 154,X
-002260 175075                                                     | *BSKP ZRO 70 DA
-002261 124123                                                     | GO L11
-002262 175055                                                     | *BSKP ZRO 50 DA
-002263 124121                                                     | GO L11
+002260 175075                                                     | IF A NBIT 7 AND A NBIT 5 THEN
+002261 124123                                                     | 
+002262 175055                                                     | 
+002263 124121                                                     | 
 002264 004144  A=:CTSLSTATUS                                      | A=:L17
-002265 175235  IF A BIT 5ESCF THEN                                | *BSKP ONE 30 DA
-002266 124011                                                     | GO L2
+002265 175235  IF A BIT 5ESCF THEN                                | IF A BIT 3 THEN
+002266 124011                                                     | 
 002267 174035  A BZERO 5ESCF BZERO 5BRKF=:CTSLSTATUS              | A BZERO 3 BZERO 4=:L17 SHZ -10/\L22
 002270 174045                                                     | 
 002271 004137                                                     | 
@@ -63,9 +54,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 002273 070141                                                     | 
 002274 146157  TSLESCELEM(A); GO INBRKTEST                        | X:=A
 002275 047140                                                     | *LDA I 140,X
-002276 124017                                                     | GO L3
-002277 175245  IF A BIT 5BRKF THEN                                | *BSKP ONE 40 DA
-002300 124026                                                     | GO L4
+002276 124017                                                     | ELSE
+002277 175245  IF A BIT 5BRKF THEN                                | IF A NBIT 4 GO L4
+002300 124026                                                     | 
 002301 174045  A BZERO 5BRKF=:CTSLSTATUS                          | A BZERO 4=:L17:=D1/\L23
 002302 004126                                                     | 
 002303 044401  IF STATUS/\377<=TSLLOWLG THEN                      | 
@@ -78,7 +69,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 002312 070122                                                     | 
 002313 146157  TSLBRKELEM(A)                                      | X:=A
 002314 047124                                                     | *LDA I 124,X
-002315 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | A=:D:=L17/\L25\/D=:L17:=7
+002315 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | FI
+                                                                  | A=:D:=L17/\L25\/D=:L17:=7
 002316 044112                                                     | 
 002317 070122                                                     | 
 002320 145415                                                     | 
@@ -87,7 +79,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 002323 054103                                                     | X:=L15
 002324 007116                                                     | *STA I 116,X
 002325 124025  GO SETALL                                          | GO L5
-002326 170407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | A:=7
+002326 170407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | L4:
+                                                                  | A:=7
 002327 054077                                                     | X:=L15
 002330 067112                                                     | *SUB I 112,X
 002331 146151                                                     | A=:D:=0
@@ -95,7 +88,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 002333 050110  T:=TSLTUNIT; *RDIV ST                              | T:=L26
 002334 141660                                                     | *RDIV 60
 002335 063107  IF A+TSLCOUNTA(X)<0 GO CONWAIT                     | *ADD I 107,X
-002336 130446                                                     | IF A<0 GO L11
+002336 130446                                                     | IF A>=0 THEN
 002337 170407  DTIN2=:TSLNTIME(X)                                 | A:=7
 002340 007102                                                     | *STA I 102,X
 002341 044067  FINNEW: CTSLSTATUS/\37=:X                          | A:=L17/\L27
@@ -107,7 +100,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 002347 004061  A=:CTSLSTATUS/\37=:D                               | A=:L17/\L27=:D
 002350 070075                                                     | 
 002351 146151                                                     | 
-002352 146117  SETALL: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN        | X:=D
+002352 146117  SETALL: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN        | L5:
+                                                                  | X:=D
 002353 047074                                                     | *LDA I 74,X
 002354 146156                                                     | A=:T-L30
 002355 064073                                                     | 
@@ -117,7 +111,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 002361 146065                                                     | 
 002362 124002  ELSE                                               | ELSE
 002363 146165  A:=T                                               | A:=T
-002364 146755  FI; A-=:TSLCOUNTA(CINDEX)                          | *RADD CM2 CLD SA DA
+002364 146755  FI; A-=:TSLCOUNTA(CINDEX)                          | FI
+                                                                  | *RADD CM2 CLD SA DA
 002365 054041                                                     | X:=L15
 002366 007056                                                     | *STA I 56,X
 002367 044401  STATUS/\177400\/TSLPRITAB(D)=:STATUS               | A:=D1/\L32
@@ -130,11 +125,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 002376 131003  IF A><0 THEN B:=A; CALL TOWQU FI                   | IF A><0 THEN
 002377 146153                                                     | A=:B
 002400 135055                                                     | CALL R56
-002401 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | A:=L17
+002401 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | FI
+                                                                  | A:=L17
 002402 054024                                                     | X:=L15
 002403 007030                                                     | *STA I 30,X
-002404 054023  CONWAIT: FI; X:=CTSLPROC                           | X:=L16
-002405 173426  NXTSLPROG: X+5RTSIZE; MIN CINDEX                   | X+26
+002404 054023  CONWAIT: FI; X:=CTSLPROC                           | FI
+                                                                  | FI
+                                                                  | X:=L16
+002405 173426  NXTSLPROG: X+5RTSIZE; MIN CINDEX                   | FI
+                                                                  | X+26
 002406 040020                                                     | MIN L15
 002407 124240  OD; MLEV; *MST PIE                                 | OD
 002410 170404                                                     | A:=4
@@ -150,7 +149,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 002422 170404  MLEV; *MST PID; ION; JMP *                         | A:=4
 002423 150306                                                     | *MST PID
 002424 150402                                                     | *ION
-002425 124000                                                     | GO L14
+002425 124000                                                     | L14:
+                                                                  | GO L14
 002426 000000  INTEGER CINDEX,CTSLPROC,CTSLSTATUS                 | INTEGER L15:=0
 002427 000000                                                     | INTEGER L16:=0
 002430 000000                                                     | INTEGER L17:=0

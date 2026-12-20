@@ -52,6 +52,7 @@ typedef struct
     char vars[MAXVARS][8]; /* local variables of the SUBR being read */
     int vwords[MAXVARS];   /* their words: 1 INTEGER, 2 DOUBLE, 3 TRIPLE */
     char vfwd[MAXVARS];    /* ctx.words: declared NAME=? in the SUBR's head, its place (INTEGER NAME:=n) not read yet */
+    char vptr[MAXVARS];    /* ctx.words: such a local is an INTEGER POINTER (a jump or call goes through it) */
     int nvars;
     int nglobal; /* the first nglobal of vars are declared outside every SUBR */
     int nsubr;
@@ -79,6 +80,8 @@ typedef struct
     char disp_nm[MAXDISP][8];
     int disp_off[MAXDISP];
     int ndisp;
+    char stops[MAXLOOP][TOKCAP]; /* the end labels of the blocks being read, outermost first ("" for none) */
+    int nstops;
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -509,11 +512,38 @@ static void scan_labels(R *r)
 }
 /* ctx.words: an anonymous label can end a structure started at line `from` only when one token names it (the jump of
  * that structure) and its line lies after `from` and not past the end of the part being read */
-static int words_struct_label(const R *r, const char *lab, size_t from)
+static int words_refs_in(const R *r, const char *lab, size_t from, size_t to);
+static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to);
+static int words_struct_label(R *r, const char *lab, size_t from)
 {
     int k = lab_index(r, lab);
-    return k >= 0 && r->lab_refs[k] == 1 && r->lab_line[k] != (size_t)-1 && r->lab_line[k] > from &&
-           r->lab_line[k] <= r->limit;
+    if (k < 0 || r->lab_line[k] == (size_t)-1 || r->lab_line[k] <= from || r->lab_line[k] > r->limit)
+    {
+        return 0;
+    }
+    if (r->lab_refs[k] == 1)
+    {
+        return 1;
+    }
+    /* several IFs (and the tests of an AND) that end at the same word: one label, named by tests only, none after it
+     * (our npl writes one label per IF, ,0001..,0005 at one address; the words have one; U43 TECHO ends five IFs at one
+     * word). The innermost IF's FI leaves the label line to the IF around it (block_in). */
+    /* The tests before `from` may only be those of the IFs open around this one that end at the same label; any other
+     * would have been written as IF .. GO to a label this IF's FI then takes (U42 SNDRF: IF A><0 GO L11, then an IF
+     * ending at ,0011, failed the proof) */
+    {
+        int open = 0;
+        for (int s = 0; s < r->nstops && s < MAXLOOP; s++)
+        {
+            open |= !strcmp(r->stops[s], lab);
+        }
+        if (!open && words_refs_in(r, lab, from, r->lab_line[k]) != r->lab_refs[k])
+        {
+            return 0;
+        }
+    }
+    return words_refs_in(r, lab, 0, r->lab_line[k]) == r->lab_refs[k] &&
+           words_refs_are_tests(r, lab, 0, r->lab_line[k]);
 }
 
 /* ctx.words: the number of tokens on lines from..to (both included) that name the anonymous label lab, as
@@ -644,6 +674,7 @@ static int add_var(R *r, const char *nm, int words)
     }
     r->vwords[r->nvars] = words;
     r->vfwd[r->nvars] = 0;
+    r->vptr[r->nvars] = 0;
     snprintf(r->vars[r->nvars++], sizeof r->vars[0], "%s", nm);
     return 1;
 }
@@ -693,10 +724,21 @@ static int var_index(const R *r, const char *nm)
  * the SUBR's head, so that a word before its place can use it by name (measured with our npl: "INTEGER VV=?,L1=?",
  * "A:=L1; A=:VV", "INTEGER L1:=5", "INTEGER VV:=0" give the same words as "*LDA L1", "*STA VV", "*5",
  * "INTEGER VV:=0"; the =? form adds no word). The sources write it so: U02 "INTEGER 9FLRMSG=?,9FLRSIZE=?". */
+/* the variable a MAC operand names (NAME, or an anonymous label ,0046 as L46): its index, or -1 */
+static int tok_var(const R *r, const char *tok)
+{
+    char nm[8], ul[TOKCAP];
+    if (is_genlab(tok))
+    {
+        user_label(tok, ul, sizeof ul);
+        return strlen(ul) < sizeof nm ? var_index(r, ul) : -1;
+    }
+    return mac_name(tok, nm, sizeof nm) ? var_index(r, nm) : -1;
+}
 static void forward_data(R *r, size_t i, size_t f)
 {
     char s[72], nm[TOKCAP];
-    size_t len = 0;
+    int first = r->nvars;
     for (size_t k = i; k < f && !r->oom; k++)
     {
         int v;
@@ -706,17 +748,44 @@ static void forward_data(R *r, size_t i, size_t f)
         }
         v = var_index(r, nm);
         r->vfwd[v] = 1;
-        /* one INTEGER line holds names up to 60 characters (a longer line is TOO LONG INPUT LINE in our npl) */
-        if (len && len + strlen(nm) + 3 > 60)
+        r->vptr[v] = 0;
+    }
+    /* a local that a jump or call goes through (JMP I L46, JPL I L46) is an INTEGER POINTER (U43 fault e). Our npl:
+     * with INTEGER POINTER L46, GO L46 is JMP I L46, CALL L46 JPL I L46, A:=L46 LDA I L46, A:="L46" LDA L46,
+     * A=:"L46" STA L46, 0=:"L46" STZ L46, and INTEGER POINTER L46=? / INTEGER POINTER L46:=5 the head and the place */
+    for (size_t k = i; k < f; k++)
+    {
+        const Line *l = &r->lines[k];
+        int v;
+        if (l->ntok == 3 && !l->indented && !strcmp(l->tok[1], "I") &&
+            (!strcmp(l->tok[0], "JMP") || !strcmp(l->tok[0], "JPL")) && (v = tok_var(r, l->tok[2])) >= first &&
+            r->vfwd[v])
+        {
+            r->vptr[v] = 1;
+        }
+    }
+    for (int ptr = 0; ptr < 2; ptr++)
+    {
+        size_t len = 0;
+        for (int v = first; v < r->nvars && !r->oom; v++)
+        {
+            if (!r->vfwd[v] || r->vptr[v] != ptr)
+            {
+                continue;
+            }
+            /* one INTEGER line holds names up to 60 characters (a longer line is TOO LONG INPUT LINE in our npl) */
+            if (len && len + strlen(r->vars[v]) + 3 > 60)
+            {
+                stmt(r, s);
+                len = 0;
+            }
+            len += (size_t)snprintf(s + len, sizeof s - len, "%s%s=?", len ? "," : ptr ? "INTEGER POINTER " : "INTEGER ",
+                                    r->vars[v]);
+        }
+        if (len)
         {
             stmt(r, s);
-            len = 0;
         }
-        len += (size_t)snprintf(s + len, sizeof s - len, "%s%s=?", len ? "," : "INTEGER ", nm);
-    }
-    if (len)
-    {
-        stmt(r, s);
     }
 }
 
@@ -801,7 +870,7 @@ static int declaration(R *r, size_t i)
     {
         r->vfwd[fv] = 0;
         number_text(num, sizeof num, r->lines[i + 1].tok[0]);
-        snprintf(s, sizeof s, "INTEGER %s:=%s", nm, num);
+        snprintf(s, sizeof s, "INTEGER %s%s:=%s", r->vptr[fv] ? "POINTER " : "", nm, num);
         stmt(r, s);
         return 2;
     }
@@ -904,6 +973,43 @@ static int one_line(R *r, size_t i)
         {
             snprintf(opn, sizeof opn, "%s", ul);
             opw = is_var(r, opn);
+        }
+    }
+    /* ctx.words: an INTEGER POINTER local (forward_data): through I it is the pointer's target, plain it is "NAME" */
+    if (r->ctx.words && (l->ntok == 3 || l->ntok == 2))
+    {
+        const char *pt = l->ntok == 3 ? l->tok[2] : l->tok[1];
+        int pv = (l->ntok == 2 || !strcmp(l->tok[1], "I")) ? tok_var(r, pt) : -1;
+        const char *reg, *op;
+        if (pv >= 0 && r->vptr[pv])
+        {
+            const char *nm = r->vars[pv];
+            if (l->ntok == 3 && !strcmp(l->tok[0], "JMP"))
+            {
+                snprintf(s, sizeof s, "GO %s", nm);
+            }
+            else if (l->ntok == 3 && !strcmp(l->tok[0], "JPL"))
+            {
+                snprintf(s, sizeof s, "CALL %s", nm);
+            }
+            else if (l->ntok == 3 && mem_form_1(l->tok[0], &reg, &op))
+            {
+                snprintf(s, sizeof s, "%s%s%s", reg, op, nm);
+            }
+            else if (l->ntok == 2 && !strcmp(l->tok[0], "STZ"))
+            {
+                snprintf(s, sizeof s, "0=:\"%s\"", nm);
+            }
+            else if (l->ntok == 2 && mem_form_1(l->tok[0], &reg, &op))
+            {
+                snprintf(s, sizeof s, "%s%s\"%s\"", reg, op, nm);
+            }
+            else
+            {
+                return 0;
+            }
+            stmt(r, s);
+            return 1;
         }
     }
     /* ctx.words: a jump to an anonymous label that ends no structure is GO to its user label */
@@ -1353,6 +1459,25 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
         snprintf(cond + cl - 1, ccap - (cl - 1), "%s", opnd);
         return n + 1;
     }
+    /* ctx.words: BSKP ONE/ZRO 8n Dr + JMP: a BIT test (our npl: IF T BIT 5 AND A BIT 7 THEN is BSKP ONE DT 50, JMP ,0001,
+     * BSKP ONE DA 70, JMP ,0001; IF A NBIT 6 THEN is BSKP ZRO DA 60, JMP; in IF A BIT 3 OR T NBIT 4 the first test, which
+     * jumps on TRUE, is BSKP ZRO DA 30): jumping on FALSE ONE is BIT and ZRO NBIT, on TRUE the other way round */
+    if (r->ctx.words && l->ntok == 4 && !l->indented && !strcmp(l->tok[0], "BSKP") &&
+        (!strcmp(l->tok[1], "ONE") || !strcmp(l->tok[1], "ZRO")) && is_octal(l->tok[2]) && i + 1 < r->n)
+    {
+        const Line *j = &r->lines[i + 1];
+        const char *b = reg16_field(l->tok[3], 'D');
+        unsigned long bit = strtoul(l->tok[2], NULL, 8);
+        int one = l->tok[1][0] == 'O';
+        if (!b || !strchr("ATXBLD", b[0]) || bit % 8 || bit / 8 > 15 || j->ntok != 2 || j->indented ||
+            strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))
+        {
+            return 0;
+        }
+        snprintf(cond, ccap, "%c %s %lo", b[0], (one != on_true) ? "BIT" : "NBIT", bit / 8);
+        snprintf(lab, lcap, "%s", j->tok[1]);
+        return 2;
+    }
     /* JAF ,0001 : the JUMP_FORM table backwards, the comparand is zero (C01) */
     if (l->ntok == 2 && !l->indented && is_target(r, l->tok[1]))
     {
@@ -1429,12 +1554,96 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
  * the MAC lines it takes, 0 when the lines are not one. a OR b OR c: each test but the last jumps on TRUE to a label of its
  * own that stands right after the last test, the start of the body; the last jumps on FALSE (stmt.inc: "a true first test
  * jumps to the body, which is the label after the tests", Y79; unit U06 TLPRI). */
+static int if_head_in(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap, int and_ok);
 static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
+{
+    /* an OR chain first; the AND reading only when there is none */
+    int n = if_head_in(r, i, cond, ccap, lab, lcap, 0);
+    if (r->ctx.words && !(n > 0 && strstr(cond, " OR ")))
+    {
+        char c2[160], l2[TOKCAP];
+        int na = if_head_in(r, i, c2, sizeof c2, l2, sizeof l2, 1);
+        if (na > n && strstr(c2, " AND ") && strlen(c2) < ccap && strlen(l2) < lcap)
+        {
+            snprintf(cond, ccap, "%s", c2);
+            snprintf(lab, lcap, "%s", l2);
+            return na;
+        }
+    }
+    return n;
+}
+static int if_head_in(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap, int and_ok)
 {
     char one[64], tl[TOKCAP] = "", l1[TOKCAP], b2[TOKCAP];
     size_t p = i;
     int n, ors = 0;
     cond[0] = 0;
+    /* ctx.words: a load into the register a one-word test then tests against 0 is part of the condition, as the sources
+     * write it (U43 TECHO "IF X:=ECHOTAB><0 THEN"; our npl: IF X:=ECHOT><0 THEN is LDX ECHOT, JXZ ,0005) */
+    if (r->ctx.words && i + 1 < r->n && r->lines[i].ntok == 2 && !r->lines[i].indented &&
+        r->lines[i + 1].ntok == 2 && strlen(r->lines[i].tok[0]) == 3 && !strncmp(r->lines[i].tok[0], "LD", 2) &&
+        strchr("ATX", r->lines[i].tok[0][2]))
+    {
+        char vn[8], ul[TOKCAP], one[64], l1[TOKCAP];
+        const char *t = r->lines[i].tok[1];
+        vn[0] = 0;
+        if (mac_name(t, vn, sizeof vn) && is_var(r, vn) != 1)
+        {
+            vn[0] = 0;
+        }
+        else if (is_genlab(t))
+        {
+            user_label(t, ul, sizeof ul);
+            if (strlen(ul) < sizeof vn && is_var(r, ul) == 1)
+            {
+                snprintf(vn, sizeof vn, "%s", ul);
+            }
+        }
+        if (vn[0] && var_index(r, vn) >= 0 && r->vptr[var_index(r, vn)])
+        {
+            vn[0] = 0; /* a pointer is loaded as "NAME": not this form */
+        }
+        if (vn[0] && test_one(r, i + 1, 0, one, sizeof one, l1, sizeof l1) == 1 &&
+            one[0] == r->lines[i].tok[0][2] && !isalpha((unsigned char)one[1]) && one[1] != ' ' &&
+            strlen(one) + strlen(vn) + 3 < ccap && strlen(l1) < lcap)
+        {
+            snprintf(cond, ccap, "%c:=%s%s", one[0], vn, one + 1);
+            snprintf(lab, lcap, "%s", l1);
+            return 2;
+        }
+    }
+    /* ctx.words: a AND b ...: two or more tests in a row that all jump on FALSE to one label, which does not stand right
+     * after them (that would be an OR chain's body label). Taken only when the same lines are no OR chain (if_head below:
+     * U43 TBREA's A=17 OR A=20 OR .. OR A=32, whose tests also read as an AND of jumps on FALSE to the body label, failed
+     * the proof read as AND) (our npl: IF T BIT 5 AND A BIT 7 THEN is BSKP ONE DT 50, JMP ,0001, BSKP ONE DA 70,
+     * JMP ,0001) */
+    if (r->ctx.words && and_ok)
+    {
+        char la[TOKCAP], lb[TOKCAP], lq[TOKCAP];
+        size_t q = i;
+        int k = 0, na = test_one(r, q, 0, one, sizeof one, la, sizeof la);
+        if (na > 0 && strlen(one) < ccap)
+        {
+            snprintf(cond, ccap, "%s", one);
+            q += (size_t)na;
+            k = 1;
+            while (q < r->n && (na = test_one(r, q, 0, one, sizeof one, lb, sizeof lb)) > 0 && !strcmp(la, lb) &&
+                   strlen(cond) + strlen(one) + 6 < ccap)
+            {
+                strcat(cond, " AND ");
+                strcat(cond, one);
+                q += (size_t)na;
+                k++;
+            }
+            if (k >= 2 && !(q < r->n && genlab_line(&r->lines[q], lq, sizeof lq) && !strcmp(lq, la)) &&
+                strlen(la) < lcap)
+            {
+                snprintf(lab, lcap, "%s", la);
+                return (int)(q - i);
+            }
+            cond[0] = 0;
+        }
+    }
     while (p < r->n && (n = test_one(r, p, 1, one, sizeof one, l1, sizeof l1)) > 0 &&
            (!tl[0] || !strcmp(l1, tl)))
     {
@@ -1524,7 +1733,14 @@ static void block(R *r, size_t *i, const char *stop)
         r->outer_limit = old;
         r->limit = k >= 0 && r->lab_line[k] != (size_t)-1 ? r->lab_line[k] : old;
     }
+    /* the end labels of the blocks open around this one (IF .. GO to one of them is not written, see block_in) */
+    if (r->nstops < MAXLOOP)
+    {
+        snprintf(r->stops[r->nstops], TOKCAP, "%s", stop ? stop : "");
+    }
+    r->nstops++;
     block_in(r, i, stop);
+    r->nstops--;
     r->limit = old;
     r->outer_limit = old_outer;
 }
@@ -1712,6 +1928,16 @@ static void block_in(R *r, size_t *i, const char *stop)
                     ng = 0;
                 }
             }
+            /* ... nor to the end label of a block open around it: that IF consumes the label at its FI, so the GO would
+             * name a label the text lacks (J17 ICHAI: IF A>>=44 GO L4 inside IF .. THEN whose end is ,0004). The test is
+             * read again from its next line, as an IF of its own (T:=44, IF T>>A THEN) */
+            for (int k = 0; ng > 0 && k < r->nstops && k < MAXLOOP; k++)
+            {
+                if (!strcmp(lab, r->stops[k]))
+                {
+                    ng = 0;
+                }
+            }
             if (ng > 0)
             {
                 char s[96], nm[8];
@@ -1784,7 +2010,7 @@ static void block_in(R *r, size_t *i, const char *stop)
                 return;
             }
             /* the label line that ends the IF (or its ELSE part); a named one stays for one_line (NAME:) */
-            if (*i < r->n && genlab_line(&r->lines[*i], lb2, sizeof lb2))
+            if (*i < r->n && genlab_line(&r->lines[*i], lb2, sizeof lb2) && !(stop && !strcmp(lb2, stop)))
             {
                 (*i)++;
                 r->lines_npl++;

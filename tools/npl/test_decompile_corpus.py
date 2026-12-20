@@ -156,6 +156,11 @@ class Perm:
 dc.DR = StubDR3
 check("pool through a call", dc.literal_pool(Perm(), {0: 1, 1: 9, 3: 0o54}, [0]), {3: 0o54})
 
+# round 14: a line with no word (label, FI) stands at the address of the next line with one, in its place (U43 TECHO
+# printed "L3: / L4: / FI / L6:" at the top of the routine)
+check("body addresses", dc.routine_body("SUBR EN\nEN:\nA:=1\nL3:\nFI\nB:=2\nRBUS\n", {3: 0o10, 6: 0o11}),
+      [(0o10, "SUBR EN"), (0o10, "EN:"), (0o10, "A:=1"), (0o11, "L3:"), (0o11, "FI"), (0o11, "B:=2"), (0o11, "RBUS")])
+
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

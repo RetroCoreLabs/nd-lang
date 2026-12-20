@@ -404,21 +404,21 @@ static void test_words(void)
         {"\n              EN=*\nLDT I ,0007\n              ,0004=*\nAAA 1\nJMP ,0004\n              ,0007=*\n0\n)FILL\n"
          "%\n)LINE\n%\n\f",
          0, "L4:\nA+1\nGO L4\nINTEGER L7:=0\n"},
-        /* the label after the jump back is named inside the loop by a JMP that is no WHILE (a BSKP then JMP, RDISK
-         * 006-S3FS 102054): OD writes no label, so no DO; the label is written */
+        /* a BSKP then JMP inside a loop to the label after the jump back is a WHILE with a BIT test (round 14; our npl:
+         * DO WHILE A NBIT 12 A+1 OD gives these words; before the BIT rule it was L7: and GO lines, RDISK 006-S3FS 102054) */
         {"\n              EN=*\n              ,0004=*\nBSKP ZRO 120 DA\nJMP ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\n"
          "EXIT\n)FILL\n%\n)LINE\n%\n\f",
-         0, "L7:\n"},
+         0, "DO\nWHILE A NBIT 12\nA+1\nOD\n"},
         /* SAA k then SKP SA DT is no test with a number (our npl: a number on the right is SAT k, SKP ST Dr; on the
          * left it goes into the right side's register): A:=100 stays a statement (SPCLO 006-S3FS 067633) */
         {"\n              EN=*\nSAA 100\nSKP SA DT GRE\nJMP ,0001\nAAA 1\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
          0, "A:=100\n"},
-        /* an OR chain's body label (each test but the last jumps there on TRUE) is written by the compiler with the IF:
-         * named also by a test before the chain (RMAGT 006-S3FS 123226: IF A=42 GO L3 ... A=36 OR A=63) it is no OR
-         * chain, and the label is written */
+        /* an OR chain's body label also named by a test before the chain (RMAGT 006-S3FS 123226: IF A=42 GO L3 ... A=36 OR
+         * A=63) is no OR chain. Round 14: two IFs that end at the same word, the last test IF .. GO (our npl compiles this
+         * text to these words, its labels ,0001 ,0002 ,0003 at one word); before, the label was written as L3 */
         {"\n              EN=*\nSAT 42\nSKP ST DA UEQ\nJMP ,0003\nAAA 2\nSAT 36\nSKP ST DA UEQ\nJMP ,0003\nSAT 63\n"
          "SKP ST DA EQL\nJMP ,0004\n              ,0003=*\nAAA 1\n              ,0004=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
-         0, "L3:\n"},
+         0, "IF A><36 THEN\nIF A><63 GO L4\nFI\nFI\nA+1\nL4:\n"},
         /* a jump back behind a skip is a test, not the OD (3OUTS 025-S3IRPIT 112671: SKP SA DT MGRE, JMP ,0001): no DO */
         {"\n              EN=*\n              ,0001=*\nAAA 1\nSKP SA DT MGRE\nJMP ,0001\n              ,0002=*\nEXIT\n"
          ")FILL\n%\n)LINE\n%\n\f",
@@ -464,6 +464,40 @@ static void test_words(void)
         /* COPY AD1 Sx Dy (the words' order of the fields) is y:=x+1 (our npl, A:=L+1; unit J06 BBREC
          * "A:=L+1=:X.\"LRSA\""); COPY AD1 SL DP is EXITA (stmt.inc do_exit: EXIT AD1) */
         {"\n              EN=*\nCOPY AD1 SL DA\nCOPY AD1 SL DP\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L+1\nEXITA\n"},
+        /* round 14. BIT tests and AND (our npl: IF T BIT 5 AND A BIT 7 THEN is BSKP ONE DT 50, JMP ,0001, BSKP ONE DA 70,
+         * JMP ,0001; U43 TECHO 000055) */
+        {"\n              EN=*\nBSKP ONE 50 DT\nJMP ,0001\nBSKP ONE 70 DA\nJMP ,0001\nSAA 1\n              ,0001=*\nEXIT\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "IF T BIT 5 AND A BIT 7 THEN\nA:=1\nFI\n"},
+        /* ... OR and NBIT (our npl: IF A BIT 3 OR T NBIT 4 THEN is BSKP ZRO DA 30, JMP ,0002, BSKP ZRO DT 40, JMP ,0003) */
+        {"\n              EN=*\nBSKP ZRO 30 DA\nJMP ,0002\nBSKP ZRO 40 DT\nJMP ,0003\n              ,0002=*\nSAA 2\n"
+         "              ,0003=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF A BIT 3 OR T NBIT 4 THEN\nA:=2\nFI\n"},
+        /* a load in the condition (our npl: IF X:=ECHOT><0 THEN is LDX ECHOT, JXZ ,0005; U43 TECHO) */
+        {"\n              EN=*\nLDX VV\nJXZ ,0001\nSAA 4\n              ,0001=*\nEXIT\nVV=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "IF X:=VV><0 THEN\nA:=4\nFI\n"},
+        /* two IFs that end at the same word: one label in the words, IF inside IF (U43 TECHO ends five at one word) */
+        {"\n              EN=*\nJAF ,0001\nSAA 1\nJXZ ,0001\nSAA 2\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "IF A=0 THEN\nA:=1\nIF X><0 THEN\nA:=2\nFI\nFI\nEXIT\n"},
+        /* a local a jump goes through is an INTEGER POINTER (U43 fault e; our npl: GO L2 is JMP I L2, A=:"L2" STA L2) */
+        {"\n              EN=*\nCOPY SL DA\nSTA ,0002\nJMP I ,0002\n              ,0002=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "INTEGER POINTER L2=?\nEN:\nA:=L=:\"L2\"\nGO L2\nINTEGER POINTER L2:=0\n"},
+        /* a test inside an IF that jumps to that IF's end label is no IF .. GO (the outer FI takes the label): it is read
+         * from its SKP line as an IF of its own (J17 ICHAI; our npl: IF A>>T THEN T:=44; IF T>>A THEN EXIT FI FI gives
+         * SKP SA DT MLST, JMP ,0001, SAT 44, SKP ST DA MLST, JMP ,0002, EXIT, labels ,0002 ,0001 at one word) */
+        {"\n              EN=*\nSKP SA DT MLST\nJMP ,0004\nSAT 44\nSKP ST DA MLST\nJMP ,0004\nEXIT\n              ,0004=*\nION\n"
+         "EXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF A>>T THEN\nT:=44\nIF T>>A THEN\nEXIT\nFI\nFI\n"},
+        /* a label named by an IF .. GO earlier, outside the IF that ends there: no IF .. THEN for it, the label is
+         * written (U42 SNDRF: IF A><0 GO L11 then an IF ending at ,0011 lost L11 and failed the proof) */
+        {"\n              EN=*\nJAZ ,0001\nJAF ,0002\nSAA 1\n              ,0001=*\nJXZ ,0002\nSAA 2\n              ,0002=*\n"
+         "EXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF X=0 GO L2\nA:=2\nL2:\n"},
+        /* tests that read both as an OR chain (on TRUE to the body label right after them, the last on FALSE) and as an
+         * AND (on FALSE to that body label): the OR chain (U43 TBREA "A=17 OR .. OR A=32" failed the proof as AND) */
+        {"\n              EN=*\nSAT 17\nSKP ST DA UEQ\nJMP ,0007\nSAT 20\nSKP ST DA UEQ\nJMP ,0007\nSAT 32\nSKP ST DA EQL\n"
+         "JMP ,0010\n              ,0007=*\nAAA 1\n              ,0010=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF A=17 OR A=20 OR A=32 THEN\nA+1\nFI\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

@@ -104,7 +104,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000050 050775  MOSI2: T:=HDEV+BRRDR;*EXR ST;EXR ST                | L50: =177775+0; *EXR ST
 000051 173000                                                     | 
 000052 140660                                                     | 
-000053 140660                                                     | *EXR SD
+000053 140660                                                     | *EXR ST
 000054 170500  100; T+"BWRTC-BRRDR"; *EXR ST                      | 100; T+"BWTTC-BWTCR"; *EXR ST
 000055 173011                                                     | 
 000056 140660                                                     | 
@@ -241,18 +241,18 @@ address word    the real source (no comments, one blank)          | decompiled f
 000264 000002                                                     | 
 000265 000001                                                     | INTEGER L266
 === IOREM  (source lines with no words: 2)
-                                                                  | SUBR IOREM
-                                                                  | DISP 1; INTEGER D1; PSID
-                                                                  | IOREM:
-                                                                  | FI
-                                                                  | RBUS
                SUBR IOREM                                         |
                RBUS                                               |
-000271 056001  IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | X:=X.D1
+000271 056001  IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | SUBR IOREM
+                                                                  | DISP 1; INTEGER D1; PSID
+                                                                  | IOREM:
+                                                                  | X:=X.D1
 000272 133003                                                     | IF X><0 THEN
 000273 135003                                                     | *JPL I *+3
 000274 135003                                                     | *JPL I *+3
-000275 135003  CALL STUPR                                         | *JPL I *+3
+000275 135003  CALL STUPR                                         | FI
+                                                                  | *JPL I *+3
+                                                                  | RBUS
 === PLOTT  (source lines with no words: 9)
                SUBR PLOTT                                         |
                DISP -6; INTEGER POINTER PLDRI; PSID               |
@@ -264,20 +264,20 @@ address word    the real source (no comments, one blank)          | decompiled f
                ERORR: A=:ZAREG; GO RET                            |
                RBUS                                               |
 === EX113  (source lines with no words: 2)
-                                                                  | SUBR EX113,EX112
-                                                                  | EX113:
-                                                                  | EX112:
-                                                                  | RBUS
                SUBR EX113M,EX112M                                 |
                RBUS                                               |
-000401 150412  EX113M: *PION; MON 113; PIOF; EXIT                 | *PON 2
+000401 150412  EX113M: *PION; MON 113; PIOF; EXIT                 | SUBR EX113,EX112
+                                                                  | EX113:
+                                                                  | *PON 2
 000402 000120                                                     | *STZ *+120
 000403 150405                                                     | *POF 1
 000404 146142                                                     | EXIT
-000405 150412  EX112M: *PION; MON 112; PIOF; EXIT                 | *PON 2
+000405 150412  EX112M: *PION; MON 112; PIOF; EXIT                 | EX112:
+                                                                  | *PON 2
 000406 000117                                                     | *STZ *+117
 000407 150405                                                     | *POF 1
 000410 146142                                                     | EXIT
+                                                                  | RBUS
 === PANEL  (source lines with no words: 6)
                SUBR PANEL                                         |
                INTEGER TIMOX:=-2000                               |
@@ -286,17 +286,16 @@ address word    the real source (no comments, one blank)          | decompiled f
                EXIT                                               |
                RBUS                                               |
 === GERDV  (source lines with no words: 2)
-                                                                  | SUBR GERDV
+               SUBR GERDV                                         |
+               RBUS                                               |
+000411 144031  INTEGER POINTER PTTNO:=TTNO                        | SUBR GERDV
                                                                   | INTEGER L1=?
                                                                   | DISP 12; INTEGER D12; PSID
                                                                   | DISP 1; INTEGER D1; PSID
                                                                   | DISP 13; INTEGER D13; PSID
-                                                                  | GERDV:
-                                                                  | RBUS
-               SUBR GERDV                                         |
-               RBUS                                               |
-000411 144031  INTEGER POINTER PTTNO:=TTNO                        | INTEGER L1:=-33747
-000412 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | *JPL I *+15
+                                                                  | INTEGER L1:=-33747
+000412 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | GERDV:
+                                                                  | *JPL I *+15
 000413 170404                                                     | A:=4
 000414 150307                                                     | *MST PIE
 000415 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | T:=5
@@ -309,3 +308,4 @@ address word    the real source (no comments, one blank)          | decompiled f
 000424 046001                                                     | A:=X.D1=:D13
 000425 004413                                                     | 
 000426 125004                                                     | *JMP I *+4
+                                                                  | RBUS

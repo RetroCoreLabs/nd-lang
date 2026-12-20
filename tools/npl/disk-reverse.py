@@ -234,6 +234,10 @@ def decode(p, w, prel=None):
                     if p.by_name.get(n) == f:
                         return "%s %s" % (mn, n), None
                 return "%s %o" % (mn, f), None
+    # EXR with a source register (bits 3-5) and nothing else: the register by name, as the sources and nd100-dis write
+    # it (U43 GETBIT "*EXR SD" is 140610; before this it came out as EXR 10)
+    if "EXR" in p.by_name and w & 0o177700 == p.by_name["EXR"] and not w & 7 and w & 0o70:
+        return "EXR %s" % p.sreg[w & 0o70], None
     # anything else with an instruction base in the table (IOX, MON, TRA, TRR, MST, MCL, EXR, RMPY, ...): the largest
     # base not above the word, and the rest as a number
     best = None

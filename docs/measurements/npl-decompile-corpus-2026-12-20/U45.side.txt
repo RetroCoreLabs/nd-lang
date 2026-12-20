@@ -1,49 +1,48 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === 5MONI  (source lines with no words: 1)
-                                                                  | SUBR 5MONI,5EMON
+               SUBR 5MONICO,5EMONICO                              |
+000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | SUBR 5MONI,5EMON
                                                                   | INTEGER L1=?,L2=?,L3=?
                                                                   | DISP 4; INTEGER D4; PSID
-                                                                  | 5EMON:
-                                                                  | 5MONI:
-                                                                  | L4:
-                                                                  | L5:
-                                                                  | L6:
-                                                                  | L7:
-                                                                  | L10:
-                                                                  | L11:
-                                                                  | L12:
-               SUBR 5MONICO,5EMONICO                              |
-000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | INTEGER L1:=0
+                                                                  | INTEGER L1:=0
 000003 000000                                                     | INTEGER L2:=0
 000004 000000                                                     | INTEGER L3:=0
-000005 146116  5EMONICO:T:=D=:WBMASK; 0=:CLCACHE; T:=1; GO MOICO  | T:=D=:L3
+000005 146116  5EMONICO:T:=D=:WBMASK; 0=:CLCACHE; T:=1; GO MOICO  | 5EMON:
+                                                                  | T:=D=:L3
 000006 010376                                                     | 
 000007 000374                                                     | 0=:L2
 000010 171001                                                     | T:=1
 000011 124005                                                     | GO L4
-000012 010371  5MONICO: T=:CLCACHE; T:=D=:WBMASK; T:=0            | T=:L2:=D=:L3:=0
+000012 010371  5MONICO: T=:CLCACHE; T:=D=:WBMASK; T:=0            | 5MONI:
+                                                                  | T=:L2:=D=:L3:=0
 000013 146116                                                     | 
 000014 010370                                                     | 
 000015 146106                                                     | 
-000016 010364  MOICO: T=:KKFLIP:=5MBBANK; A=:D; A:=0; *AAX FUNCV; | T=:L1
+000016 010364  MOICO: T=:KKFLIP:=5MBBANK; A=:D; A:=0; *AAX FUNCV; | L4:
+                                                                  | T=:L1
 000017 051040                                                     | *LDT I (0
 000020 146151                                                     | A=:D:=0
 000021 146105                                                     | 
 000022 173400                                                     | *AAX 0
-000023 000000                                                     | *STZ L5
+000023 000000                                                     | L5:
+                                                                  | *STZ L5
 000024 044356  A:=KKFLIP; *AAX KFLIP-FUNCV; STATX                 | A:=L1
 000025 173400                                                     | *AAX 0
-000026 000000                                                     | *STZ L6
+000026 000000                                                     | L6:
+                                                                  | *STZ L6
 000027 044355  A:=WBMASK; *AAX NUMPA-KFLIP; STATX                 | A:=L3
 000030 173400                                                     | *AAX 0
-000031 000000                                                     | *STZ L7
+000031 000000                                                     | L7:
+                                                                  | *STZ L7
 000032 170424  3MONCO; *AAX -NUMPA; STATX XMICF                   | A:=24
 000033 173400                                                     | *AAX 0
-000034 000000                                                     | *STZ L10
+000034 000000                                                     | L10:
+                                                                  | *STZ L10
 000035 044346  CLCACHE\/140300; *AAX H500A; STATX; AAX -H500A     | A:=L2\/140300
 000036 074022                                                     | 
 000037 173400                                                     | *AAX 0
-000040 000000                                                     | *STZ L11
+000040 000000                                                     | L11:
+                                                                  | *STZ L11
 000041 173400                                                     | *AAX 0
 000042 146141  L=:D; MSGN500; CALL WN5STATUS                      | L=:D
 000043 170401                                                     | A:=1
@@ -51,7 +50,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000045 146114  D=:L:=X; *AAX XADPR; LDXTX                         | D=:L
 000046 146171                                                     | X=:D
 000047 173400                                                     | *AAX 0
-000050 000000                                                     | *STZ L12
+000050 000000                                                     | L12:
+                                                                  | *STZ L12
 000051 046004  X.PSTAT/\5CLRUNSTATUS+5ACTIVE=:X.PSTAT             | A:=X.D4
 000052 070010                                                     | *AND *+10
 000053 172401                                                     | A+1=:X.D4
@@ -62,76 +62,75 @@ address word    the real source (no comments, one blank)          | decompiled f
 000060 140300                                                     | 
 000061 177770                                                     | 
 === CLE5S  (source lines with no words: 4)
-                                                                  | SUBR CLE5S
-                                                                  | INTEGER L1=?
-                                                                  | DISP 177775; INTEGER DM3; PSID
-                                                                  | DISP 15; INTEGER D15; PSID
-                                                                  | CLE5S:
-                                                                  | L2:
-                                                                  | L3:
-                                                                  | L4:
-                                                                  | L5:
-                                                                  | L6:
-                                                                  | L7:
-                                                                  | L10:
-                                                                  | L11:
-                                                                  | L12:
-                                                                  | L13:
-                                                                  | L14:
-                                                                  | RBUS
                SUBR CLE5STATUS                                    |
                CLE5STATUS:                                        |
                FI                                                 |
                RBUS                                               |
-000063 000000  INTEGER POINTER LREG                               | INTEGER L1:=0
-000064 146151  A=:D; T:=HDEV+RSTA5; *IOXT                         | A=:D
+000063 000000  INTEGER POINTER LREG                               | SUBR CLE5S
+                                                                  | INTEGER L1=?
+                                                                  | DISP 177775; INTEGER DM3; PSID
+                                                                  | DISP 15; INTEGER D15; PSID
+                                                                  | INTEGER L1:=0
+000064 146151  A=:D; T:=HDEV+RSTA5; *IOXT                         | CLE5S:
+                                                                  | A=:D
 000065 050775                                                     | T:=DM3+2
 000066 173002                                                     | 
-000067 000000                                                     | *STZ L2
-000070 175105  IF A BIT 5POWOF OR A BIT 5PFAIL THEN               | *BSKP ZRO 100 DA
-000071 124003                                                     | GO L3
-000072 175275                                                     | *BSKP ONE 70 DA
-000073 124036                                                     | GO L14
-000074 175075  IF A BIT 5PFAIL OR C5STAT BIT BHPFAIL THEN         | *BSKP ZRO 70 DA
-000075 124004                                                     | GO L4
+000067 000000                                                     | L2:
+                                                                  | *STZ L2
+000070 175105  IF A BIT 5POWOF OR A BIT 5PFAIL THEN               | IF A BIT 10 GO L3
+000071 124003                                                     | 
+000072 175275                                                     | IF A NBIT 7 GO L14
+000073 124036                                                     | 
+000074 175075  IF A BIT 5PFAIL OR C5STAT BIT BHPFAIL THEN         | L3:
+                                                                  | IF A NBIT 7 THEN
+000075 124004                                                     | 
 000076 044415                                                     | A:=D15
-000077 175205                                                     | *BSKP ONE 0 DA
-000100 124027                                                     | GO L13
-000101 146145  A:=L=:"LREG"                                       | A:=L=:L1
+000077 175205                                                     | IF A NBIT 0 GO L13
+000100 124027                                                     | 
+000101 146145  A:=L=:"LREG"                                       | FI
+                                                                  | A:=L=:L1
 000102 004361                                                     | 
 000103 135027  CALL TER500; GO CLABORT                            | *JPL I *+27
 000104 124015                                                     | GO L11
 000105 170410  10; T:=HDEV+LCON5; *IOXT                           | A:=10
 000106 050775                                                     | T:=DM3+5
 000107 173005                                                     | 
-000110 000000                                                     | *STZ L5
+000110 000000                                                     | L5:
+                                                                  | *STZ L5
 000111 173375  T+"RSTA5-LCON5"; *IOXT                             | T-3
-000112 000000                                                     | *STZ L6
+000112 000000                                                     | L6:
+                                                                  | *STZ L6
 000113 144415  A/\D; T+"LSTA5-RSTA5"; *IOXT                       | A/\D
 000114 173001                                                     | T+1
-000115 000000                                                     | *STZ L7
+000115 000000                                                     | L7:
+                                                                  | *STZ L7
 000116 170400  "0"; T+"LCON5-LSTA5"; *IOXT                        | *SAA 0
 000117 173002                                                     | T+2
-000120 000000                                                     | *STZ L10
-000121 044342  CLABORT: "LREG"=:L; T:=HDEV+RSTA5; *IOXT           | A:=L1=:L
+000120 000000                                                     | L10:
+                                                                  | *STZ L10
+000121 044342  CLABORT: "LREG"=:L; T:=HDEV+RSTA5; *IOXT           | L11:
+                                                                  | A:=L1=:L
 000122 146154                                                     | 
 000123 050775                                                     | T:=DM3+2
 000124 173002                                                     | 
-000125 000000                                                     | *STZ L12
+000125 000000                                                     | L12:
+                                                                  | *STZ L12
 000126 124003  ELSE                                               | GO L14
-000127 174305  A BONE 5POWOF BZERO 5PFAIL                         | A BONE 10 BZERO 7
+000127 174305  A BONE 5POWOF BZERO 5PFAIL                         | L13:
+                                                                  | A BONE 10 BZERO 7
 000130 174075                                                     | 
-000131 146142  FI; EXIT                                           | EXIT
-=== ITOFI  (source lines with no words: 3)
-                                                                  | SUBR ITOFI
-                                                                  | ITOFI:
+000131 146142  FI; EXIT                                           | L14:
+                                                                  | EXIT
                                                                   | RBUS
+=== ITOFI  (source lines with no words: 3)
                SUBR ITOFIFOQ                                      |
                ITOFIFOQ:                                          |
                *NNJ02=*                                           |
-000133 000000  INTEGER XREG                                       | *0
+000133 000000  INTEGER XREG                                       | SUBR ITOFI
+                                                                  | *0
 000134 000000  INTEGER POINTER LREG                               | *0
-000135 146402  P+1; EXIT                                          | *RADD AD1 DP
+000135 146402  P+1; EXIT                                          | ITOFI:
+                                                                  | *RADD AD1 DP
 000136 146142                                                     | EXIT
 000137 146145  A:=L=:"LREG"; X=:XREG                              | *146145
 000140 004374                                                     | *4374
@@ -167,3 +166,4 @@ address word    the real source (no comments, one blank)          | decompiled f
 000176 125336                                                     | *125336
 000177 000000  RBUS                                               | *0
 000200 000001                                                     | *1
+                                                                  | RBUS
