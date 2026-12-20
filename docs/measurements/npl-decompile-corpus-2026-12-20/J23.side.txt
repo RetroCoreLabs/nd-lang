@@ -1,0 +1,13 @@
+address word    the real source (no comments, one blank)          | decompiled from the words
+=== OLDST  (source lines with no words: 1)
+               SUBR OLDST; RBUS                                   |
+=== SETPT  (source lines with no words: 1)
+               SUBR SETPT; RBUS                                   |
+=== RETST  (source lines with no words: 1)
+               SUBR RETST; RBUS                                   |
+=== RETXI  (source lines with no words: 1)
+               SUBR RETXI; RBUS                                   |
+=== MXRET  (source lines with no words: 1)
+               SUBR MXRET; RBUS; DISP 177745; INTEGER POINTER CLR |
+=== RET  (source lines with no words: 1)
+               SUBR RET; RBUS; SYMBOL TTIFI=144032; SYMBOL TTNO=1 |

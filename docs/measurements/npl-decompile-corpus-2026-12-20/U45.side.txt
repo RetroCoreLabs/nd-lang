@@ -1,0 +1,137 @@
+address word    the real source (no comments, one blank)          | decompiled from the words
+=== 5MONI  (source lines with no words: 1)
+               SUBR 5MONICO,5EMONICO                              |
+000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | L2: RBUS
+000003 000000                                                     | 
+000004 000000                                                     | 
+000005 146116  5EMONICO:T:=D=:WBMASK; 0=:CLCACHE; T:=1; GO MOICO  | D=:T
+000006 010376                                                     | RBUS
+000007 000374                                                     | 
+000010 171001                                                     | =1; GO OUT
+000011 124005                                                     | 
+000012 010371  5MONICO: T=:CLCACHE; T:=D=:WBMASK; T:=0            | T=:L3
+000013 146116                                                     | D=:T
+000014 010370                                                     | T=:L4
+000015 146106                                                     | =0
+000016 010364  MOICO: T=:KKFLIP:=5MBBANK; A=:D; A:=0; *AAX FUNCV; | L16: T=:L2
+000017 051040                                                     | =SEGTBANK
+000020 146151                                                     | A=:D
+000021 146105                                                     | =0
+000022 173400                                                     | *AAX 0; LDATX
+000023 000000                                                     | 
+000024 044356  A:=KKFLIP; *AAX KFLIP-FUNCV; STATX                 | =77776; *AAX 5PRIO; STATX
+000025 173400                                                     | 
+000026 000000                                                     | 
+000027 044355  A:=WBMASK; *AAX NUMPA-KFLIP; STATX                 | =77776; *AAX 5PRIO; STATX
+000030 173400                                                     | 
+000031 000000                                                     | 
+000032 170424  3MONCO; *AAX -NUMPA; STATX XMICF                   | 24; *AAX -NUMPA; STATX XMICF
+000033 173400                                                     | 
+000034 000000                                                     | 
+000035 044346  CLCACHE\/140300; *AAX H500A; STATX; AAX -H500A     | =L3
+000036 074022                                                     | *ORA *+22
+000037 173400                                                     | *AAX KFLIP-FUNCV; STZTX; AAX -KFLIP
+000040 000000                                                     | 
+000041 173400                                                     | 
+000042 146141  L=:D; MSGN500; CALL WN5STATUS                      | L=:D; 1; CALL WN5STATUS; L:=D
+000043 170401                                                     | 
+000044 135015                                                     | 
+000045 146114  D=:L:=X; *AAX XADPR; LDXTX                         | 
+000046 146171                                                     | X=:D
+000047 173400                                                     | *AAX 0; LDATX
+000050 000000                                                     | 
+000051 046004  X.PSTAT/\5CLRUNSTATUS+5ACTIVE=:X.PSTAT             | X.4/\5CLRUNSTATUS+1=:X.4
+000052 070010                                                     | 
+000053 172401                                                     | 
+000054 006004                                                     | 
+000055 146117  D=:X; EXIT                                         | =D; EXIT
+000056 146142                                                     | 
+000057 000000  RBUS                                               | L57: INTEGER L57
+000060 140300                                                     | L60: INTEGER TSET(0); *140123
+000061 177770                                                     | L61: *BORA 170
+=== CLE5S  (source lines with no words: 4)
+               SUBR CLE5STATUS                                    |
+               CLE5STATUS:                                        |
+               FI                                                 |
+               RBUS                                               |
+000063 000000  INTEGER POINTER LREG                               | L63: INTEGER L63
+000064 146151  A=:D; T:=HDEV+RSTA5; *IOXT                         | A=:D
+000065 050775                                                     | =177775+2; *IOXT
+000066 173002                                                     | 
+000067 000000                                                     | 
+000070 175105  IF A BIT 5POWOF OR A BIT 5PFAIL THEN               | IF A BIT 100 OR A BIT 1 THEN
+000071 124003                                                     | 
+000072 175275                                                     | 
+000073 124036                                                     | 
+000074 175075  IF A BIT 5PFAIL OR C5STAT BIT BHPFAIL THEN         | L74: IF A NBIT 5DEMAND THEN
+000075 124004                                                     | 
+000076 044415                                                     | IF 15 BIT 0 THEN
+000077 175205                                                     | 
+000100 124027                                                     | 
+000101 146145  A:=L=:"LREG"                                       | L101: =L=:"L63"
+000102 004361                                                     | 
+000103 135027  CALL TER500; GO CLABORT                            | *1BANK
+000104 124015                                                     | 
+000105 170410  10; T:=HDEV+LCON5; *IOXT                           | =10; T:=177775+5; *IOXT
+000106 050775                                                     | 
+000107 173005                                                     | 
+000110 000000                                                     | 
+000111 173375  T+"RSTA5-LCON5"; *IOXT                             | =T-3; * IOXT
+000112 000000                                                     | 
+000113 144415  A/\D; T+"LSTA5-RSTA5"; *IOXT                       | *RAND SD DA
+000114 173001                                                     | =T-3; * IOXT
+000115 000000                                                     | 
+000116 170400  "0"; T+"LCON5-LSTA5"; *IOXT                        | =0; T:=T+2; * IOXT
+000117 173002                                                     | 
+000120 000000                                                     | 
+000121 044342  CLABORT: "LREG"=:L; T:=HDEV+RSTA5; *IOXT           | L121: LREG=:L
+000122 146154                                                     | 
+000123 050775                                                     | =177775+2
+000124 173002                                                     | 
+000125 000000                                                     | L125: RBUS
+000126 124003  ELSE                                               | 
+000127 174305  A BONE 5POWOF BZERO 5PFAIL                         | L127: A BONE POWDOWN
+000130 174075                                                     | A BZERO 5ALEC
+000131 146142  FI; EXIT                                           | L131: EXIT
+=== ITOFI  (source lines with no words: 3)
+               SUBR ITOFIFOQ                                      |
+               ITOFIFOQ:                                          |
+               *NNJ02=*                                           |
+000133 000000  INTEGER XREG                                       | L133: INTEGER L133,L134
+000134 000000  INTEGER POINTER LREG                               | 
+000135 146402  P+1; EXIT                                          | P+1; EXIT
+000136 146142                                                     | 
+000137 146145  A:=L=:"LREG"; X=:XREG                              | =L=:"L134"; X=:L133
+000140 004374                                                     | 
+000141 014372                                                     | 
+000142 051035  T:=5MBBANK; X:="N500DF".X500DF; *AAX X5MXF; LDATX  | =5MBBANK; X:="N500DF".177745; *AAX X5SWO; LDDTX
+000143 054035                                                     | 
+000144 056345                                                     | 
+000145 173400                                                     | 
+000146 000000                                                     | 
+000147 146154  A=:L; *AAX X5FYL-X5MXF; LDATX                      | A=:L; *AAX X5HEN-X5MXF; LDDTX
+000150 173400                                                     | 
+000151 000000                                                     | 
+000152 146151  IF A=:D+1>=L THEN A:=0 FI; *STATX                  | IF A=:D+1>=L THEN A:=0 FI; *STATX
+000153 172401                                                     | 
+000154 141045                                                     | 
+000155 124002                                                     | 
+000156 146105                                                     | 
+000157 000000                                                     | 
+000160 154201  D SH 1=:L; *AAX X5FIF-X5FYL; LDDTX                 | D SH 1=:L; *AAX X5FIF-X5HEN; LDDTX
+000161 146114                                                     | 
+000162 173400                                                     | 
+000163 000000                                                     | 
+000164 000000  *CNVBYADR                                          | L164: INTEGER L164
+000165 146117  X:=D+L; T:=A+C; XREG=:D; A:=5MBBANK                | =D
+000166 146047                                                     | *RADD SL DX
+000167 147156                                                     | *COPY ADC SA DT
+000170 044343                                                     | L133=:D
+000171 146151                                                     | 
+000172 045005                                                     | 5SWPROC; *SENDE@3 STATX; 5RECE@3 STATX
+000173 000000  *CNVWADR                                           | 
+000174 000000  *STDTX                                             | 
+000175 054336  X:=XREG; GO LREG                                   | =L133; GO L134
+000176 125336                                                     | 
+000177 000000  RBUS                                               | L177: INTEGER L177,L201
+000200 000001                                                     | 

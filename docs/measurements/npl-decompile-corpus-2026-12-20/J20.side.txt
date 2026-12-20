@@ -1,0 +1,2206 @@
+address word    the real source (no comments, one blank)          | decompiled from the words
+=== T1BEX  (source lines with no words: 1)
+               SUBR T1BEX; RBUS                                   |
+=== T2BEX  (source lines with no words: 1)
+               SUBR T2BEX; RBUS                                   |
+=== MOURE  (source lines with no words: 1)
+               SUBR MOURE; RBUS                                   |
+=== WDX  (source lines with no words: 1)
+               SUBR WDX; RBUS                                     |
+=== T1XEX  (source lines with no words: 1)
+               SUBR T1XEX; RBUS                                   |
+=== REDOM  (source lines with no words: 1)
+               SUBR REDOM; RBUS                                   |
+=== T2XEX  (source lines with no words: 1)
+               SUBR T2XEX; RBUS                                   |
+=== DRXAC  (source lines with no words: 4)
+               SUBR DRXACC                                        |
+               INTEGER FUNC=?                                     |
+               DISP 0; INTEGER ACCFUN; PSID                       |
+               RBUS                                               |
+000476 000000  INTEGER POINTER LREG                               | L476: INTEGER L476
+000477 140007  DRXACC: IF X=0 THEN A:=XEIBP; EXITA; FI            | IF X=0 THEN A:=177772; EXITA; FI
+000500 124003                                                     | 
+000501 170772                                                     | 
+000502 146542                                                     | 
+000503 144047  X:=:L; A=:D; X.ACCFUN; *IOF                        | L503: =X.DS2; X:=:L; AD=:X.DS1
+000504 146151                                                     | A=:D
+000505 046000                                                     | *LDA ,X
+000506 150401                                                     | *IOF
+000507 004005  A=:FUNC; X=:"LREG"; L=:X; D=:A                     | A=:L514; X=:"L476"; L=:X; D=:A
+000510 014366                                                     | 
+000511 146147                                                     | 
+000512 146115                                                     | 
+000513 135006  CALL DRXMSG; INTEGER FUNC                          | CALL DRXMSG; INTEGER L514
+000514 000000                                                     | 
+000515 124002  GO RETU; MIN "LREG"                                | OD
+000516 040360                                                     | 
+000517 040357  RETU: MIN "LREG"; GO LREG                          | L517: MIN "L476"; GO L476
+000520 125356                                                     | 
+=== WRMHE  (source lines with no words: 2)
+               SUBR WRMHEAD                                       |
+               FI                                                 |
+000522 146151  WRMHEAD: A=:D; T:=TDTAFI; X:=TDTALA                | A=:D
+000523 171015                                                     | =15; X:=16
+000524 171416                                                     | 
+000525 044417  IF TDBTPT BIT "0" THEN                             | IF 17 BIT 0 THEN
+000526 175205                                                     | 
+000527 124012                                                     | 
+000530 156577  A SHZ -1; X+A; *LDATX                              | *SHA ZIN SHR 1
+000531 146057                                                     | X+A; *LDATX
+000532 000000                                                     | 
+000533 070023  A/\177400; *STATX                                  | A/\177
+000534 000000                                                     | L534: INTEGER L534
+000535 040417  MIN TDBTPT; REMSIZ-1=:REMSIZ                       | MIN 17; 46-1=:46
+000536 044446                                                     | 
+000537 172777                                                     | 
+000540 004446                                                     | 
+000541 171416  X:=TDTALA                                          | L541: =16
+000542 044417  TDBTPT SHZ -1; X+A; D=:A; *STATX                   | =17 SHZ -1
+000543 156577                                                     | 
+000544 146057                                                     | X+A
+000545 146115                                                     | =D; * BCHAI@3 STATX
+000546 000000                                                     | 
+000547 044417  TDBTPT+2=:TDBTPT; REMSIZ-2=:REMSIZ                 | 17+2=:17
+000550 172402                                                     | 
+000551 004417                                                     | 
+000552 044446                                                     | 46+177776=:46
+000553 172776                                                     | 
+000554 004446                                                     | 
+000555 146142  EXIT                                               | EXIT
+000556 177400  RBUS                                               | L556: *BORC
+=== CREME  (source lines with no words: 2)
+               SUBR CREMES                                        |
+               DISP -2; INTEGER AREG,TREG; PSID                   |
+000557 146141  CREMES: L=:D; CALL SETSTACK(AREG)                  | L=:D;
+000560 135044                                                     | CALL XPUT
+000561 177776                                                     | *BORA 170 DT
+000562 135043  CALL STAB(AREG); CALL STTB(TREG)                   | CALL XPUT
+000563 177776                                                     | *BORA 170 DT
+000564 135042                                                     | CALL XPUT
+000565 177777                                                     | INTEGER 5BIA1:=-1
+000566 044414  IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI         | IF 14=0 THEN
+000567 131403                                                     | 
+000570 135037                                                     | CALL XTSTC; GO NOMES; CALL X2STA
+000571 124031                                                     | 
+000572 135036  CALL LDTB(TREG)                                    | 
+000573 177777                                                     | INTEGER 5BIA1:=-1
+000574 044417  IF TDBTPT BIT "0" THEN T+3 ELSE T+2 FI             | IF 17 BIT 0 THEN
+000575 175205                                                     | 
+000576 124003                                                     | 
+000577 173003                                                     | T+"RDIST-WCONT"
+000600 124002                                                     | ELSE
+000601 173002                                                     | L601: T+"RDIST-WCONT"
+000602 044446  IF REMSIZ<T THEN A:=2; GO T1BEXI FI                | L602: 46
+000603 143065                                                     | *SKP ST DA LST
+000604 124003                                                     | ELSE
+000605 170402                                                     | 2; GO PIRET
+000606 125023                                                     | 
+000607 135023  CALL LDAB(AREG); A SHZ 10; CALL WRMHEAD            | L607: CALL XPUT
+000610 177776                                                     | *BORA 170 DT
+000611 156410                                                     | *SHA ZIN 10
+000612 135021                                                     | CALL XPUT
+000613 044417  TDBTPT-1=:NOBDIS; CALL LDAB(AREG); A=:CURMES       | 17
+000614 172777                                                     | *AAA -1
+000615 004402                                                     | A=:2; CALL RTACT
+000616 135014                                                     | 
+000617 177776                                                     | *BORA 170 DT
+000620 004404                                                     | A=:4; GO HDMIDRIV
+000621 125013  GO T2BEXI                                          | 
+000622 170401  NOPOL: A:=1; GO T1BEXI                             | L622: 1; GO PIRET
+000623 125006                                                     | 
+000633 000522  RBUS                                               | L633: 0=:122
+=== CRHEE  (source lines with no words: 2)
+               SUBR CRHEEV                                        |
+               DISP -2; INTEGER AREG,TREG; PSID                   |
+000635 146141  CRHEEV: L=:D; CALL SETSTACK(AREG)                  | L=:D;
+000636 135047                                                     | CALL XPUT
+000637 177776                                                     | *BORA 170 DT
+000640 135046  CALL STAB(AREG); CALL STTB(TREG)                   | CALL XPUT
+000641 177776                                                     | *BORA 170 DT
+000642 135045                                                     | CALL XPUT
+000643 177777                                                     | INTEGER 5BIA1:=-1
+000644 044414  IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI         | IF 14=0 THEN
+000645 131403                                                     | 
+000646 135042                                                     | CALL XTSTC; GO NOMES; CALL X2STA
+000647 124034                                                     | 
+000650 135041  CALL LDTB(TREG)                                    | 
+000651 177777                                                     | INTEGER 5BIA1:=-1
+000652 044417  IF TDBTPT BIT "0" THEN T+3 ELSE T+2 FI             | IF 17 BIT 0 THEN
+000653 175205                                                     | 
+000654 124003                                                     | 
+000655 173003                                                     | T+"RDIST-WCONT"
+000656 124002                                                     | ELSE
+000657 173002                                                     | L657: T+"RDIST-WCONT"
+000660 044446  IF REMSIZ<T THEN A:=2; GO T1BEXI FI                | L660: 46
+000661 143065                                                     | *SKP ST DA LST
+000662 124003                                                     | ELSE
+000663 170402                                                     | 2; GO PIRET
+000664 125026                                                     | 
+000665 135026  CALL LDAB(AREG); A SHZ 10; CALL LDTB(TREG)         | L665: CALL XPUT
+000666 177776                                                     | *BORA 170 DT
+000667 156410                                                     | *SHA ZIN 10
+000670 135021                                                     | CALL XPUT
+000671 177777                                                     | INTEGER 5BIA1:=-1
+000672 146065  A+T; CALL WRMHEAD                                  | *RADD ST DA
+000673 135021                                                     | CALL XPUT
+000674 044417  TDBTPT-1=:NOBDIS; CALL LDAB(AREG); A=:CURMES       | 17
+000675 172777                                                     | *AAA -1
+000676 004402                                                     | A=:2; CALL RTACT
+000677 135014                                                     | 
+000700 177776                                                     | *BORA 170 DT
+000701 004404                                                     | A=:4; GO HDMIDRIV
+000702 125013  GO T2BEXI                                          | 
+000703 170401  NOPOL: A:=1; GO T1BEXI                             | L703: 1; GO PIRET
+000704 125006                                                     | 
+000714 000522  RBUS                                               | L714: 0=:122
+=== CRHEO  (source lines with no words: 3)
+               SUBR CRHEOD                                        |
+               DISP -2; INTEGER AREG,TREG; PSID                   |
+               RBUS                                               |
+000716 146141  CRHEOD: L=:D; CALL SETSTACK(AREG)                  | L=:D;
+000717 135053                                                     | CALL XPUT
+000720 177776                                                     | *BORA 170 DT
+000721 135052  CALL STAB(AREG); CALL STTB(TREG)                   | CALL XPUT
+000722 177776                                                     | *BORA 170 DT
+000723 135051                                                     | CALL XPUT
+000724 177777                                                     | INTEGER 5BIA1:=-1
+000725 044414  IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI         | IF 14=0 THEN
+000726 131403                                                     | 
+000727 135046                                                     | CALL XTSTC; GO NOMES; CALL X2STA
+000730 124040                                                     | 
+000731 135045  CALL LDTB(TREG)                                    | 
+000732 177777                                                     | INTEGER 5BIA1:=-1
+000733 044417  IF TDBTPT NBIT "0" THEN T+3 ELSE T+2 FI            | IF 17 NBIT 4 THEN
+000734 175035                                                     | 
+000735 124003                                                     | 
+000736 173003                                                     | T+"RDIST-WCONT"
+000737 124002                                                     | ELSE
+000740 173002                                                     | L740: T+"RDIST-WCONT"
+000741 044446  IF REMSIZ<T THEN A:=2; GO T1BEXI FI                | L741: 46
+000742 143065                                                     | *SKP ST DA LST
+000743 124003                                                     | ELSE
+000744 170402                                                     | 2; GO PIRET
+000745 125032                                                     | 
+000746 044417  IF TDBTPT NBIT "0" THEN A:=0; CALL STORBYT FI      | L746: IF 17 NBIT 4 THEN
+000747 175035                                                     | 
+000750 124003                                                     | 
+000751 146105                                                     | =0
+000752 135026                                                     | CALL GCPUDF; CALL ERRFATAL
+000753 135026  CALL LDAB(AREG); CALL STORBYT                      | 
+000754 177776                                                     | *BORA 170 DT
+000755 135023                                                     | CALL GCPUDF; CALL ERRFATAL
+000756 135023  CALL LDAB(TREG); CALL STORBYT                      | 
+000757 177777                                                     | INTEGER 5BIA1:=-1
+000760 135020                                                     | CALL XPUT
+000761 044417  TDBTPT-1=:NOBDIS; CALL LDAB(AREG); A=:CURMES       | 17
+000762 172777                                                     | *AAA -1
+000763 004402                                                     | A=:2; CALL RTACT
+000764 135015                                                     | 
+000765 177776                                                     | *BORA 170 DT
+000766 004404                                                     | A=:4; GO HDMIDRIV
+000767 125013  GO T2BEXI                                          | 
+000770 170401  NOPOL: A:=1; GO T1BEXI                             | L770: 1; GO PIRET
+000771 125006                                                     | 
+=== GETME  (source lines with no words: 3)
+               SUBR GETMES                                        |
+               FI                                                 |
+               FI                                                 |
+001003 044414  GETMES: IF BUFFID=0 THEN A:=1; EXIT FI             | IF 14=0 THEN A:=1; EXIT FI
+001004 131403                                                     | 
+001005 170401                                                     | 
+001006 146142                                                     | 
+001007 044446  TSTSP: IF REMSIZ<2 THEN T=:A; EXIT FI              | L1007: IF 46<2 THEN T=:A; EXIT FI
+001010 171002                                                     | 
+001011 143065                                                     | 
+001012 124003                                                     | 
+001013 146165                                                     | 
+001014 146142                                                     | 
+001015 171015  T:=TDTAFI; X:=TDTALA; TDBTPT=:D SHZ -1             | L1015: =15; X:=16; 17=:D SHZ -1
+001016 171416                                                     | 
+001017 044417                                                     | 
+001020 146151                                                     | 
+001021 156577                                                     | 
+001022 146057  X+A; *LDATX                                        | X+A; *LDATX
+001023 000000                                                     | 
+001024 040417  MIN TDBTPT                                         | MIN "17"
+001025 175201  IF D BIT "0" THEN                                  | IF D BIT "0" THEN
+001026 124015                                                     | 
+001027 070046  IF A/\377=0 THEN REMSIZ-1=:REMSIZ; GO TSTSP FI     | IF A/\377=0 THEN 46-1=:46; GO L1007 FI
+001030 131405                                                     | 
+001031 044446                                                     | 
+001032 172777                                                     | 
+001033 004446                                                     | 
+001034 124353                                                     | 
+001035 004404  A=:CURMES; X+1; *LDATX                             | L1035: A=:4; *AAX 5MREQ-5MNOS; LDATX
+001036 173401                                                     | 
+001037 000000                                                     | 
+001040 156570  A SHZ -10; MIN TDBTPT; GO RCHK                     | A SHZ -10; MIN 17; GO L1056
+001041 040417                                                     | 
+001042 124014                                                     | 
+001043 146156  A=:T SHZ -10                                       | L1043: A=:T SHZ -10
+001044 156570                                                     | 
+001045 131405  IF A=0 THEN                                        | IF A=0 THEN
+001046 044446  REMSIZ-1=:REMSIZ; GO TSTSP                         | 46-1=:46; GO L1007
+001047 172777                                                     | 
+001050 004446                                                     | 
+001051 124336                                                     | 
+001052 004404  A=:CURMES:=T/\377; MIN TDBTPT                      | L1052: A=:4:=T/\377; MIN 17
+001053 146165                                                     | 
+001054 070021                                                     | 
+001055 040417                                                     | 
+001056 050446  RCHK: IF A>REMSIZ-2 THEN A:=3; EXIT FI             | L1056: IF A>46-2 THEN A:=3; EXIT FI
+001057 173376                                                     | 
+001060 143056                                                     | 
+001061 124003                                                     | 
+001062 170403                                                     | 
+001063 146142                                                     | 
+001064 146156  A=:T+1-=:REMBYT; X:=REMSIZ-2=:REMSIZ               | L1064: A=:T+1-=:23; X:=46-2=:46
+001065 172401                                                     | 
+001066 146755                                                     | 
+001067 004423                                                     | 
+001070 054446                                                     | 
+001071 173776                                                     | 
+001072 014446                                                     | 
+001073 044404  A:=CURMES; EXITA                                   | =4; EXITA
+001074 146542                                                     | 
+001075 000377  RBUS                                               | L1075: INTEGER L1074
+=== UPDMB  (source lines with no words: 2)
+               SUBR UPDMBC                                        |
+               FI                                                 |
+001076 146151  UPDMBC: A=:D; T:=TDTAFI; X:=TDTALA                 | A=:D
+001077 171015                                                     | =15; X:=16
+001100 171416                                                     | 
+001101 044402  IF NOBDIS BIT "0" THEN                             | IF 2 BIT 0 THEN
+001102 175205                                                     | 
+001103 124020                                                     | 
+001104 156577  A SHZ -1; X+A; *LDATX                              | *SHA ZIN SHR 1
+001105 146057                                                     | X+A; *LDATX
+001106 000000                                                     | 
+001107 146156  A=:T; A/\177400; A:=:T; A/\377                     | A=:T
+001110 070035                                                     | A/\177
+001111 144065                                                     | =:T
+001112 070034                                                     | A/\377+D
+001113 146015  A+D; T=:D; IF A>=400 THEN EXIT FI                  | 
+001114 146161                                                     | *COPY ST DD
+001115 050032                                                     | =L1147
+001116 141065                                                     | *SKP ST DA GRE
+001117 124002                                                     | OD; EXIT
+001120 146142                                                     | 
+001121 145415  A\/D                                               | L1121: *RORA SD DA
+001122 124020  ELSE                                               | ELSE
+001123 156577  A SHZ -1; X+A; *LDATX                              | L1123: *SHA ZIN SHR 1
+001124 146057                                                     | X+A; *LDATX
+001125 000000                                                     | 
+001126 146156  A=:T; A/\377; A:=:T; A SHZ -10                     | A=:T
+001127 070017                                                     | A/\177
+001130 144065                                                     | =:T
+001131 156570                                                     | A SHZ -10+D
+001132 146015  A+D; T=:D; IF A>=400 THEN EXIT FI                  | 
+001133 146161                                                     | *COPY ST DD
+001134 050013                                                     | =L1147
+001135 141065                                                     | *SKP ST DA GRE
+001136 124002                                                     | OD; EXIT
+001137 146142                                                     | 
+001140 156410  A SHZ 10; A\/D                                     | L1140: *SHA ZIN 10
+001141 145415                                                     | *RORA SD DA
+001142 171015  T:=TDTAFI; *STATX                                  | L1142: =15; *RNTOP@3 LDDTX
+001143 000000                                                     | 
+001144 146542  EXITA                                              | EXITA
+001145 177400  RBUS                                               | L1145: RBUS
+001146 000377                                                     | 
+001147 000400                                                     | L1147: 0=:S0
+=== GETMB  (source lines with no words: 1)
+               SUBR GETMBC                                        |
+001150 044402  GETMBC: IF NOBDIS=0 THEN A:=400; EXIT FI           | IF 2=0 THEN
+001151 131403                                                     | 
+001152 044016                                                     | =L1170
+001153 146142                                                     | EXIT
+001154 146151  A=:D SHZ -1; T:=TDTAFI; X:=TDTALA; X+A; *LDATX     | L1154: A=:D
+001155 156577                                                     | *SHA ZIN SHR 1
+001156 171015                                                     | =15; X:=16
+001157 171416                                                     | 
+001160 146057                                                     | X+A; *LDATX
+001161 000000                                                     | 
+001162 175201  IF D BIT "0" THEN A/\377 ELSE A SHZ -10 FI         | IF D BIT "0" THEN
+001163 124003                                                     | 
+001164 070005                                                     | A/\177
+001165 124002                                                     | ELSE
+001166 156570                                                     | L1166: *SHA ZIN SHR 10
+001167 146142  EXIT                                               | L1167: EXIT
+001170 000400  RBUS                                               | L1170: 0=:S0
+001171 000377                                                     | L1171: INTEGER L1170
+=== BYTPU  (source lines with no words: 3)
+               SUBR BYTPUT                                        |
+               DISP -1; INTEGER AREG; PSID                        |
+               FI                                                 |
+001172 146141  BYTPUT: L=:D; CALL SETSTACK(AREG); A/\377; CALL ST | L=:D;
+001173 135053                                                     | CALL XPUT
+001174 177777                                                     | INTEGER 5BIA1:=-1
+001175 070052                                                     | A/\177
+001176 135052                                                     | CALL XPUT
+001177 177777                                                     | INTEGER 5BIA1:=-1
+001200 044414  IF BUFFID=0 THEN A:=1; GO T1BEXI FI                | 14
+001201 131403                                                     | IF A = 0 THEN 1; GO PIRET; FI
+001202 170401                                                     | 
+001203 125046                                                     | 
+001204 044446  IF REMSIZ<=0 THEN A:=2; GO T1BEXI FI               | L1204: IF 46>0 GO L1211
+001205 141050                                                     | 
+001206 124003                                                     | 
+001207 170402                                                     | 2; GO PIRET
+001210 125041                                                     | 
+001211 170401  A:=1; CALL UPDMBC; GO MSFUL                        | L1211: GO OUT1
+001212 135040                                                     | 
+001213 124031                                                     | 
+001214 171015  T:=TDTAFI; X:=TDTALA; TDBTPT=:D SHZ -1; X+A        | =15; X:=16; 17=:D SHZ -1; X+A
+001215 171416                                                     | 
+001216 044417                                                     | 
+001217 146151                                                     | 
+001220 156577                                                     | 
+001221 146057                                                     | 
+001222 175201  IF D BIT "0" THEN                                  | IF D BIT "0" THEN
+001223 124007                                                     | 
+001224 000000  *LDATX                                             | L1224: INTEGER L1224
+001225 070026  A/\177400; CALL LDTB(AREG); A\/T                   | A/\177
+001226 135026                                                     | CALL XPUT
+001227 177777                                                     | INTEGER 5BIA1:=-1
+001230 145465                                                     | *RORA ST DA
+001231 124004  ELSE                                               | ELSE CALL 5RRTWT
+001232 135023  CALL LDAB(AREG); A SHZ 10                          | 
+001233 177777                                                     | INTEGER 5BIA1:=-1
+001234 156410                                                     | *SHA ZIN 10
+001235 171015  T:=TDTAFI; *STATX                                  | L1235: =15; *RNTOP@3 LDDTX
+001236 000000                                                     | 
+001237 044446  REMSIZ-1=:REMSIZ; MIN TDBTPT; GO T2BEXI            | 46+177777=:46
+001240 172777                                                     | 
+001241 004446                                                     | 
+001242 040417                                                     | MIN 17; GO FAR MODPIN
+001243 125013                                                     | 
+001244 170403  MSFUL: A:=3; GO T1BEXI                             | L1244: 3; GO PIRET
+001245 125004                                                     | 
+001247 000377  RBUS                                               | L1247: *)FILL
+001250 001076                                                     | 
+001251 177400                                                     | L1251: *BORC
+=== WORDP  (source lines with no words: 3)
+               SUBR WORDPUT                                       |
+               DISP -1; INTEGER AREG; PSID                        |
+               FI                                                 |
+001257 146141  WORDPUT: L=:D; CALL SETSTACK(AREG); CALL STAB(AREG | L=:D;
+001260 135063                                                     | CALL XPUT
+001261 177777                                                     | INTEGER 5BIA1:=-1
+001262 135062                                                     | CALL XPUT
+001263 177777                                                     | INTEGER 5BIA1:=-1
+001264 044414  IF BUFFID=0 THEN A:=1; GO T1BEXI FI                | 14
+001265 131403                                                     | IF A = 0 THEN 1; GO PIRET; FI
+001266 170401                                                     | 
+001267 125056                                                     | 
+001270 044446  IF REMSIZ<=1 THEN A:=2; GO T1BEXI FI               | L1270: 46
+001271 171001                                                     | =1
+001272 141056                                                     | *SKP SA DT GRE
+001273 124003                                                     | ELSE
+001274 170402                                                     | 2; GO PIRET
+001275 125050                                                     | 
+001276 170402  A:=2; CALL UPDMBC; GO MSFUL                        | L1276: GO OUT1
+001277 135047                                                     | 
+001300 124041                                                     | 
+001301 171015  T:=TDTAFI; X:=TDTALA; TDBTPT=:D SHZ -1; X+A        | =15; X:=16; 17=:D SHZ -1; X+A
+001302 171416                                                     | 
+001303 044417                                                     | 
+001304 146151                                                     | 
+001305 156577                                                     | 
+001306 146057                                                     | 
+001307 175201  IF D BIT "0" THEN                                  | IF D BIT "0" THEN
+001310 124020                                                     | 
+001311 000000  *LDATX                                             | L1311: INTEGER L1311
+001312 070035  A/\177400; CALL LDTB(AREG); T:=:A                  | A/\177
+001313 135035                                                     | CALL XPUT
+001314 177777                                                     | INTEGER 5BIA1:=-1
+001315 144056                                                     | *SWAP SA DT
+001316 156570  A SHZ -10; A\/T; T:=TDTAFI; *STATX                 | *SHA ZIN SHR 10
+001317 145465                                                     | *RORA ST DA
+001320 171015                                                     | =15; *RNTOP@3 LDDTX
+001321 000000                                                     | 
+001322 135027  CALL LDAB(AREG); A SHZ 10; X+1; *STATX             | CALL XPUT
+001323 177777                                                     | INTEGER 5BIA1:=-1
+001324 156410                                                     | *SHA ZIN 10
+001325 173401                                                     | *AAX 1; LDATX
+001326 000000                                                     | 
+001327 124004  ELSE                                               | ELSE CALL 5RRTWT
+001330 135021  CALL LDAB(AREG); *STATX                            | 
+001331 177777                                                     | INTEGER 5BIA1:=-1
+001332 000000                                                     | L1332: INTEGER L1332
+001333 044446  REMSIZ-2=:REMSIZ; MIN TDBTPT; MIN TDBTPT           | L1333: 46+177776=:46
+001334 172776                                                     | 
+001335 004446                                                     | 
+001336 040417                                                     | MIN "17"
+001337 040417                                                     | MIN 17; GO FAR MODPIN
+001340 125012  GO T2BEXI                                          | 
+001341 170403  MSFUL: A:=3; GO T1BEXI                             | L1341: 3; GO PIRET
+001342 125003                                                     | 
+001346 001076  RBUS                                               | L1346: ELSE IF A=4 THEN
+001347 177400                                                     | L1347: *BORC
+=== BYTGE  (source lines with no words: 1)
+               SUBR BYTGET                                        |
+001353 044414  BYTGET:IF BUFFID=0 THEN A:=1; EXIT FI              | IF 14=0 THEN A:=1; EXIT FI
+001354 131403                                                     | 
+001355 170401                                                     | 
+001356 146142                                                     | 
+001357 044446  IF REMSIZ<=0 THEN A:=2; EXIT FI                    | L1357: IF 46>0 GO L1364
+001360 141050                                                     | 
+001361 124003                                                     | 
+001362 170402                                                     | RBUS
+001363 146142                                                     | 
+001364 044423  IF REMBYT=0 THEN EXIT FI                           | L1364: IF 23 = 0 THEN EXIT FI
+001365 131402                                                     | 
+001366 146142                                                     | 
+001367 040423  MIN REMBYT; GO CONT                                | L1367: MIN "23"
+001370 124004                                                     | ELSE
+001371 146105  A:=0=:CURMES; EXIT                                 | =0=:4
+001372 004404                                                     | 
+001373 146142                                                     | EXIT
+001374 171015  CONT: T:=TDTAFI; X:=TDTALA                         | L1374: =15; X:=16; 17=:D SHZ -1
+001375 171416                                                     | 
+001376 044417  TDBTPT=:D SHZ -1; X+A; *LDATX                      | 
+001377 146151                                                     | 
+001400 156577                                                     | 
+001401 146057                                                     | X+A; *LDATX
+001402 000000                                                     | 
+001403 175201  IF D BIT "0" THEN A/\377 ELSE A SHZ -10 FI         | IF D BIT "0" THEN
+001404 124003                                                     | 
+001405 070010                                                     | A/\177
+001406 124002                                                     | ELSE
+001407 156570                                                     | L1407: *SHA ZIN SHR 10
+001410 050446  T:=REMSIZ-1=:REMSIZ; MIN TDBTPT                    | L1410: =46+177777
+001411 173377                                                     | 
+001412 010446                                                     | T=:46
+001413 040417                                                     | MIN "17"
+001414 146542  EXITA                                              | L1414: EXITA
+001415 000377  RBUS                                               | L1415: INTEGER L1414
+=== LOADB  (source lines with no words: 1)
+               SUBR LOADBYT                                       |
+001416 000000  INTEGER XREG,TREG,DREG                             | L1416: RBUS
+001417 000000                                                     | 
+001420 000000                                                     | 
+001421 150401  LOADBYT: *IOF                                      | *IOF
+001422 010375  T=:TREG:=D=:DREG; X=:XREG                          | T=:L1417:=D=:L1420; X=:L1416
+001423 146116                                                     | 
+001424 010374                                                     | 
+001425 014371                                                     | 
+001426 171015  T:=TDTAFI; X:=TDTALA; TDBTPT=:D SHZ -1; X+A; *LDAT | =15; X:=16; 17=:D SHZ -1
+001427 171416                                                     | 
+001430 044417                                                     | 
+001431 146151                                                     | 
+001432 156577                                                     | 
+001433 146057                                                     | X+A; *LDATX
+001434 000000                                                     | 
+001435 040417  MIN TDBTPT; IF D BIT "0" THEN A/\377 ELSE A SHZ -1 | MIN "17"
+001436 175201                                                     | IF D BIT "0" THEN
+001437 124003                                                     | 
+001440 070011                                                     | A/\177
+001441 124002                                                     | ELSE
+001442 156570                                                     | L1442: *SHA ZIN SHR 10
+001443 050355  T:=DREG=:D:=TREG; X:=XREG; *ION; EXIT              | L1443: =L1420=:D
+001444 146161                                                     | 
+001445 050352                                                     | =L1417; X:=L1416
+001446 054350                                                     | 
+001447 150402                                                     | *ION; EXIT
+001450 146142                                                     | 
+001451 000377  RBUS                                               | L1451: INTEGER L1450
+=== STORB  (source lines with no words: 2)
+               SUBR STORBYT                                       |
+               FI                                                 |
+001452 000000  INTEGER TREG,AREG,DREG,XREG; TRIPLE TADREG=TREG    | L1452: RBUS
+001453 000000                                                     | 
+001454 000000                                                     | 
+001455 000000                                                     | 
+001456 150401  STORBYT: *IOF                                      | *IOF
+001457 030373  TAD=:TADREG; X=:XREG                               | *1BANK
+001460 014375                                                     | 
+001461 171015  T:=TDTAFI; X:=TDTALA; TDBTPT=:D SHZ -1; X+A        | =15; X:=16; 17=:D SHZ -1; X+A
+001462 171416                                                     | 
+001463 044417                                                     | 
+001464 146151                                                     | 
+001465 156577                                                     | 
+001466 146057                                                     | 
+001467 175201  IF D BIT "0" THEN                                  | IF D BIT "0" THEN
+001470 124011                                                     | 
+001471 000000  *LDATX                                             | L1471: INTEGER L1471
+001472 070022  A/\177400=:T; AREG\/T; T:=TDTAFI; *STATX           | A/\177
+001473 146156                                                     | A=:T
+001474 044357                                                     | =L1453
+001475 145465                                                     | *RORA ST DA
+001476 171015                                                     | =15
+001477 000000                                                     | L1477: RBUS
+001500 124004  ELSE                                               | 
+001501 044352  AREG SHZ 10; *STATX                                | L1501: L1453 SHZ 10; *STATX
+001502 156410                                                     | 
+001503 000000                                                     | 
+001504 040417  MIN TDBTPT; REMSIZ-1=:REMSIZ                       | L1504: MIN 17; 46-1=:46
+001505 044446                                                     | 
+001506 172777                                                     | 
+001507 004446                                                     | 
+001510 034342  TAD:=TADREG; X:=XREG; *ION; EXIT                   | =TADREG; X:=XREG; *ION; EXIT
+001511 054344                                                     | 
+001512 150402                                                     | 
+001513 146142                                                     | 
+001514 177400  RBUS                                               | L1514: *BORC
+=== BDPUT  (source lines with no words: 3)
+               SUBR BDPUT                                         |
+               FI                                                 |
+               FI                                                 |
+001515 004771  BDPUT: A=:LAST:=L=:"LRSA"; X=:XRSA; 0=:TMR         | A=:177771
+001516 146145                                                     | =L
+001517 004421                                                     | FI; A=:21; X=:20
+001520 014420                                                     | 
+001521 000773                                                     | 0=:177773; CALL CTRDISK
+001522 135062  CALL MLVLOC; CALL BRSTACK                          | 
+001523 135062                                                     | CALL MBFDISC; X:=12
+001524 054412  IF DFOPP.PORTNO=0 THEN MIN "LRSA"; GO RETU; FI     | 
+001525 046375                                                     | IF X.177775=0 THEN
+001526 131403                                                     | 
+001527 040421                                                     | MIN "21"
+001530 124046                                                     | ELSE 1
+001531 170401  IF 7BDAT><CURMES THEN                              | 
+001532 050404                                                     | IF A=4 GO L1540
+001533 142065                                                     | 
+001534 124004                                                     | 
+001535 171003  CRMES: T:=3; CALL CREMES; GO ERR                   | L1535: =3; CALL MXMSG; GO L1545
+001536 135050                                                     | 
+001537 124006                                                     | 
+001540 044771  LAST; CALL BYTPUT; GO ERR                          | L1540: 177771
+001541 135046                                                     | *1BANK
+001542 124003                                                     | 
+001543 040421  MIN "LRSA" GO RETU                                 | MIN "21"
+001544 124032                                                     | ELSE
+001545 130424  ERR: IF A<0 GO CNXE                                | L1545: IF A>=0 THEN
+001546 171001  IF A=1 GO RETU                                     | IF A=1 OR =2 THEN
+001547 142065                                                     | 
+001550 124026                                                     | 
+001551 171002  IF A=2 THEN                                        | 
+001552 140065                                                     | 
+001553 124010                                                     | 
+001554 135034  CALL SNDBUF; GO CNXE                               | *1BANK
+001555 124014                                                     | 
+001556 044414  IF BUFFID><0 THEN 7BDAT; GO CRMES FI               | IF 14><0 THEN
+001557 131003                                                     | 
+001560 170401                                                     | 1; GO EREQ
+001561 124354                                                     | 
+001562 124014  GO RETU                                            | L1562: ELSE IF A=3 THEN
+001563 171003  IF A=3 THEN 7BDAT; GO CRMES; FI                    | 
+001564 140065                                                     | 
+001565 124003                                                     | 
+001566 170401                                                     | 1
+001567 124346                                                     | FI; FI
+001570 124006  GO RETU                                            | 
+001571 135020  CNXE: CALL CNVERR                                  | L1571: CALL KREAD; A=:"13"
+001572 004413  EROUT: A=:DERROR; X:=XRSA; CALL MLVULOC; GO LRSA   | 
+001573 054420                                                     | =20
+001574 135016                                                     | CALL MXMSG; GO 21
+001575 125421                                                     | 
+001576 044774  RETU: TTMR=:TMR; X:=XRSA; LAST; CALL MLVULOC; GO L | L1576: 177774=:177773
+001577 004773                                                     | 
+001600 054420                                                     | =20
+001601 044771                                                     | 177771
+001602 135010                                                     | CALL MXMSG; GO 21
+001603 125421                                                     | 
+001606 000557  RBUS                                               | L1606: 0=:157
+001607 001172                                                     | L1607: ELSE IF A=4 THEN
+=== BDGET  (source lines with no words: 4)
+               SUBR BDGET                                         |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+001613 146145  BDGET: A:=L=:"LRSA"; X=:XRSA; CALL MLVLOC          | =L
+001614 004421                                                     | FI; A=:21; X=:20
+001615 014420                                                     | 
+001616 135067                                                     | CALL XPUT
+001617 135067  CALL BRSTACK; CALL IEDCHK; GO EROUT                | CALL FTIMQU; CALL TOEXQ; GO L1701
+001620 135067                                                     | 
+001621 124060                                                     | 
+001622 044775  IF PORTNO=0 THEN A:=TER02; GO EROUT; FI            | IF A NBIT 5ALIVE THEN A:=2061; GO ERR FI
+001623 131403                                                     | 
+001624 044064                                                     | 
+001625 124054                                                     | 
+001626 044404  BYGET: IF CURMES=7BDAT THEN                        | L1626: IF 4=1 THEN CALL BDCH500; GO L1655 FI
+001627 171001                                                     | 
+001630 140065                                                     | 
+001631 124006                                                     | 
+001632 135057  CALL BYTGET; GO ERR; A=:LAST; MIN "LRSA"; GO RETU  | 
+001633 124022                                                     | 
+001634 004771                                                     | A=:177771
+001635 040421                                                     | MIN "21"
+001636 124044                                                     | OD; CALL FAR CFBP; GO L1655
+001637 135053  NXMES: CALL GETMES; GO ERR                         | 
+001640 124015                                                     | 
+001641 171401  IF A=X:=7BDAT THEN                                 | IF A=X:=1 THEN
+001642 140075                                                     | 
+001643 124006                                                     | 
+001644 140006  IF T=0 THEN GO NXMES ELSE GO BYGET FI              | IF T=0 THEN
+001645 124002                                                     | 
+001646 124371                                                     | FI; FI
+001647 124357                                                     | 
+001650 124004  ELSE                                               | OD; CALL FAR CFBP; GO L1700
+001651 135042  CALL CTRMES; GO CNXE; GO BYGET                     | 
+001652 124026                                                     | 
+001653 124353                                                     | FI; FI
+001654 124026  GO RETU                                            | 
+001655 130423  ERR: IF A<0 GO CNXE                                | L1655: IF A>=0 THEN
+001656 131361  IF A=0 GO NXMES                                    | IF A><0 THEN
+001657 171001  IF A=1 OR A=2 THEN CALL SNDRFI; GO CNXE; GO RETU;F | IF A=1 OR =2 THEN
+001660 142065                                                     | 
+001661 124004                                                     | 
+001662 171002                                                     | 
+001663 140065                                                     | 
+001664 124004                                                     | 
+001665 135027                                                     | L1665: *1BANK
+001666 124012                                                     | 
+001667 124013                                                     | ELSE IF A=3 THEN CALL MCHANDLE
+001670 171003  IF A=3 THEN                                        | 
+001671 140065                                                     | 
+001672 124005                                                     | 
+001673 135022  CALL SNDREJ; GO CNXE; A:=TER01; GO EROUT           | 
+001674 124004                                                     | ELSE
+001675 044021                                                     | 
+001676 124003                                                     | FI; FI
+001677 124003  GO RETU                                            | 
+001700 135017  CNXE: CALL CNVERR                                  | L1700: CALL KREAD; A=:"13"
+001701 004413  EROUT: A=:DERROR                                   | 
+001702 054420  RETU: X:=XRSA; CALL MLVULOC; GO LRSA               | L1702: =20
+001703 135015                                                     | CALL MXMSG; GO 21
+001704 125421                                                     | 
+001710 000316  RBUS                                               | L1710: *)FILL
+001711 001353                                                     | 
+001712 001003                                                     | L1712: RBUS
+001713 000315                                                     | 
+=== BM8OU  (source lines with no words: 4)
+               SUBR BM8OUT,BB8OUT,BDTCH                           |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+001721 146151  BDTCH: A=:D                                        | A=:D
+001722 054420  IF X:=XRSA=0 THEN                                  | IF X:=ACTRS=0 THEN
+001723 140007                                                     | 
+001724 124012                                                     | 
+001725 156570  A SHZ -10; IF A=0 THEN EXIT FI                     | *SHA ZIN SHR 10
+001726 131402                                                     | IF A=0 THEN EXIT FI
+001727 146142                                                     | 
+001730 146115  D=:A; A/\377                                       | L1730: =D
+001731 070130                                                     | IF A/\ 720 ><0 GO L1736
+001732 131404  IF A=0 THEN A:=D SHZ -10; EXITA FI                 | 
+001733 146115                                                     | =D SHZ -10
+001734 156570                                                     | 
+001735 146542                                                     | EXITA
+001736 146115  D=:A; L+1; EXITA                                   | L1736: =D
+001737 146404                                                     | L+1
+001740 146542                                                     | EXITA
+001741 000420  BM8OUT: 0=:XRSA; GO FELLS                          | 0=:20; GO L1745
+001742 124003                                                     | 
+001743 170401  BB8OUT: 1=:XRSA                                    | 1=:20
+001744 004420                                                     | 
+001745 054412  FELLS: IF DFOPP.PORTNO=0 GO MOURET                 | L1745: =12
+001746 046375                                                     | X.177775
+001747 142005                                                     | IF A=0 GO FAR B5ISEM
+001750 125112                                                     | 
+001751 000773  0=:TMR; CALL BRSTACK                               | 0=:177773; CALL CTRDISK
+001752 135111                                                     | 
+001753 170401  IF 7BDAT><CURMES THEN                              | 1
+001754 050404                                                     | IF A=4 GO L1763
+001755 142065                                                     | 
+001756 124005                                                     | 
+001757 171010  CRMES: T:=10; CALL CREMES; GO ERR                  | L1757: =10
+001760 135104                                                     | CALL L2064; GO L2036; GO L2000
+001761 124055                                                     | 
+001762 124016  ELSE                                               | 
+001763 044446  IF REMSIZ<12 THEN A:=2; GO ERR FI                  | L1763: 46
+001764 171012                                                     | IF A<12 THEN
+001765 143065                                                     | 
+001766 124003                                                     | 
+001767 170402                                                     | 2
+001770 124046                                                     | ELSE CALL 5RRTWT
+001771 135074  CALL GETMBC                                        | 
+001772 172410  IF A+10>377 THEN 7BDAT; GO CRMES FI                | *AAA 10
+001773 050066                                                     | =L2061
+001774 143056                                                     | *SKP SA DT LST
+001775 124003                                                     | ELSE
+001776 170401                                                     | 1; GO EREQ
+001777 124360                                                     | 
+002000 153605  *IRR ALEVB DA                                      | L2000: *IRR 5
+002001 135065  CALL BDTCH; GO OKRET; GO LASBY; CALL WORDPUT; GO E | *1BANK
+002002 124026                                                     | 
+002003 124030                                                     | OD; CALL FAR CFBP; GO L2036
+002004 135063                                                     | 
+002005 124031                                                     | 
+002006 153601                                                     | *IRR 1
+002007 135057  CALL BDTCH; GO OKRET; GO LASBY; CALL WORDPUT; GO E | *1BANK
+002010 124020                                                     | 
+002011 124022                                                     | OD; CALL FAR CFBP; GO L2036
+002012 135055                                                     | 
+002013 124023                                                     | 
+002014 153604                                                     | *IRR 4
+002015 135051  CALL BDTCH; GO OKRET; GO LASBY; CALL WORDPUT; GO E | *1BANK
+002016 124012                                                     | 
+002017 124014                                                     | OD; CALL FAR CFBP; GO L2036
+002020 135047                                                     | 
+002021 124015                                                     | 
+002022 153607                                                     | *IRR 7
+002023 135043  CALL BDTCH; GO OKRET; GO LASBY; CALL WORDPUT; GO E | *1BANK
+002024 124004                                                     | 
+002025 124006                                                     | OD; CALL FAR CFBP; GO L2036
+002026 135041                                                     | 
+002027 124007                                                     | 
+002030 044774  OKRET: TTMR=:TMR; GO MOURET                        | L2030: 177774=:177773; GO PSTUPR
+002031 004773                                                     | 
+002032 125030                                                     | 
+002033 135035  LASBY: CALL BYTPUT; GO ERR; GO OKRET               | L2033: CALL L2070; GO L2036; GO L2030
+002034 124002                                                     | 
+002035 124373                                                     | 
+002036 171001  ERR: IF A=1 GO RETU                                | L2036: IF A=1 OR =2 THEN
+002037 142065                                                     | 
+002040 124016                                                     | 
+002041 171002  IF A=2 THEN                                        | 
+002042 140065                                                     | 
+002043 124010                                                     | 
+002044 135025  CALL SNDBUF; GO CNXE                               | *1BANK
+002045 124007                                                     | 
+002046 044414  IF BUFFID><0 THEN 7BDAT; GO CRMES FI               | IF 14><0 THEN
+002047 131003                                                     | 
+002050 170401                                                     | 1; GO EREQ
+002051 124306                                                     | 
+002052 124004  GO RETU                                            | L2052: *N5MPA, JMP *2; JMP * 1
+002053 124003  GO RETU                                            | 
+002054 135016  CNXE: CALL CNVERR; A=:DERROR                       | L2054: CALL KREAD; A=:"13"
+002055 004413                                                     | 
+002056 044774  RETU: TTMR=:TMR; GO WDX                            | L2056: 177774=:177773; GO PSTUPR
+002057 004773                                                     | 
+002060 125013                                                     | 
+002061 000377  RBUS                                               | L2061: RBUS
+002062 000557                                                     | 
+002063 001150                                                     | L2063: ELSE IF A=4 THEN
+002064 001721                                                     | L2064: *STZ I -57,B
+002065 001257                                                     | L2065: 0=:S13INDEX=:MLVINDEX
+002066 001172                                                     | 
+=== BB4IN  (source lines with no words: 5)
+               SUBR BB4INW                                        |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+002074 135160  BB4INW: CALL BRSTACK; CALL IEDCHK; GO EROUT        | CALL FTIMQU; CALL TOEXQ; GO L2251
+002075 135160                                                     | 
+002076 124153                                                     | 
+002077 044775  IF PORTNO=0 THEN A:=TER02; GO EROUT FI             | IF A NBIT 5ALIVE THEN A:=2061; GO ERR FI
+002100 131403                                                     | 
+002101 044155                                                     | 
+002102 124147                                                     | 
+002103 044404  POSDA: IF CURMES><7BDAT THEN                       | L2103: IF 4 >< -1 THEN
+002104 171001                                                     | 
+002105 142065                                                     | 
+002106 124011                                                     | 
+002107 135150  NXMES: CALL GETMES; GO ERR                         | L2107: *1BANK
+002110 124115                                                     | 
+002111 171401  IF A><X:=7BDAT THEN                                | =1
+002112 142075                                                     | *SKP SX DA UEQ
+002113 124004                                                     | ELSE
+002114 135144  CALL CTRMES; GO CNXE; GO POSDA                     | CALL L2260; GO L2250; GO L2103
+002115 124133                                                     | 
+002116 124365                                                     | 
+002117 044423  IF REMBYT=0 OR A=-1 GO NXMES                       | L2117: IF 23><0 THEN
+002120 131003                                                     | 
+002121 171377                                                     | IF A><177777 THEN
+002122 142065                                                     | 
+002123 124364                                                     | 
+002124 045135  DBCOU GOSW BYT1,BYT2,BYT3,BYT4,BYT5,BYT6,BYT7,BYT8 | *2BANK
+002125 146052                                                     | *RADD SA DP
+002126 124010                                                     | ELSE
+002127 124015                                                     | FI; FI
+002130 124023                                                     | 
+002131 124030                                                     | FI; FI
+002132 124036                                                     | 
+002133 124043                                                     | FI; FI
+002134 124051                                                     | 
+002135 124056                                                     | OD; CALL FAR CFBP; GO L2225
+002136 135124  BYT1: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | 
+002137 124066                                                     | 
+002140 004771                                                     | A=:177771
+002141 156410                                                     | *SHA ZIN 10
+002142 153405                                                     | *IRW ALEVB DA
+002143 041116  MIN DBCOU                                          | MIN 5ERRFLAG
+002144 135116  BYT2: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DA  | L2144: *1BANK
+002145 124060                                                     | 
+002146 004771                                                     | A=:177771
+002147 153605                                                     | *IRR 5
+002150 074771  A\/LAST; *IRW ALEVB DA                             | *ORA -7,B
+002151 153405                                                     | *IRW ALEVB DA
+002152 041107  MIN DBCOU                                          | MIN 5ERRFLAG
+002153 135107  BYT3: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | L2153: *1BANK
+002154 124051                                                     | 
+002155 004771                                                     | A=:177771
+002156 156410                                                     | *SHA ZIN 10
+002157 153401                                                     | *IRW ALEVB DA
+002160 041101  MIN DBCOU                                          | MIN 5ERRFLAG
+002161 135101  BYT4: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DD  | L2161: *1BANK
+002162 124043                                                     | 
+002163 004771                                                     | A=:177771
+002164 153601                                                     | *IRR 1
+002165 074771  A\/LAST; *IRW ALEVB DD                             | *ORA -7,B
+002166 153401                                                     | *IRW ALEVB DA
+002167 041072  MIN DBCOU                                          | MIN 5ERRFLAG
+002170 135072  BYT5: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | L2170: *1BANK
+002171 124034                                                     | 
+002172 004771                                                     | A=:177771
+002173 156410                                                     | *SHA ZIN 10
+002174 153404                                                     | L2174: *IRW ALEVB DA
+002175 041064  MIN DBCOU                                          | MIN 5ERRFLAG
+002176 135064  BYT6: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DL  | L2176: *1BANK
+002177 124026                                                     | 
+002200 004771                                                     | A=:177771
+002201 153604                                                     | *IRR 4
+002202 074771  A\/LAST; *IRW ALEVB DL                             | *ORA -7,B
+002203 153404                                                     | *IRW ALEVB DA
+002204 041055  MIN DBCOU                                          | MIN 5ERRFLAG
+002205 135055  BYT7: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | L2205: *1BANK
+002206 124017                                                     | 
+002207 004771                                                     | A=:177771
+002210 156410                                                     | *SHA ZIN 10
+002211 153407                                                     | *IRW ALEVB DA
+002212 041047  MIN DBCOU                                          | MIN 5ERRFLAG
+002213 135047  BYT8: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DX  | L2213: *1BANK
+002214 124011                                                     | 
+002215 004771                                                     | A=:177771
+002216 153607                                                     | *IRR 7
+002217 074771  A\/LAST; *IRW ALEVB DX                             | *ORA -7,B
+002220 153407                                                     | *IRW ALEVB DA
+002221 001040  0=:DBCOU; A:=10; *IRW ALEVB DT                     | ELSE IF A=4 THEN
+002222 170410                                                     | 10
+002223 153406                                                     | *IRW ALEVB DA
+002224 125037  GO MOURET                                          | GO LREG
+002225 130423  ERR: IF A<0 GO CNXE                                | L2225: IF A>=0 THEN
+002226 131261  IF A=0 GO NXMES                                    | IF A><0 THEN
+002227 171001  IF A=1 OR A=2 THEN                                 | IF A=1 OR =2 THEN
+002230 142065                                                     | 
+002231 124004                                                     | 
+002232 171002                                                     | 
+002233 140065                                                     | 
+002234 124004                                                     | 
+002235 135027  CALL SNDRFI; GO CNXE; GO RETU                      | L2235: *1BANK
+002236 124012                                                     | 
+002237 124014                                                     | ELSE IF A=3 THEN CALL MCHANDLE
+002240 171003  IF A=3 THEN                                        | 
+002241 140065                                                     | 
+002242 124005                                                     | 
+002243 135022  CALL SNDREJ; GO CNXE; A:=TER01; GO EROUT           | 
+002244 124004                                                     | ELSE
+002245 044021                                                     | 
+002246 124003                                                     | FI; FI
+002247 124004  GO RETU                                            | 
+002250 135017  CNXE: CALL CNVERR                                  | L2250: CALL KREAD; A=:"13"
+002251 004413  EROUT: A=:DERROR; 0=:DBCOU                         | 
+002252 001007                                                     | 0=:TMPBUF; GO TDRINP
+002253 125015  RETU: GO WDX                                       | 
+002256 000316  RBUS                                               | L2256: *)FILL
+002257 001003                                                     | 
+002260 000001                                                     | L2260: *)FILL
+002261 001353                                                     | 
+002262 000315                                                     | 
+=== BB8IN  (source lines with no words: 6)
+               SUBR BB8INP                                        |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+002271 135165  BB8INP: CALL BRSTACK; CALL IEDCHK; GO EROUT        | CALL FTIMQU; CALL TOEXQ; GO L2453
+002272 135165                                                     | 
+002273 124160                                                     | 
+002274 044775  IF PORTNO=0 THEN A:=TER02; GO EROUT FI             | IF A NBIT 5ALIVE THEN A:=2061; GO ERR FI
+002275 131403                                                     | 
+002276 044162                                                     | 
+002277 124154                                                     | 
+002300 001161  0=:DBCOU                                           | L2300: ELSE IF A=4 THEN
+002301 044404  POSDA: IF CURMES><7BDAT THEN                       | L2301: IF 4 >< -1 THEN
+002302 171001                                                     | 
+002303 142065                                                     | 
+002304 124011                                                     | 
+002305 135155  NXMES: CALL GETMES; GO ERR                         | L2305: *1BANK
+002306 124113                                                     | 
+002307 171401  IF A><X:=7BDAT THEN                                | =1
+002310 142075                                                     | *SKP SX DA UEQ
+002311 124004                                                     | ELSE
+002312 135151  CALL CTRMES; GO CNXE; GO POSDA                     | CALL L2463; GO L2452; GO L2301
+002313 124137                                                     | 
+002314 124365                                                     | 
+002315 044423  IF REMBYT=0 OR A=-1 GO NXMES                       | L2315: IF 23><0 THEN
+002316 131003                                                     | 
+002317 171377                                                     | IF A><177777 THEN
+002320 142065                                                     | 
+002321 124364                                                     | 
+002322 135142  BYT1: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | *1BANK
+002323 124076                                                     | 
+002324 004771                                                     | A=:177771
+002325 156410                                                     | *SHA ZIN 10
+002326 153405                                                     | *IRW ALEVB DA
+002327 041132  MIN DBCOU                                          | MIN 5ERRFLAG
+002330 135134  BYT2: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DA  | *1BANK
+002331 124070                                                     | 
+002332 004771                                                     | A=:177771
+002333 153605                                                     | *IRR 5
+002334 074771  A\/LAST; *IRW ALEVB DA                             | *ORA -7,B
+002335 153405                                                     | *IRW ALEVB DA
+002336 041123  MIN DBCOU                                          | MIN 5ERRFLAG
+002337 135125  BYT3: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | *1BANK
+002340 124061                                                     | 
+002341 004771                                                     | A=:177771
+002342 156410                                                     | *SHA ZIN 10
+002343 153401                                                     | *IRW ALEVB DA
+002344 041115  MIN DBCOU                                          | MIN 5ERRFLAG
+002345 135117  BYT4: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DD  | *1BANK
+002346 124053                                                     | 
+002347 004771                                                     | A=:177771
+002350 153601                                                     | *IRR 1
+002351 074771  A\/LAST; *IRW ALEVB DD                             | *ORA -7,B
+002352 153401                                                     | *IRW ALEVB DA
+002353 041106  MIN DBCOU                                          | MIN 5ERRFLAG
+002354 135110  BYT5: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | *1BANK
+002355 124044                                                     | 
+002356 004771                                                     | A=:177771
+002357 156410                                                     | *SHA ZIN 10
+002360 153404                                                     | *IRW ALEVB DA
+002361 041100  MIN DBCOU                                          | MIN 5ERRFLAG
+002362 135102  BYT6: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DL  | *1BANK
+002363 124036                                                     | 
+002364 004771                                                     | A=:177771
+002365 153604                                                     | *IRR 4
+002366 074771  A\/LAST; *IRW ALEVB DL                             | *ORA -7,B
+002367 153404                                                     | *IRW ALEVB DA
+002370 041071  MIN DBCOU                                          | MIN 5ERRFLAG
+002371 135073  BYT7: CALL BYTGET; GO ERR; A=:LAST SHZ 10; *IRW AL | *1BANK
+002372 124027                                                     | 
+002373 004771                                                     | A=:177771
+002374 156410                                                     | *SHA ZIN 10
+002375 153407                                                     | *IRW ALEVB DA
+002376 041063  MIN DBCOU                                          | L2376: MIN 5ERRFLAG
+002377 135065  BYT8: CALL BYTGET; GO ERR; A=:LAST; *IRR ALEVB DX  | *1BANK
+002400 124021                                                     | 
+002401 004771                                                     | L2401: A=:177771
+002402 153607                                                     | *IRR 7
+002403 074771  A\/LAST; *IRW ALEVB DX                             | *ORA -7,B
+002404 153407                                                     | *IRW ALEVB DA
+002405 041054  MIN DBCOU                                          | MIN 5ERRFLAG
+002406 044423  IF REMBYT=-1 THEN DBCOU BONE 17=:DBCOU FI          | IF 23=177777 THEN
+002407 171377                                                     | 
+002410 140065                                                     | 
+002411 124004                                                     | 
+002412 045047                                                     | NCROK BONE 8SCLR=:NCROK
+002413 174375                                                     | 
+002414 005045                                                     | 
+002415 045044  OKRET: A:=DBCOU; 0=:DBCOU; *IRW ALEVB DT           | L2415: =HIGHT; 0=:HIGHT
+002416 001043                                                     | 
+002417 153406                                                     | *IRW ALEVB DA
+002420 125045  GO MOURET                                          | GO LREG
+002421 130431  ERR: IF A<0 GO CNXE                                | L2421: IF A>=0 THEN
+002422 131263  IF A=0 GO NXMES                                    | IF A><0 THEN
+002423 171001  IF A=1 OR A=2 THEN                                 | IF A=1 OR =2 THEN
+002424 142065                                                     | 
+002425 124004                                                     | 
+002426 171002                                                     | 
+002427 140065                                                     | 
+002430 124012                                                     | 
+002431 045030  IF DBCOU><0 THEN                                   | L2431: IF X2DBR >< 0 THEN
+002432 131005                                                     | 
+002433 174375  A BONE 17=:DBCOU; GO OKRET                         | A BONE POWDOWN
+002434 005025                                                     | A=:PVEFUNC; GO L2415
+002435 124360                                                     | 
+002436 124004  ELSE                                               | L2436: OD; CALL FAR CFBP; GO L2452
+002437 135027  CALL SNDRFI; GO CNXE; GO RETU                      | 
+002440 124012                                                     | 
+002441 124014                                                     | ELSE IF A=3 THEN CALL MCHANDLE
+002442 171003  IF A=3 THEN                                        | 
+002443 140065                                                     | 
+002444 124005                                                     | 
+002445 135022  CALL SNDREJ; GO CNXE; A:=TER01; GO EROUT           | 
+002446 124004                                                     | ELSE
+002447 044021                                                     | 
+002450 124003                                                     | FI; FI
+002451 124004  GO RETU                                            | 
+002452 135017  CNXE: CALL CNVERR                                  | L2452: CALL KREAD; A=:"13"
+002453 004413  EROUT: A=:DERROR; 0=:DBCOU                         | 
+002454 001005                                                     | 0=:TMPBUF; GO TDRINP
+002455 125015  RETU: GO WDX                                       | 
+002460 000316  RBUS                                               | L2460: RBUS
+002461 000001                                                     | 
+002462 001003                                                     | 
+002463 001353                                                     | L2463: RBUS
+002464 000315                                                     | 
+=== CNVER  (source lines with no words: 1)
+               SUBR CNVERR                                        |
+002473 146755  CNVERR: A-\/XKXXX; EXIT                            | *RADD CM2 CLD SA DA
+002474 074002                                                     | *ORA *+2
+002475 146142                                                     | EXIT
+002476 041000  RBUS                                               | L2476: MIN 5ERRFLAG
+=== PUTPO  (source lines with no words: 2)
+               SUBR PUTPOOL                                       |
+               RBUS                                               |
+002477 000000  INTEGER XREG                                       | L2477: INTEGER L2477
+002500 150401  PUTPOOL: *IOF                                      | *IOF
+002501 133015  IF X=0 GO RETU; X=:XREG                            | IF X=0 GO L2516; X=:L2477
+002502 014375                                                     | 
+002503 146156  A=:T; D=:X; AD:=POOLLI; *STDTX                     | A=:T; D=:X; AD:=5; *STDTX
+002504 146117                                                     | 
+002505 024405                                                     | 
+002506 000000                                                     | 
+002507 173402  X+2; A:=XREG; *STATX                               | X+2; A:=L2477; *STATX
+002510 044367                                                     | 
+002511 000000                                                     | 
+002512 146165  T=:A; X-2=:D; AD=:POOLLI                           | T=:A; X-2=:D; AD=:5
+002513 173776                                                     | 
+002514 146171                                                     | 
+002515 020405                                                     | 
+002516 150402  RETU: *ION; EXIT                                   | L2516: *ION; EXIT
+002517 146142                                                     | 
+=== GETPO  (source lines with no words: 2)
+               SUBR GETPOOL                                       |
+               RBUS                                               |
+002520 150401  GETPOOL: *IOF                                      | *IOF
+002521 024405  POOLLI; IF A=0 AND D=0 GO NOPOL                    | 5; IF A=0 AND D=0 GO L2547
+002522 131403                                                     | 
+002523 142001                                                     | 
+002524 124023                                                     | 
+002525 146156  A=:T; D=:X; *LDDTX                                 | L2525: A=:T; D=:X; *LDDTX
+002526 146117                                                     | 
+002527 000000                                                     | 
+002530 020405  AD=:POOLLI                                         | AD=:5
+002531 146165  T=:A; X=:D; AD=:TDTADD; X+2; *LDATX                | =T; D:=X
+002532 146171                                                     | 
+002533 020415                                                     | AD=:15; *AAX 5DSEC-5MEMA; LDDTX
+002534 173402                                                     | 
+002535 000000                                                     | 
+002536 004414  A=:BUFFID; BUDIS=:TDBTPT                           | A=:14; 4=:17
+002537 170404                                                     | 
+002540 004417                                                     | 
+002541 054412  DFOPP.FBSIZ-BUDIS=:REMSIZ                          | =12
+002542 046365                                                     | X.177765
+002543 172774                                                     | *AAA -4
+002544 004446                                                     | A=:46
+002545 150402  *ION; EXIT AD1                                     | *ION; EXIT AD1
+002546 146542                                                     | 
+002547 020415  NOPOL: AD=:TDTADD; 0=:BUFFID=:REMSIZ=:TDBTPT; *ION | L2547: AD=:15; 0=:14=:46=:17; *ION; EXIT
+002550 000414                                                     | 
+002551 000446                                                     | 
+002552 000417                                                     | 
+002553 150402                                                     | 
+002554 146142                                                     | 
+=== MOVIT  (source lines with no words: 2)
+               SUBR MOVITO                                        |
+               RBUS                                               |
+002555 054412  MOVITO: DFOPP.BUFFID=:BUFFID; X.TDTADD=:TDTADD     | =12
+002556 046014                                                     | X.14=:14; X.15=:15
+002557 004414                                                     | 
+002560 026015                                                     | 
+002561 020415                                                     | 
+002562 046365  X.FBSIZ-BUDIS=:REMSIZ; BUDIS=:TDBTPT; 0=:CURMES    | X.177765-4=:46; 4=:17; 0=:4
+002563 172774                                                     | 
+002564 004446                                                     | 
+002565 170404                                                     | 
+002566 004417                                                     | 
+002567 000404                                                     | 
+002570 146105  A:=0=:D; AD=:X.TDTADD                              | =0=:D; AD=:X.15
+002571 146151                                                     | 
+002572 022015                                                     | 
+002573 002014  0=:X.BUFFID=:X.REMBYT=:X.TDBTPT=:X.REMSIZ=:X.CURME | 0=:X.14=:X.23=:X.17=:X.46=:X.4
+002574 002023                                                     | 
+002575 002017                                                     | 
+002576 002046                                                     | 
+002577 002004                                                     | 
+002600 146142  EXIT                                               | EXIT
+=== CLIDA  (source lines with no words: 5)
+               SUBR CLIDAT                                        |
+               DISP -3; INTEGER CTRBUF,BUFBP,BREMAI; PSID         |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+002601 146141  CLIDAT: L=:D; CALL SETSTACK(CTRBUF); A:=0; CALL ST | L=:D;
+002602 135132                                                     | CALL XPUT
+002603 177775                                                     | *BORA 170 DA
+002604 146105                                                     | =0; CALL SADTS
+002605 135130                                                     | 
+002606 177775                                                     | *BORA 170 DA
+002607 044414  IF BUFFID=0 OR REMSIZ=0 GO OKOUT                   | IF 14><0 THEN
+002610 131003                                                     | 
+002611 044446                                                     | 46
+002612 142005                                                     | *SKP DA UEQ
+002613 124106                                                     | L2613: ELSE
+002614 044446  REMSIZ; CALL STAB(BREMAI); TDBTPT; CALL STAB(BUFBP | 46; CALL CMP2
+002615 135120                                                     | 
+002616 177777                                                     | INTEGER 5BIA1:=-1
+002617 044417                                                     | 17; CALL CMP2
+002620 135115                                                     | 
+002621 177776                                                     | *BORA 170 DT
+002622 044404  IF CURMES=7BDAT THEN                               | IF 4=1 THEN
+002623 171001                                                     | 
+002624 140065                                                     | 
+002625 124016                                                     | 
+002626 050423  T:=REMBYT-; T-1; TDBTPT+T=:TDBTPT; CALL STAB(BUFBP | =23
+002627 146766                                                     | *RADD CM2 CLD ST DT
+002630 173377                                                     | T+"RDIST-WCONT"
+002631 044417                                                     | 17
+002632 146065                                                     | *RADD ST DA
+002633 004417                                                     | A=:17; CALL RTACT
+002634 135101                                                     | 
+002635 177776                                                     | *BORA 170 DT
+002636 044446  REMSIZ-T=:REMSIZ; CALL STAB(BREMAI)                | 46
+002637 146665                                                     | *RSUB ST DA
+002640 004446                                                     | A=:46; CALL RTACT
+002641 135074                                                     | 
+002642 177777                                                     | INTEGER 5BIA1:=-1
+002643 044446  DO WHILE REMSIZ>0                                  | L2643: 46
+002644 143050                                                     | IF A > 0 THEN
+002645 124044                                                     | 
+002646 135070  CALL GETMES; GO ECHECK; T=:D                       | *1BANK
+002647 124055                                                     | 
+002650 146161                                                     | *COPY ST DD
+002651 044404  IF CURMES=7BDAT THEN                               | IF 4=1 THEN
+002652 171001                                                     | 
+002653 140065                                                     | 
+002654 124026                                                     | 
+002655 171015  T:=TDTAFI; X:=TDTALA; TDBTPT-2=:L SHZ -1; X+A; *LD | =15; X:=16
+002656 171416                                                     | 
+002657 044417                                                     | 17
+002660 172776                                                     | *AAA -2
+002661 146154                                                     | A=:L
+002662 156577                                                     | *SHA ZIN SHR 1
+002663 146057                                                     | X+A; *LDATX
+002664 000000                                                     | 
+002665 175204  IF L BIT "0" THEN                                  | IF L BIT 12 THEN
+002666 124005                                                     | 
+002667 171030  T:=7DUMM; A/\177400\/T                             | =30
+002670 070047                                                     | A/\177
+002671 145465                                                     | *RORA ST DA
+002672 124005  ELSE                                               | ELSE
+002673 171030  T:=7DUMM SHZ 10; A/\377\/T                         | L2673: =30
+002674 156010                                                     | *SHT ZIN 10
+002675 070043                                                     | A/\177
+002676 145465                                                     | *RORA ST DA
+002677 171015  T:=TDTAFI; *STATX                                  | L2677: =15
+002700 000000                                                     | L2700: RBUS
+002701 124004  ELSE                                               | 
+002702 170401  A:=1; CALL STAB(CTRBUF)                            | L2702: 1; CALL WN5STATUS
+002703 135032                                                     | 
+002704 177775                                                     | *BORA 170 DA
+002705 044417  TDBTPT+D=:TDBTPT                                   | L2705: 17
+002706 146015                                                     | A+D
+002707 004417                                                     | A=:17
+002710 124333  OD                                                 | ELSE CALL 5RRTWT
+002711 135030  EOUT: CALL LDAB(BUFBP); A=:TDBTPT                  | 
+002712 177776                                                     | *BORA 170 DT
+002713 004417                                                     | A=:17
+002714 000404  0=:CURMES=:REMBYT; CALL LDAB(BREMAI); A=:REMSIZ    | 0=:4=:23; CALL RTACT
+002715 000423                                                     | 
+002716 135023                                                     | 
+002717 177777                                                     | INTEGER 5BIA1:=-1
+002720 004446                                                     | A=:46; CALL RTACT
+002721 135020  OKOUT: CALL LDAB(CTRBUF); GO T2BEXI                | 
+002722 177775                                                     | *BORA 170 DA
+002723 125017                                                     | GO LREG
+002724 141005  ECHECK: IF A<0 GO T1BEXI                           | L2724: IF A<0 GO FAR END02
+002725 125016                                                     | 
+002726 171003  IF A=3 THEN A:=TER01; GO T1BEXI FI                 | IF A=3 THEN
+002727 140065                                                     | 
+002730 124003                                                     | 
+002731 044013                                                     | "MONEN"; GO FAR CCLEANUP
+002732 125011                                                     | 
+002733 124356  GO EOUT                                            | L2733: ELSE
+002736 001003  RBUS                                               | L2736: ELSE IF A=4 THEN
+002737 177400                                                     | L2737: RBUS
+002740 000377                                                     | 
+002741 000315                                                     | L2741: INTEGER L2656
+=== CLODA  (source lines with no words: 3)
+               SUBR CLODAT                                        |
+               DISP -3; INTEGER CTRBUF,BUFBP,AUXBP; PSID          |
+               FI                                                 |
+002745 146141  CLODAT: L=:D; CALL SETSTACK(CTRBUF); A:=0; CALL ST | L=:D;
+002746 135064                                                     | CALL XPUT
+002747 177775                                                     | *BORA 170 DA
+002750 146105                                                     | =0; CALL SADTS
+002751 135062                                                     | 
+002752 177775                                                     | *BORA 170 DA
+002753 044414  IF BUFFID=0 OR REMSIZ=DFOPP.FBSIZ-BUDIS GO OKOUT   | IF 14><0 THEN
+002754 131006                                                     | 
+002755 044446                                                     | 46
+002756 054412                                                     | =12
+002757 052365                                                     | =X.177765
+002760 173374                                                     | T+"RDIST-WCONT"
+002761 142065                                                     | *SKP ST DA UEQ
+002762 124042                                                     | L2762: ELSE
+002763 044417  TDBTPT=:D; CALL STAB(BUFBP); BUDIS=:TDBTPT         | 17
+002764 146151                                                     | A=:D
+002765 135046                                                     | CALL XPUT
+002766 177776                                                     | *BORA 170 DT
+002767 170404                                                     | 4=:17
+002770 004417                                                     | 
+002771 044417  NXTBY: DO WHILE TDBTPT<D                           | L2771: 17
+002772 143015                                                     | IF A<D THEN
+002773 124026                                                     | 
+002774 135040  CALL LOADBYT; IF A=0 GO NXTBY; A=:CURMES; CALL LOA | CALL LOGPH; IF A=0 GO UERR
+002775 131374                                                     | 
+002776 004404                                                     | A=:4
+002777 135035                                                     | CALL LOGPH; A=:X
+003000 146157                                                     | 
+003001 044404  IF CURMES=7BDAT THEN                               | IF 4=1 THEN
+003002 171001                                                     | 
+003003 140065                                                     | 
+003004 124007                                                     | 
+003005 044417  TDBTPT-1=:TDBTPT; A:=7DUMM; CALL STORBYT           | 17+177777=:17
+003006 172777                                                     | 
+003007 004417                                                     | 
+003010 170430                                                     | GO OUT1
+003011 135024                                                     | 
+003012 124003  ELSE                                               | 
+003013 170401  1=:CTRBUF                                          | L3013: 1=:177775
+003014 004775                                                     | 
+003015 044417  TDBTPT+X=:TDBTPT                                   | L3015: 17
+003016 146075                                                     | *RADD SX DA
+003017 004417                                                     | A=:17
+003020 124351  OD                                                 | ELSE CALL 5RRTWT
+003021 135015  CALL LDAB(BUFBP); A=:TDBTPT                        | 
+003022 177776                                                     | *BORA 170 DT
+003023 004417                                                     | A=:17
+003024 000404  OKOUT: 0=:CURMES=:NOBDIS; CALL LDAB(CTRBUF); GO T2 | L3024: 0=:4=:2; CALL RTACT
+003025 000402                                                     | 
+003026 135010                                                     | 
+003027 177775                                                     | *BORA 170 DA
+003030 125007                                                     | GO LREG
+003031 125007  RETU: GO T1BEXI                                    | GO LREG
+003034 001421  RBUS                                               | L3034: *STZ I 21,B
+003035 001456                                                     | L3035: *STZ I 56,B
+=== SNDBU  (source lines with no words: 3)
+               SUBR SNDBUF                                        |
+               FI                                                 |
+               FI                                                 |
+003041 146141  SNDBUF: L=:D; CALL SETSTACK(0)                     | L=:D;
+003042 135016                                                     | CALL DRXMSG; INTEGER L3043
+003043 000000                                                     | 
+003044 044414  IF BUFFID><0 THEN                                  | IF 14><0 THEN
+003045 131012                                                     | 
+003046 044446  IF REMSIZ><DFOPP.FBSIZ-4 THEN                      | 46
+003047 054412                                                     | =12
+003050 052365                                                     | =X.177765
+003051 173374                                                     | T+"RDIST-WCONT"
+003052 142065                                                     | *SKP ST DA UEQ
+003053 124004                                                     | ELSE
+003054 170401  1=:DRFUNC; CALL STDEV                              | ELSE
+003055 005004                                                     | 
+003056 135410                                                     | CALL 10; GO FAR TMWT
+003057 125003  GO T2BEXI                                          | 
+003061 000003  RBUS                                               | L3061: INTEGER L3064
+=== SNDRF  (source lines with no words: 3)
+               SUBR SNDRFI                                        |
+               FI                                                 |
+               FI                                                 |
+003063 146141  SNDRFI: L=:D; CALL SETSTACK(0); B=:X; DFOPP=:B     | L=:D;
+003064 135114                                                     | CALL DRXMSG; INTEGER L3065
+003065 000000                                                     | 
+003066 146137                                                     | =B
+003067 044412                                                     | 12
+003070 146153                                                     | A=:B
+003071 046004  IF X.ISTATE<0 THEN                                 | IF X.4<0 THEN
+003072 130004                                                     | 
+003073 046366  IF X.DFLAG BIT 5RQI GO NOSND                       | IF X.177766 NBIT 100 THEN
+003074 175105                                                     | 
+003075 124035                                                     | 
+003076 044414  IF BUFFID=0 AND DFOPP.BUFFID><0 GO USINP           | L3076: IF 14=0 THEN
+003077 131404                                                     | 
+003100 054412                                                     | =12
+003101 046014                                                     | IF X.14=0 THEN
+003102 131446                                                     | 
+003103 170402  A:=7RFI; T:=0; CALL CREMES; GO NOSPA               | L3103: 2
+003104 146106                                                     | =0
+003105 135074                                                     | CALL L3201; GO L3110; GO L3124
+003106 124002                                                     | 
+003107 124015  GO SBUFF                                           | 
+003110 130457  NOSPA: IF A<0 GO RETU                              | L3110: IF A>=0 THEN
+003111 171001  IF A=1 GO NOPOL                                    | IF A><1 THEN
+003112 142065                                                     | 
+003113 124057                                                     | 
+003114 135066  CALL SNDBUF; GO RETU                               | *1BANK
+003115 124052                                                     | 
+003116 044414  IF BUFFID=0 GO USINP                               | IF 14><0 THEN
+003117 131031                                                     | 
+003120 170402  A:=7RFI; T:=0; CALL CREMES; GO RETU                | 2
+003121 146106                                                     | =0
+003122 135057                                                     | *1BANK
+003123 124044                                                     | 
+003124 135056  SBUFF: CALL SNDBUF; GO RETU                        | L3124: *1BANK
+003125 124042                                                     | 
+003126 054412  DFOPP.DFLAG BONE 5RQI=:X.DFLAG                     | 12.177766 BONE 8DMSS=:X.177766
+003127 046366                                                     | 
+003130 174255                                                     | 
+003131 006366                                                     | 
+003132 054412  NOSND: IF DFOPP.BUFFID><0 THEN                     | L3132: IF 12.14><0 THEN
+003133 046014                                                     | 
+003134 131011                                                     | 
+003135 002014  0=:X.BUFFID=:X.REMSIZ=:X.CURMES=:X.REMBYT          | 0=:X.14=:X.46=:X.4=:X.23
+003136 002046                                                     | 
+003137 002004                                                     | 
+003140 002023                                                     | 
+003141 146156  A=:T; AD:=X.TDTADD; T=:X; CALL PUTPOOL             | A=:T
+003142 026015                                                     | =X.15; T=:X
+003143 146167                                                     | 
+003144 135037                                                     | CALL XPUT
+003145 044412  OKRET: DFOPP=:B; GO T2BEXI                         | L3145: 12
+003146 146153                                                     | A=:B
+003147 125035                                                     | GO LREG
+003150 054412  USINP: IF DFOPP.BUFFID=0 GO NOPOL                  | L3150: IF 12.14><0 THEN
+003151 046014                                                     | 
+003152 131020                                                     | 
+003153 135032  CALL MOVITO                                        | CALL XPUT
+003154 170402  A:=7RFI; T:=0; CALL CREMES; GO RETU                | 2
+003155 146106                                                     | =0
+003156 135023                                                     | *1BANK
+003157 124010                                                     | 
+003160 135022  CALL SNDBUF; GO RETU                               | *1BANK
+003161 124006                                                     | 
+003162 054412  DFOPP.DFLAG BONE 5RQI=:X.DFLAG                     | 12.177766 BONE 8DMSS=:X.177766
+003163 046366                                                     | 
+003164 174255                                                     | 
+003165 006366                                                     | 
+003166 124357  GO OKRET                                           | ELSE
+003167 054412  RETU: X:=DFOPP=:B; GO T1BEXI                       | L3167: =12
+003170 146173                                                     | =X; GO L3206
+003171 125015                                                     | 
+003172 054412  NOPOL: DFOPP.DFLAG BZERO 5RQI BONE 5WRQI=:X.DFLAG  | L3172: =12
+003173 046366                                                     | X.177766 BZERO T5BUFF BONE F5BUFF=:X.177766
+003174 174105                                                     | 
+003175 174265                                                     | 
+003176 006366                                                     | 
+003177 124346  GO OKRET                                           | ELSE
+003201 000557  RBUS                                               | L3201: 0=:157
+003202 003041                                                     | L3202: 0=:PTBLE(X)
+003203 002500                                                     | L3203: INTEGER POINTER IROUT:=ROUTI
+003204 002555                                                     | L3204: INTEGER POINTER IROUT:=ROUTI
+=== SNDRE  (source lines with no words: 6)
+               SUBR SNDREJ                                        |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+003207 146141  SNDREJ: L=:D; CALL SETSTACK(0); A:=DFOPP=:B        | L=:D;
+003210 135146                                                     | CALL DRXMSG; INTEGER L3211
+003211 000000                                                     | 
+003212 044412                                                     | 12
+003213 146153                                                     | A=:B
+003214 044414  IF BUFFID=0 AND DFOPP.BUFFID><0 GO USINP           | IF 14=0 THEN
+003215 131404                                                     | 
+003216 054412                                                     | =12
+003217 046014                                                     | IF X.14=0 THEN
+003220 131473                                                     | 
+003221 054412  IF DFOPP.CURMES=7BDAT THEN T:=3 ELSE T:=1 FI       | L3221: =12
+003222 046004                                                     | IF X.4=1 THEN
+003223 171001                                                     | 
+003224 140065                                                     | 
+003225 124003                                                     | 
+003226 171003                                                     | =3; GO OUT
+003227 124002                                                     | 
+003230 171001                                                     | L3230: =1; A:="BDRINP"; CALL MXMSG; GO L3245
+003231 044126  A:=7REJE; CALL CREMES; GO NOSPA                    | 
+003232 135126                                                     | 
+003233 124012                                                     | 
+003234 054412  DFOPP.CURMES; CALL BYTPUT; GO RETU                 | =12
+003235 046004                                                     | X.4; CALL LOGPH
+003236 135123                                                     | 
+003237 124114                                                     | ELSE 2
+003240 170402  A:=7RFI; T:=0; CALL CREMES; GO RETU                | 
+003241 146106                                                     | =0
+003242 135116                                                     | CALL L3360; GO L3353; GO L3273
+003243 124110                                                     | 
+003244 124027  GO SBUFF                                           | 
+003245 130506  NOSPA: IF A<0 GO RETU                              | L3245: IF A>=0 THEN
+003246 135114  CALL SNDBUF; GO RETU                               | *1BANK
+003247 124104                                                     | 
+003250 044414  IF BUFFID=0 GO USINP                               | IF 14><0 THEN
+003251 131042                                                     | 
+003252 044105  A:=7REJE; T:=1; CALL CREMES; GO RETU               | =L3357
+003253 171001                                                     | =1; CALL MXMSG; GO L3353
+003254 135104                                                     | 
+003255 124076                                                     | 
+003256 054412  DFOPP.CURMES; CALL BYTPUT; GO RETU                 | =12
+003257 046004                                                     | X.4
+003260 135101                                                     | *1BANK
+003261 124072                                                     | 
+003262 054412  IF DFOPP.CURMES=7BDAT THEN                         | =12
+003263 046004                                                     | IF X.4=1 THEN
+003264 171001                                                     | 
+003265 140065                                                     | 
+003266 124005                                                     | 
+003267 170402  A:=7RFI; T:=0; CALL CREMES; GO RETU                | 2
+003270 146106                                                     | =0
+003271 135067                                                     | *1BANK
+003272 124061                                                     | 
+003273 135067  SBUFF: CALL SNDBUF; GO RETU                        | L3273: *1BANK
+003274 124057                                                     | 
+003275 054412  IF DFOPP.BUFFID><0 THEN                            | IF 12.14><0 THEN
+003276 046014                                                     | 
+003277 131011                                                     | 
+003300 002014  0=:X.BUFFID=:X.REMSIZ=:X.CURMES=:X.REMBYT          | 0=:X.14=:X.46=:X.4=:X.23
+003301 002046                                                     | 
+003302 002004                                                     | 
+003303 002023                                                     | 
+003304 146156  A=:T; AD:=X.TDTADD; T=:X; CALL PUTPOOL             | A=:T
+003305 026015                                                     | =X.15; T=:X
+003306 146167                                                     | 
+003307 135054                                                     | CALL XPUT
+003310 044412  OKRET: DFOPP=:B; GO T2BEXI                         | L3310: 12
+003311 146153                                                     | A=:B
+003312 125052                                                     | GO LREG
+003313 054412  USINP: IF DFOPP.BUFFID=0 THEN                      | L3313: =12
+003314 046014                                                     | IF X.14=0 THEN
+003315 131411                                                     | 
+003316 046004  IF X.CURMES=7BDAT THEN                             | IF X.4=1 THEN
+003317 171001                                                     | 
+003320 140065                                                     | 
+003321 124004                                                     | 
+003322 046366  X.DFLAG BONE 5WRQI=:X.DFLAG                        | X.177766 BONE SSEEK =:X.177766
+003323 174265                                                     | 
+003324 006366                                                     | 
+003325 124363  GO OKRET                                           | L3325: ELSE
+003326 135037  CALL MOVITO                                        | L3326: CALL TSTBACK; "IORESTART"
+003327 044030  A:=7REJE; T:=1; CALL CREMES; GO RETU               | 
+003330 171001                                                     | =1; CALL MXMSG; GO L3353
+003331 135027                                                     | 
+003332 124021                                                     | 
+003333 054412  DFOPP.CURMES; CALL BYTPUT; GO RETU                 | =12
+003334 046004                                                     | X.4
+003335 135024                                                     | *1BANK
+003336 124015                                                     | 
+003337 054412  IF DFOPP.CURMES=7BDAT THEN                         | =12
+003340 046004                                                     | IF X.4=1 THEN
+003341 171001                                                     | 
+003342 140065                                                     | 
+003343 124005                                                     | 
+003344 170402  A:=7RFI; T:=0; CALL CREMES; GO RETU                | 2
+003345 146106                                                     | =0
+003346 135012                                                     | *1BANK
+003347 124004                                                     | 
+003350 135012  CALL SNDBUF; GO RETU                               | L3350: CALL L3362; GO L3353; GO L3310
+003351 124002                                                     | 
+003352 124336  GO OKRET                                           | 
+003353 054412  RETU: X:=DFOPP=:B; GO T1BEXI                       | L3353: =12
+003354 146173                                                     | =X; GO L3366
+003355 125011                                                     | 
+003357 000376  RBUS                                               | L3357: RBUS
+003360 000557                                                     | 
+003361 001172                                                     | L3361: ELSE IF A=4 THEN
+003362 003041                                                     | L3362: 0=:PTBLE(X)
+003363 002500                                                     | L3363: INTEGER POINTER IROUT:=ROUTI
+003364 002555                                                     | L3364: INTEGER POINTER IROUT:=ROUTI
+=== CBREC  (source lines with no words: 1)
+               SUBR CBRECTA                                       |
+003367 146117  CBRECTA: D=:X:=L; CALL SETSTACK(0); X=:D; A=:L     | =D
+003370 146141                                                     | L=:D;
+003371 135037                                                     | CALL DRXMSG; INTEGER L3372
+003372 000000                                                     | 
+003373 146171                                                     | X=:D
+003374 146154                                                     | A=:L
+003375 044417  TDBTPT SHZ -1+TDTALA                               | =17 SHZ -1
+003376 156577                                                     | 
+003377 172416                                                     | *AAA 16
+003400 005031  A=:OBCOU                                           | *2BANK
+003401 146107  FOR X:=0 TO 7 DO; X=:XRSA                          | FOR X:=0 TO 7 DO
+003402 171007                                                     | 
+003403 141076                                                     | 
+003404 124015                                                     | 
+003405 014420                                                     | X=:20
+003406 146146  L=:T; D=:X; *LDATX                                 | L=:T
+003407 146117                                                     | =D; *BPRFL@3 LDATX
+003410 000000                                                     | 
+003411 146401  D+1; T:=TDTAFI; X:=OBCOU; *STATX                   | D+1
+003412 171015                                                     | =15
+003413 055016                                                     | =N5MESSAGE
+003414 000000                                                     | L3414: INTEGER L3414
+003415 041014  MIN OBCOU                                          | MIN 5ERRFLAG
+003416 054420  X:=XRSA; OD                                        | =20; OD
+003417 173401                                                     | 
+003420 124362                                                     | 
+003421 044417  TDBTPT+20=:TDBTPT; REMSIZ-20=:REMSIZ               | L3421: 17+20=:17
+003422 172420                                                     | 
+003423 004417                                                     | 
+003424 044446                                                     | 46+177760=:46; GO RET
+003425 172760                                                     | 
+003426 004446                                                     | 
+003427 125003  GO T1BEXI                                          | 
+003431 000004  RBUS                                               | L3431: INTEGER L3435
+=== BDECH  (source lines with no words: 5)
+               SUBR BDECHO                                        |
+               DISP -3; INTEGER AREG,BREG,MSSIZ; PSID             |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+003433 146156  BDECHO: A=:T; B=:A:=X; L=:D; CALL SETSTACK(AREG);  | A=:T
+003434 146135                                                     | B=:A
+003435 146173                                                     | X=:B
+003436 146141                                                     | L=:D;
+003437 135074                                                     | CALL XPUT
+003440 177775                                                     | *BORA 170 DA
+003441 135073  CALL STAB(BREG); CALL STTB(AREG); DFOPP=:B         | CALL XPUT
+003442 177776                                                     | *BORA 170 DT
+003443 135072                                                     | CALL XPUT
+003444 177775                                                     | *BORA 170 DA
+003445 044412                                                     | 12
+003446 146153                                                     | A=:B
+003447 171407  IF T=X:=7 THEN T:=21 ELSE T:=1 FI; CALL STTB(MSSIZ | =7
+003450 140076                                                     | *SKP SX DT EQL
+003451 124003                                                     | ELSE
+003452 171021                                                     | =21; GO OUT
+003453 124002                                                     | 
+003454 171001                                                     | L3454: =1; CALL DODMA
+003455 135060                                                     | 
+003456 177777                                                     | INTEGER 5BIA1:=-1
+003457 044414  IF BUFFID=0 THEN                                   | IF 14=0 THEN
+003460 131404                                                     | 
+003461 135055  CALL GETPOOL; GO NYTRY                             | CALL L3536; GO L3523; GO L3474
+003462 124041                                                     | 
+003463 124011  ELSE                                               | 
+003464 044446  IF REMSIZ<T+3 THEN                                 | L3464: 46
+003465 173003                                                     | T+"RDIST-WCONT"
+003466 143065                                                     | *SKP ST DA LST
+003467 124005                                                     | OD; CALL FAR CFBP; GO L3523
+003470 135047  CALL SNDBUF; GO NYTRY                              | 
+003471 124032                                                     | 
+003472 044414  IF BUFFID=0 GO NYTRY                               | IF 14><0 THEN
+003473 131030                                                     | 
+003474 170403  A:=7ECKM; CALL LDTB(MSSIZ); CALL CRHEOD; GO RETU   | L3474: 3; CALL WN5STATUS
+003475 135043                                                     | 
+003476 177777                                                     | INTEGER 5BIA1:=-1
+003477 135042                                                     | CALL XTSTC; GO NOMES; CALL X2STA
+003500 124015                                                     | 
+003501 135041  CALL LDAB(AREG); A=:D; CALL STORBYT                | 
+003502 177775                                                     | *BORA 170 DA
+003503 146151                                                     | A=:D
+003504 135037                                                     | CALL XPUT
+003505 171007  IF D=7 THEN                                        | IF D=7 THEN
+003506 140061                                                     | 
+003507 124006                                                     | 
+003510 044412  DFOPP+"PECH7"=:D:=0; CALL CBRECTA                  | 12
+003511 172734                                                     | *AAA -44
+003512 146151                                                     | A=:D
+003513 146105                                                     | =0; CALL SADTS
+003514 135030                                                     | 
+003515 044412  RETU: DFOPP=:X; CALL LDAB(BREG); A=:B; GO T1XEXI   | L3515: 12
+003516 146157                                                     | =A
+003517 135023                                                     | CALL XPUT
+003520 177776                                                     | *BORA 170 DT
+003521 146153                                                     | A=:B
+003522 125023                                                     | GO LREG
+003523 044412  NYTRY: DFOPP=:B; RTREF=:X; CALL LDAB(BREG); A=:D;  | L3523: 12
+003524 146153                                                     | A=:B
+003525 045021                                                     | *2BANK
+003526 146157                                                     | =A
+003527 135013                                                     | CALL XPUT
+003530 177776                                                     | *BORA 170 DT
+003531 146151                                                     | A=:D
+003532 125015                                                     | GO LREG
+003536 002520  RBUS                                               | L3536: INTEGER POINTER IROUT:=ROUTI
+003537 003041                                                     | L3537: 0=:PTBLE(X)
+003540 000716                                                     | L3540: 0=:OSVCO
+003541 001456                                                     | L3541: *STZ I 56,B
+003542 003367                                                     | L3542: 0=:PTBLE(X)
+003543 000005                                                     | L3543: INTEGER L3550
+=== BDBRE  (source lines with no words: 5)
+               SUBR BDBREA                                        |
+               DISP -4; INTEGER AREG,BREG,MSSIZ,BRSTR; PSID       |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+003550 146156  BDBREA: A=:T; B=:A:=X; L=:D; CALL SETSTACK(AREG)   | A=:T
+003551 146135                                                     | B=:A
+003552 146173                                                     | X=:B
+003553 146141                                                     | L=:D;
+003554 135131                                                     | CALL XPUT
+003555 177774                                                     | INTEGER ZBMSK:=177774
+003556 135130  CALL STAB(BREG); CALL STTB(AREG)                   | CALL XPUT
+003557 177775                                                     | *BORA 170 DA
+003560 135127                                                     | CALL XPUT
+003561 177774                                                     | INTEGER ZBMSK:=177774
+003562 171407  IF T>X:=7 THEN T:=7 FI; CALL STTB(BRSTR)           | =7
+003563 143067                                                     | *SKP ST DX LST
+003564 124002                                                     | ELSE
+003565 171007                                                     | =7; CALL DODMA
+003566 135121                                                     | 
+003567 177777                                                     | INTEGER 5BIA1:=-1
+003570 171407  IF T=X:=7 THEN T:=23 ELSE T:=3 FI; CALL STTB(MSSIZ | =7
+003571 140076                                                     | *SKP SX DT EQL
+003572 124003                                                     | ELSE
+003573 171023                                                     | =23; GO OUT
+003574 124002                                                     | 
+003575 171003                                                     | L3575: =3; CALL DODMA
+003576 135111                                                     | 
+003577 177776                                                     | *BORA 170 DT
+003600 044412                                                     | 12
+003601 146153                                                     | A=:B
+003602 044414  IF BUFFID=0 THEN                                   | IF 14=0 THEN
+003603 131404                                                     | 
+003604 135104  CALL GETPOOL; GO NYTRY                             | CALL L3710; GO L3675; GO L3617
+003605 124070                                                     | 
+003606 124011  ELSE                                               | 
+003607 044446  IF REMSIZ<T+3 THEN                                 | L3607: 46
+003610 173003                                                     | T+"RDIST-WCONT"
+003611 143065                                                     | *SKP ST DA LST
+003612 124005                                                     | OD; CALL FAR CFBP; GO L3675
+003613 135076  CALL SNDBUF; GO NYTRY                              | 
+003614 124061                                                     | 
+003615 044414  IF BUFFID=0 GO NYTRY                               | IF 14><0 THEN
+003616 131057                                                     | 
+003617 170404  A:=7BMMX; CALL LDTB(MSSIZ); CALL CRHEOD; GO RETU   | L3617: 4; CALL WN5STATUS
+003620 135072                                                     | 
+003621 177776                                                     | *BORA 170 DT
+003622 135071                                                     | CALL XTSTC; GO NOMES; CALL X2STA
+003623 124044                                                     | 
+003624 135070  CALL LDAB(BRSTR); A=:D; CALL STORBYT               | 
+003625 177777                                                     | INTEGER 5BIA1:=-1
+003626 146151                                                     | A=:D
+003627 135066                                                     | CALL XPUT
+003630 044417  TDBTPT SHZ-1; T:=TDTALA+A; DFOPP.BRKMAX            | =17 SHZ -1
+003631 156577                                                     | 
+003632 171016                                                     | =16
+003633 146056                                                     | *RADD SA DT
+003634 054412                                                     | =12
+003635 046363                                                     | X.177763
+003636 146167  T=:X:=TDTAFI; *STATX                               | =T
+003637 171015                                                     | =15; *RNTOP@3 LDDTX
+003640 000000                                                     | 
+003641 044417  TDBTPT+2=:TDBTPT; REMSIZ-2=:REMSIZ                 | 17+2=:17
+003642 172402                                                     | 
+003643 004417                                                     | 
+003644 044446                                                     | 46+177776=:46
+003645 172776                                                     | 
+003646 004446                                                     | 
+003647 171007  IF D=7 THEN                                        | IF D=7 THEN CALL TCCOM FI
+003650 140061                                                     | 
+003651 124016                                                     | 
+003652 135042  CALL LDAB(AREG)                                    | 
+003653 177774                                                     | INTEGER ZBMSK:=177774
+003654 171011  IF A=11 THEN DFOPP.BRKTAB ELSE DFOPP+"PBRK7" FI    | IF A=11 THEN
+003655 140065                                                     | 
+003656 124004                                                     | 
+003657 054412                                                     | =12
+003660 046370                                                     | X.177770; GO L1
+003661 124003                                                     | 
+003662 044412                                                     | L3662: 12
+003663 172744                                                     | *AAA -34
+003664 146151  A=:D:=0; CALL CBRECTA                              | L3664: A=:D
+003665 146105                                                     | =0; CALL SADTS
+003666 135030                                                     | 
+003667 044412  RETU: DFOPP=:X; CALL LDAB(BREG); A=:B; GO T1XEXI   | L3667: 12
+003670 146157                                                     | =A
+003671 135023                                                     | CALL XPUT
+003672 177775                                                     | *BORA 170 DA
+003673 146153                                                     | A=:B
+003674 125023                                                     | GO LREG
+003675 044412  NYTRY: DFOPP=:B; RTREF=:X; CALL LDAB(BREG); A=:D;  | L3675: 12
+003676 146153                                                     | A=:B
+003677 045021                                                     | *2BANK
+003700 146157                                                     | =A
+003701 135013                                                     | CALL XPUT
+003702 177775                                                     | *BORA 170 DA
+003703 146151                                                     | A=:D
+003704 125015                                                     | GO LREG
+003710 002520  RBUS                                               | L3710: INTEGER POINTER IROUT:=ROUTI
+003711 003041                                                     | L3711: 0=:PTBLE(X)
+003712 000716                                                     | L3712: 0=:OSVCO
+003713 001456                                                     | L3713: *STZ I 56,B
+003714 003367                                                     | L3714: 0=:PTBLE(X)
+003715 000005                                                     | L3715: INTEGER L3722
+=== NWSTA  (source lines with no words: 4)
+               SUBR NWSTA                                         |
+               DISP -2; INTEGER BREG,NWS; PSID                    |
+               FI                                                 |
+               FI                                                 |
+003722 146151  NWSTA: A=:D; IF X.PORTNO=0 THEN EXITA FI; D=:A     | A=:D
+003723 046375                                                     | X.177775
+003724 131402                                                     | IF A=0 THEN EXITA FI
+003725 146542                                                     | 
+003726 146115                                                     | L3726: =D
+003727 146141  L=:D; X:=:B; CALL MLVLOC; CALL BRSTACK             | L=:D;
+003730 144037                                                     | =:B
+003731 135065                                                     | CALL X21SH; CALL X2SSS; CALL X2114
+003732 135065                                                     | 
+003733 135065  CALL SETSTACK(BREG); CALL STXB(BREG); CALL STAB(NW | 
+003734 177776                                                     | *BORA 170 DT
+003735 135064                                                     | CALL XPUT
+003736 177776                                                     | *BORA 170 DT
+003737 135063                                                     | CALL XPUT
+003740 177777                                                     | INTEGER 5BIA1:=-1
+003741 131403  NXBFF: IF A=0 THEN A:=7NOWT ELSE A:=7TNOW FI       | L3741: IF A=0 THEN "44"; GO L3745; FI
+003742 170444                                                     | 
+003743 124002                                                     | 
+003744 170445                                                     | L3744: 45
+003745 050412  T:=DFOPP=:B; T:=1; CALL CRHEEV; GO ECHK            | L3745: =12
+003746 146163                                                     | =T
+003747 171001                                                     | =1
+003750 135053                                                     | CALL XTSTC; GO NOMES; CALL X2STA
+003751 124007                                                     | 
+003752 135052  CALL LDAB(NWS); CALL STORBYT                       | 
+003753 177777                                                     | INTEGER 5BIA1:=-1
+003754 135051                                                     | CALL XPUT
+003755 135051  CALL SNDBUF; 0/\0; GO RETUO                        | CALL SLOCK; 0/\0
+003756 144400                                                     | 
+003757 124027                                                     | ELSE IF A=1 THEN
+003760 171001  ECHK: IF A=1 THEN                                  | 
+003761 140065                                                     | 
+003762 124012                                                     | 
+003763 044412  DFOPP=:B; RTREF=:X; CALL LDAB(BREG); A=:D          | 12
+003764 146153                                                     | A=:B
+003765 045042                                                     | *2BANK
+003766 146157                                                     | =A
+003767 135035                                                     | CALL XPUT
+003770 177776                                                     | *BORA 170 DT
+003771 146151                                                     | A=:D; CALL FSEMA; GO L4031
+003772 135036  CALL MLVULOC; GO REDOM                             | 
+003773 125036                                                     | 
+003774 171002  IF A=2 THEN                                        | L3774: IF A=2 THEN
+003775 140065                                                     | 
+003776 124010                                                     | 
+003777 135027  CALL SNDBUF; GO RETUO; DFOPP=:B                    | *1BANK
+004000 124006                                                     | 
+004001 044412                                                     | 12
+004002 146153                                                     | A=:B
+004003 135021  CALL LDAB(NWS); GO NXBFF                           | CALL XPUT
+004004 177777                                                     | INTEGER 5BIA1:=-1
+004005 124334                                                     | ELSE
+004006 044412  RETUO: DFOPP=:B                                    | L4006: 12
+004007 146153                                                     | A=:B
+004010 146137  RETUI: B=:X; CALL LDAB(BREG); A=:B; CALL MLVULOC;  | B=:X; CALL OUTSEGLINK FI
+004011 135013                                                     | 
+004012 177776                                                     | *BORA 170 DT
+004013 146153                                                     | A=:B; CALL FAR 500HA; GO FAR 5HIRET
+004014 135014                                                     | 
+004015 125015                                                     | 
+004023 000635  RBUS                                               | L4023: 0=:DATAF
+004024 001456                                                     | L4024: *STZ I 56,B
+004025 003041                                                     | L4025: 0=:PTBLE(X)
+004026 000005                                                     | L4026: INTEGER L4033
+=== SNDCP  (source lines with no words: 2)
+               SUBR SNDCP                                         |
+               DISP -3; INTEGER BREG,CPC1,CPC2; PSID              |
+004033 146116  SNDCP: D=:T:=L; CALL SETSTACK(BREG)                | D=:T
+004034 146141                                                     | L=:D;
+004035 135056                                                     | CALL XPUT
+004036 177775                                                     | *BORA 170 DA
+004037 135055  CALL STXB(BREG); CALL STAB(CPC1); CALL STTB(CPC2)  | CALL XPUT
+004040 177775                                                     | *BORA 170 DA
+004041 135054                                                     | CALL XPUT
+004042 177776                                                     | *BORA 170 DT
+004043 135053                                                     | CALL XPUT
+004044 177777                                                     | INTEGER 5BIA1:=-1
+004045 044412  DFOPP=:B                                           | 12
+004046 146153                                                     | A=:B
+004047 044050  NXBUF: 7CPCO; T:=5; CALL CRHEEV; GO ECHEC          | L4047: =L4117
+004050 171005                                                     | =5; CALL MXMSG; GO L4104
+004051 135047                                                     | 
+004052 124032                                                     | 
+004053 044417  TDBTPT SHZ -1; T:=TDTAFI; X:=TDTALA+A              | =17 SHZ -1
+004054 156577                                                     | 
+004055 171015                                                     | =15; X:=16
+004056 171416                                                     | 
+004057 146057                                                     | X+A
+004060 135041  CALL LDAB(CPC1); *STATX                            | CALL XPUT
+004061 177776                                                     | *BORA 170 DT
+004062 000000                                                     | L4062: *STATX; AAX -SUSPC
+004063 173401  X+1; CALL LDAB(CPC2); *STATX                       | 
+004064 135035                                                     | CALL XPUT
+004065 177777                                                     | INTEGER 5BIA1:=-1
+004066 000000                                                     | L4066: INTEGER L4066
+004067 044417  TDBTPT+4=:TDBTPT; REMSIZ-4=:REMSIZ                 | 17+4=:17
+004070 172404                                                     | 
+004071 004417                                                     | 
+004072 044446                                                     | 46+177774=:46
+004073 172774                                                     | 
+004074 004446                                                     | 
+004075 135025  CALL SNDBUF; 0/\0                                  | CALL SLOCK; 0/\0
+004076 144400                                                     | 
+004077 044412  RETU: DFOPP=:B; CALL LDXB(BREG); GO T1BEXI         | L4077: 12
+004100 146153                                                     | A=:B
+004101 135022                                                     | CALL XPUT
+004102 177775                                                     | *BORA 170 DA
+004103 125021                                                     | GO LREG
+004104 171002  ECHEC: IF A=2 THEN CALL SNDBUF; 0/\0; GO NXBUF FI; | L4104: IF A=2 THEN
+004105 140065                                                     | 
+004106 124004                                                     | 
+004107 135013                                                     | CALL SLOCK; 0/\0
+004110 144400                                                     | 
+004111 124336                                                     | L4111: FI; FI
+004112 124365                                                     | 
+004117 000372  RBUS                                               | L4117: RBUS
+004120 000635                                                     | 
+004121 003041                                                     | L4121: 0=:PTBLE(X)
+=== CTRME  (source lines with no words: 6)
+               SUBR CTRMES                                        |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+               FI                                                 |
+004125 146141  CTRMES: L=:D; CALL SETSTACK(0)                     | L=:D;
+004126 135062                                                     | CALL DRXMSG; INTEGER L4127
+004127 000000                                                     | 
+004130 044404  IF CURMES=0 THEN                                   | L4130: IF 4=0 THEN
+004131 131403                                                     | 
+004132 135057  NXMES: CALL GETMES; GO ECHECK                      | L4132: *1BANK
+004133 124041                                                     | 
+004134 044404  IF CURMES=7BDAT GO OKRET                           | L4134: IF 4=1 OR =14 THEN
+004135 171001                                                     | 
+004136 142065                                                     | 
+004137 124047                                                     | 
+004140 171014  IF A=7TMOD THEN                                    | 
+004141 140065                                                     | 
+004142 124004                                                     | 
+004143 135047  CALL BDTMOD; GO RETU; GO NXMES                     | *1BANK
+004144 124043                                                     | 
+004145 124365                                                     | ELSE IF A=15 THEN
+004146 171015  IF A=7TTYP THEN                                    | 
+004147 140065                                                     | 
+004150 124004                                                     | 
+004151 135042  CALL BDTTYP; GO RETU; GO NXMES                     | *1BANK
+004152 124035                                                     | 
+004153 124357                                                     | ELSE IF A=17 THEN
+004154 171017  IF A=7DESC THEN                                    | 
+004155 140065                                                     | 
+004156 124004                                                     | 
+004157 135035  CALL BDDESC; GO RETU; GO NXMES                     | *1BANK
+004160 124027                                                     | 
+004161 124351                                                     | ELSE IF A=30 THEN
+004162 171030  IF A=7DUMM THEN                                    | 
+004163 140065                                                     | 
+004164 124004                                                     | 
+004165 135030  CALL BDDUMM; GO RETU; GO NXMES                     | *1BANK
+004166 124021                                                     | 
+004167 124343                                                     | OD; CALL FAR CFBP; GO L4207
+004170 135026  SRJE: CALL SNDREJ; GO RETU; A:=TER01; GO RETU      | 
+004171 124016                                                     | 
+004172 044025                                                     | "MONEN"; GO L4207
+004173 124014                                                     | 
+004174 171001  ECHECK: IF A=1 OR A=2 GO OKRET                     | L4174: IF A><1 THEN
+004175 142065                                                     | 
+004176 124003                                                     | 
+004177 171002                                                     | IF A=2 OR A=3 GO L4170
+004200 142065                                                     | 
+004201 124005                                                     | 
+004202 171003  IF A=3 GO SRJE                                     | 
+004203 142065                                                     | 
+004204 124364                                                     | 
+004205 124002  GO RETU                                            | OD; GO MONEN
+004206 125012  OKRET: GO T2BEXI                                   | 
+004207 125012  RETU: GO T1BEXI                                    | L4207: GO LREG
+004211 001003  RBUS                                               | L4211: ELSE IF A=4 THEN
+004212 003207                                                     | L4212: 0=:PTBLE(X)
+004213 000315                                                     | L4213: INTEGER L4130
+=== BDTMO  (source lines with no words: 2)
+               SUBR BDTMOD                                        |
+               FI                                                 |
+004222 044417  BDTMOD: TDBTPT=:D SHZ -1; T:=TDTAFI; X:=TDTALA+A;  | 17=:D SHZ -1; T:=15; X:=16+A; *LDATX
+004223 146151                                                     | 
+004224 156577                                                     | 
+004225 171015                                                     | 
+004226 171416                                                     | 
+004227 146057                                                     | 
+004230 000000                                                     | 
+004231 175201  IF D BIT "0" THEN A/\377 ELSE A SHZ -10 FI; A=:D   | IF D BIT "0" THEN A/\377 ELSE A SHZ -10 FI; A=:D
+004232 124003                                                     | 
+004233 070046                                                     | 
+004234 124002                                                     | 
+004235 156570                                                     | 
+004236 146151                                                     | 
+004237 044446  REMSIZ-1=:REMSIZ; MIN TDBTPT; 0=:REMBYT            | 46-1=:46; MIN 17; 0=:23
+004240 172777                                                     | 
+004241 004446                                                     | 
+004242 040417                                                     | 
+004243 000423                                                     | 
+004244 050766  T:=DFLAG BZERO 5CAPITAL                            | =177766 BZERO 5CAPITAL
+004245 174166                                                     | 
+004246 175201  IF D BIT "0" THEN T BONE 5CAPITAL FI; T=:DFLAG     | IF D BIT "0" THEN T BONE 5CAPITAL FI; T=:177766
+004247 124002                                                     | 
+004250 174336                                                     | 
+004251 010766                                                     | 
+004252 050403  T:=TYPRING BZERO 5CRDLY=:TYPRING                   | =3 BZERO 5CRDLY=:3
+004253 174126                                                     | 
+004254 010403                                                     | 
+004255 175211  IF D BIT 1 THEN                                    | IF D BIT "10" THEN T BONE 5CAPITAL FI; T=:3
+004256 124007                                                     | 
+004257 174276  T BONE 5CRDLY=:TYPRING                             | 
+004260 010403                                                     | 
+004261 054412  T:=DFOPP.TYPRING BONE 5CRDLY=:X.TYPRING            | =12
+004262 052003                                                     | =X.3
+004263 174276                                                     | *BSET ONE 70 DT
+004264 012003                                                     | T=:X.3
+004265 054412  0=:DFOPP.SCREEN                                    | L4265: 0=:12.177770
+004266 002370                                                     | 
+004267 175221  IF D BIT 2 THEN MIN X.SCREEN FI                    | IF D BIT 2 THEN MIN X.177770 FI
+004270 124002                                                     | 
+004271 042370                                                     | 
+004272 050442  T:=FLAGB BZERO 5LBLOG                              | L4272: =42 BZERO 5CAPITAL
+004273 174106                                                     | 
+004274 175231  IF D BIT 3 THEN T BONE 5LBLOG FI                   | IF D BIT "30" THEN T BONE 5CAPITAL FI; T=:42
+004275 124002                                                     | 
+004276 174256                                                     | 
+004277 010442  T=:FLAGB                                           | 
+004300 146542  RETU: EXITA                                        | L4300: EXITA
+004301 000377  RBUS                                               | L4301: INTEGER L4300
+=== BDTTY  (source lines with no words: 3)
+               SUBR BDTTYP                                        |
+               FI                                                 |
+               RBUS                                               |
+004302 044417  BDTTYP: TDBTPT=:D SHZ -1; T:=TDTAFI; X:=TDTALA+A;  | 17=:D SHZ -1; T:=15; X:=16+A; *LDATX
+004303 146151                                                     | 
+004304 156577                                                     | 
+004305 171015                                                     | 
+004306 171416                                                     | 
+004307 146057                                                     | 
+004310 000000                                                     | 
+004311 175201  IF D BIT "0" THEN                                  | IF D BIT "0" THEN
+004312 124007                                                     | 
+004313 156410  A SHZ 10=:D; X+1; *LDATX                           | A SHZ 10=:D; X+1; *LDATX
+004314 146151                                                     | 
+004315 173401                                                     | 
+004316 000000                                                     | 
+004317 156570  A SHZ -10+D                                        | A SHZ -10+D
+004320 146015                                                     | 
+004321 004761  A=:CTTYP; TDBTPT+2=:TDBTPT; REMSIZ-2=:REMSIZ; 0=:R | L4321: A=:177761; 17+2=:17; 46-2=:46; 0=:23
+004322 044417                                                     | 
+004323 172402                                                     | 
+004324 004417                                                     | 
+004325 044446                                                     | 
+004326 172776                                                     | 
+004327 004446                                                     | 
+004330 000423                                                     | 
+004331 146542  RETU: EXITA                                        | EXITA
+=== BDDES  (source lines with no words: 1)
+               SUBR BDDESC                                        |
+004332 044417  BDDESC: TDBTPT=:D SHZ -1; T:=TDTAFI; X:=TDTALA+A;  | 17=:D SHZ -1; T:=15; X:=16+A; *LDATX
+004333 146151                                                     | 
+004334 156577                                                     | 
+004335 171015                                                     | 
+004336 171416                                                     | 
+004337 146057                                                     | 
+004340 000000                                                     | 
+004341 175201  IF D BIT "0" THEN A/\377 ELSE A SHZ -10 FI; A=:T   | IF D BIT "0" THEN A/\377 ELSE A SHZ -10 FI; A=:T
+004342 124003                                                     | 
+004343 070016                                                     | 
+004344 124002                                                     | 
+004345 156570                                                     | 
+004346 146156                                                     | 
+004347 044762  CESCP/\177400+T=:CESCP                             | 177762/\177400+T=:177762
+004350 070012                                                     | 
+004351 146065                                                     | 
+004352 004762                                                     | 
+004353 040417  MIN TDBTPT; REMSIZ-1=:REMSIZ; 0=:REMBYT            | MIN 17; 46-1=:46; 0=:23
+004354 044446                                                     | 
+004355 172777                                                     | 
+004356 004446                                                     | 
+004357 000423                                                     | 
+004360 146542  RETU: EXITA                                        | L4360: EXITA
+004361 000377  RBUS                                               | L4361: RBUS
+004362 177400                                                     | 
+=== BDDUM  (source lines with no words: 2)
+               SUBR BDDUMM                                        |
+               RBUS                                               |
+004363 050423  BDDUMM: T:=REMBYT-; T-1; TDBTPT+T=:TDBTPT; REMSIZ- | =23-; T-1; 17+T=:17; 46-T=:46
+004364 146766                                                     | 
+004365 173377                                                     | 
+004366 044417                                                     | 
+004367 146065                                                     | 
+004370 004417                                                     | 
+004371 044446                                                     | 
+004372 146665                                                     | 
+004373 004446                                                     | 
+004374 000423  0=:REMBYT                                          | 0=:23
+004375 146542  EXITA                                              | EXITA
+=== SETSI  (source lines with no words: 1)
+               SUBR SETSIZE                                       |
+006006 146145  SETSIZE: A:=L=:DFOPP."DRIVER"                      | =L
+006007 054412                                                     | FI; A=:12.177777
+006010 006377                                                     | 
+006011 054412  A:=DFOPP.FBSIZ-REMSIZ-BUDIS=:REMSIZ                | =12
+006012 046365                                                     | X.177765
+006013 064446                                                     | *SUB 46,B
+006014 172774                                                     | *AAA -4
+006015 004446                                                     | A=:46
+006016 171015  T:=TDTAFI; X:=TDTALA; A:=0; *STATX                 | =15; X:=16
+006017 171416                                                     | 
+006020 146105                                                     | =0
+006021 000000                                                     | L6021: *STATX; AAX -SUSPC
+006022 173401  X+1; REMSIZ; *STATX                                | 
+006023 044446                                                     | "46"; *IRW LV12B DP
+006024 000000                                                     | 
+006025 054414  X:=BUFFID; A:=-1; CALL DRXACC(XDSBP); 0/\0; *ION   | =14; A:=-1; CALL DRXACC(XDSBP); 0/\0; *ION
+006026 170777                                                     | 
+006027 135015                                                     | 
+006030 000002                                                     | 
+006031 144400                                                     | 
+006032 150402                                                     | 
+006033 054414  X:=BUFFID; TDBTPT; CALL DRXACC(XDSBP); 0/\0; *ION  | =14; 17; CALL DRXACC(XDSBP); 0/\0; *ION
+006034 044417                                                     | 
+006035 135007                                                     | 
+006036 000002                                                     | 
+006037 144400                                                     | 
+006040 150402                                                     | 
+006041 054412  DFOPP."DRIVER"=:P                                  | =12
+006042 046377                                                     | X.177777
+006043 146152                                                     | *COPY SA DP
+006044 000477  RBUS                                               | L6044: 0=:77
+=== CHPAR  (source lines with no words: 3)
+               SUBR CHPART                                        |
+               FI                                                 |
+               RBUS                                               |
+006045 146147  CHPART: X:=L=:"DRIVER"                             | =L=:"177777"
+006046 014777                                                     | 
+006047 054412  IF A=X:=DFOPP.RPORT THEN                           | =12; X:=X.177775
+006050 056375                                                     | 
+006051 140075                                                     | *SKP SX DA EQL
+006052 124003                                                     | ELSE
+006053 040777  MIN "DRIVER"                                       | MIN "177777"
+006054 124021  ELSE                                               | ELSE
+006055 054412  DFOPP.BXTADD=:L:=PORTNO; T:=XFRCV; *MON 2XMSG      | L6055: =12
+006056 046377                                                     | X.177777
+006057 146154                                                     | A=:L
+006060 044775                                                     | 177775
+006061 171015                                                     | =15; * MON 2XMSG
+006062 153000                                                     | 
+006063 135013  CALL WT10; IF T<0 GO DRIVER                        | CALL XPUT
+006064 141006                                                     | L6064: *SKP DT GRE
+006065 125377                                                     | GO LREG
+006066 054412  DFOPP.BXTADD=:L:=D; T:=XFREL; *MON 2XMSG           | =12
+006067 046377                                                     | X.177777
+006070 146154                                                     | A=:L
+006071 146115                                                     | =D
+006072 171003                                                     | =3; * MON 2XMSG
+006073 153000                                                     | 
+006074 135002  CALL WT10                                          | CALL MXMSG; GO 177777
+006075 125777  GO DRIVER                                          | 
+=== CHSIZ  (source lines with no words: 2)
+               SUBR CHSIZE                                        |
+               FI                                                 |
+006077 000000  INTEGER XREG                                       | L6077: INTEGER L6077
+006100 150401  CHSIZE: *IOF                                       | *IOF
+006101 146145  A:=L=:"DRIVER"; X=:XREG                            | =L=:"177777"; X=:XREG
+006102 004777                                                     | 
+006103 014374                                                     | 
+006104 135024  CALL DRXACC(XDINF); GO FAERR; X:=XREG              | CALL DRXMSG; INTEGER L6106
+006105 000001                                                     | 
+006106 125023                                                     | L6106: GO LREG
+006107 054370                                                     | =XREG; T=:L
+006110 146164  T=:L                                               | 
+006111 050765  IF L=FBSIZ THEN; *ION                              | IF L=177765 THEN
+006112 140064                                                     | 
+006113 124004                                                     | 
+006114 150402                                                     | *ION
+006115 040777  MIN "DRIVER"                                       | MIN "177777"
+006116 124011  ELSE                                               | ELSE
+006117 054412  DFOPP.BXTADD=:L; T:=XFREL; XREG; *ION; MON 2XMSG   | L6117: =12
+006120 046377                                                     | X.177777
+006121 146154                                                     | A=:L
+006122 171003                                                     | =3; A:=XREG
+006123 044354                                                     | 
+006124 150402                                                     | *ION
+006125 153000                                                     | *MON
+006126 135004  CALL WT10                                          | CALL MXMSG; GO 177777
+006127 125777  GO DRIVER                                          | 
+006130 000477  RBUS                                               | L6130: 0=:77
+006131 005767                                                     | L6131: A=:177767
+=== REJEC  (source lines with no words: 3)
+               SUBR REJECT                                        |
+               FI                                                 |
+               FI                                                 |
+006133 146145  REJECT: A:=L=:"DRIVER"                             | =L=:"177777"
+006134 004777                                                     | 
+006135 054412  IF DFOPP.BUFFID=0 THEN                             | =12
+006136 046014                                                     | IF X.14=0 THEN
+006137 131414                                                     | 
+006140 044414  BUFFID; X:=DFOPP=:B                                | 14
+006141 054412                                                     | =12
+006142 146173                                                     | X=:B
+006143 131004  IF A><0 THEN                                       | *1BANK
+006144 135076  CALL MOVITO; GO GESND                              | 
+006145 124037                                                     | 
+006146 124004  ELSE                                               | OD; CALL FAR CFBP; GO L6237
+006147 135074  CALL GETPOOL; GO NOPOL; GO GESND                   | 
+006150 124067                                                     | 
+006151 124033                                                     | *N5MPA, JMP *2; JMP * 1
+006152 124032  ELSE                                               | 
+006153 044446  IF REMSIZ>=3 GO GESND                              | L6153: 46
+006154 171003                                                     | IF A<3 THEN
+006155 143065                                                     | 
+006156 124026                                                     | 
+006157 135065  CALL SETSIZE; BXTADD=:L; BUFFID; T:=XFSCM; *MON 2X | CALL XPUT
+006160 044777                                                     | 177777
+006161 146154                                                     | A=:L
+006162 044414                                                     | 14
+006163 171010                                                     | =10; * MON 2XMSG
+006164 153000                                                     | 
+006165 135060  CALL WT10; IF T>0 GO FAERO; AD:=PARTNER; X:=DFOPP. | CALL XPUT
+006166 141060                                                     | *SKP ST GRE
+006167 125057                                                     | GO LREG
+006170 024776                                                     | =177776
+006171 054412                                                     | =12; X:=X.177775
+006172 056375                                                     | 
+006173 050777  T:=BXTADD=:L:=XFSND; *MON 2XMSG                    | =177777
+006174 146164                                                     | *COPY ST DL
+006175 171014                                                     | =14; * MON 2XMSG
+006176 153000                                                     | 
+006177 135046  CALL WT10; IF T>0 GO FAERO                         | CALL XPUT
+006200 141060                                                     | *SKP ST GRE
+006201 125045                                                     | GO LREG
+006202 135041  CALL GETPOOL; GO NOPOL                             | *1BANK
+006203 124034                                                     | 
+006204 044043  GESND: A:=7REJE; CALL STORBYT; A:=1; CALL STORBYT  | L6204: =7REJE; CALL MSTORBYT; A:=1; CALL MSTORBYT
+006205 135043                                                     | 
+006206 170401                                                     | 
+006207 135041                                                     | 
+006210 054412  DFOPP.CURMES/\377; CALL STORBYT                    | =12
+006211 046004                                                     | X.4
+006212 070037                                                     | A/\177
+006213 135035                                                     | CALL GCPUDF; CALL ERRFATAL
+006214 135030  CALL SETSIZE; BXTADD=:L; BUFFID; T:=XFSCM; *MON 2X | 
+006215 044777                                                     | 177777
+006216 146154                                                     | A=:L
+006217 044414                                                     | 14
+006220 171010                                                     | =10; * MON 2XMSG
+006221 153000                                                     | 
+006222 135023  CALL WT10; IF T>0 GO FAERO; AD:=PARTNER; X:=DFOPP. | CALL XPUT
+006223 141060                                                     | *SKP ST GRE
+006224 125022                                                     | GO LREG
+006225 024776                                                     | =177776
+006226 054412                                                     | =12; X:=X.177775
+006227 056375                                                     | 
+006230 050777  T:=BXTADD=:L:=XFSND; *MON 2XMSG                    | =177777
+006231 146164                                                     | *COPY ST DL
+006232 171014                                                     | =14; * MON 2XMSG
+006233 153000                                                     | 
+006234 135011  CALL WT10; IF T>0 GO FAERO                         | CALL XPUT
+006235 141060                                                     | *SKP ST GRE
+006236 125010                                                     | GO LREG
+006237 044412  NOPOL: DFOPP=:B; GO DRIVER                         | L6237: 12
+006240 146153                                                     | A=:B
+006241 125777                                                     | GO 177777
+006242 002555  RBUS                                               | L6242: INTEGER POINTER IROUT:=ROUTI
+006243 002520                                                     | L6243: INTEGER POINTER IROUT:=ROUTI
+006244 006006                                                     | L6244: A=:X.6
+006245 005765                                                     | L6245: A=:177765
+006246 000376                                                     | L6246: RBUS
+006247 001456                                                     | 
+006251 000377                                                     | L6251: INTEGER L6250
+=== MXMSG  (source lines with no words: 2)
+               SUBR MXMSG                                         |
+               RBUS                                               |
+006252 144045  MXMSG: A:=:L=:"DRIVER"; A:=L; X=:L                 | =:L
+006253 004777                                                     | A=:177777
+006254 146145                                                     | =L
+006255 146174                                                     | X=:L
+006256 054412  X:=DFOPP.BXTADD; X:=:L; *MON 2XMSG                 | =12; X:=X.177777
+006257 056377                                                     | 
+006260 144047                                                     | =X.DS2; X:=:L; AD=:X.DS1
+006261 153000                                                     | *MON
+006262 135005  CALL WT10; IF T>=0 THEN MIN "DRIVER" FI            | CALL XPUT
+006263 141006                                                     | IF T>=0 THEN MIN "177777" FI
+006264 124002                                                     | 
+006265 040777                                                     | 
+006266 125777  GO DRIVER                                          | L6266: GO 177777

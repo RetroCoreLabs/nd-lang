@@ -1,0 +1,69 @@
+address word    the real source (no comments, one blank)          | decompiled from the words
+=== PT3MC  (source lines with no words: 1)
+               SUBR PT3MC; RBUS; DISP 177777; INTEGER POINTER DRI |
+=== MC144  (source lines with no words: 24)
+               SUBR MC144                                         |
+               DISP 25; INTEGER CASUN; PSID                       |
+               DISP 35                                            |
+               INTEGER DMLOG                                      |
+               INTEGER DMFLD                                      |
+               INTEGER IUNIT                                      |
+               INTEGER MDBUF                                      |
+               INTEGER CMDBUF                                     |
+               INTEGER MDFI                                       |
+               INTEGER FIMAX                                      |
+               INTEGER SVXERR=DMLOG                               |
+               INTEGER TSAVE=MDBUF                                |
+               PSID                                               |
+               DISP -3                                            |
+               INTEGER DBLDN                                      |
+               INTEGER INWORDS                                    |
+               INTEGER IDFOPP                                     |
+               PSID                                               |
+               DISP 13                                            |
+               INTEGER BREGC                                      |
+               PSID                                               |
+               MC144: A:=L=:"MCLRG"                               |
+               CALL SPT3PIT; GO PT3MC144                          |
+               RBUS                                               |
+=== PSTWO  (source lines with no words: 2)
+               SUBR PSTWORD,PLDWORD,DBSTWORD,DBLDWORD             |
+               RBUS                                               |
+000561 000000  INTEGER SVT,SVA,SVD,SVX,FLGX,PITAB; DOUBLE SVAD=SV | L561: RBUS
+000562 000000                                                     | 
+000563 000000                                                     | 
+000564 000000                                                     | L564: RBUS
+000565 000000                                                     | 
+000566 000000                                                     | 
+000567 000000  INTEGER 5BFAD(0); *5BFPA@12                        | 
+000570 177400  INTEGER 5BFXX(0); *177400+5BFPA                    | 
+000571 174020  DBSTWORD: K:="0"; GO PS1                           | ="0"; GO L577
+000572 124005                                                     | 
+000573 174020  DBLDWORD: K:="0"; GO PL1                           | ="0"; GO L603
+000574 124007                                                     | 
+000575 150401  PSTWORD: *IOF                                      | *IOF; 2BANK
+000576 174220  K:=1                                               | 
+000577 000366  PS1: 0=:FLGX; GO FELLS                             | L577: RBUS
+000600 124005                                                     | 
+000601 150401  PLDWORD: *IOF                                      | *IOF; 2BANK
+000602 174220  K:=1                                               | 
+000603 171001  PL1: T:=1=:FLGX                                    | L603: =1
+000604 010361                                                     | T=:L565
+000605 014357  FELLS: X=:SVX                                      | L605: X=:L564
+000606 054357  IF X:=FLGX=0 THEN                                  | =L565
+000607 140007                                                     | IF X=0 THEN
+000610 124003                                                     | 
+000611 000000  *DEPO                                              | L611: INTEGER L611
+000612 124002  ELSE                                               | *XLX02, JMP * 2; 0
+000613 000000  *EXAM                                              | 
+000614 150404  FI; *POF                                           | L614: *POF
+000615 146401  D+1; A:=A+C; X:=SVX                                | D+1; A:=A+C
+000616 147155                                                     | 
+000617 054345                                                     | =L564
+000620 175220  IF K THEN; *ION                                    | IF K THEN
+000621 124002                                                     | 
+000622 150402                                                     | *ION; EXIT
+000623 146142  FI; EXIT                                           | 
+=== B8INS  (source lines with no words: 2)
+               SUBR B8INSYN,B8OUSYN,BM8OUT,BB8OUT                 |
+               RBUS                                               |

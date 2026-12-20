@@ -127,6 +127,9 @@ if(ORACLE_PYTHON3)
   add_test(NAME npl_disk_reverse_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_disk_reverse.py
                    $<TARGET_FILE:mac> ${CMAKE_CURRENT_BINARY_DIR}/npl_disk_reverse_unit)
+  # tools/npl/decompile-corpus.py: the words-to-NPL table mined from the SINTRAN units.
+  add_test(NAME npl_decompile_corpus_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_decompile_corpus.py)
 else()
   message(STATUS "python3 not found: the test oracle_shell100_unit is NOT RUN")
 endif()

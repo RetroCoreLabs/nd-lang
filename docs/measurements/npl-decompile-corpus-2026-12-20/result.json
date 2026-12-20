@@ -1,166 +1,5 @@
 {
- "star_kinds": [
-  [
-   "SKP",
-   303
-  ],
-  [
-   "JMP",
-   233
-  ],
-  [
-   ")KILL",
-   137
-  ],
-  [
-   "COPY",
-   98
-  ],
-  [
-   "SHA",
-   84
-  ],
-  [
-   ")FILL",
-   79
-  ],
-  [
-   "IRW",
-   57
-  ],
-  [
-   "RADD",
-   45
-  ],
-  [
-   "IRR",
-   45
-  ],
-  [
-   "AAA",
-   41
-  ],
-  [
-   "JAZ",
-   36
-  ],
-  [
-   "2BANK",
-   33
-  ],
-  [
-   "BSKP",
-   31
-  ],
-  [
-   "AREG",
-   29
-  ],
-  [
-   "ORA",
-   24
-  ],
-  [
-   "JAN",
-   24
-  ],
-  [
-   "RORA",
-   20
-  ],
-  [
-   "SUB",
-   19
-  ],
-  [
-   "LDATX",
-   18
-  ],
-  [
-   "LDASG",
-   16
-  ],
-  [
-   "ADD",
-   16
-  ],
-  [
-   "POF",
-   16
-  ],
-  [
-   "IOF;",
-   14
-  ],
-  [
-   "PON",
-   14
-  ],
-  [
-   "BREG",
-   13
-  ],
-  [
-   "ION",
-   12
-  ],
-  [
-   "1BANK",
-   12
-  ],
-  [
-   "SBYT",
-   12
-  ],
-  [
-   "MCL",
-   11
-  ],
-  [
-   "JAF",
-   10
-  ],
-  [
-   "BSET",
-   10
-  ],
-  [
-   "%",
-   10
-  ],
-  [
-   "TREG",
-   10
-  ],
-  [
-   "JXZ",
-   9
-  ],
-  [
-   "IOF",
-   9
-  ],
-  [
-   "0",
-   8
-  ],
-  [
-   "PROTE@3",
-   7
-  ],
-  [
-   "XREG",
-   7
-  ],
-  [
-   "CTRBU",
-   7
-  ],
-  [
-   "BPAGL@3",
-   6
-  ]
- ],
+ "input": "words only (assembled by our mac) + the version's symbol lists",
  "train": [
   "U02",
   "U03",
@@ -207,797 +46,656 @@
    "unit": "U41",
    "routines": 21,
    "lines": 745,
-   "lines_same": 255,
+   "lines_words": 421,
+   "lines_same": 20,
    "stmts": 1037,
-   "stmts_same": 586,
-   "gen_stmts": 1473,
-   "star": 465,
-   "lines_no_words": 31,
-   "src_star": 181
+   "stmts_same": 79,
+   "gen_stmts": 795,
+   "star": 195,
+   "src_star": 181,
+   "lines_same_masked": 49,
+   "stmts_same_masked": 165
   },
   {
    "unit": "U42",
    "routines": 52,
    "lines": 892,
-   "lines_same": 335,
+   "lines_words": 766,
+   "lines_same": 37,
    "stmts": 1609,
-   "stmts_same": 1000,
-   "gen_stmts": 2149,
-   "star": 337,
-   "lines_no_words": 47,
-   "src_star": 103
+   "stmts_same": 165,
+   "gen_stmts": 1686,
+   "star": 285,
+   "src_star": 103,
+   "lines_same_masked": 89,
+   "stmts_same_masked": 414
   },
   {
    "unit": "U43",
    "routines": 18,
    "lines": 267,
-   "lines_same": 93,
+   "lines_words": 204,
+   "lines_same": 14,
    "stmts": 369,
-   "stmts_same": 204,
-   "gen_stmts": 496,
-   "star": 135,
-   "lines_no_words": 15,
-   "src_star": 38
+   "stmts_same": 39,
+   "gen_stmts": 380,
+   "star": 73,
+   "src_star": 38,
+   "lines_same_masked": 29,
+   "stmts_same_masked": 77
   },
   {
    "unit": "U44",
    "routines": 5,
    "lines": 243,
-   "lines_same": 92,
+   "lines_words": 200,
+   "lines_same": 19,
    "stmts": 353,
-   "stmts_same": 207,
-   "gen_stmts": 569,
-   "star": 174,
-   "lines_no_words": 5,
-   "src_star": 49
+   "stmts_same": 55,
+   "gen_stmts": 385,
+   "star": 112,
+   "src_star": 49,
+   "lines_same_masked": 36,
+   "stmts_same_masked": 88
   },
   {
    "unit": "U45",
    "routines": 3,
    "lines": 49,
-   "lines_same": 20,
+   "lines_words": 41,
+   "lines_same": 3,
    "stmts": 89,
-   "stmts_same": 55,
-   "gen_stmts": 105,
-   "star": 33,
-   "lines_no_words": 3,
-   "src_star": 20
+   "stmts_same": 14,
+   "gen_stmts": 86,
+   "star": 23,
+   "src_star": 20,
+   "lines_same_masked": 5,
+   "stmts_same_masked": 24
   },
   {
    "unit": "J06",
    "routines": 27,
    "lines": 343,
-   "lines_same": 114,
+   "lines_words": 289,
+   "lines_same": 8,
    "stmts": 636,
-   "stmts_same": 385,
-   "gen_stmts": 822,
-   "star": 169,
-   "lines_no_words": 24,
-   "src_star": 82
+   "stmts_same": 78,
+   "gen_stmts": 664,
+   "star": 120,
+   "src_star": 82,
+   "lines_same_masked": 43,
+   "stmts_same_masked": 218
   },
   {
    "unit": "J07",
    "routines": 10,
    "lines": 28,
-   "lines_same": 9,
+   "lines_words": 15,
+   "lines_same": 0,
    "stmts": 45,
-   "stmts_same": 21,
-   "gen_stmts": 41,
-   "star": 7,
-   "lines_no_words": 6,
-   "src_star": 0
+   "stmts_same": 2,
+   "gen_stmts": 33,
+   "star": 6,
+   "src_star": 0,
+   "lines_same_masked": 1,
+   "stmts_same_masked": 8
   },
   {
    "unit": "J08",
    "routines": 11,
    "lines": 151,
-   "lines_same": 37,
+   "lines_words": 66,
+   "lines_same": 4,
    "stmts": 243,
-   "stmts_same": 120,
-   "gen_stmts": 357,
-   "star": 86,
-   "lines_no_words": 11,
-   "src_star": 28
+   "stmts_same": 26,
+   "gen_stmts": 159,
+   "star": 28,
+   "src_star": 28,
+   "lines_same_masked": 8,
+   "stmts_same_masked": 36
   },
   {
    "unit": "J09",
    "routines": 4,
    "lines": 49,
-   "lines_same": 9,
+   "lines_words": 20,
+   "lines_same": 0,
    "stmts": 71,
-   "stmts_same": 34,
-   "gen_stmts": 56,
-   "star": 18,
-   "lines_no_words": 9,
-   "src_star": 8
+   "stmts_same": 3,
+   "gen_stmts": 22,
+   "star": 5,
+   "src_star": 8,
+   "lines_same_masked": 1,
+   "stmts_same_masked": 6
   },
   {
    "unit": "J11",
    "routines": 5,
    "lines": 19,
-   "lines_same": 2,
+   "lines_words": 0,
+   "lines_same": 0,
    "stmts": 34,
-   "stmts_same": 11,
-   "gen_stmts": 47,
-   "star": 13,
-   "lines_no_words": 2,
-   "src_star": 0
+   "stmts_same": 0,
+   "gen_stmts": 0,
+   "star": 0,
+   "src_star": 0,
+   "lines_same_masked": 0,
+   "stmts_same_masked": 0
   },
   {
    "unit": "J12",
    "routines": 12,
    "lines": 52,
-   "lines_same": 15,
+   "lines_words": 34,
+   "lines_same": 2,
    "stmts": 83,
-   "stmts_same": 41,
-   "gen_stmts": 76,
-   "star": 33,
-   "lines_no_words": 5,
-   "src_star": 21
+   "stmts_same": 3,
+   "gen_stmts": 78,
+   "star": 34,
+   "src_star": 21,
+   "lines_same_masked": 6,
+   "stmts_same_masked": 11
   },
   {
    "unit": "J13",
    "routines": 1,
    "lines": 1,
+   "lines_words": 0,
    "lines_same": 0,
    "stmts": 2,
    "stmts_same": 0,
-   "gen_stmts": 1,
-   "star": 1,
-   "lines_no_words": 0,
-   "src_star": 0
+   "gen_stmts": 0,
+   "star": 0,
+   "src_star": 0,
+   "lines_same_masked": 0,
+   "stmts_same_masked": 0
   },
   {
    "unit": "J14",
    "routines": 10,
    "lines": 10,
+   "lines_words": 0,
    "lines_same": 0,
    "stmts": 26,
-   "stmts_same": 7,
-   "gen_stmts": 17,
-   "star": 9,
-   "lines_no_words": 0,
-   "src_star": 0
+   "stmts_same": 0,
+   "gen_stmts": 0,
+   "star": 0,
+   "src_star": 0,
+   "lines_same_masked": 0,
+   "stmts_same_masked": 0
   },
   {
    "unit": "J17",
    "routines": 12,
    "lines": 244,
-   "lines_same": 101,
+   "lines_words": 214,
+   "lines_same": 8,
    "stmts": 490,
-   "stmts_same": 321,
-   "gen_stmts": 707,
-   "star": 239,
-   "lines_no_words": 9,
-   "src_star": 74
+   "stmts_same": 74,
+   "gen_stmts": 591,
+   "star": 155,
+   "src_star": 74,
+   "lines_same_masked": 24,
+   "stmts_same_masked": 122
   },
   {
    "unit": "J20",
    "routines": 49,
    "lines": 743,
-   "lines_same": 289,
+   "lines_words": 616,
+   "lines_same": 28,
    "stmts": 1403,
-   "stmts_same": 847,
-   "gen_stmts": 1854,
-   "star": 367,
-   "lines_no_words": 43,
-   "src_star": 89
+   "stmts_same": 144,
+   "gen_stmts": 1544,
+   "star": 284,
+   "src_star": 89,
+   "lines_same_masked": 68,
+   "stmts_same_masked": 346
   },
   {
    "unit": "J23",
    "routines": 6,
    "lines": 6,
+   "lines_words": 0,
    "lines_same": 0,
    "stmts": 24,
-   "stmts_same": 7,
-   "gen_stmts": 14,
-   "star": 5,
-   "lines_no_words": 0,
-   "src_star": 0
+   "stmts_same": 0,
+   "gen_stmts": 0,
+   "star": 0,
+   "src_star": 0,
+   "lines_same_masked": 0,
+   "stmts_same_masked": 0
   },
   {
    "unit": "J24",
    "routines": 8,
    "lines": 58,
-   "lines_same": 13,
+   "lines_words": 45,
+   "lines_same": 2,
    "stmts": 80,
-   "stmts_same": 30,
-   "gen_stmts": 113,
-   "star": 28,
-   "lines_no_words": 2,
-   "src_star": 6
+   "stmts_same": 8,
+   "gen_stmts": 97,
+   "star": 23,
+   "src_star": 6,
+   "lines_same_masked": 7,
+   "stmts_same_masked": 17
   },
   {
    "unit": "J25",
    "routines": 13,
    "lines": 188,
-   "lines_same": 99,
+   "lines_words": 163,
+   "lines_same": 10,
    "stmts": 312,
-   "stmts_same": 233,
-   "gen_stmts": 334,
-   "star": 54,
-   "lines_no_words": 12,
-   "src_star": 42
+   "stmts_same": 74,
+   "gen_stmts": 319,
+   "star": 58,
+   "src_star": 42,
+   "lines_same_masked": 19,
+   "stmts_same_masked": 120
   }
  ],
- "keys": 7312,
+ "keys": 3973,
+ "star_kinds": [
+  [
+   "1BANK",
+   128
+  ],
+  [
+   "SKP",
+   117
+  ],
+  [
+   "SHA",
+   76
+  ],
+  [
+   "2BANK",
+   71
+  ],
+  [
+   "RADD",
+   61
+  ],
+  [
+   "BORA",
+   55
+  ],
+  [
+   "COPY",
+   49
+  ],
+  [
+   "IOF",
+   41
+  ],
+  [
+   ")FILL",
+   39
+  ],
+  [
+   "AAA",
+   32
+  ],
+  [
+   "IRR",
+   24
+  ],
+  [
+   "MIN",
+   22
+  ],
+  [
+   "RORA",
+   21
+  ],
+  [
+   "STA",
+   21
+  ],
+  [
+   "ORA",
+   21
+  ],
+  [
+   "ION;",
+   19
+  ],
+  [
+   "IRW",
+   19
+  ],
+  [
+   "ADD",
+   18
+  ],
+  [
+   "STZ",
+   16
+  ],
+  [
+   "SUB",
+   15
+  ],
+  [
+   "LDA",
+   15
+  ],
+  [
+   "ION",
+   14
+  ],
+  [
+   "POF",
+   13
+  ],
+  [
+   "MST",
+   12
+  ],
+  [
+   "SBYT",
+   12
+  ],
+  [
+   "STF",
+   11
+  ],
+  [
+   "XLX02,",
+   9
+  ],
+  [
+   "RAND",
+   7
+  ],
+  [
+   "RSUB",
+   7
+  ],
+  [
+   "STATX;",
+   7
+  ],
+  [
+   "AAX",
+   7
+  ],
+  [
+   "BORC",
+   7
+  ],
+  [
+   "TRA",
+   7
+  ],
+  [
+   "MSEX",
+   7
+  ],
+  [
+   "N5MPA,",
+   5
+  ],
+  [
+   "BSKP",
+   5
+  ],
+  [
+   "EXR",
+   5
+  ],
+  [
+   "LDX",
+   5
+  ],
+  [
+   "PON",
+   5
+  ],
+  [
+   "LDATX",
+   5
+  ]
+ ],
  "table_top": [
   {
-   "mac": [
-    "JPL I ($1"
-   ],
-   "forms": [
-    [
-     "CALL $1",
-     445
-    ],
-    [
-     "CALL FAR $1",
-     16
-    ],
-    [
-     "CALL $1;",
-     3
-    ],
-    [
-     "GO RET",
-     2
-    ],
-    [
-     "CNWORDS=:L; FROMADDR=:D; T:=TOADDR=:BLTOADDR",
-     1
-    ]
-   ],
-   "total": 478
-  },
-  {
-   "mac": [
-    "$1=*;$2"
+   "words": [
+    "STZ $1"
    ],
    "forms": [
     [
      "INTEGER $1",
-     215
-    ],
-    [
-     "INTEGER POINTER $1",
-     150
-    ],
-    [
-     "INTEGER COPTION",
-     6
-    ],
-    [
-     "INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG",
-     5
+     132
     ],
     [
      "INTEGER POINTER LREG",
-     2
-    ]
-   ],
-   "total": 397
-  },
-  {
-   "mac": [
-    "$1=*"
-   ],
-   "forms": [
-    [
-     "$1:",
-     267
-    ],
-    [
-     "*$1=*",
-     47
-    ],
-    [
-     "A:=L=:\"LREG\"",
-     1
-    ],
-    [
-     "CALL TER500; 0/\\0",
-     1
-    ],
-    [
-     "IF BACKGROUND><0 THEN",
-     1
-    ]
-   ],
-   "total": 321
-  },
-  {
-   "mac": [
-    ")FILL"
-   ],
-   "forms": [
-    [
-     "*)FILL",
-     177
-    ],
-    [
-     "RBUS",
-     55
-    ],
-    [
-     "SUBR MONEN; RBUS",
-     7
-    ],
-    [
-     "SUBR STUPR; RBUS",
-     4
-    ],
-    [
-     "SUBR RET; RBUS",
-     4
-    ]
-   ],
-   "total": 305
-  },
-  {
-   "mac": [
-    "JMP I ($1"
-   ],
-   "forms": [
-    [
-     "GO $1",
-     142
-    ],
-    [
-     "GO FAR $1",
-     107
-    ],
-    [
-     "RBUS",
-     2
-    ],
-    [
-     "*JMP I ($1",
-     1
-    ],
-    [
-     "ERR: A=:ZAREG",
-     1
-    ]
-   ],
-   "total": 253
-  },
-  {
-   "mac": [
-    "$1=$2"
-   ],
-   "forms": [
-    [
-     "SYMBOL $1=$2",
-     91
-    ],
-    [
-     "INTEGER $1",
-     41
-    ],
-    [
-     "INTEGER $1=$2",
-     33
-    ],
-    [
-     "DOUBLE $1=$2",
-     11
+     44
     ],
     [
      "INTEGER POINTER $1",
-     8
+     42
+    ],
+    [
+     "RBUS",
+     27
+    ],
+    [
+     "0=:$1",
+     23
     ]
    ],
-   "total": 252
+   "total": 704
   },
   {
-   "mac": [
+   "words": [
     "JMP $1"
    ],
    "forms": [
     [
+     "ELSE",
+     329
+    ],
+    [
+     "OD",
+     131
+    ],
+    [
      "GO $1",
-     164
+     83
     ],
     [
-     "*)FILL",
-     1
+     "GO OUT",
+     18
     ],
     [
-     "RBUS",
-     1
+     "GO MODPIN",
+     6
     ]
    ],
-   "total": 166
+   "total": 643
   },
   {
-   "mac": [
-    "1BANK"
+   "words": [
+    "JPL I $1"
+   ],
+   "forms": [
+    [
+     "CALL XPUT",
+     45
+    ],
+    [
+     "CALL SUNLOCK",
+     34
+    ],
+    [
+     "CALL XACTRDY",
+     23
+    ],
+    [
+     "CALL RN5STATUS",
+     14
+    ],
+    [
+     "CALL ERRFATAL",
+     13
+    ]
+   ],
+   "total": 476
+  },
+  {
+   "words": [
+    "JMP I $1"
+   ],
+   "forms": [
+    [
+     "GO LREG",
+     28
+    ],
+    [
+     "GO FAR MODPIN",
+     25
+    ],
+    [
+     "GO $1",
+     24
+    ],
+    [
+     "GO HOME",
+     17
+    ],
+    [
+     "GO MONEN",
+     16
+    ]
+   ],
+   "total": 299
+  },
+  {
+   "words": [
+    "BSET"
    ],
    "forms": [
     [
      "*1BANK",
-     87
+     74
+    ],
+    [
+     "*1BANK;",
+     6
     ],
     [
      "IF X.PBOPTION/\\140000=140000 THEN",
      3
     ],
     [
-     "0=:CNDX",
+     "A=:XDLFL",
      3
     ],
     [
-     "A=:XDLYD",
-     2
-    ],
-    [
-     "A=:\"OPD32\".CURBU",
-     2
+     "0=:CNDX",
+     3
     ]
    ],
-   "total": 147
+   "total": 164
   },
   {
-   "mac": [
-    "EXIT"
-   ],
-   "forms": [
-    [
-     "EXIT",
-     128
-    ],
-    [
-     "*)FILL",
-     1
-    ],
-    [
-     "RBUS",
-     1
-    ]
-   ],
-   "total": 130
-  },
-  {
-   "mac": [
-    "2BANK"
+   "words": [
+    "BSET ONE $1"
    ],
    "forms": [
     [
      "*2BANK",
-     74
+     61
+    ],
+    [
+     "=TADREG; X:=XREG",
+     14
     ],
     [
      "GO LREG",
      6
     ],
     [
-     "TAD:=TADREG; X:=XREG",
-     5
-    ],
-    [
-     "A:=RTEND=:D:=RTSTART",
+     "=1",
      3
     ],
     [
-     "CALL USALTPIT",
-     2
-    ]
-   ],
-   "total": 118
-  },
-  {
-   "mac": [
-    "JMP I $1"
-   ],
-   "forms": [
-    [
-     "GO $1",
-     103
-    ],
-    [
-     "ERR: EILPARS=:AREG; GO L1",
-     2
-    ],
-    [
-     "ERR: A=:AREG; GO OUT",
-     2
-    ],
-    [
-     "ERR: A=:AREG; GO L1",
-     2
-    ],
-    [
-     "ERR: A:=EILPARS=:AREG; GO OUT",
-     2
-    ]
-   ],
-   "total": 115
-  },
-  {
-   "mac": [
-    ",0002=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     74
-    ],
-    [
-     "DO",
-     11
-    ],
-    [
-     "*1BANK",
-     1
-    ],
-    [
-     "BREG=:B",
-     1
-    ],
-    [
-     "FOR COUNT DO",
-     1
-    ]
-   ],
-   "total": 88
-  },
-  {
-   "mac": [
-    ",0003=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     74
-    ],
-    [
-     "DO",
+     "=RTEND=:D:=RTSTART",
      3
-    ],
-    [
-     "FOR COUNT DO",
-     2
-    ],
-    [
-     "FI;",
-     2
-    ],
-    [
-     "FOR LOOPCOUNTER DO",
-     1
     ]
    ],
-   "total": 85
+   "total": 122
   },
   {
-   "mac": [
-    "$1=*",
-    "JPL I ($2"
+   "words": [
+    "EXIT"
    ],
    "forms": [
     [
-     "$1: CALL $2",
-     71
+     "EXIT",
+     92
     ],
     [
-     "$1:CALL $2",
+     "FI; EXIT",
+     7
+    ],
+    [
+     "EXIT FI",
+     2
+    ],
+    [
+     "RBUS",
+     2
+    ],
+    [
+     "*)FILL",
+     1
+    ]
+   ],
+   "total": 104
+  },
+  {
+   "words": [
+    "STZ $1",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "INTEGER $1,$2",
+     26
+    ],
+    [
+     "RBUS",
+     17
+    ],
+    [
+     "INTEGER $1, $2",
+     7
+    ],
+    [
+     "DOUBLE $1",
      5
     ],
     [
-     "$1: CALL $2;",
-     1
-    ],
-    [
-     "$1: CALL FAR $2",
-     1
-    ]
-   ],
-   "total": 78
-  },
-  {
-   "mac": [
-    "JPL I ($1",
-    "JMP $2"
-   ],
-   "forms": [
-    [
-     "CALL $1; GO $2",
-     39
-    ],
-    [
-     "*1BANK",
-     18
-    ],
-    [
-     "CALL FAR $1; GO $2",
-     10
-    ],
-    [
-     "CALL $1; GO $2;",
-     2
-    ],
-    [
-     "A-5SWPROC*\"5PRDSIZE\"+\"S500S\"",
-     2
-    ]
-   ],
-   "total": 78
-  },
-  {
-   "mac": [
-    ",0001=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     61
-    ],
-    [
-     "DO",
-     11
-    ],
-    [
-     "FOR LOOP DO",
-     1
-    ],
-    [
-     "CALL CLALPRIMITIVES; 0/\\0",
-     1
-    ],
-    [
-     "FOR COUNT DO",
-     1
-    ]
-   ],
-   "total": 75
-  },
-  {
-   "mac": [
-    ",0004=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     67
-    ],
-    [
-     "DO",
-     5
-    ],
-    [
-     "FOR COUNT DO",
-     1
-    ],
-    [
-     "FI;",
-     1
-    ]
-   ],
-   "total": 74
-  },
-  {
-   "mac": [
-    "$1=*;$2",
-    "$3=*;$2"
-   ],
-   "forms": [
-    [
-     "INTEGER $1,$3",
-     42
-    ],
-    [
-     "INTEGER $1, $3",
-     11
-    ],
-    [
-     "INTEGER $1; INTEGER POINTER $3",
+     "DO WHILE XINDX<<10",
      4
-    ],
-    [
-     "INTEGER POINTER $1,$3",
-     3
-    ],
-    [
-     "INTEGER POINTER $1; INTEGER $3",
-     2
     ]
    ],
-   "total": 67
+   "total": 93
   },
   {
-   "mac": [
-    ",0006=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     60
-    ],
-    [
-     "DO",
-     3
-    ],
-    [
-     "COPTDESCR.PRBUFSIZE=:CNWORDS",
-     1
-    ],
-    [
-     "OD",
-     1
-    ],
-    [
-     "T:=A; \"Y1TRP\"+CNDX; T=:A.S0",
-     1
-    ]
-   ],
-   "total": 66
-  },
-  {
-   "mac": [
-    ",0005=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     57
-    ],
-    [
-     "FOR COUNT DO",
-     2
-    ],
-    [
-     "FI;",
-     1
-    ],
-    [
-     "FOR 1COUNT DO",
-     1
-    ],
-    [
-     "ELSE IF A=120000 OR A=110000 THEN",
-     1
-    ]
-   ],
-   "total": 63
-  },
-  {
-   "mac": [
-    "JPL I ($1",
-    "RAND"
-   ],
-   "forms": [
-    [
-     "CALL $1; 0/\\0",
-     57
-    ],
-    [
-     "MIN \"LREG\"; GO LREG",
-     1
-    ],
-    [
-     "CALL SLOCK; 0/\\0",
-     1
-    ],
-    [
-     "CALL IFM500XQ",
-     1
-    ],
-    [
-     "CALL FAR $1; 0/\\0",
-     1
-    ]
-   ],
-   "total": 61
-  },
-  {
-   "mac": [
+   "words": [
     "IOF"
    ],
    "forms": [
     [
      "*IOF",
-     54
+     72
+    ],
+    [
+     "DO;*IOF",
+     2
     ],
     [
      "* IOF",
@@ -1008,89 +706,113 @@
      1
     ],
     [
-     "T:=\"FLAGB\"; CALL XGTDFADDR",
+     "=\"FLAGB\"; CALL XGTDFADDR",
      1
     ]
    ],
-   "total": 57
+   "total": 77
   },
   {
-   "mac": [
-    "MIN $1"
+   "words": [
+    "JPL I $1",
+    "JMP $2"
    ],
    "forms": [
     [
-     "MIN $1",
-     14
+     "*1BANK",
+     18
     ],
     [
-     "MIN \"$1\"",
+     "CALL X2GET; *JMP *-1",
      5
     ],
     [
-     "L1: TAD:=TADREG; X:=XREG",
-     5
-    ],
-    [
-     "OUT: *2BANK",
-     5
-    ],
-    [
-     "FI; MIN XINDX",
-     4
-    ]
-   ],
-   "total": 54
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "MSGN500; CALL $2",
-     8
-    ],
-    [
-     "\"$1\"; CALL $2",
-     7
-    ],
-    [
-     "A:=$1; CALL $2",
-     7
-    ],
-    [
-     "$1; CALL $2",
+     "CALL SLOCK; GO $2",
      4
     ],
     [
-     "SWPPING; CALL $2",
+     "CALL CHN5STATUS; GO N500ERR",
+     2
+    ],
+    [
+     "A-5SWPROC*\"5PRDSIZE\"+\"S500S\"",
      2
     ]
    ],
-   "total": 53
+   "total": 75
   },
   {
-   "mac": [
-    "AAX $1-$2; $3"
+   "words": [
+    "SAT $1",
+    "SKP ST DA EQL",
+    "JMP $2"
    ],
    "forms": [
     [
-     "*AAX $1-$2; $3",
-     52
+     "IF A=$1 THEN",
+     67
+    ],
+    [
+     "IF A><$1 GO $2",
+     4
+    ],
+    [
+     "IF A=-1 THEN",
+     1
+    ],
+    [
+     "IF A = $1 THEN",
+     1
     ]
    ],
-   "total": 52
+   "total": 73
   },
   {
-   "mac": [
+   "words": [
+    "STZ $1",
+    "STZ $2",
+    "STZ $3"
+   ],
+   "forms": [
+    [
+     "RBUS",
+     13
+    ],
+    [
+     "INTEGER POINTER LREG",
+     10
+    ],
+    [
+     "INTEGER $1,$2,$3",
+     7
+    ],
+    [
+     "TRIPLE $1",
+     5
+    ],
+    [
+     "*)FILL",
+     4
+    ]
+   ],
+   "total": 71
+  },
+  {
+   "words": [
     "ION"
    ],
    "forms": [
     [
      "*ION",
-     47
+     58
+    ],
+    [
+     "FI; *ION",
+     5
+    ],
+    [
+     "*ION;",
+     1
     ],
     [
      "* ION",
@@ -1101,214 +823,331 @@
      1
     ]
    ],
-   "total": 49
+   "total": 66
   },
   {
-   "mac": [
-    "JPL I ($1",
-    "JMP I ($2"
+   "words": [
+    "MIN $1"
    ],
    "forms": [
-    [
-     "CALL $1; GO FAR $2",
-     21
-    ],
-    [
-     "CALL $1; GO $2",
-     18
-    ],
-    [
-     "CALL FAR $1; GO FAR $2",
-     5
-    ],
-    [
-     "CALL FAR $1; GO $2",
-     2
-    ],
-    [
-     "MX5PROC+1*4+1",
-     1
-    ]
-   ],
-   "total": 49
-  },
-  {
-   "mac": [
-    ",0010=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     42
-    ],
-    [
-     "DO",
-     2
-    ],
-    [
-     "FOR CNT DO",
-     1
-    ],
-    [
-     "FOR LOOPCOUNTER DO",
-     1
-    ],
-    [
-     "T:=A; \"X1MLP\"+CNDX; T=:A.S0",
-     1
-    ]
-   ],
-   "total": 49
-  },
-  {
-   "mac": [
-    "$1=*",
-    "COPY SL DA",
-    "STA $2"
-   ],
-   "forms": [
-    [
-     "$1: A:=L=:\"$2\"",
-     41
-    ],
-    [
-     "$1:A:=L=:\"$2\"",
-     3
-    ],
-    [
-     "$1: A:=L=:\"$2\";",
-     2
-    ],
-    [
-     "T:=55NSG; CALL M1MEXY",
-     1
-    ],
-    [
-     "$1: A:=L=:$2",
-     1
-    ]
-   ],
-   "total": 48
-  },
-  {
-   "mac": [
-    "STA I ($1"
-   ],
-   "forms": [
-    [
-     "A=:$1",
-     28
-    ],
     [
      "*2BANK",
+     10
+    ],
+    [
+     "=TADREG; X:=XREG",
      7
     ],
     [
-     "MIN \"LREG\"",
+     "OD",
+     5
+    ],
+    [
+     "FI; MIN XINDX",
+     4
+    ],
+    [
+     "MIN CNDX",
+     4
+    ]
+   ],
+   "total": 61
+  },
+  {
+   "words": [
+    "COPY SL DA",
+    "STA $1"
+   ],
+   "forms": [
+    [
+     "=L=:\"$1\"",
+     19
+    ],
+    [
+     "=L=:\"LREG\"",
+     17
+    ],
+    [
+     "=L=:\"HOME\"",
+     9
+    ],
+    [
+     "=L=:$1",
+     3
+    ],
+    [
+     "=L=:LREG",
+     2
+    ]
+   ],
+   "total": 59
+  },
+  {
+   "words": [
+    "SAA $1"
+   ],
+   "forms": [
+    [
+     "$1",
+     18
+    ],
+    [
+     "=$1",
+     10
+    ],
+    [
+     "=-1",
+     7
+    ],
+    [
+     "\"$1\"",
+     5
+    ],
+    [
+     "*1BANK",
+     3
+    ]
+   ],
+   "total": 58
+  },
+  {
+   "words": [
+    "AAX $1",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "*AAX $1; LDATX",
+     3
+    ],
+    [
+     "*AAX XADPR; LDXTX",
+     2
+    ],
+    [
+     "*AAX SWPIN-HSWPI; STZTX",
+     2
+    ],
+    [
+     "*AAX 5MSFL-5PRIO; STATX",
+     2
+    ],
+    [
+     "*AAX XADPR-5BRG; LDXTX",
+     1
+    ]
+   ],
+   "total": 57
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "RAND"
+   ],
+   "forms": [
+    [
+     "CALL SLOCK; 0/\\0",
+     24
+    ],
+    [
+     "CALL XTER500; 0/\\0",
+     15
+    ],
+    [
+     "CALL TER500; 0/\\0",
      6
     ],
     [
-     "GO FAR OUT",
+     "CALL MBSEND; 0/\\0",
      2
     ],
     [
-     "T=:XDLFL",
+     "CALL CBERSP; 0/\\0",
      1
     ]
    ],
-   "total": 47
+   "total": 56
   },
   {
-   "mac": [
-    ",0011=*"
+   "words": [
+    "STZ I $1"
    ],
    "forms": [
     [
-     "FI",
-     42
+     "ELSE IF A=4 THEN",
+     9
     ],
     [
-     "DO",
-     3
-    ],
-    [
-     "FI;",
-     1
-    ]
-   ],
-   "total": 46
-  },
-  {
-   "mac": [
-    "LDT I ($1",
-    "AAX $2; $3"
-   ],
-   "forms": [
-    [
-     "T:=$1; *AAX $2; $3",
-     46
-    ]
-   ],
-   "total": 46
-  },
-  {
-   "mac": [
-    ",0012=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     42
-    ],
-    [
-     "DO",
-     3
-    ],
-    [
-     "*1BANK",
-     1
-    ]
-   ],
-   "total": 46
-  },
-  {
-   "mac": [
-    ",0007=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     40
-    ],
-    [
-     "*2BANK",
+     "RBUS",
      2
     ],
     [
-     "DO",
-     1
+     "0=:$1",
+     2
     ],
     [
-     "*1BANK",
-     1
+     "0=:IWD41",
+     2
     ],
     [
-     "FI; *1BANK",
+     "0=:IWDBF",
+     2
+    ]
+   ],
+   "total": 56
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "CALL MXMSG; GO FAERR",
+     6
+    ],
+    [
+     "CALL SLOCK; GO FAR N500ERR",
+     3
+    ],
+    [
+     "CALL XTER500; GO FAR N500ERR",
+     3
+    ],
+    [
+     "CALL OCHAIN; GO HDSTA",
+     2
+    ],
+    [
+     "CALL XRSTARTALL; GO CALLID12",
+     2
+    ]
+   ],
+   "total": 53
+  },
+  {
+   "words": [
+    "BSKP ONE $1 DA",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF A BIT $1 THEN",
+     8
+    ],
+    [
+     "IF A BIT 17 THEN",
+     2
+    ],
+    [
+     "IF A BIT 5 THEN",
+     2
+    ],
+    [
+     "IF A BIT 5WIP THEN",
+     2
+    ],
+    [
+     "IF A BIT 5FIX THEN",
+     2
+    ]
+   ],
+   "total": 53
+  },
+  {
+   "words": [
+    "STZ $1",
+    "STZ $2",
+    "STZ $3",
+    "STZ $4"
+   ],
+   "forms": [
+    [
+     "RBUS",
+     10
+    ],
+    [
+     "INTEGER POINTER LREG",
+     9
+    ],
+    [
+     "TAD=:TADREG; X=:XREG",
+     7
+    ],
+    [
+     "INTEGER $1,$2,$3,$4",
+     5
+    ],
+    [
+     "*)FILL",
+     4
+    ]
+   ],
+   "total": 52
+  },
+  {
+   "words": [
+    "JAZ $1"
+   ],
+   "forms": [
+    [
+     "IF A><0 THEN",
+     27
+    ],
+    [
+     "IF A >< 0 THEN",
+     9
+    ],
+    [
+     "IF A=0 GO $1",
+     5
+    ],
+    [
+     "IF A=0 GO OUT",
+     4
+    ],
+    [
+     "DO WHILE A >< 0",
      1
     ]
    ],
-   "total": 45
+   "total": 50
   },
   {
-   "mac": [
+   "words": [
     "SAA $1",
-    "STA I ($2"
+    "JPL I $2"
    ],
    "forms": [
     [
-     "$1=:$2",
-     11
+     "$1; CALL WN5STATUS",
+     13
     ],
+    [
+     "\"$1\"; CALL DMEXE",
+     4
+    ],
+    [
+     "$1; CALL XKICK500",
+     4
+    ],
+    [
+     "\"$1\"; CALL FTSGQ",
+     3
+    ],
+    [
+     "=$1; CALL X21UT",
+     3
+    ]
+   ],
+   "total": 49
+  },
+  {
+   "words": [
+    "SAA $1",
+    "STA I $2"
+   ],
+   "forms": [
     [
      "ELSE IF A=10 THEN",
      9
@@ -1322,105 +1161,230 @@
      9
     ],
     [
-     "$1 =: $2",
+     "$1=:MTOR",
+     2
+    ],
+    [
+     "$1=:5SUSPFLAG",
      2
     ]
    ],
-   "total": 44
+   "total": 48
   },
   {
-   "mac": [
-    "SAA $1"
+   "words": [
+    "STA I $1"
    ],
    "forms": [
     [
-     "A:=$1",
-     8
-    ],
-    [
-     "A:=-1",
+     "*2BANK",
      7
     ],
     [
-     "$1",
+     "MIN \"LREG\"",
+     6
+    ],
+    [
+     "A=:BSEGLINK",
      5
     ],
     [
-     "FI",
+     "A=:X2D10",
      3
     ],
     [
-     "A:=-2",
+     "A=:SSECN",
      2
     ]
    ],
-   "total": 44
+   "total": 47
   },
   {
-   "mac": [
-    "$1=*;$2",
-    "$3=*;$2",
-    "$4=*;$2"
+   "words": [
+    "LDA $1"
    ],
    "forms": [
     [
-     "INTEGER $1,$3,$4",
-     25
-    ],
-    [
-     "INTEGER $1, $3, $4",
+     "=$1",
      8
     ],
     [
-     "INTEGER POINTER LREG",
+     "\"N5PIT+ADPIT+ALEVB+ERNG2\"",
+     3
+    ],
+    [
+     "\"IBMOVE\"",
+     3
+    ],
+    [
+     "IF A><0 THEN CALL CHRTADDR; GO ERR FI",
      2
     ],
     [
-     "INTEGER CSTA,CEND; DOUBLE DCADDR",
-     2
-    ],
-    [
-     "INTEGER POINTER $1; INTEGER $3,$4",
-     2
-    ]
-   ],
-   "total": 44
-  },
-  {
-   "mac": [
-    "LDX I ($1"
-   ],
-   "forms": [
-    [
-     "X:=$1",
-     41
-    ],
-    [
-     "X := $1",
-     2
-    ],
-    [
-     "X:=$1;",
+     "=NNPCR",
      1
     ]
    ],
-   "total": 44
+   "total": 42
   },
   {
-   "mac": [
-    "EXIT AD1"
+   "words": [
+    "LDX I $1"
+   ],
+   "forms": [
+    [
+     "=N5MESSAGE",
+     4
+    ],
+    [
+     "=SEGMB",
+     3
+    ],
+    [
+     "=BMTDFLI",
+     3
+    ],
+    [
+     "=RTREF",
+     2
+    ],
+    [
+     "=SEGMA",
+     2
+    ]
+   ],
+   "total": 42
+  },
+  {
+   "words": [
+    "JAF $1"
+   ],
+   "forms": [
+    [
+     "IF A=0 THEN",
+     25
+    ],
+    [
+     "IF A = 0 THEN",
+     5
+    ],
+    [
+     "IF A><0 GO $1",
+     3
+    ],
+    [
+     "IF A><0 GO ERET",
+     2
+    ],
+    [
+     "*1BANK",
+     2
+    ]
+   ],
+   "total": 39
+  },
+  {
+   "words": [
+    "LDA $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "\"IORESTART\"; CALL CXRTACT",
+     6
+    ],
+    [
+     "\"IBMOVE\"; CALL CXRTACT",
+     4
+    ],
+    [
+     "\"DMWQP-DLINK\"; CALL DMSWQ",
+     2
+    ],
+    [
+     "MB; CALL DMEXE",
+     2
+    ],
+    [
+     "177377; CALL CLE5STATUS",
+     2
+    ]
+   ],
+   "total": 39
+  },
+  {
+   "words": [
+    "LDX $1"
+   ],
+   "forms": [
+    [
+     "=$1",
+     13
+    ],
+    [
+     "=XREG",
+     6
+    ],
+    [
+     "=\"HISTO\"",
+     3
+    ],
+    [
+     "=NXP",
+     2
+    ],
+    [
+     "=\"READYQ-NLINK\"",
+     2
+    ]
+   ],
+   "total": 39
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "BSKP ONE $2 DA",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF $1 BIT $2 THEN",
+     4
+    ],
+    [
+     "IF $1 BIT 5FLOP THEN",
+     3
+    ],
+    [
+     "IF $1 BIT 4 THEN",
+     3
+    ],
+    [
+     "IF $1 BIT MUDOM THEN",
+     3
+    ],
+    [
+     "IF $1 BIT 5CAPITAL THEN",
+     2
+    ]
+   ],
+   "total": 39
+  },
+  {
+   "words": [
+    "COPY AD1 SL DP"
    ],
    "forms": [
     [
      "EXITA",
-     34
+     28
     ],
     [
      "RBUS",
      7
     ],
     [
-     "ERR: EILPARS; EXIT",
+     "EILPARS; EXIT",
      1
     ],
     [
@@ -1428,856 +1392,776 @@
      1
     ]
    ],
-   "total": 43
+   "total": 37
   },
   {
-   "mac": [
-    "JMP ,0001",
-    ",0002=*"
+   "words": [
+    "LDT I $1",
+    "STZ $2"
    ],
    "forms": [
     [
-     "OD",
-     40
-    ],
-    [
-     "OD;",
-     2
-    ]
-   ],
-   "total": 42
-  },
-  {
-   "mac": [
-    "STZ I ($1"
-   ],
-   "forms": [
-    [
-     "0=:$1",
-     27
-    ],
-    [
-     "ELSE IF A=4 THEN",
+     "=5MBBANK; *LINK@3 LDDTX",
      9
     ],
     [
-     "0 =: $1",
+     "=5MBBANK; *SENDE@3 LDATX",
+     5
+    ],
+    [
+     "=5MBBANK; *MICFU@3 LDATX",
+     3
+    ],
+    [
+     "=SEGTBANK; *BPAGL@3 LDXTX",
      2
     ],
     [
-     "0=: $1",
+     "=CORMBANK; *PROTE@3 LDATX",
+     2
+    ]
+   ],
+   "total": 37
+  },
+  {
+   "words": [
+    "STA $1"
+   ],
+   "forms": [
+    [
+     "A=:$1",
+     25
+    ],
+    [
+     "A=:NXP",
      2
     ],
     [
-     "IF MBUFXINDEX><-1 THEN",
+     "A=:RSTRT",
+     1
+    ],
+    [
+     "A=:LPES",
+     1
+    ],
+    [
+     "A=:N5SE",
      1
     ]
    ],
-   "total": 42
+   "total": 37
   },
   {
-   "mac": [
+   "words": [
     "SAA $1",
-    "STA ,B $2"
+    "STA $2,B"
    ],
    "forms": [
     [
      "$1=:$2",
-     18
+     26
     ],
     [
      "-1=:$2",
      7
     ],
     [
-     "NOTAVAIL=:$2",
-     6
-    ],
-    [
      "-2=:$2",
-     5
-    ],
-    [
-     "LTTMR=:$2",
-     1
-    ]
-   ],
-   "total": 40
-  },
-  {
-   "mac": [
-    ",0013=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     33
-    ],
-    [
-     "DO",
      3
     ],
     [
-     "CNDX+2=:CNDX",
+     "-3 =: $2",
      1
     ]
    ],
    "total": 37
   },
   {
-   "mac": [
-    ",0015=*"
+   "words": [
+    "LDT I $1"
    ],
    "forms": [
     [
-     "FI",
-     34
+     "=SEGTBANK",
+     10
     ],
     [
-     "DO",
+     "=CORMBANK",
+     9
+    ],
+    [
+     "=5MBBANK",
+     3
+    ],
+    [
+     "=X2OLD",
      2
     ],
     [
-     "T:=A; \"Y1MLP\"+CNDX; T=:A.S0",
-     1
+     "=CMD",
+     2
     ]
    ],
-   "total": 37
+   "total": 34
   },
   {
-   "mac": [
-    "STA $1"
-   ],
-   "forms": [
-    [
-     "A=:$1",
-     35
-    ],
-    [
-     "A =: $1",
-     1
-    ]
-   ],
-   "total": 36
-  },
-  {
-   "mac": [
-    "COPY SL DA",
-    "STA $1"
-   ],
-   "forms": [
-    [
-     "A:=L=:\"$1\"",
-     25
-    ],
-    [
-     "A:=L=:$1",
-     6
-    ],
-    [
-     "A := L =: $1",
-     1
-    ],
-    [
-     "0=:ACTMPERFORM",
-     1
-    ],
-    [
-     "M344BSTATE=:\"BFIELD\".TTIFIELD.BSTATE",
-     1
-    ]
-   ],
-   "total": 35
-  },
-  {
-   "mac": [
-    "STZ ,B $1"
+   "words": [
+    "STZ $1,B"
    ],
    "forms": [
     [
      "0=:$1",
-     32
+     27
+    ],
+    [
+     "RBUS",
+     3
     ],
     [
      "0 =: $1",
      2
     ],
     [
+     "*)FILL",
+     1
+    ],
+    [
      "0=: $1",
      1
     ]
    ],
-   "total": 35
-  },
-  {
-   "mac": [
-    "$1=*",
-    "IOF"
-   ],
-   "forms": [
-    [
-     "$1: *IOF",
-     34
-    ]
-   ],
    "total": 34
   },
   {
-   "mac": [
-    "$1=$2",
-    "$3=$4"
+   "words": [
+    "JPL I $1",
+    "JPL I $2"
    ],
    "forms": [
     [
-     "INTEGER $1,$3",
-     21
+     "CALL GCPUDF; CALL ERRFATAL",
+     5
     ],
     [
-     "INTEGER $1, $3",
-     2
-    ],
-    [
-     "SYMBOL $1=$2,$3=$4",
-     2
-    ],
-    [
-     "DISP -44; INTEGER $1,$3; PSID",
-     2
-    ],
-    [
-     "TRIPLE $1=$2,$3=$4",
-     1
-    ]
-   ],
-   "total": 34
-  },
-  {
-   "mac": [
-    "LDA ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "\"IORESTART\"; CALL $2",
-     9
-    ],
-    [
-     "\"$1\"; CALL $2",
-     9
-    ],
-    [
-     "$1; CALL $2",
-     4
-    ],
-    [
-     "A:=$1; CALL $2",
+     "CALL ITO500XQ; CALL SUNLOCK",
      3
     ],
     [
-     "\"OFLCK\"; CALL $2",
+     "CALL PUTIN; CALL RTACT",
+     2
+    ],
+    [
+     "CALL FREXQ; CALL TOWQU",
+     2
+    ],
+    [
+     "CALL RDATA; CALL BRELEASE",
      2
     ]
    ],
-   "total": 34
+   "total": 32
   },
   {
-   "mac": [
-    "LDT I ($1"
+   "words": [
+    "LDT I $1",
+    "AAX $2",
+    "STZ $3"
    ],
    "forms": [
     [
-     "T:=$1",
-     34
-    ]
-   ],
-   "total": 34
-  },
-  {
-   "mac": [
-    "JPL I ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "CALL $1; CALL $2",
-     30
+     "=5MBBANK; *AAX 5MSFL; LDATX",
+     5
     ],
     [
-     "CALL FAR $1; CALL FAR $2",
-     3
-    ],
-    [
-     "CALL $1; CALL $2;",
-     1
-    ]
-   ],
-   "total": 34
-  },
-  {
-   "mac": [
-    "STZ $1"
-   ],
-   "forms": [
-    [
-     "0=:$1",
-     21
-    ],
-    [
-     "DO WHILE $1<10",
+     "=$2; *AAX 5MSFL; LDATX",
      4
     ],
     [
-     "FOR $1 TO NPRIACTIVE-1 DO",
-     1
+     "=$2; *AAX XADPR; LDATX",
+     2
     ],
     [
-     "DO WHILE $1<4",
-     1
+     "=5MBBANK; *AAX $2; STZTX",
+     2
     ],
     [
-     "T:=L=:\"LREG\"; X=:XREG",
+     "=5MBBANK; *AAX 5ADP3; STDTX",
      1
     ]
    ],
-   "total": 33
+   "total": 32
   },
   {
-   "mac": [
-    "\""
+   "words": [
+    "LDA $1",
+    "COPY SA DB"
    ],
    "forms": [
     [
-     "*\"",
-     31
+     "\"S5CPUDF\"=:B",
+     8
+    ],
+    [
+     "$1=:B",
+     7
+    ],
+    [
+     "BREG=:B",
+     3
+    ],
+    [
+     "=$1=:B",
+     3
+    ],
+    [
+     "\"N500DF\"=:B",
+     2
+    ]
+   ],
+   "total": 32
+  },
+  {
+   "words": [
+    "BSKP ZRO $1 DA",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF A NBIT 5DEMAND THEN",
+     5
+    ],
+    [
+     "WHILE A NBIT 5PGU",
+     3
+    ],
+    [
+     "IF A NBIT BROCK THEN",
+     3
+    ],
+    [
+     "IF A NBIT 5SYSRES THEN",
+     2
+    ],
+    [
+     "IF A NBIT X21C3 THEN",
+     2
     ]
    ],
    "total": 31
   },
   {
-   "mac": [
-    ",0014=*"
+   "words": [
+    "JXZ $1"
    ],
    "forms": [
     [
-     "FI",
-     30
+     "DO WHILE X >< 0",
+     11
     ],
     [
-     "DO",
-     1
-    ]
-   ],
-   "total": 31
-  },
-  {
-   "mac": [
-    "\"8N500"
-   ],
-   "forms": [
-    [
-     "*\"8N500",
-     31
-    ]
-   ],
-   "total": 31
-  },
-  {
-   "mac": [
-    "AAX $1"
-   ],
-   "forms": [
-    [
-     "X+$1",
-     17
+     "IF X >< 0 THEN",
+     6
     ],
     [
-     "X+5CPUDFSZ",
-     3
+     "DO WHILE X><0",
+     5
     ],
     [
-     "X+DULEN",
+     "WHILE X >< 0",
      2
     ],
     [
-     "*AAX $1",
-     1
-    ],
-    [
-     "X + BHEAD",
-     1
-    ]
-   ],
-   "total": 30
-  },
-  {
-   "mac": [
-    ",0020=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     29
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 30
-  },
-  {
-   "mac": [
-    ",0016=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     27
-    ],
-    [
-     "DO",
+     "WHILE X><0",
      2
-    ],
-    [
-     "*1BANK",
-     1
-    ]
-   ],
-   "total": 30
-  },
-  {
-   "mac": [
-    "LDA ,B $1",
-    "BSET ZRO DA $2",
-    "STA ,B $1"
-   ],
-   "forms": [
-    [
-     "$1 BZERO 5=:$1",
-     4
-    ],
-    [
-     "$1 BZERO 5EMPT=:$1",
-     4
-    ],
-    [
-     "$1 BZERO 8DERR=:$1",
-     3
-    ],
-    [
-     "$1 BZERO 5LSTA=:$1",
-     3
-    ],
-    [
-     "$1 BZERO 5CTRLO=:$1",
-     3
-    ]
-   ],
-   "total": 30
-  },
-  {
-   "mac": [
-    "LDASG $1"
-   ],
-   "forms": [
-    [
-     "*LDASG $1",
-     29
     ]
    ],
    "total": 29
   },
   {
-   "mac": [
-    "JMP ,0002",
-    ",0001=*"
+   "words": [
+    "SAA $1",
+    "JMP I $2"
    ],
    "forms": [
     [
-     "ELSE",
-     26
+     "$1; GO PIRET",
+     11
     ],
     [
-     "A:=0",
-     1
+     "=$1; GO FAR XRXX",
+     5
     ],
     [
-     "T:=1",
-     1
+     "\"$1\"; GO FAR FINOP",
+     3
+    ],
+    [
+     "$1; GO FAR FIN",
+     2
+    ],
+    [
+     "=$1; GO PIRET",
+     2
     ]
    ],
    "total": 28
   },
   {
-   "mac": [
-    "AAX $1; $2"
+   "words": [
+    "SAA $1",
+    "STZ $2"
    ],
    "forms": [
     [
-     "*AAX $1; $2",
-     27
-    ]
-   ],
-   "total": 27
-  },
-  {
-   "mac": [
-    ",0017=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     25
+     "$1; *MICFU@3 STATX",
+     11
     ],
     [
-     "DO",
+     "=$1; *STATX",
+     9
+    ],
+    [
+     "=-1; *SENDE@3 STATX",
+     2
+    ],
+    [
+     "\"$1\"; *IRW ALEVB DP",
      1
     ],
     [
-     "ELSE GO ERR",
+     "=$1; * MAXEM@3 STATX",
      1
     ]
    ],
    "total": 27
   },
   {
-   "mac": [
-    ",0021=*"
+   "words": [
+    "LDA $1",
+    "IRW $2"
    ],
    "forms": [
     [
-     "FI",
-     26
+     "\"STUPR\"; *IRW MLEVB DP",
+     3
+    ],
+    [
+     "\"ESC500\"; *IRW MLEVB DP",
+     1
+    ],
+    [
+     "$1; *IRW MLEVB DB",
+     1
+    ],
+    [
+     "\"5STDRIV\"; *IRW LV12B DP",
+     1
+    ],
+    [
+     "\"RWAIT\"; *IRW MLEVB DP",
+     1
     ]
    ],
    "total": 26
   },
   {
-   "mac": [
-    "LDA ($1",
-    "IRW $2 DP"
-   ],
-   "forms": [
-    [
-     "\"$1\"; *IRW $2 DP",
-     12
-    ],
-    [
-     "\"STUPR\"; *IRW $2 DP",
-     3
-    ],
-    [
-     "\"SLV10\"; *IRW $2 DP",
-     2
-    ],
-    [
-     "\"SLV11\"; *IRW $2 DP",
-     2
-    ],
-    [
-     "A:=\"$1\"; *IRW $2 DP",
-     1
-    ]
-   ],
-   "total": 24
-  },
-  {
-   "mac": [
-    ",0022=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     23
-    ],
-    [
-     "FOR SVXX DO",
-     1
-    ]
-   ],
-   "total": 24
-  },
-  {
-   "mac": [
-    "LDA ,X $1"
-   ],
-   "forms": [
-    [
-     "X.$1",
-     15
-    ],
-    [
-     "A:=X.$1",
-     5
-    ],
-    [
-     "*2BANK",
-     3
-    ],
-    [
-     "ELSE",
-     1
-    ]
-   ],
-   "total": 24
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "STA ,X $2"
-   ],
-   "forms": [
-    [
-     "$1=:X.$2",
-     9
-    ],
-    [
-     "$1 =: X.$2",
-     5
-    ],
-    [
-     "X2FBR=:X.$2",
-     3
-    ],
-    [
-     "OMDACCP =: X.$2",
-     2
-    ],
-    [
-     "MFOMDNO=: X.$2",
-     1
-    ]
-   ],
-   "total": 24
-  },
-  {
-   "mac": [
+   "words": [
     "STX $1"
    ],
    "forms": [
     [
      "X=:$1",
-     20
+     18
+    ],
+    [
+     "X=:CCDFAD",
+     3
+    ],
+    [
+     "FI X=:$1",
+     1
     ],
     [
      "X=:\"$1\"",
      1
     ],
     [
-     "X=:$1;",
-     1
-    ],
-    [
-     "IF \"N500DF\".SYSINITFLAG NBIT BSWLOAD GO ERR",
+     "X=:CME",
      1
     ]
    ],
-   "total": 23
+   "total": 26
   },
   {
-   "mac": [
-    "$1=*;$2",
-    "$3=*;$2",
-    "$4=*;$2",
-    "$5=*;$2"
+   "words": [
+    "LDA I $1",
+    "JAZ $2"
    ],
    "forms": [
     [
-     "INTEGER $1,$3,$4,$5",
-     19
-    ],
-    [
-     "INTEGER $1, $3, $4, $5",
-     2
-    ],
-    [
-     "INTEGER COPTDESCR,CADDR,BLTOADDR",
-     1
-    ],
-    [
-     "INTEGER CSGNU,CSGAD,ROUTSWITCH",
-     1
-    ]
-   ],
-   "total": 23
-  },
-  {
-   "mac": [
-    "$1=*",
-    "SAA $2"
-   ],
-   "forms": [
-    [
-     "$1: \"$2\"",
-     4
-    ],
-    [
-     "GO 55FEL",
-     2
-    ],
-    [
-     "$1: A:=$2",
-     1
-    ],
-    [
-     "$1: EILFNC",
-     1
-    ],
-    [
-     "$1: LIDLE",
-     1
-    ]
-   ],
-   "total": 23
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "JMP I ($2"
-   ],
-   "forms": [
-    [
-     "POK; GO $2",
-     7
-    ],
-    [
-     "A:=$1; GO FAR $2",
-     4
-    ],
-    [
-     "\"$1\"; GO FAR $2",
+     "IF X2DBR >< 0 THEN",
      3
     ],
     [
-     "$1; GO FAR $2",
+     "IF XCBHOLD=0 GO $2",
      2
     ],
     [
-     "A:=POK; GO $2",
+     "IF BACKGROUND><0 THEN",
      2
+    ],
+    [
+     "IF GP3SW><0 THEN",
+     1
+    ],
+    [
+     "IF SCRSQ><0 THEN",
+     1
     ]
    ],
-   "total": 23
+   "total": 26
   },
   {
-   "mac": [
-    "LDX $1"
+   "words": [
+    "BSKP ONE $1",
+    "JMP $2"
    ],
    "forms": [
     [
-     "X:=$1",
-     23
-    ]
-   ],
-   "total": 23
-  },
-  {
-   "mac": [
-    "$1=*",
-    "ION"
-   ],
-   "forms": [
-    [
-     "$1: *ION",
-     23
-    ]
-   ],
-   "total": 23
-  },
-  {
-   "mac": [
-    "LDA $1",
-    "COPY DB SA"
-   ],
-   "forms": [
-    [
-     "$1=:B",
+     "IF K THEN",
      17
     ],
     [
-     "A:=$1=:B",
+     "IF M",
      3
     ],
     [
-     "FI",
-     1
+     "IF M THEN",
+     3
     ],
     [
-     "A:=\"N500DF\".5PSTPAGE+X.ADRZERO",
+     "CALL CHRTADDR; GO ERR",
      1
     ]
    ],
-   "total": 22
+   "total": 24
   },
   {
-   "mac": [
-    "LDT I ($1",
-    "AAX $2; $3; AAX -$2"
+   "words": [
+    "LDF $1",
+    "LDX $2"
    ],
    "forms": [
     [
-     "T:=$1; *AAX $2; $3; AAX -$2",
-     22
-    ]
-   ],
-   "total": 22
-  },
-  {
-   "mac": [
-    "LDA ($1"
-   ],
-   "forms": [
+     "GO LREG",
+     11
+    ],
     [
-     "\"$1\"",
+     "*2BANK",
      5
     ],
     [
-     "\"N5PIT+ADPIT+ALEVB+ERNG2\"",
-     3
+     "EXITA",
+     5
     ],
     [
-     "A:=NNPCR",
+     "TADREG; X:=XREG",
      1
     ],
     [
-     "\"NFPIT+ADPIT+ALEVB+ERNG2\"",
-     1
-    ],
-    [
-     "\"NSPIT+ADPIT+ALEVB+ERNG2\"",
+     "=$1; X:=XREG",
      1
     ]
    ],
-   "total": 20
+   "total": 24
   },
   {
-   "mac": [
-    ",0023=*"
+   "words": [
+    "AAX $1"
    ],
    "forms": [
     [
-     "FI",
-     16
+     "X+$1",
+     13
     ],
     [
-     "DO",
+     "*AAX $1",
+     1
+    ],
+    [
+     "*AAX SLINK-SCLIN",
+     1
+    ],
+    [
+     "X + $1",
+     1
+    ],
+    [
+     "FI; X+$1",
+     1
+    ]
+   ],
+   "total": 24
+  },
+  {
+   "words": [
+    "SAT $1",
+    "SKP ST DA UEQ",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF A><$1 THEN",
+     5
+    ],
+    [
+     "IF A=$1 GO $2",
+     4
+    ],
+    [
+     "*2BANK",
      3
     ],
     [
-     "FOR COUNT DO",
+     "IF A=$1 GO MODRET",
+     2
+    ],
+    [
+     "IF A=-1 GO $2",
+     2
+    ]
+   ],
+   "total": 23
+  },
+  {
+   "words": [
+    "JMP $1",
+    "SAT $2",
+    "SKP ST DA EQL",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "ELSE IF A=$2 THEN",
+     5
+    ],
+    [
+     "1=:DECOSIZE",
      1
+    ],
+    [
+     "2=:DECOSIZE",
+     1
+    ],
+    [
+     "1=:N5SIZE",
+     1
+    ],
+    [
+     "2=:N5SIZE",
+     1
+    ]
+   ],
+   "total": 23
+  },
+  {
+   "words": [
+    "SAA $1",
+    "STA $2"
+   ],
+   "forms": [
+    [
+     "$1=:$2",
+     9
+    ],
+    [
+     "-1=:CCDFAD",
+     3
+    ],
+    [
+     "GO OUT",
+     2
+    ],
+    [
+     "-2=:$2",
+     1
+    ],
+    [
+     "-101=:LOOP",
+     1
+    ]
+   ],
+   "total": 21
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "JAF $2"
+   ],
+   "forms": [
+    [
+     "IF $1=0 THEN",
+     15
+    ],
+    [
+     "IF $1 =0 THEN",
+     3
+    ],
+    [
+     "IF $1 = 0 THEN",
+     2
     ]
    ],
    "total": 20
   },
   {
-   "mac": [
+   "words": [
+    "LDA I $1",
+    "JAF $2"
+   ],
+   "forms": [
+    [
+     "IF BACKGROUND=0 THEN",
+     2
+    ],
+    [
+     "IF DMWCP=0 THEN",
+     2
+    ],
+    [
+     "IF VEMOD=0 THEN",
+     1
+    ],
+    [
+     "IF QPFNO = 0 THEN",
+     1
+    ],
+    [
+     "IF 5DSKC=0 THEN",
+     1
+    ]
+   ],
+   "total": 19
+  },
+  {
+   "words": [
+    "LDX I $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "=SWMSG; CALL RN5STATUS",
+     6
+    ],
+    [
+     "=SWMSG; CALL OKMONICO",
+     3
+    ],
+    [
+     "=RTREF; CALL BRESERVE",
+     1
+    ],
+    [
+     "=SEGSTART; CALL LIMCHECK",
+     1
+    ],
+    [
+     "=HIMESS; CALL RN5STATUS",
+     1
+    ]
+   ],
+   "total": 19
+  },
+  {
+   "words": [
+    "BSKP ONE $1 DT",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF T BIT 9DCNG THEN",
+     3
+    ],
+    [
+     "IF T BIT 9SSWA THEN",
+     2
+    ],
+    [
+     "IF T BIT 6DADR THEN",
+     2
+    ],
+    [
+     "IF T BIT 5DRM2 THEN",
+     2
+    ],
+    [
+     "IF T BIT 5DRM3 THEN",
+     2
+    ]
+   ],
+   "total": 19
+  },
+  {
+   "words": [
+    "STA $1,B"
+   ],
+   "forms": [
+    [
+     "A=:$1",
+     12
+    ],
+    [
+     "RBUS",
+     2
+    ],
+    [
+     "FI; A=:$1",
+     2
+    ],
+    [
+     "A=:SCSSS",
+     1
+    ],
+    [
+     "CALL RSBSTATE",
+     1
+    ]
+   ],
+   "total": 19
+  },
+  {
+   "words": [
+    "SAA $1",
+    "STA $2,X"
+   ],
+   "forms": [
+    [
+     "$1=:X.$2",
+     10
+    ],
+    [
+     "$1 =: X.$2",
+     7
+    ],
+    [
+     "$1=: X.$2",
+     1
+    ],
+    [
+     "-2=:X.$2",
+     1
+    ]
+   ],
+   "total": 19
+  },
+  {
+   "words": [
     "COPY DA"
    ],
    "forms": [
     [
-     "A:=0",
-     15
+     "=0",
+     14
     ],
     [
      "FI",
@@ -2292,411 +2176,401 @@
      1
     ]
    ],
-   "total": 19
+   "total": 18
   },
   {
-   "mac": [
-    "STZ ,X $1"
+   "words": [
+    "SAT $1",
+    "JMP I $2"
    ],
    "forms": [
     [
-     "0=:X.$1",
-     15
+     "=$1; GO CALLROUT",
+     13
     ],
     [
-     "0 =: X.$1",
-     4
-    ]
-   ],
-   "total": 19
-  },
-  {
-   "mac": [
-    "$1=*",
-    "2BANK"
-   ],
-   "forms": [
-    [
-     "$1: *2BANK",
-     9
-    ],
-    [
-     "TAD:=TADREG; X:=XREG",
-     9
-    ],
-    [
-     "X:=XREG; GO LREG",
-     1
-    ]
-   ],
-   "total": 19
-  },
-  {
-   "mac": [
-    "LDA ,B $1",
-    "BSET ONE DA $2",
-    "STA ,B $1"
-   ],
-   "forms": [
-    [
-     "$1 BONE 5CTRLO=:$1",
+     "=$1; GO FAR ERREX",
      3
     ],
     [
-     "$1 BONE LV1ACT=:$1",
-     3
-    ],
-    [
-     "$1 BONE 5LSTA=:$1",
-     2
-    ],
-    [
-     "$1 BONE 4SSTP=:$1",
+     "=$1; GO STL12",
      1
     ],
     [
-     "$1 BONE LV2ACT=:$1",
-     1
-    ]
-   ],
-   "total": 19
-  },
-  {
-   "mac": [
-    "LDX I ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "X:=$1; CALL $2",
-     17
-    ],
-    [
-     "X:=$1; CALL $2;",
+     "=$1; GO STL13",
      1
     ]
    ],
    "total": 18
   },
   {
-   "mac": [
-    "JMP ,0002",
-    ",0003=*"
-   ],
-   "forms": [
-    [
-     "OD",
-     16
-    ],
-    [
-     "ELSE",
-     2
-    ]
-   ],
-   "total": 18
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL $1"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     17
-    ]
-   ],
-   "total": 17
-  },
-  {
-   "mac": [
-    "LDF $1",
-    "LDX $2"
-   ],
-   "forms": [
-    [
-     "GO LREG",
-     9
-    ],
-    [
-     "EXITA",
-     4
-    ],
-    [
-     "TAD:=$1; X:=$2",
-     2
-    ],
-    [
-     "$1; X:=$2",
-     1
-    ],
-    [
-     "MIN \"LREG\"; GO LREG",
-     1
-    ]
-   ],
-   "total": 17
-  },
-  {
-   "mac": [
-    "STA ,B $1"
-   ],
-   "forms": [
-    [
-     "A=:$1",
-     16
-    ],
-    [
-     "A=:$1;",
-     1
-    ]
-   ],
-   "total": 17
-  },
-  {
-   "mac": [
-    "LDX ($1"
-   ],
-   "forms": [
-    [
-     "X:=\"$1\"",
-     16
-    ],
-    [
-     "X := \"B14\"",
-     1
-    ]
-   ],
-   "total": 17
-  },
-  {
-   "mac": [
-    "JMP ,0004",
-    ",0003=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     16
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "STA $2"
-   ],
-   "forms": [
-    [
-     "$1=:$2",
-     8
-    ],
-    [
-     "-1=:$2",
-     3
-    ],
-    [
-     "-2=:$2",
-     2
-    ],
-    [
-     "-101=:$2",
-     1
-    ],
-    [
-     "0=:INDXX",
-     1
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    "STA ,X $1"
-   ],
-   "forms": [
-    [
-     "A=:X.$1",
-     11
-    ],
-    [
-     "A =: X.$1",
-     2
-    ],
-    [
-     "A=:X.$1;",
-     1
-    ],
-    [
-     "*2BANK",
-     1
-    ],
-    [
-     "A=: X.$1",
-     1
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    "JMP $1",
-    ")FILL"
-   ],
-   "forms": [
-    [
-     "GO $1; *)FILL",
-     16
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    "LDX ,B $1"
-   ],
-   "forms": [
-    [
-     "X:=$1",
-     16
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    "AAT $1",
-    "IOXT"
-   ],
-   "forms": [
-    [
-     "T + \"DDR-DCONT\"; *IOXT",
-     3
-    ],
-    [
-     "T:=T-3; * IOXT",
-     3
-    ],
-    [
-     "T+\"DDR-DST\"; *IOXT",
-     2
-    ],
-    [
-     "T+\"LBA-LCO\"; *IOXT",
-     1
-    ],
-    [
-     "T+\"LCO-LBA\"; *IOXT",
-     1
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    "$1=*",
-    "JMP $2"
-   ],
-   "forms": [
-    [
-     "$1: GO $2",
-     16
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
-    ",0024=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     14
-    ],
-    [
-     "DO",
-     2
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "mac": [
+   "words": [
     "AAB $1"
    ],
    "forms": [
     [
-     "B+5CPUDFSZ",
-     12
-    ],
-    [
-     "B+DULEN",
-     1
-    ],
-    [
-     "B+5CPUDF",
-     1
-    ],
-    [
-     "B+OFSET",
-     1
-    ],
-    [
      "B+$1",
-     1
+     16
+    ],
+    [
+     "FI; B+$1",
+     2
     ]
    ],
-   "total": 16
+   "total": 18
   },
   {
-   "mac": [
-    "$1=*;$2",
-    "$3=*;$2",
-    "$4=*;$2",
-    "$5=*;$2",
-    "$6=$1"
+   "words": [
+    "JAP $1"
    ],
    "forms": [
     [
-     "INTEGER POINTER LREG",
-     8
+     "IF A<0 THEN",
+     9
     ],
     [
-     "INTEGER $1,$3,$4,$5; TRIPLE $6=$1",
-     3
+     "IF A < 0 THEN",
+     4
     ],
     [
-     "INTEGER XINDX,CNDX,YINDX",
+     "IF <0 THEN",
      2
     ],
     [
-     "INTEGER INDXX,CSAVB,PPRADD",
+     "WHILE A<0",
      1
     ],
     [
-     "INTEGER POINTER LREG,XLREG",
+     "IF A>=0 GO $1",
+     1
+    ]
+   ],
+   "total": 17
+  },
+  {
+   "words": [
+    "STZ $1",
+    "STZ $2",
+    "STZ $3",
+    "STZ $4",
+    "STZ $5"
+   ],
+   "forms": [
+    [
+     "RBUS",
+     5
+    ],
+    [
+     "*)FILL",
+     3
+    ],
+    [
+     "INTEGER $1,$2,$3,$4,$5",
+     3
+    ],
+    [
+     "INTEGER XREG,LREG; REAL TADREG",
+     1
+    ],
+    [
+     "INTEGER TREG,AREG,$3,XREG,$5",
+     1
+    ]
+   ],
+   "total": 17
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "AAX $2",
+    "STZ $3",
+    "AAX $2"
+   ],
+   "forms": [
+    [
+     "=$2; *AAX 5MSFL; LDATX; AAX -5MSFL",
+     4
+    ],
+    [
+     "=5MBBANK; *AAX 5MSFL; LDATX; AAX -5MSFL",
+     3
+    ],
+    [
+     "=$2; *AAX PLINK; LDATX; AAX -PLINK",
+     2
+    ],
+    [
+     "=$2; *AAX 5CPUN; LDATX; AAX -5CPUN",
+     2
+    ],
+    [
+     "=5MBBANK; *AAX 5CPUN; LDATX; AAX -5CPUN",
+     1
+    ]
+   ],
+   "total": 17
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "JAZ $2"
+   ],
+   "forms": [
+    [
+     "IF $1><0 THEN",
+     10
+    ],
+    [
+     "IF $1=0 GO $2",
+     4
+    ],
+    [
+     "IF $1 >< 0 THEN",
+     1
+    ],
+    [
+     "IF \"$1\"><0 THEN",
+     1
+    ],
+    [
+     "IF A:=$1><0 THEN",
+     1
+    ]
+   ],
+   "total": 17
+  },
+  {
+   "words": [
+    "STZ $1,X"
+   ],
+   "forms": [
+    [
+     "0=:X.$1",
+     12
+    ],
+    [
+     "0 =: X.$1",
+     4
+    ],
+    [
+     "INTEGER FTRRSTAT:=E5FATAL",
+     1
+    ]
+   ],
+   "total": 17
+  },
+  {
+   "words": [
+    "LDX $1,B",
+    "JXZ $2"
+   ],
+   "forms": [
+    [
+     "IF X:=$1><0 THEN",
+     12
+    ],
+    [
+     "IF X:=$1 >< 0 THEN",
+     4
+    ],
+    [
+     "=$1 ; DO WHILE X >< 0",
+     1
+    ]
+   ],
+   "total": 17
+  },
+  {
+   "words": [
+    "LDA $1",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "$1; *STATX",
+     3
+    ],
+    [
+     "\"SLV10\"; *IRW LV10B DP",
+     2
+    ],
+    [
+     "\"BERESP\"; *IRW LV10B DT",
+     1
+    ],
+    [
+     "$1; *IRW SLEVB DP",
+     1
+    ],
+    [
+     "\"SLV11\"; *IRW LV11B DP",
      1
     ]
    ],
    "total": 16
   },
   {
-   "mac": [
-    "JPL I *$1; $2"
+   "words": [
+    "LDA $1,X",
+    "JAZ $2"
    ],
    "forms": [
     [
-     "*JPL I *$1; $2",
-     16
+     "IF X.$1 >< 0 THEN",
+     8
+    ],
+    [
+     "IF X.$1><0 THEN",
+     2
+    ],
+    [
+     "*2BANK",
+     2
+    ],
+    [
+     "IF X.$1=0 GO $2",
+     2
+    ],
+    [
+     "WHILE X.$1><0",
+     1
     ]
    ],
    "total": 16
   },
   {
-   "mac": [
-    "LDA ($1",
+   "words": [
+    "SWAP SB DX"
+   ],
+   "forms": [
+    [
+     "=:B",
+     15
+    ],
+    [
+     "INTEGER POINTER PPAST:=PASSTYPE",
+     1
+    ]
+   ],
+   "total": 16
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "STZ $2,B"
+   ],
+   "forms": [
+    [
+     "*JPL I *1; XENDX",
+     8
+    ],
+    [
+     "*JPL I *1; MLEND",
+     8
+    ]
+   ],
+   "total": 16
+  },
+  {
+   "words": [
+    "LDX $1",
+    "AAX $2"
+   ],
+   "forms": [
+    [
+     "=\"XDILD\"; *AAX -MLINK",
+     1
+    ],
+    [
+     "=SAVX+$2",
+     1
+    ],
+    [
+     "=$1; *AAX PIMBL",
+     1
+    ],
+    [
+     "=$1; *AAX RTBL",
+     1
+    ],
+    [
+     "=$1; *AAX CPUNR",
+     1
+    ]
+   ],
+   "total": 15
+  },
+  {
+   "words": [
+    "SAA $1",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "$1; GO EREQ",
+     3
+    ],
+    [
+     "\"$1\"; GO $2",
+     2
+    ],
+    [
+     "=$1; GO $2",
+     2
+    ],
+    [
+     "$1; GO $2",
+     2
+    ],
+    [
+     "=-1; GO $2",
+     1
+    ]
+   ],
+   "total": 15
+  },
+  {
+   "words": [
+    "LDT $1",
+    "SKP SB DT MGRE",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "DO WHILE B<<=\"E5CPUDF\"",
+     14
+    ],
+    [
+     "DO WHILE B <<= \"E5CPUDF\"",
+     1
+    ]
+   ],
+   "total": 15
+  },
+  {
+   "words": [
+    "LDX I $1",
+    "BSET"
+   ],
+   "forms": [
+    [
+     "=X2DMP; *1BANK",
+     11
+    ],
+    [
+     "=X2DBR; *1BANK",
+     3
+    ],
+    [
+     "=X2DMPM; *1BANK",
+     1
+    ]
+   ],
+   "total": 15
+  },
+  {
+   "words": [
+    "LDA $1",
     "MST PID"
    ],
    "forms": [
@@ -2717,121 +2591,114 @@
      1
     ],
     [
-     "LV11; *MST PID",
+     "LV14; *MST PID",
      1
     ]
    ],
-   "total": 15
+   "total": 14
   },
   {
-   "mac": [
-    "JMP ,0005",
-    ",0004=*"
+   "words": [
+    "LDX $1,B"
    ],
    "forms": [
+    [
+     "=$1",
+     13
+    ],
+    [
+     "FI; X:=$1",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
+    "MIN $1",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "OD",
+     11
+    ],
+    [
+     "MIN $1; *JMP *",
+     1
+    ],
+    [
+     "MIN \"$1\"; GO $2",
+     1
+    ],
+    [
+     "MIN $1;GO $2",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "BSKP ONE $2 DA",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF X.$1 BIT 4 THEN",
+     4
+    ],
+    [
+     "IF X.$1 BIT SSEEK THEN",
+     1
+    ],
+    [
+     "IF X.$1 BIT 4SSTP THEN",
+     1
+    ],
+    [
+     "IF X.$1 BIT 9SSPC THEN",
+     1
+    ],
+    [
+     "IF X.$1 BIT 5FLOP THEN",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
+    "LDA $1,X"
+   ],
+   "forms": [
+    [
+     "X.$1",
+     7
+    ],
+    [
+     "*2BANK",
+     3
+    ],
+    [
+     "=X.$1",
+     2
+    ],
+    [
+     "X.SCSSS",
+     1
+    ],
     [
      "ELSE",
-     14
-    ],
-    [
-     "A:=X+6=:D; T:=\"1FPRG\"; A:=101=:L; *MOVNN",
      1
     ]
    ],
-   "total": 15
+   "total": 14
   },
   {
-   "mac": [
-    "JMP I,B $1"
-   ],
-   "forms": [
-    [
-     "GO $1",
-     15
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    "AAX $1-$2; $3; AAX -$1"
-   ],
-   "forms": [
-    [
-     "*AAX $1-$2; $3; AAX -$1",
-     15
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    ",0035=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     15
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    ",0040=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     14
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    "JMP ,0016",
-    ",0015=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     15
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    ",0030=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     12
-    ],
-    [
-     "DO",
-     1
-    ],
-    [
-     "USOPTION",
-     1
-    ],
-    [
-     "FOR X DO",
-     1
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    "COPY DD SA"
+   "words": [
+    "COPY SA DD"
    ],
    "forms": [
     [
@@ -2845,414 +2712,280 @@
     [
      "IF X.S1>>3 GO ERR",
      1
-    ],
-    [
-     "A =: D",
-     1
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    "SWAP SB DX"
-   ],
-   "forms": [
-    [
-     "X:=:B",
-     15
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    "\"-8N500"
-   ],
-   "forms": [
-    [
-     "*\"-8N500",
-     15
-    ]
-   ],
-   "total": 15
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL ,0001 ,0002"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     14
     ]
    ],
    "total": 14
   },
   {
-   "mac": [
-    "JPL I ($1",
-    "ION"
+   "words": [
+    "LDA $1",
+    "JAZ $2"
    ],
    "forms": [
     [
-     "CALL $1; *ION",
-     13
-    ],
-    [
-     "CALL FAR $1; *ION",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "LDA ,X $1",
-    "BSET ZRO DA $2",
-    "STA ,X $1"
-   ],
-   "forms": [
-    [
-     "X.$1 BZERO 5WAIT=:X.$1",
+     "IF $1><0 THEN",
      5
     ],
     [
-     "X.$1 BZERO 8DERR=:X.$1",
+     "IF SRVTAD><0 THEN",
+     1
+    ],
+    [
+     "IF PROW><0 THEN",
+     1
+    ],
+    [
+     "DO WHILE $1><0",
+     1
+    ],
+    [
+     "MIN \"LREG\"",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "COPY SA DP"
+   ],
+   "forms": [
+    [
+     "=X2DSR=:P",
+     7
+    ],
+    [
+     "=X2DLS=:P",
+     2
+    ],
+    [
+     "=XREENT=:P",
+     1
+    ],
+    [
+     "=X2DL3=:P",
+     1
+    ],
+    [
+     "=X2DSL=:P",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
+    "MIN I $1",
+    "RADD AD1 DP",
+    "MIN I $2",
+    "RAND"
+   ],
+   "forms": [
+    [
+     "MIN 2D1CP; P+1; MIN 1D1CP; 0/\\0",
+     1
+    ],
+    [
+     "MIN 2U1CP; P+1; MIN 1U1CP; 0/\\0",
+     1
+    ],
+    [
+     "MIN 2M1CP; P+1; MIN 1M1CP; 0/\\0",
+     1
+    ],
+    [
+     "MIN 2S1CP; P+1; MIN 1S1CP; 0/\\0",
+     1
+    ],
+    [
+     "MIN 2R1CP; P+1; MIN 1R1CP; 0/\\0",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
+    "LDA $1",
+    "COPY SA DB",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "\"N500DF\"=:B; GO $2",
+     2
+    ],
+    [
+     "=SAVB=:B; GO HOME",
+     2
+    ],
+    [
+     "SAVB=:B; GO HOME",
+     2
+    ],
+    [
+     "BREG=:B; GO NXTMSG",
+     1
+    ],
+    [
+     "CC5CPUDF=:B; GO NXTMSG",
+     1
+    ]
+   ],
+   "total": 13
+  },
+  {
+   "words": [
+    "STF $1",
+    "STX $2"
+   ],
+   "forms": [
+    [
+     "TAD=:TADREG; X=:XREG",
      3
     ],
     [
-     "X.$1 BZERO SLICE=:X.$1",
-     2
-    ],
-    [
-     "X.$1 BZERO 4SALP=:X.$1",
-     1
-    ],
-    [
-     "X.$1 BZERO 5PINFL=:X.$1",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "$1=*",
-    "1BANK"
-   ],
-   "forms": [
-    [
-     "$1: *1BANK",
-     9
-    ],
-    [
-     "A=:XDLFL",
+     "*1BANK",
      3
     ],
     [
-     "T=:XDLFL",
-     1
-    ],
-    [
-     "DO WHILE YINDX><CNDX",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "$1=*",
-    "SAA $2",
-    "JMP $3"
-   ],
-   "forms": [
-    [
-     "$1: $2; GO $3",
-     5
-    ],
-    [
-     "$1: A:=$2; GO $3",
-     1
-    ],
-    [
-     "$1: \"$2\"; GO $3",
-     1
-    ],
-    [
-     "$1:A:=KMECCR; GO $3",
-     1
-    ],
-    [
-     "$1: A:=KMPIOC; GO $3",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "LDA I ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "$1; CALL $2",
-     10
-    ],
-    [
-     "A:=$1; CALL $2",
+     "=RTEND-RTSTART=:D:=0; T:=5RTSIZE; *RDIV ST",
      2
     ],
     [
-     "$1 ; CALL $2",
-     1
-    ],
-    [
-     "A:=$1; CALL FAR $2",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    ",0025=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     14
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "$1=*",
-    "0"
-   ],
-   "forms": [
-    [
-     "INTEGER $1:=0",
-     14
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "MIN $1,B; SKP; MIN $2,B; RAND"
-   ],
-   "forms": [
-    [
-     "*MIN $1,B; SKP; MIN $2,B; RAND",
-     14
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "LDX $1",
-    "AAX $2"
-   ],
-   "forms": [
-    [
-     "X:=$1; *AAX $2",
-     13
-    ],
-    [
-     "X:=$1+$2",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "JPL I ($1",
-    "JPL I ($2",
-    "COPY DB SA"
-   ],
-   "forms": [
-    [
-     "CALL $1; CALL $2; A=:B",
-     14
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "MST PIE"
-   ],
-   "forms": [
-    [
-     "MLEV; *MST PIE",
-     13
-    ]
-   ],
-   "total": 13
-  },
-  {
-   "mac": [
-    "LDA $1"
-   ],
-   "forms": [
-    [
-     "A:=$1",
-     11
-    ],
-    [
-     "EXITA",
-     1
-    ],
-    [
-     "A-1 *5CPUDSIZE+\"S5CPUDF\"=:B",
-     1
-    ]
-   ],
-   "total": 13
-  },
-  {
-   "mac": [
-    "JMP ,0012",
-    ",0011=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     12
-    ],
-    [
-     "A:=YINDX SH 1+CSGAD",
-     1
-    ]
-   ],
-   "total": 13
-  },
-  {
-   "mac": [
-    ",0033=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     11
-    ],
-    [
-     "DO",
-     2
-    ]
-   ],
-   "total": 13
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "JMP $2"
-   ],
-   "forms": [
-    [
-     "9MTNF; GO $2",
-     4
-    ],
-    [
-     "A:=$1; GO $2",
+     "=MX5PROCS+1",
      2
     ],
     [
-     "\"$1\"; GO $2",
-     1
-    ],
-    [
-     "A:=-1; GO $2",
-     1
-    ],
-    [
-     "A:=EC174R; GO $2",
+     "TAD=:$1; X=:XREG",
      1
     ]
    ],
    "total": 13
   },
   {
-   "mac": [
+   "words": [
+    "AAX $1",
+    "STZ $2",
+    "AAX $1"
+   ],
+   "forms": [
+    [
+     "*AAX KFLIP-FUNCV; STZTX; AAX -KFLIP",
+     3
+    ],
+    [
+     "*AAX 5MSFL-5PRIO; STATX; AAX -5MSFL",
+     2
+    ],
+    [
+     "*AAX 5PRIO; LDATX; AAX -5PRIO",
+     1
+    ],
+    [
+     "*AAX PLINK; STATX; AAX -PLINK",
+     1
+    ],
+    [
+     "*AAX TRAPN; STATX; AAX -TRAPN",
+     1
+    ]
+   ],
+   "total": 13
+  },
+  {
+   "words": [
     "SAT $1"
    ],
    "forms": [
     [
-     "T:=$1",
-     7
+     "=$1",
+     8
     ],
     [
-     "T:=5SEGSIZE",
-     1
-    ],
-    [
-     "T:=CXBUFST",
-     1
+     "*1BANK",
+     2
     ],
     [
      "GO OK",
      1
     ],
     [
-     "OK: *1BANK",
+     "ELSE",
+     1
+    ],
+    [
+     "FI",
      1
     ]
    ],
    "total": 13
   },
   {
-   "mac": [
-    "LDA ($1",
-    "COPY DB SA"
+   "words": [
+    "LDA I $1",
+    "BSKP ONE $2 DA",
+    "JMP $3"
    ],
    "forms": [
     [
-     "\"$1\"=:B",
-     10
-    ],
-    [
-     "XSGRT=:B",
+     "IF DMFUN BIT 7RWM1 THEN",
      1
     ],
     [
-     "\"$1\"=:B;",
+     "IF DMRWM BIT 5DWM1 THEN",
      1
     ],
     [
-     "IF MIFLAG BIT MUDOM THEN",
+     "IF DMFUN BIT 7RWM2 THEN",
+     1
+    ],
+    [
+     "IF DMRWM BIT 5DWM2 THEN",
+     1
+    ],
+    [
+     "IF DMFUN BIT 7RWM3 THEN",
      1
     ]
    ],
    "total": 13
   },
   {
-   "mac": [
-    "LDT I ($1",
-    "LDX ,B $2",
-    "AAX $3; $4"
+   "words": [
+    "SAT $1",
+    "SKP ST DA UEQ",
+    "JMP I $2"
    ],
    "forms": [
     [
-     "T:=$1; X:=$2; *AAX $3; $4",
-     13
+     "IF A=$1 GO FAR MOSWX",
+     6
+    ],
+    [
+     "IF A=$1 GO FAR MODRET",
+     2
+    ],
+    [
+     "IF A=$1 GO FAR MODPIN",
+     2
+    ],
+    [
+     "IF A=$1 GO FAR MOSWY",
+     2
+    ],
+    [
+     "IF A =- 1 GO FAR FINI",
+     1
     ]
    ],
    "total": 13
   },
   {
-   "mac": [
-    "$1=*",
-    "SAA $2",
-    "STA $3",
-    "JMP $4"
+   "words": [
+    "STA $1",
+    "JMP $2"
    ],
    "forms": [
     [
@@ -3260,113 +2993,129 @@
      6
     ],
     [
-     "OUT1: MIN \"LREG\"",
+     "EILPARS=:AREG; GO OUT",
      5
     ],
     [
-     "$1: $2=:$3; GO $4",
-     2
+     "A=:$1; GO $2",
+     1
+    ],
+    [
+     "EILPARS=:AREG; GO L1",
+     1
     ]
    ],
    "total": 13
   },
   {
-   "mac": [
-    "$1=*",
-    "RADD DP AD1",
-    "JMP I ($2"
+   "words": [
+    "RADD AD1 DP",
+    "JMP I $1"
    ],
    "forms": [
     [
-     "$1: P+1; GO $2",
-     13
+     "P+1; GO AUTLG",
+     1
+    ],
+    [
+     "P+1; GO LSCP1",
+     1
+    ],
+    [
+     "P+1; GO LLCP1",
+     1
+    ],
+    [
+     "P+1; GO LRCP1",
+     1
+    ],
+    [
+     "P+1; GO ARCP1",
+     1
     ]
    ],
    "total": 13
   },
   {
-   "mac": [
+   "words": [
+    "LDT I $1",
+    "AAX $2",
     "LDATX"
    ],
    "forms": [
     [
-     "*LDATX",
-     12
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    "JMP ,0003",
-    ",0002=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     11
+     "=5MBBANK; *AAX MLFLA; LDATX",
+     8
     ],
     [
-     "A:=0",
-     1
+     "=5MBBANK; *AAX HBUFA-NOBYT; LDATX",
+     3
+    ],
+    [
+     "=5MBBANK; *AAX $2; LDATX",
+     2
     ]
    ],
-   "total": 12
+   "total": 13
   },
   {
-   "mac": [
-    "JMP ,0003",
-    ",0004=*"
+   "words": [
+    "SAA $1",
+    "SAT $2",
+    "AAT $3",
+    "EXR $4"
    ],
    "forms": [
     [
-     "OD",
+     "$1; T:=$2+$3; *EXR ST",
      9
     ],
     [
-     "OD;",
-     2
-    ],
-    [
-     "IF FOUND=0 GO ERR",
-     1
+     "=$1; T:=$2+$3; *EXR ST",
+     4
     ]
    ],
-   "total": 12
+   "total": 13
   },
   {
-   "mac": [
+   "words": [
     "SAA $1",
-    "MICFU@3 $2"
+    "MST PIE"
    ],
    "forms": [
     [
-     "3MONCO; *MICFU@3 $2",
-     5
+     "$1; *MST PIE",
+     11
     ],
     [
-     "3RPREG; *MICFU@3 $2",
-     2
-    ],
-    [
-     "3START; *MICFU@3 $2",
-     1
-    ],
-    [
-     "3TRACO; *MICFU@3 $2",
-     1
-    ],
-    [
-     "3RMED; *MICFU@3 $2",
+     "FI; $1; *MST PIE",
      1
     ]
    ],
    "total": 12
   },
   {
-   "mac": [
-    "LDA ,B $1",
-    "STA ,B $2"
+   "words": [
+    "SAT $1",
+    "SKP ST DD UEQ",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "WHILE D><-1",
+     9
+    ],
+    [
+     "IF D><-1 THEN",
+     3
+    ]
+   ],
+   "total": 12
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "STA $2,B"
    ],
    "forms": [
     [
@@ -3377,137 +3126,181 @@
    "total": 12
   },
   {
-   "mac": [
-    "JPL $1"
+   "words": [
+    "STA $1,X"
    ],
    "forms": [
     [
-     "CALL $1",
-     11
-    ],
-    [
-     "A:=CXPAR*5SEGSIZE+SEGSTART",
-     1
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    "JMP ,0015",
-    ",0014=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     11
-    ],
-    [
-     "A:=D",
-     1
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    ",0027=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     12
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    ",0026=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     11
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    "JMP ,0004",
-    ",0005=*"
-   ],
-   "forms": [
-    [
-     "OD",
-     11
-    ],
-    [
-     "MIN \"LREG\"",
-     1
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    "SAT $1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "T:=$1; CALL $2",
+     "A=:X.$1",
      7
     ],
     [
-     "T:=5SAVE; CALL FAR $2",
-     3
-    ],
-    [
-     "AX5DP=:D; CALL DALTON",
+     "FI FI FI; A=:X.$1",
      1
     ],
     [
-     "T:=$1 CALL $2",
+     "FI; A=:X.$1",
+     1
+    ],
+    [
+     "A=:X.$1;",
+     1
+    ],
+    [
+     "*2BANK",
      1
     ]
    ],
    "total": 12
   },
   {
-   "mac": [
-    "$1=*",
-    "STA $2",
+   "words": [
+    "LDA I $1",
+    "COPY SA DB"
+   ],
+   "forms": [
+    [
+     "ITAD=:B",
+     3
+    ],
+    [
+     "=DEMSV=:B",
+     2
+    ],
+    [
+     "NSEGC=:B",
+     1
+    ],
+    [
+     "NSEGA=:B",
+     1
+    ],
+    [
+     "NSEGB=:B",
+     1
+    ]
+   ],
+   "total": 12
+  },
+  {
+   "words": [
+    "LDA $1",
+    "STA $2"
+   ],
+   "forms": [
+    [
+     "\"LMFIELD+2\"=:$2",
+     3
+    ],
+    [
+     "$1=:$2",
+     2
+    ],
+    [
+     "\"-NDMTE\"=:$2",
+     1
+    ],
+    [
+     "$1=:SAVX",
+     1
+    ],
+    [
+     "\"LMFIELD+3\"=:$2",
+     1
+    ]
+   ],
+   "total": 12
+  },
+  {
+   "words": [
+    "RADD AD1 DD",
+    "COPY ADC SA DA",
+    "STZ $1"
+   ],
+   "forms": [
+    [
+     "D+1; A:=A+C; *STDTX",
+     4
+    ],
+    [
+     "D+1; A:=A+C; *STDTX 20",
+     4
+    ],
+    [
+     "D+1; A:=A+C; *STDTX 10",
+     4
+    ]
+   ],
+   "total": 12
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "LDX $2,B",
+    "AAX $3",
+    "STZ $4"
+   ],
+   "forms": [
+    [
+     "=$3; X:=$2; *AAX X5CPU; LDATX",
+     5
+    ],
+    [
+     "=$3; X:=$2; *AAX X5CCL; LDATX",
+     2
+    ],
+    [
+     "=$3; X:=$2; *AAX X5ACT; STZTX",
+     1
+    ],
+    [
+     "=5MBBANK; X:=$2; *AAX HBUFA; LDATX",
+     1
+    ],
+    [
+     "=5MBBANK; X:=$2; *AAX NOBYT; LDATX",
+     1
+    ]
+   ],
+   "total": 12
+  },
+  {
+   "words": [
+    "LDA $1",
+    "SAT $2",
+    "SKP ST DA LST",
     "JMP $3"
    ],
    "forms": [
     [
-     "RBUS",
-     6
+     "XREG+CNDX; A.S4",
+     3
     ],
     [
-     "ERRP1: EILPARS=:$2; GO $3",
-     5
+     "XREG+$1=:X; X.S3; CALL CSUBR; GO ERR",
+     1
     ],
     [
-     "ERRP: EILPARS=:$2; GO $3",
+     "INDXX*6+3+XREG=:X",
+     1
+    ],
+    [
+     "INDXX SH 1+\"DLUN1\"",
+     1
+    ],
+    [
+     "\"X1MLP\"+$1",
      1
     ]
    ],
    "total": 12
   },
   {
-   "mac": [
-    "$1=*",
-    "STF $2",
+   "words": [
+    "STF $1",
     "COPY SL DT",
-    "STT $3",
-    "STX $4"
+    "STT $2",
+    "STX $3"
    ],
    "forms": [
     [
@@ -3526,286 +3319,454 @@
    "total": 12
   },
   {
-   "mac": [
-    "MIN I ($1",
-    "RADD DP AD1",
-    "MIN I ($2",
-    "RAND"
+   "words": [
+    "SAA $1",
+    "AAX $2",
+    "STZ $3"
    ],
    "forms": [
     [
-     "MIN $1; P+1; MIN $2; 0/\\0",
-     12
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    "$1=*",
-    "JMP I *$2; $3"
-   ],
-   "forms": [
+     "$1; *AAX -NUMPA; STATX XMICF",
+     1
+    ],
     [
-     "$1: *JMP I *$2; $3",
-     12
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    "LDX I ($1",
-    "1BANK"
-   ],
-   "forms": [
+     "=$1; *AAX NUMPA-5ADP3; STATX",
+     1
+    ],
     [
-     "X:=$1; *1BANK",
-     12
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL ,0001"
-   ],
-   "forms": [
+     "=-1; *AAX X5RES; STATX",
+     1
+    ],
     [
-     "RBUS",
-     11
+     "=$1; *AAX 26NRB-SM26A; STATX",
+     1
+    ],
+    [
+     "=$1; *AAX NRBYT-N500A; STATX",
+     1
     ]
    ],
    "total": 11
   },
   {
-   "mac": [
-    "$1=*",
-    "*0/"
+   "words": [
+    "IRW $1"
    ],
    "forms": [
     [
-     "INTEGER ARRAY $1(0)",
+     "*IRW ALEVB DA",
+     4
+    ],
+    [
+     "*IRW MLEVB DP",
+     2
+    ],
+    [
+     "*IRW LV12B DL",
+     1
+    ],
+    [
+     "*IRW LV12B DB",
+     1
+    ],
+    [
+     "*IRW ALEVB DB",
+     1
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
+    "LDT $1",
+    "SKP ST DX EQL",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF X=$1 THEN",
      6
     ],
     [
-     "INTEGER $1(0)",
-     2
+     "IF X=\"RWRT2\" THEN",
+     1
     ],
     [
-     "DOUBLE $1(0)",
-     2
+     "IF X=NWREM THEN",
+     1
     ],
     [
-     "DOUBLE ARRAY $1(0)",
+     "IF X=TREPS THEN",
+     1
+    ],
+    [
+     "IF X=BDESC THEN",
      1
     ]
    ],
    "total": 11
   },
   {
-   "mac": [
-    "$1=*",
+   "words": [
+    "LDA $1,B",
+    "BSET ONE $2 DA",
+    "STA $1,B"
+   ],
+   "forms": [
+    [
+     "$1 BONE LV1ACT=:$1",
+     3
+    ],
+    [
+     "$1 BONE $2=:$1",
+     2
+    ],
+    [
+     "$1 BONE 4SSTP=:$1",
+     1
+    ],
+    [
+     "$1 BONE LV2ACT=:$1",
+     1
+    ],
+    [
+     "$1 BONE 5ALIVE=:$1",
+     1
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
+    "LDA $1",
+    "AAA $2",
+    "STA $1",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "OD",
+     8
+    ],
+    [
+     "*2BANK",
+     2
+    ],
+    [
+     "0=:ZAREG; MIN ZPREG; 0/\\0",
+     1
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
+    "STD I $1"
+   ],
+   "forms": [
+    [
+     "AD=:5MWQU",
+     4
+    ],
+    [
+     "AD=:PITENTRY",
+     1
+    ],
+    [
+     "AD=:NWFUNC",
+     1
+    ],
+    [
+     "AD=:DBUPHYSADDR",
+     1
+    ],
+    [
+     "0=:INDXX",
+     1
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
+    "LDA I $1",
     "SAT $2",
-    "JMP I ($3"
+    "SKP ST DA EQL",
+    "JMP $3"
    ],
    "forms": [
     [
-     "$1: T:=HXTMO; GO $3",
+     "IF 5HIFLAG=$2 THEN",
      2
     ],
     [
-     "$1: T:=0ACT500; GO $3",
+     "IF OISTATE=-1 THEN",
      1
     ],
     [
-     "$1: T:=0RSTARTALL; GO $3",
+     "IF X2DST=$2 THEN",
      1
     ],
     [
-     "$1: T:=0CLEAN; GO $3",
+     "IF X2DCC=$2 THEN",
      1
     ],
     [
-     "$1: T:=0MSINIT; GO $3",
+     "IF X2DPS = $2 THEN",
      1
     ]
    ],
    "total": 11
   },
   {
-   "mac": [
-    "SAA $1",
-    "AAT $2",
-    "IOXT"
+   "words": [
+    "LDX I $1",
+    "AAX $2",
+    "STZ $3"
    ],
    "forms": [
     [
-     "A:=$1; T+\"LCON5-UNLC5\"; *IOXT",
+     "=SWMSG; *AAX RETP2; STDTX",
      1
     ],
     [
-     "A:=$1; T+\"RETG5-LCON5\"; *IOXT",
+     "FI; X:=5MMESSAGE; *AAX PRET4; LDATX",
      1
     ],
     [
-     "A := $1; T + \"DCONT\"; *IOXT",
+     "=SWMSG; *AAX RETP4; STDTX",
      1
     ],
     [
-     "A:=$1; T + \"DCONT-DDR\"; *IOXT",
+     "FI; X:=5MMESSAGE; *AAX PRET5; LDATX",
      1
     ],
     [
-     "A:=040; T:=T+$2; * IOXT",
+     "=SWMSG; *AAX RETP5; STDTX",
      1
     ]
    ],
    "total": 11
   },
   {
-   "mac": [
+   "words": [
     "SAA $1",
-    "AAX $2-$3; $4"
-   ],
-   "forms": [
-    [
-     "A:=$1; *AAX $2-$3; $4",
-     7
-    ],
-    [
-     "SWACTIVE; *AAX $2-$3; $4",
-     1
-    ],
-    [
-     "$1; *AAX $2-$3; $4",
-     1
-    ],
-    [
-     "N1OCTDEST; *AAX $2-$3; $4",
-     1
-    ],
-    [
-     "5NKSTART; *AAX $2-$3; $4",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL $1",
-    ")KILL ,0001 ,0002"
+    "STA $2",
+    "JMP $3"
    ],
    "forms": [
     [
      "RBUS",
-     10
+     6
     ],
     [
-     "*\"",
+     "MIN \"LREG\"",
+     5
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
+    "LDA $1",
+    "ADD $2"
+   ],
+   "forms": [
+    [
+     "IF A.S0><-1 THEN",
+     4
+    ],
+    [
+     "IF A.S0=CAVAL THEN EXIT FI",
+     2
+    ],
+    [
+     "IF A.S4=0 THEN A:=-1 FI",
+     1
+    ],
+    [
+     "ELSE",
+     1
+    ],
+    [
+     "IF A.S3><0 THEN",
      1
     ]
    ],
    "total": 11
   },
   {
-   "mac": [
+   "words": [
+    "BSET ZRO $1"
+   ],
+   "forms": [
+    [
+     "=\"0\"",
+     9
+    ],
+    [
+     "=L=:LREG; X=:XREG",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "COPY SX DD"
+   ],
+   "forms": [
+    [
+     "X=:D",
+     10
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
     "COPY SD DX"
    ],
    "forms": [
     [
-     "X:=D",
-     11
+     "=D",
+     9
+    ],
+    [
+     "D=:X",
+     1
     ]
    ],
-   "total": 11
+   "total": 10
   },
   {
-   "mac": [
-    "LDX ,X $1"
+   "words": [
+    "JMP I $1,B"
    ],
    "forms": [
     [
-     "X:=X.$1",
+     "GO $1",
      10
-    ],
-    [
-     "*IOF",
-     1
     ]
    ],
-   "total": 11
+   "total": 10
   },
   {
-   "mac": [
-    "LDT ,B $1",
-    "AAT $2",
-    "IOXT"
+   "words": [
+    "AAT $1",
+    "STZ $2"
    ],
    "forms": [
     [
-     "T:=$1+RSTA5; *IOXT",
-     4
+     "=T-3; * IOXT",
+     3
     ],
     [
-     "T:=$1+DST; *IOXT",
+     "T+$1; *IOXT",
      2
     ],
     [
-     "T:=$1+DCONT; *IOXT",
+     "T+\"LBA-LCO\"; *IOXT",
+     1
+    ],
+    [
+     "T+\"LCO-LBA\"; *IOXT",
+     1
+    ],
+    [
+     "T+\"TERM5-RSTA5\"; *IOXT",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "LDX $1",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "=$1; GO $2",
      2
     ],
     [
-     "T:=$1+RSC; *IOXT",
+     "FI; X:=CME; GO LREG",
      1
     ],
     [
-     "T:=$1+\"RSTA5\"; *IOXT",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "JMP ,0014",
-    ",0013=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     8
-    ],
-    [
-     "3=:T5XQSIZE",
+     "=$1; GO WT",
      1
     ],
     [
-     "3=:TER5SIZE",
+     "=$1; GO HOME",
      1
     ],
     [
-     "3=:MCCOSIZE",
+     "=$1; GO FAR SWPD2",
      1
     ]
    ],
-   "total": 11
+   "total": 10
   },
   {
-   "mac": [
-    "BSET ONE DA $1"
+   "words": [
+    "SAT $1",
+    "SKP ST DA UEQ",
+    "JMP $2",
+    "SAT $3",
+    "SKP ST DA EQL",
+    "JMP $4"
    ],
    "forms": [
     [
-     "A BONE 5ALEC",
-     4
+     "IF A=$1 OR A=$3 THEN",
+     5
     ],
+    [
+     "IF A=$1 OR =$3 THEN",
+     5
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "STA $2,X"
+   ],
+   "forms": [
+    [
+     "X.$1=:X.$2",
+     7
+    ],
+    [
+     "X.$1 =: X.$2",
+     1
+    ],
+    [
+     "FI FI A:=X.$1=:X.$2",
+     1
+    ],
+    [
+     "X.$1=:X.SMEMA",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "BSET ONE $1 DA"
+   ],
+   "forms": [
     [
      "A BONE POWDOWN",
      3
+    ],
+    [
+     "A BONE 5ALEC",
+     2
     ],
     [
      "A BONE 4SUAP",
@@ -3820,697 +3781,72 @@
      1
     ]
    ],
-   "total": 11
+   "total": 10
   },
   {
-   "mac": [
-    ",0032=*"
+   "words": [
+    "COPY SA DX"
    ],
    "forms": [
     [
-     "FI",
-     11
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "LDA I ($1"
-   ],
-   "forms": [
-    [
-     "A:=$1",
-     5
-    ],
-    [
-     "*2BANK",
-     3
-    ],
-    [
-     "$1",
-     2
-    ],
-    [
-     "$1;",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "$1=*",
-    "STZ $2"
-   ],
-   "forms": [
-    [
-     "$1: 0=:$2",
+     "=A",
      9
     ],
     [
-     "$1:0=:$2",
-     2
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "LDT ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "T:=\"$1\"; CALL $2",
-     10
-    ],
-    [
-     "A BONE 5ESCON; T:=\"$1\"; CALL XSTDFADDR",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "LDA ,B $1"
-   ],
-   "forms": [
-    [
-     "A:=$1",
-     7
-    ],
-    [
-     "$1",
-     4
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "BSET ZRO DA $1",
-    "STA ,B $2"
-   ],
-   "forms": [
-    [
-     "A BZERO 5NOWT=:$2",
-     4
-    ],
-    [
-     "A BZERO 6DICL=:$2",
-     1
-    ],
-    [
-     "A BZERO 5REWA=:$2",
-     1
-    ],
-    [
-     "A BZERO LV2ACT=:$2",
-     1
-    ],
-    [
-     "A BZERO 5OXON =: $2",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL $1",
-    ")KILL ,0001 ,0002 ,0003"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     11
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "LDA I ($1",
-    "COPY DP SA"
-   ],
-   "forms": [
-    [
-     "A:=$1=:P",
-     9
-    ],
-    [
-     "$1=:P",
-     2
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "MIN $1",
-    "RAND"
-   ],
-   "forms": [
-    [
-     "MIN $1; 0/\\0",
-     8
-    ],
-    [
-     "MIN \"$1\"; 0/\\0",
-     3
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "LDA ,X $1",
-    "2BANK"
-   ],
-   "forms": [
-    [
-     "A:=X.$1; *2BANK",
-     7
-    ],
-    [
-     "CALL CHRTADDR; GO ERR; *1BANK",
-     1
-    ],
-    [
-     "CALL CHRTADDR; GO ERR",
-     1
-    ],
-    [
-     "IF A>>MX5PROC GO ERR",
-     1
-    ],
-    [
-     "X.$1; *2BANK",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "$1=*",
-    "LDF $2",
-    "LDX $3"
-   ],
-   "forms": [
-    [
-     "*2BANK",
-     5
-    ],
-    [
-     "$1: TAD:=$2; X:=$3",
-     3
-    ],
-    [
-     "GO LREG",
-     2
-    ],
-    [
-     "EXITA",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "SAT $2",
-    "AAT $3",
-    "EXR ST"
-   ],
-   "forms": [
-    [
-     "$1; T:=X2DHD+XWTTC; *EXR ST",
-     4
-    ],
-    [
-     "A:=$1; T:=X2DHD+XWRTC; *EXR ST",
-     2
-    ],
-    [
-     "$1; T:=X2DHD+XWTCR; *EXR ST",
-     1
-    ],
-    [
-     "$1; T:=X2DHD+XWPCR; *EXR ST",
-     1
-    ],
-    [
-     "X21SY; T:=X2DHD+XWSAR; *EXR ST",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL ,0001 ,0002 ,0003"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "COPY DD SX"
-   ],
-   "forms": [
-    [
-     "X=:D",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "JMP ,0011",
-    ",0010=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     8
-    ],
-    [
-     "A:=0",
-     1
-    ],
-    [
-     "3=:DECOSIZE",
+     "A=:X",
      1
     ]
    ],
    "total": 10
   },
   {
-   "mac": [
-    "LDA $1",
-    "JPL I ($2"
+   "words": [
+    "LDA I $1",
+    "JPL I $2"
    ],
    "forms": [
     [
-     "$1; CALL $2",
-     8
-    ],
-    [
-     "A:=$1; CALL $2",
-     2
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "JMP ,0007",
-    ",0006=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "$1=*;$2",
-    "$3=*;$2",
-    "$4=*;$2",
-    "$5=*;$2",
-    "$6=*;$2"
-   ],
-   "forms": [
-    [
-     "INTEGER $1,$3,$4,$5,$6",
-     8
-    ],
-    [
-     "INTEGER $1, $3, $4, $5, $6",
-     2
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "$1=*",
-    "STF $2",
-    "STX $3"
-   ],
-   "forms": [
-    [
-     "$1: TAD=:$2; X=:$3",
-     3
-    ],
-    [
-     "*1BANK",
-     3
-    ],
-    [
-     "A:=RTEND-RTSTART=:D:=0; T:=5RTSIZE; *RDIV ST",
-     2
-    ],
-    [
-     "T:=MX5PROCS+1",
-     2
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "$1=*",
-    "JPL I ($2",
-    "JMP I ($3"
-   ],
-   "forms": [
-    [
-     "$1: CALL $2; GO $3",
-     6
-    ],
-    [
-     "$1: CALL $2; GO FAR $3",
-     2
-    ],
-    [
-     "$1: CALL $2;GO $3",
+     "RTREF; CALL GETXSEG",
      1
     ],
     [
-     "$1: CALL FAR $2; GO FAR $3",
+     "NSEGC; CALL STRSEG",
+     1
+    ],
+    [
+     "NSEGA; CALL STSEG",
+     1
+    ],
+    [
+     "NSEGB; CALL STSEG",
+     1
+    ],
+    [
+     "SEGMA; CALL INSRPAGE",
      1
     ]
    ],
    "total": 10
   },
   {
-   "mac": [
-    "JMP ,0010",
-    ",0007=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     9
-    ],
-    [
-     "CALL CH5PROC; GO ERR",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    ",0041=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     9
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    ",0042=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     9
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "BPAGL@3 $1"
-   ],
-   "forms": [
-    [
-     "*BPAGL@3 $1",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "PAGLI@3 $1"
-   ],
-   "forms": [
-    [
-     "*PAGLI@3 $1",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    ",0031=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     8
-    ],
-    [
-     "FI;",
-     1
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "$1=*",
-    "JMP I ($2"
-   ],
-   "forms": [
-    [
-     "$1: GO $2",
-     9
-    ],
-    [
-     "$1: GO FAR $2",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "STD I ($1"
-   ],
-   "forms": [
-    [
-     "AD=:$1",
-     8
-    ],
-    [
-     "0=:INDXX",
-     1
-    ],
-    [
-     "*2BANK",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "LDACM $1"
-   ],
-   "forms": [
-    [
-     "*LDACM $1",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "BSKP ONE DA $1",
-    "JMP ,0001"
-   ],
-   "forms": [
-    [
-     "IF A BIT 5FIX THEN",
-     1
-    ],
-    [
-     "IF A BIT 17 THEN",
-     1
-    ],
-    [
-     "IF A BIT 5SYSRES THEN",
-     1
-    ],
-    [
-     "IF A BIT 5IBRK THEN",
-     1
-    ],
-    [
-     "IF A BIT 5BACKR THEN",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "LDX ,B $1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "X:=$1; CALL $2",
-     8
-    ],
-    [
-     "X:=$1;CALL $2",
-     1
-    ],
-    [
-     "X:=$1; CALL FAR $2",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "STX I ($1"
-   ],
-   "forms": [
-    [
-     "X=:$1",
-     9
-    ],
-    [
-     "A=:\"OPD37\".CURBU",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "STT ,B $1"
-   ],
-   "forms": [
-    [
-     "T=:$1",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "JMP I ($1",
-    ")FILL"
-   ],
-   "forms": [
-    [
-     "GO FAR $1; *)FILL",
-     5
-    ],
-    [
-     "GO $1; *)FILL",
-     5
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "JPL $1",
-    "JMP $2"
-   ],
-   "forms": [
-    [
-     "CALL $1; GO $2",
-     8
-    ],
-    [
-     "FI",
-     2
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "LDX I ($1",
-    "LDT I ($2",
-    "AAX $3; $4"
-   ],
-   "forms": [
-    [
-     "X:=$1; T:=$2; *AAX $3; $4",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
-    "LDX $1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "X:=$1; CALL $2",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "mac": [
+   "words": [
     "STD $1"
    ],
    "forms": [
     [
      "AD=:$1",
-     8
+     5
     ],
     [
-     "A:=B=:BREG",
+     "AD=:SAVAD",
+     1
+    ],
+    [
+     "AD=:IPAR1",
+     1
+    ],
+    [
+     "=B=:BREG",
      1
     ],
     [
@@ -4521,23 +3857,222 @@
    "total": 10
   },
   {
-   "mac": [
-    "AAX $1; $2; AAX $3-$1; $4"
+   "words": [
+    "LDX $1",
+    "JPL I $2"
    ],
    "forms": [
     [
-     "*AAX $1; $2; AAX $3-$1; $4",
+     "=$1; CALL RN5STATUS",
+     2
+    ],
+    [
+     "=FILSEGM; CALL LIMCHECK",
+     1
+    ],
+    [
+     "=5NSEGM; CALL LIMCHECK",
+     1
+    ],
+    [
+     "=FUSEGM; CALL LIMCHECK",
+     1
+    ],
+    [
+     "=$1; CALL EMONICO",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "LDA I $1"
+   ],
+   "forms": [
+    [
+     "*2BANK",
+     3
+    ],
+    [
+     "=NOOK",
+     2
+    ],
+    [
+     "=PITPROTECT",
+     1
+    ],
+    [
+     "CURPROC",
+     1
+    ],
+    [
+     "ACRTPROC",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "BSET ZRO $2 DA",
+    "STA $1,B"
+   ],
+   "forms": [
+    [
+     "$1 BZERO 8DERR=:$1",
+     3
+    ],
+    [
+     "$1 BZERO 5RQI=:$1",
+     2
+    ],
+    [
+     "$1 BZERO 5=:$1",
+     2
+    ],
+    [
+     "$1 BZERO 5LSTA=:$1",
+     1
+    ],
+    [
+     "$1 BZERO 5IESC=:$1",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "ION"
+   ],
+   "forms": [
+    [
+     "CALL PT5RST; *ION",
+     3
+    ],
+    [
+     "CALL MTDFINI; *ION",
+     2
+    ],
+    [
+     "CALL PUTFREE; *ION",
+     1
+    ],
+    [
+     "CALL ST12L; *ION",
+     1
+    ],
+    [
+     "CALL NKREA; *ION",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JPL I $2",
+    "COPY SA DB"
+   ],
+   "forms": [
+    [
+     "CALL GCPUDF; CALL ERRFATAL; A=:B",
      10
     ]
    ],
    "total": 10
   },
   {
-   "mac": [
-    "$1=*",
-    "SAA $2",
-    "JPL I ($3",
-    "JMP $4"
+   "words": [
+    "LDA $1",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "\"MONEN\"; GO $2",
+     4
+    ],
+    [
+     "N5TIMOUT; GO $2",
+     1
+    ],
+    [
+     "EIRESPL; GO $2",
+     1
+    ],
+    [
+     "ILMICFUNC; GO $2",
+     1
+    ],
+    [
+     "$1; GO $2",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "SKP DD UEQ",
+    "JMP $1"
+   ],
+   "forms": [
+    [
+     "IF D><0 THEN",
+     6
+    ],
+    [
+     "IF D=0 GO $1",
+     2
+    ],
+    [
+     "IF D=0 GO UERR;",
+     1
+    ],
+    [
+     "DO WHILE D><0",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "LDD I $1"
+   ],
+   "forms": [
+    [
+     "=5MWQU",
+     4
+    ],
+    [
+     "=IMBDTDFPHPAGE",
+     2
+    ],
+    [
+     "=ZADREG",
+     1
+    ],
+    [
+     "=IBM41PITENTRY",
+     1
+    ],
+    [
+     "=IBM5PITENTRY",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
+    "SAA $1",
+    "JPL I $2",
+    "JMP $3"
    ],
    "forms": [
     [
@@ -4552,268 +4087,290 @@
    "total": 10
   },
   {
-   "mac": [
-    "SAA $1",
-    "MCL PIE"
+   "words": [
+    "SKP SD DA UEQ",
+    "JMP $1"
    ],
    "forms": [
     [
-     "MLEV; *MCL PIE",
-     9
+     "IF A><D THEN",
+     4
+    ],
+    [
+     "WHILE A><D",
+     3
+    ],
+    [
+     "IF A>< D THEN",
+     1
+    ],
+    [
+     "IF A >< D THEN",
+     1
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    "LDA ,X $1",
-    "BSET ONE DA $2",
-    "STA ,X $1"
+   "words": [
+    "LDA $1",
+    "AAX $2",
+    "STZ $3"
    ],
    "forms": [
     [
-     "X.$1 BONE SSEEK =:X.$1",
+     "=77776; *AAX 5PRIO; STATX",
      2
     ],
     [
-     "X.$1 BONE 5WAIT =:X.$1",
+     "=$1; *AAX KFLIP-FUNCV; STATX",
      1
     ],
     [
-     "X.$1 BONE 2DILBFULL=:X.$1",
+     "=300; *AAX 5PRIO-SWPFU; STATX",
      1
     ],
     [
-     "X.$1 BONE 1DILBFULL=:X.$1",
+     "=400; *AAX NRBYT-N100A; STATX",
      1
     ],
     [
-     "X.$1 BONE 4SINI=:X.$1",
+     "$1; *AAX NOBYT-5HENT; STATX",
      1
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    ")FILL",
-    ")KILL $1 $2"
+   "words": [
+    "COPY SL DT",
+    "STT $1"
    ],
    "forms": [
     [
-     "RBUS",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "LDD ,X $1"
-   ],
-   "forms": [
-    [
-     "AD:=X.$1",
-     8
+     "=L=:\"$1\"",
+     4
     ],
     [
-     "X.$1",
-     1
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "$1=*",
-    "STA ,B $2"
-   ],
-   "forms": [
-    [
-     "$1: A=:$2",
-     7
+     "=L=:\"LREG\"",
+     3
     ],
     [
-     "CALL RSBSTATE",
+     "=L=:\"HOME\"",
      1
     ],
     [
-     "$1:A=:\"$2\"",
+     "A=:D",
      1
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    "JMP ,0013",
-    ",0012=*"
+   "words": [
+    "LDA $1",
+    "JAF $2"
    ],
    "forms": [
     [
-     "ELSE",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "LDA I ($1",
-    "STA I ($2"
-   ],
-   "forms": [
-    [
-     "$1=:$2",
-     8
-    ],
-    [
-     "$1 =:$2",
-     1
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "$1=*",
-    "COPY SL DA",
-    "STA ,B $2"
-   ],
-   "forms": [
-    [
-     "$1: A:=L=:\"$2\"",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    ",0044=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "COPY SA DX"
-   ],
-   "forms": [
-    [
-     "X:=A",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "LDA I ($1",
-    "COPY DB SA"
-   ],
-   "forms": [
-    [
-     "$1=:B",
+     "IF $1=0 THEN",
      6
     ],
     [
-     "A:=$1=:B",
-     3
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "SEGLI@3 $1"
-   ],
-   "forms": [
-    [
-     "*SEGLI@3 $1",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "COPY DT"
-   ],
-   "forms": [
-    [
-     "T:=0",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "ILDAS $1"
-   ],
-   "forms": [
-    [
-     "*ILDAS $1",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "LDA ($1",
-    "STA ,X $2"
-   ],
-   "forms": [
-    [
-     "\"$1\"=:X.$2",
-     3
-    ],
-    [
-     "\"$1\"=:X.\"$2\"",
-     2
-    ],
-    [
-     "\"N5PIT+ADPIT+ALEVB+ERNG2\"=:X.$2",
-     2
-    ],
-    [
-     "\"9ENTOPCOM\"=:X.$2",
+     "IF \"TRLR\"=0 THEN",
      1
     ],
     [
-     "$1=:X.$2",
+     "YINDX+CSGAD",
+     1
+    ],
+    [
+     "IF PIDREG=0 THEN",
      1
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    ",0036=*"
+   "words": [
+    "LDA I $1",
+    "STA I $2"
    ],
    "forms": [
     [
-     "FI",
+     "NSEEK=:PESEEK",
+     1
+    ],
+    [
+     "NSEGC=:SEGMC",
+     1
+    ],
+    [
+     "NSEGA=:SEGMA",
+     1
+    ],
+    [
+     "NSEGB=:SEGMB",
+     1
+    ],
+    [
+     "RTREF=:SEGPROG",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "=X.$1; *2BANK",
+     7
+    ],
+    [
+     "X.$1; *DEPO",
+     1
+    ],
+    [
+     "X.$1; *2BANK",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "SKP ST DA EQL",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF A=RTREF THEN",
+     2
+    ],
+    [
+     "IF A=FIXCRT THEN",
+     1
+    ],
+    [
+     "IF A=5LOGPROC THEN",
+     1
+    ],
+    [
+     "IF A><XLRTP GO ELOOP",
+     1
+    ],
+    [
+     "IF A=XLRTP THEN",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "COPY SA DT"
+   ],
+   "forms": [
+    [
+     "A=:T",
      8
     ],
     [
-     "DO",
+     "=A",
      1
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    "BSET ONE DT $1",
-    "BSET ONE DD $2"
+   "words": [
+    "SAA $1",
+    "EXR $2"
+   ],
+   "forms": [
+    [
+     "=$1; *EXR ST",
+     5
+    ],
+    [
+     "=$1; *EXR SD",
+     2
+    ],
+    [
+     "$1; *EXR ST",
+     2
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "JAF $1",
+    "EXIT"
+   ],
+   "forms": [
+    [
+     "IF A=0 THEN EXIT FI",
+     7
+    ],
+    [
+     "GO ERR",
+     2
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDT $1,B",
+    "AAT $2",
+    "EXR $3"
+   ],
+   "forms": [
+    [
+     "=$1+$2; *EXR ST",
+     7
+    ],
+    [
+     "=$1+$2;*EXR ST",
+     2
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "JAN $1"
+   ],
+   "forms": [
+    [
+     "IF A>=0 THEN",
+     5
+    ],
+    [
+     "IF A<0 GO $1",
+     2
+    ],
+    [
+     "IF A < 0 GO $1",
+     1
+    ],
+    [
+     "WHILE A>=0",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "BSET ONE $1 DT",
+    "BSET ONE $2 DD"
    ],
    "forms": [
     [
@@ -4840,601 +4397,596 @@
    "total": 9
   },
   {
-   "mac": [
-    "JMP ,0012",
-    ",0013=*"
+   "words": [
+    "STZ $1",
+    "STZ $2",
+    "STZ $3",
+    "STZ $4",
+    "STZ $5",
+    "STZ $6"
    ],
    "forms": [
     [
-     "OD",
-     7
-    ],
-    [
-     "T=:L:=CCTOADDR; *MOVPA",
-     1
-    ],
-    [
-     "MIN CNDX",
-     1
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "LDD I ($1"
-   ],
-   "forms": [
-    [
-     "AD:=$1",
-     9
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "$1=*;$2",
-    "$3=*;$2",
-    "$4=*;$2",
-    "$5=$1"
-   ],
-   "forms": [
-    [
-     "INTEGER POINTER LREG",
-     8
-    ],
-    [
-     "INTEGER BREG",
-     1
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "LDX ($1",
-    "STD ,X $2",
-    "STD ,X $3",
-    "STD ,X $4",
-    "STD ,X $5"
-   ],
-   "forms": [
-    [
-     "IF XREG.PBOPTION/\\60=0 THEN",
-     1
-    ],
-    [
-     "XREG.PBOPTION/\\217=:COPTION",
-     1
-    ],
-    [
-     "XREG.PBOPTION/\\417=:COPTION",
-     1
-    ],
-    [
-     "XREG.PBOPTION/\\1017=:COPTION",
-     1
-    ],
-    [
-     "XREG.PBOPTION/\\2017=:COPTION",
-     1
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "MIN ,B $1"
-   ],
-   "forms": [
-    [
-     "MIN $1",
-     6
-    ],
-    [
-     "MIN \"$1\"",
+     "*)FILL",
      3
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "STATX"
-   ],
-   "forms": [
+    ],
     [
-     "A:=$1; *STATX",
-     9
+     "RBUS",
+     2
+    ],
+    [
+     "INTEGER SAVX, $2, $3, $4, $5, $6",
+     1
+    ],
+    [
+     "INTEGER $1,$2,LREG,$4,$5,$6",
+     1
+    ],
+    [
+     "INTEGER TREG,AREG,LREG,BREG,QDF,PROW",
+     1
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    "$1=*",
+   "words": [
+    "LDT $1",
+    "SKP ST DA UEQ",
     "JMP I $2"
    ],
    "forms": [
     [
-     "$1: GO $2",
+     "IF A=EBPAD GO FAR MOSWX",
+     6
+    ],
+    [
+     "IF A=377 GO FAR MOSWX",
+     2
+    ],
+    [
+     "IF A = 347 GO 5SERVER",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "SAT $1",
+    "SKP ST DX UEQ",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "DO WHILE X><-1",
+     5
+    ],
+    [
+     "IF X><-1 THEN",
+     2
+    ],
+    [
+     "WHILE X><-1",
+     2
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "JPL $1",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "CALL $1; GO $2",
+     6
+    ],
+    [
+     "FI",
+     2
+    ],
+    [
+     "CALL MTGIDF; GO $2",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "LDX I $2",
+    "AAX $3",
+    "STZ $4"
+   ],
+   "forms": [
+    [
+     "=$3; X:=SWMSG; *AAX HSWPI; LDDTX",
+     1
+    ],
+    [
+     "=$3; X:=SWMSG; *AAX RETP4+1; LDATX",
+     1
+    ],
+    [
+     "=$3; X:=SWMSG; *AAX 5DP2; LDATX",
+     1
+    ],
+    [
+     "=$3; X:=N5MESSAGE; *AAX 500TU; LDDTX",
+     1
+    ],
+    [
+     "=$3; X:=CMSGA; *AAX 5MSFL; LDATX",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDT $1",
+    "SKP ST DA EQL",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF A=N5SWAP THEN",
+     1
+    ],
+    [
+     "IF A=CERN THEN",
+     1
+    ],
+    [
+     "IF A=N5STOPPED THEN",
+     1
+    ],
+    [
+     "IF A=CESCR THEN",
+     1
+    ],
+    [
+     "IF A=RESCF THEN",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDX $1",
+    "STD ,X",
+    "STD $2,X",
+    "STD $3,X",
+    "STD $4,X"
+   ],
+   "forms": [
+    [
+     "IF XREG.$2/\\60=0 THEN",
+     1
+    ],
+    [
+     "XREG.$2/\\217=:COPTION",
+     1
+    ],
+    [
+     "XREG.$2/\\417=:COPTION",
+     1
+    ],
+    [
+     "XREG.$2/\\1017=:COPTION",
+     1
+    ],
+    [
+     "XREG.$2/\\2017=:COPTION",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "AND $2",
+    "JAF $3"
+   ],
+   "forms": [
+    [
+     "0=:DECOSIZE",
+     1
+    ],
+    [
+     "0=:N5SIZE",
+     1
+    ],
+    [
+     "0=:ACTSSIZE",
+     1
+    ],
+    [
+     "0=:T5XQSIZE",
+     1
+    ],
+    [
+     "0=:F5XQSIZE",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "SAT $1",
+    "AAT $2",
+    "EXR $3"
+   ],
+   "forms": [
+    [
+     "=$1+$2; *EXR ST",
      9
     ]
    ],
    "total": 9
   },
   {
-   "mac": [
-    "SAT $1",
-    "AAT $2",
-    "EXR ST"
+   "words": [
+    "COPY SL DA",
+    "STA $1",
+    "STX $2"
    ],
    "forms": [
     [
-     "T:=X2DHD+XRRDR; *EXR ST",
-     3
-    ],
-    [
-     "T:=X2DHD+XRRTS; *EXR ST",
+     "=L=:\"$1\"; X=:$2",
      2
     ],
     [
-     "T:=X2DHD+XWTDR; *EXR ST",
+     "=L=:\"HOME\"; X=:$2",
+     2
+    ],
+    [
+     "=L=:LREG; X=:$2",
      1
     ],
     [
-     "T:=X2DHD+XRTTS; *EXR ST",
+     "=L=:\"HOME\"; X=:DAQ",
      1
     ],
     [
-     "T:=X2DHD+XRRSR; *EXR ST",
+     "=L=:\"$1\"; X=:SAVX",
      1
     ]
    ],
-   "total": 9
+   "total": 8
   },
   {
-   "mac": [
-    "SAX $1",
-    "JPL $2",
+   "words": [
+    "SAA $1",
+    "MCL PIE"
+   ],
+   "forms": [
+    [
+     "$1; *MCL PIE",
+     8
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDT $1,B",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "=$1; *IOXT",
+     2
+    ],
+    [
+     "=$1; * BBID@3 LDATX",
+     1
+    ],
+    [
+     "=$1; * XCFUN@3 LDATX",
+     1
+    ],
+    [
+     "=$1; * ADSTA@3 STATX",
+     1
+    ],
+    [
+     "=$1; * CRET@3 STATX",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "SAA $1",
+    "AAT $2",
+    "STZ $3"
+   ],
+   "forms": [
+    [
+     "=$1; T:=T+$2; * IOXT",
+     2
+    ],
+    [
+     "=$1; T+\"LCON5-UNLC5\"; *IOXT",
+     1
+    ],
+    [
+     "=$1; T+\"RETG5-LCON5\"; *IOXT",
+     1
+    ],
+    [
+     "=$1; T+\"$1-LMAR5\"; *IOXT",
+     1
+    ],
+    [
+     "=$1; T+\"LCON5-LSTA5\"; *IOXT",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "COPY DT"
+   ],
+   "forms": [
+    [
+     "=0",
+     8
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "BSET ZRO $2 DA",
+    "STA $1,X"
+   ],
+   "forms": [
+    [
+     "X.$1 BZERO 5WAIT=:X.$1",
+     5
+    ],
+    [
+     "X.$1 BZERO 4SALP=:X.$1",
+     1
+    ],
+    [
+     "X.$1 BZERO SLICE=:X.$1",
+     1
+    ],
+    [
+     "X.$1 BZERO 5PINFL=:X.$1",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "BSKP ZRO $2 DA",
     "JMP $3"
    ],
    "forms": [
     [
-     "X:=$1; CALL $2; GO $3",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "BSKP ONE DA $1",
-    "JMP ,0003"
-   ],
-   "forms": [
-    [
-     "IF A BIT 5TERM THEN",
-     1
-    ],
-    [
-     "IF A BIT 17 THEN",
-     1
-    ],
-    [
-     "IF A BIT CRCER THEN",
-     1
-    ],
-    [
-     "IF A BIT POWDET THEN",
-     1
-    ],
-    [
-     "IF A BIT 5ILOCK THEN",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "$1=*",
-    "BSET ZRO SSK"
-   ],
-   "forms": [
-    [
-     "$1: K:=\"0\"",
-     6
-    ],
-    [
-     "FLLS: T:=L=:LREG; X=:XREG",
-     1
-    ],
-    [
-     "$1:K:=\"0\"",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL $1",
-    ")KILL ,0001"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "$1=$2",
-    "$3=$4",
-    "$5=$6",
-    "$7=$8",
-    "$9=$10",
-    "$11=$12"
-   ],
-   "forms": [
-    [
-     "SYMBOL $1=$2, $3=$4, $5=$6, $7=$8, $9=$10, $11=$12",
-     6
-    ],
-    [
-     "INTEGER $1,$3,$5,$7,$9,$11",
-     2
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    ")FILL",
-    ")KILL $1 $2",
-    ")KILL ,0001"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "AND ($1"
-   ],
-   "forms": [
-    [
-     "A/\\$1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "AAX $1; $2; AAX -$1"
-   ],
-   "forms": [
-    [
-     "*AAX $1; $2; AAX -$1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "STZ ,X $1",
-    "STZ ,X $2"
-   ],
-   "forms": [
-    [
-     "0=:X.$1=:X.$2",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "LDD $1"
-   ],
-   "forms": [
-    [
-     "AD:=$1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "$1=*",
-    "LDT ,B $2",
-    "AAT $3",
-    "IOXT"
-   ],
-   "forms": [
-    [
-     "$1: T:=$2+DDW; *IOXT",
+     "IF $1 NBIT 4 THEN",
      2
     ],
     [
-     "$1: T:=$2+DST; *IOXT",
+     "IF $1 NBIT 5CTRLO THEN",
      2
     ],
     [
-     "$1: T:=$2+$3; *IOXT",
-     2
-    ],
-    [
-     "$1: T:=$2+RSR; *IOXT",
+     "IF $1 NBIT $2 THEN",
      1
     ],
     [
-     "$1:T:=$2+DDW; *IOXT",
+     "IF $1 NBIT 5IESC THEN",
      1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "JMP ,0021",
-    ",0020=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    ",0045=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "PREVI@3 $1"
-   ],
-   "forms": [
-    [
-     "*PREVI@3 $1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "COPY SD DA"
-   ],
-   "forms": [
-    [
-     "A:=D",
-     7
     ],
     [
-     "FI; *1BANK",
+     "IF $1 BIT 5XOFF GO $3",
      1
     ]
    ],
    "total": 8
   },
   {
-   "mac": [
-    "LOGPA@3 $1"
+   "words": [
+    "WAIT"
    ],
    "forms": [
     [
-     "*LOGPA@3 $1",
+     "*WAIT",
      8
     ]
    ],
    "total": 8
   },
   {
-   "mac": [
-    "STZ I $1"
-   ],
-   "forms": [
-    [
-     "0=:$1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "ILDAC $1"
-   ],
-   "forms": [
-    [
-     "*ILDAC $1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "COPY DT SA"
-   ],
-   "forms": [
-    [
-     "A=:T",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "JMP ,0011",
-    ",0007=*"
-   ],
-   "forms": [
-    [
-     "ELSE",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
+   "words": [
     "LDA $1",
-    "COPY DB SA",
-    "JMP I $2"
+    "STA $2,X"
    ],
    "forms": [
     [
-     "$1=:B; GO $2",
+     "\"N5PIT+ADPIT+ALEVB+ERNG2\"=:X.$2",
+     2
+    ],
+    [
+     "\"SRETRA\"=:X.$2",
+     1
+    ],
+    [
+     "\"BDTMV\"=:X.\"$2\"",
+     1
+    ],
+    [
+     "\"BDTMU\"=:X.\"$2\"",
+     1
+    ],
+    [
+     "\"RTBAK\"=:X.$2",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "BSET ONE $2 DA",
+    "STA I $1"
+   ],
+   "forms": [
+    [
+     "NCROK BONE 8SCLR=:NCROK",
+     2
+    ],
+    [
+     "DHFLG BONE $2=:DHFLG",
+     1
+    ],
+    [
+     "DHFLG BONE 4DISC=:DHFLG",
+     1
+    ],
+    [
+     "NCROK BONE 8SDIA=:NCROK",
+     1
+    ],
+    [
+     "FLBGTERM BONE \"$2\"=:FLBGTERM",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "STX I $1"
+   ],
+   "forms": [
+    [
+     "X=:DMDAQ",
+     1
+    ],
+    [
+     "X=:DMWCP",
+     1
+    ],
+    [
+     "X=:CMSGA",
+     1
+    ],
+    [
+     "X=:DDFADDR",
+     1
+    ],
+    [
+     "A=:\"OPD37\".CURBU",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDX I $1",
+    "LDT I $2",
+    "AAX $3",
+    "STZ $4"
+   ],
+   "forms": [
+    [
+     "=SWMSG; T:=$3; *AAX HSWPI; LDDTX",
+     2
+    ],
+    [
+     "=5MMESSAGE; T:=$3; *AAX SWRST; LDATX",
+     1
+    ],
+    [
+     "=5MMESSAGE; T:=$3; *AAX XADPR; LDXTX",
+     1
+    ],
+    [
+     "=SWMSG; T:=5MBBANK; *AAX $3; LDDTX",
+     1
+    ],
+    [
+     "=CMSGA; T:=$3; *AAX 5MDIS; LDATX",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "LDX $2",
+    "LDX $3,X",
+    "AAX $4",
+    "STZ $5"
+   ],
+   "forms": [
+    [
+     "=5MBBANK; X:=\"N500DF\".$3; *AAX X5SWO; LDDTX",
+     6
+    ],
+    [
+     "=$4; X:=\"N500DF\".$3; *AAX X5MXF; LDATX",
+     2
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDT $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "=\"MTFLAG\"; CALL XGTDFADDR",
      4
     ],
     [
-     "A:=$1=:B; GO $2",
-     3
+     "=\"XDFOPP\"; CALL XGTDFADDR",
+     1
     ],
     [
-     "$1=:B ; GO $2",
+     "A BONE 5ESCON; T:=\"FLAGB\"; CALL XSTDFADDR",
+     1
+    ],
+    [
+     "=\"FLAGB\"; CALL XGTDFADDR",
+     1
+    ],
+    [
+     "=\"MTFLAG\"; CALL XSTDFADDR",
      1
     ]
    ],
    "total": 8
   },
   {
-   "mac": [
-    "LDX I ($1",
-    "AAX $2; $3"
-   ],
-   "forms": [
-    [
-     "X:=$1; *AAX $2; $3",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    ",0034=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "LDT I ($1",
-    "LINK@3 $2"
-   ],
-   "forms": [
-    [
-     "T:=$1; *LINK@3 $2",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "\"8N500 $1"
-   ],
-   "forms": [
-    [
-     "*\"8N500 $1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "LDT I ($1",
-    "LDX I ($2",
-    "AAX $3; $4"
-   ],
-   "forms": [
-    [
-     "T:=$1; X:=$2; *AAX $3; $4",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "LDT I ($1",
-    "LDX ($2",
-    "LDX ,X $3",
-    "AAX $4; $5"
-   ],
-   "forms": [
-    [
-     "T:=$1; X:=\"$2\".$3; *AAX $4; $5",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "$1=*",
-    "MIN $2"
-   ],
-   "forms": [
-    [
-     "OUT: *2BANK",
-     5
-    ],
-    [
-     "L1: TAD:=TADREG; X:=XREG",
-     1
-    ],
-    [
-     "OUT: X:=XREG; TAD:=TADREG",
-     1
-    ],
-    [
-     "$1: MIN \"$2\"",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
+   "words": [
     "SAA $1",
-    "COPY DD SA",
-    "STA I ($2",
-    "LDA ($3",
-    "STA I ($4"
+    "COPY SA DD",
+    "STA I $2",
+    "LDA $3",
+    "STA I $4"
    ],
    "forms": [
     [
@@ -5445,10 +4997,10 @@
    "total": 8
   },
   {
-   "mac": [
+   "words": [
     "LDX $1",
-    "LDA ,X $2",
-    "AND ($3",
+    "LDA $2,X",
+    "AND $3",
     "STA $4"
    ],
    "forms": [
@@ -5460,65 +5012,55 @@
    "total": 8
   },
   {
-   "mac": [
-    "RADD DD AD1",
-    "COPY SA DA ADC",
-    "STDTX $1"
-   ],
-   "forms": [
-    [
-     "D+1; A:=A+C; *STDTX $1",
-     8
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "mac": [
-    "MIN I ($1",
+   "words": [
+    "MIN I $1",
     "RADD DP"
    ],
    "forms": [
     [
-     "MIN $1; P+0",
-     8
+     "MIN X2DPC; P+0",
+     4
+    ],
+    [
+     "MIN X2DBC; P+0",
+     4
     ]
    ],
    "total": 8
   },
   {
-   "mac": [
-    ")FILL",
-    "$1=$2",
-    "$3=$4"
+   "words": [
+    "LDA $1",
+    "COPY SA DD",
+    "JPL I $2"
    ],
    "forms": [
     [
-     "SUBR WT11; RBUS; DISP $2; INTEGER POINTER $1; PSID; DISP $4; INTEGER POINTER $3; PSID",
-     2
+     "\"ARPIT\"=:D; CALL DALTON",
+     3
     ],
     [
-     "SUBR 5RETU; RBUS; DISP $2; INTEGER POINTER $1; PSID; DISP $4; INTEGER POINTER $3; PSID",
+     "\"A5PIT\"=:D; CALL DALTON",
      1
     ],
     [
-     "SUBR STUPR; RBUS; DISP $2; INTEGER POINTER $1; PSID; DISP $4; INTEGER POINTER $3; PSID",
+     "\"PMO61\"; *MON 61; JMP *+1",
      1
     ],
     [
-     "SUBR TDBGE; RBUS; DISP $2; INTEGER POINTER $1; PSID; DISP $4; INTEGER POINTER $3; PSID",
+     "=\"ABASSW\"; X.DS0; CALL ALTOFF; CALL M1MEXY",
      1
     ],
     [
-     "SUBR TDBPU; RBUS; DISP $2; INTEGER POINTER $1; PSID; DISP $4; INTEGER POINTER $3; PSID",
+     "$1=:D; CALL DALTON",
      1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "COPY DB SA"
+   "words": [
+    "COPY SA DB"
    ],
    "forms": [
     [
@@ -5529,198 +5071,920 @@
    "total": 7
   },
   {
-   "mac": [
-    ")FILL",
-    ")KILL $1 $2",
-    ")KILL ,0001 ,0002 ,0003 ,0004"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     7
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "SUB ($1",
-    "COPY DD SA",
+   "words": [
+    "SUB $1",
+    "COPY SA DD",
     "COPY DA",
     "SAT $2",
-    "RDIV ST"
+    "RDIV $3"
    ],
    "forms": [
     [
-     "A-RTSTART=:D:=0; T:=5RTSIZE; *RDIV ST",
-     3
+     "A-RTSTART=:D:=0; T:=$2; *RDIV ST",
+     2
     ],
     [
-     "A-\"$1\"=:D:=0; T:=5RTSIZE; *RDIV ST",
-     2
+     "A-\"9FBPR\"=:D:=0; T:=$2; *RDIV ST",
+     1
+    ],
+    [
+     "A-\"2THSS\"=:D:=0; T:=$2; *RDIV ST",
+     1
+    ],
+    [
+     "A-\"DMCLT\"=:D:=0; T:=\"$2\"; *RDIV ST",
+     1
     ],
     [
      "IF D><0 THEN EILPARS; GO XLREG FI",
      1
-    ],
-    [
-     "IF D=0 THEN L+1 FI",
-     1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    ")FILL",
-    ")KILL ,0001 ,0002 ,0003 ,0004"
+   "words": [
+    "LDX I $1",
+    "STA $2,X",
+    "TRR PCR",
+    "ION"
    ],
    "forms": [
     [
-     "RBUS",
+     "A=:CURPROG.$2; *TRR PCR; ION",
      7
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "$1=*",
-    "BSET ONE SSK",
+   "words": [
+    "AND $1"
+   ],
+   "forms": [
+    [
+     "A/\\177",
+     6
+    ],
+    [
+     "A/\\177400",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDD $1,X"
+   ],
+   "forms": [
+    [
+     "=X.$1",
+     6
+    ],
+    [
+     "X.$1",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "BSKP ZRO $1",
     "JMP $2"
    ],
    "forms": [
     [
-     "$1: K:=1; GO $2",
+     "IF K GO $2",
+     3
+    ],
+    [
+     "IF K NBIT THEN",
+     2
+    ],
+    [
+     "IF Z GO OUTSIDE",
+     1
+    ],
+    [
+     "WHILE A NBIT 7",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "BSET ONE $2 DA",
+    "STA $1,X"
+   ],
+   "forms": [
+    [
+     "X.$1 BONE SSEEK =:X.$1",
+     2
+    ],
+    [
+     "X.$1 BONE 2DILBFULL=:X.$1",
+     1
+    ],
+    [
+     "X.$1 BONE 1DILBFULL=:X.$1",
+     1
+    ],
+    [
+     "X.$1 BONE 4SINI=:X.$1",
+     1
+    ],
+    [
+     "X.$1 BONE 4SMSL=:X.$1",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "SAA $1",
+    "STA $2,B",
+    "JPL I $3"
+   ],
+   "forms": [
+    [
+     "$1=:$2; CALL LOWACT500",
+     2
+    ],
+    [
+     "$1=:$2; CALL RTACT",
+     1
+    ],
+    [
+     "$1=:$2; CALL SRRES",
+     1
+    ],
+    [
+     "$1=:$2; CALL X2121",
+     1
+    ],
+    [
+     "$1=:$2; CALL STORE",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "COPY SL DA",
+    "STA $1,B"
+   ],
+   "forms": [
+    [
+     "=L=:\"$1\"",
+     6
+    ],
+    [
+     "=L=:\"HOME\"",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDT $1,B",
+    "AAT $2",
+    "STZ $3"
+   ],
+   "forms": [
+    [
+     "=$1+$2; *IOXT",
+     6
+    ],
+    [
+     "=$1+\"$2\"; *IOXT",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "JAF $2"
+   ],
+   "forms": [
+    [
+     "IF X.$1=0 THEN",
      5
     ],
     [
-     "CHTR5P: K:=\"0\"",
+     "IF X.$1 >< 0 GO $2",
      1
     ],
     [
-     "$1:K:=\"1\"; GO $2",
+     "IF X.$1 = 0 THEN",
      1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "LDX I ($1",
-    "STA ,X $2",
-    "TRR PCR; ION"
+   "words": [
+    "LDX I $1",
+    "JXZ $2"
    ],
    "forms": [
     [
-     "A=:$1.$2; *TRR PCR; ION",
+     "IF X:=SCFQP><0 THEN",
+     1
+    ],
+    [
+     "IF X:=SEGMC >< 0 THEN",
+     1
+    ],
+    [
+     "IF X:=DMDWQ><0 THEN",
+     1
+    ],
+    [
+     "IF X:=DCBX >< 0 THEN",
+     1
+    ],
+    [
+     "IF X:=5DVBFREE><0 THEN",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "SAA $1",
+    "SKP SD DA EQL",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF $1=D THEN",
      7
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "STATX"
+   "words": [
+    "JAF $1",
+    "JPL I $2"
    ],
    "forms": [
     [
-     "*2BANK",
-     4
-    ],
-    [
-     "*STATX",
+     "IF A = 0 THEN CALL ERRFATAL FI",
      3
+    ],
+    [
+     "IF A><0 GO $1; CALL GDENS",
+     1
+    ],
+    [
+     "IF A=0 THEN CALL ERRFATAL FI",
+     1
+    ],
+    [
+     "IF A=0 THEN CALL OUTSEGLINK FI",
+     1
+    ],
+    [
+     "IF A=0 THEN CALL INSEGLINK FI",
+     1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    ")FILL",
-    ")KILL $1 $2",
-    ")KILL ,0001 ,0002"
+   "words": [
+    "LDT $1,B",
+    "BSKP ONE $2 DT",
+    "JMP $3"
    ],
    "forms": [
     [
-     "RBUS",
-     7
+     "IF T:=$1 BIT 9SSPC THEN",
+     2
+    ],
+    [
+     "IF T:=$1 BIT 9SROS THEN",
+     1
+    ],
+    [
+     "IF T:=$1 BIT 9SWRD THEN",
+     1
+    ],
+    [
+     "IF T:=$1 BIT 4SSTA THEN",
+     1
+    ],
+    [
+     "IF T:=$1 BIT 6DADR THEN",
+     1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "JMP ,0006",
-    ",0007=*"
+   "words": [
+    "COPY SB DA",
+    "STA $1"
+   ],
+   "forms": [
+    [
+     "=B=:$1",
+     2
+    ],
+    [
+     "=B=:PIDF",
+     2
+    ],
+    [
+     "=B=:CC5CPU",
+     1
+    ],
+    [
+     "\"S5CPUDF\"=:B",
+     1
+    ],
+    [
+     "=B=:BREG",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "STT $1"
+   ],
+   "forms": [
+    [
+     "T=:$1",
+     3
+    ],
+    [
+     "CALL SINALTPIT",
+     2
+    ],
+    [
+     "OD",
+     1
+    ],
+    [
+     "0=:CNDX",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "COPY SD DA"
+   ],
+   "forms": [
+    [
+     "=D",
+     3
+    ],
+    [
+     "D=:A",
+     2
+    ],
+    [
+     "FI; A:=D",
+     1
+    ],
+    [
+     "FI; *1BANK",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "SKP ST DX EQL",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF X=CURPROG THEN",
+     3
+    ],
+    [
+     "IF X=BSEGLINK THEN",
+     1
+    ],
+    [
+     "IF X=RTREF THEN",
+     1
+    ],
+    [
+     "IF X=HIMESS THEN",
+     1
+    ],
+    [
+     "IF X=SWMSG THEN",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "COPY SX DB"
+   ],
+   "forms": [
+    [
+     "X=:B",
+     6
+    ],
+    [
+     "=X",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "AAX $1",
+    "JMP $2"
    ],
    "forms": [
     [
      "OD",
-     6
+     7
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "SAX $1"
+   ],
+   "forms": [
+    [
+     "=$1",
+     3
     ],
     [
-     "OD;",
+     "=-1",
+     2
+    ],
+    [
+     "FOR X:=-20 DO",
+     1
+    ],
+    [
+     "X := $1",
      1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "SAT $1",
-    "JMP I ($2"
+   "words": [
+    "LDX $1,B",
+    "JPL I $2"
    ],
    "forms": [
     [
-     "T:=0KICK500; GO $2",
+     "=$1; CALL WDATA",
+     2
+    ],
+    [
+     "=$1;CALL WDATA",
      1
     ],
     [
-     "T:=0TER500; GO $2",
+     "=$1; CALL S5ESCF",
      1
     ],
     [
-     "T:=0ACTRDY; GO $2",
+     "=$1; CALL RN5STATUS",
      1
     ],
     [
-     "T:=0IBMOVE; GO $2",
-     1
-    ],
-    [
-     "T:=ILAOP; GO FAR $2",
+     "=$1; CALL R2USR",
      1
     ]
    ],
    "total": 7
   },
   {
-   "mac": [
-    "JPL I ($1",
-    "JMP I $2"
+   "words": [
+    "LDX $1,X"
    ],
    "forms": [
     [
-     "CALL $1; GO $2",
-     5
+     "=X.$1",
+     7
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "LDX $2",
+    "AAX $3",
+    "STZ $4"
+   ],
+   "forms": [
+    [
+     "=$3; X:=$2; *AAX 5PHYB; LDDTX",
+     1
     ],
     [
-     "CALL FAR $1; GO $2",
+     "=$3; X:=N5ME;* AAX XADPR; LDXTX",
+     1
+    ],
+    [
+     "=$3; X:=XREG; *AAX 5PRIO; LDATX",
+     1
+    ],
+    [
+     "=5MBBANK; X:=$2; *AAX MCNO; LDATX",
+     1
+    ],
+    [
+     "=5MBBANK; X:=$2; *AAX $3; STDTX",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDA $1",
+    "SUB $2"
+   ],
+   "forms": [
+    [
+     "@ICR;",
+     7
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JMP $2",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "CALL $1; GO $2; GO $3",
+     2
+    ],
+    [
+     "CALL MBDQU; GO ELOOP; GO $3",
+     1
+    ],
+    [
+     "CALL FSEMA; GO $2; GO $3",
+     1
+    ],
+    [
+     "CALL MBDQU; GO $2; GO $3",
+     1
+    ],
+    [
+     "CALL BDCH500; GO $2; GO $3",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JMP I $2",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "CALL BDTMOD; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BDTTYP; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BD8MOD; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BDDESC; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BDDUMM; GO FAERR; GO $3",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDT I $1,X",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "=X2A00(X); *2BANK",
+     1
+    ],
+    [
+     "=X2A02(X); *2BANK",
+     1
+    ],
+    [
+     "=X2A05(X); *2BANK",
+     1
+    ],
+    [
+     "=X2A10(X); *2BANK",
+     1
+    ],
+    [
+     "=X2A11(X); *2BANK",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "BSET"
+   ],
+   "forms": [
+    [
+     "X2D00; *1BANK",
+     1
+    ],
+    [
+     "X2D02; *1BANK",
+     1
+    ],
+    [
+     "X2D10; *1BANK",
+     1
+    ],
+    [
+     "X2D11; *1BANK",
+     1
+    ],
+    [
+     "X2D12; *1BANK",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "STA I $1,X",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "A=:X2A00(X); *2BANK",
+     1
+    ],
+    [
+     "A=:X2A02(X); *2BANK",
+     1
+    ],
+    [
+     "A=:X2A05(X); *2BANK",
+     1
+    ],
+    [
+     "A=:X2A10(X); *2BANK",
+     1
+    ],
+    [
+     "A=:X2A11(X); *2BANK",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "BSKP ZRO $1 DA",
+    "BSET BCM $2 DA"
+   ],
+   "forms": [
+    [
+     "*BSKP ZRO $1 DA; BSET BCM $2 DA",
+     7
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDX $1",
+    "LDT I $2",
+    "STZ $3"
+   ],
+   "forms": [
+    [
+     "=$1; T:=SEGTBANK; *BPAGL@3 LDATX",
+     2
+    ],
+    [
+     "=$1; T:=SEGTBANK; *FLAG@3 LDATX",
+     1
+    ],
+    [
+     "=$1; T:=SEGTBANK; *BPAGL@3 LDXTX",
+     1
+    ],
+    [
+     "=$1; T:=CORMBANK; *PROTE@3 STATX",
+     1
+    ],
+    [
+     "=CFXCTADDR; T:=MBFXCTAB; *LDATX",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JPL I $2",
+    "JPL I $3"
+   ],
+   "forms": [
+    [
+     "CALL X21SH; CALL X2SSS; CALL X2114",
+     2
+    ],
+    [
+     "CALL FREXQU; CALL TOWQU; CALL ANTIJAMMER",
+     1
+    ],
+    [
+     "CALL MRLCLFIE; CALL FRWQU; CALL TOEXQU",
+     1
+    ],
+    [
+     "CALL X2121; CALL X211; CALL X2114",
+     1
+    ],
+    [
+     "CALL X2118; CALL X211; CALL X2114",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "BSET ONE $1",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "=1; GO $2",
+     4
+    ],
+    [
+     "=\"0\"",
+     1
+    ],
+    [
+     "=\"1\"; GO FELLS",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "STF $1",
+    "COPY SL DA",
+    "STA $2"
+   ],
+   "forms": [
+    [
+     "TAD=:$1; A:=L=:\"$2\"",
+     2
+    ],
+    [
+     "*1BANK",
+     2
+    ],
+    [
+     "CALL CH5OK; GO ERR",
      2
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "BSET ONE DA $1",
-    "STATX"
+   "words": [
+    "ION",
+    "EXIT"
+   ],
+   "forms": [
+    [
+     "*ION; EXIT",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDA $1",
+    "IOF"
+   ],
+   "forms": [
+    [
+     "\"NSPIT+ADPIT+ALEVB+ERNG2\"; *IOF",
+     5
+    ],
+    [
+     "=NNPCR; *IOF",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "COPY AD1 SL DA",
+    "STA $1"
+   ],
+   "forms": [
+    [
+     "=L+1=:\"RETAD\"",
+     4
+    ],
+    [
+     "=L+1=:\"LREG\"",
+     2
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDA $1",
+    "STA I $2"
+   ],
+   "forms": [
+    [
+     "\"STACK\"=:CSTCK",
+     1
+    ],
+    [
+     "MBDCN=:SECNO",
+     1
+    ],
+    [
+     "NOVALMB=:SECNO",
+     1
+    ],
+    [
+     "ILDWD=:SECNO",
+     1
+    ],
+    [
+     "100000=:NCROK",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "BSET ONE $1 DA",
+    "STZ $2"
    ],
    "forms": [
     [
      "A BONE 55REP; *STATX",
-     4
+     3
     ],
     [
      "A BONE 52ESCSET; *STATX",
@@ -5731,210 +5995,364 @@
      1
     ],
     [
-     "A BONE 5ITMQUEUE; *STATX",
+     "A BONE ZBPFR; * STATX $1",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "$1=*;$2;$2;$2"
+   "words": [
+    "MIN $1",
+    "JMP I $1"
    ],
    "forms": [
     [
-     "TRIPLE $1",
+     "MIN \"$1\"; GO $1",
+     3
+    ],
+    [
+     "RBUS",
+     2
+    ],
+    [
+     "MIN \"LREG\"; GO LREG",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "JAZ $2",
+    "JPL I $3"
+   ],
+   "forms": [
+    [
+     "IF $1><0 THEN CALL RTACT FI",
+     4
+    ],
+    [
+     "IF $1 >< 0 THEN CALL ERRFATAL; FI",
+     1
+    ],
+    [
+     "IF $1 >< 0 THEN CALL ERRFATAL FI",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "SAT $2",
+    "SKP ST DA EQL",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF $1=$2 THEN",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDX $1,X",
+    "JXZ $2"
+   ],
+   "forms": [
+    [
+     "WHILE X:=X.$1><0",
      5
     ],
     [
-     "P04R2: TAD=:$1",
-     1
-    ],
-    [
-     "CHRTADDR: TAD=:$1",
+     "IF X:=X.$1=0 GO $2",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDA ,X $1",
-    "STA ,X $2"
-   ],
-   "forms": [
-    [
-     "X.$1=:X.$2",
-     6
-    ],
-    [
-     "X.$1 =: X.$2",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "SWAP SD DX"
-   ],
-   "forms": [
-    [
-     "X:=:D",
-     7
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    ",0055=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     6
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
+   "words": [
     "SAA $1",
-    "STA ,B $2",
-    "JPL I ($3"
+    "LDT $2",
+    "SWAP SX DT",
+    "EXIT"
    ],
    "forms": [
     [
-     "LTTMR=:$2; CALL $3",
+     "\"$1\"; T:=$2:=:X; EXIT",
+     2
+    ],
+    [
+     "\"$1\"; T:=SAVX:=:X; EXIT",
+     2
+    ],
+    [
+     "\"-1\"; T:=$2:=:X; EXIT",
+     1
+    ],
+    [
+     "\"-1\"; T:=SAVX:=:X; EXIT",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDX ,X"
+   ],
+   "forms": [
+    [
+     "=X.ULINK",
      3
     ],
     [
-     "$1=:$2; CALL $3",
-     2
-    ],
-    [
-     "X21T6=:$2; CALL $3",
+     "FI FI; X:=X.ULINK",
      1
     ],
     [
-     "X21T4=:$2; CALL $3",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "$1=$2",
-    "$3=$4",
-    "$5=$6"
-   ],
-   "forms": [
-    [
-     "SYMBOL $1=$2, $3=$4, $5=$6",
-     2
-    ],
-    [
-     "DOUBLE $1=$2, $3=$4, $5=$6",
+     "*IOF",
      1
     ],
     [
-     "SYMBOL $1=6250,$3=1600,$5=800",
-     1
-    ],
-    [
-     "INTEGER $1,$3,$5",
-     1
-    ],
-    [
-     "DISP $2; TRIPLE $1,$3,$5; PSID",
+     "=X.TDRADDR",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "JMP ,0024",
-    ",0023=*"
+   "words": [
+    "LDD $1"
    ],
    "forms": [
+    [
+     "=SECC",
+     1
+    ],
+    [
+     "=SAVAD",
+     1
+    ],
+    [
+     "=$1",
+     1
+    ],
+    [
+     "=IPAR1",
+     1
+    ],
+    [
+     "=DBUA",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "STZ $1,X",
+    "STZ $2,X"
+   ],
+   "forms": [
+    [
+     "0=:X.$1=:X.$2",
+     4
+    ],
+    [
+     "0=:X.$1=:X.SCSSS",
+     1
+    ],
+    [
+     "RBUS",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "BSKP ZRO $1 DT",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF T NBIT 9DDIS THEN",
+     3
+    ],
+    [
+     "IF T NBIT 9SRUA THEN",
+     1
+    ],
+    [
+     "IF T NBIT $1 THEN",
+     1
+    ],
+    [
+     "IF T NBIT BCSLPFAIL THEN",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "BSET ONE $1 DL"
+   ],
+   "forms": [
+    [
+     "L BONE 4",
+     2
+    ],
+    [
+     "L BONE 7",
+     1
+    ],
+    [
+     "L BONE 11",
+     1
+    ],
+    [
+     "L BONE 10",
+     1
+    ],
+    [
+     "L BONE 12",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "STF $1"
+   ],
+   "forms": [
+    [
+     "TAD=:$1",
+     1
+    ],
+    [
+     "IF MX5PROC=0 GO ERR",
+     1
+    ],
+    [
+     "\"F1SGS\"=:CSGAD; \"DA1SG\"=:CSGNU",
+     1
+    ],
+    [
+     "IF A>>=RTSTART AND A<<RTEND THEN",
+     1
+    ],
+    [
+     "TAD=:TADREG",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDF $1"
+   ],
+   "forms": [
+    [
+     "=$1",
+     2
+    ],
+    [
+     "GO LREG",
+     2
+    ],
+    [
+     "EXITA",
+     1
+    ],
+    [
+     "=TADREG",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "JMP $1",
+    "LDA $2"
+   ],
+   "forms": [
+    [
+     "ELSE \"S13ERR\";FI",
+     1
+    ],
+    [
+     "ELSE N5IERR",
+     1
+    ],
+    [
+     "ELSE EPWDOWN FI FI",
+     1
+    ],
     [
      "ELSE",
-     7
+     1
+    ],
+    [
+     "EXITA",
+     1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    ",0043=*"
+   "words": [
+    "JMP $1",
+    "STZ $2"
    ],
    "forms": [
     [
-     "FI",
+     "*XLX02, JMP * 2; 0",
+     1
+    ],
+    [
+     "*XLX03, JMP * 2; 0",
+     1
+    ],
+    [
+     "*XLX04, JMP * 2; 0",
+     1
+    ],
+    [
+     "*XLX05, JMP * 2; 0",
+     1
+    ],
+    [
+     "GO $1; *)FILL",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "RADD AD1 DD"
+   ],
+   "forms": [
+    [
+     "D+1",
      6
-    ],
-    [
-     "DO",
-     1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "COPY SB DA",
-    "STA $1"
-   ],
-   "forms": [
-    [
-     "A:=B=:$1",
-     6
-    ],
-    [
-     "\"S5CPUDF\"=:B",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "BSKP ZRO DA $1",
-    "JMP ,0003"
-   ],
-   "forms": [
-    [
-     "WHILE A NBIT 5PGU",
-     3
-    ],
-    [
-     "IF A NBIT $1 THEN",
-     1
-    ],
-    [
-     "IF A NBIT 5RDEVICE THEN",
-     1
-    ],
-    [
-     "IF A NBIT X21C3 THEN",
-     1
-    ],
-    [
-     "IF A NBIT 5FIX THEN",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
+   "words": [
     "LDA $1",
     "AAA $2",
     "STA $1"
@@ -5942,10 +6360,6 @@
    "forms": [
     [
      "\"$1\"+$2=:\"$1\"",
-     2
-    ],
-    [
-     "$1 + $2 =: $1",
      2
     ],
     [
@@ -5957,399 +6371,1465 @@
      1
     ],
     [
-     "$1+$2=:$1",
+     "$1 + $2 =: $1",
+     1
+    ],
+    [
+     "DPAG + $2 =: DPAG",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "JMP ,0006",
-    ",0005=*"
+   "words": [
+    "STX $1",
+    "COPY SL DX",
+    "STX $2"
    ],
    "forms": [
     [
-     "ELSE",
+     "X=:XREG:=L=:\"LREG\"",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "COPY DD"
+   ],
+   "forms": [
+    [
+     "=0",
      3
     ],
     [
-     "3=:ACTSSIZE",
-     1
+     "0=:D",
+     2
     ],
     [
-     "3=:F5XQSIZE",
-     1
-    ],
-    [
-     "3=:ACTSIZE",
-     1
-    ],
-    [
-     "3=:SWPDSIZE",
+     "DO WHILE X.COPTBSIZE><-1; D+A; X-SIZBOPTSIZE; OD",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "JPL I ($1",
-    "JMP I ($2",
-    "JMP $3"
+   "words": [
+    "LDA $1",
+    "SUB $2",
+    "COPY SA DD",
+    "COPY DA",
+    "SAT $3",
+    "RDIV $4"
    ],
    "forms": [
     [
-     "CALL $1; GO $2; GO $3",
-     6
-    ],
-    [
-     "CALL FAR $1; GO FAR $2; GO $3",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    ",0037=*"
-   ],
-   "forms": [
-    [
-     "FI",
-     6
-    ],
-    [
-     "DO",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "LDA ,X $1",
-    "STA I ($2"
-   ],
-   "forms": [
-    [
-     "X.$1=:$2",
+     "*1BANK",
      4
+    ],
+    [
+     "=CCBBPROC-RTSTART=:D:=0; T:=$3; *RDIV ST",
+     1
+    ],
+    [
+     "A*40+1; X:=1",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "AAA $1",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "A-1; *STATX XTDPR",
+     2
+    ],
+    [
+     "A-1;*IRW ALEVB DP",
+     1
+    ],
+    [
+     "A-1; *IRW ALEVB DP",
+     1
+    ],
+    [
+     "A+$1; *STATX",
+     1
+    ],
+    [
+     "A-1; * DPREG@3 STATX",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "BSET ZRO $1 DA",
+    "STA $2,B"
+   ],
+   "forms": [
+    [
+     "A BZERO 6DICL=:$2",
+     1
+    ],
+    [
+     "A BZERO 5REWA=:$2",
+     1
+    ],
+    [
+     "A BZERO LV2ACT=:$2",
+     1
+    ],
+    [
+     "A BZERO 55BRKPRIOR=:$2",
+     1
+    ],
+    [
+     "A BZERO LV1ACT=:$2",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "STA I $2"
+   ],
+   "forms": [
+    [
+     "X.$1=:9FLP3",
+     1
+    ],
+    [
+     "X.$1=:9FLP4",
+     1
+    ],
+    [
+     "X.$1=:M344FLAGB",
+     1
     ],
     [
      "X.S6=:1FPRG",
      1
     ],
     [
-     "A:=0",
-     1
-    ],
-    [
-     "A:=2",
+     "=0",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDA I ($1",
-    "BSET ONE DA $2",
-    "STA I ($1"
-   ],
-   "forms": [
-    [
-     "$1 BONE 8SCLR=:$1",
-     2
-    ],
-    [
-     "$1 BONE 4DISC=:$1",
-     1
-    ],
-    [
-     "$1 BONE 8SDIA=:$1",
-     1
-    ],
-    [
-     "$1 BONE \"$2\"=:$1",
-     1
-    ],
-    [
-     "$1 BONE 1=:$1",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
+   "words": [
     "COPY SB DX",
     "AAX $1"
    ],
    "forms": [
     [
-     "X:=B; *AAX $1",
+     "=B; *AAX QPFSW",
+     2
+    ],
+    [
+     "=B; *AAX QPFRH",
+     2
+    ],
+    [
+     "=B; * AAX DIBRE",
+     1
+    ],
+    [
+     "=B+$1",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "SAT $1",
+    "SKP ST DA EQL",
+    "JMP $2",
+    "MIN $3,B"
+   ],
+   "forms": [
+    [
+     "IF A=$1 THEN MIN $3 FI",
      4
     ],
     [
-     "X:=B; * AAX $1",
-     2
-    ],
-    [
-     "X:=B+OFSET",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "$1=*;$2;$2"
-   ],
-   "forms": [
-    [
-     "DOUBLE $1",
-     7
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "SAA $1",
-    "EXR ST"
-   ],
-   "forms": [
-    [
-     "A:=$1; *EXR ST",
-     5
-    ],
-    [
-     "$1; *EXR ST",
+     "IF =$1 THEN MIN $3 FI",
      2
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDT I ($1",
-    "LDX $2",
-    "AAX $3; $4"
+   "words": [
+    "JAZ $1",
+    "SAT $2",
+    "SKP ST DA UEQ",
+    "JMP $1",
+    "LDT $3",
+    "SKP ST DA UEQ",
+    "JMP I $4"
    ],
    "forms": [
     [
-     "T:=$1; X:=$2; *AAX $3; $4",
-     6
+     "IF A=0 OR =$2 OR =377 GO FAR MODRET",
+     4
     ],
     [
-     "T:=$1; X:=$2;* AAX $3; $4",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "JMP ,0010",
-    ",0011=*"
-   ],
-   "forms": [
-    [
-     "OD",
-     5
-    ],
-    [
-     "FI",
+     "IF =0 OR =$2 OR =377 GO FAR MODRET",
      2
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDA ($1",
-    "AAX $2-$3; $4"
-   ],
-   "forms": [
-    [
-     "A:=$1; *AAX $2-$3; $4",
-     3
-    ],
-    [
-     "A:=MTIBSTA; *AAX $2-$3; $4",
-     1
-    ],
-    [
-     "A:=MTIMAX; *AAX $2-$3; $4",
-     1
-    ],
-    [
-     "A:=MTOBSTA; *AAX $2-$3; $4",
-     1
-    ],
-    [
-     "A:=MTOMAX; *AAX $2-$3; $4",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "LDX I ($1",
+   "words": [
+    "LDX I $1",
     "SAA $2",
-    "JPL I ($3"
+    "JPL I $3"
    ],
    "forms": [
     [
-     "X:=$1; MSGN500; CALL $3",
+     "=SWMSG; $2; CALL WN5STATUS",
      3
     ],
     [
-     "X:=$1; PSW1WAIT; CALL $3",
-     2
-    ],
-    [
-     "X:=$1; $2; CALL $3",
+     "=CMSGA; $2; CALL WN5STATUS",
      1
     ],
     [
-     "X:=$1; 5MWAIT; CALL $3",
+     "=MPHMESS; $2; CALL WN5STATUS",
+     1
+    ],
+    [
+     "=IBMIN5MSG; $2; CALL WN5STATUS",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "$1=*",
-    "LDA ($2",
+   "words": [
+    "COPY SD DX",
+    "LDT I $1",
+    "SKP ST DX UEQ",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "IF X:=D><DUMMESS THEN",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "JMP I $1",
+    "RAND"
+   ],
+   "forms": [
+    [
+     "GO NORMMC; 0/\\0",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDA $1",
+    "SAT $2",
+    "SKP SA DT GRE",
     "JMP $3"
    ],
    "forms": [
     [
-     "$1: N5TIMOUT; GO $3",
-     1
-    ],
-    [
-     "$1: EIRESPL; GO $3",
-     1
-    ],
-    [
-     "$1: ILMICFUNC; GO $3",
-     1
-    ],
-    [
-     "$1: RX001; GO $3",
-     1
-    ],
-    [
-     "$1: RX022; GO $3",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "LDA ($1",
-    "ADD $2"
-   ],
-   "forms": [
-    [
-     "IF A.S0><-1 THEN",
+     "FOR $1 TO $2 DO",
      4
     ],
     [
-     "IF A.S0=CAVAL THEN EXIT FI",
-     2
+     "FOR $1 STEP 2 TO $2 DO",
+     1
     ],
     [
-     "WHILE A.S0 >< -1",
+     "FOR I STEP 1 TO $2 DO",
      1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDA $1",
-    "SUB ($2"
-   ],
-   "forms": [
-    [
-     "@ICR;",
-     7
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "JMP I $1",
-    ")FILL"
-   ],
-   "forms": [
-    [
-     "GO $1; *)FILL",
-     7
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "mac": [
-    "$1=*",
-    "JPL $2",
+   "words": [
+    "LDA I $1",
+    "SAT $2",
+    "SKP ST DA UEQ",
     "JMP $3"
    ],
    "forms": [
     [
-     "$1: CALL $2; GO $3",
-     7
+     "DO WHILE X2D00><\"$2\"",
+     3
+    ],
+    [
+     "A=:CINDEX; XBUFPAGE=:CFPAGE",
+     1
+    ],
+    [
+     "IF X2DST >< $2 THEN",
+     1
+    ],
+    [
+     "IF PISTT >< $2 THEN",
+     1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDT ,X I ($1",
-    "2BANK"
+   "words": [
+    "LDA $1",
+    "SAT $2",
+    "SKP ST DA MLST",
+    "JMP $3"
    ],
    "forms": [
     [
-     "T:=$1(X); *2BANK",
-     7
+     "\"X1MLP\"+XINDX",
+     2
+    ],
+    [
+     "\"Y1MLP\"+XINDX",
+     2
+    ],
+    [
+     "*1BANK",
+     1
+    ],
+    [
+     "WHILE CNDX<<$2",
+     1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "LDA I ($1",
-    "1BANK"
+   "words": [
+    "BSKP ONE $1 DD",
+    "JMP $2"
    ],
    "forms": [
     [
-     "$1; *1BANK",
-     7
+     "IF D BIT \"$1\" THEN",
+     4
+    ],
+    [
+     "IF D BIT 1 THEN",
+     1
+    ],
+    [
+     "IF D BIT 17 THEN",
+     1
     ]
    ],
-   "total": 7
+   "total": 6
   },
   {
-   "mac": [
-    "STA ,X I ($1",
-    "2BANK"
+   "words": [
+    "LDA I $1",
+    "SKP ST DA EQL",
+    "JMP $2"
    ],
    "forms": [
     [
-     "A=:$1(X); *2BANK",
-     7
+     "IF X2D00 >< T GO $2",
+     1
+    ],
+    [
+     "IF X2D05 >< T GO $2",
+     1
+    ],
+    [
+     "IF X2D10 >< T GO $2",
+     1
+    ],
+    [
+     "IF X2D11 >< T GO $2",
+     1
+    ],
+    [
+     "IF X2D12 >< T GO $2",
+     1
     ]
    ],
-   "total": 7
+   "total": 6
+  },
+  {
+   "words": [
+    "COPY DA",
+    "SAT $1",
+    "AAT $2",
+    "EXR $3"
+   ],
+   "forms": [
+    [
+     "=0; T:=$1+$2; *EXR ST",
+     4
+    ],
+    [
+     "0=:A; T:=$1+$2; *EXR ST",
+     2
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "SWAP SD DX"
+   ],
+   "forms": [
+    [
+     "=:D",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "STA $2,B"
+   ],
+   "forms": [
+    [
+     "CALL KREAD; A=:\"$2\"",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "COPY SX DL",
+    "LDA $1",
+    "IOF"
+   ],
+   "forms": [
+    [
+     "X=:L; \"NRPIT+ADPIT+ALEVB+ERNG2\"; *IOF",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "COPY SX DL",
+    "LDX I $1",
+    "STA $2,X",
+    "TRR PCR",
+    "ION"
+   ],
+   "forms": [
+    [
+     "X=:L; A=:CURPROG.$2; *TRR PCR; ION",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "COPY SL DX",
+    "JMP I $1"
+   ],
+   "forms": [
+    [
+     "L=:X; GO RETAD",
+     4
+    ],
+    [
+     "L=:X; GO $1",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1",
+    "LDT $2",
+    "SKP ST DA MLST",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "DO WHILE $1<<\"$1\"",
+     1
+    ],
+    [
+     "WHILE $1<<$2",
+     1
+    ],
+    [
+     "CNDX*30=:X; AD:=D1BXML; D+X; AD=:DCADDR",
+     1
+    ],
+    [
+     "CNDX*40=:X; AD:=D1BXML; D+X+1; AD=:DCADDR",
+     1
+    ],
+    [
+     "CNDX*30=:X; AD:=D5BXML; D+X; AD=:DCADDR",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "COPY SA DD"
+   ],
+   "forms": [
+    [
+     "=DSKAD=:D",
+     2
+    ],
+    [
+     "MPTPHPAGE=:D",
+     1
+    ],
+    [
+     "RTREF=:D",
+     1
+    ],
+    [
+     "MLXPROC=:D",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "SKP DT EQL",
+    "JMP $1"
+   ],
+   "forms": [
+    [
+     "IF T=0 THEN",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "MIN I $1"
+   ],
+   "forms": [
+    [
+     "MIN 5ERRFLAG",
+     1
+    ],
+    [
+     "MIN XCHENTE",
+     1
+    ],
+    [
+     "MIN NPRIACTIVE",
+     1
+    ],
+    [
+     "MIN X2DPC",
+     1
+    ],
+    [
+     "MIN NSAMSON",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1",
+    "SAT $2",
+    "SKP ST DA EQL",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF $1=$2 THEN",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "SAA $1",
+    "MST PID",
+    "ION"
+   ],
+   "forms": [
+    [
+     "$1; *MST PID; ION",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "RADD AD1 DP",
+    "COPY AD1 SL DP"
+   ],
+   "forms": [
+    [
+     "P+1; EXITA",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1",
+    "COPY SA DD"
+   ],
+   "forms": [
+    [
+     "$1=:D",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "AAA $1",
+    "JAF $2"
+   ],
+   "forms": [
+    [
+     "IF A+$1=0 THEN",
+     1
+    ],
+    [
+     "IF A-5MWAIT=0 THEN",
+     1
+    ],
+    [
+     "IF A-MPACTIVE=0 THEN",
+     1
+    ],
+    [
+     "IF A-1=0 THEN",
+     1
+    ],
+    [
+     "IF A-3SWMESS><0 GO $2",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "SAT $1",
+    "SKP ST DA UEQ",
+    "JMP $2",
+    "SAT $3",
+    "SKP ST DA UEQ",
+    "JMP $2",
+    "SAT $4",
+    "SKP ST DA EQL",
+    "JMP $5"
+   ],
+   "forms": [
+    [
+     "IF A=$1 OR =$3 OR =$4 THEN",
+     3
+    ],
+    [
+     "IF A=$1 OR A=$3 OR A=$4 THEN",
+     1
+    ],
+    [
+     "IF A=\"$1\" OR =\"$3\" OR = ##- THEN",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "STT I $1"
+   ],
+   "forms": [
+    [
+     "T=:SUNIH;",
+     1
+    ],
+    [
+     "T=:MBUFXINDEX",
+     1
+    ],
+    [
+     "A=:XDLXD",
+     1
+    ],
+    [
+     "GO FAR OUT",
+     1
+    ],
+    [
+     "T=:10MASK",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "BSKP ZRO $1 DA",
+    "JMP $2",
+    "EXIT"
+   ],
+   "forms": [
+    [
+     "IF A NBIT 5DEMAND THEN EXIT FI",
+     2
+    ],
+    [
+     "IF A NBIT SSEEK THEN EXIT; FI",
+     1
+    ],
+    [
+     "IF A NBIT 5WPM THEN EXIT FI",
+     1
+    ],
+    [
+     "IF A NBIT 5IEXQUEUE THEN EXIT FI",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "JPL $1"
+   ],
+   "forms": [
+    [
+     "CALL $1",
+     4
+    ],
+    [
+     "=CXPAR*5SEGSIZE+SEGSTART",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "IOF"
+   ],
+   "forms": [
+    [
+     "CALL GETOUT; *IOF",
+     1
+    ],
+    [
+     "CALL WDATA; *IOF",
+     1
+    ],
+    [
+     "CALL MTSW3; *IOF",
+     1
+    ],
+    [
+     "CALL MTSW6; *IOF",
+     1
+    ],
+    [
+     "CALL Z0PHY; * IOF",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "MIN I $1",
+    "JMP $2"
+   ],
+   "forms": [
+    [
+     "MIN CBHOL; GO $2",
+     2
+    ],
+    [
+     "MIN SCBTU; GO $2",
+     1
+    ],
+    [
+     "MIN NBREAKS; GO BFULL",
+     1
+    ],
+    [
+     "MIN X2D0C; GO $2",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "STA $1,B",
+    "LDA $2,X",
+    "STA $2,B"
+   ],
+   "forms": [
+    [
+     "X.$1=:$1; X.$2=:$2",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "STA $1,B"
+   ],
+   "forms": [
+    [
+     "X.$1=:$1",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "AND $2",
+    "SAT $3",
+    "SKP ST DA EQL",
+    "JMP $4"
+   ],
+   "forms": [
+    [
+     "IF X.$1/\\77=$3 THEN",
+     1
+    ],
+    [
+     "IF X.$1/\\5RUNSTATUS=$3 THEN",
+     1
+    ],
+    [
+     "1=:DEMCFLAG; FI",
+     1
+    ],
+    [
+     "1=:DETRFLAG; FI",
+     1
+    ],
+    [
+     "IF X.$1/\\5CPUTYPE=$3 THEN",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "STZ $1,B",
+    "STZ $2,B"
+   ],
+   "forms": [
+    [
+     "0=:$1=:$2",
+     4
+    ],
+    [
+     "0=:CURCN=:ACTRS",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "BSET ZRO $1 DA",
+    "STA $2,X"
+   ],
+   "forms": [
+    [
+     "A BZERO 5WAIT=:X.$2",
+     3
+    ],
+    [
+     "A BZERO 4SSTP=:X.$2",
+     1
+    ],
+    [
+     "A BZERO 4SUAP=:X.$2",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JMP I $2",
+    "JPL I $3"
+   ],
+   "forms": [
+    [
+     "CALL FAR MDSEN; GO FAR ERREX; CALL ERRFATAL",
+     2
+    ],
+    [
+     "CALL FAR MDSEL; GO FAR ERREX; CALL ERRFATAL",
+     2
+    ],
+    [
+     "CALL SCSID; GO FAR ERREX; CALL ERRFATAL",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "COPY SX DT"
+   ],
+   "forms": [
+    [
+     "=X",
+     3
+    ],
+    [
+     "X=:T",
+     2
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDT $1"
+   ],
+   "forms": [
+    [
+     "=$1",
+     2
+    ],
+    [
+     "=3777",
+     1
+    ],
+    [
+     "=\"CERNCODE\"",
+     1
+    ],
+    [
+     "T := $1",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "BSKP ZRO $2 DA",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF X2DDF NBIT $2 THEN",
+     2
+    ],
+    [
+     "IF MBSYSEG NBIT 5SYSEG THEN",
+     1
+    ],
+    [
+     "IF NWAIT NBIT 55REP THEN",
+     1
+    ],
+    [
+     "WHILE X2D10 NBIT 6",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "COPY SB DX"
+   ],
+   "forms": [
+    [
+     "=B",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "JAP $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "IF A<0 THEN CALL ERRFATAL FI",
+     4
+    ],
+    [
+     "IF <0 THEN CALL SINCHECK",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "STX $1",
+    "COPY SB DX",
+    "STX $2",
+    "COPY SA DX"
+   ],
+   "forms": [
+    [
+     "X=:$1:=B=:$2:=A",
+     5
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "COPY SB DA"
+   ],
+   "forms": [
+    [
+     "B=:A",
+     4
+    ],
+    [
+     "=B",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "AAT $1"
+   ],
+   "forms": [
+    [
+     "T-1",
+     1
+    ],
+    [
+     "T+\"RSTA5-TERM5\"",
+     1
+    ],
+    [
+     "T+\"XWTTC-XWTDR\"",
+     1
+    ],
+    [
+     "T+\"WCONT-RSTAU\"",
+     1
+    ],
+    [
+     "T+\"RDIST-WCONT\"",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "SAA $1",
+    "LDT $2,B",
+    "AAT $3",
+    "EXR $4"
+   ],
+   "forms": [
+    [
+     "$1; T:=$2+$3; *EXR ST",
+     2
+    ],
+    [
+     "=$1; T:=$2+$3; *EXR ST",
+     2
+    ],
+    [
+     "\"$1\"; T:=$2+$3; *EXR ST",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "X.$1; CALL LOGPH",
+     2
+    ],
+    [
+     "=X.$1; CALL SWAPPR;",
+     1
+    ],
+    [
+     "X.$1; CALL XLOCK",
+     1
+    ],
+    [
+     "X.$1; CALL XUNLOCK",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDX $1",
+    "LDA $2,X",
+    "JAZ $3"
+   ],
+   "forms": [
+    [
+     "IF \"HISTO\".$2><0 THEN",
+     1
+    ],
+    [
+     "IF \"RTDIL\".$2><0 THEN",
+     1
+    ],
+    [
+     "IF $1.$2><0 THEN",
+     1
+    ],
+    [
+     "A=:D; X:=0",
+     1
+    ],
+    [
+     "IF \"5SWAP\".$2=0 GO $3",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "BSET ONE $2 DA",
+    "STA $1,X",
+    "ION"
+   ],
+   "forms": [
+    [
+     "X.$1 BONE 5NOABORT=:X.$1; *ION",
+     2
+    ],
+    [
+     "X.$1 BONE 5PINFL=:X.$1; *ION",
+     2
+    ],
+    [
+     "X.$1 BONE 5LBRK=:X.$1; *ION",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "BSKP ONE $2 DA",
+    "JMP $3",
+    "BSKP ONE $4 DA",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF $1 BIT 6DMIR AND BIT 6DICL THEN",
+     1
+    ],
+    [
+     "IF $1 BIT 6DMIR AND BIT 6DEMS THEN",
+     1
+    ],
+    [
+     "IF $1 BIT 8DEUS AND BIT 8DMIR THEN",
+     1
+    ],
+    [
+     "IF $1 BIT 8DERR AND BIT 8DCOE THEN",
+     1
+    ],
+    [
+     "IF $1 BIT 6DDCN AND BIT 6DICL THEN",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "STT $1,B"
+   ],
+   "forms": [
+    [
+     "T=:$1",
+     4
+    ],
+    [
+     "T=:\"$1\"",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,X",
+    "STA $2"
+   ],
+   "forms": [
+    [
+     "X.$1=:$2",
+     1
+    ],
+    [
+     "=X.$1=:$2",
+     1
+    ],
+    [
+     "X.S34=:CYPAR",
+     1
+    ],
+    [
+     "X.PBOPTION/\\117=:COPTION",
+     1
+    ],
+    [
+     "IF A/\\170000=100000 OR A=140000 THEN",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA $1,B",
+    "SAT $2",
+    "SKP ST DA UEQ",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF $1 >< -1 THEN",
+     2
+    ],
+    [
+     "IF $1=$2 GO $3",
+     1
+    ],
+    [
+     "IF $1><$2 THEN",
+     1
+    ],
+    [
+     "IF $1><-1 THEN",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "BSET ZRO $2 DA",
+    "STA I $1"
+   ],
+   "forms": [
+    [
+     "DMFUN BZERO 7RWM1=:DMFUN",
+     1
+    ],
+    [
+     "DMFUN BZERO 7RWM2=:DMFUN",
+     1
+    ],
+    [
+     "DMFUN BZERO 7RWM3=:DMFUN",
+     1
+    ],
+    [
+     "FLBGTERM BZERO \"$2\"=:FLBGTERM",
+     1
+    ],
+    [
+     "FLBGTERM BZERO 1=:FLBGTERM",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "TRR $1"
+   ],
+   "forms": [
+    [
+     "*TRR CCLR",
+     1
+    ],
+    [
+     "*CCM14, TRR CCLR",
+     1
+    ],
+    [
+     "*CCM03, TRR CCLR",
+     1
+    ],
+    [
+     "*CCM04, TRR CCLR",
+     1
+    ],
+    [
+     "*150117",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "SAA $1",
+    "AAT $2",
+    "EXR $3"
+   ],
+   "forms": [
+    [
+     "$1; T+\"BWTTC-BWTCR\"; *EXR ST",
+     1
+    ],
+    [
+     "=$1;T+\"BWTTC-BWTCR\";*EXR ST",
+     1
+    ],
+    [
+     "=$1; T+\"XWPCR-XWRTC\"; *EXR ST",
+     1
+    ],
+    [
+     "=$1; T+\"XWTTC-XWCHL\"; *EXR ST",
+     1
+    ],
+    [
+     "=$1; T+\"XWTCR-XWTTC\"; *EXR ST",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "STZ $2"
+   ],
+   "forms": [
+    [
+     "=HDERC; * ERRNO@3 STATX",
+     1
+    ],
+    [
+     "=DSTAT; * ORERR@3 STATX",
+     1
+    ],
+    [
+     "=HASTAT; * LHAST@3 STATX",
+     1
+    ],
+    [
+     "=STPCNT; * SSTPC@3 STATX",
+     1
+    ],
+    [
+     "DDD3; * BBYTC@3 STATX",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "COPY SD DX",
+    "JPL I $1"
+   ],
+   "forms": [
+    [
+     "=D; CALL RN5STATUS",
+     3
+    ],
+    [
+     "=D; CALL MRLCLFIE",
+     1
+    ],
+    [
+     "=D; CALL SUNLOCK",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
+    "MIN $1,X",
+    "RADD AD1 DP",
+    "MIN ,X",
+    "RAND"
+   ],
+   "forms": [
+    [
+     "MIN X.$1; P+$1; MIN X.S0; 0/\\0",
+     5
+    ]
+   ],
+   "total": 5
   }
  ]
 }

@@ -46,6 +46,7 @@ static FILE *g_ref, *g_units, *g_jsonl;
  * source line - the unit, the routine, the line number, the line as written and the MAC lines our compiler made from it
  * (the line map). The corpus of the words-to-NPL table (docs/measurements/npl-decompile-corpus-2026-12-20.md). */
 static FILE *g_corpus;
+static const char *g_outdir; /* NPLREV_UNITS_OUT, or NULL */
 
 /* a text as a JSON string */
 static void json_put(FILE *f, const char *s)
@@ -631,6 +632,18 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
     }
     nsl = line_starts(src, slen, &sl);
     nml = line_starts(a.mac, a.mac_len, &ml);
+    if (g_corpus && g_outdir)
+    {
+        /* the unit's whole MAC text, DIR/<unit>.mac: the corpus records' macl numbers are its lines */
+        FILE *mf;
+        snprintf(path, sizeof path, "%s/%s.mac", g_outdir, unit);
+        mf = fopen(path, "wb");
+        if (mf)
+        {
+            fwrite(a.mac, 1, a.mac_len, mf);
+            fclose(mf);
+        }
+    }
     if (a.nlinemap + 1 < nml) /* the form feed at the end has no line end and no entry */
     {
         printf("%s: the line map has %zu lines, the MAC text %zu\n", unit, a.nlinemap, nml);
@@ -815,7 +828,18 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
                 }
                 fprintf(g_corpus, "{\"unit\": \"%s\", \"routine\": \"%s\", \"line\": %d, \"src\": ", unit, y->name, ln);
                 json_put(g_corpus, t);
-                fprintf(g_corpus, ", \"mac\": [");
+                /* the numbers (1-based) of the MAC lines, in the unit's MAC text DIR/<unit>.mac, that this line made */
+                fprintf(g_corpus, ", \"macl\": [");
+                nm = 0;
+                for (k = first; k <= last; k++)
+                {
+                    if (a.linemap[k] == ln)
+                    {
+                        fprintf(g_corpus, "%s%zu", nm++ ? ", " : "", k + 1);
+                    }
+                }
+                nm = 0;
+                fprintf(g_corpus, "], \"mac\": [");
                 for (k = first; k <= last; k++)
                 {
                     if (a.linemap[k] == ln)
@@ -1136,6 +1160,7 @@ int main(void)
         g_jsonl = fopen(path, "w");
         snprintf(path, sizeof path, "%s/corpus.jsonl", outd);
         g_corpus = fopen(path, "w");
+        g_outdir = outd;
     }
     for (int set = 0; set < 2; set++)
     {

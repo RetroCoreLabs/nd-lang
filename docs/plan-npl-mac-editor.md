@@ -233,11 +233,12 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    statements with names, `*` only for what NPL cannot express, each justified; the word proof stays but is not enough.
    Method changed the same day: a words-to-NPL table mined from the SINTRAN units themselves
    (`tools/npl/decompile-corpus.py`, corpus from `test_nplrev_units.c` `NPLREV_UNITS_OUT`;
-   `docs/measurements/npl-decompile-corpus-2026-12-20.md`). Table from 40 L units, tested on U41-U45 and the J units:
-   59.4 % and 59.6 % of the source statements come back unchanged, `*` share 23.9 % and 23.2 % (the real sources:
-   11.3 % and 10.1 %). Next: IF/DO/GO tests and jumps (SKP 303, JMP 233 of the leftover `*` lines), DISP field names,
-   the check against ND-60.047.03 section 3, then the layout rules; no disk segment until the held-out units are close
-   to the source. Left: 16
+   `docs/measurements/npl-decompile-corpus-2026-12-20.md`). Table from 40 L units, tested on U41-U45 and the J units
+   from their words only, names only from the symbol lists (the first 59 % numbers read the held-out source and are
+   withdrawn): 10.2 % and 11.9 % of the source statements come back unchanged (22.2 % and 25.6 % with names masked),
+   `*` share 20.6 % and 20.3 % (the real sources: 11.3 % and 10.1 %). Next: IF/DO/GO rebuilt as structures, DISP field
+   names, the check against ND-60.047.03 section 3, then the layout rules; no disk segment until the held-out units are
+   close to the source. Left: 16
    routines the browser lists no word of, locals and labels (no name anywhere), constants by name (nothing in the words
    settles one), DISP fields (no layout data exists to choose from), a `JMP` whose label is not written and bit-field
    forms (32 refused), expressions, `MIN I (G`. Done when: the units of step 2, assembled by `src/mac` to
