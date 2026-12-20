@@ -1,0 +1,7 @@
+% MWTI - waits: INBT (1B) from device 1, then MON 0. For termination handling: ESCAPE while it waits is a
+% user break of a background program (nd-lang docs/measurements/termination-handling-lane2-2026-12-20.md).
+START,  SAT     1
+        MON     1
+        JMP     START
+        MON     0
+)FILL

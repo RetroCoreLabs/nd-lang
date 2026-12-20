@@ -2239,15 +2239,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## DEFINE-TERMINATION-HANDLING
 
-**State:** not built. Mark in HELP,,,: `SYSTEM`.
+**State:** built in part. Mark in HELP,,,: `SYSTEM`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `DEFINE-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-TERMINATION-HANDLING" rt-or-background ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Built at the @ prompt (ndmonlib 6889215) for B and for RT with no name or a name that is not an RT program, from [termination-handling-lane2-2026-12-20.md](measurements/termination-handling-lane2-2026-12-20.md).
+- Open: RT with an RT program's name, B, with a termination defined, and running the commands at a user break or fatal error (ndmonlib BUGS.md M172): stopped by name or not built.
 
 **Evidence:**
 
@@ -2257,15 +2254,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## LIST-TERMINATION-HANDLING
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** built in part. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `LIST-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-TERMINATION-HANDLING" rt-or-background "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Built at the @ prompt for B and RT to the terminal (empty answer to OUTPUT FILE:) (ndmonlib 6889215), from [termination-handling-lane2-2026-12-20.md](measurements/termination-handling-lane2-2026-12-20.md); through 70B with no termination defined (S117).
+- Open: no parameter, output to a file at the prompt, and 70B with a termination defined: stopped by name.
 
 **Evidence:**
 
@@ -2329,15 +2323,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## NEXT-TERMINATION-COMMAND
 
-**State:** not built. Mark in HELP,,,: `SYSTEM`.
-- Not carried out: the @ prompt answers `NEXT-TERMINATION-COMMAND: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
+**State:** built in part. Mark in HELP,,,: `SYSTEM`.
+
 **To do:**
 
-- Not carried out: the @ prompt answers `NEXT-TERMINATION-COMMAND: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Built at the @ prompt (ndmonlib 6889215), from [termination-handling-lane2-2026-12-20.md](measurements/termination-handling-lane2-2026-12-20.md).
+- Open: with nothing defined, with no command: stopped by name.
 
 **Evidence:**
 
