@@ -23,6 +23,7 @@
 #include "npl.h"
 #include "nplrev.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -133,6 +134,13 @@ typedef struct
 } Buf;
 static void bput(Buf *b, const char *s, size_t n)
 {
+    /* b->n + n + 1 must not wrap round to a small number, or nothing is grown before the copy
+     * (GCC -O3 on Windows refused the copy for that reason: stringop-overflow) */
+    if (n > SIZE_MAX - b->n - 1)
+    {
+        fprintf(stderr, "buffer too large\n");
+        exit(2);
+    }
     if (b->n + n + 1 > b->cap)
     {
         size_t cap = b->cap ? b->cap : 4096;
@@ -253,7 +261,12 @@ static void norm_line(const char *s, size_t n, Buf *out)
         }
         if (*p == '*')
         {
+            /* a * line runs to the newline, or to the end when the last line has none */
             e = strchr(p, '\n');
+            if (!e)
+            {
+                e = p + strlen(p);
+            }
             bput(out, p, (size_t)(e - p));
             bput(out, "\n", 1);
             break;

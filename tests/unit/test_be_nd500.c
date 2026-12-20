@@ -2835,6 +2835,71 @@ static void t_addr_value(void)
     }
 }
 
+/* A routine declared again with the same name (PLANC-500 G, tests/oracle exp/QH13: two
+ * "ff", one with an INTEGER and one with an INTEGER2 parameter; docs/measurements/
+ * cross-compiler-gaps-2026-12-17.md, row 32): G writes both routines, and the call after
+ * the second goes to the second (its CALL reaches #PCLC 11B, the second ENTS). The two
+ * labels must differ, or nd500-as finds one label defined twice. */
+static void t_routine_again(void)
+{
+    static const char qh13[] = "MODULE qh13\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER : n\n"
+                               "INTEGER1 : b\n"
+                               "ROUTINE VOID,INTEGER (INTEGER) : ff(x)\n"
+                               "  1 RETURN\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,INTEGER (INTEGER2) : ff(x)\n"
+                               "  2 RETURN\n"
+                               "ENDROUTINE\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "3 =: b\n"
+                               "ff(b) =: n\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    char *q = compile("routine again: QH13", qh13, strlen(qh13), 1);
+    CHECK(q != NULL);
+    if (q && (!strstr(q, "\np_FF:\n        ents $28:w\n        w1 := $1\n") ||
+              !strstr(q, "\np_FF_2:\n        ents $28:w\n        w1 := $2\n") ||
+              !strstr(q, "        call p_FF_2,$0\n")))
+    {
+        printf("    routine again: QH13 text is not G's:\n%s\n", q);
+        ptest_failed_checks++;
+    }
+    free(q);
+}
+
+/* A link name that starts with a digit (PLANC-500 G, tests/oracle exp/QP01: "ROUTINE
+ * VOID,VOID : mystco ALIAS '5STCO'", exported; G's object defines 5STCO, listing line 8
+ * "(DEF,0 5STCO=#PCLC)"; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 32).
+ * nd500-as takes no name that starts with a digit, so the text writes "ndnum_5STCO" and
+ * ndlink turns it back into 5STCO (aorder.c, aout_link_name). */
+static void t_digit_link_name(void)
+{
+    static const char qp01[] = "MODULE qp01\n"
+                               "EXPORT mystco\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "ROUTINE VOID,VOID : mystco ALIAS '5STCO'\n"
+                               "  OUTPUT(1,'I4',77)\n"
+                               "ENDROUTINE\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "mystco\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
+    char *q = compile("digit link name: QP01", qp01, strlen(qp01), 1);
+    CHECK(q != NULL);
+    if (q && (!strstr(q, "        .globl ndnum_5STCO\nndnum_5STCO:\np_MYSTCO:\n") ||
+              !strstr(q, "        .globl ndref_ndnum_5STCO\n") ||
+              !strstr(q, "        call ndref_ndnum_5STCO,$0\n") || strstr(q, " 5STCO")))
+    {
+        printf("    digit link name: QP01 text is not what G's object needs:\n%s\n", q);
+        ptest_failed_checks++;
+    }
+    free(q);
+}
+
 /* $OPTION ARRAY-INDEX-CHECK ON (PLANC-500 G, tests/oracle dcl K4P193, K4P197, K4P227,
  * K4P228, pre OPT1; docs/measurements/cross-compiler-gaps-2026-12-17.md, row 7): a constant
  * index inside its bounds gets no test; an index that is a data-element is tested against
@@ -4974,6 +5039,8 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.squeeze", t_squeeze},
     {"be_nd500.boolean2", t_bool2},
     {"be_nd500.addr_value", t_addr_value},
+    {"be_nd500.routine_again", t_routine_again},
+    {"be_nd500.digit_link_name", t_digit_link_name},
     {"be_nd500.export_alias", t_export_alias},
     {"be_nd500.packed_mod4_size", t_packed_mod4_size},
     {"be_nd500.in_array", t_in_array},

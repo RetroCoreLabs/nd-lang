@@ -1384,6 +1384,15 @@ static const char *link_name(const char *name, const char *alias, char *buf, siz
     {
         snprintf(buf, cap, "ndlib_%.*s", LINK_ALIAS_CHARS - 1, alias + 1);
     }
+    else if (alias && alias[0] >= '0' && alias[0] <= '9')
+    {
+        /* An ALIAS that starts with a digit (probe exp/QP01, ALIAS '5STCO'; G's object
+         * defines 5STCO): nd500-as takes no name that starts with a digit (its lex.l, ID
+         * is [_A-Za-z][_A-Za-z0-9]*; the line ".globl 5STCO" was "syntax error"), so it is
+         * written "ndnum_5STCO" and ndlink takes the prefix off again (aorder.c,
+         * aout_link_name). */
+        snprintf(buf, cap, "ndnum_%.*s", LINK_ALIAS_CHARS, alias);
+    }
     else if (alias && alias[0])
     {
         snprintf(buf, cap, "%.*s", LINK_ALIAS_CHARS, alias);
@@ -1483,6 +1492,46 @@ static const char *own_routine_name(emitter *em, const char *name, char *buf, si
     return buf;
 }
 
+/*
+ * THE LABEL OF A ROUTINE DECLARED AGAIN WITH THE SAME NAME
+ *
+ * Rule: the k-th own routine of the module (k from 2) whose name an earlier own routine
+ *   of the module has already gets the label of own_routine_name with "_k" behind it: the
+ *   second "ff" is p_FF_2. A call goes to the routine the front end bound it to.
+ * Why: PLANC-500 G compiles a module that declares a routine twice (probe exp/QH13: ff
+ *   with an INTEGER and ff with an INTEGER2 parameter) and writes both routines; the call
+ *   after the second goes to the second. With one label for both, nd500-as found the label
+ *   defined twice (and crashed writing that message, docs/BUGS.md). The label never leaves
+ *   the object, so the suffix is no byte of it.
+ * Evidence: G's listing of QH13 (two ENTS at 0B and 11B, CALL #PCLC to 11B); docs/
+ *   measurements/cross-compiler-gaps-2026-12-17.md row 32.
+ * Limit: own routines only; an exported or imported name keeps its one link name.
+ */
+static const char *own_routine_label(emitter *em, const ir_routine *r, char *buf, size_t cap)
+{
+    size_t i;
+    unsigned same = 1;
+    own_routine_name(em, r->name, buf, cap);
+    for (i = 0; em->unit != NULL && i < em->unit->nroutines; i++)
+    {
+        const ir_routine *o = &em->unit->routines[i];
+        if (o == r)
+        {
+            break;
+        }
+        if (!o->external && !o->exported && strcmp(o->name, r->name) == 0)
+        {
+            same++;
+        }
+    }
+    if (same > 1)
+    {
+        size_t n = strlen(buf);
+        operand_fits(snprintf(buf + n, cap - n, "_%u", same), cap - n);
+    }
+    return buf;
+}
+
 static const char *routine_name(emitter *em, const ir_routine *r, char *buf, size_t cap)
 {
     if (r->external || r->exported)
@@ -1493,7 +1542,7 @@ static const char *routine_name(emitter *em, const ir_routine *r, char *buf, siz
                      cap);
         return buf;
     }
-    return own_routine_name(em, r->name, buf, cap);
+    return own_routine_label(em, r, buf, cap);
 }
 
 static emitter *sym_em; /* the emitter sym_text writes names for */
@@ -3475,7 +3524,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         }
         {
             char own[160]; /* own_routine_name: an operator name is spelt out */
-            out(em, "%s:\n", own_routine_name(em, rt->name, own, sizeof own));
+            out(em, "%s:\n", own_routine_label(em, rt, own, sizeof own));
             dbg_routine_names(em, rt, own);
         }
         if (rt->stack)

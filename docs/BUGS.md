@@ -9096,3 +9096,30 @@ pre/ASP139, pre/ASP140 equal G's objects). Still refused by name, bytes not meas
 and the words of three and four (LCNTXT, INIT, ENTM, PADD, PMPY, PADDR, PSUB, PSUBR, PMPYR); an operand of
 another type; a local, parameter, register or indexed operand (the back end stops by name); the ND-100 and the
 host.
+
+## B35 - ND-500: one global name defined twice in our text, and nd500-as crashes writing that message (OPEN, found 2026-12-19)
+
+Gap list row 32 (docs/measurements/cross-compiler-gaps-2026-12-17.md). Two probes compile, but our ND-500 text
+defines one global label twice, and nd500-as stops with status 139 (segmentation fault) and no message:
+
+- `tests/oracle/dcl/EXS05`: three modules in one file, `lib` and `lib2` both `EXPORT shared`. Our one text file
+  has `.globl SHARED` / `SHARED:` twice. Real PLANC-500 G writes one object with three module groups (BEG ... END
+  each), both defining SHARED; the real ND Linker B01 says `*** WARNING - Redefinition of SHARED = 1000002314B
+  ignored.` and keeps the first.
+- `tests/oracle/dcl/QR01`: two `PROGRAM`s in one module (`main`, `main2`). Our text has `.globl planc_start` /
+  `planc_start:` twice. G writes two MSA groups (listing lines 5 and 8, at #PCLC 0B and 23B). The real linker
+  keeps the first: ND Linker B01 says `*** WARNING - Redefinition of Main Start
+  Address = 1000000027B ignored.` (oracle run link log). EXS05 prints 5, the first SHARED.
+
+Cause in our chain: one nd500-as object (a.out) holds one definition per global name, and our start address is
+the one global `planc_start` (src/ndtools/ndlink/aorder.h). Neither a second definition of an exported name nor a
+second main start address can be said in it. Needs a decision on how to carry them (one object per module, or a
+new marker that ndlink reads); the real linker then keeps the first of each, with the warning.
+
+Cause of the crash, in nd500-as (pcc-nd500, `src/nd500-as`; not changed here): `set_symbol` (symtab.c line 170)
+calls `yyerror("%s redefined", sym->name)`. `yyerror` (errors.c, line 30 on) is an old-style definition with its
+arguments `a1 ... a5` of type int, and passes them to `sprintf(err_start, s, a1, ...)` at line 49. On a 64-bit
+host the pointer `sym->name` is cut to 32 bits, and `%s` reads from the cut address: SIGSEGV in strlen (gdb
+backtrace on the installed `nd500-as`, all three probes the same). Any assembler message with a `%s` argument
+from a pointer goes the same way. The input that reaches it: any label defined twice, e.g.
+`SHARED:` written a second time. Both probes stay off tests/bytes/MATCH until this entry is closed.

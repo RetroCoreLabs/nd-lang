@@ -58,6 +58,16 @@ int aout_link_name(const char *name, uint8_t out[256])
         memcpy(out + 1, name, len);
         return (int)(len + 1);
     }
+    /* "ndnum_X": a name X that starts with a digit (ALIAS '5STCO', probe exp/QP01, which
+     * PLANC-500 G's object defines as 5STCO). nd500-as takes no name that starts with a
+     * digit, so our compiler writes the prefix (emit.c, link_name); here it is taken off. */
+    plen = strlen(AOUT_DIGIT_PREFIX);
+    if (len > plen && strncmp(name, AOUT_DIGIT_PREFIX, plen) == 0 && name[plen] >= '0' &&
+        name[plen] <= '9')
+    {
+        name += plen;
+        len -= plen;
+    }
     if (len > 255)
     {
         return -1;

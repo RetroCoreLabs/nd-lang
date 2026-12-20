@@ -11,7 +11,9 @@
  *              nd500-as, as they were on 2026-10-11.
  */
 #include <stdlib.h>
+#include <string.h>
 
+#include "aorder.h"
 #include "aout.h"
 #include "ntest.h"
 
@@ -382,12 +384,27 @@ static void true_length(void)
     free(obj);
 }
 
+/* "ndnum_X" is the name X that starts with a digit: nd500-as takes no such name, so our
+ * compiler writes "ndnum_5STCO" for ALIAS '5STCO' (probe exp/QP01; G's object defines
+ * 5STCO). "ndlib_X" is "#X"; any other name stays as it is. */
+static void digit_names(void)
+{
+    uint8_t out[256];
+    int n = aout_link_name("ndnum_5STCO", out);
+    CHECK(n == 5 && memcmp(out, "5STCO", 5) == 0);
+    n = aout_link_name("ndlib_UTI4", out);
+    CHECK(n == 5 && memcmp(out, "#UTI4", 5) == 0);
+    n = aout_link_name("ndnum_", out);
+    CHECK(n == 6 && memcmp(out, "ndnum_", 6) == 0);
+}
+
 const ntest_case aout_cases[] = {{"recognised by its first bytes", recognised_by_its_first_bytes},
                                  {"header and tables", header_and_tables},
                                  {"damaged files are refused", damaged_files_are_refused},
                                  {"relocations", relocations},
                                  {"loaded after another module", loaded_after_another_module},
                                  {"library names", library_names},
+                                 {"digit names", digit_names},
                                  {"open points stop the link", open_points_stop_the_link},
                                  {"true length", true_length},
                                  {NULL, NULL}};

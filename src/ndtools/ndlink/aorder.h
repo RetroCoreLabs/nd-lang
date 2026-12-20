@@ -23,6 +23,9 @@
 /* "ndlib_X" in the assembly text is the run-time routine "#X" (nd500-as reads '#' as the
  * start of a comment). */
 #define AOUT_LIBRARY_PREFIX "ndlib_"
+/* "ndnum_X" in the assembly text is the name X that starts with a digit (nd500-as takes no
+ * such name; probe exp/QP01, ALIAS '5STCO'). */
+#define AOUT_DIGIT_PREFIX "ndnum_"
 /* The global text symbol that marks the main start address (emit.c: "planc_start"). */
 #define AOUT_START_SYMBOL "planc_start"
 /* Local symbols that give the true (often odd) length of the text and of the data. */

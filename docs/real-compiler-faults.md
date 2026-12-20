@@ -1876,3 +1876,15 @@ the ND-100 and the host refuse BIT by name.
 - **Ours:** copied on the ND-500 for `+` of two 4-byte INTEGER values (src/planc/fe/lower.c std_addr,
   src/planc/be-nd500/regs.inc addr_load). Every other value under ADDR, the ND-100 and the host stay
   refused by name.
+
+## A routine declared twice, two PROGRAMs, and a name exported by two modules are taken (QH13, QR01, EXS05, 2026-12-19)
+
+- **Manual:** not read for these cases in this round (NOT VALIDATED whether RM ND-60.117.5 forbids them).
+- **Real PLANC-500 G** (gap list row 32): exp/QH13 declares `ff` twice in one module (INTEGER, then INTEGER2
+  parameter), 0 diagnostics; both routines are in the object and `ff(b)` after them calls the second. dcl/QR01
+  has two `PROGRAM`s in one module, 0 diagnostics, and two MSA groups in the object; ND Linker B01 keeps the
+  first ("Redefinition of Main Start Address ... ignored"). dcl/EXS05 has two modules of one file export
+  `shared`; both DDF groups are in the object and the linker keeps the first ("Redefinition of SHARED ...
+  ignored"), the program prints 5.
+- **Ours:** QH13 copied on the ND-500 (src/planc/be-nd500/emit.c own_routine_label). QR01 and EXS05 not yet:
+  docs/BUGS.md B35.
