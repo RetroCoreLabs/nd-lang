@@ -5,8 +5,8 @@
 #
 # For each probe (a path under tests/oracle without the type, as in tests/bytes/MATCH):
 #
-#   planc NAME.PLNC -> assembly text -> nd500-as -L -> NAME.o
-#   ndlink --emit-nrf NAME.o -> NAME.NRF                      (src/ndtools/ndlink/emitnrf.c)
+#   planc NAME.PLNC -> one assembly text per module -> nd500-as -L -> NAME.o, NAME.2.o ...
+#   ndlink --emit-nrf NAME.o NAME.2.o ... -> NAME.NRF (one file, the modules in order)
 #   the real ND Linker B01 under nd500x LOADs NAME.NRF and CLOSEs   (tools/oracle/link-nrf.sh)
 #   pack-domain.py packs that domain file, and the result is compared byte for byte with
 #   tests/ndlink/whole/NAME.packed, the domain the real linker made from the real compiler's
@@ -46,11 +46,23 @@ for P in "$@"; do
   fi
   D="$W/$N"; mkdir -p "$D"
   if ! "$PLANC" -I "$REPO/tests/oracle/$(dirname "$P")" -I "$REPO/tests/corpus/include" \
-         "$REPO/tests/oracle/$P.PLNC" -o "$D/$N.s" > "$D/planc.log" 2>&1 \
-     || ! "$AS" -L -o "$D/$N.o" "$D/$N.s" > "$D/as.log" 2>&1; then
-    echo "FAIL $P: planc or nd500-as failed ($D)"; fail=$((fail + 1)); continue
+         "$REPO/tests/oracle/$P.PLNC" -o "$D/$N.s" > "$D/planc.log" 2>&1; then
+    echo "FAIL $P: planc failed ($D)"; fail=$((fail + 1)); continue
   fi
-  if ! "$NDLINK" --emit-nrf -o "$D/$N.NRF" "$D/$N.o" > "$D/emit.log" 2>&1; then
+  # One text per module (src/planc/be-nd500/objpath.h: N.s, N.2.s, N.3.s ...), one object
+  # each; ndlink --emit-nrf writes the modules of all of them, in that order, into ONE NRF
+  # file, as PLANC-500 G writes one file with its modules one after the other.
+  objs=(); k=1; bad=""
+  while :; do
+    if [ "$k" -eq 1 ]; then t="$D/$N"; else t="$D/$N.$k"; fi
+    [ -f "$t.s" ] || break
+    if ! "$AS" -L -o "$t.o" "$t.s" > "$D/as.log" 2>&1; then bad="nd500-as failed on $t.s"; break; fi
+    objs+=("$t.o"); k=$((k + 1))
+  done
+  if [ -n "$bad" ] || [ "${#objs[@]}" -eq 0 ]; then
+    echo "FAIL $P: ${bad:-planc wrote no text} ($D)"; fail=$((fail + 1)); continue
+  fi
+  if ! "$NDLINK" --emit-nrf -o "$D/$N.NRF" "${objs[@]}" > "$D/emit.log" 2>&1; then
     echo "FAIL $P: --emit-nrf: $(cat "$D/emit.log")"; fail=$((fail + 1)); continue
   fi
   # The clock is pinned (ND500X_PIN_CLOCK=1): 11B GetBasicTime then gives 0, and the linker

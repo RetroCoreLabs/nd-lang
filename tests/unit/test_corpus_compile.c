@@ -103,41 +103,63 @@ static void report_not_compiled(const char *name, const planc_result *res)
     ptest_failed_checks++;
 }
 
-/* Writes the assembler text of one program and runs nd500-as on it; counts a success in
- * *assembled. */
+/* Writes the assembler text of one program and runs nd500-as on it, one text per module
+ * (emit.h, ND500_OBJECT_SEPARATOR; each module is an object of its own); counts a success
+ * in *assembled when every module assembled. */
 static void assemble_text(const char *name, const char *as, int *assembled)
 {
     char path[1400];
     char base[64];
     char obj[1400];
     char logpath[1400];
-    FILE *f;
+    const char *sep = ND500_OBJECT_SEPARATOR;
+    size_t sep_len = strlen(sep);
+    const char *from = as;
+    unsigned k = 1;
+    int all = 1;
 
     base_name(name, base, sizeof base);
-    snprintf(path, sizeof path, "%s/corpus_%s.s", PLANC_TEST_WORK_DIR, base);
-    f = fopen(path, "wb");
-    CHECK(f != NULL);
-    if (f)
+    for (;;)
     {
-        const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
-        fputs(as, f);
-        fclose(f);
-        snprintf(obj, sizeof obj, "%s/corpus_%s.o", PLANC_TEST_WORK_DIR, base);
-        snprintf(logpath, sizeof logpath, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
-        if (runcmd_to_log(as_argv, logpath, NULL) != 0)
+        const char *hit = strstr(from, sep);
+        size_t piece = hit != NULL ? (size_t)(hit - from) : strlen(from);
+        FILE *f;
+
+        snprintf(path, sizeof path, "%s/corpus_%s.%u.s", PLANC_TEST_WORK_DIR, base, k);
+        snprintf(obj, sizeof obj, "%s/corpus_%s.%u.o", PLANC_TEST_WORK_DIR, base, k);
+        snprintf(logpath, sizeof logpath, "%s/corpus_%s.%u.log", PLANC_TEST_WORK_DIR, base, k);
+        f = fopen(path, "wb");
+        CHECK(f != NULL);
+        if (f == NULL)
         {
-            char *log;
-            size_t loglen;
-            snprintf(path, sizeof path, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
-            log = test_read_file(path, &loglen);
-            printf("    %s: nd500-as rejects our text:\n%.600s\n", name, log ? log : "");
-            free(log);
-            ptest_failed_checks++;
+            return;
         }
-        else
         {
-            (*assembled)++;
+            const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
+            fwrite(from, 1, piece, f);
+            fclose(f);
+            if (runcmd_to_log(as_argv, logpath, NULL) != 0)
+            {
+                char *log;
+                size_t loglen;
+                log = test_read_file(logpath, &loglen);
+                printf("    %s: nd500-as rejects our text of module %u:\n%.600s\n", name, k,
+                       log ? log : "");
+                free(log);
+                ptest_failed_checks++;
+                all = 0;
+            }
         }
+        if (hit == NULL)
+        {
+            break;
+        }
+        from = hit + sep_len;
+        k++;
+    }
+    if (all)
+    {
+        (*assembled)++;
     }
 }
 

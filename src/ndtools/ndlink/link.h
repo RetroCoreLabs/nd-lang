@@ -204,8 +204,9 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
  *
  *   language     nd500-as writes none. `language` is the NRF language code (nrf.h) to
  *                count the object as; it goes into the language mask of the domain.
- *   start        a global text symbol named "planc_start" is the main start address,
- *                as the MSA group is in NRF. The first one counts.
+ *   start        a global text symbol named "planc_start", or "planc_start_K" for a further
+ *                PROGRAM of the module (aout_is_start_symbol), is a main start address, as
+ *                the MSA group is in NRF. The first one counts; the others are warned about.
  *   "#" names    an undefined or defined global symbol "ndlib_X" is the symbol "#X" of
  *                the link, because nd500-as cannot write '#' in a name.
  *

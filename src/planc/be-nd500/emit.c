@@ -177,6 +177,7 @@ typedef struct
                                        (emit_space, "THE STORAGE AND LATE MARKS") */
     unsigned late_n; /* N21: the number of the next late-value mark (late_mark) */
     unsigned nested_ends; /* N21: the number of the next end mark of a nested routine */
+    unsigned mains;       /* PROGRAMs of this module written so far (write_entry) */
     char *head;      /* the text written before the routine whose body is
                                        being made: emit_unit sets it aside here (not in a
                                        local) so that the way out after a limit of the back
@@ -3055,16 +3056,12 @@ static void emit_data(emitter *em, uint32_t after)
     else
     {
         out(em, "        .data\n");
-        if (em->module) /* a further module starts on a whole word */
-        {
-            out(em, "        .align 2\n"); /* 2**2 = four, see pool_flush */
-            /* THE MODULE MARKS (BUGS.md N21). Rule: planc_modN_d here, on the whole word the
-             * data of module N starts on, and planc_modN_t in front of its code (N from 1;
-             * module 0 starts at 0). Why: the real compiler writes every module as its own
-             * BEG .. END with the addresses counted from the start of the module. The
-             * object is one stream; the name is a contract with src/ndtools/ndlink/aorder.c. */
-            out(em, "planc_mod%d_d:\n", em->module);
-        }
+        /* A further module is an object of its own (ND500_OBJECT_SEPARATOR, emit.h): its
+         * data starts at 0 of that object, and the loader moves the data address up to a
+         * whole word before every object, as the real linker does before every module
+         * (NDL_DATA_ALIGNMENT, src/ndtools/ndlink/link.h). So no ".align" and no module
+         * mark planc_modN_d is written here any more; src/ndtools/ndlink/aorder.c still
+         * reads such marks (BUGS.md N21). */
     }
     for (i = 0; i < n; i++)
     {
@@ -3222,8 +3219,23 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         snprintf(em->dp, sizeof em->dp, "d_");
         snprintf(em->pp, sizeof em->pp, "p_");
     }
+    if (em->module)
+    {
+        /* ONE OBJECT PER MODULE (emit.h, ND500_OBJECT_SEPARATOR): the object of the module
+         * before ends here, with its end labels (nd500_emit, "WHERE THE CODE AND THE DATA
+         * END"), and this module starts an object of its own. The numbered marks that
+         * src/ndtools/ndlink/aorder.c reads count from 0 in every object (it checks that
+         * the pairs start at 0 and that a number is below the object's symbol count). */
+        out(em, "        .text\nplanc_text_end:\n        .data\nplanc_data_end:\n");
+        out(em, "%s", ND500_OBJECT_SEPARATOR);
+        em->sync = 0;
+        em->store = 0;
+        em->late_n = 0;
+        em->nested_ends = 0;
+        em->mains = 0;
+    }
     out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n", unit->module);
-    if (em->dbg_src != NULL && em->module == 0)
+    if (em->dbg_src != NULL) /* N_SO at the top of every object */
     {
         /* nd500_emit_src: N_SO, the source file the line entries are lines of */
         out(em, "\t.stabs\t\"%s\",0144,0,0,0\n", em->dbg_src);
@@ -3255,10 +3267,6 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * length (aout_true_length in src/ndtools/ndlink/link.c). The assembler's rounding itself
      * stays, BUGS.md C5. */
     out(em, "        .text\n");
-    if (em->module)
-    {
-        out(em, "planc_mod%d_t:\n", em->module); /* N21: THE MODULE MARKS (emit_data) */
-    }
     out(em, "planc_sync%u_t:\n", em->sync++); /* N18: ... lies in front of this text */
     for (r = 0; r < unit->nroutines; r++)
     {
@@ -3475,8 +3483,21 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
 {
     if (rt->is_main)
     {
-        out(em, "        .globl planc_start\n");
-        out(em, "planc_start:\n");
+        /* A SECOND PROGRAM IN ONE MODULE (src/ndtools/ndlink/aorder.c, aout_is_start_symbol):
+         * the first PROGRAM of the module is planc_start, a further one planc_start_K
+         * (K = 2, 3 ...). PLANC-500 G writes an MSA group for each (probe dcl/QR01) and
+         * ND Linker B01 keeps the first, with a warning; an nd500-as object can define one
+         * name once only. */
+        if (em->mains++ == 0)
+        {
+            out(em, "        .globl planc_start\n");
+            out(em, "planc_start:\n");
+        }
+        else
+        {
+            out(em, "        .globl planc_start_%u\n", em->mains);
+            out(em, "planc_start_%u:\n", em->mains);
+        }
         out(em, "%s%s:\n", em->pp, rt->name);
         {
             char lab[160];

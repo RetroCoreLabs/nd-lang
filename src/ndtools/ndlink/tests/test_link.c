@@ -394,6 +394,41 @@ static void msa_first_one_counts(void)
     done();
 }
 
+/* MSA: the message about a second one is ND Linker B01's, with the address the ignored
+ * one would have had. MEASURED on B01 (probe tests/oracle/dcl/QR01, two PROGRAMs; the
+ * second MSA at #PCLC 23B of the module, program from byte 4 of the segment):
+ * "*** WARNING - Redefinition of Main Start Address = 1000000027B ignored." */
+static void msa_second_one_message(void)
+{
+    FILE *msg = tmpfile();
+    char text[128];
+    size_t got;
+
+    CHECK(msg != NULL);
+    if (msg == NULL)
+    {
+        return;
+    }
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_ldi(&w, 2, 0);
+    nw_group(&w, NRF_MSA, 1, 3, NULL); /* PP 6 + 3: the one that counts */
+    nw_ldi(&w, 4, 0);
+    nw_group(&w, NRF_MSA, 0, 0, NULL); /* PP 10: ignored */
+    nw_end(&w);
+    lk = ndl_create(msg, NULL);
+    CHECK(ndl_load(lk, "test", w.b, w.n, NDL_LOAD) == 0);
+    CHECK(ndl_close(lk, &dom) == 0);
+    CHECK_HEX(dom.start_address, A(9));
+    done();
+    rewind(msg);
+    got = fread(text, 1, sizeof text - 1, msg);
+    text[got] = '\0';
+    CHECK(strcmp(text, "*** WARNING - Redefinition of Main Start Address = 1000000012B "
+                       "ignored.\n") == 0);
+    fclose(msg);
+}
+
 /* The language mask has one bit per language loaded, bit 31 for code 0 (LM 9040-9055).
  * Measured: 20000000H for PLANC alone, A0000000H for PLANC plus an assembly module. */
 static void language_mask(void)
@@ -1316,6 +1351,7 @@ const ntest_case link_cases[] = {
     {"DRF and DDF", drf_and_ddf},
     {"RMV frees a name", rmv_frees_a_name},
     {"MSA: the first one counts", msa_first_one_counts},
+    {"MSA: the message about a second one", msa_second_one_message},
     {"language mask", language_mask},
     {"checksum is checked", checksum_is_checked},
     {"checksum by hand", checksum_by_hand},

@@ -292,3 +292,34 @@ the tests then fail for the file by name.
 **Not built** of the design above: the link model of section 2, the `--emit-nrf` converter of
 section 6, the walkthrough page of section 8, and everything for the ND-100 (section 3, last
 paragraph).
+
+## 11. One object per module, and learnings from the Unix linkers (2026-12-20)
+
+**One object per module.** PLANC-500 G writes every module of a source file as its own `BEG` ..
+`END` in one NRF file. ND Linker B01 then keeps the first definition of a name that two modules
+define, and the first main start address, and says so:
+
+    *** WARNING - Redefinition of SHARED = 1000002314B ignored.
+    *** WARNING - Redefinition of Main Start Address = 1000000027B ignored.
+
+(measured on B01 under nd500x with probes `tests/oracle/dcl/EXS05` and `dcl/QR01`; the number is
+the address the ignored one would have had: QR01's second MSA at `#PCLC 23B` of the module, plus
+the 4 bytes the program starts at). One nd500-as object can hold only one definition of a name,
+so our compiler writes one assembly text per module (`src/planc/be-nd500/emit.h`,
+`ND500_OBJECT_SEPARATOR`; `planc -o OUT.s` writes `OUT.s`, `OUT.2.s` ...,
+`src/planc/be-nd500/objpath.h`), each is assembled into its own object
+(`tests/common/nd500objs.h`), and the objects go to `ndlink` in the order of the modules. The
+loader moves the data address up to a whole word before every object, as B01 does before every
+module, so the objects lie exactly as the modules of the real file.
+
+**Learnings from the Unix linkers.** Read: the BSD `ld` of pcc-nd500
+(`toolchain/nd500/pcc-nd500/src/nd500-ld/ld.c`), the classic two-pass design.
+
+| BSD ld does | We take it? | Why |
+|---|---|---|
+| Pass 1 builds the symbol table; the first definition of a name takes the slot | Yes | B01 does the same: the first definition counts |
+| A second, different definition of a name is the error "multiply defined" | No: a warning, and the first stays | B01 warns and goes on (text above); ND behaviour decides |
+| Objects are laid out in the order of the command line, each one's data rounded up | Yes | Matches B01 module by module; our objects go in module order |
+| One entry point per link (`-e`, or the start of the text), not one per object | Yes, as B01's one MSA | B01 keeps the first MSA and warns about any other |
+| Common symbols (undefined with a size) merged to the largest size, given room at the end | No | PLANC objects have no such symbol; NRF has no such kind in what we link |
+| Archives: a table of contents (`__.SYMDEF`), members pulled while they resolve an undefined name, searched again | No | ndlink already follows B01's own library rules (section 10: fast load vector, passes) |

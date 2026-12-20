@@ -87,6 +87,7 @@
 #include "covered.h"
 #include "packed.h"
 #include "runcmd.h"
+#include "nd500objs.h"
 
 #define NOT_RUN 77
 
@@ -483,12 +484,17 @@ static void finish_fields(linked *k)
 static int load_source_object(const char *name, ndl_linker *l, const char *source,
                               int real_objects)
 {
+    /* our objects of the source, one per module (tests/common/nd500objs.h); static: too
+     * many bytes for the stack */
+    static char objs[ND500_MAX_OBJECTS][ND500_OBJECT_PATH];
     char work[1024];
     char obj[1100];
     char as_input[1100];
     char as_log[1100];
+    char failed[ND500_OBJECT_PATH + 100];
     int as_rc;
-    const char *as_argv[6];
+    unsigned nobjs = 0;
+    unsigned k;
     size_t obj_len = 0;
     uint8_t *bytes;
 
@@ -515,30 +521,20 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
         printf("FAILED  %s: planc did not compile %s (%s.planc.log)\n", name, source, work);
         return -1;
     }
-    /* -L: see bytes_nd500.c, "nd500-as IS CALLED WITH -L" (BUGS.md C6). */
-    bytes = NULL;
+    /* -L: see bytes_nd500.c, "nd500-as IS CALLED WITH -L" (BUGS.md C6). One text per
+     * module, one object each, loaded in the order of the modules (nd500objs.h). */
     snprintf(as_input, sizeof as_input, "%s.s", work);
     snprintf(as_log, sizeof as_log, "%s.as.log", work);
-    as_argv[0] = assembler;
-    as_argv[1] = "-L";
-    as_argv[2] = "-o";
-    as_argv[3] = obj;
-    as_argv[4] = as_input;
-    as_argv[5] = NULL;
-    as_rc = runcmd_to_log(as_argv, as_log, NULL);
-    if (as_rc == 0)
-    {
-        bytes = read_file(obj, &obj_len);
-    }
-    if (bytes == NULL)
+    as_rc = nd500_assemble_all(assembler, as_input, as_log, objs, &nobjs, failed, sizeof failed);
+    if (as_rc != 0)
     {
         /* Print the exit status and what nd500-as wrote: a failure seen once under load
          * and not again (BUGS.md P8) left no message, so its cause is not known. */
         size_t log_len = 0;
-        uint8_t *log_text = read_file(as_log, &log_len);
+        uint8_t *log_text = as_rc == -1 ? NULL : read_file(as_log, &log_len);
         /* as_rc is what runcmd_to_log returns: the raw wait status on Linux (exit 3 is
-         * 768), the exit code on Windows */
-        printf("FAILED  %s: nd500-as failed on %s.s (status %d, %s)\n", name, work, as_rc,
+         * 768), the exit code on Windows; -1: planc's texts are not there */
+        printf("FAILED  %s: nd500-as failed on %s (status %d, %s)\n", name, failed, as_rc,
                log_text == NULL ? "no log" : "its messages follow");
         if (log_text != NULL)
         {
@@ -547,39 +543,46 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
         }
         return -1;
     }
-    if (via_nrf)
+    for (k = 0; k < nobjs; k++)
     {
-        /* DOMAINS_VIA_NRF: the object goes through the converter (src/ndtools/ndlink/emitnrf.c) and
-         * the loader reads the NRF module it made, as the real linker would. The domain
-         * must be the real file all the same. */
-        uint8_t *nrf = NULL;
-        size_t nrf_len = 0;
-        char why[256];
-        if (ndl_emit_nrf(bytes, obj_len, source, NRF_LANG_PLANC, &nrf, &nrf_len, why,
-                         sizeof why) != 0)
+        bytes = read_file(objs[k], &obj_len);
+        if (bytes == NULL)
         {
-            printf("FAILED  %s: the converter: %s\n", name, why);
-            free(bytes);
+            printf("FAILED  %s: cannot read %s\n", name, objs[k]);
             return -1;
         }
-        if (ndl_load(l, source, nrf, nrf_len, NDL_LOAD) != 0)
+        if (via_nrf)
         {
-            printf("FAILED  %s: the converted object: %s\n", name, ndl_error(l));
+            /* DOMAINS_VIA_NRF: the object goes through the converter
+             * (src/ndtools/ndlink/emitnrf.c) and the loader reads the NRF module it made, as
+             * the real linker would. The domain must be the real file all the same. */
+            uint8_t *nrf = NULL;
+            size_t nrf_len = 0;
+            char why[256];
+            if (ndl_emit_nrf(bytes, obj_len, source, NRF_LANG_PLANC, &nrf, &nrf_len, why,
+                             sizeof why) != 0)
+            {
+                printf("FAILED  %s: the converter: %s\n", name, why);
+                free(bytes);
+                return -1;
+            }
+            if (ndl_load(l, source, nrf, nrf_len, NDL_LOAD) != 0)
+            {
+                printf("FAILED  %s: the converted object: %s\n", name, ndl_error(l));
+                free(nrf);
+                free(bytes);
+                return -1;
+            }
             free(nrf);
+        }
+        else if (ndl_load_aout(l, source, bytes, obj_len, NRF_LANG_PLANC) != 0)
+        {
+            printf("FAILED  %s: %s\n", name, ndl_error(l));
             free(bytes);
             return -1;
         }
-        free(nrf);
         free(bytes);
-        return 0;
     }
-    if (ndl_load_aout(l, source, bytes, obj_len, NRF_LANG_PLANC) != 0)
-    {
-        printf("FAILED  %s: %s\n", name, ndl_error(l));
-        free(bytes);
-        return -1;
-    }
-    free(bytes);
     return 0;
 }
 

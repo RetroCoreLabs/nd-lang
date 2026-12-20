@@ -101,6 +101,7 @@
 #include "emit.h"
 #include "emit100.h"
 #include "emit_c.h"
+#include "objpath.h"
 #include "lint.h"
 #include "lsp.h"
 #include "planc.h"
@@ -585,6 +586,70 @@ static int write_output(const char *out_path, const char *assembly, size_t assem
     return 0;
 }
 
+/*
+ * ONE TEXT PER MODULE (ND-500)
+ *
+ * Rule: the ND-500 text is cut at every ND500_OBJECT_SEPARATOR line (emit.h); piece k goes
+ *   to the name nd500_object_text_path gives (objpath.h): OUT.s, OUT.2.s, OUT.3.s ... The
+ *   texts of further modules an earlier run left behind (OUT.k.s past the last piece) are
+ *   removed, so that whoever counts the files counts this run's.
+ * Why: one nd500-as object per module, as PLANC-500 G writes one BEG .. END per module
+ *   (BUGS.md B35; probes dcl/EXS05 and dcl/QR01).
+ * Returns 0 or 1.
+ */
+static int write_nd500_objects(const char *out_path, const char *assembly, size_t assembly_len)
+{
+    const char *sep = ND500_OBJECT_SEPARATOR;
+    size_t sep_len = strlen(sep);
+    size_t from = 0;
+    unsigned k = 1;
+    char path[4096];
+
+    for (;;)
+    {
+        const char *hit = NULL;
+        size_t at;
+        size_t piece_end = assembly_len;
+
+        for (at = from; at + sep_len <= assembly_len; at++)
+        {
+            if ((at == 0 || assembly[at - 1] == '\n') && memcmp(assembly + at, sep, sep_len) == 0)
+            {
+                hit = assembly + at;
+                break;
+            }
+        }
+        if (hit != NULL)
+        {
+            piece_end = (size_t)(hit - assembly);
+        }
+        if (nd500_object_text_path(out_path, k, path, sizeof path) != 0)
+        {
+            fprintf(stderr, "planc: the output name %s is too long\n", out_path);
+            return 1;
+        }
+        if (write_output(path, assembly + from, piece_end - from) != 0)
+        {
+            return 1;
+        }
+        if (hit == NULL)
+        {
+            break;
+        }
+        from = piece_end + sep_len;
+        k++;
+    }
+    /* the texts of further modules of an earlier run */
+    for (k++; nd500_object_text_path(out_path, k, path, sizeof path) == 0; k++)
+    {
+        if (remove(path) != 0)
+        {
+            break;
+        }
+    }
+    return 0;
+}
+
 /* --counts: the line build scripts read (see the head of this file). */
 static void print_counts(const cli_args *c, size_t errors, size_t warnings)
 {
@@ -704,7 +769,9 @@ int main(int argc, char **argv)
         print_counts(&c, errors + 1, warnings);
         return 1;
     }
-    status = write_output(c.out_path, assembly, assembly_len);
+    status = c.opt.data_layout != 100 && !c.emit_c
+                 ? write_nd500_objects(c.out_path, assembly, assembly_len)
+                 : write_output(c.out_path, assembly, assembly_len);
     free(assembly);
     planc_free(res);
     planc_source_free(src);

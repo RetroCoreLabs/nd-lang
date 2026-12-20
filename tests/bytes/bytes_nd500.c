@@ -116,6 +116,7 @@
 #include "link.h"
 #include "nrf.h"
 #include "runcmd.h"
+#include "nd500objs.h"
 
 #define NOT_RUN 77
 
@@ -352,46 +353,59 @@ static int collect_globals(side *s)
     return 0;
 }
 
-/* Load one object file alone. Returns 0, or -1 with a message printed. */
-static int load_side(side *s, const char *path, const char *who)
+/* Load the object files of one side, in the order given, into one loader and nothing else:
+ * the real compiler's one object, or our objects, one per module (tests/common/nd500objs.h).
+ * The loader moves the data address up to a whole word before each of our objects, as the
+ * real linker does before each module of the real object (NDL_DATA_ALIGNMENT), so the two
+ * sides lie alike. Returns 0, or -1 with a message printed. */
+static int load_side(side *s, const char *const *paths, unsigned npaths, const char *who)
 {
     size_t len = 0;
     size_t i;
-    uint8_t *buf = read_file(path, &len);
+    uint8_t *buf = NULL;
     ndl_domain seg;
-    int rc;
+    unsigned k;
 
     memset(s, 0, sizeof *s);
-    if (buf == NULL)
-    {
-        printf("    cannot read %s\n", path);
-        return -1;
-    }
     s->linker = ndl_create(NULL, NULL);
     if (s->linker == NULL)
     {
-        free(buf);
         return -1;
     }
     s->prog_base = ndl_program_address(s->linker);
     s->data_base = ndl_data_address(s->linker);
     ndl_watch_fields(s->linker, note, s);
-    /* An nd500-as object starts with its magic number; anything else is NRF. Our objects
-     * count as PLANC, as the real compiler's modules say of themselves in BEG. */
-    if (len >= 4 && buf[0] == 0 && buf[1] == 0 && buf[2] == 1 && buf[3] == 9)
+    for (k = 0; k < npaths; k++)
     {
-        rc = ndl_load_aout(s->linker, who, buf, len, NRF_LANG_PLANC);
-    }
-    else
-    {
-        rc = ndl_load(s->linker, who, buf, len, NDL_LOAD);
-    }
-    if (rc != 0 || s->broken)
-    {
-        printf("    the loader refused the %s object: %s\n", who,
-               s->broken ? "out of memory" : ndl_error(s->linker));
-        free(buf);
-        return -1;
+        int rc;
+        buf = read_file(paths[k], &len);
+        if (buf == NULL)
+        {
+            printf("    cannot read %s\n", paths[k]);
+            return -1;
+        }
+        /* An nd500-as object starts with its magic number; anything else is NRF. Our
+         * objects count as PLANC, as the real compiler's modules say of themselves in BEG. */
+        if (len >= 4 && buf[0] == 0 && buf[1] == 0 && buf[2] == 1 && buf[3] == 9)
+        {
+            rc = ndl_load_aout(s->linker, who, buf, len, NRF_LANG_PLANC);
+        }
+        else
+        {
+            rc = ndl_load(s->linker, who, buf, len, NDL_LOAD);
+        }
+        if (rc != 0 || s->broken)
+        {
+            printf("    the loader refused the %s object %s: %s\n", who, paths[k],
+                   s->broken ? "out of memory" : ndl_error(s->linker));
+            free(buf);
+            return -1;
+        }
+        if (k + 1 < npaths)
+        {
+            free(buf); /* the loader keeps no pointer into the file after a load */
+            buf = NULL;
+        }
     }
     ndl_segments(s->linker, &seg);
     s->prog_len = ndl_program_address(s->linker) - s->prog_base;
@@ -1505,6 +1519,11 @@ static const char *const ndchat_probe[] = {"CHAT", "CHATARR", "CHATLIB", "CHATUI
 /* The set the probe being built belongs to; NULL: a probe of MATCH or OPEN. */
 static const probe_set *g_set;
 
+/* Our objects of the probe being built, one per module, in the order of the modules
+ * (tests/common/nd500objs.h). Static: 64 names of 1400 bytes are too many for the stack. */
+static char our_objs[ND500_MAX_OBJECTS][ND500_OBJECT_PATH];
+static unsigned our_nobjs;
+
 
 /* The file names of one probe. */
 typedef struct
@@ -1538,7 +1557,7 @@ static int build_probe_object(const char *probe, const probe_paths *pp, char *fi
     char corpus_include[1100];
     char as_input[1100];
     const char *planc_argv[9];
-    const char *as_argv[7];
+    char failed_text[ND500_OBJECT_PATH + 100];
 
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);
     snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(pp->name - probe), probe);
@@ -1585,13 +1604,14 @@ static int build_probe_object(const char *probe, const probe_paths *pp, char *fi
      *   compiler's text by hand must give -L as well (BUGS.md C6).
      */
     snprintf(log, sizeof log, "%s.as.log", pp->work);
-    as_argv[0] = assembler;
-    as_argv[1] = "-L";
-    as_argv[2] = "-o";
-    as_argv[3] = pp->obj;
-    as_argv[4] = as_input;
-    as_argv[5] = NULL;
-    as_rc = runcmd_to_log(as_argv, log, NULL);
+    /* one text per module, one object each: tests/common/nd500objs.h */
+    as_rc = nd500_assemble_all(assembler, as_input, log, our_objs, &our_nobjs, failed_text,
+                               sizeof failed_text);
+    if (as_rc == -1)
+    {
+        nd500_cut_mark(first, cap, snprintf(first, cap, "planc's texts: %s", failed_text));
+        return BROKEN;
+    }
     if (as_rc != 0)
     {
         /* The status and the first line nd500-as wrote: a failure seen once under load and
@@ -1607,8 +1627,10 @@ static int build_probe_object(const char *probe, const probe_paths *pp, char *fi
             }
             fclose(lf);
         }
-        snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s; status %d: %s)",
-                 pp->work, as_rc, said);
+        nd500_cut_mark(first, cap,
+                       snprintf(first, cap,
+                                "nd500-as failed on the text planc wrote (%s; status %d: %s)",
+                                failed_text, as_rc, said));
         return BROKEN;
     }
     return 0;
@@ -1702,13 +1724,29 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
     {
         return BROKEN;
     }
-    if (load_side(&c.real, pp.golden, "real") != 0)
     {
-        snprintf(first, cap, "the real object %s could not be loaded", pp.golden);
-        free_side(&c.real);
-        return BROKEN;
+        const char *real_path[1];
+        real_path[0] = pp.golden;
+        if (load_side(&c.real, real_path, 1, "real") != 0)
+        {
+            snprintf(first, cap, "the real object %s could not be loaded", pp.golden);
+            free_side(&c.real);
+            return BROKEN;
+        }
     }
-    if (load_side(&c.ours, pp.obj, "our") != 0)
+    {
+        const char *paths[ND500_MAX_OBJECTS];
+        unsigned k;
+        for (k = 0; k < our_nobjs; k++)
+        {
+            paths[k] = our_objs[k];
+        }
+        if (load_side(&c.ours, paths, our_nobjs, "our") != 0)
+        {
+            our_nobjs = 0; /* marks the failure for the block below */
+        }
+    }
+    if (our_nobjs == 0)
     {
         snprintf(first, cap, "our object %s could not be loaded", pp.obj);
         free_side(&c.real);

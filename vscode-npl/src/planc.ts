@@ -640,6 +640,9 @@ async function runOnAll(): Promise<void> {
 // the view (asmlink.ts). The C view is made with -g too: its #line lines (src/planc/be-c/emit_c.h) give its highlight. They name
 // the temporary copy of the PLANC file and of the C file, as planc was run on them.
 
+// The line planc's ND-500 back end puts between the texts of two modules (src/planc/be-nd500/emit.h, ND500_OBJECT_SEPARATOR)
+const ND500_OBJECT_SEPARATOR = '# planc: next object\n';
+
 interface PlancView { scheme: string; ending: string; language: string; args: string[]; what: string }
 const PLANC_VIEWS: PlancView[] = [
     { scheme: 'planc-nd500', ending: '.nd500.s', language: 'nd500asm', args: ['-g', '--target', '500'], what: 'ND-500 assembly' },
@@ -662,7 +665,15 @@ function plancOutput(view: PlancView, source: vscode.TextDocument): Promise<stri
         childProcess.execFile(plancCommand(), args, { encoding: 'latin1', windowsHide: true }, (err, stdout, stderr) => {
             try {
                 if (err === null && fs.existsSync(output)) {
-                    resolve(fs.readFileSync(output, 'latin1').replace(/\r/g, ''));
+                    // ND-500: planc writes one text per module (src/planc/be-nd500/objpath.h: NAME.nd500.s, NAME.nd500.2.s ...);
+                    // the view shows them all, joined by the line planc puts between them (ND500_OBJECT_SEPARATOR, emit.h)
+                    let text = fs.readFileSync(output, 'latin1');
+                    for (let k = 2; view.ending.endsWith('.s'); k++) {
+                        const piece = output.slice(0, output.length - 2) + '.' + String(k) + '.s';
+                        if (!fs.existsSync(piece)) break;
+                        text += ND500_OBJECT_SEPARATOR + fs.readFileSync(piece, 'latin1');
+                    }
+                    resolve(text.replace(/\r/g, ''));
                     return;
                 }
                 // the messages name the temporary copy; show them under the name of the file in the editor
@@ -737,6 +748,12 @@ interface Nd500Assembled { asm: string; map: string; obj: Buffer; name: string }
 async function nd500ListingOf(source: vscode.TextDocument): Promise<Nd500Assembled | string> {
     const asm = await plancOutput(PLANC_VIEWS[0], source);
     if (/^# ND-500 assembly: planc refused/.test(asm)) return asm;
+    // one object per module: the listing is made from one object, so a file of several modules is refused by name
+    // rather than shown for its first module alone
+    if (asm.indexOf(ND500_OBJECT_SEPARATOR) >= 0) {
+        return '# ND-500 listing: this file has more than one module, and planc makes one object per module; the listing ' +
+            'is built for a file of one module only\n';
+    }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planc-lst-'));
     const name = (path.basename(source.uri.path).replace(/\.[^.]*$/, '') || 'UNTITLED') + '.nd500';
     fs.writeFileSync(path.join(dir, name + '.s'), asm, 'latin1');

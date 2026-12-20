@@ -4845,6 +4845,72 @@ static void t_inline_float_registers(void)
     }
 }
 
+/* How often `what` stands in `text`. */
+static unsigned occurrences(const char *text, const char *what)
+{
+    unsigned n = 0;
+    const char *p = text;
+    while ((p = strstr(p, what)) != NULL)
+    {
+        n++;
+        p += strlen(what);
+    }
+    return n;
+}
+
+/*
+ * ONE OBJECT PER MODULE (emit.h, ND500_OBJECT_SEPARATOR; BUGS.md B35).
+ * EXS05: three modules, two of them export SHARED. PLANC-500 G writes one BEG .. END per
+ * module; ND Linker B01 keeps the first SHARED. Ours: three texts, each with its own end
+ * labels, SHARED defined once in each of the last two.
+ * QR01: two PROGRAMs in one module. G writes two MSA groups; ours: planc_start for the first,
+ * planc_start_2 for the second (aout_is_start_symbol in src/ndtools/ndlink/aorder.c).
+ */
+static void t_one_object_per_module(void)
+{
+    static const char exs05[] = "MODULE cmd\nIMPORT (INTEGER : shared)\n"
+                                "INTEGER ARRAY : stack(0:300)\nPROGRAM : main\nINISTACK stack\n"
+                                "OUTPUT(1,'I4',shared)\nENDROUTINE\nENDMODULE\n"
+                                "MODULE lib\nEXPORT shared\nINTEGER : shared := 5\nENDMODULE\n"
+                                "MODULE lib2\nEXPORT shared\nINTEGER : shared := 6\nENDMODULE\n";
+    static const char qr01[] = "MODULE qr01\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\n"
+                               "INISTACK stack\nENDROUTINE\nPROGRAM : main2\nINISTACK stack\n"
+                               "ENDROUTINE\nENDMODULE\n";
+    char *as = compile_raw("EXS05", exs05, strlen(exs05), 1); /* with the N21 marks */
+    CHECK(as != NULL);
+    if (as != NULL)
+    {
+        const char *first = strstr(as, ND500_OBJECT_SEPARATOR);
+        const char *second = first != NULL ? strstr(first + 1, ND500_OBJECT_SEPARATOR) : NULL;
+        CHECK(occurrences(as, ND500_OBJECT_SEPARATOR) == 2);
+        CHECK(occurrences(as, "planc_text_end:") == 3);
+        CHECK(occurrences(as, "planc_data_end:") == 3);
+        CHECK(occurrences(as, "\nSHARED:") == 2);
+        CHECK(occurrences(as, "planc_mod") == 0);
+        if (first != NULL && second != NULL)
+        {
+            /* the first module defines no SHARED; each of the other two defines one */
+            CHECK(strstr(as, "\nSHARED:") > first);
+            CHECK(strstr(first, "\nSHARED:") < second);
+            CHECK(strstr(second, "\nSHARED:") != NULL);
+            /* the numbered marks count from 0 in every object (aorder.c checks so) */
+            CHECK(strstr(first, "planc_sync0_d:") != NULL);
+            CHECK(strstr(second, "planc_sync0_d:") != NULL);
+        }
+    }
+    free(as);
+    as = compile("QR01", qr01, strlen(qr01), 1);
+    CHECK(as != NULL);
+    if (as != NULL)
+    {
+        CHECK(occurrences(as, ND500_OBJECT_SEPARATOR) == 0);
+        CHECK(occurrences(as, "\nplanc_start:") == 1);
+        CHECK(occurrences(as, "\nplanc_start_2:") == 1);
+        CHECK(strstr(as, "\nplanc_start:") < strstr(as, "\nplanc_start_2:"));
+    }
+    free(as);
+}
+
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {
@@ -4884,25 +4950,39 @@ static void t_probes_assemble(void)
         {
             continue;
         }
-        snprintf(path, sizeof path, "%s/be_nd500_test.s", PLANC_TEST_WORK_DIR);
-        f = fopen(path, "wb");
-        CHECK(f != NULL);
-        if (f)
+        /* one text per module, each assembled on its own (emit.h, ND500_OBJECT_SEPARATOR) */
         {
-            const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
-            fputs(as, f);
-            fclose(f);
-            snprintf(obj, sizeof obj, "%s/be_nd500_test.o", PLANC_TEST_WORK_DIR);
-            snprintf(logpath, sizeof logpath, "%s/be_nd500_test.log", PLANC_TEST_WORK_DIR);
-            if (runcmd_to_log(as_argv, logpath, NULL) != 0)
+            const char *from = as;
+            for (;;)
             {
-                char *log;
-                size_t loglen;
-                snprintf(path, sizeof path, "%s/be_nd500_test.log", PLANC_TEST_WORK_DIR);
-                log = test_read_file(path, &loglen);
-                printf("    %s: nd500-as rejects our text:\n%s\n", probes[i], log ? log : "");
-                free(log);
-                ptest_failed_checks++;
+                const char *hit = strstr(from, ND500_OBJECT_SEPARATOR);
+                size_t piece = hit != NULL ? (size_t)(hit - from) : strlen(from);
+                snprintf(path, sizeof path, "%s/be_nd500_test.s", PLANC_TEST_WORK_DIR);
+                f = fopen(path, "wb");
+                CHECK(f != NULL);
+                if (f)
+                {
+                    const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
+                    fwrite(from, 1, piece, f);
+                    fclose(f);
+                    snprintf(obj, sizeof obj, "%s/be_nd500_test.o", PLANC_TEST_WORK_DIR);
+                    snprintf(logpath, sizeof logpath, "%s/be_nd500_test.log", PLANC_TEST_WORK_DIR);
+                    if (runcmd_to_log(as_argv, logpath, NULL) != 0)
+                    {
+                        char *log;
+                        size_t loglen;
+                        log = test_read_file(logpath, &loglen);
+                        printf("    %s: nd500-as rejects our text:\n%s\n", probes[i],
+                               log ? log : "");
+                        free(log);
+                        ptest_failed_checks++;
+                    }
+                }
+                if (hit == NULL)
+                {
+                    break;
+                }
+                from = hit + strlen(ND500_OBJECT_SEPARATOR);
             }
         }
         free(as);
@@ -5095,5 +5175,6 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.store_narrow_whole_register", t_store_narrow_whole_register},
     {"be_nd500.facts_for_the_host", t_facts_for_the_host},
     {"be_nd500.inline_float_registers", t_inline_float_registers},
+    {"be_nd500.one_object_per_module", t_one_object_per_module},
     {"be_nd500.probes_assemble_with_nd500_as", t_probes_assemble},
     {NULL, NULL}};

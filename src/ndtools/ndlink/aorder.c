@@ -207,6 +207,41 @@ int aout_is_reference_name(const char *name)
 }
 
 /*
+ * A SECOND PROGRAM IN ONE MODULE: "planc_start_K"
+ *
+ * Rule: "planc_start" marks the main start address of the module's first PROGRAM;
+ *   "planc_start_K" (K = 2, 3 ...) that of a further PROGRAM of the same module. Each is
+ *   carried out as an MSA group, in its place; the linker keeps the first and warns about
+ *   the others (link.c, exec_msa).
+ * Why: PLANC-500 G compiles two PROGRAMs in one module with no message and writes two MSA
+ *   groups (probe tests/oracle/dcl/QR01, listing lines 5 and 8). One nd500-as object can
+ *   define "planc_start" once only.
+ */
+int aout_is_start_symbol(const char *name)
+{
+    size_t n = strlen(AOUT_START_SYMBOL);
+    const char *p;
+
+    if (strncmp(name, AOUT_START_SYMBOL, n) != 0)
+    {
+        return 0;
+    }
+    p = name + n;
+    if (*p == '\0')
+    {
+        return 1;
+    }
+    if (*p != '_' || p[1] < '0' || p[1] > '9')
+    {
+        return 0;
+    }
+    for (p++; *p >= '0' && *p <= '9'; p++)
+    {
+    }
+    return *p == '\0';
+}
+
+/*
  * THE ORDER OF THE OBJECT: "planc_syncN_t" AND "planc_syncN_d"
  *
  * Rule: an nd500-as object may hold pairs of local symbols planc_sync0_t / planc_sync0_d,

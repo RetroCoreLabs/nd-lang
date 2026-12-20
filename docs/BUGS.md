@@ -9097,7 +9097,7 @@ and the words of three and four (LCNTXT, INIT, ENTM, PADD, PMPY, PADDR, PSUB, PS
 another type; a local, parameter, register or indexed operand (the back end stops by name); the ND-100 and the
 host.
 
-## B35 - ND-500: one global name defined twice in our text, and nd500-as crashes writing that message (OPEN, found 2026-12-19)
+## B35 - ND-500: one global name defined twice in our text, and nd500-as crashes writing that message (EXS05/QR01 part CLOSED 2026-12-20; the nd500-as crash part OPEN, found 2026-12-19)
 
 Gap list row 32 (docs/measurements/cross-compiler-gaps-2026-12-17.md). Two probes compile, but our ND-500 text
 defines one global label twice, and nd500-as stops with status 139 (segmentation fault) and no message:
@@ -9116,10 +9116,33 @@ the one global `planc_start` (src/ndtools/ndlink/aorder.h). Neither a second def
 second main start address can be said in it. Needs a decision on how to carry them (one object per module, or a
 new marker that ndlink reads); the real linker then keeps the first of each, with the warning.
 
+**EXS05/QR01 part CLOSED 2026-12-20** (owner decision: one object per module). The ND-500 back end writes one
+assembly text per module (`src/planc/be-nd500/emit.h`, `ND500_OBJECT_SEPARATOR`; `planc -o OUT.s` writes `OUT.s`,
+`OUT.2.s` ..., `src/planc/be-nd500/objpath.h`), each assembled into its own object and given to ndlink in module
+order (`tests/common/nd500objs.h`, planc-run, the gates): ndlink keeps the first SHARED with B01's warning. A
+further PROGRAM of one module is `planc_start_K` (K = 2, 3 ...), which ndlink takes as one more MSA
+(`aout_is_start_symbol`, src/ndtools/ndlink/aorder.c); ndlink now prints B01's own text for a second MSA,
+`*** WARNING - Redefinition of Main Start Address = 1000000027B ignored.` (measured again 2026-12-20 on QR01: the
+number is the address the ignored MSA would have had, #PCLC 23B plus the 4 bytes the program starts at). Both
+probes are on tests/bytes/MATCH and tests/ndlink/whole/LIST (real domains made with the pinned clock). Unit tests
+be_nd500.one_object_per_module and ndlink "MSA: the message about a second one", each seen failing first; ndlink
+aout "start symbols". Learnings from the Unix linkers: docs/ndlink-design.md section 11.
+
 Cause of the crash, in nd500-as (pcc-nd500, `src/nd500-as`; not changed here): `set_symbol` (symtab.c line 170)
 calls `yyerror("%s redefined", sym->name)`. `yyerror` (errors.c, line 30 on) is an old-style definition with its
 arguments `a1 ... a5` of type int, and passes them to `sprintf(err_start, s, a1, ...)` at line 49. On a 64-bit
 host the pointer `sym->name` is cut to 32 bits, and `%s` reads from the cut address: SIGSEGV in strlen (gdb
 backtrace on the installed `nd500-as`, all three probes the same). Any assembler message with a `%s` argument
 from a pointer goes the same way. The input that reaches it: any label defined twice, e.g.
-`SHARED:` written a second time. Both probes stay off tests/bytes/MATCH until this entry is closed.
+`SHARED:` written a second time. (The two probes no longer reach it: each module is its own object, see above.
+The crash itself stays open, separate work in toolchain/nd500/pcc-nd500.)
+
+## B36 - ND-100: the debugger-view test planc_dap_views_DA3_100 fails now and then with "no initialize" (OPEN, found 2026-12-20)
+
+Probe `tests/oracle100/DA3.PLNC` run on nd100x by planc-run with the debugger attached (`tests/nd100debug/planc_dap_views_test.js`, fixed port 4793 from `ND100_DEBUG_TEST_PORT`, src/planc/run/CMakeLists.txt). The test prints "attach now", then the
+debugger gets no answer to its first request (initialize) and the one check fails. Measured 2026-12-20 in
+one build, with the same nd100x binary each time: the program-run tool as committed failed once and passed
+once; with the one-object-per-module change (ND-500 path only) it failed inside a full gate run and passed
+when run alone. So it is not tied to that change. What makes the first request go unanswered was not found;
+the wait between "attach now" and the request, how nd100x opens its debugger port, and whether another program held port 4793 at that moment, are not measured yet.
+Not hidden: the test stays in the gate set and fails when it fails.

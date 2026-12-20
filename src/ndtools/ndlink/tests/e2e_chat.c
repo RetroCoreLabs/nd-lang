@@ -75,6 +75,7 @@
 
 #include "packed.h"
 #include "runcmd.h"
+#include "nd500objs.h"
 
 #define NOT_RUN      77
 #define HEADER_BYTES 4096
@@ -460,6 +461,10 @@ enum
     PROGRAM_NOT_RUN = 2
 };
 
+/* Our objects of one source, one per module (tests/common/nd500objs.h). Static: too many
+ * bytes for the stack. */
+static char chat_objs[ND500_MAX_OBJECTS][ND500_OBJECT_PATH];
+
 static int one_program(const chat_program *prog)
 {
     arglist objects;
@@ -470,7 +475,8 @@ static int one_program(const chat_program *prog)
     char planc_out[1100];
     char as_out[1100];
     const char *planc_argv[9];
-    const char *as_argv[6];
+    unsigned nobjs = 0;
+    unsigned k;
     unsigned char ours[HEADER_BYTES];
     unsigned char real[HEADER_BYTES];
     int i;
@@ -568,26 +574,24 @@ static int one_program(const chat_program *prog)
             return PROGRAM_FAILED;
         }
         /* -L: without it nd500-as leaves every name that starts with a capital L out of
-         * the object, an exported one too (BUGS.md C6). */
+         * the object, an exported one too (BUGS.md C6). One text per module, one object
+         * each, in the order of the modules (tests/common/nd500objs.h). */
         snprintf(log, sizeof log, "%s/%s.%s.as.log", CHAT_WORK_DIR, prog->name, src);
-        snprintf(as_out, sizeof as_out, "%s/%s.%s.o", CHAT_WORK_DIR, prog->name, src);
-        as_argv[0] = assembler;
-        as_argv[1] = "-L";
-        as_argv[2] = "-o";
-        as_argv[3] = as_out;
-        as_argv[4] = planc_out;
-        as_argv[5] = NULL;
-        if (runcmd_to_log(as_argv, log, NULL) != 0)
+        if (nd500_assemble_all(assembler, planc_out, log, chat_objs, &nobjs, as_out,
+                               sizeof as_out) != 0)
         {
-            printf("FAILED  %s: nd500-as failed on the text planc wrote for %s.PLNC\n", prog->name,
-                   src);
+            printf("FAILED  %s: nd500-as failed on the text planc wrote for %s.PLNC (%s)\n",
+                   prog->name, src, as_out);
             show_log(log);
             return PROGRAM_FAILED;
         }
-        if (append(&objects, as_out) != 0)
+        for (k = 0; k < nobjs; k++)
         {
-            printf("FAILED  %s: the object names are too long\n", prog->name);
-            return PROGRAM_FAILED;
+            if (append(&objects, chat_objs[k]) != 0)
+            {
+                printf("FAILED  %s: the object names are too long\n", prog->name);
+                return PROGRAM_FAILED;
+            }
         }
     }
     if (link_and_read(prog, "ours", &objects, &libs, ours, NULL) != 0)

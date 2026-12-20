@@ -3,7 +3,7 @@
  *
  *     ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]
  *            [--compress] [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
- *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o
+ *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o ...
  *     ndlink --dump-nrf OBJECT.NRF   (what the file loads, one line per load: nrfdump.h)
  *
  * The files are loaded in the order they are written, the way one would type them to the
@@ -245,7 +245,7 @@ static void usage(void)
 {
     fputs("usage: ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]\n"
           "              [--compress] [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...\n"
-          "       ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o\n"
+          "       ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o ...\n"
           "       ndlink --dump-nrf OBJECT.NRF\n"
           "  OBJECT         an NRF file (the ND Linker's LOAD) or an object from nd500-as\n"
           "  --language NAME the language nd500-as objects count as; PLANC if not given\n"
@@ -260,7 +260,8 @@ static void usage(void)
           "                  leaves it: no holes, every area on a 2048-byte page. Without\n"
           "                  it the domain is the sparse file CLOSE writes, as ND Linker B01\n"
           "  -v              say for every module why it was loaded or left out\n"
-          "  --emit-nrf      write the NRF module of one nd500-as object (no domain)\n"
+          "  --emit-nrf      write one NRF file: a module per nd500-as object, in the\n"
+          "                  order given (no domain)\n"
           "  --dump-nrf FILE print what the NRF file loads, one line per load\n",
           stderr);
 }
@@ -272,7 +273,7 @@ struct options
     const char *map_path; /* -m: the source map, or NULL */
     int verbose;
     int nfiles;
-    int emit_nrf;     /* --emit-nrf: write the NRF module of one nd500-as object */
+    int emit_nrf;     /* --emit-nrf: write the NRF modules of nd500-as objects, one file */
     int compress;     /* --compress: write the layout COMPRESS makes (dom.h)       */
     unsigned language; /* for nd500-as objects, see the top */
     unsigned table_segment;
@@ -528,16 +529,24 @@ static int write_domain(const char *out_path, const ndl_domain *d, int compress)
 }
 
 /*
- * --emit-nrf: the NRF module of ONE nd500-as object, written to the -o file, so that the
- * real ND Linker can LOAD it (emitnrf.h). Returns the exit code.
+ * --emit-nrf: the NRF modules of one or more nd500-as objects, one module each, written one
+ * after the other into the -o file in the order given, so that the real ND Linker can LOAD
+ * it (emitnrf.h). Returns the exit code.
+ *
+ * Rule: OBJECT ... are the objects of one source, one per module, in the order of the
+ *   modules (src/planc/be-nd500/objpath.h); the file holds their modules back to back.
+ * Why: PLANC-500 G writes ONE NRF file per source with its modules one after the other
+ *   (BEG .. END, BEG .. END ...), with nothing between and nothing behind the last END;
+ *   ndl_emit_nrf writes exactly one such module per object (the last group is END), so the
+ *   modules of the objects side by side are that file. The real linker given that one file
+ *   lays the modules out as from G's file (realnrf-check.sh); given one file per module it
+ *   is a LOAD per file.
  */
 static int emit_nrf_file(int argc, char **argv, const struct options *opt)
 {
-    const char *in = NULL;
-    uint8_t *buf;
-    uint8_t *out = NULL;
-    size_t len = 0;
-    size_t outlen = 0;
+    uint8_t *all = NULL;
+    size_t all_len = 0;
+    unsigned nin = 0;
     char err[256];
     FILE *f;
     int i;
@@ -550,45 +559,74 @@ static int emit_nrf_file(int argc, char **argv, const struct options *opt)
         {
             i++;
         }
+        else if (strcmp(argv[i], "-l") == 0)
+        {
+            fputs("ndlink: --emit-nrf takes nd500-as objects only, no library\n", stderr);
+            free(all);
+            return 1;
+        }
         else if (strcmp(argv[i], "-v") != 0 && strcmp(argv[i], "--emit-nrf") != 0 &&
                  strcmp(argv[i], "--compress") != 0)
         {
-            if (in != NULL || strcmp(argv[i], "-l") == 0)
+            const char *in = argv[i];
+            uint8_t *buf;
+            uint8_t *out = NULL;
+            uint8_t *grown;
+            size_t len = 0;
+            size_t outlen = 0;
+
+            buf = read_file(in, &len);
+            if (buf == NULL)
             {
-                fputs("ndlink: --emit-nrf takes exactly one nd500-as object\n", stderr);
+                fprintf(stderr, "ndlink: cannot read %s\n", in);
+                free(all);
                 return 1;
             }
-            in = argv[i];
+            if (!aout_is_object(buf, len))
+            {
+                fprintf(stderr, "ndlink: %s is not an nd500-as object\n", in);
+                free(buf);
+                free(all);
+                return 1;
+            }
+            if (ndl_emit_nrf(buf, len, in, opt->language, &out, &outlen, err, sizeof err) != 0)
+            {
+                fprintf(stderr, "ndlink: %s\n", err);
+                free(buf);
+                free(all);
+                return 1;
+            }
+            free(buf);
+            grown = (uint8_t *)realloc(all, all_len + outlen + 1);
+            if (grown == NULL)
+            {
+                fputs("ndlink: out of memory\n", stderr);
+                free(out);
+                free(all);
+                return 1;
+            }
+            all = grown;
+            memcpy(all + all_len, out, outlen);
+            all_len += outlen;
+            free(out);
+            nin++;
         }
     }
-    buf = read_file(in, &len);
-    if (buf == NULL)
+    if (nin == 0)
     {
-        fprintf(stderr, "ndlink: cannot read %s\n", in);
+        fputs("ndlink: --emit-nrf needs at least one nd500-as object\n", stderr);
         return 1;
     }
-    if (!aout_is_object(buf, len))
-    {
-        fprintf(stderr, "ndlink: %s is not an nd500-as object\n", in);
-        free(buf);
-        return 1;
-    }
-    if (ndl_emit_nrf(buf, len, in, opt->language, &out, &outlen, err, sizeof err) != 0)
-    {
-        fprintf(stderr, "ndlink: %s\n", err);
-        free(buf);
-        return 1;
-    }
-    free(buf);
     f = fopen(opt->out_path, "wb");
-    if (f == NULL || fwrite(out, 1, outlen, f) != outlen || fclose(f) != 0)
+    if (f == NULL || fwrite(all, 1, all_len, f) != all_len || fclose(f) != 0)
     {
         fprintf(stderr, "ndlink: write to %s failed\n", opt->out_path);
-        free(out);
+        free(all);
         return 1;
     }
-    free(out);
-    printf("ndlink: %s written, %" PRIu64 " bytes\n", opt->out_path, (uint64_t)outlen);
+    free(all);
+    printf("ndlink: %s written, %" PRIu64 " bytes, %u module%s\n", opt->out_path,
+           (uint64_t)all_len, nin, nin == 1 ? "" : "s");
     return 0;
 }
 

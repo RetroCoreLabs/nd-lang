@@ -398,6 +398,20 @@ static void digit_names(void)
     CHECK(n == 6 && memcmp(out, "ndnum_", 6) == 0);
 }
 
+/* planc_start and planc_start_K mark a main start address (aorder.c, aout_is_start_symbol;
+ * probe dcl/QR01: two PROGRAMs in one module); nothing else does. */
+static void start_symbols(void)
+{
+    CHECK(aout_is_start_symbol("planc_start") == 1);
+    CHECK(aout_is_start_symbol("planc_start_2") == 1);
+    CHECK(aout_is_start_symbol("planc_start_17") == 1);
+    CHECK(aout_is_start_symbol("planc_start_") == 0);
+    CHECK(aout_is_start_symbol("planc_start_2x") == 0);
+    CHECK(aout_is_start_symbol("planc_startx") == 0);
+    CHECK(aout_is_start_symbol("planc_star") == 0);
+    CHECK(aout_is_start_symbol("p_MAIN") == 0);
+}
+
 const ntest_case aout_cases[] = {{"recognised by its first bytes", recognised_by_its_first_bytes},
                                  {"header and tables", header_and_tables},
                                  {"damaged files are refused", damaged_files_are_refused},
@@ -405,6 +419,7 @@ const ntest_case aout_cases[] = {{"recognised by its first bytes", recognised_by
                                  {"loaded after another module", loaded_after_another_module},
                                  {"library names", library_names},
                                  {"digit names", digit_names},
+                                 {"start symbols", start_symbols},
                                  {"open points stop the link", open_points_stop_the_link},
                                  {"true length", true_length},
                                  {NULL, NULL}};

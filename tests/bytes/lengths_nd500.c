@@ -42,6 +42,7 @@
 
 #include "jumps.h"
 #include "runcmd.h"
+#include "../../src/planc/be-nd500/objpath.h"
 
 #define NOT_RUN 77
 
@@ -207,6 +208,8 @@ static int one_probe(const char *probe)
     int as_rc;
     const char *planc_argv[9];
     const char *as_argv[6];
+    unsigned nobjs;
+    unsigned k;
     const char *dump_argv[4];
     char *text;
     size_t len = 0;
@@ -235,69 +238,87 @@ static int one_probe(const char *probe)
         printf("FAILED  %s: planc did not compile it (%s.planc.log)\n", name, work);
         return 1;
     }
-    snprintf(path, sizeof path, "%s.o", work);
-    snprintf(log, sizeof log, "%s.as.log", work);
-    as_argv[0] = assembler;
-    as_argv[1] = "-L";
-    as_argv[2] = "-o";
-    as_argv[3] = path;
-    as_argv[4] = planc_out;
-    as_argv[5] = NULL;
-    as_rc = runcmd_to_log(as_argv, log, NULL);
-    if (as_rc != 0)
+    /* One text per module, one object each (src/planc/be-nd500/objpath.h): every text is
+     * held against its own object, the labels of all of them counted together. */
+    nobjs = nd500_object_text_count(planc_out);
+    if (nobjs == 0)
     {
-        /* The status and what nd500-as wrote: a failure seen once under load and not again
-         * (BUGS.md P8) left no message, so its cause is not known. as_rc is the raw wait
-         * status on Linux (exit 3 is 768), the exit code on Windows. */
-        char said[200];
-        FILE *lf = fopen(log, "r");
-        printf("FAILED  %s: nd500-as failed on the text planc wrote (%s.s; status %d)\n", name,
-               work, as_rc);
-        if (lf != NULL)
-        {
-            while (fgets(said, sizeof said, lf) != NULL)
-            {
-                printf("  %s", said);
-            }
-            fclose(lf);
-        }
-        return 1;
-    }
-    snprintf(log, sizeof log, "%s.sym", work);
-    dump_argv[0] = dumper;
-    dump_argv[1] = "-s";
-    dump_argv[2] = path;
-    dump_argv[3] = NULL;
-    if (runcmd_to_log(dump_argv, log, NULL) != 0)
-    {
-        printf("FAILED  %s: nd500-dump failed on the object (%s.o)\n", name, work);
-        return 1;
-    }
-    snprintf(path, sizeof path, "%s.sym", work);
-    if (read_symbols(&table, path) != 0)
-    {
-        printf("FAILED  %s: cannot read %s\n", name, path);
-        return 1;
-    }
-    snprintf(path, sizeof path, "%s.s", work);
-    text = read_file(path, &len);
-    if (!text)
-    {
-        printf("FAILED  %s: cannot read %s\n", name, path);
-        free(table.v);
+        printf("FAILED  %s: planc wrote no text (%s)\n", name, planc_out);
         return 1;
     }
     memset(&c, 0, sizeof c);
-    c.table = &table;
-    if (nd500_text_labels(text, len, one_label, &c, &size, why, sizeof why) != 0)
+    for (k = 1; k <= nobjs; k++)
     {
-        printf("FAILED  %s: %s\n", name, why);
+        char piece[1100];
+        size_t plen;
+        if (nd500_object_text_path(planc_out, k, piece, sizeof piece) != 0 ||
+            nd500_object_text_path(planc_out, k, path, sizeof path) != 0)
+        {
+            printf("FAILED  %s: the name of module text %u does not fit\n", name, k);
+            return 1;
+        }
+        plen = strlen(path);
+        path[plen - 1] = 'o'; /* NAME.s -> NAME.o, NAME.k.s -> NAME.k.o */
+        snprintf(log, sizeof log, "%s.as.log", work);
+        as_argv[0] = assembler;
+        as_argv[1] = "-L";
+        as_argv[2] = "-o";
+        as_argv[3] = path;
+        as_argv[4] = piece;
+        as_argv[5] = NULL;
+        as_rc = runcmd_to_log(as_argv, log, NULL);
+        if (as_rc != 0)
+        {
+            /* The status and what nd500-as wrote: a failure seen once under load and not
+             * again (BUGS.md P8) left no message, so its cause is not known. as_rc is the raw
+             * wait status on Linux (exit 3 is 768), the exit code on Windows. */
+            char said[200];
+            FILE *lf = fopen(log, "r");
+            printf("FAILED  %s: nd500-as failed on the text planc wrote (%s; status %d)\n",
+                   name, piece, as_rc);
+            if (lf != NULL)
+            {
+                while (fgets(said, sizeof said, lf) != NULL)
+                {
+                    printf("  %s", said);
+                }
+                fclose(lf);
+            }
+            return 1;
+        }
+        snprintf(log, sizeof log, "%s.sym", work);
+        dump_argv[0] = dumper;
+        dump_argv[1] = "-s";
+        dump_argv[2] = path;
+        dump_argv[3] = NULL;
+        if (runcmd_to_log(dump_argv, log, NULL) != 0)
+        {
+            printf("FAILED  %s: nd500-dump failed on the object (%s)\n", name, path);
+            return 1;
+        }
+        if (read_symbols(&table, log) != 0)
+        {
+            printf("FAILED  %s: cannot read %s\n", name, log);
+            return 1;
+        }
+        text = read_file(piece, &len);
+        if (!text)
+        {
+            printf("FAILED  %s: cannot read %s\n", name, piece);
+            free(table.v);
+            return 1;
+        }
+        c.table = &table;
+        if (nd500_text_labels(text, len, one_label, &c, &size, why, sizeof why) != 0)
+        {
+            printf("FAILED  %s: %s\n", name, why);
+            free(text);
+            free(table.v);
+            return 1;
+        }
         free(text);
         free(table.v);
-        return 1;
     }
-    free(text);
-    free(table.v);
     if (c.wrong)
     {
         printf("FAILED  %s: %d of %d labels lie elsewhere; the first: %s\n", name, c.wrong,

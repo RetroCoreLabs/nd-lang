@@ -116,6 +116,15 @@ int aout_reference_name(const char *name, uint8_t out[256], int *data_ref);
 int aout_is_reference_name(const char *name);
 
 /**
+ * @brief 1 if the name marks a main start address: "planc_start", or "planc_start_K" (K a
+ *        decimal number) for a further PROGRAM of the same module (emit.c, write_entry).
+ *
+ * @param name  a symbol name of the object.
+ * @return 1 or 0.
+ */
+int aout_is_start_symbol(const char *name);
+
+/**
  * @brief The true length of the text or data of an object (see AOUT_TEXT_END_SYMBOL).
  * @return 0, or -1 with the reason in err
  */

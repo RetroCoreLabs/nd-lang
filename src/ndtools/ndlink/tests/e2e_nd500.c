@@ -53,6 +53,7 @@
 
 #include "nd500log.h"
 #include "runcmd.h"
+#include "nd500objs.h"
 #include "tmproot.h"
 
 #define NOT_RUN 77
@@ -1354,28 +1355,34 @@ static int compile_step(const program *prog, const program_paths *pp)
     return 1;
 }
 
-/* Step 2: nd500-as makes the object. 1 if it did, else 0 after a message. */
+/* Our objects of the program being built, one per module, in the order of the modules
+ * (tests/common/nd500objs.h). Static: too many bytes for the stack. */
+static char e2e_objs[ND500_MAX_OBJECTS][ND500_OBJECT_PATH];
+static unsigned e2e_nobjs;
+
+/* Step 2: nd500-as makes the objects, one per module. 1 if it did, else 0 after a message. */
 static int assemble_step(const program_paths *pp)
 {
     char log[1100];
-    const char *as_argv[6];
+    char failed[ND500_OBJECT_PATH + 100];
+    int rc;
 
     /* 2. assemble. With -L: without it nd500-as drops every symbol that starts with a
      *    capital L, a global one too, and an exported name like LONGROUTIN is then not
      *    defined for other objects (probe be/BE43; BUGS.md C6; the full note is in
-     *    tests/bytes/bytes_nd500.c at the same call). */
+     *    tests/bytes/bytes_nd500.c at the same call). One text per module, one object each
+     *    (nd500objs.h). */
     snprintf(log, sizeof log, "%s.as.log", pp->work);
-    as_argv[0] = assembler;
-    as_argv[1] = "-L";
-    as_argv[2] = "-o";
-    as_argv[3] = pp->o_path;
-    as_argv[4] = pp->s_path;
-    as_argv[5] = NULL;
-    if (runcmd_to_log(as_argv, log, NULL) != 0)
+    rc = nd500_assemble_all(assembler, pp->s_path, log, e2e_objs, &e2e_nobjs, failed,
+                            sizeof failed);
+    if (rc != 0)
     {
-        printf("%s %s: nd500-as failed on the text planc wrote (%s.s)\n", fail_word, pp->name,
-               pp->work);
-        show_log(log);
+        printf("%s %s: nd500-as failed on the text planc wrote (%s)\n", fail_word, pp->name,
+               failed);
+        if (rc != -1)
+        {
+            show_log(log);
+        }
         return 0;
     }
     return 1;
@@ -1385,7 +1392,8 @@ static int assemble_step(const program_paths *pp)
 static int link_step(const program_paths *pp, const char *extra_lib)
 {
     char log[1100];
-    const char *link_argv[10];
+    const char *link_argv[ND500_MAX_OBJECTS + 10];
+    unsigned k;
     int na;
 
     snprintf(log, sizeof log, "%s.ndlink.log", pp->work);
@@ -1393,7 +1401,10 @@ static int link_step(const program_paths *pp, const char *extra_lib)
     link_argv[na++] = E2E_NDLINK;
     link_argv[na++] = "-o";
     link_argv[na++] = pp->dom_path;
-    link_argv[na++] = pp->o_path;
+    for (k = 0; k < e2e_nobjs; k++) /* in the order of the modules */
+    {
+        link_argv[na++] = e2e_objs[k];
+    }
     if (extra_lib != NULL)
     {
         link_argv[na++] = "-l";

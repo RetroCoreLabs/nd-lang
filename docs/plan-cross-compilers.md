@@ -42,19 +42,19 @@ Step 3 on the ND-500, by rows of section 5:
 ```mermaid
 pie showData
     title ND-500 rows (33)
-    "Done" : 26
-    "Part done" : 5
+    "Done" : 27
+    "Part done" : 4
     "Open" : 2
 ```
 
-**Next:** step 3 - the two open rows of the ND-500 list in section 5: 31 (our back end stops), 33 (22 programs that differ); then what is left of the part-done rows 12, 16, 23, 26, 32. The small rows are all done (owner 2026-12-19: small rows first).
+**Next:** step 3 - the two open rows of the ND-500 list in section 5: 31 (our back end stops), 33 (22 programs that differ); then what is left of the part-done rows 12, 16, 23, 26. The small rows are all done (owner 2026-12-19: small rows first).
 
-**Where it stands (2026-12-20), ND-500 list of 33 rows:** 26 done, 5 part done, 2 open.
+**Where it stands (2026-12-20), ND-500 list of 33 rows:** 27 done, 4 part done, 2 open.
 
 | State | Rows | What is left in them |
 |---|---|---|
-| Done [X] | 1-11, 13-15, 17-22, 24, 25, 27-30 | nothing |
-| Part done [_] | 12, 16, 23, 26, 32 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34); EXS05, QR01 (B35) |
+| Done [X] | 1-11, 13-15, 17-22, 24, 25, 27-30, 32 | nothing |
+| Part done [_] | 12, 16, 23, 26 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34) |
 | Open [ ] | 31, 33 | our back end stops; the 22 that differ |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
@@ -80,6 +80,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-20 | ND-500: one object per module (owner decision): each module its own assembly text and object, given to ndlink in module order; a second PROGRAM of a module is a second start name; ndlink prints the ND Linker's own warnings and keeps the first (SHARED in EXS05, the main start address in QR01); the oracle scripts get one NRF file holding every module, as the real compiler writes it. EXS05, QR01 equal G's objects, on tests/bytes/MATCH - row 32 done. Learnings from the Unix linkers in docs/ndlink-design.md section 11 |
 | 2026-12-20 | ND-500: a routine name used twice in one module gets its own label (`p_FF_2`), and a link name that starts with a digit (`5STCO`) goes through nd500-as as `ndnum_5STCO`, ndlink takes the prefix off; QH13, QP01 equal G's objects, on tests/bytes/MATCH - row 32 part; EXS05, QR01 open (BUGS.md B35) |
 | 2026-12-19 | ND-500: ADDR of an INTEGER sum, `ADDR (a + 1)` (the value into the first free frame word, ADDR its address); QF09 equals G's object, on tests/bytes/MATCH; ADP09, K4P268, STH12, QE19, QK42 are error-recovery forms, left out (owner 2026-12-14) - row 30 |
 | 2026-12-19 | Windows: inline assembly numbers read as long long (long is 32 bits there and refused every positive number); GitHub green on every platform again |
@@ -215,7 +216,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 29 | Inline assembly word with operands | ASP139 |
 | [X] 30 | Error-recovery forms G compiles | ADP09 (`ADDR ia(2`), K4P268 (`ADDR(stack)`), QF09 (`ADDR (a + 1)`: value into a frame w... |
 | [ ] 31 | Our back end stops | QK16 (jump-length table has no form for `+!:`), GEN28 (two BYTES compared whole, BUGS.m... |
-| [_] 32 | nd500-as fails on our text | QH13, QP01 done 2026-12-20; EXS05, QR01 open: G's object holds a global name (SHARED) or the start address twice and one nd500-as object cannot; nd500-as also crashes writing "redefined" (BUGS.md B35) |
+| [X] 32 | nd500-as fails on our text | QH13, QP01 done 2026-12-20; EXS05, QR01 done 2026-12-20: one object per module (owner decision), a further PROGRAM of a module is its own start name, ndlink keeps the first with the real linker's text. The nd500-as "redefined" crash itself stays open (BUGS.md B35) |
 | [ ] 33 | Differs (22) | IL06, FWD07, IND03, K4P257, K4P401, NIC03, QD23, QD25, QD34, QF02, QG04, QM11, QE21, QE... |
 
 Also open in step 3: the rest of row 23 (BUGS.md A19 is done 2026-12-19: G's width copied, PKD01 equals G's object - see "New");

@@ -1886,5 +1886,6 @@ the ND-100 and the host refuse BIT by name.
   first ("Redefinition of Main Start Address ... ignored"). dcl/EXS05 has two modules of one file export
   `shared`; both DDF groups are in the object and the linker keeps the first ("Redefinition of SHARED ...
   ignored"), the program prints 5.
-- **Ours:** QH13 copied on the ND-500 (src/planc/be-nd500/emit.c own_routine_label). QR01 and EXS05 not yet:
-  docs/BUGS.md B35.
+- **Ours:** QH13 copied on the ND-500 (src/planc/be-nd500/emit.c own_routine_label). QR01 and EXS05 copied
+  2026-12-20: one object per module, a further PROGRAM of a module is `planc_start_K`, and ndlink keeps the first
+  of each with B01's warning text (docs/BUGS.md B35).

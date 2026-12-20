@@ -1118,9 +1118,14 @@ static int exec_msa(ndl_linker *l, const nrf_group *g)
 {
     if (l->have_msa)
     {
+        /* ND Linker B01's text, with the address the ignored MSA would have had (measured,
+         * probe tests/oracle/dcl/QR01: "*** WARNING - Redefinition of Main Start Address =
+         * 1000000027B ignored.", the second MSA at #PCLC 23B, program from byte 4). */
         if (l->messages)
         {
-            fprintf(l->messages, "%s: warning: second main start address ignored\n", l->fname);
+            fprintf(l->messages,
+                    "*** WARNING - Redefinition of Main Start Address = %" PRIo32 "B ignored.\n",
+                    *current_pointer(l) + (uint32_t)g->value);
         }
     }
     else
@@ -2469,7 +2474,7 @@ static int aout_carry_out_orders(ndl_linker *l, struct aout_load *ld)
             continue;
         }
         aout_symbol_at(&ld->f, o->index, &s);
-        if (strcmp(s.name, AOUT_START_SYMBOL) == 0)
+        if (aout_is_start_symbol(s.name))
         {
             if (o->in_data)
             {
@@ -2481,10 +2486,11 @@ static int aout_carry_out_orders(ndl_linker *l, struct aout_load *ld)
             {
                 if (l->messages)
                 {
+                    /* ND Linker B01's text (exec_msa) */
                     fprintf(l->messages,
-                            "%s: warning: second main start address "
-                            "ignored\n",
-                            name);
+                            "*** WARNING - Redefinition of Main Start Address = %" PRIo32
+                            "B ignored.\n",
+                            ld->text_base + s.value);
                 }
             }
             else

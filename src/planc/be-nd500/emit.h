@@ -7,9 +7,25 @@
 #include "../ir/ir.h"
 #include "../ir/ir_facts.h"
 
+/*
+ * ONE OBJECT PER MODULE
+ *
+ * Rule: the text of a file with several modules is one assembly text per module, joined
+ *   with the line ND500_OBJECT_SEPARATOR between them. Each piece is assembled into its own
+ *   nd500-as object, and the objects go to the linker in the order of the modules.
+ * Why: PLANC-500 G writes every module as its own BEG .. END, and ND Linker B01 keeps the
+ *   first of a name two modules define, and the first main start address, with a warning
+ *   (probes tests/oracle/dcl/EXS05, QR01; BUGS.md B35). One nd500-as object can hold only
+ *   one definition of a name, so the modules must be separate objects.
+ * The line is a comment to nd500-as: a text with separators still assembles as a whole
+ * when the modules define no name twice.
+ */
+#define ND500_OBJECT_SEPARATOR "# planc: next object\n"
+
 /**
  * @brief Writes the assembly text of a file, for nd500-as: the unit and the units that
- *        follow it in the list (`next`), one module each.
+ *        follow it in the list (`next`), one module each, one object each (see
+ *        ND500_OBJECT_SEPARATOR).
  *
  * Not reentrant: the state of the back end is static.
  *

@@ -517,7 +517,7 @@ static int emit_definition(struct emit *e, const struct aout_order *o)
     {
         return -1;
     }
-    if (strcmp(s.name, AOUT_START_SYMBOL) == 0)
+    if (aout_is_start_symbol(s.name))
     {
         if (in_data)
         {

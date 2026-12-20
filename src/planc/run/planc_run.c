@@ -170,6 +170,7 @@
 #include "nd500log.h"
 #include "runcmd.h"
 #include "tmproot.h"
+#include "../be-nd500/objpath.h"
 
 /* libplanc asks a socket with select (src/planc/runtime/planc_term.c); on Windows that is in ws2_32,
  * which the program must link too (the same as tests/host/e2e_host.c). ndmonlib's mon_password.c,
@@ -187,6 +188,7 @@
 #define MAX_INCLUDE 16
 #define MAX_UNITS 8 /* source files of one program (--on 100) */
 #define MAX_LIBS 8
+#define MAX_OBJECTS 64 /* module texts of one source (objpath.h); more are refused */
 #define MAX_INPUT 32
 
 /* The name the domain has in the user folder while it runs. SINTRAN names: upper case
@@ -1374,14 +1376,16 @@ static int run_on_500(const run_options *o)
     char name[256];
     char work[1024];
     char s_path[1400];
-    char o_path[1400];
+    char o_paths[MAX_OBJECTS][1400]; /* one object per module, in the order of the modules */
     char dom_path[1400];
     char in_path[1400];
     char log_path[1400];
     char err_path[1400];
     char root[1400];
     char link_log[1400];
-    const char *argv[MAX_LIBS * 2 + 16];
+    const char *argv[MAX_LIBS * 2 + MAX_OBJECTS + 16];
+    unsigned nobjects;
+    unsigned k;
     runcmd_io io;
     unsigned time_limit;
     FILE *in;
@@ -1425,7 +1429,6 @@ static int run_on_500(const run_options *o)
         return rc;
     }
     snprintf(s_path, sizeof s_path, "%s/%s.s", work, name);
-    snprintf(o_path, sizeof o_path, "%s/%s.o", work, name);
     snprintf(dom_path, sizeof dom_path, "%s/%s.DOM", work, name);
     snprintf(in_path, sizeof in_path, "%s/%s.500.stdin", work, name);
     snprintf(log_path, sizeof log_path, "%s/%s.500.log", work, name);
@@ -1439,22 +1442,43 @@ static int run_on_500(const run_options *o)
         return rc;
     }
     /* 2. assemble. With -L: without it nd500-as drops every symbol that starts with a capital
-     *    L, a global one too (BUGS.md C6; the gate does the same). */
-    na = 0;
-    argv[na++] = o->as;
-    argv[na++] = "-L";
-    argv[na++] = "-o";
-    argv[na++] = o_path;
-    argv[na++] = s_path;
-    argv[na] = NULL;
-    rc = step(argv, 4);
-    if (rc == 4)
+     *    L, a global one too (BUGS.md C6; the gate does the same). One text per module, one
+     *    object each (src/planc/be-nd500/objpath.h): NAME.s -> NAME.o, NAME.k.s -> NAME.k.o. */
+    nobjects = nd500_object_text_count(s_path);
+    if (nobjects == 0 || nobjects > MAX_OBJECTS)
     {
-        fprintf(stderr, "planc-run: nd500-as did not take %s (a fault of planc)\n", s_path);
+        fprintf(stderr, "planc-run: planc wrote %u module texts for %s (1 to %d are taken)\n",
+                nobjects, s_path, MAX_OBJECTS);
+        return 4;
     }
-    if (rc != 0)
+    for (k = 1; k <= nobjects; k++)
     {
-        return rc;
+        char piece[1400];
+        size_t plen;
+        if (nd500_object_text_path(s_path, k, piece, sizeof piece) != 0 ||
+            nd500_object_text_path(s_path, k, o_paths[k - 1], sizeof o_paths[k - 1]) != 0)
+        {
+            fprintf(stderr, "planc-run: the work folder name is too long\n");
+            return 5;
+        }
+        plen = strlen(o_paths[k - 1]);
+        o_paths[k - 1][plen - 1] = 'o'; /* the name ends in ".s" (s_path does) */
+        na = 0;
+        argv[na++] = o->as;
+        argv[na++] = "-L";
+        argv[na++] = "-o";
+        argv[na++] = o_paths[k - 1];
+        argv[na++] = piece;
+        argv[na] = NULL;
+        rc = step(argv, 4);
+        if (rc == 4)
+        {
+            fprintf(stderr, "planc-run: nd500-as did not take %s (a fault of planc)\n", piece);
+        }
+        if (rc != 0)
+        {
+            return rc;
+        }
     }
     /* 3. link: the libraries of -l first, then PLANC-LIB (the order the real linker was
      *    given them: docs/measurements/backend-2026-10-11.md 1.19) */
@@ -1467,7 +1491,10 @@ static int run_on_500(const run_options *o)
     }
     argv[na++] = "-o";
     argv[na++] = dom_path;
-    argv[na++] = o_path;
+    for (k = 1; k <= nobjects; k++) /* in the order of the modules: the first definition counts */
+    {
+        argv[na++] = o_paths[k - 1];
+    }
     for (i = 0; i < o->nlibs; i++)
     {
         argv[na++] = "-l";
@@ -1489,7 +1516,7 @@ static int run_on_500(const run_options *o)
             fputs(text, stderr);
         }
         free(text);
-        fprintf(stderr, "planc-run: ndlink did not link %s%s\n", o_path,
+        fprintf(stderr, "planc-run: ndlink did not link %s%s\n", o_paths[0],
                 rc == 127 || rc == -1 ? " (it could not be started)" : "");
         return rc == 127 || rc == -1 ? 5 : 4;
     }
