@@ -301,8 +301,11 @@ NAME_RE = re.compile(r"^(?=.*[A-Z])[A-Z0-9]{1,5}$")
 def routine_span(r):
     """(lo, hi, kinds) from the browser's own decoding: the lowest and highest word it marked as code or data, and the
     kind of every word between (the browser lists every word of the span when lines_every_word is set)."""
-    if not r.get("decoded") or not r.get("lines_every_word"):
-        return None, "the browser did not list every word of the routine"
+    # the browser lists only the words its code walk reaches (lines_every_word not set: COMSB 006-S3FS 050673 is
+    # JMP 105 -> 051000, 050674-050770 are jumped over); the words between are read from the carve with the kind
+    # "not listed": code only when the flow of words_to_mac reaches them, else data. A routine with no lines is refused
+    if not r.get("decoded") or not r.get("lines"):
+        return None, "the browser listed no word of the routine"
     kinds, labels = {}, {}
     for ln in r.get("lines", []):
         a = int(ln["addr"], 8)
@@ -315,6 +318,8 @@ def routine_span(r):
     lo, hi = min(used), max(used)
     if hi - lo + 1 > SPAN_MAX:
         return None, "span %06o-%06o is longer than %d words" % (lo, hi, SPAN_MAX)
+    for a in range(lo, hi + 1):
+        kinds.setdefault(a, "not listed")
     return (lo, hi, kinds, labels), None
 
 
@@ -367,7 +372,7 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
     reached = flow(p, words, lo, hi, kinds)
 
     def is_code(a):
-        return a in reached or (a >= start and kinds.get(a) != "data")
+        return a in reached or (a >= start and kinds.get(a) not in ("data", "not listed"))
 
     # the P-relative operands
     prel = {}

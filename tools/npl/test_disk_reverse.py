@@ -138,6 +138,26 @@ def main():
         check("a label line does not take the pool cell",
               {"line": 1, "text": "EN:", "addresses": ["001000"]} in la4 and
               {"line": 2, "text": "*STA (0", "addresses": ["001000", "001002"]} in la4)
+        # a span the browser did not list in full (its code walk lists only the words it reaches: COMSB 006-S3FS
+        # 050673 is JMP 105 -> 051000): the words between are read from the carve, kind "not listed"
+        rg = {"start": "001000", "decoded": True, "lines_every_word": False,
+              "lines": [{"addr": "001000", "kind": "code", "label": "EN"}, {"addr": "001003", "kind": "code"}]}
+        spg, _why = dr.routine_span(rg)
+        check("a span with gaps is read, the gap words marked not listed",
+              spg is not None and spg[0] == 0o1000 and spg[1] == 0o1003 and spg[2].get(0o1001) == "not listed"
+              and spg[2].get(0o1002) == "not listed")
+        check("a routine with no lines is still refused", dr.routine_span({"start": "001000", "decoded": True})[0] is None)
+        # JMP *+3 over two gap words to EXIT: the gap words nothing reaches are data, a gap word a jump reaches is code
+        words9 = [0o124003, 0o000007, 0o170401, 0o146142]
+        kinds9 = {lo: "code", lo + 1: "not listed", lo + 2: "not listed", lo + 3: "code"}
+        text9, _n, _i = dr.words_to_mac(p, words9, lo, lo + 3, lo, kinds9, {}, {}, ["EN"])
+        check("an unreached gap word is data", "\n7\n" in text9 and "\n170401\n" in text9 and "SAA 1" not in text9)
+        # JMP *+2 into the gap: SAA 1 there is code and the flow goes on to EXIT; the word jumped over stays data
+        words10 = [0o124002, 0o000005, 0o170401, 0o146142]
+        kinds10 = {lo: "code", lo + 1: "not listed", lo + 2: "not listed", lo + 3: "not listed"}
+        text10, _n, _i = dr.words_to_mac(p, words10, lo, lo + 3, lo, kinds10, {}, {}, ["EN"])
+        check("a gap word a jump reaches is code, with flow from there",
+              "SAA 1" in text10 and "\nEXIT\n" in text10 and "\n5\n" in text10)
         # level and register fields as the SINTRAN sources write them (counted in NPL-SOURCE: TRR PCR 80, TRA IIC 92,
         # MST PID 139, SRB 10 / IRW ALEVB DP: the level field as its octal value, bits 3-6)
         check("TRR PCR", dr.decode(p, 0o150103)[0] == "TRR PCR")

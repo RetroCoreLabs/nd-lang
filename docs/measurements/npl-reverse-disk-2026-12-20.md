@@ -242,6 +242,27 @@ No lines at all (16):
 | resident SINTRAN-DATA_commoncode | 072172 | RET14 |
 | resident SINTRAN-DATA_commoncode | 144163 | IBMRE |
 
+## Fifth round (same day): the words the browser's walk jumps over
+
+The 59 spans of round 4 are by design: the browser lists only the words its code walk reaches. Now the words between
+its lines are read from the carve (the segment's `.bin` at the load address in its `.meta.json`, the resident code
+at base 0, through `kernel-match.py` `load_images`, read only), with the kind "not listed": code when a jump or the
+flow of the span reaches them (the round 2 rule), else data. The proof covers every word of the span, the gap words
+too.
+
+Of the 59: **41 now proved word-equal**; 18 still refused: 16 because the browser lists no word at all (e.g. MNTH1,
+commoncode 027310, "the word is 000000 in this image"), 2 (MRFI 025-S3IRPIT 032072, MRFO 032074) because their span
+reaches word 031720, which lies below the segment's carved words.
+
+| | routines | proved word-equal | all NPL | `*` lines | refused |
+|---|---|---|---|---|---|
+| not linked to source | 996 | 941 | 7 | 54.8 % | 55 |
+| linked to source | 21 | 21 | 1 | 50.2 % | 0 |
+
+Refused, by kind: proof 32, span 18, npl-rev 3, image not loaded 2; no refused routine carries NPL text. Address words
+400 in 247 routines (not linked), 14 in 3 (linked). One routine more is linked than in round 4 (commoncode 021216):
+`match-L07.json` gained that link in a commit of its own; closeness on the 21 linked is 51 of 390 statements.
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other
