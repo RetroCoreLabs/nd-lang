@@ -392,3 +392,13 @@ Full steps: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-s
   400B + user index, the `CUSER` layout. So `TUSSY` allows the logged-in user when he is SYSTEM. Not read live:
   that the running machine maps 010017B the same way.
 - Still open: who first fills NAME-table field 13B at start-up.
+
+## 010017B read live, and directory word 0 bit 11 (2026-12-20)
+
+- Live, private lane-2 copy, stopped in GNFLA (050336B, level 1): the data page table gives `SYSTEM'` at
+  010017B. So `GSYSI` returns user SYSTEM on the running machine too.
+- Directory word 0 bit 11 is set by RESERVE-DIRECTORY and cleared by UNRESERVE-DIRECTORY (read: command table
+  053723B-053731B, `CREDI`/`CRLDI` 131654B/131656B, `SRESD`/`SRELD` 131256B/131260B, set at 131457B, cleared at
+  131537B). `GMAIN` refuses a reserved main directory with 147B; `TUSSY` lets a user whose own directory is
+  reserved enter a bit-8 device. ndfs-c has no reserve flag handling; an ndfs library writing a directory must
+  keep bit 11 as it finds it.
