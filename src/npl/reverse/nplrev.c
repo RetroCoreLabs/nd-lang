@@ -448,6 +448,26 @@ static int words_struct_label(const R *r, const char *lab, size_t from)
            r->lab_line[k] <= r->limit;
 }
 
+/* ctx.words: the number of tokens on lines from..to (both included) that name the anonymous label lab, as
+ * scan_labels counts them (a leading "(" of a literal left out) */
+static int words_refs_in(const R *r, const char *lab, size_t from, size_t to)
+{
+    int c = 0;
+    for (size_t i = from; i <= to && i < r->n; i++)
+    {
+        const Line *l = &r->lines[i];
+        for (int t = 0; t < l->ntok && t < MAXTOK; t++)
+        {
+            const char *s = l->tok[t][0] == '(' ? l->tok[t] + 1 : l->tok[t];
+            if (!strcmp(s, lab))
+            {
+                c++;
+            }
+        }
+    }
+    return c;
+}
+
 /* an octal number as the compiler prints it (16 bits): NPL text, negative when the top bit is set */
 static void number_text(char *dst, size_t cap, const char *oct)
 {
@@ -1047,8 +1067,10 @@ static void block_in(R *r, size_t *i, const char *stop)
                             /* the end label is written at OD with no jump of its own: at most one token may name
                              * it (the jump of a WHILE), else a GO or a * line would name a label the NPL text lacks */
                             int k = lab_index(r, gl), ke = lab_index(r, nl);
+                            /* ... and that one token lies inside the loop (5XACT 026-S3IMPIT 132400 reads the label
+                             * after its jump back with LDT I before the loop) */
                             if (k < 0 || r->lab_refs[k] != 1 || j + 1 > r->limit || ke < 0 ||
-                                r->lab_refs[ke] > 1)
+                                r->lab_refs[ke] > 1 || words_refs_in(r, nl, *i + 1, j) != r->lab_refs[ke])
                             {
                                 j = r->n;
                             }

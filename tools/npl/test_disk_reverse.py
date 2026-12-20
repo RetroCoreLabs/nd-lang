@@ -82,6 +82,28 @@ def main():
         text6, n6, i6 = dr.words_to_mac(p, words6, lo, lo + 2, lo, kinds6, {}, {0o11072: {"ACTMP"}}, ["EN"])
         check("global through a literal declared as a variable",
               "\nACTMP=*;0\n" in text6 and "LDA I (ACTMP" in text6 and i6.get("globals") == {"ACTMP": 0o11072})
+        # every browser label inside the span is printed, also one nothing in the span jumps to: a second entry point
+        # (WDATA commoncode 003527 has QFIX at 003533), which needs its own line for a breakpoint; the words stay
+        words7 = [0o170401, 0o170402, 0o146142]
+        kinds7 = {lo: "code", lo + 1: "code", lo + 2: "code"}
+        text7, _n, _i = dr.words_to_mac(p, words7, lo, lo + 2, lo, kinds7, {lo + 1: ["QFIX"]}, {}, ["EN"])
+        check("a label nothing jumps to is still printed", "              QFIX=*" in text7)
+        res7 = dr.assemble(mac, text7.replace("\f", ""), os.path.join(work, "r7"), "t", lo)
+        check("the extra label does not change the words",
+              res7 is not None and [res7[0].get(lo + i) for i in range(3)] == words7)
+        # each NPL line gets the addresses of the words it compiles to, in match-*.json's form ("line", "text",
+        # "addresses" as 6-digit octal); listing rows are (MAC line, address, words, symbol), the npl map gives the NPL
+        # line of each MAC line; words outside the span (outside variables before it) are left out
+        rows = [(1, 0o777, [0], None), (2, 0o1000, [0o44003], None), (3, 0o1001, [0o131001, 0o146142], None)]
+        la = dr.line_addresses("SUBR EN\nEN: A:=5\nEXIT\n", rows, [1, 2, 3], 0o1000, 0o1002)
+        check("per-line addresses in match-*.json form",
+              la == [{"line": 2, "text": "EN: A:=5", "addresses": ["001000"]},
+                     {"line": 3, "text": "EXIT", "addresses": ["001001", "001002"]}])
+        # a label line compiles to no word, but it gets the address the label stands for (a breakpoint on QFIX)
+        rows2 = [(1, 0o1000, [0o170401], None), (2, 0o1001, [], "QFIX"), (3, 0o1001, [0o146142], None)]
+        la2 = dr.line_addresses("A+1\nQFIX:\nEXIT\n", rows2, [1, 2, 3], 0o1000, 0o1001)
+        check("a label line gets its label's address",
+              {"line": 2, "text": "QFIX:", "addresses": ["001001"]} in la2)
         # level and register fields as the SINTRAN sources write them (counted in NPL-SOURCE: TRR PCR 80, TRA IIC 92,
         # MST PID 139, SRB 10 / IRW ALEVB DP: the level field as its octal value, bits 3-6)
         check("TRR PCR", dr.decode(p, 0o150103)[0] == "TRR PCR")

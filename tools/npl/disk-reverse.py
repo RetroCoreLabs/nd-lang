@@ -402,6 +402,16 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
                 nm = ",%04o" % anon
             names[t] = nm
             used.add(nm)
+    # every other label the browser has inside the span is printed too, also when nothing in the span reaches it: a
+    # second entry point (WDATA commoncode 003527, QFIX at 003533) needs its own line for a breakpoint; a label line
+    # (NAME=*) adds no word
+    for t in sorted(labels):
+        if lo <= t <= hi and t not in pool and t not in skip and t not in names:
+            for cand in labels[t]:
+                if NAME_RE.match(cand) and cand not in used:
+                    names[t] = cand
+                    used.add(cand)
+                    break
     outside = {}
     globs = {}
 
@@ -637,7 +647,7 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
     if res is None:
         out.update({"status": "refused", "reason": "proof: our mac wrote no image"})
         return out
-    img0, img1, _rows = res
+    img0, img1, rows = res
     cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms)
     if not cmp["equal"]:
         out.update({"status": "refused", "reason": "proof: " + cmp["reason"]})
@@ -651,7 +661,31 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
                 "star_share": round(share, 4), "star_lines": nstar, "statement_lines": ntot,
                 "address_words": cmp["relocated"], "labels": info["labels"], "anonymous_labels": info["anonymous"],
                 "pool_words": info["pool"]})
+    mapf = os.path.join(d, "again.map")
+    npl_of_mac = [int(x) for x in open(mapf).read().split()] if os.path.exists(mapf) else []
+    # assemble put one line ("org/") in front of again.mac, so listing line k is again.mac line k-1
+    out["lines"] = line_addresses(npl_text, rows, [0] + npl_of_mac, lo, hi)
     return out
+
+
+def line_addresses(npl_text, rows, npl_of_mac, lo, hi):
+    """per NPL line the addresses of the words it compiles to, in the form of match-*.json "lines" (kernel-match.py
+    try_candidate): {"line", "text", "addresses": 6-digit octal}. rows are our mac's listing rows (MAC line, address,
+    words, symbol), npl_of_mac the NPL line of each MAC line (npl's map file); only words lo..hi (the span) count"""
+    src = npl_text.split(chr(10))
+    lines = {}
+    for macline, addr, words, _sym in rows:
+        nl = npl_of_mac[macline - 1] if 0 < macline <= len(npl_of_mac) else 0
+        if not 0 < nl <= len(src):
+            continue
+        if not words and _sym and lo <= addr <= hi:
+            # a label line (NAME=*) has no word: it stands for the address of the next one (a breakpoint on QFIX)
+            lines.setdefault(nl, set()).add(addr)
+        for k in range(len(words)):
+            if lo <= addr + k <= hi:
+                lines.setdefault(nl, set()).add(addr + k)
+    return [{"line": ln, "text": src[ln - 1].rstrip(), "addresses": ["%06o" % x for x in sorted(lines[ln])]}
+            for ln in sorted(lines)]
 
 
 def pick_unlinked(cands, n):
@@ -679,6 +713,8 @@ def main():
     for opt in ("--npl", "--mac", "--npl-rev", "--kb", "--carve", "--match", "--work", "-o"):
         ap.add_argument(opt, required=True)
     ap.add_argument("--pick", type=int, default=50)
+    ap.add_argument("--all", action="store_true", help="every routine of the browser file that is not linked to source "
+                    "(instead of --pick); a routine whose image is not loaded is refused by name")
     ap.add_argument("--check-table", action="store_true", help="assemble all 65536 words first; stop if one differs")
     a = ap.parse_args()
     p = load_perm(a.mac)
@@ -699,7 +735,10 @@ def main():
     byk = {(r.get("segment"), r["start"]): r for r in kb["routines"]}
     cands = [r for r in kb["routines"] if (r.get("segment"), r["start"]) not in linked and
              imgs.get(r.get("segment") or "") is not None and routine_span(r)[0] is not None]
-    picked = pick_unlinked(cands, a.pick)
+    if a.all:
+        picked = [r for r in kb["routines"] if (r.get("segment"), r["start"]) not in linked]
+    else:
+        picked = pick_unlinked(cands, a.pick)
 
     def rnames(seg):
         """start -> name of the routines the browser decoded in this image and in the resident code, only for a routine
@@ -722,17 +761,28 @@ def main():
             out.setdefault(v, nm)
         return {k: v for k, v in out.items() if k not in bad}
 
+    rcache = {}
+
+    def rn(seg):
+        if seg not in rcache:
+            rcache[seg] = rnames(seg)
+        return rcache[seg]
+
     results, linked_res = [], []
     for r in picked:
-        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"), rnames(r["segment"]),
-                         syms)
+        kimg = imgs.get(r.get("segment") or "")
+        if kimg is None:
+            e = {"segment": r.get("segment"), "start": r["start"], "names": [n["name"] for n in r.get("names", [])],
+                 "status": "refused", "reason": "image: the routine's image is not loaded (segment %s)" % r.get("segment")}
+        else:
+            e = do_routine(a, p, r, kimg, vnames, os.path.join(a.work, "r"), rn(r["segment"]), syms)
         e["kind"] = "generated-disk"
         results.append(e)
     for key, m in sorted(linked.items(), key=lambda kv: (kv[0][0], kv[0][1])):
         r = byk.get(key)
         if r is None:
             continue
-        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"), rnames(r["segment"]),
+        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"), rn(r["segment"]),
                          syms)
         e["kind"] = "generated-disk"
         e["source"] = {"file": m["file"], "unit": m["unit"], "first_line": m["first_line"],
@@ -760,7 +810,8 @@ def main():
             reasons[k] = reasons.get(k, 0) + 1
     doc = {"version": kb.get("version"), "generator": "tools/npl/disk-reverse.py", "kind": "generated-disk",
            "how": __doc__.split("Per routine, three steps:")[1].strip(),
-           "pick": pick_unlinked.__doc__.strip(),
+           "pick": ("every routine of the browser file not linked to source" if a.all
+                    else pick_unlinked.__doc__.strip()),
            "counts": {"unlinked": counts(results), "linked": counts(linked_res)},
            "refusals_by_step": reasons,
            "routines": results, "linked_routines": linked_res}

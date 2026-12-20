@@ -389,6 +389,11 @@ static void test_words(void)
         {"\n              EN=*\n              ,0004=*\nJAF ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\nEXIT\n)FILL\n%\n"
          ")LINE\n%\n\f",
          0, "DO\nWHILE A=0\nA+1\nOD\n"},
+        /* the label after the jump back is read by a line before the loop (5XACT 026-S3IMPIT 132400 "LDT I ,0010"):
+         * no DO, since OD writes no label and that line would name one the NPL text lacks */
+        {"\n              EN=*\nLDT I ,0007\n              ,0004=*\nAAA 1\nJMP ,0004\n              ,0007=*\n0\n)FILL\n"
+         "%\n)LINE\n%\n\f",
+         0, "L7:\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

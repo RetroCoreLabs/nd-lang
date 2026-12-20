@@ -106,6 +106,39 @@ longer than five characters (the image keeps five), and of the other 197 the lar
 (`GO RETU` 15, `GO LREG` 9, `GO HOME` 5, `MIN "LREG"` 4: locals and labels have no name in any symbol list), constants
 by name (`A:=7RFI` 6: a value with many names), and data fields (`IF BUFFID=0`: which DISP is in B is not read yet).
 
+## Third round (same day): every label, addresses per line, the whole L07 browser file
+
+- **Every label the browser has inside a span is printed**, also one nothing in the span jumps to: WDATA (commoncode
+  003527) now has `QFIX:` before `*STA 4,B` (a second entry point, its own breakpoint). A label line adds no word; WDATA
+  is still proved word-equal.
+- **Each NPL line carries the addresses of its words**, in the form of `match-*.json`: `"lines": [{"line", "text",
+  "addresses"}]` (6-digit octal), from our mac's listing and npl's MAC-line-to-NPL-line map. A label line gets the
+  address its label stands for (`QFIX:` 003533). Every proved routine has them.
+- **A DO ends only at a label whose one reference lies inside the loop.** Printing more labels showed the case: 5XACT
+  (026-S3IMPIT 132426) reads the label after its jump back with `LDT I` before the loop; OD writes no label, so the NPL
+  named a label it lacked and the proof failed. With this rule the proof refusals of the whole batch
+  fell from 54 to 32 and the proved routines rose from 879 to 901; SETW (006-S3FS 103602, `STD I` before its loop) was
+  read by hand and has this fault.
+- **Data-field names (DISP): not done, measured why.** The symbol lists hold only `NAME=value`, with no layout; the 121
+  `DISP` lines in the 142 NPL sources are stack frames (`DISP 0; ... PSID`), not SINTRAN data-field layouts. With no
+  layout to choose from, "exactly one DISP layout fits" cannot be decided; the field stays `n,B`.
+- **Constants with a shared value: not done, measured why.** Nothing in the words names a constant, so a routine's own
+  uses never settle one name out of many (the value 4 has 222 names, 2 has 249); the number stays.
+
+The whole browser file (`--all`, every routine not linked to source):
+
+| | routines | proved word-equal | all NPL | `*` lines | refused |
+|---|---|---|---|---|---|
+| not linked to source | 997 | 901 | 7 | 52.3 % of 63846 statement lines | 96 |
+| linked to source | 20 | 20 | 1 | 48.7 % | 0 |
+
+Refused, by kind: the browser did not list every word of the span 59; the proof found a different word 32 (a `JMP`
+whose label is not written, ours 124000; bit-field instructions written with a different field, e.g. 171100 for
+170500); npl-rev refused a loop shape 3; the routine's image is not loaded (no segment) 2. No refused routine carries
+NPL text. Address words: 392 in 242 routines (not linked) and 14 in 3 (linked), every one by the matcher's rule.
+**Closeness on the 20 linked: 47 of 365 (12.9 %, from 12.1 %).** The `*` share counts label lines as statements, so
+printing every label lowered it a little against round 2.
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other
@@ -117,9 +150,9 @@ by name (`A:=7RFI` 6: a value with many names), and data fields (`IF BUFFID=0`: 
 
 ## Files
 
-- `npl-reverse-disk-2026-12-20/generated-disk-L07.json`: `routines` (the 50) and `linked_routines` (the 20, with
+- `npl-reverse-disk-2026-12-20/generated-disk-L07.json`: `routines` (round 3: all 997 not linked) and `linked_routines` (the 20, with
   `source` and `closeness`); per routine kind `generated-disk`, segment, start, span, words, status, the NPL text,
-  `star_share`, the reason when refused.
+  `star_share`, `lines` (addresses per NPL line), the reason when refused.
 
 Command (the sintran-browser file made with `sintran-browser --ndinsight <NDInsight> --version L07 -o kb-L07.json`):
 
@@ -127,4 +160,4 @@ Command (the sintran-browser file made with `sintran-browser --ndinsight <NDInsi
       --npl-rev <build>/npl-rev --kb kb-L07.json \
       --carve <NDInsight>/tools/sintran-segment-carver/versions/L-VSX-500 \
       --match docs/measurements/npl-kernel-match-2026-12-19/match-L07.json --work <work> \
-      -o docs/measurements/npl-reverse-disk-2026-12-20/generated-disk-L07.json
+      --all -o docs/measurements/npl-reverse-disk-2026-12-20/generated-disk-L07.json
