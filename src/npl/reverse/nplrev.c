@@ -1101,9 +1101,12 @@ static int one_line(R *r, size_t i)
         /* an anonymous label that is a data word declared by forward_data: the variable by its user label */
         char ul[TOKCAP];
         user_label(l->tok[1], ul, sizeof ul);
-        if (strlen(ul) < sizeof opn && is_var(r, ul))
+        const size_t uln = strlen(ul);
+        if (uln < sizeof opn && is_var(r, ul))
         {
-            snprintf(opn, sizeof opn, "%s", ul);
+            /* uln < sizeof opn is checked above; a copy of that length (not snprintf of the whole
+             * TOKCAP buffer) so GCC's format-truncation check sees it cannot be cut */
+            memcpy(opn, ul, uln + 1);
             opw = is_var(r, opn);
         }
     }
@@ -1594,9 +1597,12 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
         else if (is_genlab(l->tok[1]))
         {
             user_label(l->tok[1], ul, sizeof ul);
-            if (strlen(ul) < sizeof vn && is_var(r, ul) == 1)
+            const size_t uln = strlen(ul);
+            if (uln < sizeof vn && is_var(r, ul) == 1)
             {
-                snprintf(opnd, sizeof opnd, "%s", ul);
+                /* uln < sizeof vn <= sizeof opnd: a copy of that length, which GCC's
+                 * format-truncation check can see cannot be cut */
+                memcpy(opnd, ul, uln + 1);
             }
         }
         if (!opnd[0])
