@@ -288,6 +288,44 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 26
+
+Build `~/m2-sxpin`, sintranx f6593c1 (ndmonlib 67c709f, nd100x 4295c33, nd500x 23d33a5), Release, built 2026-12-20
+23:23 from the sintranx checkout's submodules while they were at those commits (their reflogs: moved there at 23:22,
+moved on by another session at 00:10). The same 253 rows, runner and counting rule as round 25 (round 15's scripts,
+copied to `~/ts26-work/scripts`), ports 5897 and 5898 (checked free, pgrep showed no sintranx). Root: a copy of the
+owner's root taken 2026-12-20 23:48 (1161 files, 110 566 745 bytes); backup `~/sintranx-test/root-backup-20261220-r26.tar`.
+Run 23:48 to 00:28. Results `~/ts26-work/res-r26-1.json`, `res-r26-2.json`; counts and ranking by
+`scripts/sum26.py`. Round 25's result files were deleted before this round, so it is compared by its counts only
+(phases 1-4 as round 22's table, phase 5 from the round 25 section); which rows moved is NOT VALIDATED row by row.
+
+| Phase | rows | starts (round 25 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 24 | 1 / 1 | 10 / 10 | 0 / 2 | 14 / 14 |
+| 2 compilers | 16 | 8 / 9 | 0 / 0 | 3 / 3 | 1 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 53 / 58 | 22 / 20 | 52 / 49 | 8 / 9 | 3 / 2 |
+| all | 253 | 111 / 115 | 23 / 21 | 87 / 84 | 9 / 11 | 23 / 22 |
+
+The two new phase-1 stops are FTPRT-D02 and PO-PWRFAIL-D02, both at the 65B ErrorMessage stop below (the 65B
+Runtime System report came with ndmonlib 67c709f). No fix was made in this round.
+
+**The stops, ranked by programs blocked (round 26).** "Prints nothing" rows have no stop text and are not in it.
+
+| # | What stops | Programs | Rows |
+|---|---|---|---|
+| 1 | `ERROR 24 AT ...` / `PRIVILEGED INSTRUCTION` | 12 | ACCOUN-SERV-PROG, COP-VERIFY-H00, COS-TADADM, DS-BDSEG-D04, DS-DDSEG-D04, F32-MAC-1628C, FILE-MAN-EN-C00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00 |
+| 2 | `NO SUCH FILE NAME` (PICDISP's own files) | 11 | PICDISP-01, -02, -03, -05, -06, -07, -08, -09, -11, -12, -22 |
+| 3 | `ErrorMessage (65B) on terminal n: the error device's report goes to terminal 1, not measured from another terminal` | 6 | ACC-S-32-203900A, ACC-S-48-203899B, FTPRT-D02, PO-PWRFAIL-D02, UE-FUNC-NO-B01, UE-PMAN-NO-B00 |
+| 4 | `ERROR 00 AT ...` / `ILLEGAL MONITOR CALL` | 5 | COS-COSP-VSX-E02, COS-FSART-E02, TCPP-D02, UE-PSERVER-C03, XMSG-XROUT-L03 |
+| 5 | `SINTRAN file-error when calling file!` | 3 | IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02 |
+| 6 | `Error when opening the data base file` | 3 | MELD-LINKER, NORA-FRANZ-LINK, NORA-LINKER |
+| 7 | `FREE SEGMENT NOT FOUND` | 2 | BM-FILERE-B02, TEST-REAL |
+| 8 | `ERROR 14 AT ...` / `OUTSIDE SEGMENT BOUNDS` | 2 | DEBUGGER-F01, DEBUGGER |
+| 9 | `GetUserEntry (44B): the entry of UTILITY cannot be given: USERS.JSON: ndfs.enter_count of user UTILITY is not there` | 2 | ERFAR-S, TO-B06 |
+| 10 | one program each: 70B TERMINAL-STATUS with another terminal in the list (INSTALL-FH-C01); 70B RELEASE-DIRECTORY without one directory name (UE-INST-C07); 245B name index 23B not measured (INST-BASY-I05); `ERROR 24` / `ILLEGAL INSTRUCTION` (DMAC-1915E); PICASSO and data-base file opens (IDB-SIMULATOR, DATABASE-GENERAT) | 1 each | |
+
 ## Round 25
 
 Build `build-20261218-r25` (ndmonlib 3382175), the same 253 rows, runner and counting rule, ports 5897 and 5898, a
