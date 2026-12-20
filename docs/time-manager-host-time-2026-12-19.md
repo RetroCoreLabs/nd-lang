@@ -266,7 +266,7 @@ What was built from TQ2 and TQ3 (ndmonlib `c5f83a7`):
 - the @ prompt commands SET, INTV, CLADJ and PRIOR, and ABORT of a queued program;
 - open cases in ndmonlib `docs/BUGS.md` M171. The MON calls themselves are still stubs.
 
-### 4e. The time calls from an RT program (run TQ4, 2026-12-19): the probe crashed
+### 4e. The time calls from an RT program (runs TQ4 and TQ5, 2026-12-19 and 20)
 
 How it was run:
 - `tools/image/lane2-commands/TQ4.cmds` loads TQA, TQB and `tools/image/nd100-probes/TQC.MAC` as RT
@@ -281,8 +281,32 @@ What happened:
 - TQB was never started.
 - CLADJ 60,2 moved DATCL from 09.37.56 to 09.39.01, as in TQ2.
 
-Nothing about the time calls was learnt from this run. Next step: trace TQC on lane 2 (nd100x's
-breakpoint on 661B, or a marker after each MON) before any MON 101B-110B is built from it.
+Nothing about the time calls was learnt from this run.
+
+**The cause (run TQ5, 2026-12-20): a fault in the probe, not in SINTRAN.** `tools/image/nd100-probes/TQD.MAC`
+writes a letter after every monitor call. The assembler's own messages, in the transcript of both runs, say
+`ILL. MNEMONIC SA` and `ILL. MNEMONIC SB`: SA and SB are instruction names in MAC, so they cannot be labels,
+and the two SET parameter lists were assembled wrong. With them, SET stopped TQD with `15B:1B Illegal
+RT-program address` at once. The 151B answers were right (all three of TQA, TQB and DUMMY gave an address, not -1).
+The labels are now QSA and QSB in TQC and TQD.
+
+**Run TQ4 again with the fixed TQC (2026-12-20), lane 2.** TQA (priority 50B) writes A, TQB (60B) writes B.
+TQC (40B) wrote, in this order: `1 B A X B A Y A A A A W P Z`, then after `CLADJ 60,2` a `B`.
+
+| Step | Calls (MON form, register A = address of the parameter list) | Seen | What it shows |
+|---|---|---|---|
+| 2 | 101B SET TQA 3 s, then 101B SET TQB 3 s, in one tick; 104B HOLD 5 s | B, A, then X | both started; B ran first |
+| 3 | SET TQB 3 s, then SET TQA 3 s; HOLD 5 s | B, A, then Y | B ran first again, whichever was SET first: on one CPU the higher priority runs first. Whether SINTRAN started them in queue order cannot be seen from this (NOT VALIDATED) |
+| 4 | 103B INTV TQA 2 s, SET TQA 1 s, HOLD 7 s, 105B ABORT TQA | A four times, then W | one start after the SET, then one every 2 s (1, 3, 5, 7 s); ABORT stopped the interval starts (no A after W) |
+| 5 | 110B PRIOR TQB with the word 70B | P; LIST-RT-DESCRIPTION TQB shows 70B for INITIAL and ACTUAL | 110B takes the number as it is. The command PRIOR reads it as decimal (TQ2) |
+| 6 | 113B the clock, 102B ABSET TQB at the same time one minute on | Z; TQB is listed in LIST-TIME-QUEUE, its description shows ABSET | ABSET puts the program in the time queue with the clock-time mark |
+| - | the command CLADJ 60,2 | B at once; TQB leaves the queue | CLADJ moves a clock-time (ABSET) wait, as the carve says, and unlike a SET wait (TQ2) |
+
+The calls from an RT program return to the next instruction (no skip) in every step above.
+
+What this means for ndmonlib: SET, ABSET, INTV, ABORT and PRIOR from an RT program do what the carve says. With
+separate CPUs in sintranx, two programs started on the same tick run side by side, while SINTRAN runs the higher
+priority one first (table 4c).
 
 ### 4c. Where ndmonlib's queue, and separate CPUs, could differ from SINTRAN
 

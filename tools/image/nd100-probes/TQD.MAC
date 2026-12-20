@@ -1,0 +1,97 @@
+% TQD - finds where TQC went wrong in run TQ4 (nd-lang docs/time-manager-host-time-2026-12-19.md
+% section 4e): the first steps of TQC with a letter written after every monitor call.
+% a after 151B TQA, b after 151B TQB, c after 101B SET TQA 3 s, d after 101B SET TQB 3 s,
+% e after 104B HOLD 5 s. Then it ends. After each 151B also Y (an address) or N (-1, no such RT
+% program); a third 151B, of DUMMY (measured before at 012071B), checks the name form. RT-loaded with TQA and TQB (run TQ5).
+START,  LDA     KP1
+        MON     151
+        STA     AA
+        SAA     141
+        JPL I   KMARK
+        LDA     AA
+        JPL I   KYN
+        LDA     KP2
+        MON     151
+        STA     AB
+        SAA     142
+        JPL I   KMARK
+        LDA     AB
+        JPL I   KYN
+        LDA     KP3
+        MON     151
+        JPL I   KYN
+        LDA     KSA
+        MON     101
+        SAA     143
+        JPL I   KMARK
+        LDA     KSB
+        MON     101
+        SAA     144
+        JPL I   KMARK
+        LDA     KH5
+        MON     104
+        SAA     145
+        JPL I   KMARK
+        MON     0
+AA,     0
+AB,     0
+P1,     NA
+P2,     NB
+P3,     ND
+NA,     052121
+        040447
+NB,     052121
+        041047
+ND,     042125
+        046515
+        054447
+QSA,    AA
+        T3
+        U2
+QSB,    AB
+        T3
+        U2
+H5,     T5
+        U2
+T3,     3
+T5,     5
+U2,     2
+KP1,    P1
+KP2,    P2
+KP3,    P3
+KYN,    YN
+KSA,    QSA
+KSB,    QSB
+KH5,    H5
+KMARK,  MARK
+)FILL
+MARK,   STA     MCH
+        COPY    SL DA
+        STA     MRET
+        LDA     MCH
+        JPL     OUT
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   MRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+MRET,   0
+YN,     STA     MCH
+        COPY    SL DA
+        STA     YRET
+        LDA     MCH
+        AAA     1
+        JAZ     YNN
+        SAA     131
+        JPL I   KMK2
+        JMP I   YRET
+YNN,    SAA     116
+        JPL I   KMK2
+        JMP I   YRET
+YRET,   0
+KMK2,   MARK
+MCH,    0

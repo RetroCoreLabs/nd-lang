@@ -66,10 +66,10 @@ NA,     052121
         040447
 NB,     052121
         041047
-SA,     AA
+QSA,    AA
         T3
         U2
-SB,     AB
+QSB,    AB
         T3
         U2
 IA,     AA
@@ -106,8 +106,8 @@ U2,     2
 P70,    70
 KP1,    P1
 KP2,    P2
-KSA,    SA
-KSB,    SB
+KSA,    QSA
+KSB,    QSB
 KIA,    IA
 KS1,    S1
 KH5,    H5

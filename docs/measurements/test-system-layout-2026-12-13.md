@@ -968,7 +968,7 @@ partly by the way of counting. Details: Round 12 below.
    SEGFILE0:DATA and RTFIL files laid out as SINTRAN does: most faithful, the layout must be carved first, much
    larger; (d) keep as now: the load files must be run again after every start.
 
-28. **Should a HOLD (monitor call 104B, "wait this long") become an entry in the new time queue? (architecture
+28. **ANSWERED 2026-12-20: option (a), ndmonlib runs its own tick where the host has none (Ronny, through the coordinator).** **Should a HOLD (monitor call 104B, "wait this long") become an entry in the new time queue? (architecture
    lane, 2026-12-20, ndmonlib BUGS.md M171, `time-manager-host-time-2026-12-19.md`.)** ndmonlib now has SINTRAN's
    time queue: programs started with SET or INTV wait in it, and sintranx steps it every 20 ms. In real SINTRAN a
    program in HOLD also waits in that queue, so LIST-TIME-QUEUE shows it and the clock tick ends it. In ndmonlib a
