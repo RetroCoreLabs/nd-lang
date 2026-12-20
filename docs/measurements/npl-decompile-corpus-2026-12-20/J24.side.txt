@@ -14,149 +14,163 @@ address word    the real source (no comments, one blank)          | decompiled f
 === WT12  (source lines with no words: 1)
                SUBR WT12; RBUS                                    |
 === STSLI  (source lines with no words: 6)
+                                                                  | SUBR STSLI
+                                                                  | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
+                                                                  | INTEGER L25=?,L26=?,L27=?,L30=?,L31=?,L32=?
+                                                                  | STSLI:
+                                                                  | DO
+                                                                  | L2:
+                                                                  | L3:
+                                                                  | L4:
+                                                                  | L5:
+                                                                  | FI
+                                                                  | FI
+                                                                  | L11:
+                                                                  | FI
+                                                                  | L14:
                SUBR STSLICE                                       |
                INTEGER CINDEX=?,CTSLPROC=?,CTSLSTATUS=?           |
                STSLICE:                                           |
                FI                                                 |
                FI                                                 |
                FI                                                 |
-002243 170404  MLEV; *MCL PIE                                     | 4; *MCL PIE
-002244 150207                                                     | 
-002245 000161  0=:CINDEX; X:=FPTSLICE                             | 0=:L2426; X:="S5CPUDF"
-002246 054163                                                     | 
-002247 050163  DO WHILE X<<LPTSLICE                               | L2247: DO WHILE X<<"EFQUE"
-002250 143467                                                     | 
+002243 170404  MLEV; *MCL PIE                                     | A:=4
+002244 150207                                                     | *MCL PIE
+002245 000161  0=:CINDEX; X:=FPTSLICE                             | *STZ L15
+002246 054163                                                     | X:=L20
+002247 050163  DO WHILE X<<LPTSLICE                               | T:=L21
+002250 143467                                                     | WHILE T>>X
 002251 124137                                                     | 
-002252 046013  IF X.WLINK=0 GO NXTSLPROG                          | IF X.13 >< 0 THEN
-002253 131132                                                     | 
-002254 146173  X=:B=:CTSLPROC                                     | X=:B=:L2427
+002252 046013  IF X.WLINK=0 GO NXTSLPROG                          | *LDA 13,X
+002253 131132                                                     | IF A><0 THEN
+002254 146173  X=:B=:CTSLPROC                                     | X=:B=:L16:=L15
 002255 014152                                                     | 
-002256 054150  IF TSLSTATUS(CINDEX) NBIT 5NOSLICE AND NBIT 5SPRF  | =PXT(I)
-002257 047154                                                     | 
-002260 175075                                                     | IF A NBIT 5PGU AND A NBIT 5FIX THEN
-002261 124123                                                     | 
-002262 175055                                                     | 
-002263 124121                                                     | 
-002264 004144  A=:CTSLSTATUS                                      | A=:L2430
-002265 175235  IF A BIT 5ESCF THEN                                | IF A BIT 30 THEN
-002266 124011                                                     | 
-002267 174035  A BZERO 5ESCF BZERO 5BRKF=:CTSLSTATUS              | A BZERO 5ALEC
-002270 174045                                                     | A BZERO 5ALEC
-002271 004137                                                     | A=:L2430
+002256 054150  IF TSLSTATUS(CINDEX) NBIT 5NOSLICE AND NBIT 5SPRF  | 
+002257 047154                                                     | *LDA I 154,X
+002260 175075                                                     | *BSKP ZRO 70 DA
+002261 124123                                                     | GO L11
+002262 175055                                                     | *BSKP ZRO 50 DA
+002263 124121                                                     | GO L11
+002264 004144  A=:CTSLSTATUS                                      | A=:L17
+002265 175235  IF A BIT 5ESCF THEN                                | *BSKP ONE 30 DA
+002266 124011                                                     | GO L2
+002267 174035  A BZERO 5ESCF BZERO 5BRKF=:CTSLSTATUS              | *BSET ZRO 30 DA
+002270 174045                                                     | *BSET ZRO 40 DA
+002271 004137                                                     | A=:L17
 002272 156570  A SHZ -7CUTY/\7                                    | *SHA ZIN SHR 10
-002273 070141                                                     | A/\177
-002274 146157  TSLESCELEM(A); GO INBRKTEST                        | =A
+002273 070141                                                     | A/\L22
+002274 146157  TSLESCELEM(A); GO INBRKTEST                        | X:=A
 002275 047140                                                     | *LDA I 140,X
-002276 124017                                                     | ELSE IF A BIT BN5PROCS THEN
-002277 175245  IF A BIT 5BRKF THEN                                | 
-002300 124026                                                     | 
-002301 174045  A BZERO 5BRKF=:CTSLSTATUS                          | A BZERO 5ALEC
-002302 004126                                                     | A=:L2430
-002303 044401  IF STATUS/\377<=TSLLOWLG THEN                      | 1/\377
-002304 070132                                                     | 
-002305 050132                                                     | IF A<=TSLLOWLG THEN
-002306 141056                                                     | 
+002276 124017                                                     | GO L3
+002277 175245  IF A BIT 5BRKF THEN                                | *BSKP ONE 40 DA
+002300 124026                                                     | GO L4
+002301 174045  A BZERO 5BRKF=:CTSLSTATUS                          | *BSET ZRO 40 DA
+002302 004126                                                     | A=:L17
+002303 044401  IF STATUS/\377<=TSLLOWLG THEN                      | *LDA 1,B
+002304 070132                                                     | A/\L23
+002305 050132                                                     | T:=L24
+002306 141056                                                     | IF T<A GO L4
 002307 124017                                                     | 
-002310 044120  CTSLSTATUS SHZ -7CUTY/\7                           | =L2430
+002310 044120  CTSLSTATUS SHZ -7CUTY/\7                           | A:=L17
 002311 156570                                                     | *SHA ZIN SHR 10
-002312 070122                                                     | A/\177
-002313 146157  TSLBRKELEM(A)                                      | =A
+002312 070122                                                     | A/\L22
+002313 146157  TSLBRKELEM(A)                                      | X:=A
 002314 047124                                                     | *LDA I 124,X
-002315 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | L2315: A=:D:=L2430/\177400\/D=:L2430
+002315 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | A=:D:=L17/\L25\/D=:L17:=7
 002316 044112                                                     | 
 002317 070122                                                     | 
 002320 145415                                                     | 
 002321 004107                                                     | 
-002322 170407  DTIN2=:TSLNTIME(CINDEX)                            | 7
-002323 054103                                                     | =L2426
-002324 007116                                                     | A=: HWINFO(X)
-002325 124025  GO SETALL                                          | ELSE 7
-002326 170407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | 
-002327 054077                                                     | =L2426
+002322 170407  DTIN2=:TSLNTIME(CINDEX)                            | 
+002323 054103                                                     | X:=L15
+002324 007116                                                     | *STA I 116,X
+002325 124025  GO SETALL                                          | GO L5
+002326 170407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | A:=7
+002327 054077                                                     | X:=L15
 002330 067112                                                     | *SUB I 112,X
-002331 146151                                                     | A=:D
-002332 146105                                                     | =0
-002333 050110  T:=TSLTUNIT; *RDIV ST                              | =TSLTUNIT; *RDIV ST
-002334 141660                                                     | 
+002331 146151                                                     | A=:D:=0
+002332 146105                                                     | 
+002333 050110  T:=TSLTUNIT; *RDIV ST                              | T:=L26
+002334 141660                                                     | *RDIV 60
 002335 063107  IF A+TSLCOUNTA(X)<0 GO CONWAIT                     | *ADD I 107,X
-002336 130446                                                     | IF A>=0 THEN
-002337 170407  DTIN2=:TSLNTIME(X)                                 | 7
-002340 007102                                                     | A=: HWINFO(X)
-002341 044067  FINNEW: CTSLSTATUS/\37=:X                          | L2430/\TSLELMSK=:X
+002336 130446                                                     | IF A<0 GO L11
+002337 170407  DTIN2=:TSLNTIME(X)                                 | A:=7
+002340 007102                                                     | *STA I 102,X
+002341 044067  FINNEW: CTSLSTATUS/\37=:X                          | A:=L17/\L27
 002342 070103                                                     | 
-002343 146157                                                     | 
-002344 044064  A:=CTSLSTATUS/\177740\/TSLNEXTAB(X)                | =L2430/\177400\/TSLNEXTAB(X)
+002343 146157                                                     | A=:X:=L17/\L25
+002344 044064  A:=CTSLSTATUS/\177740\/TSLNEXTAB(X)                | 
 002345 070074                                                     | 
-002346 077100                                                     | 
-002347 004061  A=:CTSLSTATUS/\37=:D                               | A=:L2430/\TSLELMSK=:D
+002346 077100                                                     | *ORA I 100,X
+002347 004061  A=:CTSLSTATUS/\37=:D                               | A=:L17/\L27=:D
 002350 070075                                                     | 
 002351 146151                                                     | 
-002352 146117  SETALL: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN        | L2352: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN
-002353 047074                                                     | 
-002354 146156                                                     | 
+002352 146117  SETALL: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN        | X:=D
+002353 047074                                                     | *LDA I 74,X
+002354 146156                                                     | A=:T-L30
 002355 064073                                                     | 
-002356 130405                                                     | 
-002357 170407  DTIN2/\TSLHASHM+T                                  | 7
-002360 070071                                                     | A/\177
-002361 146065                                                     | *RADD ST DA
+002356 130405                                                     | IF A>=0 THEN
+002357 170407  DTIN2/\TSLHASHM+T                                  | A:=7/\L31+T
+002360 070071                                                     | 
+002361 146065                                                     | 
 002362 124002  ELSE                                               | ELSE
-002363 146165  A:=T                                               | L2363: =T
-002364 146755  FI; A-=:TSLCOUNTA(CINDEX)                          | L2364: *RADD CM2 CLD SA DA
-002365 054041                                                     | =L2426
-002366 007056                                                     | A=: HWINFO(X)
-002367 044401  STATUS/\177400\/TSLPRITAB(D)=:STATUS               | 1/\377
-002370 070062                                                     | 
-002371 146117                                                     | =D
-002372 077061                                                     | A\/NEWST(X)
-002373 004401                                                     | A=:1
-002374 146137  X:=B; CALL FRWQU                                   | =B
-002375 135057                                                     | CALL LOGPH; IF A=0 GO UERR
-002376 131003  IF A><0 THEN B:=A; CALL TOWQU FI                   | 
+002363 146165  A:=T                                               | A:=T
+002364 146755  FI; A-=:TSLCOUNTA(CINDEX)                          | *RADD CM2 CLD SA DA
+002365 054041                                                     | X:=L15
+002366 007056                                                     | *STA I 56,X
+002367 044401  STATUS/\177400\/TSLPRITAB(D)=:STATUS               | *LDA 1,B
+002370 070062                                                     | A/\L32
+002371 146117                                                     | X:=D
+002372 077061                                                     | *ORA I 61,X
+002373 004401                                                     | *STA 1,B
+002374 146137  X:=B; CALL FRWQU                                   | X:=B
+002375 135057                                                     | *JPL I (16
+002376 131003  IF A><0 THEN B:=A; CALL TOWQU FI                   | IF A><0 THEN
 002377 146153                                                     | A=:B
-002400 135055                                                     | CALL XPUT
-002401 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | L2401: L2430; X:=L2426
-002402 054024                                                     | 
-002403 007030                                                     | A=: HWINFO(X)
-002404 054023  CONWAIT: FI; X:=CTSLPROC                           | L2404: ="XDILD"; *AAX -MLINK
-002405 173426  NXTSLPROG: X+5RTSIZE; MIN CINDEX                   | 
-002406 040020                                                     | OD
-002407 124240  OD; MLEV; *MST PIE                                 | 
-002410 170404                                                     | L2410: 4; *MST PIE
-002411 150307                                                     | 
-002412 135044  CALL N500SCHEDULER                                 | CALL GETOUT; *IOF
-002413 150401  *IOF                                               | 
-002414 055043  X:=RTREF; CALL FREXQ; 1=:MTOR                      | =SWMSG; CALL RN5STATUS
-002415 135043                                                     | 
-002416 170401                                                     | ELSE
-002417 005042                                                     | 
-002420 044042  "MONEN"; *IRW MLEVB DP                             | "STUPR"; *IRW MLEVB DP
-002421 153402                                                     | 
-002422 170404  MLEV; *MST PID; ION; JMP *                         | 4; *MST PID; ION
-002423 150306                                                     | 
-002424 150402                                                     | 
-002425 124000                                                     | L2425: ELSE
-002426 000000  INTEGER CINDEX,CTSLPROC,CTSLSTATUS                 | L2426: RBUS
-002427 000000                                                     | 
-002430 000000                                                     | 
-002431 006642  RBUS                                               | L2431: *STA ,B ,X -136
-002432 006643                                                     | L2432: *STA ,B ,X -135
-002433 000046                                                     | RBUS
-002434 000007                                                     | 
-002435 000047                                                     | 
-002436 000377                                                     | 
-002437 006637                                                     | L2437: *STA ,B ,X -141
-002440 000050                                                     | INTEGER L2510
-002441 177740                                                     | L2441: *BORA 140
-002442 000051                                                     | INTEGER L2513
-002443 006635                                                     | L2443: *STA ,B ,X -143
-002444 000052                                                     | RBUS
-002445 000037                                                     | 
-002446 000053                                                     | 
-002447 000054                                                     | 
-002450 006640                                                     | L2450: *STA ,B ,X -140
-002451 006641                                                     | L2451: *STA ,B ,X -137
-002452 177400                                                     | L2452: RBUS
-002453 000055                                                     | 
-002454 000016                                                     | L2454: INTEGER L2472,L2533
+002400 135055                                                     | *JPL I (56
+002401 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | A:=L17
+002402 054024                                                     | X:=L15
+002403 007030                                                     | *STA I 30,X
+002404 054023  CONWAIT: FI; X:=CTSLPROC                           | X:=L16
+002405 173426  NXTSLPROG: X+5RTSIZE; MIN CINDEX                   | X+26
+002406 040020                                                     | *MIN L15
+002407 124240  OD; MLEV; *MST PIE                                 | OD
+002410 170404                                                     | A:=4
+002411 150307                                                     | *MST PIE
+002412 135044  CALL N500SCHEDULER                                 | *JPL I (32000
+002413 150401  *IOF                                               | *IOF
+002414 055043  X:=RTREF; CALL FREXQ; 1=:MTOR                      | *LDX I *+43
+002415 135043                                                     | *JPL I *+43
+002416 170401                                                     | A:=1
+002417 005042                                                     | *STA I *+42
+002420 044042  "MONEN"; *IRW MLEVB DP                             | *LDA *+42
+002421 153402                                                     | *IRW 2
+002422 170404  MLEV; *MST PID; ION; JMP *                         | A:=4
+002423 150306                                                     | *MST PID
+002424 150402                                                     | *ION
+002425 124000                                                     | GO L14
+002426 000000  INTEGER CINDEX,CTSLPROC,CTSLSTATUS                 | INTEGER L15:=0
+002427 000000                                                     | INTEGER L16:=0
+002430 000000                                                     | INTEGER L17:=0
+002431 006642  RBUS                                               | INTEGER L20:=6642
+002432 006643                                                     | INTEGER L21:=6643
+002433 000046                                                     | *46
+002434 000007                                                     | INTEGER L22:=7
+002435 000047                                                     | *47
+002436 000377                                                     | INTEGER L23:=377
+002437 006637                                                     | INTEGER L24:=6637
+002440 000050                                                     | *50
+002441 177740                                                     | INTEGER L25:=-40
+002442 000051                                                     | *51
+002443 006635                                                     | INTEGER L26:=6635
+002444 000052                                                     | *52
+002445 000037                                                     | INTEGER L27:=37
+002446 000053                                                     | *53
+002447 000054                                                     | *54
+002450 006640                                                     | INTEGER L30:=6640
+002451 006641                                                     | INTEGER L31:=6641
+002452 177400                                                     | INTEGER L32:=-400
+002453 000055                                                     | *55
+002454 000016                                                     | RBUS
 002455 000056                                                     | 
-002456 032000                                                     | L2456: *STF ,X
+002456 032000                                                     | 

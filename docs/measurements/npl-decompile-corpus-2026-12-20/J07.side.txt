@@ -49,19 +49,24 @@ address word    the real source (no comments, one blank)          | decompiled f
 000133 125003                                                     | 
 000135 000001  RBUS                                               | L135: INTEGER L136
 === RTON  (source lines with no words: 2)
+                                                                  | SUBR RTON,RTOFF
+                                                                  | RTON:
+                                                                  | RTOFF:
+                                                                  | L1:
+                                                                  | RBUS
                SUBR RTON,RTOFF                                    |
                RBUS                                               |
-000137 135013  RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | CALL GCPUDF; CALL ERRFATAL
-000140 135013                                                     | 
-000141 046017                                                     | X.17
-000142 174150                                                     | ="0"; GO L150
-000143 124005                                                     | 
-000144 135006  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | CALL GCPUDF; CALL ERRFATAL
-000145 135006                                                     | 
-000146 046017                                                     | X.17 BONE SSEEK =:X.17
-000147 174315                                                     | 
-000150 006017  RTO: A=:X.ACTPRI; GO RET                           | 
-000151 125003                                                     | GO LREG
+000137 135013  RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | *JPL I *+13
+000140 135013                                                     | *JPL I *+13
+000141 046017                                                     | *LDA 17,X
+000142 174150                                                     | *BSET ZRO 150
+000143 124005                                                     | GO L1
+000144 135006  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | *JPL I *+6
+000145 135006                                                     | *JPL I *+6
+000146 046017                                                     | *LDA 17,X
+000147 174315                                                     | *BSET ONE 110 DA
+000150 006017  RTO: A=:X.ACTPRI; GO RET                           | *STA 17,X
+000151 125003                                                     | *JMP I *+3
 === SLRMO  (source lines with no words: 1)
                SUBR SLRMO                                         |
 000155 135006  SLRMO: CALL GET0;                                  | CALL XPUT
@@ -73,6 +78,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000164 000002  RBUS                                               | L164: INTEGER L166,L170
 000165 000003                                                     | 
 === CHDFP  (source lines with no words: 2)
+                                                                  | SUBR CHDFP
+                                                                  | CHDFP:
+                                                                  | RBUS
                SUBR CHDFPAGE                                      |
                RBUS                                               |
 000167 146142  CHDFPAGE: EXIT                                     | EXIT

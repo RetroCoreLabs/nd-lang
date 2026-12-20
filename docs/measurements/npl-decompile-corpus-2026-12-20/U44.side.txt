@@ -1,5 +1,21 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === SET10  (source lines with no words: 9)
+                                                                  | SUBR SET10,SET12,RES10,RES12
+                                                                  | INTEGER L1=?,L2=?,L3=?,L4=?
+                                                                  | SET10:
+                                                                  | L5:
+                                                                  | FI
+                                                                  | L7:
+                                                                  | SET12:
+                                                                  | L10:
+                                                                  | FI
+                                                                  | L12:
+                                                                  | RES10:
+                                                                  | FI
+                                                                  | L14:
+                                                                  | RES12:
+                                                                  | FI
+                                                                  | L16:
                SUBR SET10WINDOW,SET12WINDOW,RES10WINDOW,RES12WIND |
                SYMBOL W10=WND10*2+174000                          |
                SYMBOL W12=WND12*2+174000                          |
@@ -9,174 +25,197 @@ address word    the real source (no comments, one blank)          | decompiled f
                FI                                                 |
                RES10WINDOW:                                       |
                RES12WINDOW:                                       |
-000010 000000  DOUBLE SV10:=(0,0),SV12:=(0,0)                     | L10: *)FILL
-000011 000000                                                     | 
-000012 000000                                                     | 
-000013 000000                                                     | 
-000014 000000  INTEGER 10FL:=0,12FL:=0                            | 
-000015 000000                                                     | 
-000016 044376  IF 10FL=0 THEN                                     | IF L14=0 THEN
-000017 131407                                                     | 
-000020 170401  1=:10FL; X:=W10; T:=0; *LDDTX; STD SV10            | 1=:L14
+000010 000000  DOUBLE SV10:=(0,0),SV12:=(0,0)                     | INTEGER L1:=0
+000011 000000                                                     | *0
+000012 000000                                                     | INTEGER L2:=0
+000013 000000                                                     | *0
+000014 000000  INTEGER 10FL:=0,12FL:=0                            | INTEGER L3:=0
+000015 000000                                                     | INTEGER L4:=0
+000016 044376  IF 10FL=0 THEN                                     | A:=L3
+000017 131407                                                     | IF A=0 THEN
+000020 170401  1=:10FL; X:=W10; T:=0; *LDDTX; STD SV10            | A:=1=:L3
 000021 004373                                                     | 
-000022 054062                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000023 146106                                                     | 
-000024 000000                                                     | 
-000025 020363                                                     | AD=:L10
-000026 024774  AD:=DTDFPHPAGE; A:=:D/\1777+"WND10*2000"=:B        | L26: =177774
-000027 144015                                                     | =:D/\1777+"WND41*2000"=:B
-000030 070055                                                     | 
-000031 060055                                                     | 
-000032 146153                                                     | 
-000033 044054  A:=142000; X:=W10; T:=0; *STDTX                    | =L107
-000034 054050                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000035 146106                                                     | 
-000036 000000                                                     | 
+000022 054062                                                     | *LDX (175744
+000023 146106                                                     | T:=0
+000024 000000                                                     | *STZ L5
+000025 020363                                                     | *STD L1
+000026 024774  AD:=DTDFPHPAGE; A:=:D/\1777+"WND10*2000"=:B        | *LDD -4,B
+000027 144015                                                     | *SWAP SD DA
+000030 070055                                                     | *AND (1777
+000031 060055                                                     | *ADD (144000
+000032 146153                                                     | A=:B
+000033 044054  A:=142000; X:=W10; T:=0; *STDTX                    | *LDA (142000
+000034 054050                                                     | *LDX (175744
+000035 146106                                                     | T:=0
+000036 000000                                                     | *STZ L7
 000037 146142  EXIT                                               | EXIT
-000040 044355  IF 12FL=0 THEN                                     | IF L15=0 THEN
-000041 131407                                                     | 
-000042 170401  1=:12FL; X:=W12; T:=0; *LDDTX; STD SV12            | 1=:L15
+000040 044355  IF 12FL=0 THEN                                     | A:=L4
+000041 131407                                                     | IF A=0 THEN
+000042 170401  1=:12FL; X:=W12; T:=0; *LDDTX; STD SV12            | A:=1=:L4
 000043 004352                                                     | 
-000044 054044                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000045 146106                                                     | 
-000046 000000                                                     | 
-000047 020343                                                     | AD=:L12
-000050 024774  AD:=DTDFPHPAGE; A:=:D/\1777+"WND12*2000"=:B        | L50: =177774
-000051 144015                                                     | =:D/\1777+"WND41*2000"=:B
-000052 070033                                                     | 
-000053 060036                                                     | 
-000054 146153                                                     | 
-000055 044032  A:=142000; X:=W12; T:=0; *STDTX                    | =L107
-000056 054032                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000057 146106                                                     | 
-000060 000000                                                     | 
+000044 054044                                                     | *LDX (175746
+000045 146106                                                     | T:=0
+000046 000000                                                     | *STZ L10
+000047 020343                                                     | *STD L2
+000050 024774  AD:=DTDFPHPAGE; A:=:D/\1777+"WND12*2000"=:B        | *LDD -4,B
+000051 144015                                                     | *SWAP SD DA
+000052 070033                                                     | *AND (1777
+000053 060036                                                     | *ADD (146000
+000054 146153                                                     | A=:B
+000055 044032  A:=142000; X:=W12; T:=0; *STDTX                    | *LDA (142000
+000056 054032                                                     | *LDX (175746
+000057 146106                                                     | T:=0
+000060 000000                                                     | *STZ L12
 000061 146142  EXIT                                               | EXIT
-000062 044332  IF 10FL=0 THEN EXIT FI                             | =L14
-000063 131402                                                     | IF A=0 THEN EXIT FI
-000064 146142                                                     | 
-000065 000327  0=:10FL; AD:=SV10; X:=W10; T:=0; *STDTX            | L65: INTEGER L14
-000066 024322                                                     | =L10
-000067 054015                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000070 146106                                                     | 
-000071 000000                                                     | 
+000062 044332  IF 10FL=0 THEN EXIT FI                             | A:=L3
+000063 131402                                                     | IF A=0 THEN
+000064 146142                                                     | EXIT
+000065 000327  0=:10FL; AD:=SV10; X:=W10; T:=0; *STDTX            | *STZ L3
+000066 024322                                                     | *LDD L1
+000067 054015                                                     | *LDX (175744
+000070 146106                                                     | T:=0
+000071 000000                                                     | *STZ L14
 000072 146142  EXIT                                               | EXIT
-000073 044322  IF 12FL=0 THEN EXIT FI                             | =L15
-000074 131402                                                     | IF A=0 THEN EXIT FI
-000075 146142                                                     | 
-000076 000317  0=:12FL; AD:=SV12; X:=W12; T:=0; *STDTX            | L76: INTEGER L15
-000077 024313                                                     | =L12
-000100 054010                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000101 146106                                                     | 
-000102 000000                                                     | 
+000073 044322  IF 12FL=0 THEN EXIT FI                             | A:=L4
+000074 131402                                                     | IF A=0 THEN
+000075 146142                                                     | EXIT
+000076 000317  0=:12FL; AD:=SV12; X:=W12; T:=0; *STDTX            | *STZ L4
+000077 024313                                                     | *LDD L2
+000100 054010                                                     | *LDX (175746
+000101 146106                                                     | T:=0
+000102 000000                                                     | *STZ L16
 000103 146142  EXIT                                               | EXIT
-000104 175744  RBUS                                               | L104: *BSKP BAC 140 DL
-000105 001777                                                     | L105: *STZ I -1,B
-000106 144000                                                     | L106: *SWAP
-000107 142000                                                     | L107: *SKP UEQ
-000110 175746                                                     | L110: INTEGER POINTER IWDBF:=WNDBF*2+174000
-000111 146000                                                     | L111: *RADD
+000104 175744  RBUS                                               | RBUS
+000105 001777                                                     | 
+000106 144000                                                     | 
+000107 142000                                                     | 
+000110 175746                                                     | 
+000111 146000                                                     | 
 === SETBF  (source lines with no words: 2)
+                                                                  | SUBR SETBF
+                                                                  | INTEGER L1=?
+                                                                  | SETBF:
+                                                                  | L2:
                SUBR SETBFWINDOW                                   |
                SETBFWINDOW:                                       |
-000112 175736  INTEGER WNDADDR:=WNDBF*2+174000                    | L112: INTEGER POINTER IWDBF:=WNDBF*2+174000
+000112 175736  INTEGER WNDADDR:=WNDBF*2+174000                    | INTEGER L1:=-2042
 000113 176770  *BLDA 170                                          | *BLDA 170
 000114 150401  *IOF                                               | *IOF
-000115 024774  AD:=DTDFPHPAGF; A:=:D/\1777+"WNDBF*2000"=:B        | =177774
-000116 144015                                                     | =:D/\1777+"WND41*2000"=:B
-000117 070012                                                     | 
-000120 060012                                                     | 
-000121 146153                                                     | 
-000122 044011  A:=142000; X:=WNDADDR; T:=0; *STDTX                | =L133
-000123 054367                                                     | ="WNDN5+WNDN5+174000"; T:=0; *STDTX
-000124 146106                                                     | 
-000125 000000                                                     | 
+000115 024774  AD:=DTDFPHPAGF; A:=:D/\1777+"WNDBF*2000"=:B        | *LDD -4,B
+000116 144015                                                     | *SWAP SD DA
+000117 070012                                                     | *AND (1777
+000120 060012                                                     | *ADD (136000
+000121 146153                                                     | A=:B
+000122 044011  A:=142000; X:=WNDADDR; T:=0; *STDTX                | *LDA (142000
+000123 054367                                                     | X:=L1
+000124 146106                                                     | T:=0
+000125 000000                                                     | *STZ L2
 000126 175020  *BSKP ZRO SSK                                      | *BSKP ZRO 20
-000127 150402  *ION                                               | *ION; EXIT
-000130 146142  EXIT                                               | 
-000131 001777  RBUS                                               | L131: *STZ I -1,B
-000132 136000                                                     | L132: *JPL ,X
-000133 142000                                                     | L133: *SKP UEQ
+000127 150402  *ION                                               | *ION
+000130 146142  EXIT                                               | EXIT
+000131 001777  RBUS                                               | RBUS
+000132 136000                                                     | 
+000133 142000                                                     | 
 === MONTH  (source lines with no words: 4)
+                                                                  | SUBR MONTH,MNTH1
+                                                                  | INTEGER L1=?
+                                                                  | MONTH:
+                                                                  | MNTH1:
+                                                                  | L2:
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | L6:
+                                                                  | RBUS
                SUBR MONTH,MNTH1                                   |
                FI                                                 |
                FI                                                 |
                RBUS                                               |
-000134 004134  DOUBLE POINTER D9CL5:=9CLO5                        | L134: A=:L270
-000135 025377  MONTH: AD:=D9CL5                                   | =5MWQU
+000134 004134  DOUBLE POINTER D9CL5:=9CLO5                        | INTEGER L1:=4134
+000135 025377  MONTH: AD:=D9CL5                                   | *LDD I L1
 000136 172764  MNTH1: IF A-14<=0 THEN A+14 FI                     | *AAA -14
-000137 141050                                                     | IF A<=0 THEN
-000140 124002                                                     | 
-000141 172414                                                     | *AAA 14
-000142 172776  IF A-2=0 THEN                                      | L142: IF A+177776=0 THEN
-000143 131407                                                     | 
-000144 171343  T:=-35                                             | =177743
-000145 170403  IF 3/\D=0 THEN T-1 FI                              | 3
-000146 144415                                                     | *RAND SD DA
+000137 141050                                                     | *SKP SA GRE
+000140 124002                                                     | GO L2
+000141 172414                                                     | A+14
+000142 172776  IF A-2=0 THEN                                      | *AAA -2
+000143 131407                                                     | IF A=0 THEN
+000144 171343  T:=-35                                             | *SAT -35
+000145 170403  IF 3/\D=0 THEN T-1 FI                              | A:=3/\D
+000146 144415                                                     | 
 000147 131402                                                     | IF A=0 THEN
-000150 173377                                                     | T+"RDIST-WCONT"
-000151 146142  EXIT                                               | L151: EXIT
-000152 172772  IF A-6<0 THEN ;*BSET BCM 0 DA                      | L152: *AAA -6
+000150 173377                                                     | *AAT -1
+000151 146142  EXIT                                               | EXIT
+000152 172772  IF A-6<0 THEN ;*BSET BCM 0 DA                      | *AAA -6
 000153 130002                                                     | IF A<0 THEN
 000154 174405                                                     | *BSET BCM 0 DA
-000155 171341  T:=-37; IF A NBIT 0 THEN T-1 FI                    | L155: =177741
-000156 175005                                                     | IF A NBIT 5DEMAND THEN
-000157 124002                                                     | 
-000160 173377                                                     | T+"RDIST-WCONT"
-000161 146142  EXIT                                               | L161: EXIT
+000155 171341  T:=-37; IF A NBIT 0 THEN T-1 FI                    | *SAT -37
+000156 175005                                                     | *BSKP ZRO 0 DA
+000157 124002                                                     | GO L6
+000160 173377                                                     | *AAT -1
+000161 146142  EXIT                                               | EXIT
 === KALDR  (source lines with no words: 4)
+                                                                  | SUBR KALDR,KALNX
+                                                                  | INTEGER L1=?,L7=?,L10=?,L11=?
+                                                                  | KALNX:
+                                                                  | KALDR:
+                                                                  | L2:
+                                                                  | L3:
+                                                                  | L4:
+                                                                  | FI
+                                                                  | FI
                SUBR KALDR,KALNX                                   |
                SYMBOL 5DAY=4,5MONTH                               |
                INTEGER ARRAY 9CLOC=9CLO0,X9CLOC=9CLO1             |
                KALN: DO                                           |
-000162 000000  INTEGER POINTER LREG                               | L162: INTEGER L162
-000163 146146  KALNX: T:=L=:"LREG"                                | =L=:"L162"
+000162 000000  INTEGER POINTER LREG                               | INTEGER L1:=0
+000163 146146  KALNX: T:=L=:"LREG"                                | T:=L=:L1
 000164 010376                                                     | 
-000165 054421  X:=D1-1; A:=D0                                     | =21
-000166 173777                                                     | X+177777
-000167 044420                                                     | 20
+000165 054421  X:=D1-1; A:=D0                                     | *LDX 21,B
+000166 173777                                                     | *AAX -1
+000167 044420                                                     | *LDA 20,B
 000170 063044  A+9CLOC(X)=:9CLOC(X); GO KALN                      | *ADD I 44,X
-000171 007043                                                     | A=: HWINFO(X)
-000172 124015                                                     | ELSE
-000173 146145  KALDR: A:=L=:"LREG"                                | =L=:"L162"
+000171 007043                                                     | *STA I 43,X
+000172 124015                                                     | GO L3
+000173 146145  KALDR: A:=L=:"LREG"                                | A:=L=:L1
 000174 004366                                                     | 
-000175 044040  LOOP: IF ATIM2-MTIM2<=0 GO LREG                    | L175: @ICR;
+000175 044040  LOOP: IF ATIM2-MTIM2<=0 GO LREG                    | A:=L7-L10
 000176 064040                                                     | 
 000177 143050                                                     | *SKP SA LST
-000200 125362                                                     | GO LREG
-000201 025036  AD:=MTIME; D+1; A:=A+C; AD=:MTIME                  | 5HIOUTSIDE; D+1; A:=A+C; AD=:5HIOUTSIDE
-000202 146401                                                     | 
-000203 147155                                                     | 
-000204 021033                                                     | 
-000205 146107  X:=0; MIN 9CLOC(X)                                 | =0
+000200 125362                                                     | *JMP I L1
+000201 025036  AD:=MTIME; D+1; A:=A+C; AD=:MTIME                  | *LDD I L11
+000202 146401                                                     | *RADD AD1 DD
+000203 147155                                                     | *COPY ADC SA DA
+000204 021033                                                     | *STD I L11
+000205 146107  X:=0; MIN 9CLOC(X)                                 | X:=0
 000206 043026                                                     | *MIN I 26,X
-000207 047025  IF 9CLOC(X)+STRT(X)<0 GO LOOP                      | L207: *LDA I 25,X
+000207 047025  IF 9CLOC(X)+STRT(X)<0 GO LOOP                      | *LDA I 25,X
 000210 063030                                                     | *ADD I 30,X
-000211 130764                                                     | IF A>=0 THEN
-000212 043027  LOOPC: MIN X9CLOC(X)                               | L212: *MIN I 27,X
+000211 130764                                                     | IF A<0 GO L2
+000212 043027  LOOPC: MIN X9CLOC(X)                               | *MIN I 27,X
 000213 063025  A+STRT(X); IF >=0 GO LOOPC                         | *ADD I 25,X
-000214 130376                                                     | IF A<0 THEN
+000214 130376                                                     | IF A>=0 GO L4
 000215 067023  A-STRT(X)=:9CLOC(X)                                | *SUB I 23,X
-000216 007016                                                     | A=: HWINFO(X)
+000216 007016                                                     | *STA I 16,X
 000217 171005  IF X=5MONTH THEN MIN 9CLOC(X); GO LOOP FI          | IF X=5 THEN
 000220 140067                                                     | 
 000221 124003                                                     | 
 000222 043012                                                     | *MIN I 12,X
-000223 124352                                                     | ELSE
-000224 171004  IF X=5DAY THEN MIN 9CLOC(X); CALL MONTH; T=:MND FI | L224: IF X=4 THEN
+000223 124352                                                     | GO L2
+000224 171004  IF X=5DAY THEN MIN 9CLOC(X); CALL MONTH; T=:MND FI | IF X=4 THEN
 000225 140067                                                     | 
 000226 124004                                                     | 
 000227 043005                                                     | *MIN I 5,X
-000230 135012                                                     | CALL XPUT
-000231 011012                                                     | A=:XDLXD
-000232 173401  X+1                                                | L232: OD
-000233 124354  OD                                                 | 
-000234 004127  RBUS                                               | *"
-000235 004137                                                     | 
-000236 004141                                                     | L236: RBUS
-000237 000000                                                     | 
-000240 000002                                                     | 
-000241 004130                                                     | RBUS
-000242 000135                                                     | 
+000230 135012                                                     | *JPL I (135
+000231 011012                                                     | *STT I (3
+000232 173401  X+1                                                | X+1
+000233 124354  OD                                                 | GO L3
+000234 004127  RBUS                                               | *4127
+000235 004137                                                     | INTEGER L7:=4137
+000236 004141                                                     | INTEGER L10:=4141
+000237 000000                                                     | INTEGER L11:=0
+000240 000002                                                     | *2
+000241 004130                                                     | *4130
+000242 000135                                                     | RBUS
 000243 000003                                                     | 
 === DIALO  (source lines with no words: 24)
                SUBR DIALO,TDALO,TDALX,TYDAL,RWDAL,XDLOG           |

@@ -47,56 +47,64 @@
    "routines": 21,
    "lines": 745,
    "lines_words": 421,
-   "lines_same": 20,
+   "lines_same": 40,
    "stmts": 1037,
-   "stmts_same": 79,
-   "gen_stmts": 795,
-   "star": 195,
+   "stmts_same": 87,
+   "gen_stmts": 889,
+   "star": 286,
    "src_star": 181,
-   "lines_same_masked": 49,
-   "stmts_same_masked": 165
+   "lines_same_masked": 76,
+   "stmts_same_masked": 171,
+   "by_grammar": 9,
+   "by_table": 12
   },
   {
    "unit": "U42",
    "routines": 52,
    "lines": 892,
    "lines_words": 766,
-   "lines_same": 37,
+   "lines_same": 93,
    "stmts": 1609,
-   "stmts_same": 165,
-   "gen_stmts": 1686,
-   "star": 285,
+   "stmts_same": 190,
+   "gen_stmts": 2370,
+   "star": 1004,
    "src_star": 103,
-   "lines_same_masked": 89,
-   "stmts_same_masked": 414
+   "lines_same_masked": 174,
+   "stmts_same_masked": 399,
+   "by_grammar": 36,
+   "by_table": 16
   },
   {
    "unit": "U43",
    "routines": 18,
    "lines": 267,
    "lines_words": 204,
-   "lines_same": 14,
+   "lines_same": 42,
    "stmts": 369,
-   "stmts_same": 39,
-   "gen_stmts": 380,
-   "star": 73,
+   "stmts_same": 71,
+   "gen_stmts": 504,
+   "star": 195,
    "src_star": 38,
-   "lines_same_masked": 29,
-   "stmts_same_masked": 77
+   "lines_same_masked": 59,
+   "stmts_same_masked": 110,
+   "by_grammar": 10,
+   "by_table": 8
   },
   {
    "unit": "U44",
    "routines": 5,
    "lines": 243,
    "lines_words": 200,
-   "lines_same": 19,
+   "lines_same": 33,
    "stmts": 353,
-   "stmts_same": 55,
-   "gen_stmts": 385,
-   "star": 112,
+   "stmts_same": 63,
+   "gen_stmts": 443,
+   "star": 152,
    "src_star": 49,
-   "lines_same_masked": 36,
-   "stmts_same_masked": 88
+   "lines_same_masked": 56,
+   "stmts_same_masked": 98,
+   "by_grammar": 4,
+   "by_table": 1
   },
   {
    "unit": "U45",
@@ -105,68 +113,78 @@
    "lines_words": 41,
    "lines_same": 3,
    "stmts": 89,
-   "stmts_same": 14,
-   "gen_stmts": 86,
-   "star": 23,
+   "stmts_same": 9,
+   "gen_stmts": 141,
+   "star": 81,
    "src_star": 20,
-   "lines_same_masked": 5,
-   "stmts_same_masked": 24
+   "lines_same_masked": 8,
+   "stmts_same_masked": 18,
+   "by_grammar": 3,
+   "by_table": 0
   },
   {
    "unit": "J06",
    "routines": 27,
    "lines": 343,
    "lines_words": 289,
-   "lines_same": 8,
+   "lines_same": 43,
    "stmts": 636,
-   "stmts_same": 78,
-   "gen_stmts": 664,
-   "star": 120,
+   "stmts_same": 109,
+   "gen_stmts": 877,
+   "star": 355,
    "src_star": 82,
-   "lines_same_masked": 43,
-   "stmts_same_masked": 218
+   "lines_same_masked": 70,
+   "stmts_same_masked": 202,
+   "by_grammar": 20,
+   "by_table": 7
   },
   {
    "unit": "J07",
    "routines": 10,
    "lines": 28,
    "lines_words": 15,
-   "lines_same": 0,
+   "lines_same": 3,
    "stmts": 45,
-   "stmts_same": 2,
-   "gen_stmts": 33,
-   "star": 6,
+   "stmts_same": 5,
+   "gen_stmts": 43,
+   "star": 16,
    "src_star": 0,
-   "lines_same_masked": 1,
-   "stmts_same_masked": 8
+   "lines_same_masked": 5,
+   "stmts_same_masked": 9,
+   "by_grammar": 2,
+   "by_table": 8
   },
   {
    "unit": "J08",
    "routines": 11,
    "lines": 151,
    "lines_words": 66,
-   "lines_same": 4,
+   "lines_same": 9,
    "stmts": 243,
-   "stmts_same": 26,
-   "gen_stmts": 159,
-   "star": 28,
+   "stmts_same": 30,
+   "gen_stmts": 174,
+   "star": 42,
    "src_star": 28,
-   "lines_same_masked": 8,
-   "stmts_same_masked": 36
+   "lines_same_masked": 14,
+   "stmts_same_masked": 38,
+   "by_grammar": 3,
+   "by_table": 8
   },
   {
    "unit": "J09",
    "routines": 4,
    "lines": 49,
    "lines_words": 20,
-   "lines_same": 0,
+   "lines_same": 1,
    "stmts": 71,
-   "stmts_same": 3,
-   "gen_stmts": 22,
-   "star": 5,
+   "stmts_same": 4,
+   "gen_stmts": 46,
+   "star": 20,
    "src_star": 8,
-   "lines_same_masked": 1,
-   "stmts_same_masked": 6
+   "lines_same_masked": 4,
+   "stmts_same_masked": 10,
+   "by_grammar": 1,
+   "by_table": 3
   },
   {
    "unit": "J11",
@@ -180,21 +198,25 @@
    "star": 0,
    "src_star": 0,
    "lines_same_masked": 0,
-   "stmts_same_masked": 0
+   "stmts_same_masked": 0,
+   "by_grammar": 0,
+   "by_table": 5
   },
   {
    "unit": "J12",
    "routines": 12,
    "lines": 52,
    "lines_words": 34,
-   "lines_same": 2,
+   "lines_same": 8,
    "stmts": 83,
-   "stmts_same": 3,
-   "gen_stmts": 78,
-   "star": 34,
+   "stmts_same": 10,
+   "gen_stmts": 111,
+   "star": 62,
    "src_star": 21,
-   "lines_same_masked": 6,
-   "stmts_same_masked": 11
+   "lines_same_masked": 10,
+   "stmts_same_masked": 14,
+   "by_grammar": 4,
+   "by_table": 8
   },
   {
    "unit": "J13",
@@ -208,7 +230,9 @@
    "star": 0,
    "src_star": 0,
    "lines_same_masked": 0,
-   "stmts_same_masked": 0
+   "stmts_same_masked": 0,
+   "by_grammar": 0,
+   "by_table": 1
   },
   {
    "unit": "J14",
@@ -222,35 +246,41 @@
    "star": 0,
    "src_star": 0,
    "lines_same_masked": 0,
-   "stmts_same_masked": 0
+   "stmts_same_masked": 0,
+   "by_grammar": 0,
+   "by_table": 10
   },
   {
    "unit": "J17",
    "routines": 12,
    "lines": 244,
    "lines_words": 214,
-   "lines_same": 8,
+   "lines_same": 19,
    "stmts": 490,
-   "stmts_same": 74,
-   "gen_stmts": 591,
-   "star": 155,
+   "stmts_same": 76,
+   "gen_stmts": 675,
+   "star": 264,
    "src_star": 74,
-   "lines_same_masked": 24,
-   "stmts_same_masked": 122
+   "lines_same_masked": 38,
+   "stmts_same_masked": 111,
+   "by_grammar": 5,
+   "by_table": 7
   },
   {
    "unit": "J20",
    "routines": 49,
    "lines": 743,
    "lines_words": 616,
-   "lines_same": 28,
+   "lines_same": 45,
    "stmts": 1403,
-   "stmts_same": 144,
-   "gen_stmts": 1544,
-   "star": 284,
+   "stmts_same": 126,
+   "gen_stmts": 1856,
+   "star": 613,
    "src_star": 89,
-   "lines_same_masked": 68,
-   "stmts_same_masked": 346
+   "lines_same_masked": 99,
+   "stmts_same_masked": 336,
+   "by_grammar": 22,
+   "by_table": 27
   },
   {
    "unit": "J23",
@@ -264,198 +294,218 @@
    "star": 0,
    "src_star": 0,
    "lines_same_masked": 0,
-   "stmts_same_masked": 0
+   "stmts_same_masked": 0,
+   "by_grammar": 0,
+   "by_table": 6
   },
   {
    "unit": "J24",
    "routines": 8,
    "lines": 58,
    "lines_words": 45,
-   "lines_same": 2,
+   "lines_same": 5,
    "stmts": 80,
-   "stmts_same": 8,
-   "gen_stmts": 97,
-   "star": 23,
+   "stmts_same": 9,
+   "gen_stmts": 134,
+   "star": 50,
    "src_star": 6,
-   "lines_same_masked": 7,
-   "stmts_same_masked": 17
+   "lines_same_masked": 8,
+   "stmts_same_masked": 17,
+   "by_grammar": 1,
+   "by_table": 7
   },
   {
    "unit": "J25",
    "routines": 13,
    "lines": 188,
    "lines_words": 163,
-   "lines_same": 10,
+   "lines_same": 37,
    "stmts": 312,
-   "stmts_same": 74,
-   "gen_stmts": 319,
-   "star": 58,
+   "stmts_same": 70,
+   "gen_stmts": 431,
+   "star": 168,
    "src_star": 42,
-   "lines_same_masked": 19,
-   "stmts_same_masked": 120
+   "lines_same_masked": 41,
+   "stmts_same_masked": 112,
+   "by_grammar": 11,
+   "by_table": 2
   }
  ],
  "keys": 3973,
  "star_kinds": [
   [
-   "1BANK",
-   128
+   "LDA",
+   322
   ],
   [
-   "SKP",
-   117
+   "STZ",
+   245
+  ],
+  [
+   "JPL",
+   167
+  ],
+  [
+   "STA",
+   150
   ],
   [
    "SHA",
-   76
+   107
   ],
   [
-   "2BANK",
+   "JMP",
+   103
+  ],
+  [
+   "LDX",
+   96
+  ],
+  [
+   "SKP",
+   95
+  ],
+  [
+   "1BANK",
+   84
+  ],
+  [
+   "BSKP",
+   75
+  ],
+  [
+   "COPY",
+   73
+  ],
+  [
+   "BSET",
+   72
+  ],
+  [
+   "LDT",
    71
   ],
   [
    "RADD",
-   61
-  ],
-  [
-   "BORA",
-   55
-  ],
-  [
-   "COPY",
-   49
-  ],
-  [
-   "IOF",
-   41
-  ],
-  [
-   ")FILL",
-   39
-  ],
-  [
-   "AAA",
-   32
-  ],
-  [
-   "IRR",
-   24
+   64
   ],
   [
    "MIN",
+   60
+  ],
+  [
+   "BORA",
+   56
+  ],
+  [
+   "IOF",
+   49
+  ],
+  [
+   "AAA",
+   49
+  ],
+  [
+   "AND",
+   46
+  ],
+  [
+   "ION",
+   44
+  ],
+  [
+   "0",
+   40
+  ],
+  [
+   "IRW",
+   38
+  ],
+  [
+   "2BANK",
+   37
+  ],
+  [
+   "ADD",
+   28
+  ],
+  [
+   "SWAP",
+   28
+  ],
+  [
+   "MST",
+   28
+  ],
+  [
+   "AAX",
    22
   ],
   [
-   "RORA",
-   21
+   "LDD",
+   22
   ],
   [
-   "STA",
-   21
+   "RAND",
+   22
   ],
   [
    "ORA",
    21
   ],
   [
-   "ION;",
-   19
+   "IRR",
+   21
   ],
   [
-   "IRW",
-   19
-  ],
-  [
-   "ADD",
-   18
-  ],
-  [
-   "STZ",
-   16
-  ],
-  [
-   "SUB",
-   15
-  ],
-  [
-   "LDA",
-   15
-  ],
-  [
-   "ION",
-   14
+   ")FILL",
+   20
   ],
   [
    "POF",
-   13
-  ],
-  [
-   "MST",
-   12
-  ],
-  [
-   "SBYT",
-   12
+   20
   ],
   [
    "STF",
-   11
+   19
   ],
   [
-   "XLX02,",
-   9
+   "STD",
+   17
   ],
   [
-   "RAND",
-   7
+   "SUB",
+   16
   ],
   [
-   "RSUB",
-   7
+   "124002",
+   15
   ],
   [
-   "STATX;",
-   7
+   "124003",
+   14
   ],
   [
-   "AAX",
-   7
+   "STT",
+   14
   ],
   [
-   "BORC",
-   7
+   "STX",
+   12
+  ]
+ ],
+ "grammar_refused": [
+  [
+   "no entry address",
+   85
   ],
   [
-   "TRA",
-   7
+   "the routine's words are not one run",
+   50
   ],
   [
-   "MSEX",
-   7
-  ],
-  [
-   "N5MPA,",
-   5
-  ],
-  [
-   "BSKP",
-   5
-  ],
-  [
-   "EXR",
-   5
-  ],
-  [
-   "LDX",
-   5
-  ],
-  [
-   "PON",
-   5
-  ],
-  [
-   "LDATX",
-   5
+   "proof: word 3 at N: ours N, image N",
+   1
   ]
  ],
  "table_top": [

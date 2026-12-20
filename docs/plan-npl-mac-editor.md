@@ -236,9 +236,12 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    `docs/measurements/npl-decompile-corpus-2026-12-20.md`). Table from 40 L units, tested on U41-U45 and the J units
    from their words only, names only from the symbol lists (the first 59 % numbers read the held-out source and are
    withdrawn): 10.2 % and 11.9 % of the source statements come back unchanged (22.2 % and 25.6 % with names masked),
-   `*` share 20.6 % and 20.3 % (the real sources: 11.3 % and 10.1 %). Next: IF/DO/GO rebuilt as structures, DISP field
-   names, the check against ND-60.047.03 section 3, then the layout rules; no disk segment until the held-out units are
-   close to the source. Left: 16
+   `*` share 20.6 % and 20.3 % (the real sources: 11.3 % and 10.1 %). Round 12: the proved words path (words_to_mac,
+   npl-rev --words, recompile) first, the table only when it refuses; nplrev.c declares labelled data words as local
+   INTEGERs (NAME=? in the head): 12.1 % and 12.7 % of statements equal, `*` share 39.5 % and 36.6 % (every such
+   routine proved; the table's forms were not). Next: the list of the compiler's constructs as parse rules, X./B.
+   loads and stores, STZ, calls, the U43 faults; no disk segment until the held-out units are close to the source.
+   Left: 16
    routines the browser lists no word of, locals and labels (no name anywhere), constants by name (nothing in the words
    settles one), DISP fields (no layout data exists to choose from), a `JMP` whose label is not written and bit-field
    forms (32 refused), expressions, `MIN I (G`. Done when: the units of step 2, assembled by `src/mac` to

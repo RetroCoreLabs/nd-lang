@@ -14,102 +14,133 @@ address word    the real source (no comments, one blank)          | decompiled f
 === PSTUP  (source lines with no words: 1)
                SUBR PSTUP; RBUS                                   |
 === ZXS12  (source lines with no words: 2)
+                                                                  | SUBR ZXS12,ZXS13
+                                                                  | INTEGER L1=?
+                                                                  | ZXS12:
+                                                                  | L2:
+                                                                  | ZXS13:
+                                                                  | L3:
+                                                                  | RBUS
                SUBR ZXS12,ZXS13                                   |
                RBUS                                               |
-000142 144415  INTEGER POINTER HOME                               | L142: *RAND SD DA
+000142 144415  INTEGER POINTER HOME                               | INTEGER L1:=-33363
 000143 156577  ZXS12: A:=L=:"HOME"; *PIOF                         | *SHA ZIN SHR 1
-000144 050364                                                     | =L130
+000144 050364                                                     | *LDT *-14
 000145 156166                                                     | *SHT ZIN SHR 12
-000146 145456  CALL ICHAIN; CALL ACT12; GO UT                     | *RORA SA DT
-000147 044363                                                     | =L132
-000150 070000                                                     | L150: A/\177
-000151 146151  ZXS13: A:=L=:"HOME"; *PIOF                         | A=:D:=142000
-000152 044355                                                     | 
-000153 156776                                                     | AD SHZ -2
-000154 145416  CALL ICHAIN; CALL ACT13;                           | *RORA SD DT
-000155 055000                                                     | L155: =N5MESSAGE
+000146 145456  CALL ICHAIN; CALL ACT12; GO UT                     | T\/A
+000147 044363                                                     | *LDA *-15
+000150 070000                                                     | *AND L2
+000151 146151  ZXS13: A:=L=:"HOME"; *PIOF                         | A=:D
+000152 044355                                                     | *LDA *-23
+000153 156776                                                     | *SAD ZIN SHR 2
+000154 145416  CALL ICHAIN; CALL ACT13;                           | T\/D
+000155 055000                                                     | *LDX I L3
 000156 150412  UT: *PION;                                         | *PON 2
-000157 125363  GO HOME                                            | GO LREG
+000157 125363  GO HOME                                            | *JMP I L1
 === GET0  (source lines with no words: 3)
+                                                                  | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
+                                                                  | GETS2:
+                                                                  | GET6:
+                                                                  | GET5:
+                                                                  | GET4:
+                                                                  | GET3:
+                                                                  | GET2:
+                                                                  | GET1:
+                                                                  | GET0:
+                                                                  | FI
+                                                                  | L2:
                SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      |
                DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID |
                FI                                                 |
 000000 025401  GETS2: DP1; *BSET ZRO 0; STD DD1,X; BSET ONE 0; JM | *LDD I 1,B
-000001 174000                                                     | *1BANK
-000002 022021                                                     | AD=:X.21
-000003 174200                                                     | *2BANK
-000004 124025                                                     | ELSE 5
-000005 170405  GET6: P5; *BSET ZRO 0; STA D5,X; BSET ONE 0        | 
-000006 174000                                                     | *1BANK
+000001 174000                                                     | *BSET
+000002 022021                                                     | *STD 21,X
+000003 174200                                                     | *BSET ONE 0
+000004 124025                                                     | *JMP GET1
+000005 170405  GET6: P5; *BSET ZRO 0; STA D5,X; BSET ONE 0        | A:=5
+000006 174000                                                     | *BSET
 000007 006000                                                     | *STA ,X
-000010 174200                                                     | *2BANK
-000011 170404  GET5: P4; *BSET ZRO 0; STA D4,X; BSET ONE 0        | 4
-000012 174000                                                     | *1BANK
-000013 006024                                                     | A=:X.24
-000014 174200                                                     | *2BANK
-000015 170403  GET4: P3; *BSET ZRO 0; STA D3,X; BSET ONE 0        | 3
-000016 174000                                                     | *1BANK
-000017 006023                                                     | A=:X.23
-000020 174200                                                     | *2BANK
-000021 170402  GET3: P2; *BSET ZRO 0; STA D2,X; BSET ONE 0        | 2
-000022 174000                                                     | *1BANK
-000023 006022                                                     | A=:X.22
-000024 174200                                                     | *2BANK
-000025 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | 1
-000026 174000                                                     | *1BANK
-000027 006021                                                     | A=:X.21
-000030 174200                                                     | *2BANK
-000031 170400  GET1: P0; *BSET ZRO 0; STA D0,X; BSET ONE 0        | L31: 0
-000032 174000                                                     | *1BANK
-000033 006020                                                     | A=:X.20
-000034 174200                                                     | *2BANK
+000010 174200                                                     | *BSET ONE 0
+000011 170404  GET5: P4; *BSET ZRO 0; STA D4,X; BSET ONE 0        | A:=4
+000012 174000                                                     | *BSET
+000013 006024                                                     | *STA 24,X
+000014 174200                                                     | *BSET ONE 0
+000015 170403  GET4: P3; *BSET ZRO 0; STA D3,X; BSET ONE 0        | A:=3
+000016 174000                                                     | *BSET
+000017 006023                                                     | *STA 23,X
+000020 174200                                                     | *BSET ONE 0
+000021 170402  GET3: P2; *BSET ZRO 0; STA D2,X; BSET ONE 0        | A:=2
+000022 174000                                                     | *BSET
+000023 006022                                                     | *STA 22,X
+000024 174200                                                     | *BSET ONE 0
+000025 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | *LDA 1,B
+000026 174000                                                     | *BSET
+000027 006021                                                     | *STA 21,X
+000030 174200                                                     | *BSET ONE 0
+000031 170400  GET1: P0; *BSET ZRO 0; STA D0,X; BSET ONE 0        | *SAA 0
+000032 174000                                                     | *BSET
+000033 006020                                                     | *STA 20,X
+000034 174200                                                     | *BSET ONE 0
 000035 146173  GET0: X=:B; *PIOF                                  | X=:B
-000036 150405                                                     | *MSEX
-000037 045023  IF BACKGROUND><0 THEN L=:D;*PION                   | IF X2DBR >< 0 THEN
-000040 131006                                                     | 
-000041 146141                                                     | L=:D;
+000036 150405                                                     | *POF 1
+000037 045023  IF BACKGROUND><0 THEN L=:D;*PION                   | *LDA I (1
+000040 131006                                                     | IF A><0 THEN
+000041 146141                                                     | L=:D
 000042 150412                                                     | *PON 2
-000043 135020  CALL XBMRET; D=:L; *POF                            | CALL XPUT
-000044 146114                                                     | *COPY SD DL
-000045 000003                                                     | INTEGER L50
-000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | L46: =X2DUI.17
-000047 046017                                                     | 
-000050 070015                                                     | L50: A/\177
-000051 006017                                                     | A=:X.17
-000052 070014                                                     | A/\177
-000053 146137                                                     | =B
+000043 135020  CALL XBMRET; D=:L; *POF                            | *JPL I (2
+000044 146114                                                     | D=:L
+000045 000003                                                     | *STZ L2
+000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (177177
+000047 046017                                                     | *LDA 17,X
+000050 070015                                                     | *AND (3773
+000051 006017                                                     | *STA 17,X
+000052 070014                                                     | *AND *+14
+000053 146137                                                     | X:=B
 000054 150103                                                     | *TRR PCR
-000055 170404  MLEV; *MCL PIE; TRA PGS; PION                      | 4; *MCL PIE
-000056 150207                                                     | 
+000055 170404  MLEV; *MCL PIE; TRA PGS; PION                      | A:=4
+000056 150207                                                     | *MCL PIE
 000057 150003                                                     | *TRA PGS
 000060 150412                                                     | *PON 2
 000061 146142  EXIT                                               | EXIT
-000062 000001  RBUS                                               | L62: INTEGER L63,L65
+000062 000001  RBUS                                               | RBUS
 000063 000002                                                     | 
-000064 177177                                                     | L64: *BANC 170 DX
-000065 003773                                                     | L65: *STZ I ,B ,X -5
+000064 177177                                                     | 
+000065 003773                                                     | 
 === PMTRA  (source lines with no words: 2)
+                                                                  | SUBR PMTRA
+                                                                  | INTEGER L1=?
+                                                                  | PMTRA:
+                                                                  | RBUS
                SUBR PMTRANS                                       |
                RBUS                                               |
-000101 000000  INTEGER POINTER LREG                               | L101: INTEGER L101
-000102 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | =L=:"L101"
+000101 000000  INTEGER POINTER LREG                               | INTEGER L1:=0
+000102 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | T:=L=:L1
 000103 010376                                                     | 
-000104 135003                                                     | CALL DRXMSG; INTEGER L110
-000105 000003                                                     | 
-000106 125373  GO LREG                                            | GO LREG
+000104 135003                                                     | *JPL I *+3
+000105 000003                                                     | *STZ *+3
+000106 125373  GO LREG                                            | *JMP I L1
 === PAGEF  (source lines with no words: 2)
                SUBR PAGEFAULT,PAGE2FAULT,PWFAIL,RESYS,COLDSTART   |
                RBUS                                               |
 === PPAGE  (source lines with no words: 2)
+                                                                  | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
+                                                                  | PPAGE:
+                                                                  | P2PAG:
+                                                                  | L1:
+                                                                  | PPWFA:
+                                                                  | L2:
+                                                                  | PRESY:
+                                                                  | PCOLD:
+                                                                  | RBUS
                SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS |
                RBUS                                               |
-000110 000003  PPAGEFAULT: *POF                                   | INTEGER L113
-000111 125011  GO PAGEFAULT                                       | GO LREG
-000112 000003  P2PAGEFAULT: *POF                                  | INTEGER L115
-000113 125010  GO PAGE2FAULT                                      | L113: GO LREG
-000114 150405  PPWFAIL: *PIOF                                     | *MSEX
-000115 125007  GO PWFAIL                                          | L115: GO LREG
-000116 150405  PRESYS: *PIOF                                      | *MSEX
-000117 125006  GO RESYS                                           | GO LREG
-000120 150405  PCOLDSTART: *PIOF                                  | *MSEX
-000121 125005  GO COLDSTART                                       | GO LREG
+000110 000003  PPAGEFAULT: *POF                                   | *STZ L1
+000111 125011  GO PAGEFAULT                                       | *JMP I *+11
+000112 000003  P2PAGEFAULT: *POF                                  | *STZ L2
+000113 125010  GO PAGE2FAULT                                      | *JMP I *+10
+000114 150405  PPWFAIL: *PIOF                                     | *POF 1
+000115 125007  GO PWFAIL                                          | *JMP I *+7
+000116 150405  PRESYS: *PIOF                                      | *POF 1
+000117 125006  GO RESYS                                           | *JMP I *+6
+000120 150405  PCOLDSTART: *PIOF                                  | *POF 1
+000121 125005  GO COLDSTART                                       | *JMP I *+5

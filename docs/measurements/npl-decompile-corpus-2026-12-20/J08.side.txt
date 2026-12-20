@@ -241,13 +241,17 @@ address word    the real source (no comments, one blank)          | decompiled f
 000264 000002                                                     | 
 000265 000001                                                     | 
 === IOREM  (source lines with no words: 2)
+                                                                  | SUBR IOREM
+                                                                  | IOREM:
+                                                                  | FI
+                                                                  | RBUS
                SUBR IOREM                                         |
                RBUS                                               |
-000271 056001  IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | WHILE X:=X.1><0
-000272 133003                                                     | 
-000273 135003                                                     | CALL X21SH; CALL X2SSS; CALL X2114
-000274 135003                                                     | 
-000275 135003  CALL STUPR                                         | 
+000271 056001  IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | *LDX 1,X
+000272 133003                                                     | IF X><0 THEN
+000273 135003                                                     | *JPL I *+3
+000274 135003                                                     | *JPL I *+3
+000275 135003  CALL STUPR                                         | *JPL I *+3
 === PLOTT  (source lines with no words: 9)
                SUBR PLOTT                                         |
                DISP -6; INTEGER POINTER PLDRI; PSID               |
@@ -259,15 +263,19 @@ address word    the real source (no comments, one blank)          | decompiled f
                ERORR: A=:ZAREG; GO RET                            |
                RBUS                                               |
 === EX113  (source lines with no words: 2)
+                                                                  | SUBR EX113,EX112
+                                                                  | EX113:
+                                                                  | EX112:
+                                                                  | RBUS
                SUBR EX113M,EX112M                                 |
                RBUS                                               |
 000401 150412  EX113M: *PION; MON 113; PIOF; EXIT                 | *PON 2
-000402 000120                                                     | INTEGER L522
-000403 150405                                                     | *MSEX
+000402 000120                                                     | *STZ *+120
+000403 150405                                                     | *POF 1
 000404 146142                                                     | EXIT
 000405 150412  EX112M: *PION; MON 112; PIOF; EXIT                 | *PON 2
-000406 000117                                                     | INTEGER L525
-000407 150405                                                     | *MSEX
+000406 000117                                                     | *STZ *+117
+000407 150405                                                     | *POF 1
 000410 146142                                                     | EXIT
 === PANEL  (source lines with no words: 6)
                SUBR PANEL                                         |
@@ -277,19 +285,23 @@ address word    the real source (no comments, one blank)          | decompiled f
                EXIT                                               |
                RBUS                                               |
 === GERDV  (source lines with no words: 2)
+                                                                  | SUBR GERDV
+                                                                  | INTEGER L1=?
+                                                                  | GERDV:
+                                                                  | RBUS
                SUBR GERDV                                         |
                RBUS                                               |
-000411 144031  INTEGER POINTER PTTNO:=TTNO                        | L411: =:B
-000412 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | CALL GET0; 4; *MST PIE
-000413 170404                                                     | 
-000414 150307                                                     | 
-000415 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | =5; CALL DODMA
-000416 135012                                                     | 
-000417 045372                                                     | *2BANK
-000420 135010                                                     | CALL KREAD; A=:"12"
-000421 004412                                                     | 
-000422 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | CALL LOGPH; A:=D.1=:13
-000423 146117                                                     | 
-000424 046001                                                     | 
-000425 004413                                                     | 
-000426 125004                                                     | GO LREG
+000411 144031  INTEGER POINTER PTTNO:=TTNO                        | INTEGER L1:=-33747
+000412 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | *JPL I *+15
+000413 170404                                                     | A:=4
+000414 150307                                                     | *MST PIE
+000415 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | T:=5
+000416 135012                                                     | *JPL I *+12
+000417 045372                                                     | *LDA I L1
+000420 135010                                                     | *JPL I *+10
+000421 004412                                                     | *STA 12,B
+000422 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I *+7
+000423 146117                                                     | X:=D
+000424 046001                                                     | *LDA 1,X
+000425 004413                                                     | *STA 13,B
+000426 125004                                                     | *JMP I *+4

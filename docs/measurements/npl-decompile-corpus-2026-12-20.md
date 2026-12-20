@@ -118,9 +118,58 @@ routine:
 - then one row per word: its address, the word, the source line that starts at that word, and the decompiled line
   that starts there.
 
-The 18 files are 828 KB together; the largest are U42 (204 KB), J20 (167 KB) and U41 (105 KB).
+The 18 files are 892 KB together; the largest are U42 (227 KB), J20 (179 KB) and U41 (108 KB). They hold the round 12
+output.
+
+## Round 12: the compiler's own rules first (same split, words only)
+
+Each held-out routine now goes first through the path that proves every word:
+1. Its words become MAC text (`disk-reverse.py words_to_mac`). The code words are those reached from the SUBR's
+   entries (`flow`); every other word is data, and a pool word read only as an operand is a literal `(value`.
+2. `npl-rev --words` (nplrev.c) reads that text: IF/ELSE/DO/WHILE from the jump shapes, chains, register forms.
+3. The NPL is compiled by our npl, assembled by our mac and compared word for word with the unit's words.
+
+When a step refuses, the table's output is used as before. The entries are the SUBR's names at their addresses in the
+listing; on a disk the symbol lists give the same.
+
+New rule in nplrev.c, a test seen failing first: a data word with a label is a local INTEGER. It is declared `NAME=?`
+in the SUBR's head and written `INTEGER NAME:=value` at its place, so a load or store before it is NPL. Measured with
+our npl: `INTEGER VV=?,L1=?` / `A:=L1; A=:VV` / `INTEGER L1:=5` / `INTEGER VV:=0` gives the same five words as
+`*LDA L1`, `*STA VV`, `*5`, `INTEGER VV:=0`. The sources write the head form so: U02 `INTEGER 9FLRMSG=?,9FLRSIZE=?`.
+
+Of the 267 held-out routines, 131 are proved through this path and 136 fall back to the table. Why the 136:
+- 85 have no words at all: stand-in routines such as `SUBR TDWPU; RBUS`.
+- 50: the routine's addresses are not one run of words.
+- 1: the proof found another word.
+
+| | statements equal | names masked: statements | `*` share of output |
+|---|---|---|---|
+| U41-U45, round 11 (table only) | 352 / 3457 (10.2 %) | 768 (22.2 %) | 688 / 3332 (20.6 %) |
+| U41-U45, round 12 (grammar first, before the data-word rule) | 421 / 3457 (12.2 %) | 758 (21.9 %) | 2040 / 4555 (44.8 %) |
+| U41-U45, round 12 (with the data-word rule) | 420 / 3457 (12.1 %) | 796 (23.0 %) | 1718 / 4347 (39.5 %) |
+| J units, round 11 (table only) | 412 / 3449 (11.9 %) | 884 (25.6 %) | 713 / 3507 (20.3 %) |
+| J units, round 12 (with the data-word rule) | 439 / 3449 (12.7 %) | 849 (24.6 %) | 1590 / 4347 (36.6 %) |
+
+The `*` share is higher than with the table alone. The table printed whatever form the training sources wrote for a
+word, `*` or not, and nothing proved it. The grammar path writes `*` for every word that nplrev.c has no rule for yet,
+and every routine it gives is proved. `*` lines left, by first word: LDA 322, STZ 245, JPL 167, STA 150, SHA 107,
+JMP 103, LDX 96, SKP 95, 1BANK 84, BSKP 75, COPY 73, BSET 72.
+
+1BANK and 2BANK, read: they are names in L07's SYMBOL-1 list (`1BANK=174000`, `2BANK=174200`). The training sources
+write them as MAC lines (U03 CABLO and XRTEN, `*1BANK`, `*2BANK`), so the table chose that form for those two words.
 
 ## Not done yet
+
+- The list of every construct our npl's code generator emits, with its template and source line.
+- The faults from the U43 check:
+  - names only in an operand role that takes a symbol (bit numbers: `A BZERO 5ALEC`);
+  - IF..THEN..ELSE where the test reads a pool literal;
+  - INTEGER POINTER for a made local used as a pointer;
+  - labels only where a jump goes.
+
+  The data-word rule covers part of the pool-word fault: a pool word reached only as an operand is now a literal, not
+  code.
+- Rules for the `*` kinds above: X- and B-relative loads and stores without a DISP name, STZ, calls through `*+n`.
 
 - IF/DO/GO rebuilt as structures (the next step), DISP field names, the check against ND-60.047.03 section 3.
 - The test is not registered as a ctest: `CMakeLists.txt` has other sessions' uncommitted changes. Run it by hand:

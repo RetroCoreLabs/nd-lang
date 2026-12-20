@@ -366,8 +366,14 @@ static void test_words(void)
         /* a label two jumps name: a user label L1, GO L1 and IF .. GO L1 */
         {"\n              EN=*\n              ,0001=*\nJAZ ,0001\nJMP ,0001\n)FILL\n%\n)LINE\n%\n\f", 0,
          "L1:\nIF A=0 GO L1\nGO L1\n"},
-        /* a label a * line names: the * line names the user label */
-        {"\n              EN=*\nSTA ,0002\n              ,0002=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0, "*STA L2\nL2:\n*0\n"},
+        /* a data word with a label (a label line, then one number): a local INTEGER, declared NAME=? in the SUBR's head
+         * since a word before it uses it, and INTEGER NAME:=value at its place; the store is then NPL (measured with our
+         * npl: INTEGER VV=?,L1=? / A:=L1; A=:VV / INTEGER L1:=5 / INTEGER VV:=0 gives the same five words as *LDA L1,
+         * *STA VV, *5, INTEGER VV:=0) */
+        {"\n              EN=*\nSTA ,0002\n              ,0002=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "INTEGER L2=?\nEN:\nA=:L2\nINTEGER L2:=0\n"},
+        {"\n              EN=*\nLDA ,0001\nSTA VV\nEXIT\n              ,0001=*\n5\nVV=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "INTEGER L1=?,VV=?\nEN:\nA:=L1=:VV\nEXIT\nINTEGER L1:=5\nINTEGER VV:=0\n"},
         /* an outside line NAME=octal: the same as a * line before the SUBR */
         {"\nXY=123\n              EN=*\nJPL I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "*XY=123\nSUBR EN\nEN:\nCALL XY\n"},
         /* statements on the same register one after the other are one chain, as the sources write them
@@ -393,10 +399,11 @@ static void test_words(void)
          ")LINE\n%\n\f",
          0, "DO\nWHILE A=0\nA+1\nOD\n"},
         /* the label after the jump back is read by a line before the loop (5XACT 026-S3IMPIT 132400 "LDT I ,0010"):
-         * no DO, since OD writes no label and that line would name one the NPL text lacks */
+         * no DO, since OD writes no label and that line would name one the NPL text lacks (the word after the label is a
+         * data word, a local INTEGER declared in the head) */
         {"\n              EN=*\nLDT I ,0007\n              ,0004=*\nAAA 1\nJMP ,0004\n              ,0007=*\n0\n)FILL\n"
          "%\n)LINE\n%\n\f",
-         0, "L7:\n"},
+         0, "L4:\nA+1\nGO L4\nINTEGER L7:=0\n"},
         /* the label after the jump back is named inside the loop by a JMP that is no WHILE (a BSKP then JMP, RDISK
          * 006-S3FS 102054): OD writes no label, so no DO; the label is written */
         {"\n              EN=*\n              ,0004=*\nBSKP ZRO 120 DA\nJMP ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\n"

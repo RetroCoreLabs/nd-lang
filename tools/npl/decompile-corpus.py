@@ -343,10 +343,12 @@ def unit_words(mac, macfile, work, marks=()):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     by_line = collections.defaultdict(list)
     first_addr = {}
+    image = {}
     for macline, addr, words, _sym in DR.listing_rows(lst):
         first_addr.setdefault(macline, addr)
         for k, w in enumerate(words):
             by_line[macline].append((addr + k, w))
+            image[addr + k] = w
     value_of = {}
     for k, ln in enumerate(open(macfile, encoding="latin-1").read().split("\n")):
         m = re.match(r"^\s*([^\s=,]+)=(\*|[0-7]+)", ln)
@@ -354,6 +356,9 @@ def unit_words(mac, macfile, work, marks=()):
             v = first_addr.get(k + 1) if m.group(2).startswith("*") else int(m.group(2), 8) & 0xFFFF
             if v is not None:
                 value_of.setdefault(m.group(1), v)
+                # every value: a name the prelude stands in for (NAME=*;0 at the top) is defined again as a label
+                value_of.setdefault(("all", m.group(1)), []).append(v)
+    by_line["image"] = image
     return by_line, value_of
 
 
@@ -379,7 +384,10 @@ def main():
     ap.add_argument("--units-mac", required=True, help="the folder with <unit>.mac (NPLREV_UNITS_OUT)")
     ap.add_argument("--symbols", required=True, help="NDInsight SINTRAN/NPL-SOURCE/SYMBOLS")
     ap.add_argument("--work", required=True)
+    ap.add_argument("--npl", required=True)
+    ap.add_argument("--npl-rev", required=True)
     a = ap.parse_args()
+    tools = {"mac": a.mac, "npl": a.npl, "npl_rev": a.npl_rev}
     here = os.path.dirname(os.path.abspath(__file__))
     for nm, f in (("KM", "kernel-match.py"), ("DR", "disk-reverse.py")):
         sp = importlib.util.spec_from_file_location(nm.lower(), os.path.join(here, f))
@@ -417,6 +425,7 @@ def main():
                 table.add([DR.decode(perm, w)[0] for _a, w in aw], [ad for ad, _w in aw], s, value_of[u])
     per_unit = collections.OrderedDict()
     stars = collections.Counter()
+    refusals = collections.Counter()
     sides = collections.defaultdict(list)
     for (u, rn), recs in routines.items():
         if u in train:
@@ -424,7 +433,27 @@ def main():
         allw = sorted({aw for r in recs for aw in rec_words(u, r)})
         texts = [DR.decode(perm, w)[0] for _a, w in allw]
         addrs = [ad for ad, _w in allw]
-        gen = decompile_words(table, texts, addrs, syms[u[0]])
+        # the routine's words: its lowest to highest address, gaps from the unit's image (a disk has them as well)
+        img = words_of[u]["image"]
+        wmap = {ad: img[ad] for ad in range(addrs[0], addrs[-1] + 1) if ad in img} if addrs else {}
+        # its entries: the SUBR's names (on a disk: the symbol lists' names at those addresses), five characters
+        subr = next((norm(r["src"]) for r in recs if norm(r["src"]).startswith("SUBR ")), "")
+        enames = [x.strip()[:5] for x in subr[5:].split(";")[0].split(",") if x.strip()]
+        entries = []
+        for nm in enames:
+            inside = [v for v in value_of[u].get(("all", nm), []) if v in wmap]
+            if inside:
+                entries.append((inside[-1], nm))
+        got, why = (None, "no entry address") if not entries else rev_routine(
+            perm, tools, wmap, entries, {v: set(n) for v, n in syms[u[0]].items()},
+            {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"))
+        if got:
+            gen = [g for g in routine_body(*got)]
+            pu_path = "grammar"
+        else:
+            gen = decompile_words(table, texts, addrs, syms[u[0]])
+            pu_path = "table"
+            refusals[re.sub(r"[0-7]{6}", "N", why)[:90]] += 1
         src = [norm(r["src"]) for r in recs if norm(r["src"])]
         src_w = [norm(r["src"]) for r in recs if norm(r["src"]) and rec_words(u, r)]
         gl = [g for _a, g in gen]
@@ -433,6 +462,7 @@ def main():
         pu = per_unit.setdefault(u, collections.Counter())
         pu.update(s)
         pu["routines"] += 1
+        pu[pu_path] += 1
         pu["lines_words"] += len(src_w)
         pu["lines_same_masked"] += sm["lines_same"]
         pu["stmts_same_masked"] += sm["stmts_same"]
@@ -454,9 +484,15 @@ def main():
                 else:
                     nowords.append(norm(r["src"]))
         gen_at = collections.defaultdict(list)
+        lead = []
         for ad, g in gen:
-            gen_at[ad].append(g)
+            if ad is None:
+                lead.append(g)
+            else:
+                gen_at[ad].append(g)
         sides[u].append("=== %s  (source lines with no words: %d)" % (rn, len(nowords)))
+        for x in lead:
+            sides[u].append("%-6s %-6s  %-50.50s | %s" % ("", "", "", x))
         for x in nowords:
             sides[u].append("%-6s %-6s  %-50.50s |" % ("", "", x))
         for ad in addrs:
@@ -472,7 +508,8 @@ def main():
         rows.append({"unit": u, "routines": c["routines"], "lines": c["lines"], "lines_words": c["lines_words"],
                      "lines_same": c["lines_same"], "stmts": c["stmts"], "stmts_same": c["stmts_same"],
                      "gen_stmts": c["gen_stmts"], "star": c["star"], "src_star": c["src_star"],
-                     "lines_same_masked": c["lines_same_masked"], "stmts_same_masked": c["stmts_same_masked"]})
+                     "lines_same_masked": c["lines_same_masked"], "stmts_same_masked": c["stmts_same_masked"],
+                     "by_grammar": c["grammar"], "by_table": c["table"]})
         with open(os.path.join(a.outdir, u + ".side.txt"), "w") as f:
             f.write("address word    the real source (no comments, one blank)          | decompiled from the words\n")
             f.write("\n".join(sides[u]) + "\n")
@@ -480,13 +517,108 @@ def main():
     for k, c in sorted(table.t.items(), key=lambda kv: -sum(kv[1].values()))[:300]:
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
-               "held_out": sorted(hold), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40),
+               "held_out": sorted(hold), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
         print("%s %d lines %d/%d (with words %d) stmts %d/%d star %d/%d src star %d | masked lines %d stmts %d" % (
             r["unit"], r["routines"], r["lines_same"], r["lines"], r["lines_words"], r["stmts_same"], r["stmts"],
             r["star"], r["gen_stmts"], r["src_star"], r["lines_same_masked"], r["stmts_same_masked"]))
     print("star kinds", stars.most_common(25))
+    print("grammar path refused:", refusals.most_common(20))
+
+
+
+# ---------------------------------------------------------------------------------------------
+# The compiler's own grammar: words -> MAC text (disk-reverse.py words_to_mac) -> npl-rev --words (nplrev.c: IF/ELSE/
+# DO/WHILE from the jump shapes, chains, register forms) -> our npl -> our mac -> every word compared. The table is used
+# only when this path refuses.
+# ---------------------------------------------------------------------------------------------
+
+def code_kinds(perm, words, lo, hi, starts):
+    """code: the words reached from the entry (disk-reverse.py flow); every other word is data. A pool word read only as
+    an operand is not reached, so it stays data and words_to_mac writes it as a literal."""
+    reached = DR.flow(perm, words, lo, hi, {s: "code" for s in starts})
+    return {a: ("code" if a in reached else "data") for a in range(lo, hi + 1)}
+
+
+def rev_routine(perm, tools, wmap, entries, vnames, syms, work):
+    """one routine's words {address: word} and its entries [(address, name)], the first the SUBR's own -> ((NPL text,
+    NPL line -> address), None) proved word-equal, or (None, reason)"""
+    lo, hi = min(wmap), max(wmap)
+    if hi - lo + 1 != len(wmap):
+        return None, "the routine's words are not one run"
+    words = [wmap[a] for a in range(lo, hi + 1)]
+    start, entry = entries[0]
+    labels = {}
+    for ad, nm in entries[1:]:
+        labels.setdefault(ad, []).append(nm)
+    kinds = code_kinds(perm, words, lo, hi, [ad for ad, _n in entries])
+    os.makedirs(work, exist_ok=True)
+    why = "words to MAC"
+    for use_pool in (True, False):
+        text, nout, info = DR.words_to_mac(perm, words, lo, hi, start, kinds, labels, vnames, [entry], use_pool)
+        if text is None:
+            why = "words to MAC: " + info
+            continue
+        org = lo - len(info["globals"])
+        res = DR.assemble(tools["mac"], text.replace(chr(12), ""), work, "words", org)
+        if res is None:
+            why = "words to MAC: no image"
+            continue
+        cmp = DR.compare_words(res, info["globals"], wmap, lo, len(words), syms, kinds)
+        if not cmp["equal"]:
+            why = "words to MAC: other words (%s)" % cmp["reason"]
+            continue
+        why = None
+        break
+    if why:
+        return None, why
+    macf, nplf = os.path.join(work, "w.mac"), os.path.join(work, "w.npl")
+    with open(macf, "w", encoding="latin-1", newline="\n") as f:
+        f.write(text)
+    rv = subprocess.run([tools["npl_rev"], "--words", "--outside", str(nout), "--names",
+                         ",".join([entry] + [n for _a, n in entries[1:]]), macf, nplf],
+                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if rv.returncode != 0:
+        return None, "npl-rev: " + rv.stderr.decode("latin-1").strip().split("\n")[0].replace("npl-rev: refused, ", "")
+    npl_text = open(nplf, encoding="latin-1").read()
+    src = os.path.join(work, "again.npl")
+    with open(src, "w", encoding="latin-1", newline="\n") as f:
+        f.write(npl_text + "@EOF\n")
+    m2 = os.path.join(work, "again.mac")
+    if os.path.exists(m2):
+        os.remove(m2)
+    subprocess.run([tools["npl"], src, m2, os.path.join(work, "again.diag"), os.path.join(work, "again.map")],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not os.path.exists(m2):
+        return None, "proof: our npl wrote no MAC text"
+    res = DR.assemble(tools["mac"], open(m2, encoding="latin-1").read(), work, "again", org)
+    if res is None:
+        return None, "proof: our mac wrote no image"
+    cmp = DR.compare_words(res, info["globals"], wmap, lo, len(words), syms, kinds)
+    if not cmp["equal"]:
+        return None, "proof: " + cmp["reason"]
+    # the address of each NPL line: its first word in the proof's listing (assemble put the origin line first, so
+    # listing line k is again.mac line k-1; again.map gives the NPL line of each again.mac line)
+    mapf = os.path.join(work, "again.map")
+    nmap = [int(x) for x in open(mapf).read().split()] if os.path.exists(mapf) else []
+    at = {}
+    for macline, addr, ws, _s in res[2]:
+        k = macline - 2
+        if ws and 0 <= k < len(nmap) and lo <= addr <= hi:
+            at.setdefault(nmap[k], addr)
+    return (npl_text, at), None
+
+
+def routine_body(npl_text, at):
+    """[(address or None, line)]: the routine's own lines of npl-rev's text, from its SUBR line on (the outside
+    declarations before it are left out); at: NPL line number -> the address of its first word"""
+    lines = npl_text.split("\n")
+    k = 0
+    for i, ln in enumerate(lines):
+        if ln.strip().startswith("SUBR "):
+            k = i
+    return [(at.get(i + 1), norm(x)) for i, x in enumerate(lines) if i >= k and norm(x)]
 
 
 if __name__ == "__main__":

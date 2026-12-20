@@ -2,93 +2,111 @@ address word    the real source (no comments, one blank)          | decompiled f
 === WT12  (source lines with no words: 1)
                SUBR WT12; RBUS                                    |
 === PREAD  (source lines with no words: 1)
+                                                                  | SUBR PREAD,PWRIT,KREAD
+                                                                  | INTEGER L1=?
+                                                                  | PREAD:
+                                                                  | PWRIT:
+                                                                  | L2:
+                                                                  | KREAD:
+                                                                  | L3:
+                                                                  | RBUS
                SUBR PREAD,PWRIT,KREAD                             |
-000101 000000  INTEGER SAVL                                       | L101: INTEGER L101
-000102 044024  PREAD: A:=K1024; X+A; T:=PIOCA; *LDATX             | =L126
+000101 000000  INTEGER SAVL                                       | INTEGER L1:=0
+000102 044024  PREAD: A:=K1024; X+A; T:=PIOCA; *LDATX             | *LDA L3
 000103 146057                                                     | X+A
-000104 051023                                                     | =SEGTBANK
+000104 051023                                                     | *LDT I *+23
 000105 143300                                                     | *LDATX
-000106 044020  A:=K1024; X-A; *LDATX; EXIT                        | =L126
-000107 146657                                                     | *RSUB SA DX
+000106 044020  A:=K1024; X-A; *LDATX; EXIT                        | *LDA L3
+000107 146657                                                     | X-A
 000110 143300                                                     | *LDATX
 000111 146142                                                     | EXIT
-000112 051015  PWRIT: T:=PIOCA; *STATX; EXIT                      | =PIOCA; *STATX; EXIT
-000113 000000                                                     | 
-000114 146142                                                     | 
-000115 146145  KREAD: A:=L=:SAVL; CALL PREAD; A SHZ -1; T:=SAVL=: | =L=:L101; CALL PREAD; A SHZ -1; T:=L101=:P
+000112 051015  PWRIT: T:=PIOCA; *STATX; EXIT                      | *LDT I *+15
+000113 000000                                                     | *STZ L2
+000114 146142                                                     | EXIT
+000115 146145  KREAD: A:=L=:SAVL; CALL PREAD; A SHZ -1; T:=SAVL=: | A:=L=:L1
 000116 004363                                                     | 
-000117 135011                                                     | 
-000120 156577                                                     | 
-000121 050360                                                     | 
+000117 135011                                                     | *JPL I *+11
+000120 156577                                                     | *SHA ZIN SHR 1
+000121 050360                                                     | T:=L1=:P
 000122 146162                                                     | 
-000123 000071  RBUS                                               | INTEGER L214
-000124 002000                                                     | RBUS
-000125 000043                                                     | 
-000126 000102                                                     | 
+000123 000071  RBUS                                               | *STZ *+71
+000124 002000                                                     | *STZ ,X
+000125 000043                                                     | *STZ *+43
+000126 000102                                                     | *STZ *+102
 === PICAC  (source lines with no words: 1)
+                                                                  | SUBR PICAC
+                                                                  | INTEGER L1=?
+                                                                  | PICAC:
+                                                                  | FI
                SUBR PICAC                                         |
-000133 000000  INTEGER SAVA                                       | L133: INTEGER L133
-000134 004377  PICAC: A=:SAVA; IF A < OLDL THEN A=:OLDL FI        | A=:L133
-000135 051016                                                     | =SEGTBANK
+000133 000000  INTEGER SAVA                                       | INTEGER L1:=0
+000134 004377  PICAC: A=:SAVA; IF A < OLDL THEN A=:OLDL FI        | A=:L1
+000135 051016                                                     | *LDT I (131
 000136 143065                                                     | *SKP ST DA LST
-000137 124341                                                     | ELSE
-000140 005013                                                     | *2BANK
+000137 124341                                                     | *JMP *-37
+000140 005013                                                     | *STA I (131
 000141 060427  IF A+PIMPG > OLDH THEN A=:OLDH FI                  | *ADD 27,B
-000142 051012                                                     | =SEGTBANK
-000143 143056                                                     | *SKP SA DT LST
-000144 124002                                                     | ELSE
-000145 005007                                                     | *2BANK
-000146 150112  *TRR 12                                            | L146: *150117
-000147 045004  A:=OLDL; *TRR 11                                   | *2BANK
-000150 150111                                                     | *150117
-000151 044362  A:=SAVA; EXIT                                      | =L133
+000142 051012                                                     | *LDT I (132
+000143 143056                                                     | IF T<A THEN
+000144 124002                                                     | 
+000145 005007                                                     | *STA I (132
+000146 150112  *TRR 12                                            | *TRR 12
+000147 045004  A:=OLDL; *TRR 11                                   | *LDA I (131
+000150 150111                                                     | *TRR 11
+000151 044362  A:=SAVA; EXIT                                      | A:=L1
 000152 146142                                                     | EXIT
-000153 000131  RBUS                                               | L153: INTEGER L304,L306
+000153 000131  RBUS                                               | RBUS
 000154 000132                                                     | 
 === FIXOK  (source lines with no words: 2)
+                                                                  | SUBR FIXOK
+                                                                  | INTEGER L1=?,L2=?
+                                                                  | FIXOK:
+                                                                  | L3:
+                                                                  | DO
+                                                                  | L5:
                SUBR FIXOK                                         |
                FI                                                 |
-000155 000000  INTEGER FPAG,DPAG                                  | L155: INTEGER L155,L156
-000156 000000                                                     | 
-000157 050775  FIXOK: T:=HDEV; *IOXT; SHA ZIN SHR 10              | =177775; *IOXT; SHA ZIN SHR 10
-000160 000000                                                     | 
-000161 156570                                                     | 
-000162 005043  A =: PIOCA; *SHA ZIN 6                             | A =: PIOCA; *SHA ZIN 6
-000163 156406                                                     | 
-000164 120042  A*4 =: FPAG; 0=: DPAG                              | A*4 =: L155; 0=: L156
-000165 004370                                                     | 
-000166 000370                                                     | 
-000167 044367  DO WHILE DPAG <= PIMPG                             | L167: DO WHILE L156 <= 27
-000170 050427                                                     | 
-000171 141056                                                     | 
+000155 000000  INTEGER FPAG,DPAG                                  | INTEGER L1:=0
+000156 000000                                                     | INTEGER L2:=0
+000157 050775  FIXOK: T:=HDEV; *IOXT; SHA ZIN SHR 10              | *LDT -3,B
+000160 000000                                                     | *STZ L3
+000161 156570                                                     | *SHA ZIN SHR 10
+000162 005043  A =: PIOCA; *SHA ZIN 6                             | *STA I (43
+000163 156406                                                     | *SHA ZIN 6
+000164 120042  A*4 =: FPAG; 0=: DPAG                              | *MPY (4
+000165 004370                                                     | A=:L1
+000166 000370                                                     | *STZ L2
+000167 044367  DO WHILE DPAG <= PIMPG                             | A:=L2
+000170 050427                                                     | *LDT 27,B
+000171 141056                                                     | WHILE T>=A
 000172 124032                                                     | 
-000173 025034  AD:=DCORMSTART; A=:T                               | =5MWQU
-000174 146156                                                     | A=:T
-000175 044361  DPAG SHZ 2 + FPAG + D =: X; *PAGPR@3 LDATX         | L156 SHZ 2; *ADD (BLDA 10 DT
-000176 156402                                                     | 
-000177 060356                                                     | 
-000200 146015                                                     | A+D
-000201 146157                                                     | =A
+000173 025034  AD:=DCORMSTART; A=:T                               | *LDD I (44
+000174 146156                                                     | A=:T:=L2
+000175 044361  DPAG SHZ 2 + FPAG + D =: X; *PAGPR@3 LDATX         | 
+000176 156402                                                     | *SHA ZIN 2
+000177 060356                                                     | A+L1+D
+000200 146015                                                     | 
+000201 146157                                                     | X:=A
 000202 143300                                                     | *LDATX
-000203 070025  A /\377 * 5SEGSIZE + SEGSTART =: X                 | A/\177
-000204 120025                                                     | *1BANK
-000205 061025                                                     | 
-000206 146157                                                     | =A
-000207 046005  IF X.FLAG NBIT 5FIX THEN                           | IF X.5 NBIT 40 THEN
-000210 175045                                                     | 
-000211 124007                                                     | 
-000212 045021  A:=DEMSV=:B                                        | ITAD=:B
-000213 146153                                                     | 
-000214 044342  DPAG =: ZAREG                                      | "IORES"=:12
-000215 004412                                                     | 
-000216 170744  PNOTFIX; GO PIRET                                  | 177744; GO PIRET
-000217 125015                                                     | 
-000220 044336  DPAG + 1 =: DPAG                                   | L220: OD; EXIT
+000203 070025  A /\377 * 5SEGSIZE + SEGSTART =: X                 | *AND (377
+000204 120025                                                     | *MPY (10
+000205 061025                                                     | *ADD I (46
+000206 146157                                                     | X:=A
+000207 046005  IF X.FLAG NBIT 5FIX THEN                           | *LDA 5,X
+000210 175045                                                     | *BSKP ZRO 40 DA
+000211 124007                                                     | GO L5
+000212 045021  A:=DEMSV=:B                                        | *LDA I (71
+000213 146153                                                     | A=:B:=L2
+000214 044342  DPAG =: ZAREG                                      | 
+000215 004412                                                     | *STA 12,B
+000216 170744  PNOTFIX; GO PIRET                                  | *SAA -34
+000217 125015                                                     | *JMP I *+15
+000220 044336  DPAG + 1 =: DPAG                                   | A:=L2+1=:L2
 000221 172401                                                     | 
 000222 004334                                                     | 
-000223 124344  OD                                                 | 
-000224 146142  EXIT                                               | 
-000225 000043  RBUS                                               | L225: RBUS
+000223 124344  OD                                                 | OD
+000224 146142  EXIT                                               | EXIT
+000225 000043  RBUS                                               | RBUS
 000226 000004                                                     | 
 000227 000044                                                     | 
 000230 000377                                                     | 
@@ -96,133 +114,153 @@ address word    the real source (no comments, one blank)          | decompiled f
 000232 000046                                                     | 
 000233 000071                                                     | 
 === PISEF  (source lines with no words: 3)
+                                                                  | SUBR PISEF
+                                                                  | INTEGER L1=?,L2=?,L3=?,L4=?
+                                                                  | PISEF:
+                                                                  | L5:
+                                                                  | DO
+                                                                  | L7:
                SUBR PISEF                                         |
                FI                                                 |
                FI                                                 |
-000235 000000  INTEGER FPAG                                       | L235: RBUS
-000236 000000  INTEGER DPAG                                       | 
-000237 000000  INTEGER SEG                                        | 
-000240 000000  INTEGER SAVL                                       | 
-000241 004376  PISEF: A=:SEG; T:=HDEV; *IOXT; SHA ZIN SHR 10      | A=:L237; T:=177775; *IOXT; SHA ZIN SHR 10
-000242 050775                                                     | 
-000243 000000                                                     | 
-000244 156570                                                     | 
-000245 005047  A =: PIOCA; *SHA ZIN 6                             | A =: PIOCA; *SHA ZIN 6
-000246 156406                                                     | 
-000247 120046  A*4 =: FPAG; 0=: DPAG                              | A*4 =: L235; 0=: L236
-000250 004365                                                     | 
-000251 000365                                                     | 
-000252 044364  DO WHILE DPAG <= PIMPG                             | L252: DO WHILE L236 <= 27
-000253 050427                                                     | 
-000254 141056                                                     | 
+000235 000000  INTEGER FPAG                                       | INTEGER L1:=0
+000236 000000  INTEGER DPAG                                       | INTEGER L2:=0
+000237 000000  INTEGER SEG                                        | INTEGER L3:=0
+000240 000000  INTEGER SAVL                                       | INTEGER L4:=0
+000241 004376  PISEF: A=:SEG; T:=HDEV; *IOXT; SHA ZIN SHR 10      | A=:L3
+000242 050775                                                     | *LDT -3,B
+000243 000000                                                     | *STZ L5
+000244 156570                                                     | *SHA ZIN SHR 10
+000245 005047  A =: PIOCA; *SHA ZIN 6                             | *STA I (43
+000246 156406                                                     | *SHA ZIN 6
+000247 120046  A*4 =: FPAG; 0=: DPAG                              | *MPY (4
+000250 004365                                                     | A=:L1
+000251 000365                                                     | *STZ L2
+000252 044364  DO WHILE DPAG <= PIMPG                             | A:=L2
+000253 050427                                                     | *LDT 27,B
+000254 141056                                                     | WHILE T>=A
 000255 124036                                                     | 
-000256 025040  AD:=DCORMSTART; A=:T                               | =5MWQU
-000257 146156                                                     | A=:T
-000260 044356  DPAG SHZ 2 + FPAG + D =: X; *PAGPR@3 LDATX         | L236 SHZ 2; *ADD (BLDA 10 DT
-000261 156402                                                     | 
-000262 060353                                                     | 
-000263 146015                                                     | A+D
-000264 146157                                                     | =A
+000256 025040  AD:=DCORMSTART; A=:T                               | *LDD I (44
+000257 146156                                                     | A=:T:=L2
+000260 044356  DPAG SHZ 2 + FPAG + D =: X; *PAGPR@3 LDATX         | 
+000261 156402                                                     | *SHA ZIN 2
+000262 060353                                                     | A+L1+D
+000263 146015                                                     | 
+000264 146157                                                     | X:=A
 000265 143300                                                     | *LDATX
-000266 070031  IF A /\377 = SEG THEN                              | A/\177
-000267 050350                                                     | IF A = L237 THEN
-000270 140065                                                     | 
+000266 070031  IF A /\377 = SEG THEN                              | *AND (377
+000267 050350                                                     | T:=L3
+000270 140065                                                     | IF A><T GO L7
 000271 124016                                                     | 
-000272 120026  A * 5SEGSIZE + SEGSTART=:X                         | *1BANK
-000273 061026                                                     | 
-000274 146157                                                     | =A
-000275 046005  IF X.FLAG BIT 5FIX THEN                            | IF X.5 BIT 4 THEN
-000276 175215                                                     | 
-000277 124010                                                     | 
-000300 146145  A:=L=:SAVL                                         | =L=:"L240"
+000272 120026  A * 5SEGSIZE + SEGSTART=:X                         | *MPY (10
+000273 061026                                                     | *ADD I (46
+000274 146157                                                     | X:=A
+000275 046005  IF X.FLAG BIT 5FIX THEN                            | *LDA 5,X
+000276 175215                                                     | *BSKP ONE 10 DA
+000277 124010                                                     | GO L7
+000300 146145  A:=L=:SAVL                                         | A:=L=:L4:=L3
 000301 004337                                                     | 
-000302 044335  A:=SEG; CALL PM116; A:=SAVL=:L                     | "IORESTART"; CALL CXRTACT
-000303 135017                                                     | 
-000304 044334                                                     | "LREG"=:L; EXIT
+000302 044335  A:=SEG; CALL PM116; A:=SAVL=:L                     | 
+000303 135017                                                     | *JPL I *+17
+000304 044334                                                     | A:=L4=:L
 000305 146154                                                     | 
-000306 146142  EXIT                                               | 
-000307 044327  DPAG + 1 =: DPAG                                   | L307: OD; EXIT
+000306 146142  EXIT                                               | EXIT
+000307 044327  DPAG + 1 =: DPAG                                   | A:=L2+1=:L2
 000310 172401                                                     | 
 000311 004325                                                     | 
-000312 124340  OD                                                 | 
-000313 146142  EXIT                                               | 
-000314 000043  RBUS                                               | L314: *)FILL
+000312 124340  OD                                                 | OD
+000313 146142  EXIT                                               | EXIT
+000314 000043  RBUS                                               | RBUS
 000315 000004                                                     | 
 000316 000044                                                     | 
 000317 000377                                                     | 
 000320 000010                                                     | 
 000321 000046                                                     | 
 === CHRUN  (source lines with no words: 2)
+                                                                  | SUBR CHRUN
+                                                                  | CHRUN:
+                                                                  | FI
                SUBR CHRUN                                         |
                FI                                                 |
-000347 045007  CHRUN: IF PISTT >< 3 THEN                          | DO WHILE X2D00><"3"
-000350 171003                                                     | 
+000347 045007  CHRUN: IF PISTT >< 3 THEN                          | *LDA I (50
+000350 171003                                                     | IF A><3 THEN
 000351 142065                                                     | 
 000352 124003                                                     | 
-000353 170767  PNOTR; GO PIRET                                    | 177767
-000354 125003                                                     | GO 3FILERR; EXIT
-000355 146142  EXIT                                               | 
-000356 000050  RBUS                                               | L356: INTEGER L426
+000353 170767  PNOTR; GO PIRET                                    | *SAA -11
+000354 125003                                                     | *JMP I *+3
+000355 146142  EXIT                                               | EXIT
+000356 000050  RBUS                                               | RBUS
 === PIOCE  (source lines with no words: 1)
+                                                                  | SUBR PIOCE
+                                                                  | PIOCE:
+                                                                  | RBUS
                SUBR PIOCE                                         |
-000360 000710  INTEGER ARRAY PIENT:=(PIRES,PIREL,PIKIC,PIWKI,PILO | *)FILL
-000361 000736                                                     | 
-000362 000756                                                     | 
-000363 001026                                                     | ELSE IF A=4 THEN
-000364 000376                                                     | *)FILL
-000365 001062                                                     | 
-000366 000456                                                     | 0=:56=:32
-000367 000432                                                     | 
-000370 146157  PIOCE: PIENT(A)=:P                                 | =A
+000360 000710  INTEGER ARRAY PIENT:=(PIRES,PIREL,PIKIC,PIWKI,PILO | *710
+000361 000736                                                     | *736
+000362 000756                                                     | *756
+000363 001026                                                     | *1026
+000364 000376                                                     | *376
+000365 001062                                                     | *1062
+000366 000456                                                     | *456
+000367 000432                                                     | *432
+000370 146157  PIOCE: PIENT(A)=:P                                 | X:=A
 000371 047002                                                     | *LDA I 2,X
-000372 146152                                                     | *COPY SA DP
-000373 000360  RBUS                                               | INTEGER L353
+000372 146152                                                     | A=:P
+000373 000360  RBUS                                               | *STZ *-20
 === PILOA  (source lines with no words: 3)
+                                                                  | SUBR PILOA
+                                                                  | INTEGER L1=?,L2=?
+                                                                  | PILOA:
+                                                                  | L3:
+                                                                  | FI
                SUBR PILOA                                         |
                DOUBLE SEGPA = SEG                                 |
                FI                                                 |
-000374 000000  INTEGER SEG,PAGE                                   | L374: INTEGER L374,L375
-000375 000000                                                     | 
-000376 050775  PILOA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | =177775; *IOXT; SHA ZIN SHR 10
-000377 000000                                                     | 
-000400 156570                                                     | 
-000401 120023  A*100+DEMSV.ZDREG =: PAGE; X.ZAREG =: SEG          | A*100+DEMSV.13 =: L375; X.12 =: SEG
-000402 055023                                                     | 
-000403 062013                                                     | 
-000404 004371                                                     | 
-000405 046012                                                     | 
-000406 004366                                                     | 
-000407 135017  CALL PISEF                                         | CALL XPUT
-000410 044364  SEG BONE 17 =: SEG                                 | SEG BONE 17 =: SEG
-000411 174375                                                     | 
-000412 004362                                                     | 
-000413 024361  AD:=SEGPA; CALL PM160                              | =L374
-000414 135013                                                     | CALL LOGPH; IF A=0 GO UERR
-000415 131004  IF A >< 0 THEN                                     | 
-000416 146755  A-;A+40; GO PIRET                                  | A-;A+40; GO PIRET
-000417 172440                                                     | 
-000420 125010                                                     | 
-000421 001010  0=:PISTT                                           | L421: ELSE IF A=4 THEN
-000422 170401  POK; GO PIRET                                      | 1; GO PIRET
-000423 125005                                                     | 
-000424 000100  RBUS                                               | L424: RBUS
+000374 000000  INTEGER SEG,PAGE                                   | INTEGER L1:=0
+000375 000000                                                     | INTEGER L2:=0
+000376 050775  PILOA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | *LDT -3,B
+000377 000000                                                     | *STZ L3
+000400 156570                                                     | *SHA ZIN SHR 10
+000401 120023  A*100+DEMSV.ZDREG =: PAGE; X.ZAREG =: SEG          | *MPY (100
+000402 055023                                                     | *LDX I (71
+000403 062013                                                     | *ADD 13,X
+000404 004371                                                     | A=:L2
+000405 046012                                                     | *LDA 12,X
+000406 004366                                                     | A=:L1
+000407 135017  CALL PISEF                                         | *JPL I (241
+000410 044364  SEG BONE 17 =: SEG                                 | A:=L1
+000411 174375                                                     | *BSET ONE 170 DA
+000412 004362                                                     | A=:L1
+000413 024361  AD:=SEGPA; CALL PM160                              | *LDD L1
+000414 135013                                                     | *JPL I (50
+000415 131004  IF A >< 0 THEN                                     | IF A><0 THEN
+000416 146755  A-;A+40; GO PIRET                                  | *RADD CM2 CLD SA DA
+000417 172440                                                     | A+40
+000420 125010                                                     | *JMP I *+10
+000421 001010  0=:PISTT                                           | *STZ I *+10
+000422 170401  POK; GO PIRET                                      | A:=1
+000423 125005                                                     | *JMP I *+5
+000424 000100  RBUS                                               | RBUS
 000425 000071                                                     | 
 000426 000241                                                     | 
 000427 000050                                                     | 
 === PISTO  (source lines with no words: 1)
+                                                                  | SUBR PISTO
+                                                                  | PISTO:
+                                                                  | L1:
                SUBR PISTO                                         |
-000432 050775  PISTO: T:=HDEV+3; A:= 160=:PWCR; *IOXT             | =177775+3; A:= 160=:PWCR; *IOXT
-000433 173003                                                     | 
-000434 170560                                                     | 
-000435 005010                                                     | 
-000436 000000                                                     | 
-000437 135007  CALL FIXOK                                         | CALL XPUT
-000440 054007  X:=1002; A:=0; CALL PWRIT                          | =1002; A:=0; CALL PWRIT
-000441 146105                                                     | 
-000442 135006                                                     | 
-000443 170401  POK; GO PIRET                                      | 1; GO PIRET
-000444 125005                                                     | 
-000445 000051  RBUS                                               | L445: *)FILL
+000432 050775  PISTO: T:=HDEV+3; A:= 160=:PWCR; *IOXT             | *LDT -3,B
+000433 173003                                                     | T+3
+000434 170560                                                     | A:=160
+000435 005010                                                     | *STA I (51
+000436 000000                                                     | *STZ L1
+000437 135007  CALL FIXOK                                         | *JPL I (157
+000440 054007  X:=1002; A:=0; CALL PWRIT                          | *LDX (1002
+000441 146105                                                     | A:=0
+000442 135006                                                     | *JPL I (112
+000443 170401  POK; GO PIRET                                      | A:=1
+000444 125005                                                     | *JMP I *+5
+000445 000051  RBUS                                               | RBUS
 000446 000157                                                     | 
 000447 001002                                                     | 
 000450 000112                                                     | 
@@ -387,120 +425,135 @@ address word    the real source (no comments, one blank)          | decompiled f
 000706 000071                                                     | 
 000707 000050                                                     | 
 === PIKIC  (source lines with no words: 2)
+                                                                  | SUBR PIKIC
+                                                                  | PIKIC:
+                                                                  | FI
+                                                                  | FI
+                                                                  | L3:
                SUBR PIKIC                                         |
                FI                                                 |
-000756 135041  PIKIC: CALL CHRUN; CALL CHPO                       | CALL GCPUDF; CALL ERRFATAL
-000757 135041                                                     | 
-000760 055041  IF DEMSV.ZDREG >< 0 THEN                           | IF DEMSV.13 >< 0 THEN
-000761 046013                                                     | 
-000762 131020                                                     | 
-000763 044424  A := "NPMAIL" + DEMSV.ZAREG =: X; CALL PREAD       | A := "24" + DEMSV.12 =: X; CALL PREAD
-000764 055035                                                     | 
-000765 062012                                                     | 
-000766 146157                                                     | 
-000767 135033                                                     | 
-000770 131003  IF A >< 0 THEN PFULL; GO PIRET; FI                 | IF A >< 0 THEN 177750; GO PIRET; FI
-000771 170750                                                     | 
-000772 125031                                                     | 
-000773 055026  T:=DEMSV.ZDREG; A := "NPMAIL" + X.ZAREG =: X; T=:A | L773: =DEMSV.13; A := "24" + X.12 =: X; T=:A; CALL PWRIT
-000774 052013                                                     | 
-000775 044424                                                     | 
-000776 062012                                                     | 
-000777 146157                                                     | 
+000756 135041  PIKIC: CALL CHRUN; CALL CHPO                       | *JPL I (347
+000757 135041                                                     | CALL ER196
+000760 055041  IF DEMSV.ZDREG >< 0 THEN                           | *LDX I (71
+000761 046013                                                     | *LDA 13,X
+000762 131020                                                     | IF A><0 THEN
+000763 044424  A := "NPMAIL" + DEMSV.ZAREG =: X; CALL PREAD       | *LDA 24,B
+000764 055035                                                     | *LDX I (71
+000765 062012                                                     | *ADD 12,X
+000766 146157                                                     | X:=A
+000767 135033                                                     | *JPL I (102
+000770 131003  IF A >< 0 THEN PFULL; GO PIRET; FI                 | IF A><0 THEN
+000771 170750                                                     | *SAA -30
+000772 125031                                                     | *JMP I (112
+000773 055026  T:=DEMSV.ZDREG; A := "NPMAIL" + X.ZAREG =: X; T=:A | *LDX I (71
+000774 052013                                                     | *LDT 13,X
+000775 044424                                                     | *LDA 24,B
+000776 062012                                                     | *ADD 12,X
+000777 146157                                                     | A=:X:=T
 001000 146165                                                     | 
-001001 135023                                                     | 
-001002 044420  A := "NTP" + DEMSV.ZAREG =: X; TRIG; CALL PWRIT    | L1002: A := "20" + DEMSV.12 =: X; 1; CALL PWRIT
-001003 055016                                                     | 
-001004 062012                                                     | 
-001005 146157                                                     | 
+001001 135023                                                     | *JPL I (51
+001002 044420  A := "NTP" + DEMSV.ZAREG =: X; TRIG; CALL PWRIT    | *LDA 20,B
+001003 055016                                                     | *LDX I (71
+001004 062012                                                     | *ADD 12,X
+001005 146157                                                     | A=:X:=1
 001006 170401                                                     | 
-001007 135015                                                     | 
-001010 045015  A:=PWCR BONE BNDC; T:=HDEV+3; *IOXT                | =20 BONE BNDC; T:=177775+3; *IOXT
-001011 174225                                                     | 
-001012 050775                                                     | 
-001013 173003                                                     | 
-001014 000000                                                     | 
-001015 170401  POK; GO PIRET                                      | 1; GO PIRET
-001016 125005                                                     | 
-001017 000347  RBUS                                               | L1017: *)FILL
+001007 135015                                                     | *JPL I (51
+001010 045015  A:=PWCR BONE BNDC; T:=HDEV+3; *IOXT                | *LDA I *+15
+001011 174225                                                     | *BSET ONE 20 DA
+001012 050775                                                     | *LDT -3,B
+001013 173003                                                     | T+3
+001014 000000                                                     | *STZ L3
+001015 170401  POK; GO PIRET                                      | A:=1
+001016 125005                                                     | *JMP I (112
+001017 000347  RBUS                                               | RBUS
 001020 000323                                                     | 
 001021 000071                                                     | 
 001022 000102                                                     | 
 001023 000112                                                     | 
 001024 000051                                                     | 
 === PIWKI  (source lines with no words: 2)
+                                                                  | SUBR PIWKI
+                                                                  | PIWKI:
+                                                                  | FI
                SUBR PIWKI                                         |
                FI                                                 |
-001026 135023  PIWKI: CALL CHRUN; CALL CHPO                       | CALL GCPUDF; CALL ERRFATAL
-001027 135023                                                     | 
-001030 044423  A := "PNMAIL" + DEMSV.ZAREG=:X=:D; CALL PREAD      | A := "23" + DEMSV.12=:X=:D; CALL PREAD
-001031 055022                                                     | 
-001032 062012                                                     | 
-001033 146157                                                     | 
+001026 135023  PIWKI: CALL CHRUN; CALL CHPO                       | *JPL I (347
+001027 135023                                                     | CALL ER196
+001030 044423  A := "PNMAIL" + DEMSV.ZAREG=:X=:D; CALL PREAD      | *LDA 23,B
+001031 055022                                                     | *LDX I (71
+001032 062012                                                     | *ADD 12,X
+001033 146157                                                     | A=:X=:D
 001034 146151                                                     | 
-001035 135017                                                     | 
+001035 135017                                                     | *JPL I (102
 001036 131011  IF A >< 0 THEN                                     | IF A><0 THEN
-001037 055014  A =: DEMSV.ZDREG                                   | A =: DEMSV.13
-001040 006013                                                     | 
-001041 146117  D=:X; A:=0; CALL PWRIT                             | D=:X; A:=0; CALL PWRIT
-001042 146105                                                     | 
-001043 135012                                                     | 
-001044 170401  POK; GO PIRET                                      | 1; GO PIRET
-001045 125011                                                     | 
-001046 124003  ELSE                                               | ELSE
-001047 170747  PNOMES; GO PIRET                                   | L1047: 177747; GO PIRET
-001050 125006                                                     | 
-001051 000347  RBUS                                               | L1051: RBUS
+001037 055014  A =: DEMSV.ZDREG                                   | *LDX I (71
+001040 006013                                                     | *STA 13,X
+001041 146117  D=:X; A:=0; CALL PWRIT                             | X:=D
+001042 146105                                                     | A:=0
+001043 135012                                                     | *JPL I (112
+001044 170401  POK; GO PIRET                                      | A:=1
+001045 125011                                                     | *JMP I *+11
+001046 124003  ELSE                                               | *124003
+001047 170747  PNOMES; GO PIRET                                   | *SAA -31
+001050 125006                                                     | *JMP I *+6
+001051 000347  RBUS                                               | RBUS
 001052 000323                                                     | 
 001053 000071                                                     | 
 001054 000102                                                     | 
 001055 000112                                                     | 
 === PIUNL  (source lines with no words: 2)
+                                                                  | SUBR PIUNL
+                                                                  | INTEGER L1=?,L2=?,L3=?
+                                                                  | PIUNL:
+                                                                  | L4:
+                                                                  | L5:
+                                                                  | DO
+                                                                  | L7:
                SUBR PIUNL                                         |
                FI                                                 |
-001057 000000  INTEGER SEG,FPAG,DPAG                              | L1057: RBUS
-001060 000000                                                     | 
-001061 000000                                                     | 
-001062 050775  PIUNL: T:=HDEV; *IOXT                              | =177775; *IOXT
-001063 000000                                                     | 
-001064 070043  A/\ 177400 =: FPAG; 0=: DPAG                       | A/\177
-001065 004373                                                     | DO WHILE XINDX><CNDX
-001066 000373                                                     | 
-001067 173003  T+3; A:=160; *IOXT                                 | T+3; A:= 160; *IOXT
-001070 170560                                                     | 
-001071 000000                                                     | 
-001072 044367  DO WHILE DPAG <=PIMPG                              | L1072: DO WHILE L1061 <= 27
-001073 050427                                                     | 
-001074 141056                                                     | 
+001057 000000  INTEGER SEG,FPAG,DPAG                              | INTEGER L1:=0
+001060 000000                                                     | INTEGER L2:=0
+001061 000000                                                     | INTEGER L3:=0
+001062 050775  PIUNL: T:=HDEV; *IOXT                              | *LDT -3,B
+001063 000000                                                     | *STZ L4
+001064 070043  A/\ 177400 =: FPAG; 0=: DPAG                       | *AND (177400
+001065 004373                                                     | A=:L2
+001066 000373                                                     | *STZ L3
+001067 173003  T+3; A:=160; *IOXT                                 | T+3
+001070 170560                                                     | A:=160
+001071 000000                                                     | *STZ L5
+001072 044367  DO WHILE DPAG <=PIMPG                              | A:=L3
+001073 050427                                                     | *LDT 27,B
+001074 141056                                                     | WHILE T>=A
 001075 124027                                                     | 
-001076 025032  AD := DCORMSTART; A=:T                             | =5MWQU
-001077 146156                                                     | A=:T
-001100 044361  DPAG SHZ 2 + FPAG + D =: X; *PAGPR@3 LDATX         | L1061 SHZ 2; *ADD (BLDA 10 DT
-001101 156402                                                     | 
-001102 060356                                                     | 
-001103 146015                                                     | A+D
-001104 146157                                                     | =A
+001076 025032  AD := DCORMSTART; A=:T                             | *LDD I (44
+001077 146156                                                     | A=:T:=L3
+001100 044361  DPAG SHZ 2 + FPAG + D =: X; *PAGPR@3 LDATX         | 
+001101 156402                                                     | *SHA ZIN 2
+001102 060356                                                     | A+L2+D
+001103 146015                                                     | 
+001104 146157                                                     | X:=A
 001105 143300                                                     | *LDATX
-001106 070023  A /\ 377 =: SEG * 5SEGSIZE + SEGSTART =: X         | A /\ 0377 =:L1057
-001107 004350                                                     | 
-001110 120022                                                     | *1BANK
-001111 061022                                                     | 
-001112 146157                                                     | =A
-001113 046005  IF X.FLAG BIT 5FIX THEN                            | IF X.5 BIT 4 THEN
-001114 175215                                                     | 
-001115 124003                                                     | 
-001116 044341  A:=SEG; CALL PM116                                 | "IORESTART"; CALL CXRTACT
-001117 135015                                                     | 
-001120 044341  DPAG + 1 =: DPAG                                   | L1120: OD
+001106 070023  A /\ 377 =: SEG * 5SEGSIZE + SEGSTART =: X         | *AND (377
+001107 004350                                                     | A=:L1
+001110 120022                                                     | *MPY (10
+001111 061022                                                     | *ADD I (46
+001112 146157                                                     | X:=A
+001113 046005  IF X.FLAG BIT 5FIX THEN                            | *LDA 5,X
+001114 175215                                                     | *BSKP ONE 10 DA
+001115 124003                                                     | GO L7
+001116 044341  A:=SEG; CALL PM116                                 | A:=L1
+001117 135015                                                     | *JPL I (50
+001120 044341  DPAG + 1 =: DPAG                                   | A:=L3+1=:L3
 001121 172401                                                     | 
 001122 004337                                                     | 
-001123 124347  OD                                                 | 
-001124 001011  0=:PISTT                                           | L1124: ELSE IF A=4 THEN
-001125 170401  POK; GO PIRET                                      | 1; GO PIRET
-001126 125010                                                     | 
-001127 177400  RBUS                                               | L1127: RBUS
+001123 124347  OD                                                 | OD
+001124 001011  0=:PISTT                                           | *STZ I *+11
+001125 170401  POK; GO PIRET                                      | A:=1
+001126 125010                                                     | *JMP I *+10
+001127 177400  RBUS                                               | RBUS
 001130 000044                                                     | 
-001131 000377                                                     | L1131: RBUS
+001131 000377                                                     | 
 001132 000010                                                     | 
 001133 000046                                                     | 
 001134 000050                                                     | 

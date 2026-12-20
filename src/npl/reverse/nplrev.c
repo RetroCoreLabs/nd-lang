@@ -50,6 +50,7 @@ typedef struct
     int lines_npl, lines_star;
     char vars[MAXVARS][8]; /* local variables of the SUBR being read */
     int vwords[MAXVARS];   /* their words: 1 INTEGER, 2 DOUBLE, 3 TRIPLE */
+    char vfwd[MAXVARS];    /* ctx.words: declared NAME=? in the SUBR's head, its place (INTEGER NAME:=n) not read yet */
     int nvars;
     int nglobal; /* the first nglobal of vars are declared outside every SUBR */
     int nsubr;
@@ -532,8 +533,81 @@ static int add_var(R *r, const char *nm, int words)
         return 0;
     }
     r->vwords[r->nvars] = words;
+    r->vfwd[r->nvars] = 0;
     snprintf(r->vars[r->nvars++], sizeof r->vars[0], "%s", nm);
     return 1;
+}
+
+/* ctx.words: line i is the label of a data word - a label line ("              ,0002=*", "              NAME=*" or
+ * "NAME=*") and then one octal number on a line of its own, both before the part's limit. Returns 1 with the NPL name
+ * (an anonymous label as its user label, ,0002 -> L2). */
+static int data_label(const R *r, size_t i, char *nm, size_t cap)
+{
+    const Line *l = &r->lines[i];
+    char mnm[TOKCAP];
+    size_t n;
+    if (!r->ctx.words || i + 1 >= r->n || l->ntok != 1 || r->lines[i + 1].ntok != 1 || r->lines[i + 1].indented ||
+        !is_octal(r->lines[i + 1].tok[0]))
+    {
+        return 0;
+    }
+    n = strlen(l->tok[0]);
+    if (n < 3 || strcmp(l->tok[0] + n - 2, "=*") || n - 2 >= sizeof mnm)
+    {
+        return 0;
+    }
+    memcpy(mnm, l->tok[0], n - 2);
+    mnm[n - 2] = 0;
+    if (is_genlab(mnm))
+    {
+        user_label(mnm, nm, cap);
+        return 1;
+    }
+    return mac_name(mnm, nm, cap);
+}
+
+/* the index of variable nm, or -1 */
+static int var_index(const R *r, const char *nm)
+{
+    for (int k = 0; k < r->nvars; k++)
+    {
+        if (!strcmp(r->vars[k], nm))
+        {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* ctx.words, at the start of a SUBR: every data word with a label in lines i..f-1 is a local INTEGER declared NAME=? in
+ * the SUBR's head, so that a word before its place can use it by name (measured with our npl: "INTEGER VV=?,L1=?",
+ * "A:=L1; A=:VV", "INTEGER L1:=5", "INTEGER VV:=0" give the same words as "*LDA L1", "*STA VV", "*5",
+ * "INTEGER VV:=0"; the =? form adds no word). The sources write it so: U02 "INTEGER 9FLRMSG=?,9FLRSIZE=?". */
+static void forward_data(R *r, size_t i, size_t f)
+{
+    char s[72], nm[TOKCAP];
+    size_t len = 0;
+    for (size_t k = i; k < f && !r->oom; k++)
+    {
+        int v;
+        if (!data_label(r, k, nm, sizeof nm) || is_var(r, nm) || !add_var(r, nm, 1))
+        {
+            continue;
+        }
+        v = var_index(r, nm);
+        r->vfwd[v] = 1;
+        /* one INTEGER line holds names up to 60 characters (a longer line is TOO LONG INPUT LINE in our npl) */
+        if (len && len + strlen(nm) + 3 > 60)
+        {
+            stmt(r, s);
+            len = 0;
+        }
+        len += (size_t)snprintf(s + len, sizeof s - len, "%s%s=?", len ? "," : "INTEGER ", nm);
+    }
+    if (len)
+    {
+        stmt(r, s);
+    }
 }
 
 /* The declarations of a local variable (measured: T01, D01, D03, D04, D05, D06, D15, D16). Returns the MAC lines read. */
@@ -553,6 +627,16 @@ static int declaration(R *r, size_t i)
     char s[96], mnm[TOKCAP], nm[8], vn[8], num[16];
     const char *eq;
     size_t n;
+    int fv;
+    /* ctx.words: the place of a data word declared NAME=? in the head (forward_data): INTEGER NAME:=n */
+    if (data_label(r, i, nm, sizeof nm) && (fv = var_index(r, nm)) >= 0 && r->vfwd[fv])
+    {
+        r->vfwd[fv] = 0;
+        number_text(num, sizeof num, r->lines[i + 1].tok[0]);
+        snprintf(s, sizeof s, "INTEGER %s:=%s", nm, num);
+        stmt(r, s);
+        return 2;
+    }
     if (l->indented || l->ntok != 1 || !(eq = strchr(l->tok[0], '=')) ||
         (size_t)(eq - l->tok[0]) >= sizeof mnm)
     {
@@ -642,6 +726,17 @@ static int one_line(R *r, size_t i)
     if (l->ntok == 2 && mac_name(l->tok[1], opn, sizeof opn))
     {
         opw = is_var(r, opn);
+    }
+    else if (r->ctx.words && l->ntok == 2 && is_genlab(l->tok[1]))
+    {
+        /* an anonymous label that is a data word declared by forward_data: the variable by its user label */
+        char ul[TOKCAP];
+        user_label(l->tok[1], ul, sizeof ul);
+        if (strlen(ul) < sizeof opn && is_var(r, ul))
+        {
+            snprintf(opn, sizeof opn, "%s", ul);
+            opw = is_var(r, opn);
+        }
     }
     /* ctx.words: a jump to an anonymous label that ends no structure is GO to its user label */
     if (r->ctx.words && l->ntok == 2 && !strcmp(l->tok[0], "JMP") && is_genlab(l->tok[1]))
@@ -1092,6 +1187,16 @@ static void block_in(R *r, size_t *i, const char *stop)
         const Line *l = &r->lines[*i];
         const char *gl = genlab_line(l, lb2, sizeof lb2);
         int nh;
+        {
+            /* the label of a data word declared in the head (forward_data) is no label: its line and the number after
+             * it are INTEGER NAME:=n (declaration) */
+            char dn[TOKCAP];
+            int dv;
+            if (gl && data_label(r, *i, dn, sizeof dn) && (dv = var_index(r, dn)) >= 0 && r->vfwd[dv])
+            {
+                gl = NULL;
+            }
+        }
         if (is_line(l, ")FILL"))
         {
             if (stop)
@@ -1468,6 +1573,7 @@ static void unit(R *r)
             }
             r->limit = f;
             r->outer_limit = f;
+            forward_data(r, i, f);
         }
         block(r, &i, NULL);
         if (r->refused)

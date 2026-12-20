@@ -356,85 +356,89 @@ address word    the real source (no comments, one blank)          | decompiled f
 000565 000047                                                     | 
 000566 000024                                                     | 
 === NN310  (source lines with no words: 2)
+                                                                  | SUBR NN310
+                                                                  | INTEGER L1=?
+                                                                  | NN310:
+                                                                  | RBUS
                SUBR NN310                                         |
                RBUS                                               |
-000655 000000  INTEGER CCHAR,BR310                                | L655: INTEGER L655,L656
-000656 000000                                                     | 
-000657 044766  BRCNN: IF DFLAG BIT 5SPEC THEN 1=:BR310; EXIT FI;  | L657: IF 177766 BIT 20 THEN
-000660 175225                                                     | 
-000661 124004                                                     | 
-000662 170401                                                     | 1=:L656
-000663 004373                                                     | 
-000664 146142                                                     | EXIT
-000665 146542                                                     | L665: EXITA
-000666 000370  NN310: 0=:BR310; *POF                              | INTEGER L656
+000655 000000  INTEGER CCHAR,BR310                                | *0
+000656 000000                                                     | INTEGER L1:=0
+000657 044766  BRCNN: IF DFLAG BIT 5SPEC THEN 1=:BR310; EXIT FI;  | *44766
+000660 175225                                                     | *175225
+000661 124004                                                     | *124004
+000662 170401                                                     | *170401
+000663 004373                                                     | *4373
+000664 146142                                                     | *146142
+000665 146542                                                     | *146542
+000666 000370  NN310: 0=:BR310; *POF                              | *STZ L1
 000667 150404                                                     | *POF
-000670 135407  CALL IOTRANS; GO WDX; A SHZ 10=:CCHAR; *IRW ALEVB  | CALL 7; GO FAR TMWT
-000671 125101                                                     | 
-000672 156410                                                     | *SHA ZIN 10
-000673 004362                                                     | DO WHILE XINDX><CNDX
-000674 000042                                                     | 
-000675 171401  X:=1; CALL BRCNN; GO GORET                         | =1
-000676 134361                                                     | CALL L657; GO L764
-000677 124065                                                     | 
-000700 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DA;   | CALL 7
-000701 124063                                                     | ELSE
-000702 074353                                                     | A \/ 030005; *IOXT
-000703 000042                                                     | 
-000704 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000705 134352                                                     | CALL L657; GO L764
-000706 124056                                                     | 
-000707 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | CALL 7
-000710 124054                                                     | ELSE
-000711 156410                                                     | *SHA ZIN 10
-000712 004343                                                     | A=:L655
-000713 000036                                                     | *STATX; AAX -SUSPC
-000714 173401  X+1; CALL BRCNN; GO GORET                          | 
-000715 134342                                                     | CALL L657; GO L764
-000716 124046                                                     | 
-000717 135407  CALL IOTRANS; GO GORET; A \/CCHAR; *IRW ALEVB DD;  | CALL 7
-000720 124044                                                     | ELSE
-000721 074334                                                     | A \/ 030005; *IOXT
-000722 000036                                                     | 
-000723 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000724 134333                                                     | CALL L657; GO L764
-000725 124037                                                     | 
-000726 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | CALL 7
-000727 124035                                                     | ELSE
-000730 156410                                                     | *SHA ZIN 10
-000731 004324                                                     | A=:L655
-000732 000041                                                     | *STATX; AAX -SUSPC
-000733 173401  X+1; CALL BRCNN; GO GORET                          | 
-000734 134323                                                     | CALL L657; GO L764
-000735 124027                                                     | 
-000736 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DL;   | L736: CALL 7
-000737 124025                                                     | ELSE
-000740 074315                                                     | A \/ 030005; *IOXT
-000741 000041                                                     | 
-000742 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000743 134314                                                     | CALL L657; GO L764
-000744 124020                                                     | 
-000745 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | L745: CALL 7
-000746 124016                                                     | ELSE
-000747 156410                                                     | *SHA ZIN 10
-000750 004305                                                     | A=:L655
-000751 000044                                                     | L751: *STATX; AAX -SUSPC
-000752 173401  X+1; CALL BRCNN; GO GORET                          | 
-000753 134304                                                     | CALL L657; GO L764
-000754 124010                                                     | 
-000755 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DX;   | CALL 7
-000756 124006                                                     | ELSE
-000757 074276                                                     | A \/ 030005; *IOXT
-000760 000044                                                     | 
-000761 173401  X+1; CALL BRCNN; GO GORET                          | X+1
-000762 134275                                                     | CALL L657; GO L764
-000763 124001                                                     | 
-000764 146175  GORET: A:=X; IF X:=BR310><0 THEN A BONE 17 FI; *IR | L764: *COPY SX DA
-000765 054271                                                     | IF X:="DIMWD"><0 THEN
-000766 133002                                                     | 
-000767 174375                                                     | A BONE 55REP; *STATX
-000770 000043                                                     | 
-000771 125002  GO MOURET                                          | GO LREG
+000670 135407  CALL IOTRANS; GO WDX; A SHZ 10=:CCHAR; *IRW ALEVB  | *JPL I 7,B
+000671 125101                                                     | *JMP I *+101
+000672 156410                                                     | *156410
+000673 004362                                                     | *4362
+000674 000042                                                     | *42
+000675 171401  X:=1; CALL BRCNN; GO GORET                         | *171401
+000676 134361                                                     | *134361
+000677 124065                                                     | *124065
+000700 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DA;   | *135407
+000701 124063                                                     | *124063
+000702 074353                                                     | *74353
+000703 000042                                                     | *42
+000704 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000705 134352                                                     | *134352
+000706 124056                                                     | *124056
+000707 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *135407
+000710 124054                                                     | *124054
+000711 156410                                                     | *156410
+000712 004343                                                     | *4343
+000713 000036                                                     | *36
+000714 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000715 134342                                                     | *134342
+000716 124046                                                     | *124046
+000717 135407  CALL IOTRANS; GO GORET; A \/CCHAR; *IRW ALEVB DD;  | *135407
+000720 124044                                                     | *124044
+000721 074334                                                     | *74334
+000722 000036                                                     | *36
+000723 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000724 134333                                                     | *134333
+000725 124037                                                     | *124037
+000726 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *135407
+000727 124035                                                     | *124035
+000730 156410                                                     | *156410
+000731 004324                                                     | *4324
+000732 000041                                                     | *41
+000733 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000734 134323                                                     | *134323
+000735 124027                                                     | *124027
+000736 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DL;   | *135407
+000737 124025                                                     | *124025
+000740 074315                                                     | *74315
+000741 000041                                                     | *41
+000742 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000743 134314                                                     | *134314
+000744 124020                                                     | *124020
+000745 135407  CALL IOTRANS; GO GORET; A SHZ 10=:CCHAR; *IRW ALEV | *135407
+000746 124016                                                     | *124016
+000747 156410                                                     | *156410
+000750 004305                                                     | *4305
+000751 000044                                                     | *44
+000752 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000753 134304                                                     | *134304
+000754 124010                                                     | *124010
+000755 135407  CALL IOTRANS; GO GORET; A\/CCHAR; *IRW ALEVB DX;   | *135407
+000756 124006                                                     | *124006
+000757 074276                                                     | *74276
+000760 000044                                                     | *44
+000761 173401  X+1; CALL BRCNN; GO GORET                          | *173401
+000762 134275                                                     | *134275
+000763 124001                                                     | *124001
+000764 146175  GORET: A:=X; IF X:=BR310><0 THEN A BONE 17 FI; *IR | *146175
+000765 054271                                                     | *54271
+000766 133002                                                     | *133002
+000767 174375                                                     | *174375
+000770 000043                                                     | *43
+000771 125002  GO MOURET                                          | *125002
 === HDLC  (source lines with no words: 6)
                SUBR HDLC,ACT12,ACT13,IMHDLC                       |
                DISP -1; INTEGER BCOMT; PSID                       |
@@ -608,152 +612,194 @@ address word    the real source (no comments, one blank)          | decompiled f
 001360 000035  RBUS                                               | L1360: INTEGER L1415,L1417
 001361 000036                                                     | 
 === ICHAI  (source lines with no words: 4)
+                                                                  | SUBR ICHAI,OCHAI
+                                                                  | ICHAI:
+                                                                  | L1:
+                                                                  | FI
+                                                                  | OCHAI:
+                                                                  | L3:
+                                                                  | L4:
+                                                                  | FI
+                                                                  | FI
+                                                                  | L7:
+                                                                  | L10:
+                                                                  | DO
+                                                                  | L12:
+                                                                  | L14:
+                                                                  | L15:
                SUBR ICHAIN,OCHAIN                                 |
                FI                                                 |
                FI                                                 |
                FI                                                 |
-001367 044461  ICHAIN: IF IQUEU =0 THEN                           | IF 61=0 THEN
-001370 131405                                                     | 
-001371 014461  X=:IQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:61; T:=41; * BCHAI@3 STATX
-001372 050441                                                     | 
-001373 000000                                                     | 
+001367 044461  ICHAIN: IF IQUEU =0 THEN                           | *LDA 61,B
+001370 131405                                                     | IF A=0 THEN
+001371 014461  X=:IQUEU; T:=MASTB; * BCHAI@3 STATX                | *STX 61,B
+001372 050441                                                     | *LDT 41,B
+001373 000000                                                     | *STZ L1
 001374 146142  EXIT                                               | EXIT
-001375 124032  GO ICOC                                            | L1375: ELSE
-001376 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | =41; *IOXT
-001377 000000                                                     | 
-001400 050044  IF A >< "OCHAIN" THEN                              | IF A >< "377" THEN
-001401 142065                                                     | 
+001375 124032  GO ICOC                                            | GO L10
+001376 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | *LDT 41,B
+001377 000000                                                     | *STZ L3
+001400 050044  IF A >< "OCHAIN" THEN                              | *LDT (OCHAI
+001401 142065                                                     | IF A><T THEN
 001402 124012                                                     | 
-001403 171043  IF A >> XBSTR AND A << XBEND THEN EXIT FI          | =43
-001404 143456                                                     | IF A>>T THEN
+001403 171043  IF A >> XBSTR AND A << XBEND THEN EXIT FI          | T:=43
+001404 143456                                                     | IF T>>=A GO L4
 001405 124005                                                     | 
-001406 171044                                                     | IF A<<44 THEN
+001406 171044                                                     | IF A>>=44 GO L4
 001407 143465                                                     | 
 001410 124002                                                     | 
 001411 146142                                                     | EXIT
-001412 150402  *ION; COPY SA DP                                   | L1412: * ION; COPY SA DP
-001413 146152                                                     | 
-001414 044404  IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | L1414: IF 4 >< 0 THEN L=:D; CALL RTACT; D=:L; FI
-001415 131004                                                     | 
-001416 146141                                                     | 
-001417 135026                                                     | 
-001420 146114                                                     | 
-001421 044462  IF OQUEU =0 THEN                                   | L1421: IF 62=0 THEN
-001422 131405                                                     | 
-001423 014462  X=:OQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:62; T:=41; * BCHAI@3 STATX
-001424 050441                                                     | 
-001425 000000                                                     | 
+001412 150402  *ION; COPY SA DP                                   | *ION
+001413 146152                                                     | A=:P
+001414 044404  IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | *LDA 4,B
+001415 131004                                                     | IF A><0 THEN
+001416 146141                                                     | L=:D
+001417 135026                                                     | *JPL I *+26
+001420 146114                                                     | D=:L
+001421 044462  IF OQUEU =0 THEN                                   | *LDA 62,B
+001422 131405                                                     | IF A><0 GO L10
+001423 014462  X=:OQUEU; T:=MASTB; * BCHAI@3 STATX                | *STX 62,B
+001424 050441                                                     | *LDT 41,B
+001425 000000                                                     | *STZ L7
 001426 146142  EXIT                                               | EXIT
-001427 146171  ICOC: X=:D:=A; T:=MASTB                            | L1427: X=:D:=A; T:=41
+001427 146171  ICOC: X=:D:=A; T:=MASTB                            | X=:D:=A
 001430 146157                                                     | 
-001431 050441                                                     | 
-001432 131004  DO WHILE A >< 0                                    | L1432: IF A><0 THEN
-001433 146157  A=:X; * BCHAI@3 LDATX                              | =A
-001434 000000                                                     | L1434: RBUS
-001435 124375  OD                                                 | 
-001436 146115  A:=D; * BCHAI@3 STATX                              | L1436: =D; * BCHAI@3 STATX
-001437 000000                                                     | 
-001440 146157  A=:X:=0; * BCHAI@3 STATX                           | A=:X:=0; * BCHAI@3 STATX
+001431 050441                                                     | *LDT 41,B
+001432 131004  DO WHILE A >< 0                                    | WHILE A><0
+001433 146157  A=:X; * BCHAI@3 LDATX                              | X:=A
+001434 000000                                                     | *STZ L12
+001435 124375  OD                                                 | OD
+001436 146115  A:=D; * BCHAI@3 STATX                              | A:=D
+001437 000000                                                     | *STZ L14
+001440 146157  A=:X:=0; * BCHAI@3 STATX                           | A=:X:=0
 001441 146105                                                     | 
-001442 000000                                                     | 
+001442 000000                                                     | *STZ L15
 001443 146142  EXIT                                               | EXIT
-001444 001376  RBUS                                               | L1444: ELSE IF A=4 THEN
+001444 001376  RBUS                                               | RBUS
 === DICHA  (source lines with no words: 3)
+                                                                  | SUBR DICHA,DOCHA,TSTCH
+                                                                  | TSTCH:
+                                                                  | FI
+                                                                  | DICHA:
+                                                                  | FI
+                                                                  | L3:
+                                                                  | DOCHA:
+                                                                  | FI
+                                                                  | FI
+                                                                  | L6:
+                                                                  | RBUS
                SUBR DICHAIN,DOCHAIN,TSTCH                         |
                FI                                                 |
                RBUS                                               |
-001446 044461  TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | IF 61><0 THEN EXITA FI EXIT
-001447 131002                                                     | 
-001450 146542                                                     | 
-001451 146142                                                     | 
-001452 044461  DICHAIN: IF IQUEU =0 THEN 0=:WAKEF; EXIT FI        | IF 61 =0 THEN 0=:63; EXIT FI
-001453 131403                                                     | 
-001454 000463                                                     | 
-001455 146142                                                     | 
-001456 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | L1456: =A; T:=41; * BCHAI@3 LDATX
-001457 050441                                                     | 
-001460 000000                                                     | 
-001461 004461  A =:IQUEU; 1=:WAKEF; EXITA;                        | A =:61; 1=:63; EXITA;
-001462 170401                                                     | 
-001463 004463                                                     | 
-001464 146542                                                     | 
-001465 044462  DOCHAIN: IF OQUEU =0 THEN                          | IF 62=0 THEN
-001466 131406                                                     | 
-001467 170437  IF DDD4 = 0 THEN -1=:ISTATE FI                     | IF 37 = 0 THEN -1=:4 FI
-001470 131403                                                     | 
-001471 170777                                                     | 
-001472 004404                                                     | 
-001473 146142  EXIT                                               | L1473: EXIT
-001474 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | L1474: =A; T:=41; * BCHAI@3 LDATX
-001475 050441                                                     | 
-001476 000000                                                     | 
-001477 004462  A=:OQUEU; 0=:ISTATE; EXITA;                        | A=:62; 0=:4; EXITA;
-001500 000404                                                     | 
-001501 146542                                                     | 
+001446 044461  TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | *LDA 61,B
+001447 131002                                                     | IF A><0 THEN
+001450 146542                                                     | *COPY AD1 SL DP
+001451 146142                                                     | EXIT
+001452 044461  DICHAIN: IF IQUEU =0 THEN 0=:WAKEF; EXIT FI        | *LDA 61,B
+001453 131403                                                     | IF A=0 THEN
+001454 000463                                                     | *STZ 63,B
+001455 146142                                                     | EXIT
+001456 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
+001457 050441                                                     | *LDT 41,B
+001460 000000                                                     | *STZ L3
+001461 004461  A =:IQUEU; 1=:WAKEF; EXITA;                        | *STA 61,B
+001462 170401                                                     | A:=1
+001463 004463                                                     | *STA 63,B
+001464 146542                                                     | *COPY AD1 SL DP
+001465 044462  DOCHAIN: IF OQUEU =0 THEN                          | *LDA 62,B
+001466 131406                                                     | IF A=0 THEN
+001467 170437  IF DDD4 = 0 THEN -1=:ISTATE FI                     | A:=37
+001470 131403                                                     | IF A=0 THEN
+001471 170777                                                     | *SAA -1
+001472 004404                                                     | *STA 4,B
+001473 146142  EXIT                                               | EXIT
+001474 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
+001475 050441                                                     | *LDT 41,B
+001476 000000                                                     | *STZ L6
+001477 004462  A=:OQUEU; 0=:ISTATE; EXITA;                        | *STA 62,B
+001500 000404                                                     | *STZ 4,B
+001501 146542                                                     | *COPY AD1 SL DP
 === ZCRAS  (source lines with no words: 2)
+                                                                  | SUBR ZCRAS
+                                                                  | INTEGER L1=?,L2=?
+                                                                  | ZCRAS:
+                                                                  | RBUS
                SUBR ZCRAS                                         |
                RBUS                                               |
-001502 000000  INTEGER DHAAA                                      | L1502: INTEGER L1502,L1503
-001503 000000  INTEGER DHLLL                                      | 
-001504 004376  ZCRAS: A=:DHAAA; A:=L=:DHLLL                       | A=:L1502:=L=:"L1503"
+001502 000000  INTEGER DHAAA                                      | INTEGER L1:=0
+001503 000000  INTEGER DHLLL                                      | INTEGER L2:=0
+001504 004376  ZCRAS: A=:DHAAA; A:=L=:DHLLL                       | A=:L1:=L=:L2
 001505 146145                                                     | 
 001506 004375                                                     | 
-001507 146146  L=:T; A:=B+OFSET=:B; CALL 9ERR(#33)                | L=:T; A:=B+13=:B; CALL 9ERR(#33)
-001510 146135                                                     | 
+001507 146146  L=:T; A:=B+OFSET=:B; CALL 9ERR(#33)                | T:=L
+001510 146135                                                     | A:=B+13=:B
 001511 172413                                                     | 
 001512 146153                                                     | 
-001513 135006                                                     | 
-001514 031463                                                     | 
-001515 172365  B-OFSET=:B; T:=HXERF; GO RSRET                     | B-OFSET=:B; T:=177767; GO 57
-001516 146133                                                     | 
-001517 171367                                                     | 
-001520 125457                                                     | 
+001513 135006                                                     | *JPL I *+6
+001514 031463                                                     | *STF I 63,B
+001515 172365  B-OFSET=:B; T:=HXERF; GO RSRET                     | *AAB -13
+001516 146133                                                     | *COPY SB DB
+001517 171367                                                     | *SAT -11
+001520 125457                                                     | *JMP I 57,B
 === PRTCG  (source lines with no words: 2)
+                                                                  | SUBR PRTCG
+                                                                  | INTEGER L1=?,L2=?,L3=?
+                                                                  | PRTCG:
+                                                                  | DO
+                                                                  | L5:
+                                                                  | L7:
+                                                                  | FI
+                                                                  | FI
+                                                                  | L13:
+                                                                  | L14:
+                                                                  | L15:
+                                                                  | RBUS
                SUBR PRTCGPLOC                                     |
                PRTCGPLOC:                                         |
-001522 000000  INTEGER TREG,AREG,DREG,CCDISP; TRIPLE SVTAD=TREG   | L1522: RBUS
-001523 000000                                                     | 
-001524 000000                                                     | 
-001525 000000                                                     | 
-001526 000000  INTEGER ARRAY POINTER ACCTAB:=CCTAB                | 
-001527 030373  TAD=:SVTAD; X=:XRG; A:=X/\1777=:CCDISP:=X SHZ -12+ | "F1SGS"=:CSGAD; "DA1SG"=:CSGNU
-001530 014751                                                     | X=:177751
-001531 146175                                                     | *COPY SX DA
-001532 070044                                                     | A /\ 0377 =:L1525
-001533 004372                                                     | 
-001534 146175                                                     | =X SHZ -12
-001535 156566                                                     | 
-001536 172500                                                     | *AAA 100
-001537 146151                                                     | DO WHILE XRARRAY(X)><0; X+2; OD
-001540 146107                                                     | 
-001541 047365  DO WHILE ACCTAB(X)><-1                             | L1541: WHILE QQIND(X) >< -1
-001542 171377                                                     | 
-001543 142065                                                     | 
+001522 000000  INTEGER TREG,AREG,DREG,CCDISP; TRIPLE SVTAD=TREG   | INTEGER L1:=0
+001523 000000                                                     | INTEGER L2:=0
+001524 000000                                                     | *0
+001525 000000                                                     | INTEGER L3:=0
+001526 000000  INTEGER ARRAY POINTER ACCTAB:=CCTAB                | *0
+001527 030373  TAD=:SVTAD; X=:XRG; A:=X/\1777=:CCDISP:=X SHZ -12+ | *STF L1
+001530 014751                                                     | *STX -27,B
+001531 146175                                                     | A:=X
+001532 070044                                                     | *AND L14
+001533 004372                                                     | A=:L3:=X
+001534 146175                                                     | 
+001535 156566                                                     | *SHA ZIN SHR 12
+001536 172500                                                     | A+100=:D
+001537 146151                                                     | 
+001540 146107                                                     | X:=0
+001541 047365  DO WHILE ACCTAB(X)><-1                             | *LDA I -13,X
+001542 171377                                                     | *SAT -1
+001543 142065                                                     | WHILE A><T
 001544 124026                                                     | 
-001545 070032  IF A/\377=D THEN                                   | A/\177
+001545 070032  IF A/\377=D THEN                                   | *AND L15
 001546 140015                                                     | IF A=D THEN
 001547 124021                                                     | 
 001550 173401  X+1; A:=ACCTAB(X)=:D:=0; AD SH 12; X:=CCDISP       | X+1
 001551 047355                                                     | *LDA I -23,X
-001552 146151                                                     | *1BANK
+001552 146151                                                     | A=:D:=0
 001553 146105                                                     | 
-001554 154612                                                     | 
-001555 054350                                                     | ="BRESLINK"+D
+001554 154612                                                     | *SAD 12
+001555 054350                                                     | X:=L3+D
 001556 146017  X+D; T:=A                                          | 
-001557 146156                                                     | A=:T
-001560 044342  IF TREG=0 THEN                                     | IF L1522=0 THEN
-001561 131404                                                     | 
-001562 000000  *LDATX; STA AREG                                   | L1562: RBUS
-001563 004340                                                     | 
+001557 146156                                                     | A=:T:=L1
+001560 044342  IF TREG=0 THEN                                     | 
+001561 131404                                                     | IF A=0 THEN
+001562 000000  *LDATX; STA AREG                                   | *STZ L5
+001563 004340                                                     | A=:L2
 001564 124003  ELSE                                               | ELSE
-001565 044336  AREG; *STATX                                       | 
-001566 000000                                                     | L1566: RBUS
-001567 124004  FI; GO OUT                                         | 
-001570 173402  FI; X+2                                            | L1570: OD
-001571 124350  OD; L-1                                            | 
-001572 146204                                                     | L1572: *RADD CM1 DL
-001573 034327  OUT: TAD:=SVTAD; X:=XRG; EXITA                     | L1573: =L1522
-001574 054751                                                     | =177751
-001575 146542                                                     | EXITA
-001576 001777  RBUS                                               | L1576: RBUS
-001577 000377                                                     | 
+001565 044336  AREG; *STATX                                       | A:=L2
+001566 000000                                                     | *STZ L7
+001567 124004  FI; GO OUT                                         | GO L13
+001570 173402  FI; X+2                                            | X+2
+001571 124350  OD; L-1                                            | OD
+001572 146204                                                     | *RADD CM1 DL
+001573 034327  OUT: TAD:=SVTAD; X:=XRG; EXITA                     | *LDF L1
+001574 054751                                                     | *LDX -27,B
+001575 146542                                                     | *COPY AD1 SL DP
+001576 001777  RBUS                                               | *STZ I -1,B
+001577 000377                                                     | *STZ L14
