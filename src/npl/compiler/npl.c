@@ -1688,12 +1688,12 @@ typedef struct
     long dispval;
     int lib_skip; /* > 0 while @LIB is false */
     int lib_depth;
-    struct
+    struct lib_flag
     {
         char n[6];
         int v;
-    } flags[64];
-    int nflags;
+    } *flags; /* the @LIB flag of every name met so far (flag_set, flag_ref in stmt.inc); freed at the end */
+    int nflags, capflags;
     int lastlabel; /* symbol index of the latest label in the open SUBR */
     int lastlabel_line;
     char lastlabel_name[8]; /* stays after RBUS, when the symbol is gone */
@@ -1833,6 +1833,8 @@ static void sym_place(C *c, Sym *s)
     }
 }
 
+static void flag_ref(C *c, const char *name);
+
 static int add_sym(C *c, const char *name, int kind)
 {
     if (c->nsym == c->capsym)
@@ -1855,6 +1857,12 @@ static int add_sym(C *c, const char *name, int kind)
     s->words = 1;
     s->base = -1;
     sym_place(c, s);
+    if (kind == SK_LABEL || kind == SK_ENTRY)
+    {
+        /* a jump target or entry name enters the table undefined, and an undefined name is true for @LIB (measured:
+         * LX01 CALL ZZ, LY10 GO LL, LX03 SUBR S) */
+        flag_ref(c, name);
+    }
     return c->nsym++;
 }
 

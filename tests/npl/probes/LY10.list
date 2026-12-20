@@ -1,0 +1,9 @@
+
+SUBR S
+GO LL
+@LIB LL
+A:=1
+@ELIB
+LL: T:=4
+RBUS
+@EOF

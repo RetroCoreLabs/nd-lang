@@ -1,0 +1,7 @@
+
+SUBR S
+@STLIB XX
+@LIB XX-,
+T:=4
+RBUS
+@EOF

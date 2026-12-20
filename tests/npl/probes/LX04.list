@@ -1,0 +1,7 @@
+
+INTEGER ZZ
+SUBR S
+@LIB ZZ
+T:=4
+RBUS
+@EOF

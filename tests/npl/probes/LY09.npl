@@ -1,0 +1,7 @@
+SUBR S
+@STLIB XX
+@LIB XX\/YY/\ZZ
+A:=1
+@ELIB
+T:=4
+RBUS

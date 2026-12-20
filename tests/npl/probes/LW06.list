@@ -1,0 +1,11 @@
+
+SUBR S
+@LIB XX-YY
+***** ERROR, ILL. CONDITION
+
+@LIB ZZ
+A:=3
+@ELIB
+T:=4
+RBUS
+@EOF

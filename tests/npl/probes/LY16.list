@@ -1,0 +1,7 @@
+
+SUBR S
+CALL ZZ
+@LIB ZZ-,
+T:=4
+RBUS
+@EOF

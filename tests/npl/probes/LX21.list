@@ -1,0 +1,9 @@
+
+SUBR S
+@LIB YY
+SUBR R
+***** ERROR, ILL. STATEMENT
+
+T:=4
+RBUS
+@EOF

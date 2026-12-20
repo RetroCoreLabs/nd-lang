@@ -1,0 +1,9 @@
+SUBR S
+@LIB XX-,
+A:=1
+@ELIB
+@LIB XX
+A:=2
+@ELIB
+T:=4
+RBUS

@@ -1,0 +1,6 @@
+
+SUBR S
+@LIB YY
+T:=4
+RBUS
+@EOF

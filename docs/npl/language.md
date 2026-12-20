@@ -148,7 +148,7 @@ Status: documented.
 | `@XREF` | line numbers and a cross-reference list on the listing | documented | 0 |
 | `@FLO32` `@FLO48` | floating point format (the compiler sets it from the hardware) | documented | 0 |
 | `@MAC` ... `@` | raw MAC text until a line with `@` | documented | 15 / 3 |
-| `@LIB expr` ... `@ELIB` | include the module if the expression of "include flags" is true; a symbol's flag is true while the symbol is UNDEFINED; `/\ \/ -` operators; nested | documented, **but** S writes `@LIB CXCPU-,` (a trailing comma) and many `@LIB` without `@ELIB` (16 `@LIB` and 4 `@ELIB` in set one; 147 and 60 in set two; `@LIB OLD` twice in a row in MP-P2-2.NPL) - **probe how a new `@LIB` and the comma end a module** | partly |
+| `@LIB expr` ... `@ELIB` | compile the text up to the matching `@ELIB` only when the expression is true. Measured on NPL-1896D (`docs/measurements/npl-lib-blocks-2026-12-20.md`): a name is true while it is in the symbol table and not defined yet (`CALL ZZ`, `GO LL`, a name in the `SUBR` list), or after `@STLIB`; false when never met, after `@NSLIB`, and once it is defined (label, `INTEGER`), also after `@STLIB`. `-,` is NOT of the value so far; `/\` `\/` strictly left to right. A bare `-` or `,` (`XX-`, `XX,`, `XX,YY`), a leading minus, two names, or an operator with nothing after it is `ILL. CONDITION`: that `@LIB` opens no level and skips nothing, and when the fault is at the line end the next statement is lost. `@LIB` nests, inside true and inside skipped text alike; a new `@LIB` does NOT end the open one; `@ELIB` ends the innermost level; a surplus `@ELIB` does nothing; the end of the file inside skipped text is `END OF FILE`, inside true text nothing | measured |
 | `@STLIB sym` `@NSLIB sym` | set / reset a flag by hand | documented | 0 |
 | `@IF`, `@ELSE`, `@ENDIF`, `@REF` | do not exist (the guide invents them; 0 uses in the sources) | not a construct | G |
 
@@ -254,7 +254,10 @@ The guide's chapters 2 to 9 follow the manual and are usable as a reading aid; i
 2. When `)KILL` is written at RBUS, and with which names.
 3. The number format in the written text (the manual's examples are octal; `@DEC` input).
 4. `P+1` and other register-plus-constant forms the sources use against the manual's rule.
-5. `@LIB` with a trailing comma, `@LIB` ending the previous module, `@LIB OLD` twice.
+5. (settled 2026-12-20, see section 8 and `docs/measurements/npl-lib-blocks-2026-12-20.md`) Still open: how the
+   SINTRAN build made the version J listings, where the regions after `@LIB CXCPU-,` AND after `@LIB CXCPU` both have
+   growing addresses; with the measured rules one compile cannot include both (CXCPU undefined gives END OF FILE,
+   CXCPU set gives only the `@LIB CXCPU` regions).
 6. BASE without ESAB (40 BASE, 1 ESAB in set one).
 7. MODULE / IMPORT / EXPORT: syntax unknown, messages exist.
 8. The unary complement operators' written form (the OCR shows a dash for both).

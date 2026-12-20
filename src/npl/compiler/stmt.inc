@@ -2905,6 +2905,8 @@ static void do_label(C *c)
     snprintf(ln, sizeof ln, "              %s=*", nm);
     out_line(c, ln);
     c->sym[si].defined = 1;
+    /* a defined name is false for @LIB, also after @STLIB (measured: LX02, LY11, LY13, LY14) */
+    flag_set(c, c->sym[si].name, 0);
     if (c->decl_dead && c->sym[si].kind == SK_LABEL)
     {
         c->sym[si].dead_label = 1;
@@ -2927,10 +2929,50 @@ static int flag_get(C *c, const char *name)
             return c->flags[i].v;
         }
     }
-    return 0;
+    return 0; /* a name never met is false (E08, LX10) */
+}
+
+/* The entry of a name in the flag table; -1 when there is no room. */
+static int flag_slot(C *c, const char *k)
+{
+    for (int i = 0; i < c->nflags; i++)
+    {
+        if (!strcmp(c->flags[i].n, k))
+        {
+            return i;
+        }
+    }
+    if (c->nflags == c->capflags)
+    {
+        int nc = c->capflags ? c->capflags * 2 : 64;
+        struct lib_flag *g = (struct lib_flag *)grow_block(c->flags, (size_t)nc * sizeof *g);
+        if (!g)
+        {
+            return -1;
+        }
+        c->flags = g;
+        c->capflags = nc;
+    }
+    str_set(c->flags[c->nflags].n, sizeof c->flags[c->nflags].n, k);
+    c->flags[c->nflags].v = 0;
+    return c->nflags++;
 }
 
 static void flag_set(C *c, const char *name, int v)
+{
+    char k[6];
+    int i;
+    canon5(name, k);
+    i = flag_slot(c, k);
+    if (i >= 0)
+    {
+        c->flags[i].v = v;
+    }
+}
+
+/* A name that enters the symbol table undefined is true for @LIB, unless @STLIB, @NSLIB or a definition has set its flag
+ * already: @NSLIB after CALL ZZ makes ZZ false, and a second CALL ZZ does not make it true again (measured: LY12, LW08). */
+static void flag_ref(C *c, const char *name)
 {
     char k[6];
     canon5(name, k);
@@ -2938,36 +2980,81 @@ static void flag_set(C *c, const char *name, int v)
     {
         if (!strcmp(c->flags[i].n, k))
         {
-            c->flags[i].v = v;
             return;
         }
     }
-    if (c->nflags < 64)
+    int i = flag_slot(c, k);
+    if (i >= 0)
     {
-        str_set(c->flags[c->nflags].n, sizeof c->flags[c->nflags].n, k);
-        c->flags[c->nflags].v = v;
-        c->nflags++;
+        c->flags[i].v = 1;
     }
 }
 
-/* @LIB expression: names, a minus AFTER a name for not, /\ and \/ strictly left to right.
- * Returns -1 for an expression the real compiler refuses (a minus first: ILL. CONDITION, probe P11). */
-static int lib_eval(C *c, const char *text)
+/* What lib_eval gives back besides 0 and 1: an expression the real compiler refuses with ILL. CONDITION. That @LIB opens
+ * no level and nothing is skipped (LX15 LY01 LY02 LY04 LW05 LW06 P11). When the fault is only seen at the end of the line
+ * the statement after the @LIB line is lost as well, as after other errors that have read the line end (LW01..LW04:
+ * A:=1 lost, A:=2 compiled). */
+enum
 {
-    int val = 0, op = 0, neg = 0;
-    const char *p = text;
-    int have = 0;
+    LIB_ERR = -1,     /* refused, nothing lost */
+    LIB_ERR_EOL = -2, /* refused, and the next statement is lost */
+};
+
+static int lib_rest_empty(const char *p)
+{
     while (*p == ' ')
     {
         p++;
     }
-    if (*p == '-')
+    return *p == 0;
+}
+
+/* @LIB expression: names, "-," after a name or term for not (the complement of the value so far: XX\/YY-, is NOT
+ * (XX OR YY), LY08), /\ and \/ strictly left to right (LY09). A name is true while it is undefined in the symbol table or
+ * set by @STLIB (flag_get). The refused forms, all ILL. CONDITION (measured):
+ *   -XX            a minus first                          LIB_ERR       (P11 LY02)
+ *   XX,YY  XX-YY   a lone comma or minus with more after  LIB_ERR       (LX15 LY01 LY04)
+ *   XX,  XX-       a lone comma or minus at the end       LIB_ERR_EOL   (LX10 LX11 LX13 LX14 LW01 LW03)
+ *   XX\/           an operator with no name after it      LIB_ERR_EOL   (LY05 LW04)
+ *   XX YY          two names with a blank between them    LIB_ERR_EOL   (LY03 LW02) */
+static int lib_eval(C *c, const char *text)
+{
+    int val = 0, op = 0;
+    const char *p = text;
+    int have = 0, need_name = 0;
+    while (*p == ' ')
     {
-        return -1;
+        p++;
+    }
+    if (*p == '-' && p[1] != ',')
+    {
+        return LIB_ERR;
     }
     while (*p)
     {
-        if (*p == ' ' || *p == ',')
+        if (*p == ' ')
+        {
+            while (*p == ' ')
+            {
+                p++;
+            }
+            if (have && !need_name && isalnum((unsigned char)*p))
+            {
+                return LIB_ERR_EOL;
+            }
+            continue;
+        }
+        if (*p == '-' && p[1] == ',')
+        {
+            val = !val;
+            p += 2;
+            continue;
+        }
+        if (have && !need_name && (*p == '-' || *p == ','))
+        {
+            return lib_rest_empty(p + 1) ? LIB_ERR_EOL : LIB_ERR;
+        }
+        if (*p == ',')
         {
             p++;
             continue;
@@ -2981,12 +3068,14 @@ static int lib_eval(C *c, const char *text)
         if (*p == '/' && p[1] == '\\')
         {
             op = '&';
+            need_name = 1;
             p += 2;
             continue;
         }
         if (*p == '\\' && p[1] == '/')
         {
             op = '|';
+            need_name = 1;
             p += 2;
             continue;
         }
@@ -3000,7 +3089,6 @@ static int lib_eval(C *c, const char *text)
             }
             nm[w] = 0;
             v = flag_get(c, nm);
-            (void)neg;
             if (!have)
             {
                 val = v;
@@ -3014,9 +3102,14 @@ static int lib_eval(C *c, const char *text)
                 val = val || v;
             }
             have = 1;
+            need_name = 0;
             continue;
         }
         p++;
+    }
+    if (need_name)
+    {
+        return LIB_ERR_EOL;
     }
     return val;
 }
@@ -4023,6 +4116,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         /* out of memory before the first statement: nothing to hand back */
         memset(out, 0, sizeof *out);
         free(c.ts.t);
+        free(c.flags);
         free(c.sym);
         return -1;
     }
@@ -4121,6 +4215,12 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
             }
             adv(&c);
             adv(&c);
+            if (lv == LIB_ERR_EOL)
+            {
+                /* the refusal was found at the line end, so the statement after the @LIB line is lost (LW01..LW04) */
+                c.swallow_next = 1;
+                skip_stmt(&c);
+            }
             continue;
         }
         if (t->type == TK_CMD && !strncmp(t->text, "ELI", 3))
@@ -4246,6 +4346,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         free(c.ts.t[i].ev);
     }
     free(c.ts.t);
+    free(c.flags);
     free(c.sym); /* c.dg is handed to the caller in the result */
     if (s_oom)
     {

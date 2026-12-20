@@ -1,0 +1,8 @@
+SUBR S,R
+@LIB CXCPU
+@LIB CXCPU-,
+R:
+@ELIB
+S: A:=1
+EXIT
+RBUS

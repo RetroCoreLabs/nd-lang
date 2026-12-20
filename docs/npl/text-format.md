@@ -130,7 +130,7 @@ The compiler's labels are `,0001`, `,0002` ... in the order they are first neede
   `INTEGER V,` / `W` list is not closed by a following `@CR` line** (M08: the compile ends with `END OF FILE`, see
   the end of this section).
 - `@LIB expr` ... `@ELIB`: the text in between is dropped when the flags of the expression
-  are false; a flag is false until `@STLIB name` sets it. (M10, M11)
+  are false; a name is true while it is in the symbol table undefined or set by `@STLIB`, false otherwise (M10, M11, LX01..LY16; full rules in `language.md` section 8).
 - Label: 14 blanks, the name, `=*` (S03); a label can be used before it is defined (N34).
 
 ## 8. Errors
