@@ -118,7 +118,7 @@ routine:
 - then one row per word: its address, the word, the source line that starts at that word, and the decompiled line
   that starts there.
 
-The 18 files are 928 KB together. They hold the round 13 output (the last row of the round 13 table); `result.json`
+The 18 files are 897 KB together. They hold the round 15 output (the last row of the round 15 table); `result.json`
 too.
 
 ## Round 12: the compiler's own rules first (same split, words only)
@@ -243,6 +243,131 @@ U43 GETBIT now, words only (the real source on the left of `U43.side.txt`): `IF 
 
 The other 50 routines are still refused as "the routine's words are not one run", and 85 have no entry address. Those go
 through the table, as before.
+
+## Round 14: BIT tests, AND/OR chains, pointers, and a fault in the corpus (same split, words only)
+
+Every rule has a unit test that was seen failing against the round 13 code (`tests/npl/test_nplrev.c` test_words
+cases 29-37, and the new checks in `tools/npl/test_decompile_corpus.py` and `tools/npl/test_disk_reverse.py`). Each
+template was compiled with our npl first. Our npl and mac were not changed.
+
+| words | NPL | measured with our npl |
+|---|---|---|
+| `BSKP ONE/ZRO 8n Dr`, `JMP` | `r BIT n` / `r NBIT n` as the test of an IF or WHILE | `IF T BIT 5 AND A BIT 7 THEN`: `BSKP ONE DT 50`, `JMP ,0001`, `BSKP ONE DA 70`, `JMP ,0001` (U43 000055) |
+| two or more tests, each jumping on FALSE to one label that is not right after them | `a AND b ..` | as above. Read only when the same lines are no OR chain: U43 TBREA's `A=17 OR .. OR A=32` failed the proof read as AND |
+| the first tests of an OR jump on TRUE; a BIT test then uses `BSKP ZRO` | `a OR b` | `IF A BIT 3 OR T NBIT 4 THEN` |
+| `LDX V`, `JXZ` (a load, then a one-word test of the same register) | `IF X:=V><0 THEN` | `IF X:=ECHOT><0 THEN`: `LDX ECHOT`, `JXZ ,0001` |
+| several IFs that end at one word | nested `IF .. THEN .. FI FI` | our npl writes the labels `,0001 ,0002 ,0003` at one word |
+| a test inside an IF that jumps to that IF's end label | an IF of its own, not `IF .. GO` | J17 ICHAI failed the proof with `IF A>>=44 GO L4` (the outer FI takes the label) |
+| a label an earlier `IF .. GO` jumps to, at the end of a later IF | the label is written; no `IF .. THEN` for it | U42 SNDRF, SNDRE failed the proof so |
+| `JMP I L`, `JPL I L`, `LDA I L` through a made local word | `INTEGER POINTER L=?` in the head, `INTEGER POINTER L:=v` at its place; `GO L`, `CALL L`, `A:=L`; the word itself is `"L"` | `GO PT` is `JMP I PT`, `A=:"PT"` is `STA PT`; `=:PT` is an error; `P` cannot be the name (the P register) |
+| `140610` | `*EXR SD` (disk-reverse prints the register name; was `*EXR 10`) | all 65536 words still round-trip |
+
+Measured after each step:
+
+| step | U41-U45 statements equal | names masked | `*` share | proved | J statements equal | names masked | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 13 (6d65b32b6) | 472 (13.7 %) | 28.6 % | 20.2 % | 63 / 99 | 480 (13.9 %) | 30.0 % | 21.2 % | 69 / 168 |
+| BIT, AND/OR, load in the condition, nested IFs, INTEGER POINTER | 488 (14.1 %) | 28.8 % | 18.7 % | 60 | 495 (14.4 %) | 30.2 % | 20.7 % | 68 |
+| no IF .. GO to the end of an open IF (J17 ICHAI) | 488 | 28.8 % | 18.7 % | 60 | 495 | 30.4 % | 20.6 % | 69 |
+| keep a label an earlier IF .. GO names (U42 SNDRF, SNDRE) | 499 (14.4 %) | 29.9 % | 18.9 % | 62 | 495 | 30.4 % | 20.6 % | 69 |
+| OR chain read before AND (U43 TBREA) | 505 (14.6 %) | 30.1 % | 18.8 % | 63 / 99 | 495 (14.4 %) | 30.4 % | 20.6 % | 69 / 168 |
+
+No routine fails its proof. 85 routines have no entry address and 50 are not one run of addresses; those use the table.
+
+Findings:
+- **Labels and FI printed at the top of a routine in the side files** were the side-file layout only:
+  `routine_body` gave lines that make no words no address. The NPL that was compiled had them in place, so the proof
+  was right. Such lines now take the address of the next line with words (test "body addresses").
+- **`D SHZ -14+A`** gives `SHD ZIN SHR 14`, `RADD SA DD`, the same words as `D SHZ -14; D+A`.
+- **Fault (c)** is closed: the real U43 source is `IF X>>="WNDBF*2000" THEN .. FI` with no ELSE. The ELSE was in
+  round 12's decompiled column, not in the source.
+- **`*STZ L<n>` after calls** is a fault in the corpus, not in the decompiler. The stand-in prelude
+  (`npl-kernel-match-2026-12-19/prelude-L07.json`, made by `kernel-match.py`) declares names that are MAC
+  instructions as INTEGER variables. A `*PON` line in a unit then assembles to that variable's address (J06 BBREC
+  001457: the word 000004), not to PON (150410). Used in `*` lines: IOF 357, ION 258, IRW 131, BSET 88, IRR 58,
+  TRA 36, PON 33, POF 25, JMP 24, LBYT 16, WAIT 14, MON 13, LDA 11, RDIV 10, TRR 4, IOX 3, MST 3, EXR 2, JPC 2,
+  BSKP 1, JPL 1, SRB 1. Fixed separately in `kernel-match.py`; the corpus is then rebuilt and measured again.
+- **IOF, ION, IRW, MST**: our npl's code generator never emits them; they are only in its list of MAC words
+  (`macwords.inc`). They stay `*` lines.
+- **RAND**: our npl writes it only for `0/\0` with a zero first operand; `0/\0` in a statement gives `COPY DA`,
+  `AND (0`. No rule.
+
+`*` kinds left (round 14): STZ 200 (mostly the corpus fault), JPL 107, SKP 97, LDA 76, LDX 70, JMP 67, RADD 64,
+BORA 56, IOF 51, ION 45, SHA 43, IRW 40, 2BANK 37, MIN 36.
+
+## Round 15: TECHO's ELSE and load-in-condition, DISP names, source lines in place (same split, words only)
+
+Every rule has a unit test that was seen failing against the round 14 code (`tests/npl/test_nplrev.c` test_words
+cases 37-41; the checks "source lines placed", "DISP names mined", "DISP names used", "DISP names kept" in
+`tools/npl/test_decompile_corpus.py`). Each template was compiled with our npl first. Our npl and mac were not changed
+by this round.
+
+| words | NPL | measured with our npl |
+|---|---|---|
+| a load into the register the condition's first test reads (a variable, a made local or a DISP field) | the load inside the condition, for any test and AND/OR chain; a BIT test of A names the variable alone | `IF X:=DM11><6510 AND X><6520 THEN`: `LDX ,B DM11`, `LDT (6510`, `SKP ST DX UEQ`, `JMP`, ...; `IF T:=DM45 BIT 5 AND A BIT 7`: `LDT ,B DM45`, `BSKP ONE DT 50`, ...; `IF DM12 NBIT 2`: `LDA ,B DM12`, `BSKP ZRO DA 20` |
+| `JMP ,m` right before the IF's label, where `,m` also ends the IF around it and IFs of the ELSE part | `ELSE` | `IF X:=DM11><0 THEN IF A<0 THEN .. ELSE IF DM12 NBIT 2 AND A NBIT 3 THEN .. FI FI FI`: the labels `,0005 ,0004 ,0001` at one word |
+| a plain `JMP` inside an IF to that IF's end label, no ELSE jump | `GO Ln`, then `Ln:` after `FI` | `IF A=0 THEN A+1; GO L1; FI; L1:` gives `JAF ,0001`, `AAA 1`, `JMP L1`, labels `,0001` and `L1` at one word |
+| `SKP Sr cc`, `JMP` (zero in the D field) | `IF r<=0`, `r>0`, `r>>0`, `r<<=0` (the REL_FORM rows with sides exchanged) | `IF A<=0 THEN`: `SKP SA GRE`; `IF A>0 THEN`: `SKP SA LST`; `IF A>>0`: `SKP SA MLST`; `IF A<<=0`: `SKP SA MGRE`; `IF T>0`: `SKP ST LST` |
+| `RADD CM2 CLD Sr Dr`, `RADD CM1 CLD Sr Dr` (the decoder's spelling of `COPY .. CM2/CM1`) | `r-`, `r-,`; nothing joins after it | `A-`: `COPY DA SA CM2`; `T-,`: `COPY DT ST CM1`. `T:=D23-` joined with `T-1` as `T:=D23--1` failed the proof (J20 BDDUM, U42 CLIDA) |
+| `RADD AD1 Dr`, `RADD CM1 Dr` (r D or L) | `D+1`, `L-1` | `RADD DD AD1`, `RADD DL CM1` |
+
+U43 TECHO, the three faults from the carving session's check:
+- (a) `X:=DM11 / IF X=0 GO L6` where the source has `IF X:=ECHOTAB><0 THEN`. The side file was not stale: the
+  round 14 rule took a named variable only, and this load is `LDX -11,B`, a DISP field through B. Now
+  `IF X:=DM11><0 THEN`.
+- (b) `FI / GO L6 / FI` at 000102 is now `ELSE`. The ELSE's end label is also the end of the IF around it and of the
+  AND in the ELSE part; the round 14 ELSE rule wanted it named by the jump alone.
+- (c) `IF A BIT 2 GO L6 / IF A BIT 3 GO L6` is now `IF DM12 NBIT 2 AND A NBIT 3 THEN` (the source:
+  `IF DFLAG NBIT 5SPEC AND A NBIT 5HDUP THEN`). It followed from (b).
+
+**Source lines printed above a routine's first word** (U43 GETBI `FI`, `SSCGETBIT:`; TECHO five `FI`). Cause: the
+side writer put every real-source line whose record has no words (a FI, a label alone, SYMBOL, a declaration) in one
+list and printed it before the first address. Round 14 fixed our column only. Now both columns place such a line at
+the address of the next line with words (`fill_addresses`, `source_at`). Layout only; the scores do not use it.
+
+**DISP names from the training units.** A MAC operand `,B NAME` or `,X NAME` in a training unit's words gives the
+offset (NAME's one value in that unit's listing) and the source name (the source token NAME is the first five
+characters of). 83 (base, offset) pairs have exactly one name. A made `D<n>`/`DM<n>` is renamed only when every base it
+is used with gives that one name and the name is not in the text already. The renamed text is proved; if the proof
+fails the made names stay (it never did). Result: **26 lines named, in 14 routines**, all proved. Of the 353 uses of a
+made DISP name in the held-out output, 334 are offsets that several training names use through the same base (B+3:
+HDEV 103 times, PORTN 25, DMSTA 24; B+27: CPUAV 35, PIMPG 6, ...): the offset is a different field in each
+datafield. 17 have one name and 2 were never seen. Choosing among several names needs the datafield B points to; not
+done.
+
+Measured. The first rows use the round 14 corpus (prelude made before 16:13). During the round another session changed
+our mac (`src/mac/src/mac_stmt.c`: a permanent symbol keeps its value, measured on the real MAC; committed as 9f0c181f1) and
+regenerated the preludes; the last two rows are on a corpus made from that tree, with round 14's and round 15's code:
+
+| step | U41-U45 statements equal | names masked | `*` share | proved | J statements equal | names masked | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 14 (69e6fe249) | 505 (14.6 %) | 30.1 % | 18.8 % | 63 / 99 | 495 (14.4 %) | 30.4 % | 20.6 % | 69 / 168 |
+| load in the condition (DISP), ELSE with a shared end | 497 (14.4 %) | 29.5 % | 19.2 % | 60 | 491 (14.2 %) | 30.4 % | 20.6 % | 68 |
+| + `Ln:` after FI for a plain GO (U45 CLE5S, U41 SRESE, U43 TBREA, J20 BM8OU had failed the proof) | 512 (14.8 %) | 30.4 % | 19.1 % | 63 | 495 (14.4 %) | 30.4 % | 20.8 % | 69 |
+| + DISP names, source lines in place | 512 (14.8 %) | 30.4 % | 19.1 % | 63 | 500 (14.5 %) | 30.4 % | 20.8 % | 69 |
+| current tree (9f0c181f1 corpus), round 14 code | 504 (14.6 %) | 31.1 % | 19.2 % | 63 / 99 | 498 (14.5 %) | 30.9 % | 21.2 % | 68 / 166 |
+| current tree (9f0c181f1 corpus), round 15 code (+ `SKP Sr`, `r-`, `D+1`) | 514 (14.9 %) | 31.5 % | 19.3 % | 63 / 99 | 507 (14.8 %) | 31.0 % | 21.2 % | 68 / 166 |
+
+No routine fails its proof. 85 routines have no entry address and 49 are not one run of addresses (the table is
+used for them). The `*` share hardly moves: the rules that keep a load in the condition join two statements into
+one, so the number of output statements falls as well as the number of `*` lines (U: 862 to 851 `*`, 4481 to 4399
+statements).
+
+`*` kinds left in the grammar path's output (all routines it proved; counted on the round 14 corpus before the SKP Sr and RADD rules), with the reason:
+
+| shape | lines | reason |
+|---|---|---|
+| `*JPL I *+n`, `*JMP I *+n` | 78, 34 | a call or jump through a literal outside the routine's words (the real compiler shares it with another routine); our npl puts a routine's literals in its own words, so no NPL text gives these words |
+| `*LDX I (n`, `*LDA I (n`, `*JPL I (n` | 61, 35, 3 | a global read through a literal whose value has no single name in the symbol lists; a made name would have to be declared, and a declaration in our text makes a word |
+| `*LDA L`, `*JPL I L`, `*JPL L`, `*LDX I L`, `*LDA I L`, `*JMP I L` | 13, 10, 8, 3, 1, 1 | a local word that is code, not a data word, read or called; not looked into |
+| `*JMP I (R<n>`, `*JMP I (S557` | 16, 2 | a jump through a literal to an address with no name (CALL has made names; GO FAR to a made name not tried) |
+| `*BORA n Dr` | 7 | our npl's code generator never writes BORA (only in `macwords.inc`) |
+| `*SKP DA UEQ` and the like with no JMP after it | 6 | a skip over a word that is no jump: our npl always writes JMP after SKP (stmt.inc conditions and FOR) |
+| `*JPL I n,B`, `*JMP I n,B`, `*LDA I n,X` | 8, 5, 10 | through a DISP pointer field; not looked into |
+
+The `*` counts in the table path (the 134 routines the grammar path does not take) are in `result.json` (`star_kinds`).
+`STZ` (165) and `IRW`/`IRR` (79, 42) there come from the stand-in prelude; they changed with the other session's mac
+and prelude change and are not looked into here.
 
 ## Inventory: what our npl's code generator emits
 
@@ -494,12 +619,10 @@ All written with out_line from col 0 unless said.
 
 ## Not done yet
 
-- U43 fault (e): INTEGER POINTER for a made local used as a pointer (`*JMP I L<n>`, 40 lines).
-- The `*` kinds of round 13's table that have no reason "no NPL form": the BIT test of an IF (`BSKP`), `*STZ L<n>` after
-  calls, `0/\0` (`RAND`), the reads through a literal with no single name.
-- DISP field names mined from the 40 training units, in place of the made `D<n>`/`DM<n>` names.
+- The reads through a literal with no single name (`*LDA I (n` and the like).
+- DISP field names where several training names share a base and offset (334 of 353 uses): needs the datafield B points to.
+- The `*` kinds of round 15's last table that are marked "not looked into".
 - The 50 routines whose words are not one run (the grammar path refuses them).
-- The real form of U43 GETBIT's test (`ELSE` at the jump, fault c): what makes the real compiler write one jump.
 - The check against ND-60.047.03 section 3.
 - The test is not registered as a ctest: `CMakeLists.txt` has other sessions' uncommitted changes. Run it by hand:
   `python3 -I tools/npl/test_decompile_corpus.py`.

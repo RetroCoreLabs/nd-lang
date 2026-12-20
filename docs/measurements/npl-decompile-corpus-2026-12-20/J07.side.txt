@@ -10,78 +10,59 @@ address word    the real source (no comments, one blank)          | decompiled f
 === BISIZ  (source lines with no words: 1)
                SUBR BISIZ; RBUS                                   |
 === ERRMO  (source lines with no words: 2)
-               SUBR ERRMON                                        |
-               INTEGER MERRNO=?                                   |
-000070 135027  ERRMON: CALL GET0                                  | CALL XPUT
-000071 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | 12
-000072 050026                                                     | IF A><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 THEN #41 FI
-000073 142065                                                     | 
-000074 124016                                                     | 
-000075 050024                                                     | 
-000076 142065                                                     | 
-000077 124013                                                     | 
-000100 050022                                                     | 
-000101 142065                                                     | 
-000102 124010                                                     | 
-000103 050020                                                     | 
-000104 141065                                                     | 
-000105 124004                                                     | 
-000106 050016                                                     | 
-000107 143056                                                     | 
-000110 124002                                                     | 
-000111 044014                                                     | 
-000112 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | L112: A=:L115; 11; CALL 9ERRA
-000113 044411                                                     | 
-000114 135012                                                     | 
-000115 000000  INTEGER MERRNO                                     | INTEGER L115
-000116 125011  GO RET                                             | GO LREG
-000120 031465  RBUS                                               | 
-000121 034460                                                     | 
-000122 034461                                                     | 
-000123 032460                                                     | 
-000124 033071                                                     | 
-000125 032061                                                     | 
+000045 135027  SUBR ERRMON                                        | CALL XPUT
+               INTEGER MERRNO=?                                   | 
+               ERRMON: CALL GET0                                  | 
+000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | 12
+000047 050026                                                     | IF A><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 THEN #41 FI
+000050 142065                                                     | 
+000051 124016                                                     | 
+000052 050024                                                     | 
+000053 142065                                                     | 
+000054 124013                                                     | 
+000055 050022                                                     | 
+000056 142065                                                     | 
+000057 124010                                                     | 
+000060 050020                                                     | 
+000061 141065                                                     | 
+000062 124004                                                     | 
+000063 050016                                                     | 
+000064 143056                                                     | 
+000065 124002                                                     | 
+000066 044014                                                     | 
+000067 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | L67: A=:L72; 11; CALL 9ERRA
+000070 044411                                                     | 
+000071 135012                                                     | 
+000072 000000  INTEGER MERRNO                                     | INTEGER L72
+000073 125011  GO RET                                             | GO LREG
+000075 031465  RBUS                                               | 
+000076 034460                                                     | 
+000077 034461                                                     | 
+000100 032460                                                     | 
+000101 033071                                                     | 
+000102 032061                                                     | 
 === GTRT  (source lines with no words: 1)
-               SUBR GTRT                                          |
-000130 135004  GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | CALL GET0; 1=:12; GO RET
-000131 045004                                                     | 
-000132 004412                                                     | 
-000133 125003                                                     | 
-000135 000001  RBUS                                               | 
-=== RTON  (source lines with no words: 2)
-               SUBR RTON,RTOFF                                    |
-               RBUS                                               |
-000137 135013  RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | SUBR RTON,RTOFF
-                                                                  | DISP 17; INTEGER D17; PSID
+000105 135004  SUBR GTRT                                          | CALL GET0; 1=:12; GO RET
+               GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | 
+000106 045004                                                     | 
+000107 004412                                                     | 
+000110 125003                                                     | 
+000112 000001  RBUS                                               | 
+=== RTON  (source lines with no words: 3)
+000114 135000  SUBR RTON,RTOFF                                    | SUBR RTON,RTOFF
+               RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | DISP 17; INTEGER D17; PSID
                                                                   | RTON:
-                                                                  | *JPL I *+13
-000140 135013                                                     | *JPL I *+13
-000141 046017                                                     | A:=X.D17
-000142 174150                                                     | *BSET ZRO 150
-000143 124005                                                     | GO L1
-000144 135006  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | RTOFF:
-                                                                  | *JPL I *+6
-000145 135006                                                     | *JPL I *+6
-000146 046017                                                     | A:=X.D17 BONE 11
-000147 174315                                                     | 
-000150 006017  RTO: A=:X.ACTPRI; GO RET                           | L1:
-                                                                  | A=:X.D17
-000151 125003                                                     | *JMP I *+3
-                                                                  | RBUS
-=== SLRMO  (source lines with no words: 1)
-               SUBR SLRMO                                         |
-000155 135006  SLRMO: CALL GET0;                                  | CALL XPUT
-000156 044006  IF "5FDSZ"><0 THEN ZAREG=:FACFLAG; FI; GO RET      | IF 2=0 GO L162
-000157 131003                                                     | 
-000160 044412                                                     | 12=:DMFUN; GO L166
-000161 005004                                                     | 
-000162 125004                                                     | 
-000164 000002  RBUS                                               | 
-000165 000003                                                     | INTEGER L170
-=== CHDFP  (source lines with no words: 2)
-               SUBR CHDFPAGE                                      |
-               RBUS                                               |
-000167 146142  CHDFPAGE: EXIT                                     | SUBR CHDFP
-                                                                  | CHDFP:
-                                                                  | EXIT
+                                                                  | *JPL I RTON
+000115 135000                                                     | L1:
+                                                                  | *JPL I L1
+000116 046017                                                     | A:=X.D17 BZERO 11
+000117 174115                                                     | 
+000120 124000                                                     | L2:
+                                                                  | GO L2
+000121 135000  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | RTOFF:
+               RTO: A=:X.ACTPRI; GO RET                           | *JPL I RTOFF
+               RBUS                                               | 
+000122 135000                                                     | L3:
+                                                                  | *JPL I L3
+000123 046017                                                     | A:=X.D17
                                                                   | RBUS

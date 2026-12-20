@@ -6,7 +6,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 === ERROR  (source lines with no words: 1)
                SUBR ERROR; RBUS                                   |
 === RET  (source lines with no words: 1)
-               SUBR RET; RBUS; DISP 7; INTEGER POINTER TRLRE; PSI |
+               SUBR RET; RBUS                                     |
 === MOSTI  (source lines with no words: 52)
                SUBR MOSTI,MOTRI,MOSTO,MOTRO,MOTMO,MOTMI,TDBPUT,TD |
                DISP -12                                           |
@@ -61,197 +61,195 @@ address word    the real source (no comments, one blank)          | decompiled f
                EXIT                                               |
                RBUS                                               |
 === HOSTI  (source lines with no words: 8)
-               SUBR HOSTI,HOTRI,HOSTO,HOTRO,HOTMO,HOTMI           |
-               DISP -14                                           |
-               INTEGER HTFIL                                      |
-               INTEGER HOWSTAT                                    |
-               INTEGER HERSW                                      |
-               INTEGER HDXOK                                      |
-               INTEGER MOSW                                       |
-               PSID                                               |
-000010 146151  HOSTI: A=:D                                        | A=:D
-000011 044767  IF HDXOK><X21OP THEN 12=:DERROR; EXIT FI           | IF 177767 >< -1 THEN
-000012 171377                                                     | 
-000013 142065                                                     | 
-000014 124004                                                     | 
-000015 170412                                                     | 12=:13
-000016 004413                                                     | 
-000017 146142                                                     | EXIT
-000020 146115  D=:A                                               | L20: =D
-000021 130406  IF A<0 GO MOSI5                                    | IF A>=0 THEN
-000022 171014  IF A>14 GO MOSI6                                   | =14
-000023 141056                                                     | *SKP SA DT GRE
-000024 124052                                                     | ELSE
-000025 004766  A=:HERSW; EXIT                                     | A=:177766
-000026 146142                                                     | EXIT
-000027 172404  MOSI5: IF A+4<0 GO MOSI6                           | L27: *AAA 4
-000030 130446                                                     | IF A>=0 THEN
-000031 146052  GOSW MOSI4, MOSI3, MOSI2, MOSI1                    | *RADD SA DP
-000032 124004                                                     | ELSE
-000033 124004                                                     | FI; FI
-000034 124014                                                     | 
-000035 124030                                                     | OD; EXIT
-000036 146142  MOSI4: EXIT                                        | 
-000037 170400  MOSI3: "0"; IF T:=MOSW-4=0 THEN 5=:MOSW;1 FI;EXIT  | L37: 0
-000040 050770                                                     | =177770+177774
-000041 173374                                                     | 
-000042 140006                                                     | IF T=0 THEN
-000043 124004                                                     | 
-000044 170405                                                     | 5=:177770
-000045 004770                                                     | 
-000046 170401                                                     | RBUS
-000047 146142                                                     | 
-000050 050775  MOSI2: T:=HDEV+BRRDR;*EXR ST;EXR ST                | L50: =177775+0; *EXR ST
-000051 173000                                                     | 
-000052 140660                                                     | 
-000053 140660                                                     | *EXR ST
-000054 170500  100; T+"BWRTC-BRRDR"; *EXR ST                      | 100; T+"BWTTC-BWTCR"; *EXR ST
-000055 173011                                                     | 
+000006 146151  SUBR HOSTI,HOTRI,HOSTO,HOTRO,HOTMO,HOTMI           | A=:D
+               DISP -14                                           | 
+               INTEGER HTFIL                                      | 
+               INTEGER HOWSTAT                                    | 
+               INTEGER HERSW                                      | 
+               INTEGER HDXOK                                      | 
+               INTEGER MOSW                                       | 
+               PSID                                               | 
+               HOSTI: A=:D                                        | 
+000007 044767  IF HDXOK><X21OP THEN 12=:DERROR; EXIT FI           | IF 177767 >< -1 THEN
+000010 171377                                                     | 
+000011 142065                                                     | 
+000012 124004                                                     | 
+000013 170412                                                     | 12=:13
+000014 004413                                                     | 
+000015 146142                                                     | EXIT
+000016 146115  D=:A                                               | L16: =D
+000017 130406  IF A<0 GO MOSI5                                    | IF A>=0 THEN
+000020 171014  IF A>14 GO MOSI6                                   | =14
+000021 141056                                                     | *SKP SA DT GRE
+000022 124052                                                     | ELSE
+000023 004766  A=:HERSW; EXIT                                     | A=:177766
+000024 146142                                                     | EXIT
+000025 172404  MOSI5: IF A+4<0 GO MOSI6                           | L25: *AAA 4
+000026 130446                                                     | IF A>=0 THEN
+000027 146052  GOSW MOSI4, MOSI3, MOSI2, MOSI1                    | *RADD SA DP
+000030 124004                                                     | ELSE
+000031 124004                                                     | FI; FI
+000032 124014                                                     | 
+000033 124030                                                     | OD; EXIT
+000034 146142  MOSI4: EXIT                                        | 
+000035 170400  MOSI3: "0"; IF T:=MOSW-4=0 THEN 5=:MOSW;1 FI;EXIT  | L35: 0
+000036 050770                                                     | =177770+177774
+000037 173374                                                     | 
+000040 140006                                                     | IF T=0 THEN
+000041 124004                                                     | 
+000042 170405                                                     | 5=:177770
+000043 004770                                                     | 
+000044 170401                                                     | RBUS
+000045 146142                                                     | 
+000046 050775  MOSI2: T:=HDEV+BRRDR;*EXR ST;EXR ST                | L46: =177775+0; *EXR ST
+000047 173000                                                     | 
+000050 140660                                                     | 
+000051 140660                                                     | *EXR ST
+000052 170500  100; T+"BWRTC-BRRDR"; *EXR ST                      | 100; T+"BWTTC-BWTCR"; *EXR ST
+000053 173011                                                     | 
+000054 140660                                                     | 
+000055 170505  105; *EXR ST                                       | =105; *EXR ST
 000056 140660                                                     | 
-000057 170505  105; *EXR ST                                       | =105; *EXR ST
-000060 140660                                                     | 
-000061 170401  1=:HOWSTAT                                         | 1=:177765
-000062 004765                                                     | 
-000063 000770  0=:MOSW; GO FAR CLBUF                              | 0=:177770; GO RET
-000064 125032                                                     | 
-000065 170500  MOSI1: A:=100; T:=HDEV+BWRTC; *EXR ST              | L65: 100; T:=177775+11; *EXR ST
-000066 050775                                                     | 
-000067 173011                                                     | 
-000070 140660                                                     | 
-000071 146105  A:=0; T+"BWCHL-BWRTC"; *EXR ST                     | =0; T+"XWCHL-XWSAR"; *EXR ST
-000072 173373                                                     | 
-000073 140660                                                     | 
-000074 000770  0=:MOSW                                            | 0=:177770
-000075 125021  GO FAR CLBUF                                       | GO 3FILERR; EXIT
-000076 146142  MOSI6: EXIT                                        | 
-000077 170404  HOTMI: 4=:MOSW                                     | 4=:177770
-000100 004770                                                     | 
-000101 170500  100; T:=HDEV+BWRTC; *EXR ST                        | 100; T:=177775+11; *EXR ST
-000102 050775                                                     | 
-000103 173011                                                     | 
-000104 140660                                                     | 
-000105 125012  GO FAR RTACT                                       | GO LREG
-000106 146404  HOTRI: L+1                                         | L+1
-000107 044416  IF BHOLD>0 THEN T:=MBSYMOD; GO TDBGET FI           | 16
-000110 143050                                                     | IF A > 0 THEN
-000111 124003                                                     | 
-000112 051006                                                     | =1; GO TDBPUT
-000113 125006                                                     | 
-000114 170777  A:=-1;EXIT;*)FILL                                  | L114: RBUS
-000115 146142                                                     | 
-000120 000001                                                     | 
-000122 146151  HOSTO: A=:D                                        | A=:D
-000123 050767  IF T:=HDXOK><X21OP THEN 12=:DERROR; EXIT FI        | =177767
-000124 171377                                                     | =177777
-000125 142066                                                     | *SKP ST DT UEQ
-000126 124004                                                     | ELSE
-000127 170412                                                     | 12=:13
-000130 004413                                                     | 
-000131 146142                                                     | EXIT
-000132 146115  D=:A                                               | L132: =D
-000133 172401  IF A+1<0 OR >10 THEN EXIT FI                       | *AAA 1
-000134 130404                                                     | IF A>=0 THEN
-000135 171010                                                     | =10
-000136 143056                                                     | *SKP SA DT LST
-000137 124002                                                     | OD; EXIT
-000140 146142                                                     | 
-000141 146052  GOSW MOSCL,MOS0,MOS1,MOS2,MOS3,MOS4,MOS5,MOS6,MOS7 | L141: *RADD SA DP
-000142 124053                                                     | ELSE
-000143 124056                                                     | FI; FI
-000144 124007                                                     | 
-000145 124021                                                     | FI; FI
-000146 124024                                                     | 
-000147 124015                                                     | FI; FI
-000150 124020                                                     | 
-000151 124025                                                     | FI; FI
-000152 124022                                                     | 
-000153 044107  MOS1: 377=:HTFIL; T:=HDEV+BWTDR; *EXR ST           | L153: "IORES"=:177764
-000154 004764                                                     | 
-000155 050775                                                     | =177775+5; *EXR ST
-000156 173005                                                     | 
-000157 140660                                                     | 
-000160 170517  117; T+"BWPCR-BWTDR"; *EXR ST                      | 117; T+"BWTTC-BWTCR"; *EXR ST
-000161 173374                                                     | 
-000162 140660                                                     | 
-000163 146142  EXIT                                               | EXIT
-000164 170426  MOS4: 26=:HTFIL                                    | L164: 26=:177764
-000165 004764                                                     | 
-000166 170426  MOS2: 26; GO MOS11                                 | L166: 26; GO EREQ
-000167 124010                                                     | 
-000170 170462  MOS5: 62=:HTFIL                                    | L170: 62=:177764
-000171 004764                                                     | 
-000172 170462  MOS3: 62; GO MOS11                                 | L172: 62; GO EREQ
-000173 124004                                                     | 
-000174 044067  MOS7: 226=:HTFIL                                   | L174: "IORES"=:177764
-000175 004764                                                     | 
-000176 044065  MOS6: 226                                          | L176: 205; T:=177775+3; *EXR ST
-000177 050775  MOS11: T:=HDEV+BWSAR; *EXR ST;                     | 
-000200 173003                                                     | 
-000201 140660                                                     | 
-000202 044764  IF HTFIL=377 THEN 117 ELSE 107 FI                  | 177764
-000203 050057                                                     | IF A = L262 THEN
-000204 140065                                                     | 
-000205 124003                                                     | 
-000206 170517                                                     | 117; GO EREQ
-000207 124002                                                     | 
-000210 170507                                                     | L210: 107; T:=177775+1; *EXR ST
-000211 050775  T:=HDEV+BWPCR; *EXR ST                             | 
-000212 173001                                                     | 
-000213 140660                                                     | 
-000214 146142  EXIT                                               | EXIT
-000215 000765  MOSCL: 0=:HOWSTAT=:TMR=:DERROR                     | L215: *)FILL
-000216 000773                                                     | 
-000217 000413                                                     | 
-000220 125044  GO FAR CLBUF                                       | GO 2
-000221 044044  MOS0: "MODXX"=:"DRIVER"                            | L221: "IORES"=:177777
-000222 004777                                                     | 
-000223 170401  1; T:=HDEV+BWTCR; *EXR ST                          | 1; T:=177775+7; *EXR ST
-000224 050775                                                     | 
-000225 173007                                                     | 
-000226 140660                                                     | 
-000227 170505  105; T+"BWTTC-BWTCR"; *EXR ST                      | 105; T+"BWTTC-BWTCR"; *EXR ST
-000230 173004                                                     | 
-000231 140660                                                     | 
-000232 044774  TTMR=:TMR;2=:HOWSTAT;EXIT                          | 177774
-000233 004773                                                     | A=:177773; 2=:177765
-000234 170402                                                     | 
-000235 004765                                                     | 
-000236 146142                                                     | EXIT
-000237 050765  HOTRO: IF T:=HOWSTAT-2=0 THEN EXIT FI              | =177765+177776
-000240 173376                                                     | 
-000241 140006                                                     | IF T=0 THEN
-000242 124002                                                     | 
-000243 146142                                                     | EXIT
-000244 146404  L+1; T:=MBSYMOD; GO TDBPUT                         | L244: L+1
-000245 051021                                                     | =CORMBANK
-000246 125021                                                     | GO LREG
-000247 170412  HOTMO: 12=:DERROR                                  | 12=:13
-000250 004413                                                     | 
-000251 146105  A:=0; T:=HDEV+BWTTC; *EXR ST                       | =0; T:=177775+13; *EXR ST
-000252 050775                                                     | 
-000253 173013                                                     | 
-000254 140660                                                     | 
-000255 044404  IF ISTATE>0 GO FAR RTACT                           | 4
-000256 141050                                                     | *SKP SA GRE
-000257 125011                                                     | GO LREG
-000260 000765  0=:HOWSTAT                                         | 0=:177765
-000261 146142  EXIT                                               | EXIT
-000262 000377  RBUS                                               | INTEGER L261,L111
-000263 000226                                                     | 
-000264 000002                                                     | 
-000265 000001                                                     | INTEGER L266
+000057 170401  1=:HOWSTAT                                         | 1=:177765
+000060 004765                                                     | 
+000061 000770  0=:MOSW; GO FAR CLBUF                              | 0=:177770; GO RET
+000062 125032                                                     | 
+000063 170500  MOSI1: A:=100; T:=HDEV+BWRTC; *EXR ST              | L63: 100; T:=177775+11; *EXR ST
+000064 050775                                                     | 
+000065 173011                                                     | 
+000066 140660                                                     | 
+000067 146105  A:=0; T+"BWCHL-BWRTC"; *EXR ST                     | =0; T+"XWCHL-XWSAR"; *EXR ST
+000070 173373                                                     | 
+000071 140660                                                     | 
+000072 000770  0=:MOSW                                            | 0=:177770
+000073 125021  GO FAR CLBUF                                       | GO 3FILERR; EXIT
+000074 146142  MOSI6: EXIT                                        | 
+000075 170404  HOTMI: 4=:MOSW                                     | 4=:177770
+000076 004770                                                     | 
+000077 170500  100; T:=HDEV+BWRTC; *EXR ST                        | 100; T:=177775+11; *EXR ST
+000100 050775                                                     | 
+000101 173011                                                     | 
+000102 140660                                                     | 
+000103 125012  GO FAR RTACT                                       | GO LREG
+000104 146404  HOTRI: L+1                                         | L+1
+000105 044416  IF BHOLD>0 THEN T:=MBSYMOD; GO TDBGET FI           | 16
+000106 143050                                                     | IF A > 0 THEN
+000107 124003                                                     | 
+000110 051006                                                     | =1; GO TDBPUT
+000111 125006                                                     | 
+000112 170777  A:=-1;EXIT;*)FILL                                  | L112: RBUS
+000113 146142                                                     | 
+000116 000001                                                     | 
+000120 146151  HOSTO: A=:D                                        | A=:D
+000121 050767  IF T:=HDXOK><X21OP THEN 12=:DERROR; EXIT FI        | =177767
+000122 171377                                                     | =177777
+000123 142066                                                     | *SKP ST DT UEQ
+000124 124004                                                     | ELSE
+000125 170412                                                     | 12=:13
+000126 004413                                                     | 
+000127 146142                                                     | EXIT
+000130 146115  D=:A                                               | L130: =D
+000131 172401  IF A+1<0 OR >10 THEN EXIT FI                       | *AAA 1
+000132 130404                                                     | IF A>=0 THEN
+000133 171010                                                     | =10
+000134 143056                                                     | *SKP SA DT LST
+000135 124002                                                     | OD; EXIT
+000136 146142                                                     | 
+000137 146052  GOSW MOSCL,MOS0,MOS1,MOS2,MOS3,MOS4,MOS5,MOS6,MOS7 | L137: *RADD SA DP
+000140 124053                                                     | ELSE
+000141 124056                                                     | FI; FI
+000142 124007                                                     | 
+000143 124021                                                     | FI; FI
+000144 124024                                                     | 
+000145 124015                                                     | FI; FI
+000146 124020                                                     | 
+000147 124025                                                     | FI; FI
+000150 124022                                                     | 
+000151 044107  MOS1: 377=:HTFIL; T:=HDEV+BWTDR; *EXR ST           | L151: "IORES"=:177764
+000152 004764                                                     | 
+000153 050775                                                     | =177775+5; *EXR ST
+000154 173005                                                     | 
+000155 140660                                                     | 
+000156 170517  117; T+"BWPCR-BWTDR"; *EXR ST                      | 117; T+"BWTTC-BWTCR"; *EXR ST
+000157 173374                                                     | 
+000160 140660                                                     | 
+000161 146142  EXIT                                               | EXIT
+000162 170426  MOS4: 26=:HTFIL                                    | L162: 26=:177764
+000163 004764                                                     | 
+000164 170426  MOS2: 26; GO MOS11                                 | L164: 26; GO EREQ
+000165 124010                                                     | 
+000166 170462  MOS5: 62=:HTFIL                                    | L166: 62=:177764
+000167 004764                                                     | 
+000170 170462  MOS3: 62; GO MOS11                                 | L170: 62; GO EREQ
+000171 124004                                                     | 
+000172 044067  MOS7: 226=:HTFIL                                   | L172: "IORES"=:177764
+000173 004764                                                     | 
+000174 044065  MOS6: 226                                          | L174: 205; T:=177775+3; *EXR ST
+000175 050775  MOS11: T:=HDEV+BWSAR; *EXR ST;                     | 
+000176 173003                                                     | 
+000177 140660                                                     | 
+000200 044764  IF HTFIL=377 THEN 117 ELSE 107 FI                  | 177764
+000201 050057                                                     | IF A = L260 THEN
+000202 140065                                                     | 
+000203 124003                                                     | 
+000204 170517                                                     | 117; GO EREQ
+000205 124002                                                     | 
+000206 170507                                                     | L206: 107; T:=177775+1; *EXR ST
+000207 050775  T:=HDEV+BWPCR; *EXR ST                             | 
+000210 173001                                                     | 
+000211 140660                                                     | 
+000212 146142  EXIT                                               | EXIT
+000213 000765  MOSCL: 0=:HOWSTAT=:TMR=:DERROR                     | L213: *)FILL
+000214 000773                                                     | 
+000215 000413                                                     | 
+000216 125044  GO FAR CLBUF                                       | GO 2
+000217 044044  MOS0: "MODXX"=:"DRIVER"                            | L217: "IORES"=:177777
+000220 004777                                                     | 
+000221 170401  1; T:=HDEV+BWTCR; *EXR ST                          | 1; T:=177775+7; *EXR ST
+000222 050775                                                     | 
+000223 173007                                                     | 
+000224 140660                                                     | 
+000225 170505  105; T+"BWTTC-BWTCR"; *EXR ST                      | 105; T+"BWTTC-BWTCR"; *EXR ST
+000226 173004                                                     | 
+000227 140660                                                     | 
+000230 044774  TTMR=:TMR;2=:HOWSTAT;EXIT                          | 177774
+000231 004773                                                     | A=:177773; 2=:177765
+000232 170402                                                     | 
+000233 004765                                                     | 
+000234 146142                                                     | EXIT
+000235 050765  HOTRO: IF T:=HOWSTAT-2=0 THEN EXIT FI              | =177765+177776
+000236 173376                                                     | 
+000237 140006                                                     | IF T=0 THEN
+000240 124002                                                     | 
+000241 146142                                                     | EXIT
+000242 146404  L+1; T:=MBSYMOD; GO TDBPUT                         | L242: L+1
+000243 051021                                                     | =CORMBANK
+000244 125021                                                     | GO LREG
+000245 170412  HOTMO: 12=:DERROR                                  | 12=:13
+000246 004413                                                     | 
+000247 146105  A:=0; T:=HDEV+BWTTC; *EXR ST                       | =0; T:=177775+13; *EXR ST
+000250 050775                                                     | 
+000251 173013                                                     | 
+000252 140660                                                     | 
+000253 044404  IF ISTATE>0 GO FAR RTACT                           | 4
+000254 141050                                                     | *SKP SA GRE
+000255 125011                                                     | GO LREG
+000256 000765  0=:HOWSTAT                                         | 0=:177765
+000257 146142  EXIT                                               | EXIT
+000260 000377  RBUS                                               | INTEGER L257,L107
+000261 000226                                                     | 
+000262 000002                                                     | 
+000263 000001                                                     | INTEGER L264
 === IOREM  (source lines with no words: 2)
-               SUBR IOREM                                         |
-               RBUS                                               |
-000271 056001  IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | SUBR IOREM
-                                                                  | DISP 1; INTEGER D1; PSID
+000267 056001  SUBR IOREM                                         | SUBR IOREM
+               IOREM: IF X:=X.RTRES >< 0 THEN CALL RTENT; CALL FT | DISP 1; INTEGER D1; PSID
                                                                   | IOREM:
-                                                                  | X:=X.D1
-000272 133003                                                     | IF X><0 THEN
-000273 135003                                                     | *JPL I *+3
-000274 135003                                                     | *JPL I *+3
-000275 135003  CALL STUPR                                         | FI
-                                                                  | *JPL I *+3
+                                                                  | IF X:=X.D1><0 THEN
+000270 133003                                                     | 
+000271 135003                                                     | *JPL I *+3
+000272 135003                                                     | *JPL I *+3
+000273 135003  CALL STUPR                                         | FI
+               RBUS                                               | *JPL I *+3
                                                                   | RBUS
 === PLOTT  (source lines with no words: 9)
                SUBR PLOTT                                         |
@@ -264,19 +262,17 @@ address word    the real source (no comments, one blank)          | decompiled f
                ERORR: A=:ZAREG; GO RET                            |
                RBUS                                               |
 === EX113  (source lines with no words: 2)
-               SUBR EX113M,EX112M                                 |
-               RBUS                                               |
-000401 150412  EX113M: *PION; MON 113; PIOF; EXIT                 | SUBR EX113,EX112
-                                                                  | EX113:
+000377 150412  SUBR EX113M,EX112M                                 | SUBR EX113,EX112
+               EX113M: *PION; MON 113; PIOF; EXIT                 | EX113:
                                                                   | *PON 2
-000402 000120                                                     | *STZ *+120
-000403 150405                                                     | *POF 1
-000404 146142                                                     | EXIT
-000405 150412  EX112M: *PION; MON 112; PIOF; EXIT                 | EX112:
-                                                                  | *PON 2
-000406 000117                                                     | *STZ *+117
-000407 150405                                                     | *POF 1
-000410 146142                                                     | EXIT
+000400 153113                                                     | *MON 113
+000401 150405                                                     | *POF 1
+000402 146142                                                     | EXIT
+000403 150412  EX112M: *PION; MON 112; PIOF; EXIT                 | EX112:
+               RBUS                                               | *PON 2
+000404 153112                                                     | *MON 112
+000405 150405                                                     | *POF 1
+000406 146142                                                     | EXIT
                                                                   | RBUS
 === PANEL  (source lines with no words: 6)
                SUBR PANEL                                         |
@@ -286,26 +282,25 @@ address word    the real source (no comments, one blank)          | decompiled f
                EXIT                                               |
                RBUS                                               |
 === GERDV  (source lines with no words: 2)
-               SUBR GERDV                                         |
-               RBUS                                               |
-000411 144031  INTEGER POINTER PTTNO:=TTNO                        | SUBR GERDV
-                                                                  | INTEGER L1=?
+000407 144031  SUBR GERDV                                         | SUBR GERDV
+               INTEGER POINTER PTTNO:=TTNO                        | INTEGER L1=?
                                                                   | DISP 12; INTEGER D12; PSID
                                                                   | DISP 1; INTEGER D1; PSID
                                                                   | DISP 13; INTEGER D13; PSID
                                                                   | INTEGER L1:=-33747
-000412 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | GERDV:
+000410 135015  GERDV: CALL GET0; MLEV; *MST PIE                   | GERDV:
                                                                   | *JPL I *+15
-000413 170404                                                     | A:=4
-000414 150307                                                     | *MST PIE
-000415 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | T:=5
-000416 135012                                                     | *JPL I *+12
-000417 045372                                                     | *LDA I L1
-000420 135010                                                     | *JPL I *+10
-000421 004412                                                     | A=:D12
-000422 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I *+7
-000423 146117                                                     | X:=D
-000424 046001                                                     | A:=X.D1=:D13
-000425 004413                                                     | 
-000426 125004                                                     | *JMP I *+4
+000411 170404                                                     | A:=4
+000412 150307                                                     | *MST PIE
+000413 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | T:=5
+000414 135012                                                     | *JPL I *+12
+000415 045372                                                     | *LDA I L1
+000416 135010                                                     | *JPL I *+10
+000417 004412                                                     | A=:D12
+000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I *+7
+               RBUS                                               | 
+000421 146117                                                     | X:=D
+000422 046001                                                     | A:=X.D1=:D13
+000423 004413                                                     | 
+000424 125004                                                     | *JMP I *+4
                                                                   | RBUS

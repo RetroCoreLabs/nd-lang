@@ -498,6 +498,32 @@ static void test_words(void)
         {"\n              EN=*\nSAT 17\nSKP ST DA UEQ\nJMP ,0007\nSAT 20\nSKP ST DA UEQ\nJMP ,0007\nSAT 32\nSKP ST DA EQL\n"
          "JMP ,0010\n              ,0007=*\nAAA 1\n              ,0010=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
          0, "IF A=17 OR A=20 OR A=32 THEN\nA+1\nFI\n"},
+        /* round 15, U43 TECHO: a load from a DISP field stays inside the condition (our npl: IF X:=DM11><6510 AND
+         * X><6520 THEN is LDX ,B DM11, LDT (6510, SKP ST DX UEQ, JMP, LDT (6520, SKP ST DX UEQ, JMP) */
+        {"\n              EN=*\nLDX -11,B\nLDT (6510\nSKP ST DX UEQ\nJMP ,0001\nLDT (6520\nSKP ST DX UEQ\nJMP ,0001\nAAA 1\n"
+         "              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF X:=DM11><6510 AND X><6520 THEN\nA+1\nFI\n"},
+        /* round 15, U43 TECHO 000052-000114: ELSE whose end is also the end of the IF around it and of an AND of NBIT
+         * tests in the ELSE part (our npl compiles this text to these words, its labels ,0005 ,0004 ,0001 at one word;
+         * the source: IF X:=ECHOTAB><0 THEN .. IF A<0 THEN .. ELSE IF DFLAG NBIT 5SPEC AND A NBIT 5HDUP THEN) */
+        {"\n              EN=*\nLDX -11,B\nJXZ ,0001\nJAP ,0002\nLDT (6510\nSKP ST DX UEQ\nJMP ,0003\nAAA 1\n"
+         "              ,0003=*\nJMP ,0001\n              ,0002=*\nLDA -12,B\nBSKP ZRO 20 DA\nJMP ,0001\n"
+         "BSKP ZRO 30 DA\nJMP ,0001\nAAA 2\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF X:=DM11><0 THEN\nIF A<0 THEN\nIF X><6510 THEN\nA+1\nFI\nELSE\nIF DM12 NBIT 2 AND A NBIT 3 THEN\nA+2\nFI\nFI\nFI\n"},
+        /* round 15, U45 CLE5S: a plain jump inside an IF to the IF's end label that is no ELSE jump is GO Ln, and the
+         * label is written after FI (our npl: IF A=0 THEN A+1; GO L1; FI; L1: gives JAF ,0001, AAA 1, JMP L1, labels
+         * ,0001 and L1 at one word) */
+        {"\n              EN=*\nJAF ,0001\nAAA 1\nJMP ,0001\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF A=0 THEN\nA+1\nGO L1\nFI\nL1:\n"},
+        /* round 15: a test against 0 with the sides exchanged, SKP Sr cc (our npl: IF A<=0 THEN is SKP SA GRE, JMP;
+         * IF T>0 THEN is SKP ST LST, JMP; J20 BYTGE) */
+        {"\n              EN=*\nSKP SA GRE\nJMP ,0001\nAAA 1\n              ,0001=*\nSKP ST LST\nJMP ,0002\nAAA 2\n"
+         "              ,0002=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF A<=0 THEN\nA+1\nFI\nIF T>0 THEN\nA+2\nFI\n"},
+        /* round 15: RADD with its flags first, as the words' decoder writes it (our npl: A- is COPY DA SA CM2, T-, is
+         * COPY DT ST CM1, D+1 is RADD DD AD1, L-1 is RADD DL CM1) */
+        {"\n              EN=*\nRADD CM2 CLD SA DA\nRADD CM1 CLD ST DT\nRADD AD1 DD\nRADD CM1 DL\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "A-\nT-,\nD+1\nL-1\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

@@ -1,8 +1,7 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === 5MONI  (source lines with no words: 1)
-               SUBR 5MONICO,5EMONICO                              |
-000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | SUBR 5MONI,5EMON
-                                                                  | INTEGER L1=?,L2=?,L3=?
+000002 000000  SUBR 5MONICO,5EMONICO                              | SUBR 5MONI,5EMON
+               INTEGER KKFLIP,CLCACHE,WBMASK                      | INTEGER L1=?,L2=?,L3=?
                                                                   | DISP 4; INTEGER D4; PSID
                                                                   | INTEGER L1:=0
 000003 000000                                                     | INTEGER L2:=0
@@ -62,27 +61,22 @@ address word    the real source (no comments, one blank)          | decompiled f
 000060 140300                                                     | 
 000061 177770                                                     | 
 === CLE5S  (source lines with no words: 4)
-               SUBR CLE5STATUS                                    |
-               CLE5STATUS:                                        |
-               FI                                                 |
-               RBUS                                               |
-000063 000000  INTEGER POINTER LREG                               | SUBR CLE5S
-                                                                  | INTEGER L1=?
+000063 000000  SUBR CLE5STATUS                                    | SUBR CLE5S
+               INTEGER POINTER LREG                               | INTEGER L1=?
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | DISP 15; INTEGER D15; PSID
                                                                   | INTEGER L1:=0
-000064 146151  A=:D; T:=HDEV+RSTA5; *IOXT                         | CLE5S:
-                                                                  | A=:D
+000064 146151  CLE5STATUS:                                        | CLE5S:
+               A=:D; T:=HDEV+RSTA5; *IOXT                         | A=:D
 000065 050775                                                     | T:=DM3+2
 000066 173002                                                     | 
 000067 000000                                                     | L2:
                                                                   | *STZ L2
-000070 175105  IF A BIT 5POWOF OR A BIT 5PFAIL THEN               | IF A BIT 10 GO L3
+000070 175105  IF A BIT 5POWOF OR A BIT 5PFAIL THEN               | IF A BIT 10 OR A BIT 7 THEN
 000071 124003                                                     | 
-000072 175275                                                     | IF A NBIT 7 GO L14
+000072 175275                                                     | 
 000073 124036                                                     | 
-000074 175075  IF A BIT 5PFAIL OR C5STAT BIT BHPFAIL THEN         | L3:
-                                                                  | IF A NBIT 7 THEN
+000074 175075  IF A BIT 5PFAIL OR C5STAT BIT BHPFAIL THEN         | IF A NBIT 7 THEN
 000075 124004                                                     | 
 000076 044415                                                     | A:=D15
 000077 175205                                                     | IF A NBIT 0 GO L13
@@ -119,18 +113,17 @@ address word    the real source (no comments, one blank)          | decompiled f
 000127 174305  A BONE 5POWOF BZERO 5PFAIL                         | L13:
                                                                   | A BONE 10 BZERO 7
 000130 174075                                                     | 
-000131 146142  FI; EXIT                                           | L14:
-                                                                  | EXIT
+000131 146142  FI                                                 | FI
+               FI; EXIT                                           | L14:
+               RBUS                                               | EXIT
                                                                   | RBUS
 === ITOFI  (source lines with no words: 3)
-               SUBR ITOFIFOQ                                      |
-               ITOFIFOQ:                                          |
-               *NNJ02=*                                           |
-000133 000000  INTEGER XREG                                       | SUBR ITOFI
-                                                                  | *0
+000133 000000  SUBR ITOFIFOQ                                      | SUBR ITOFI
+               INTEGER XREG                                       | *0
 000134 000000  INTEGER POINTER LREG                               | *0
-000135 146402  P+1; EXIT                                          | ITOFI:
-                                                                  | *RADD AD1 DP
+000135 146402  ITOFIFOQ:                                          | ITOFI:
+               *NNJ02=*                                           | *RADD AD1 DP
+               P+1; EXIT                                          | 
 000136 146142                                                     | EXIT
 000137 146145  A:=L=:"LREG"; X=:XREG                              | *146145
 000140 004374                                                     | *4374

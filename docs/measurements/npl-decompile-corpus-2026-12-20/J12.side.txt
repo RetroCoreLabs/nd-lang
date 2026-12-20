@@ -14,36 +14,30 @@ address word    the real source (no comments, one blank)          | decompiled f
 === PSTUP  (source lines with no words: 1)
                SUBR PSTUP; RBUS                                   |
 === ZXS12  (source lines with no words: 2)
-               SUBR ZXS12,ZXS13                                   |
-               RBUS                                               |
-000142 144415  INTEGER POINTER HOME                               | SUBR ZXS12,ZXS13
-                                                                  | INTEGER POINTER L1=?
-                                                                  | INTEGER POINTER L1:=-33363
-000143 156577  ZXS12: A:=L=:"HOME"; *PIOF                         | ZXS12:
-                                                                  | A SHZ -1
-000144 050364                                                     | *LDT *-14
+000135 177176  SUBR ZXS12,ZXS13                                   | SUBR ZXS12,ZXS13
+               INTEGER POINTER HOME                               | *177176
+000136 000000  ZXS12: A:=L=:"HOME"; *PIOF                         | ZXS12:
+                                                                  | *STZ ZXS12
+000137 014373                                                     | *STX *-5
+000140 030367                                                     | *STF *-11
+000141 044000  CALL ICHAIN; CALL ACT12; GO UT                     | L1:
+                                                                  | *LDA L1
+000142 144415                                                     | A/\D SHZ -1
+000143 156577                                                     | 
+000144 050364  ZXS13: A:=L=:"HOME"; *PIOF                         | ZXS13:
+                                                                  | *LDT *-14
 000145 156166                                                     | T SHZ -12\/A
-000146 145456  CALL ICHAIN; CALL ACT12; GO UT                     | 
-000147 044363                                                     | *LDA *-15
+000146 145456                                                     | 
+000147 044363  CALL ICHAIN; CALL ACT13;                           | *LDA *-15
 000150 070000                                                     | L2:
                                                                   | *AND L2
-000151 146151  ZXS13: A:=L=:"HOME"; *PIOF                         | ZXS13:
-                                                                  | A=:D
-000152 044355                                                     | *LDA *-23
-000153 156776                                                     | AD SHZ -2
-000154 145416  CALL ICHAIN; CALL ACT13;                           | T\/D
-000155 055000                                                     | L3:
-                                                                  | *LDX I L3
-000156 150412  UT: *PION;                                         | *PON 2
-000157 125363  GO HOME                                            | GO L1
-                                                                  | RBUS
+000151 146151  UT: *PION;                                         | A=:D
+000152 044355  GO HOME                                            | *LDA *-23
+               RBUS                                               | RBUS
 === GET0  (source lines with no words: 3)
-               SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      |
-               DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID |
-               FI                                                 |
-000000 025401  GETS2: DP1; *BSET ZRO 0; STD DD1,X; BSET ONE 0; JM | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
-                                                                  | DISP 0; INTEGER D0; PSID
-                                                                  | DISP 24; INTEGER D24; PSID
+000000 025401  SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
+               DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID | DISP 0; INTEGER D0; PSID
+               GETS2: DP1; *BSET ZRO 0; STD DD1,X; BSET ONE 0; JM | DISP 24; INTEGER D24; PSID
                                                                   | DISP 23; INTEGER D23; PSID
                                                                   | DISP 22; INTEGER D22; PSID
                                                                   | DISP 1; INTEGER D1; PSID
@@ -95,12 +89,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000042 150412                                                     | *PON 2
 000043 135020  CALL XBMRET; D=:L; *POF                            | CALL R2
 000044 146114                                                     | D=:L
-000045 000003                                                     | *STZ L2
-000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | FI
-                                                                  | *LDX I (177177
-000047 046017                                                     | A:=X.D17
-000050 070015                                                     | L2:
-                                                                  | A/\3773=:X.D17
+000045 150404                                                     | *POF
+000046 055016  FI                                                 | FI
+               RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (177177
+000047 046017                                                     | A:=X.D17/\3773=:X.D17
+000050 070015                                                     | 
 000051 006017                                                     | 
 000052 070014                                                     | *AND *+14
 000053 146137                                                     | X:=B
@@ -115,40 +108,34 @@ address word    the real source (no comments, one blank)          | decompiled f
 000064 177177                                                     | 
 000065 003773                                                     | 
 === PMTRA  (source lines with no words: 2)
-               SUBR PMTRANS                                       |
-               RBUS                                               |
-000101 000000  INTEGER POINTER LREG                               | SUBR PMTRA
-                                                                  | INTEGER POINTER L1=?
+000101 000000  SUBR PMTRANS                                       | SUBR PMTRA
+               INTEGER POINTER LREG                               | INTEGER POINTER L1=?
                                                                   | INTEGER POINTER L1:=0
 000102 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | PMTRA:
                                                                   | T:=L=:"L1"
 000103 010376                                                     | 
 000104 135003                                                     | *JPL I *+3
-000105 000003                                                     | *STZ *+3
+000105 150404                                                     | *POF
 000106 125373  GO LREG                                            | GO L1
-                                                                  | RBUS
+               RBUS                                               | RBUS
 === PAGEF  (source lines with no words: 2)
                SUBR PAGEFAULT,PAGE2FAULT,PWFAIL,RESYS,COLDSTART   |
                RBUS                                               |
 === PPAGE  (source lines with no words: 2)
-               SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS |
-               RBUS                                               |
-000110 000003  PPAGEFAULT: *POF                                   | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
-                                                                  | PPAGE:
-                                                                  | *STZ L1
+000110 150404  SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
+               PPAGEFAULT: *POF                                   | PPAGE:
+                                                                  | *POF
 000111 125011  GO PAGEFAULT                                       | *JMP I *+11
-000112 000003  P2PAGEFAULT: *POF                                  | P2PAG:
-                                                                  | *STZ L2
-000113 125010  GO PAGE2FAULT                                      | L1:
-                                                                  | *JMP I *+10
+000112 150404  P2PAGEFAULT: *POF                                  | P2PAG:
+                                                                  | *POF
+000113 125010  GO PAGE2FAULT                                      | *JMP I *+10
 000114 150405  PPWFAIL: *PIOF                                     | PPWFA:
                                                                   | *POF 1
-000115 125007  GO PWFAIL                                          | L2:
-                                                                  | *JMP I *+7
+000115 125007  GO PWFAIL                                          | *JMP I *+7
 000116 150405  PRESYS: *PIOF                                      | PRESY:
                                                                   | *POF 1
 000117 125006  GO RESYS                                           | *JMP I *+6
 000120 150405  PCOLDSTART: *PIOF                                  | PCOLD:
                                                                   | *POF 1
 000121 125005  GO COLDSTART                                       | *JMP I *+5
-                                                                  | RBUS
+               RBUS                                               | RBUS

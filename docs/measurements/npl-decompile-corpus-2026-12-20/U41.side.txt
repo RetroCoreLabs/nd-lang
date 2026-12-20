@@ -10,502 +10,495 @@ address word    the real source (no comments, one blank)          | decompiled f
 === M61RE  (source lines with no words: 1)
                SUBR M61RE; RBUS; DISP 27; INTEGER D7; PSID; DISP  |
 === CLRBM  (source lines with no words: 3)
-               SUBR CLRBMAP                                       |
-               CLRBMAP:                                           |
-               RBUS                                               |
-000037 056025  X:=X.RTDLGADDR; *AAX BITMA                         | SUBR CLRBM
-                                                                  | DISP 25; INTEGER D25; PSID
-                                                                  | CLRBM:
+000035 056025  SUBR CLRBMAP                                       | SUBR CLRBM
+               CLRBMAP:                                           | DISP 25; INTEGER D25; PSID
+               X:=X.RTDLGADDR; *AAX BITMA                         | CLRBM:
                                                                   | X:=X.D25
-000040 173400                                                     | *AAX 0
-000041 146106  T:=0                                               | T:=0
-000042 000000  *STZTX 00; STZTX 10; STZTX 20; STZTX 30            | L1:
+000036 173400                                                     | *AAX 0
+000037 146106  T:=0                                               | T:=0
+000040 000000  *STZTX 00; STZTX 10; STZTX 20; STZTX 30            | L1:
                                                                   | *STZ L1
-000043 000010                                                     | *STZ *+10
-000044 000020                                                     | *STZ *+20
-000045 000030                                                     | *STZ *+30
-000046 000040  *STZTX 40; STZTX 50; STZTX 60; STZTX 70            | *STZ *+40
-000047 000050                                                     | *STZ *+50
-000050 000060                                                     | *STZ *+60
-000051 000070                                                     | *STZ *+70
-000052 146142  EXIT                                               | EXIT
-                                                                  | RBUS
+000041 000010                                                     | *STZ *+10
+000042 000020                                                     | *STZ *+20
+000043 000030                                                     | *STZ *+30
+000044 000040  *STZTX 40; STZTX 50; STZTX 60; STZTX 70            | *STZ *+40
+000045 000050                                                     | *STZ *+50
+000046 000060                                                     | *STZ *+60
+000047 000070                                                     | *STZ *+70
+000050 146142  EXIT                                               | EXIT
+               RBUS                                               | RBUS
 === SGMTY  (source lines with no words: 17)
-               SUBR SGMTY,MCALL,MEXIT,0LEGSEG,LEGSEG,R15ERRD,RLEG |
-               DISP 0                                             |
-               DOUBLE MSTADR                                      |
-               INTEGER MSEGM=D0                                   |
-               INTEGER FUNCTION=D0, ADRESS=D1, SEG1=D2, SEG2=D3,  |
-               DOUBLE SVSEG=D5                                    |
-               PSID                                               |
-               INTEGER MSEG1=?, MSEG2=?                           |
-               DOUBLE DMSEG=?                                     |
-               INTEGER STRA=?,LA=?,STRB=?,LB=?                    |
-               FI                                                 |
-               GOTOREMSG:                                         |
-               PMEXIT:                                            |
-               FI                                                 |
-               FI                                                 |
-               DOUBLE DMSEG=MSEG1                                 |
-               R15ERRD:                                           |
-000053 135077  MCALL: CALL GET0; X:=ZTREG                         | CALL MBFDISC; X:=11
-000054 054411                                                     | 
-000055 044417  A:=OLDPAG                                          | 17
-000056 135075  CALL USALTPIT                                      | CALL GET0; 4; *MST PIE
-000057 170404  MLEV; *MST PIE                                     | 
-000060 150307                                                     | 
-000061 026000  AD:=X.MSTADR                                       | *LDD ,X
-000062 135072  CALL SINALTPIT                                     | CALL XPUT
-000063 050407  T:=ZPREG=:ZLREG                                    | =7=:14
-000064 010414                                                     | 
-000065 004407  A=:ZPREG:=D=:MSEGM                                 | A=:7:=D=:20
-000066 146115                                                     | 
-000067 004420                                                     | 
-000070 170404  MLEV; *MCL PIE                                     | 4; *MCL PIE
-000071 150207                                                     | 
-000072 055063  RTREF.DACTSEG=:SVSEG                               | =0
-000073 026014                                                     | =X.14
-000074 020425                                                     | AD=:25
-000075 050061  IF A>376 OR D>T GO FAR ERRIL                       | IF A<=376 THEN
-000076 141056                                                     | 
-000077 124002                                                     | 
-000100 141016                                                     | *SKP SD DT GRE
-000101 125056                                                     | L101: GO 377
-000102 154210  D SH 10; A+D; A=:ZTREG                             | *SHD 10
-000103 146015                                                     | A+D
-000104 004411                                                     | A=:11
-000105 124021  GO MMC                                             | ELSE CALL 5RRTWT
-000106 135044  MEXIT: CALL GET0; ZLREG=:ZPREG; ZTREG=:MSEGM       | 
-000107 044414                                                     | 14=:7
-000110 004407                                                     | 
-000111 044411                                                     | 11=:20
-000112 004420                                                     | 
-000113 055042  AD:=RTREF.DACTSEG                                  | =0
-000114 026014                                                     | =X.14
-000115 050041  IF A<=376 AND D<=376 THEN                          | IF A<=376 THEN
-000116 141056                                                     | 
-000117 124007                                                     | 
-000120 050036                                                     | =3777
-000121 141016                                                     | *SKP SD DT GRE
-000122 124004                                                     | ELSE
-000123 154210  D SH 10;A+D                                        | *SHD 10
-000124 146015                                                     | A+D
-000125 004411  A=: ZTREG                                          | A=:11
-000126 044420  MMC: IF MSEGM SHZ -10=377 THEN -1 FI; A=:SEG2; IF  | L126: =20 SHZ -10
-000127 156570                                                     | 
-000130 050030                                                     | IF A = L160 THEN
-000131 140065                                                     | 
-000132 124002                                                     | 
-000133 170777                                                     | 177777=:23
-000134 004423                                                     | 
-000135 172777                                                     | *AAA -1
-000136 142005                                                     | IF A=0 GO 377
-000137 125020                                                     | 
-000140 044420  IF MSEGM /\ T = T THEN -1 FI; A=:SEG1; IF A-1=0 GO | 20
-000141 144465                                                     | *RAND ST DA
-000142 140065                                                     | IF A=T THEN
-000143 124002                                                     | 
-000144 170777                                                     | 177777=:22
-000145 004422                                                     | 
-000146 172777                                                     | *AAA -1
-000147 142005                                                     | IF A=0 GO 377
-000150 125007                                                     | 
-000151 124073  GO FELLS                                           | ELSE
-000155 000000  *)FILL                                             | 
-000156 000376                                                     | 
-000157 000377                                                     | 
-000161 146163  SGMTY: T=:B; CALL GET5                             | =T
-000162 135127                                                     | CALL XPUT
-000163 044420  IF FUNCTION >> 4 GO FAR ERRFUNC                    | 20
-000164 171004                                                     | IF A >> 4 GO FAR ESWPFATAL
-000165 141456                                                     | 
-000166 125124                                                     | 
-000167 146052  A GOSW KMCALL, KMEXIT, PMCALL, PMEXIT, GOTOREMSG   | *RADD SA DP
-000170 124043                                                     | FI; FI
-000171 124051                                                     | 
-000172 124004                                                     | *N5MPA, JMP *2; JMP * 1
-000173 124003                                                     | 
-000174 124001                                                     | ELSE CALL 5RRTWT
-000175 135116  CALL XREMSG                                        | 
-000176 044424  PMCALL:PITS=:D/\377                                | L176: 24
-000177 146151                                                     | A=:D
-000200 070114                                                     | A/\177
-000201 135114  CALL LEGPIT                                        | CALL XPUT
-000202 146115  A:=D SHZ -10                                       | =D SHZ -10
-000203 156570                                                     | 
-000204 135111  CALL LEGPIT                                        | CALL XPUT
-000205 146105  A:=0                                               | =0
-000206 154610  AD SH 10; D SH 4; AD SHZ -5                        | AD SH 10
-000207 154204                                                     | *SHD 4
-000210 156773                                                     | AD SHZ -5
-000211 044417  OLDPAG=:T/\100177\/D=:OLDPAG                       | 17
-000212 146156                                                     | A=:T
-000213 070103                                                     | A/\177
-000214 145415                                                     | *RORA SD DA
-000215 004417                                                     | A=:17
-000216 044420  IF FUNCTION-2=0 THEN                               | 20
-000217 172776                                                     | IF A+177776=0 THEN
-000220 131412                                                     | 
-000221 146165  A:=T SHZ -7/\17:=:T SHZ -3/\7400\/T=:ZXREG         | =T
-000222 156571                                                     | *SHA ZIN SHR 7
-000223 070074                                                     | A/\177
-000224 144065                                                     | =:T
-000225 156575                                                     | *SHA ZIN SHR 3
-000226 070072                                                     | A/\177
-000227 145465                                                     | *RORA ST DA
-000230 004410                                                     | A=:10
-000231 124002  ELSE                                               | FI; FI
-000232 124010  GO KMEXIT                                          | 
-000233 055066  KMCALL:RTREF.ACT1SEG=:ZTREG                        | L233: =12DFOPP
-000234 046014                                                     | X.14=:11
-000235 004411                                                     | 
-000236 046015  X.ACT2SEG=:ZDREG                                   | X.15=:13
-000237 004413                                                     | 
-000240 044407  ZPREG=:ZLREG                                       | 7=:14
-000241 004414                                                     | 
-000242 044421  KMEXIT:ADRESS=:ZPREG                               | L242: 21=:7
-000243 004407                                                     | 
-000244 055055  FELLS: X:=RTREF                                    | L244: =12DFOPP
-000245 044422  IF SEG1=-1 THEN X.ACT1SEG FI                       | IF 22=177777 THEN
-000246 171377                                                     | 
-000247 140065                                                     | 
-000250 124002                                                     | 
-000251 046014                                                     | =X.14=:L350
-000252 004076  A=:MSEG1; CALL DECO; A=:STRA                       | 
-000253 135047                                                     | CALL XPUT
-000254 004031                                                     | A=:L305; T=:L306
-000255 010031  T=:LA; X:=RTREF                                    | 
-000256 055043                                                     | =12DFOPP
-000257 044423  IF SEG2=-1 THEN X.ACT2SEG FI                       | IF 23=177777 THEN
-000260 171377                                                     | 
-000261 140065                                                     | 
-000262 124002                                                     | 
-000263 046015                                                     | =X.15=:L351
-000264 004065  A=:MSEG2; CALL DECO; T=:LB                         | 
-000265 135035                                                     | CALL XPUT
-000266 010022                                                     | T=:L310
-000267 050016  IF A>STRA THEN IF A-LA<T GO ERRO                   | ="CERNCODE"
-000270 143056                                                     | *SKP SA DT LST
-000271 124005                                                     | ELSE
-000272 064014                                                     | *SUB *+14
-000273 141065                                                     | *SKP ST DA GRE
-000274 124146                                                     | FI; FI
-000275 124004  ELSE IF A+LB>T GO ERRO                             | 
-000276 060012                                                     | L276: *ADD *+12
-000277 141056                                                     | *SKP SA DT GRE
-000300 124142                                                     | ELSE
-000301 024047  DMSEG=:RTREF.DACTSEG                               | L301: =L350
-000302 055017                                                     | =12DFOPP
-000303 022014                                                     | AD=:X.14
-000304 125017  GO RETSTUPR                                        | GO LREG
-000305 000000  INTEGER STRA,LA,STRB,LB                            | INTEGER POINTER LREG
+000051 135077  SUBR SGMTY,MCALL,MEXIT,0LEGSEG,LEGSEG,R15ERRD,RLEG | CALL MBFDISC; X:=11
+               DISP 0                                             | 
+               DOUBLE MSTADR                                      | 
+               INTEGER MSEGM=D0                                   | 
+               INTEGER FUNCTION=D0, ADRESS=D1, SEG1=D2, SEG2=D3,  | 
+               DOUBLE SVSEG=D5                                    | 
+               PSID                                               | 
+               INTEGER MSEG1=?, MSEG2=?                           | 
+               DOUBLE DMSEG=?                                     | 
+               INTEGER STRA=?,LA=?,STRB=?,LB=?                    | 
+               MCALL: CALL GET0; X:=ZTREG                         | 
+000052 054411                                                     | 
+000053 044417  A:=OLDPAG                                          | 17
+000054 135075  CALL USALTPIT                                      | CALL GET0; 4; *MST PIE
+000055 170404  MLEV; *MST PIE                                     | 
+000056 150307                                                     | 
+000057 026000  AD:=X.MSTADR                                       | *LDD ,X
+000060 135072  CALL SINALTPIT                                     | CALL XPUT
+000061 050407  T:=ZPREG=:ZLREG                                    | =7=:14
+000062 010414                                                     | 
+000063 004407  A=:ZPREG:=D=:MSEGM                                 | A=:7:=D=:20
+000064 146115                                                     | 
+000065 004420                                                     | 
+000066 170404  MLEV; *MCL PIE                                     | 4; *MCL PIE
+000067 150207                                                     | 
+000070 055063  RTREF.DACTSEG=:SVSEG                               | =0
+000071 026014                                                     | =X.14
+000072 020425                                                     | AD=:25
+000073 050061  IF A>376 OR D>T GO FAR ERRIL                       | IF A<=376 THEN
+000074 141056                                                     | 
+000075 124002                                                     | 
+000076 141016                                                     | *SKP SD DT GRE
+000077 125056                                                     | L77: GO 377
+000100 154210  D SH 10; A+D; A=:ZTREG                             | *SHD 10
+000101 146015                                                     | A+D
+000102 004411                                                     | A=:11
+000103 124021  GO MMC                                             | ELSE CALL 5RRTWT
+000104 135044  MEXIT: CALL GET0; ZLREG=:ZPREG; ZTREG=:MSEGM       | 
+000105 044414                                                     | 14=:7
+000106 004407                                                     | 
+000107 044411                                                     | 11=:20
+000110 004420                                                     | 
+000111 055042  AD:=RTREF.DACTSEG                                  | =0
+000112 026014                                                     | =X.14
+000113 050041  IF A<=376 AND D<=376 THEN                          | IF A<=376 THEN
+000114 141056                                                     | 
+000115 124007                                                     | 
+000116 050036                                                     | =3777
+000117 141016                                                     | *SKP SD DT GRE
+000120 124004                                                     | ELSE
+000121 154210  D SH 10;A+D                                        | *SHD 10
+000122 146015                                                     | A+D
+000123 004411  A=: ZTREG                                          | A=:11
+000124 044420  FI                                                 | L124: =20 SHZ -10
+               MMC: IF MSEGM SHZ -10=377 THEN -1 FI; A=:SEG2; IF  | 
+000125 156570                                                     | 
+000126 050030                                                     | IF A = L156 THEN
+000127 140065                                                     | 
+000130 124002                                                     | 
+000131 170777                                                     | 177777=:23
+000132 004423                                                     | 
+000133 172777                                                     | *AAA -1
+000134 142005                                                     | IF A=0 GO 377
+000135 125020                                                     | 
+000136 044420  IF MSEGM /\ T = T THEN -1 FI; A=:SEG1; IF A-1=0 GO | 20
+000137 144465                                                     | *RAND ST DA
+000140 140065                                                     | IF A=T THEN
+000141 124002                                                     | 
+000142 170777                                                     | 177777=:22
+000143 004422                                                     | 
+000144 172777                                                     | *AAA -1
+000145 142005                                                     | IF A=0 GO 377
+000146 125007                                                     | 
+000147 124073  GO FELLS                                           | ELSE
+000153 000000  *)FILL                                             | 
+000154 000376                                                     | 
+000155 000377                                                     | 
+000157 146163  SGMTY: T=:B; CALL GET5                             | =T
+000160 135127                                                     | CALL XPUT
+000161 044420  IF FUNCTION >> 4 GO FAR ERRFUNC                    | 20
+000162 171004                                                     | IF A >> 4 GO FAR ESWPFATAL
+000163 141456                                                     | 
+000164 125124                                                     | 
+000165 146052  A GOSW KMCALL, KMEXIT, PMCALL, PMEXIT, GOTOREMSG   | *RADD SA DP
+000166 124043                                                     | FI; FI
+000167 124051                                                     | 
+000170 124004                                                     | *N5MPA, JMP *2; JMP * 1
+000171 124003                                                     | 
+000172 124001                                                     | ELSE CALL 5RRTWT
+000173 135116  GOTOREMSG:                                         | 
+               CALL XREMSG                                        | 
+000174 044424  PMEXIT:                                            | L174: 24
+               PMCALL:PITS=:D/\377                                | 
+000175 146151                                                     | A=:D
+000176 070114                                                     | A/\177
+000177 135114  CALL LEGPIT                                        | CALL XPUT
+000200 146115  A:=D SHZ -10                                       | =D SHZ -10
+000201 156570                                                     | 
+000202 135111  CALL LEGPIT                                        | CALL XPUT
+000203 146105  A:=0                                               | =0
+000204 154610  AD SH 10; D SH 4; AD SHZ -5                        | AD SH 10
+000205 154204                                                     | *SHD 4
+000206 156773                                                     | AD SHZ -5
+000207 044417  OLDPAG=:T/\100177\/D=:OLDPAG                       | 17
+000210 146156                                                     | A=:T
+000211 070103                                                     | A/\177
+000212 145415                                                     | *RORA SD DA
+000213 004417                                                     | A=:17
+000214 044420  IF FUNCTION-2=0 THEN                               | 20
+000215 172776                                                     | IF A+177776=0 THEN
+000216 131412                                                     | 
+000217 146165  A:=T SHZ -7/\17:=:T SHZ -3/\7400\/T=:ZXREG         | =T
+000220 156571                                                     | *SHA ZIN SHR 7
+000221 070074                                                     | A/\177
+000222 144065                                                     | =:T
+000223 156575                                                     | *SHA ZIN SHR 3
+000224 070072                                                     | A/\177
+000225 145465                                                     | *RORA ST DA
+000226 004410                                                     | A=:10
+000227 124002  ELSE                                               | FI; FI
+000230 124010  GO KMEXIT                                          | 
+000231 055066  FI                                                 | L231: =12DFOPP
+               KMCALL:RTREF.ACT1SEG=:ZTREG                        | 
+000232 046014                                                     | X.14=:11
+000233 004411                                                     | 
+000234 046015  X.ACT2SEG=:ZDREG                                   | X.15=:13
+000235 004413                                                     | 
+000236 044407  ZPREG=:ZLREG                                       | 7=:14
+000237 004414                                                     | 
+000240 044421  KMEXIT:ADRESS=:ZPREG                               | L240: 21=:7
+000241 004407                                                     | 
+000242 055055  FELLS: X:=RTREF                                    | L242: =12DFOPP
+000243 044422  IF SEG1=-1 THEN X.ACT1SEG FI                       | IF 22=177777 THEN
+000244 171377                                                     | 
+000245 140065                                                     | 
+000246 124002                                                     | 
+000247 046014                                                     | =X.14=:L346
+000250 004076  A=:MSEG1; CALL DECO; A=:STRA                       | 
+000251 135047                                                     | CALL XPUT
+000252 004031                                                     | A=:L303; T=:L304
+000253 010031  T=:LA; X:=RTREF                                    | 
+000254 055043                                                     | =12DFOPP
+000255 044423  IF SEG2=-1 THEN X.ACT2SEG FI                       | IF 23=177777 THEN
+000256 171377                                                     | 
+000257 140065                                                     | 
+000260 124002                                                     | 
+000261 046015                                                     | =X.15=:L347
+000262 004065  A=:MSEG2; CALL DECO; T=:LB                         | 
+000263 135035                                                     | CALL XPUT
+000264 010022                                                     | T=:L306
+000265 050016  IF A>STRA THEN IF A-LA<T GO ERRO                   | ="CERNCODE"
+000266 143056                                                     | *SKP SA DT LST
+000267 124005                                                     | ELSE
+000270 064014                                                     | *SUB *+14
+000271 141065                                                     | *SKP ST DA GRE
+000272 124146                                                     | FI; FI
+000273 124004  ELSE IF A+LB>T GO ERRO                             | 
+000274 060012                                                     | L274: *ADD *+12
+000275 141056                                                     | *SKP SA DT GRE
+000276 124142                                                     | ELSE
+000277 024047  FI                                                 | L277: =L346
+               DMSEG=:RTREF.DACTSEG                               | 
+000300 055017                                                     | =12DFOPP
+000301 022014                                                     | AD=:X.14
+000302 125017  GO RETSTUPR                                        | GO LREG
+000303 000000  INTEGER STRA,LA,STRB,LB                            | INTEGER POINTER LREG
+000304 000000                                                     | 
+000305 000000                                                     | 
 000306 000000                                                     | 
-000307 000000                                                     | 
-000310 000000                                                     | 
-000314 000377  *)FILL                                             | INTEGER L313
-000315 100177                                                     | *FAD *+177
-000316 000017                                                     | INTEGER L335
-000317 007400                                                     | *STA I ,B ,X 0
-000320 000000                                                     | INTEGER L320
-000324 171001  LEGPIT:IF A=1 OR=2 OR=17 THEN EXIT FI              | IF A=1 OR =2 OR =17 THEN
-000325 142065                                                     | 
-000326 124007                                                     | 
-000327 171002                                                     | 
-000330 142065                                                     | 
-000331 124004                                                     | 
-000332 171017                                                     | 
-000333 140065                                                     | 
-000334 124002                                                     | 
-000335 146142                                                     | L335: EXIT
-000336 131007  IF A><0 AND OLDPAG/\3 >= 2 THEN EXIT FI            | L336: IF A><0 THEN
-000337 044417                                                     | 17/\377
-000340 070060                                                     | 
-000341 171002                                                     | IF A >= 2 THEN
-000342 141065                                                     | 
-000343 124002                                                     | 
-000344 146142                                                     | EXIT
-000345 135054  CALL 9ERRA(#94)                                    | L345: CALL CALLMLEV(MLBLEVSET)
-000346 034464                                                     | 
-000347 125053  GO RETXIT                                          | GO LREG
-000350 000000  INTEGER MSEG1, MSEG2                               | INTEGER POINTER LREG
-000351 000000                                                     | 
-000352 000000  INTEGER POINTER LREG                               | 
-000353 131403  DECO: IF A=0 THEN T:=0; EXIT FI                    | IF A=0 THEN
-000354 146106                                                     | =0
-000355 146142                                                     | EXIT
-000356 146146  T:=L=:"LREG"; IF A=X.RSEGM GO ERRIL                | L356: =L=:"L352"
-000357 010373                                                     | 
-000360 052021                                                     | =X.21
-000361 142065                                                     | *SKP ST DA UEQ
-000362 124051                                                     | ELSE
-000363 135040  CALL LEGSEG                                        | CALL ITO500XQ; CALL SUNLOCK
-000364 135040  CALL SHRSOVERLAP                                   | 
-000365 144037  X:=:B                                              | =:B
-000366 000000  *LDASG SEGLE                                       | INTEGER L366
-000367 146156  A=:T                                               | A=:T
-000370 000000  *LDASG LOGAD                                       | INTEGER L370
-000371 144037  X:=:B                                              | =:B; GO 5MRDTRANS
-000372 125360  GO LREG                                            | 
-000373 000000  INTEGER TTTTT                                      | INTEGER L373
-000374 131037  0LEGSEG: IF A=0 GO ERRIL                           | IF A><0 THEN
-000375 055030  LEGSEG: IF A>>X:=SGMAX OR A=X:=1 GO ERRIL          | =3
-000376 141457                                                     | *SKP SA DX MGRE
-000377 124003                                                     | ELSE
-000400 171401                                                     | =1
-000401 142075                                                     | *SKP SX DA UEQ
-000402 124031                                                     | L402: OD; A=:D
-000403 146151  A=:D*5SEGSIZE+SEGSTART=:X                          | 
-000404 120022                                                     | *1BANK
-000405 061022                                                     | 
-000406 146157                                                     | =A
-000407 010364  T=:TTTTT:=SEGTBANK                                 | T=:L373
-000410 051020                                                     | =5MBBANK; *LINK@3 LDDTX
-000411 000000  *SGSTA@3 LDATX                                     | 
-000412 131024  IF A = 0 GO ERRNL                                  | IF A><0 THEN
-000413 000000  *FLAG@3 LDATX                                      | INTEGER L413
-000414 050357  T:=TTTTT                                           | ="CERNCODE"
-000415 175015  IF A BIT 5INHB GO ERRNL                            | IF A NBIT 1 THEN EXIT FI
-000416 124020                                                     | 
-000417 146142  EXIT                                               | 
-000420 000003  *)FILL                                             | INTEGER L423
-000421 000375                                                     | INTEGER POINTER LREG
-000422 000001                                                     | 
-000423 000010                                                     | 
-000424 000002                                                     | 
-000425 000003                                                     | 
-000431 144037  ERRRIL:X:=:B;A:=D0                                 | L431: =:B
-000432 044420                                                     | 20; CALL CMP2
-000433 135042  ERRIL: CALL 9ERRA(#15); GO RETXIT                  | 
-000434 030465                                                     | *STF 65,B
-000435 125041                                                     | GO LREG
-000436 146115  ERRNL: A:=D; CALL 9ERRA(#16); GO RETXIT            | L436: =D; CALL FTSGQ
-000437 135036                                                     | 
-000440 030466                                                     | *STF 66,B
-000441 125035                                                     | GO LREG
-000442 044306  ERRO: A:=MSEG1; T:=MSEG2                           | L442: =L350
-000443 050306                                                     | ="MTFLAG"; CALL XGTDFADDR
-000444 135031  CALL 9ERRA(#42); GO RETXIT                         | 
-000445 032062                                                     | *STF 62,X
-000446 125030                                                     | GO LREG
-000447 135026  ERRFUNC: CALL 9ERRA(#95); GO RETXIT                | CALL CALLMLEV(MLBLEVSET)
-000450 034465                                                     | 
-000451 125025                                                     | GO LREG
-000452 045025  RLEGSEG: IF BACKGROUND><0 AND OLDPAGE/\3=0 THEN    | IF 4><0 THEN
-000453 131021                                                     | 
-000454 044417                                                     | 17
-000455 070023                                                     | IF A/\ 3><0 GO L474
-000456 131416                                                     | 
-000457 144037  X:=:B; *LDASG LOGAD                                | =:B
-000460 000000                                                     | INTEGER L460
-000461 070020  IF A/\1700><100 AND A><200 GO ERRRIL               | IF A/\3777><100 THEN
-000462 171100                                                     | 
-000463 142065                                                     | 
-000464 124004                                                     | 
-000465 050015                                                     | IF A=200 THEN
-000466 140065                                                     | 
-000467 124342                                                     | 
-000470 000000  *LDASG SGSTA                                       | L470: INTEGER L470
-000471 070012  IF A/\3000><0 GO ERRRIL                            | IF A/\ 3000><0 GO L431
-000472 131737                                                     | 
-000473 144037  X:=:B                                              | =:B
-000474 146142  FI; EXIT                                           | L474: EXIT
-000477 000004  RBUS                                               | 
-000500 000003                                                     | 
-000501 001700                                                     | 
-000502 000200                                                     | 
-000503 003000                                                     | 
+000312 000377  *)FILL                                             | INTEGER L311
+000313 100177                                                     | *FAD *+177
+000314 000017                                                     | INTEGER L333
+000315 007400                                                     | *STA I ,B ,X 0
+000316 000000                                                     | INTEGER L316
+000322 171001  LEGPIT:IF A=1 OR=2 OR=17 THEN EXIT FI              | IF A=1 OR =2 OR =17 THEN
+000323 142065                                                     | 
+000324 124007                                                     | 
+000325 171002                                                     | 
+000326 142065                                                     | 
+000327 124004                                                     | 
+000330 171017                                                     | 
+000331 140065                                                     | 
+000332 124002                                                     | 
+000333 146142                                                     | L333: EXIT
+000334 131007  IF A><0 AND OLDPAG/\3 >= 2 THEN EXIT FI            | L334: IF A><0 THEN
+000335 044417                                                     | 17/\377
+000336 070060                                                     | 
+000337 171002                                                     | IF A >= 2 THEN
+000340 141065                                                     | 
+000341 124002                                                     | 
+000342 146142                                                     | EXIT
+000343 135054  CALL 9ERRA(#94)                                    | L343: CALL CALLMLEV(MLBLEVSET)
+000344 034464                                                     | 
+000345 125053  GO RETXIT                                          | GO LREG
+000346 000000  INTEGER MSEG1, MSEG2                               | INTEGER POINTER LREG
+000347 000000                                                     | 
+000350 000000  DOUBLE DMSEG=MSEG1                                 | 
+               INTEGER POINTER LREG                               | 
+000351 131403  DECO: IF A=0 THEN T:=0; EXIT FI                    | IF A=0 THEN
+000352 146106                                                     | =0
+000353 146142                                                     | EXIT
+000354 146146  T:=L=:"LREG"; IF A=X.RSEGM GO ERRIL                | L354: =L=:"L350"
+000355 010373                                                     | 
+000356 052021                                                     | =X.21
+000357 142065                                                     | *SKP ST DA UEQ
+000360 124051                                                     | ELSE
+000361 135040  CALL LEGSEG                                        | CALL ITO500XQ; CALL SUNLOCK
+000362 135040  CALL SHRSOVERLAP                                   | 
+000363 144037  X:=:B                                              | =:B
+000364 000000  *LDASG SEGLE                                       | INTEGER L364
+000365 146156  A=:T                                               | A=:T
+000366 000000  *LDASG LOGAD                                       | INTEGER L366
+000367 144037  X:=:B                                              | =:B; GO 5MRDTRANS
+000370 125360  GO LREG                                            | 
+000371 000000  INTEGER TTTTT                                      | INTEGER L371
+000372 131037  0LEGSEG: IF A=0 GO ERRIL                           | IF A><0 THEN
+000373 055030  LEGSEG: IF A>>X:=SGMAX OR A=X:=1 GO ERRIL          | =3
+000374 141457                                                     | *SKP SA DX MGRE
+000375 124003                                                     | ELSE
+000376 171401                                                     | =1
+000377 142075                                                     | *SKP SX DA UEQ
+000400 124031                                                     | L400: OD; A=:D
+000401 146151  A=:D*5SEGSIZE+SEGSTART=:X                          | 
+000402 120022                                                     | *1BANK
+000403 061022                                                     | 
+000404 146157                                                     | =A
+000405 010364  T=:TTTTT:=SEGTBANK                                 | T=:L371
+000406 051020                                                     | =5MBBANK; *LINK@3 LDDTX
+000407 000000  *SGSTA@3 LDATX                                     | 
+000410 131024  IF A = 0 GO ERRNL                                  | IF A><0 THEN
+000411 000000  *FLAG@3 LDATX                                      | INTEGER L411
+000412 050357  T:=TTTTT                                           | ="CERNCODE"
+000413 175015  IF A BIT 5INHB GO ERRNL                            | IF A NBIT 1 THEN EXIT FI
+000414 124020                                                     | 
+000415 146142  EXIT                                               | 
+000416 000003  *)FILL                                             | INTEGER L421
+000417 000373                                                     | INTEGER POINTER LREG
+000420 000001                                                     | 
+000421 000010                                                     | 
+000422 000002                                                     | 
+000423 000003                                                     | 
+000427 144037  ERRRIL:X:=:B;A:=D0                                 | L427: =:B
+000430 044420                                                     | 20; CALL CMP2
+000431 135042  R15ERRD:                                           | 
+               ERRIL: CALL 9ERRA(#15); GO RETXIT                  | 
+000432 030465                                                     | *STF 65,B
+000433 125041                                                     | GO LREG
+000434 146115  ERRNL: A:=D; CALL 9ERRA(#16); GO RETXIT            | L434: =D; CALL FTSGQ
+000435 135036                                                     | 
+000436 030466                                                     | *STF 66,B
+000437 125035                                                     | GO LREG
+000440 044306  ERRO: A:=MSEG1; T:=MSEG2                           | L440: =L346
+000441 050306                                                     | ="MTFLAG"; CALL XGTDFADDR
+000442 135031  CALL 9ERRA(#42); GO RETXIT                         | 
+000443 032062                                                     | *STF 62,X
+000444 125030                                                     | GO LREG
+000445 135026  ERRFUNC: CALL 9ERRA(#95); GO RETXIT                | CALL CALLMLEV(MLBLEVSET)
+000446 034465                                                     | 
+000447 125025                                                     | GO LREG
+000450 045025  RLEGSEG: IF BACKGROUND><0 AND OLDPAGE/\3=0 THEN    | IF 4><0 THEN
+000451 131021                                                     | 
+000452 044417                                                     | 17
+000453 070023                                                     | IF A/\ 3><0 GO L472
+000454 131416                                                     | 
+000455 144037  X:=:B; *LDASG LOGAD                                | =:B
+000456 000000                                                     | INTEGER L456
+000457 070020  IF A/\1700><100 AND A><200 GO ERRRIL               | IF A/\3777><100 THEN
+000460 171100                                                     | 
+000461 142065                                                     | 
+000462 124004                                                     | 
+000463 050015                                                     | IF A=200 THEN
+000464 140065                                                     | 
+000465 124342                                                     | 
+000466 000000  *LDASG SGSTA                                       | L466: INTEGER L466
+000467 070012  IF A/\3000><0 GO ERRRIL                            | IF A/\ 3000><0 GO L427
+000470 131737                                                     | 
+000471 144037  X:=:B                                              | =:B
+000472 146142  FI; EXIT                                           | L472: EXIT
+000475 000004  RBUS                                               | 
+000476 000003                                                     | 
+000477 001700                                                     | 
+000500 000200                                                     | 
+000501 003000                                                     | 
 === SPCHG  (source lines with no words: 2)
-               SUBR SPCHG                                         |
-               SPCHG:                                             |
-000504 046013  IF X.ZDREG BIT 17 GO PMEXIT                        | SUBR SPCHG
-                                                                  | DISP 13; INTEGER D13; PSID
-                                                                  | DISP 17; INTEGER D17; PSID
+000502 046013  SUBR SPCHG                                         | SUBR SPCHG
+               SPCHG:                                             | DISP 13; INTEGER D13; PSID
+               IF X.ZDREG BIT 17 GO PMEXIT                        | DISP 17; INTEGER D17; PSID
                                                                   | SPCHG:
-                                                                  | A:=X.D13
-000505 175175                                                     | IF A NBIT 17 THEN
-000506 124027                                                     | 
-000507 070051  PMCALL: A/\17; AD SHZ -2                           | A/\17
-000510 156776                                                     | AD SHZ -2
-000511 156362  D SHZ -16                                          | D SHZ -16
-000512 146106  IF A=T:=0 OR D=0 OR A=3 OR D=T GO ILLPIT           | T:=0
-000513 142065                                                     | IF A><T AND D><0 AND A><3 THEN
-000514 124007                                                     | 
-000515 142001                                                     | 
-000516 124005                                                     | 
-000517 171003                                                     | 
-000520 142065                                                     | 
-000521 124002                                                     | 
-000522 142061                                                     | *SKP ST DD UEQ
-000523 124031                                                     | FI
+                                                                  | IF X.D13 NBIT 17 THEN
+000503 175175                                                     | 
+000504 124027                                                     | 
+000505 070051  PMCALL: A/\17; AD SHZ -2                           | A/\17
+000506 156776                                                     | AD SHZ -2
+000507 156362  D SHZ -16                                          | D SHZ -16
+000510 146106  IF A=T:=0 OR D=0 OR A=3 OR D=T GO ILLPIT           | T:=0
+000511 142065                                                     | IF A><T AND D><0 AND A><3 THEN
+000512 124007                                                     | 
+000513 142001                                                     | 
+000514 124005                                                     | 
+000515 171003                                                     | 
+000516 142065                                                     | 
+000517 124002                                                     | 
+000520 142061                                                     | *SKP ST DD UEQ
+000521 124031                                                     | FI
                                                                   | GO L4
-000524 156413  A SHZ 13; D SHZ 7\/A                               | A SHZ 13
-000525 156207                                                     | D SHZ 7\/A
-000526 145451                                                     | 
-000527 046017  X.OLDPAG=:X.ZDREG/\NACLEAR\/D=:X.OLDPAG            | A:=X.D17=:X.D13/\177\/D=:X.D17
-000530 006013                                                     | 
-000531 070030                                                     | 
-000532 145415                                                     | 
-000533 006017                                                     | 
-000534 125026  GO MCALL                                           | *JMP I (R53
-000535 070026  PMEXIT: A/\77600=:D                                | FI
+000522 156413  A SHZ 13; D SHZ 7\/A                               | A SHZ 13
+000523 156207                                                     | D SHZ 7\/A
+000524 145451                                                     | 
+000525 046017  X.OLDPAG=:X.ZDREG/\NACLEAR\/D=:X.OLDPAG            | A:=X.D17=:X.D13/\177\/D=:X.D17
+000526 006013                                                     | 
+000527 070030                                                     | 
+000530 145415                                                     | 
+000531 006017                                                     | 
+000532 125026  GO MCALL                                           | *JMP I (R51
+000533 070026  PMEXIT: A/\77600=:D                                | FI
                                                                   | A/\77600=:D/\74000
-000536 146151                                                     | 
-000537 070025  IF A/\74000=T:=0 OR A:=D/\3600=0 GO ILLPIT         | 
-000540 146106                                                     | T:=0
-000541 142065                                                     | IF A><T THEN
-000542 124004                                                     | 
-000543 146115                                                     | A:=D/\3600
-000544 070021                                                     | 
-000545 142005                                                     | *SKP DA UEQ
-000546 124006                                                     | FI
+000534 146151                                                     | 
+000535 070025  IF A/\74000=T:=0 OR A:=D/\3600=0 GO ILLPIT         | 
+000536 146106                                                     | T:=0
+000537 142065                                                     | IF A><T THEN
+000540 124004                                                     | 
+000541 146115                                                     | A:=D/\3600
+000542 070021                                                     | 
+000543 142005                                                     | *SKP DA UEQ
+000544 124006                                                     | FI
                                                                   | GO L4
-000547 046017  X.OLDPAG/\NACLEAR\/D=:X.OLDPAG                     | A:=X.D17/\177\/D=:X.D17
-000550 070011                                                     | 
-000551 145415                                                     | 
-000552 006017                                                     | 
-000553 125013  GO MEXIT                                           | *JMP I (R106
-000554 146165  ILLPIT: A:=T; CALL 9ERRA(#94)                      | L4:
+000545 046017  X.OLDPAG/\NACLEAR\/D=:X.OLDPAG                     | A:=X.D17/\177\/D=:X.D17
+000546 070011                                                     | 
+000547 145415                                                     | 
+000550 006017                                                     | 
+000551 125013  GO MEXIT                                           | *JMP I (R104
+000552 146165  ILLPIT: A:=T; CALL 9ERRA(#94)                      | L4:
                                                                   | A:=T
-000555 135012                                                     | *JPL I *+12
-000556 034464                                                     | *LDF 64,B
-000557 125011  GO RETXIT                                          | *JMP I *+11
-000560 000017  RBUS                                               | RBUS
-000561 000177                                                     | 
-000562 000053                                                     | 
-000563 077600                                                     | 
-000564 074000                                                     | 
-000565 003600                                                     | 
-000566 000106                                                     | 
+000553 135012                                                     | *JPL I *+12
+000554 034464                                                     | *LDF 64,B
+000555 125011  GO RETXIT                                          | *JMP I *+11
+000556 000017  RBUS                                               | RBUS
+000557 000177                                                     | 
+000560 000051                                                     | 
+000561 077600                                                     | 
+000562 074000                                                     | 
+000563 003600                                                     | 
+000564 000104                                                     | 
 === MOFIX  (source lines with no words: 74)
-               SUBR MOFIX,MUNFIX                                  |
-               DISP 0; INTEGER SGADR=D1; DOUBLE OLDSGNO=D2; INTEG |
-               *"8FLMN % FOR FLOMEN FOX FIXING SEGMENT 3          |
-               NTSPIT:SLEV; *MST PID; ION                         |
-               X:=SGADR:=:B                                       |
-               *LDASG SGSTA                                       |
-               A BONE 5FIX; *STASG SGSTA                          |
-               *LDASG SEGLI                                       |
-               IF A=0 THEN CALL ERRFATAL FI                       |
-               X=:D                                               |
-               *LDXSG BPAGL                                       |
-               T:=CORMBANK                                        |
-               DO WHILE X><0                                      |
-               *PROTE@3 LDATX                                     |
-               A BONE 5FIX                                        |
-               *PROTE@3 STATX                                     |
-               *PAGLI@3 LDXTX                                     |
-               OD                                                 |
-               X:=B; B:=D                                         |
-               A:="1OUTSEGLINK"                                   |
-               *IOF; IRW SLEVB DP                                 |
-               SLEV; *MST PID; ION                                |
-               GO RETSTUPR                                        |
-               RETU: B:=X; GO RET                                 |
-               *)FILL                                             |
-               MUNFIX: CALL GET1; IF D0=0 OR A>>SGMAX GO FAR ERRI |
-               A*5SEGSIZE+SEGSTART                                |
-               B=:X:=A; *LDASG FLAG                               |
-               A=:T; *LDASG SGSTA                                 |
-               IF A BIT 5SPTFIXED GO FAR ERRPF                    |
-               IF A BIT 5FIX OR T BIT 5FIXC THEN                  |
-               A BZERO 5FIX; *STASG SGSTA                         |
-               A:=T BZERO 5FIXC; *STASG FLAG                      |
-               IF B=NSEGA OR B=NSEGB THEN                         |
-               "1XCSEGS"; *IOF; IRW SLEVB DP                      |
-               SLEV; *MST PID; ION                                |
-               FI                                                 |
-               *LDASG SEGLI                                       |
-               IF A><0 THEN CALL ERRFATAL FI                      |
-               X:=:B                                              |
-               DO A:=D0                                           |
-               CALL UREMSG                                        |
-               OD                                                 |
-               GO L1; *)FILL                                      |
-               L1: X:=:B=:D                                       |
-               *LDXSG BPAGL                                       |
-               T:=CORMBANK                                        |
-               DO WHILE X><0                                      |
-               *PROTE@3 LDATX                                     |
-               A BZERO 5FIX                                       |
-               *PROTE@3 STATX                                     |
-               *PAGLI@3 LDXTX                                     |
-               OD                                                 |
-               *LDASG SEGLE                                       |
-               IF A- +FIXPAGES < 0 THEN A:=0; K:="1"              |
-               ELSE K:="0" FI                                     |
-               A=:FIXPAGES                                        |
-               B=:X:=D                                            |
-               A:="1INSEGLINK"                                    |
-               *IOF; IRW SLEVB DP                                 |
-               SLEV; *MST PID; ION                                |
-               IF K THEN X:=B; GO ERRF FI                         |
-               IF X=NSEGA OR X=NSEGB GO RETSTUPR                  |
-               ELSE                                               |
-               B:=:X                                              |
-               FI                                                 |
-               GO RET                                             |
-               *)FILL                                             |
-               ERRNL: B:=X; D0; CALL 9ERRA(#16); GO RETXIT        |
-               ERRD: B:=X; D0; CALL 9ERRA(#17); GO RETXIT         |
-               ERRF: B:=X; D0; CALL 9ERRA(#18); GO RETXIT         |
-               ERRIL: D0; CALL 9ERRA(#15); GO RETXIT              |
-               ERRPF: B:=X; D0; CALL 9ERRA(#96); GO RETXIT        |
-               RBUS                                               |
-000571 135164  MOFIX: CALL GET1; D0; CALL 0LEGSEG                 | SUBR MOFIX
-                                                                  | DISP 20; INTEGER D20; PSID
-                                                                  | DISP 21; INTEGER D21; PSID
+000567 135164  SUBR MOFIX,MUNFIX                                  | SUBR MOFIX
+               DISP 0; INTEGER SGADR=D1; DOUBLE OLDSGNO=D2; INTEG | DISP 20; INTEGER D20; PSID
+               MOFIX: CALL GET1; D0; CALL 0LEGSEG                 | DISP 21; INTEGER D21; PSID
                                                                   | MOFIX:
                                                                   | *JPL I *+164
-000572 044420                                                     | A:=D20
-000573 135163                                                     | *JPL I *+163
-000574 014421  X=:SGADR:=:B                                       | X=:D21:=:B
-000575 144037                                                     | 
-000576 175065  IF A BIT 5DEMAND GO FAR ERRD                       | *BSKP ZRO 60 DA
-000577 125160                                                     | *JMP I *+160
-000600 175055  IF A BIT 5FIXC GO RETU                             | *BSKP ZRO 50 DA
-000601 124000                                                     | L1:
+000570 044420                                                     | A:=D20
+000571 135163                                                     | *JPL I *+163
+000572 014421  X=:SGADR:=:B                                       | X=:D21:=:B
+000573 144037                                                     | 
+000574 175065  IF A BIT 5DEMAND GO FAR ERRD                       | *BSKP ZRO 60 DA
+000575 125160                                                     | *JMP I *+160
+000576 175055  IF A BIT 5FIXC GO RETU                             | *BSKP ZRO 50 DA
+000577 124000                                                     | L1:
                                                                   | GO L1
-000602 000000  *LDASG SGSTA                                       | L2:
+000600 000000  *LDASG SGSTA                                       | L2:
                                                                   | *STZ L2
-000603 175015  IF A BIT 5FIX OR A BIT 5SPTFIXED GO RETU           | IF A BIT 1 GO L3
-000604 124002                                                     | 
-000605 175035                                                     | *BSKP ZRO 30 DA
-000606 124000                                                     | L3:
+000601 175015  IF A BIT 5FIX OR A BIT 5SPTFIXED GO RETU           | IF A BIT 1 GO L3
+000602 124002                                                     | 
+000603 175035                                                     | *BSKP ZRO 30 DA
+000604 124000                                                     | L3:
                                                                   | GO L3
-000607 000000  *LDASG SEGLE                                       | L4:
+000605 000000  *LDASG SEGLE                                       | L4:
                                                                   | *STZ L4
-000610 142005  IF A=0 GO FAR ERRNL                                | *SKP DA UEQ
-000611 125147                                                     | *JMP I *+147
-000612 146151  A=:D                                               | A=:D
-000613 061146  IF A+FIXPAGES>FIXMAX GO FAR ERRF                   | *ADD I *+146
-000614 050146                                                     | *LDT *+146
-000615 141056                                                     | *SKP SA DT GRE
-000616 125145                                                     | *JMP I *+145
-000617 005142  A=:FIXPAGES                                        | *STA I *+142
-000620 146115  A:=D+MINSWPAGES; CALL CHNSWPAGES; GO FAR ERRF      | A:=D
-000621 060143                                                     | *ADD *+143
-000622 135143                                                     | *JPL I *+143
-000623 125140                                                     | *JMP I *+140
-000624 146173  X=:B                                               | X=:B
-000625 055141  RTREF.DACTSEG=:OLDSGNO                             | *LDX I *+141
-000626 026014                                                     | *LDD 14,X
-000627 020422                                                     | *STD 22,B
-000630 044420  D0=:D:=0;AD=:X.DACTSEG                             | A:=D20=:D:=0
-000631 146151                                                     | 
-000632 146105                                                     | 
-000633 022014                                                     | *STD 14,X
-000634 044133  "STUPR"; *IRW MLEVB DP                             | *LDA *+133
-000635 153402                                                     | *IRW 2
-000636 170404  MLEV; *MST PID; MST PIE                            | A:=4
-000637 150306                                                     | *MST PID
-000640 150307                                                     | *MST PIE
-000641 170404  MLEV; *MCL PIE                                     | A:=4
-000642 150207                                                     | *MCL PIE
-000643 024422  OLDSGNO=:X.DACTSEG                                 | *LDD 22,B
-000644 022014                                                     | *STD 14,X
-000645 044123  "1XCSEGS"; *IOF; IRW SLEVB DP                      | *LDA *+123
-000646 150401                                                     | *IOF
-000647 153402                                                     | *IRW 2
+000606 142005  IF A=0 GO FAR ERRNL                                | *SKP DA UEQ
+000607 125147                                                     | *JMP I *+147
+000610 146151  A=:D                                               | A=:D
+000611 061146  IF A+FIXPAGES>FIXMAX GO FAR ERRF                   | *ADD I *+146
+000612 050146                                                     | *LDT *+146
+000613 141056                                                     | *SKP SA DT GRE
+000614 125145                                                     | *JMP I *+145
+000615 005142  A=:FIXPAGES                                        | *STA I *+142
+000616 146115  A:=D+MINSWPAGES; CALL CHNSWPAGES; GO FAR ERRF      | A:=D
+000617 060143                                                     | *ADD *+143
+000620 135143                                                     | *JPL I *+143
+000621 125140                                                     | *JMP I *+140
+000622 146173  X=:B                                               | X=:B
+000623 055141  RTREF.DACTSEG=:OLDSGNO                             | *LDX I *+141
+000624 026014                                                     | *LDD 14,X
+000625 020422                                                     | *STD 22,B
+000626 044420  D0=:D:=0;AD=:X.DACTSEG                             | A:=D20=:D:=0
+000627 146151                                                     | 
+000630 146105                                                     | 
+000631 022014                                                     | *STD 14,X
+000632 044133  "STUPR"; *IRW MLEVB DP                             | *LDA *+133
+000633 153402                                                     | *IRW 2
+000634 170404  MLEV; *MST PID; MST PIE                            | A:=4
+000635 150306                                                     | *MST PID
+000636 150307                                                     | *MST PIE
+000637 170404  MLEV; *MCL PIE                                     | A:=4
+000640 150207                                                     | *MCL PIE
+000641 024422  OLDSGNO=:X.DACTSEG                                 | *LDD 22,B
+000642 022014                                                     | *STD 14,X
+000643 044123  "1XCSEGS"; *IOF; IRW SLEVB DP                      | *LDA *+123
+               *"8FLMN % FOR FLOMEN FOX FIXING SEGMENT 3          | 
+               NTSPIT:SLEV; *MST PID; ION                         | 
+               X:=SGADR:=:B                                       | 
+               *LDASG SGSTA                                       | 
+               A BONE 5FIX; *STASG SGSTA                          | 
+               *LDASG SEGLI                                       | 
+               IF A=0 THEN CALL ERRFATAL FI                       | 
+               X=:D                                               | 
+               *LDXSG BPAGL                                       | 
+               T:=CORMBANK                                        | 
+               DO WHILE X><0                                      | 
+               *PROTE@3 LDATX                                     | 
+               A BONE 5FIX                                        | 
+               *PROTE@3 STATX                                     | 
+               *PAGLI@3 LDXTX                                     | 
+               OD                                                 | 
+               X:=B; B:=D                                         | 
+               A:="1OUTSEGLINK"                                   | 
+               *IOF; IRW SLEVB DP                                 | 
+               SLEV; *MST PID; ION                                | 
+               GO RETSTUPR                                        | 
+               RETU: B:=X; GO RET                                 | 
+               *)FILL                                             | 
+               MUNFIX: CALL GET1; IF D0=0 OR A>>SGMAX GO FAR ERRI | 
+               A*5SEGSIZE+SEGSTART                                | 
+               B=:X:=A; *LDASG FLAG                               | 
+               A=:T; *LDASG SGSTA                                 | 
+               IF A BIT 5SPTFIXED GO FAR ERRPF                    | 
+               IF A BIT 5FIX OR T BIT 5FIXC THEN                  | 
+               A BZERO 5FIX; *STASG SGSTA                         | 
+               A:=T BZERO 5FIXC; *STASG FLAG                      | 
+               IF B=NSEGA OR B=NSEGB THEN                         | 
+               "1XCSEGS"; *IOF; IRW SLEVB DP                      | 
+               SLEV; *MST PID; ION                                | 
+               FI                                                 | 
+               *LDASG SEGLI                                       | 
+               IF A><0 THEN CALL ERRFATAL FI                      | 
+               X:=:B                                              | 
+               DO A:=D0                                           | 
+               CALL UREMSG                                        | 
+               OD                                                 | 
+               GO L1; *)FILL                                      | 
+               L1: X:=:B=:D                                       | 
+               *LDXSG BPAGL                                       | 
+               T:=CORMBANK                                        | 
+               DO WHILE X><0                                      | 
+               *PROTE@3 LDATX                                     | 
+               A BZERO 5FIX                                       | 
+               *PROTE@3 STATX                                     | 
+               *PAGLI@3 LDXTX                                     | 
+               OD                                                 | 
+               *LDASG SEGLE                                       | 
+               IF A- +FIXPAGES < 0 THEN A:=0; K:="1"              | 
+               ELSE K:="0" FI                                     | 
+               A=:FIXPAGES                                        | 
+               B=:X:=D                                            | 
+               A:="1INSEGLINK"                                    | 
+               *IOF; IRW SLEVB DP                                 | 
+               SLEV; *MST PID; ION                                | 
+               IF K THEN X:=B; GO ERRF FI                         | 
+               IF X=NSEGA OR X=NSEGB GO RETSTUPR                  | 
+               ELSE                                               | 
+               B:=:X                                              | 
+               FI                                                 | 
+               GO RET                                             | 
+               *)FILL                                             | 
+               ERRNL: B:=X; D0; CALL 9ERRA(#16); GO RETXIT        | 
+               ERRD: B:=X; D0; CALL 9ERRA(#17); GO RETXIT         | 
+               ERRF: B:=X; D0; CALL 9ERRA(#18); GO RETXIT         | 
+               ERRIL: D0; CALL 9ERRA(#15); GO RETXIT              | 
+               ERRPF: B:=X; D0; CALL 9ERRA(#96); GO RETXIT        | 
+               RBUS                                               | 
+000644 150401                                                     | *IOF
+000645 153402                                                     | *IRW 2
                                                                   | RBUS
 === REENT  (source lines with no words: 38)
                SUBR REENT,IMREENT                                 |
@@ -679,787 +672,775 @@ address word    the real source (no comments, one blank)          | decompiled f
                UOK: X:=SAVX; A=:P                                 |
                RBUS                                               |
 === SGAND  (source lines with no words: 20)
-               SUBR SGAND,SGOR                                    |
-               SGAND: K:="0"; GO FELLS                            |
-               SGOR: K:="1"                                       |
-               FELLS: MLEV; *MCL PIE                              |
-               "1XCSEGS"; *IOF; IRW SLEVB DP                      |
-               SLEV; *MST PID; ION                                |
-               "1XCLSEG"; *IOF; IRW SLEVB DP                      |
-               SLEV; *MST PID                                     |
-               S3SEG; *ION                                        |
-               0=:S3SEG                                           |
-               "1XCLSEG"; *IOF; IRW SLEVB DP                      |
-               SLEV; *MST PID                                     |
-               FILSEGM; *ION                                      |
-               *"8RFAC                                            |
-               *"8N500                                            |
-               *"                                                 |
-               FI                                                 |
-               *"8RFAC                                            |
-               *"8N500                                            |
-               *"                                                 |
-000650 044121  "1XCLSEG"; *IOF; IRW SLEVB DP                      | "20"; *IOF; IRW SLEVB DP
-000651 150401                                                     | 
-000652 153402                                                     | 
-000653 170410  SLEV; *MST PID                                     | 10; *MST PID
-000654 150306                                                     | 
-000655 044115  FUSEGM; *ION                                       | =SHAINSTR
-000656 150402                                                     | *ION
-000657 044112  "1XCLSEG"; *IOF; IRW SLEVB DP                      | "20"; *IOF; IRW SLEVB DP
-000660 150401                                                     | 
-000661 153402                                                     | 
-000662 170410  SLEV; *MST PID                                     | 10; *MST PID
-000663 150306                                                     | 
-000664 044107  5NSEGM; *ION                                       | =SHAINSTR
-000665 150402                                                     | *ION
-000666 146131  B=:D:=T                                            | *COPY SB DD
-000667 146163                                                     | =T
-000670 000000  *LDASG SGSTA                                       | INTEGER L670
-000671 175220  IF K THEN A BONE 5WPM ELSE A BZERO 5WPM FI         | IF K THEN A BONE 17
-000672 124306                                                     | 
-000673 174375                                                     | 
-000674 124306                                                     | ELSE A BZERO 17 FI
-000675 174175                                                     | 
-000676 000000  *STASG SGSTA                                       | INTEGER L676,L677
-000677 000000  *LDXSG BPAGL                                       | 
-000700 146113  B:=D                                               | =D
-000701 051073  T:=CORMBANK                                        | =CORMBANK
-000702 133305  DO WHILE X><0                                      | L702: DO WHILE X >< 0
-000703 000000  *PROTE@3 LDATX                                     | INTEGER L703
-000704 175220  IF K THEN                                          | IF K THEN A BONE 17
-000705 124305                                                     | 
-000706 174375  A BONE 5WPM                                        | 
-000707 124310  ELSE                                               | ELSE
-000710 174175  A BZERO 5WPM                                       | A BZERO 17; *FLAG@3 STATX
-000711 000000  *PROTE@3 STATX                                     | 
-000712 000000  *PAGLI@3 LDXTX                                     | RBUS
-000713 124367  OD                                                 | 
-000714 051061  T:=SEGTBANK                                        | =5MBBANK; X:=XREG; *MICFU@3 LDATX
-000715 054061  X:=FILSEGM; *BPAGL@3 LDXTX                         | 
-000716 000000                                                     | 
-000717 044060  "1XSSEG"; *IOF; IRW SLEVB DP                       | =L777
-000720 150401                                                     | *IOF; IRW LV11B DB
-000721 153402                                                     | 
-000722 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-000723 150306                                                     | 
-000724 150402                                                     | 
-000725 054045  X:=FUSEGM; *BPAGL@3 LDXTX                          | ="WNDBF+WNDBF+174000"; *STDTX
-000726 000000                                                     | 
-000727 044050  "1XSSEG"; *IOF; IRW SLEVB DP                       | =L777
-000730 150401                                                     | *IOF; IRW LV11B DB
-000731 153402                                                     | 
-000732 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-000733 150306                                                     | 
-000734 150402                                                     | 
-000735 054036  X:=5NSEGM; *BPAGL@3 LDXTX                          | ="WNDBF+WNDBF+174000"; *STDTX
-000736 000000                                                     | 
-000737 044040  "1XSSEG"; *IOF; IRW SLEVB DP                       | =L777
-000740 150401                                                     | *IOF; IRW LV11B DB
-000741 153402                                                     | 
-000742 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-000743 150306                                                     | 
-000744 150402                                                     | 
-000745 044022  "STUPR"; *IOF; IRW MLEVB DP                        | =L767
-000746 150401                                                     | *IOF; IRW LV11B DB
-000747 153402                                                     | 
-000750 170404  MLEV; *MST PIE; MST PID; ION                       | 4; *MST PIE; MST PID
-000751 150307                                                     | 
-000752 150306                                                     | 
-000753 150402                                                     | *ION; EXIT
-000754 146142  EXIT                                               | 
-000756 000374  RBUS                                               | INTEGER L752,L764
-000757 000005                                                     | 
-000760 004440                                                     | A=:40
-000761 004326                                                     | A=:L707
-000762 000000                                                     | RBUS
-000763 032034                                                     | 
-000770 000006                                                     | INTEGER L776
-000771 000020                                                     | 
-000772 004527                                                     | 
-000773 004526                                                     | 
-000774 000007                                                     | INTEGER L1003,L1000
-000775 000003                                                     | 
-000776 004525                                                     | A=:125
-000777 000022                                                     | INTEGER L1021
+000646 044121  SUBR SGAND,SGOR                                    | "20"; *IOF; IRW LV12B DP
+               SGAND: K:="0"; GO FELLS                            | 
+               SGOR: K:="1"                                       | 
+               FELLS: MLEV; *MCL PIE                              | 
+               "1XCSEGS"; *IOF; IRW SLEVB DP                      | 
+               SLEV; *MST PID; ION                                | 
+               "1XCLSEG"; *IOF; IRW SLEVB DP                      | 
+               SLEV; *MST PID                                     | 
+               S3SEG; *ION                                        | 
+               0=:S3SEG                                           | 
+               "1XCLSEG"; *IOF; IRW SLEVB DP                      | 
+               SLEV; *MST PID                                     | 
+               FILSEGM; *ION                                      | 
+               *"8RFAC                                            | 
+               "1XCLSEG"; *IOF; IRW SLEVB DP                      | 
+000647 150401                                                     | 
+000650 153402                                                     | 
+000651 170410  SLEV; *MST PID                                     | 10; *MST PID
+000652 150306                                                     | 
+000653 044115  FUSEGM; *ION                                       | =SHAINSTR
+000654 150402                                                     | *ION
+000655 044112  *"8N500                                            | "20"; *IOF; IRW LV12B DP
+               "1XCLSEG"; *IOF; IRW SLEVB DP                      | 
+000656 150401                                                     | 
+000657 153402                                                     | 
+000660 170410  SLEV; *MST PID                                     | 10; *MST PID
+000661 150306                                                     | 
+000662 044107  5NSEGM; *ION                                       | =SHAINSTR
+000663 150402                                                     | *ION
+000664 146131  *"                                                 | *COPY SB DD
+               B=:D:=T                                            | 
+000665 146163                                                     | =T
+000666 000000  *LDASG SGSTA                                       | INTEGER L666
+000667 175220  IF K THEN A BONE 5WPM ELSE A BZERO 5WPM FI         | IF K THEN A BONE 17
+000670 124306                                                     | 
+000671 174375                                                     | 
+000672 124306                                                     | ELSE A BZERO 17 FI
+000673 174175                                                     | 
+000674 000000  *STASG SGSTA                                       | INTEGER L674,L675
+000675 000000  *LDXSG BPAGL                                       | 
+000676 146113  B:=D                                               | =D
+000677 051073  T:=CORMBANK                                        | =CORMBANK
+000700 133305  DO WHILE X><0                                      | L700: DO WHILE X >< 0
+000701 000000  *PROTE@3 LDATX                                     | INTEGER L701
+000702 175220  IF K THEN                                          | IF K THEN A BONE 17
+000703 124305                                                     | 
+000704 174375  A BONE 5WPM                                        | 
+000705 124310  ELSE                                               | ELSE
+000706 174175  A BZERO 5WPM                                       | A BZERO 17; *FLAG@3 STATX
+000707 000000  FI                                                 | 
+               *PROTE@3 STATX                                     | 
+000710 000000  *PAGLI@3 LDXTX                                     | RBUS
+000711 124367  OD                                                 | 
+000712 051061  T:=SEGTBANK                                        | =5MBBANK; X:=XREG; *MICFU@3 LDATX
+000713 054061  X:=FILSEGM; *BPAGL@3 LDXTX                         | 
+000714 000000                                                     | 
+000715 044060  "1XSSEG"; *IOF; IRW SLEVB DP                       | "STUPR"; *IOF; IRW MLEVB DP
+000716 150401                                                     | 
+000717 153402                                                     | 
+000720 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
+000721 150306                                                     | 
+000722 150402                                                     | 
+000723 054045  *"8RFAC                                            | ="WNDBF+WNDBF+174000"; *STDTX
+               X:=FUSEGM; *BPAGL@3 LDXTX                          | 
+000724 000000                                                     | 
+000725 044050  "1XSSEG"; *IOF; IRW SLEVB DP                       | "STUPR"; *IOF; IRW MLEVB DP
+000726 150401                                                     | 
+000727 153402                                                     | 
+000730 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
+000731 150306                                                     | 
+000732 150402                                                     | 
+000733 054036  *"8N500                                            | ="WNDBF+WNDBF+174000"; *STDTX
+               X:=5NSEGM; *BPAGL@3 LDXTX                          | 
+000734 000000                                                     | 
+000735 044040  "1XSSEG"; *IOF; IRW SLEVB DP                       | "STUPR"; *IOF; IRW MLEVB DP
+000736 150401                                                     | 
+000737 153402                                                     | 
+000740 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
+000741 150306                                                     | 
+000742 150402                                                     | 
+000743 044022  *"                                                 | "STUPR"; *IOF; IRW MLEVB DP
+               "STUPR"; *IOF; IRW MLEVB DP                        | 
+000744 150401                                                     | 
+000745 153402                                                     | 
+000746 170404  MLEV; *MST PIE; MST PID; ION                       | 4; *MST PIE; MST PID
+000747 150307                                                     | 
+000750 150306                                                     | 
+000751 150402                                                     | *ION; EXIT
+000752 146142  EXIT                                               | 
+000754 000372  RBUS                                               | INTEGER L746,L762
+000755 000005                                                     | 
+000756 004440                                                     | A=:40
+000757 004326                                                     | A=:L705
+000760 000000                                                     | RBUS
+000761 032034                                                     | 
+000766 000006                                                     | INTEGER L774
+000767 000020                                                     | 
+000770 004527                                                     | 
+000771 004526                                                     | 
+000772 000007                                                     | INTEGER L1001,L776
+000773 000003                                                     | 
+000774 004525                                                     | A=:125
+000775 000022                                                     | INTEGER L1017
 === ATRNS  (source lines with no words: 1)
-               SUBR ATRNSEG                                       |
-001000 000000  INTEGER CT,CA,CD,CX,CB; TRIPLE CTAD=CT             | SUBR ATRNS
-                                                                  | INTEGER L1=?,L2=?,L3=?,L4=?,L5=?
+000776 000000  SUBR ATRNSEG                                       | SUBR ATRNS
+               INTEGER CT,CA,CD,CX,CB; TRIPLE CTAD=CT             | INTEGER L1=?,L2=?,L3=?,L4=?,L5=?
                                                                   | INTEGER POINTER L6=?
                                                                   | INTEGER L1:=0
-001001 000000                                                     | INTEGER L2:=0
-001002 000000                                                     | INTEGER L3:=0
-001003 000000                                                     | INTEGER L4:=0
-001004 000000                                                     | INTEGER L5:=0
-001005 000000  INTEGER POINTER CLR                                | INTEGER POINTER L6:=0
-001006 030372  ATRNSEG: TAD=:CTAD; X=:CX:=L=:"CLR":=B=:CB         | ATRNS:
+000777 000000                                                     | INTEGER L2:=0
+001000 000000                                                     | INTEGER L3:=0
+001001 000000                                                     | INTEGER L4:=0
+001002 000000                                                     | INTEGER L5:=0
+001003 000000  INTEGER POINTER CLR                                | INTEGER POINTER L6:=0
+001004 030372  ATRNSEG: TAD=:CTAD; X=:CX:=L=:"CLR":=B=:CB         | ATRNS:
                                                                   | *STF L1
-001007 014374                                                     | X=:L4:=L=:"L6":=B=:L5
-001010 146147                                                     | 
-001011 014374                                                     | 
-001012 146137                                                     | 
-001013 014371                                                     | 
-001014 150401  LOOP: *IOF                                         | *IOF
-001015 044023  "XTRNSEG"; *IRW SLEVB DP                           | *LDA (24
-001016 153402                                                     | *IRW 2
-001017 044361  CT; *IRW SLEVB DB                                  | A:=L1
-001020 153403                                                     | *IRW 3
-001021 044362  CX; *IRW SLEVB DX                                  | A:=L4
-001022 153407                                                     | *IRW 7
-001023 044357  CD; *IRW SLEVB DA                                  | A:=L3
-001024 153405                                                     | *IRW 5
-001025 044354  CA; *IRW SLEVB DD                                  | A:=L2
-001026 153401                                                     | *IRW 1
-001027 170414  "SLEV+MLEV";*MST PID; MST PIE; ION                 | A:=14
-001030 150306                                                     | *MST PID
-001031 150307                                                     | *MST PIE
-001032 150402                                                     | *ION
-001033 034345  TAD:=CTAD; X:=CB=:B:=CX                            | *LDF L1
-001034 054350                                                     | X:=L5=:B:=L4
-001035 146173                                                     | 
-001036 054345                                                     | 
-001037 125346  GO CLR                                             | GO L6
-001040 000024  RBUS                                               | RBUS
+001005 014374                                                     | X=:L4:=L=:"L6":=B=:L5
+001006 146147                                                     | 
+001007 014374                                                     | 
+001010 146137                                                     | 
+001011 014371                                                     | 
+001012 150401  LOOP: *IOF                                         | *IOF
+001013 044023  "XTRNSEG"; *IRW SLEVB DP                           | *LDA (23
+001014 153402                                                     | *IRW 2
+001015 044361  CT; *IRW SLEVB DB                                  | A:=L1
+001016 153403                                                     | *IRW 3
+001017 044362  CX; *IRW SLEVB DX                                  | A:=L4
+001020 153407                                                     | *IRW 7
+001021 044357  CD; *IRW SLEVB DA                                  | A:=L3
+001022 153405                                                     | *IRW 5
+001023 044354  CA; *IRW SLEVB DD                                  | A:=L2
+001024 153401                                                     | *IRW 1
+001025 170414  "SLEV+MLEV";*MST PID; MST PIE; ION                 | A:=14
+001026 150306                                                     | *MST PID
+001027 150307                                                     | *MST PIE
+001030 150402                                                     | *ION
+001031 034345  TAD:=CTAD; X:=CB=:B:=CX                            | *LDF L1
+001032 054350                                                     | X:=L5=:B:=L4
+001033 146173                                                     | 
+001034 054345                                                     | 
+001035 125346  GO CLR                                             | GO L6
+001036 000023  RBUS                                               | RBUS
 === OVERL  (source lines with no words: 2)
-               SUBR OVERLAP                                       |
-               OVERLAP:                                           |
-001041 150401  *IOF                                               | SUBR OVERL
-                                                                  | OVERL:
-                                                                  | *IOF
-001042 153405  *IRW SLEVB DA                                      | *IRW 5
-001043 146165  A:=T; *IRW SLEVB DT                                | A:=T
-001044 153406                                                     | *IRW 6
-001045 044006  A:="XOVERLAP"                                      | *LDA (25
-001046 153402  *IRW SLEVB DP                                      | *IRW 2
-001047 170410  SLEV; *MST PID; ION                                | A:=10
-001050 150306                                                     | *MST PID
-001051 150402                                                     | *ION
-001052 146142  EXIT                                               | EXIT
-001053 000025  RBUS                                               | RBUS
+001037 150401  SUBR OVERLAP                                       | SUBR OVERL
+               OVERLAP:                                           | OVERL:
+               *IOF                                               | *IOF
+001040 153405  *IRW SLEVB DA                                      | *IRW 5
+001041 146165  A:=T; *IRW SLEVB DT                                | A:=T
+001042 153406                                                     | *IRW 6
+001043 044006  A:="XOVERLAP"                                      | *LDA (24
+001044 153402  *IRW SLEVB DP                                      | *IRW 2
+001045 170410  SLEV; *MST PID; ION                                | A:=10
+001046 150306                                                     | *MST PID
+001047 150402                                                     | *ION
+001050 146142  EXIT                                               | EXIT
+001051 000024  RBUS                                               | RBUS
 === SHRSO  (source lines with no words: 3)
-               SUBR SHRSOVERLAP                                   |
-               SHRSOVERLAP:                                       |
-               FI                                                 |
-001054 000000  INTEGER XREG,CSTRA,CLA; DOUBLE CSTLA=CSTRA         | SUBR SHRSO
-                                                                  | INTEGER L1=?,L2=?,L3=?
+001052 000000  SUBR SHRSOVERLAP                                   | SUBR SHRSO
+               INTEGER XREG,CSTRA,CLA; DOUBLE CSTLA=CSTRA         | INTEGER L1=?,L2=?,L3=?
                                                                   | INTEGER L1:=0
-001055 000000                                                     | INTEGER L2:=0
-001056 000000                                                     | INTEGER L3:=0
-001057 175065  IF A BIT 5DEMAND OR T=0 OR X=0 THEN EXIT FI        | SHRSO:
-                                                                  | IF A BIT 6 OR T=0 OR X=0 THEN
-001060 124005                                                     | 
-001061 142006                                                     | 
-001062 124003                                                     | 
-001063 140007                                                     | 
-001064 124002                                                     | 
-001065 146142                                                     | EXIT
-001066 014366  X=:XREG                                            | FI
+001053 000000                                                     | INTEGER L2:=0
+001054 000000                                                     | INTEGER L3:=0
+001055 175065  SHRSOVERLAP:                                       | SHRSO:
+               IF A BIT 5DEMAND OR T=0 OR X=0 THEN EXIT FI        | IF A BIT 6 OR T=0 OR X=0 THEN
+001056 124005                                                     | 
+001057 142006                                                     | 
+001060 124003                                                     | 
+001061 140007                                                     | 
+001062 124002                                                     | 
+001063 146142                                                     | EXIT
+001064 014366  X=:XREG                                            | FI
                                                                   | X=:L1
-001067 146165  A:=T*5SEGSIZE+SEGSTART=:X; T:=SEGTBANK; *LOGAD@3 L | A:=T*10
-001070 120026                                                     | 
-001071 061026                                                     | *ADD I (2
-001072 146157                                                     | X:=A
-001073 051025                                                     | *LDT I (3
-001074 000000                                                     | L6:
+001065 146165  A:=T*5SEGSIZE+SEGSTART=:X; T:=SEGTBANK; *LOGAD@3 L | A:=T*10
+001066 120026                                                     | 
+001067 061026                                                     | *ADD I (2
+001070 146157                                                     | X:=A
+001071 051025                                                     | *LDT I (3
+001072 000000                                                     | L6:
                                                                   | *STZ L6
-001075 020360  AD=:CSTLA                                          | *STD L2
-001076 054356  X:=XREG; *LOGAD@3 LDDTX                            | X:=L1
-001077 000000                                                     | L7:
+001073 020360  AD=:CSTLA                                          | *STD L2
+001074 054356  X:=XREG; *LOGAD@3 LDDTX                            | X:=L1
+001075 000000                                                     | L7:
                                                                   | *STZ L7
-001100 050355  IF A>CSTRA THEN                                    | T:=L2
-001101 143056                                                     | IF T<A THEN
-001102 124005                                                     | 
-001103 064353  IF A-CLA<T GO 45ERR                                | A-L3
-001104 141065                                                     | IF A<T GO L12
-001105 124006                                                     | 
-001106 124004  ELSE                                               | ELSE
-001107 146015  IF A+D>T GO 45ERR                                  | A+D
-001110 141056                                                     | IF T<A GO L12
-001111 124002                                                     | 
-001112 146142  EXIT                                               | FI
-                                                                  | EXIT
-001113 135006  45ERR: CALL 9ERRA(#45); GO RETXIT                  | L12:
+001076 050355  IF A>CSTRA THEN                                    | IF T:=L2<A THEN
+001077 143056                                                     | 
+001100 124005                                                     | 
+001101 064353  IF A-CLA<T GO 45ERR                                | A-L3
+001102 141065                                                     | IF A<T GO L12
+001103 124006                                                     | 
+001104 124004  ELSE                                               | ELSE
+001105 146015  IF A+D>T GO 45ERR                                  | A+D
+001106 141056                                                     | IF T<A GO L12
+001107 124002                                                     | 
+001110 146142  FI                                                 | FI
+               EXIT                                               | EXIT
+001111 135006  45ERR: CALL 9ERRA(#45); GO RETXIT                  | L12:
                                                                   | *JPL I *+6
-001114 032065                                                     | *STF 65,X
-001115 125005                                                     | *JMP I *+5
-001116 000010  RBUS                                               | RBUS
-001117 000002                                                     | 
-001120 000003                                                     | 
+001112 032065                                                     | *STF 65,X
+001113 125005                                                     | *JMP I *+5
+001114 000010  RBUS                                               | RBUS
+001115 000002                                                     | 
+001116 000003                                                     | 
 === SSSWP  (source lines with no words: 1)
-               SUBR SSSWP                                         |
-001123 000000  INTEGER XREGG                                      | SUBR SSSWP
-                                                                  | *0
-001124 150401  SSSWP: *IOF                                        | SSSWP:
+001121 000000  SUBR SSSWP                                         | SUBR SSSWP
+               INTEGER XREGG                                      | *0
+001122 150401  SSSWP: *IOF                                        | SSSWP:
                                                                   | *IOF
-001125 044006  "XRTEX"; *IRW MLEVB DP                             | A:=34401
-001126 153402                                                     | *IRW 2
-001127 170404  MLEV; *MST PID; ION                                | A:=4
-001130 150306                                                     | *MST PID
-001131 150402                                                     | *ION
-001132 125002  GO SSSWP                                           | *JMP I (SSSWP
-001133 034401  RBUS                                               | RBUS
-001134 001124                                                     | 
+001123 044006  "XRTEX"; *IRW MLEVB DP                             | A:=34401
+001124 153402                                                     | *IRW 2
+001125 170404  MLEV; *MST PID; ION                                | A:=4
+001126 150306                                                     | *MST PID
+001127 150402                                                     | *ION
+001130 125002  GO SSSWP                                           | *JMP I (SSSWP
+001131 034401  RBUS                                               | RBUS
+001132 001122                                                     | 
 === SPLRE  (source lines with no words: 21)
-               SUBR SPLRE                                         |
-               DISP 26                                            |
-               INTEGER CBSGNO,CPOTADDR,CCFP,CCLP,CORSEGM,CCBMX,CC |
-               INTEGER NEXTX=CCPOTADDR,CBPIDX=CPOTADDR            |
-               INTEGER CFP1=D1,CLP1=D2,CFP2=D3,CLP2=D4            |
-               DOUBLE DDDS1=CFP1,DDDS2=CFP2,DDDD0=D0,DDDD2=D2,DDD |
-               PSID                                               |
-               DISP 0; TRIPLE 3BM0,3BM3; DOUBLE 2BM6; PSID        |
-               GTVALUES:                                          |
-               INTEGER POINTER LREG=?                             |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-               DOUBLE ALLONES=?                                   |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-               ENDIF:                                             |
-001135 020430  AD=:CCLMS                                          | L1135: AD=:30
-001136 146116  T:=D-A; AD SHZ -4; A+CREBMAP=:CCBMX                | D=:T
-001137 146656                                                     | *RSUB SA DT
-001140 156774                                                     | AD SHZ -4
-001141 060435                                                     | *ADD 35,B
-001142 004433                                                     | A=:33
-001143 156607  AD SHZ 7; A/\170=:D                                | AD SHZ 7
-001144 070130                                                     | A/\1700=:D
-001145 146151                                                     | 
-001146 044430  CCFP+CPOTADDR=:CCPOTADDR                           | 30
-001147 060427                                                     | *ADD 27,B
-001150 004434                                                     | A=:34
-001151 146142  EXIT                                               | EXIT
-001152 175376  INTEGER ENDINSTR(0); *BSKP ONE 170 DT              | *BSKP ONE 170 DT
-001153 175206  INTEGER CINSTR(0); *BSKP ONE 00 DT                 | *BSKP ONE 0 DT
-001154 146146  STPOTTABLE: T:=L=:"LREG"; CALL GTVALUES            | =L=:"L1231"
-001155 010054                                                     | 
-001156 134357                                                     | CALL L1135
-001157 146164  T=:L; A:=CINSTR; D\/A                              | *COPY ST DL
-001160 044373                                                     | =L1153
-001161 145451                                                     | *RORA SA DD
-001162 143440  DO WHILE L>>0                                      | L1162: *SKP SL MLST
-001163 124043                                                     | ELSE
-001164 054433  X:=CCBMX;T:=0;*LDATX                               | =33
-001165 146106                                                     | =0; *LDATX 10
-001166 000000                                                     | 
-001167 146156  A=:T                                               | A=:T
-001170 142006  IF T><0 THEN                                       | IF T><0 THEN
-001171 124020                                                     | 
-001172 140610  *EXR SD                                            | *EXR SD
-001173 124005  GO NOTSET                                          | ELSE
-001174 044432  A:=CORSEG                                          | 32
-001175 050100  T:=SREBBANK                                        | ="CERNCODE"
-001176 054434  X:=CCPOTADDR                                       | =34; *STDTX 00
-001177 000000  *STATX                                             | 
-001200 040434  NOTSET: MIN CCPOTADDR; 0/\0                        | L1200: MIN 34; 0/\0
-001201 144400                                                     | 
-001202 146204  L-1                                                | *RADD CM1 DL
-001203 171010  T:=10                                              | =10
-001204 146061  IF D+T>>ENDINSTR GO INELSE                         | *RADD ST DD
-001205 050345                                                     | ="CERNCODE"
-001206 141416                                                     | *SKP SD DT MGRE
-001207 124013                                                     | FI; FI
-001210 124015  ELSE                                               | 
-001211 146115  A:=D SHZ -3/\17; T:=20-A                           | L1211: =D SHZ -3
-001212 156575                                                     | 
-001213 070063                                                     | A/\177
-001214 171020                                                     | =20
-001215 146656                                                     | *RSUB SA DT
-001216 146664  L-T                                                | *RSUB ST DL
-001217 044434  CCPOTADDR+T=:CCPOTADDR                             | 34
-001220 146065                                                     | *RADD ST DA
-001221 004434                                                     | A=:34
-001222 044331  INELSE: CINSTR=:D; MIN CCBMX                       | L1222: L1153=:D
-001223 146151                                                     | 
-001224 040433                                                     | MIN 33; GO L1162; GO SCTIO
-001225 124335  OD                                                 | 
-001226 125003  GO LREG                                            | 
-001227 174005  INTEGER CBSET(0); *BSET ZRO 00 DA                  | A BZERO 0
-001230 174175  INTEGER LBSET(0); *BSET ZRO 170 DA                 | A BZERO 17; *FLAG@3 STATX
-001231 000000  INTEGER POINTER LREG                               | 
-001232 146146  MBCLBITS:T:=L=:"LREG"; CALL GTVALUES               | =L=:"L1231"
-001233 010376                                                     | 
-001234 134301                                                     | CALL L1135
-001235 146164  T=:L; A:=CBSET; D\/A                               | *COPY ST DL
-001236 044371                                                     | =L1227
-001237 145451                                                     | *RORA SA DD
-001240 142004  DO WHILE L><0                                      | L1240: *SKP DL UEQ
-001241 124032                                                     | ELSE
-001242 054434  X:=CCPOTADDR; T:=SREBBANK; *LDATX                  | =34
-001243 050032                                                     | ="CERNCODE"
-001244 000000                                                     | INTEGER L1244
-001245 064420  IF A-D0><0 THEN                                    | *SUB 20,B
-001246 131010                                                     | IF A><0 THEN
-001247 044426  A:=CBSGNO                                          | "26"; *IRW LV12B DP
-001250 000000  *STATX                                             | 
-001251 054433  X:=CCBMX; T:=0                                     | =33
-001252 146106                                                     | =0; *LDATX 10
-001253 000000  *LDATX; EXR SD; STATX                              | 
-001254 140610                                                     | *EXR SD
-001255 000000                                                     | INTEGER L1255
-001256 171010  T:=10                                              | L1256: =10
-001257 146061  IF D+T>>LBSET THEN                                 | *RADD ST DD
-001260 050350                                                     | ="CERNCODE"
-001261 143416                                                     | *SKP SD DT MLST
-001262 124005                                                     | ELSE
-001263 044344  CBSET=:D; MIN CCBMX; 0/\0                          | L1227=:D
-001264 146151                                                     | 
-001265 040433                                                     | MIN 33; 0/\0
+001133 020430  SUBR SPLRE                                         | L1133: AD=:30
+               DISP 26                                            | 
+               INTEGER CBSGNO,CPOTADDR,CCFP,CCLP,CORSEGM,CCBMX,CC | 
+               INTEGER NEXTX=CCPOTADDR,CBPIDX=CPOTADDR            | 
+               INTEGER CFP1=D1,CLP1=D2,CFP2=D3,CLP2=D4            | 
+               DOUBLE DDDS1=CFP1,DDDS2=CFP2,DDDD0=D0,DDDD2=D2,DDD | 
+               PSID                                               | 
+               DISP 0; TRIPLE 3BM0,3BM3; DOUBLE 2BM6; PSID        | 
+               GTVALUES:                                          | 
+               AD=:CCLMS                                          | 
+001134 146116  T:=D-A; AD SHZ -4; A+CREBMAP=:CCBMX                | D=:T
+001135 146656                                                     | *RSUB SA DT
+001136 156774                                                     | AD SHZ -4
+001137 060435                                                     | *ADD 35,B
+001140 004433                                                     | A=:33
+001141 156607  AD SHZ 7; A/\170=:D                                | AD SHZ 7
+001142 070130                                                     | A/\1700=:D
+001143 146151                                                     | 
+001144 044430  CCFP+CPOTADDR=:CCPOTADDR                           | 30
+001145 060427                                                     | *ADD 27,B
+001146 004434                                                     | A=:34
+001147 146142  EXIT                                               | EXIT
+001150 175376  INTEGER POINTER LREG=?                             | *BSKP ONE 170 DT
+               INTEGER ENDINSTR(0); *BSKP ONE 170 DT              | 
+001151 175206  INTEGER CINSTR(0); *BSKP ONE 00 DT                 | *BSKP ONE 0 DT
+001152 146146  STPOTTABLE: T:=L=:"LREG"; CALL GTVALUES            | =L=:"L1227"
+001153 010054                                                     | 
+001154 134357                                                     | CALL L1133
+001155 146164  T=:L; A:=CINSTR; D\/A                              | *COPY ST DL
+001156 044373                                                     | =L1151
+001157 145451                                                     | *RORA SA DD
+001160 143440  DO WHILE L>>0                                      | L1160: *SKP SL MLST
+001161 124043                                                     | ELSE
+001162 054433  X:=CCBMX;T:=0;*LDATX                               | =33
+001163 146106                                                     | =0; *LDATX 10
+001164 000000                                                     | 
+001165 146156  A=:T                                               | A=:T
+001166 142006  IF T><0 THEN                                       | IF T><0 THEN
+001167 124020                                                     | 
+001170 140610  *EXR SD                                            | *EXR SD
+001171 124005  GO NOTSET                                          | ELSE
+001172 044432  A:=CORSEG                                          | 32
+001173 050100  T:=SREBBANK                                        | ="CERNCODE"
+001174 054434  X:=CCPOTADDR                                       | =34; *STDTX 00
+001175 000000  *STATX                                             | 
+001176 040434  NOTSET: MIN CCPOTADDR; 0/\0                        | L1176: MIN 34; 0/\0
+001177 144400                                                     | 
+001200 146204  L-1                                                | *RADD CM1 DL
+001201 171010  T:=10                                              | =10
+001202 146061  IF D+T>>ENDINSTR GO INELSE                         | *RADD ST DD
+001203 050345                                                     | ="CERNCODE"
+001204 141416                                                     | *SKP SD DT MGRE
+001205 124013                                                     | FI; FI
+001206 124015  ELSE                                               | 
+001207 146115  A:=D SHZ -3/\17; T:=20-A                           | L1207: =D SHZ -3
+001210 156575                                                     | 
+001211 070063                                                     | A/\177
+001212 171020                                                     | =20
+001213 146656                                                     | *RSUB SA DT
+001214 146664  L-T                                                | *RSUB ST DL
+001215 044434  CCPOTADDR+T=:CCPOTADDR                             | 34
+001216 146065                                                     | *RADD ST DA
+001217 004434                                                     | A=:34
+001220 044331  INELSE: CINSTR=:D; MIN CCBMX                       | L1220: L1151=:D
+001221 146151                                                     | 
+001222 040433                                                     | MIN 33; GO L1160; GO SCTIO
+001223 124335  FI                                                 | 
+               OD                                                 | 
+001224 125003  GO LREG                                            | 
+001225 174005  INTEGER CBSET(0); *BSET ZRO 00 DA                  | A BZERO 0
+001226 174175  INTEGER LBSET(0); *BSET ZRO 170 DA                 | A BZERO 17; *FLAG@3 STATX
+001227 000000  INTEGER POINTER LREG                               | 
+001230 146146  MBCLBITS:T:=L=:"LREG"; CALL GTVALUES               | =L=:"L1227"
+001231 010376                                                     | 
+001232 134301                                                     | CALL L1133
+001233 146164  T=:L; A:=CBSET; D\/A                               | *COPY ST DL
+001234 044371                                                     | =L1225
+001235 145451                                                     | *RORA SA DD
+001236 142004  DO WHILE L><0                                      | L1236: *SKP DL UEQ
+001237 124032                                                     | ELSE
+001240 054434  X:=CCPOTADDR; T:=SREBBANK; *LDATX                  | =34
+001241 050032                                                     | ="CERNCODE"
+001242 000000                                                     | INTEGER L1242
+001243 064420  IF A-D0><0 THEN                                    | *SUB 20,B
+001244 131010                                                     | IF A><0 THEN
+001245 044426  A:=CBSGNO                                          | 26
+001246 000000  *STATX                                             | INTEGER L1246
+001247 054433  X:=CCBMX; T:=0                                     | =33
+001250 146106                                                     | =0; *LDATX 10
+001251 000000  *LDATX; EXR SD; STATX                              | 
+001252 140610                                                     | *EXR SD
+001253 000000                                                     | INTEGER L1253
+001254 171010  FI                                                 | L1254: =10
+               T:=10                                              | 
+001255 146061  IF D+T>>LBSET THEN                                 | *RADD ST DD
+001256 050350                                                     | ="CERNCODE"
+001257 143416                                                     | *SKP SD DT MLST
+001260 124005                                                     | ELSE
+001261 044344  CBSET=:D; MIN CCBMX; 0/\0                          | L1225=:D
+001262 146151                                                     | 
+001263 040433                                                     | MIN 33; 0/\0
+001264 144400                                                     | 
+001265 040434  FI                                                 | L1265: MIN 34; 0/\0
+               MIN CCPOTADDR; 0/\0                                | 
 001266 144400                                                     | 
-001267 040434  MIN CCPOTADDR; 0/\0                                | L1267: MIN 34; 0/\0
-001270 144400                                                     | 
-001271 146204  L-1                                                | *RADD CM1 DL
-001272 124346  OD                                                 | OD; GO MONEN
-001273 125336  GO LREG                                            | 
-001274 000170  *)FILL                                             | INTEGER L1464
-001275 004263                                                     | DO WHILE XINDX><CNDX
-001276 000017                                                     | 
-001277 146051  CCHLIMS: D+A; IF C OR A>>200 OR D>>T GO CR15ERRD   | L1277: D+A
-001300 175060                                                     | IF K GO L1306
-001301 124005                                                     | 
-001302 050025                                                     | =3777
-001303 141456                                                     | *SKP SA DT MGRE
-001304 124002                                                     | ELSE
-001305 141416                                                     | *SKP SD DT MGRE
-001306 124002                                                     | L1306: OD; EXIT
-001307 146142  EXIT                                               | 
-001310 044420  CR15ERRD: D0; GO R15ERRD                           | L1310: 20
-001311 125017                                                     | GO 433
-001312 000000  INTEGER SVDFLAG                                    | INTEGER L1312
-001313 044377  ESPLRE: IF SVDFLAG NBIT 5IESC THEN                 | IF L1312 NBIT 15 THEN
-001314 175155                                                     | 
-001315 124011                                                     | 
-001316 135013  CALL GETDATAFIELD; *IOF                            | CALL MTSW3; *IOF
-001317 150401                                                     | 
-001320 050012  T:="DFLAG"; CALL XGTDFADDR                         | ="MTFLAG"; CALL XGTDFADDR
-001321 135012                                                     | 
-001322 174155  A BZERO 5IESC                                      | A BZERO 15
-001323 050007  T:="DFLAG"; CALL XSTDFADDR                         | ="CERNCODE"
-001324 135010                                                     | CALL PT5RST; *ION
-001325 150402  *ION                                               | 
-001326 125007  GO RETSTUPR                                        | L1326: GO LREG
-001327 000200  *)FILL                                             | 
-001330 000433                                                     | 
-001331 177766                                                     | *BORA 160 DT
-001336 135103  SPLRE: CALL GET6                                   | CALL XPUT
-001337 054103  "BFIELD".BPIUSINDX=:CBPIDX                         | ="144200"
-001340 046157                                                     | X.157=:27
-001341 004427                                                     | 
-001342 056032  X.TTIFIELD.DFLAG=:SVDFLAG BONE 5IESC =:X.DFLAG     | =X.32
-001343 046366                                                     | =X.177766=:L1312
-001344 004346                                                     | 
-001345 174355                                                     | A BONE 15=:X.177766
-001346 006366                                                     | 
-001347 044074  "1XCSEGS"; *IOF; IRW SLEVB DP                      | "6"; *IOF; IRW SLEVB DP
-001350 150401                                                     | 
-001351 153402                                                     | 
-001352 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-001353 150306                                                     | 
-001354 150402                                                     | 
-001355 055067  RTREF.SEGM2+1=:CBSGNO                              | =0.12+1
-001356 046012                                                     | 
-001357 172401                                                     | 
-001360 004426                                                     | A=:26
-001361 120064  IF A*5SEGSIZE+SEGSTART><NSEGB GO RETSTUPR          | A*10+2
-001362 061064                                                     | 
-001363 051064                                                     | =12
-001364 140065                                                     | *SKP ST DA EQL
-001365 125063                                                     | GO LREG
-001366 044427  CBPIDX*POTESIZE+SREBADDR=:CPOTADDR                 | 27
-001367 120062                                                     | A*204+"SREBA"
-001370 060062                                                     | 
-001371 004427                                                     | A=:27
-001372 055052  RTREF.RSEGM=:CORSEGM                               | =0
-001373 046021                                                     | X.21=:32
-001374 004432                                                     | 
-001375 046025  X.RTDLGADDR+5BITMAP=:CREBMAP                       | X.25
-001376 172410                                                     | *AAA 10
-001377 004435                                                     | A=:35
-001400 044420  IF D0=0 AND CORSEGM=0 THEN                         | IF 20=0 THEN
-001401 131406                                                     | 
-001402 044432                                                     | IF 32=0 THEN
-001403 131404                                                     | 
-001404 055043  X:=NSEGB; CBSGNO; CALL WSEGX                       | =12
-001405 044426                                                     | 26
-001406 135045                                                     | CALL 375
-001407 044420  IF D0><0 THEN                                      | L1407: IF 20><0 THEN CALL RTACT FI
-001410 131022                                                     | 
-001411 135043  CALL LEGSEG; IF A NBIT 5SREEP GO CR15ERRD          | 
-001412 175245                                                     | IF A BIT 4 THEN
-001413 124275                                                     | 
-001414 051041  T:=SEGTBANK; *SGSTA@3 LDATX                        | =3; *LINK@3 LDDTX
-001415 000000                                                     | 
-001416 156567  IF A SHZ -11/\3><0 GO CR15ERRD                     | *SHA ZIN SHR 11
-001417 070037                                                     | IF A/\ 17><0 GO L1310
-001420 131670                                                     | 
-001421 000000  *LOGAD@3 LDATX                                     | INTEGER L1421
-001422 156572  IF A SHZ -6/\17<1 OR A>2 GO CR15ERRD               | *SHA ZIN SHR 6
-001423 070034                                                     | A/\177
-001424 171001                                                     | IF A >= 1 THEN
-001425 141065                                                     | 
-001426 124003                                                     | 
-001427 171002                                                     | =2
-001430 141056                                                     | *SKP SA DT GRE
-001431 124257                                                     | L1431: ELSE
-001432 024421  AD:=DDDS1; CALL CCHLIMS; AD=:DDDS1                 | L1432: =21
-001433 134244                                                     | CALL L1277
-001434 020421                                                     | AD=:21
-001435 024423  AD:=DDDS2; CALL CCHLIMS; AD=:DDDS2                 | =23
-001436 134241                                                     | CALL L1277
-001437 020423                                                     | AD=:23
-001440 124020  GO OVFI; *)FILL                                    | ELSE
-001442 144200                                                     | 
-001443 000006                                                     | 
-001444 000000                                                     | 
-001445 000010                                                     | 
-001446 000002                                                     | 
-001447 000012                                                     | 
-001451 000204                                                     | 
-001452 004264                                                     | 
-001453 000375                                                     | 
-001454 000003                                                     | 
-001455 000003                                                     | 
-001456 000017                                                     | 
-001460 044425  OVFI: IF D5><0 THEN                                | L1460: IF 25><0 THEN
-001461 131016                                                     | 
-001462 054427  X:=CPOTADDR; A:=X+200=:L                           | =27
-001463 146175                                                     | =X+2000
-001464 060045                                                     | 
-001465 146154                                                     | A=:L
-001466 044426  CBSGNO=:D; T:=SREBBANK                             | 26
-001467 146151                                                     | A=:D
-001470 050042                                                     | ="CERNCODE"
-001471 142047  DO WHILE X><L                                      | L1471: *SKP SL DX UEQ
-001472 124004                                                     | ELSE
-001473 000000  *STDTX; AAX 2                                      | *STATX; AAX -SUSPC
-001474 173402                                                     | 
-001475 124374  OD;                                                | FI; FI
-001476 124015  ELSE                                               | 
-001477 044432  IF CORSEGM><0 THEN                                 | L1477: IF 32><0 THEN
-001500 131013                                                     | 
-001501 054427  X:=CPOTADDR; T:=SREBBANK; *AAX 177; LDDTX 10       | =27
-001502 050030                                                     | ="CERNCODE"
-001503 173577                                                     | *AAX 177; LDATX
-001504 000010                                                     | 
-001505 135026  CALL FAR STPOTTABLE                                | CALL MBFDISC; X:=27
-001506 054427  X:=CPOTADDR; T:=SREBBANK; *AAX 177; LDDTX 30       | 
-001507 050023                                                     | ="CERNCODE"
-001510 173577                                                     | *AAX 177; LDATX
-001511 000030                                                     | 
-001512 135021  CALL FAR STPOTTABLE                                | CALL MBFDISC; X:=35
-001513 054435  X:=CREBMAP;AD:=ALLONES;T:=0                        | 
-001514 024021                                                     | =L1535
-001515 146106                                                     | =0
-001516 000000  *STDTX; STDTX 20; STDTX 40; STDTX 60               | INTEGER POINTER LREG
-001517 000020                                                     | 
-001520 000040                                                     | 
-001521 000060                                                     | 
-001522 044420  IF D0><0 THEN                                      | IF 20><0 THEN
-001523 131005                                                     | 
-001524 024421  AD:=DDDS1; CALL FAR MBCLBITS                       | 21; CALL CMP2
-001525 135007                                                     | 
-001526 024423  AD:=DDDS2; CALL FAR MBCLBITS                       | =23; CALL DCNVA; GO L1541
-001527 135005                                                     | 
-001530 124011  FI; GO L1; *)FILL                                  | 
-001531 000200                                                     | RBUS
-001532 004263                                                     | 
-001533 001154                                                     | 0=:S13INDEX=:MLVINDEX
-001534 001232                                                     | 
-001535 177777  DOUBLE ALLONES(0); DATA(-1,-1)                     | * *-1/1@8SERR+^; *-1/177777-^
-001536 177777                                                     | 
-001537 000000  INTEGER POINTER PPBPAG1:=BPAG1                     | INTEGER L1537
-001540 175006  INTEGER CBSKP(0); *BSKP ZRO 00 DT                  | INTEGER CINSTR(0); *BSKP ZRO DT
-001541 024421  L1: AD:=DDDS1; T:=SREBBANK; X:=CPOTADDR; *AAX 177; | L1541: =21
-001542 050050                                                     | =3777
-001543 054427                                                     | =27
-001544 173577                                                     | *AAX 177; LDATX
-001545 000010                                                     | 
-001546 171100  T:=100; A+T; D+T; AD=:DDDS1                        | =100
-001547 146065                                                     | *RADD ST DA
-001550 146061                                                     | *RADD ST DD
-001551 020421                                                     | AD=:21
-001552 024423  AD:=DDDS2; T:=SREBBANK; *STDTX 30                  | =23
-001553 050037                                                     | =3777
-001554 000030                                                     | INTEGER L1604
-001555 171100  T:=100; A+T; D+T; AD=:DDDS2                        | =100
-001556 146065                                                     | *RADD ST DA
-001557 146061                                                     | *RADD ST DD
-001560 020423                                                     | AD=:23
-001561 044420  IF D0=0 GO FAR ENDIF                               | 20
-001562 142005                                                     | IF A=0 GO 12
-001563 125030                                                     | 
-001564 146134  B=:L                                               | *COPY SB DL
-001565 055027  X:=NSEGB                                           | =3
-001566 051027  T:=SEGTBANK; *BPAGL@3 LDXTX                        | =5MBBANK; *LINK@3 LDDTX
-001567 000000                                                     | 
-001570 133054  DO WHILE X><0                                      | L1570: DO WHILE X >< 0
-001571 000000  *LDACM PAGLI                                       | INTEGER L1571
-001572 004434  A=:NEXTX; X=:CURRX                                 | FI; A=:34; X=:36
-001573 014436                                                     | 
-001574 000000  *LDACM LOGPA                                       | INTEGER L1574
-001575 050421  IF A>=CFP1 AND A<CLP1 GO COVERLAP                  | =21
-001576 141065                                                     | *SKP ST DA GRE
-001577 124004                                                     | ELSE
-001600 050422                                                     | =22
-001601 141065                                                     | *SKP ST DA GRE
-001602 124014                                                     | ELSE
-001603 050423  IF A<CFP2 OR A>=CLP2 GO NOVERLAP                   | L1603: =23
-001604 141065                                                     | *SKP ST DA GRE
-001605 124003                                                     | ELSE
-001606 050424                                                     | =24
-001607 143065                                                     | *SKP ST DA LST
-001610 124032                                                     | L1610: FI; FI
-001611 124005  GO COVERLAP; *)FILL                                | 
-001612 004263                                                     | 
-001613 000012                                                     | 
-001614 000003                                                     | 
-001616 172700  COVERLAP: A-100; AD SHZ -4; A+CREBMAP=:X           | L1616: *AAA -100
-001617 156774                                                     | AD SHZ -4
-001620 060435                                                     | *ADD 35,B
-001621 146157                                                     | =A
-001622 154607  AD SH 7; A/\170+CBSKP;                             | AD SH 7
-001623 070027                                                     | *AND (170
-001624 060314                                                     | *ADD *-64
-001625 146106  T:=0; *LDXTX; COPY SX DT ;EXR SA                   | =0; *LDATX 10
-001626 000000                                                     | 
-001627 146176                                                     | =X
-001630 140650                                                     | *EXR SA
-001631 124011  GO NOVERLAP                                        | ELSE
-001632 054436  X:=CURRX                                           | =36; *STDTX 00
-001633 000000  *2REMP                                             | 
-001634 044017  XSGRT=:B                                           | "XSGRT"=:B; 0=:L1636=:L1637=:L1640
-001635 146153                                                     | 
-001636 000000  *2INSP                                             | 
-001637 000000  *LDASG SGSTA                                       | 
-001640 000000  *STACM PROTE                                       | 
-001641 146143  B:=L                                               | L=:B
-001642 054434  NOVERLAP: X:=NEXTX                                 | L1642: =34
-001643 124325  OD                                                 | ELSE
-001644 051010  T:=SEGTBANK; X:=XSGRT                              | L1644: =3
-001645 054006                                                     | ="WNDBF+WNDBF+174000"; *STDTX
-001646 000000  *SEGLI@3 LDATX                                     | 
-001647 146151  A=:D; *BPAGL@3 LDATX                               | A=:D
-001650 000000                                                     | RBUS
-001651 124004  GO L2; *)FILL                                      | 
-001652 000170                                                     | 
-001653 004530                                                     | 
-001654 000003                                                     | 
-001655 131015  L2: IF A><0 AND D=0 THEN                           | L1655: IF A><0 THEN
-001656 140001                                                     | IF D=0 THEN
-001657 124013                                                     | 
-001660 044016  "1INSEGLINK"; *IOF; IRW SLEVB DP                   | "13"; *IOF; IRW SLEVB DP
-001661 150401                                                     | 
-001662 153402                                                     | 
-001663 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-001664 150306                                                     | 
-001665 150402                                                     | 
-001666 055011  X:=BSEGLINK; T:=SEGTBANK                           | =12DFOPP
-001667 051011                                                     | =3; *LINK@3 LDDTX
-001670 000000  *SEGLI@3 LDATX                                     | 
-001671 005006  A=:BSEGLINK                                        | *2BANK
-001672 044420  D0=:RTREF.RSEGM                                    | L1672: 20
-001673 055006                                                     | A=:0.21
-001674 006021                                                     | 
-001675 125005  GO FAR ESPLRE                                      | GO 1313
-001676 000013  RBUS                                               | 
-001677 000026                                                     | INTEGER L1725
-001700 000003                                                     | 
-001701 000000                                                     | 
-001702 001313                                                     | 
+001267 146204  L-1                                                | *RADD CM1 DL
+001270 124346  OD                                                 | OD; GO MONEN
+001271 125336  GO LREG                                            | 
+001272 000170  *)FILL                                             | INTEGER L1462
+001273 004263                                                     | DO WHILE XINDX><CNDX
+001274 000017                                                     | 
+001275 146051  DOUBLE ALLONES=?                                   | L1275: D+A
+               CCHLIMS: D+A; IF C OR A>>200 OR D>>T GO CR15ERRD   | 
+001276 175060                                                     | IF K GO L1304
+001277 124005                                                     | 
+001300 050025                                                     | =3777
+001301 141456                                                     | *SKP SA DT MGRE
+001302 124002                                                     | ELSE
+001303 141416                                                     | *SKP SD DT MGRE
+001304 124002                                                     | L1304: OD; EXIT
+001305 146142  EXIT                                               | 
+001306 044420  CR15ERRD: D0; GO R15ERRD                           | L1306: 20
+001307 125017                                                     | GO 431
+001310 000000  INTEGER SVDFLAG                                    | INTEGER L1310
+001311 044377  ESPLRE: IF SVDFLAG NBIT 5IESC THEN                 | IF L1310 NBIT 15 THEN
+001312 175155                                                     | 
+001313 124011                                                     | 
+001314 135013  CALL GETDATAFIELD; *IOF                            | CALL MTSW3; *IOF
+001315 150401                                                     | 
+001316 050012  T:="DFLAG"; CALL XGTDFADDR                         | ="MTFLAG"; CALL XGTDFADDR
+001317 135012                                                     | 
+001320 174155  A BZERO 5IESC                                      | A BZERO 15
+001321 050007  T:="DFLAG"; CALL XSTDFADDR                         | ="CERNCODE"
+001322 135010                                                     | CALL PT5RST; *ION
+001323 150402  *ION                                               | 
+001324 125007  FI                                                 | L1324: GO LREG
+               GO RETSTUPR                                        | 
+001325 000200  *)FILL                                             | 
+001326 000431                                                     | 
+001327 177766                                                     | *BORA 160 DT
+001334 135103  SPLRE: CALL GET6                                   | CALL XPUT
+001335 054103  "BFIELD".BPIUSINDX=:CBPIDX                         | ="144200"
+001336 046157                                                     | X.157=:27
+001337 004427                                                     | 
+001340 056032  X.TTIFIELD.DFLAG=:SVDFLAG BONE 5IESC =:X.DFLAG     | =X.32
+001341 046366                                                     | =X.177766=:L1310
+001342 004346                                                     | 
+001343 174355                                                     | A BONE 15=:X.177766
+001344 006366                                                     | 
+001345 044074  "1XCSEGS"; *IOF; IRW SLEVB DP                      | "6"; *IOF; IRW LV12B DP
+001346 150401                                                     | 
+001347 153402                                                     | 
+001350 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
+001351 150306                                                     | 
+001352 150402                                                     | 
+001353 055067  RTREF.SEGM2+1=:CBSGNO                              | =0.12+1
+001354 046012                                                     | 
+001355 172401                                                     | 
+001356 004426                                                     | A=:26
+001357 120064  IF A*5SEGSIZE+SEGSTART><NSEGB GO RETSTUPR          | A*10+2
+001360 061064                                                     | 
+001361 051064                                                     | =12
+001362 140065                                                     | *SKP ST DA EQL
+001363 125063                                                     | GO LREG
+001364 044427  CBPIDX*POTESIZE+SREBADDR=:CPOTADDR                 | 27
+001365 120062                                                     | A*204+"SREBA"
+001366 060062                                                     | 
+001367 004427                                                     | A=:27
+001370 055052  RTREF.RSEGM=:CORSEGM                               | =0
+001371 046021                                                     | X.21=:32
+001372 004432                                                     | 
+001373 046025  X.RTDLGADDR+5BITMAP=:CREBMAP                       | X.25
+001374 172410                                                     | *AAA 10
+001375 004435                                                     | A=:35
+001376 044420  IF D0=0 AND CORSEGM=0 THEN                         | IF 20=0 THEN
+001377 131406                                                     | 
+001400 044432                                                     | IF 32=0 THEN
+001401 131404                                                     | 
+001402 055043  X:=NSEGB; CBSGNO; CALL WSEGX                       | =12
+001403 044426                                                     | 26
+001404 135045                                                     | CALL 373
+001405 044420  FI                                                 | L1405: IF 20><0 THEN CALL RTACT FI
+               IF D0><0 THEN                                      | 
+001406 131022                                                     | 
+001407 135043  CALL LEGSEG; IF A NBIT 5SREEP GO CR15ERRD          | 
+001410 175245                                                     | IF A BIT 4 THEN
+001411 124275                                                     | 
+001412 051041  T:=SEGTBANK; *SGSTA@3 LDATX                        | =3; *LINK@3 LDDTX
+001413 000000                                                     | 
+001414 156567  IF A SHZ -11/\3><0 GO CR15ERRD                     | *SHA ZIN SHR 11
+001415 070037                                                     | IF A/\ 17><0 GO L1306
+001416 131670                                                     | 
+001417 000000  *LOGAD@3 LDATX                                     | INTEGER L1417
+001420 156572  IF A SHZ -6/\17<1 OR A>2 GO CR15ERRD               | *SHA ZIN SHR 6
+001421 070034                                                     | A/\177
+001422 171001                                                     | IF A >= 1 THEN
+001423 141065                                                     | 
+001424 124003                                                     | 
+001425 171002                                                     | =2
+001426 141056                                                     | *SKP SA DT GRE
+001427 124257                                                     | L1427: ELSE
+001430 024421  FI                                                 | L1430: =21
+               AD:=DDDS1; CALL CCHLIMS; AD=:DDDS1                 | 
+001431 134244                                                     | CALL L1275
+001432 020421                                                     | AD=:21
+001433 024423  AD:=DDDS2; CALL CCHLIMS; AD=:DDDS2                 | =23
+001434 134241                                                     | CALL L1275
+001435 020423                                                     | AD=:23
+001436 124020  GO OVFI; *)FILL                                    | ELSE
+001440 144200                                                     | 
+001441 000006                                                     | 
+001442 000000                                                     | 
+001443 000010                                                     | 
+001444 000002                                                     | 
+001445 000012                                                     | 
+001447 000204                                                     | 
+001450 004264                                                     | 
+001451 000373                                                     | 
+001452 000003                                                     | 
+001453 000003                                                     | 
+001454 000017                                                     | 
+001456 044425  OVFI: IF D5><0 THEN                                | L1456: IF 25><0 THEN
+001457 131016                                                     | 
+001460 054427  X:=CPOTADDR; A:=X+200=:L                           | =27
+001461 146175                                                     | =X+2000
+001462 060045                                                     | 
+001463 146154                                                     | A=:L
+001464 044426  CBSGNO=:D; T:=SREBBANK                             | 26
+001465 146151                                                     | A=:D
+001466 050042                                                     | ="CERNCODE"
+001467 142047  DO WHILE X><L                                      | L1467: *SKP SL DX UEQ
+001470 124004                                                     | ELSE
+001471 000000  *STDTX; AAX 2                                      | *STATX; AAX -SUSPC
+001472 173402                                                     | 
+001473 124374  OD;                                                | FI; FI
+001474 124015  ELSE                                               | 
+001475 044432  IF CORSEGM><0 THEN                                 | L1475: IF 32><0 THEN
+001476 131013                                                     | 
+001477 054427  X:=CPOTADDR; T:=SREBBANK; *AAX 177; LDDTX 10       | =27
+001500 050030                                                     | ="CERNCODE"
+001501 173577                                                     | *AAX 177; LDATX
+001502 000010                                                     | 
+001503 135026  CALL FAR STPOTTABLE                                | CALL MBFDISC; X:=27
+001504 054427  X:=CPOTADDR; T:=SREBBANK; *AAX 177; LDDTX 30       | 
+001505 050023                                                     | ="CERNCODE"
+001506 173577                                                     | *AAX 177; LDATX
+001507 000030                                                     | 
+001510 135021  CALL FAR STPOTTABLE                                | CALL MBFDISC; X:=35
+001511 054435  FI                                                 | 
+               FI                                                 | 
+               X:=CREBMAP;AD:=ALLONES;T:=0                        | 
+001512 024021                                                     | =L1533
+001513 146106                                                     | =0
+001514 000000  *STDTX; STDTX 20; STDTX 40; STDTX 60               | INTEGER POINTER LREG
+001515 000020                                                     | 
+001516 000040                                                     | 
+001517 000060                                                     | 
+001520 044420  IF D0><0 THEN                                      | IF 20><0 THEN
+001521 131005                                                     | 
+001522 024421  AD:=DDDS1; CALL FAR MBCLBITS                       | 21; CALL CMP2
+001523 135007                                                     | 
+001524 024423  AD:=DDDS2; CALL FAR MBCLBITS                       | =23; CALL DCNVA; GO L1537
+001525 135005                                                     | 
+001526 124011  FI; GO L1; *)FILL                                  | 
+001527 000200                                                     | RBUS
+001530 004263                                                     | 
+001531 001152                                                     | 0=:S13INDEX=:MLVINDEX
+001532 001230                                                     | 
+001533 177777  DOUBLE ALLONES(0); DATA(-1,-1)                     | * *-1/1@8SERR+^; *-1/177777-^
+001534 177777                                                     | 
+001535 000000  INTEGER POINTER PPBPAG1:=BPAG1                     | INTEGER L1535
+001536 175006  INTEGER CBSKP(0); *BSKP ZRO 00 DT                  | INTEGER CINSTR(0); *BSKP ZRO DT
+001537 024421  L1: AD:=DDDS1; T:=SREBBANK; X:=CPOTADDR; *AAX 177; | L1537: =21
+001540 050050                                                     | =3777
+001541 054427                                                     | =27
+001542 173577                                                     | *AAX 177; LDATX
+001543 000010                                                     | 
+001544 171100  T:=100; A+T; D+T; AD=:DDDS1                        | =100
+001545 146065                                                     | *RADD ST DA
+001546 146061                                                     | *RADD ST DD
+001547 020421                                                     | AD=:21
+001550 024423  AD:=DDDS2; T:=SREBBANK; *STDTX 30                  | =23
+001551 050037                                                     | =3777
+001552 000030                                                     | INTEGER L1602
+001553 171100  T:=100; A+T; D+T; AD=:DDDS2                        | =100
+001554 146065                                                     | *RADD ST DA
+001555 146061                                                     | *RADD ST DD
+001556 020423                                                     | AD=:23
+001557 044420  IF D0=0 GO FAR ENDIF                               | 20
+001560 142005                                                     | IF A=0 GO 12
+001561 125030                                                     | 
+001562 146134  B=:L                                               | *COPY SB DL
+001563 055027  X:=NSEGB                                           | =3; T:=SEGTBANK; *FLAG@3 LDATX
+001564 051027  T:=SEGTBANK; *BPAGL@3 LDXTX                        | 
+001565 000000                                                     | 
+001566 133054  DO WHILE X><0                                      | L1566: DO WHILE X >< 0
+001567 000000  *LDACM PAGLI                                       | INTEGER L1567
+001570 004434  A=:NEXTX; X=:CURRX                                 | FI; A=:34; X=:36
+001571 014436                                                     | 
+001572 000000  *LDACM LOGPA                                       | INTEGER L1572
+001573 050421  IF A>=CFP1 AND A<CLP1 GO COVERLAP                  | =21
+001574 141065                                                     | *SKP ST DA GRE
+001575 124004                                                     | ELSE
+001576 050422                                                     | =22
+001577 141065                                                     | *SKP ST DA GRE
+001600 124014                                                     | ELSE
+001601 050423  IF A<CFP2 OR A>=CLP2 GO NOVERLAP                   | L1601: =23
+001602 141065                                                     | *SKP ST DA GRE
+001603 124003                                                     | ELSE
+001604 050424                                                     | =24
+001605 143065                                                     | *SKP ST DA LST
+001606 124032                                                     | L1606: FI; FI
+001607 124005  GO COVERLAP; *)FILL                                | 
+001610 004263                                                     | 
+001611 000012                                                     | 
+001612 000003                                                     | 
+001614 172700  COVERLAP: A-100; AD SHZ -4; A+CREBMAP=:X           | L1614: *AAA -100
+001615 156774                                                     | AD SHZ -4
+001616 060435                                                     | *ADD 35,B
+001617 146157                                                     | =A
+001620 154607  AD SH 7; A/\170+CBSKP;                             | AD SH 7
+001621 070027                                                     | *AND (170
+001622 060314                                                     | *ADD *-64
+001623 146106  T:=0; *LDXTX; COPY SX DT ;EXR SA                   | =0; *LDATX 10
+001624 000000                                                     | 
+001625 146176                                                     | =X
+001626 140650                                                     | *EXR SA
+001627 124011  GO NOVERLAP                                        | ELSE
+001630 054436  X:=CURRX                                           | =36; *STDTX 00
+001631 000000  *2REMP                                             | 
+001632 044017  XSGRT=:B                                           | "XSGRT"=:B; 0=:L1634=:L1635=:L1636
+001633 146153                                                     | 
+001634 000000  *2INSP                                             | 
+001635 000000  *LDASG SGSTA                                       | 
+001636 000000  *STACM PROTE                                       | 
+001637 146143  B:=L                                               | L=:B
+001640 054434  NOVERLAP: X:=NEXTX                                 | L1640: =34
+001641 124325  OD                                                 | ELSE
+001642 051010  T:=SEGTBANK; X:=XSGRT                              | L1642: =3
+001643 054006                                                     | ="WNDBF+WNDBF+174000"; *STDTX
+001644 000000  *SEGLI@3 LDATX                                     | 
+001645 146151  A=:D; *BPAGL@3 LDATX                               | A=:D
+001646 000000                                                     | RBUS
+001647 124004  GO L2; *)FILL                                      | 
+001650 000170                                                     | 
+001651 004530                                                     | 
+001652 000003                                                     | 
+001653 131015  L2: IF A><0 AND D=0 THEN                           | L1653: IF A><0 THEN
+001654 140001                                                     | IF D=0 THEN
+001655 124013                                                     | 
+001656 044016  "1INSEGLINK"; *IOF; IRW SLEVB DP                   | "13"; *IOF; IRW LV12B DP
+001657 150401                                                     | 
+001660 153402                                                     | 
+001661 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
+001662 150306                                                     | 
+001663 150402                                                     | 
+001664 055011  X:=BSEGLINK; T:=SEGTBANK                           | =12DFOPP
+001665 051011                                                     | =3; *LINK@3 LDDTX
+001666 000000  *SEGLI@3 LDATX                                     | 
+001667 005006  A=:BSEGLINK                                        | *2BANK
+001670 044420  FI                                                 | L1670: 20
+               ENDIF:                                             | 
+               D0=:RTREF.RSEGM                                    | 
+001671 055006                                                     | A=:0.21
+001672 006021                                                     | 
+001673 125005  GO FAR ESPLRE                                      | GO 1311
+001674 000013  RBUS                                               | 
+001675 000025                                                     | INTEGER L1722
+001676 000003                                                     | 
+001677 000000                                                     | 
+001700 001311                                                     | 
 === STMLE  (source lines with no words: 1)
-               SUBR STMLEV,YTRNSEG                                |
-001703 150402  STMLEV: *ION; EXIT                                 | SUBR STMLE,YTRNS
-                                                                  | STMLE:
+001701 150402  SUBR STMLEV,YTRNSEG                                | SUBR STMLE,YTRNS
+               STMLEV: *ION; EXIT                                 | STMLE:
                                                                   | *ION
-001704 146142                                                     | EXIT
-001705 044007  YTRNSEG: "XTRNSEG"; *IOF; IRW SLEVB DP             | YTRNS:
-                                                                  | *LDA (24
-001706 150401                                                     | *IOF
-001707 153402                                                     | *IRW 2
-001710 170410  SLEV; *MST PID; ION                                | A:=10
-001711 150306                                                     | *MST PID
-001712 150402                                                     | *ION
-001713 146142  EXIT                                               | EXIT
-001714 000024  RBUS                                               | RBUS
+001702 146142                                                     | EXIT
+001703 044007  YTRNSEG: "XTRNSEG"; *IOF; IRW SLEVB DP             | YTRNS:
+                                                                  | *LDA (23
+001704 150401                                                     | *IOF
+001705 153402                                                     | *IRW 2
+001706 170410  SLEV; *MST PID; ION                                | A:=10
+001707 150306                                                     | *MST PID
+001710 150402                                                     | *ION
+001711 146142  EXIT                                               | EXIT
+001712 000023  RBUS                                               | RBUS
 === WSEG  (source lines with no words: 1)
-               SUBR WSEG, WSEGX, WSOUT                            |
-001715 000000  INTEGER POINTER CRETADR                            | INTEGER L1715,L1716
-001716 000000  INTEGER SVFLG                                      | 
-001717 135054  WSEG: CALL GET1                                    | CALL XPUT
-001720 044054  "RET"=:"CRETADR"                                   | L1774=:L1715
-001721 004374                                                     | 
-001722 044420  D0=:WSSG ; A BZERO 17                              | 20=:NOCHAR
-001723 005052                                                     | 
-001724 174175                                                     | A BZERO 17
-001725 135051  CALL 0LEGSEG                                       | CALL 374
-001726 051051  T:=SEGTBANK; *SGSTA@3 LDATX                        | =3; *LINK@3 LDDTX
-001727 000000                                                     | 
-001730 175035  IF A BIT 5SPTFIXED GO RET                          | IF A BIT 3 GO CTRLR
-001731 125043                                                     | 
-001732 015046  FELLS: X=:WSSGA                                    | L1732: A=:"OPD37".CURBU
-001733 135046  CALL SRESER                                        | CALL 0
-001734 051043  T:=SEGTBANK; X:=WSSGA; *FLAG@3 LDATX               | =3
-001735 055043                                                     | =12DFOPP
-001736 000000                                                     | RBUS
-001737 004357  A=:SVFLG BZERO 5OK; *FLAG@3 STATX                  | 
-001740 174005                                                     | A BZERO 0; *FLAG@3 STATX
-001741 000000                                                     | 
-001742 045040  RTREF=:SRTREF; X=:SEGREF                           | 32=:PESEEK
-001743 005040                                                     | 
-001744 015040                                                     | A=:"OPD37".CURBU
-001745 150401  *IOF                                               | *IOF
-001746 146175  A:=X; *IRW SLEVB DB                                | =X; *IRW LV12B DB
-001747 153403                                                     | 
-001750 044035  "SMWSEG"; *IRW SLEVB DP                            | "34"; *IRW LV12B DP
-001751 153402                                                     | 
-001752 170414  "MLEV+SLEV"; *MST PID                              | 14; *MST PID
-001753 150306                                                     | 
-001754 170404  MLEV; *MST PIE                                     | 4; *MST PIE
-001755 150307                                                     | 
-001756 150402  *ION; IOF                                          | *ION; IOF
-001757 150401                                                     | 
-001760 170404  MLEV; *MCL PIE                                     | 4; *MCL PIE
-001761 150207                                                     | 
-001762 150402  *ION                                               | *ION
-001763 044333  A:=SVFLG; *FLAG@3 STATX                            | L1716; *STATX
-001764 000000                                                     | 
-001765 135021  CALL SRELES                                        | CALL MXMSG; GO FAERR
-001766 125327  WSOUT: GO CRETADR                                  | 
-001767 005006  WSEGX: A=:WSSG:=L=:"CRETADR"; GO FELLS             | *2BANK
-001770 146145                                                     | =L=:"L1715"; GO L1732
-001771 004324                                                     | 
-001772 124340                                                     | 
-001775 000030  RBUS                                               | INTEGER L2025
-001776 000374                                                     | 
-001777 000003                                                     | 
-002000 000031                                                     | INTEGER L2031
-002001 000000                                                     | 
-002002 000032                                                     | 
-002004 000033                                                     | INTEGER L2037
-002005 000034                                                     | 
+001713 000000  SUBR WSEG, WSEGX, WSOUT                            | INTEGER L1713,L1714
+               INTEGER POINTER CRETADR                            | 
+001714 000000  INTEGER SVFLG                                      | 
+001715 135054  WSEG: CALL GET1                                    | CALL XPUT
+001716 044054  "RET"=:"CRETADR"                                   | L1772=:L1713
+001717 004374                                                     | 
+001720 044420  D0=:WSSG ; A BZERO 17                              | 20=:NOCHAR
+001721 005052                                                     | 
+001722 174175                                                     | A BZERO 17
+001723 135051  CALL 0LEGSEG                                       | CALL 372
+001724 051051  T:=SEGTBANK; *SGSTA@3 LDATX                        | =3; *LINK@3 LDDTX
+001725 000000                                                     | 
+001726 175035  IF A BIT 5SPTFIXED GO RET                          | IF A BIT 3 GO CTRLR
+001727 125043                                                     | 
+001730 015046  FELLS: X=:WSSGA                                    | L1730: A=:"OPD37".CURBU
+001731 135046  CALL SRESER                                        | CALL 0
+001732 051043  T:=SEGTBANK; X:=WSSGA; *FLAG@3 LDATX               | =3
+001733 055043                                                     | =12DFOPP
+001734 000000                                                     | RBUS
+001735 004357  A=:SVFLG BZERO 5OK; *FLAG@3 STATX                  | 
+001736 174005                                                     | A BZERO 0; *FLAG@3 STATX
+001737 000000                                                     | 
+001740 045040  RTREF=:SRTREF; X=:SEGREF                           | 30=:PESEEK
+001741 005040                                                     | 
+001742 015040                                                     | A=:"OPD37".CURBU
+001743 150401  *IOF                                               | *IOF
+001744 146175  A:=X; *IRW SLEVB DB                                | =X; *IRW LV12B DB
+001745 153403                                                     | 
+001746 044035  "SMWSEG"; *IRW SLEVB DP                            | "32"; *IRW LV12B DP
+001747 153402                                                     | 
+001750 170414  "MLEV+SLEV"; *MST PID                              | 14; *MST PID
+001751 150306                                                     | 
+001752 170404  MLEV; *MST PIE                                     | 4; *MST PIE
+001753 150307                                                     | 
+001754 150402  *ION; IOF                                          | *ION; IOF
+001755 150401                                                     | 
+001756 170404  MLEV; *MCL PIE                                     | 4; *MCL PIE
+001757 150207                                                     | 
+001760 150402  *ION                                               | *ION
+001761 044333  A:=SVFLG; *FLAG@3 STATX                            | L1714; *STATX
+001762 000000                                                     | 
+001763 135021  CALL SRELES                                        | CALL MXMSG; GO FAERR
+001764 125327  WSOUT: GO CRETADR                                  | 
+001765 005006  WSEGX: A=:WSSG:=L=:"CRETADR"; GO FELLS             | *2BANK
+001766 146145                                                     | =L=:"L1713"; GO L1730
+001767 004324                                                     | 
+001770 124340                                                     | 
+001773 000026  RBUS                                               | INTEGER L2021
+001774 000372                                                     | 
+001775 000003                                                     | 
+001776 000027                                                     | INTEGER L2025
+001777 000000                                                     | 
+002000 000030                                                     | 
+002002 000031                                                     | INTEGER L2033
+002003 000032                                                     | 
 === SRESE  (source lines with no words: 5)
-               SUBR SRESER,SRELES,ZSRELES                         |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-               FI                                                 |
-002007 000000  INTEGER BRG,CINDX,XREGG                            | SUBR SRESE,SRELE,ZSREL
-                                                                  | INTEGER L1=?,L2=?,L3=?,L12=?,L13=?,L14=?,L15=?
+002005 000000  SUBR SRESER,SRELES,ZSRELES                         | SUBR SRESE,SRELE,ZSREL
+               INTEGER BRG,CINDX,XREGG                            | INTEGER L1=?,L2=?,L3=?,L12=?,L13=?,L14=?,L15=?
                                                                   | INTEGER POINTER L4=?,L16=?
                                                                   | DISP 1; INTEGER D1; PSID
                                                                   | DISP 7; INTEGER D7; PSID
                                                                   | INTEGER L1:=0
-002010 000000                                                     | INTEGER L2:=0
-002011 000000                                                     | INTEGER L3:=0
-002012 000000  INTEGER POINTER CLR                                | INTEGER POINTER L4:=0
-002013 146145  SRESER: A:=L=:"CLR":=B=:BRG; X=:XREGG              | SRESE:
+002006 000000                                                     | INTEGER L2:=0
+002007 000000                                                     | INTEGER L3:=0
+002010 000000  INTEGER POINTER CLR                                | INTEGER POINTER L4:=0
+002011 146145  SRESER: A:=L=:"CLR":=B=:BRG; X=:XREGG              | SRESE:
                                                                   | A:=L=:"L4":=B=:L1
-002014 004376                                                     | 
-002015 146135                                                     | 
-002016 004371                                                     | 
-002017 014372                                                     | X=:L3
-002020 055123  X:=RTREF; "CLFIE"=:B                               | *LDX I (0
-002021 044123                                                     | *LDA (35
-002022 146153                                                     | A=:B
-002023 135122  CALL BRESERVE                                      | CALL SRELE
-002024 130007  IF A<0 THEN                                        | IF A<0 THEN
-002025 135121  CALL SRELES                                        | CALL R36
-002026 046001  X.STATUS BONE 5WAIT BONE 5SWWAIT=:X.STATUS         | A:=X.D1 BONE 17 BONE 10=:X.D1
-002027 174375                                                     | 
-002030 174305                                                     | 
-002031 006001                                                     | 
-002032 124027  GO VENT                                            | GO L11
-002033 000355  0=:CINDX                                           | FI
-                                                                  | 0=:L2
-002034 054354  DO WHILE X:=CINDX<=7                               | DO
+002012 004376                                                     | 
+002013 146135                                                     | 
+002014 004371                                                     | 
+002015 014372                                                     | X=:L3
+002016 055123  X:=RTREF; "CLFIE"=:B                               | *LDX I (0
+002017 044123                                                     | *LDA (33
+002020 146153                                                     | A=:B
+002021 135122  CALL BRESERVE                                      | CALL SRELE
+002022 130007  IF A<0 THEN                                        | IF A<0 THEN
+002023 135121  CALL SRELES                                        | CALL R34
+002024 046001  X.STATUS BONE 5WAIT BONE 5SWWAIT=:X.STATUS         | A:=X.D1 BONE 17 BONE 10=:X.D1
+002025 174375                                                     | 
+002026 174305                                                     | 
+002027 006001                                                     | 
+002030 124027  GO VENT                                            | ELSE
+002031 000355  FI                                                 | 0=:L2
+               0=:CINDX                                           | 
+002032 054354  DO WHILE X:=CINDX<=7                               | DO
                                                                   | X:=L2
-002035 171007                                                     | T:=7
-002036 141076                                                     | WHILE T>=X
-002037 124016                                                     | 
-002040 047107  IF MASSNO(X)><0 THEN                               | *LDA I 107,X
-002041 131012                                                     | IF A><0 THEN
-002042 135106  CALL LOGPH; A=:B; X:=RTREF; CALL BRESERVE          | *JPL I *+106
-002043 146153                                                     | A=:B
-002044 055077                                                     | *LDX I (0
-002045 135100                                                     | CALL SRELE
-002046 130005  IF A<0 THEN                                        | IF A<0 THEN
-002047 135077  CALL SRELES; CALL FREXQU; CALL TOWQU               | CALL R36
-002050 135101                                                     | *JPL I *+101
-002051 135101                                                     | *JPL I *+101
-002052 124007  GO VENT                                            | GO L11
-002053 040335  MIN CINDX                                          | FI
-                                                                  | FI
-                                                                  | MIN L2
-002054 124360  OD                                                 | OD
-002055 044332  BRG=:B; X:=XREGG; GO CLR                           | A:=L1=:B
-002056 146153                                                     | 
-002057 054332                                                     | X:=L3
-002060 125332                                                     | GO L4
-002061 044326  VENT: BRG=:B; ZPREG-1=:ZPREG; GO M61RET            | L11:
+002033 171007                                                     | T:=7
+002034 141076                                                     | WHILE T>=X
+002035 124016                                                     | 
+002036 047107  IF MASSNO(X)><0 THEN                               | *LDA I 107,X
+002037 131012                                                     | IF A><0 THEN
+002040 135106  CALL LOGPH; A=:B; X:=RTREF; CALL BRESERVE          | *JPL I *+106
+002041 146153                                                     | A=:B
+002042 055077                                                     | *LDX I (0
+002043 135100                                                     | CALL SRELE
+002044 130005  IF A<0 THEN                                        | IF A<0 THEN
+002045 135077  CALL SRELES; CALL FREXQU; CALL TOWQU               | CALL R34
+002046 135101                                                     | *JPL I *+101
+002047 135101                                                     | *JPL I *+101
+002050 124007  GO VENT                                            | GO L11
+002051 040335  FI                                                 | FI
+               FI                                                 | FI
+               MIN CINDX                                          | MIN L2
+002052 124360  OD                                                 | OD
+002053 044332  BRG=:B; X:=XREGG; GO CLR                           | A:=L1=:B
+002054 146153                                                     | 
+002055 054332                                                     | X:=L3
+002056 125332                                                     | GO L4
+002057 044326  VENT: BRG=:B; ZPREG-1=:ZPREG; GO M61RET            | FI
+                                                                  | L11:
                                                                   | A:=L1=:B:=D7-1=:D7
-002062 146153                                                     | 
-002063 044407                                                     | 
-002064 172777                                                     | 
-002065 004407                                                     | 
-002066 125065                                                     | *JMP I *+65
-002067 000000  INTEGER CPROG,XINDX,BBRG,XXRG                      | INTEGER L12:=0
-002070 000000                                                     | INTEGER L13:=0
-002071 000000                                                     | INTEGER L14:=0
-002072 000000                                                     | INTEGER L15:=0
-002073 000000  INTEGER POINTER CLLR                               | INTEGER POINTER L16:=0
-002074 014373  ZSRELES: X=:CPROG=:XXRG; GO FELLS                  | ZSREL:
+002060 146153                                                     | 
+002061 044407                                                     | 
+002062 172777                                                     | 
+002063 004407                                                     | 
+002064 125065                                                     | *JMP I *+65
+002065 000000  INTEGER CPROG,XINDX,BBRG,XXRG                      | INTEGER L12:=0
+002066 000000                                                     | INTEGER L13:=0
+002067 000000                                                     | INTEGER L14:=0
+002070 000000                                                     | INTEGER L15:=0
+002071 000000  INTEGER POINTER CLLR                               | INTEGER POINTER L16:=0
+002072 014373  ZSRELES: X=:CPROG=:XXRG; GO FELLS                  | ZSREL:
                                                                   | X=:L12=:L15
-002075 014375                                                     | 
-002076 124004                                                     | GO L17
-002077 045044  SRELES: RTREF=:CPROG; X=:XXRG                      | SRELE:
+002073 014375                                                     | 
+002074 124004                                                     | GO L17
+002075 045044  SRELES: RTREF=:CPROG; X=:XXRG                      | SRELE:
                                                                   | *LDA I (0
-002100 004367                                                     | A=:L12
-002101 014371                                                     | X=:L15
-002102 146145  FELLS: A:=L=:"CLLR":=B=:BBRG                       | L17:
+002076 004367                                                     | A=:L12
+002077 014371                                                     | X=:L15
+002100 146145  FELLS: A:=L=:"CLLR":=B=:BBRG                       | L17:
                                                                   | A:=L=:"L16":=B=:L14
-002103 004370                                                     | 
-002104 146135                                                     | 
-002105 004364                                                     | 
-002106 000362  0=:XINDX                                           | 0=:L13
-002107 054361  DO WHILE X:=XINDX<=7                               | DO
+002101 004370                                                     | 
+002102 146135                                                     | 
+002103 004364                                                     | 
+002104 000362  0=:XINDX                                           | 0=:L13
+002105 054361  DO WHILE X:=XINDX<=7                               | DO
                                                                   | X:=L13
-002110 171007                                                     | T:=7
-002111 141076                                                     | WHILE T>=X
-002112 124016                                                     | 
-002113 047034  IF MASSNO(X)><0 THEN                               | *LDA I 34,X
-002114 131012                                                     | IF A><0 THEN
-002115 135033  CALL LOGPH                                         | *JPL I *+33
-002116 146157  IF A.RTRES=CPROG THEN X=:B; X:=CPROG; CALL BRELEAS | A=:X:=X.D1
-002117 046001                                                     | 
-002120 050347                                                     | IF A=L12 THEN
-002121 140065                                                     | 
-002122 124004                                                     | 
-002123 146173                                                     | X=:B:=L12
-002124 054343                                                     | 
-002125 135027                                                     | *JPL I *+27
-002126 040342  MIN XINDX                                          | FI
-                                                                  | FI
+002106 171007                                                     | T:=7
+002107 141076                                                     | WHILE T>=X
+002110 124016                                                     | 
+002111 047034  IF MASSNO(X)><0 THEN                               | *LDA I 34,X
+002112 131012                                                     | IF A><0 THEN
+002113 135033  CALL LOGPH                                         | *JPL I *+33
+002114 146157  IF A.RTRES=CPROG THEN X=:B; X:=CPROG; CALL BRELEAS | X:=A
+002115 046001                                                     | IF A:=X.D1=L12 THEN
+002116 050347                                                     | 
+002117 140065                                                     | 
+002120 124004                                                     | 
+002121 146173                                                     | X=:B:=L12
+002122 054343                                                     | 
+002123 135027                                                     | *JPL I *+27
+002124 040342  FI                                                 | FI
+               MIN XINDX                                          | FI
                                                                   | MIN L13
-002127 124360  OD                                                 | OD
-002130 044014  "CLFIE"=:B; X:=CPROG; IF RTRES=X THEN CALL BRELEAS | *LDA (35
-002131 146153                                                     | A=:B
-002132 054335                                                     | X:=L12
-002133 044401                                                     | A:=D1
-002134 140075                                                     | IF A=X THEN
-002135 124002                                                     | 
-002136 135016                                                     | *JPL I *+16
-002137 044332  BBRG=:B; X:=XXRG; GO CLLR                          | FI
+002125 124360  OD                                                 | OD
+002126 044014  "CLFIE"=:B; X:=CPROG; IF RTRES=X THEN CALL BRELEAS | *LDA (33
+002127 146153                                                     | A=:B
+002130 054335                                                     | X:=L12
+002131 044401                                                     | IF A:=D1=X THEN
+002132 140075                                                     | 
+002133 124002                                                     | 
+002134 135016                                                     | *JPL I *+16
+002135 044332  BBRG=:B; X:=XXRG; GO CLLR                          | FI
                                                                   | A:=L14=:B
-002140 146153                                                     | 
-002141 054331                                                     | X:=L15
-002142 125331                                                     | GO L16
-002143 000000  RBUS                                               | RBUS
-002144 000035                                                     | 
-002145 002077                                                     | 
-002146 000036                                                     | 
+002136 146153                                                     | 
+002137 054331                                                     | X:=L15
+002140 125331                                                     | GO L16
+002141 000000  RBUS                                               | RBUS
+002142 000033                                                     | 
+002143 002075                                                     | 
+002144 000034                                                     | 

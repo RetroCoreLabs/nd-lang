@@ -25,6 +25,7 @@ enum
     TOKCAP = 24,
     MAXVARS = 4096, /* unit U02 declares 297 INTEGER names before its first SUBR */
     MAXLOOP = 32,
+    MAXDONE = 512, /* ctx.words: the ELSE jumps remembered per text */
     MAXLAB = 4096, /* anonymous labels of a text written from words (ctx.words) */
     MAXDISP = 256  /* made DISP names in one SUBR: one per 8-bit displacement at most */
 };
@@ -82,6 +83,10 @@ typedef struct
     int ndisp;
     char stops[MAXLOOP][TOKCAP]; /* the end labels of the blocks being read, outermost first ("" for none) */
     int nstops;
+    size_t else_jmp[MAXLOOP]; /* ctx.words: the lines of the ELSE jumps being read (JMP to the end of an ELSE part) */
+    int nelse;
+    size_t else_done[MAXDONE]; /* ctx.words: the lines of the ELSE jumps read in this text */
+    int ndone;
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -1143,6 +1148,28 @@ static int one_line(R *r, size_t i)
             return 1;
         }
     }
+    /* RADD with the flags first, as the words' decoder writes them (COPY is RADD CLD): round 15, our npl:
+     * A- is COPY DA SA CM2 (RADD CM2 CLD SA DA), A-, is COPY DA SA CM1, D+1 is RADD DD AD1, L-1 is RADD DL CM1
+     * (expr.inc:897-912, 1150-1164; J06 SETST, J20 BDDUM, J09 PSTWO, J17 PRTCG) */
+    if (r->ctx.words && (l->ntok == 3 || l->ntok == 5) && !strcmp(l->tok[0], "RADD"))
+    {
+        if (l->ntok == 5 && !strcmp(l->tok[2], "CLD") && (!strcmp(l->tok[1], "CM2") || !strcmp(l->tok[1], "CM1")) &&
+            (a = reg16_field(l->tok[3], 'S')) && (b = reg16_field(l->tok[4], 'D')) && !strcmp(a, b))
+        {
+            snprintf(s, sizeof s, "%c-%s", a[0], !strcmp(l->tok[1], "CM1") ? "," : "");
+            stmt(r, s);
+            /* nothing joins after it: T:=D23- then T-1 joined as T:=D23--1 failed the proof (J20 BDDUM) */
+            r->chain = 0;
+            return 1;
+        }
+        if (l->ntok == 3 && (!strcmp(l->tok[1], "AD1") || !strcmp(l->tok[1], "CM1")) &&
+            (b = reg16_field(l->tok[2], 'D')) && (b[0] == 'D' || b[0] == 'L'))
+        {
+            snprintf(s, sizeof s, "%c%s1", b[0], !strcmp(l->tok[1], "AD1") ? "+" : "-");
+            stmt(r, s);
+            return 1;
+        }
+    }
     /* SWAP Sx Dy: y:=:x (our npl: A:=:X is SWAP SX DA, T:=:A is SWAP SA DT) */
     if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "SWAP") && (a = reg16_field(l->tok[1], 'S')) &&
         (b = reg16_field(l->tok[2], 'D')) && strcmp(a, b))
@@ -1502,6 +1529,13 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
     {
         const Line *j = &r->lines[i + 1];
         const char *b = reg16_field(l->tok[1], 'D');
+        /* SKP Sr cc + JMP: the sides exchanged, zero in the D field (round 15; our npl: IF A<=0 THEN is SKP SA GRE,
+         * JMP; IF A>0 THEN SKP SA LST; IF A>>0 THEN SKP SA MLST; IF A<<=0 THEN SKP SA MGRE; J20 BYTGE) */
+        int sw = 0;
+        if (!b && (b = reg16_field(l->tok[1], 'S')) != NULL)
+        {
+            sw = 1;
+        }
         if (!b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))
         {
             return 0;
@@ -1510,7 +1544,7 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
         {
             npl_rel_form f;
             npl_rel_form_at(k, &f);
-            if (!f.swap && !strcmp(on_true ? f.cc_true : f.cc_false, l->tok[2]))
+            if (!f.swap == !sw && !strcmp(on_true ? f.cc_true : f.cc_false, l->tok[2]))
             {
                 snprintf(cond, ccap, "%s%s0", b, f.rel);
                 snprintf(lab, lcap, "%s", j->tok[1]);
@@ -1555,7 +1589,81 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
  * own that stands right after the last test, the start of the body; the last jumps on FALSE (stmt.inc: "a true first test
  * jumps to the body, which is the label after the tests", Y79; unit U06 TLPRI). */
 static int if_head_in(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap, int and_ok);
+static int if_head_chain(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap);
+/* ctx.words: line i loads A, T or X from a variable, a made local or a DISP field with no index: the register's letter
+ * and the operand's NPL text (vn), else 0. A pointer is loaded as "NAME" and is not such a load */
+static char cond_load(R *r, size_t i, char *vn, size_t cap)
+{
+    const Line *l = &r->lines[i];
+    const char *t;
+    char base, ul[TOKCAP], nm[8];
+    int off, k;
+    if (!r->ctx.words || i + 1 >= r->n || l->ntok != 2 || l->indented || strlen(l->tok[0]) != 3 ||
+        strncmp(l->tok[0], "LD", 2) || !strchr("ATX", l->tok[0][2]))
+    {
+        return 0;
+    }
+    t = l->tok[1];
+    vn[0] = 0;
+    if (mac_name(t, nm, sizeof nm) && is_var(r, nm) == 1 && strlen(nm) < cap)
+    {
+        snprintf(vn, cap, "%s", nm);
+    }
+    else if (is_genlab(t))
+    {
+        user_label(t, ul, sizeof ul);
+        if (strlen(ul) < cap && is_var(r, ul) == 1)
+        {
+            snprintf(vn, cap, "%s", ul);
+        }
+    }
+    else if (rel_operand(t, &base, &off) && (k = disp_index(r, off)) >= 0 && strlen(r->disp_nm[k]) + 2 < cap)
+    {
+        /* a made DISP name: bare it is B-relative, X.name X-relative (disp_scan) */
+        snprintf(vn, cap, "%s%s", base == 'X' ? "X." : "", r->disp_nm[k]);
+    }
+    if (vn[0] && var_index(r, vn) >= 0 && r->vptr[var_index(r, vn)])
+    {
+        vn[0] = 0;
+    }
+    return vn[0] ? l->tok[0][2] : 0;
+}
+/* ctx.words: a load into the register the first test of the condition reads is part of the condition, as the
+ * sources write it. Measured with our npl: IF X:=ECHOT><0 THEN is LDX ECHOT, JXZ; IF X:=DM11><6510 AND X><6520 is
+ * LDX ,B DM11, LDT (6510, SKP ST DX UEQ, JMP, ...; IF T:=DM45 BIT 5 AND A BIT 7 is LDT ,B DM45, BSKP ONE DT 50, ...;
+ * IF DM11 NBIT 2 is LDA ,B DM11, BSKP ZRO DA 20 (a BIT test of A names the variable alone: U43 TECHO
+ * "IF DFLAG NBIT 5SPEC AND A NBIT 5HDUP THEN") */
 static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
+{
+    char vn[24], c2[160], l2[TOKCAP];
+    char reg = cond_load(r, i, vn, sizeof vn);
+    if (reg)
+    {
+        int n2 = if_head_chain(r, i + 1, c2, sizeof c2, l2, sizeof l2);
+        char out[200];
+        out[0] = 0;
+        if (n2 > 0 && c2[0] == reg && strlen(l2) < lcap)
+        {
+            if (reg == 'A' && (!strncmp(c2, "A BIT ", 6) || !strncmp(c2, "A NBIT ", 7)))
+            {
+                snprintf(out, sizeof out, "%s%s", vn, c2 + 1);
+            }
+            else if ((c2[1] != ' ' && !isalpha((unsigned char)c2[1]) && !(c2[1] == ':' && c2[2] == '=')) ||
+                     !strncmp(c2 + 1, " BIT ", 5) || !strncmp(c2 + 1, " NBIT ", 6))
+            {
+                snprintf(out, sizeof out, "%c:=%s%s", reg, vn, c2 + 1);
+            }
+        }
+        if (out[0] && strlen(out) < ccap)
+        {
+            memcpy(cond, out, strlen(out) + 1);
+            snprintf(lab, lcap, "%s", l2);
+            return n2 + 1;
+        }
+    }
+    return if_head_chain(r, i, cond, ccap, lab, lcap);
+}
+static int if_head_chain(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
 {
     /* an OR chain first; the AND reading only when there is none */
     int n = if_head_in(r, i, cond, ccap, lab, lcap, 0);
@@ -1578,40 +1686,6 @@ static int if_head_in(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t
     size_t p = i;
     int n, ors = 0;
     cond[0] = 0;
-    /* ctx.words: a load into the register a one-word test then tests against 0 is part of the condition, as the sources
-     * write it (U43 TECHO "IF X:=ECHOTAB><0 THEN"; our npl: IF X:=ECHOT><0 THEN is LDX ECHOT, JXZ ,0005) */
-    if (r->ctx.words && i + 1 < r->n && r->lines[i].ntok == 2 && !r->lines[i].indented &&
-        r->lines[i + 1].ntok == 2 && strlen(r->lines[i].tok[0]) == 3 && !strncmp(r->lines[i].tok[0], "LD", 2) &&
-        strchr("ATX", r->lines[i].tok[0][2]))
-    {
-        char vn[8], ul[TOKCAP], one[64], l1[TOKCAP];
-        const char *t = r->lines[i].tok[1];
-        vn[0] = 0;
-        if (mac_name(t, vn, sizeof vn) && is_var(r, vn) != 1)
-        {
-            vn[0] = 0;
-        }
-        else if (is_genlab(t))
-        {
-            user_label(t, ul, sizeof ul);
-            if (strlen(ul) < sizeof vn && is_var(r, ul) == 1)
-            {
-                snprintf(vn, sizeof vn, "%s", ul);
-            }
-        }
-        if (vn[0] && var_index(r, vn) >= 0 && r->vptr[var_index(r, vn)])
-        {
-            vn[0] = 0; /* a pointer is loaded as "NAME": not this form */
-        }
-        if (vn[0] && test_one(r, i + 1, 0, one, sizeof one, l1, sizeof l1) == 1 &&
-            one[0] == r->lines[i].tok[0][2] && !isalpha((unsigned char)one[1]) && one[1] != ' ' &&
-            strlen(one) + strlen(vn) + 3 < ccap && strlen(l1) < lcap)
-        {
-            snprintf(cond, ccap, "%c:=%s%s", one[0], vn, one + 1);
-            snprintf(lab, lcap, "%s", l1);
-            return 2;
-        }
-    }
     /* ctx.words: a AND b ...: two or more tests in a row that all jump on FALSE to one label, which does not stand right
      * after them (that would be an OR chain's body label). Taken only when the same lines are no OR chain (if_head below:
      * U43 TBREA's A=17 OR A=20 OR .. OR A=32, whose tests also read as an AND of jumps on FALSE to the body label, failed
@@ -1705,6 +1779,22 @@ static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to)
         {
             const char *s = l->tok[t][0] == '(' ? l->tok[t] + 1 : l->tok[t];
             names |= !strcmp(s, lab);
+        }
+        for (int e = 0; names && e < r->nelse && e < MAXLOOP; e++)
+        {
+            names = r->else_jmp[e] != q; /* the jump of an ELSE being read ends that ELSE part, no test */
+        }
+        if (names && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "JMP") && q + 1 < r->n)
+        {
+            /* the jump of an ELSE: JMP lab right before the label of an IF named only before it (IF .. THEN .. ELSE
+             * .. FI, do_if_body: JMP ,m then ,n=*; U43 TECHO 000102 ends the THEN part so) */
+            char ln[TOKCAP];
+            int k2;
+            if (genlab_line(&r->lines[q + 1], ln, sizeof ln) && (k2 = lab_index(r, ln)) >= 0 && r->lab_refs[k2] > 0 &&
+                words_refs_in(r, ln, q + 1, r->n - 1) == 0)
+            {
+                continue;
+            }
         }
         if (!names)
         {
@@ -2003,6 +2093,7 @@ static void block_in(R *r, size_t *i, const char *stop)
             stmt(r, s);
             r->lines_npl += nh;
             /* the THEN part (and an ELSE part, below), up to the label that ends the IF */
+            size_t head = *i;
             *i += (size_t)nh;
             block(r, i, lab);
             if (r->refused)
@@ -2012,8 +2103,36 @@ static void block_in(R *r, size_t *i, const char *stop)
             /* the label line that ends the IF (or its ELSE part); a named one stays for one_line (NAME:) */
             if (*i < r->n && genlab_line(&r->lines[*i], lb2, sizeof lb2) && !(stop && !strcmp(lb2, stop)))
             {
+                int go = 0;
                 (*i)++;
                 r->lines_npl++;
+                /* ctx.words: a plain jump inside the IF to this label that is no ELSE jump was written GO Ln; the label
+                 * is then written after FI, at the same word (U45 CLE5S: GO L14 inside an IF ending at ,0014 failed
+                 * the proof) */
+                for (size_t q = head; r->ctx.words && !go && q + 1 < *i; q++)
+                {
+                    const Line *jl = &r->lines[q];
+                    /* a JMP behind a skip is the jump of a test, not a GO */
+                    if (jl->ntok == 2 && !jl->indented && !strcmp(jl->tok[0], "JMP") && !strcmp(jl->tok[1], lb2) &&
+                        !(q > 0 && r->lines[q - 1].ntok >= 1 && (!strcmp(r->lines[q - 1].tok[0], "SKP") ||
+                                                                 !strcmp(r->lines[q - 1].tok[0], "BSKP"))))
+                    {
+                        go = 1;
+                        for (int e = 0; e < r->ndone && e < MAXDONE; e++)
+                        {
+                            go &= r->else_done[e] != q;
+                        }
+                    }
+                }
+                stmt(r, "FI");
+                if (go)
+                {
+                    char ul[TOKCAP], s2[TOKCAP + 2];
+                    user_label(lb2, ul, sizeof ul);
+                    snprintf(s2, sizeof s2, "%s:", ul);
+                    stmt(r, s2);
+                }
+                continue;
             }
             stmt(r, "FI");
             continue;
@@ -2026,16 +2145,49 @@ static void block_in(R *r, size_t *i, const char *stop)
             const char *nl = genlab_line(&r->lines[*i + 1], lb2, sizeof lb2);
             /* ctx.words: ,m is named by this jump only and lies inside the part around the IF */
             int k = r->ctx.words ? lab_index(r, l->tok[1]) : -1;
-            if (nl && !strcmp(nl, stop) &&
-                (!r->ctx.words || (k >= 0 && r->lab_refs[k] == 1 && r->lab_line[k] != (size_t)-1 &&
-                                   r->lab_line[k] > *i + 1 && r->lab_line[k] <= r->outer_limit)))
+            int ok = !r->ctx.words || (k >= 0 && r->lab_line[k] != (size_t)-1 && r->lab_line[k] > *i + 1 &&
+                                       r->lab_line[k] <= r->outer_limit);
+            size_t at = *i;
+            if (ok && r->ctx.words && r->lab_refs[k] != 1)
+            {
+                /* ,m also ends IFs: those of the ELSE part, and those open around this IF that end at the same word
+                 * (our npl writes their labels ,0005 ,0004 ,0001 at one word; U43 TECHO 000102). Every other name of
+                 * it must be a test, none after it, and one before this jump only from an IF open around it */
+                int open = 0;
+                for (int s2 = 0; s2 < r->nstops && s2 < MAXLOOP; s2++)
+                {
+                    open |= !strcmp(r->stops[s2], l->tok[1]);
+                }
+                ok = r->nelse < MAXLOOP && (open || words_refs_in(r, l->tok[1], 0, at - 1) == 0) &&
+                     words_refs_in(r, l->tok[1], 0, r->lab_line[k]) == r->lab_refs[k];
+                if (ok)
+                {
+                    r->else_jmp[r->nelse++] = at;
+                    ok = words_refs_are_tests(r, l->tok[1], 0, r->lab_line[k]);
+                    r->nelse--;
+                }
+            }
+            if (nl && !strcmp(nl, stop) && ok)
             {
                 char m[TOKCAP];
                 snprintf(m, sizeof m, "%s", l->tok[1]);
                 *i += 2; /* the JMP and the label of the IF */
                 r->lines_npl += 2;
                 stmt(r, "ELSE");
-                block(r, i, m);
+                if (r->ctx.words && r->ndone < MAXDONE)
+                {
+                    r->else_done[r->ndone++] = at;
+                }
+                if (r->ctx.words && r->nelse < MAXLOOP)
+                {
+                    r->else_jmp[r->nelse++] = at;
+                    block(r, i, m);
+                    r->nelse--;
+                }
+                else
+                {
+                    block(r, i, m);
+                }
                 return;
             }
         }

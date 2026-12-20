@@ -161,6 +161,29 @@ check("pool through a call", dc.literal_pool(Perm(), {0: 1, 1: 9, 3: 0o54}, [0])
 check("body addresses", dc.routine_body("SUBR EN\nEN:\nA:=1\nL3:\nFI\nB:=2\nRBUS\n", {3: 0o10, 6: 0o11}),
       [(0o10, "SUBR EN"), (0o10, "EN:"), (0o10, "A:=1"), (0o11, "L3:"), (0o11, "FI"), (0o11, "B:=2"), (0o11, "RBUS")])
 
+# round 15: the real source column too. A source line with no word stands at the address of the next one with words
+# (U43 GETBI printed "FI" and "SSCGETBIT:" above the routine's first word, TECHO its five closing FIs)
+check("source lines placed", dict(dc.source_at([(None, "SUBR EN"), (0o10, "A:=1"), (None, "FI"), (None, "L2:"),
+                                                (0o12, "B:=2"), (None, "RBUS")])),
+      {0o10: ["SUBR EN", "A:=1"], 0o12: ["FI", "L2:", "B:=2", "RBUS"]})
+
+# round 15: DISP field names mined from the training units. ECHOTAB (MAC ECHOT) is -11 through B in two units: named.
+# DFLAG and DFLG2 are both -12 through B: not unique, no name. TINFO is 5 through X only.
+mined = dc.mine_disp_names(
+    {"U01": [{"src": "IF X:=ECHOTAB><0 THEN", "mac": ["LDX     ,B    ECHOT"]},
+             {"src": "A:=DFLAG", "mac": ["LDA     ,B    DFLAG"]}, {"src": "T:=X.TINFO", "mac": ["LDT ,X        TINFO"]}],
+     "U02": [{"src": "ECHOTAB=:X", "mac": ["LDX     ,B    ECHOT"]}, {"src": "A:=DFLG2", "mac": ["LDA     ,B    DFLG2"]}]},
+    {"U01": {("all", "ECHOT"): [0o177767], ("all", "DFLAG"): [0o177766], ("all", "TINFO"): [5]},
+     "U02": {("all", "ECHOT"): [0o177767], ("all", "DFLG2"): [0o177766]}})
+check("DISP names mined", mined, {("B", 0o177767): "ECHOTAB", ("X", 5): "TINFO"})
+check("DISP names used", dc.name_disps(
+    "SUBR EN\nDISP 177767; INTEGER DM11; PSID\nDISP 177766; INTEGER DM12; PSID\nDISP 5; INTEGER D5; PSID\nEN:\n"
+    "IF X:=DM11><0 THEN\nA:=DM12+X.D5\nFI\n", mined),
+    ("SUBR EN\nDISP 177767; INTEGER ECHOTAB; PSID\nDISP 177766; INTEGER DM12; PSID\nDISP 5; INTEGER TINFO; PSID\nEN:\n"
+     "IF X:=ECHOTAB><0 THEN\nA:=DM12+X.TINFO\nFI\n", 2))
+# a mined name already in the text, or an offset used bare and through X with no one name for both: the made name stays
+check("DISP names kept", dc.name_disps("DISP 5; INTEGER D5; PSID\nA:=D5+X.D5\nTINFO:\n", mined)[1], 0)
+
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

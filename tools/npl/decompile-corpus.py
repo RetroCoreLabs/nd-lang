@@ -471,6 +471,8 @@ def main():
     for u in units:
         words_of[u], value_of[u] = unit_words(a.mac, os.path.join(a.units_mac, u + ".mac"), a.work, marks[u[0]])
     train = sorted(u for u in units if u.startswith("U") and u not in hold)
+    disp_names = mine_disp_names({u: [r for (u2, _n), rs in routines.items() if u2 == u for r in rs] for u in train},
+                                 value_of)
 
     def rec_words(u, r):
         return [aw for k in r.get("macl", []) for aw in words_of[u].get(k, [])]
@@ -514,7 +516,7 @@ def main():
         allw, texts, addrs, wmap, entries = frame(u, recs)
         got, why = (None, "no entry address") if not entries else rev_routine(
             perm, tools, wmap, entries, {v: set(n) for v, n in syms[u[0]].items()},
-            {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"))
+            {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"), disp_names)
         # every routine's MAC text and npl-rev text kept under WORK/keep/<unit>-<routine>.* to read a refusal
         keep = os.path.join(a.work, "keep")
         os.makedirs(keep, exist_ok=True)
@@ -554,15 +556,18 @@ def main():
                 stars[g2[1:].split()[0] if g2[1:].split() else "*"] += 1
         # side by side, by address: the source line and our line that start at the same word
         word_at = dict(allw)
-        src_at = collections.defaultdict(list)
+        # the real source lines in source order; one that makes no word (FI, a label alone, SYMBOL, a declaration) stands
+        # at the address of the next line that makes words, as in our column (fill_addresses). Before this they were all
+        # printed at the top of the routine (U43 GETBI "FI", "SSCGETBIT:"; TECHO five FIs)
         nowords = []
+        placed = []
         for r in recs:
             aw = rec_words(u, r)
             if norm(r["src"]):
-                if aw:
-                    src_at[min(ad for ad, _w in aw)].append(norm(r["src"]))
-                else:
+                placed.append((min(ad for ad, _w in aw) if aw else None, norm(r["src"])))
+                if not aw:
                     nowords.append(norm(r["src"]))
+        src_at = source_at(placed)
         gen_at = collections.defaultdict(list)
         lead = []
         for ad, g in gen:
@@ -573,7 +578,7 @@ def main():
         sides[u].append("=== %s  (source lines with no words: %d)" % (rn, len(nowords)))
         for x in lead:
             sides[u].append("%-6s %-6s  %-50.50s | %s" % ("", "", "", x))
-        for x in nowords:
+        for x in src_at.get(None, []):
             sides[u].append("%-6s %-6s  %-50.50s |" % ("", "", x))
         for ad in addrs:
             ss, gg = src_at.get(ad, []), gen_at.get(ad, [])
@@ -597,7 +602,7 @@ def main():
     for k, c in sorted(table.t.items(), key=lambda kv: -sum(kv[1].values()))[:300]:
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
-               "held_out": sorted(hold), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
+               "held_out": sorted(hold), "disp_names_mined": len(disp_names), "disp_names_used": dict(DISP_STATS), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
                "grammar_refused_routines": refused_by_routine,
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
@@ -657,7 +662,51 @@ def made_call_names(perm, wmap, pool, vnames):
     return {v: {"R%o" % v} for v in calls - data if len(vnames.get(v, ())) != 1 and len("R%o" % v) <= 5}
 
 
-def rev_routine(perm, tools, wmap, entries, vnames, syms, work):
+DISP_STATS = collections.Counter()  # made DISP names replaced by mined ones: "named" (lines), "proved", "fell back"
+
+
+def mine_disp_names(recs_by_unit, value_of):
+    """{(base "B" or "X", 16-bit offset): name}: the DISP field names the training units use through B and X. A MAC
+    operand ",B NAME" or ",X NAME" of a source line's words gives the offset (NAME's one value in that unit's listing)
+    and the name as the source writes it (the source token NAME is the first five characters of). Kept only where
+    exactly one name was seen for the base and offset"""
+    seen = collections.defaultdict(collections.Counter)
+    for u, recs in recs_by_unit.items():
+        for r in recs:
+            toks = set(re.findall(r"[0-9A-Z]+", r["src"].split("%")[0]))
+            for ml in r.get("mac", []):
+                for base, nm in re.findall(r",([BX])\s+([0-9A-Z]+)\b", ml):
+                    vs = set(value_of[u].get(("all", nm), []))
+                    full = {t for t in toks if t == nm or (len(nm) == 5 and t.startswith(nm))}
+                    if len(vs) == 1 and len(full) == 1:
+                        seen[(base, vs.pop())][full.pop()] += 1
+    return {k: next(iter(c)) for k, c in seen.items() if len(c) == 1}
+
+
+def name_disps(text, names):
+    """npl-rev's text with each made DISP name (DISP v; INTEGER D<n>; PSID in the head) replaced by the mined name of
+    its offset, where every base it is used with (bare: B, X.name: X) gives the same one name and that name is not in
+    the text already. -> (text, lines changed outside the head)"""
+    out = text
+    for v, made in re.findall(r"^DISP ([0-7]+); INTEGER (DM?[0-7]+); PSID$", text, re.M):
+        v = int(v, 8) & 0xFFFF
+        body = [ln for ln in out.split("\n") if not ln.startswith("DISP ")]
+        cand = set()
+        if any(re.search(r"(?<![\w.])%s\b" % made, ln) for ln in body):
+            cand.add(names.get(("B", v)))
+        if any(re.search(r"\bX\.%s\b" % made, ln) for ln in body):
+            cand.add(names.get(("X", v)))
+        if len(cand) != 1 or None in cand:
+            continue
+        nm = cand.pop()
+        if re.search(r"(?<![\w])%s\b" % re.escape(nm), out):
+            continue
+        out = re.sub(r"\b%s\b" % made, nm, out)
+    changed = sum(1 for a, b in zip(text.split("\n"), out.split("\n")) if a != b and not a.startswith("DISP "))
+    return out, changed
+
+
+def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None):
     """one routine's words {address: word} and its entries [(address, name)], the first the SUBR's own -> ((NPL text,
     NPL line -> address), None) proved word-equal, or (None, reason)"""
     lo, hi = min(wmap), max(wmap)
@@ -703,7 +752,24 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work):
                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if rv.returncode != 0:
         return None, "npl-rev: " + rv.stderr.decode("latin-1").strip().split("\n")[0].replace("npl-rev: refused, ", "")
-    npl_text = open(nplf, encoding="latin-1").read()
+    plain = open(nplf, encoding="latin-1").read()
+    named, nch = name_disps(plain, disp_names or {})
+    # the text with mined DISP names first; its proof failing, the text with the made names
+    for npl_text in ([named, plain] if named != plain else [plain]):
+        got = prove(tools, work, npl_text, org, info, wmap, lo, words, syms, kinds, hi)
+        if got[0] is not None:
+            if npl_text is named and named != plain:
+                DISP_STATS["named"] += nch
+                DISP_STATS["proved"] += 1
+            return got
+        if npl_text is named and named != plain:
+            DISP_STATS["fell back"] += 1
+    return got
+
+
+def prove(tools, work, npl_text, org, info, wmap, lo, words, syms, kinds, hi):
+    """compile npl_text with our npl, assemble with our mac, compare with the routine's words: ((text, NPL line ->
+    address), None) or (None, reason)"""
     src = os.path.join(work, "again.npl")
     with open(src, "w", encoding="latin-1", newline="\n") as f:
         f.write(npl_text + "@EOF\n")
@@ -745,6 +811,23 @@ def routine_body(npl_text, at):
     # one, the place it has in the NPL text; at the end, at the last address. Before this every such line was printed at
     # the top of the routine in the side-by-side files (U43 TECHO "L3: / L4: / FI / L6:"), though the NPL text had it
     # in its place.
+    return fill_addresses(out)
+
+
+def source_at(placed):
+    """{address: [source lines]} for the side-by-side files from [(address of the line's first word or None, line)]
+    in source order (fill_addresses places the lines with no word)"""
+    at = collections.defaultdict(list)
+    for ad, x in fill_addresses(placed):
+        at[ad].append(x)
+    return at
+
+
+def fill_addresses(out):
+    """[(address or None, line)] in text order: a line with no address takes the address of the next line that has one,
+    and at the end the last address (a label, FI, ELSE, OD, a declaration makes no word and stands where the text has
+    it)"""
+    out = list(out)
     nxt = None
     for j in range(len(out) - 1, -1, -1):
         if out[j][0] is None:
