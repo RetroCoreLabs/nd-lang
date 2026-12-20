@@ -32,11 +32,21 @@ int npl_reverse(const char *mac, size_t len, npl_rev_result *out);
  * outside_lines: the first lines after the leading empty line are declarations outside any SUBR (global names); they come
  *                back as declarations before the first SUBR and stay known as variables in every SUBR, or the text is
  *                refused ("outside text");
- * subr_names:    the names of the first SUBR ("NAME" or "N1,N2"), from a symbol list; NULL: RV1, RV2, ... */
+ * subr_names:    the names of the first SUBR ("NAME" or "N1,N2"), from a symbol list; NULL: RV1, RV2, ...
+ * entries:       entry names of SUBRs the text does not hold (in a unit: the SUBRs before the routine). After the
+ *                declarations the MAC text has one )FILL line per group of ENTRY_GROUP names: a SUBR that only names
+ *                them writes nothing else (measured 2026-12-19), and the names come back as GO NAME / CALL NAME.
+ * Set the fields not used to 0 (memset the struct). */
+enum
+{
+    NPL_REV_ENTRY_GROUP = 6
+};
 typedef struct
 {
     size_t outside_lines;
     const char *subr_names;
+    const char *const *entries;
+    size_t nentries;
 } npl_rev_ctx;
 int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev_result *out);
 void npl_rev_free(npl_rev_result *r);

@@ -18,7 +18,8 @@
  *  - closeness: the routine's original source lines and the generated lines, both without % comments, blank lines and
  *    repeated blanks; the share of original lines found unchanged in order (longest common subsequence).
  * NPLREV_UNITS_OUT=DIR writes DIR/units.txt (a line per unit), DIR/refused.txt (every refused routine with its reason) and
- * DIR/worst.txt (the 10 least close reversed routines, original and generated with the lines not shared marked).
+ * DIR/worst.txt (the 10 least close reversed routines, original and generated with the lines not shared marked) and
+ * DIR/routines.jsonl (a JSON record per routine: unit, names, unit lines, status, reason, closeness and the NPL text).
  */
 #include "npl.h"
 #include "nplrev.h"
@@ -30,9 +31,45 @@
 
 #define MAXKINDS 32
 #define NWORST 10
+#define MAXENT 256
+
+#ifndef NPL_PRELUDE_DIR
+#error "NPL_PRELUDE_DIR must be defined by the build"
+#endif
+/* the version whose prelude is used: L07 for the s3vs-4 units (their listing is version L); for the J units see the results page */
+#define NPL_PRELUDE_U "prelude-L07.json"
+#define NPL_PRELUDE_J "prelude-L07.json"
 
 static int g_fail;
-static FILE *g_ref, *g_units;
+static FILE *g_ref, *g_units, *g_jsonl;
+
+/* a text as a JSON string */
+static void json_put(FILE *f, const char *s)
+{
+    fputc('"', f);
+    for (; *s; s++)
+    {
+        unsigned char ch = (unsigned char)*s;
+        if (ch == '"' || ch == '\\')
+        {
+            fputc('\\', f);
+            fputc(ch, f);
+        }
+        else if (ch == '\n')
+        {
+            fputs("\\n", f);
+        }
+        else if (ch < 0x20 || ch > 0x7E)
+        {
+            fprintf(f, "\\u%04x", ch);
+        }
+        else
+        {
+            fputc(ch, f);
+        }
+    }
+    fputc('"', f);
+}
 
 typedef struct
 {
@@ -423,6 +460,117 @@ static void keep_worst(double share, const char *unit, const char *name, const c
     g_worst[at].gen = dup_text(gen);
 }
 
+/* ------------------------------------------------------------------ the prelude of a version */
+/* The prelude files of the kernel matcher (docs/measurements/npl-kernel-match-2026-12-19/prelude-<v>.json, format on
+ * docs/measurements/npl-kernel-match-sample-2026-12-19.md): units.<unit>.lines replace the unit's first lines one for one,
+ * the stand-in INTEGER lines becoming the declarations the version's symbol list gives. g_prelude is the file's text for
+ * the units being read, or NULL for the units as they are. */
+static char *g_prelude;
+
+/* one JSON string at *p (after its opening quote) into out; 0 at a form this reader does not take */
+static int json_string(const char **p, Buf *out)
+{
+    const char *s = *p;
+    while (*s && *s != '"')
+    {
+        char ch = *s++;
+        if (ch == '\\')
+        {
+            char e = *s++;
+            if (e == 'u')
+            {
+                /* \u00XX only: the prelude lines are ASCII */
+                char hex[5] = {0};
+                unsigned v;
+                for (int k = 0; k < 4; k++)
+                {
+                    if (!s[k])
+                    {
+                        return 0;
+                    }
+                    hex[k] = s[k];
+                }
+                v = (unsigned)strtoul(hex, NULL, 16);
+                if (v > 0x7F)
+                {
+                    return 0;
+                }
+                ch = (char)v;
+                s += 4;
+            }
+            else
+            {
+                ch = e == 'n' ? '\n' : e == 't' ? '\t' : e == '"' || e == '\\' || e == '/' ? e : 0;
+                if (!ch)
+                {
+                    return 0;
+                }
+            }
+        }
+        bput(out, &ch, 1);
+    }
+    if (*s != '"')
+    {
+        return 0;
+    }
+    *p = s + 1;
+    return 1;
+}
+
+/* The unit's text with its first lines replaced by the prelude's lines. Returns a new text (the caller frees it) and sets
+ * *n_pre to the number of lines replaced; NULL with *n_pre 0 when the prelude has no entry for the unit; NULL with
+ * *n_pre -1 when the entry cannot be read or the unit is shorter than it. */
+static char *apply_prelude(const char *src, size_t slen, const char *unit, size_t *out_len, int *n_pre)
+{
+    char key[32];
+    const char *u, *p, *s = src, *end = src + slen;
+    Buf out = {0};
+    int n = 0;
+    *n_pre = 0;
+    snprintf(key, sizeof key, "\"%s\": {", unit);
+    if (!g_prelude || !(u = strstr(g_prelude, key)) || !(p = strstr(u, "\"lines\": [")))
+    {
+        return NULL;
+    }
+    p += strlen("\"lines\": [");
+    for (;;)
+    {
+        while (*p == ' ' || *p == '\n' || *p == '\r' || *p == ',')
+        {
+            p++;
+        }
+        if (*p == ']')
+        {
+            break;
+        }
+        p++; /* the opening quote */
+        if (p[-1] != '"' || !json_string(&p, &out))
+        {
+            free(out.p);
+            *n_pre = -1;
+            return NULL;
+        }
+        bput(&out, "\n", 1);
+        /* the unit's line it replaces */
+        while (s < end && *s != '\n')
+        {
+            s++;
+        }
+        if (s >= end)
+        {
+            free(out.p);
+            *n_pre = -1;
+            return NULL;
+        }
+        s++;
+        n++;
+    }
+    bput(&out, s, (size_t)(end - s));
+    *n_pre = n;
+    *out_len = out.n;
+    return out.p;
+}
+
 /* ------------------------------------------------------------------ one unit */
 typedef struct
 {
@@ -448,6 +596,29 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
         printf("%s: missing (%s)\n", unit, path);
         g_fail++;
         return;
+    }
+    if (g_prelude)
+    {
+        size_t nl = 0;
+        int npre;
+        char *with = apply_prelude(src, slen, unit, &nl, &npre);
+        if (npre < 0)
+        {
+            printf("%s: the prelude's lines cannot be read or the unit is shorter\n", unit);
+            g_fail++;
+            free(src);
+            return;
+        }
+        if (!with)
+        {
+            printf("%s: the prelude has no entry for this unit, compiled as it is\n", unit);
+        }
+        else
+        {
+            free(src);
+            src = with;
+            slen = nl;
+        }
     }
     if (npl_compile(src, slen, &a) < 0)
     {
@@ -550,6 +721,12 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
         char names[64];
         Buf mini = {0}, onorm = {0}, gnorm = {0};
         npl_rev_ctx ctx;
+        const char *ent[MAXENT];
+        const char *r_status = "";
+        char r_why[256] = "";
+        char *r_text = NULL;
+        size_t r_same = 0, r_of = 0;
+        size_t nent = 0;
         npl_rev_result rv;
         if (y->kind != NPL_SYM_SUBR || y->end_line <= 0)
         {
@@ -628,6 +805,8 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
                 }
                 strncat(k, ":", sizeof k - strlen(k) - 1);
                 count_kind(k);
+                r_status = "not compiled";
+                snprintf(r_why, sizeof r_why, "line %d: %s %s", first_err->line, first_err->code, first_err->message);
             }
             if (g_ref)
             {
@@ -639,6 +818,8 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
         {
             c.refused++;
             count_kind("no MAC lines");
+            r_status = "refused";
+            snprintf(r_why, sizeof r_why, "no MAC lines");
             if (g_ref)
             {
                 fprintf(g_ref, "%s %s: no MAC lines: none of the text has its lines\n", unit, y->name);
@@ -656,6 +837,8 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
             {
                 c.refused++;
                 count_kind("no FILL");
+                r_status = "refused";
+                snprintf(r_why, sizeof r_why, "no FILL: the routine's MAC lines have no )FILL");
                 if (g_ref)
                 {
                     fprintf(g_ref, "%s %s: no FILL: the routine's MAC lines have no )FILL\n", unit, y->name);
@@ -668,11 +851,47 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
             {
                 last++;
             }
+            /* the entries of the SUBRs before this one that its lines jump to or call through a literal, "(NAME": the
+             * routine alone would not know them as entries (GO PIRET in U40). A SUBR naming them writes one )FILL line per
+             * group (npl_rev_ctx). */
+            nent = 0;
+            for (size_t e = 0; e < a.nsyms && nent < MAXENT; e++)
+            {
+                const npl_sym *z = &a.syms[e];
+                char pat[16];
+                int seen = 0;
+                if (z->kind != NPL_SYM_ENTRY || z->line >= y->line)
+                {
+                    continue;
+                }
+                snprintf(pat, sizeof pat, "(%s\n", z->name);
+                for (size_t q = first; q <= last && !seen; q++)
+                {
+                    size_t ll = ml[q + 1] - ml[q];
+                    seen = ll >= strlen(pat) &&
+                           !memcmp(a.mac + ml[q] + ll - strlen(pat), pat, strlen(pat));
+                }
+                for (size_t k = 0; k < nent && seen; k++)
+                {
+                    seen = strcmp(ent[k], z->name) != 0;
+                }
+                if (seen)
+                {
+                    ent[nent++] = z->name;
+                }
+            }
             bput(&mini, pre.p, pre.n);
+            for (size_t e = 0; e < nent; e += NPL_REV_ENTRY_GROUP)
+            {
+                bstr(&mini, ")FILL\n");
+            }
             bput(&mini, a.mac + ml[first], ml[last + 1] - ml[first]);
             bstr(&mini, "%\n)LINE\n%\n\f");
+            memset(&ctx, 0, sizeof ctx);
             ctx.outside_lines = pre_lines;
             ctx.subr_names = names[0] ? names : NULL;
+            ctx.entries = ent;
+            ctx.nentries = nent;
             if (getenv("NPLREV_UNITS_DUMP") && !strcmp(getenv("NPLREV_UNITS_DUMP"), y->name))
             {
                 /* NPLREV_UNITS_DUMP=NAME: the routine's own MAC text into rev-dump.mac */
@@ -691,6 +910,8 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
             {
                 c.refused++;
                 count_kind(rv.reason);
+                r_status = "refused";
+                snprintf(r_why, sizeof r_why, "%s", rv.reason);
                 if (g_ref)
                 {
                     fprintf(g_ref, "%s %s: %s\n", unit, y->name, rv.reason);
@@ -706,23 +927,32 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
                 if (!same)
                 {
                     c.failed++;
+                    r_status = "failed";
                     g_fail++;
                     printf("FAIL %s %s: the reversed text gives other MAC text\n", unit, y->name);
                 }
                 else
                 {
-                    const char *g = strstr(rv.npl, "\nSUBR ");
+                    /* the routine's own text: from its SUBR line, the last one (the stand-in SUBRs of other routines'
+                     * entries come before it) */
+                    const char *g = NULL, *q2 = rv.npl;
                     char **oa, **ga, *ka, *kb;
                     size_t no, ng, same_n;
                     char *ocopy, *gcopy;
-                    g = g ? g + 1 : rv.npl;
+                    while ((q2 = strstr(q2, "\nSUBR ")) != NULL)
+                    {
+                        g = ++q2;
+                    }
+                    g = g ? g : rv.npl;
                     if (rv.lines_star)
                     {
+                        r_status = "npl with * lines";
                         c.passed_star++;
                     }
                     else
                     {
                         c.passed++;
+                        r_status = "npl";
                     }
                     {
                         size_t gl = strlen(g), st = 0;
@@ -743,6 +973,9 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
                     kb = (char *)malloc(ng + 1);
                     same_n = lcs(oa, no, ga, ng, ka, kb);
                     c.same_lines += same_n;
+                    r_same = same_n;
+                    r_of = no;
+                    r_text = dup_text(g);
                     c.orig_lines_passed += no;
                     if (no >= 3)
                     {
@@ -785,6 +1018,17 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
             }
             c.orig_lines += n;
         }
+        if (g_jsonl)
+        {
+            /* one record per routine for the kernel browser (tools/npl/reverse-units-json.py adds where it is) */
+            fprintf(g_jsonl, "{\"unit\": \"%s\", \"names\": \"%s\", \"lines\": [%d, %d], \"status\": \"%s\", \"reason\": ", unit,
+                    names[0] ? names : y->name, y->line, y->end_line, r_status);
+            json_put(g_jsonl, r_why);
+            fprintf(g_jsonl, ", \"same\": %zu, \"of\": %zu, \"npl\": ", r_same, r_of);
+            json_put(g_jsonl, r_text ? r_text : "");
+            fprintf(g_jsonl, "}\n");
+        }
+        free(r_text);
         free(mini.p);
         free(onorm.p);
         free(gnorm.p);
@@ -843,6 +1087,8 @@ int main(void)
         g_ref = fopen(path, "w");
         snprintf(path, sizeof path, "%s/units.txt", outd);
         g_units = fopen(path, "w");
+        snprintf(path, sizeof path, "%s/routines.jsonl", outd);
+        g_jsonl = fopen(path, "w");
     }
     for (int set = 0; set < 2; set++)
     {
@@ -857,12 +1103,42 @@ int main(void)
         }
         fclose(probe);
         found++;
+        {
+            /* the prelude: NPLREV_PRELUDE_U / NPLREV_PRELUDE_J name a file, "none" the units as they are; the defaults are
+             * the repository's prelude files, chosen on the results page */
+            const char *pe = getenv(set ? "NPLREV_PRELUDE_J" : "NPLREV_PRELUDE_U");
+            size_t plen = 0;
+            if (pe && *pe)
+            {
+                snprintf(path, sizeof path, "%s", pe);
+            }
+            else
+            {
+                snprintf(path, sizeof path, "%s/%s", NPL_PRELUDE_DIR,
+                         set ? NPL_PRELUDE_J : NPL_PRELUDE_U);
+            }
+            free(g_prelude);
+            g_prelude = NULL;
+            if (strcmp(path, "none"))
+            {
+                g_prelude = read_file(path, &plen);
+                if (!g_prelude)
+                {
+                    printf("FAIL: cannot read the prelude %s\n", path);
+                    g_fail++;
+                    continue;
+                }
+            }
+            printf("prelude for %s: %s\n", set ? "J" : "U", path);
+        }
         for (int u = 1; u <= last; u++)
         {
             snprintf(name, sizeof name, "%c%02d", set ? 'J' : 'U', u);
             one_unit(d, name, &tot);
         }
     }
+    free(g_prelude);
+    g_prelude = NULL;
     if (!found)
     {
         printf("NOT RUN: the SINTRAN units are not in %s (units/, junits/)\n", base);
@@ -904,6 +1180,10 @@ int main(void)
     if (g_ref)
     {
         fclose(g_ref);
+    }
+    if (g_jsonl)
+    {
+        fclose(g_jsonl);
     }
     if (g_units)
     {

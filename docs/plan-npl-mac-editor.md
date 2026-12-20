@@ -198,14 +198,16 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    (J01..J25) in WSL. Built 2026-12-19: ctest `npl_rev_units` (`tests/npl/test_nplrev_units.c`, NOT RUN when the units are
    missing) reverses every routine on its own (the unit's globals and the routine's names given by `npl_reverse_ctx`),
    proves the same MAC text and measures closeness to the original statements; results and the ten least close routines
-   in `docs/measurements/npl-reverse-sintran-units-2026-12-19.md`. Measured: of 734 routines 18 all NPL, 37 with `*`
-   lines, 70 refused, 0 failed; 609 have compile errors in their own lines (the units' stand-in prelude; the real
-   declarations come from the kernel-match work - run again when they land). Closeness 55.3 % of the statements of the
-   routines that came back. Rules added: digit-first names, `,NAME` MAC words, outside declarations, DO/WHILE/OD, CALL
-   through a literal, globals through a literal, `SKP Dr cc` against zero. Left: a context of the unit's other entries
-   (GO to another SUBR's entry and the `)KILL` round trips, 23), FOR and WHILE with OR (42), expression chains and
-   pointers for closeness, names longer than five characters (not in the MAC text). Done when: every routine that
-   compiles without errors comes back or is refused for a kind listed here as one that cannot come back.
+   in `docs/measurements/npl-reverse-sintran-units-2026-12-19.md`. 2026-12-20: the units read the kernel matcher's L07
+   prelude (U and J units; K05/L07/M06 measured equal for J). Measured: of 735 routines 20 all NPL, 118 with `*` lines,
+   338 refused, 259 not compiled, 0 failed; closeness 47.5 % of the 2474 statements of the routines that came back. The
+   generated NPL per routine, with addresses from the matcher and the unit map: `npl-reverse-sintran-units-2026-12-19/
+   generated-L07.json` (`tools/npl/reverse-units-json.py`). Rules: digit-first names, `,NAME` MAC words, outside
+   declarations, other SUBRs' entries, DO/WHILE/OD, FOR V DO, OR chains, IF .. GO, CALL and globals through a literal,
+   `SKP Dr cc` against zero. Left: the 160 compiler jumps and 49 false DO starts not read yet, the 59 `)KILL` round trips
+   (names carried over RBUS), expression chains and pointers for closeness, names longer than five characters (not in
+   the MAC text). Done when: every routine that compiles without errors comes back or is refused for a kind listed here
+   as one that cannot come back.
 3. [ ] **Words, not MAC text: code and data told apart, names, DISP fields.** Input becomes ND-100 words: a words-to-MAC
    text step (which existing ND-100 disassembler fits - in this repo or NDInsight - is not checked yet), code told from
    data by the forward layout (locals in front of the entry, literals after `)FILL`), names from the symbol lists

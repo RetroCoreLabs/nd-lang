@@ -526,3 +526,128 @@ generated text, `+` a generated one not in the original. What makes them differ,
   RBUS
 
 ```
+
+## Second round, 2026-12-20: the units with a version's prelude
+
+The kernel matcher now writes a prelude per version (`npl-kernel-match-2026-12-19/prelude-<v>.json`, format on
+`npl-kernel-match-sample-2026-12-19.md`): the unit's stand-in `INTEGER` lines replaced, one for one, by the declarations
+the version's symbol list gives. The test reads it before it compiles a unit (`NPLREV_PRELUDE_U`, `NPLREV_PRELUDE_J`:
+a file, or `none`; the default is the repository's `prelude-L07.json` for both). The step `NAME=*;0` to `NAME=octal`
+(`rewrite_mac`) is not needed here: the routine's MAC text is taken from our own compile either way.
+
+- **U units: L07.** Their listing is version L.
+- **J units: L07 too.** Measured: the J units give the same counts under all three files - 150 routines, 3 all NPL, 21
+  with `*` lines, 52 refused, 74 not compiled, 0 failed, 172 of 292 statements unchanged - under K05, L07 and M06 alike.
+  No version decides it, so the same file as the U units is used.
+
+### Result (all 70 units)
+
+| | No prelude, first round's rules | L07 prelude, same rules | L07 prelude, the rules below |
+|---|---|---|---|
+| routines found by our compiler | 734 | 735 | 735 |
+| all NPL, same MAC text | 18 | 20 | 20 |
+| with some `*` lines, same MAC text | 37 | 110 | 118 |
+| refused by name | 70 | 346 | 338 |
+| not compiled (errors in the routine's own lines) | 609 | 259 | 259 |
+| failed | 0 | 0 | 0 |
+| statements of the routines that came back | 566 | 2131 | 2474 |
+| unchanged of those | 313 (55.3 %) | 1005 (47.2 %) | 1176 (47.5 %) |
+
+With the prelude 350 fewer routines stop on a compile error; 83 more come back (55 to 138), 268 more are refused (70 to 338). The share of unchanged statements
+drops because the new routines are longer and hold more of the forms that have no rule yet.
+
+Refused, by kind (338): a jump of the compiler that is not an IF, ELSE, loop or OR chain 160; the round trip gives other
+MAC text 111 (59 of them at a `)KILL` line); a label read as the start of a DO that has no `JMP ,s` back 49; an IF whose
+end label is missing 8; an OD inside an IF of its loop 6; no MAC lines 2; no `)FILL` 2.
+
+### Rules added in this round
+
+Each with a unit case in `tests/npl/test_nplrev.c` seen failing on the committed code first (5 checks failed there,
+the entries case needs the new interface and was left out of that build).
+
+| Rule | Source | Probes (all NPL / `*` / refused) | Units with L07 (all NPL / `*` / refused) |
+|---|---|---|---|
+| before | | 210 / 160 / 262 | 20 / 110 / 346 |
+| other SUBRs' entries as context: `JMP I (NAME` comes back `GO NAME` | measured: a SUBR that only names entries writes one `)FILL` line, and GO to an entry is then `JMP I (NAME` | 211 / 159 / 262 | no change |
+| `FOR V DO` (`MIN V` before `JMP ,s`) | `do_for`, `do_od` | same | no change |
+| OR chains in IF and WHILE: tests jumping on TRUE to the body label; a small number folded into its test (`IF A=30 OR A=31`) | `do_while_body` (Y79), `cond_one`, REL_FORM `cc_true`, unit U06 TLPRI | 213 / 159 / 260 | no change |
+| `IF cond GO NAME`: a TRUE test to a user label, then an unused compiler label | unit U06 TLPRI | 218 / 160 / 254 | 20 / 118 / 338 |
+
+The first three change no unit count: a routine comes back whole or not at all, and the routines that hold these forms
+all stop on another form first. They are in the text of the routines that came back only through the last rule.
+
+### Per unit (L07 prelude, the rules above)
+
+| Unit | Routines | All NPL | With `*` | Refused | Not compiled | Same | Statements | Of reversed |
+|---|---|---|---|---|---|---|---|---|
+| U02 | 5 | 1 | 1 | 2 | 1 | 5 | 104 | 16 |
+| U03 | 38 | 0 | 17 | 13 | 8 | 138 | 1045 | 316 |
+| U04 | 26 | 2 | 9 | 13 | 2 | 80 | 705 | 169 |
+| U06 | 5 | 0 | 1 | 1 | 3 | 14 | 868 | 35 |
+| U07 | 2 | 0 | 1 | 0 | 1 | 8 | 281 | 23 |
+| U08 | 11 | 0 | 1 | 6 | 4 | 7 | 725 | 22 |
+| U09 | 8 | 1 | 1 | 0 | 6 | 9 | 1701 | 19 |
+| U10 | 1 | 0 | 0 | 0 | 1 | 0 | 1056 | 0 |
+| U11 | 1 | 0 | 0 | 0 | 1 | 0 | 544 | 0 |
+| U12 | 1 | 0 | 0 | 0 | 1 | 0 | 358 | 0 |
+| U13 | 24 | 0 | 2 | 15 | 7 | 30 | 1663 | 63 |
+| U14 | 26 | 1 | 2 | 16 | 7 | 16 | 1322 | 29 |
+| U16 | 21 | 0 | 2 | 13 | 6 | 15 | 1101 | 28 |
+| U17 | 10 | 0 | 1 | 5 | 4 | 9 | 493 | 33 |
+| U18 | 5 | 0 | 0 | 5 | 0 | 0 | 714 | 0 |
+| U19 | 8 | 0 | 3 | 2 | 3 | 66 | 644 | 142 |
+| U20 | 50 | 5 | 6 | 32 | 7 | 26 | 4201 | 104 |
+| U21 | 40 | 1 | 0 | 11 | 28 | 1 | 2395 | 2 |
+| U23 | 26 | 2 | 1 | 9 | 14 | 33 | 1682 | 63 |
+| U25 | 21 | 0 | 3 | 10 | 8 | 19 | 1127 | 50 |
+| U26 | 55 | 2 | 8 | 28 | 17 | 70 | 3705 | 135 |
+| U27 | 21 | 0 | 1 | 19 | 1 | 21 | 1144 | 27 |
+| U29 | 2 | 0 | 0 | 2 | 0 | 0 | 191 | 0 |
+| U30 | 17 | 0 | 0 | 7 | 10 | 0 | 4578 | 0 |
+| U31 | 5 | 0 | 0 | 3 | 2 | 0 | 1177 | 0 |
+| U33 | 4 | 1 | 0 | 3 | 0 | 1 | 34 | 2 |
+| U34 | 2 | 0 | 1 | 0 | 1 | 12 | 222 | 22 |
+| U35 | 1 | 0 | 0 | 0 | 1 | 0 | 675 | 0 |
+| U37 | 18 | 0 | 1 | 8 | 9 | 14 | 2019 | 28 |
+| U38 | 12 | 0 | 0 | 5 | 7 | 0 | 657 | 0 |
+| U39 | 10 | 0 | 1 | 8 | 1 | 32 | 1192 | 82 |
+| U40 | 22 | 1 | 12 | 7 | 2 | 126 | 654 | 204 |
+| U41 | 16 | 0 | 4 | 4 | 8 | 26 | 1106 | 54 |
+| U42 | 48 | 0 | 10 | 30 | 8 | 115 | 1807 | 284 |
+| U43 | 15 | 0 | 4 | 8 | 3 | 32 | 392 | 67 |
+| U44 | 5 | 0 | 0 | 2 | 3 | 0 | 377 | 0 |
+| U45 | 3 | 0 | 2 | 1 | 0 | 24 | 93 | 61 |
+| J06 | 30 | 0 | 5 | 9 | 16 | 28 | 974 | 57 |
+| J07 | 5 | 0 | 1 | 4 | 0 | 9 | 42 | 14 |
+| J08 | 9 | 0 | 3 | 3 | 3 | 15 | 347 | 20 |
+| J09 | 7 | 1 | 0 | 1 | 5 | 1 | 550 | 2 |
+| J11 | 3 | 0 | 0 | 1 | 2 | 0 | 112 | 0 |
+| J12 | 5 | 1 | 3 | 0 | 1 | 21 | 86 | 44 |
+| J14 | 1 | 0 | 0 | 0 | 1 | 0 | 50 | 0 |
+| J16 | 2 | 0 | 0 | 0 | 2 | 0 | 547 | 0 |
+| J17 | 11 | 0 | 0 | 6 | 5 | 0 | 1722 | 0 |
+| J20 | 47 | 0 | 2 | 22 | 23 | 55 | 2214 | 102 |
+| J21 | 1 | 0 | 0 | 0 | 1 | 0 | 338 | 0 |
+| J22 | 1 | 0 | 0 | 0 | 1 | 0 | 253 | 0 |
+| J23 | 1 | 0 | 0 | 0 | 1 | 0 | 246 | 0 |
+| J24 | 8 | 0 | 0 | 0 | 8 | 0 | 1346 | 0 |
+| J25 | 19 | 1 | 9 | 4 | 5 | 98 | 864 | 155 |
+
+### The generated NPL for the kernel browser
+
+`npl-reverse-sintran-units-2026-12-19/generated-L07.json` (238 KB), made by `tools/npl/reverse-units-json.py` from the
+test's records (`NPLREV_UNITS_OUT=DIR` writes `DIR/routines.jsonl`). One entry per routine, `kind: generated`: unit,
+names, unit lines, status, and for the 138 that came back the NPL text and its closeness (same, of, share); the others
+carry their reason. 71 routines have an address: `linked` from `match-L07.json` (a routine of kind `source` with the
+same unit and a shared name; every word equal; `segment` and `start` of the routine's label) or `placed` from
+`npl-unit-map-2026-12-20/unit-map-L07.json` (a block with the same unit lines of class `words`; `images` with the start
+of the SUBR block, several when segments share the code). 22 of the routines with NPL text have an address. A routine
+neither linked nor placed has none.
+
+### Next
+
+1. The 160 stray compiler jumps and the 49 false DO starts: read them per form, as TLPRI was read.
+2. The 59 `)KILL` round trips: names the routine takes from other routines (quote-only names carried over RBUS,
+   stmt.inc `do_rbus`).
+3. A routine that stops on one form is lost whole: a way to keep the rest of it is an open question for the owner
+   (a `*` block cannot stand for compiler labels).

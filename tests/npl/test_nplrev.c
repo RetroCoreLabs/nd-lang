@@ -106,6 +106,10 @@ static void test_forms(void)
         "SUBR S\nDO\nWHILE A=0\nA:=A+1\nOD\nRBUS\n",    /* DO, WHILE, OD (do_do, do_while_body, do_od) */
         "SUBR S\nDO\nWHILE A<T\nIF X=0 THEN EXIT FI\nOD\nRBUS\n", /* WHILE by REL_FORM, an IF inside */
         "SUBR S\nDO\nA:=A+1\nDO\nWHILE T=0\nOD\nOD\nRBUS\n",      /* two DOs, one inside the other */
+        "SUBR S\nINTEGER V\nFOR V DO\nA:=A+1\nOD\nRBUS\n",      /* FOR V DO: MIN V at OD (do_for, do_od) */
+        "SUBR S\nIF A=30 OR A=31 OR A=32 THEN EXIT FI\nRBUS\n",   /* OR: TRUE tests to the body (U06 TLPRI) */
+        "SUBR S\nIF A=5 THEN EXIT FI\nRBUS\n",                    /* a small number in the test: SAT 5 */
+        "SUBR S\nDO\nWHILE A=0 OR T=0\nA:=A+1\nOD\nRBUS\n",       /* WHILE with OR (Y79) */
     };
     for (size_t i = 0; i < sizeof SRC / sizeof SRC[0]; i++)
     {
@@ -140,6 +144,7 @@ static void test_outside(void)
     int same = 0;
     memset(&rv, 0, sizeof rv);
     npl_compile(SRC, sizeof SRC - 1, &a);
+    memset(&ctx, 0, sizeof ctx);
     ctx.outside_lines = 2;
     ctx.subr_names = "AB,CD";
     if (npl_reverse_ctx(a.mac, a.mac_len, &ctx, &rv) == 0)
@@ -152,6 +157,56 @@ static void test_outside(void)
     CHECK(rv.npl && !strncmp(rv.npl, "INTEGER G\nINTEGER IOF\nSUBR AB,CD\n", 33),
           "outside declarations: not in front of SUBR AB,CD");
     CHECK(rv.lines_star == 0, "outside declarations: %d * lines", rv.lines_star);
+    npl_rev_free(&rv);
+    npl_result_free(&a);
+}
+
+/* The text, not only the round trip: a small number stays in its test, an OR chain stays one condition. */
+static void test_text(void)
+{
+    static const struct
+    {
+        const char *src, *want;
+    } T[] = {
+        {"SUBR S\nIF A=5 THEN EXIT FI\nRBUS\n", "\nIF A=5 THEN\n"},
+        {"SUBR S\nIF A=0 GO L1\nA:=1\nL1:\nEXIT\nRBUS\n", "\nIF A=0 GO L1\n"}, /* IF .. GO (U06 TLPRI) */
+        {"SUBR S\nDO\nWHILE A=0 OR T=0\nA:=A+1\nOD\nRBUS\n", "\nWHILE A=0 OR T=0\n"},
+        {"SUBR S\nIF A=30 OR A=31 OR A=32 THEN EXIT FI\nRBUS\n", "\nIF A=30 OR A=31 OR A=32 THEN\n"},
+    };
+    for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
+    {
+        npl_rev_result rv;
+        int same = round_trip(T[i].src, &rv);
+        CHECK(same && rv.npl && strstr(rv.npl, T[i].want) != NULL, "text %zu: want \"%s\", got:\n%s", i,
+              T[i].want, rv.npl ? rv.npl : rv.reason);
+        npl_rev_free(&rv);
+    }
+}
+
+/* Entries of other SUBRs, told by the caller: JMP I (NAME comes back GO NAME (U40 GO PIRET), JPL I (NAME CALL NAME. */
+static void test_entries(void)
+{
+    static const char SRC[] = "SUBR PIRET,XA\nRBUS\nSUBR CH\nCH:\nGO PIRET\nCALL XA\nRBUS\n";
+    static const char *const ENT[] = {"PIRET", "XA"};
+    npl_result a, b;
+    npl_rev_result rv;
+    npl_rev_ctx ctx;
+    int same = 0;
+    memset(&rv, 0, sizeof rv);
+    memset(&ctx, 0, sizeof ctx);
+    npl_compile(SRC, sizeof SRC - 1, &a);
+    ctx.subr_names = "CH";
+    ctx.entries = ENT;
+    ctx.nentries = 2;
+    if (npl_reverse_ctx(a.mac, a.mac_len, &ctx, &rv) == 0)
+    {
+        npl_compile(rv.npl, rv.npl_len, &b);
+        same = b.mac_len == a.mac_len && memcmp(a.mac, b.mac, a.mac_len) == 0;
+        npl_result_free(&b);
+    }
+    CHECK(same, "entries of other SUBRs do not round trip (%s)", rv.refused ? rv.reason : "different");
+    CHECK(rv.npl && strstr(rv.npl, "\nGO PIRET\n") != NULL, "entries: no GO PIRET");
+    CHECK(rv.lines_star == 0, "entries: %d * lines", rv.lines_star);
     npl_rev_free(&rv);
     npl_result_free(&a);
 }
@@ -299,6 +354,8 @@ int main(void)
     test_forms();
     test_star_line();
     test_outside();
+    test_entries();
+    test_text();
     test_refuse();
     test_probes();
     printf("%d checks, %d failed\n", g_checks, g_fail);

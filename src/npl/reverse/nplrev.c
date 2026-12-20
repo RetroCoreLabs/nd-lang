@@ -53,8 +53,12 @@ typedef struct
     int nglobal; /* the first nglobal of vars are declared outside every SUBR */
     int nsubr;
     npl_rev_ctx ctx;
-    char loop_sl[MAXLOOP][TOKCAP], loop_el[MAXLOOP][TOKCAP]; /* the open DOs: start and end labels */
+    char loop_sl[MAXLOOP][TOKCAP], loop_el[MAXLOOP][TOKCAP]; /* the open loops: start and end labels */
+    size_t loop_od[MAXLOOP]; /* the line where its OD starts */
     int nloop;
+    char entries[MAXVARS][8]; /* entry names of other SUBRs (ctx.entries) */
+    size_t nentries;
+    int user_target; /* test_one takes a user label as the target (IF .. GO) */
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -262,6 +266,17 @@ static const char *reg16_field(const char *f, char want)
     }
     return f + 1;
 }
+static int is_entry(const R *r, const char *nm)
+{
+    for (size_t i = 0; i < r->nentries; i++)
+    {
+        if (!strcmp(r->entries[i], nm))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
 static int is_global(const R *r, const char *nm)
 {
     for (int i = 0; i < r->nglobal; i++)
@@ -463,8 +478,14 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
-        /* JMP I (NAME stays a * line: in a unit NAME is an entry of another SUBR (U40 GO PIRET), which the routine alone
-         * does not know; GO FAR NAME gives the same jump but lists NAME in )KILL, so the round trip refuses it */
+        /* JMP I (NAME: GO NAME when NAME is an entry of another SUBR the caller named (U40 GO PIRET: GO to an entry is a far
+         * jump, stmt.inc "U06 JMP I (CVCAL"). Else a * line: GO FAR NAME gives the same jump but lists NAME in )KILL. */
+        if (!strcmp(l->tok[0], "JMP") && !w && is_entry(r, opn))
+        {
+            snprintf(s, sizeof s, "GO %s", opn);
+            stmt(r, s);
+            return 1;
+        }
         if (w && is_global(r, opn))
         {
             for (size_t k = 0; k < npl_mem_form_count(); k++)
@@ -581,19 +602,62 @@ static void star_line(R *r, const Line *l)
     r->lines_star++;
 }
 
-/* The condition of an IF whose jump to its FI or ELSE label is at line i: the NPL text, and the label. Returns the number
- * of MAC lines it takes (1 or 2), 0 when the lines are not an IF. */
-static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
+/* One test of a condition at line i that jumps to a compiler label: on FALSE (on_true 0: the test of an IF or the last test
+ * of an OR chain) or on TRUE (on_true 1: a test of an OR chain, jumping to the body). The NPL text and the label. Returns the
+ * MAC lines it takes, 0 when the lines are not such a test. */
+/* the target of a test: a compiler label, or (while an IF .. GO is read, r->user_target) a user label that is no variable */
+static int is_target(const R *r, const char *t)
+{
+    char nm[8];
+    return is_genlab(t) || (r->user_target && mac_name(t, nm, sizeof nm) && !is_var(r, nm));
+}
+
+static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *lab, size_t lcap)
 {
     const Line *l = &r->lines[i];
-    /* JAF ,0001 : the JUMP_FORM table backwards (a jump on FALSE, so on_true 0), the comparand is zero (C01) */
-    if (l->ntok == 2 && !l->indented && is_genlab(l->tok[1]))
+    char num[16] = "";
+    int load = 0;
+    /* SAx n in front of SKP Sx ...: the small number is the test's side, "A=30" (CONST_LOAD H_SET; unit U06 TLPRI
+     * "SAT 30" + "SKP ST DA UEQ"); 0 is not taken (SAA 0 comes from other forms, see one_line) */
+    if (l->ntok == 2 && !l->indented && strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "SA", 2) &&
+        strchr("ATX", l->tok[0][2]) && strcmp(l->tok[1], "0") && is_octal(l->tok[1]) && i + 1 < r->n &&
+        r->lines[i + 1].ntok == 4 && !strcmp(r->lines[i + 1].tok[0], "SKP") &&
+        r->lines[i + 1].tok[1][0] == 'S' && r->lines[i + 1].tok[1][1] == l->tok[0][2] &&
+        !r->lines[i + 1].tok[1][2])
+    {
+        int n;
+        number_text(num, sizeof num, l->tok[1]);
+        n = test_one(r, i + 1, on_true, cond, ccap, lab, lcap);
+        if (n)
+        {
+            /* the S register in the text is the number */
+            char *p = strchr(cond, l->tok[0][2]);
+            char tmp[64];
+            if (p && (p == cond || p[1] == 0))
+            {
+                if (p == cond)
+                {
+                    snprintf(tmp, sizeof tmp, "%s%s", num, p + 1);
+                }
+                else
+                {
+                    snprintf(tmp, sizeof tmp, "%.*s%s", (int)(p - cond), cond, num);
+                }
+                snprintf(cond, ccap, "%s", tmp);
+                load = 1;
+                return n + load;
+            }
+        }
+        return 0;
+    }
+    /* JAF ,0001 : the JUMP_FORM table backwards, the comparand is zero (C01) */
+    if (l->ntok == 2 && !l->indented && is_target(r, l->tok[1]))
     {
         for (size_t k = 0; k < npl_jump_form_count(); k++)
         {
             npl_jump_form f;
             npl_jump_form_at(k, &f);
-            if (f.on_true == 0 && !strcmp(f.mn, l->tok[0]))
+            if (f.on_true == on_true && !strcmp(f.mn, l->tok[0]))
             {
                 snprintf(cond, ccap, "%s%s0", f.reg, f.rel);
                 snprintf(lab, lcap, "%s", l->tok[1]);
@@ -610,7 +674,7 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
     {
         const Line *j = &r->lines[i + 1];
         const char *b = reg16_field(l->tok[1], 'D');
-        if (!b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_genlab(j->tok[1]))
+        if (!b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))
         {
             return 0;
         }
@@ -618,7 +682,7 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
         {
             npl_rel_form f;
             npl_rel_form_at(k, &f);
-            if (!f.swap && !strcmp(f.cc_false, l->tok[2]))
+            if (!f.swap && !strcmp(on_true ? f.cc_true : f.cc_false, l->tok[2]))
             {
                 snprintf(cond, ccap, "%s%s0", b, f.rel);
                 snprintf(lab, lcap, "%s", j->tok[1]);
@@ -632,7 +696,7 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
         const Line *j = &r->lines[i + 1];
         const char *a = reg16_field(l->tok[1], 'S'), *b = reg16_field(l->tok[2], 'D');
         if (!a || !b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") ||
-            !is_genlab(j->tok[1]))
+            !is_target(r, j->tok[1]))
         {
             return 0;
         }
@@ -640,7 +704,7 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
         {
             npl_rel_form f;
             npl_rel_form_at(k, &f);
-            if (!strcmp(f.cc_false, l->tok[3]))
+            if (!strcmp(on_true ? f.cc_true : f.cc_false, l->tok[3]))
             {
                 if (f.swap)
                 {
@@ -656,6 +720,51 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
         }
     }
     return 0;
+}
+
+/* The condition of an IF (or WHILE) whose jump to its FI, ELSE or OD label starts at line i: the NPL text and that label;
+ * the MAC lines it takes, 0 when the lines are not one. a OR b OR c: each test but the last jumps on TRUE to a label of its
+ * own that stands right after the last test, the start of the body; the last jumps on FALSE (stmt.inc: "a true first test
+ * jumps to the body, which is the label after the tests", Y79; unit U06 TLPRI). */
+static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
+{
+    char one[64], tl[TOKCAP] = "", l1[TOKCAP], b2[TOKCAP];
+    size_t p = i;
+    int n, ors = 0;
+    cond[0] = 0;
+    while (p < r->n && (n = test_one(r, p, 1, one, sizeof one, l1, sizeof l1)) > 0 &&
+           (!tl[0] || !strcmp(l1, tl)))
+    {
+        if (strlen(cond) + strlen(one) + 5 >= ccap)
+        {
+            return 0;
+        }
+        strcat(cond, one);
+        strcat(cond, " OR ");
+        snprintf(tl, sizeof tl, "%s", l1);
+        p += (size_t)n;
+        ors++;
+    }
+    if (p >= r->n || (n = test_one(r, p, 0, one, sizeof one, lab, lcap)) == 0)
+    {
+        return ors ? test_one(r, i, 0, cond, ccap, lab, lcap) : 0;
+    }
+    if (strlen(cond) + strlen(one) + 1 >= ccap)
+    {
+        return 0;
+    }
+    strcat(cond, one);
+    p += (size_t)n;
+    if (ors)
+    {
+        const char *g = p < r->n ? genlab_line(&r->lines[p], b2, sizeof b2) : NULL;
+        if (!g || strcmp(g, tl))
+        {
+            return test_one(r, i, 0, cond, ccap, lab, lcap);
+        }
+        p++;
+    }
+    return (int)(p - i);
 }
 
 /* Read the lines from *i up to the compiler label line `stop` (or )FILL when stop is NULL). */
@@ -685,13 +794,47 @@ static void block(R *r, size_t *i, const char *stop)
              * written at OD after JMP ,s (do_od). WHILE inside is a jump on FALSE to ,s+1 (do_while_body). */
             if (r->nloop < MAXLOOP)
             {
-                char el[TOKCAP];
+                char el[TOKCAP], sl[TOKCAP], s[64], vn[8];
                 unsigned long sn = strtoul(gl + 1, NULL, 8);
+                size_t j, od;
+                int top;
+                snprintf(sl, sizeof sl, "%s", gl); /* gl points into lb2, which the search below uses again */
+                gl = sl;
                 snprintf(el, sizeof el, ",%04lo", (sn + 1) & 0xFFFFu);
-                snprintf(r->loop_sl[r->nloop], TOKCAP, "%s", gl);
-                snprintf(r->loop_el[r->nloop], TOKCAP, "%s", el);
-                r->nloop++;
-                stmt(r, "DO");
+                /* the OD first: JMP ,s directly followed by ,s+1 (the labels are unique in a SUBR) */
+                for (j = *i + 1; j + 1 < r->n; j++)
+                {
+                    const Line *m = &r->lines[j];
+                    const char *nl = genlab_line(&r->lines[j + 1], lb2, sizeof lb2);
+                    if (m->ntok == 2 && !m->indented && !strcmp(m->tok[0], "JMP") && !strcmp(m->tok[1], gl) &&
+                        nl && !strcmp(nl, el))
+                    {
+                        break;
+                    }
+                }
+                if (j + 1 >= r->n)
+                {
+                    refuse(r, "compiler label", "a label of the compiler that starts no DO", l);
+                    return;
+                }
+                od = j;
+                /* FOR V DO (do_for, a variable and DO): the OD is MIN V, JMP ,s, ,s+1 (do_od) */
+                if (od > *i + 1 && r->lines[od - 1].ntok == 2 && !r->lines[od - 1].indented &&
+                    !strcmp(r->lines[od - 1].tok[0], "MIN") &&
+                    mac_name(r->lines[od - 1].tok[1], vn, sizeof vn) && is_var(r, vn))
+                {
+                    od--;
+                    snprintf(s, sizeof s, "FOR %s DO", vn);
+                }
+                else
+                {
+                    snprintf(s, sizeof s, "DO");
+                }
+                top = r->nloop++;
+                snprintf(r->loop_sl[top], TOKCAP, "%s", gl);
+                snprintf(r->loop_el[top], TOKCAP, "%s", el);
+                r->loop_od[top] = od;
+                stmt(r, s);
                 r->lines_npl++;
                 (*i)++;
                 block(r, i, el);
@@ -699,40 +842,54 @@ static void block(R *r, size_t *i, const char *stop)
                 {
                     return;
                 }
-                /* block stopped at JMP ,s followed by ,s+1 (the OD), or at ,s+1 with no JMP before it */
-                if (!(*i + 1 < r->n && r->lines[*i].ntok == 2 && !strcmp(r->lines[*i].tok[0], "JMP") &&
-                      !strcmp(r->lines[*i].tok[1], r->loop_sl[r->nloop - 1])))
+                if (*i != od)
                 {
-                    refuse(r, "compiler label", "a label of the compiler that starts no DO", l);
+                    refuse(r, "compiler label", "a loop whose body does not end at its OD", l);
                     return;
                 }
+                r->lines_npl += (int)(j + 2 - od);
+                *i = j + 2;
                 r->nloop--;
-                *i += 2;
-                r->lines_npl += 2;
                 stmt(r, "OD");
                 continue;
             }
             refuse(r, "compiler label", "a label of the compiler that ends no IF", l);
             return;
         }
-        /* the OD of the innermost DO: JMP ,s and the label ,s+1; the DO above reads them */
-        if (r->nloop && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "JMP") &&
-            !strcmp(l->tok[1], r->loop_sl[r->nloop - 1]) && *i + 1 < r->n)
+        /* the OD of the innermost loop (found by the loop above): the loop reads it */
+        if (r->nloop && *i == r->loop_od[r->nloop - 1])
         {
-            const char *nl = genlab_line(&r->lines[*i + 1], lb2, sizeof lb2);
-            if (nl && !strcmp(nl, r->loop_el[r->nloop - 1]))
+            if (stop && strcmp(stop, r->loop_el[r->nloop - 1]))
             {
-                if (!stop || strcmp(stop, nl))
-                {
-                    refuse(r, "compiler label", "an OD inside an IF of its loop", l);
-                }
-                return;
+                refuse(r, "compiler label", "an OD inside an IF of its loop", l);
             }
+            return;
         }
         if (l->len == 0)
         {
             refuse(r, "structure", "a blank line inside a SUBR", l);
             return;
+        }
+        /* IF cond GO NAME: a test that jumps on TRUE straight to the user label, then a label of the compiler that nothing
+         * jumps to (the IF's own end label is still written; unit U06 TLPRI "IF XRG=0 GO CRTACT": JAZ CRTAC, ,0002=*) */
+        {
+            int ng;
+            r->user_target = 1;
+            ng = test_one(r, *i, 1, cond, sizeof cond, lab, sizeof lab);
+            r->user_target = 0;
+            if (ng > 0 && !is_genlab(lab) && *i + (size_t)ng < r->n &&
+                genlab_line(&r->lines[*i + (size_t)ng], lb2, sizeof lb2))
+            {
+                char s[96], nm[8];
+                if (mac_name(lab, nm, sizeof nm))
+                {
+                    snprintf(s, sizeof s, "IF %s GO %s", cond, nm);
+                    stmt(r, s);
+                    r->lines_npl += ng + 1;
+                    *i += (size_t)ng + 1;
+                    continue;
+                }
+            }
         }
         nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
         if (nh && r->nloop && !strcmp(lab, r->loop_el[r->nloop - 1]))
@@ -840,6 +997,34 @@ static void unit(R *r)
         i += (size_t)used;
     }
     r->nglobal = r->nvars;
+    /* the entries of other SUBRs: a SUBR that only names them, one )FILL line per group */
+    for (size_t e = 0; e < r->ctx.nentries && !r->refused; e += NPL_REV_ENTRY_GROUP)
+    {
+        char s[96];
+        size_t len = 0;
+        len += (size_t)snprintf(s, sizeof s, "SUBR ");
+        for (size_t k = e; k < r->ctx.nentries && k < e + NPL_REV_ENTRY_GROUP; k++)
+        {
+            const char *nm = r->ctx.entries[k];
+            if (!is_name(nm) || r->nentries >= MAXVARS || len + strlen(nm) + 2 >= sizeof s)
+            {
+                refuse(r, "outside text", "an entry name the caller gave is no NPL name", NULL);
+                return;
+            }
+            len += (size_t)snprintf(s + len, sizeof s - len, "%s%s", k > e ? "," : "", nm);
+            snprintf(r->entries[r->nentries++], sizeof r->entries[0], "%s", nm);
+        }
+        if (i >= r->n || !is_line(&r->lines[i], ")FILL"))
+        {
+            refuse(r, "outside text", "no )FILL line for the entries of other SUBRs",
+                   i < r->n ? &r->lines[i] : NULL);
+            return;
+        }
+        stmt(r, s);
+        stmt(r, "RBUS");
+        r->lines_npl++;
+        i++;
+    }
     /* then the SUBRs one after the other, each up to its )FILL and )KILL lines */
     while (i < r->n && !r->refused)
     {
