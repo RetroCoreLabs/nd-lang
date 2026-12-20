@@ -1,0 +1,5 @@
+# CSP1: COS-COSP-VSX-E02:BPUN from the test root, as the test-system runner types it (name, HELP, ESCAPE),
+# after LOAD-BINARY. Test-system round 26 stop #4; docs/measurements/test-system-layout-2026-12-13.md round 27.
+@ *$|[:?] *$	30	LOAD-BINARY COS-COSP-VSX-E02
+@ *$|[:?] *$	15	HELP
+ESC	10	

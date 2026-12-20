@@ -1,0 +1,3 @@
+# UENT: log in as UTILITY (a user the lane-2 pack already has, enter count 0) and show who is on.
+# Test-system round 27, question 9 (44B GetUserEntry of UTILITY).
+@ *$|[:?] *$	15	WHO-IS-ON

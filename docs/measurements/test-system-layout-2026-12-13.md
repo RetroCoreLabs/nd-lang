@@ -288,6 +288,64 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 27: round 26's stops 1, 2 and 4 sorted; UTILITY's user entry
+
+Each program of round 26's stops 1, 2 and 4 is put in one of three: real SINTRAN does the same on lane 2 (correct),
+a file the test root lacks, or a sintranx gap. Earlier lane-2 results are used where they exist; one program had none
+and was run on lane 2 now.
+
+| Stop (round 26) | Programs | Same as lane 2 | File the test root lacks | sintranx gap |
+|---|---|---|---|---|
+| 1 `ERROR 24` / `PRIVILEGED INSTRUCTION` | 12 | 12 | 0 | 0 |
+| 2 `NO SUCH FILE NAME` (PICDISP) | 11 | 0 | 11 | 0 |
+| 4 `ERROR 00` / `ILLEGAL MONITOR CALL` | 5 | 5 | 0 | 0 |
+
+**Stop 1.** 11 stop at the same address as on lane 2, each an I/O instruction a background program may not run:
+ACCOUN-SERV-PROG 67402, DS-BDSEG-D04 17505, DS-DDSEG-D04 72235 (this page, round 13 table), COS-TADADM 110211,
+FILE-MAN-EN-C00 1404, COP-VERIFY-H00 11512, FLOPP-TO-WIN-E00 60037, FLOPPY-MON-H01 3, WINCH-TO-FLO-E00 54214,
+MCOPY-HP-1650G 5725, FLOPPY-FU-1986F 5073 (`mon36-lane2-2026-12-14.md` section 1, `lane-b-round5-2026-12-14.md`);
+round 26 gives the same addresses. F32-MAC-1628C gives the same error on lane 2 at another address (lane 2 145622,
+sintranx 145316): its file starts it at 0 while its words are at 145000B on, so it runs memory it never loaded
+(`mon36-lane2-2026-12-14.md`, `lane-c-round10-2026-12-14.md`, `dmac-f32-error24-lane2-2026-12-17.md`). Counted as the
+same as lane 2; why the address differs is not known (the words below 145000B on lane 2 were not read).
+
+**Stop 2.** All 11 print `PICDnn:  Open error of TAG-NAMES-nn:TAGN`, `NO SUCH FILE NAME`. TAG-NAMES-01, -02, -03, -05,
+-06, -11, -12 and -22 are on no disc image found (`monb9-2026-12-14.md`). TAG-NAMES-07, -08 and -09 are in the test
+root, but only in the folder of user RT (`RT/TAG-NAMES-07.TAGN` etc.); the rows run as OTS-CRS-SOURC-1, and a name
+is looked up in the user's own folder and then SYSTEM's, so the open cannot find them. With the files where the
+program can reach them, PICDISP-07/08/09 got past the open in earlier rounds (round 22). All 11: the test root.
+
+**Stop 4.** COS-FSART-E02 (`lane-b-round5-2026-12-14.md`) and XMSG-XROUT-L03 (`lane-c-round4-2026-12-14.md`,
+`lane-c-round6-2026-12-14.md`): `ILLEGAL MONITOR CALL`, `142` at the same address on lane 2. TCPP-D02 (`monb8-2026-12-14.md`):
+the same on the user's own terminal (125). UE-PSERVER-C03 (`mon35-lane2-2026-12-14.md` section 4): the same (105) with
+the same users. COS-COSP-VSX-E02 had only its 142B call measured with its registers (`142b-lane2-2026-12-17.md`), so it
+was run on lane 2 now (`tools/image/lane2-commands/CSP1.cmds`, the root's `UTILITY/COS-COSP-VSX-E02.BPUN` put as
+LANE2's, LOAD-BINARY, HELP, ESCAPE): `ERROR 00 AT  10261; ILLEGAL MONITOR CALL`, `142`, `@`, the same as sintranx
+(the error report went to the console, terminal 1).
+
+So none of the 28 programs is a sintranx gap.
+
+**UTILITY's user entry (stop 9 of round 26, question 9).** On lane 2 (`tools/image/lane2-commands/UENT.cmds`,
+`ND_WORK_USER=UTILITY`, a user the pack has already) UTILITY logs in with an empty password and WHO-IS-ON shows
+`1  UTILITY`. So the six keys 44B needs were put into the owner's `~/sintranx-test/root/USERS.JSON` for UTILITY only,
+with the lane-2 pack's values (ndmonlib `tools/users_json_from_pack.py`, print only, read on the pack): enter count 0,
+date created 3251425930, last entered 2602604700, pages reserved 1002, pages used 184, default file access 1271.
+Backup: `~/sintranx-test/root-USERS.JSON.20261221-r27.bak`; the diff is those six lines only. ERFAR-S and TO-B06 run
+again with the same runner on a copy of the changed root (`~/ts27-work`, `m2-sxpin` f6593c1, port 5897): both now
+count "starts" and print what lane 2 printed for them in round 13 (ERFAR-S `UNSUCCESSFUL CONNECT:` / `Unknown remote
+system name X6XX`; TO-B06 `SPECIFY DESIRED SCRIPT PLEASE:`, then for HELP `NAME NOT FOUND, AVAILABLE NAMES ARE:` and
+the names).
+
+**Counts after this round** (round 26 with ERFAR-S and TO-B06 moved; nothing else run again):
+
+| Phase | rows | starts (round 26 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 24 / 24 | 1 / 1 | 10 / 10 | 2 / 2 | 14 / 14 |
+| 2 compilers | 16 | 9 / 9 | 0 / 0 | 3 / 3 | 0 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 58 / 60 | 20 / 20 | 49 / 49 | 9 / 7 | 2 / 2 |
+
 ## Round 26
 
 Build `~/m2-sxpin`, sintranx f6593c1 (ndmonlib 67c709f, nd100x 4295c33, nd500x 23d33a5), Release, built 2026-12-20
