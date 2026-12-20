@@ -202,6 +202,22 @@ def main():
         # (the image file is one run of words, the skipped word reads 0 there: the listing says what was assembled)
         check("assembled addresses from the listing",
               dr.assembled_addresses(res11[2]) == {lo, lo + 1, lo + 3})
+        # a pool or pointer word outside the span (COMSB 051024 holds 003776 = SPOP, round 5 wrote "JMP I (SPOP"):
+        # the operand stays *+32 so that no word moves, and the word's value or its one name follows as a comment, in
+        # the literal form a source would write ("% (SPOP"); npl drops the comment, the words stay the same
+        words12 = [0o125032, 0o044005, 0o146142]
+        kinds12 = {lo: "code", lo + 1: "code", lo + 2: "code"}
+        outw = {lo + 0o32: 0o3776, lo + 1 + 5: 0o3776}
+        text12, _n, _i = dr.words_to_mac(p, words12, lo, lo + 2, lo, kinds12, {}, {0o3776: {"SPOP"}}, ["EN"],
+                                         outside_words=outw)
+        check("an indirect operand outside the span names its word in a comment", "\nJMP I *+32 % (SPOP\n" in text12)
+        check("a load from outside the span shows the value, not a name", "\nLDA *+5 % (3776\n" in text12)
+        text13, _n, _i = dr.words_to_mac(p, words12, lo, lo + 2, lo, kinds12, {}, {0o3776: {"SPOP", "XSPOP"}},
+                                         ["EN"], outside_words=outw)
+        check("a value with two names stays a number", "\nJMP I *+32 % (3776\n" in text13)
+        res12 = dr.assemble(mac, text12.replace("\f", ""), os.path.join(work, "r12"), "t", lo)
+        check("the comment does not change the words",
+              res12 is not None and [res12[0].get(lo + i) for i in range(3)] == words12)
         # level and register fields as the SINTRAN sources write them (counted in NPL-SOURCE: TRR PCR 80, TRA IIC 92,
         # MST PID 139, SRB 10 / IRW ALEVB DP: the level field as its octal value, bits 3-6)
         check("TRR PCR", dr.decode(p, 0o150103)[0] == "TRR PCR")

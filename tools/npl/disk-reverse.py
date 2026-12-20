@@ -428,7 +428,8 @@ def flow(p, words, lo, hi, kinds):
     return seen
 
 
-def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None):
+def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
+                 outside_words=None):
     """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info)."""
     n = hi - lo + 1
     reached = flow(p, words, lo, hi, kinds)
@@ -563,6 +564,25 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             body.append("%s I *1; %s" % (decode(p, w)[1][3], names.get(v, "%o" % v)))
             continue
         text, info = decode(p, w, lambda kind, d, ind, mn, a=a: operand(a, kind, d, ind, mn))
+        if info and outside_words is not None:
+            # a word read through a P-relative operand outside this routine's words (COMSB 051024 = 003776 = SPOP): the
+            # operand stays *+d, since a literal (SPOP would put a new pool word inside the span; the word's value, or
+            # its one name when the word is used as an address (indirect), follows as a comment in the literal form a
+            # source writes ("% (SPOP"). npl drops the comment, the words stay the same. A direct jump reads no word.
+            _k, d, ind, imn = info
+            t = a + d
+            if (not lo <= t <= hi or kinds.get(t) == "other") and (ind or _k != "jump"):
+                v = outside_words.get(t)
+                if v is not None:
+                    rn = (routine_names or {}).get(v)
+                    one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
+                    if ind and one and NAME_RE.match(one):
+                        lit = one
+                    elif ind and rn and NAME_RE.match(rn):
+                        lit = rn
+                    else:
+                        lit = "%o" % v
+                    text += " % (" + lit
         tx = text.split(" ")[0]
         if tx in TX_VALUE:
             # the name is a symbol of SINTRAN's lists, not of MAC: an outside line NAME=value
@@ -738,7 +758,7 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     why = None
     for use_pool in (True, False):
         text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
-                                        routine_names)
+                                        routine_names, kimg)
         if text is None:
             why = "words to MAC: " + info
             continue

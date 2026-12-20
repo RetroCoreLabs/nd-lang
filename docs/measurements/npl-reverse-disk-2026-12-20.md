@@ -311,6 +311,25 @@ by a symbol-list name alone. 13 routines are written in pieces. Of the 59: 43 pr
 Refused, by kind: proof 32, span 16 (the browser lists no word), npl-rev 3, image not loaded 2; no refused routine
 carries NPL text. Address words 393 in 243 routines (not linked), 14 in 3 (linked). Closeness 51 of 390.
 
+## Seventh round (same day): words outside the span, by value or name in a comment
+
+Since round 6 a pool or pointer word outside the span was a bare offset (COMSB: `*JMP I *+32`, where 051024 holds
+003776 = SPOP; round 5 wrote `*JMP I (SPOP`). A literal `(SPOP` would make our mac put a new pool word inside the span,
+and a named address (`NAME=51024`, `JMP I NAME`) does not move in the assembly at origin + 010000, so its displacement
+would count as an address word. The sources reach a far word by name or literal, not by offset (34 offset operands in
+the 142 sources, all short jumps such as `JMP *+1`); 13 of those 34 lines carry a `%` comment after the `*` line. So
+the operand stays `*+d` and the word's value, or its one name when the word is used as an address (indirect), follows
+as a comment in the literal form a source writes:
+
+    *JMP I *+32 % (SPOP          COMSB 006-S3FS 050673
+    *LDA *+123 % (32031          MOFIA 026-S3IMPIT 032324
+    *JMP I *+117 % (32000
+
+npl drops the comment; our mac gives the same words (checked: 125032 with and without it). A direct jump reads no word
+and gets no comment; a value with more than one name stays a number. In the whole batch 2824 such comments, 721 by
+name; 517 routines' NPL changed, none changed status. Totals and closeness are as in round 6: 943 of 996 and 21 of 21
+proved, `*` lines 52.7 % and 50.2 %, closeness 51 of 390.
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other
