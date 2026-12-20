@@ -947,6 +947,15 @@ static void expect_program(const char *name, const char *src, const char *const 
 {
     char *as = compile(name, src, strlen(src), 1);
     size_t i;
+    /* A compile that gives no text is a failure. Without this check a refused program
+     * passed every case: be_nd500.monitor_call_value wrote "call ndlib_MON_P,$0" followed
+     * by the unset bytes of its operand buffer, jumps.c refused the line, and the case
+     * still passed; on Windows CI the same unset bytes crashed the unit test. */
+    if (!as)
+    {
+        printf("    %s: the compile gave no text\n", name);
+        ptest_failed_checks++;
+    }
     for (i = 0; as && i < nwant; i++)
     {
         if (!strstr(as, want[i]))

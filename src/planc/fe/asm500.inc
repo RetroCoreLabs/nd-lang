@@ -192,6 +192,8 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
 
     op->sym = NULL;
     op->text[0] = 0;
+    op->letter = 0; /* set below for a register only; every field has a value (valgrind
+                     * found a5_word_form's AREMB test reading it unset for a number) */
     a5_operand_seen = 1;
     if (s >= e)
     {

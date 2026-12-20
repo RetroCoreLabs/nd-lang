@@ -9146,3 +9146,41 @@ once; with the one-object-per-module change (ND-500 path only) it failed inside 
 when run alone. So it is not tied to that change. What makes the first request go unanswered was not found;
 the wait between "attach now" and the request, how nd100x opens its debugger port, and whether another program held port 4793 at that moment, are not measured yet.
 Not hidden: the test stays in the gate set and fails when it fails.
+
+## B37 - Windows: the unit test crashes now and then inside the jump back from a back-end limit (OPEN, found 2026-12-20)
+
+Seen on GitHub CI, windows-x64 job, ctest `unit` (planc_unit_tests): `***Exception: SegFault` on runs 50610510282
+(9d46bc6dc), 50635101651 (42fc5525e), 50643226312 (9f0c181f1) and 50645084264 (1d0751a83); the runs between them
+passed with the same test code. The last lines before the crash are the six `nd500 back end: ...` limit
+messages, the last one `an operand text is longer than its buffer (source line 6)`.
+
+Measured 2026-12-20 on a local MinGW build (w64devkit gcc 16.2.0, Release -O3, the CI configure line):
+
+- The case is `be_nd500.long_name_is_a_limit` alone: `planc_unit_tests long_name` crashed 20 times in 200 runs
+  (`be_nd500.limits`, which takes the same jump back from five other limits, 0 in 60). Exit code 0xC0000005.
+- gdb backtrace at the crash: ntdll `RtlVirtualUnwind2` <- `RtlUnwindEx` <- `RtlUnwind` <- msvcrt `_setjmpex`
+  (the longjmp) <- `limit_hit` (src/planc/be-nd500/emit.c) <- `operand_fits` <- `var_name`/`sym_text` <-
+  `store_same_place`/`val_store` <- ... <- `nd500_emit`. The faulting read is at 0x6000c0, above the top of
+  the main thread's stack: the unwinder walked past `nd500_emit` (the frame the jump should stop at) and
+  off the stack.
+- MinGW-w64's `<setjmp.h>` on x64 with SEH makes `setjmp` = `_setjmp(buf, __builtin_frame_address(0))`, so
+  `longjmp` unwinds every frame through ntdll. Built with `__USE_MINGW_SETJMP_NON_SEH` (setjmp with a NULL
+  frame: a plain jump, no unwinding) the same case crashed 0 times in 200.
+- Ruled out: hot/cold splitting (`-fno-reorder-blocks-and-partition`: still 18 in 200); a missing .pdata
+  entry (every return address in the chain has one; `nd500_emit` has frame register rbp, offset 0, and
+  passes rbp to `_setjmp`, so the frame numbers agree on paper); a write past a buffer in the chain (ASan
+  and valgrind on Linux clean for this case; `var_name` and `sym_text` write with bounded snprintf).
+- Not found: why the unwinder does not stop at `nd500_emit` on some runs only. Not measured yet: the
+  context (rbp) the unwinder holds when it reaches `nd500_emit` on a failing run against the frame stored
+  in `limit_way_back`.
+
+Possible fixes, not applied (owner decides): set `__USE_MINGW_SETJMP_NON_SEH` before `<setjmp.h>` in emit.c
+(the C code has no SEH handlers to run; the crash stopped in 200 runs, but the reason the unwind fails is
+not known), or end a limit without longjmp (every function between returns an error).
+
+Found in the same hunt and fixed: `val_mon_call` (src/planc/be-nd500/regs.inc) wrote its operand list unset
+for the bare name `monitor_call` (no number, no parameter): `call ndlib_MON_P,$0` followed by stack bytes,
+which jumps.c refused; and `expect_program` in tests/unit/test_be_nd500.c passed a compile that gave no text,
+so `be_nd500.monitor_call_value` passed with the refused program (it fails now without the fix). Also
+`a5_operand_parse` (src/planc/fe/asm500.inc) left `letter` unset for a number or a name, read by the AREMB
+test in `a5_word_form` (valgrind).

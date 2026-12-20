@@ -8548,6 +8548,11 @@ static void val_mon_call(emitter *em, const ir_expr *e)
     int i;
     int t;
     int count = 0;
+    /* The operand list starts empty. The bare name (no number, no parameter) adds
+     * nothing to it, and the list was then written unset: "call ndlib_MON_P,$0" followed by
+     * whatever bytes were on the stack - jumps.c refused the line on one run and read past
+     * the buffer into a crash on another (Windows CI, the unit test, run 50643226312). */
+    ops[0] = '\0';
     if (e->a)
     {
         /* no number at all for the bare name: CALL #MON_P,0B (lower.c monitor_call_expr) */
