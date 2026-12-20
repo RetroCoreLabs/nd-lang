@@ -367,3 +367,15 @@ disc has not): allowed when 055540B fails with 147B or 47B, when nobody is logge
 word 055540B returns, or when word 0 bit 11 of the user's own directory entry is set; otherwise error 25B ("You
 are not authorised to do this"). Which user 055540B returns (it reads field 17B through 054527B): NOT VALIDATED.
 Full steps: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`.
+
+## A file in another directory, and who writes field 13B (2026-12-20, read)
+
+- GFIAC for a user whose directory is not the file's (060035B-060047B): the user's index **in the file's
+  directory** is found (`TUSEN`, `GUSEN`, `GUSEI`); no entry there, or index 0, gives the public tier. That index
+  is what the owner's friend slots are matched against. An access layer for ndfs must do the same lookup and
+  must not match friend slots against the user's index in his own directory.
+- Field 13B: every `PNAMT`/`PDNMT` call and every use of the NAME-table base (127510B) or of `GNAMA` in all 71
+  carved L07 segments was searched. Only ENTER-DIRECTORY writes field 13B, and only the value it has just
+  read. An entry whose field 13B is 0 is treated as unused by `GNNAM` and `GDINA`. Who first fills the table at
+  start-up: NOT VALIDATED (a write watch from power-on stopped in the bootstrap's copy loops and was not followed
+  further). Details: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`.
