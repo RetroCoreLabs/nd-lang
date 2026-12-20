@@ -290,9 +290,34 @@ def abstract_src_values(src, vals, value_of):
     return "".join(out)
 
 
-def fill_words(tmpl, vals, sym_by_value):
+CALLED = set()  # five-character names the training units CALL or GO to (mine_called_names)
+
+
+def mine_called_names(srcs):
+    """the names (first five characters, as the symbol lists hold them) that the training source lines name after CALL
+    or GO (FAR). Used to pick the routine among several symbol-list names with one value: L07 GET0=000374 shares it
+    with VDCSE, 7WHO and ER237, so U41 MCALL printed CALL 374 where the source has CALL GET0"""
+    out = set()
+    for src in srcs:
+        for m in re.finditer(r"\b(?:CALL|GO)\s+(?:FAR\s+)?([0-9A-Z]+)", src.split("%")[0]):
+            out.add(m.group(1)[:5])
+    return out
+
+
+def call_name(names, called):
+    """the one name of a call target among a value's symbol-list names: the only one, or the only one the training
+    units call; None when that is not one"""
+    names = sorted(set(names))
+    if len(names) == 1:
+        return names[0]
+    hit = [n for n in names if n in called]
+    return hit[0] if len(hit) == 1 else None
+
+
+def fill_words(tmpl, vals, sym_by_value, called=None):
     """a template filled from the words: a jump target as L<octal address>; a number as the one symbol-list name with
-    that value, else the number"""
+    that value, else the number. After CALL or GO, a number with several names takes the one the training units call
+    (call_name), if there is exactly one"""
     def one(m):
         kind, v = vals[int(m.group(1)) - 1]
         if kind == "p":
@@ -300,6 +325,9 @@ def fill_words(tmpl, vals, sym_by_value):
         if kind == "b":
             return "%o" % v  # a bit number or shift count: never a name (U43 printed A BZERO 7 as A BZERO 5ALEC)
         nm = sym_by_value.get(v, [])
+        if called is not None and re.search(r"\b(?:CALL|GO)\s+(?:FAR\s+)?$", tmpl[:m.start()]):
+            c = call_name(nm, called)
+            return c if c else "%o" % v
         return nm[0] if len(nm) == 1 else "%o" % v
     return PLACE.sub(one, tmpl)
 
@@ -330,7 +358,7 @@ def pool_text(t, a, pool):
                     if pool and (a + int(m.group(1), 8)) & 0xFFFF in pool else m.group(0), t)
 
 
-def literal_pool(perm, wmap, entry_addrs):
+def literal_pool(perm, wmap, entry_addrs, chain=True):
     """{address: word} of a routine's literal pool, from its words only: a word not reached as code from the entries
     (disk-reverse.py flow, with the skip return of code_kinds) that only operands of code words read, not as a jump
     target and never a store (a call or jump through I reads it: JPL I (X)"""
@@ -338,7 +366,7 @@ def literal_pool(perm, wmap, entry_addrs):
         return {}
     lo, hi = min(wmap), max(wmap)
     words = [wmap.get(a, 0) for a in range(lo, hi + 1)]
-    kinds = code_kinds(perm, words, lo, hi, [a for a in entry_addrs if lo <= a <= hi],
+    kinds = code_kinds(perm, words, lo, hi, [a for a in entry_addrs if lo <= a <= hi], chain=chain,
                        other={a for a in range(lo, hi + 1) if a not in wmap})
     reads, other = {}, set()
     for a in range(lo, hi + 1):
@@ -387,7 +415,7 @@ def decompile_words(table, texts, addrs, sym_by_value, pool=None):
     out, i = [], 0
     while i < n:
         L, fv = how[i]
-        line = star_line(pool_text(texts[i], addrs[i], pool)) if fv is None else fill_words(fv[0], fv[1], sym_by_value)
+        line = star_line(pool_text(texts[i], addrs[i], pool)) if fv is None else fill_words(fv[0], fv[1], sym_by_value, CALLED)
         if addrs[i] in targets:
             line = "L%o: %s" % (addrs[i], line)
         out.append((addrs[i], line))
@@ -430,6 +458,10 @@ def unit_words(mac, macfile, work, marks=()):
 HOLES = collections.Counter()  # literal pool words filled from the symbol lists: "filled", "left" (no single value)
 
 
+HOLE_WHY = collections.Counter()  # round 17: why a hole read by a P-relative indirect word is filled or not
+HOLE_NAMES = collections.Counter()  # the literal names that leave a hole unfilled
+
+
 def literal_holes(perm, wmap, lo, hi, line_of, name_values):
     """{address: value} for the words of a routine's literal pool our mac leaves out: the literal of a name the unit does
     not define (JMP I (T1BEX, J20 SNDRE; JPL I (GET0, J07 GTRT) has no word in the image, so the routine is no run of
@@ -439,13 +471,24 @@ def literal_holes(perm, wmap, lo, hi, line_of, name_values):
     got = collections.defaultdict(set)
     for a, w in wmap.items():
         _t, info = DR.decode(perm, w)
-        if not info or info[0] != "prel" or not info[2]:
+        if not info or info[0] != "prel":
+            continue
+        if not info[2]:
+            if lo <= a + info[1] <= hi and a + info[1] not in wmap:
+                m = re.search(r"\(([0-9A-Z]+)", line_of.get(a, ""))
+                HOLE_WHY["read direct (MN (NAME), not filled"] += 1
+                if m:
+                    HOLE_NAMES["(" + m.group(1)] += 1
             continue
         t = a + info[1]
         if lo <= t <= hi and t not in wmap:
             m = re.search(r"I\s+\(([0-9A-Z]+)", line_of.get(a, ""))
             vs = name_values.get(m.group(1), set()) if m else set()
             got[t] |= vs if len(vs) == 1 else {None, -1}
+            HOLE_WHY[("no name in the MAC line" if not m else "name not in the symbol lists" if not vs else
+                      "name has %d values" % len(vs) if len(vs) > 1 else "one value") + ("" if not m else "")] += 1
+            if m and len(vs) != 1:
+                HOLE_NAMES[m.group(1)] += 1
     return {t: next(iter(vs)) for t, vs in got.items() if len(vs) == 1 and None not in vs}
 
 
@@ -502,6 +545,9 @@ def main():
         for v, ns in by_v.items():
             for nm in ns:
                 name_values[k][nm].add(v)
+    DROPPED_MARKS.update(dropped_marks(open(os.path.join(a.symbols, "L07", "LIBRARY-MARKS.SYMB.TXT"),
+                                            encoding="latin-1").read()))
+    CALLED.update(mine_called_names(r["src"] for (u2, _n), rs in routines.items() if u2 in train for r in rs))
     disp_names = mine_disp_names({u: [r for (u2, _n), rs in routines.items() if u2 == u for r in rs] for u in train},
                                  value_of)
     # round 16: the names of one training routine that covers all of a routine's B offsets (family_names); measured
@@ -538,7 +584,10 @@ def main():
         if u not in train:
             continue
         _allw, _t, _ad, wmap, entries = frame(u, recs)
-        pool = literal_pool(perm, wmap, [ad for ad, _n in entries])
+        # the table path (training and held-out) keeps the round 16 code walk: one JMP after a call (chain=False).
+        # Measured in round 17: the walk past CALL X; GO E1; GO E2 in the table's literal pools changed its keys and made
+        # its guesses worse (J names hidden 34.4 % -> 32.9 %, J20); the grammar path uses it, where every routine is proved
+        pool = literal_pool(perm, wmap, [ad for ad, _n in entries], chain=False)
         for r in recs:
             s = norm(r["src"])
             aw = rec_words(u, r)
@@ -553,19 +602,45 @@ def main():
         if u in train:
             continue
         allw, texts, addrs, wmap, entries = frame(u, recs)
+        why_nw = None
         if routine_class(wmap, entries) == "no words":
             # a routine that makes no word (SUBR X; RBUS, or only DISP/SYMBOL lines): nothing on a disk to decompile.
             # Counted by name ("no words"), left out of the scores; one with words and no entry stays a miss
             # a source with code that made no words (J08 PANEL, J11 PRTDR) is a fault in how the corpus is assembled,
             # not an empty routine: named apart so it is not hidden
-            code = any(m.strip() and not m.startswith(")") and not re.match(r"^\s*[^\s=]+=[^*]*$", m)
+            # round 17: a library-mark line ("CAMA) and a label line (CATES=*) make no word either (U43 CATES is labels
+            # and marks only; it was named "the source has code")
+            code = any(m.strip() and not m.startswith(")") and not m.startswith('"') and
+                       not re.match(r"^\s*[^\s=]+=[^*]*$", m) and not re.match(r"^\s*[^\s=]+=\*$", m)
                        for r in recs for m in r.get("mac", []))
+            sect = None
+            if code:
+                # the first of the routine's MAC lines that a library section leaves out (U43 CATES: its EXIT is
+                # inside "CAMA .. ", its label line before it is not)
+                with open(os.path.join(a.units_mac, u + ".mac"), encoding="latin-1") as f_mac:
+                    mlines = f_mac.read().split("\n")
+                for k in sorted(k for r in recs for k in r.get("macl", [])):
+                    sect = mark_section(mlines, k, set(marks[u[0]]))
+                    if sect is not None:
+                        break
+            if sect is not None:
+                dropped = [t for t in re.findall(r"[0-9A-Z]+", sect) if t in DROPPED_MARKS]
+                if dropped:
+                    why_nw = "no words: library section \"%s left out, but mark %s is in the marks file and " \
+                             "kernel-match.py parse_marks drops it (scored as missed)" % (sect, ",".join(dropped))
+                else:
+                    why_nw = "no words: library section \"%s, which the version's marks leave out (not scored)" % sect
+                    per_unit.setdefault(u, collections.Counter())["no_words"] += 1
+                    refusals[why_nw[:60]] += 1
+                    refused_by_routine.append([u, rn, why_nw, "", 0])
+                    continue
             if not code:
                 per_unit.setdefault(u, collections.Counter())["no_words"] += 1
                 refusals["no words (SUBR .. RBUS only, not scored)"] += 1
                 refused_by_routine.append([u, rn, "no words (SUBR .. RBUS only, not scored)", "", 0])
                 continue
-        got, why = (None, "no words, the source has code (scored as missed)" if not wmap else "no entry address") \
+        got, why = (None, (why_nw or "no words, the source has code (scored as missed)") if not wmap else
+                    "no entry address") \
             if not entries else rev_routine(
             perm, tools, wmap, entries, {v: set(n) for v, n in syms[u[0]].items()},
             {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"), disp_names)
@@ -584,7 +659,7 @@ def main():
             pu_path = "grammar"
         else:
             gen = decompile_words(table, texts, addrs, syms[u[0]],
-                                  literal_pool(perm, wmap, [ad for ad, _n in entries]))
+                                  literal_pool(perm, wmap, [ad for ad, _n in entries], chain=False))
             pu_path = "table"
             refusals[re.sub(r"[0-7]{6}", "N", why)[:90]] += 1
             refused_by_routine.append([u, rn, why, "%o-%o" % (addrs[0], addrs[-1]) if addrs else "", len(wmap)])
@@ -609,8 +684,9 @@ def main():
         # side by side, by address: the source line and our line that start at the same word
         word_at = dict(allw)
         # the real source lines in source order; one that makes no word (FI, a label alone, SYMBOL, a declaration) stands
-        # at the address of the next line that makes words, as in our column (fill_addresses). Before this they were all
-        # printed at the top of the routine (U43 GETBI "FI", "SSCGETBIT:"; TECHO five FIs)
+        # on a row with no address just above the next line that makes words (side_rows; round 17). Round 14 printed
+        # them all at the top of the routine; rounds 15-16 put them on the next word's own row, so "SUBR CLRBMAP" sat
+        # beside 000035 056025. The scores do not use this pairing: score() compares the two line lists in order.
         nowords = []
         placed = []
         for r in recs:
@@ -619,26 +695,9 @@ def main():
                 placed.append((min(ad for ad, _w in aw) if aw else None, norm(r["src"])))
                 if not aw:
                     nowords.append(norm(r["src"]))
-        src_at = source_at(placed)
-        gen_at = collections.defaultdict(list)
-        lead = []
-        for ad, g in gen:
-            if ad is None:
-                lead.append(g)
-            else:
-                gen_at[ad].append(g)
+        own_gen = [g for g in routine_body(*got, fill=False)] if got else gen
         sides[u].append("=== %s  (source lines with no words: %d)" % (rn, len(nowords)))
-        for x in lead:
-            sides[u].append("%-6s %-6s  %-50.50s | %s" % ("", "", "", x))
-        for x in src_at.get(None, []):
-            sides[u].append("%-6s %-6s  %-50.50s |" % ("", "", x))
-        for ad in addrs:
-            ss, gg = src_at.get(ad, []), gen_at.get(ad, [])
-            for k in range(max(len(ss), len(gg), 1)):
-                sides[u].append("%06o %06o  %-50.50s | %s" % (ad, word_at[ad], ss[k] if k < len(ss) else "",
-                                                               gg[k] if k < len(gg) else "") if k == 0 else
-                                "%-6s %-6s  %-50.50s | %s" % ("", "", ss[k] if k < len(ss) else "",
-                                                               gg[k] if k < len(gg) else ""))
+        sides[u].extend(side_rows(addrs, word_at, placed, own_gen))
     os.makedirs(a.outdir, exist_ok=True)
     rows = []
     for u, c in per_unit.items():
@@ -654,7 +713,7 @@ def main():
     for k, c in sorted(table.t.items(), key=lambda kv: -sum(kv[1].values()))[:300]:
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
-               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "literal_holes": dict(HOLES), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
+               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "literal_holes": dict(HOLES), "literal_hole_reads": dict(HOLE_WHY), "literal_hole_names": HOLE_NAMES.most_common(40), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
                "grammar_refused_routines": refused_by_routine,
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
@@ -672,7 +731,7 @@ def main():
 # only when this path refuses.
 # ---------------------------------------------------------------------------------------------
 
-def code_kinds(perm, words, lo, hi, starts, other=None):
+def code_kinds(perm, words, lo, hi, starts, other=None, chain=True):
     """code: the words reached from the entry (disk-reverse.py flow); every other word is data. A pool word read only as
     an operand is not reached, so it stays data and words_to_mac writes it as a literal.
     The skip return: a call (JPL) followed by a jump is CALL x; GO err, and the routine called returns to the word
@@ -687,16 +746,23 @@ def code_kinds(perm, words, lo, hi, starts, other=None):
         more = []
         for a in sorted(reached):
             t, _info = DR.decode(perm, words[a - lo])
-            if t.split(" ")[0] == "JPL" and a + 1 in reached and a + 2 <= hi and a + 2 not in reached and \
-                    a + 2 not in other and DR.decode(perm, words[a + 1 - lo])[0].split(" ")[0] == "JMP":
-                more.append(a + 2)
+            if t.split(" ")[0] != "JPL" or a + 1 not in reached:
+                continue
+            # round 17: one or more JMP words after the call (CALL X; GO E1; GO E2, J20 BM8OU "CALL BDTCH; GO OKRET;
+            # GO LASBY"): the word after the last of them is reached
+            k = a + 1
+            while k <= hi and k in reached and DR.decode(perm, words[k - lo])[0].split(" ")[0] == "JMP" and \
+                    (chain or k == a + 1):
+                k += 1
+            if k > a + 1 and k <= hi and k not in reached and k not in other:
+                more.append(k)
         if not more:
             break
         starts += more
     return {a: ("other" if a in other else "code" if a in reached else "data") for a in range(lo, hi + 1)}
 
 
-def made_call_names(perm, wmap, pool, vnames):
+def made_call_names(perm, wmap, pool, vnames, called=frozenset()):
     """{value: {made name}} for the routines called through a pool word whose value has not exactly one name in the symbol lists:
     CALL needs a name (our npl: CALL X is JPL I (X), so the value gets R<octal value> (five characters at most), an
     outside definition that adds no word. Only for a value that is read by JPL I / JMP I alone, never as data."""
@@ -711,7 +777,17 @@ def made_call_names(perm, wmap, pool, vnames):
         t = (a + d) & 0xFFFF
         if t in pool:
             (calls if ind and mn in ("JPL", "JMP") else data).add(pool[t])
-    return {v: {"R%o" % v} for v in calls - data if len(vnames.get(v, ())) != 1 and len("R%o" % v) <= 5}
+    out = {}
+    for v in calls - data:
+        if len(vnames.get(v, ())) == 1:
+            continue
+        # round 17: several names, one of them a routine the training units call (GET0 among VDCSE, 7WHO, ER237)
+        c = call_name(vnames.get(v, ()), called) if vnames.get(v) else None
+        if c:
+            out[v] = {c}
+        elif len("R%o" % v) <= 5:
+            out[v] = {"R%o" % v}
+    return out
 
 
 DISP_STATS = collections.Counter()  # made DISP names replaced by mined ones: "named" (lines), "proved", "fell back"
@@ -805,7 +881,7 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     kinds = code_kinds(perm, words, lo, hi, [ad for ad, _n in entries])
     # a routine called through a pool word with no name in the symbol lists: a made name, so the call is CALL R<value>
     made = made_call_names(perm, {a: w for a, w in wmap.items() if kinds.get(a) == "code"},
-                           literal_pool(perm, wmap, [ad for ad, _n in entries]), vnames)
+                           literal_pool(perm, wmap, [ad for ad, _n in entries]), vnames, CALLED)
     if made:
         vnames = dict(vnames)
         vnames.update(made)
@@ -890,7 +966,7 @@ def prove(tools, work, npl_text, org, info, wmap, lo, words, syms, kinds, hi):
     return (npl_text, at), None
 
 
-def routine_body(npl_text, at):
+def routine_body(npl_text, at, fill=True):
     """[(address or None, line)]: the routine's own lines of npl-rev's text, from its SUBR line on (the outside
     declarations before it are left out); at: NPL line number -> the address of its first word"""
     lines = npl_text.split("\n")
@@ -902,8 +978,44 @@ def routine_body(npl_text, at):
     # a line that makes no word (a label, FI, ELSE, OD, a declaration) stands at the address of the next line that makes
     # one, the place it has in the NPL text; at the end, at the last address. Before this every such line was printed at
     # the top of the routine in the side-by-side files (U43 TECHO "L3: / L4: / FI / L6:"), though the NPL text had it
-    # in its place.
-    return fill_addresses(out)
+    # in its place. fill=False keeps None for such a line (the side-by-side files place it themselves, side_rows).
+    return fill_addresses(out) if fill else out
+
+
+DROPPED_MARKS = set()  # marks written "LOC/^ NAME" (a leading blank) that kernel-match.py parse_marks does not read
+
+
+def dropped_marks(text):
+    """the names of LIBRARY-MARKS lines "175777/^ 8MT1": a blank after the ^ (L07 has 42 such lines, 4-character
+    names). kernel-match.py MARK_LINE takes no blank there, so these marks are never set (round 17, J09 MC144)"""
+    return {m.group(1) for m in re.finditer(r"(?m)^[0-7]+/\^ +([A-Z0-9]+)", text)}
+
+
+def eval_mark(expr, marks):
+    """our mac's library-mark condition (src/mac/src/mac_stmt.c eval_mark): terms split at blanks and '-', '-' is NOT
+    of the next term, '+' ORs the next term, else AND; left to right, no brackets"""
+    result, any_t, neg, orn = True, False, False, False
+    for t in re.findall(r"[+-]|[^\s+-]+", expr):
+        if t == "+":
+            orn = True
+        elif t == "-":
+            neg = True
+        else:
+            v = (t in marks) != neg
+            result = (result or v) if (orn and any_t) else (v if not any_t else result and v)
+            any_t, neg, orn = True, False, False
+    return result
+
+
+def mark_section(mac_lines, line_no, marks):
+    """the library-mark expression that leaves MAC line line_no (1-based) out, or None when it is assembled: the last
+    '"' line before it decides (a bare '"' assembles again, as our mac does)"""
+    expr = None
+    for ln in mac_lines[:line_no - 1]:
+        if ln.startswith('"'):
+            e = ln[1:].strip()
+            expr = None if not e or eval_mark(e, marks) else e
+    return expr
 
 
 def routine_class(wmap, entries):
@@ -921,6 +1033,49 @@ def source_at(placed):
     for ad, x in fill_addresses(placed):
         at[ad].append(x)
     return at
+
+
+def side_rows(addrs, word_at, src, gen):
+    """the side-by-side rows of one routine. src, gen: [(address of the line's own first word, or None for a line
+    that makes no word), line] in text order. A row with an address and a word holds only lines whose own first word
+    is that word; the lines that make no word stand on rows with no address just above the next line that has one
+    (in each column), and after the last word at the end. Round 17: before this a line with no word took the address
+    of the next word, so "SUBR CLRBMAP" sat on the row of 000035 056025 (U41)."""
+    def blocks(col):
+        pre, out, tail = [], {}, []
+        for ad, ln in col:
+            if ad is None:
+                pre.append(ln)
+            else:
+                b = out.setdefault(ad, ([], []))
+                b[0].extend(pre)
+                b[1].append(ln)
+                pre = []
+        return out, pre
+    sb, stail = blocks(src)
+    gb, gtail = blocks(gen)
+    rows = []
+
+    def put(ad, ss, gg):
+        for k in range(max(len(ss), len(gg))):
+            x = ss[k] if k < len(ss) else ""
+            y = gg[k] if k < len(gg) else ""
+            if k == 0 and ad is not None:
+                rows.append("%06o %06o  %-50.50s | %s" % (ad, word_at[ad], x, y))
+            else:
+                rows.append("%-6s %-6s  %-50.50s | %s" % ("", "", x, y))
+    seen = set(addrs)
+    for ad in addrs:
+        sp, so = sb.get(ad, ([], []))
+        gp, go = gb.get(ad, ([], []))
+        put(None, sp, gp)
+        put(ad, so or [""], go or [""])
+    # lines whose first word is outside the routine's words, then the lines with no word after the last word
+    for ad in sorted(set(sb) | set(gb)):
+        if ad not in seen:
+            put(None, sb.get(ad, ([], []))[0] + sb.get(ad, ([], []))[1], gb.get(ad, ([], []))[0] + gb.get(ad, ([], []))[1])
+    put(None, stail, gtail)
+    return rows
 
 
 def fill_addresses(out):

@@ -1,33 +1,33 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === MC144  (source lines with no words: 24)
-               SUBR MC144                                         |
-               DISP 25; INTEGER CASUN; PSID                       |
-               DISP 35                                            |
-               INTEGER DMLOG                                      |
-               INTEGER DMFLD                                      |
-               INTEGER IUNIT                                      |
-               INTEGER MDBUF                                      |
-               INTEGER CMDBUF                                     |
-               INTEGER MDFI                                       |
-               INTEGER FIMAX                                      |
-               INTEGER SVXERR=DMLOG                               |
-               INTEGER TSAVE=MDBUF                                |
-               PSID                                               |
-               DISP -3                                            |
-               INTEGER DBLDN                                      |
-               INTEGER INWORDS                                    |
-               INTEGER IDFOPP                                     |
-               PSID                                               |
-               DISP 13                                            |
-               INTEGER BREGC                                      |
-               PSID                                               |
-               MC144: A:=L=:"MCLRG"                               |
-               CALL SPT3PIT; GO PT3MC144                          |
-               RBUS                                               |
+               SUBR MC144                                         | 
+               DISP 25; INTEGER CASUN; PSID                       | 
+               DISP 35                                            | 
+               INTEGER DMLOG                                      | 
+               INTEGER DMFLD                                      | 
+               INTEGER IUNIT                                      | 
+               INTEGER MDBUF                                      | 
+               INTEGER CMDBUF                                     | 
+               INTEGER MDFI                                       | 
+               INTEGER FIMAX                                      | 
+               INTEGER SVXERR=DMLOG                               | 
+               INTEGER TSAVE=MDBUF                                | 
+               PSID                                               | 
+               DISP -3                                            | 
+               INTEGER DBLDN                                      | 
+               INTEGER INWORDS                                    | 
+               INTEGER IDFOPP                                     | 
+               PSID                                               | 
+               DISP 13                                            | 
+               INTEGER BREGC                                      | 
+               PSID                                               | 
+               MC144: A:=L=:"MCLRG"                               | 
+               CALL SPT3PIT; GO PT3MC144                          | 
+               RBUS                                               | 
 === PSTWO  (source lines with no words: 2)
-000561 000000  SUBR PSTWORD,PLDWORD,DBSTWORD,DBLDWORD             | SUBR PSTWO,PLDWO,DBSTW,DBLDW
-               INTEGER SVT,SVA,SVD,SVX,FLGX,PITAB; DOUBLE SVAD=SV | INTEGER L1=?,L2=?
-                                                                  | *0
+               SUBR PSTWORD,PLDWORD,DBSTWORD,DBLDWORD             | SUBR PSTWO,PLDWO,DBSTW,DBLDW
+                                                                  | INTEGER L1=?,L2=?
+000561 000000  INTEGER SVT,SVA,SVD,SVX,FLGX,PITAB; DOUBLE SVAD=SV | *0
 000562 000000                                                     | *0
 000563 000000                                                     | *0
 000564 000000                                                     | INTEGER L1:=0
@@ -35,42 +35,42 @@ address word    the real source (no comments, one blank)          | decompiled f
 000566 000000                                                     | *0
 000567 000000  INTEGER 5BFAD(0); *5BFPA@12                        | *0
 000570 177400  INTEGER 5BFXX(0); *177400+5BFPA                    | *177400
-000571 174020  DBSTWORD: K:="0"; GO PS1                           | DBSTW:
-                                                                  | *BSET ZRO 20
-000572 124005                                                     | GO L3
-000573 174020  DBLDWORD: K:="0"; GO PL1                           | DBLDW:
-                                                                  | *BSET ZRO 20
-000574 124007                                                     | GO L4
-000575 150401  PSTWORD: *IOF                                      | PSTWO:
-                                                                  | *IOF
-000576 174220  K:=1                                               | *BSET ONE 20
-000577 000366  PS1: 0=:FLGX; GO FELLS                             | L3:
-                                                                  | 0=:L2; GO L5
+                                                                  | DBSTW:
+000571 174020  DBSTWORD: K:="0"; GO PS1                           | K:=0; GO L3
+000572 124005                                                     | 
+                                                                  | DBLDW:
+000573 174020  DBLDWORD: K:="0"; GO PL1                           | K:=0; GO L4
+000574 124007                                                     | 
+                                                                  | PSTWO:
+000575 150401  PSTWORD: *IOF                                      | *IOF
+000576 174220  K:=1                                               | K:=1
+                                                                  | L3:
+000577 000366  PS1: 0=:FLGX; GO FELLS                             | 0=:L2; GO L5
 000600 124005                                                     | 
-000601 150401  PLDWORD: *IOF                                      | PLDWO:
-                                                                  | *IOF
-000602 174220  K:=1                                               | *BSET ONE 20
-000603 171001  PL1: T:=1=:FLGX                                    | L4:
-                                                                  | T:=1=:L2
+                                                                  | PLDWO:
+000601 150401  PLDWORD: *IOF                                      | *IOF
+000602 174220  K:=1                                               | K:=1
+                                                                  | L4:
+000603 171001  PL1: T:=1=:FLGX                                    | T:=1=:L2
 000604 010361                                                     | 
-000605 014357  FELLS: X=:SVX                                      | L5:
-                                                                  | X=:L1:=L2
+                                                                  | L5:
+000605 014357  FELLS: X=:SVX                                      | X=:L1:=L2
 000606 054357  IF X:=FLGX=0 THEN                                  | 
 000607 140007                                                     | IF X><0 GO L7
 000610 124003                                                     | 
-000611 000000  *DEPO                                              | L6:
-                                                                  | *STZ L6
+                                                                  | L6:
+000611 000000  *DEPO                                              | *STZ L6
 000612 124002  ELSE                                               | GO L10
-000613 000000  *EXAM                                              | L7:
-                                                                  | *STZ L7
-000614 150404  FI; *POF                                           | L10:
-                                                                  | *POF
+                                                                  | L7:
+000613 000000  *EXAM                                              | *STZ L7
+                                                                  | L10:
+000614 150404  FI; *POF                                           | *POF
 000615 146401  D+1; A:=A+C; X:=SVX                                | D+1
 000616 147155                                                     | *COPY ADC SA DA
 000617 054345                                                     | X:=L1
-000620 175220  IF K THEN; *ION                                    | *BSKP ONE 20
-000621 124002                                                     | GO L11
+000620 175220  IF K THEN; *ION                                    | IF K THEN
+000621 124002                                                     | 
 000622 150402                                                     | *ION
-000623 146142  FI; EXIT                                           | L11:
-               RBUS                                               | EXIT
-                                                                  | RBUS
+                                                                  | FI
+000623 146142  FI; EXIT                                           | EXIT
+               RBUS                                               | RBUS

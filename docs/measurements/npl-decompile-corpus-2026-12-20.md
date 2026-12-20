@@ -118,7 +118,7 @@ routine:
 - then one row per word: its address, the word, the source line that starts at that word, and the decompiled line
   that starts there.
 
-The 18 files are 913 KB together. They hold the round 16 output (the last row of the round 16 table); `result.json`
+The 18 files are 913 KB together. They hold the round 17 output (the last row of the round 17 table); `result.json`
 too.
 
 ## Round 12: the compiler's own rules first (same split, words only)
@@ -419,6 +419,80 @@ this round.
 The `*` share rose because 14 (U) and 4 (J) more routines now go through the proved path, whose output keeps a `*` line
 for each word it has no rule for, where the table gave a guessed line. No routine fails its proof.
 
+## Round 17: side-file layout, call names, GOSW, 0/\0, K, the skip return, why routines make no words (same split, words only)
+
+Every rule has a test that was seen failing first (`tests/npl/test_nplrev.c` test_words, the three last cases, failed
+with the rules switched off; `tools/npl/test_decompile_corpus.py` "side rows", "called names", "fill call name", "made
+call names called", "skip return, two jumps"; `tools/npl/test_disk_reverse.py` "the JMP words after RADD .. DP are
+code"). Each template was compiled with our npl first. Our npl and mac were not changed.
+
+**Side files (step 0a).** Since round 15 a source line that makes no word took the address of the next word, and was
+printed on that word's row: U41 "SUBR CLRBMAP" sat on 000035 056025, U42 "SUBR PUTPOOL" on 000013. Now
+(`side_rows`) an address row holds only lines whose own first word it is, in both columns; a line with no word stands
+on a row with no address just above. **The scores do not use this pairing**: `score()` compares the two lists of lines
+in order (longest common subsequence). Re-running round 16's code on a fresh corpus gave exactly round 16's numbers
+(547 / 3407, 534 / 3280), so the numbers of rounds 15 and 16 stand.
+
+**Call names (step 0b).** `CALL 374` where the source has `CALL GET0`: in the L07 symbol lists 000374 has four names
+(VDCSE, 7WHO, ER237, GET0), so the "exactly one name" rule left the number. Now a call or GO target with several names
+takes the one name the 40 training units CALL or GO to, if there is exactly one (`mine_called_names`, `call_name`; table
+path and the made call names of the grammar path). `CALL 4116` stays a number: 004116 is SINAL and ALTOF, and the
+training units call both.
+
+| words | NPL | measured with our npl |
+|---|---|---|
+| `RAND`, `RORA` with no fields | `0/\0`, `0\/0` | `CALL X; 0/\0` is `JPL I (X`, `RAND`; `0\/0` is `RORA`. Round 14's note that `0/\0` in a statement gives `COPY DA`, `AND (0` was wrong |
+| `RADD Sr DP` and the JMP words after it | `r GOSW L1,L2,..` | `T GOSW L1,L2,L3` is `RADD ST DP`, `JMP L1`, `JMP L2`, `JMP L3`. The decoder's flow (`disk-reverse.py flow`) now reaches every direct JMP word after `RADD .. DP`; before, only the first, and the rest were printed as numbers (J08 HOSTI) |
+| `BSET ONE/ZRO 20..70` (no D field) | `K:=1`, `K:=0` (Z Q O C M for 30..70) | `K:=1` is `BSET ONE SSK`, `K:="0"` and `K:=0` are `BSET ZRO SSK` (SSK is 20). `0 BZERO 2` gives the same word; the sources write `K:="0"` |
+| `BSKP ONE 20` + `JMP` jumping on FALSE | `IF K THEN` | `IF K THEN` is `BSKP ONE SSK`, `JMP ,0001`. The NBIT form of a one-bit register was not measured; it stays `*` |
+| `JPL`, then two or more `JMP` | `CALL X; GO E1; GO E2`: the word after the last JMP is code | J20 BM8OU `CALL BDTCH; GO OKRET; GO LASBY`. Grammar path only: in the table's literal pools it changed the table's keys and made J worse (names hidden 34.4 % -> 32.9 %) |
+
+**Routines with code and no words (step 5).** Our mac leaves out a library section whose mark condition is false
+(`src/mac/src/mac_stmt.c` eval_mark: `-` NOT, `+` OR, blank AND, left to right). Of the 10:
+- 8 are sections the version's marks really leave out: U41 REENT, ENTSG, XREMS (`"8FLMN`, not a mark), J08 MOSTI
+  (`"MODIN`), PLOTT (`"IDR4`), PANEL (`"-8PACL`, 8PACL is a mark), J11 RTDIR, PRTDR (`"-8RSEG -8N500`, both marks).
+  They are not in an L07 system, so they are named and no longer scored.
+- 2 are a fault in `tools/npl/kernel-match.py` parse_marks: its pattern `^[0-7]+/\^([A-Z0-9]+)` takes no blank after
+  the `^`, and L07's marks file writes the 4-character names with one (`175777/^ 8MT1`; 42 lines, 40 names: 8ACC, 8DIR,
+  8MT1, 8MT2, CAMA, SLP1-9, ...). Those marks are never set. J09 MC144 (`"8MT1+8MT2+8MT3+8MT4`) and U43 CATES (its EXIT is
+  inside `"CAMA`) stay scored as missed, named with the cause. kernel-match.py was not changed in this round; the fix
+  changes the corpus and the preludes.
+
+**Routines that are still not one run (step 4).** The holes are literal pool words of names the unit does not define;
+our mac's listing has no word for them, and `literal_holes` fills only those whose name has one value in the symbol
+lists. Counted over the held-out routines (`result.json` `literal_hole_reads`, `literal_hole_names`): 1025 reads of a
+hole by an indirect word name a literal with one value (filled, 724 words); 328 name a literal that is not in the
+version's symbol lists (MILLF 21, MODPI 18, SETST 15, STAB 15, LPOIN 12, ...: J20's T1BEX and T2BEX are SUBR .. RBUS
+only in J20 and not in the J lists); 316 are direct reads (`MN (NAME`), which `literal_holes` does not fill; 4 have
+no name in the MAC line. 457 hole words are left. Not changed in this round.
+
+Measured after each step (the same held-out split; a corpus made fresh from the current tree):
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 16 code (1d0751a83), fresh corpus | 547 / 3407 (16.1 %) | 33.7 % | 20.1 % | 77 / 86 | 534 / 3280 (16.3 %) | 33.4 % | 22.7 % | 72 / 104 |
+| + side rows, call names | 547 (16.1 %) | 33.8 % | 20.1 % | 77 | 543 (16.6 %) | 33.7 % | 22.7 % | 72 |
+| + `0/\0`, GOSW | 573 (16.8 %) | 34.5 % | 19.4 % | 77 | 563 (17.2 %) | 34.4 % | 20.9 % | 72 |
+| + skip return past several GOs (grammar path) | 573 (16.8 %) | 34.8 % | 19.2 % | 77 | 563 (17.2 %) | 34.7 % | 20.6 % | 72 |
+| + K register | 578 (17.0 %) | 34.9 % | 18.9 % | 77 / 86 | 567 (17.3 %) | 34.8 % | 20.4 % | 72 / 104 |
+| + routines in sections the marks leave out not scored | 578 / 3196 (18.1 %) | 37.2 % | 18.9 % | 77 / 83 | 567 / 3149 (18.0 %) | 36.3 % | 20.4 % | 72 / 99 |
+
+No routine fails its proof. The last row only changes what is counted (8 routines out of the scores).
+
+`*` kinds left in the grammar path's output, with the reason:
+
+| shape | lines | reason |
+|---|---|---|
+| `*STZ L<n>`, `*STZ *+n` | 164 | a corpus fault: an ND-100 word the unit writes as a MAC name our mac does not know and the prelude does not define (`*PION`, `*STZTX`, `*LDATX`, `*STATX`) assembles as 000000 with no diagnostic. J06 BDOUT `*PION; POF; EXIT`: 000777 is 000000. Not looked into further |
+| `*<number>` | 86 | words no flow reaches from the entries; which are data and which are code was not read (GUESS, NOT VALIDATED: J20 CHSIZ's after `MON 2XMSG` are code behind a skip return) |
+| `*JPL I *+n`, `*JMP I *+n` | 67, 23 | a call or jump through a literal outside the routine's words; our npl keeps a routine's literals in its own words |
+| `*IOF`, `*ION`, `*MST`, `*MCL`, `*POF`, `*PON`, `*IRW`, `*IRR` | 49, 45, 35, 16, 14, 8, 34, ... | our npl's code generator never writes them (only in `macwords.inc`); the sources write them as `*` lines too |
+| `*LDX I (0`, `*LDA I (0` | 44, 20 | a global read through a literal hole that was not filled (step 4); the decompiler sees 0 |
+| `*0` | 27 | data words of local declarations the data rule does not declare (J06 SETST `TRIPLE TADREG=TREG`, read by `LDF`/`STF`; J06 BDTOU `INTEGER POINTER LREG`); not looked into further |
+
+Not done in this round: step 2 (DISP names from the load into B and X) and step 3 (local code words read or called,
+`*JMP I (R<n>`).
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
@@ -679,6 +753,10 @@ All written with out_line from col 0 unless said.
 - The test is not registered as a ctest: `CMakeLists.txt` has other sessions' uncommitted changes. Run it by hand:
   `python3 -I tools/npl/test_decompile_corpus.py`.
 - No disk segment has been decompiled with the table.
+- `kernel-match.py` parse_marks drops the marks written `175777/^ NAME` (round 17); J09 MC144 and U43 CATES make no
+  words because of it.
+- Holes read by a direct operand (`MN (NAME`, 316 reads) and holes whose name is not in the symbol lists (328 reads).
+- DISP names from the load into B and X; local code words read or called; `*JMP I (R<n>`.
 
 Files: `npl-decompile-corpus-2026-12-20/result.json` (per-unit numbers, the 300 most used table keys with their forms,
 the leftover `*` kinds), `not-compiled.txt`, and the `.side.txt` files.

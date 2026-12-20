@@ -416,6 +416,19 @@ static const char *genlab_line(const Line *l, char *buf, size_t cap)
     return is_genlab(buf) ? buf : NULL;
 }
 /* a 16-bit register of a COPY/RADD field "SA" / "DT": the register letter, or NULL */
+/* the one-bit register of a BSET/BSKP field with no D register: SSK..SSM are 20..70 (our mac's permanent symbols) */
+static char onebit_reg(const char *f)
+{
+    static const char *const F[] = {"20", "30", "40", "50", "60", "70"};
+    for (int k = 0; k < 6; k++)
+    {
+        if (!strcmp(f, F[k]))
+        {
+            return "KZQOCM"[k];
+        }
+    }
+    return 0;
+}
 static const char *reg16_field(const char *f, char want)
 {
     static const char *const R16 = "AXTBLDP";
@@ -1025,6 +1038,60 @@ static int one_line(R *r, size_t i)
         stmt(r, "EXIT");
         return 1;
     }
+    /* ctx.words: RAND and RORA with no fields are 0/\0 and 0\/0 (expr.inc:1090-1097, zero_primary with the operand
+     * token 0; measured with our npl: "CALL X; 0/\0" is JPL I (X, RAND; "0\/0" is RORA). The sources write 0/\0 after a
+     * CALL to clear A (J06 BDTOU "CALL SNDBUF; 0/\0") */
+    if (r->ctx.words && l->ntok == 1 && (!strcmp(l->tok[0], "RAND") || !strcmp(l->tok[0], "RORA")))
+    {
+        stmt(r, l->tok[0][1] == 'A' ? "0/\\0" : "0\\/0");
+        return 1;
+    }
+    /* ctx.words: BSET ONE/ZRO with no D field and the field 20..70 is a one-bit register set to 1 or 0 (CONST_LOAD
+     * expr.inc:169-170; measured with our npl: K:=1 is BSET ONE SSK, K:="0" and K:=0 are BSET ZRO SSK; SSK..SSM are 20,
+     * 30, .. 70: K Z Q O C M). "0 BZERO 2" gives the same word; the sources write K:="0" (J06 T1XEXI) */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "BSET") &&
+        (!strcmp(l->tok[1], "ONE") || !strcmp(l->tok[1], "ZRO")) && onebit_reg(l->tok[2]))
+    {
+        snprintf(s, sizeof s, "%c:=%c", onebit_reg(l->tok[2]), l->tok[1][0] == 'O' ? '1' : '0');
+        stmt(r, s);
+        return 1;
+    }
+    /* ctx.words: RADD Sr DP and the JMP words after it are r GOSW L1,L2,.. (expr.inc:888, stmt.inc:1753-1874: RADD
+     * <S r> DP, then one JMP <label> per label; measured with our npl: T GOSW L1,L2,L3 is RADD ST DP, JMP L1, JMP L2,
+     * JMP L3; J08 HOSTI "GOSW MOSI4, MOSI3, MOSI2, MOSI1"). The words do not say where the list ends: every JMP to a
+     * label right after the RADD is taken; a GO after a GOSW gives the same words. */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "RADD") && !strcmp(l->tok[2], "DP") &&
+        (a = reg16_field(l->tok[1], 'S')) != NULL && strcmp(a, "P"))
+    {
+        char gs[400];
+        size_t j = i + 1, used;
+        used = (size_t)snprintf(gs, sizeof gs, "%s GOSW ", a);
+        while (j < r->n && r->lines[j].ntok == 2 && !r->lines[j].indented && !strcmp(r->lines[j].tok[0], "JMP"))
+        {
+            char ln[TOKCAP];
+            const char *t = r->lines[j].tok[1];
+            if (is_genlab(t))
+            {
+                user_label(t, ln, sizeof ln);
+            }
+            else if (!(mac_name(t, ln, sizeof ln) && !is_var(r, ln) &&
+                       !(r->ctx.subr_names && name_in_list(r->ctx.subr_names, ln))))
+            {
+                break;
+            }
+            if (used + strlen(ln) + 2 >= sizeof gs)
+            {
+                break;
+            }
+            used += (size_t)snprintf(gs + used, sizeof gs - used, "%s%s", j > i + 1 ? "," : "", ln);
+            j++;
+        }
+        if (j > i + 1)
+        {
+            stmt(r, gs);
+            return (int)(j - i);
+        }
+    }
     if (l->ntok == 2 && mac_name(l->tok[1], opn, sizeof opn))
     {
         opw = is_var(r, opn);
@@ -1562,6 +1629,22 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
             return 0;
         }
         snprintf(cond, ccap, "%c %s %lo", b[0], (one != on_true) ? "BIT" : "NBIT", bit / 8);
+        snprintf(lab, lcap, "%s", j->tok[1]);
+        return 2;
+    }
+    /* ctx.words: BSKP ONE SSK + JMP jumping on FALSE is IF K (stmt.inc:225-237; measured with our npl: IF K THEN is
+     * BSKP ONE SSK, JMP ,0001; J06 T1XEX "IF K THEN"); on TRUE BSKP ZRO. The NBIT form of a one-bit register was not
+     * measured: left to the * line */
+    if (r->ctx.words && l->ntok == 3 && !l->indented && !strcmp(l->tok[0], "BSKP") &&
+        (!strcmp(l->tok[1], "ONE") || !strcmp(l->tok[1], "ZRO")) && onebit_reg(l->tok[2]) && i + 1 < r->n)
+    {
+        const Line *j = &r->lines[i + 1];
+        int one = l->tok[1][0] == 'O';
+        if (one == on_true || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))
+        {
+            return 0;
+        }
+        snprintf(cond, ccap, "%c", onebit_reg(l->tok[2]));
         snprintf(lab, lcap, "%s", j->tok[1]);
         return 2;
     }

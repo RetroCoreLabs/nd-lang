@@ -1,10 +1,10 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === ERRMO  (source lines with no words: 2)
-000045 135027  SUBR ERRMON                                        | SUBR ERRMO
+               SUBR ERRMON                                        | SUBR ERRMO
                INTEGER MERRNO=?                                   | DISP 12; INTEGER D12; PSID
-               ERRMON: CALL GET0                                  | DISP 11; INTEGER D11; PSID
+                                                                  | DISP 11; INTEGER D11; PSID
                                                                   | ERRMO:
-                                                                  | CALL GET0
+000045 135027  ERRMON: CALL GET0                                  | CALL GET0
 000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | IF A:=D12><31465 AND A><34460 AND A><34461 THEN
 000047 050026                                                     | 
 000050 142065                                                     | 
@@ -22,13 +22,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000064 143056                                                     | *SKP SA DT LST
 000065 124002                                                     | ELSE
 000066 044014                                                     | A:=32061
-000067 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | FI
                                                                   | FI
-                                                                  | *STA L3
+                                                                  | FI
+000067 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | *STA L3
 000070 044411                                                     | A:=D11
 000071 135012                                                     | *JPL I *+12
-000072 000000  INTEGER MERRNO                                     | L3:
-                                                                  | *STZ L3
+                                                                  | L3:
+000072 000000  INTEGER MERRNO                                     | *STZ L3
 000073 125011  GO RET                                             | *JMP I *+11
 000075 031465  RBUS                                               | 
 000076 034460                                                     | 
@@ -36,30 +36,32 @@ address word    the real source (no comments, one blank)          | decompiled f
 000100 032460                                                     | 
 000101 033071                                                     | 
 000102 032061                                                     | 
+                                                                  | RBUS
 === GTRT  (source lines with no words: 1)
-000105 135004  SUBR GTRT                                          | SUBR GTRT
-               GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | DISP 12; INTEGER D12; PSID
+               SUBR GTRT                                          | SUBR GTRT
+                                                                  | DISP 12; INTEGER D12; PSID
                                                                   | GTRT:
-                                                                  | CALL GET0
+000105 135004  GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | CALL GET0
 000106 045004                                                     | *LDA I (1
 000107 004412                                                     | A=:D12
 000110 125003                                                     | *JMP I *+3
 000112 000001  RBUS                                               | 
+                                                                  | RBUS
 === RTON  (source lines with no words: 3)
-000114 135000  SUBR RTON,RTOFF                                    | SUBR RTON,RTOFF
-               RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | DISP 17; INTEGER D17; PSID
+               SUBR RTON,RTOFF                                    | SUBR RTON,RTOFF
+                                                                  | DISP 17; INTEGER D17; PSID
                                                                   | RTON:
-                                                                  | *JPL I RTON
-000115 135000                                                     | L1:
-                                                                  | *JPL I L1
+000114 135000  RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | *JPL I RTON
+                                                                  | L1:
+000115 135000                                                     | *JPL I L1
 000116 046017                                                     | A:=X.D17 BZERO 11
 000117 174115                                                     | 
-000120 124000                                                     | L2:
-                                                                  | GO L2
-000121 135000  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | RTOFF:
-               RTO: A=:X.ACTPRI; GO RET                           | *JPL I RTOFF
-               RBUS                                               | 
-000122 135000                                                     | L3:
-                                                                  | *JPL I L3
+                                                                  | L2:
+000120 124000                                                     | GO L2
+                                                                  | RTOFF:
+000121 135000  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | *JPL I RTOFF
+                                                                  | L3:
+000122 135000                                                     | *JPL I L3
 000123 046017                                                     | A:=X.D17
-                                                                  | RBUS
+               RTO: A=:X.ACTPRI; GO RET                           | RBUS
+               RBUS                                               | 

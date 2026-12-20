@@ -534,6 +534,19 @@ static void test_words(void)
          * an EXIT stays on its own line (109 joined, 126 alone); our npl writes the same words for both layouts */
         {"\n              EN=*\n              ,0001=*\nAAA 1\nJMP ,0001\nSAA 2\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
          "L1:\nA+1; GO L1\nA:=2\nEXIT\n"},
+        /* round 17: RAND and RORA with no fields (our npl: "CALL X; 0/\0" is JPL I (X, RAND; 0\/0 is RORA; J06 BDTOU
+         * "CALL SNDBUF; 0/\0") */
+        {"\n              EN=*\nJPL I (XY\nRAND\nRORA\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "CALL XY\n0/\\0\n0\\/0\n"},
+        /* round 17: RADD ST DP and the JMP words after it (our npl: T GOSW L1,L2,L3 is RADD ST DP, JMP L1, JMP L2,
+         * JMP L3; J08 HOSTI) */
+        {"\n              EN=*\nRADD ST DP\nJMP ,0001\nJMP ,0002\nJMP ,0003\n              ,0001=*\nSAA 1\n"
+         "              ,0002=*\nSAA 2\n              ,0003=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "T GOSW L1,L2,L3\nL1:\nA:=1\nL2:\nA:=2\nL3:\nEXIT\n"},
+        /* round 17: the K register (our npl: K:=1 is BSET ONE SSK, K:=0 BSET ZRO SSK, IF K THEN BSKP ONE SSK, JMP; the
+         * words' decoder writes SSK as 20; J06 T1XEX) */
+        {"\n              EN=*\nBSET ONE 20\nBSET ZRO 20\nBSKP ONE 20\nJMP ,0001\nSAA 1\n              ,0001=*\nEXIT\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "K:=1\nK:=0\nIF K THEN\nA:=1\nFI\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

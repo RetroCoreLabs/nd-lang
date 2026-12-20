@@ -1,29 +1,29 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === ZXS12  (source lines with no words: 2)
-000135 177176  SUBR ZXS12,ZXS13                                   | SUBR ZXS12,ZXS13
-               INTEGER POINTER HOME                               | *177176
-000136 000000  ZXS12: A:=L=:"HOME"; *PIOF                         | ZXS12:
-                                                                  | *STZ ZXS12
+               SUBR ZXS12,ZXS13                                   | SUBR ZXS12,ZXS13
+000135 177176  INTEGER POINTER HOME                               | *177176
+                                                                  | ZXS12:
+000136 000000  ZXS12: A:=L=:"HOME"; *PIOF                         | *STZ ZXS12
 000137 014373                                                     | *STX *-5
 000140 030367                                                     | *STF *-11
-000141 044000  CALL ICHAIN; CALL ACT12; GO UT                     | L1:
-                                                                  | *LDA L1
+                                                                  | L1:
+000141 044000  CALL ICHAIN; CALL ACT12; GO UT                     | *LDA L1
 000142 144415                                                     | A/\D SHZ -1
 000143 156577                                                     | 
-000144 050364  ZXS13: A:=L=:"HOME"; *PIOF                         | ZXS13:
-                                                                  | *LDT *-14
+                                                                  | ZXS13:
+000144 050364  ZXS13: A:=L=:"HOME"; *PIOF                         | *LDT *-14
 000145 156166                                                     | T SHZ -12\/A
 000146 145456                                                     | 
 000147 044363  CALL ICHAIN; CALL ACT13;                           | *LDA *-15
-000150 070000                                                     | L2:
-                                                                  | *AND L2
+                                                                  | L2:
+000150 070000                                                     | *AND L2
 000151 146151  UT: *PION;                                         | A=:D
 000152 044355  GO HOME                                            | *LDA *-23
                RBUS                                               | RBUS
 === GET0  (source lines with no words: 3)
-000000 025401  SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
+               SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
                DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID | DISP 0; INTEGER D0; PSID
-               GETS2: DP1; *BSET ZRO 0; STD DD1,X; BSET ONE 0; JM | DISP 24; INTEGER D24; PSID
+                                                                  | DISP 24; INTEGER D24; PSID
                                                                   | DISP 23; INTEGER D23; PSID
                                                                   | DISP 22; INTEGER D22; PSID
                                                                   | DISP 1; INTEGER D1; PSID
@@ -31,43 +31,43 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 20; INTEGER D20; PSID
                                                                   | DISP 17; INTEGER D17; PSID
                                                                   | GETS2:
-                                                                  | *LDD I 1,B
+000000 025401  GETS2: DP1; *BSET ZRO 0; STD DD1,X; BSET ONE 0; JM | *LDD I 1,B
 000001 174000                                                     | *BSET
 000002 022021                                                     | *STD 21,X
 000003 174200                                                     | *BSET ONE 0
 000004 124025                                                     | *JMP GET1
-000005 170405  GET6: P5; *BSET ZRO 0; STA D5,X; BSET ONE 0        | GET6:
-                                                                  | A:=5
+                                                                  | GET6:
+000005 170405  GET6: P5; *BSET ZRO 0; STA D5,X; BSET ONE 0        | A:=5
 000006 174000                                                     | *BSET
 000007 006000                                                     | A=:X.D0
 000010 174200                                                     | *BSET ONE 0
-000011 170404  GET5: P4; *BSET ZRO 0; STA D4,X; BSET ONE 0        | GET5:
-                                                                  | A:=4
+                                                                  | GET5:
+000011 170404  GET5: P4; *BSET ZRO 0; STA D4,X; BSET ONE 0        | A:=4
 000012 174000                                                     | *BSET
 000013 006024                                                     | A=:X.D24
 000014 174200                                                     | *BSET ONE 0
-000015 170403  GET4: P3; *BSET ZRO 0; STA D3,X; BSET ONE 0        | GET4:
-                                                                  | A:=3
+                                                                  | GET4:
+000015 170403  GET4: P3; *BSET ZRO 0; STA D3,X; BSET ONE 0        | A:=3
 000016 174000                                                     | *BSET
 000017 006023                                                     | A=:X.D23
 000020 174200                                                     | *BSET ONE 0
-000021 170402  GET3: P2; *BSET ZRO 0; STA D2,X; BSET ONE 0        | GET3:
-                                                                  | A:=2
+                                                                  | GET3:
+000021 170402  GET3: P2; *BSET ZRO 0; STA D2,X; BSET ONE 0        | A:=2
 000022 174000                                                     | *BSET
 000023 006022                                                     | A=:X.D22
 000024 174200                                                     | *BSET ONE 0
-000025 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | GET2:
-                                                                  | A:=D1
+                                                                  | GET2:
+000025 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | A:=D1
 000026 174000                                                     | *BSET
 000027 006021                                                     | A=:X.D21
 000030 174200                                                     | *BSET ONE 0
-000031 170400  GET1: P0; *BSET ZRO 0; STA D0,X; BSET ONE 0        | GET1:
-                                                                  | *SAA 0
+                                                                  | GET1:
+000031 170400  GET1: P0; *BSET ZRO 0; STA D0,X; BSET ONE 0        | *SAA 0
 000032 174000                                                     | *BSET
 000033 006020                                                     | A=:X.D20
 000034 174200                                                     | *BSET ONE 0
-000035 146173  GET0: X=:B; *PIOF                                  | GET0:
-                                                                  | X=:B
+                                                                  | GET0:
+000035 146173  GET0: X=:B; *PIOF                                  | X=:B
 000036 150405                                                     | *POF 1
 000037 045023  IF BACKGROUND><0 THEN L=:D;*PION                   | *LDA I (1
 000040 131006                                                     | IF A><0 THEN
@@ -76,8 +76,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000043 135020  CALL XBMRET; D=:L; *POF                            | CALL R2
 000044 146114                                                     | D=:L
 000045 150404                                                     | *POF
-000046 055016  FI                                                 | FI
-               RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (177177
+               FI                                                 | FI
+000046 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | *LDX I (177177
 000047 046017                                                     | A:=X.D17/\3773=:X.D17
 000050 070015                                                     | 
 000051 006017                                                     | 
@@ -94,31 +94,31 @@ address word    the real source (no comments, one blank)          | decompiled f
 000064 177177                                                     | 
 000065 003773                                                     | 
 === PMTRA  (source lines with no words: 2)
-000101 000000  SUBR PMTRANS                                       | SUBR PMTRA
-               INTEGER POINTER LREG                               | INTEGER POINTER L1=?
-                                                                  | INTEGER POINTER L1:=0
-000102 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | PMTRA:
-                                                                  | T:=L=:"L1"
+               SUBR PMTRANS                                       | SUBR PMTRA
+                                                                  | INTEGER POINTER L1=?
+000101 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1:=0
+                                                                  | PMTRA:
+000102 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | T:=L=:"L1"
 000103 010376                                                     | 
 000104 135003                                                     | *JPL I *+3
 000105 150404                                                     | *POF
 000106 125373  GO LREG                                            | GO L1
                RBUS                                               | RBUS
 === PPAGE  (source lines with no words: 2)
-000110 150404  SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
-               PPAGEFAULT: *POF                                   | PPAGE:
-                                                                  | *POF
+               SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
+                                                                  | PPAGE:
+000110 150404  PPAGEFAULT: *POF                                   | *POF
 000111 125011  GO PAGEFAULT                                       | *JMP I *+11
-000112 150404  P2PAGEFAULT: *POF                                  | P2PAG:
-                                                                  | *POF
+                                                                  | P2PAG:
+000112 150404  P2PAGEFAULT: *POF                                  | *POF
 000113 125010  GO PAGE2FAULT                                      | *JMP I *+10
-000114 150405  PPWFAIL: *PIOF                                     | PPWFA:
-                                                                  | *POF 1
+                                                                  | PPWFA:
+000114 150405  PPWFAIL: *PIOF                                     | *POF 1
 000115 125007  GO PWFAIL                                          | *JMP I *+7
-000116 150405  PRESYS: *PIOF                                      | PRESY:
-                                                                  | *POF 1
+                                                                  | PRESY:
+000116 150405  PRESYS: *PIOF                                      | *POF 1
 000117 125006  GO RESYS                                           | *JMP I *+6
-000120 150405  PCOLDSTART: *PIOF                                  | PCOLD:
-                                                                  | *POF 1
+                                                                  | PCOLD:
+000120 150405  PCOLDSTART: *PIOF                                  | *POF 1
 000121 125005  GO COLDSTART                                       | *JMP I *+5
                RBUS                                               | RBUS

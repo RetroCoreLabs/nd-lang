@@ -425,6 +425,16 @@ def flow(p, words, lo, hi, kinds):
             nxt += [a + 1, a + 2]
         else:
             nxt.append(a + 1)
+            # RADD <S r> DP, a computed jump: r GOSW L1,L2,.. (our npl: RADD ST DP, then one JMP <label> per label,
+            # expr.inc:888, stmt.inc:1753-1874). Every direct JMP word right after it is reached, not only the first.
+            if mn == "RADD" and text.split()[-1] == "DP":
+                k = a + 1
+                while lo <= k <= hi:
+                    _t, inf = decode(p, words[k - lo])
+                    if not inf or inf[3] != "JMP" or inf[2]:
+                        break
+                    nxt.append(k)
+                    k += 1
         # an MRI operand that is not a jump reads its target: not code
         if info and info[3] not in ("JMP", "JPL") and info[3] not in p.jump8.values():
             nxt = [a + 1]

@@ -35,6 +35,31 @@
   "U40"
  ],
  "held_out": [
+  "J01",
+  "J02",
+  "J03",
+  "J04",
+  "J05",
+  "J06",
+  "J07",
+  "J08",
+  "J09",
+  "J10",
+  "J11",
+  "J12",
+  "J13",
+  "J14",
+  "J15",
+  "J16",
+  "J17",
+  "J18",
+  "J19",
+  "J20",
+  "J21",
+  "J22",
+  "J23",
+  "J24",
+  "J25",
   "U41",
   "U42",
   "U43",
@@ -51,23 +76,191 @@
   "filled": 724,
   "left": 457
  },
+ "literal_hole_reads": {
+  "one value": 1025,
+  "read direct (MN (NAME), not filled": 316,
+  "name not in the symbol lists": 328,
+  "no name in the MAC line": 4
+ },
+ "literal_hole_names": [
+  [
+   "MILLF",
+   21
+  ],
+  [
+   "MODPI",
+   18
+  ],
+  [
+   "SETST",
+   15
+  ],
+  [
+   "STAB",
+   15
+  ],
+  [
+   "LPOIN",
+   12
+  ],
+  [
+   "(N500D",
+   11
+  ],
+  [
+   "MOSWX",
+   10
+  ],
+  [
+   "LDAB",
+   9
+  ],
+  [
+   "SNDBU",
+   8
+  ],
+  [
+   "STTB",
+   8
+  ],
+  [
+   "T1BEX",
+   7
+  ],
+  [
+   "(377",
+   6
+  ],
+  [
+   "MODRE",
+   6
+  ],
+  [
+   "N500E",
+   6
+  ],
+  [
+   "OUT",
+   6
+  ],
+  [
+   "(S500S",
+   5
+  ],
+  [
+   "5HIRE",
+   5
+  ],
+  [
+   "(2000",
+   5
+  ],
+  [
+   "ERET",
+   5
+  ],
+  [
+   "(Y1TRP",
+   5
+  ],
+  [
+   "RETU",
+   5
+  ],
+  [
+   "BRSTA",
+   5
+  ],
+  [
+   "(1777",
+   4
+  ],
+  [
+   "(7",
+   4
+  ],
+  [
+   "ERREX",
+   4
+  ],
+  [
+   "FINOP",
+   4
+  ],
+  [
+   "(177770",
+   4
+  ],
+  [
+   "(33477",
+   4
+  ],
+  [
+   "XEILS",
+   4
+  ],
+  [
+   "FIN",
+   4
+  ],
+  [
+   "BOKOU",
+   4
+  ],
+  [
+   "BCOUT",
+   4
+  ],
+  [
+   "(PM104",
+   4
+  ],
+  [
+   "MLVUL",
+   4
+  ],
+  [
+   "(177",
+   3
+  ],
+  [
+   "(100000",
+   3
+  ],
+  [
+   "RESEN",
+   3
+  ],
+  [
+   "ESWPF",
+   3
+  ],
+  [
+   "(160000",
+   3
+  ],
+  [
+   "XRXX",
+   3
+  ]
+ ],
  "per_unit": [
   {
    "unit": "U41",
-   "routines": 16,
-   "lines": 740,
+   "routines": 13,
+   "lines": 572,
    "lines_words": 421,
    "lines_same": 48,
-   "stmts": 1021,
+   "stmts": 810,
    "stmts_same": 95,
-   "gen_stmts": 900,
-   "star": 250,
-   "src_star": 181,
+   "gen_stmts": 897,
+   "star": 251,
+   "src_star": 160,
    "lines_same_masked": 89,
-   "stmts_same_masked": 185,
+   "stmts_same_masked": 183,
    "by_grammar": 10,
-   "by_table": 6,
-   "no_words": 5
+   "by_table": 3,
+   "no_words": 8
   },
   {
    "unit": "U42",
@@ -76,12 +269,12 @@
    "lines_words": 766,
    "lines_same": 161,
    "stmts": 1581,
-   "stmts_same": 270,
-   "gen_stmts": 2870,
-   "star": 462,
+   "stmts_same": 298,
+   "gen_stmts": 2852,
+   "star": 401,
    "src_star": 103,
-   "lines_same_masked": 259,
-   "stmts_same_masked": 682,
+   "lines_same_masked": 258,
+   "stmts_same_masked": 719,
    "by_grammar": 47,
    "by_table": 0,
    "no_words": 5
@@ -91,14 +284,14 @@
    "routines": 15,
    "lines": 264,
    "lines_words": 204,
-   "lines_same": 65,
+   "lines_same": 66,
    "stmts": 363,
-   "stmts_same": 103,
-   "gen_stmts": 570,
-   "star": 96,
+   "stmts_same": 106,
+   "gen_stmts": 566,
+   "star": 90,
    "src_star": 38,
-   "lines_same_masked": 85,
-   "stmts_same_masked": 158,
+   "lines_same_masked": 87,
+   "stmts_same_masked": 162,
    "by_grammar": 13,
    "by_table": 2,
    "no_words": 3
@@ -129,10 +322,10 @@
    "stmts": 89,
    "stmts_same": 11,
    "gen_stmts": 143,
-   "star": 61,
+   "star": 60,
    "src_star": 20,
    "lines_same_masked": 9,
-   "stmts_same_masked": 21,
+   "stmts_same_masked": 22,
    "by_grammar": 3,
    "by_table": 0,
    "no_words": 0
@@ -144,12 +337,12 @@
    "lines_words": 289,
    "lines_same": 49,
    "stmts": 624,
-   "stmts_same": 131,
-   "gen_stmts": 950,
-   "star": 199,
+   "stmts_same": 139,
+   "gen_stmts": 946,
+   "star": 185,
    "src_star": 82,
    "lines_same_masked": 83,
-   "stmts_same_masked": 263,
+   "stmts_same_masked": 271,
    "by_grammar": 21,
    "by_table": 3,
    "no_words": 3
@@ -173,45 +366,45 @@
   },
   {
    "unit": "J08",
-   "routines": 7,
-   "lines": 147,
+   "routines": 4,
+   "lines": 80,
    "lines_words": 66,
    "lines_same": 10,
-   "stmts": 229,
-   "stmts_same": 19,
-   "gen_stmts": 253,
-   "star": 120,
-   "src_star": 28,
-   "lines_same_masked": 13,
-   "stmts_same_masked": 28,
+   "stmts": 126,
+   "stmts_same": 29,
+   "gen_stmts": 238,
+   "star": 42,
+   "src_star": 17,
+   "lines_same_masked": 14,
+   "stmts_same_masked": 41,
    "by_grammar": 4,
-   "by_table": 3,
-   "no_words": 4
+   "by_table": 0,
+   "no_words": 7
   },
   {
    "unit": "J09",
    "routines": 2,
    "lines": 46,
    "lines_words": 20,
-   "lines_same": 1,
+   "lines_same": 3,
    "stmts": 61,
-   "stmts_same": 5,
-   "gen_stmts": 46,
-   "star": 18,
+   "stmts_same": 9,
+   "gen_stmts": 45,
+   "star": 13,
    "src_star": 8,
-   "lines_same_masked": 4,
-   "stmts_same_masked": 11,
+   "lines_same_masked": 6,
+   "stmts_same_masked": 14,
    "by_grammar": 1,
    "by_table": 1,
    "no_words": 2
   },
   {
    "unit": "J11",
-   "routines": 2,
-   "lines": 16,
+   "routines": 0,
+   "lines": 0,
    "lines_words": 0,
    "lines_same": 0,
-   "stmts": 28,
+   "stmts": 0,
    "stmts_same": 0,
    "gen_stmts": 0,
    "star": 0,
@@ -219,8 +412,8 @@
    "lines_same_masked": 0,
    "stmts_same_masked": 0,
    "by_grammar": 0,
-   "by_table": 2,
-   "no_words": 3
+   "by_table": 0,
+   "no_words": 5
   },
   {
    "unit": "J12",
@@ -278,14 +471,14 @@
    "routines": 7,
    "lines": 239,
    "lines_words": 214,
-   "lines_same": 22,
+   "lines_same": 24,
    "stmts": 480,
-   "stmts_same": 105,
+   "stmts_same": 113,
    "gen_stmts": 695,
    "star": 205,
    "src_star": 74,
-   "lines_same_masked": 49,
-   "stmts_same_masked": 167,
+   "lines_same_masked": 50,
+   "stmts_same_masked": 175,
    "by_grammar": 5,
    "by_table": 2,
    "no_words": 5
@@ -297,12 +490,12 @@
    "lines_words": 616,
    "lines_same": 62,
    "stmts": 1389,
-   "stmts_same": 167,
+   "stmts_same": 170,
    "gen_stmts": 1936,
-   "star": 317,
+   "star": 302,
    "src_star": 89,
    "lines_same_masked": 130,
-   "stmts_same_masked": 448,
+   "stmts_same_masked": 462,
    "by_grammar": 22,
    "by_table": 20,
    "no_words": 7
@@ -367,15 +560,15 @@
   ],
   [
    "JPL",
-   128
+   135
   ],
   [
    "LDA",
-   97
+   98
   ],
   [
    "JMP",
-   91
+   96
   ],
   [
    "SKP",
@@ -406,28 +599,24 @@
    48
   ],
   [
-   "RAND",
-   43
+   "IRR",
+   45
   ],
   [
    "RADD",
    41
   ],
   [
-   "IRR",
-   39
-  ],
-  [
    "MST",
    35
   ],
   [
-   "BSET",
-   34
+   "AND",
+   32
   ],
   [
    "STA",
-   33
+   32
   ],
   [
    "SHA",
@@ -439,10 +628,6 @@
   ],
   [
    "LDD",
-   28
-  ],
-  [
-   "AND",
    28
   ],
   [
@@ -474,16 +659,16 @@
    18
   ],
   [
+   "EXR",
+   18
+  ],
+  [
    "PON",
    18
   ],
   [
    "AAA",
    17
-  ],
-  [
-   "BSKP",
-   16
   ],
   [
    "MCL",
@@ -498,6 +683,10 @@
    15
   ],
   [
+   "BSET",
+   15
+  ],
+  [
    "AAX",
    13
   ],
@@ -507,11 +696,7 @@
   ],
   [
    "SAA",
-   12
-  ],
-  [
-   "140660",
-   12
+   13
   ],
   [
    "SBYT",
@@ -520,6 +705,14 @@
   [
    "LDF",
    10
+  ],
+  [
+   "ORA",
+   10
+  ],
+  [
+   "RORA",
+   8
   ]
  ],
  "grammar_refused": [
@@ -532,8 +725,32 @@
    31
   ],
   [
-   "no words, the source has code (scored as missed)",
-   10
+   "no words: library section \"8FLMN, which the version's marks ",
+   3
+  ],
+  [
+   "no words: library section \"-8RSEG -8N500, which the version'",
+   2
+  ],
+  [
+   "no words: library section \"CAMA left out, but mark CAMA is in the marks file and kernel-ma",
+   1
+  ],
+  [
+   "no words: library section \"MODIN, which the version's marks ",
+   1
+  ],
+  [
+   "no words: library section \"IDR4, which the version's marks l",
+   1
+  ],
+  [
+   "no words: library section \"-8PACL, which the version's marks",
+   1
+  ],
+  [
+   "no words: library section \"8MT1+8MT2+8MT3+8MT4 left out, but mark 8MT1,8MT2 is in the mark",
+   1
   ]
  ],
  "grammar_refused_routines": [
@@ -582,21 +799,21 @@
   [
    "U41",
    "REENT",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"8FLMN, which the version's marks leave out (not scored)",
    "",
    0
   ],
   [
    "U41",
    "ENTSG",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"8FLMN, which the version's marks leave out (not scored)",
    "",
    0
   ],
   [
    "U41",
    "XREMS",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"8FLMN, which the version's marks leave out (not scored)",
    "",
    0
   ],
@@ -673,7 +890,7 @@
   [
    "U43",
    "CATES",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"CAMA left out, but mark CAMA is in the marks file and kernel-match.py parse_marks drops it (scored as missed)",
    "",
    0
   ],
@@ -799,21 +1016,21 @@
   [
    "J08",
    "MOSTI",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"MODIN, which the version's marks leave out (not scored)",
    "",
    0
   ],
   [
    "J08",
    "PLOTT",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"IDR4, which the version's marks leave out (not scored)",
    "",
    0
   ],
   [
    "J08",
    "PANEL",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"-8PACL, which the version's marks leave out (not scored)",
    "",
    0
   ],
@@ -827,7 +1044,7 @@
   [
    "J09",
    "MC144",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"8MT1+8MT2+8MT3+8MT4 left out, but mark 8MT1,8MT2 is in the marks file and kernel-match.py parse_marks drops it (scored as missed)",
    "",
    0
   ],
@@ -862,14 +1079,14 @@
   [
    "J11",
    "RTDIR",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"-8RSEG -8N500, which the version's marks leave out (not scored)",
    "",
    0
   ],
   [
    "J11",
    "PRTDR",
-   "no words, the source has code (scored as missed)",
+   "no words: library section \"-8RSEG -8N500, which the version's marks leave out (not scored)",
    "",
    0
   ],

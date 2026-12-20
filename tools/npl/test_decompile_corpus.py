@@ -119,6 +119,10 @@ class StubDR:
 dc.DR = StubDR
 check("skip return", dc.code_kinds(None, [1, 2, 3, 9, 5], 0, 4, [0]),
       {0: "code", 1: "code", 2: "code", 3: "code", 4: "data"})
+# round 17: a call with two error returns, CALL X; GO E1; GO E2 (J20 BM8OU "CALL BDTCH; GO OKRET; GO LASBY"): the word
+# after the last JMP is reached too
+check("skip return, two jumps", dc.code_kinds(None, [1, 2, 2, 3, 9, 5], 0, 5, [0]),
+      {0: "code", 1: "code", 2: "code", 3: "code", 4: "code", 5: "data"})
 
 
 # a routine called through a pool word whose value has no symbol-list name gets a made name R<octal>; a value also
@@ -212,6 +216,34 @@ check("family names", [dc.family_names([0o177767, 0o177766], fams), dc.family_na
       [{("B", 0o177766): "DFLAG", ("B", 0o177767): "ECHOTAB"}, {}, {}, {}])
 check("bare DISP offsets", dc.bare_disp_offsets("DISP 177767; INTEGER DM11; PSID\nDISP 5; INTEGER D5; PSID\nA:=DM11+X.D5\n"),
       [0o177767])
+# round 17: in the side files an address row holds only lines whose own first word it is; a line with no word stands on
+# a row with no address above it (U41 "SUBR CLRBMAP" sat on 000035 056025, U42 "SUBR PUTPOOL" on 000013)
+check("side rows", dc.side_rows([0o35, 0o36], {0o35: 0o56025, 0o36: 0o173400},
+                                [(None, "SUBR CLRBMAP"), (None, "CLRBMAP:"), (0o35, "X:=X.RTDLGADDR"), (None, "RBUS")],
+                                [(None, "SUBR CLRBM"), (0o35, "X:=X.D25"), (0o36, "*AAX 0"), (None, "RBUS")]),
+      ["%-6s %-6s  %-50.50s | %s" % ("", "", "SUBR CLRBMAP", "SUBR CLRBM"),
+       "%-6s %-6s  %-50.50s | %s" % ("", "", "CLRBMAP:", ""),
+       "000035 056025  %-50.50s | %s" % ("X:=X.RTDLGADDR", "X:=X.D25"),
+       "000036 173400  %-50.50s | %s" % ("", "*AAX 0"),
+       "%-6s %-6s  %-50.50s | %s" % ("", "", "RBUS", "RBUS")])
+# round 17: a call target whose value has several symbol-list names takes the one the training units call (L07 GET0=374
+# shares the value with VDCSE, 7WHO, ER237: U41 MCALL printed CALL 374); two called names or none: no name
+called = dc.mine_called_names(["CALL GET0; X:=ZTREG", "IF A=0 GO FAR SINALTPIT", "A:=ER237 % CALL VDCSE"])
+check("called names", sorted(called), ["GET0", "SINAL"])
+check("fill call name", [dc.fill_words("CALL $1", [("n", 0o374)], {0o374: ["7WHO", "ER237", "GET0", "VDCSE"]}, called),
+                         dc.fill_words("T:=$1", [("n", 0o374)], {0o374: ["7WHO", "GET0"]}, called),
+                         dc.fill_words("CALL $1", [("n", 0o4116)], {0o4116: ["ALTOF", "SINAL"]}, {"ALTOF", "SINAL"})],
+      ["CALL GET0", "T:=374", "CALL 4116"])
+_dr, dc.DR = dc.DR, StubDR2
+check("made call names called", dc.made_call_names(None, {0: 1}, {3: 0o374}, {0o374: {"GET0", "ER237"}}, {"GET0"}),
+      {0o374: {"GET0"}})
+dc.DR = _dr
+# round 17: why a routine with code made no words. Our mac's mark condition: '-' NOT, '+' OR, blank AND, left to right
+check("eval mark", [dc.eval_mark("-8RSEG -8N500", {"8RSEG", "8N500"}), dc.eval_mark("8MT1+8MT2", {"8MT2"}),
+                    dc.eval_mark("MODIN", set()), dc.eval_mark("-8PACL", set())], [False, True, False, True])
+check("mark section", [dc.mark_section(['"8PACL', "A", '"-8PACL', "B", '"', "C"], k, {"8PACL"}) for k in (2, 4, 6)],
+      [None, "-8PACL", None])
+check("dropped marks", dc.dropped_marks("\r\n175777/^8ABAT\r\n175777/^ 8MT1\r\n175777/^ CAMA\r\n"), {"8MT1", "CAMA"})
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

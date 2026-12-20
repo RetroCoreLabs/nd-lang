@@ -1,26 +1,26 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === SET10  (source lines with no words: 9)
-000010 000000  SUBR SET10WINDOW,SET12WINDOW,RES10WINDOW,RES12WIND | SUBR SET10,SET12,RES10,RES12
+               SUBR SET10WINDOW,SET12WINDOW,RES10WINDOW,RES12WIND | SUBR SET10,SET12,RES10,RES12
                SYMBOL W10=WND10*2+174000                          | INTEGER L1=?,L2=?,L3=?,L4=?
-               SYMBOL W12=WND12*2+174000                          | INTEGER L1:=0
-               DOUBLE SV10:=(0,0),SV12:=(0,0)                     | 
+               SYMBOL W12=WND12*2+174000                          | 
+000010 000000  DOUBLE SV10:=(0,0),SV12:=(0,0)                     | INTEGER L1:=0
 000011 000000                                                     | *0
 000012 000000                                                     | INTEGER L2:=0
 000013 000000                                                     | *0
 000014 000000  INTEGER 10FL:=0,12FL:=0                            | INTEGER L3:=0
 000015 000000                                                     | INTEGER L4:=0
-000016 044376  SET10WINDOW:                                       | SET10:
-               IF 10FL=0 THEN                                     | IF A:=L3=0 THEN
+               SET10WINDOW:                                       | SET10:
+000016 044376  IF 10FL=0 THEN                                     | IF A:=L3=0 THEN
 000017 131407                                                     | 
 000020 170401  1=:10FL; X:=W10; T:=0; *LDDTX; STD SV10            | A:=1=:L3
 000021 004373                                                     | 
 000022 054062                                                     | X:=175744
 000023 146106                                                     | T:=0
-000024 000000                                                     | L5:
-                                                                  | *STZ L5
+                                                                  | L5:
+000024 000000                                                     | *STZ L5
 000025 020363                                                     | *STD L1
-000026 024774  FI                                                 | FI
-               AD:=DTDFPHPAGE; A:=:D/\1777+"WND10*2000"=:B        | *LDD -4,B
+               FI                                                 | FI
+000026 024774  AD:=DTDFPHPAGE; A:=:D/\1777+"WND10*2000"=:B        | *LDD -4,B
 000027 144015                                                     | A:=:D/\1777+144000=:B:=142000
 000030 070055                                                     | 
 000031 060055                                                     | 
@@ -28,21 +28,21 @@ address word    the real source (no comments, one blank)          | decompiled f
 000033 044054  A:=142000; X:=W10; T:=0; *STDTX                    | 
 000034 054050                                                     | X:=175744
 000035 146106                                                     | T:=0
-000036 000000                                                     | L7:
-                                                                  | *STZ L7
+                                                                  | L7:
+000036 000000                                                     | *STZ L7
 000037 146142  EXIT                                               | EXIT
-000040 044355  SET12WINDOW:                                       | SET12:
-               IF 12FL=0 THEN                                     | IF A:=L4=0 THEN
+               SET12WINDOW:                                       | SET12:
+000040 044355  IF 12FL=0 THEN                                     | IF A:=L4=0 THEN
 000041 131407                                                     | 
 000042 170401  1=:12FL; X:=W12; T:=0; *LDDTX; STD SV12            | A:=1=:L4
 000043 004352                                                     | 
 000044 054044                                                     | X:=175746
 000045 146106                                                     | T:=0
-000046 000000                                                     | L10:
-                                                                  | *STZ L10
+                                                                  | L10:
+000046 000000                                                     | *STZ L10
 000047 020343                                                     | *STD L2
-000050 024774  FI                                                 | FI
-               AD:=DTDFPHPAGE; A:=:D/\1777+"WND12*2000"=:B        | *LDD -4,B
+               FI                                                 | FI
+000050 024774  AD:=DTDFPHPAGE; A:=:D/\1777+"WND12*2000"=:B        | *LDD -4,B
 000051 144015                                                     | A:=:D/\1777+146000=:B:=142000
 000052 070033                                                     | 
 000053 060036                                                     | 
@@ -50,32 +50,32 @@ address word    the real source (no comments, one blank)          | decompiled f
 000055 044032  A:=142000; X:=W12; T:=0; *STDTX                    | 
 000056 054032                                                     | X:=175746
 000057 146106                                                     | T:=0
-000060 000000                                                     | L12:
-                                                                  | *STZ L12
+                                                                  | L12:
+000060 000000                                                     | *STZ L12
 000061 146142  EXIT                                               | EXIT
-000062 044332  RES10WINDOW:                                       | RES10:
-               IF 10FL=0 THEN EXIT FI                             | IF A:=L3=0 THEN
+               RES10WINDOW:                                       | RES10:
+000062 044332  IF 10FL=0 THEN EXIT FI                             | IF A:=L3=0 THEN
 000063 131402                                                     | 
 000064 146142                                                     | EXIT
-000065 000327  0=:10FL; AD:=SV10; X:=W10; T:=0; *STDTX            | FI
-                                                                  | 0=:L3
+                                                                  | FI
+000065 000327  0=:10FL; AD:=SV10; X:=W10; T:=0; *STDTX            | 0=:L3
 000066 024322                                                     | *LDD L1
 000067 054015                                                     | X:=175744
 000070 146106                                                     | T:=0
-000071 000000                                                     | L14:
-                                                                  | *STZ L14
+                                                                  | L14:
+000071 000000                                                     | *STZ L14
 000072 146142  EXIT                                               | EXIT
-000073 044322  RES12WINDOW:                                       | RES12:
-               IF 12FL=0 THEN EXIT FI                             | IF A:=L4=0 THEN
+               RES12WINDOW:                                       | RES12:
+000073 044322  IF 12FL=0 THEN EXIT FI                             | IF A:=L4=0 THEN
 000074 131402                                                     | 
 000075 146142                                                     | EXIT
-000076 000317  0=:12FL; AD:=SV12; X:=W12; T:=0; *STDTX            | FI
-                                                                  | 0=:L4
+                                                                  | FI
+000076 000317  0=:12FL; AD:=SV12; X:=W12; T:=0; *STDTX            | 0=:L4
 000077 024313                                                     | *LDD L2
 000100 054010                                                     | X:=175746
 000101 146106                                                     | T:=0
-000102 000000                                                     | L16:
-                                                                  | *STZ L16
+                                                                  | L16:
+000102 000000                                                     | *STZ L16
 000103 146142  EXIT                                               | EXIT
 000104 175744  RBUS                                               | RBUS
 000105 001777                                                     | 
@@ -84,11 +84,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000110 175746                                                     | 
 000111 146000                                                     | 
 === SETBF  (source lines with no words: 2)
-000112 175736  SUBR SETBFWINDOW                                   | SUBR SETBF
-               INTEGER WNDADDR:=WNDBF*2+174000                    | INTEGER L1=?
-                                                                  | INTEGER L1:=-2042
-000113 176770  SETBFWINDOW:                                       | SETBF:
-               *BLDA 170                                          | *BLDA 170
+               SUBR SETBFWINDOW                                   | SUBR SETBF
+                                                                  | INTEGER L1=?
+000112 175736  INTEGER WNDADDR:=WNDBF*2+174000                    | INTEGER L1:=-2042
+               SETBFWINDOW:                                       | SETBF:
+000113 176770  *BLDA 170                                          | *BLDA 170
 000114 150401  *IOF                                               | *IOF
 000115 024774  AD:=DTDFPHPAGF; A:=:D/\1777+"WNDBF*2000"=:B        | *LDD -4,B
 000116 144015                                                     | A:=:D/\1777+136000=:B:=142000
@@ -98,8 +98,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000122 044011  A:=142000; X:=WNDADDR; T:=0; *STDTX                | 
 000123 054367                                                     | X:=L1
 000124 146106                                                     | T:=0
-000125 000000                                                     | L2:
-                                                                  | *STZ L2
+                                                                  | L2:
+000125 000000                                                     | *STZ L2
 000126 175020  *BSKP ZRO SSK                                      | *BSKP ZRO 20
 000127 150402  *ION                                               | *ION
 000130 146142  EXIT                                               | EXIT
@@ -107,47 +107,47 @@ address word    the real source (no comments, one blank)          | decompiled f
 000132 136000                                                     | 
 000133 142000                                                     | 
 === MONTH  (source lines with no words: 4)
-000134 004134  SUBR MONTH,MNTH1                                   | SUBR MONTH,MNTH1
-               DOUBLE POINTER D9CL5:=9CLO5                        | INTEGER L1=?
-                                                                  | INTEGER L1:=4134
-000135 025377  MONTH: AD:=D9CL5                                   | MONTH:
-                                                                  | *LDD I L1
-000136 172764  MNTH1: IF A-14<=0 THEN A+14 FI                     | MNTH1:
-                                                                  | A-14
+               SUBR MONTH,MNTH1                                   | SUBR MONTH,MNTH1
+                                                                  | INTEGER L1=?
+000134 004134  DOUBLE POINTER D9CL5:=9CLO5                        | INTEGER L1:=4134
+                                                                  | MONTH:
+000135 025377  MONTH: AD:=D9CL5                                   | *LDD I L1
+                                                                  | MNTH1:
+000136 172764  MNTH1: IF A-14<=0 THEN A+14 FI                     | A-14
 000137 141050                                                     | IF A<=0 THEN
 000140 124002                                                     | 
 000141 172414                                                     | A+14
-000142 172776  IF A-2=0 THEN                                      | FI
-                                                                  | A-2
+                                                                  | FI
+000142 172776  IF A-2=0 THEN                                      | A-2
 000143 131407                                                     | IF A=0 THEN
 000144 171343  T:=-35                                             | *SAT -35
 000145 170403  IF 3/\D=0 THEN T-1 FI                              | A:=3/\D
 000146 144415                                                     | 
 000147 131402                                                     | IF A=0 THEN
 000150 173377                                                     | T-1
-000151 146142  EXIT                                               | FI
-                                                                  | EXIT
-000152 172772  FI                                                 | FI
-               IF A-6<0 THEN ;*BSET BCM 0 DA                      | A-6
+                                                                  | FI
+000151 146142  EXIT                                               | EXIT
+               FI                                                 | FI
+000152 172772  IF A-6<0 THEN ;*BSET BCM 0 DA                      | A-6
 000153 130002                                                     | IF A<0 THEN
 000154 174405                                                     | *BSET BCM 0 DA
-000155 171341  FI                                                 | FI
-               T:=-37; IF A NBIT 0 THEN T-1 FI                    | *SAT -37
+               FI                                                 | FI
+000155 171341  T:=-37; IF A NBIT 0 THEN T-1 FI                    | *SAT -37
 000156 175005                                                     | IF A NBIT 0 THEN
 000157 124002                                                     | 
 000160 173377                                                     | T-1
-000161 146142  EXIT                                               | FI
-               RBUS                                               | EXIT
-                                                                  | RBUS
+                                                                  | FI
+000161 146142  EXIT                                               | EXIT
+               RBUS                                               | RBUS
 === KALDR  (source lines with no words: 4)
-000162 000000  SUBR KALDR,KALNX                                   | SUBR KALDR,KALNX
+               SUBR KALDR,KALNX                                   | SUBR KALDR,KALNX
                SYMBOL 5DAY=4,5MONTH                               | INTEGER L7=?,L10=?,L11=?
                INTEGER ARRAY 9CLOC=9CLO0,X9CLOC=9CLO1             | INTEGER POINTER L1=?
-               INTEGER POINTER LREG                               | DISP 21; INTEGER D21; PSID
+                                                                  | DISP 21; INTEGER D21; PSID
                                                                   | DISP 20; INTEGER D20; PSID
-                                                                  | INTEGER POINTER L1:=0
-000163 146146  KALNX: T:=L=:"LREG"                                | KALNX:
-                                                                  | T:=L=:"L1"
+000162 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1:=0
+                                                                  | KALNX:
+000163 146146  KALNX: T:=L=:"LREG"                                | T:=L=:"L1"
 000164 010376                                                     | 
 000165 054421  X:=D1-1; A:=D0                                     | X:=D21-1
 000166 173777                                                     | 
@@ -155,11 +155,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000170 063044  A+9CLOC(X)=:9CLOC(X); GO KALN                      | *ADD I 44,X
 000171 007043                                                     | *STA I 43,X
 000172 124015                                                     | GO L3
-000173 146145  KALDR: A:=L=:"LREG"                                | KALDR:
-                                                                  | A:=L=:"L1"
+                                                                  | KALDR:
+000173 146145  KALDR: A:=L=:"LREG"                                | A:=L=:"L1"
 000174 004366                                                     | 
-000175 044040  LOOP: IF ATIM2-MTIM2<=0 GO LREG                    | L2:
-                                                                  | A:=L7-L10
+                                                                  | L2:
+000175 044040  LOOP: IF ATIM2-MTIM2<=0 GO LREG                    | A:=L7-L10
 000176 064040                                                     | 
 000177 143050                                                     | *SKP SA LST
 000200 125362                                                     | GO L1
@@ -169,12 +169,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 000204 021033                                                     | *STD I L11
 000205 146107  X:=0; MIN 9CLOC(X)                                 | X:=0
 000206 043026                                                     | *MIN I 26,X
-000207 047025  KALN: DO                                           | L3:
-               IF 9CLOC(X)+STRT(X)<0 GO LOOP                      | *LDA I 25,X
+               KALN: DO                                           | L3:
+000207 047025  IF 9CLOC(X)+STRT(X)<0 GO LOOP                      | *LDA I 25,X
 000210 063030                                                     | *ADD I 30,X
 000211 130764                                                     | IF A<0 GO L2
-000212 043027  LOOPC: MIN X9CLOC(X)                               | L4:
-                                                                  | *MIN I 27,X
+                                                                  | L4:
+000212 043027  LOOPC: MIN X9CLOC(X)                               | *MIN I 27,X
 000213 063025  A+STRT(X); IF >=0 GO LOOPC                         | *ADD I 25,X
 000214 130376                                                     | IF A>=0 GO L4
 000215 067023  A-STRT(X)=:9CLOC(X)                                | *SUB I 23,X
@@ -184,15 +184,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 000221 124003                                                     | 
 000222 043012                                                     | *MIN I 12,X
 000223 124352                                                     | GO L2
-000224 171004  IF X=5DAY THEN MIN 9CLOC(X); CALL MONTH; T=:MND FI | FI
-                                                                  | IF X=4 THEN
+                                                                  | FI
+000224 171004  IF X=5DAY THEN MIN 9CLOC(X); CALL MONTH; T=:MND FI | IF X=4 THEN
 000225 140067                                                     | 
 000226 124004                                                     | 
 000227 043005                                                     | *MIN I 5,X
 000230 135012                                                     | CALL R135
 000231 011012                                                     | *STT I (3
-000232 173401  X+1                                                | FI
-                                                                  | X+1; GO L3
+                                                                  | FI
+000232 173401  X+1                                                | X+1; GO L3
 000233 124354  OD                                                 | 
 000234 004127  RBUS                                               | *4127
 000235 004137                                                     | INTEGER L7:=4137
@@ -203,23 +203,23 @@ address word    the real source (no comments, one blank)          | decompiled f
 000242 000135                                                     | RBUS
 000243 000003                                                     | 
 === DIALO  (source lines with no words: 24)
-000244 000000  SUBR DIALO,TDALO,TDALX,TYDAL,RWDAL,XDLOG           | INTEGER POINTER LREG
-               INTEGER TREG,AREG,DREG,XREG=?                      | 
+               SUBR DIALO,TDALO,TDALX,TYDAL,RWDAL,XDLOG           | 
+000244 000000  INTEGER TREG,AREG,DREG,XREG=?                      | INTEGER POINTER LREG
 000245 000000                                                     | 
 000246 000000                                                     | 
-000247 000000  TRIPLE TADREG=TREG                                 | 
-               INTEGER POINTER LREG                               | 
+               TRIPLE TADREG=TREG                                 | 
+000247 000000  INTEGER POINTER LREG                               | 
 000250 000000  INTEGER CNDX                                       | 
 000251 000000  INTEGER 1LLIM,2LLIM                                | INTEGER L251,L252,L253,L254,L255
 000252 000000                                                     | 
-000253 000000  DOUBLE CLLIM=1LLIM                                 | 
-               INTEGER 1ULIM,2ULIM                                | 
+               DOUBLE CLLIM=1LLIM                                 | 
+000253 000000  INTEGER 1ULIM,2ULIM                                | 
 000254 000000                                                     | 
-000255 000000  DOUBLE CULIM=1ULIM                                 | 
-               INTEGER PCRSAVE                                    | 
-000256 174200  SYMBOL MPNORM=50000                                | *2BANK
+               DOUBLE CULIM=1ULIM                                 | 
+000255 000000  INTEGER PCRSAVE                                    | 
+               SYMBOL MPNORM=50000                                | 
                SYMBOL CLNPIT=103777                               | 
-               CHRTRES: *2BANK                                    | 
+000256 174200  CHRTRES: *2BANK                                    | *2BANK
 000257 044064  IF RTSTART>>XREG.RTRES OR RTEND<<=T THEN CALL ERRF | =L343
 000260 054075                                                     | ="QP100".1
 000261 052001                                                     | 
@@ -237,8 +237,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000275 131403                                                     | 
 000276 044347  AREG; EXIT                                         | =L245
 000277 146142                                                     | EXIT
-000300 014055  FI                                                 | L300: X=:L355; A:=L=:"SAVL"
-               X=:XREG; A:=L=:"LREG"                              | 
+               FI                                                 | 
+000300 014055  X=:XREG; A:=L=:"LREG"                              | L300: X=:L355; A:=L=:"SAVL"
 000301 146145                                                     | 
 000302 004345                                                     | 
 000303 170530  LV11B; *TRA PGC                                    | 130
@@ -319,8 +319,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000422 046017  X.ABP21=:D; A:=0                                   | L422: X.17=:D
 000423 146151                                                     | 
 000424 146105                                                     | =0
-000425 050224  FI                                                 | L425: ="CERNCODE"
-               IF A<<1LLIM OR A=T AND D<<2LLIM GO FAR OUT         | 
+               FI                                                 | 
+000425 050224  IF A<<1LLIM OR A=T AND D<<2LLIM GO FAR OUT         | L425: ="CERNCODE"
 000426 141465                                                     | *SKP ST DA MGRE
 000427 124005                                                     | ELSE
 000430 140065                                                     | IF A=T THEN
@@ -397,8 +397,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000544 146402                                                     | *RADD AD1 DP
 000545 042012                                                     | *MIN 12,X
 000546 144400                                                     | *RAND
-000547 174200  FI FI FI FI FI                                     | L547: *2BANK
-               *2BANK                                             | 
+               FI FI FI FI FI                                     | 
+000547 174200  *2BANK                                             | L547: *2BANK
 000550 146402  RWDAL: P+1; GO XDLOG                               | P+1; GO XDLOG
 000551 125025                                                     | 
 000552 174000  *1BANK                                             | *1BANK
@@ -415,8 +415,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000565 146402                                                     | *RADD AD1 DP
 000566 042016                                                     | *MIN 16,X
 000567 144400                                                     | *RAND
-000570 174200  FI                                                 | L570: *2BANK
-               *2BANK                                             | 
+               FI                                                 | 
+000570 174200  *2BANK                                             | L570: *2BANK
 000571 125005  GO XDLOG                                           | GO XDLOG
 000572 000550  *)FILL                                             | 
 000600 144400  XDLOG: 0/\0; GO FAR OUT                            | 0/\0; GO 5MLXA
@@ -453,10 +453,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 000637 146402                                                     | *RADD AD1 DP
 000640 042022                                                     | *MIN 22,X
 000641 144400                                                     | 0/\0; GO L755
-000642 124113  FI                                                 | 
                FI                                                 | 
                FI                                                 | 
-               ELSE IF A=2 THEN                                   | 
+               FI                                                 | 
+000642 124113  ELSE IF A=2 THEN                                   | 
 000643 171002                                                     | L643: IF A=2 THEN
 000644 140065                                                     | 
 000645 124016                                                     | 
@@ -472,8 +472,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000657 124002                                                     | 
 000660 142006                                                     | IF T><0 THEN
 000661 124335                                                     | 
-000662 124073  FI                                                 | L662: ELSE IF A=3 THEN
-               ELSE IF A=3 THEN                                   | 
+               FI                                                 | 
+000662 124073  ELSE IF A=3 THEN                                   | L662: ELSE IF A=3 THEN
 000663 171003                                                     | 
 000664 140065                                                     | 
 000665 124014                                                     | 
@@ -487,8 +487,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000675 046001                                                     | IF X.1 >< T THEN
 000676 142065                                                     | 
 000677 124325                                                     | 
-000700 124055  FI                                                 | L700: ELSE IF A=4 THEN
-               ELSE IF A=4 THEN                                   | 
+               FI                                                 | 
+000700 124055  ELSE IF A=4 THEN                                   | L700: ELSE IF A=4 THEN
 000701 171004                                                     | 
 000702 140065                                                     | 
 000703 124027                                                     | 
@@ -513,9 +513,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000726 131002                                                     | 
 000727 142015                                                     | IF A><D THEN
 000730 124274                                                     | 
-000731 124024  FI                                                 | L731: ELSE
                FI                                                 | 
-               ELSE IF A=5 THEN                                   | 
+               FI                                                 | 
+000731 124024  ELSE IF A=5 THEN                                   | L731: ELSE
 000732 171005                                                     | L732: IF A=5 THEN
 000733 140065                                                     | 
 000734 124021                                                     | 
@@ -535,9 +535,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000752 055012                                                     | =12DFOPP
 000753 022020                                                     | AD=:X.20
 000754 022022                                                     | AD=:X.22
-000755 125001  FI                                                 | L755: GO ER206
+               FI                                                 | 
                FI FI FI FI FI                                     | 
-               GO FAR OUT; *)FILL                                 | 
+000755 125001  GO FAR OUT; *)FILL                                 | L755: GO ER206
 000756 000335                                                     | 
 000757 000256                                                     | INTEGER POINTER LREG
 000760 000006                                                     | 
@@ -573,9 +573,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 001031 146401  D+1; A:=A+C; *STDTX 40                             | D+1; A:=A+C; *STDTX
 001032 147155                                                     | 
 001033 000040                                                     | 
-001034 124103  FI                                                 | L1034: ELSE IF A=7 THEN
                FI                                                 | 
-               ELSE IF A=7 THEN                                   | 
+               FI                                                 | 
+001034 124103  ELSE IF A=7 THEN                                   | L1034: ELSE IF A=7 THEN
 001035 171007                                                     | 
 001036 140065                                                     | 
 001037 124006                                                     | 
@@ -608,8 +608,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 001073 000335                                                     | 
 001074 000006                                                     | 
 001075 000004                                                     | 
-001102 124035  FI                                                 | L1102: ELSE IF A=11 THEN
-               ELSE IF A=11 THEN                                  | 
+               FI                                                 | 
+001102 124035  ELSE IF A=11 THEN                                  | L1102: ELSE IF A=11 THEN
 001103 171011                                                     | 
 001104 140065                                                     | 
 001105 124006                                                     | 
@@ -638,7 +638,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001134 055007                                                     | =12DFOPP
 001135 000020                                                     | INTEGER L1155,L1176
 001136 000040                                                     | 
-001137 125005  FI                                                 | L1137: GO LREG
+               FI                                                 | 
                FI FI FI FI FI                                     | 
-               GO FAR OUT                                         | 
+001137 125005  GO FAR OUT                                         | L1137: GO LREG
 001144 000335  RBUS                                               | INTEGER L1101

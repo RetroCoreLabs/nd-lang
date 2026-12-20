@@ -1,19 +1,2 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== RTDIR  (source lines with no words: 8)
-               SUBR RTDIR                                         |
-               DISP 7; INTEGER AREG,LREG; PSID                    |
-               RTDIR: B:=:A-4; A=:AREG:=L=:LREG                   |
-               "RTDMON"=:MFUNC; CALL RTACT                        |
-               LREG=:L; AREG:=:B+4; EXIT                          |
-               RTDMON: X.ISTATE; IF =0 THEN CALL 9ERR(#01) FI; CA |
-               CALL RTENTRY; GO STUPR                             |
-               RBUS                                               |
-=== PRTDR  (source lines with no words: 8)
-               SUBR PRTDR                                         |
-               PRTDR: IF X:="RTDTTABLE"=0 GO OUT                  |
-               DO WHILE X.S1><0                                   |
-               IF "ERTDTABLE"=X GO OUT                            |
-               X+5                                                |
-               OD; T=:X.S0; X=:A; CALL RTDIR                      |
-               OUT: GO RET14                                      |
-               RBUS                                               |
+

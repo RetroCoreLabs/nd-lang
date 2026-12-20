@@ -1,11 +1,11 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === PREAD  (source lines with no words: 1)
-000073 000000  SUBR PREAD,PWRIT,KREAD                             | SUBR PREAD,PWRIT,KREAD
-               INTEGER SAVL                                       | INTEGER L1=?
+               SUBR PREAD,PWRIT,KREAD                             | SUBR PREAD,PWRIT,KREAD
+                                                                  | INTEGER L1=?
                                                                   | DISP 0; INTEGER D0; PSID
-                                                                  | INTEGER L1:=0
-000074 044024  PREAD: A:=K1024; X+A; T:=PIOCA; *LDATX             | PREAD:
-                                                                  | *LDA L3
+000073 000000  INTEGER SAVL                                       | INTEGER L1:=0
+                                                                  | PREAD:
+000074 044024  PREAD: A:=K1024; X+A; T:=PIOCA; *LDATX             | *LDA L3
 000075 146057                                                     | X+A
 000076 051023                                                     | *LDT I *+23
 000077 143300                                                     | *LDATX
@@ -13,13 +13,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000101 146657                                                     | X-A
 000102 143300                                                     | *LDATX
 000103 146142                                                     | EXIT
-000104 051015  PWRIT: T:=PIOCA; *STATX; EXIT                      | PWRIT:
-                                                                  | *LDT I *+15
-000105 000000                                                     | L2:
-                                                                  | *STZ L2
+                                                                  | PWRIT:
+000104 051015  PWRIT: T:=PIOCA; *STATX; EXIT                      | *LDT I *+15
+                                                                  | L2:
+000105 000000                                                     | *STZ L2
 000106 146142                                                     | EXIT
-000107 146145  KREAD: A:=L=:SAVL; CALL PREAD; A SHZ -1; T:=SAVL=: | KREAD:
-                                                                  | A:=L=:L1
+                                                                  | KREAD:
+000107 146145  KREAD: A:=L=:SAVL; CALL PREAD; A SHZ -1; T:=SAVL=: | A:=L=:L1
 000110 004363                                                     | 
 000111 135011                                                     | *JPL I *+11
 000112 156577                                                     | A SHZ -1
@@ -28,16 +28,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000115 000063  RBUS                                               | *STZ *+63
 000116 002000                                                     | 0=:X.D0
 000117 000035                                                     | *STZ *+35
-000120 000074                                                     | L3:
-                                                                  | *STZ *+74
+                                                                  | L3:
+000120 000074                                                     | *STZ *+74
                                                                   | RBUS
 === PICAC  (source lines with no words: 1)
-000125 000000  SUBR PICAC                                         | SUBR PICAC
-               INTEGER SAVA                                       | INTEGER L1=?
+               SUBR PICAC                                         | SUBR PICAC
+                                                                  | INTEGER L1=?
                                                                   | DISP 27; INTEGER D27; PSID
-                                                                  | INTEGER L1:=0
-000126 004377  PICAC: A=:SAVA; IF A < OLDL THEN A=:OLDL FI        | PICAC:
-                                                                  | A=:L1
+000125 000000  INTEGER SAVA                                       | INTEGER L1:=0
+                                                                  | PICAC:
+000126 004377  PICAC: A=:SAVA; IF A < OLDL THEN A=:OLDL FI        | A=:L1
 000127 051016                                                     | *LDT I (123
 000130 143065                                                     | *SKP ST DA LST
 000131 124341                                                     | *JMP *-37
@@ -47,8 +47,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000135 143056                                                     | IF T<A THEN
 000136 124002                                                     | 
 000137 005007                                                     | *STA I (124
-000140 150112  *TRR 12                                            | FI
-                                                                  | *TRR 12
+                                                                  | FI
+000140 150112  *TRR 12                                            | *TRR 12
 000141 045004  A:=OLDL; *TRR 11                                   | *LDA I (123
 000142 150111                                                     | *TRR 11
 000143 044362  A:=SAVA; EXIT                                      | A:=L1
@@ -56,26 +56,26 @@ address word    the real source (no comments, one blank)          | decompiled f
 000145 000123  RBUS                                               | RBUS
 000146 000124                                                     | 
 === FIXOK  (source lines with no words: 2)
-000147 000000  SUBR FIXOK                                         | SUBR FIXOK
-               INTEGER FPAG,DPAG                                  | INTEGER L1=?,L2=?
+               SUBR FIXOK                                         | SUBR FIXOK
+                                                                  | INTEGER L1=?,L2=?
                                                                   | DISP 177775; INTEGER HDEV; PSID
                                                                   | DISP 27; INTEGER PIMPG; PSID
                                                                   | DISP 5; INTEGER D5; PSID
                                                                   | DISP 12; INTEGER ZAREG; PSID
-                                                                  | INTEGER L1:=0
+000147 000000  INTEGER FPAG,DPAG                                  | INTEGER L1:=0
 000150 000000                                                     | INTEGER L2:=0
-000151 050775  FIXOK: T:=HDEV; *IOXT; SHA ZIN SHR 10              | FIXOK:
-                                                                  | T:=HDEV
-000152 000000                                                     | L3:
-                                                                  | *STZ L3
+                                                                  | FIXOK:
+000151 050775  FIXOK: T:=HDEV; *IOXT; SHA ZIN SHR 10              | T:=HDEV
+                                                                  | L3:
+000152 000000                                                     | *STZ L3
 000153 156570                                                     | A SHZ -10
 000154 005043  A =: PIOCA; *SHA ZIN 6                             | *STA I (35
 000155 156406                                                     | A SHZ 6*4=:L1
 000156 120042  A*4 =: FPAG; 0=: DPAG                              | 
 000157 004370                                                     | 
 000160 000370                                                     | 0=:L2
-000161 044367  DO WHILE DPAG <= PIMPG                             | DO
-                                                                  | A:=L2
+                                                                  | DO
+000161 044367  DO WHILE DPAG <= PIMPG                             | A:=L2
 000162 050427                                                     | WHILE T:=PIMPG>=A
 000163 141056                                                     | 
 000164 124032                                                     | 
@@ -100,8 +100,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000207 004412                                                     | 
 000210 170744  PNOTFIX; GO PIRET                                  | *SAA -34
 000211 125015                                                     | *JMP I *+15
-000212 044336  FI                                                 | FI
-               DPAG + 1 =: DPAG                                   | A:=L2+1=:L2
+               FI                                                 | FI
+000212 044336  DPAG + 1 =: DPAG                                   | A:=L2+1=:L2
 000213 172401                                                     | 
 000214 004334                                                     | 
 000215 124344  OD                                                 | OD
@@ -114,28 +114,28 @@ address word    the real source (no comments, one blank)          | decompiled f
 000224 000040                                                     | 
 000225 000063                                                     | 
 === PISEF  (source lines with no words: 3)
-000227 000000  SUBR PISEF                                         | SUBR PISEF
-               INTEGER FPAG                                       | INTEGER L1=?,L2=?,L3=?,L4=?
+               SUBR PISEF                                         | SUBR PISEF
+                                                                  | INTEGER L1=?,L2=?,L3=?,L4=?
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | DISP 27; INTEGER D27; PSID
                                                                   | DISP 5; INTEGER D5; PSID
-                                                                  | INTEGER L1:=0
+000227 000000  INTEGER FPAG                                       | INTEGER L1:=0
 000230 000000  INTEGER DPAG                                       | INTEGER L2:=0
 000231 000000  INTEGER SEG                                        | INTEGER L3:=0
 000232 000000  INTEGER SAVL                                       | INTEGER L4:=0
-000233 004376  PISEF: A=:SEG; T:=HDEV; *IOXT; SHA ZIN SHR 10      | PISEF:
-                                                                  | A=:L3
+                                                                  | PISEF:
+000233 004376  PISEF: A=:SEG; T:=HDEV; *IOXT; SHA ZIN SHR 10      | A=:L3
 000234 050775                                                     | T:=DM3
-000235 000000                                                     | L5:
-                                                                  | *STZ L5
+                                                                  | L5:
+000235 000000                                                     | *STZ L5
 000236 156570                                                     | A SHZ -10
 000237 005047  A =: PIOCA; *SHA ZIN 6                             | *STA I (35
 000240 156406                                                     | A SHZ 6*4=:L1
 000241 120046  A*4 =: FPAG; 0=: DPAG                              | 
 000242 004365                                                     | 
 000243 000365                                                     | 0=:L2
-000244 044364  DO WHILE DPAG <= PIMPG                             | DO
-                                                                  | A:=L2
+                                                                  | DO
+000244 044364  DO WHILE DPAG <= PIMPG                             | A:=L2
 000245 050427                                                     | WHILE T:=D27>=A
 000246 141056                                                     | 
 000247 124036                                                     | 
@@ -164,9 +164,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000276 044334                                                     | A:=L4=:L
 000277 146154                                                     | 
 000300 146142  EXIT                                               | EXIT
-000301 044327  FI                                                 | FI
                FI                                                 | FI
-               DPAG + 1 =: DPAG                                   | A:=L2+1=:L2
+               FI                                                 | FI
+000301 044327  DPAG + 1 =: DPAG                                   | A:=L2+1=:L2
 000302 172401                                                     | 
 000303 004325                                                     | 
 000304 124340  OD                                                 | OD
@@ -178,20 +178,20 @@ address word    the real source (no comments, one blank)          | decompiled f
 000312 000010                                                     | 
 000313 000040                                                     | 
 === CHRUN  (source lines with no words: 2)
-000341 045007  SUBR CHRUN                                         | SUBR CHRUN
-               CHRUN: IF PISTT >< 3 THEN                          | CHRUN:
-                                                                  | *LDA I (42
+               SUBR CHRUN                                         | SUBR CHRUN
+                                                                  | CHRUN:
+000341 045007  CHRUN: IF PISTT >< 3 THEN                          | *LDA I (42
 000342 171003                                                     | IF A><3 THEN
 000343 142065                                                     | 
 000344 124003                                                     | 
 000345 170767  PNOTR; GO PIRET                                    | *SAA -11
 000346 125003                                                     | *JMP I *+3
-000347 146142  FI                                                 | FI
-               EXIT                                               | EXIT
+               FI                                                 | FI
+000347 146142  EXIT                                               | EXIT
 000350 000042  RBUS                                               | RBUS
 === PIOCE  (source lines with no words: 1)
-000352 000702  SUBR PIOCE                                         | SUBR PIOCE
-               INTEGER ARRAY PIENT:=(PIRES,PIREL,PIKIC,PIWKI,PILO | *702
+               SUBR PIOCE                                         | SUBR PIOCE
+000352 000702  INTEGER ARRAY PIENT:=(PIRES,PIREL,PIKIC,PIWKI,PILO | *702
 000353 000730                                                     | *730
 000354 000750                                                     | *750
 000355 001020                                                     | *1020
@@ -199,24 +199,24 @@ address word    the real source (no comments, one blank)          | decompiled f
 000357 001054                                                     | *1054
 000360 000450                                                     | *450
 000361 000424                                                     | *424
-000362 146157  PIOCE: PIENT(A)=:P                                 | PIOCE:
-                                                                  | X:=A
+                                                                  | PIOCE:
+000362 146157  PIOCE: PIENT(A)=:P                                 | X:=A
 000363 047002                                                     | *LDA I 2,X
 000364 146152                                                     | A=:P
 000365 000352  RBUS                                               | *STZ *-26
                                                                   | RBUS
 === PILOA  (source lines with no words: 3)
-000366 000000  SUBR PILOA                                         | SUBR PILOA
-               INTEGER SEG,PAGE                                   | INTEGER L1=?,L2=?
+               SUBR PILOA                                         | SUBR PILOA
+                                                                  | INTEGER L1=?,L2=?
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | DISP 13; INTEGER D13; PSID
                                                                   | DISP 12; INTEGER D12; PSID
-                                                                  | INTEGER L1:=0
+000366 000000  INTEGER SEG,PAGE                                   | INTEGER L1:=0
 000367 000000                                                     | INTEGER L2:=0
-000370 050775  DOUBLE SEGPA = SEG                                 | PILOA:
-               PILOA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | T:=DM3
-000371 000000                                                     | L3:
-                                                                  | *STZ L3
+               DOUBLE SEGPA = SEG                                 | PILOA:
+000370 050775  PILOA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | T:=DM3
+                                                                  | L3:
+000371 000000                                                     | *STZ L3
 000372 156570                                                     | A SHZ -10*100
 000373 120023  A*100+DEMSV.ZDREG =: PAGE; X.ZAREG =: SEG          | 
 000374 055023                                                     | *LDX I (63
@@ -234,8 +234,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000410 146755  A-;A+40; GO PIRET                                  | A-
 000411 172440                                                     | A+40
 000412 125010                                                     | *JMP I *+10
-000413 001010  FI                                                 | FI
-               0=:PISTT                                           | *STZ I *+10
+               FI                                                 | FI
+000413 001010  0=:PISTT                                           | *STZ I *+10
 000414 170401  POK; GO PIRET                                      | A:=1
 000415 125005                                                     | *JMP I *+5
 000416 000100  RBUS                                               | RBUS
@@ -243,15 +243,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 000420 000233                                                     | 
 000421 000042                                                     | 
 === PISTO  (source lines with no words: 1)
-000424 050775  SUBR PISTO                                         | SUBR PISTO
-               PISTO: T:=HDEV+3; A:= 160=:PWCR; *IOXT             | DISP 177775; INTEGER DM3; PSID
+               SUBR PISTO                                         | SUBR PISTO
+                                                                  | DISP 177775; INTEGER DM3; PSID
                                                                   | PISTO:
-                                                                  | T:=DM3+3
+000424 050775  PISTO: T:=HDEV+3; A:= 160=:PWCR; *IOXT             | T:=DM3+3
 000425 173003                                                     | 
 000426 170560                                                     | A:=160
 000427 005010                                                     | *STA I (43
-000430 000000                                                     | L1:
-                                                                  | *STZ L1
+                                                                  | L1:
+000430 000000                                                     | *STZ L1
 000431 135007  CALL FIXOK                                         | CALL R151
 000432 054007  X:=1002; A:=0; CALL PWRIT                          | X:=1002
 000433 146105                                                     | A:=0
@@ -263,8 +263,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000441 001002                                                     | 
 000442 000104                                                     | 
 === PISTA  (source lines with no words: 4)
-000446 000000  SUBR PISTA                                         | INTEGER L446,L447
-               INTEGER ASAD,DELAY                                 | 
+               SUBR PISTA                                         | 
+000446 000000  INTEGER ASAD,DELAY                                 | INTEGER L446,L447
 000447 000000                                                     | 
 000450 050775  PISTA: T:=HDEV; *IOXT; SHA ZIN SHR 10              | =177775; *IOXT; SHA ZIN SHR 10
 000451 000000                                                     | 
@@ -285,8 +285,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000470 000000                                                     | 
 000471 170775  -3 =: TMR                                          | 177775=:177773
 000472 004773                                                     | 
-000473 044167  DO                                                 | L473: =-500=:L447; *MIN L447; JMP *-1
-               A:=-500=:DELAY; *MIN DELAY; JMP *-1                | 
+               DO                                                 | 
+000473 044167  A:=-500=:DELAY; *MIN DELAY; JMP *-1                | L473: =-500=:L447; *MIN L447; JMP *-1
 000474 004353                                                     | 
 000475 040352                                                     | 
 000476 124377                                                     | 
@@ -377,15 +377,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 000623 131003                                                     | 
 000624 054222  X:=ASAD; CALL PWRIT                                | =L446; CALL 104
 000625 135033                                                     | 
-000626 055052  FI                                                 | L626: IF DEMSV.13 >< 0 THEN
-               IF DEMSV.ZDREG >< 0 THEN                           | 
+               FI                                                 | 
+000626 055052  IF DEMSV.ZDREG >< 0 THEN                           | L626: IF DEMSV.13 >< 0 THEN
 000627 046013                                                     | 
 000630 131004                                                     | 
 000631 054215  X:=ASAD+1; CALL PWRIT                              | =L446+1; CALL 104
 000632 173401                                                     | 
 000633 135025                                                     | 
-000634 055041  FI                                                 | L634: =MASTA; *AAX NPFUN
-               X:=MASTA; *AAX NPFUN                               | 
+               FI                                                 | 
+000634 055041  X:=MASTA; *AAX NPFUN                               | L634: =MASTA; *AAX NPFUN
 000635 173400                                                     | 
 000636 170405  A:=MPIOC; CALL PWRIT                               | =5; CALL 104
 000637 135021                                                     | 
@@ -423,14 +423,14 @@ address word    the real source (no comments, one blank)          | decompiled f
 000700 000063                                                     | 
 000701 000042                                                     | 
 === PIKIC  (source lines with no words: 2)
-000750 135041  SUBR PIKIC                                         | SUBR PIKIC
-               PIKIC: CALL CHRUN; CALL CHPO                       | DISP 13; INTEGER D13; PSID
+               SUBR PIKIC                                         | SUBR PIKIC
+                                                                  | DISP 13; INTEGER D13; PSID
                                                                   | DISP 24; INTEGER D24; PSID
                                                                   | DISP 12; INTEGER D12; PSID
                                                                   | DISP 20; INTEGER D20; PSID
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | PIKIC:
-                                                                  | CALL R341
+000750 135041  PIKIC: CALL CHRUN; CALL CHPO                       | CALL R341
 000751 135041                                                     | CALL R315
 000752 055041  IF DEMSV.ZDREG >< 0 THEN                           | *LDX I (63
 000753 046013                                                     | IF A:=X.D13><0 THEN
@@ -443,16 +443,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000762 131003  IF A >< 0 THEN PFULL; GO PIRET; FI                 | IF A><0 THEN
 000763 170750                                                     | *SAA -30
 000764 125031                                                     | *JMP I (R104
-000765 055026  T:=DEMSV.ZDREG; A := "NPMAIL" + X.ZAREG =: X; T=:A | FI
-                                                                  | *LDX I (63
+                                                                  | FI
+000765 055026  T:=DEMSV.ZDREG; A := "NPMAIL" + X.ZAREG =: X; T=:A | *LDX I (63
 000766 052013                                                     | T:=X.D13
 000767 044424                                                     | A:=D24+X.D12
 000770 062012                                                     | 
 000771 146157                                                     | A=:X:=T
 000772 146165                                                     | 
 000773 135023                                                     | CALL R43
-000774 044420  FI                                                 | FI
-               A := "NTP" + DEMSV.ZAREG =: X; TRIG; CALL PWRIT    | A:=D20
+               FI                                                 | FI
+000774 044420  A := "NTP" + DEMSV.ZAREG =: X; TRIG; CALL PWRIT    | A:=D20
 000775 055016                                                     | *LDX I (63
 000776 062012                                                     | A+X.D12
 000777 146157                                                     | A=:X:=1
@@ -462,8 +462,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 001003 174225                                                     | A BONE 2
 001004 050775                                                     | T:=DM3+3
 001005 173003                                                     | 
-001006 000000                                                     | L3:
-                                                                  | *STZ L3
+                                                                  | L3:
+001006 000000                                                     | *STZ L3
 001007 170401  POK; GO PIRET                                      | A:=1
 001010 125005                                                     | *JMP I (R104
 001011 000341  RBUS                                               | RBUS
@@ -473,12 +473,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 001015 000104                                                     | 
 001016 000043                                                     | 
 === PIWKI  (source lines with no words: 2)
-001020 135023  SUBR PIWKI                                         | SUBR PIWKI
-               PIWKI: CALL CHRUN; CALL CHPO                       | DISP 23; INTEGER D23; PSID
+               SUBR PIWKI                                         | SUBR PIWKI
+                                                                  | DISP 23; INTEGER D23; PSID
                                                                   | DISP 12; INTEGER D12; PSID
                                                                   | DISP 13; INTEGER D13; PSID
                                                                   | PIWKI:
-                                                                  | CALL R341
+001020 135023  PIWKI: CALL CHRUN; CALL CHPO                       | CALL R341
 001021 135023                                                     | CALL R315
 001022 044423  A := "PNMAIL" + DEMSV.ZAREG=:X=:D; CALL PREAD      | A:=D23
 001023 055022                                                     | *LDX I (63
@@ -495,37 +495,37 @@ address word    the real source (no comments, one blank)          | decompiled f
 001036 170401  POK; GO PIRET                                      | A:=1
 001037 125011                                                     | *JMP I *+11
 001040 124003  ELSE                                               | *124003
-001041 170747  PNOMES; GO PIRET                                   | FI
-                                                                  | *SAA -31
+                                                                  | FI
+001041 170747  PNOMES; GO PIRET                                   | *SAA -31
 001042 125006                                                     | *JMP I *+6
-001043 000341  FI                                                 | RBUS
-               RBUS                                               | 
+               FI                                                 | 
+001043 000341  RBUS                                               | RBUS
 001044 000315                                                     | 
 001045 000063                                                     | 
 001046 000074                                                     | 
 001047 000104                                                     | 
 === PIUNL  (source lines with no words: 2)
-001051 000000  SUBR PIUNL                                         | SUBR PIUNL
-               INTEGER SEG,FPAG,DPAG                              | INTEGER L1=?,L2=?,L3=?
+               SUBR PIUNL                                         | SUBR PIUNL
+                                                                  | INTEGER L1=?,L2=?,L3=?
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | DISP 27; INTEGER D27; PSID
                                                                   | DISP 5; INTEGER D5; PSID
-                                                                  | INTEGER L1:=0
+001051 000000  INTEGER SEG,FPAG,DPAG                              | INTEGER L1:=0
 001052 000000                                                     | INTEGER L2:=0
 001053 000000                                                     | INTEGER L3:=0
-001054 050775  PIUNL: T:=HDEV; *IOXT                              | PIUNL:
-                                                                  | T:=DM3
-001055 000000                                                     | L4:
-                                                                  | *STZ L4
+                                                                  | PIUNL:
+001054 050775  PIUNL: T:=HDEV; *IOXT                              | T:=DM3
+                                                                  | L4:
+001055 000000                                                     | *STZ L4
 001056 070043  A/\ 177400 =: FPAG; 0=: DPAG                       | A/\177400=:L2
 001057 004373                                                     | 
 001060 000373                                                     | 0=:L3
 001061 173003  T+3; A:=160; *IOXT                                 | T+3
 001062 170560                                                     | A:=160
-001063 000000                                                     | L5:
-                                                                  | *STZ L5
-001064 044367  DO WHILE DPAG <=PIMPG                              | DO
-                                                                  | A:=L3
+                                                                  | L5:
+001063 000000                                                     | *STZ L5
+                                                                  | DO
+001064 044367  DO WHILE DPAG <=PIMPG                              | A:=L3
 001065 050427                                                     | WHILE T:=D27>=A
 001066 141056                                                     | 
 001067 124027                                                     | 
@@ -547,8 +547,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 001107 124003                                                     | 
 001110 044341  A:=SEG; CALL PM116                                 | A:=L1
 001111 135015                                                     | CALL R42
-001112 044341  FI                                                 | FI
-               DPAG + 1 =: DPAG                                   | A:=L3+1=:L3
+               FI                                                 | FI
+001112 044341  DPAG + 1 =: DPAG                                   | A:=L3+1=:L3
 001113 172401                                                     | 
 001114 004337                                                     | 
 001115 124347  OD                                                 | OD

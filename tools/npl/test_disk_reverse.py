@@ -159,6 +159,12 @@ def main():
         text10, _n, _i = dr.words_to_mac(p, words10, lo, lo + 3, lo, kinds10, {}, {}, ["EN"])
         check("a gap word a jump reaches is code, with flow from there",
               "SAA 1" in text10 and "\nEXIT\n" in text10 and "\n5\n" in text10)
+        # round 17: T GOSW L1,L2 (our npl: RADD ST DP, JMP L1, JMP L2): every JMP word right after RADD .. DP is reached,
+        # not only the first (J08 HOSTI printed the jump list as numbers)
+        gosw = [w for w in range(0o146000, 0o147000) if dr.decode(p, w)[0] == "RADD ST DP"]
+        words11 = [gosw[0] if gosw else 0, 0o124002, 0o124002, 0o170401, 0o170402, 0o146142]
+        reached11 = dr.flow(p, words11, lo, lo + 5, {lo: "code"})
+        check("the JMP words after RADD .. DP are code", bool(gosw) and {lo + 1, lo + 2, lo + 3, lo + 4} <= reached11)
         # a word that belongs to another routine (its start or its code: UECOM 050701 and UELOG 050726 lie inside
         # COMSB's span 050673..051024) is not this routine's: kind "other", and it splits the span into pieces
         rf = {"start": "001000", "decoded": True,
