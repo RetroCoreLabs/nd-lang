@@ -379,3 +379,16 @@ Full steps: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-s
   read. An entry whose field 13B is 0 is treated as unused by `GNNAM` and `GDINA`. Who first fills the table at
   start-up: NOT VALIDATED (a write watch from power-on stopped in the bootstrap's copy loops and was not followed
   further). Details: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`.
+
+## The name lookup in another directory, and GSYSI (2026-12-20, read)
+
+- `GUSEN` 055111B copies the asking user's 32-character name out of his user entry; `GUSEI` 053740B walks the
+  in-use user entries of the file's directory and compares names with `COMPS` 041552B. Only an **exact** name
+  match gives the user an index there; a match only as an abbreviation (A = 0), no match (error 46B) or several
+  abbreviation matches (45B) all give the public tier in GFIAC. An access layer for ndfs must look users up by
+  exact name in the file's directory.
+- `GSYSI` 055540B calls `GMUSI` 054527B with X = 010017B, which holds `SYSTEM'` in the carved data page images
+  (044-S3IDPIT, 053-S3SDPIT). `GMUSI` finds that name in the entered directories and returns directory index *
+  400B + user index, the `CUSER` layout. So `TUSSY` allows the logged-in user when he is SYSTEM. Not read live:
+  that the running machine maps 010017B the same way.
+- Still open: who first fills NAME-table field 13B at start-up.
