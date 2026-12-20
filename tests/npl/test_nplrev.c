@@ -350,7 +350,7 @@ static void test_probes(void)
 }
 
 /* ctx.words: MAC text written from words (tools/npl/disk-reverse.py) has no compiler marks. Each case is one rule; the
- * same text read without ctx.words is refused (the reading that existed before the rule), which is how each was seen
+ * same text read without ctx.words is refused or gives other text (the reading before the rule), which is how each was seen
  * failing first. */
 static void test_words(void)
 {
@@ -370,6 +370,19 @@ static void test_words(void)
         {"\n              EN=*\nSTA ,0002\n              ,0002=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0, "*STA L2\nL2:\n*0\n"},
         /* an outside line NAME=octal: the same as a * line before the SUBR */
         {"\nXY=123\n              EN=*\nJPL I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "*XY=123\nSUBR EN\nEN:\nCALL XY\n"},
+        /* statements on the same register one after the other are one chain, as the sources write them
+         * (MP-P2-PERF-SAMP.NPL "A:=L=:\"LREG\"", RP-P2-MSYSU.NPL "A:=L=:\"HOME\""): A:=L then A+1 is A:=L+1 */
+        {"\n              EN=*\nCOPY SL DA\nAAA 1\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L+1\nEXIT\n"},
+        /* a register copy as x=:y, the form the sources write more often (NDInsight SINTRAN NPL sources: 1479 x=:y,
+         * 1309 y:=x), so that it chains: RP-P2-MSYSU.NPL "B=:X=:D" is COPY SB DX, COPY SB DD */
+        {"\n              EN=*\nCOPY SB DX\nCOPY SB DD\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nB=:X=:D\nEXIT\n"},
+        /* COPY with no source register is x:=0 (our compiler writes T:=0 as COPY DT) */
+        {"\n              EN=*\nCOPY DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nT:=0\nEXIT\n"},
+        /* a label between them ends the chain */
+        {"\n              EN=*\nCOPY SL DA\n              ,0001=*\nAAA 1\nJMP ,0001\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "\nA:=L\nL1:\nA+1\n"},
+        /* a copy alone takes the form the sources write more often for its pair: L->A as A:=L (51:4) */
+        {"\n              EN=*\nCOPY SL DA\nIOF\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L\n*IOF\n"},
         /* a jump to the SUBR's own name stays a * line (GO to an entry is JMP I (NAME) */
         {"\n              EN=*\nJMP EN\n)FILL\n%\n)LINE\n%\n\f", 0, "*JMP EN\n"},
         /* a DO: the start label named by the jump back only, the end label after it named by the WHILE only */
@@ -386,7 +399,8 @@ static void test_words(void)
         ctx.outside_lines = T[i].outside;
         ctx.subr_names = "EN";
         rc = npl_reverse_ctx(T[i].mac, strlen(T[i].mac), &ctx, &rv);
-        CHECK(rc == 1, "words %zu: read without ctx.words it is not refused", i);
+        CHECK(rc == 1 || !rv.npl || !strstr(rv.npl, T[i].want),
+              "words %zu: read without ctx.words it already gives the text", i);
         npl_rev_free(&rv);
         ctx.words = 1;
         rc = npl_reverse_ctx(T[i].mac, strlen(T[i].mac), &ctx, &rv);

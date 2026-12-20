@@ -67,6 +67,11 @@ typedef struct
     int nlab;
     size_t limit; /* ctx.words: the line that ends the part being read (its end label or )FILL) */
     size_t outer_limit; /* ctx.words: the limit of the part around it (an ELSE part may run to there) */
+    char chain;         /* ctx.words: the register of the statement just written (chain_reg), 0 none */
+    size_t chain_end;   /* ctx.words: out_len after it; any output since then ends the chain */
+    char alt_reg;       /* ctx.words: the statement just written is a copy x=:y on its own line: y, else 0 */
+    size_t alt_pos;     /* its start in out */
+    char alt_text[16];  /* the same copy written y:=x */
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -98,10 +103,60 @@ static void put(R *r, const char *s)
     r->out_len += n;
     r->out[r->out_len] = 0;
 }
+/* a statement on one register, R:=.., R=:.., R+.. and the other operators: the register letter, else 0 */
+static char chain_reg(const char *s)
+{
+    if (!s[0] || !strchr("ATXDBL", s[0]))
+    {
+        return 0;
+    }
+    if (!strncmp(s + 1, ":=", 2) || !strncmp(s + 1, "=:", 2) || !strncmp(s + 1, "/\\", 2) ||
+        !strncmp(s + 1, "\\/", 2) || (s[1] && strchr("+-*", s[1])))
+    {
+        return s[0];
+    }
+    return 0;
+}
 static void stmt(R *r, const char *s)
 {
+    /* ctx.words: a statement on the register the statement just before worked on, with nothing between, joins it as
+     * one chain (A:=L then A=:V is A:=L=:V, the form of the sources: MP-P2-PERF-SAMP.NPL A:=L=:"LREG"); the compiler
+     * writes one instruction per operation either way */
+    char c = chain_reg(s);
+    /* a copy written x=:y just before, on a line of its own, and this statement works on y: the copy as y:=x, so the
+     * two chain (the sources write A:=L=:"LREG", MP-P2-PERF-SAMP.NPL) */
+    if (r->ctx.words && c && r->alt_reg && c == r->alt_reg && r->out_len == r->chain_end && !r->oom)
+    {
+        r->out_len = r->alt_pos;
+        r->out[r->out_len] = 0;
+        put(r, r->alt_text);
+        put(r, "\n");
+        r->chain = r->alt_reg;
+        r->chain_end = r->out_len;
+    }
+    r->alt_reg = 0;
+    if (r->ctx.words && c && r->chain && c == r->chain && r->out_len == r->chain_end && !r->oom)
+    {
+        r->out_len--; /* the line end of the statement before */
+        r->out[r->out_len] = 0;
+        put(r, s + 1);
+        put(r, "\n");
+        r->chain_end = r->out_len;
+        return;
+    }
+    /* a copy on a line of its own: the other way of writing it, kept in case the next statement chains on the other
+     * register (x=:y <-> y:=x) */
+    if (r->ctx.words && strlen(s) == 4 && c && s[3] && strchr("ATXDBL", s[3]) &&
+        (!strncmp(s + 1, "=:", 2) || !strncmp(s + 1, ":=", 2)))
+    {
+        r->alt_reg = s[3];
+        r->alt_pos = r->out_len;
+        snprintf(r->alt_text, sizeof r->alt_text, s[1] == '=' ? "%c:=%c" : "%c=:%c", s[3], s[0]);
+    }
     put(r, s);
     put(r, "\n");
+    r->chain = c;
+    r->chain_end = r->out_len;
 }
 static void refuse(R *r, const char *kind, const char *detail, const Line *l)
 {
@@ -647,9 +702,37 @@ static int one_line(R *r, size_t i)
         return 1;
     }
     /* COPY Sx Dy : y:=x (do_load, a 16-bit register from another); COPY SA DA AD1 : A:=A+1 (A01) */
+    /* ctx.words: COPY Dy (no S field, the value 0) is y:=0 (our compiler writes T:=0 as COPY DT) */
+    if (r->ctx.words && l->ntok == 2 && !strcmp(l->tok[0], "COPY") && (b = reg16_field(l->tok[1], 'D')))
+    {
+        snprintf(s, sizeof s, "%s:=0", b);
+        stmt(r, s);
+        return 1;
+    }
     if ((l->ntok == 3 || l->ntok == 4) && !strcmp(l->tok[0], "COPY") &&
         (a = reg16_field(l->tok[1], 'S')) && (b = reg16_field(l->tok[2], 'D')))
     {
+        /* ctx.words: per register pair the form the SINTRAN NPL sources write more often (NDInsight NPL-SOURCE/NPL and
+         * NPL-SOURCE-2/NPL-CLEAN, counted 2026-12-20): y:=x for these pairs x->y (A->X 83:50, T->A 91:35, T->X 28:20,
+         * X->A 139:12, X->T 33:27, D->A 191:42, D->T 19:15, D->X 126:87, D->B 22:14, B->A 79:23, B->T 9:6, B->X 79:15,
+         * L->A 51:4, L->T 14:4, L->X 27:21, L->B 4:3), x=:y for the others; stmt() turns it round when the next
+         * statement chains on the other register. The words are the same (our compiler: COPY Sx Dy or COPY Dy Sx). */
+        if (r->ctx.words && l->ntok == 3 && strcmp(a, b))
+        {
+            static const char *const COLON_EQ[] = {"AX", "TA", "TX", "XA", "XT", "DA", "DT", "DX",
+                                                   "DB", "BA", "BT", "BX", "LA", "LT", "LX", "LB"};
+            int ceq = 0;
+            for (size_t k = 0; k < sizeof COLON_EQ / sizeof COLON_EQ[0]; k++)
+            {
+                if (COLON_EQ[k][0] == a[0] && COLON_EQ[k][1] == b[0])
+                {
+                    ceq = 1;
+                }
+            }
+            snprintf(s, sizeof s, ceq ? "%s:=%s" : "%s=:%s", ceq ? b : a, ceq ? a : b);
+            stmt(r, s);
+            return 1;
+        }
         if (l->ntok == 3 && strcmp(a, b))
         {
             snprintf(s, sizeof s, "%s:=%s", b, a);

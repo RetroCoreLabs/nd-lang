@@ -70,10 +70,46 @@ subsequence, here against the source lines the matcher links to the compared wor
 come back unchanged (4.9 %)**. The disk-made NPL is mostly `*` lines: the names of locals and the global variables read
 through literals (`LDA I (ACTMP`) are not read back as NPL yet, nor are expressions and the `"NAME"` forms of DISP fields.
 
+## Second round (same day): code before the entry, register fields, closeness
+
+Found by a word-by-word hand check of five routines (WDATA, DOSRB, PANEL passed). Each change has a unit case
+(`tools/npl/test_disk_reverse.py` or `tests/npl/test_nplrev.c` `test_words`) that failed before it was made; the
+pair-form case was written together with its rule (the case it replaced, "a label ends the chain", failed first).
+
+- **Words before the entry that a jump reaches are code.** PACK (006-S3FS 057374) ends `JMP 057350` and UDDRV
+  (066-S3IIPIT 050437) ends `JMP 050427`, back before their entries; those words came out as octal numbers. Now the
+  span's code is followed from the browser's code words (a jump's target, the next word after anything that can go
+  on, both next words after SKP and BSKP), and a pool word is data only when nothing jumps or flows into it.
+- **Level fields (SRB/LRB/IRW/IRR):** no change. The sources write the field's octal value (`SRB 10` 2, `*SRB 10` 2,
+  `*LRB 10` 2) or a symbol holding it (`*SRB BLEVB`, `*IRW ALEVB DP` with `ALEVB=000010`, `LV10B=000120`): 152412 as
+  `SRB 10` is the source form (unit check).
+- **TRA/TRR/MST/MCL registers** by the name the sources write with that instruction, value from our `mac`'s table
+  (counted: TRR PCR 80, IIE 43, PIE 16, PID 14; TRA IIC 92, STS 21, PGS 19, PEA 14, PVL 12; MST PID 139, PIE 121;
+  MCL PIE 61, PID 10). A register without such a name is its number: 150100 is `TRR 0` (our `mac`'s table has no name
+  for register 0; the sources also write `TRR 10`).
+- Closeness, in order of the measured gain on the 20 linked routines (unchanged statements of 365):
+
+| Change | Closeness |
+|---|---|
+| first round | 18 (19 after the code-before-entry change) |
+| chains: a statement on the register just used joins it (`A:=L=:V`, `B=:X=:D`); a copy written `x=:y`, and `COPY Dy` as `y:=0` | 33 |
+| `JPL I *1; NAME` on one `*` line when the next word holds an address only that JPL reads (`*JPL I *1; XENDX`, 8 times in MSAMP) | 42 |
+| measured together: a register copy in the form the sources write more often for that register pair (counted per pair, e.g. `A:=L` 51:4, `X:=D` 126:87), a zero displacement as `,X` / `,B` (`*LDA ,X`), an indirect literal named by the browser's routine that starts there | 49 |
+| globals read or written through a literal as outside variables (`A:=ACTMP`; the literal is then an address word, allowed by the matcher's rule 3b) | 49 |
+| the routine name only when that routine has exactly one name (4076 has TABLE and ALTON, so which one a source wrote is not known: this took CALL ALTON / ALTOF back out) | 44 |
+
+Now: **all 70 proved word-equal** (50 + 20), 1 all NPL; `*` lines 1610 of 2699 statement lines (59.7 %) in the 50 and
+353 of 638 (55.3 %) in the 20; per routine lowest / middle / highest `*` share 25 % / 57 % / 88 % (50) and
+0 % / 50 % / 87 % (20); 150 IF/ELSE/DO/WHILE/FOR lines; 33 address words in 16 routines, every one by the matcher's
+rule. **Closeness 44 of 365 (12.1 %).** What keeps it low, measured on the 365 original statements: 168 hold a name
+longer than five characters (the image keeps five), and of the other 197 the largest groups missed are local names
+(`GO RETU` 15, `GO LREG` 9, `GO HOME` 5, `MIN "LREG"` 4: locals and labels have no name in any symbol list), constants
+by name (`A:=7RFI` 6: a value with many names), and data fields (`IF BUFFID=0`: which DISP is in B is not read yet).
+
 ## What is not done
 
-- Globals through a literal are `*` lines: npl-rev reads `LDA I (G` as `A:=G` only for names declared outside the SUBR,
-  and the disk mode declares the names as `*NAME=value` symbols, not variables.
+- Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other
+  operations without an NPL operator in the MEM_MN table stay `*` lines.
 - Names: locals and labels without a symbol get `Ln`; a literal is named only when its value has exactly one name in all
   lists of the version (the lists hold names of every segment, so a name can belong to another segment: it is a name by
   value, nothing more).

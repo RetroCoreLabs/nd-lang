@@ -215,9 +215,11 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    from the symbol lists; `npl-rev --words` reads it without compiler marks (IF/ELSE/DO/WHILE from the jump shapes, any
    other label a user label, the rest `*` lines); the proof compiles and assembles the NPL at the routine's address and
    compares every word (`kernel-match.py` rule). Measured on L07 (`docs/measurements/npl-reverse-disk-2026-12-20.md`):
-   50 routines with no source link and 20 linked, all 70 proved, 1 all NPL, 61 % of the statement lines `*` lines;
-   closeness on the 20 linked 18 of 365 statements. Left: globals through a literal and locals as NPL (now `*` lines),
-   which DISP is in B from the `"NAME"=:B` loads, expressions. Done when: the units of step 2, assembled by `src/mac` to
+   50 routines with no source link and 20 linked, all 70 proved, 1 all NPL. Second round the same day: words before the
+   entry that a jump reaches are code (PACK, UDDRV), TRA/TRR/MST/MCL registers by the sources' names, chains, register
+   copies in the sources' form per pair, `JPL I *1; NAME`, `,X`, globals through a literal as variables: `*` lines
+   59.7 % (50) and 55.3 % (20), closeness 44 of 365 statements (from 18). Left: locals and labels (no name anywhere),
+   constants by name, which DISP is in B from the `"NAME"=:B` loads, expressions, `MIN I (G`. Done when: the units of step 2, assembled by `src/mac` to
    words and fed back as words with their symbol list, give the same words after reverse and forward compile and
    assemble.
 4. [ ] **Carved kernel images (K05, L07, M06).** Input from the NDInsight carved segments; every output line carries the

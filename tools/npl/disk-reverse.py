@@ -125,30 +125,31 @@ def decode(p, w, prel=None):
         x, i, b = w & 0o2000, w & 0o1000, w & 0o400
         d = signed8(w & 0o377)
         if not x and not b:
-            op = prel("mri", d, bool(i)) if prel else None
+            op = prel("mri", d, bool(i), mn) if prel else None
             op = op or rel_text(d)
             return ("%s I %s" % (mn, op) if i else "%s %s" % (mn, op)), ("prel", d, bool(i), mn)
         parts = [mn]
         if i:
             parts.append("I")
+        # a zero displacement as the sources write it, ",X" (RP-P2-MSYSU.NPL "*LDA ,X")
         if b and not x:
-            parts.append("%s,B" % ("%o" % d if d >= 0 else "-%o" % -d))
+            parts.append(",B" if d == 0 else "%s,B" % ("%o" % d if d >= 0 else "-%o" % -d))
         elif x and not b:
-            parts.append("%s,X" % ("%o" % d if d >= 0 else "-%o" % -d))
+            parts.append(",X" if d == 0 else "%s,X" % ("%o" % d if d >= 0 else "-%o" % -d))
         else:
             parts += [",B", ",X", "%o" % d if d >= 0 else "-%o" % -d]
         return " ".join(parts), None
     h8 = w & 0o177400
     if h8 in p.jump8:
         d = signed8(w & 0o377)
-        op = prel("jump", d, False) if prel else None
+        op = prel("jump", d, False, p.jump8[h8]) if prel else None
         return "%s %s" % (p.jump8[h8], op or rel_text(d)), ("prel", d, False, p.jump8[h8])
     if h8 in p.arg8:
         # the argument as the signed byte it is (SAT -1, not SAT 377: npl-rev reads SAx n as x:=n, and the compiler
         # writes x:=377 as a literal load, not as SAx)
         v = signed8(w & 0o377)
         return ("%s %o" % (p.arg8[h8], v) if v >= 0 else "%s -%o" % (p.arg8[h8], -v)), None
-    if w in p.whole:
+    if w in p.whole and not 0o150000 <= w <= 0o150377:  # TRA..MST with register 0: below
         return p.whole[w], None
     # register operations: SWAP, RAND, REXO, RORA (0144000-0145777), RADD and its forms (0146000-0147777)
     if 0o144000 <= w <= 0o147777:
@@ -206,6 +207,20 @@ def decode(p, w, prel=None):
             names = {p.by_name[n]: n for n in ("BSTC", "BSTA", "BLDC", "BLDA", "BANC", "BAND", "BORC", "BORA")}
             head = [names[w & 0o177600]]
         return " ".join(head + ["%o" % (w & 0o170)] + ([p.dreg[w & 7]] if w & 7 else [])), None
+    # TRA/TRR/MCL/MST and an internal register (bits 0-3): the register by the name the SINTRAN NPL sources write with
+    # that instruction (counted in NDInsight SINTRAN/NPL-SOURCE: TRA IIC 92, STS 21, PGS 19, PEA 14, PVL 12, PID 6,
+    # PES 6, PIE 5; TRR PCR 80, IIE 43, PIE 16, PID 14; MST PID 139, PIE 121; MCL PIE 61, PID 10), the value from our
+    # mac's table; a register with no such name as its number (TRR 0, TRR 10 as the sources write TRR 10)
+    if 0o150000 <= w <= 0o150377 and not w & 0o60:
+        regs = {"TRA": ("IIC", "STS", "PGS", "PEA", "PVL", "PID", "PES", "PIE"),
+                "TRR": ("PCR", "IIE", "PIE", "PID"), "MST": ("PID", "PIE"), "MCL": ("PIE", "PID")}
+        for mn, rn in regs.items():
+            if w & 0o177700 == p.by_name[mn]:
+                f = w & 0o17
+                for n in rn:
+                    if p.by_name.get(n) == f:
+                        return "%s %s" % (mn, n), None
+                return "%s %o" % (mn, f), None
     # anything else with an instruction base in the table (IOX, MON, TRA, TRR, MST, MCL, EXR, RMPY, ...): the largest
     # base not above the word, and the rest as a number
     best = None
@@ -298,13 +313,52 @@ def value_names(kb):
     return out
 
 
-def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True):
+def flow(p, words, lo, hi, kinds):
+    """The words reached as code from the browser's code words of the span: a jump's target, the next word after any
+    word that can go on (not after JMP or EXIT), both next words after a skip (SKP, BSKP). Also words before the entry
+    and words the browser marked data, when a jump or flow of the span reaches them (PACK 006-S3FS 057374 ends
+    JMP 057350, back before its entry)."""
+    seen = set()
+    todo = [a for a in range(lo, hi + 1) if kinds.get(a) == "code"]
+    while todo:
+        a = todo.pop()
+        if a in seen or not lo <= a <= hi:
+            continue
+        seen.add(a)
+        text, info = decode(p, words[a - lo])
+        mn = text.split(" ")[0]
+        nxt = []
+        if info:
+            _k, d, ind, imn = info
+            if not ind:
+                nxt.append(a + d)
+            if imn != "JMP":
+                nxt.append(a + 1)
+        elif mn == "EXIT":
+            pass
+        elif mn in ("SKP", "BSKP"):
+            nxt += [a + 1, a + 2]
+        else:
+            nxt.append(a + 1)
+        # an MRI operand that is not a jump reads its target: not code
+        if info and info[3] not in ("JMP", "JPL") and info[3] not in p.jump8.values():
+            nxt = [a + 1]
+        todo += [t for t in nxt if lo <= t <= hi and t not in seen]
+    return seen
+
+
+def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None):
     """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info)."""
     n = hi - lo + 1
+    reached = flow(p, words, lo, hi, kinds)
+
+    def is_code(a):
+        return a in reached or (a >= start and kinds.get(a) != "data")
+
     # the P-relative operands
     prel = {}
     for a in range(lo, hi + 1):
-        if kinds.get(a) == "data" or a < start:
+        if not is_code(a):
             continue
         _t, info = decode(p, words[a - lo])
         if info:
@@ -315,15 +369,26 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
         refs.setdefault(t, []).append(a)
     pool = set()
     a = hi
-    while use_pool and a > start and kinds.get(a) == "data" and a in refs:
+    while use_pool and a > start and kinds.get(a) == "data" and a in refs and a not in reached:
         pool.add(a)
         a -= 1
+    # JPL I / JMP I through the next word, which only that instruction reads and the browser did not reach as code:
+    # one line "JPL I *1; NAME" with the address the word holds, as the sources write it (MP-P2-PERF-SAMP.NPL
+    # "*JPL I *1; XENDX")
+    through = {}
+    for a, t in prel.items():
+        _t, info = decode(p, words[a - lo])
+        if (info[2] and info[1] == 1 and info[3] in ("JPL", "JMP") and t <= hi and refs.get(t) == [a]
+                and kinds.get(t) != "code" and t not in pool):
+            through[a] = words[t - lo]
+    skip = {a + 1 for a in through}
     # names of the words that are jumped to or read inside the span (not the pool)
     names, used = {}, set(entry_names)
     for nm in entry_names:
         names.setdefault(start, nm)
     anon = 0
-    for t in sorted(set(prel.values())):
+    targets = set(t for t in prel.values() if t not in skip) | set(v for v in through.values() if lo <= v <= hi)
+    for t in sorted(targets):
         if lo <= t <= hi and t not in pool and t not in names:
             nm = None
             for cand in labels.get(t, []):
@@ -338,13 +403,29 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             names[t] = nm
             used.add(nm)
     outside = {}
+    globs = {}
 
-    def operand(a, kind, d, ind):
+    def operand(a, kind, d, ind, mn):
         t = a + d
         if t in pool:
             v = words[t - lo]
+            rn = (routine_names or {}).get(v)
+            one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
             if lo <= v <= hi and v in names:
                 lit = names[v]
+            elif ind and kind == "mri" and mn not in ("JPL", "JMP") and one and NAME_RE.match(one) and (
+                    one in globs or (one not in used and one not in outside)):
+                # a variable read or written through a literal (LDA I (ACTMP): an outside variable declaration, so that
+                # npl-rev reads A:=ACTMP; the literal is then an address word of our assembly, allowed by the
+                # matcher's rule 3b because the name has one value in the symbol lists)
+                globs[one] = v
+                lit = one
+            elif one and one in globs:
+                lit = one
+            elif (ind or kind == "jump") and rn and NAME_RE.match(rn) and rn not in used:
+                # the start of a routine the browser decoded in this image or the resident code, by its name
+                outside[rn] = v
+                lit = rn
             elif (ind or kind == "jump") and len(vnames.get(v, ())) == 1:
                 nm = next(iter(vnames[v]))
                 if NAME_RE.match(nm) and nm not in used:
@@ -361,11 +442,11 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
 
     body = []
     for a in range(lo, hi + 1):
-        if a in pool:
+        if a in pool or a in skip:
             continue
         w = words[a - lo]
         nm = names.get(a)
-        is_data = kinds.get(a) == "data" or a < start
+        is_data = not is_code(a)
         if is_data:
             if nm and not nm.startswith(","):
                 body.append("%s=*" % nm)
@@ -375,11 +456,16 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             continue
         if nm:
             body.append("              %s=*" % nm)
-        text, info = decode(p, w, lambda kind, d, ind, a=a: operand(a, kind, d, ind))
+        if a in through:
+            v = through[a]
+            body.append("%s I *1; %s" % (decode(p, w)[1][3], names.get(v, "%o" % v)))
+            continue
+        text, info = decode(p, w, lambda kind, d, ind, mn, a=a: operand(a, kind, d, ind, mn))
         body.append(text)
-    lines = [""] + ["%s=%o" % (k, v) for k, v in sorted(outside.items())] + body
+    lines = [""] + ["%s=*;0" % k for k in sorted(globs)] + ["%s=%o" % (k, v) for k, v in sorted(outside.items())] + body
     lines += [")FILL", "%", ")LINE", "%", "\f"]
-    return "\n".join(lines), len(outside), {"pool": len(pool), "labels": len(names), "anonymous": anon}
+    return "\n".join(lines), len(outside) + len(globs), {"pool": len(pool), "labels": len(names), "anonymous": anon,
+                                                       "globals": globs}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -464,7 +550,18 @@ def star_share(npl_text):
     return (star / total) if total else 0.0, star, total
 
 
-def do_routine(a, p, r, kimg, vnames, work):
+def compare_words(res, globs, kimg, lo, n, syms):
+    """kernel-match.py compare_range over the span; the outside variables are labels of our assembly (from the
+    listing) whose names have the values syms gives"""
+    img0, img1, rows = res
+    labels = {}
+    for _ml, addr, _w, sym in rows:
+        if sym in globs:
+            labels[sym] = addr
+    return km.compare_range(img0, img1, lo, n, labels, kimg, lo, syms)
+
+
+def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
     start = int(r["start"], 8)
     sp, why = routine_span(r)
     out = {"segment": r.get("segment"), "start": r["start"],
@@ -493,19 +590,21 @@ def do_routine(a, p, r, kimg, vnames, work):
     # )FILL does not give the pool words back in that order, again with the pool words as labelled data words
     why = None
     for use_pool in (True, False):
-        text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool)
+        text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
+                                        routine_names)
         if text is None:
             why = "words to MAC: " + info
             continue
-        res = assemble(a.mac, text.replace("\f", ""), d, "words", lo)
+        # the outside variables take one word each in front of the span in our assembly
+        org = lo - len(info["globals"])
+        res = assemble(a.mac, text.replace(chr(12), ""), d, "words", org)
         if res is None:
             why = "words to MAC: our mac wrote no image"
             continue
-        img0 = res[0]
-        bad = [i for i in range(len(words)) if img0.get(lo + i) != words[i]]
-        if bad or max(img0) != hi:
-            why = ("words to MAC: the MAC text assembles to other words (first at offset %s)" %
-                   (bad[0] if bad else "end"))
+        cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms)
+        if not cmp["equal"] or max(res[0]) != hi:
+            why = "words to MAC: the MAC text assembles to other words (%s)" % (cmp["reason"] if not cmp["equal"]
+                                                                                  else "end")
             continue
         why = None
         out["literal_pool"] = use_pool
@@ -534,12 +633,12 @@ def do_routine(a, p, r, kimg, vnames, work):
     if not os.path.exists(m2):
         out.update({"status": "refused", "reason": "proof: our npl wrote no MAC text"})
         return out
-    res = assemble(a.mac, open(m2, encoding="latin-1").read(), d, "again", lo)
+    res = assemble(a.mac, open(m2, encoding="latin-1").read(), d, "again", org)
     if res is None:
         out.update({"status": "refused", "reason": "proof: our mac wrote no image"})
         return out
     img0, img1, _rows = res
-    cmp = km.compare_range(img0, img1, lo, len(words), {}, kimg, lo, {})
+    cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms)
     if not cmp["equal"]:
         out.update({"status": "refused", "reason": "proof: " + cmp["reason"]})
         return out
@@ -592,21 +691,49 @@ def main():
     match = json.load(open(a.match))
     imgs = km.load_images(a.carve)
     vnames = value_names(kb)
+    syms = {}
+    for v, ns in vnames.items():
+        for nm in ns:
+            syms.setdefault(nm, set()).add(v)
     linked = {(m["segment"], m["start"]): m for m in match["routines"] if m.get("kind") == "source"}
     byk = {(r.get("segment"), r["start"]): r for r in kb["routines"]}
     cands = [r for r in kb["routines"] if (r.get("segment"), r["start"]) not in linked and
              imgs.get(r.get("segment") or "") is not None and routine_span(r)[0] is not None]
     picked = pick_unlinked(cands, a.pick)
+
+    def rnames(seg):
+        """start -> name of the routines the browser decoded in this image and in the resident code, only for a routine
+        with exactly one name (4076 has TABLE and ALTON: which one a source wrote is not known), and a start with two
+        different names is left out"""
+        out, bad = {}, set()
+        for x in kb["routines"]:
+            sg = x.get("segment") or ""
+            if sg != seg and not sg.startswith("resident"):
+                continue
+            nms = [n["name"] for n in x.get("names", [])]
+            v = int(x["start"], 8)
+            if len(nms) != 1 or not NAME_RE.match(nms[0]):
+                if nms:
+                    bad.add(v)
+                continue
+            nm = nms[0]
+            if v in out and out[v] != nm:
+                bad.add(v)
+            out.setdefault(v, nm)
+        return {k: v for k, v in out.items() if k not in bad}
+
     results, linked_res = [], []
     for r in picked:
-        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"))
+        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"), rnames(r["segment"]),
+                         syms)
         e["kind"] = "generated-disk"
         results.append(e)
     for key, m in sorted(linked.items(), key=lambda kv: (kv[0][0], kv[0][1])):
         r = byk.get(key)
         if r is None:
             continue
-        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"))
+        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"), rnames(r["segment"]),
+                         syms)
         e["kind"] = "generated-disk"
         e["source"] = {"file": m["file"], "unit": m["unit"], "first_line": m["first_line"],
                        "last_line": m["last_line"]}

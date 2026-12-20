@@ -48,7 +48,8 @@ enum
  *                part); any other becomes a user label Lnnnn (the octal digits without leading zeros), its jumps
  *                GO Lnnnn or IF cond GO Lnnnn, and a `*` line names it the same way. The outside lines are
  *                NAME=octal (a value from the symbol list) and come back as `*NAME=octal` lines before the first
- *                SUBR. The proof is not the MAC text (the compiler writes its own labels and )KILL lines): the NPL
+ *                SUBR. Statements on the register just used join it as one chain (A:=L=:V), a register copy takes
+ *                the form the sources write more often for its pair, COPY Dy is y:=0. The proof is not the MAC text (the compiler writes its own labels and )KILL lines): the NPL
  *                text must compile without errors here, and the caller compares the assembled words. */
 typedef struct
 {
