@@ -4,7 +4,7 @@
  "rule": "(a routine is linked to source only when all of it holds):\n  1. one of the routine's names in the version's symbol list (5 characters) is a label defined in a\n     unit (the \"symbol\" column of `mac -L`);\n  2. the words from that label up to the end of its SUBR ... RBUS block (the last word the block's\n     lines emit, the literal pool after RBUS included) are compared with the image words from the\n     routine's start address; every word must be equal, except\n  3. a word that is an address in our assembly (it moves when the unit is assembled 10000B higher)\n     may differ, and only when\n       a. it points inside the compared range and the image word is the same place in the image\n          (our word + (routine start - our label address)), or\n       b. it points at a label of the unit whose name has exactly ONE value in the version's symbol\n          lists, and the image word is that value.\n     No other word may differ. Everything not proved this way is kind \"none\", with the reason.",
  "library_marks": {
   "file": "LIBRARY-MARKS.SYMB.TXT",
-  "count": 666
+  "count": 704
  },
  "prelude": {
   "mode": "uses",
@@ -12,21 +12,22 @@
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 5420,
   "corpus_kinds": 1807,
-  "mac_undefined_given_values": 981
+  "mac_undefined_given_values": 1004,
+  "mac_given_values_not_in_prelude": 25
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 5625,
-  "error_records": 5435,
+  "diagnostic_lines": 5626,
+  "error_records": 5436,
   "units_with_no_errors": 10,
   "routines": 1011,
   "routines_clean": 796
  },
  "prelude_kinds": {
-  "read": 3955,
-  "mark": 515,
-  "unused": 1655,
+  "read": 3951,
+  "mark": 584,
+  "unused": 1590,
   "quoted pointer": 1749,
   "mac word": 174,
   "none": 773,
@@ -97,14 +98,14 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 45,
+  "source": 46,
   "none_no_label": 1476,
-  "none_words_differ": 321,
+  "none_words_differ": 320,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 349,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 99
+  "a word differs": 351,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 93
  },
  "routines": [
   {
@@ -596,7 +597,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (4076 words): word 0 at 075154: ours 044020, image 174020"
+   "why": "label RDISK in U30 (4090 words): word 0 at 075154: ours 044020, image 174020"
   },
   {
    "start": "075156",
@@ -605,7 +606,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (4071 words): word 0 at 075156: ours 040323, image 174220"
+   "why": "label WDISK in U30 (4085 words): word 0 at 075156: ours 040323, image 174220"
   },
   {
    "start": "034665",

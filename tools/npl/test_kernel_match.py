@@ -104,6 +104,10 @@ check("marks file: every ^NAME once, in file order",
       km.parse_marks(text) == ["MAGTP", "8ECBR", "8SCSI", "8SCS1"])
 check("marks file: PNnnn=0 definition lines are not marks",
       km.parse_marks("PN016=0\r\nPN053=0\r\n175777/^8N500\r\n") == ["8N500"])
+# K05 and L07 write a 4-character name right-aligned in 5 columns ("175777/^ 8MT1"; every 4-character
+# name in those two files has the blank, every 5-character name has none; M06 has no blanks). Same mark.
+check("marks file: a 4-character name right-aligned after ^ is a mark",
+      km.parse_marks("175777/^ 8MT1\r\n175777/^8ECBR\r\n175777/^ 8MT1\r\n") == ["8MT1", "8ECBR"])
 check("marks become mac -m options",
       km.mark_args(["8N500", "8SCSI"]) == ["-m", "8N500", "-m", "8SCSI"])
 
@@ -373,6 +377,27 @@ check("mac defines: a name used in a literal (NAME stays undefined when another 
       and km.mac_defines(["S500S"], {"S500S": 0o13552}, "K=13552\nLDX  (S500S\nLDA  (K\n", set()) == [])
 check("mac defines: a literal name whose value no other literal has gets its value (JMP I (RET)",
       km.mac_defines(["RET"], {"RET": 0o10341}, "JMP    I     (RET\nLDA  (377\n", set()) == ["-d", "RET=10341"])
+# The values mac_defines gives go into the prelude lines themselves, as MAC text "*NAME=octal" (npl copies a "*" line
+# to the MAC text unchanged, and declares no NPL name: a SYMBOL NAME changed the NPL code where the unit uses the name,
+# U27 T:=DRIVE was LDT (DRIVE with mac -d and SAT 177777 with SYMBOL DRIVE). A reader of prelude-<v>.json then
+# compiles the same words without the mac -d options (J06 BDOUT "*PION; POF; EXIT": with the prelude file alone *PION
+# was 000000). "*" takes the rest of the line, so each line gets one "*" part at its end; the line count is kept.
+# A line stays below 128 characters: npl (as the real NPL-1896D, npl.c "a line of 128 or more") reads a longer
+# line's leftover as more text (M06 J09: three ERROR IN ELEMENT at column 128 when the lines were let grow).
+# A value that fits on no line is returned, and stays a mac -d option.
+check("prelude defines: each mac -d value becomes MAC text *NAME=octal at the end of a prelude line",
+      km.prelude_with_defines(["INTEGER A", "", "SYMBOL B=5"], ["-d", "PION=150412", "-d", "STZTX=143305"])
+      == (["INTEGER A; *PION=150412", "*STZTX=143305", "SYMBOL B=5"], []))
+check("prelude defines: more values than lines share the line's * part",
+      km.prelude_with_defines(["", ""], ["-d", "A=1", "-d", "B=2", "-d", "C=3"])
+      == (["*A=1; C=3", "*B=2"], []))
+check("prelude defines: none given, the prelude as it was",
+      km.prelude_with_defines(["INTEGER A"], []) == (["INTEGER A"], []))
+check("prelude defines: no line grows to 128 characters; what fits nowhere is left for mac -d",
+      km.prelude_with_defines(["X" * 110, "Y" * 120], ["-d", "AB=12", "-d", "CD=1234", "-d", "EF=1"])
+      == (["X" * 110 + "; *AB=12; CD=1234", "Y" * 120 + "; *EF=1"], [])
+      and km.prelude_with_defines(["X" * 120], ["-d", "LONGN=123456", "-d", "E=1"])
+      == (["X" * 120 + "; *E=1"], ["-d", "LONGN=123456"]))
 
 # GO to a name outside the unit: declared as an entry with no body (measured QK07..QK11: JMP I (NAME)
 PE = ["INTEGER RET", "INTEGER RETST", "INTEGER LOCAL", "INTEGER NOVAL"]

@@ -659,11 +659,85 @@ the end of RTOFF are now after the cut, so SLRMO has no label. Why the real comp
 looked into. SLRMO's link had not come from a MAC instruction line. Its one allowed address word was
 `LDA (5FDSZ` (value 000004), not a `*` line.
 
+## Tenth run: marks with a blank after ^, and the given values in the prelude file (2026-12-20)
+
+Two corpus faults found by the decompiler work (`npl-decompile-corpus-2026-12-20.md`, round 17), each checked here
+first.
+
+**1. Library marks written with a blank after `^`.** `parse_marks` read `^[0-7]+/\^([A-Z0-9]+)` and skipped lines
+like `175777/^ 8MT1`. Read from the files' bytes (CRLF lines, no tabs; the only characters are digits, letters,
+`/ ^ % = @` and the blank):
+
+| | lines `LOC/^ NAME` | names in them | name length with a blank | name length without | marks read before | now |
+|---|---|---|---|---|---|---|
+| K05 | 40 | 38 (8MT1, 8MT2 twice) | always 4 | always 5 | 666 | 704 |
+| L07 | 42 | 40 (8MT1, 8MT2 twice) | always 4 | always 5 | 691 | 731 |
+| M06 | 0 | - | - | 4 or 5, no blank | 908 | 908 |
+
+So in K05 and L07 the name is right-aligned in five columns after `^`, the way the symbol lists right-align
+theirs (` 5REP=000016`); the blank is not part of the name. This file is not MAC input, so the real MAC was not
+measured for it. The new marks in L07: 8LOG, 8XON, 8BD1-8BD4, 8MD1, 8MD2, 8MT1, 8MT2, 8TR5-8TR9, CAMA, 8LP1, 8LP2,
+SLP1-SLP9, 8BU7, 8ACC, 8BP2-8BP9, 8ADP, 8DIR, 8RON. Fix: `MARK_LINE` takes one optional blank after `^`. Test
+"marks file: a 4-character name right-aligned after ^ is a mark" (seen failing first).
+
+**2. Instruction names with no value (`*PION`, `*STZTX`, `*LDATX`).** Measured with our mac: an undefined name used
+as an instruction with no operand assembles as 000000 with no diagnostic, and `mac -u` reports it as undefined;
+with an operand (`LDATX 3`) it is `undefined instruction`. With `-d STZTX=143305 -d PION=150412` the words are
+143305 and 150412. The names are in SYMBOL-1 of all three versions (PION 150412, PIOF 150405, LDATX..STDTX
+143300..143306), and the matcher run (`--define-undefined`) did give them: J06 got `PION=150412` through `mac -d`.
+The cause was elsewhere: `mac -d` values were not in `prelude-<v>.json`. Every compile from that file alone (the
+decompiler, `npl_rev_units`) had them undefined, so J06 BDOUT `*PION` was 000000 there. Names used only in MAC
+text skipped by a false library condition (U15 after `"8LPPU`) make no words at all, and are not part of this.
+
+Fix, `prelude_with_defines` in `kernel-match.py`: the values `mac_defines` finds are written into the prelude lines
+as MAC text `*NAME=octal`, at the end of a line (a `*` takes the rest of the line; more values on the same line are
+split by `;`), and the matcher then compiles that prelude with no `-d` for them. Two ways that did not work, each
+measured:
+- `SYMBOL NAME=octal` declares an NPL name and changes the NPL code where the unit uses the name: U27 `T:=DRIVE` was
+  `LDT (DRIVE` with `mac -d`, and `SAT 177777` with `SYMBOL DRIVE`.
+- Letting the lines grow: a line of 128 characters or more is read differently by npl, as by the real NPL-1896D
+  (`npl.c`, measured earlier). M06 J09 had three `ERROR IN ELEMENT` at column 128. Lines now stay at 127
+  characters or fewer. A value that fits on no line stays a `mac -d` option. Such values: K05 25, L07 25, M06 24
+  (`mac_given_values_not_in_prelude`), so for those a compile from the prelude file alone still leaves the name
+  undefined.
+
+Checked over all 70 units in each version, comparing `mac -d` with the new prelude (mode `uses`, no `--corpus`):
+error counts are the same, and the words are the same except in U33, U36, J02, J07, J09 and J12. Each of those six
+ends in `END OF FILE`, where the place of the cut depends on the length of the MAC text (ninth run, SLRMO). The
+differing words are only the last 1-2 words at the cut (U33 and U36 none, J02, J09 and J12 one, J07 two).
+Tests (seen failing first): "prelude defines: ..." (four checks) in `test_kernel_match.py`.
+
+Results (same settings as the ninth run; "before" = the ninth-run files):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 45 | 46 | 77 | 78 | 77 | 77 |
+| a label, but the words differ | 321 | 320 | 268 | 267 | 285 | 285 |
+| no label | 1476 | 1476 | 1403 | 1403 | 1461 | 1461 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5435 | 5436 | 4204 | 4205 | 4208 | 4208 |
+| library marks read | 666 | 704 | 691 | 731 | 908 | 908 |
+| values given to undefined names | 981 | 1004 | 1094 | 1121 | 1119 | 1119 |
+
+| | Gained (start address) | Lost |
+|---|---|---|
+| K05 | NACCO 035625 (U14) | none |
+| L07 | NACCO 053547 (U14) | none |
+| M06 | none | none |
+
+Which fix did what, measured on L07 by running the new prelude with the old mark pattern: 77 linked and 4204
+error records, the same as the ninth run. So NACCO and the one extra error come from the marks. NACCO
+(`NACCOUNT`, U14) is in text that U14 makes depend on the `"8ACC` condition; 8ACC is one of the new marks. The extra
+error is J01: 8RON is now a mark, so its stand-in is dropped (marks rule, earlier runs), and J01 line 1001 uses 8RON
+in NPL text: `ILL. ELEM -8RON-`. The errors on lines 1001-1002 change from two to three. The J09 MC144 and U43 CATES
+cases the decompiler named are not linked in this run either. Why was not looked into.
+
 ## Files
 
-The match, sample and prelude files hold the ninth run (`--corpus --define-undefined`); all mode `uses`, with marks;
+The match, sample and prelude files hold the tenth run (`--corpus --define-undefined`); all mode `uses`, with marks;
 earlier runs' files are in git history.
-`prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
+`prelude-<v>.json` is new (above). Since the tenth run its lines also hold the values given to names our mac
+leaves undefined, as MAC text `*NAME=octal` at the end of a line, every line 127 characters or fewer. `prelude_kinds` and `prelude_conflicts` in each match file give
 the kinds and the conflicts.
 `prelude` in each file names the mode and list, `units_compiled` the diagnostic count.
 

@@ -12,7 +12,8 @@
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7174,
   "corpus_kinds": 1807,
-  "mac_undefined_given_values": 1119
+  "mac_undefined_given_values": 1119,
+  "mac_given_values_not_in_prelude": 24
  },
  "units_compiled": {
   "units": 70,
@@ -103,7 +104,7 @@
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 317,
+  "a word differs": 316,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 74
  },
  "routines": [

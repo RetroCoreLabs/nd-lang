@@ -225,7 +225,9 @@ def parse_listing(path, continued=False):
     return rows
 
 
-MARK_LINE = re.compile(r"^[0-7]+/\^([A-Z0-9]+)")
+# K05 and L07 right-align a 4-character name in 5 columns after the "^" ("175777/^ 8MT1"): in both
+# files every 4-character name has that one blank and no 5-character name has it; M06 writes none.
+MARK_LINE = re.compile(r"^[0-7]+/\^ ?([A-Z0-9]+)")
 
 
 def parse_marks(text):
@@ -920,6 +922,39 @@ def mac_defines(undefined, values, mac_text, marks):
     return out
 
 
+def prelude_with_defines(prelude, defs):
+    """The prelude lines with the values of mac_defines (DEFS, "-d NAME=octal" pairs) in them, as MAC text
+    "*NAME=octal", one per line from the first line on and round again; the line count is kept (the unit's line map
+    stays valid). npl copies a "*" line to the MAC text and declares no NPL name, so the unit is assembled with the same
+    values with no mac -d option (checked: same words in every unit and version), and a reader of the prelude file
+    (prelude-<v>.json) gets them too: without them a name such as PION, used only in a "*" MAC line (J06 BDOUT
+    "*PION; POF; EXIT"), was 000000 in every compile from that file. SYMBOL NAME=octal is not used: it declares an NPL
+    name and changes the code where the unit uses it (U27 T:=DRIVE, LDT (DRIVE with mac -d, SAT 177777 with SYMBOL).
+    A "*" takes the rest of its line, so a line gets one "*" part, at its end; more values share it, split by ";".
+    No line grows to 128 characters: npl, as the real NPL-1896D, reads the leftover of a line of 128 or more as more
+    text (npl.c; M06 J09 gave three ERROR IN ELEMENT at column 128 when the lines were let grow). A value is put on
+    the next line in turn that has room. Returns (lines, the "-d" pairs that fit on no line: they stay mac -d)."""
+    out = list(prelude)
+    if not out:
+        return out, list(defs)
+    started = set()
+    left = []
+    for k, d in enumerate(defs[1::2]):
+        for j in range(len(out)):
+            i = (k + j) % len(out)
+            if i in started:
+                new = out[i] + "; " + d
+            else:
+                new = "*" + d if out[i] == "" else out[i] + "; *" + d
+            if len(new) < 128:
+                started.add(i)
+                out[i] = new
+                break
+        else:
+            left += ["-d", d]
+    return out, left
+
+
 QUOTE_ONE_NAME = re.compile(r'^"([A-Z0-9]+)"$')
 
 
@@ -1021,7 +1056,7 @@ def unit_uses(npl, unit):
 
 
 def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default", corpus=None,
-                 define_undefined=False, corpus_q=None, corpus_e=None, macwords=None):
+                 define_undefined=False, corpus_q=None, corpus_e=None, macwords=None, defines_in_prelude=True):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
     library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
     file itself is never changed: the text compiled is written into WORK. Returns a dict."""
@@ -1042,43 +1077,62 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
                                                       corpus, qptr, corpus_e, macwords)
     else:
         text_lines = rewrite_prelude(ulines, mode, values, set(marks))
-    with open(src, "w", encoding="latin-1", newline="\n") as f:
-        f.write("\n".join(text_lines))
-    macf, diag, mapf = (os.path.join(d, name + x) for x in (".mac", ".diag", ".map"))
-    for p in (macf, diag, mapf):
-        if os.path.exists(p):
-            os.remove(p)
-    subprocess.run([npl, src, macf, diag, mapf], stdin=subprocess.DEVNULL,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # the messages again as JSON, for their line numbers (npl --messages=json; the MAC text is the same)
-    jdiag = os.path.join(d, name + ".diag.json")
-    subprocess.run([npl, "--messages=json", src, os.devnull, jdiag], stdin=subprocess.DEVNULL,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    err_lines = []
-    if os.path.exists(jdiag):
-        try:
-            err_lines = [m["line"] for m in json.load(open(jdiag, encoding="latin-1"))
-                         if m.get("severity") == "error"]
-        except ValueError:
-            err_lines = []
-    routines = routine_ranges(text_lines, len(prelude_names(ulines)))
-    clean = sum(1 for a, b in routines if not any(a <= e <= b for e in err_lines))
-    nerr = len(err_lines)
-    if not os.path.exists(macf):
-        return None
-    text = open(macf, encoding="latin-1").read()
-    if mode == "value":
-        text = rewrite_mac(text, prelude_names(ulines), values)
-    if mode == "uses":
-        text = rewrite_mac(text, sorted(mac_value), values)
-        with open(macf, "w", encoding="latin-1", newline="\n") as f:
-            f.write(text)
+    npre = len(prelude_names(ulines))
+    given, left = [], []
+    # Pass 1 compiles the prelude as made. With --define-undefined the values mac_defines finds then go into the
+    # prelude lines (prelude_with_defines) and pass 2 compiles that prelude, so the words come from the prelude
+    # alone - the same text prelude-<v>.json holds. A unit with no prelude line keeps the mac -d options.
+    for npass in (1, 2):
+        with open(src, "w", encoding="latin-1", newline="\n") as f:
+            f.write("\n".join(text_lines))
+        macf, diag, mapf = (os.path.join(d, name + x) for x in (".mac", ".diag", ".map"))
+        for p in (macf, diag, mapf):
+            if os.path.exists(p):
+                os.remove(p)
+        subprocess.run([npl, src, macf, diag, mapf], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # the messages again as JSON, for their line numbers (npl --messages=json; the MAC text is the same)
+        jdiag = os.path.join(d, name + ".diag.json")
+        subprocess.run([npl, "--messages=json", src, os.devnull, jdiag], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        err_lines = []
+        if os.path.exists(jdiag):
+            try:
+                err_lines = [m["line"] for m in json.load(open(jdiag, encoding="latin-1"))
+                             if m.get("severity") == "error"]
+            except ValueError:
+                err_lines = []
+        routines = routine_ranges(text_lines, npre)
+        clean = sum(1 for a, b in routines if not any(a <= e <= b for e in err_lines))
+        nerr = len(err_lines)
+        if not os.path.exists(macf):
+            return None
+        text = open(macf, encoding="latin-1").read()
+        if mode == "value":
+            text = rewrite_mac(text, prelude_names(ulines), values)
+        if mode == "uses":
+            text = rewrite_mac(text, sorted(mac_value), values)
+            with open(macf, "w", encoding="latin-1", newline="\n") as f:
+                f.write(text)
+        if npass == 2 or not (define_undefined and defines_in_prelude and mode == "uses" and npre):
+            break
+        u = subprocess.run([mac] + mark_args(marks) + ["-u", "-o", os.devnull, macf], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        given = mac_defines(re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M), values, text,
+                            set(marks))
+        if not given:
+            break
+        new_prelude, left = prelude_with_defines(text_lines[:npre], given)
+        text_lines = new_prelude + text_lines[npre:]
     mac1 = os.path.join(d, name + ".shift.mac")
     with open(mac1, "w", encoding="latin-1", newline="\n") as f:
         f.write("%o/\n" % SHIFT + text)
     lst, img0p, img1p = (os.path.join(d, name + x) for x in (".lst", ".0.img", ".1.img"))
     defs = []
-    if define_undefined:
+    if given:
+        # the values that fit on no prelude line (prelude_with_defines) stay mac -d options
+        defs = left
+    elif define_undefined:
         u = subprocess.run([mac] + mark_args(marks) + ["-u", "-o", os.devnull, macf], stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         undef = re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M)
@@ -1103,7 +1157,8 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     return {"name": name, "rows": rows, "labels": labels, "twice": twice,
             "img0": read_macimg(img0p), "img1": read_macimg(img1p),
             "lines": ulines, "prelude": text_lines[:len(prelude_names(ulines))], "decided": decided,
-            "routines": len(routines), "routines_clean": clean, "errors": nerr, "mac_defines": defs[1::2]}
+            "routines": len(routines), "routines_clean": clean, "errors": nerr, "mac_defines": (given or defs)[1::2],
+            "mac_defines_not_in_prelude": defs[1::2] if given else None}
 
 
 def routine_ranges(lines, first):
@@ -1238,6 +1293,7 @@ def main():
                 corpus_e.update(uu[6])
         corpus = corpus_kinds(every)
     defined_names = 0
+    defined_not_in_prelude = 0
     # mode uses: the permanent symbols of our mac; a stand-in that is one and is used only in MAC text gets no line
     macwords = mac_words(a.mac) if a.prelude == "uses" else None
     for spec in a.units:
@@ -1261,6 +1317,7 @@ def main():
                 print("compile failed: %s" % uf, file=sys.stderr)
                 continue
             defined_names += len(cu["mac_defines"])
+            defined_not_in_prelude += len(cu["mac_defines_not_in_prelude"] or ())
             errs = cu["errors"]
             compiled["error_records"] = compiled.get("error_records", 0) + errs
             compiled["units_with_no_errors"] = compiled.get("units_with_no_errors", 0) + (errs == 0)
@@ -1338,7 +1395,8 @@ def main():
            "prelude": {"mode": a.prelude, "open_as": a.open_as, "symbol_list": os.path.basename(a.symbols) if a.symbols else None,
                        "names_with_one_value": len(values),
                        "corpus_kinds": len(corpus) if corpus is not None else None,
-                       "mac_undefined_given_values": defined_names if a.define_undefined else None},
+                       "mac_undefined_given_values": defined_names if a.define_undefined else None,
+                       "mac_given_values_not_in_prelude": defined_not_in_prelude if a.define_undefined else None},
            "units_compiled": compiled,
            "prelude_kinds": kinds, "prelude_conflicts": conflicts,
            "counts": counts,
