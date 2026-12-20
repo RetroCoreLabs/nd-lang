@@ -227,7 +227,9 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    walk jumps over read from the carve (code when reached, else data): 41 of the 59 proved; whole L07 file 941 of 996
    not linked and 21 of 21 linked proved. Sixth round: gap words of other routines left out (a routine in pieces,
    `*+N/` between), far data operands outside the span: 943 of 996 and 21 of 21 proved, 43 of the 59. Seventh round:
-   a word read outside the span keeps `*+d` with its value or one name as a comment (`% (SPOP`). Left: 16
+   a word read outside the span keeps `*+d` with its value or one name as a comment (`% (SPOP`). Eighth round: the
+   32 proof and 3 npl-rev refusals fixed by cause (DO end label, number folds, copy+1, OR body label, jump back behind
+   a skip): 978 of 996 and 21 of 21 proved. Left: 16
    routines the browser lists no word of, locals and labels (no name anywhere), constants by name (nothing in the words
    settles one), DISP fields (no layout data exists to choose from), a `JMP` whose label is not written and bit-field
    forms (32 refused), expressions, `MIN I (G`. Done when: the units of step 2, assembled by `src/mac` to

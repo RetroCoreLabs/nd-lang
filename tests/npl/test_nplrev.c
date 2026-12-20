@@ -371,8 +371,11 @@ static void test_words(void)
         /* an outside line NAME=octal: the same as a * line before the SUBR */
         {"\nXY=123\n              EN=*\nJPL I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "*XY=123\nSUBR EN\nEN:\nCALL XY\n"},
         /* statements on the same register one after the other are one chain, as the sources write them
-         * (MP-P2-PERF-SAMP.NPL "A:=L=:\"LREG\"", RP-P2-MSYSU.NPL "A:=L=:\"HOME\""): A:=L then A+1 is A:=L+1 */
-        {"\n              EN=*\nCOPY SL DA\nAAA 1\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L+1\nEXIT\n"},
+         * (MP-P2-PERF-SAMP.NPL "A:=L=:\"LREG\"", RP-P2-MSYSU.NPL "A:=L=:\"HOME\""): A:=L then A+2 is A:=L+2 */
+        {"\n              EN=*\nCOPY SL DA\nAAA 2\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L+2\nEXIT\n"},
+        /* but not +1: our npl compiles y:=x+1 to one word, COPY Sx Dy AD1 (measured for A:=L+1, X:=T+1, B:=X+1,
+         * T:=A+1), so COPY then AAx 1 (GETFU commoncode 020672) stays two statements */
+        {"\n              EN=*\nCOPY ST DX\nAAX 1\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nX:=T\nX+1\nEXIT\n"},
         /* a register copy as x=:y, the form the sources write more often (NDInsight SINTRAN NPL sources: 1479 x=:y,
          * 1309 y:=x), so that it chains: RP-P2-MSYSU.NPL "B=:X=:D" is COPY SB DX, COPY SB DD */
         {"\n              EN=*\nCOPY SB DX\nCOPY SB DD\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nB=:X=:D\nEXIT\n"},
@@ -394,6 +397,25 @@ static void test_words(void)
         {"\n              EN=*\nLDT I ,0007\n              ,0004=*\nAAA 1\nJMP ,0004\n              ,0007=*\n0\n)FILL\n"
          "%\n)LINE\n%\n\f",
          0, "L7:\n"},
+        /* the label after the jump back is named inside the loop by a JMP that is no WHILE (a BSKP then JMP, RDISK
+         * 006-S3FS 102054): OD writes no label, so no DO; the label is written */
+        {"\n              EN=*\n              ,0004=*\nBSKP ZRO 120 DA\nJMP ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\n"
+         "EXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "L7:\n"},
+        /* SAA k then SKP SA DT is no test with a number (our npl: a number on the right is SAT k, SKP ST Dr; on the
+         * left it goes into the right side's register): A:=100 stays a statement (SPCLO 006-S3FS 067633) */
+        {"\n              EN=*\nSAA 100\nSKP SA DT GRE\nJMP ,0001\nAAA 1\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "A:=100\n"},
+        /* an OR chain's body label (each test but the last jumps there on TRUE) is written by the compiler with the IF:
+         * named also by a test before the chain (RMAGT 006-S3FS 123226: IF A=42 GO L3 ... A=36 OR A=63) it is no OR
+         * chain, and the label is written */
+        {"\n              EN=*\nSAT 42\nSKP ST DA UEQ\nJMP ,0003\nAAA 2\nSAT 36\nSKP ST DA UEQ\nJMP ,0003\nSAT 63\n"
+         "SKP ST DA EQL\nJMP ,0004\n              ,0003=*\nAAA 1\n              ,0004=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "L3:\n"},
+        /* a jump back behind a skip is a test, not the OD (3OUTS 025-S3IRPIT 112671: SKP SA DT MGRE, JMP ,0001): no DO */
+        {"\n              EN=*\n              ,0001=*\nAAA 1\nSKP SA DT MGRE\nJMP ,0001\n              ,0002=*\nEXIT\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "L1:\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

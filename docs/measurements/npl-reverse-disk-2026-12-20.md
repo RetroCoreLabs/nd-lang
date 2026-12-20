@@ -330,6 +330,49 @@ and gets no comment; a value with more than one name stays a number. In the whol
 name; 517 routines' NPL changed, none changed status. Totals and closeness are as in round 6: 943 of 996 and 21 of 21
 proved, `*` lines 52.7 % and 50.2 %, closeness 51 of 390.
 
+## Eighth round (same day): the refused routines, by cause
+
+All 32 proof refusals and the 3 npl-rev refusals now prove. Five causes, each from our npl's own output (the npl that
+is checked against the real compiler), each with a unit test that failed first; all five are npl-rev rules for words
+mode only (the probe counts of the other mode are the same with and without them):
+
+- **A DO's end label named by a JMP that is no WHILE** (a `JMP` written as 124000, read by hand on RDISK 006-S3FS
+  102054: `BSKP ZRO 120 DA`, `JMP ,0007` inside the loop). OD writes no label, so only a WHILE test may name it: the
+  one line that names it must be read by the IF/WHILE condition reader with that label.
+- **A number folded into a test it is not part of** (the "bit-field" words: 171100 for 170500 is `SAT 100` for
+  `SAA 100`, not a bit field; SPCLO 006-S3FS 067633). Measured with npl: a number on the right of a test is always
+  `SAT k`, `SKP ST Dr` (also for r = T); a number on the left goes into the right side's register (`IF 100=A` is
+  `SAA 100`, `SKP SA DA`). So `SAA 100`, `SKP SA DT GRE` is `A:=100` and a test of A and T, not `IF T>=100`; the fold
+  is taken only in the form npl writes.
+- **A copy and +1 chained** (GETFU commoncode 020672: `COPY ST DX`, `AAX 1` became `X:=T+1`). Measured: npl compiles
+  y:=x+1 to one word, `COPY Sx Dy AD1` (A:=L+1, X:=T+1, B:=X+1, T:=A+1 ...), +2 and -1 to two. A copy followed by +1
+  stays two statements. The round 2 unit case `A:=L+1` was wrong and is now `A:=L+2`.
+- **An OR chain whose body label is named outside the chain** (RMAGT 006-S3FS 123226: `IF A=42 GO L3` before
+  `IF A=36 OR A=63 THEN`): the IF writes that label itself, so only the chain's own tests may name it.
+- **A jump back behind a skip taken as OD** (3OUTS 025-S3IRPIT 112671: `SKP SA DT MGRE`, `JMP ,0001`): a test, not
+  the OD. Which rule fixed each of the 35 was not recorded routine by routine; each rule was read by hand on the routine named with it.
+
+| | routines | proved word-equal | all NPL | `*` lines | refused |
+|---|---|---|---|---|---|
+| not linked to source | 996 | 978 (was 943) | 7 | 52.4 % | 18 |
+| linked to source | 21 | 21 | 1 | 50.2 % | 0 |
+
+No routine newly refused; 6 that proved before have other NPL now (the same rules) and still prove. Address words 416
+in 259 routines (not linked), 14 in 3 (linked). Closeness 51 of 390. No refused routine carries NPL text.
+
+**The 18 left, and why.**
+
+- 16 with no browser lines: the browser's note on each is "path stopped: the word is 000000 in this image, not
+  taken as code" at the entry. Measured: the image it read (the resident common code for 14 of them, 025-S3IRPIT and
+  026-S3IMPIT for the others) holds 000000 at the entry and the next three words. Other carved segments hold non-zero
+  words at the same addresses (006-S3FS, 012-S3SFS, 013-S3SCP, 022-S3RFAC ...). Which of them the routine's page
+  table maps there is not in the browser file or the carve's meta files, so nothing on our side picks one: the right
+  segment per page table has to come from the carving (the page-table contents), then the browser can decode them.
+- 2 not decoded, no segment (9ERR 012210, ER126 000215): the browser says "page table not known; not decoded"; their
+  callers are at 072163 and 072742. The resident image has code-like words there (150401 ...), but that these
+  addresses are the resident common code under the callers' page table is not proved from our data; it would have to
+  be confirmed by the carving before they are decoded from the resident image.
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other

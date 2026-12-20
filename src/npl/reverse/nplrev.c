@@ -69,6 +69,7 @@ typedef struct
     size_t outer_limit; /* ctx.words: the limit of the part around it (an ELSE part may run to there) */
     char chain;         /* ctx.words: the register of the statement just written (chain_reg), 0 none */
     size_t chain_end;   /* ctx.words: out_len after it; any output since then ends the chain */
+    int last_copy;      /* ctx.words: the statement just written is a bare copy (y:=x or x=:y) */
     char alt_reg;       /* ctx.words: the statement just written is a copy x=:y on its own line: y, else 0 */
     size_t alt_pos;     /* its start in out */
     char alt_text[16];  /* the same copy written y:=x */
@@ -123,6 +124,21 @@ static void stmt(R *r, const char *s)
      * one chain (A:=L then A=:V is A:=L=:V, the form of the sources: MP-P2-PERF-SAMP.NPL A:=L=:"LREG"); the compiler
      * writes one instruction per operation either way */
     char c = chain_reg(s);
+    /* ... but not y:=x then +1: our npl compiles y:=x+1 to one word, COPY Sx Dy AD1 (measured for A:=L+1, X:=T+1,
+     * B:=X+1, T:=A+1), the two statements to two (GETFU commoncode 020672 COPY ST DX, AAX 1) */
+    int copy_then_1 = r->last_copy && s[0] && !strcmp(s + 1, "+1");
+    int is_copy = strlen(s) == 4 && c && s[3] && strchr("ATXDBL", s[3]) &&
+                  (!strncmp(s + 1, "=:", 2) || !strncmp(s + 1, ":=", 2));
+    r->last_copy = r->ctx.words && is_copy;
+    if (copy_then_1)
+    {
+        r->alt_reg = 0;
+        put(r, s);
+        put(r, "\n");
+        r->chain = c;
+        r->chain_end = r->out_len;
+        return;
+    }
     /* a copy written x=:y just before, on a line of its own, and this statement works on y: the copy as y:=x, so the
      * two chain (the sources write A:=L=:"LREG", MP-P2-PERF-SAMP.NPL) */
     if (r->ctx.words && c && r->alt_reg && c == r->alt_reg && r->out_len == r->chain_end && !r->oom)
@@ -869,6 +885,13 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
             /* the S register in the text is the number */
             char *p = strchr(cond, l->tok[0][2]);
             char tmp[64];
+            /* ctx.words: only the form our npl writes for "IF r rel k", a number on the right (measured: SAT k then
+             * SKP ST Dr for every r, also r = T; a number on the left goes into the right side's register, so SAA k,
+             * SKP SA DT is "A:=k" and a test of A and T, SPCLO 006-S3FS 067633) */
+            if (r->ctx.words && (l->tok[0][2] != 'T' || !p || p == cond || cond[0] == 'T'))
+            {
+                return 0;
+            }
             if (p && (p == cond || p[1] == 0))
             {
                 if (p == cond)
@@ -998,6 +1021,16 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
         {
             return test_one(r, i, 0, cond, ccap, lab, lcap);
         }
+        /* ctx.words: the IF writes the body label itself, so only the chain's own tests may name it (RMAGT 006-S3FS
+         * 123226: an IF A=42 GO L3 before the chain names it too) */
+        if (r->ctx.words)
+        {
+            int k = lab_index(r, tl);
+            if (k < 0 || r->lab_refs[k] != ors)
+            {
+                return test_one(r, i, 0, cond, ccap, lab, lcap);
+            }
+        }
         p++;
     }
     return (int)(p - i);
@@ -1005,6 +1038,38 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
 
 /* Read the lines from *i up to the compiler label line `stop` (or )FILL when stop is NULL). */
 static void block_in(R *r, size_t *i, const char *stop);
+
+/* ctx.words: whether every line from..to that names the anonymous label lab is the jump of a test that if_head reads
+ * with that label (a WHILE when lab ends a loop), read from that line or at most three lines before it (a SKP test);
+ * a JMP behind a BSKP is no such test (RDISK 006-S3FS 102054), and OD writes no label for it */
+static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to)
+{
+    for (size_t q = from; q <= to && q < r->n; q++)
+    {
+        const Line *l = &r->lines[q];
+        int names = 0, ok = 0;
+        for (int t = 0; t < l->ntok && t < MAXTOK; t++)
+        {
+            const char *s = l->tok[t][0] == '(' ? l->tok[t] + 1 : l->tok[t];
+            names |= !strcmp(s, lab);
+        }
+        if (!names)
+        {
+            continue;
+        }
+        for (size_t b = 0; b <= 3 && b <= q && !ok; b++)
+        {
+            char cond[96], lb[TOKCAP];
+            int nh = if_head(r, q - b, cond, sizeof cond, lb, sizeof lb);
+            ok = nh > 0 && q - b + (size_t)nh > q && !strcmp(lb, lab);
+        }
+        if (!ok)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
 /* ctx.words: the part read ends at the line of its end label (or of )FILL); the part around it is kept for ELSE */
 static void block(R *r, size_t *i, const char *stop)
 {
@@ -1062,6 +1127,13 @@ static void block_in(R *r, size_t *i, const char *stop)
                     if (m->ntok == 2 && !m->indented && !strcmp(m->tok[0], "JMP") && !strcmp(m->tok[1], gl) &&
                         nl && (r->ctx.words || !strcmp(nl, el)))
                     {
+                        if (r->ctx.words && j > 0 && r->lines[j - 1].ntok > 0 &&
+                            (!strcmp(r->lines[j - 1].tok[0], "SKP") || !strcmp(r->lines[j - 1].tok[0], "BSKP")))
+                        {
+                            /* a jump back behind a skip is a test, not the OD (3OUTS 025-S3IRPIT 112671) */
+                            j = r->n;
+                            break;
+                        }
                         if (r->ctx.words)
                         {
                             /* the end label is written at OD with no jump of its own: at most one token may name
@@ -1070,7 +1142,8 @@ static void block_in(R *r, size_t *i, const char *stop)
                             /* ... and that one token lies inside the loop (5XACT 026-S3IMPIT 132400 reads the label
                              * after its jump back with LDT I before the loop) */
                             if (k < 0 || r->lab_refs[k] != 1 || j + 1 > r->limit || ke < 0 ||
-                                r->lab_refs[ke] > 1 || words_refs_in(r, nl, *i + 1, j) != r->lab_refs[ke])
+                                r->lab_refs[ke] > 1 || words_refs_in(r, nl, *i + 1, j) != r->lab_refs[ke] ||
+                                !words_refs_are_tests(r, nl, *i + 1, j))
                             {
                                 j = r->n;
                             }
