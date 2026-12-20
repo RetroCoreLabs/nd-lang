@@ -1,0 +1,28 @@
+# CFU1: CREATE-FILE with a (user) prefix through 70B from an ND-100 program (probes CFA ,0 and CFB ,5,
+# lane2-nd100.sh builds) and at the @ prompt. Core lane request, lane B 2026-12-20,
+# docs/measurements/create-file-user-prefix-70b-lane2-2026-12-20.md. Work user LANE2 first (case 3).
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+# case 3: LANE2, file not there
+BACK|@|[:?] *$	60	(SYSTEM)PCFA
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+@|[:?] *$	20	LOGOUT
+SLEEP	5	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	20	WHO-IS-ON
+# case 1: SYSTEM, PCFA
+BACK|@|[:?] *$	60	PCFA
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+# case 2: SYSTEM, PCFA
+BACK|@|[:?] *$	60	PCFA
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+@|[:?] *$	20	DELETE-FILE (SYSTEM)UE-CH-LAMU-C00:PROG
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+# case 4: SYSTEM, PCFB (,5)
+BACK|@|[:?] *$	60	PCFB
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+@|[:?] *$	20	DELETE-FILE (SYSTEM)UE-CH-LAMU-C00:PROG
+# case 5: SYSTEM, typed at @
+@|[:?] *$	20	CREATE-FILE (SYSTEM)UE-CH-LAMU-C00:PROG,0
+@|[:?] *$	20	FILE-STATISTICS (SYSTEM)UE-CH-LAMU-C00:PROG,TERMINAL
+@|[:?] *$	20	DELETE-FILE (SYSTEM)UE-CH-LAMU-C00:PROG
