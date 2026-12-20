@@ -125,7 +125,80 @@ def strip_listing_quotes(unit_lines, linemap, qlines):
     out = list(unit_lines)
     for i, ln in enumerate(unit_lines):
         if linemap.get(i + 1) in qlines and ln.startswith('"'):
-            out[i] = ln.lstrip('"')
+            # NPL-CLEAN left the address column on the two lines with two or three quotes ('""065352', J09 line 69;
+            # '"""131435', J24 line 2803): it goes with the quotes
+            out[i] = UNIT_QUOTE_ADDR.sub("", ln).lstrip('"')
+    return out
+
+
+UNIT_QUOTE_ADDR = re.compile(r'^"+[0-7]{6}(  ?|$)')
+
+# The listings never print the "@" line that ends an @MAC block. Measured over the 25 version J listings and the 45
+# s3vs-4 listings: the @MAC line is NPL text (address, three blanks); a block with lines in it ends with a ")9SLPL"
+# line, at column 0 or after the address and two blanks (the form of a MAC-text line), and the line after it is NPL
+# text again. In a block whose first printed line is NPL text already, nothing was printed: the code after it has
+# addresses that grow (09-CDR2 line 64, RP-P2-MSYSU lines 712 and 754), so it was compiled as NPL.
+MAC_START = re.compile(r'^"*[0-7]{6}   \s*@MAC\s*$')
+NPL_FORM = re.compile(r'^"*[0-7]{6}   ')
+BARE_ADDR = re.compile(r'^"*[0-7]{6}$')
+SLPL_END = re.compile(r'^("*[0-7]{6}  )?\)9SLPL\s*$')
+
+
+def mac_block_ends(listing_lines):
+    """One dict per @MAC line of a listing: start (1-based listing line of @MAC), end (the listing line the "@"
+    goes after: the @MAC line itself for an empty block, the ")9SLPL" line otherwise; None when no end is printed
+    before the next @MAC or the end of the file), empty, and next_npl (the next line with text is NPL text)."""
+    L = [ln.rstrip("\r") for ln in listing_lines]
+    out = []
+    for s, ln in enumerate(L):
+        if not MAC_START.match(ln):
+            continue
+        end, empty = None, False
+        k = s + 1
+        while k < len(L) and (L[k].strip() == "" or BARE_ADDR.match(L[k])):
+            k += 1
+        if k < len(L) and NPL_FORM.match(L[k]) and not MAC_START.match(L[k]):
+            end, empty = s, True
+        else:
+            for m in range(s + 1, len(L)):
+                if MAC_START.match(L[m]):
+                    break
+                if SLPL_END.match(L[m]):
+                    end = m
+                    break
+        nxt = None
+        if end is not None:
+            n = end + 1
+            while n < len(L) and (L[n].strip() == "" or BARE_ADDR.match(L[n])):
+                n += 1
+            nxt = n < len(L) and bool(NPL_FORM.match(L[n]))
+        out.append({"start": s + 1, "end": None if end is None else end + 1, "empty": empty, "next_npl": nxt})
+    return out
+
+
+def add_mac_ends(unit_lines, linemap, ends):
+    """The unit lines with an "@" line put after the unit line that maps (linemap: unit line -> listing line) to
+    each block end of mac_block_ends. Returns (new lines, the unit lines (1-based) an "@" was put after)."""
+    want = {b["end"] for b in ends if b.get("end") is not None}
+    out, added = [], []
+    for i, ln in enumerate(unit_lines):
+        out.append(ln)
+        if linemap.get(i + 1) in want:
+            out.append("@")
+            added.append(i + 1)
+    return out, added
+
+
+def work_to_unit_lines(nwork, added):
+    """{compiled line: unit line} for a text of NWORK lines made by add_mac_ends; an added "@" line maps to none."""
+    out, u, after = {}, 0, set(added)
+    w = 1
+    while w <= nwork:
+        u += 1
+        out[w] = u
+        if u in after:
+            w += 1
+        w += 1
     return out
 
 
@@ -1356,7 +1429,7 @@ def main():
     # The text each unit is compiled from: the unit file, or a copy in WORK/<V>/_src with the listing quotes taken
     # off (strip_listing_quotes). The unit file is never changed; the line map is made from the unit file as it is.
     listing_dirs = dict(x.split(":", 1) for x in a.listings)
-    unit_src, unit_quotes = {}, {}
+    unit_src, unit_quotes, unit_mac_ends = {}, {}, {}
     for spec in a.units:
         ver, udir, sdir = spec.split(":", 2)
         srcs = sorted(f for f in os.listdir(sdir) if f.upper().endswith(".NPL"))
@@ -1378,13 +1451,23 @@ def main():
                 continue
             new = strip_listing_quotes(ulines, lm, listing_quote_lines(lst_lines))
             changed = [i + 1 for i in range(len(ulines)) if new[i] != ulines[i]]
-            if changed:
+            # the "@" the listing never prints after an @MAC block (mac_block_ends); a block whose end is not found
+            # stays open, named on stderr
+            ends = mac_block_ends(lst_lines)
+            for b in ends:
+                if b["end"] is None:
+                    print("@MAC end not found: %s listing line %d" % (uf, b["start"]), file=sys.stderr)
+            new, added = add_mac_ends(new, lm, ends)
+            if changed or added:
                 sd = os.path.join(a.work, ver, "_src")
                 os.makedirs(sd, exist_ok=True)
                 with open(os.path.join(sd, uf), "w", encoding="latin-1", newline="") as f:
                     f.write("\n".join(new))
                 unit_src[ver + uf] = os.path.join(sd, uf)
+            if changed:
                 unit_quotes[ver + uf] = changed
+            if added:
+                unit_mac_ends[ver + uf] = added
     if a.corpus and a.prelude == "uses":
         corpus_q = set()
         corpus_e = set()
@@ -1434,6 +1517,10 @@ def main():
             if unit_quotes.get(ver + uf):
                 # the unit lines (1-based) whose leading quote is a listing mark and was taken off for the compile
                 prel_out[cu["name"]]["listing_quotes_removed"] = unit_quotes[ver + uf]
+            if unit_mac_ends.get(ver + uf):
+                # the unit lines (1-based) an "@" line was put after in the compiled copy: the end of an @MAC block,
+                # which the listing never prints (mac_block_ends); compiled line numbers after it are one higher
+                prel_out[cu["name"]]["mac_ends_added"] = unit_mac_ends[ver + uf]
             if cu["overwritten"]:
                 # words of this unit our assembly writes over after "NAME/" with a stand-in that has no value: the
                 # routines holding them are refused (try_candidate); a tool compiling from this prelude cannot trust them
@@ -1458,6 +1545,11 @@ def main():
                 olines = open(os.path.join(udir, uf), encoding="latin-1").read().split("\n")
                 ul = olines[:-1] if olines and olines[-1] == "" else olines
                 cu["linemap"] = align_unit(ul, raw)
+                if cu["linemap"] is not None and unit_mac_ends.get(ver + uf):
+                    # the compiled copy has an "@" line more after each block end: its line numbers go through
+                    # work_to_unit_lines first
+                    w2u = work_to_unit_lines(len(ul) + len(unit_mac_ends[ver + uf]), unit_mac_ends[ver + uf])
+                    cu["linemap"] = {w: cu["linemap"][u] for w, u in w2u.items() if u in cu["linemap"]}
                 cu["src_name"] = srcs[idx]
                 cu["src_lines"] = raw
             print("%s -> %s: line map %s" % (uf, srcs[idx] if 0 <= idx < len(srcs) else "?",
@@ -1520,6 +1612,7 @@ def main():
                        "mac_given_values_not_in_prelude": defined_not_in_prelude if a.define_undefined else None},
            "units_compiled": compiled,
            "listing_quotes_removed": {k[len(k) - len("Jnn.npl"):-4]: len(v) for k, v in sorted(unit_quotes.items())},
+           "mac_ends_added": {k[len(k) - len("Jnn.npl"):-4]: v for k, v in sorted(unit_mac_ends.items())},
            "units_with_words_overwritten": overwrite_units,
            "prelude_kinds": kinds, "prelude_conflicts": conflicts,
            "counts": counts,

@@ -11,25 +11,25 @@
   "open_as": "default",
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7004,
-  "corpus_kinds": 1806,
-  "mac_undefined_given_values": 1057,
-  "mac_given_values_not_in_prelude": 0
+  "corpus_kinds": 1811,
+  "mac_undefined_given_values": 1083,
+  "mac_given_values_not_in_prelude": 26
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 3890,
-  "error_records": 3704,
+  "diagnostic_lines": 3965,
+  "error_records": 3779,
   "units_with_no_errors": 32,
   "routines": 1024,
-  "routines_clean": 972
+  "routines_clean": 967
  },
  "listing_quotes_removed": {
   "J05": 3,
   "J06": 1,
   "J07": 32,
   "J08": 11,
-  "J09": 25,
+  "J09": 26,
   "J11": 18,
   "J12": 23,
   "J13": 41,
@@ -43,8 +43,19 @@
   "J21": 11,
   "J22": 9,
   "J23": 14,
-  "J24": 29,
+  "J24": 30,
   "J25": 37
+ },
+ "mac_ends_added": {
+  "J09": [
+   68
+  ],
+  "J13": [
+   1176
+  ],
+  "J24": [
+   2823
+  ]
  },
  "units_with_words_overwritten": {
   "J02": [
@@ -82,21 +93,23 @@
  "prelude_kinds": {
   "read": 3890,
   "mark": 615,
-  "unused": 1611,
+  "unused": 1610,
   "quoted pointer": 2099,
   "mac word": 174,
-  "none": 770,
+  "none": 768,
   "disp": 1185,
   "array": 212,
-  "store": 1217,
+  "store": 1218,
   "symbol": 691,
-  "entry": 149,
-  "missing symbol": 219,
-  "missing read": 80,
+  "entry": 151,
+  "missing symbol": 227,
+  "missing read": 145,
   "declared": 80,
-  "missing disp": 85,
+  "missing disp": 115,
   "missing conflict": 7,
-  "conflict": 10
+  "conflict": 10,
+  "missing store": 26,
+  "missing array": 8
  },
  "prelude_conflicts": [
   {
@@ -153,12 +166,12 @@
  "counts": {
   "routines": 1824,
   "source": 78,
-  "none_no_label": 1408,
-  "none_words_differ": 262,
+  "none_no_label": 1404,
+  "none_words_differ": 266,
   "none_other": 76
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 246,
+  "a word differs": 251,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 61
  },
  "routines": [

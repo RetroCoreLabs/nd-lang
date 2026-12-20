@@ -11,25 +11,25 @@
   "open_as": "default",
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 5420,
-  "corpus_kinds": 1806,
-  "mac_undefined_given_values": 936,
-  "mac_given_values_not_in_prelude": 0
+  "corpus_kinds": 1811,
+  "mac_undefined_given_values": 965,
+  "mac_given_values_not_in_prelude": 28
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 5121,
-  "error_records": 4935,
+  "diagnostic_lines": 5196,
+  "error_records": 5010,
   "units_with_no_errors": 19,
   "routines": 1024,
-  "routines_clean": 832
+  "routines_clean": 827
  },
  "listing_quotes_removed": {
   "J05": 3,
   "J06": 1,
   "J07": 32,
   "J08": 11,
-  "J09": 25,
+  "J09": 26,
   "J11": 18,
   "J12": 23,
   "J13": 41,
@@ -43,8 +43,19 @@
   "J21": 11,
   "J22": 9,
   "J23": 14,
-  "J24": 29,
+  "J24": 30,
   "J25": 37
+ },
+ "mac_ends_added": {
+  "J09": [
+   68
+  ],
+  "J13": [
+   1176
+  ],
+  "J24": [
+   2823
+  ]
  },
  "units_with_words_overwritten": {
   "J02": [
@@ -82,21 +93,23 @@
  "prelude_kinds": {
   "read": 3915,
   "mark": 584,
-  "unused": 1618,
+  "unused": 1617,
   "quoted pointer": 1749,
   "mac word": 174,
-  "none": 778,
+  "none": 776,
   "disp": 1185,
   "array": 212,
-  "store": 1217,
+  "store": 1218,
   "symbol": 691,
-  "entry": 147,
-  "missing symbol": 219,
-  "missing read": 80,
+  "entry": 149,
+  "missing symbol": 227,
+  "missing read": 145,
   "declared": 80,
-  "missing disp": 85,
+  "missing disp": 115,
   "missing conflict": 7,
-  "conflict": 10
+  "conflict": 10,
+  "missing store": 26,
+  "missing array": 8
  },
  "prelude_conflicts": [
   {
@@ -153,12 +166,12 @@
  "counts": {
   "routines": 1915,
   "source": 46,
-  "none_no_label": 1478,
-  "none_words_differ": 318,
+  "none_no_label": 1476,
+  "none_words_differ": 320,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 341,
+  "a word differs": 345,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 90
  },
  "routines": [
@@ -416,7 +429,7 @@
     "M8OUT"
    ],
    "kind": "none",
-   "why": "no label with any of the routine's names in the source"
+   "why": "label M8OUT in J09 (24 words): word 4 at 027567: ours 055000, image 055125"
   },
   {
    "start": "046362",
@@ -448,7 +461,7 @@
     "B8OUT"
    ],
    "kind": "none",
-   "why": "no label with any of the routine's names in the source"
+   "why": "label B8OUT in J09 (22 words): word 2 at 027567: ours 055000, image 055125"
   },
   {
    "start": "046366",
@@ -10256,7 +10269,7 @@
     "FORGE"
    ],
    "kind": "none",
-   "why": "label PAR2 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U02 (28 words): word 0 at 000102: ours 000000, image 171004; label XREG in U08 (25 words): word 0 at 000102: ours 000000, image 171004; label XREG in U14 (135 words): word 0 at 000102: ours 000000, image 171004; label XREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U41 (39 words): word 0 at 000102: ours 000000, image 171004; label XREG in U44 (366 words): word 0 at 000102: ours 000000, image 171004; label XREG in U45 (37 words): word 0 at 000102: ours 000000, image 171004; label XREG in J12 (24 words): word 0 at 000102: ours 000000, image 171004; label XREG in J14 (13 words): word 0 at 000102: ours 000000, image 171004; label GET4 in J12 (42 words): word 0 at 000102: ours 170403, image 171004; label FORGE in U02 (76 words): word 0 at 000102: ours 011022, image 171004"
+   "why": "label PAR2 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U02 (28 words): word 0 at 000102: ours 000000, image 171004; label XREG in U08 (25 words): word 0 at 000102: ours 000000, image 171004; label XREG in U14 (135 words): word 0 at 000102: ours 000000, image 171004; label XREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U41 (39 words): word 0 at 000102: ours 000000, image 171004; label XREG in U44 (366 words): word 0 at 000102: ours 000000, image 171004; label XREG in U45 (37 words): word 0 at 000102: ours 000000, image 171004; label XREG in J09 (94 words): word 0 at 000102: ours 000000, image 171004; label XREG in J12 (24 words): word 0 at 000102: ours 000000, image 171004; label XREG in J14 (13 words): word 0 at 000102: ours 000000, image 171004; label GET4 in J12 (42 words): word 0 at 000102: ours 170403, image 171004; label FORGE in U02 (76 words): word 0 at 000102: ours 011022, image 171004"
   },
   {
    "start": "034516",
@@ -10653,7 +10666,7 @@
     "HDOFE"
    ],
    "kind": "none",
-   "why": "label HDOFE in U14 (64 words): word 0 at 032774: ours 004736, image 146145"
+   "why": "label HDOFE in U14 (63 words): word 0 at 032774: ours 004736, image 146145"
   },
   {
    "start": "026141",
@@ -20719,7 +20732,7 @@
     "DRFEI"
    ],
    "kind": "none",
-   "why": "label DRFEI in U08 (215 words): word 0 at 044446: ours 174247, image 146141"
+   "why": "label DRFEI in U08 (214 words): word 0 at 044446: ours 174247, image 146141"
   },
   {
    "start": "107625",
@@ -22476,7 +22489,7 @@
     "ERR"
    ],
    "kind": "none",
-   "why": "label ERR in U04 (15 words): word 0 at 044045: ours 031014, image 044010; label ERR in U14 (9 words): word 0 at 044045: ours 135042, image 044010; label ERR in U26 (34 words): word 0 at 044045: ours 054272, image 044010; label ERR in U29: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label ERR in J06 (6 words): word 0 at 044045: ours 055302, image 044010"
+   "why": "label ERR in U04 (15 words): word 0 at 044045: ours 031014, image 044010; label ERR in U14 (9 words): word 0 at 044045: ours 135042, image 044010; label ERR in U26 (34 words): word 0 at 044045: ours 054272, image 044010; label ERR in U29: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label ERR in J06 (6 words): word 0 at 044045: ours 055302, image 044010; label ERR in J09 (306 words): word 0 at 044045: ours 004413, image 044010"
   },
   {
    "start": "043707",
@@ -22639,7 +22652,7 @@
     "PL040"
    ],
    "kind": "none",
-   "why": "label BUSYE in U08 (264 words): word 0 at 044375: ours 031114, image 044042; label PL040 in U30 (836 words): word 0 at 044375: ours 001075, image 044042"
+   "why": "label BUSYE in U08 (263 words): word 0 at 044375: ours 031114, image 044042; label PL040 in U30 (836 words): word 0 at 044375: ours 001075, image 044042"
   },
   {
    "start": "176055",

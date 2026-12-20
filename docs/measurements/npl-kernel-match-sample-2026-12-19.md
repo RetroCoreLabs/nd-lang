@@ -836,9 +836,101 @@ not a gain), J25 44 -> 0, J23 20 -> 2, J22 205 -> 187, J21 58 -> 48, J08 15 -> 0
 J14 7 -> 0, J12 7 -> 3, J16 6 -> 0, J24 48 -> 42, J18 5 -> 0, J05 32 -> 29, J06, J07, J15, J19 one or two each.
 Fewer names our mac leaves undefined (936 against 1004 in K05) because the units now define them themselves.
 
+## Twelfth run: the end of an @MAC block, which the listings never print (2026-12-20)
+
+**The fault (eleventh run).** No listing, version J or s3vs-4, prints the `@` line that ends an `@MAC` block, so in a
+unit made from a listing every such block runs to the end of the file. In the J units: J09 (listing 09-CDR2 line 64),
+J13 (13-MRES-SINI line 997), J24 (24-SYMBOLIC-DEBUGGER line 2429).
+
+**How the listing shows a block (read line by line in all 18 `@MAC` blocks of the 70 listings).** An NPL line is
+address + three blanks + text; the `@MAC` line is one of those. A line of the block is address + two blanks + text
+(`112736  PTABL=*`), or has no address at all (the blank line after `@MAC`, `)9SCLC`, macro body lines). Examples:
+
+    13-MRES-SINI.NPL                            24-SYMBOLIC-DEBUGGER.NPL
+     997 112736   @MAC                          2429 131435   @MAC
+     998                                        2430
+     999 )9SCLC                                 2431 )9SCLC
+    1000 112736  % LINE PRINTER COVERTING ...   2432 131435  )MCDEF MPRVT $FLG
+     ...                                         ...
+    1039 113007  )9RCLC                         2438 131435  )9RCLC
+    1040 )9SLPL                                 2439 )9SLPL
+    1041 113007   *"                            2440 131435   *"
+
+**The rule, measured.** A block with lines in it ends with a `)9SLPL` line, at column 0 or after the address and
+two blanks (PH-P2-CONFG-TAB line 117: `036274  )9SLPL`), and the next line is NPL text again. `)9SLPL` is the MAC
+command that turns the listing of the source with addresses back on (`docs/npl/language.md`); it is MAC text, so it
+belongs inside the block, and the `@` comes after it. A `*)9SLPL` NPL line (three blanks, J24 line 6) is not an end.
+A block whose first printed line (after blank lines and lines with only an address) is already NPL text is empty: the
+`@` comes straight after `@MAC`. Proof that the text after it was compiled as NPL: its addresses grow (09-CDR2: CBGET
+at 065352, the next lines 065355, 065356 ...; RP-P2-MSYSU lines 712 and 754: LHTAG 134317, 134323 ...).
+`mac_block_ends` over all listings: 18 blocks, 18 ends found, after every end the next line with text is NPL text:
+
+| listing | @MAC line | end (the `@` goes after) |
+|---|---|---|
+| 09-CDR2 | 64 | 64 (empty block) |
+| 13-MRES-SINI | 997 | 1040 `)9SLPL` |
+| 24-SYMBOLIC-DEBUGGER | 2429 | 2439 `)9SLPL` |
+| IP-P2-1 | 806, 2197 | 1645, 2688 |
+| MP-P2-2 | 8 | 55 |
+| MP-P2-PIOC-DRIV | 35 | 227 |
+| PH-P2-CONFG-TAB | 23, 160 | 117 (`036274  )9SLPL`), 188 |
+| PH-P2-MEMTOF | 249, 370, 387, 512 | 261, 384, 473, 712 |
+| PH-P2-OPPSTART | 3573, 3716 | 3709, 3792 |
+| RP-P2-MONCALLS | 1873 | 1889 |
+| RP-P2-MSYSU | 712, 754 | 712, 754 (empty blocks) |
+
+No listing prints a block's end, so the rule could not be checked against a printed `@`. The s3vs-4 units
+(`clean-unit.py`) have the same fault in U06, U15, U24, U28, U29, U30, U37 and U38; they are what the real NPL
+compiled for the unit comparison, so they stay as they are, and this run (like the eleventh) passes `--listings`
+for J only.
+
+Found, not fixed (other faults of the same kind, all in the listings):
+- J09 line 939 and J24 line 13 print `% @MAC` at column 0 after `*)9RLPL` (listing turned off), followed by
+  `)9SCLC`, MAC text in the two-blank form, `)9RCLC`, `% *)9SLPL`, `)9SLPL`. GUESS, NOT VALIDATED: with the listing
+  off the source lines are printed as `% text`, so `% @MAC` is a real `@MAC` and `% *)9SLPL` the NPL line after the
+  block. The units hold `% @MAC` (a comment), so these MAC lines go to our npl as NPL.
+- 13-MRES-SINI lines 636-692: a block (`)9SCLC` ... `)9RCLC`, `)9SLPL`) with no `@MAC` line printed at all.
+- `@LIB` is a different matter: the listings DO print `@ELIB` (of 146 `@LIB` lines in the J listings, 61 end at a
+  printed `@ELIB`, 79 at the next `@LIB`, 6 at the end of the file). In 17-MRES-CDR2 the address column grows both
+  after `@LIB CXCPU-,` (lines 292, 391, 453, 504, 594) and after `@LIB CXCPU` (lines 372, 438, 575, 634), so the real
+  build compiled both. What the trailing comma does, and whether a new `@LIB` ends the one before it, is not
+  measured (already open in `docs/npl/language.md`). That needs real-NPL probes and a change in our npl, not a work
+  copy.
+
+**Fixes in `kernel-match.py`** (tests seen failing first, in `test_kernel_match.py`: "@MAC ends: ..." four checks,
+"listing quotes: an address column NPL-CLEAN left ..." one check):
+- `mac_block_ends` finds each block's end in the listing as above; `add_mac_ends` puts an `@` line after the unit line
+  that maps to it, in the work copy only (the unit file is not changed). A block with no end found stays open and is
+  named on stderr (none in this run). `work_to_unit_lines` maps the compiled line numbers back to the unit's lines, so
+  the line map still holds. `prelude-<v>.json` lists per unit `mac_ends_added` (unit lines the `@` was put after:
+  J09 68, J13 1176, J24 2823); the match file has the same.
+- `strip_listing_quotes`: NPL-CLEAN left the address on the two lines with two or three quotes (`""065352`, J09 line
+  69; `"""131435`, J24 line 2803; both blank lines). The address now goes with the quotes. Without that, J09 line 69
+  would have been read as NPL text `065352` once the block was closed.
+
+**Results** (eleventh-run settings; "before" = the eleventh-run files, made before commit e92511bac, so this run
+also holds the two- and three-quote fix):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 46 | 46 | 78 | 78 | 77 | 77 |
+| a label, but the words differ | 318 | 320 | 262 | 266 | 283 | 285 |
+| no label | 1478 | 1476 | 1408 | 1404 | 1463 | 1461 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 4935 | 5010 | 3704 | 3779 | 3707 | 3782 |
+| values given to undefined names | 936 | 965 | 1057 | 1083 | 1054 | 1080 |
+
+Links gained: none. Links lost: none, in all three versions (compared by start address and names).
+The 75 more error records are all J09's (L07: 1 -> 76; J13 0 and J24 42, the same as before). J09's NPL from line
+69 on is now compiled as NPL again; its errors start at unit line 105 (`invalid declaration`) and are part of the
+general stand-in work, not looked into here. Labels back in J09, words still differ (L07): M8OUT (033557) and B8OUT
+(033561) differ at 033563, CBGET (074104, also named GETER) at its first word, MERRC (007570) at 007602. **Correction
+to the eleventh run:** M8OIN and M88IW are not J09 labels; they are labels in J17 (`M8OINDV:` unit line 481,
+`M88IWORD:` 492), inside its `@LIB CXCPU` regions, and still have no label (the `@LIB` matter above).
+
 ## Files
 
-The match, sample and prelude files hold the eleventh run (`--corpus --define-undefined --listings`); all mode `uses`, with marks;
+The match, sample and prelude files hold the twelfth run (`--corpus --define-undefined --listings`); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). Since the tenth run its lines also hold the values given to names our mac
 leaves undefined, as MAC text `*NAME=octal` at the end of a line, every line 127 characters or fewer. `prelude_kinds` and `prelude_conflicts` in each match file give

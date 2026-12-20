@@ -475,6 +475,33 @@ check("listing quotes: the quote is taken off the unit lines that map to such a 
 check("listing quotes: two or three quotes in front of the address column are all listing marks",
       km.listing_quote_lines(['""065352   *X=1', '"""131435   Y']) == {1, 2}
       and km.strip_listing_quotes(['"" *X=1', '""" Y'], {1: 1, 2: 2}, {1, 2}) == [' *X=1', ' Y'])
+# NPL-CLEAN left the address column on exactly those two lines ('""065352' is J09 line 69, '"""131435' J24 line
+# 2803, both blank lines): the address goes with the quotes, or our npl reads 065352 as NPL text.
+check("listing quotes: an address column NPL-CLEAN left after two or three quotes goes too",
+      km.strip_listing_quotes(['""065352', '"""131435'], {1: 1, 2: 2}, {1, 2}) == ['', ''])
+
+# The listings never print the "@" that ends an @MAC block. Measured over the 25 J listings and the 45 s3vs-4
+# listings (09-CDR2, 13-MRES-SINI, 24-SYMBOLIC-DEBUGGER; MP-P2-2, PH-P2-MEMTOF ...): a block with lines in it
+# ends with a ")9SLPL" line (column 0, or after the address and two blanks, the MAC-text form), and the line after
+# it is NPL text again (address and three blanks). A block whose first printed line is already NPL text is empty
+# (09-CDR2 line 64, RP-P2-MSYSU lines 712 and 754: the code after it has addresses, so it was compiled as NPL).
+ML = ['065352   @MAC', '""065352   ', '', '065352   *"8MT1',                      # 1-4: empty block
+      '112736   %', '112736   @MAC', '', ')9SCLC', '112736  PTABL=*', '113004         JMP I (TRTPU',
+      '113007  )9RCLC', ')9SLPL', '113007   *"',                                     # 5-13: ends at line 12
+      '036335   @MAC', '', '036335  "SLP1;   SLD1', '036364  )9RCLC', '036364  )9SLPL', '036364   %==',  # 14-19
+      '134317   @MAC', '134317', '134317   % LOCAL ROUTINE',                         # 20-22: empty (bare line)
+      '117613   *)9SLPL', '131435   @MAC', '', ')9SCLC', '131435  X=1']             # 23-27: no end printed
+ME = km.mac_block_ends(ML)
+check("@MAC ends: empty block after the @MAC line, else at the )9SLPL line; a block with no )9SLPL has none",
+      [(b["start"], b["end"]) for b in ME] == [(1, 1), (6, 12), (14, 18), (20, 20), (24, None)])
+check("@MAC ends: a '*)9SLPL' NPL line (three blanks) is not a block end", ME[4]["end"] is None)
+MU = [" @MAC", "", "", ' *"8MT1', " @MAC", ")9SCLC", "X=1", ")9SLPL", ' *"']
+NEW, ADDED = km.add_mac_ends(MU, {1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8, 7: 9, 8: 12, 9: 13},
+                             [{"start": 1, "end": 1}, {"start": 6, "end": 12}])
+check("@MAC ends: an '@' line goes after the unit line of each end, and the unit lines are named",
+      NEW == [" @MAC", "@", "", "", ' *"8MT1', " @MAC", ")9SCLC", "X=1", ")9SLPL", "@", ' *"'] and ADDED == [1, 8])
+check("@MAC ends: compiled line numbers map back to unit lines, the added lines to none",
+      km.work_to_unit_lines(11, [1, 8]) == {1: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 11: 9})
 
 # A MAC line "EXPR/" sets the location counter. When EXPR names a stand-in that has no value (our npl wrote it as
 # NAME=*;0, a word of the unit itself), the words after it are assembled over words already there, and the image
