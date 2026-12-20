@@ -221,7 +221,9 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    59.7 % (50) and 55.3 % (20), closeness 44 of 365 statements (from 18). Third round: every browser label printed
    (QFIX in WDATA), addresses per NPL line in the JSON, a DO only when its end label is read inside the loop; the whole
    L07 browser file: 901 of 997 routines proved, 7 all NPL, `*` lines 52.3 %, 96 refused by name; the 20 linked all
-   proved, closeness 47 of 365. Left: locals and labels (no name anywhere), constants by name (nothing in the words
+   proved, closeness 47 of 365. Fourth round: LDATX..STDTX by the sources' names with outside definitions (the real
+   MAC has none built in, measured; our mac unchanged), pool cells on the lines that read them (no address on RBUS),
+   the 59 spans the browser did not list in full named in the measurement page. Left: locals and labels (no name anywhere), constants by name (nothing in the words
    settles one), DISP fields (no layout data exists to choose from), a `JMP` whose label is not written and bit-field
    forms (32 refused), expressions, `MIN I (G`. Done when: the units of step 2, assembled by `src/mac` to
    words and fed back as words with their symbol list, give the same words after reverse and forward compile and

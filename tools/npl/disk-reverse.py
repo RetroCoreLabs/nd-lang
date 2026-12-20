@@ -115,10 +115,23 @@ def regs_text(p, w):
     return out
 
 
+# The physical-memory words 1433t0 + 10*d (ND-06.014.2A section 3.3.10.1: type t in bits 0-2, 0..6, displacement d
+# in bits 3-5). The real MAC has none of these names built in (measured on the oracle: with no definition its BRF holds
+# each as an undefined symbol; with NAME=value lines its BRF equals ours byte for byte). The SINTRAN symbol lists of
+# L07 define them, two names for most values (STZTX and XZSTZ = 143305); the names below are the ones the 142 NPL
+# sources write (LDATX 658, STATX 536, LDDTX 259, STDTX 232, STZTX 162, LDXTX 126; every XZ name 0; LDBTX 0 uses, the
+# only name of 143303). The field is written as its octal value, as the sources do ("*STZTX 10", "*STDTX 20").
+TX_NAMES = {0: "LDATX", 1: "LDXTX", 2: "LDDTX", 3: "LDBTX", 4: "STATX", 5: "STZTX", 6: "STDTX"}
+TX_VALUE = {nm: 0o143300 + t for t, nm in TX_NAMES.items()}
+
+
 def decode(p, w, prel=None):
     """MAC text of word w. prel(kind, d, indirect) gives the operand text of a P-relative operand with displacement d
     (kind "mri" or "jump"), or None for the *+d form. Returns (text, info): info = ("prel", d, indirect, mnemonic) for
     a P-relative operand, else None. The text is a candidate: the caller proves it by assembling."""
+    if w & 0o177700 == 0o143300 and w & 7 in TX_NAMES:
+        nm = TX_NAMES[w & 7]
+        return (nm if w & 0o70 == 0 else "%s %o" % (nm, w & 0o70)), None
     hi = w & 0o174000
     if hi in p.mri:
         mn = p.mri[hi]
@@ -262,7 +275,8 @@ def assemble(mac, text, work, name, origin):
 def check_table(p, mac, work):
     """Every 16-bit word written with decode (P-relative operands as *+d) and assembled by our mac: returns the words
     that do not come back the same (empty when the whole table round trips)."""
-    lines = []
+    # the TX names are SINTRAN symbols, not MAC's: defined in front, as words_to_mac does (a definition adds no word)
+    lines = ["%s=%o" % (nm, v) for nm, v in sorted(TX_VALUE.items())]
     for w in range(0x10000):
         lines.append(decode(p, w)[0])
     text = "\n".join(lines) + "\n"
@@ -471,6 +485,10 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             body.append("%s I *1; %s" % (decode(p, w)[1][3], names.get(v, "%o" % v)))
             continue
         text, info = decode(p, w, lambda kind, d, ind, mn, a=a: operand(a, kind, d, ind, mn))
+        tx = text.split(" ")[0]
+        if tx in TX_VALUE:
+            # the name is a symbol of SINTRAN's lists, not of MAC: an outside line NAME=value
+            outside[tx] = TX_VALUE[tx]
         body.append(text)
     lines = [""] + ["%s=*;0" % k for k in sorted(globs)] + ["%s=%o" % (k, v) for k, v in sorted(outside.items())] + body
     lines += [")FILL", "%", ")LINE", "%", "\f"]
@@ -664,17 +682,34 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
     mapf = os.path.join(d, "again.map")
     npl_of_mac = [int(x) for x in open(mapf).read().split()] if os.path.exists(mapf) else []
     # assemble put one line ("org/") in front of again.mac, so listing line k is again.mac line k-1
-    out["lines"] = line_addresses(npl_text, rows, [0] + npl_of_mac, lo, hi)
+    mac_lines = ["%o/" % (org & 0xFFFF)] + open(m2, encoding="latin-1").read().split(chr(10))
+    # who reads each word: the P-relative operands of the words (proved equal to the disk words above)
+    readers = {}
+    for x in range(lo, hi + 1):
+        inf = decode(p, words[x - lo])[1]
+        if inf:
+            readers.setdefault(x + inf[1], []).append(x)
+    out["lines"] = line_addresses(npl_text, rows, [0] + npl_of_mac, lo, hi, mac_lines, readers)
     return out
 
 
-def line_addresses(npl_text, rows, npl_of_mac, lo, hi):
+def line_addresses(npl_text, rows, npl_of_mac, lo, hi, mac_lines=None, pool_users=None):
     """per NPL line the addresses of the words it compiles to, in the form of match-*.json "lines" (kernel-match.py
     try_candidate): {"line", "text", "addresses": 6-digit octal}. rows are our mac's listing rows (MAC line, address,
-    words, symbol), npl_of_mac the NPL line of each MAC line (npl's map file); only words lo..hi (the span) count"""
+    words, symbol), npl_of_mac the NPL line of each MAC line (npl's map file); only words lo..hi (the span) count.
+    mac_lines are the texts of the MAC lines (listing line k is mac_lines[k-1]), pool_users maps a literal pool cell to
+    the addresses of the words that read it: the pool words come from the )FILL MAC line, which npl's map gives to the
+    line before it (RBUS, which writes no word of its own); they go to the lines of their readers instead, and a cell
+    nothing reads gets an entry of its own with "line" null"""
     src = npl_text.split(chr(10))
     lines = {}
+    owner = {}
+    pool = []
     for macline, addr, words, _sym in rows:
+        mt = mac_lines[macline - 1].strip() if mac_lines and 0 < macline <= len(mac_lines) else ""
+        if mt.startswith(")FILL"):
+            pool += [addr + k for k in range(len(words)) if lo <= addr + k <= hi]
+            continue
         nl = npl_of_mac[macline - 1] if 0 < macline <= len(npl_of_mac) else 0
         if not 0 < nl <= len(src):
             continue
@@ -684,8 +719,20 @@ def line_addresses(npl_text, rows, npl_of_mac, lo, hi):
         for k in range(len(words)):
             if lo <= addr + k <= hi:
                 lines.setdefault(nl, set()).add(addr + k)
-    return [{"line": ln, "text": src[ln - 1].rstrip(), "addresses": ["%06o" % x for x in sorted(lines[ln])]}
-            for ln in sorted(lines)]
+                # the line whose own word this is (a label line at the same address has no word)
+                owner.setdefault(addr + k, nl)
+    alone = []
+    for c in pool:
+        users = [owner[u] for u in (pool_users or {}).get(c, []) if u in owner]
+        if users:
+            for ln in users:
+                lines[ln].add(c)
+        else:
+            alone.append(c)
+    out = [{"line": ln, "text": src[ln - 1].rstrip(), "addresses": ["%06o" % x for x in sorted(lines[ln])]}
+           for ln in sorted(lines)]
+    out += [{"line": None, "text": "literal pool word", "addresses": ["%06o" % c]} for c in alone]
+    return out
 
 
 def pick_unlinked(cands, n):

@@ -104,6 +104,40 @@ def main():
         la2 = dr.line_addresses("A+1\nQFIX:\nEXIT\n", rows2, [1, 2, 3], 0o1000, 0o1001)
         check("a label line gets its label's address",
               {"line": 2, "text": "QFIX:", "addresses": ["001001"]} in la2)
+        # the physical-memory words 1433t0..1433t6 (ND-06.014.2A 3.3.10.1: type in bits 0-2, displacement in bits 3-5).
+        # The real MAC has no such names (measured: its BRF holds them as undefined symbols); the SINTRAN symbol lists
+        # define them (STZTX=143305) and the sources write the name with the field's octal value ("*STZTX 10",
+        # IP-P2-SCSI-DISK.NPL). Written as NAME field with an outside line NAME=value, as the sources assemble them.
+        check("STZTX for 143305", dr.decode(p, 0o143305)[0] == "STZTX")
+        check("STZTX 10 for 143315", dr.decode(p, 0o143315)[0] == "STZTX 10")
+        check("LDATX 70 for 143370", dr.decode(p, 0o143370)[0] == "LDATX 70")
+        check("143307 has no name (type 7)", "TX" not in dr.decode(p, 0o143307)[0])
+        words8 = [0o143315, 0o146142]
+        kinds8 = {lo: "code", lo + 1: "code"}
+        text8, n8, _i = dr.words_to_mac(p, words8, lo, lo + 1, lo, kinds8, {}, {}, ["EN"])
+        check("STZTX defined outside", "\nSTZTX=143305\n" in text8 and "\nSTZTX 10\n" in text8 and n8 == 1)
+        res8 = dr.assemble(mac, text8.replace("\f", ""), os.path.join(work, "r8"), "t", lo)
+        check("STZTX 10 assembles to 143315",
+              res8 is not None and [res8[0].get(lo + i) for i in range(2)] == words8)
+        # a line that writes no word of its own gets no address: the literal pool comes from the )FILL MAC line, which
+        # npl's map gives to RBUS (7OUTB commoncode 031441: RBUS had 031450, the cell of "*STA (0"); a pool word goes
+        # to the lines whose words read it, and to a line of its own when nothing reads it
+        rows3 = [(1, 0o1000, [0o004002], None), (2, 0o1001, [0o146142], None), (3, 0o1002, [0, 7], None)]
+        la3 = dr.line_addresses("*STA (0\nEXIT\nRBUS\n", rows3, [1, 2, 3], 0o1000, 0o1003,
+                                mac_lines=["STA (0", "EXIT", ")FILL"], pool_users={0o1002: [0o1000]})
+        check("RBUS gets no pool address", all(x["text"] != "RBUS" for x in la3))
+        check("the pool cell goes to the line that reads it",
+              {"line": 1, "text": "*STA (0", "addresses": ["001000", "001002"]} in la3)
+        check("an unread pool cell has a line of its own",
+              {"line": None, "text": "literal pool word", "addresses": ["001003"]} in la3)
+        # the reader is the line whose own word reads the cell, not a label line at the same address (7OUTB:)
+        rows4 = [(1, 0o1000, [], "EN"), (2, 0o1000, [0o004002], None), (3, 0o1001, [0o146142], None),
+                 (4, 0o1002, [0], None)]
+        la4 = dr.line_addresses("EN:\n*STA (0\nEXIT\nRBUS\n", rows4, [1, 2, 3, 4], 0o1000, 0o1002,
+                                mac_lines=["EN=*", "STA (0", "EXIT", ")FILL"], pool_users={0o1002: [0o1000]})
+        check("a label line does not take the pool cell",
+              {"line": 1, "text": "EN:", "addresses": ["001000"]} in la4 and
+              {"line": 2, "text": "*STA (0", "addresses": ["001000", "001002"]} in la4)
         # level and register fields as the SINTRAN sources write them (counted in NPL-SOURCE: TRR PCR 80, TRA IIC 92,
         # MST PID 139, SRB 10 / IRW ALEVB DP: the level field as its octal value, bits 3-6)
         check("TRR PCR", dr.decode(p, 0o150103)[0] == "TRR PCR")

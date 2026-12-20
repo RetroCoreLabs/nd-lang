@@ -139,6 +139,109 @@ NPL text. Address words: 392 in 242 routines (not linked) and 14 in 3 (linked), 
 **Closeness on the 20 linked: 47 of 365 (12.9 %, from 12.1 %).** The `*` share counts label lines as statements, so
 printing every label lowered it a little against round 2.
 
+## Fourth round (same day): TX words, pool cells on their readers, the 59 spans not listed in full
+
+- **The physical-memory words 1433t0 + 10*d (LDATX .. STDTX) are written by name.** ND-06.014.2A section 3.3.10.1:
+  type t in bits 0-2 (0 LDATX, 1 LDXTX, 2 LDDTX, 3 LDBTX, 4 STATX, 5 STZTX, 6 STDTX), displacement in bits 3-5; the
+  same values in its code list (page 244). The ND-110 list (ND-06.026.1) is OCR-damaged there ("LDTX", "LODTX",
+  "SOTX", LDXTX at 143300) and was not used. Measured on the real MAC (oracle, MAC only): with no definition it
+  assembles `LDATX`, `STZTX 10` ... with 0 diagnostics but as undefined symbols (its BRF holds only the operand,
+  0, 10, 20), so **the real MAC has none of these names built in; our mac is left as it is**. With `STZTX=143305` and
+  `LDATX=143300` lines in front, the real MAC's BRF equals ours byte for byte (143305, 143315, 143370). The SINTRAN
+  symbol lists define them (most values with two names, e.g. STZTX and XZSTZ); the 142 sources write only the TX
+  names (LDATX 658, STATX 536, LDDTX 259, STDTX 232, STZTX 162, LDXTX 126, every XZ name 0) with the field as its
+  octal value (`*STZTX 10`, `*STDTX 20`). disk-reverse writes them so, with an outside line `*STZTX=143305`. P2RPI
+  (025-S3IRPIT 066341) now reads `*STZTX 10` .. `*STZTX 70` instead of `*MIX3 105` ..; in the whole batch 1116 lines name them (the
+  `NAME=value` lines included), no MIX3 line left.
+- **A line that writes no word gets no address.** The literal pool comes from the `)FILL` MAC line, which npl's map
+  gives to the line before it (RBUS). A pool cell now goes to the lines whose own words read it: 7OUTB (commoncode
+  031441) has 031450 on `*STA (0` and `*LDA (0`, none on RBUS, none on the label `7OUTB:` at the same address. A cell
+  nothing reads would get an entry with `"line": null` (none in L07). The only lines with an address and no word of
+  their own are label lines, with the address their label stands for (QFIX). No RBUS, FI or SUBR line has an address.
+- Counts unchanged against round 3: 901 of 997 proved, 7 all NPL; the 20 linked all proved.
+
+**The 59 spans the browser did not list in full.** The browser file has `decoded` set and `lines_every_word` not set:
+it lists the words its paths reached, which can lie far apart, and leaves the words between out (they belong to other
+code). Three examples:
+
+- COMSB (006-S3FS 050673): lines for 050673, then 050771 050772 051000 051001 (code) and 051024 (data); 050674..050770
+  and 050773..050777 are not listed: the routine jumps from its first word to 050771.
+- MOFI2 (026-S3IMPIT 032330): 032330..032340 code, then data 032456 032457 (PFINA); 032341..032455 are not listed.
+- PRLS (025-S3IRPIT 037147): 23 lines over 037056..037225; the words between its listed lines are not listed. The
+  browser notes a call whose return to P + 1 it does not follow (targets 000370, 037056, 010610).
+
+16 of the 59 have no lines at all, e.g. MNTH1 (commoncode 027310): "path stopped: the word is 000000 in this image,
+not taken as code".
+
+With lines, not every word (43):
+
+| segment | start | name |
+|---|---|---|
+| 006-S3FS | 050635 | RLPAG |
+| 006-S3FS | 050673 | COMSB |
+| 006-S3FS | 051644 | no name |
+| 006-S3FS | 052306 | no name |
+| 006-S3FS | 052663 | LPL3A |
+| 006-S3FS | 054527 | GMUSI |
+| 006-S3FS | 057173 | GFILI |
+| 006-S3FS | 104410 | DWOBJ |
+| 006-S3FS | 106377 | SUSCN |
+| 006-S3FS | 110050 | COPAG |
+| 006-S3FS | 111563 | MFFSC |
+| 006-S3FS | 131256 | SRESD |
+| 006-S3FS | 131260 | SRELD |
+| 025-S3IRPIT | 032072 | MRFI |
+| 025-S3IRPIT | 032074 | MRFO |
+| 025-S3IRPIT | 032206 | FINBT |
+| 025-S3IRPIT | 037056 | no name |
+| 025-S3IRPIT | 037147 | PRLS |
+| 025-S3IRPIT | 041722 | MOUTS |
+| 025-S3IRPIT | 066355 | MCALL |
+| 025-S3IRPIT | 066410 | MEXIT |
+| 025-S3IRPIT | 066463 | SGMTY |
+| 025-S3IRPIT | 070665 | no name |
+| 025-S3IRPIT | 110543 | IBRSI |
+| 025-S3IRPIT | 122245 | BDTCH |
+| 026-S3IMPIT | 032324 | MOFIA |
+| 026-S3IMPIT | 032326 | MOFIB |
+| 026-S3IMPIT | 032330 | MOFI2 |
+| 026-S3IMPIT | 032341 | RRSIO |
+| 026-S3IMPIT | 033666 | ID13 |
+| 026-S3IMPIT | 036342 | SOCTW |
+| 026-S3IMPIT | 055010 | no name |
+| 026-S3IMPIT | 055011 | TYENT |
+| 026-S3IMPIT | 055034 | no name |
+| 026-S3IMPIT | 056671 | no name |
+| 026-S3IMPIT | 056721 | no name |
+| 026-S3IMPIT | 056726 | no name |
+| 026-S3IMPIT | 064636 | MTSTA |
+| 026-S3IMPIT | 116417 | MOPER |
+| 050-S3I5PIT | 026502 | CHMEM |
+| resident SINTRAN-DATA_commoncode | 003101 | no name |
+| resident SINTRAN-DATA_commoncode | 012673 | CHPCR |
+| resident SINTRAN-DATA_commoncode | 023364 | PNW5S |
+
+No lines at all (16):
+
+| segment | start | name |
+|---|---|---|
+| 025-S3IRPIT | 144163 | IBMRE |
+| 026-S3IMPIT | 137666 | no name |
+| resident SINTRAN-DATA_commoncode | 026031 | TECHO |
+| resident SINTRAN-DATA_commoncode | 026106 | WLOCQ |
+| resident SINTRAN-DATA_commoncode | 026451 | ERR22 |
+| resident SINTRAN-DATA_commoncode | 026474 | CATES |
+| resident SINTRAN-DATA_commoncode | 026515 | CARTT |
+| resident SINTRAN-DATA_commoncode | 027170 | SET10 |
+| resident SINTRAN-DATA_commoncode | 027212 | SET12 |
+| resident SINTRAN-DATA_commoncode | 027234 | RES10 |
+| resident SINTRAN-DATA_commoncode | 027245 | CWRIT |
+| resident SINTRAN-DATA_commoncode | 027265 | SETBF |
+| resident SINTRAN-DATA_commoncode | 027310 | MNTH1 |
+| resident SINTRAN-DATA_commoncode | 027335 | BAK94 |
+| resident SINTRAN-DATA_commoncode | 072172 | RET14 |
+| resident SINTRAN-DATA_commoncode | 144163 | IBMRE |
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other
