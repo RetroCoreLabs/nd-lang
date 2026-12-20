@@ -24,7 +24,8 @@ enum
     MAXTOK = 8,
     TOKCAP = 24,
     MAXVARS = 4096, /* unit U02 declares 297 INTEGER names before its first SUBR */
-    MAXLOOP = 32
+    MAXLOOP = 32,
+    MAXLAB = 4096 /* anonymous labels of a text written from words (ctx.words) */
 };
 
 /* one MAC line split at spaces; label: the line starts with spaces and is NAME=* (a label line) */
@@ -59,6 +60,13 @@ typedef struct
     char entries[MAXVARS][8]; /* entry names of other SUBRs (ctx.entries) */
     size_t nentries;
     int user_target; /* test_one takes a user label as the target (IF .. GO) */
+    /* ctx.words: every anonymous label ,nnnn, the line where it stands and how many tokens name it */
+    char lab_name[MAXLAB][TOKCAP];
+    size_t lab_line[MAXLAB];
+    int lab_refs[MAXLAB];
+    int nlab;
+    size_t limit; /* ctx.words: the line that ends the part being read (its end label or )FILL) */
+    size_t outer_limit; /* ctx.words: the limit of the part around it (an ELSE part may run to there) */
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -299,6 +307,92 @@ static int is_var(const R *r, const char *nm)
     }
     return 0;
 }
+/* nm is one of the names of a list "N1,N2" */
+static int name_in_list(const char *list, const char *nm)
+{
+    size_t n = strlen(nm);
+    for (const char *p = list; *p;)
+    {
+        const char *e = strchr(p, ',');
+        size_t k = e ? (size_t)(e - p) : strlen(p);
+        if (k == n && !memcmp(p, nm, n))
+        {
+            return 1;
+        }
+        p += k + (e ? 1 : 0);
+    }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- ctx.words: anonymous labels */
+static int lab_index(const R *r, const char *nm)
+{
+    for (int k = 0; k < r->nlab; k++)
+    {
+        if (!strcmp(r->lab_name[k], nm))
+        {
+            return k;
+        }
+    }
+    return -1;
+}
+/* the user label an anonymous label becomes: ,0012 -> L12 (the octal digits without leading zeros) */
+static void user_label(const char *gl, char *out, size_t cap)
+{
+    unsigned long v = strtoul(gl + 1, NULL, 8);
+    snprintf(out, cap, "L%lo", v);
+}
+/* Every anonymous label line and every token that names one (a jump, a literal "(,0003"). */
+static void scan_labels(R *r)
+{
+    char lb[TOKCAP];
+    for (size_t i = 0; i < r->n; i++)
+    {
+        const Line *l = &r->lines[i];
+        const char *gl = genlab_line(l, lb, sizeof lb);
+        if (gl)
+        {
+            int k = lab_index(r, gl);
+            if (k < 0 && r->nlab < MAXLAB)
+            {
+                k = r->nlab++;
+                snprintf(r->lab_name[k], TOKCAP, "%s", gl);
+            }
+            if (k >= 0)
+            {
+                r->lab_line[k] = i;
+            }
+            continue;
+        }
+        for (int t = 0; t < l->ntok && t < MAXTOK; t++)
+        {
+            const char *s = l->tok[t][0] == '(' ? l->tok[t] + 1 : l->tok[t];
+            if (is_genlab(s))
+            {
+                int k = lab_index(r, s);
+                if (k < 0 && r->nlab < MAXLAB)
+                {
+                    k = r->nlab++;
+                    snprintf(r->lab_name[k], TOKCAP, "%s", s);
+                    r->lab_line[k] = (size_t)-1;
+                }
+                if (k >= 0)
+                {
+                    r->lab_refs[k]++;
+                }
+            }
+        }
+    }
+}
+/* ctx.words: an anonymous label can end a structure started at line `from` only when one token names it (the jump of
+ * that structure) and its line lies after `from` and not past the end of the part being read */
+static int words_struct_label(const R *r, const char *lab, size_t from)
+{
+    int k = lab_index(r, lab);
+    return k >= 0 && r->lab_refs[k] == 1 && r->lab_line[k] != (size_t)-1 && r->lab_line[k] > from &&
+           r->lab_line[k] <= r->limit;
+}
+
 /* an octal number as the compiler prints it (16 bits): NPL text, negative when the top bit is set */
 static void number_text(char *dst, size_t cap, const char *oct)
 {
@@ -458,6 +552,21 @@ static int one_line(R *r, size_t i)
     {
         opw = is_var(r, opn);
     }
+    /* ctx.words: a jump to an anonymous label that ends no structure is GO to its user label */
+    if (r->ctx.words && l->ntok == 2 && !strcmp(l->tok[0], "JMP") && is_genlab(l->tok[1]))
+    {
+        user_label(l->tok[1], opn, sizeof opn);
+        snprintf(s, sizeof s, "GO %s", opn);
+        stmt(r, s);
+        return 1;
+    }
+    /* ctx.words: a jump to a name of this SUBR stays a * line: GO to an entry is a far jump, JMP I (NAME (stmt.inc
+     * "U06 JMP I (CVCAL"), where the words have a P-relative JMP (measured: disk routine 000000 "JMP 0") */
+    if (r->ctx.words && l->ntok == 2 && !strcmp(l->tok[0], "JMP") && opn[0] && r->ctx.subr_names &&
+        name_in_list(r->ctx.subr_names, opn))
+    {
+        return 0;
+    }
     if (l->ntok == 2 && !strcmp(l->tok[0], "JMP") && opn[0] && !opw)
     {
         snprintf(s, sizeof s, "GO %s", opn);
@@ -576,6 +685,30 @@ static int one_line(R *r, size_t i)
 /* a line that is not read: a `*` line, unless it names a compiler label (that cannot be written in NPL) */
 static void star_line(R *r, const Line *l)
 {
+    /* ctx.words: the line again from its tokens, an anonymous label named as its user label (a literal "(,0003" too) */
+    if (r->ctx.words && l->ntok <= MAXTOK && !l->indented && l->len >= 1 && l->text[0] != ')' &&
+        l->text[0] != '%')
+    {
+        put(r, "*");
+        for (int i = 0; i < l->ntok; i++)
+        {
+            const char *t = l->tok[i];
+            int lit = t[0] == '(';
+            char nm[TOKCAP + 2];
+            if (is_genlab(lit ? t + 1 : t))
+            {
+                char ul[TOKCAP];
+                user_label(lit ? t + 1 : t, ul, sizeof ul);
+                snprintf(nm, sizeof nm, "%s%s", lit ? "(" : "", ul);
+                t = nm;
+            }
+            put(r, i ? " " : "");
+            put(r, t);
+        }
+        put(r, "\n");
+        r->lines_star++;
+        return;
+    }
     for (int i = 0; i < l->ntok && i < MAXTOK; i++)
     {
         if (strstr(l->tok[i], ",0") || is_genlab(l->tok[i]))
@@ -768,7 +901,22 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
 }
 
 /* Read the lines from *i up to the compiler label line `stop` (or )FILL when stop is NULL). */
+static void block_in(R *r, size_t *i, const char *stop);
+/* ctx.words: the part read ends at the line of its end label (or of )FILL); the part around it is kept for ELSE */
 static void block(R *r, size_t *i, const char *stop)
+{
+    size_t old = r->limit, old_outer = r->outer_limit;
+    if (r->ctx.words && stop)
+    {
+        int k = lab_index(r, stop);
+        r->outer_limit = old;
+        r->limit = k >= 0 && r->lab_line[k] != (size_t)-1 ? r->lab_line[k] : old;
+    }
+    block_in(r, i, stop);
+    r->limit = old;
+    r->outer_limit = old_outer;
+}
+static void block_in(R *r, size_t *i, const char *stop)
 {
     char cond[64], lab[TOKCAP], lb2[TOKCAP];
     while (*i < r->n && !r->refused)
@@ -806,14 +954,42 @@ static void block(R *r, size_t *i, const char *stop)
                 {
                     const Line *m = &r->lines[j];
                     const char *nl = genlab_line(&r->lines[j + 1], lb2, sizeof lb2);
+                    /* ctx.words: the labels are not numbered by a compiler, so the end label is the one that follows
+                     * the jump back; the start label is named by that jump only, and the end lies inside the part */
                     if (m->ntok == 2 && !m->indented && !strcmp(m->tok[0], "JMP") && !strcmp(m->tok[1], gl) &&
-                        nl && !strcmp(nl, el))
+                        nl && (r->ctx.words || !strcmp(nl, el)))
                     {
+                        if (r->ctx.words)
+                        {
+                            /* the end label is written at OD with no jump of its own: at most one token may name
+                             * it (the jump of a WHILE), else a GO or a * line would name a label the NPL text lacks */
+                            int k = lab_index(r, gl), ke = lab_index(r, nl);
+                            if (k < 0 || r->lab_refs[k] != 1 || j + 1 > r->limit || ke < 0 ||
+                                r->lab_refs[ke] > 1)
+                            {
+                                j = r->n;
+                            }
+                            else
+                            {
+                                snprintf(el, sizeof el, "%s", nl);
+                            }
+                        }
                         break;
                     }
                 }
                 if (j + 1 >= r->n)
                 {
+                    if (r->ctx.words)
+                    {
+                        /* no DO: the anonymous label is a user label */
+                        char ul[TOKCAP];
+                        user_label(gl, ul, sizeof ul);
+                        snprintf(s, sizeof s, "%s:", ul);
+                        stmt(r, s);
+                        r->lines_npl++;
+                        (*i)++;
+                        continue;
+                    }
                     refuse(r, "compiler label", "a label of the compiler that starts no DO", l);
                     return;
                 }
@@ -872,6 +1048,42 @@ static void block(R *r, size_t *i, const char *stop)
         }
         /* IF cond GO NAME: a test that jumps on TRUE straight to the user label, then a label of the compiler that nothing
          * jumps to (the IF's own end label is still written; unit U06 TLPRI "IF XRG=0 GO CRTACT": JAZ CRTAC, ,0002=*) */
+        nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
+        /* ctx.words: a test whose anonymous label cannot end an IF here (used elsewhere too, behind, or past the end
+         * of the part) is IF cond GO Lnnnn: the same test read as a jump on TRUE, no label of the compiler after it */
+        if (r->ctx.words && nh && !(r->nloop && !strcmp(lab, r->loop_el[r->nloop - 1])) &&
+            !words_struct_label(r, lab, *i))
+        {
+            nh = 0;
+        }
+        if (r->ctx.words && !nh)
+        {
+            int ng;
+            r->user_target = 1;
+            ng = test_one(r, *i, 1, cond, sizeof cond, lab, sizeof lab);
+            r->user_target = 0;
+            if (ng > 0)
+            {
+                char s[96], nm[8];
+                if (is_genlab(lab))
+                {
+                    user_label(lab, nm, sizeof nm);
+                }
+                else if (!mac_name(lab, nm, sizeof nm))
+                {
+                    nm[0] = 0;
+                }
+                if (nm[0])
+                {
+                    snprintf(s, sizeof s, "IF %s GO %s", cond, nm);
+                    stmt(r, s);
+                    r->lines_npl += ng;
+                    *i += (size_t)ng;
+                    continue;
+                }
+            }
+        }
+        if (!r->ctx.words)
         {
             int ng;
             r->user_target = 1;
@@ -891,7 +1103,10 @@ static void block(R *r, size_t *i, const char *stop)
                 }
             }
         }
-        nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
+        if (!r->ctx.words)
+        {
+            nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
+        }
         if (nh && r->nloop && !strcmp(lab, r->loop_el[r->nloop - 1]))
         {
             /* a jump on FALSE to the end of the innermost loop: WHILE (do_while_body, the same forms as IF) */
@@ -926,7 +1141,11 @@ static void block(R *r, size_t *i, const char *stop)
             is_genlab(l->tok[1]) && *i + 1 < r->n)
         {
             const char *nl = genlab_line(&r->lines[*i + 1], lb2, sizeof lb2);
-            if (nl && !strcmp(nl, stop))
+            /* ctx.words: ,m is named by this jump only and lies inside the part around the IF */
+            int k = r->ctx.words ? lab_index(r, l->tok[1]) : -1;
+            if (nl && !strcmp(nl, stop) &&
+                (!r->ctx.words || (k >= 0 && r->lab_refs[k] == 1 && r->lab_line[k] != (size_t)-1 &&
+                                   r->lab_line[k] > *i + 1 && r->lab_line[k] <= r->outer_limit)))
             {
                 char m[TOKCAP];
                 snprintf(m, sizeof m, "%s", l->tok[1]);
@@ -986,7 +1205,27 @@ static void unit(R *r)
     /* the declarations outside every SUBR, as many lines as the caller says (the MAC text has no mark where a SUBR starts) */
     while (i < 1 + r->ctx.outside_lines && !r->refused)
     {
-        int used = i < r->n ? declaration(r, i) : 0;
+        int used;
+        /* ctx.words: NAME=octal, a name from the symbol list with its value: the same line as a `*` line */
+        if (r->ctx.words && i < r->n && !r->lines[i].indented && r->lines[i].ntok == 1)
+        {
+            const char *eq = strchr(r->lines[i].tok[0], '=');
+            char nm[TOKCAP];
+            if (eq && (size_t)(eq - r->lines[i].tok[0]) < sizeof nm && is_octal(eq + 1))
+            {
+                memcpy(nm, r->lines[i].tok[0], (size_t)(eq - r->lines[i].tok[0]));
+                nm[eq - r->lines[i].tok[0]] = 0;
+                if (is_name(nm))
+                {
+                    put(r, "*");
+                    put(r, r->lines[i].tok[0]);
+                    put(r, "\n");
+                    i++;
+                    continue;
+                }
+            }
+        }
+        used = i < r->n ? declaration(r, i) : 0;
         if (used <= 0 || i + (size_t)used > 1 + r->ctx.outside_lines)
         {
             refuse(r, "outside text", "a line outside the SUBRs that is no declaration",
@@ -1042,6 +1281,16 @@ static void unit(R *r)
             snprintf(s, sizeof s, "SUBR RV%d", r->nsubr);
         }
         stmt(r, s);
+        if (r->ctx.words)
+        {
+            size_t f = i;
+            while (f < r->n && !is_line(&r->lines[f], ")FILL"))
+            {
+                f++;
+            }
+            r->limit = f;
+            r->outer_limit = f;
+        }
         block(r, &i, NULL);
         if (r->refused)
         {
@@ -1080,6 +1329,10 @@ int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev
         free(r);
         return -1;
     }
+    if (r->ctx.words)
+    {
+        scan_labels(r);
+    }
     unit(r);
     if (r->oom)
     {
@@ -1100,6 +1353,10 @@ int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev
         else if (crc != 0)
         {
             refuse(r, "round trip", "the NPL text has compile errors", NULL);
+        }
+        else if (r->ctx.words)
+        {
+            /* the words are compared by the caller (tools/npl/disk-reverse.py): the compiler writes its own labels */
         }
         else if (b.mac_len != len || memcmp(b.mac, mac, len) != 0)
         {

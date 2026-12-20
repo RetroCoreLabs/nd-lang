@@ -126,3 +126,8 @@ declarations outside every SUBR, and the routine's names. New rules: names that 
 global variable through a literal (`LDA I (G`), and a register against zero (`SKP DT EQL`, rows not exchanged). Over the
 632 probes: 210 all NPL, 160 with `*` lines, 262 refused. The SINTRAN units per routine:
 `docs/measurements/npl-reverse-sintran-units-2026-12-19.md`.
+
+Added 2026-12-20 (plan step 3): input from the WORDS of a carved routine. `tools/npl/disk-reverse.py` writes the words as
+MAC text (our `mac`'s symbol table, proved over all 65536 words), `npl-rev --words` reads text without compiler marks
+(`ctx.words` in `nplrev.h`), and the proof compares the assembled words with the image. Results:
+`docs/measurements/npl-reverse-disk-2026-12-20.md`.

@@ -1,0 +1,647 @@
+#!/usr/bin/env python3
+"""disk-reverse.py - NPL from the WORDS of a carved SINTRAN routine (plan-npl-mac-editor.md, Reverse NPL step 3).
+
+    python3 -I tools/npl/disk-reverse.py --npl NPL --mac MAC --npl-rev NPL_REV --kb KB.json --carve VERSION_DIR
+            --match MATCH.json --work WORK_DIR -o OUT.json [--pick N] [--linked] [--routine START ...]
+
+Inputs:
+  NPL, MAC, NPL_REV  our NPL compiler, MAC assembler and npl-rev (src/npl/compiler, src/mac, src/npl/reverse).
+  KB.json            the sintran-browser file of one version (src/sintran-browser): the routine list (start, names,
+                     segment, and the browser's own decoding: the words it reached as code, the words it marked as data,
+                     and per word the symbol-list label) and the version's symbol lists.
+  VERSION_DIR        the carved version folder in NDInsight (tools/sintran-segment-carver/versions/<V>-VSX-500); the
+                     images are read by kernel-match.py's load_images.
+  MATCH.json         kernel-match.py's file of the same version: which routines are linked to source.
+
+Per routine, three steps:
+  1. Words -> MAC text (words_to_mac). The routine's span is from the lowest to the highest word the browser decoded
+     for it (code and data); every word in it is written. The instruction text comes from our MAC assembler's own
+     permanent symbol table (`mac --grammar`), never from a table typed here: an instruction group is the table's
+     symbols of one class, and the field names (S/D registers, conditions, shift modes) are the table's symbols too.
+     A word whose text our mac does not assemble back to the same word is written as an octal data word; the unit
+     test assembles all 65536 words this way and needs every one equal. Jumps and P-relative operands inside the
+     span get labels; the browser's data words at the end of the span that the code reads through P-relative
+     operands are the literal pool, written as MAC literals "(X" (the forward compiler's )FILL makes them again).
+     A literal that is an address inside the span is the label there; an indirect literal (I, JPL) whose value has
+     exactly one name in all the version's symbol lists gets that name (an outside line NAME=value); anything else
+     is the octal number. Labels inside the span: the browser's symbol label of that word, else Ln.
+  2. MAC text -> NPL: npl-rev --words (no compiler marks; the jump shapes are read from the code alone, what is not
+     read is a `*` line).
+  3. The proof: the NPL text is compiled with our npl and assembled with our mac at the routine's own span start,
+     and every word of the span is compared with the image (kernel-match.py compare_range, assembled twice to find
+     the address words; an address word may differ only as that rule allows). Only routines that pass carry NPL
+     text in the output; the others are refused by name with the first difference.
+Nothing is guessed: what a step cannot do is a refusal with its reason.
+"""
+import argparse
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("kernel_match", os.path.join(HERE, "kernel-match.py"))
+km = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(km)
+
+SPAN_MAX = 1500  # a span longer than this is refused (a shared pool far away, not one routine)
+
+
+# ---------------------------------------------------------------------------------------------
+# The permanent symbol table of our mac
+# ---------------------------------------------------------------------------------------------
+
+class Perm:
+    """Our mac's permanent symbols (mac --grammar), grouped the way the decoder reads them."""
+
+    def __init__(self, entries):
+        # entries: [(name, value, class)] in table order
+        self.entries = entries
+        self.by_name = {n: v for n, v, c in entries}
+        self.mri = {}
+        self.jump8 = {}
+        self.arg8 = {}
+        for n, v, c in entries:
+            # the first name of a value wins (the table lists LDR before LDF, STR before STF); the names the NPL
+            # compiler writes (MEM_MN in npl.c: LDF, STF) are preferred where the table has two
+            if c == "mri":
+                if v not in self.mri or n in ("LDF", "STF"):
+                    self.mri[v] = n
+            elif c == "jump8":
+                self.jump8.setdefault(v, n)
+            elif c == "arg8":
+                self.arg8.setdefault(v, n)
+        # register fields, conditions, shift modes, bit-operation kinds: the table's names (value -> name)
+        self.sreg = {self.by_name[n]: n for n in ("SD", "SP", "SB", "SL", "SA", "ST", "SX")}
+        self.dreg = {self.by_name[n]: n for n in ("DD", "DP", "DB", "DL", "DA", "DT", "DX")}
+        self.cond = {self.by_name[n]: n for n in ("EQL", "GEQ", "GRE", "MGRE", "UEQ", "LSS", "LST", "MLST")}
+        self.shmode = {self.by_name[n]: n for n in ("ROT", "ZIN", "LIN")}
+        self.bkind = {self.by_name[n]: n for n in ("ZRO", "ONE", "BCM", "BAC")}
+        # whole-word names (EXIT, IOF, ION, POF, PON ...): a plain symbol whose value is a full instruction
+        self.whole = {}
+        for n, v, c in entries:
+            if c == "plain" and v >= 0o140000:
+                self.whole.setdefault(v, n)
+
+
+def load_perm(mac):
+    g = subprocess.run([mac, "--grammar"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, check=True)
+    doc = json.loads(g.stdout.decode("latin-1"))
+    return Perm([(e["text"], int(e["value"], 8), e["class"]) for e in doc["permanentSymbols"]])
+
+
+# ---------------------------------------------------------------------------------------------
+# One word -> MAC text
+# ---------------------------------------------------------------------------------------------
+
+def signed8(b):
+    return b - 0o400 if b & 0o200 else b
+
+
+def rel_text(d):
+    """a P-relative displacement as MAC text when no label is given"""
+    return "*+%o" % d if d >= 0 else "*-%o" % -d
+
+
+def regs_text(p, w):
+    s, d = w & 0o70, w & 0o7
+    out = []
+    if s:
+        out.append(p.sreg[s])
+    if d:
+        out.append(p.dreg[d])
+    return out
+
+
+def decode(p, w, prel=None):
+    """MAC text of word w. prel(kind, d, indirect) gives the operand text of a P-relative operand with displacement d
+    (kind "mri" or "jump"), or None for the *+d form. Returns (text, info): info = ("prel", d, indirect, mnemonic) for
+    a P-relative operand, else None. The text is a candidate: the caller proves it by assembling."""
+    hi = w & 0o174000
+    if hi in p.mri:
+        mn = p.mri[hi]
+        x, i, b = w & 0o2000, w & 0o1000, w & 0o400
+        d = signed8(w & 0o377)
+        if not x and not b:
+            op = prel("mri", d, bool(i)) if prel else None
+            op = op or rel_text(d)
+            return ("%s I %s" % (mn, op) if i else "%s %s" % (mn, op)), ("prel", d, bool(i), mn)
+        parts = [mn]
+        if i:
+            parts.append("I")
+        if b and not x:
+            parts.append("%s,B" % ("%o" % d if d >= 0 else "-%o" % -d))
+        elif x and not b:
+            parts.append("%s,X" % ("%o" % d if d >= 0 else "-%o" % -d))
+        else:
+            parts += [",B", ",X", "%o" % d if d >= 0 else "-%o" % -d]
+        return " ".join(parts), None
+    h8 = w & 0o177400
+    if h8 in p.jump8:
+        d = signed8(w & 0o377)
+        op = prel("jump", d, False) if prel else None
+        return "%s %s" % (p.jump8[h8], op or rel_text(d)), ("prel", d, False, p.jump8[h8])
+    if h8 in p.arg8:
+        # the argument as the signed byte it is (SAT -1, not SAT 377: npl-rev reads SAx n as x:=n, and the compiler
+        # writes x:=377 as a literal load, not as SAx)
+        v = signed8(w & 0o377)
+        return ("%s %o" % (p.arg8[h8], v) if v >= 0 else "%s -%o" % (p.arg8[h8], -v)), None
+    if w in p.whole:
+        return p.whole[w], None
+    # register operations: SWAP, RAND, REXO, RORA (0144000-0145777), RADD and its forms (0146000-0147777)
+    if 0o144000 <= w <= 0o147777:
+        if w >= 0o146000:
+            mods = w & 0o1700
+            names = {0: "RADD", p.by_name["CLD"]: "COPY", p.by_name["CM2"]: "RSUB"}
+            if mods in names:
+                head = [names[mods]]
+            elif mods & p.by_name["CLD"] and not mods & p.by_name["CM1"]:
+                head = ["COPY"] + [n for n in ("AD1", "ADC") if mods & p.by_name[n]]
+                if (p.by_name["CLD"] | sum(p.by_name[n] for n in head[1:])) != mods:
+                    return "%o" % w, None
+            else:
+                head = ["RADD"]
+                rest = mods
+                for n in ("ADC", "CM2", "AD1", "CM1", "CLD"):
+                    v = p.by_name[n]
+                    if rest & v == v:
+                        head.append(n)
+                        rest &= ~v
+                if rest:
+                    return "%o" % w, None
+            return " ".join(head + regs_text(p, w)), None
+        base = w & 0o177400
+        names = {p.by_name[n]: n for n in ("SWAP", "RAND", "REXO", "RORA")}
+        head = [names[base]]
+        rest = w & 0o300
+        if rest & p.by_name["CLD"]:
+            head.append("CLD")
+            rest &= ~p.by_name["CLD"]
+        if rest & p.by_name["CM1"]:
+            head.append("CM1")
+            rest &= ~p.by_name["CM1"]
+        return " ".join(head + regs_text(p, w)), None
+    # SKP: condition (bits 8-10) and S, D registers; bits 6-7 zero (the other values are EXR, RMPY, ... below)
+    if 0o140000 <= w <= 0o143777 and not w & 0o300:
+        return " ".join(["SKP"] + regs_text(p, w) + [p.cond[w & 0o3400]]), None
+    # shifts: SHT, SHD, SHA, SAD (bits 7-8), mode ROT/ZIN/LIN (bits 9-10), a 7-bit count (SHR: the count is negative)
+    if 0o154000 <= w <= 0o157777:
+        names = {p.by_name[n]: n for n in ("SHT", "SHD", "SHA", "SAD")}
+        head = [names[w & 0o154600]]
+        if w & 0o3000:
+            head.append(p.shmode[w & 0o3000])
+        c = w & 0o177
+        if c & 0o100:
+            head += ["SHR", "%o" % (0o200 - c)]
+        else:
+            head.append("%o" % c)
+        return " ".join(head), None
+    # bit operations: BSET/BSKP with a kind (bits 7-8), the others by their base; bit number field and D register
+    if w >= 0o174000:
+        if w < 0o176000:
+            head = ["BSET" if w < 0o175000 else "BSKP", p.bkind[w & 0o600]]
+        else:
+            names = {p.by_name[n]: n for n in ("BSTC", "BSTA", "BLDC", "BLDA", "BANC", "BAND", "BORC", "BORA")}
+            head = [names[w & 0o177600]]
+        return " ".join(head + ["%o" % (w & 0o170)] + ([p.dreg[w & 7]] if w & 7 else [])), None
+    # anything else with an instruction base in the table (IOX, MON, TRA, TRR, MST, MCL, EXR, RMPY, ...): the largest
+    # base not above the word, and the rest as a number
+    best = None
+    for n, v, c in p.entries:
+        if c == "plain" and 0o140000 <= v <= w and (best is None or v > best[1]):
+            best = (n, v)
+    if best is not None and w - best[1] < 0o4000:
+        r = w - best[1]
+        return ("%s %o" % (best[0], r) if r else best[0]), None
+    return "%o" % w, None
+
+
+# ---------------------------------------------------------------------------------------------
+# Assembling with our mac
+# ---------------------------------------------------------------------------------------------
+
+def assemble(mac, text, work, name, origin):
+    """Assemble MAC text at origin (two runs: at origin and origin + SHIFT). Returns (img0, img1, listing rows) or None."""
+    os.makedirs(work, exist_ok=True)
+    out = []
+    for k, org in enumerate((origin, origin + km.SHIFT)):
+        src = os.path.join(work, "%s.%d.mac" % (name, k))
+        img = os.path.join(work, "%s.%d.img" % (name, k))
+        lst = os.path.join(work, "%s.%d.lst" % (name, k))
+        with open(src, "w", encoding="latin-1", newline="\n") as f:
+            f.write("%o/\n" % (org & 0xFFFF) + text)
+        if os.path.exists(img):
+            os.remove(img)
+        subprocess.run([mac, "-L", lst, "-o", img, src], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        if not os.path.exists(img):
+            return None
+        out.append(km.read_macimg(img))
+        if k == 0:
+            out.append(km.parse_listing(lst))
+    return out[0], out[2], out[1]
+
+
+def check_table(p, mac, work):
+    """Every 16-bit word written with decode (P-relative operands as *+d) and assembled by our mac: returns the words
+    that do not come back the same (empty when the whole table round trips)."""
+    lines = []
+    for w in range(0x10000):
+        lines.append(decode(p, w)[0])
+    text = "\n".join(lines) + "\n"
+    res = assemble(mac, text, work, "table", 0)
+    if res is None:
+        return list(range(0x10000))
+    # the image file's word count is 16 bits and 65536 words wrap it to 0: the listing gives every word
+    got = {}
+    for _macline, addr, words, _sym in res[2]:
+        for k, v in enumerate(words):
+            got[(addr + k) & 0xFFFF] = v
+    return [w for w in range(0x10000) if got.get(w) != w]
+
+
+# ---------------------------------------------------------------------------------------------
+# One routine: words -> MAC text
+# ---------------------------------------------------------------------------------------------
+
+NAME_RE = re.compile(r"^(?=.*[A-Z])[A-Z0-9]{1,5}$")
+
+
+def routine_span(r):
+    """(lo, hi, kinds) from the browser's own decoding: the lowest and highest word it marked as code or data, and the
+    kind of every word between (the browser lists every word of the span when lines_every_word is set)."""
+    if not r.get("decoded") or not r.get("lines_every_word"):
+        return None, "the browser did not list every word of the routine"
+    kinds, labels = {}, {}
+    for ln in r.get("lines", []):
+        a = int(ln["addr"], 8)
+        kinds[a] = ln["kind"]
+        if ln.get("label"):
+            labels[a] = ln["label"].split()
+    used = [a for a, k in kinds.items() if k in ("code", "data")]
+    if not used:
+        return None, "the browser marked no word as code or data"
+    lo, hi = min(used), max(used)
+    if hi - lo + 1 > SPAN_MAX:
+        return None, "span %06o-%06o is longer than %d words" % (lo, hi, SPAN_MAX)
+    return (lo, hi, kinds, labels), None
+
+
+def value_names(kb):
+    """value -> the names the version's symbol lists give it"""
+    out = {}
+    for s in kb["symbols"]:
+        for nm in s["names"]:
+            out.setdefault(int(s["addr"], 8), set()).add(nm["name"])
+    return out
+
+
+def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True):
+    """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info)."""
+    n = hi - lo + 1
+    # the P-relative operands
+    prel = {}
+    for a in range(lo, hi + 1):
+        if kinds.get(a) == "data" or a < start:
+            continue
+        _t, info = decode(p, words[a - lo])
+        if info:
+            prel[a] = a + info[1]
+    # the literal pool: the browser's data words at the end of the span that only P-relative operands of the span read
+    refs = {}
+    for a, t in prel.items():
+        refs.setdefault(t, []).append(a)
+    pool = set()
+    a = hi
+    while use_pool and a > start and kinds.get(a) == "data" and a in refs:
+        pool.add(a)
+        a -= 1
+    # names of the words that are jumped to or read inside the span (not the pool)
+    names, used = {}, set(entry_names)
+    for nm in entry_names:
+        names.setdefault(start, nm)
+    anon = 0
+    for t in sorted(set(prel.values())):
+        if lo <= t <= hi and t not in pool and t not in names:
+            nm = None
+            for cand in labels.get(t, []):
+                if NAME_RE.match(cand) and cand not in used:
+                    nm = cand
+                    break
+            if nm is None:
+                anon += 1
+                if anon > 0o7777:
+                    return None, 0, "more than 7777B labels"
+                nm = ",%04o" % anon
+            names[t] = nm
+            used.add(nm)
+    outside = {}
+
+    def operand(a, kind, d, ind):
+        t = a + d
+        if t in pool:
+            v = words[t - lo]
+            if lo <= v <= hi and v in names:
+                lit = names[v]
+            elif (ind or kind == "jump") and len(vnames.get(v, ())) == 1:
+                nm = next(iter(vnames[v]))
+                if NAME_RE.match(nm) and nm not in used:
+                    outside[nm] = v
+                    lit = nm
+                else:
+                    lit = "%o" % v
+            else:
+                lit = "%o" % v
+            return "(" + lit
+        if t in names:
+            return names[t]
+        return None
+
+    body = []
+    for a in range(lo, hi + 1):
+        if a in pool:
+            continue
+        w = words[a - lo]
+        nm = names.get(a)
+        is_data = kinds.get(a) == "data" or a < start
+        if is_data:
+            if nm and not nm.startswith(","):
+                body.append("%s=*" % nm)
+            elif nm:
+                body.append("              %s=*" % nm)
+            body.append("%o" % w)
+            continue
+        if nm:
+            body.append("              %s=*" % nm)
+        text, info = decode(p, w, lambda kind, d, ind, a=a: operand(a, kind, d, ind))
+        body.append(text)
+    lines = [""] + ["%s=%o" % (k, v) for k, v in sorted(outside.items())] + body
+    lines += [")FILL", "%", ")LINE", "%", "\f"]
+    return "\n".join(lines), len(outside), {"pool": len(pool), "labels": len(names), "anonymous": anon}
+
+
+# ---------------------------------------------------------------------------------------------
+# Closeness (the measure of tests/npl/test_nplrev_units.c: statements without comments, longest common subsequence)
+# ---------------------------------------------------------------------------------------------
+
+def norm_one(s):
+    out, q, blank = [], None, False
+    for c in s:
+        if c in "\r\f":
+            continue
+        if not q and c == "%":
+            break
+        if q and c == q:
+            q = None
+        elif not q and c in "'\"":
+            q = c
+        if c in " \t":
+            blank = True
+            continue
+        if blank and out:
+            out.append(" ")
+        blank = False
+        out.append(c)
+    return "".join(out)
+
+
+def statements(line):
+    """one source line as statements: split at ; outside quotes, a label NAME: on its own, a * to the end of the line"""
+    p = norm_one(line)
+    out = []
+    while p:
+        p = p.lstrip(" ")
+        if not p:
+            break
+        if p[0] == "*":
+            out.append(p)
+            break
+        m = re.match(r"^([A-Z0-9.]+):(?!=)", p)
+        if m:
+            out.append(m.group(1) + ":")
+            p = p[m.end():]
+            continue
+        q, e = None, 0
+        while e < len(p) and (q or p[e] != ";"):
+            if q and p[e] == q:
+                q = None
+            elif not q and p[e] in "'\"":
+                q = p[e]
+            e += 1
+        if p[:e].rstrip(" "):
+            out.append(p[:e].rstrip(" "))
+        p = p[e + 1:]
+    return out
+
+
+def lcs(a, b):
+    prev = [0] * (len(b) + 1)
+    for x in a:
+        cur = [0]
+        for j, y in enumerate(b):
+            cur.append(prev[j] + 1 if x == y else max(prev[j + 1], cur[j]))
+        prev = cur
+    return prev[-1]
+
+
+# ---------------------------------------------------------------------------------------------
+# One routine, the three steps
+# ---------------------------------------------------------------------------------------------
+
+def star_share(npl_text):
+    """the share of the SUBR's statement lines that are * lines (the *NAME=value lines before the SUBR not counted)"""
+    inside, total, star = False, 0, 0
+    for ln in npl_text.split("\n"):
+        if ln.startswith("SUBR "):
+            inside = True
+            continue
+        if not inside or not ln or ln == "RBUS":
+            continue
+        total += 1
+        star += ln.startswith("*")
+    return (star / total) if total else 0.0, star, total
+
+
+def do_routine(a, p, r, kimg, vnames, work):
+    start = int(r["start"], 8)
+    sp, why = routine_span(r)
+    out = {"segment": r.get("segment"), "start": r["start"],
+           "names": [n["name"] for n in r.get("names", [])]}
+    if sp is None:
+        out.update({"status": "refused", "reason": "span: " + why})
+        return out
+    lo, hi, kinds, labels = sp
+    words = []
+    for ad in range(lo, hi + 1):
+        w = kimg.get(ad)
+        if w is None:
+            out.update({"status": "refused", "reason": "span: word %06o is outside the carved image" % ad})
+            return out
+        words.append(w)
+    out.update({"span_first": "%06o" % lo, "span_last": "%06o" % hi, "words": len(words)})
+    entry = [n for n in out["names"] if NAME_RE.match(n)]
+    if not entry:
+        # no name in the symbol lists: the made-up name npl-rev gives a routine (RV1, reverse-npl.md section 3)
+        entry = ["RV1"]
+        out["name_made_up"] = "RV1"
+    tag = r["start"] + "-" + re.sub(r"[^A-Za-z0-9]", "_", r.get("segment") or "")
+    d = os.path.join(work, tag)
+    os.makedirs(d, exist_ok=True)
+    # step 1 proof: the MAC text itself assembles to the span's words. With the literal pool first; when our mac's
+    # )FILL does not give the pool words back in that order, again with the pool words as labelled data words
+    why = None
+    for use_pool in (True, False):
+        text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool)
+        if text is None:
+            why = "words to MAC: " + info
+            continue
+        res = assemble(a.mac, text.replace("\f", ""), d, "words", lo)
+        if res is None:
+            why = "words to MAC: our mac wrote no image"
+            continue
+        img0 = res[0]
+        bad = [i for i in range(len(words)) if img0.get(lo + i) != words[i]]
+        if bad or max(img0) != hi:
+            why = ("words to MAC: the MAC text assembles to other words (first at offset %s)" %
+                   (bad[0] if bad else "end"))
+            continue
+        why = None
+        out["literal_pool"] = use_pool
+        break
+    if why:
+        out.update({"status": "refused", "reason": why})
+        return out
+    macf = os.path.join(d, "disk.mac")
+    with open(macf, "w", encoding="latin-1", newline="\n") as f:
+        f.write(text)
+    nplf = os.path.join(d, "disk.npl")
+    rv = subprocess.run([a.npl_rev, "--words", "--outside", str(nout), "--names", entry[0], macf, nplf],
+                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if rv.returncode != 0:
+        msg = rv.stderr.decode("latin-1").strip().split("\n")[0]
+        out.update({"status": "refused", "reason": "npl-rev: " + msg.replace("npl-rev: refused, ", "")})
+        return out
+    npl_text = open(nplf, encoding="latin-1").read()
+    # step 3: compile, assemble at the span's start, compare every word (kernel-match.py compare_range)
+    src = os.path.join(d, "again.npl")
+    with open(src, "w", encoding="latin-1", newline="\n") as f:
+        f.write(npl_text + "@EOF\n")
+    m2 = os.path.join(d, "again.mac")
+    subprocess.run([a.npl, src, m2, os.path.join(d, "again.diag"), os.path.join(d, "again.map")],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not os.path.exists(m2):
+        out.update({"status": "refused", "reason": "proof: our npl wrote no MAC text"})
+        return out
+    res = assemble(a.mac, open(m2, encoding="latin-1").read(), d, "again", lo)
+    if res is None:
+        out.update({"status": "refused", "reason": "proof: our mac wrote no image"})
+        return out
+    img0, img1, _rows = res
+    cmp = km.compare_range(img0, img1, lo, len(words), {}, kimg, lo, {})
+    if not cmp["equal"]:
+        out.update({"status": "refused", "reason": "proof: " + cmp["reason"]})
+        return out
+    if max(img0) != hi:
+        out.update({"status": "refused", "reason": "proof: our words run to %06o, the span ends at %06o" %
+                    (max(img0), hi)})
+        return out
+    share, nstar, ntot = star_share(npl_text)
+    out.update({"status": "npl" if nstar == 0 else "npl with * lines", "npl": npl_text,
+                "star_share": round(share, 4), "star_lines": nstar, "statement_lines": ntot,
+                "address_words": cmp["relocated"], "labels": info["labels"], "anonymous_labels": info["anonymous"],
+                "pool_words": info["pool"]})
+    return out
+
+
+def pick_unlinked(cands, n):
+    """n routines spread over the image: about 3/5 from the resident common code and the rest from the four segments
+    with the most candidates, each group taken at even steps over its routines in address order"""
+    groups = {}
+    for r in cands:
+        groups.setdefault(r.get("segment") or "", []).append(r)
+    res_key = [k for k in groups if k.startswith("resident")]
+    segs = sorted((k for k in groups if not k.startswith("resident")), key=lambda k: (-len(groups[k]), k))[:4]
+    want = [(k, n * 3 // 5) for k in res_key[:1]]
+    rest = n - sum(c for _k, c in want)
+    for i, k in enumerate(segs):
+        want.append((k, rest // len(segs) + (1 if i < rest % len(segs) else 0)))
+    out = []
+    for k, c in want:
+        g = sorted(groups[k], key=lambda r: int(r["start"], 8))
+        for i in range(c):
+            out.append(g[i * len(g) // c])
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    for opt in ("--npl", "--mac", "--npl-rev", "--kb", "--carve", "--match", "--work", "-o"):
+        ap.add_argument(opt, required=True)
+    ap.add_argument("--pick", type=int, default=50)
+    ap.add_argument("--check-table", action="store_true", help="assemble all 65536 words first; stop if one differs")
+    a = ap.parse_args()
+    p = load_perm(a.mac)
+    if a.check_table:
+        bad = check_table(p, a.mac, os.path.join(a.work, "table"))
+        if bad:
+            print("decode table: %d words do not come back, first %06o" % (len(bad), bad[0]), file=sys.stderr)
+            return 1
+    kb = json.load(open(a.kb))
+    match = json.load(open(a.match))
+    imgs = km.load_images(a.carve)
+    vnames = value_names(kb)
+    linked = {(m["segment"], m["start"]): m for m in match["routines"] if m.get("kind") == "source"}
+    byk = {(r.get("segment"), r["start"]): r for r in kb["routines"]}
+    cands = [r for r in kb["routines"] if (r.get("segment"), r["start"]) not in linked and
+             imgs.get(r.get("segment") or "") is not None and routine_span(r)[0] is not None]
+    picked = pick_unlinked(cands, a.pick)
+    results, linked_res = [], []
+    for r in picked:
+        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"))
+        e["kind"] = "generated-disk"
+        results.append(e)
+    for key, m in sorted(linked.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        r = byk.get(key)
+        if r is None:
+            continue
+        e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"))
+        e["kind"] = "generated-disk"
+        e["source"] = {"file": m["file"], "unit": m["unit"], "first_line": m["first_line"],
+                       "last_line": m["last_line"]}
+        orig = [st for ln in m["lines"] for st in statements(ln["text"])]
+        if "npl" in e:
+            gen = [st for ln in e["npl"].split("\n") for st in statements(ln)
+                   if not ln.startswith("SUBR") and ln != "RBUS" and not re.match(r"^\*[A-Z0-9]+=[0-7]+$", ln)]
+            same = lcs(orig, gen)
+            e["closeness"] = {"original_statements": len(orig), "unchanged": same}
+        else:
+            e["closeness"] = {"original_statements": len(orig), "unchanged": 0}
+        linked_res.append(e)
+
+    def counts(rs):
+        c = {"routines": len(rs), "npl": 0, "npl with * lines": 0, "refused": 0}
+        for e in rs:
+            c[e["status"]] += 1
+        return c
+
+    reasons = {}
+    for e in results + linked_res:
+        if e["status"] == "refused":
+            k = e["reason"].split(":")[0]
+            reasons[k] = reasons.get(k, 0) + 1
+    doc = {"version": kb.get("version"), "generator": "tools/npl/disk-reverse.py", "kind": "generated-disk",
+           "how": __doc__.split("Per routine, three steps:")[1].strip(),
+           "pick": pick_unlinked.__doc__.strip(),
+           "counts": {"unlinked": counts(results), "linked": counts(linked_res)},
+           "refusals_by_step": reasons,
+           "routines": results, "linked_routines": linked_res}
+    with open(a.o, "w") as f:
+        json.dump(doc, f, indent=1)
+    print(json.dumps(doc["counts"]), json.dumps(reasons), file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

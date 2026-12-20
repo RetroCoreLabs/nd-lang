@@ -349,8 +349,56 @@ static void test_probes(void)
     free(open_list);
 }
 
+/* ctx.words: MAC text written from words (tools/npl/disk-reverse.py) has no compiler marks. Each case is one rule; the
+ * same text read without ctx.words is refused (the reading that existed before the rule), which is how each was seen
+ * failing first. */
+static void test_words(void)
+{
+    static const struct
+    {
+        const char *mac;
+        size_t outside;
+        const char *want; /* in the NPL text */
+    } T[] = {
+        /* an anonymous label named by one test only, ahead: IF .. THEN .. FI (JUMP_FORM: JAF is the jump on FALSE of A=0) */
+        {"\n              EN=*\nJAF ,0001\nSAA 1\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "IF A=0 THEN\nA:=1\nFI\n"},
+        /* a label two jumps name: a user label L1, GO L1 and IF .. GO L1 */
+        {"\n              EN=*\n              ,0001=*\nJAZ ,0001\nJMP ,0001\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "L1:\nIF A=0 GO L1\nGO L1\n"},
+        /* a label a * line names: the * line names the user label */
+        {"\n              EN=*\nSTA ,0002\n              ,0002=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0, "*STA L2\nL2:\n*0\n"},
+        /* an outside line NAME=octal: the same as a * line before the SUBR */
+        {"\nXY=123\n              EN=*\nJPL I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "*XY=123\nSUBR EN\nEN:\nCALL XY\n"},
+        /* a jump to the SUBR's own name stays a * line (GO to an entry is JMP I (NAME) */
+        {"\n              EN=*\nJMP EN\n)FILL\n%\n)LINE\n%\n\f", 0, "*JMP EN\n"},
+        /* a DO: the start label named by the jump back only, the end label after it named by the WHILE only */
+        {"\n              EN=*\n              ,0004=*\nJAF ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\nEXIT\n)FILL\n%\n"
+         ")LINE\n%\n\f",
+         0, "DO\nWHILE A=0\nA+1\nOD\n"},
+    };
+    for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
+    {
+        npl_rev_ctx ctx;
+        npl_rev_result rv;
+        int rc;
+        memset(&ctx, 0, sizeof ctx);
+        ctx.outside_lines = T[i].outside;
+        ctx.subr_names = "EN";
+        rc = npl_reverse_ctx(T[i].mac, strlen(T[i].mac), &ctx, &rv);
+        CHECK(rc == 1, "words %zu: read without ctx.words it is not refused", i);
+        npl_rev_free(&rv);
+        ctx.words = 1;
+        rc = npl_reverse_ctx(T[i].mac, strlen(T[i].mac), &ctx, &rv);
+        CHECK(rc == 0 && rv.npl && strstr(rv.npl, T[i].want) != NULL, "words %zu: want \"%s\", got %s", i,
+              T[i].want, rc == 0 && rv.npl ? rv.npl : rv.reason);
+        npl_rev_free(&rv);
+    }
+}
+
 int main(void)
 {
+    test_words();
     test_forms();
     test_star_line();
     test_outside();

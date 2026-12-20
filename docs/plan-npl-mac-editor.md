@@ -208,12 +208,18 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    (names carried over RBUS), expression chains and pointers for closeness, names longer than five characters (not in
    the MAC text). Done when: every routine that compiles without errors comes back or is refused for a kind listed here
    as one that cannot come back.
-3. [ ] **Words, not MAC text: code and data told apart, names, DISP fields.** Input becomes ND-100 words: a words-to-MAC
-   text step (which existing ND-100 disassembler fits - in this repo or NDInsight - is not checked yet), code told from
-   data by the forward layout (locals in front of the entry, literals after `)FILL`), names from the symbol lists
-   (`SINTRAN/NPL-SOURCE/SYMBOLS/<version>/*.SYMB.TXT` in NDInsight, read only), which DISP is in B from the `"NAME"=:B`
-   loads. Done when: the units of step 2, assembled by `src/mac` to words and fed back as words with their symbol list,
-   give the same words after reverse and forward compile and assemble.
+3. [_] **Words, not MAC text: code and data told apart, names, DISP fields.** Built 2026-12-20:
+   `tools/npl/disk-reverse.py` (ctest `npl_disk_reverse_unit`) writes a carved routine's words as MAC text with our
+   `mac`'s own symbol table (all 65536 words proved; nd100-dis and `tools/npl-decomp/dis2mac.py` checked and not used:
+   their text is not our `mac`'s), bounds from the sintran-browser's decoding, literal pool, labels and names by value
+   from the symbol lists; `npl-rev --words` reads it without compiler marks (IF/ELSE/DO/WHILE from the jump shapes, any
+   other label a user label, the rest `*` lines); the proof compiles and assembles the NPL at the routine's address and
+   compares every word (`kernel-match.py` rule). Measured on L07 (`docs/measurements/npl-reverse-disk-2026-12-20.md`):
+   50 routines with no source link and 20 linked, all 70 proved, 1 all NPL, 61 % of the statement lines `*` lines;
+   closeness on the 20 linked 18 of 365 statements. Left: globals through a literal and locals as NPL (now `*` lines),
+   which DISP is in B from the `"NAME"=:B` loads, expressions. Done when: the units of step 2, assembled by `src/mac` to
+   words and fed back as words with their symbol list, give the same words after reverse and forward compile and
+   assemble.
 4. [ ] **Carved kernel images (K05, L07, M06).** Input from the NDInsight carved segments; every output line carries the
    code addresses it came from and is marked generated; output also as the JSON the kernel browser reads
    (`kind = generated`). Done when: one carved routine whose NPL source survives comes back word for word against its

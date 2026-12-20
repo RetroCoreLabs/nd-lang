@@ -41,12 +41,22 @@ enum
 {
     NPL_REV_ENTRY_GROUP = 6
 };
+/* words:         1: the MAC text was written from ND-100 words (tools/npl/disk-reverse.py), not by the compiler. It has
+ *                no compiler marks: no )KILL lines, and its labels are either names from a symbol list or anonymous
+ *                labels written ,nnnn. An anonymous label becomes an IF, ELSE, DO or WHILE only when the code shape
+ *                is the forward compiler's (the label is used by that one jump, it lies ahead inside the enclosing
+ *                part); any other becomes a user label Lnnnn (the octal digits without leading zeros), its jumps
+ *                GO Lnnnn or IF cond GO Lnnnn, and a `*` line names it the same way. The outside lines are
+ *                NAME=octal (a value from the symbol list) and come back as `*NAME=octal` lines before the first
+ *                SUBR. The proof is not the MAC text (the compiler writes its own labels and )KILL lines): the NPL
+ *                text must compile without errors here, and the caller compares the assembled words. */
 typedef struct
 {
     size_t outside_lines;
     const char *subr_names;
     const char *const *entries;
     size_t nentries;
+    int words;
 } npl_rev_ctx;
 int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev_result *out);
 void npl_rev_free(npl_rev_result *r);

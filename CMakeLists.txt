@@ -123,6 +123,10 @@ if(ORACLE_PYTHON3)
   # tools/npl/unit-map.py: where each NPL unit sits in the carved SINTRAN images.
   add_test(NAME npl_unit_map_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_unit_map.py)
+  # tools/npl/disk-reverse.py: NPL from the words of a carved routine; the decoder over all 65536 words with our mac.
+  add_test(NAME npl_disk_reverse_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_disk_reverse.py
+                   $<TARGET_FILE:mac> ${CMAKE_CURRENT_BINARY_DIR}/npl_disk_reverse_unit)
 else()
   message(STATUS "python3 not found: the test oracle_shell100_unit is NOT RUN")
 endif()

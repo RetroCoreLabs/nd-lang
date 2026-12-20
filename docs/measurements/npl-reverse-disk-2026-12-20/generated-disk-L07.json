@@ -1,0 +1,1772 @@
+{
+ "version": "L07",
+ "generator": "tools/npl/disk-reverse.py",
+ "kind": "generated-disk",
+ "how": "1. Words -> MAC text (words_to_mac). The routine's span is from the lowest to the highest word the browser decoded\n     for it (code and data); every word in it is written. The instruction text comes from our MAC assembler's own\n     permanent symbol table (`mac --grammar`), never from a table typed here: an instruction group is the table's\n     symbols of one class, and the field names (S/D registers, conditions, shift modes) are the table's symbols too.\n     A word whose text our mac does not assemble back to the same word is written as an octal data word; the unit\n     test assembles all 65536 words this way and needs every one equal. Jumps and P-relative operands inside the\n     span get labels; the browser's data words at the end of the span that the code reads through P-relative\n     operands are the literal pool, written as MAC literals \"(X\" (the forward compiler's )FILL makes them again).\n     A literal that is an address inside the span is the label there; an indirect literal (I, JPL) whose value has\n     exactly one name in all the version's symbol lists gets that name (an outside line NAME=value); anything else\n     is the octal number. Labels inside the span: the browser's symbol label of that word, else Ln.\n  2. MAC text -> NPL: npl-rev --words (no compiler marks; the jump shapes are read from the code alone, what is not\n     read is a `*` line).\n  3. The proof: the NPL text is compiled with our npl and assembled with our mac at the routine's own span start,\n     and every word of the span is compared with the image (kernel-match.py compare_range, assembled twice to find\n     the address words; an address word may differ only as that rule allows). Only routines that pass carry NPL\n     text in the output; the others are refused by name with the first difference.\nNothing is guessed: what a step cannot do is a refusal with its reason.",
+ "pick": "n routines spread over the image: about 3/5 from the resident common code and the rest from the four segments\n    with the most candidates, each group taken at even steps over its routines in address order",
+ "counts": {
+  "unlinked": {
+   "routines": 50,
+   "npl": 0,
+   "npl with * lines": 50,
+   "refused": 0
+  },
+  "linked": {
+   "routines": 20,
+   "npl": 1,
+   "npl with * lines": 19,
+   "refused": 0
+  }
+ },
+ "refusals_by_step": {},
+ "routines": [
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "000000",
+   "names": [],
+   "span_first": "000000",
+   "span_last": "000000",
+   "words": 1,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR RV1\nRV1:\n*JMP RV1\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 1,
+   "statement_lines": 2,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "000342",
+   "names": [
+    "2ADP",
+    "ER211",
+    "2ADP",
+    "ER211",
+    "2ADP",
+    "DFSY1",
+    "FSYM",
+    "SY1",
+    "2ADP",
+    "ER211",
+    "GETUD",
+    "2ADP"
+   ],
+   "span_first": "000342",
+   "span_last": "000435",
+   "words": 60,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR 2ADP\n2ADP:\nT:=15\nGO 7POLL\nT:=14\nGO 7POLL\nT:=13\nGO 7POLL\nT:=12\nGO 7POLL\nT:=11\nGO 7POLL\nT:=10\nGO 7POLL\nT:=7\nGO 7POLL\nT:=6\nGO 7POLL\nT:=5\nGO 7POLL\nT:=4\nGO 7POLL\nT:=3\nGO 7POLL\nT:=2\nGO 7POLL\nT:=1\nGO 7POLL\n*COPY DT\n7POLL:\nD:=B\nB:=X\n*LDX I (4010\n*LDA 17,X\n*STA 35,B\n*LDA 17,B\n*AND (3600\n*ORA (34016\n*STA 17,X\n*TRR 3\nX:=B\nB:=D\nP+T\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\nRBUS\n",
+   "star_share": 0.4407,
+   "star_lines": 26,
+   "statement_lines": 59,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 0,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "000356",
+   "names": [
+    "ER223",
+    "ER223",
+    "WBRTF",
+    "ER223",
+    "GETS2"
+   ],
+   "span_first": "000356",
+   "span_last": "000435",
+   "words": 48,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR ER223\nER223:\nT:=7\nGO 7POLL\nT:=6\nGO 7POLL\nT:=5\nGO 7POLL\nT:=4\nGO 7POLL\nT:=3\nGO 7POLL\nT:=2\nGO 7POLL\nT:=1\nGO 7POLL\n*COPY DT\n7POLL:\nD:=B\nB:=X\n*LDX I (4010\n*LDA 17,X\n*STA 35,B\n*LDA 17,B\n*AND (3600\n*ORA (34016\n*STA 17,X\n*TRR 3\nX:=B\nB:=D\nP+T\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\nRBUS\n",
+   "star_share": 0.5532,
+   "star_lines": 26,
+   "statement_lines": 47,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 0,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "000372",
+   "names": [
+    "7CPCO",
+    "ER235",
+    "VDCRE",
+    "7CPCO",
+    "ER235",
+    "VDCRE",
+    "7CPCO",
+    "ESCLR",
+    "VDCRE",
+    "7CPCO",
+    "ER235",
+    "GET1",
+    "VDCRE"
+   ],
+   "span_first": "000372",
+   "span_last": "000435",
+   "words": 36,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR 7CPCO\n7CPCO:\nT:=1\nGO 7POLL\n*COPY DT\n7POLL:\nD:=B\nB:=X\n*LDX I (4010\n*LDA 17,X\n*STA 35,B\n*LDA 17,B\n*AND (3600\n*ORA (34016\n*STA 17,X\n*TRR 3\nX:=B\nB:=D\nP+T\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\n*JMP I *+24\nRBUS\n",
+   "star_share": 0.7429,
+   "star_lines": 26,
+   "statement_lines": 35,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 0,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "001517",
+   "names": [],
+   "span_first": "001517",
+   "span_last": "001517",
+   "words": 1,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR RV1\nRV1:\n*JMP RV1\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 1,
+   "statement_lines": 2,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "001734",
+   "names": [
+    "COPYF",
+    "S1734"
+   ],
+   "span_first": "001734",
+   "span_last": "001734",
+   "words": 1,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR COPYF\nCOPYF:\n*BSET ZRO 20\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 1,
+   "statement_lines": 2,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "002361",
+   "names": [
+    "CHDFP"
+   ],
+   "span_first": "002357",
+   "span_last": "002405",
+   "words": 23,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RTREF=4007\nSUBR CHDFP\nL1:\n*0\nL2:\n*175742\nCHDFP:\n*TRA 1\n*BSKP ZRO 170 DA\nGO L4\n*LDA (142000\nIF A>>X THEN\n*LDA 3,X\n*BSKP ONE 130 DA\nGO L4\nFI\n*STX L1\n*LDX I (RTREF\n*LDA 23,X\nD:=A\n*LDA (142000\n*LDX L2\n*COPY DT\n*MIX3 106\n*LDX L1\nL4:\nEXIT\nRBUS\n",
+   "star_share": 0.6,
+   "star_lines": 15,
+   "statement_lines": 25,
+   "address_words": [],
+   "labels": 5,
+   "anonymous_labels": 4,
+   "pool_words": 2,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "003155",
+   "names": [],
+   "span_first": "003155",
+   "span_last": "003232",
+   "words": 46,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RET=10341\n*RTREF=4007\nSUBR RV1\nRV1:\n*JPL I (2677\n*LDA 43,B\n*STA 16,B\n*LDA 15,B\n*SUB 16,B\n*STA 20,B\n*LDA 22,B\n*BSET ZRO 170 DA\n*STA 22,B\n*JPL I (2661\nA:=B\n*ADD (32\nD:=A\n*LDT (111710\nA:=11\nL:=A\n*SBYT 300\n*LDA (111710\n*AAA -7\nB:=A\n*STZ 12,B\n*LDA (41616\n*LDX I (RTREF\n*STA 17,X\n*TRR 3\n*BSET ONE 0\n*JMP I (RET\n*LDA 21,B\n*BSKP ONE 0 DA\nGO RX021\nD:=A\nA:=B\n*AND *+16\n*ADD 14,B\nT:=A\n*JMP *+125\nRX021:\n*JMP *-142\n*STZ RX021\n*STZ I -1,B\nRBUS\n",
+   "star_share": 0.7317,
+   "star_lines": 30,
+   "statement_lines": 41,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 0,
+   "pool_words": 7,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "003527",
+   "names": [
+    "WDATA"
+   ],
+   "span_first": "003527",
+   "span_last": "003534",
+   "words": 6,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR WDATA\nWDATA:\n*LDA 1,X\n*BSET ONE 170 DA\n*STA 1,X\nA:=1\n*STA 4,B\nEXIT\nRBUS\n",
+   "star_share": 0.5714,
+   "star_lines": 4,
+   "statement_lines": 7,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "004141",
+   "names": [
+    "MTIM2",
+    "GAPIT",
+    "MTIM2"
+   ],
+   "span_first": "004141",
+   "span_last": "004163",
+   "words": 19,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*BACKG=4004\nSUBR MTIM2\nMTIM2:\n*LDA I (BACKG\nIF A><0 GO UZERO\n*LDA 27,X\n*BSKP ZRO 10 DA\nGO USRTB\nGO ECORM\nUZERO:\n*LDA 17,X\n*AND (74000\n*SUB (34000\nIF A><0 GO ECORM\nUSRTB:\n*LDA (1600\nGO XTMRT\nECORM:\n*LDA 17,X\nXTMRT:\nD:=A\nEXIT\nRBUS\n",
+   "star_share": 0.4,
+   "star_lines": 8,
+   "statement_lines": 20,
+   "address_words": [],
+   "labels": 5,
+   "anonymous_labels": 0,
+   "pool_words": 4,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "004515",
+   "names": [
+    "XSTDF"
+   ],
+   "span_first": "004515",
+   "span_last": "004540",
+   "words": 20,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR XSTDF\nXSTDF:\nD:=A\n*LDA 3,X\n*BSKP ONE 130 DA\nGO PVPHY\nA:=D\nD:=X\n*LDX -3,X\nX+T\n*SWAP SD DX\n*LDT -4,X\n*SHT ZIN SHR 6\n*SWAP SD DX\n*MIX3 104\nX:=D\nEXIT\nPVPHY:\nA:=D\nX+T\n*STA 0,X\nX-T\nEXIT\nRBUS\n",
+   "star_share": 0.4091,
+   "star_lines": 9,
+   "statement_lines": 22,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "005003",
+   "names": [
+    "MXRET"
+   ],
+   "span_first": "005003",
+   "span_last": "005026",
+   "words": 20,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*BRELE=10610\n*RTREF=4007\nSUBR MXRET\nMXRET:\nA:=4\n*MCL 7\n*LDX I (RTREF\nCALL BRELE\nA:=B\n*IRW 27\n*LDA (32477\n*IRW 22\n*LDA (32000\n*IRW 24\nA:=4\n*MST 6\n*MST 7\n*PON 2\n*JPL I (215\nRBUS\n",
+   "star_share": 0.6875,
+   "star_lines": 11,
+   "statement_lines": 16,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 5,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "005444",
+   "names": [
+    "TDBGE",
+    "ZRKIK"
+   ],
+   "span_first": "005355",
+   "span_last": "005517",
+   "words": 99,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR TDBGE\nL1:\n*0\nL2:\n*0\n*176770\n*150401\n*30131\n*124005\n*176770\n*150401\n*30125\n*51130\n*175220\n*124003\n*170401\n*124002\n*146105\n*4362\n*10360\n*14117\n*44114\n*70117\n*146151\n*44420\n*131032\n*172777\n*4420\n*40416\n*54414\n*44421\n*176605\n*156577\n*146057\n*50341\n*143300\n*175220\n*124003\n*70100\n*124003\n*156210\n*70074\n*145415\n*143304\n*44421\n*172401\n*50415\n*140065\n*124002\n*146105\n*4421\nL3:\n*44321\n*176605\n*34053\n*54055\n*175020\n*150402\n*146142\nTDBGE:\n*BLDA 170\n*IOF\n*STF L12\nGO L4\n*BLDA 170\n*IOF\n*STF L12\n*LDT I L16\nL4:\n*BSKP ONE 20\nGO L5\nA:=1\nGO L6\nL5:\n*COPY DA\nL6:\n*STA L2\n*STT L1\n*STX L15\n*LDF 15,B\nIF A><0 THEN\n*AAA -1\n*RADD AD1 DD\n*STD 16,B\nIF D=T THEN\n*STZ 17,B\nFI\n*RADD CM1 DD\n*BLDA 0 DD\n*SHD ZIN SHR 1\n*LDX 14,B\nX+D\n*LDT L1\n*MIX3 100\n*BSKP ZRO 20\nGO L10\n*SHA ZIN SHR 10\nL10:\n*AND (377\n*STA L13\n*MIN 20,B\nFI\nGO L3\nL12:\n*0\nL13:\n*0\nL14:\n*STZ L14\nL15:\n*0\nL16:\n*STA *-147\nRBUS\n",
+   "star_share": 0.7857,
+   "star_lines": 88,
+   "statement_lines": 112,
+   "address_words": [],
+   "labels": 15,
+   "anonymous_labels": 14,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "007570",
+   "names": [
+    "MERRC"
+   ],
+   "span_first": "007570",
+   "span_last": "007756",
+   "words": 119,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR MERRC\nMERRC:\nD:=A\n*LDA -42,X\nIF A><0 THEN\n*STZ -42,X\nEXIT\nFI\n*SAT -1\nIF D=T THEN\nA:=174\nEXIT\nFI\n*LDA 3,X\n*BSKP ONE 60 DA\nGO L3\nA:=D\nEXIT\nL3:\n*BSKP ONE 100 DA\nGO L10\n*LDA -12,X\n*SUB (72013\nIF A=0 THEN\nA:=D\n*SHA ZIN SHR 11\n*AND (77\nIF A=16 THEN\nA:=175\nEXIT\nFI\nIF A=20 THEN\n*LDA (204\nEXIT\nFI\nA:=171\nEXIT\nFI\n*BSKP ONE 100 DD\nGO L7\n*LDA (204\nEXIT\nL7:\n*BSKP ONE 110 DD\nGO L10\nA:=175\nEXIT\nL10:\n*BSKP ZRO 110 DA\nGO L11\nA:=171\nEXIT\nL11:\n*LDA -12,X\nIF A=0 THEN\n*BSKP ONE 70 DD\nGO L12\nA:=3\nEXIT\nL12:\n*BSKP ONE 60 DD\nGO L13\nA:=146\nEXIT\nL13:\n*BSKP ONE 60 DD\nGO L14\n*LDA (226\nEXIT\nL14:\nGO L27\nFI\n*LDA -12,X\n*LDT (0\nIF A><T THEN\n*BSKP ZRO 0 DD\nGO L16\n*LDA (204\nEXIT\nL16:\nGO L20\nFI\n*BSKP ZRO 160 DD\nGO L20\n*LDA (204\nEXIT\nL20:\n*BSKP ONE 70 DD\nGO L21\nA:=3\nEXIT\nL21:\n*BSKP ONE 110 DD\nGO L22\nA:=146\nEXIT\nL22:\n*BSKP ONE 140 DD\nGO L23\nA:=163\nEXIT\nL23:\n*BSKP ONE 130 DD\nGO MXUIX\nA:=164\nEXIT\nMXUIX:\n*LDA -12,X\n*LDT (0\nIF A><T THEN\n*BSKP ONE 60 DD\nGO L24\nA:=165\nEXIT\nL24:\n*BSKP ONE 50 DD\nGO L25\nA:=166\nEXIT\nL25:\nGO L27\nFI\n*BSKP ONE 120 DD\nGO ETX9\nA:=167\nEXIT\nETX9:\n*BSKP ONE 60 DD\nGO L27\nA:=170\nEXIT\nL27:\nA:=171\nEXIT\nRBUS\n",
+   "star_share": 0.2707,
+   "star_lines": 36,
+   "statement_lines": 133,
+   "address_words": [],
+   "labels": 26,
+   "anonymous_labels": 23,
+   "pool_words": 5,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "010335",
+   "names": [
+    "IMERR",
+    "M61RE"
+   ],
+   "span_first": "010335",
+   "span_last": "010374",
+   "words": 32,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR IMERR\nIMERR:\n*LDA L2\n*IOF\n*IRW 24\nGO L1\n*LDA L3\n*IOF\n*IRW 24\n*LDT L4\nIF B><T GO L1\n*LDX I BITBF\n*JPL I L5\nL1:\nA:=B\n*IRW 27\n*LDA (32477\n*IRW 22\nA:=4\n*MST 6\n*MST 7\n*ION\n*JPL I (215\n*STF ,B ,X -130\n*STF ,B ,X -123\n*STF ,B ,X -105\nL2:\n*32034\n*STF 43,X\nL3:\n*STF 0,X\nL4:\n*MIN -66,X\nBITBF:\n*STA *+10\nL5:\n*STT -170,B\nRBUS\n",
+   "star_share": 0.6944,
+   "star_lines": 25,
+   "statement_lines": 36,
+   "address_words": [],
+   "labels": 7,
+   "anonymous_labels": 5,
+   "pool_words": 2,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "010610",
+   "names": [
+    "BRELE"
+   ],
+   "span_first": "010603",
+   "span_last": "010740",
+   "words": 94,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*BRESE=10563\n*MTOR=4006\n*RESAJ=11356\n*RTSTA=4020\n*SWPFL=4371\n*XSTDF=4515\nSUBR BRELE\nL1:\n*0\n*0\n*0\nL2:\n*0\nL3:\n*0\nBRELE:\n*STX L3\n*STF L1\nA:=L\n*STA L2\n*LDT I (RTSTA\nIF T>>B GO L4\n*LDT (31041\nIF B>>=T GO L4\n*JPL I (215\nL4:\n*LDA 0,B\nIF A=0 GO L11\n*LDA 1,B\nIF A=0 THEN\n*JPL I (215\nFI\nIF X=A GO NMHIT\nIF X=0 GO NMHIT\n*JPL I (215\nNMHIT:\nX:=A\nX+20\nCALL RESAJ\nTFRPA:\n*LDA 0,X\nIF A><B THEN\nX:=A\nGO TFRPA\nFI\n*LDA 0,B\n*STA 0,X\n*STZ 0,B\n*STZ 1,B\n*LDA 3,B\n*BSKP ONE 170 DA\nGO M1\n*STZ 4,B\nM1:\n*BSKP ONE 50 DA\nGO L7\n*BSKP ZRO 20 DA\nGO L7\n*LDT (56\nX:=B\n*COPY DA\nCALL XSTDF\n*LDT (177754\n*COPY DA\nCALL XSTDF\nL7:\n*LDA I (SWPFL\nIF A=0 GO M4\n*JPL I (4235\nM4:\n*LDX 2,B\nIF X=B GO L11\n*LDA 3,X\nIF A><0 GO L10\n*LDT (12071\nIF X=T GO L10\n*LDT (12761\nIF X=T GO L10\n*LDT (12117\nIF X><T GO L11\nL10:\n*LDA 13,X\n*STA 2,B\n*STZ 13,X\nCALL BRESE\n*JPL I (10744\nA:=1\n*STA I (MTOR\nL11:\n*LDX L3\n*LDF L1\n*JMP I L2\nRBUS\n",
+   "star_share": 0.5176,
+   "star_lines": 44,
+   "statement_lines": 85,
+   "address_words": [],
+   "labels": 14,
+   "anonymous_labels": 9,
+   "pool_words": 15,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "011100",
+   "names": [
+    "TTIMQ",
+    "MBUFI"
+   ],
+   "span_first": "011075",
+   "span_last": "011142",
+   "words": 38,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*FTIMQ=11144\nSUBR TTIMQ\nINTEGER M2FRE:=0\nINTEGER TLABE:=0\nINTEGER XBUFR:=0\nTTIMQ:\nA:=L\nA=:XBUFR\nA:=B\nA=:M2FRE\nX=:TLABE\nIF X><0 GO MPHME\n*JPL I (215\nMPHME:\n*LDA 0,X\nIF A=0 GO DFMPE\nCALL FTIMQ\nDFMPE:\n*LDD 4,X\nL:=D\n*RADD CM2 CLD SL DL\n*RADD ADC CM1 CLD SA DT\n*LDX (4012\nL1:\nB:=X\n*LDX 0,B\n*SAA -1\nIF X=A GO CLABN\n*LDD 4,X\nD+L\n*RADD ADC ST DA\nIF A<0 GO L1\nCLABN:\nA:=TLABE\n*STA 0,B\n*SWAP SX DA\n*STA 0,X\nA:=M2FRE\nB:=A\n*JMP I XBUFR\nRBUS\n",
+   "star_share": 0.3684,
+   "star_lines": 14,
+   "statement_lines": 38,
+   "address_words": [],
+   "labels": 8,
+   "anonymous_labels": 1,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "011514",
+   "names": [
+    "TRLCC"
+   ],
+   "span_first": "011511",
+   "span_last": "011641",
+   "words": 89,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*SEGST=4321\nSUBR TRLCC\nL1:\n*0\nL2:\n*0\nL3:\n*0\nTRLCC:\nIF A=0 GO L5\n*MPY (10\n*ADD I (SEGST\nX:=A\n*LDT I (4320\n*MIX3 122\n*RADD CM1 DD\nD+A\n*LDT L1\nIF T<A GO WEMSE\n*LDA L2\n*SKP SA DD GRE\nWEMSE:\nGO L5\n*BSKP ONE 20\nGO L4\n*LDT I (4320\n*MIX3 160\n*BSKP ONE 170 DA\nGO L5\nL4:\nEXIT\nL5:\n*COPY AD1 SL DP\n*BSET ZRO 20\nGO NRTDA\n*BSET ONE 20\nNRTDA:\n*IOF\n*STF *-41\n*LDA I *+73\nIF A=0 THEN\n*BSKP ONE 10 DD\nELSE\n*LDA *-45\n*ION\n*COPY AD1 SL DP\nGO L10\nFI\n*LDA *-51\nL10:\n*STX *-50\nX:=L\n*STX L3\nT+A\n*AAT -1\n*SHT ZIN SHR 12\n*SHA ZIN SHR 12\n*SWAP SD DA\n*AND *+53\n*SHA ZIN SHR 1\nT\\/A\n*STT L2\nA\\/D\n*STA L1\n*LDA *-67\n*BSKP ONE 0 DA\nGO L11\n*LDA L1\n*LDT I *+42\nIF A<T GO L11\n*LDA L2\n*LDT I *+37\nIF T>=A GO L13\nL11:\n*LDX *-101\n*LDA 14,X\n*JPL TRLCC\nGO L13\n*LDX *-105\n*LDA 15,X\n*JPL TRLCC\nGO L13\n*BSKP ZRO 20\nGO L12\n*LDX *-113\n*LDA 21,X\n*JPL TRLCC\nGO L13\nL12:\nGO L14\nL13:\n*MIN L3\nL14:\n*LDX *-121\n*LDA L3\nL:=A\n*LDF *-127\n*ION\nEXIT\nRBUS\n",
+   "star_share": 0.5876,
+   "star_lines": 57,
+   "statement_lines": 97,
+   "address_words": [],
+   "labels": 15,
+   "anonymous_labels": 12,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "012210",
+   "names": [
+    "9ERR"
+   ],
+   "span_first": "012176",
+   "span_last": "012524",
+   "words": 215,
+   "literal_pool": false,
+   "status": "npl with * lines",
+   "npl": "SUBR 9ERR\nL1:\n*5\n*1\n*405\n*50407\n*150401\n*30157\n*146151\n*146165\n*146176\n*124005\n9ERR:\n*IOF\n*STF L26\nD:=A\n*IRR 12\n*STX L31\nX:=L\n*STX L33\n*BSET\n*LDX 0,X\n*BSET ONE 0\n*JPL I L2\n*LDF L1\n*STF L4\n*LDA L6\n*STA L7\n*LDA L3\n*STA PCILA\n*LDA I PSYVA\n*STA L10\n*LDT L20\n*LDD L12\n*STT L13\n*STD L24\nGO L34\nL2:\n*12534\nL3:\n*12525\nINTEGER PSYVA:=4007\n*LDT 7,B\n*IOF\n*STF L26\n*STT L11\n*LDA 31,B\n*STA L10\n*LDD L12\nGO L25\nINTEGER PCILA:=0\nL4:\n*0\nL5:\n*0\nL6:\n*0\nL7:\n*0\nL10:\n*0\nL11:\n*STZ L11\nL12:\n*174200\n*ION\nL13:\n*0\nL14:\n*STZ L14\nL15:\n*0\nL16:\n*0\nL17:\nT:=L\n*STT L14\n*LDX L20\n*LDT L5\n*JPL I L15\n*LDX L13\n*LDT L16\nA:=PCILA\n*JPL I L15\n*JPL I L22\n*JMP I L14\nL20:\n*174000\nL21:\n*0\nL22:\n*STT I ,B ,X 152\nL23:\n*LDA L33\nL:=A\n*LDX L31\n*LDF L26\nL24:\n*174200\n*ION\n*COPY AD1 SL DP\n*LDT 7,B\n*IOF\n*STF L26\n*STT L11\n*LDA I L41\n*STA L10\n*LDD L12\nGO L25\n*BLDA 170\n*IOF\n*STF L26\n*IRR 12\n*STA L11\n*LDA I L41\n*STA L10\n*LDD L12\n*BSKP ONE 20\n*RADD CM1 DD\n*BSKP ONE 0\n*LDA L20\nL25:\n*STD L24\n*STA L13\n*STX L31\n*COPY AD1 SL DX\n*STX L33\n*BSET\n*LDD -1,X\n*STD PCILA\n*SHD 10\n*SHD ZIN SHR 10\n*BSET ONE 0\n*LDA L42\nA+D\n*STA L7\nA:=3\n*STA L5\nGO L34\nL26:\n*0\nL27:\n*STZ L27\nL30:\n*STZ L30\nL31:\n*0\nL32:\n*0\nL33:\n*0\nL34:\n*TRA 1\n*SHA 4\n*SHA ZIN SHR 11\nIF A=0 GO L23\nD:=A\n*TRA 14\n*AND L43\nA\\/D\n*BSET ONE 20 DA\n*STA L57\n*LDA L44\nA\\/D\n*STA L60\n*TRR 3\n*LDA L4\n*AND TNSW1\n*STA L16\n*LDA L45\n*JPL I L46\nIF A><0 THEN\n*SWAP SB DA\n*STA L32\n*LDA L16\n*ADD L5\n*SHA 1\n*LDT 20,B\nIF T>=A THEN\n*LDA L47\n*STA L15\n*LDA L50\n*JPL L17\nFI\n*LDA L32\nB:=A\nFI\n*LDA L7\n*SHA ZIN SHR 10\n*ADD L51\n*SHA ZIN 10\n*STA L6\n*LDA L7\n*AND TNSW1\n*STA L7\n*MIN L5\n*LDA L4\n*STA L16\n*LDA L52\n*JPL I L46\nIF A=0 GO RWRT1\n*SWAP SB DA\n*STA L32\n*LDA L16\n*ADD L5\n*SHA 1\n*LDT 20,B\n*AAT -12\nIF T>=A THEN\n*LDA L53\n*STA L15\n*LDA L54\n*JPL L17\n*STZ L21\nGO L40\nFI\n*LDA L21\nIF A><0 GO L40\n*LDA L55\n*LDX L20\nT:=5\n*JPL I L53\n*JPL I L56\n*MIN L21\nL40:\n*LDA L32\nB:=A\nRWRT1:\n*LDA L57\n*TRR 3\nGO L23\nL41:\n*STA L47\nL42:\n*STZ I L44\nL43:\n*77603\nL44:\n*51606\nINTEGER TNSW1:=377\nL45:\n*277\nL46:\n*10376\nL47:\n*12647\nL50:\n*12257\nL51:\n*266\nL52:\n*276\nL53:\n*12704\nL54:\n*12256\nL55:\n*12171\nL56:\n*13552\nL57:\n*0\nL60:\n*0\nRBUS\n",
+   "star_share": 0.7034,
+   "star_lines": 185,
+   "statement_lines": 263,
+   "address_words": [],
+   "labels": 53,
+   "anonymous_labels": 48,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "013025",
+   "names": [
+    "DOSRB"
+   ],
+   "span_first": "013025",
+   "span_last": "013030",
+   "words": 4,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR DOSRB\nDOSRB:\n*POF\n*SRB 10\n*PON\nEXIT\nRBUS\n",
+   "star_share": 0.6,
+   "star_lines": 3,
+   "statement_lines": 5,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "013605",
+   "names": [
+    "SETPA"
+   ],
+   "span_first": "013605",
+   "span_last": "013624",
+   "words": 16,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR SETPA\nSETPA:\n*BSET ZRO 70 DA\n*BSKP ZRO 60 DA\n*BSET BCM 70 DA\n*BSKP ZRO 50 DA\n*BSET BCM 70 DA\n*BSKP ZRO 40 DA\n*BSET BCM 70 DA\n*BSKP ZRO 30 DA\n*BSET BCM 70 DA\n*BSKP ZRO 20 DA\n*BSET BCM 70 DA\n*BSKP ZRO 10 DA\n*BSET BCM 70 DA\n*BSKP ZRO 0 DA\n*BSET BCM 70 DA\nEXIT\nRBUS\n",
+   "star_share": 0.8824,
+   "star_lines": 15,
+   "statement_lines": 17,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "015436",
+   "names": [
+    "3FILE"
+   ],
+   "span_first": "015436",
+   "span_last": "015461",
+   "words": 20,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*OPCOR=50273\n*RTREF=4007\nSUBR 3FILE\n3FILE:\nD:=A\n*LDA (45616\n*IOF\n*TRR 3\n*LDX I (RTREF\n*STA 17,X\n*ION\n*LDA (144200\nB:=A\nT:=3\n*JPL I (4735\nA:=D\n*BSET ZRO 170 DA\n*MON 64\n*JMP I (OPCOR\nRBUS\n",
+   "star_share": 0.6875,
+   "star_lines": 11,
+   "statement_lines": 16,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 5,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "016262",
+   "names": [
+    "OPCAL"
+   ],
+   "span_first": "016262",
+   "span_last": "016345",
+   "words": 52,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*ADDRO=144311\n*OLREG=144310\n*OXREG=144303\nSUBR OPCAL\nOPCAL:\n*STX I (OXREG\nX:=L\n*STX I (OLREG\n*LDX (144300\n*JPL I (16211\n*LDX I (ADDRO\nL:=X\n*LDX I (OXREG\n*SWAP SP DL\nGO L2\nGO L1\n*MIN I (OLREG\nL1:\n*MIN I (OLREG\nL2:\n*STX I (OXREG\n*LDX (144300\n*JPL I (16242\n*LDX I (OLREG\nL:=X\n*LDX I (OXREG\nEXIT\n*STX I *+40\nX:=L\n*STX I *+37\n*LDX *+37\n*JPL I (16211\n*LDX I *+36\nL:=X\n*LDX I *+31\n*SWAP SP DL\nGO L4\nGO L3\n*MIN I *+26\nL3:\n*MIN I *+25\nL4:\n*STX I *+23\n*LDX *+24\n*JPL I (16242\n*LDX I *+21\nL:=X\n*LDX I *+16\nEXIT\n*SWAP CM1 SL DP\n*STA -43,B\n*STA (16211\n*STZ I ,B ,X -1\nL5:\n*LDA L5\n*SWAP CM1\nRBUS\n",
+   "star_share": 0.6538,
+   "star_lines": 34,
+   "statement_lines": 52,
+   "address_words": [],
+   "labels": 6,
+   "anonymous_labels": 5,
+   "pool_words": 6,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "017307",
+   "names": [
+    "P2CCC",
+    "GETDA"
+   ],
+   "span_first": "017307",
+   "span_last": "017341",
+   "words": 27,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*LOGPH=10376\n*RTREF=4007\nSUBR P2CCC\nP2CCC:\n*LDA I (RTREF\n*SUB (23337\n*SKP SA GRE\nGO L2\n*LDA I (73\nIF A><0 THEN\nX:=L\nCALL LOGPH\nL:=X\nX:=A\nEXIT\nFI\n*COPY DA\nL2:\nD:=A\n*COPY DA\nT:=26\n*RDIV 60\nIF D><0 THEN\n*JPL I (215\nFI\nX:=A\n*LDX I 7,X\nEXIT\nRBUS\n",
+   "star_share": 0.36,
+   "star_lines": 9,
+   "statement_lines": 25,
+   "address_words": [],
+   "labels": 4,
+   "anonymous_labels": 3,
+   "pool_words": 5,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "020274",
+   "names": [
+    "FILUS"
+   ],
+   "span_first": "020274",
+   "span_last": "020631",
+   "words": 222,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*SPOP=3776\nSUBR FILUS\nFILUS:\n*STD I L6\nA:=L\nD:=B\n*SAB 16\n*JPL I L7\nA:=X\n*SHA ZIN SHR 4\n*SWAP SX DA\n*AND L10\n*SHA ZIN 3\n*BSET\n*LDT I 144,X\n*BSET ONE 0\n*ADD L11\n*EXR 50\nGO L2\n*LDA I L12\nIF A><0 GO L2\n*LDA I L13\nA+20\n*STA I L13\n*JPL I L14\nGO L1\n*JPL I L15\nL1:\n*LDA I L13\n*AAA -20\n*STA I L13\nL2:\n*STZ 14,B\n*STZ 15,B\n*LDA L16\n*STA 13,B\n*LDA I L13\n*STA 12,B\n*LDA 0,B\nIF A=43 THEN\n*LDA L17\n*JPL I L20\nA:=40\nL3:\n*STA I L21\nELSE\n*JPL I L22\n*JMP I L23\nFI\nT:=A\n*JPL I L24\n*STT 6,B\n*LDX I L25\n*LDA 17,X\n*AND YFREM\n*ADD L26\n*STA 17,X\n*TRR 3\n*LDX L27\n*BSET\n*LDA 0,X\n*BSET ONE 0\n*SKP DA GRE\n*JMP I L30\n*AND L31\n*LDT L32\n*SKP ST DA GRE\n*JMP I L30\n*LDA I L21\nIF A><40 GO L45\n*LDX L33\n*LDT I L25\nIF X=T GO L45\n*LDA L34\n*JPL I L20\n*IOF\n*JPL I L35\n*ION\n*LDT I L25\n*LDX 25,X\n*JPL I L36\n*LDA L37\n*COPY DT\n*MIX3 104\n*LDX I L25\n*LDD 14,X\n*LDT 17,X\n*LDX L33\n*STD 14,X\n*STT 17,X\n*STZ 21,X\nA:=4\n*MCL 7\n*LDA 1,X\n*BSET ZRO 170 DA\n*STA 1,X\n*LDX I L25\n*LDA 1,X\n*BSET ONE 170 DA\n*STA 1,X\n*LDA L40\n*IRW 22\nA:=4\n*MST 6\n*MST 7\nGO L42\n*LDA L34\n*JPL I L41\n*MIN 4,B\nGO L50\nL6:\n*147417\nL7:\n*3752\nL10:\n*17\n*STD L3\nL11:\n*175206\nL12:\n*COPY AD1 ADC SD\nL13:\n*147421\nL14:\n*SUB 72,X\nL15:\n*AND I -7,B\nL16:\n*147410\nL17:\n*507\nL20:\n*10500\nL21:\n*146347\nL22:\n*20634\nL23:\n*20614\nL24:\n*4735\nL25:\n*4007\nINTEGER YFREM:=3777\nL26:\n*14000\nL27:\n*26001\nL30:\n*20572\nL31:\n*177400\nL32:\n*43000\nL33:\n*12733\nL34:\n*1730\nL35:\n*11647\nL36:\n*20720\nL37:\n*20512\nL40:\n*32034\nL41:\n*STT 106,B\nL42:\n*LDA L53\n*JPL I YNFPN\nA:=D\nGO L46\n*STT 7,B\n*LDX 0,B\n*JPL I L52\nGO L43\n*COPY DT\n*LDX 7,B\n*LDX 25,X\n*MIX3 100\nA+1\n*MIX3 104\nGO L44\nL43:\n*LDX 7,B\n*LDX 25,X\n*COPY DT\n*MIX3 144\nL44:\n*LDX I L54\n*LDA 17,X\n*AND L55\n*ADD L56\n*STA 17,X\n*TRR 3\n*IOF\n*LDX 7,B\n*LDA 1,X\n*BSET ZRO 170 DA\n*STA 1,X\n*LDX I L54\n*STZ 14,X\nA:=5\n*STA 15,X\n*LDA 1,X\n*BSET ONE 170 DA\n*STA 1,X\n*LDA L57\n*IRW 22\nA:=4\n*MST 6\n*MST 7\n*ION\n*JMP I L60\nL45:\n*LDX 0,B\n*JPL I L52\nGO L46\n*MIN 4,B\nGO L50\nL46:\n*SAT -1\nIF A=T THEN\n*LDA L61\nFI\n*STA 2,B\nL50:\n*LDT 6,B\n*JPL I (4735\n*LDX I L54\n*LDA 17,X\n*AND L55\n*ADD L56\n*STA 17,X\n*TRR 3\n*LDA 0,B\nIF A><43 GO L51\n*LDA (507\n*JPL I YNFPN\nL51:\n*SAA -16\n*JMP I (SPOP\n*STA 2,B\nGO L51\nL52:\n*26000\nL53:\n*1730\nINTEGER YNFPN:=10506\nL54:\n*4007\nL55:\n*3777\nL56:\n*20000\nL57:\n*STF 34,X\nL60:\n*LDD I -143,X\nL61:\n*STZ L42\nRBUS\n",
+   "star_share": 0.6923,
+   "star_lines": 180,
+   "statement_lines": 260,
+   "address_words": [],
+   "labels": 52,
+   "anonymous_labels": 49,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "021074",
+   "names": [
+    "CLLAM"
+   ],
+   "span_first": "021074",
+   "span_last": "021137",
+   "words": 36,
+   "literal_pool": false,
+   "status": "npl with * lines",
+   "npl": "SUBR CLLAM\nCLLAM:\nD:=A\n*IOF\n*LDA L10\n*IRW 32\nA:=10\n*MST 6\n*ION\nA:=D\n*SUB I L3\nD:=A\n*COPY DA\nT:=26\n*RDIV 60\n*MPY I L4\n*MPY L5\n*ADD I L6\nX:=A\n*LDA I L4\n*MPY L5\nA+X\n*AAA -1\nD:=A\n*COPY DA\n*LDT I L7\nDO\nWHILE D>>=X\n*MIX3 104\nX+1\nOD\nEXIT\nL3:\n*4020\nL4:\n*4250\nL5:\n*2\nL6:\n*4246\nL7:\n*4244\nL10:\n*35077\nRBUS\n",
+   "star_share": 0.5349,
+   "star_lines": 23,
+   "statement_lines": 43,
+   "address_words": [],
+   "labels": 9,
+   "anonymous_labels": 8,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "021725",
+   "names": [
+    "OCHAI"
+   ],
+   "span_first": "021725",
+   "span_last": "021765",
+   "words": 33,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR OCHAI\nOCHAI:\n*LDT 41,B\n*MIX3 110\nIF A<0 THEN\n*MIX3 100\nIF A><0 THEN\n*ION\nP:=A\nFI\nEXIT\nFI\n*LDA 4,B\nIF A><0 THEN\nD:=L\n*JPL I (13552\nL:=D\nFI\n*LDA 62,B\nIF A=0 THEN\n*STX 62,B\n*LDT 41,B\n*MIX3 144\nEXIT\nFI\nD:=X\nX:=A\n*LDT 41,B\nDO\nWHILE A><0\nX:=A\n*MIX3 140\nOD\nA:=D\n*MIX3 144\nX:=A\n*COPY DA\n*MIX3 144\nEXIT\nRBUS\n",
+   "star_share": 0.3947,
+   "star_lines": 15,
+   "statement_lines": 38,
+   "address_words": [],
+   "labels": 7,
+   "anonymous_labels": 6,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022507",
+   "names": [
+    "TER50"
+   ],
+   "span_first": "022507",
+   "span_last": "022551",
+   "words": 35,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CALLR=22343\nSUBR TER50\nTER50:\n*LDA -15,B\nIF A><0 THEN\n*COPY AD1 SL DP\nFI\nT:=1\n*JMP I (CALLR\nT:=2\n*JMP I (CALLR\n*RADD AD1 DP\nEXIT\nT:=3\n*JMP I (CALLR\nT:=4\n*JMP I (CALLR\nB:=X\n*LDA 1,B\nD:=A\n*JPL I *+23\n*JMP I *+23\nT:=5\n*JMP I (CALLR\nT:=6\n*JMP I (CALLR\nT:=7\n*JMP I (CALLR\nT:=10\n*JMP I (CALLR\nT:=11\n*JMP I (CALLR\nT:=12\n*JMP I (CALLR\nT:=13\n*JMP I (CALLR\nT:=14\n*JMP I (CALLR\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 18,
+   "statement_lines": 36,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "023044",
+   "names": [
+    "MCCO"
+   ],
+   "span_first": "023044",
+   "span_last": "023073",
+   "words": 24,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*5MBBA=4654\n*WN5ST=23670\nSUBR MCCO\nMCCO:\n*LDT I (5MBBA\n*LDA (140300\nX+7\n*MIX3 104\n*AAX -7\nD:=L\nA:=1\nCALL WN5ST\nL:=D\n*LDT I (5MBBA\nD:=X\nX+144\n*MIX3 101\n*LDA 4,X\n*AND (177770\nA+1\n*STA 4,X\nX:=D\nEXIT\n*STD I 30,X\nRBUS\n",
+   "star_share": 0.4762,
+   "star_lines": 10,
+   "statement_lines": 21,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 4,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "023670",
+   "names": [
+    "WN5ST"
+   ],
+   "span_first": "023670",
+   "span_last": "023673",
+   "words": 4,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*5MBBA=4654\nSUBR WN5ST\nWN5ST:\n*LDT I (5MBBA\n*MIX3 124\nEXIT\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 2,
+   "statement_lines": 4,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "032000",
+   "names": [
+    "LSATC",
+    "PITEX",
+    "BSWAP",
+    "MONEN",
+    "PITEX",
+    "PMONE",
+    "X076D",
+    "X076D",
+    "SG16S",
+    "SG17S",
+    "SG25S",
+    "SG26S",
+    "SG65S"
+   ],
+   "span_first": "032000",
+   "span_last": "032113",
+   "words": 76,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RTREF=4007\nSUBR LSATC\nLSATC:\nB:=X\nX+7\n*SRB 10\n*IRW 12\nA:=B\n*IRW 17\n*IRR 15\n*IRW 13\n*LDT (6220\nX:=D\n*LBYT\nIF A=4 THEN\n*STX 34,B\nFI\n*LDX I (RTREF\n*LDT 17,X\n*STT 17,B\n*SHA ROT SHR 5\n*ADD (1616\n*STA 17,X\n*TRR 3\nA:=1\n*IRW 10\nEXIT\n*BSET ONE 0\n*LDD I *+62\nIF A=0 GO L4\n*STX I *+61\n*LDX *+61\n*STA 30,X\n*LDA *+60\n*JPL I *+60\n*WAIT\nDAREF:\nGO DAREF\n*BSET ONE 0\n*LDD I *+50\nIF A=0 GO L4\n*LDX *+50\n*JPL I *+51\n*WAIT\nX080T:\nGO X080T\n*BSET ONE 0\n*LDD I *+41\nIF A=0 GO L4\n*LDX *+44\n*JPL I *+42\n*WAIT\nL2:\nGO L2\n*BSET ONE 0\n*LDD I *+32\nIF A=0 GO L4\n*LDX *+36\n*STA 30,X\n*LDA *+35\n*JPL I *+31\n*WAIT\nL3:\nGO L3\nA:=1\nGO D2DF0\nA:=2\nD2DF0:\n*IRW 27\n*LDA *+26\n*IRW 22\nA:=4\n*MST 6\n*WAIT\nL4:\n*LDA I *+22\n*JPL I *+22\n*STF *+60\n*LDA *+21\n*IRW 22\n*WAIT\nRBUS\n",
+   "star_share": 0.6582,
+   "star_lines": 52,
+   "statement_lines": 79,
+   "address_words": [],
+   "labels": 8,
+   "anonymous_labels": 4,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "037404",
+   "names": [
+    "RDSC"
+   ],
+   "span_first": "037404",
+   "span_last": "037744",
+   "words": 225,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CNCNT=37350\n*RET=10341\nSUBR RDSC\nRDSC:\n*JPL I L4\n*LDX 12,B\n*LDA 17,B\nD:=A\n*JPL I L5\n*LDA 1,X\n*JPL I L6\n*STA 21,B\nT:=27\n*LDX 17,B\nD:=X\n*LDX I OCTOX\n*JPL I CHDEN\n*JMP I L7\n*JPL I L10\nA:=4\n*MST 7\nA:=B\n*ADD NOCTU\nL:=A\n*LDT 20,B\nX:=T\n*LDA 0,X\nX:=L\n*STA 0,X\nX:=T\n*LDA 1,X\n*AND L11\nD:=A\n*LDA 16,X\n*AND CHTER\n*SHA ZIN 10\nA\\/D\n*ORA 3,X\nX:=L\n*STA 1,X\nX:=T\n*LDD 4,X\nX:=L\n*STD 2,X\nX:=T\n*LDD 6,X\nX:=L\n*STD 4,X\nX:=T\n*LDA 10,X\nX:=L\n*STA 6,X\nX:=T\n*LDA 11,X\n*LDT L12\nIF T<A THEN\nA:=1\nFI\nD:=A\n*LDA 12,X\n*LDT L12\nIF T<A THEN\nA:=1\nFI\n*SHA ZIN 10\nA\\/D\nX:=L\n*STA 7,X\nD:=L\n*LDT 21,B\nX:=10\n*BSET ONE 20\n*LDA 17,B\n*JPL I L13\n*LDA 17,B\nD:=A\n*LDX 20,B\n*LDA 25,X\n*LDT 21,B\nT+10\n*JPL I L5\nD:=A\nA:=10\nL:=A\n*COPY DA\n*SBYT 307\n*JPL I L6\nA:=B\n*ADD L14\nL:=A\n*LDT 20,B\nX:=T\n*LDA 13,X\nX:=L\n*STA 20,X\nX:=T\n*LDA 14,X\n*LDT L12\nIF T<A THEN\nA:=1\nFI\nD:=A\n*LDA 15,X\n*LDT L12\nIF T>=A GO 7OCTO\nA:=1\n7OCTO:\n*SHA ZIN 10\nA\\/D\nT:=X\nX:=L\n*STA 21,X\nGO L15\nL4:\n*372\nL5:\n*4177\nL6:\n*4116\nINTEGER OCTOX:=4007\nINTEGER CHDEN:=11544\nL7:\n*37733\nL10:\n*32150\nINTEGER NOCTU:=22\nL11:\n*177000\nINTEGER CHTER:=3\nL12:\n*376\nL13:\n*1164\nL14:\n*2\nL15:\nX:=T\n*LDA 17,X\nD:=A\n*AND (177\nX:=L\n*STA 22,X\nA:=D\n*AND (3600\n*SHA ZIN SHR 7\nT:=3\nIF T>=A THEN\n*SHA ZIN 7\n*ORA 22,X\n*STA 22,X\nFI\nA:=D\n*AND (74000\n*SHA ZIN SHR 13\nT:=3\nIF T>=A THEN\n*SHA ZIN 11\n*ORA 22,X\n*STA 22,X\nFI\n*LDA 22,X\nD:=A\n*LDT 20,B\nX:=T\n*LDA 1,X\n*BSKP ONE 100 DA\nGO L20\n*BSET ONE 150 DD\nL20:\n*BSKP ONE 110 DA\nGO L21\n*BSET ONE 160 DD\nL21:\n*BSKP ONE 0 DA\nGO L22\n*BSET ONE 170 DD\nL22:\nA:=D\nX:=L\n*STA 22,X\nX:=T\n*LDA 20,X\nX:=L\n*STA 23,X\nX:=T\n*LDA 21,X\nX:=L\n*STA 24,X\n*STZ 25,X\nX:=T\n*LDA 25,X\nX:=L\n*STA 26,X\nA:=L\n*ADD (20\nD:=A\n*LDT 21,B\nT+20\nX:=7\n*BSET ONE 20\n*LDA 17,B\n*JPL I (1164\nGO L25\n*STZ 22,B\n*STZ 12,B\n*LDA 22,B\nL23:\nT:=30\nIF T<A GO NAMSR\nIF A><1 THEN\nX:=A\n*LDA 20,B\nCALL CNCNT\n*ADD 12,B\n*STA 12,B\nFI\n*LDA 22,B\nA+1\n*STA 22,B\nGO L23\nNAMSR:\n*JMP I (RET\nL25:\n*LDA 20,B\nX:=4\nCALL CNCNT\n*STA 12,B\n*LDA 20,B\nX:=23\nCALL CNCNT\n*ADD 12,B\n*STA 12,B\n*JMP I (RET\n*SAA -1\n*STA 12,B\n*JMP I (RET\nRBUS\n",
+   "star_share": 0.515,
+   "star_lines": 120,
+   "statement_lines": 233,
+   "address_words": [],
+   "labels": 28,
+   "anonymous_labels": 21,
+   "pool_words": 7,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "047125",
+   "names": [
+    "SYCNT"
+   ],
+   "span_first": "047125",
+   "span_last": "047203",
+   "words": 47,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RET=10341\nSUBR SYCNT\nSYCNT:\n*JPL I L7\n*JPL I L10\nGO L5\n*BSET ZRO 20\nX:=D\nIF X><0 THEN\n*LDA 3,X\n*BSKP ONE 40 DA\nFI\nGO L5\n*BSKP ZRO 30 DA\nGO L2\n*LDA 1,X\n*LDT I L11\nIF A=T GO L2\nA:=5\nGO L6\nL2:\n*BSKP ONE 20\nGO L3\nA:=24\nGO L4\nL3:\nA:=23\n*MIN 7,B\n*RAND\nL4:\n*STA *-36\n*LDT L12\n*JPL I L13\nL:=A\n*LDA 12,B\nD:=A\n*LDA *-44\n*IOF\n*SWAP SP DL\n*ION\nGO L6\n*MIN 7,B\nGO L6\nL5:\n*LDA (240\nL6:\n*STA 12,B\n*JMP I (RET\nL7:\n*374\nL10:\n*44276\nL11:\n*STA *+7\nL12:\n*STZ *+11\nL13:\n*STA 75,B\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 28,
+   "statement_lines": 56,
+   "address_words": [],
+   "labels": 12,
+   "anonymous_labels": 11,
+   "pool_words": 2,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "073617",
+   "names": [
+    "PANEL"
+   ],
+   "span_first": "073616",
+   "span_last": "073624",
+   "words": 7,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR PANEL\nINTEGER SETUN:=-77777\nPANEL:\n*TRR\nX:=SETUN\nL1:\n*TRA\n*BSKP ONE 140 DA\n*JNC L1\nEXIT\nRBUS\n",
+   "star_share": 0.4444,
+   "star_lines": 4,
+   "statement_lines": 9,
+   "address_words": [],
+   "labels": 3,
+   "anonymous_labels": 1,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "111354",
+   "names": [],
+   "span_first": "111354",
+   "span_last": "111411",
+   "words": 30,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RET=10341\nSUBR RV1\nRV1:\nA:=33\nGO L1\n*LDA I L2\n*JPL I L3\nA:=131\nGO L1\nA:=153\nGO L1\nA:=174\nGO L1\n*LDA L4\nGO L1\n*LDA I L2\n*JPL I L3\n*LDA L5\nL1:\n*STA 12,B\n*JMP I (RET\n*MIN ,B ,X 107\nL2:\n*RADD CM1 CLD DP\nL3:\n*STT 106,B\n*FMU -37,B\n*STA *+76\n*STA *+116\n*FMU -41,B\n*STT 100,B\n*MIN I 165,X\n*STZ *-163\nL4:\n*STZ *-140\nL5:\n*STZ *-137\nRBUS\n",
+   "star_share": 0.5714,
+   "star_lines": 20,
+   "statement_lines": 35,
+   "address_words": [],
+   "labels": 6,
+   "anonymous_labels": 5,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "006-S3FS",
+   "start": "026000",
+   "names": [
+    "FCSTA",
+    "LSCRS",
+    "PITST",
+    "PITST",
+    "MDUMP",
+    "MTPG",
+    "PARAN",
+    "SG06S",
+    "SG12S",
+    "SG13S",
+    "SG22S",
+    "SG41S",
+    "SG46S",
+    "SG50S",
+    "SG60S",
+    "SG61S",
+    "SG66S"
+   ],
+   "span_first": "026000",
+   "span_last": "026102",
+   "words": 67,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*PRINC=4174\n*RTREF=4007\n*SEGST=4321\n*UNLQ=26277\nSUBR FCSTA\nFCSTA:\n*LDD 0,X\n*BORA 170 DX\nX+166\n*STA I (165120\nA:=D\n*STA I (165121\n*LDA (164632\n*MON 122\n*STZ I (PRINC\n*LDX I (RTREF\n*LDA 14,X\n*MPY (10\n*ADD I (SEGST\nX:=A\n*LDT I (4320\n*MIX3 130\n*SHA ZIN 12\n*ADD (164000\n*SUB (165122\nD:=A\n*COPY DA\n*LDX (210\n*RDIV 70\n*STA I (165117\n*LDA (210\n*MPY I (165117\n*ADD (165122\n*STA I (165116\nD:=X\n*LDX I (RTREF\n*LDA 14,X\n*STA I (165111\nX:=D\n*LDA (164645\n*MON 164\n*JMP I (UNLQ\n*LDA (164632\n*MON 122\n*LDA *+35\n*MON 140\n*SUB I *+34\nIF A=0 THEN\n*LDA *+31\n*MON 125\nA+1\n*SKP DA UEQ\n*JMP I (UNLQ\nFI\n*LDA (164632\n*MON 123\n*RADD AD1 DL\n*JMP I *+23\nRBUS\n",
+   "star_share": 0.8113,
+   "star_lines": 43,
+   "statement_lines": 53,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 16,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "006-S3FS",
+   "start": "040310",
+   "names": [
+    "MOCTA"
+   ],
+   "span_first": "040310",
+   "span_last": "040355",
+   "words": 38,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*PUTCH=30100\n*SPOP=3776\nSUBR MOCTA\nMOCTA:\n*STD I (147417\nA:=L\nD:=B\n*SAB 7\n*JPL I (3752\n*SWAP CLD SA DD\n*SAD ZIN 1\nA+60\nCALL PUTCH\n*SAA -5\n*STA 6,B\nL1:\n*COPY DA\n*SAD ZIN 3\nA+60\nT+1\nCALL PUTCH\n*MIN 6,B\nGO L1\nT+1\n*STT 1,B\n*SAA -7\n*JMP I (SPOP\n*STD I (147417\nA:=L\nD:=B\n*SAB 11\n*JPL I (3752\n*LDX *+13\nX+B\n*COPY DT\n*JPL I *+11\n*JPL I *+11\n*SAA -11\n*JMP I (SPOP\nRBUS\n",
+   "star_share": 0.6111,
+   "star_lines": 22,
+   "statement_lines": 36,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 4,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "006-S3FS",
+   "start": "057374",
+   "names": [
+    "PACK"
+   ],
+   "span_first": "057350",
+   "span_last": "057375",
+   "words": 22,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR PACK\nL1:\n*170727\n*125022\n*147417\n*3752\n*6\n*56645\n*57374\n*30062\n*23\n*35\n*33\n*42622\n*57376\n*56326\n*57405\n*44\n*57627\n*57567\n*46\n*3776\nPACK:\n*STA 2,B\nGO L1\nRBUS\n",
+   "star_share": 0.875,
+   "star_lines": 21,
+   "statement_lines": 24,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "006-S3FS",
+   "start": "076741",
+   "names": [
+    "BDDSC"
+   ],
+   "span_first": "076741",
+   "span_last": "076776",
+   "words": 30,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*SLDN=120022\n*SPOP=3776\nSUBR BDDSC\nBDDSC:\n*STA 2,B\nTDDSC:\n*LDX 0,B\n*LDA 6,X\n*BSKP ONE 20 DA\nGO L1\n*LDA I (SLDN\n*JPL I (10506\nL1:\n*SAA -21\n*JMP I (SPOP\n*STA 2,B\n*LDA *+24\n*JPL I (10506\nGO TDDSC\n*STA 2,B\n*LDA 7,X\n*BSET ZRO 140 DA\n*STA 7,X\nGO TDDSC\n*STA 2,B\n*LDA 7,X\n*BSET ZRO 130 DA\n*STA 7,X\nGO TDDSC\n*LDX I *-172\n*LDT I *+120\n*STZ *+53\n*STA *+172\nRBUS\n",
+   "star_share": 0.7667,
+   "star_lines": 23,
+   "statement_lines": 30,
+   "address_words": [],
+   "labels": 3,
+   "anonymous_labels": 1,
+   "pool_words": 3,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "006-S3FS",
+   "start": "105012",
+   "names": [
+    "MUIDI"
+   ],
+   "span_first": "105012",
+   "span_last": "105070",
+   "words": 47,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RRESA=105243\n*USCPS=31075\nSUBR MUIDI\nMUIDI:\n*BSET ONE 20\n*STD I (147417\nA:=L\nD:=B\n*SAB 157\n*JPL I (3752\n*BSKP ONE 20\nGO L1\nA:=1\n*STA 156,B\nGO L2\nL1:\n*STZ 156,B\nL2:\n*LDX 0,B\n*LDA (7\nA+B\n*STA 6,B\nT:=146\nCALL USCPS\n*JMP I (RRESA\n*LDX 6,B\n*JPL I *+33\n*JMP *+41\n*LDX 6,B\nD:=X\n*LDA *+30\nT:=146\n*JPL I *+27\n*JMP I (RRESA\n*LDA 156,B\n*JAZ *+31\nT:=X\n*LDX I *+23\n*STT 24,X\n*LDA *+22\nA+B\n*STA 25,X\nX:=13\n*JPL I *+17\n*JMP I (RRESA\n*LDA 153,B\n*STA 1,B\n*JMP I *+14\nRBUS\n",
+   "star_share": 0.6444,
+   "star_lines": 29,
+   "statement_lines": 45,
+   "address_words": [],
+   "labels": 3,
+   "anonymous_labels": 2,
+   "pool_words": 5,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "032000",
+   "names": [
+    "LSATC",
+    "PITEX",
+    "BSWAP",
+    "MONEN",
+    "PITEX",
+    "PMONE",
+    "X076D",
+    "X076D",
+    "SG16S",
+    "SG17S",
+    "SG25S",
+    "SG26S",
+    "SG65S"
+   ],
+   "span_first": "032000",
+   "span_last": "032130",
+   "words": 89,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*BACKG=4004\n*CNTXL=4112\n*MQUEU=4011\n*MTOR=4006\nSUBR LSATC\nLSATC:\n*ION\n*IOF\n*LDA I (MQUEU\n*SAT -1\nIF A><T THEN\n*LDX (4004\nL1:\nB:=X\n*LDX 5,B\n*LDA 5,X\nIF A><T GO L1\n*STT 5,B\n*STZ 5,X\n*LDA 6,X\n*ION\nP:=A\nFI\n*LDA I (MTOR\nIF A><0 THEN\n*LDA I (CNTXL\nIF A=0 GO L4\nFI\nA:=2\n*MST 6\nA:=4\n*MCL 6\n*ION\n*JMP I (LSATC\nL4:\n*ION\n*LDA I (CNTXL\n*SKP DA EQL\n*JMP I (LSATC\n*STZ I (MTOR\n*LDX I *+71\n*STX I *+71\nGO L5\n*LDA I (CNTXL\nIF A=0 GO X080T\n*JMP I (LSATC\n*LDA I (CNTXL\nIF A=0 GO L5\n*JMP I (LSATC\nX080T:\n*LDX I *+61\n*LDX 13,X\n*STX I *+57\nL5:\n*LDA 1,X\n*BSKP ZRO 170 DA\nGO X080T\n*LDD 14,X\nIF A=0 THEN\nIF D=0 GO MRFI\nFI\n*LDA *+50\n*IOF\n*IRW 32\nA:=10\n*MST 6\n*ION\nGO L7\nMRFI:\nD:=X\n*LDX *+41\n*COPY DT\n*MIX3 105\nX:=D\nL7:\n*LDT I *+36\n*SKP ST DX UEQ\n*JMP I (LSATC\nGO L11\nL10:\n*STZ L10\nL11:\n*IOF\n*LDA 1,X\n*AND *+30\n*STA I (BACKG\n*LDA 17,X\n*TRR 3\nT:=X\n*LDX I *+22\nIF X><0 THEN\n*LDX 25,X\n*JPL I *+21\nFI\nX:=T\n*STX I *+15\n*LDX 25,X\n*JPL I *+16\n*JMP I (LSATC\nRBUS\n",
+   "star_share": 0.6277,
+   "star_lines": 59,
+   "statement_lines": 94,
+   "address_words": [
+    {
+     "offset": 88,
+     "target": "+0 in the range",
+     "value": "032000"
+    }
+   ],
+   "labels": 13,
+   "anonymous_labels": 10,
+   "pool_words": 5,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "035654",
+   "names": [],
+   "span_first": "035654",
+   "span_last": "036017",
+   "words": 100,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*IOCTO=35551\n*MB2FR=36626\nSUBR RV1\nRV1:\n*SHA SHR 10\n*AND (77\nX:=A\n*LDX I ,B ,X -10\n*SAT -1\n*SKP ST DX UEQ\n*JMP I (IOCTO\n*SKP DX UEQ\n*JMP I (IOCTO\n*LDA 1,X\nIF A><1 GO SEGCH\nA:=2\n*STA 1,X\nA:=D\n*AND (17\n*STA 3,X\n*JMP I (IOCTO\nSEGCH:\n*LDA 1,X\nIF A=2 THEN\nA:=3\n*STA 1,X\nA:=D\n*AND (377\n*STA 5,X\n*STZ 6,X\nGO L3\nFI\n*MIN 6,X\n*RAND\n*LDA 6,X\n*LDT 5,X\nIF T>=A GO TMICP\nCALL MB2FR\n*LDX 2,X\n*LDX I ,B ,X -11\n*MIN -11,X\n*RAND\nA:=D\n*SHA SHR 10\n*AND (77\nX:=A\n*SAA -1\n*STA I ,B ,X -10\n*MIN 4,B\n*RAND\n*JMP I (IOCTO\nTMICP:\n*AAA -1\n*BLDA 0 DA\n*SHA ZIN SHR 1\n*ADD 10,X\n*LDT 7,X\nX:=A\nA:=D\n*AND (377\n*BSKP ONE 20\nGO L2\nD:=A\n*MIX3 100\n*AND (177400\nA+D\n*MIX3 104\nGO L3\nL2:\n*SHA ZIN 10\n*MIX3 104\nL3:\n*JMP I (IOCTO\n*SHA SHR 10\n*AND (77\nX:=A\n*LDA I ,B ,X -10\n*STZ I ,B ,X -10\n*SAT -1\n*SKP ST DA UEQ\n*JMP I (IOCTO\n*SKP DA UEQ\n*JMP I (IOCTO\nX:=A\nA:=D\n*AND (17\n*LDT 2,X\nIF A><T THEN\nCALL MB2FR\n*MIN 3,B\n*RAND\n*JMP I (IOCTO\nFI\nA:=D\n*JPL I *+12\n*JMP I (IOCTO\n*JPL I *+11\n*JMP I (IOCTO\nRBUS\n",
+   "star_share": 0.6737,
+   "star_lines": 64,
+   "statement_lines": 95,
+   "address_words": [],
+   "labels": 7,
+   "anonymous_labels": 4,
+   "pool_words": 6,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "056661",
+   "names": [],
+   "span_first": "056661",
+   "span_last": "056670",
+   "words": 8,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR RV1\nRV1:\n*JPL *-34\n*JMP *+164\n*LDA 20,B\nIF A>=5 THEN\n*JPL *-107\nFI\n*JMP *+156\nRBUS\n",
+   "star_share": 0.625,
+   "star_lines": 5,
+   "statement_lines": 8,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "100121",
+   "names": [],
+   "span_first": "100113",
+   "span_last": "100170",
+   "words": 46,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR RV1\nL1:\n*0\nL2:\n*0\nL3:\n*0\nL4:\n*0\nL5:\n*0\nL6:\n*0\nRV1:\nT:=A\n*SHT ZIN SHR 10\n*STT L6\n*AND (377\n*STA L1\nT:=A\nX:=D\nA:=1\n*MIX3 114\n*MIX3 101\n*STX L2\n*AAX -2\n*MIX3 102\n*STA L5\nA:=D\n*STA L3\n*STA L4\n*LDA L2\n*ADD L3\nX:=A\nDO\n*MIX3 100\nWHILE A><0\nX+1\n*MIN L4\n*LDA L4\n*SUB L5\nIF A=0 THEN\n*STZ L4\n*LDX L2\nFI\n*LDA L4\n*SUB L3\nIF A=0 THEN\nEXIT\nFI\nOD\n*LDA L6\n*MIX3 104\nA:=40\n*MST 6\nEXIT\nRBUS\n",
+   "star_share": 0.5636,
+   "star_lines": 31,
+   "statement_lines": 55,
+   "address_words": [],
+   "labels": 11,
+   "anonymous_labels": 10,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "105227",
+   "names": [
+    "HDSIN"
+   ],
+   "span_first": "105227",
+   "span_last": "105405",
+   "words": 111,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*BACKX=103703\n*LTOUT=103743\n*RACTB=103765\nSUBR HDSIN\nHDSIN:\n*LDA 103,B\nIF A><1 THEN\nA:=100\n*JMP I (BACKX\nFI\n*LDT 41,B\n*MIX3 130\nD:=A\nT:=2\nIF A>>T THEN\nA:=112\n*JMP I (BACKX\nFI\nA:=D\nIF A=1 THEN\nT:=40\nELSE\n*COPY DT\nFI\n*STT 104,B\nIF A=2 THEN\nA:=140\nELSE\nA:=100\nFI\n*STA 75,B\n*LDT -3,B\nT+11\n*EXR 60\n*LDT 41,B\n*MIX3 140\n*STA 115,B\nIF A<1 THEN\nA:=115\n*JMP I (BACKX\nFI\n*STZ 116,B\n*LDT 41,B\n*MIX3 150\n*RADD CM2 CLD SA DA\n*STA 105,B\n*AAX -5\nCALL RACTB\nX+5\nT:=15\nIF T<A THEN\n*LDT 41,B\n*MIX3 160\nELSE\n*COPY DA\nFI\n*STA 113,B\n*ADD 115,B\n*STA 115,B\n*LDA 107,B\n*AAA 0\n*LDT -3,B\nT+15\n*IOF\n*EXR 60\n*LDA (401\nT+2\n*EXR 60\n*AAT -1\n*SAX -10\nL12:\n*EXR 60\nCALL LTOUT\nIF A><0 GO L12\n*ION\n*TRR 10\n*LDA (2000\nB+A\n*LDT 116,B\nB-A\n*LDA 116,B\n*LDT (102164\nIF A><T THEN\n*LDT 41,B\n*LDX 102,B\n*MIX3 124\nA:=106\n*JMP I (BACKX\nFI\n*LDX 12,B\n*LDA 105,B\n*STA 105,X\n*LDA 115,B\n*STA 115,X\n*LDA 75,B\n*STA 75,X\n*LDA 113,B\n*STA 113,X\nA:=2\n*STA 103,X\nA:=2\n*STA 103,B\n*COPY DA\n*LDX 102,B\n*JPL I (103757\n*JMP I (BACKX\nRBUS\n",
+   "star_share": 0.598,
+   "star_lines": 61,
+   "statement_lines": 102,
+   "address_words": [],
+   "labels": 12,
+   "anonymous_labels": 11,
+   "pool_words": 7,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "066-S3IIPIT",
+   "start": "032002",
+   "names": [
+    "ID11"
+   ],
+   "span_first": "032002",
+   "span_last": "032004",
+   "words": 3,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR ID11\nID11:\n*BSET ONE 0\nA:=L\n*STA -1,B\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 2,
+   "statement_lines": 4,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "066-S3IIPIT",
+   "start": "050437",
+   "names": [
+    "UDDRV"
+   ],
+   "span_first": "050427",
+   "span_last": "050441",
+   "words": 11,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR UDDRV\nL1:\n*34752\n*54755\n*40764\n*146155\n*135766\n*125771\n*125767\n*125770\nUDDRV:\n*SAA -1\n*STA -14,B\nGO L1\nRBUS\n",
+   "star_share": 0.7692,
+   "star_lines": 10,
+   "statement_lines": 13,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 0,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "066-S3IIPIT",
+   "start": "067724",
+   "names": [],
+   "span_first": "067724",
+   "span_last": "067764",
+   "words": 33,
+   "name_made_up": "RV1",
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR RV1\nRV1:\n*LDX -60,B\nIF X=0 GO L1\n*LDA 33,X\nIF A><0 GO L1\n*STT 33,X\nL1:\n*LDA -35,B\n*STA -32,B\n*LDA -102,B\n*STA -31,B\n*LDA -101,B\n*STA -30,B\n*LDA -61,B\n*STA -27,B\n*LDA -62,B\n*STA -26,B\n*STT -34,B\n*JMP I (70635\n*JPL I *+20\n*SKP DX UEQ\n*JMP I -51,B\n*LDA 32,X\nIF T=0 THEN\nA+2\nP:=A\nFI\nIF T<0 THEN\nA+1\nELSE\n*MIN -22,B\n*RAND\nFI\nP:=A\nRBUS\n",
+   "star_share": 0.6176,
+   "star_lines": 21,
+   "statement_lines": 34,
+   "address_words": [],
+   "labels": 5,
+   "anonymous_labels": 4,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "066-S3IIPIT",
+   "start": "070321",
+   "names": [
+    "BTSTO",
+    "CNTHR"
+   ],
+   "span_first": "070321",
+   "span_last": "070371",
+   "words": 41,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR BTSTO\nBTSTO:\n*STX -60,B\n*LDA 31,X\n*BSKP ONE 120 DA\nGO SGAND\n*AND (377\n*STA -62,B\nA:=3\n*LDT -3,B\nT+43\n*PON 5\nSGAND:\n*LDD 7,X\n*STD -55,B\n*LDD 11,X\n*STD -53,B\nEXIT\nL1:\n*STZ L1\nA:=L\n*STA L1\n*LDT 33,X\nIF T><0 GO L4\n*LDA -35,B\n*BSKP ONE 100 DA\nGO L4\n*BSKP ONE 110 DA\nGO L2\n*AND *+17\n*ORA -62,B\n*STA 31,X\n*SAT -1\nGO L3\nL2:\n*AND *+12\n*ORA -62,B\n*STA 31,X\n*COPY DX\nL3:\nGO XBTLO\nL4:\n*JPL I *+6\nXBTLO:\n*STZ -60,B\n*JMP I L1\n*BORA 70 DP\nRBUS\n",
+   "star_share": 0.6304,
+   "star_lines": 29,
+   "statement_lines": 46,
+   "address_words": [],
+   "labels": 7,
+   "anonymous_labels": 4,
+   "pool_words": 1,
+   "kind": "generated-disk"
+  },
+  {
+   "segment": "066-S3IIPIT",
+   "start": "070563",
+   "names": [
+    "DITIM"
+   ],
+   "span_first": "070473",
+   "span_last": "070632",
+   "words": 96,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*RSTMR=70375\nSUBR DITIM\nL1:\n*0\nL2:\n*0\n*0\n*0\nL3:\n*0\n*46033\n*131460\n*44720\n*140075\n*124044\n*24723\n*22007\n*24725\n*22011\n*44743\n*175125\n*124020\n*175275\n*124007\n*46013\n*130003\n*171023\n*124002\n*146106\n*124007\n*46030\n*156570\n*131404\n*140006\n*124002\n*171020\n*124015\n*140006\n*124013\n*44716\n*171005\n*142065\n*124004\n*171011\n*140065\n*124003\n*171022\n*124002\n*171046\n*124011\n*46030\n*156570\n*172775\n*131405\n*170441\n*140065\n*124002\n*146106\n*124002\n*146156\n*2031\nDITIM:\n*STF L2\n*STX L3\n*SWAP SL DX\n*STX L1\n*LDX -56,B\nIF X><0 THEN\n*LDX -36,B\nT:=2\nIF X>>T THEN\n*LDA -5,B\n*STA 35,X\n*STZ -36,B\nFI\n*LDX (177673\nX+B\nL5:\nD:=X\n*LDX 27,X\nIF X=L GO L6\nIF X=0 GO L6\nGO L5\nL6:\nIF X><L GO ID15O\n*LDT 27,X\nX:=D\n*STT 27,X\nIF T=0 GO ID15O\nX:=L\n*STZ 27,X\n*LDA 35,X\nX:=T\n*ADD 35,X\n*STA 35,X\nID15O:\nCALL RSTMR\nFI\n*LDX L3\n*LDF L2\n*JMP I L1\nRBUS\n",
+   "star_share": 0.7677,
+   "star_lines": 76,
+   "statement_lines": 99,
+   "address_words": [],
+   "labels": 9,
+   "anonymous_labels": 7,
+   "pool_words": 2,
+   "kind": "generated-disk"
+  }
+ ],
+ "linked_routines": [
+  {
+   "segment": "025-S3IRPIT",
+   "start": "116001",
+   "names": [
+    "MOVIT"
+   ],
+   "span_first": "116001",
+   "span_last": "116025",
+   "words": 21,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*41ITA=61157\nSUBR MOVIT\nMOVIT:\n*LDX I (41ITA\n*LDA 14,X\n*STA 14,B\n*LDD 15,X\n*STD 15,B\n*LDA -13,X\n*AAA -4\n*STA 46,B\nA:=4\n*STA 17,B\n*STZ 4,B\n*COPY DA\nD:=A\n*STD 15,X\n*STZ 14,X\n*STZ 23,X\n*STZ 17,X\n*STZ 46,X\n*STZ 4,X\nEXIT\nRBUS\n",
+   "star_share": 0.8095,
+   "star_lines": 17,
+   "statement_lines": 21,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 64,
+    "last_line": 69
+   },
+   "closeness": {
+    "original_statements": 11,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "116234",
+   "names": [
+    "ACT5C",
+    "CREME"
+   ],
+   "span_first": "116231",
+   "span_last": "116275",
+   "words": 37,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*GETPO=115740\nSUBR ACT5C\nINTEGER F5XQS:=0\nINTEGER F5XQC:=0\nINTEGER ACTSI:=0\nACT5C:\nA=:F5XQS\nA:=L\nA=:ACTSI\nT=:F5XQC\n*LDA 14,B\nIF A><0 GO 5TDEN\nCALL GETPO\nGO Y6TRP\n5TDEN:\nT:=F5XQC\n*LDA 17,B\n*BSKP ONE 0 DA\nGO L1\nT+3\nGO L2\nL1:\nT+2\nL2:\n*LDA 46,B\nIF A<T THEN\nA:=2\n*JMP I ACTSI\nFI\nA:=F5XQS\n*SHA ZIN 10\n*JPL I (116174\n*LDA 17,B\n*AAA -1\n*STA 2,B\nA:=F5XQS\n*STA 4,B\n*MIN ACTSI\n*JMP I ACTSI\nY6TRP:\nA:=1\n*JMP I ACTSI\nRBUS\n",
+   "star_share": 0.35,
+   "star_lines": 14,
+   "statement_lines": 40,
+   "address_words": [],
+   "labels": 9,
+   "anonymous_labels": 3,
+   "pool_words": 2,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 198,
+    "last_line": 207
+   },
+   "closeness": {
+    "original_statements": 19,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "116374",
+   "names": [
+    "CRHEE"
+   ],
+   "span_first": "116371",
+   "span_last": "116436",
+   "words": 38,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*GETPO=115740\nSUBR CRHEE\nL1:\n*0\nL2:\n*0\nL3:\n*0\nCRHEE:\n*STA L1\nA:=L\n*STA L3\n*STT L2\n*LDA 14,B\nIF A=0 THEN\nCALL GETPO\nELSE\n*LDT L2\n*LDA 17,B\n*BSKP ONE 0 DA\nGO L5\nT+3\nGO L6\nL5:\nT+2\nL6:\n*LDA 46,B\nIF A<T THEN\nA:=2\n*JMP I L3\nFI\n*LDA L1\n*SHA ZIN 10\n*ADD L2\n*JPL I (116174\n*LDA 17,B\n*AAA -1\n*STA 2,B\n*LDA L1\n*STA 4,B\n*MIN L3\n*JMP I L3\nFI\nA:=1\n*JMP I L3\nRBUS\n",
+   "star_share": 0.5581,
+   "star_lines": 24,
+   "statement_lines": 43,
+   "address_words": [],
+   "labels": 9,
+   "anonymous_labels": 8,
+   "pool_words": 2,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 263,
+    "last_line": 272
+   },
+   "closeness": {
+    "original_statements": 18,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "116442",
+   "names": [
+    "CRHEO"
+   ],
+   "span_first": "116437",
+   "span_last": "116511",
+   "words": 43,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*GETPO=115740\n*STORB=117050\nSUBR CRHEO\nL1:\n*0\nL2:\n*0\nL3:\n*0\nCRHEO:\n*STA L1\nA:=L\n*STA L3\n*STT L2\n*LDA 14,B\nIF A=0 THEN\nCALL GETPO\nELSE\n*LDT L2\n*LDA 17,B\n*BSKP ZRO 0 DA\nGO L5\nT+3\nGO L6\nL5:\nT+2\nL6:\n*LDA 46,B\nIF A<T THEN\nA:=2\n*JMP I L3\nFI\n*LDA 17,B\n*BSKP ZRO 0 DA\nGO L10\n*COPY DA\nCALL STORB\nL10:\n*LDA L1\nCALL STORB\n*LDA L2\nCALL STORB\n*LDA 17,B\n*AAA -1\n*STA 2,B\n*LDA L1\n*STA 4,B\n*MIN L3\n*JMP I L3\nFI\nA:=1\n*JMP I L3\nRBUS\n",
+   "star_share": 0.5102,
+   "star_lines": 25,
+   "statement_lines": 49,
+   "address_words": [],
+   "labels": 10,
+   "anonymous_labels": 9,
+   "pool_words": 2,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 293,
+    "last_line": 303
+   },
+   "closeness": {
+    "original_statements": 23,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "117173",
+   "names": [
+    "CNVER"
+   ],
+   "span_first": "117173",
+   "span_last": "117176",
+   "words": 4,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR CNVER\nCNVER:\n*RADD CM2 CLD SA DA\n*ORA (41000\nEXIT\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 2,
+   "statement_lines": 4,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 536,
+    "last_line": 537
+   },
+   "closeness": {
+    "original_statements": 4,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "121511",
+   "names": [
+    "SNDRF"
+   ],
+   "span_first": "121510",
+   "span_last": "121636",
+   "words": 87,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*41ITA=61157\n*41OTA=61160\n*MOVIT=116001\n*PUTPO=115720\n*SNDBU=116036\nSUBR SNDRF\nL1:\n*0\nSNDRF:\nA:=L\n*STA L1\nX:=B\nD:=B\n*LDA I (41OTA\nB:=A\n*LDX 0,X\n*LDA 4,X\nIF A>=0 GO CACCO\nX:=D\n*LDA -12,X\n*BSKP ZRO 50 DA\nGO L4\nCACCO:\n*LDA 14,B\nIF A=0 THEN\n*LDX I (41ITA\n*LDA 14,X\nIF A><0 GO L7\nFI\nA:=2\n*COPY DT\n*JPL I (116234\nGO L3\nGO CRALF\nL3:\nIF A<0 GO L10\nIF A=1 GO L11\nCALL SNDBU\nGO L10\n*LDA 14,B\nIF A=0 GO L7\nA:=2\n*COPY DT\n*JPL I (116234\nGO L10\nCRALF:\n*LDX I (41ITA\n*LDA -12,X\n*BSET ONE 50 DA\n*STA -12,X\nL4:\n*LDX I (41ITA\n*LDA 14,X\nIF A><0 THEN\n*STZ 14,X\n*STZ 46,X\n*STZ 4,X\n*STZ 23,X\nT:=A\n*LDD 15,X\nX:=T\nCALL PUTPO\nFI\nCALL SNDBU\n*RAND\nL6:\n*LDA I (41ITA\nB:=A\n*MIN L1\n*JMP I L1\nL7:\n*LDX I (41ITA\n*LDA 14,X\nIF A=0 GO L11\nCALL MOVIT\nA:=2\n*COPY DT\n*JPL I (116234\nGO L10\nCALL SNDBU\nGO L10\n*LDX I (41ITA\n*LDA -12,X\n*BSET ONE 50 DA\n*STA -12,X\nGO L6\nL10:\n*LDX I (41ITA\nB:=X\n*JMP I L1\nL11:\n*LDX I (41ITA\n*LDA -12,X\n*BSET ZRO 50 DA\n*BSET ONE 60 DA\n*STA -12,X\nGO L6\nRBUS\n",
+   "star_share": 0.4945,
+   "star_lines": 45,
+   "statement_lines": 91,
+   "address_words": [],
+   "labels": 12,
+   "anonymous_labels": 9,
+   "pool_words": 6,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 1115,
+    "last_line": 1147
+   },
+   "closeness": {
+    "original_statements": 55,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "121640",
+   "names": [
+    "SNDRE"
+   ],
+   "span_first": "121637",
+   "span_last": "122016",
+   "words": 112,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*MOVIT=116001\nSUBR SNDRE\nL1:\n*0\nSNDRE:\nA:=L\n*STA L1\n*LDA I L14\nB:=A\n*LDA 14,B\nIF A=0 THEN\n*LDX I L15\n*LDA 14,X\nIF A><0 GO L7\nFI\n*LDX I L15\n*LDA 4,X\nIF A=1 THEN\nT:=3\nELSE\nT:=1\nFI\n*LDA L16\n*JPL I L17\nGO MGDAE\n*LDX I L15\n*LDA 4,X\n*JPL I F1657\nGO L13\nA:=2\n*COPY DT\n*JPL I L17\nGO L13\nGO L5\nMGDAE:\nIF A<0 GO L13\n*JPL I L20\nGO L13\n*LDA 14,B\nIF A=0 GO L7\n*LDA L16\nT:=1\n*JPL I L17\nGO L13\n*LDX I L15\n*LDA 4,X\n*JPL I F1657\nGO L13\n*LDX I L15\n*LDA 4,X\nIF A><1 GO L5\nA:=2\n*COPY DT\n*JPL I L17\nGO L13\nL5:\n*JPL I L20\nGO L13\n*LDX I L15\n*LDA 14,X\nIF A=0 GO L6\n*STZ 14,X\n*STZ 46,X\n*STZ 4,X\n*STZ 23,X\nT:=A\n*LDD 15,X\nX:=T\n*JPL I L21\nL6:\n*LDA I L15\nB:=A\n*MIN L1\n*JMP I L1\nL7:\n*LDX I L15\n*LDA 14,X\nIF A=0 THEN\n*LDA 4,X\nIF A=1 THEN\n*LDA -12,X\n*BSET ONE 60 DA\n*STA -12,X\nFI\nGO L6\nFI\nCALL MOVIT\n*LDA L16\nT:=1\n*JPL I L17\nGO L13\n*LDX I L15\n*LDA 4,X\n*JPL I F1657\nGO L13\n*LDX I L15\n*LDA 4,X\nIF A=1 THEN\nA:=2\n*COPY DT\n*JPL I L17\nGO L13\nFI\n*JPL I L20\nGO L13\nGO L6\nL13:\n*LDX I L15\nB:=X\n*JMP I L1\nL14:\n*61160\nL15:\n*61157\nL16:\n*376\nL17:\n*116234\nF1657:\n*FDV ,B ,X -170\nL20:\n*116036\nL21:\n*FDV I -60,B\nRBUS\n",
+   "star_share": 0.5164,
+   "star_lines": 63,
+   "statement_lines": 122,
+   "address_words": [],
+   "labels": 20,
+   "anonymous_labels": 17,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-TAD.NPL",
+    "unit": "U42",
+    "first_line": 1161,
+    "last_line": 1201
+   },
+   "closeness": {
+    "original_statements": 70,
+    "unchanged": 2
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "134430",
+   "names": [
+    "NNT05",
+    "R1USR"
+   ],
+   "span_first": "134427",
+   "span_last": "134454",
+   "words": 22,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR NNT05\nL1:\n*0\nNNT05:\nA:=L\n*STA L1\n*JPL I (4076\n*LDA 0,X\n*JPL I (4116\n*JMP I L1\nA:=L\n*STA L1\n*JPL I (4076\n*LDD 0,X\n*JPL I (4116\n*JMP I L1\n*SWAP SL DA\n*STA L1\nA:=L\n*JPL I (4076\n*STA 0,X\n*JPL I (4116\n*JMP I L1\nRBUS\n",
+   "star_share": 0.7727,
+   "star_lines": 17,
+   "statement_lines": 22,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 2,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-MSYSU.NPL",
+    "unit": "U38",
+    "first_line": 641,
+    "last_line": 659
+   },
+   "closeness": {
+    "original_statements": 18,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "025-S3IRPIT",
+   "start": "134444",
+   "names": [
+    "W1USR"
+   ],
+   "span_first": "134427",
+   "span_last": "134454",
+   "words": 22,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR W1USR\nL1:\n*0\n*146145\n*4376\n*135021\n*46000\n*135020\n*125372\n*146145\n*4370\n*135013\n*26000\n*135012\n*125364\nW1USR:\n*SWAP SL DA\n*STA L1\nA:=L\n*JPL I (4076\n*STA 0,X\n*JPL I (4116\n*JMP I L1\nRBUS\n",
+   "star_share": 0.8636,
+   "star_lines": 19,
+   "statement_lines": 22,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 2,
+   "kind": "generated-disk",
+   "source": {
+    "file": "RP-P2-MSYSU.NPL",
+    "unit": "U38",
+    "first_line": 655,
+    "last_line": 659
+   },
+   "closeness": {
+    "original_statements": 6,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "126022",
+   "names": [
+    "MSAMP"
+   ],
+   "span_first": "126021",
+   "span_last": "126060",
+   "words": 32,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*ACTMP=11072\n*M13FR=11074\n*MPERF=11073\nSUBR MSAMP\nL1:\n*0\nMSAMP:\n*LDA I (ACTMP\nIF A=0 THEN\nEXIT\nFI\n*MIN I (M13FR\nEXIT\nA:=L\n*STA L1\n*LDA I (MPERF\n*STA I (M13FR\n*JPL I L3\nL3:\n*126053\n*JPL I UELOG\nUELOG:\n*JMP 53,X\n*JPL I L4\nL4:\n*JMP 53,X\n*JPL I L5\nL5:\n*JMP 53,X\n*JPL I L6\nL6:\n*JMP 53,X\n*JPL I L7\nL7:\n*JMP 53,X\n*JPL I XFCNN\nXFCNN:\n*JMP 53,X\n*JPL I L10\nL10:\n*JMP 53,X\n*LDA L1\nL:=A\nEXIT\nRBUS\n",
+   "star_share": 0.575,
+   "star_lines": 23,
+   "statement_lines": 40,
+   "address_words": [],
+   "labels": 11,
+   "anonymous_labels": 8,
+   "pool_words": 3,
+   "kind": "generated-disk",
+   "source": {
+    "file": "MP-P2-PERF-SAMP.NPL",
+    "unit": "U23",
+    "first_line": 191,
+    "last_line": 205
+   },
+   "closeness": {
+    "original_statements": 18,
+    "unchanged": 3
+   }
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "126053",
+   "names": [
+    "XENDX"
+   ],
+   "span_first": "126021",
+   "span_last": "126055",
+   "words": 29,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR XENDX\nL1:\n*0\n*45034\n*131402\n*146142\n*41032\n*146142\n*146145\n*4371\n*45027\n*5025\n*135001\n*126053\n*135001\n*126053\n*135001\n*126053\n*135001\n*126053\n*135001\n*126053\n*135001\n*126053\n*135001\n*126053\n*135001\n*126053\nXENDX:\n*LDA L1\nL:=A\nEXIT\nRBUS\n",
+   "star_share": 0.871,
+   "star_lines": 27,
+   "statement_lines": 31,
+   "address_words": [],
+   "labels": 2,
+   "anonymous_labels": 1,
+   "pool_words": 0,
+   "kind": "generated-disk",
+   "source": {
+    "file": "MP-P2-PERF-SAMP.NPL",
+    "unit": "U23",
+    "first_line": 204,
+    "last_line": 205
+   },
+   "closeness": {
+    "original_statements": 4,
+    "unchanged": 2
+   }
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "132426",
+   "names": [
+    "5XACT"
+   ],
+   "span_first": "132347",
+   "span_last": "132444",
+   "words": 62,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR 5XACT\nL1:\n*0\n*0\n*0\n*146145\n*4374\n*4374\n*51060\n*173777\n*143300\n*173401\n*175345\n*124007\n*143332\n*140015\n*124004\n*44050\n*135050\n*125360\n*135047\n*144400\n*135046\n*135046\nL2:\n*171377\n*142067\n*124026\n*51035\n*143330\n*172401\n*142005\n*125343\n*14344\n*173544\n*143301\nL3:\n*46004\n*174275\n*174065\n*6004\n*144037\n*150001\n*175175\n*124003\n*135023\n*124002\n*135022\n*144037\n*54325\n*125322\n5XACT:\nA:=L\n*STA L1\nGO L2\nA:=L\n*STA L1\n*LDX *+12\nGO L3\n*4654\n*STZ 70,X\n*COPY\n*STD I ,B ,X -72\n*STD ,B ,X -74\n*LDD *+41\n*13552\n*13552\nRBUS\n",
+   "star_share": 0.8788,
+   "star_lines": 58,
+   "statement_lines": 66,
+   "address_words": [],
+   "labels": 4,
+   "anonymous_labels": 3,
+   "pool_words": 0,
+   "kind": "generated-disk",
+   "source": {
+    "file": "MP-P2-N500.NPL",
+    "unit": "U20",
+    "first_line": 44,
+    "last_line": 47
+   },
+   "closeness": {
+    "original_statements": 8,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "026-S3IMPIT",
+   "start": "151057",
+   "names": [
+    "DMSWQ"
+   ],
+   "span_first": "151055",
+   "span_last": "151077",
+   "words": 19,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR DMSWQ\nL1:\n*0\nL2:\n*0\nDMSWQ:\nX:=A\nA:=L\n*STA L2\nA:=B\n*STA L1\nDO\n*LDA 5,X\nWHILE A><0\nB:=A\n*LDA 5,B\n*STA 5,X\n*STZ 5,B\n*JPL I (13552\nOD\n*LDA L1\nB:=A\n*JMP I L2\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 11,
+   "statement_lines": 22,
+   "address_words": [],
+   "labels": 5,
+   "anonymous_labels": 4,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "MP-P2-DIMIR.NPL",
+    "unit": "U16",
+    "first_line": 421,
+    "last_line": 427
+   },
+   "closeness": {
+    "original_statements": 10,
+    "unchanged": 2
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "021575",
+   "names": [
+    "ZDALT"
+   ],
+   "span_first": "021570",
+   "span_last": "021614",
+   "words": 21,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "SUBR ZDALT\nL1:\n*0\n*0\nL2:\n*0\n*0\n*0\nZDALT:\n*STF L2\n*STX L1\n*LDT (3600\nT/\\D\n*LDX I (4010\n*LDA 17,X\n*AND (74177\nA\\/T\n*STA 17,X\n*TRR 3\n*LDF L2\n*LDX L1\nEXIT\nRBUS\n",
+   "star_share": 0.7143,
+   "star_lines": 15,
+   "statement_lines": 21,
+   "address_words": [],
+   "labels": 3,
+   "anonymous_labels": 2,
+   "pool_words": 3,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-COMMON.NPL",
+    "unit": "U03",
+    "first_line": 860,
+    "last_line": 866
+   },
+   "closeness": {
+    "original_statements": 11,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022514",
+   "names": [
+    "IACT5"
+   ],
+   "span_first": "022514",
+   "span_last": "022551",
+   "words": 30,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CALLR=22343\nSUBR IACT5\nIACT5:\nT:=2\n*JMP I (CALLR\n*RADD AD1 DP\nEXIT\nT:=3\n*JMP I (CALLR\nT:=4\n*JMP I (CALLR\nB:=X\n*LDA 1,B\nD:=A\n*JPL I *+23\n*JMP I *+23\nT:=5\n*JMP I (CALLR\nT:=6\n*JMP I (CALLR\nT:=7\n*JMP I (CALLR\nT:=10\n*JMP I (CALLR\nT:=11\n*JMP I (CALLR\nT:=12\n*JMP I (CALLR\nT:=13\n*JMP I (CALLR\nT:=14\n*JMP I (CALLR\nRBUS\n",
+   "star_share": 0.5,
+   "star_lines": 15,
+   "statement_lines": 30,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-N500.NPL",
+    "unit": "U04",
+    "first_line": 188,
+    "last_line": 204
+   },
+   "closeness": {
+    "original_statements": 39,
+    "unchanged": 1
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022535",
+   "names": [
+    "MSINI"
+   ],
+   "span_first": "022535",
+   "span_last": "022551",
+   "words": 13,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CALLR=22343\nSUBR MSINI\nMSINI:\nT:=7\n*JMP I (CALLR\nT:=10\n*JMP I (CALLR\nT:=11\n*JMP I (CALLR\nT:=12\n*JMP I (CALLR\nT:=13\n*JMP I (CALLR\nT:=14\n*JMP I (CALLR\nRBUS\n",
+   "star_share": 0.4615,
+   "star_lines": 6,
+   "statement_lines": 13,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-N500.NPL",
+    "unit": "U04",
+    "first_line": 198,
+    "last_line": 204
+   },
+   "closeness": {
+    "original_statements": 19,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022541",
+   "names": [
+    "5PRAC"
+   ],
+   "span_first": "022541",
+   "span_last": "022551",
+   "words": 9,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CALLR=22343\nSUBR 5PRAC\n5PRAC:\nT:=11\n*JMP I (CALLR\nT:=12\n*JMP I (CALLR\nT:=13\n*JMP I (CALLR\nT:=14\n*JMP I (CALLR\nRBUS\n",
+   "star_share": 0.4444,
+   "star_lines": 4,
+   "statement_lines": 9,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-N500.NPL",
+    "unit": "U04",
+    "first_line": 200,
+    "last_line": 204
+   },
+   "closeness": {
+    "original_statements": 13,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022545",
+   "names": [
+    "5GBUF"
+   ],
+   "span_first": "022545",
+   "span_last": "022551",
+   "words": 5,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CALLR=22343\nSUBR 5GBUF\n5GBUF:\nT:=13\n*JMP I (CALLR\nT:=14\n*JMP I (CALLR\nRBUS\n",
+   "star_share": 0.4,
+   "star_lines": 2,
+   "statement_lines": 5,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-N500.NPL",
+    "unit": "U04",
+    "first_line": 202,
+    "last_line": 204
+   },
+   "closeness": {
+    "original_statements": 7,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022547",
+   "names": [
+    "5CONO"
+   ],
+   "span_first": "022547",
+   "span_last": "022551",
+   "words": 3,
+   "literal_pool": true,
+   "status": "npl with * lines",
+   "npl": "*CALLR=22343\nSUBR 5CONO\n5CONO:\nT:=14\n*JMP I (CALLR\nRBUS\n",
+   "star_share": 0.3333,
+   "star_lines": 1,
+   "statement_lines": 3,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 1,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-N500.NPL",
+    "unit": "U04",
+    "first_line": 203,
+    "last_line": 204
+   },
+   "closeness": {
+    "original_statements": 4,
+    "unchanged": 0
+   }
+  },
+  {
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "start": "022763",
+   "names": [
+    "LOWAC",
+    "NNJ03"
+   ],
+   "span_first": "022763",
+   "span_last": "022763",
+   "words": 1,
+   "literal_pool": true,
+   "status": "npl",
+   "npl": "SUBR LOWAC\nLOWAC:\nEXIT\nRBUS\n",
+   "star_share": 0.0,
+   "star_lines": 0,
+   "statement_lines": 2,
+   "address_words": [],
+   "labels": 1,
+   "anonymous_labels": 0,
+   "pool_words": 0,
+   "kind": "generated-disk",
+   "source": {
+    "file": "CC-P2-N500.NPL",
+    "unit": "U04",
+    "first_line": 321,
+    "last_line": 326
+   },
+   "closeness": {
+    "original_statements": 8,
+    "unchanged": 1
+   }
+  }
+ ]
+}
