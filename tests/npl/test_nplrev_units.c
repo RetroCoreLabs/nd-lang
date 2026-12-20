@@ -42,6 +42,10 @@
 
 static int g_fail;
 static FILE *g_ref, *g_units, *g_jsonl;
+/* NPLREV_UNITS_OUT=DIR also writes DIR/corpus.jsonl: for every routine that compiles without an error, one record per
+ * source line - the unit, the routine, the line number, the line as written and the MAC lines our compiler made from it
+ * (the line map). The corpus of the words-to-NPL table (docs/measurements/npl-decompile-corpus-2026-12-20.md). */
+static FILE *g_corpus;
 
 /* a text as a JSON string */
 static void json_put(FILE *f, const char *s)
@@ -791,6 +795,47 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
                 last = k;
             }
         }
+        if (g_corpus && !err && have)
+        {
+            /* the corpus: every source line of the routine with the MAC lines made from it, in MAC order */
+            for (int ln = y->line; ln <= y->end_line && (size_t)ln <= nsl; ln++)
+            {
+                size_t ll = sl[ln] - 1 - sl[ln - 1];
+                char *t = (char *)malloc(ll + 1);
+                int nm = 0;
+                if (!t)
+                {
+                    exit(2);
+                }
+                memcpy(t, src + sl[ln - 1], ll);
+                t[ll] = 0;
+                if (ll && t[ll - 1] == '\r')
+                {
+                    t[ll - 1] = 0;
+                }
+                fprintf(g_corpus, "{\"unit\": \"%s\", \"routine\": \"%s\", \"line\": %d, \"src\": ", unit, y->name, ln);
+                json_put(g_corpus, t);
+                fprintf(g_corpus, ", \"mac\": [");
+                for (k = first; k <= last; k++)
+                {
+                    if (a.linemap[k] == ln)
+                    {
+                        char *m = (char *)malloc(ml[k + 1] - ml[k]);
+                        if (!m)
+                        {
+                            exit(2);
+                        }
+                        memcpy(m, a.mac + ml[k], ml[k + 1] - 1 - ml[k]);
+                        m[ml[k + 1] - 1 - ml[k]] = 0;
+                        fputs(nm++ ? ", " : "", g_corpus);
+                        json_put(g_corpus, m);
+                        free(m);
+                    }
+                }
+                fprintf(g_corpus, "]}\n");
+                free(t);
+            }
+        }
         if (err)
         {
             c.src_error++;
@@ -1089,6 +1134,8 @@ int main(void)
         g_units = fopen(path, "w");
         snprintf(path, sizeof path, "%s/routines.jsonl", outd);
         g_jsonl = fopen(path, "w");
+        snprintf(path, sizeof path, "%s/corpus.jsonl", outd);
+        g_corpus = fopen(path, "w");
     }
     for (int set = 0; set < 2; set++)
     {
@@ -1184,6 +1231,10 @@ int main(void)
     if (g_jsonl)
     {
         fclose(g_jsonl);
+    }
+    if (g_corpus)
+    {
+        fclose(g_corpus);
     }
     if (g_units)
     {

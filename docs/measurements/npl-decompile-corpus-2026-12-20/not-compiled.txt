@@ -1,0 +1,74 @@
+U06 CTRMA,CTR2M,MBUSY,MFINI,MFEIL,MFIN,XFIN,XMBUS,RTMAG,TAPBY,TRFIN: line 279: NPL007 invalid expression
+U07 DVDIL: line 189: NPL007 invalid expression
+U08 CTRDI,BUSYE,MDRIV,PFEIL,COOPT,DRFEI: line 260: NPL009 this operation cannot be done with this operand
+U09 SCSDI: line 456: NPL009 this operation cannot be done with this operand
+U09 SCSTR: line 664: NPL003 invalid declaration
+U09 SCSID: line 1496: NPL009 this operation cannot be done with this operand
+U10 SCLLD,SCINT,SCTIO: line 250: NPL009 this operation cannot be done with this operand
+U12 SCOPT: line 154: NPL009 this operation cannot be done with this operand
+U13 SEGIN: line 1158: NPL009 this operation cannot be done with this operand
+U13 LRU: line 1380: NPL002 unknown name or element used here
+U13 RWSEG,XTRNS,INRWS: line 1646: NPL009 this operation cannot be done with this operand
+U19 XSSDA,HOINT,POFTO,XSSND: line 276: NPL009 this operation cannot be done with this operand
+U19 HDREC,HIINT,XSHDR: line 400: NPL009 this operation cannot be done with this operand
+U19 HDSIN: line 599: NPL009 this operation cannot be done with this operand
+U20 OSTRS,PT5RS: line 2176: NPL005 the name is defined twice
+U21 P67R1: line 2225: NPL009 this operation cannot be done with this operand
+U23 TRDEC,TRN5C,TRACS,TRT5X,TRF5X,TTER5,TRAC5,TRMCC,TRSWP: line 1349: NPL009 this operation cannot be done with this operand
+U23 TRLOG: line 1643: NPL009 this operation cannot be done with this operand
+U26 MNCBE: line 2225: NPL007 invalid expression
+U26 MNWSC: line 2282: NPL007 invalid expression
+U30 SINTR,TTMMA: line 990: NPL009 this operation cannot be done with this operand
+U30 MAKET: line 3488: NPL009 this operation cannot be done with this operand
+U30 MNALL: line 3726: NPL007 invalid expression
+U30 GETAR: line 3832: NPL009 this operation cannot be done with this operand
+U31 PWFAI,SETPT,RESTA: line 229: NPL003 invalid declaration
+U37 FIXC,FIXC5: line 763: NPL009 this operation cannot be done with this operand
+U38 MSYSU: line 137: NPL007 invalid expression
+U38 DFLEA: line 190: NPL003 invalid declaration
+U40 CHPO: line 323: NPL009 this operation cannot be done with this operand
+U40 PIRES: line 498: NPL009 this operation cannot be done with this operand
+U40 PIREL: line 510: NPL009 this operation cannot be done with this operand
+U42 BSCPC: line 1150: NPL009 this operation cannot be done with this operand
+J06 BRSTA,XRSTA: line 167: NPL007 invalid expression
+J06 STAX,STTX,STAB,STXB,STTB: line 273: NPL007 invalid expression
+J06 STADB,STADX: line 305: NPL007 invalid expression
+J06 LDAX,LDTX,LDAB,LDXB,LDTB: line 339: NPL007 invalid expression
+J06 LTADB,LTADX: line 374: NPL007 invalid expression
+J06 BSCPC: line 827: NPL009 this operation cannot be done with this operand
+J08 PLOTT: line 353: NPL004 invalid expression in a data or initial value
+J08 SETCL: line 416: NPL003 invalid declaration
+J09 MC144: line 65: NPL004 invalid expression in a data or initial value
+J09 SRETR: line 306: NPL003 invalid declaration
+J09 CHDVB: line 338: NPL003 invalid declaration
+J09 MERRC: line 419: NPL007 invalid expression
+J11 NACCO: line 139: NPL004 invalid expression in a data or initial value
+J14 SEGAD: line 204: NPL002 unknown name or element used here
+J16 MODIN,MODUT,MODI1: line 219: NPL004 invalid expression in a data or initial value
+J16 HODIN,HODUT,HODI1: line 542: NPL004 invalid expression in a data or initial value
+J17 TFDIS,FDIBU,FDIFI,FDIFE,BUFDI,FINFD,FLV1S: line 250: NPL007 invalid expression
+J17 M8OTE,M8OIN: line 555: NPL001 this is not a statement NPL understands here
+J17 NN310: line 692: NPL001 this is not a statement NPL understands here
+J17 NN310: line 692: NPL001 this is not a statement NPL understands here
+J20 INIBD,INISN: line 1974: NPL007 invalid expression
+J20 MXMSG: line 2115: NPL004 invalid expression in a data or initial value
+J20 MXMSG: line 2115: NPL004 invalid expression in a data or initial value
+J20 MXMSG: line 2115: NPL004 invalid expression in a data or initial value
+J20 MXMSG: line 2115: NPL004 invalid expression in a data or initial value
+J21 : line 114: NPL002 unknown name or element used here
+J22 WIDIS: line 214: NPL004 invalid expression in a data or initial value
+J23 WIDIS: line 322: NPL004 invalid expression in a data or initial value
+J24 WT12: line 387: NPL004 invalid expression in a data or initial value
+J24 3MLOG: line 571: NPL004 invalid expression in a data or initial value
+J24 3GRTD,3GSGN: line 631: NPL007 invalid expression
+J24 3GRTN: line 664: NPL007 invalid expression
+J24 3SPLR: line 781: NPL007 invalid expression
+J24 T3REP: line 954: NPL002 unknown name or element used here
+J24 GDEV3: line 1038: NPL002 unknown name or element used here
+J25 APIOC,PIRET,PIOCE,EXEL: line 177: NPL004 invalid expression in a data or initial value
+J25 EXEL: line 224: NPL004 invalid expression in a data or initial value
+J25 PM116,PM160: line 252: NPL004 invalid expression in a data or initial value
+J25 CHPO: line 397: NPL009 this operation cannot be done with this operand
+J25 PIRES: line 546: NPL009 this operation cannot be done with this operand
+J25 PIREL: line 558: NPL009 this operation cannot be done with this operand
+J25 APDRI: line 684: NPL009 this operation cannot be done with this operand
