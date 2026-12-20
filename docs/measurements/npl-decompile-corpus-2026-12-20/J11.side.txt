@@ -1,10 +1,4 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== RET  (source lines with no words: 1)
-               SUBR RET; RBUS                                     |
-=== STUPR  (source lines with no words: 1)
-               SUBR STUPR; RBUS                                   |
-=== RETST  (source lines with no words: 1)
-               SUBR RETST; RBUS                                   |
 === RTDIR  (source lines with no words: 8)
                SUBR RTDIR                                         |
                DISP 7; INTEGER AREG,LREG; PSID                    |

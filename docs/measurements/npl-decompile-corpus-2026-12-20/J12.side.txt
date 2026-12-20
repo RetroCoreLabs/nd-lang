@@ -1,18 +1,4 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== RETST  (source lines with no words: 1)
-               SUBR RETST; RBUS                                   |
-=== RETXI  (source lines with no words: 1)
-               SUBR RETXI; RBUS                                   |
-=== RET  (source lines with no words: 1)
-               SUBR RET; RBUS                                     |
-=== STUPR  (source lines with no words: 1)
-               SUBR STUPR; RBUS                                   |
-=== BRTEX  (source lines with no words: 1)
-               SUBR BRTEX; RBUS                                   |
-=== IRWAI  (source lines with no words: 1)
-               SUBR IRWAI; RBUS                                   |
-=== PSTUP  (source lines with no words: 1)
-               SUBR PSTUP; RBUS                                   |
 === ZXS12  (source lines with no words: 2)
 000135 177176  SUBR ZXS12,ZXS13                                   | SUBR ZXS12,ZXS13
                INTEGER POINTER HOME                               | *177176
@@ -118,9 +104,6 @@ address word    the real source (no comments, one blank)          | decompiled f
 000105 150404                                                     | *POF
 000106 125373  GO LREG                                            | GO L1
                RBUS                                               | RBUS
-=== PAGEF  (source lines with no words: 2)
-               SUBR PAGEFAULT,PAGE2FAULT,PWFAIL,RESYS,COLDSTART   |
-               RBUS                                               |
 === PPAGE  (source lines with no words: 2)
 000110 150404  SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
                PPAGEFAULT: *POF                                   | PPAGE:

@@ -1,6 +1,4 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== WT12  (source lines with no words: 1)
-               SUBR WT12; RBUS                                    |
 === PREAD  (source lines with no words: 1)
 000073 000000  SUBR PREAD,PWRIT,KREAD                             | SUBR PREAD,PWRIT,KREAD
                INTEGER SAVL                                       | INTEGER L1=?
@@ -60,14 +58,14 @@ address word    the real source (no comments, one blank)          | decompiled f
 === FIXOK  (source lines with no words: 2)
 000147 000000  SUBR FIXOK                                         | SUBR FIXOK
                INTEGER FPAG,DPAG                                  | INTEGER L1=?,L2=?
-                                                                  | DISP 177775; INTEGER DM3; PSID
-                                                                  | DISP 27; INTEGER D27; PSID
+                                                                  | DISP 177775; INTEGER HDEV; PSID
+                                                                  | DISP 27; INTEGER PIMPG; PSID
                                                                   | DISP 5; INTEGER D5; PSID
-                                                                  | DISP 12; INTEGER D12; PSID
+                                                                  | DISP 12; INTEGER ZAREG; PSID
                                                                   | INTEGER L1:=0
 000150 000000                                                     | INTEGER L2:=0
 000151 050775  FIXOK: T:=HDEV; *IOXT; SHA ZIN SHR 10              | FIXOK:
-                                                                  | T:=DM3
+                                                                  | T:=HDEV
 000152 000000                                                     | L3:
                                                                   | *STZ L3
 000153 156570                                                     | A SHZ -10
@@ -78,7 +76,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000160 000370                                                     | 0=:L2
 000161 044367  DO WHILE DPAG <= PIMPG                             | DO
                                                                   | A:=L2
-000162 050427                                                     | WHILE T:=D27>=A
+000162 050427                                                     | WHILE T:=PIMPG>=A
 000163 141056                                                     | 
 000164 124032                                                     | 
 000165 025034  AD:=DCORMSTART; A=:T                               | *LDD I (36
@@ -97,7 +95,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000202 175015                                                     | 
 000203 124007                                                     | 
 000204 045021  A:=DEMSV=:B                                        | *LDA I (63
-000205 146153                                                     | A=:B:=L2=:D12
+000205 146153                                                     | A=:B:=L2=:ZAREG
 000206 044342  DPAG =: ZAREG                                      | 
 000207 004412                                                     | 
 000210 170744  PNOTFIX; GO PIRET                                  | *SAA -34
@@ -346,33 +344,33 @@ address word    the real source (no comments, one blank)          | decompiled f
 000562 135105  CALL KREAD; A =:LKICKP=:PKICK                      | CALL KREAD; A=:MASTA
 000563 005113                                                     | 
 000564 005113                                                     | *2BANK
-000565 055111  X:=LKICKP; *AAX XPTN                               | =12DFOPP
-000566 173400                                                     | X+0; CALL R1USR; A=:17
-000567 135100  CALL KREAD; A=:"PTN"                               | 
+000565 055111  X:=LKICKP; *AAX XPTN                               | =MASTA; *AAX NPFUN
+000566 173400                                                     | 
+000567 135100  CALL KREAD; A=:"PTN"                               | CALL KREAD; A=:"17"
 000570 004417                                                     | 
-000571 055105  X:=LKICKP; *AAX XNTP                               | =12DFOPP
-000572 173400                                                     | X+0; CALL R1USR; A=:20
-000573 135074  CALL KREAD; A=:"NTP"                               | 
+000571 055105  X:=LKICKP; *AAX XNTP                               | =MASTA; *AAX NPFUN
+000572 173400                                                     | 
+000573 135074  CALL KREAD; A=:"NTP"                               | CALL KREAD; A=:"20"
 000574 004420                                                     | 
-000575 055101  X:=LKICKP; *AAX XPIPR                              | =12DFOPP
-000576 173400                                                     | X+0; CALL R1USR; A=:21
-000577 135070  CALL KREAD; A=:"PIPRO"                             | 
+000575 055101  X:=LKICKP; *AAX XPIPR                              | =MASTA; *AAX NPFUN
+000576 173400                                                     | 
+000577 135070  CALL KREAD; A=:"PIPRO"                             | CALL KREAD; A=:"21"
 000600 004421                                                     | 
-000601 055075  X:=LKICKP; *AAX XNDPR                              | =12DFOPP
-000602 173400                                                     | X+0; CALL R1USR; A=:22
-000603 135064  CALL KREAD; A=:"NDPRO"                             | 
+000601 055075  X:=LKICKP; *AAX XNDPR                              | =MASTA; *AAX NPFUN
+000602 173400                                                     | 
+000603 135064  CALL KREAD; A=:"NDPRO"                             | CALL KREAD; A=:"22"
 000604 004422                                                     | 
-000605 055071  X:=LKICKP; *AAX XNMAI                              | =12DFOPP
-000606 173400                                                     | X+0; CALL R1USR; A=:23
-000607 135060  CALL KREAD; A=:"PNMAIL"                            | 
+000605 055071  X:=LKICKP; *AAX XNMAI                              | =MASTA; *AAX NPFUN
+000606 173400                                                     | 
+000607 135060  CALL KREAD; A=:"PNMAIL"                            | CALL KREAD; A=:"23"
 000610 004423                                                     | 
-000611 055065  X:=LKICKP; *AAX XPMAI                              | =12DFOPP
-000612 173400                                                     | X+0; CALL R1USR; A=:24
-000613 135054  CALL KREAD; A=:"NPMAIL"                            | 
+000611 055065  X:=LKICKP; *AAX XPMAI                              | =MASTA; *AAX NPFUN
+000612 173400                                                     | 
+000613 135054  CALL KREAD; A=:"NPMAIL"                            | CALL KREAD; A=:"24"
 000614 004424                                                     | 
 000615 055053  X:=LPOINT; *AAX PIOCO                              | =MASTA; *AAX NPFUN
 000616 173400                                                     | 
-000617 135050  CALL KREAD; A=:ASAD                                | CALL CXRBGET; A=:L446
+000617 135050  CALL KREAD; A=:ASAD                                | CALL KREAD; A=:L446
 000620 004226                                                     | 
 000621 055057  IF DEMSV.ZAREG >< 0 THEN                           | IF DEMSV.12 >< 0 THEN
 000622 046012                                                     | 

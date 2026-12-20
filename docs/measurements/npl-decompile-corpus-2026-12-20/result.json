@@ -43,57 +43,65 @@
  ],
  "disp_names_mined": 83,
  "disp_names_used": {
-  "named": 26,
-  "proved": 14
+  "family routines": 27,
+  "named": 170,
+  "proved": 37
+ },
+ "literal_holes": {
+  "filled": 724,
+  "left": 457
  },
  "per_unit": [
   {
    "unit": "U41",
-   "routines": 21,
-   "lines": 745,
+   "routines": 16,
+   "lines": 740,
    "lines_words": 421,
-   "lines_same": 49,
-   "stmts": 1037,
-   "stmts_same": 96,
-   "gen_stmts": 868,
-   "star": 234,
+   "lines_same": 48,
+   "stmts": 1021,
+   "stmts_same": 95,
+   "gen_stmts": 900,
+   "star": 250,
    "src_star": 181,
    "lines_same_masked": 89,
-   "stmts_same_masked": 187,
-   "by_grammar": 9,
-   "by_table": 12
+   "stmts_same_masked": 185,
+   "by_grammar": 10,
+   "by_table": 6,
+   "no_words": 5
   },
   {
    "unit": "U42",
-   "routines": 52,
-   "lines": 892,
+   "routines": 47,
+   "lines": 887,
    "lines_words": 766,
-   "lines_same": 114,
-   "stmts": 1609,
-   "stmts_same": 245,
-   "gen_stmts": 2459,
-   "star": 345,
+   "lines_same": 161,
+   "stmts": 1581,
+   "stmts_same": 270,
+   "gen_stmts": 2870,
+   "star": 462,
    "src_star": 103,
-   "lines_same_masked": 198,
-   "stmts_same_masked": 622,
-   "by_grammar": 36,
-   "by_table": 16
+   "lines_same_masked": 259,
+   "stmts_same_masked": 682,
+   "by_grammar": 47,
+   "by_table": 0,
+   "no_words": 5
   },
   {
    "unit": "U43",
-   "routines": 18,
-   "lines": 267,
+   "routines": 15,
+   "lines": 264,
    "lines_words": 204,
-   "lines_same": 58,
-   "stmts": 369,
-   "stmts_same": 95,
-   "gen_stmts": 492,
-   "star": 83,
+   "lines_same": 65,
+   "stmts": 363,
+   "stmts_same": 103,
+   "gen_stmts": 570,
+   "star": 96,
    "src_star": 38,
-   "lines_same_masked": 76,
-   "stmts_same_masked": 153,
-   "by_grammar": 11,
-   "by_table": 7
+   "lines_same_masked": 85,
+   "stmts_same_masked": 158,
+   "by_grammar": 13,
+   "by_table": 2,
+   "no_words": 3
   },
   {
    "unit": "U44",
@@ -102,14 +110,15 @@
    "lines_words": 200,
    "lines_same": 36,
    "stmts": 353,
-   "stmts_same": 67,
-   "gen_stmts": 437,
-   "star": 128,
+   "stmts_same": 68,
+   "gen_stmts": 433,
+   "star": 121,
    "src_star": 49,
-   "lines_same_masked": 58,
-   "stmts_same_masked": 107,
+   "lines_same_masked": 55,
+   "stmts_same_masked": 103,
    "by_grammar": 4,
-   "by_table": 1
+   "by_table": 1,
+   "no_words": 0
   },
   {
    "unit": "U45",
@@ -125,63 +134,67 @@
    "lines_same_masked": 9,
    "stmts_same_masked": 21,
    "by_grammar": 3,
-   "by_table": 0
+   "by_table": 0,
+   "no_words": 0
   },
   {
    "unit": "J06",
-   "routines": 27,
-   "lines": 343,
+   "routines": 24,
+   "lines": 340,
    "lines_words": 289,
-   "lines_same": 45,
-   "stmts": 636,
-   "stmts_same": 124,
-   "gen_stmts": 932,
-   "star": 198,
+   "lines_same": 49,
+   "stmts": 624,
+   "stmts_same": 131,
+   "gen_stmts": 950,
+   "star": 199,
    "src_star": 82,
-   "lines_same_masked": 76,
-   "stmts_same_masked": 252,
-   "by_grammar": 20,
-   "by_table": 7
+   "lines_same_masked": 83,
+   "stmts_same_masked": 263,
+   "by_grammar": 21,
+   "by_table": 3,
+   "no_words": 3
   },
   {
    "unit": "J07",
-   "routines": 8,
-   "lines": 21,
+   "routines": 3,
+   "lines": 16,
    "lines_words": 10,
-   "lines_same": 2,
-   "stmts": 36,
-   "stmts_same": 4,
-   "gen_stmts": 28,
-   "star": 4,
+   "lines_same": 5,
+   "stmts": 26,
+   "stmts_same": 5,
+   "gen_stmts": 51,
+   "star": 11,
    "src_star": 0,
-   "lines_same_masked": 4,
-   "stmts_same_masked": 7,
-   "by_grammar": 1,
-   "by_table": 7
+   "lines_same_masked": 6,
+   "stmts_same_masked": 8,
+   "by_grammar": 3,
+   "by_table": 0,
+   "no_words": 5
   },
   {
    "unit": "J08",
-   "routines": 11,
-   "lines": 151,
+   "routines": 7,
+   "lines": 147,
    "lines_words": 66,
-   "lines_same": 9,
-   "stmts": 237,
-   "stmts_same": 30,
-   "gen_stmts": 183,
-   "star": 39,
+   "lines_same": 10,
+   "stmts": 229,
+   "stmts_same": 19,
+   "gen_stmts": 253,
+   "star": 120,
    "src_star": 28,
-   "lines_same_masked": 14,
-   "stmts_same_masked": 39,
-   "by_grammar": 3,
-   "by_table": 8
+   "lines_same_masked": 13,
+   "stmts_same_masked": 28,
+   "by_grammar": 4,
+   "by_table": 3,
+   "no_words": 4
   },
   {
    "unit": "J09",
-   "routines": 4,
-   "lines": 49,
+   "routines": 2,
+   "lines": 46,
    "lines_words": 20,
    "lines_same": 1,
-   "stmts": 71,
+   "stmts": 61,
    "stmts_same": 5,
    "gen_stmts": 46,
    "star": 18,
@@ -189,15 +202,16 @@
    "lines_same_masked": 4,
    "stmts_same_masked": 11,
    "by_grammar": 1,
-   "by_table": 3
+   "by_table": 1,
+   "no_words": 2
   },
   {
    "unit": "J11",
-   "routines": 5,
-   "lines": 19,
+   "routines": 2,
+   "lines": 16,
    "lines_words": 0,
    "lines_same": 0,
-   "stmts": 34,
+   "stmts": 28,
    "stmts_same": 0,
    "gen_stmts": 0,
    "star": 0,
@@ -205,15 +219,16 @@
    "lines_same_masked": 0,
    "stmts_same_masked": 0,
    "by_grammar": 0,
-   "by_table": 5
+   "by_table": 2,
+   "no_words": 3
   },
   {
    "unit": "J12",
-   "routines": 12,
-   "lines": 52,
+   "routines": 4,
+   "lines": 43,
    "lines_words": 34,
    "lines_same": 8,
-   "stmts": 83,
+   "stmts": 67,
    "stmts_same": 14,
    "gen_stmts": 127,
    "star": 49,
@@ -221,15 +236,16 @@
    "lines_same_masked": 11,
    "stmts_same_masked": 20,
    "by_grammar": 4,
-   "by_table": 8
+   "by_table": 0,
+   "no_words": 8
   },
   {
    "unit": "J13",
-   "routines": 1,
-   "lines": 1,
+   "routines": 0,
+   "lines": 0,
    "lines_words": 0,
    "lines_same": 0,
-   "stmts": 2,
+   "stmts": 0,
    "stmts_same": 0,
    "gen_stmts": 0,
    "star": 0,
@@ -237,15 +253,16 @@
    "lines_same_masked": 0,
    "stmts_same_masked": 0,
    "by_grammar": 0,
-   "by_table": 1
+   "by_table": 0,
+   "no_words": 1
   },
   {
    "unit": "J14",
-   "routines": 10,
-   "lines": 10,
+   "routines": 0,
+   "lines": 0,
    "lines_words": 0,
    "lines_same": 0,
-   "stmts": 26,
+   "stmts": 0,
    "stmts_same": 0,
    "gen_stmts": 0,
    "star": 0,
@@ -253,47 +270,50 @@
    "lines_same_masked": 0,
    "stmts_same_masked": 0,
    "by_grammar": 0,
-   "by_table": 10
+   "by_table": 0,
+   "no_words": 10
   },
   {
    "unit": "J17",
-   "routines": 12,
-   "lines": 244,
+   "routines": 7,
+   "lines": 239,
    "lines_words": 214,
-   "lines_same": 20,
-   "stmts": 490,
-   "stmts_same": 96,
-   "gen_stmts": 694,
+   "lines_same": 22,
+   "stmts": 480,
+   "stmts_same": 105,
+   "gen_stmts": 695,
    "star": 205,
    "src_star": 74,
-   "lines_same_masked": 47,
-   "stmts_same_masked": 168,
+   "lines_same_masked": 49,
+   "stmts_same_masked": 167,
    "by_grammar": 5,
-   "by_table": 7
+   "by_table": 2,
+   "no_words": 5
   },
   {
    "unit": "J20",
-   "routines": 49,
-   "lines": 743,
+   "routines": 42,
+   "lines": 736,
    "lines_words": 616,
-   "lines_same": 61,
-   "stmts": 1403,
-   "stmts_same": 153,
-   "gen_stmts": 1937,
+   "lines_same": 62,
+   "stmts": 1389,
+   "stmts_same": 167,
+   "gen_stmts": 1936,
    "star": 317,
    "src_star": 89,
-   "lines_same_masked": 120,
-   "stmts_same_masked": 422,
+   "lines_same_masked": 130,
+   "stmts_same_masked": 448,
    "by_grammar": 22,
-   "by_table": 27
+   "by_table": 20,
+   "no_words": 7
   },
   {
    "unit": "J23",
-   "routines": 6,
-   "lines": 6,
+   "routines": 0,
+   "lines": 0,
    "lines_words": 0,
    "lines_same": 0,
-   "stmts": 24,
+   "stmts": 0,
    "stmts_same": 0,
    "gen_stmts": 0,
    "star": 0,
@@ -301,15 +321,16 @@
    "lines_same_masked": 0,
    "stmts_same_masked": 0,
    "by_grammar": 0,
-   "by_table": 6
+   "by_table": 0,
+   "no_words": 6
   },
   {
    "unit": "J24",
-   "routines": 8,
-   "lines": 58,
+   "routines": 1,
+   "lines": 51,
    "lines_words": 45,
    "lines_same": 5,
-   "stmts": 80,
+   "stmts": 66,
    "stmts_same": 10,
    "gen_stmts": 123,
    "star": 32,
@@ -317,54 +338,56 @@
    "lines_same_masked": 10,
    "stmts_same_masked": 20,
    "by_grammar": 1,
-   "by_table": 7
+   "by_table": 0,
+   "no_words": 7
   },
   {
    "unit": "J25",
-   "routines": 13,
-   "lines": 188,
+   "routines": 12,
+   "lines": 187,
    "lines_words": 163,
    "lines_same": 41,
-   "stmts": 312,
-   "stmts_same": 71,
+   "stmts": 310,
+   "stmts_same": 78,
    "gen_stmts": 468,
-   "star": 98,
+   "star": 104,
    "src_star": 42,
    "lines_same_masked": 47,
-   "stmts_same_masked": 125,
+   "stmts_same_masked": 131,
    "by_grammar": 11,
-   "by_table": 2
+   "by_table": 1,
+   "no_words": 1
   }
  ],
- "keys": 4245,
+ "keys": 4259,
  "star_kinds": [
   [
    "STZ",
-   165
+   193
   ],
   [
    "JPL",
-   107
-  ],
-  [
-   "SKP",
-   90
-  ],
-  [
-   "IRW",
-   79
+   128
   ],
   [
    "LDA",
-   77
-  ],
-  [
-   "LDX",
-   69
+   97
   ],
   [
    "JMP",
-   66
+   91
+  ],
+  [
+   "SKP",
+   86
+  ],
+  [
+   "IRW",
+   86
+  ],
+  [
+   "LDX",
+   78
   ],
   [
    "BORA",
@@ -372,90 +395,82 @@
   ],
   [
    "IOF",
-   51
-  ],
-  [
-   "RADD",
-   49
-  ],
-  [
-   "ION",
-   45
-  ],
-  [
-   "SHA",
-   43
-  ],
-  [
-   "IRR",
-   42
-  ],
-  [
-   "2BANK",
-   36
+   53
   ],
   [
    "MIN",
-   36
+   51
   ],
   [
-   "BSET",
-   32
+   "ION",
+   48
   ],
   [
    "RAND",
-   30
+   43
+  ],
+  [
+   "RADD",
+   41
+  ],
+  [
+   "IRR",
+   39
   ],
   [
    "MST",
-   30
+   35
+  ],
+  [
+   "BSET",
+   34
   ],
   [
    "STA",
-   27
+   33
   ],
   [
-   "AND",
-   27
+   "SHA",
+   31
   ],
   [
-   "0",
-   26
+   "2BANK",
+   30
   ],
   [
    "LDD",
-   25
+   28
   ],
   [
-   "1BANK",
-   25
-  ],
-  [
-   "COPY",
-   25
+   "AND",
+   28
   ],
   [
    "LDT",
-   24
+   28
+  ],
+  [
+   "0",
+   27
   ],
   [
    "POF",
    24
   ],
   [
-   "AAA",
-   21
+   "COPY",
+   23
+  ],
+  [
+   "ADD",
+   20
   ],
   [
    "STD",
    20
   ],
   [
-   "ADD",
-   19
-  ],
-  [
-   "ORA",
+   "STF",
    18
   ],
   [
@@ -463,11 +478,23 @@
    18
   ],
   [
-   "SUB",
-   15
+   "AAA",
+   17
   ],
   [
-   "STF",
+   "BSKP",
+   16
+  ],
+  [
+   "MCL",
+   16
+  ],
+  [
+   "1BANK",
+   16
+  ],
+  [
+   "SUB",
    15
   ],
   [
@@ -475,73 +502,73 @@
    13
   ],
   [
-   "BSKP",
+   "SAT",
    13
+  ],
+  [
+   "SAA",
+   12
+  ],
+  [
+   "140660",
+   12
   ],
   [
    "SBYT",
    12
   ],
   [
-   "SAA",
-   10
-  ],
-  [
-   "RORA",
-   8
-  ],
-  [
    "LDF",
-   7
-  ],
-  [
-   "TRA",
-   7
+   10
   ]
  ],
  "grammar_refused": [
   [
-   "no entry address",
-   85
+   "no words (SUBR .. RBUS only, not scored)",
+   75
   ],
   [
    "the routine's words are not one run",
-   49
+   31
+  ],
+  [
+   "no words, the source has code (scored as missed)",
+   10
   ]
  ],
  "grammar_refused_routines": [
   [
    "U41",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U41",
    "RETXI",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U41",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U41",
    "DOLVE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U41",
    "M61RE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
@@ -550,26 +577,26 @@
    "SGMTY",
    "the routine's words are not one run",
    "51-501",
-   266
+   278
   ],
   [
    "U41",
    "REENT",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "U41",
    "ENTSG",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "U41",
    "XREMS",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
@@ -585,159 +612,68 @@
    "SPLRE",
    "the routine's words are not one run",
    "1133-1700",
-   350
-  ],
-  [
-   "U41",
-   "WSEG",
-   "the routine's words are not one run",
-   "1713-2003",
-   54
+   356
   ],
   [
    "U42",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U42",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U42",
    "MOURE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U42",
    "TAD8R",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U42",
    "TERWD",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
-   "U42",
-   "BDTOU",
-   "the routine's words are not one run",
-   "175-215",
-   16
-  ],
-  [
-   "U42",
-   "MTDTO",
-   "the routine's words are not one run",
-   "216-267",
-   41
-  ],
-  [
-   "U42",
-   "CTIBA",
-   "the routine's words are not one run",
-   "1273-1367",
-   59
-  ],
-  [
-   "U42",
-   "CTOBA",
-   "the routine's words are not one run",
-   "1370-1563",
-   122
-  ],
-  [
-   "U42",
-   "BISIZ",
-   "the routine's words are not one run",
-   "3126-3306",
-   112
-  ],
-  [
-   "U42",
-   "SNDCP",
-   "the routine's words are not one run",
-   "3414-3507",
-   59
-  ],
-  [
-   "U42",
-   "BDPUT",
-   "the routine's words are not one run",
-   "4110-4225",
-   77
-  ],
-  [
-   "U42",
-   "BDGET",
-   "the routine's words are not one run",
-   "4226-4335",
-   71
-  ],
-  [
-   "U42",
-   "BM8OU",
-   "the routine's words are not one run",
-   "4336-4517",
-   111
-  ],
-  [
-   "U42",
-   "BB4IN",
-   "the routine's words are not one run",
-   "4521-4720",
-   126
-  ],
-  [
-   "U42",
-   "BB8IN",
-   "the routine's words are not one run",
-   "4722-5126",
-   131
-  ],
-  [
    "U43",
    "TDWPU",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U43",
    "RBPUT",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U43",
    "CXRBP",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "U43",
-   "TTPUT",
-   "the routine's words are not one run",
-   "250-457",
-   133
-  ],
-  [
-   "U43",
    "CATES",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
@@ -746,56 +682,42 @@
    "DRTRA",
    "the routine's words are not one run",
    "773-1052",
-   46
-  ],
-  [
-   "U43",
-   "DDRIV",
-   "the routine's words are not one run",
-   "1053-1075",
-   17
+   47
   ],
   [
    "U44",
    "DIALO",
    "the routine's words are not one run",
    "244-1144",
-   415
+   442
   ],
   [
    "J06",
    "STUPR",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J06",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J06",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
-  ],
-  [
-   "J06",
-   "IEDCH",
-   "the routine's words are not one run",
-   "737-765",
-   22
   ],
   [
    "J06",
    "CTIBA",
    "the routine's words are not one run",
    "1104-1222",
-   74
+   75
   ],
   [
    "J06",
@@ -809,334 +731,313 @@
    "BISIZ",
    "the routine's words are not one run",
    "2070-2306",
-   137
+   138
   ],
   [
    "J07",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J07",
    "STUPR",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J07",
    "MONEN",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J07",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J07",
    "BISIZ",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
-   "J07",
-   "ERRMO",
-   "the routine's words are not one run",
-   "45-102",
-   29
-  ],
-  [
-   "J07",
-   "GTRT",
-   "the routine's words are not one run",
-   "105-112",
-   5
-  ],
-  [
    "J08",
    "CLBUF",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J08",
    "RTACT",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J08",
    "ERROR",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J08",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J08",
    "MOSTI",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "J08",
-   "HOSTI",
-   "the routine's words are not one run",
-   "6-263",
-   171
-  ],
-  [
-   "J08",
    "PLOTT",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "J08",
    "PANEL",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "J09",
    "PT3MC",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J09",
    "MC144",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "J09",
    "B8INS",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J11",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J11",
    "STUPR",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J11",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J11",
    "RTDIR",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "J11",
    "PRTDR",
-   "no entry address",
+   "no words, the source has code (scored as missed)",
    "",
    0
   ],
   [
    "J12",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "RETXI",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "STUPR",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "BRTEX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "IRWAI",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "PSTUP",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J12",
    "PAGEF",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J13",
    "ERR22",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PBRTE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PSBRT",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PRWAI",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PRW",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PSTUP",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PRTEX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "LNK1S",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "M61RE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "RETXI",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J14",
    "PENT0",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J17",
    "ERR22",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J17",
    "ERROR",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J17",
    "BUSY",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J17",
    "WDX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J17",
    "MOURE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
@@ -1145,61 +1046,61 @@
    "M8OTE",
    "the routine's words are not one run",
    "35-562",
-   339
+   341
   ],
   [
    "J17",
    "HDLC",
    "the routine's words are not one run",
    "1076-1355",
-   165
+   175
   ],
   [
    "J20",
    "T1BEX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J20",
    "T2BEX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J20",
    "MOURE",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J20",
    "WDX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J20",
    "T1XEX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J20",
    "REDOM",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J20",
    "T2XEX",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
@@ -1346,98 +1247,98 @@
   [
    "J23",
    "OLDST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J23",
    "SETPT",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J23",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J23",
    "RETXI",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J23",
    "MXRET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J23",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "RET",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "R15ER",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "RETST",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "T2P07",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "T2C06",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "WT13",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J24",
    "WT12",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
   [
    "J25",
    "WT12",
-   "no entry address",
+   "no words (SUBR .. RBUS only, not scored)",
    "",
    0
   ],
@@ -1461,7 +1362,7 @@
     ],
     [
      "INTEGER POINTER $1",
-     41
+     42
     ],
     [
      "INTEGER POINTER LREG",
@@ -1469,14 +1370,14 @@
     ],
     [
      "RBUS",
-     25
+     26
     ],
     [
      "0=:$1",
      23
     ]
    ],
-   "total": 685
+   "total": 687
   },
   {
    "words": [
@@ -1517,22 +1418,22 @@
     ],
     [
      "CALL SUNLOCK",
-     30
+     27
     ],
     [
      "CALL XACTRDY",
-     23
+     20
     ],
     [
      "CALL ERRFATAL",
      11
     ],
     [
-     "CALL RN5STATUS",
-     10
+     "CALL 5RRTWT",
+     8
     ]
    ],
-   "total": 378
+   "total": 318
   },
   {
    "words": [
@@ -1560,7 +1461,7 @@
      15
     ]
    ],
-   "total": 257
+   "total": 244
   },
   {
    "words": [
@@ -1589,6 +1490,34 @@
     ]
    ],
    "total": 164
+  },
+  {
+   "words": [
+    "JPL I ($1"
+   ],
+   "forms": [
+    [
+     "CALL $1",
+     31
+    ],
+    [
+     "CALL RN5STATUS",
+     9
+    ],
+    [
+     "CALL ALTOFF",
+     9
+    ],
+    [
+     "CALL SUNLOCK",
+     7
+    ],
+    [
+     "CALL ID12",
+     5
+    ]
+   ],
+   "total": 158
   },
   {
    "words": [
@@ -1645,34 +1574,6 @@
     ]
    ],
    "total": 104
-  },
-  {
-   "words": [
-    "JPL I ($1"
-   ],
-   "forms": [
-    [
-     "CALL $1",
-     35
-    ],
-    [
-     "CALL RN5STATUS",
-     4
-    ],
-    [
-     "CALL SUNLOCK",
-     4
-    ],
-    [
-     "CALL ALTOFF",
-     4
-    ],
-    [
-     "CALL IROUT",
-     3
-    ]
-   ],
-   "total": 98
   },
   {
    "words": [
@@ -1845,35 +1746,6 @@
   },
   {
    "words": [
-    "JPL I $1",
-    "JMP $2"
-   ],
-   "forms": [
-    [
-     "*1BANK",
-     18
-    ],
-    [
-     "CALL X2GET; *JMP *-1",
-     5
-    ],
-    [
-     "CALL SLOCK; GO $2",
-     4
-    ],
-    [
-     "A-5SWPROC*\"5PRDSIZE\"+\"S500S\"",
-     2
-    ],
-    [
-     "CALL FPITSLPRTAB; GO $2",
-     1
-    ]
-   ],
-   "total": 59
-  },
-  {
-   "words": [
     "SAA $1"
    ],
    "forms": [
@@ -1937,7 +1809,7 @@
    "forms": [
     [
      "=L=:\"$1\"",
-     18
+     19
     ],
     [
      "=L=:\"LREG\"",
@@ -1956,7 +1828,7 @@
      2
     ]
    ],
-   "total": 55
+   "total": 56
   },
   {
    "words": [
@@ -1966,6 +1838,10 @@
     [
      "ELSE IF A=4 THEN",
      9
+    ],
+    [
+     "RBUS",
+     2
     ],
     [
      "0=:$1",
@@ -1978,9 +1854,33 @@
     [
      "0=:IWDBF",
      2
+    ]
+   ],
+   "total": 56
+  },
+  {
+   "words": [
+    "JMP I ($1"
+   ],
+   "forms": [
+    [
+     "GO $1",
+     12
     ],
     [
-     "0=:IWDN5",
+     "GO FAR $1",
+     3
+    ],
+    [
+     "GO I5OMBR",
+     3
+    ],
+    [
+     "GO HDIBUS",
+     2
+    ],
+    [
+     "GO PSTUPR",
      2
     ]
    ],
@@ -2018,27 +1918,27 @@
   {
    "words": [
     "JPL I $1",
-    "RAND"
+    "JMP $2"
    ],
    "forms": [
     [
-     "CALL SLOCK; 0/\\0",
-     23
+     "*1BANK",
+     18
     ],
     [
-     "CALL XTER500; 0/\\0",
-     12
+     "CALL X2GET; *JMP *-1",
+     5
     ],
     [
-     "CALL TER500; 0/\\0",
-     6
-    ],
-    [
-     "CALL MBSEND; 0/\\0",
+     "A-5SWPROC*\"5PRDSIZE\"+\"S500S\"",
      2
     ],
     [
-     "CALL CBERSP; 0/\\0",
+     "CALL FPITSLPRTAB; GO $2",
+     1
+    ],
+    [
+     "CALL 9GTLOGDV; GO $2",
      1
     ]
    ],
@@ -2162,28 +2062,29 @@
   },
   {
    "words": [
-    "JMP I ($1"
+    "JPL I $1",
+    "RAND"
    ],
    "forms": [
     [
-     "GO $1",
-     12
+     "CALL SLOCK; 0/\\0",
+     18
     ],
     [
-     "GO FAR $1",
+     "CALL XTER500; 0/\\0",
+     10
+    ],
+    [
+     "CALL TER500; 0/\\0",
      4
     ],
     [
-     "GO I5OMBR",
-     3
-    ],
-    [
-     "GO PSTUPR",
+     "CALL MBSEND; 0/\\0",
      2
     ],
     [
-     "FI; GO $1",
-     2
+     "CALL CBERSP; 0/\\0",
+     1
     ]
    ],
    "total": 42
@@ -2245,35 +2146,6 @@
     ]
    ],
    "total": 39
-  },
-  {
-   "words": [
-    "JPL I $1",
-    "JMP I $2"
-   ],
-   "forms": [
-    [
-     "CALL MXMSG; GO FAERR",
-     5
-    ],
-    [
-     "CALL SLOCK; GO FAR N500ERR",
-     3
-    ],
-    [
-     "CALL XTER500; GO FAR N500ERR",
-     3
-    ],
-    [
-     "CALL XRSTARTALL; GO CALLID12",
-     2
-    ],
-    [
-     "CALL FAR COLCH; GO FAR BREMP",
-     2
-    ]
-   ],
-   "total": 38
   },
   {
    "words": [
@@ -2354,35 +2226,6 @@
   },
   {
    "words": [
-    "SAA $1",
-    "JPL I $2"
-   ],
-   "forms": [
-    [
-     "$1; CALL WN5STATUS",
-     12
-    ],
-    [
-     "\"$1\"; CALL DMEXE",
-     3
-    ],
-    [
-     "$1; CALL XKICK500",
-     3
-    ],
-    [
-     "$1; CALL X21UT",
-     3
-    ],
-    [
-     "=$1; CALL SPITMQ",
-     2
-    ]
-   ],
-   "total": 35
-  },
-  {
-   "words": [
     "STZ $1,B"
    ],
    "forms": [
@@ -2411,6 +2254,64 @@
   },
   {
    "words": [
+    "SAA $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "$1; CALL WN5STATUS",
+     11
+    ],
+    [
+     "\"$1\"; CALL DMEXE",
+     3
+    ],
+    [
+     "$1; CALL XKICK500",
+     3
+    ],
+    [
+     "$1; CALL X21UT",
+     3
+    ],
+    [
+     "=$1; CALL SPITMQ",
+     2
+    ]
+   ],
+   "total": 34
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "CALL SLOCK; GO FAR N500ERR",
+     3
+    ],
+    [
+     "CALL XTER500; GO FAR N500ERR",
+     3
+    ],
+    [
+     "CALL MXMSG; GO FAERR",
+     3
+    ],
+    [
+     "CALL FAR COLCH; GO FAR BREMP",
+     2
+    ],
+    [
+     "CALL SLOCK; GO FAR ESCED",
+     2
+    ]
+   ],
+   "total": 32
+  },
+  {
+   "words": [
     "BSKP ZRO $1 DA",
     "JMP $2"
    ],
@@ -2434,34 +2335,6 @@
     [
      "IF A BIT $1 GO ILPARITY",
      1
-    ]
-   ],
-   "total": 32
-  },
-  {
-   "words": [
-    "LDX I $1"
-   ],
-   "forms": [
-    [
-     "=SEGMC",
-     2
-    ],
-    [
-     "=ASBPRTAB",
-     2
-    ],
-    [
-     "=5MMESSAGE",
-     2
-    ],
-    [
-     "=N5MESSAGE",
-     2
-    ],
-    [
-     "=12DFOPP",
-     2
     ]
    ],
    "total": 32
@@ -2524,32 +2397,31 @@
   },
   {
    "words": [
-    "LDA $1",
-    "JPL I $2"
+    "LDX I $1"
    ],
    "forms": [
     [
-     "\"IORESTART\"; CALL CXRTACT",
-     6
-    ],
-    [
-     "\"IBMOVE\"; CALL CXRTACT",
-     4
-    ],
-    [
-     "\"DMWQP-DLINK\"; CALL DMSWQ",
+     "=SEGMB",
      2
     ],
     [
-     "$1; CALL WN5STATUS",
+     "=SEGMC",
      2
     ],
     [
-     "=SAVA; CALL RTENTRY",
-     1
+     "=ASBPRTAB",
+     2
+    ],
+    [
+     "=5MMESSAGE",
+     2
+    ],
+    [
+     "=N5MESSAGE",
+     2
     ]
    ],
-   "total": 29
+   "total": 31
   },
   {
    "words": [
@@ -2578,6 +2450,35 @@
     ]
    ],
    "total": 29
+  },
+  {
+   "words": [
+    "LDA $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "\"IORESTART\"; CALL CXRTACT",
+     6
+    ],
+    [
+     "\"IBMOVE\"; CALL CXRTACT",
+     4
+    ],
+    [
+     "\"DMWQP-DLINK\"; CALL DMSWQ",
+     2
+    ],
+    [
+     "=SAVA; CALL RTENTRY",
+     1
+    ],
+    [
+     "\"S13ERR\"; CALL GOMLEV",
+     1
+    ]
+   ],
+   "total": 26
   },
   {
    "words": [
@@ -2720,32 +2621,32 @@
   },
   {
    "words": [
-    "JPL I $1",
-    "JPL I $2"
+    "JPL I ($1",
+    "JMP $2"
    ],
    "forms": [
     [
-     "CALL ITO500XQ; CALL SUNLOCK",
+     "CALL SLOCK; GO $2",
      3
     ],
     [
-     "CALL PUTIN; CALL RTACT",
-     2
+     "CALL BSEEK; GO $2;",
+     1
     ],
     [
-     "CALL FREXQ; CALL TOWQU",
-     2
+     "CALL BSEEK; GO $2",
+     1
     ],
     [
-     "CALL RDATA; CALL BRELEASE",
-     2
+     "CALL ID12; GO $2",
+     1
     ],
     [
-     "CALL GCPUDF; CALL ERRFATAL",
-     2
+     "CALL DMENC; GO $2",
+     1
     ]
    ],
-   "total": 23
+   "total": 24
   },
   {
    "words": [
@@ -2807,6 +2708,35 @@
     ]
    ],
    "total": 23
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JPL I $2"
+   ],
+   "forms": [
+    [
+     "CALL ITO500XQ; CALL SUNLOCK",
+     3
+    ],
+    [
+     "CALL PUTIN; CALL RTACT",
+     2
+    ],
+    [
+     "CALL FREXQ; CALL TOWQU",
+     2
+    ],
+    [
+     "CALL GCPUDF; CALL ERRFATAL",
+     2
+    ],
+    [
+     "CALL ICHAIN; CALL ACT13;",
+     1
+    ]
+   ],
+   "total": 21
   },
   {
    "words": [
@@ -2946,28 +2876,29 @@
   },
   {
    "words": [
-    "LDA I $1",
-    "JAZ $2"
+    "LDT I $1",
+    "AAX $2",
+    "STZ $3"
    ],
    "forms": [
     [
-     "IF X2DBR >< 0 THEN",
-     3
-    ],
-    [
-     "IF XCBHOLD=0 GO $2",
+     "=$2; *AAX XADPR; LDATX",
      2
     ],
     [
-     "IF GP3SW><0 THEN",
+     "=5MBBANK; *AAX $2; STZTX",
+     2
+    ],
+    [
+     "=5MBBANK; *AAX 5ADP3; STDTX",
      1
     ],
     [
-     "IF CXBHOLD><0 THEN",
+     "=$2; *AAX WANTP; LDATX",
      1
     ],
     [
-     "IF VEMOD><0 THEN",
+     "=$2; *AAX XADPR; LDXTX",
      1
     ]
    ],
@@ -3041,6 +2972,35 @@
   },
   {
    "words": [
+    "LDA $1",
+    "IRW $2"
+   ],
+   "forms": [
+    [
+     "\"STUPR\"; *IRW MLEVB DP",
+     3
+    ],
+    [
+     "\"SLV11\"; *IRW LV11B DP",
+     2
+    ],
+    [
+     "\"BERESP\"; *IRW LV10B DT",
+     1
+    ],
+    [
+     "\"SLV10\"; *IRW LV10B DP",
+     1
+    ],
+    [
+     "$1; *IRW MLEVB DB",
+     1
+    ]
+   ],
+   "total": 18
+  },
+  {
+   "words": [
     "COPY DA"
    ],
    "forms": [
@@ -3065,29 +3025,28 @@
   },
   {
    "words": [
-    "LDT I $1",
-    "AAX $2",
-    "STZ $3"
+    "LDA I $1",
+    "JAZ $2"
    ],
    "forms": [
     [
-     "=$2; *AAX XADPR; LDATX",
+     "IF X2DBR >< 0 THEN",
+     3
+    ],
+    [
+     "IF XCBHOLD=0 GO $2",
      2
     ],
     [
-     "=5MBBANK; *AAX $2; STZTX",
-     2
-    ],
-    [
-     "=5MBBANK; *AAX 5ADP3; STDTX",
+     "IF GP3SW><0 THEN",
      1
     ],
     [
-     "=$2; *AAX WANTP; LDATX",
+     "IF CXBHOLD><0 THEN",
      1
     ],
     [
-     "=$2; *AAX XADPR; LDXTX",
+     "IF VEMOD><0 THEN",
      1
     ]
    ],
@@ -3168,35 +3127,6 @@
   },
   {
    "words": [
-    "LDA $1",
-    "IRW $2"
-   ],
-   "forms": [
-    [
-     "\"STUPR\"; *IRW MLEVB DP",
-     3
-    ],
-    [
-     "\"BERESP\"; *IRW LV10B DT",
-     1
-    ],
-    [
-     "\"SLV10\"; *IRW LV10B DP",
-     1
-    ],
-    [
-     "$1; *IRW MLEVB DB",
-     1
-    ],
-    [
-     "\"P12DCN\"; *IRW LV12B DP",
-     1
-    ]
-   ],
-   "total": 17
-  },
-  {
-   "words": [
     "LDA $1,B",
     "JAZ $2"
    ],
@@ -3267,35 +3197,6 @@
   },
   {
    "words": [
-    "LDA ($1",
-    "IRW $2"
-   ],
-   "forms": [
-    [
-     "\"$1\"; *IRW LV12B DP",
-     4
-    ],
-    [
-     "\"$1\"; *IRW MLEVB DP",
-     3
-    ],
-    [
-     "\"$1\"; *IRW LV10B DP",
-     1
-    ],
-    [
-     "\"$1\"; *IRW LV11B DP",
-     1
-    ],
-    [
-     "\"COSDA\"; *IRW ALEVB DA",
-     1
-    ]
-   ],
-   "total": 16
-  },
-  {
-   "words": [
     "LDA $1,X",
     "JAZ $2"
    ],
@@ -3326,27 +3227,27 @@
   {
    "words": [
     "JPL I ($1",
-    "JMP $2"
+    "JMP I ($2"
    ],
    "forms": [
     [
-     "CALL $1; GO $2",
-     2
+     "CALL MXMSG; GO FAERR",
+     3
     ],
     [
-     "CALL BSEEK; GO $2;",
+     "CALL ICCOM; GO FAR ERREX",
      1
     ],
     [
-     "CALL BSEEK; GO $2",
+     "CALL BCCOM; GO FAR ERREX",
      1
     ],
     [
-     "CALL $1; GO FULL",
+     "CALL RTACT; GO SWT11",
      1
     ],
     [
-     "CALL CHN5STATUS; GO N500ERR",
+     "CALL XCSEGS; GO FAR OUT",
      1
     ]
    ],
@@ -3384,6 +3285,35 @@
     ]
    ],
    "total": 16
+  },
+  {
+   "words": [
+    "LDA ($1",
+    "IRW $2"
+   ],
+   "forms": [
+    [
+     "\"$1\"; *IRW LV12B DP",
+     4
+    ],
+    [
+     "\"$1\"; *IRW MLEVB DP",
+     3
+    ],
+    [
+     "\"$1\"; *IRW LV10B DP",
+     1
+    ],
+    [
+     "\"COSDA\"; *IRW ALEVB DA",
+     1
+    ],
+    [
+     "\"WT12\"; *IRW LV12B DL",
+     1
+    ]
+   ],
+   "total": 15
   },
   {
    "words": [
@@ -3438,6 +3368,35 @@
     ],
     [
      "FI; A:=$1; GO FAR XRXX",
+     1
+    ]
+   ],
+   "total": 15
+  },
+  {
+   "words": [
+    "SAA $1",
+    "JPL I ($2"
+   ],
+   "forms": [
+    [
+     "=$1; CALL $2",
+     4
+    ],
+    [
+     "$1; CALL $2",
+     3
+    ],
+    [
+     "\"$1\"; CALL $2",
+     2
+    ],
+    [
+     "$1; CALL WN5STATUS",
+     2
+    ],
+    [
+     "\"$1\"; CALL FTSGQ",
      1
     ]
    ],
@@ -3543,6 +3502,35 @@
   },
   {
    "words": [
+    "JPL I ($1",
+    "RAND"
+   ],
+   "forms": [
+    [
+     "CALL SLOCK; 0/\\0",
+     6
+    ],
+    [
+     "CALL $1; 0/\\0",
+     3
+    ],
+    [
+     "CALL TER500; 0/\\0",
+     2
+    ],
+    [
+     "CALL XTER500; 0/\\0",
+     2
+    ],
+    [
+     "CALL XNW5ST; 0/\\0",
+     1
+    ]
+   ],
+   "total": 14
+  },
+  {
+   "words": [
     "MIN $1",
     "JMP $2"
    ],
@@ -3634,64 +3622,6 @@
   },
   {
    "words": [
-    "LDA I $1",
-    "JAF $2"
-   ],
-   "forms": [
-    [
-     "IF DMWCP=0 THEN",
-     2
-    ],
-    [
-     "IF QPFNO = 0 THEN",
-     1
-    ],
-    [
-     "IF NWAIT=0 THEN",
-     1
-    ],
-    [
-     "IF MLOFL=0 THEN",
-     1
-    ],
-    [
-     "IF ML5FL=0 THEN",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "words": [
-    "SAA $1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "=$1; CALL $2",
-     4
-    ],
-    [
-     "$1; CALL $2",
-     3
-    ],
-    [
-     "\"$1\"; CALL $2",
-     2
-    ],
-    [
-     "\"$1\"; CALL FTSGQ",
-     1
-    ],
-    [
-     "\"$1\"; CALL DMEXE",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "words": [
     "LDX $1",
     "AAX $2"
    ],
@@ -3714,35 +3644,6 @@
     ],
     [
      "=$1; *AAX PNOPC",
-     1
-    ]
-   ],
-   "total": 14
-  },
-  {
-   "words": [
-    "LDA I $1",
-    "COPY SA DP"
-   ],
-   "forms": [
-    [
-     "=X2DSR=:P",
-     7
-    ],
-    [
-     "=X2DLS=:P",
-     2
-    ],
-    [
-     "=XREENT=:P",
-     1
-    ],
-    [
-     "=X2DL3=:P",
-     1
-    ],
-    [
-     "=X2DSL=:P",
      1
     ]
    ],
@@ -3929,7 +3830,7 @@
    "forms": [
     [
      "=SWMSG; CALL RN5STATUS",
-     4
+     5
     ],
     [
      "=SWMSG; CALL OKMONICO",
@@ -3945,6 +3846,35 @@
     ],
     [
      "=5MMESSAGE; CALL WN5STATUS",
+     1
+    ]
+   ],
+   "total": 13
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "JAF $2"
+   ],
+   "forms": [
+    [
+     "IF DMWCP=0 THEN",
+     2
+    ],
+    [
+     "IF QPFNO = 0 THEN",
+     1
+    ],
+    [
+     "IF NWAIT=0 THEN",
+     1
+    ],
+    [
+     "IF MLOFL=0 THEN",
+     1
+    ],
+    [
+     "IF ML5FL=0 THEN",
      1
     ]
    ],
@@ -3975,6 +3905,65 @@
     ],
     [
      "=X.TDRADDR",
+     1
+    ]
+   ],
+   "total": 13
+  },
+  {
+   "words": [
+    "SAT $1",
+    "SKP ST DA UEQ",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "IF A=$1 GO FAR MOSWX",
+     6
+    ],
+    [
+     "IF A=$1 GO FAR MODRET",
+     2
+    ],
+    [
+     "IF A=$1 GO FAR MODPIN",
+     2
+    ],
+    [
+     "IF A=$1 GO FAR MOSWY",
+     2
+    ],
+    [
+     "IF A =- 1 GO FAR FINI",
+     1
+    ]
+   ],
+   "total": 13
+  },
+  {
+   "words": [
+    "LDA I $1",
+    "COPY SA DP"
+   ],
+   "forms": [
+    [
+     "=X2DSR=:P",
+     7
+    ],
+    [
+     "=X2DLS=:P",
+     2
+    ],
+    [
+     "=XREENT=:P",
+     1
+    ],
+    [
+     "=X2DL3=:P",
+     1
+    ],
+    [
+     "=X2DSL=:P",
      1
     ]
    ],
@@ -4143,32 +4132,6 @@
   },
   {
    "words": [
-    "SAT $1",
-    "SKP ST DA UEQ",
-    "JMP I $2"
-   ],
-   "forms": [
-    [
-     "IF A=$1 GO FAR MOSWX",
-     6
-    ],
-    [
-     "IF A=$1 GO FAR MODRET",
-     2
-    ],
-    [
-     "IF A=$1 GO FAR MODPIN",
-     2
-    ],
-    [
-     "IF A=$1 GO FAR MOSWY",
-     2
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "words": [
     "LDA $1",
     "SAT $2",
     "SKP ST DA LST",
@@ -4223,28 +4186,6 @@
   },
   {
    "words": [
-    "LDT I $1",
-    "AAX $2",
-    "LDATX"
-   ],
-   "forms": [
-    [
-     "=5MBBANK; *AAX MLFLA; LDATX",
-     8
-    ],
-    [
-     "=5MBBANK; *AAX HBUFA-NOBYT; LDATX",
-     3
-    ],
-    [
-     "=5MBBANK; *AAX $2; LDATX",
-     1
-    ]
-   ],
-   "total": 12
-  },
-  {
-   "words": [
     "LDA ($1"
    ],
    "forms": [
@@ -4266,68 +4207,6 @@
     ],
     [
      "\"NSPIT+ADPIT+ALEVB+ERNG2\"",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "words": [
-    "STZ $1",
-    "STZ $2",
-    "STZ $3",
-    "STZ $4",
-    "STZ $5"
-   ],
-   "forms": [
-    [
-     "RBUS",
-     2
-    ],
-    [
-     "*)FILL",
-     2
-    ],
-    [
-     "INTEGER $1,$2,$3,$4,$5",
-     2
-    ],
-    [
-     "INTEGER XREG,LREG; REAL TADREG",
-     1
-    ],
-    [
-     "INTEGER TREG,AREG,$3,XREG,$5",
-     1
-    ]
-   ],
-   "total": 11
-  },
-  {
-   "words": [
-    "SAA $1",
-    "AAX $2",
-    "STZ $3"
-   ],
-   "forms": [
-    [
-     "$1; *AAX -NUMPA; STATX XMICF",
-     1
-    ],
-    [
-     "=$1; *AAX NUMPA-5ADP3; STATX",
-     1
-    ],
-    [
-     "=-1; *AAX X5RES; STATX",
-     1
-    ],
-    [
-     "=$1; *AAX 26NRB-SM26A; STATX",
-     1
-    ],
-    [
-     "=$1; *AAX NRBYT-N500A; STATX",
      1
     ]
    ],
@@ -4373,6 +4252,26 @@
     [
      "$1 BONE $2=:$1",
      11
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
+    "LDX I ($1"
+   ],
+   "forms": [
+    [
+     "=$1",
+     9
+    ],
+    [
+     "=5DVBSTART",
+     1
+    ],
+    [
+     "=2DFOPP",
+     1
     ]
    ],
    "total": 11
@@ -4559,6 +4458,35 @@
   },
   {
    "words": [
+    "RADD AD1 DP",
+    "JMP I ($1"
+   ],
+   "forms": [
+    [
+     "P+1; GO $1",
+     4
+    ],
+    [
+     "P+1; GO AUTLG",
+     1
+    ],
+    [
+     "P+1; GO 1RCP1",
+     1
+    ],
+    [
+     "P+1; GO CP5MO",
+     1
+    ],
+    [
+     "P+1; GO APCP5",
+     1
+    ]
+   ],
+   "total": 11
+  },
+  {
+   "words": [
     "COPY SX DD"
    ],
    "forms": [
@@ -4599,6 +4527,38 @@
   },
   {
    "words": [
+    "STZ $1",
+    "STZ $2",
+    "STZ $3",
+    "STZ $4",
+    "STZ $5"
+   ],
+   "forms": [
+    [
+     "RBUS",
+     2
+    ],
+    [
+     "INTEGER $1,$2,$3,$4,$5",
+     2
+    ],
+    [
+     "INTEGER XREG,LREG; REAL TADREG",
+     1
+    ],
+    [
+     "INTEGER TREG,AREG,$3,XREG,$5",
+     1
+    ],
+    [
+     "INTEGER $1, $2, $3, $4, $5",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
     "AAT $1",
     "STZ $2"
    ],
@@ -4628,28 +4588,29 @@
   },
   {
    "words": [
-    "LDX $1",
-    "JMP I $2"
+    "SAA $1",
+    "AAX $2",
+    "STZ $3"
    ],
    "forms": [
     [
-     "=$1; GO $2",
-     2
-    ],
-    [
-     "FI; X:=CME; GO LREG",
+     "$1; *AAX -NUMPA; STATX XMICF",
      1
     ],
     [
-     "=$1; GO WT",
+     "=$1; *AAX NUMPA-5ADP3; STATX",
      1
     ],
     [
-     "=$1; GO HOME",
+     "=-1; *AAX X5RES; STATX",
      1
     ],
     [
-     "=$1; GO FAR SWPD2",
+     "=$1; *AAX 26NRB-SM26A; STATX",
+     1
+    ],
+    [
+     "=$1; *AAX NUMPA-SWPST; STATX",
      1
     ]
    ],
@@ -4739,18 +4700,6 @@
   },
   {
    "words": [
-    "LDX I ($1"
-   ],
-   "forms": [
-    [
-     "=$1",
-     10
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "words": [
     "STD $1"
    ],
    "forms": [
@@ -4772,34 +4721,6 @@
     ],
     [
      "GO FELLS",
-     1
-    ]
-   ],
-   "total": 10
-  },
-  {
-   "words": [
-    "STZ ($1"
-   ],
-   "forms": [
-    [
-     "INTEGER POINTER LREG",
-     4
-    ],
-    [
-     "RBUS",
-     2
-    ],
-    [
-     "INTEGER POINTER REGL",
-     1
-    ],
-    [
-     "*)FILL",
-     1
-    ],
-    [
-     "INTEGER FLSGA",
      1
     ]
    ],
@@ -4894,6 +4815,24 @@
   },
   {
    "words": [
+    "LDT I $1",
+    "AAX $2",
+    "LDATX"
+   ],
+   "forms": [
+    [
+     "=5MBBANK; *AAX MLFLA; LDATX",
+     8
+    ],
+    [
+     "=5MBBANK; *AAX HBUFA-NOBYT; LDATX",
+     2
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "words": [
     "SKP SD DA UEQ",
     "JMP $1"
    ],
@@ -4912,6 +4851,35 @@
     ],
     [
      "IF A >< D THEN",
+     1
+    ]
+   ],
+   "total": 9
+  },
+  {
+   "words": [
+    "LDX $1",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "=$1; GO $2",
+     2
+    ],
+    [
+     "FI; X:=CME; GO LREG",
+     1
+    ],
+    [
+     "=$1; GO HOME",
+     1
+    ],
+    [
+     "=$1; GO FAR SWPD2",
+     1
+    ],
+    [
+     "=XREG; GO LREG",
      1
     ]
    ],
@@ -5082,28 +5050,6 @@
   },
   {
    "words": [
-    "LDT $1",
-    "SKP ST DA UEQ",
-    "JMP I $2"
-   ],
-   "forms": [
-    [
-     "IF A=EBPAD GO FAR MOSWX",
-     6
-    ],
-    [
-     "IF A=377 GO FAR MOSWX",
-     2
-    ],
-    [
-     "IF A = 347 GO 5SERVER",
-     1
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "words": [
     "LDT I ($1",
     "AAX $1",
     "STZ $2",
@@ -5151,20 +5097,6 @@
     [
      "WHILE X><-1",
      2
-    ]
-   ],
-   "total": 9
-  },
-  {
-   "words": [
-    "JPL I $1",
-    "JPL I $2",
-    "COPY SA DB"
-   ],
-   "forms": [
-    [
-     "CALL GCPUDF; CALL ERRFATAL; A=:B",
-     9
     ]
    ],
    "total": 9
@@ -5339,27 +5271,6 @@
   },
   {
    "words": [
-    "LDA ($1",
-    "MST PID"
-   ],
-   "forms": [
-    [
-     "$1; *MST PID",
-     5
-    ],
-    [
-     "LV12; *MST PID",
-     2
-    ],
-    [
-     "$1;*MST PID",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "words": [
     "LDT $1,B",
     "STZ $2"
    ],
@@ -5419,38 +5330,41 @@
   },
   {
    "words": [
-    "LDT I ($1",
-    "AAX $2",
-    "STZ $3"
-   ],
-   "forms": [
-    [
-     "=$1; *AAX 5MSFL; LDATX",
-     5
-    ],
-    [
-     "=$2; *AAX 5MSFL; LDATX",
-     1
-    ],
-    [
-     "=5MBBANK; *AAX SWPFU; LDATX",
-     1
-    ],
-    [
-     "=5MBBANK; *AAX $2; LDATX",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "words": [
     "COPY DT"
    ],
    "forms": [
     [
      "=0",
      8
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "JPL I ($1",
+    "JPL I ($2"
+   ],
+   "forms": [
+    [
+     "CALL GCPUDF; CALL ERRFATAL",
+     3
+    ],
+    [
+     "CALL $1; CALL $2",
+     2
+    ],
+    [
+     "CALL WSEEK CALL $1",
+     1
+    ],
+    [
+     "CALL RDATA; CALL BRELEASE",
+     1
+    ],
+    [
+     "CALL MTRSMB; CALL MTRSDF",
+     1
     ]
    ],
    "total": 8
@@ -5478,6 +5392,31 @@
   },
   {
    "words": [
+    "LDA I ($1",
+    "JAZ $2"
+   ],
+   "forms": [
+    [
+     "IF $1><0 THEN",
+     5
+    ],
+    [
+     "IF NWAIT><0 THEN",
+     1
+    ],
+    [
+     "IF MNACT><0 THEN",
+     1
+    ],
+    [
+     "IF $1 >< 0 THEN",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
     "LDX ($1"
    ],
    "forms": [
@@ -5487,35 +5426,6 @@
     ],
     [
      "=\"SCRSQ-SCRSL\"",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "words": [
-    "JPL I ($1",
-    "JMP I ($2"
-   ],
-   "forms": [
-    [
-     "CALL ICCOM; GO FAR ERREX",
-     1
-    ],
-    [
-     "CALL XCSEGS; GO FAR OUT",
-     1
-    ],
-    [
-     "CALL OCHAIN; GO $1",
-     1
-    ],
-    [
-     "CALL CHACTIVEQ; GO FAR RSTA2",
-     1
-    ],
-    [
-     "CALL MXMSG; GO FAERR",
      1
     ]
    ],
@@ -5625,29 +5535,46 @@
   },
   {
    "words": [
-    "JPL I $1",
-    "ION"
+    "STZ ($1"
    ],
    "forms": [
     [
-     "CALL PT5RST; *ION",
-     3
+     "INTEGER POINTER LREG",
+     4
     ],
     [
-     "CALL MTDFINI; *ION",
+     "RBUS",
+     1
+    ],
+    [
+     "*)FILL",
+     1
+    ],
+    [
+     "INTEGER FLSGA",
+     1
+    ],
+    [
+     "INTEGER SVDREG",
+     1
+    ]
+   ],
+   "total": 8
+  },
+  {
+   "words": [
+    "LDT $1",
+    "SKP ST DA UEQ",
+    "JMP I $2"
+   ],
+   "forms": [
+    [
+     "IF A=EBPAD GO FAR MOSWX",
+     6
+    ],
+    [
+     "IF A=377 GO FAR MOSWX",
      2
-    ],
-    [
-     "CALL ST12L; *ION",
-     1
-    ],
-    [
-     "CALL RES12WINDOW; *ION",
-     1
-    ],
-    [
-     "CALL MTRSDF; *ION",
-     1
     ]
    ],
    "total": 8
@@ -5732,37 +5659,6 @@
   },
   {
    "words": [
-    "LDT I $1",
-    "LDX $2,B",
-    "AAX $3",
-    "STZ $4"
-   ],
-   "forms": [
-    [
-     "=$3; X:=$2; *AAX X5CPU; LDATX",
-     4
-    ],
-    [
-     "=$3; X:=$2; *AAX X5CCL; LDATX",
-     1
-    ],
-    [
-     "=$3; X:=$2; *AAX X5ACT; STZTX",
-     1
-    ],
-    [
-     "=5MBBANK; X:=$2; *AAX HBUFA; LDATX",
-     1
-    ],
-    [
-     "=5MBBANK; X:=$2; *AAX NOBYT; LDATX",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "words": [
     "SAA $1",
     "COPY SA DD",
     "STA I $2",
@@ -5794,35 +5690,6 @@
   },
   {
    "words": [
-    "RADD AD1 DP",
-    "JMP I $1"
-   ],
-   "forms": [
-    [
-     "P+1; GO AUTLG",
-     1
-    ],
-    [
-     "P+1; GO 1RCP1",
-     1
-    ],
-    [
-     "P+1; GO CP5MO",
-     1
-    ],
-    [
-     "P+1; GO APCP5",
-     1
-    ],
-    [
-     "P+1; GO UTLGX",
-     1
-    ]
-   ],
-   "total": 8
-  },
-  {
-   "words": [
     "MIN I $1",
     "RADD DP"
    ],
@@ -5846,6 +5713,52 @@
     [
      "A=:B",
      7
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDA $1",
+    "MST PID"
+   ],
+   "forms": [
+    [
+     "LV12; *MST PID",
+     3
+    ],
+    [
+     "LV10; *MST PID",
+     1
+    ],
+    [
+     "LV11;*MST PID",
+     1
+    ],
+    [
+     "LV13; *MST PID",
+     1
+    ],
+    [
+     "LV14; *MST PID",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "LDA ($1",
+    "MST PID"
+   ],
+   "forms": [
+    [
+     "$1; *MST PID",
+     5
+    ],
+    [
+     "LV12; *MST PID",
+     2
     ]
    ],
    "total": 7
@@ -5883,6 +5796,28 @@
   },
   {
    "words": [
+    "LDT I ($1",
+    "AAX $2",
+    "STZ $3"
+   ],
+   "forms": [
+    [
+     "=$1; *AAX 5MSFL; LDATX",
+     5
+    ],
+    [
+     "=$2; *AAX 5MSFL; LDATX",
+     1
+    ],
+    [
+     "=5MBBANK; *AAX $2; LDATX",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
     "LDD $1,X"
    ],
    "forms": [
@@ -5911,36 +5846,6 @@
     [
      "X.$1 BONE $2 =:X.$1",
      2
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "words": [
-    "SAA $1",
-    "STA $2,B",
-    "JPL I $3"
-   ],
-   "forms": [
-    [
-     "$1=:$2; CALL LOWACT500",
-     2
-    ],
-    [
-     "$1=:$2; CALL RTACT",
-     1
-    ],
-    [
-     "$1=:$2; CALL SRRES",
-     1
-    ],
-    [
-     "$1=:$2; CALL X2121",
-     1
-    ],
-    [
-     "$1=:$2; CALL STORE",
-     1
     ]
    ],
    "total": 7
@@ -6025,27 +5930,6 @@
     ],
     [
      "IF X:=5DVBFREE><0 THEN",
-     1
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "words": [
-    "LDA I ($1",
-    "JAZ $2"
-   ],
-   "forms": [
-    [
-     "IF $1><0 THEN",
-     5
-    ],
-    [
-     "IF MNACT><0 THEN",
-     1
-    ],
-    [
-     "IF $1 >< 0 THEN",
      1
     ]
    ],
@@ -6268,6 +6152,35 @@
   },
   {
    "words": [
+    "LDA $1",
+    "JPL I ($2"
+   ],
+   "forms": [
+    [
+     "$1; CALL GAPFU",
+     1
+    ],
+    [
+     "$1; CALL GAPFD",
+     1
+    ],
+    [
+     "DTRER; CALL DMEMS",
+     1
+    ],
+    [
+     "MB; CALL $2",
+     1
+    ],
+    [
+     "KPOWDOWN; CALL XRSTARTALL",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
     "LDX $1,X"
    ],
    "forms": [
@@ -6306,6 +6219,31 @@
     ],
     [
      "DOUBLE $1,$3,$5",
+     1
+    ]
+   ],
+   "total": 7
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "ION"
+   ],
+   "forms": [
+    [
+     "CALL PT5RST; *ION",
+     3
+    ],
+    [
+     "CALL MTDFINI; *ION",
+     2
+    ],
+    [
+     "CALL ST12L; *ION",
+     1
+    ],
+    [
+     "CALL MTRSDF; *ION",
      1
     ]
    ],
@@ -6414,36 +6352,6 @@
     [
      "@ICR;",
      7
-    ]
-   ],
-   "total": 7
-  },
-  {
-   "words": [
-    "JPL I $1",
-    "JMP I $2",
-    "JMP $3"
-   ],
-   "forms": [
-    [
-     "CALL BDTMOD; GO FAERR; GO $3",
-     1
-    ],
-    [
-     "CALL BDTTYP; GO FAERR; GO $3",
-     1
-    ],
-    [
-     "CALL BD8MOD; GO FAERR; GO $3",
-     1
-    ],
-    [
-     "CALL BDDESC; GO FAERR; GO $3",
-     1
-    ],
-    [
-     "CALL BDDUMM; GO FAERR; GO $3",
-     1
     ]
    ],
    "total": 7
@@ -6567,6 +6475,31 @@
   },
   {
    "words": [
+    "LDA I ($1",
+    "JAF $2"
+   ],
+   "forms": [
+    [
+     "IF $1=$1 THEN",
+     2
+    ],
+    [
+     "IF $1=0 THEN",
+     2
+    ],
+    [
+     "IF C5LPLAIN=0 THEN",
+     1
+    ],
+    [
+     "IF $1 =0 THEN",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
     "BSET ONE $1",
     "JMP $2"
    ],
@@ -6610,31 +6543,6 @@
   },
   {
    "words": [
-    "LDA $1",
-    "MST PID"
-   ],
-   "forms": [
-    [
-     "LV12; *MST PID",
-     3
-    ],
-    [
-     "LV10; *MST PID",
-     1
-    ],
-    [
-     "LV13; *MST PID",
-     1
-    ],
-    [
-     "LV14; *MST PID",
-     1
-    ]
-   ],
-   "total": 6
-  },
-  {
-   "words": [
     "ION",
     "EXIT"
    ],
@@ -6659,27 +6567,6 @@
     [
      "=L+1=:\"LREG\"",
      2
-    ]
-   ],
-   "total": 6
-  },
-  {
-   "words": [
-    "JPL I ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "CALL GCPUDF; CALL ERRFATAL",
-     3
-    ],
-    [
-     "CALL $1; CALL $2",
-     2
-    ],
-    [
-     "CALL WSEEK CALL $1",
-     1
     ]
    ],
    "total": 6
@@ -6754,6 +6641,36 @@
     [
      "IF $1=$2 THEN",
      6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "SAA $1",
+    "STA $2,B",
+    "JPL I $3"
+   ],
+   "forms": [
+    [
+     "$1=:$2; CALL LOWACT500",
+     2
+    ],
+    [
+     "$1=:$2; CALL RTACT",
+     1
+    ],
+    [
+     "$1=:$2; CALL SRRES",
+     1
+    ],
+    [
+     "$1=:$2; CALL X2121",
+     1
+    ],
+    [
+     "$1=:$2; CALL STORE",
+     1
     ]
    ],
    "total": 6
@@ -6997,6 +6914,35 @@
   },
   {
    "words": [
+    "LDA ($1",
+    "JPL I ($2"
+   ],
+   "forms": [
+    [
+     "\"$1\"; CALL $2",
+     1
+    ],
+    [
+     "$1; CALL XRSTARTALL",
+     1
+    ],
+    [
+     "\"LMSG4\" ; CALL 3UTXT",
+     1
+    ],
+    [
+     "\"$1\"; CALL 3UTXT",
+     1
+    ],
+    [
+     "$1; CALL CLE5STATUS",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
     "LDA $1",
     "AAA $2",
     "STA $1"
@@ -7083,35 +7029,6 @@
     ],
     [
      "\"INSMONCO\"=:X.$2",
-     1
-    ]
-   ],
-   "total": 6
-  },
-  {
-   "words": [
-    "LDX $1,B",
-    "JPL I $2"
-   ],
-   "forms": [
-    [
-     "=$1; CALL WDATA",
-     2
-    ],
-    [
-     "=$1; CALL S5ESCF",
-     1
-    ],
-    [
-     "=$1; CALL RN5STATUS",
-     1
-    ],
-    [
-     "=$1; CALL R2USR",
-     1
-    ],
-    [
-     "=$1; CALL FAR TSL5CHXQ",
      1
     ]
    ],
@@ -7394,6 +7311,20 @@
   },
   {
    "words": [
+    "JPL I $1",
+    "JPL I $2",
+    "COPY SA DB"
+   ],
+   "forms": [
+    [
+     "CALL GCPUDF; CALL ERRFATAL; A=:B",
+     6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
     "LDT I ($1",
     "AAX $1",
     "STZ $2"
@@ -7424,6 +7355,26 @@
   },
   {
    "words": [
+    "LDT I $1",
+    "LDX $2",
+    "LDX $3,X",
+    "AAX $4",
+    "STZ $5"
+   ],
+   "forms": [
+    [
+     "=5MBBANK; X:=\"N500DF\".$3; *AAX X5SWO; LDDTX",
+     5
+    ],
+    [
+     "=$4; X:=\"N500DF\".$3; *AAX X5MXF; LDATX",
+     1
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
     "JMP I ($1",
     "RAND"
    ],
@@ -7431,6 +7382,37 @@
     [
      "GO $1; 0/\\0",
      6
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "LDT I $1",
+    "LDX $2,B",
+    "AAX $3",
+    "STZ $4"
+   ],
+   "forms": [
+    [
+     "=$3; X:=$2; *AAX X5CPU; LDATX",
+     2
+    ],
+    [
+     "=$3; X:=$2; *AAX X5CCL; LDATX",
+     1
+    ],
+    [
+     "=$3; X:=$2; *AAX X5ACT; STZTX",
+     1
+    ],
+    [
+     "=5MBBANK; X:=$2; *AAX HBUFA; LDATX",
+     1
+    ],
+    [
+     "=5MBBANK; X:=$2; *AAX NOBYT; LDATX",
+     1
     ]
    ],
    "total": 6
@@ -7498,6 +7480,36 @@
     [
      "IF D BIT $1 THEN",
      2
+    ]
+   ],
+   "total": 6
+  },
+  {
+   "words": [
+    "JPL I $1",
+    "JMP I $2",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "CALL BDTMOD; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BDTTYP; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BD8MOD; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BDDESC; GO FAERR; GO $3",
+     1
+    ],
+    [
+     "CALL BDDUMM; GO FAERR; GO $3",
+     1
     ]
    ],
    "total": 6
@@ -7572,27 +7584,6 @@
     ]
    ],
    "total": 6
-  },
-  {
-   "words": [
-    "LDA I ($1",
-    "JAF $2"
-   ],
-   "forms": [
-    [
-     "IF $1=$1 THEN",
-     2
-    ],
-    [
-     "IF $1=0 THEN",
-     2
-    ],
-    [
-     "IF $1 =0 THEN",
-     1
-    ]
-   ],
-   "total": 5
   },
   {
    "words": [
@@ -7844,28 +7835,6 @@
   },
   {
    "words": [
-    "LDA $1,B",
-    "JAZ $2",
-    "JPL I $3"
-   ],
-   "forms": [
-    [
-     "IF $1><0 THEN CALL RTACT FI",
-     3
-    ],
-    [
-     "IF $1 >< 0 THEN CALL ERRFATAL; FI",
-     1
-    ],
-    [
-     "IF $1 >< 0 THEN CALL ERRFATAL FI",
-     1
-    ]
-   ],
-   "total": 5
-  },
-  {
-   "words": [
     "SAT $1",
     "SKP ST DA UEQ",
     "JMP $2",
@@ -8083,6 +8052,32 @@
   },
   {
    "words": [
+    "LDA I $1",
+    "BSKP ZRO $2 DA",
+    "JMP $3"
+   ],
+   "forms": [
+    [
+     "IF X2DDF NBIT $2 THEN",
+     2
+    ],
+    [
+     "IF MBSYSEG NBIT $2 THEN",
+     1
+    ],
+    [
+     "IF NWAIT NBIT $2 THEN",
+     1
+    ],
+    [
+     "WHILE X2D10 NBIT $2",
+     1
+    ]
+   ],
+   "total": 5
+  },
+  {
+   "words": [
     "STF $1"
    ],
    "forms": [
@@ -8143,28 +8138,6 @@
   },
   {
    "words": [
-    "LDT I $1",
-    "SKP ST DX EQL",
-    "JMP $2"
-   ],
-   "forms": [
-    [
-     "IF X=CURPROG THEN",
-     3
-    ],
-    [
-     "IF X=BSEGLINK THEN",
-     1
-    ],
-    [
-     "IF X=RTREF THEN",
-     1
-    ]
-   ],
-   "total": 5
-  },
-  {
-   "words": [
     "JAF $1",
     "JPL I $2"
    ],
@@ -8195,35 +8168,6 @@
     [
      "X=:$1:=B=:$2:=A",
      5
-    ]
-   ],
-   "total": 5
-  },
-  {
-   "words": [
-    "LDA ($1",
-    "JPL I ($2"
-   ],
-   "forms": [
-    [
-     "\"$1\"; CALL $2",
-     1
-    ],
-    [
-     "EPFINSWAP; CALL XRSTARTALL",
-     1
-    ],
-    [
-     "\"LMSG4\" ; CALL 3UTXT",
-     1
-    ],
-    [
-     "\"$1\"; CALL 3UTXT",
-     1
-    ],
-    [
-     "$1; CALL CLE5STATUS",
-     1
     ]
    ],
    "total": 5
@@ -8440,34 +8384,6 @@
     ],
     [
      "FLBGTERM BZERO $2=:FLBGTERM",
-     1
-    ]
-   ],
-   "total": 5
-  },
-  {
-   "words": [
-    "TRR $1"
-   ],
-   "forms": [
-    [
-     "*TRR CCLR",
-     1
-    ],
-    [
-     "*CCM14, TRR CCLR",
-     1
-    ],
-    [
-     "*CCM03, TRR CCLR",
-     1
-    ],
-    [
-     "*CCM04, TRR CCLR",
-     1
-    ],
-    [
-     "*150117",
      1
     ]
    ],

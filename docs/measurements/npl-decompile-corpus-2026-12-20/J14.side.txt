@@ -1,21 +1,2 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== PBRTE  (source lines with no words: 1)
-               SUBR PBRTE; RBUS                                   |
-=== PSBRT  (source lines with no words: 1)
-               SUBR PSBRT; RBUS                                   |
-=== PRWAI  (source lines with no words: 1)
-               SUBR PRWAI; RBUS                                   |
-=== PRW  (source lines with no words: 1)
-               SUBR PRW; RBUS                                     |
-=== PSTUP  (source lines with no words: 1)
-               SUBR PSTUP; RBUS                                   |
-=== PRTEX  (source lines with no words: 1)
-               SUBR PRTEX; RBUS                                   |
-=== LNK1S  (source lines with no words: 1)
-               SUBR LNK1S; RBUS                                   |
-=== M61RE  (source lines with no words: 1)
-               SUBR M61RE; RBUS                                   |
-=== RETXI  (source lines with no words: 1)
-               SUBR RETXI; RBUS                                   |
-=== PENT0  (source lines with no words: 1)
-               SUBR PENT0; RBUS; DISP 20; INTEGER POINTER NTP; PS |
+

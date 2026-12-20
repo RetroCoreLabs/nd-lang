@@ -1,14 +1,4 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== ERR22  (source lines with no words: 1)
-               SUBR ERR22; RBUS                                   |
-=== ERROR  (source lines with no words: 1)
-               SUBR ERROR; RBUS                                   |
-=== BUSY  (source lines with no words: 1)
-               SUBR BUSY; RBUS                                    |
-=== WDX  (source lines with no words: 1)
-               SUBR WDX; RBUS                                     |
-=== MOURE  (source lines with no words: 1)
-               SUBR MOURE; RBUS                                   |
 === M8OTE  (source lines with no words: 6)
 000035 000377  SUBR M8OTERM,M8OINDV                               | 
                DISP -1; INTEGER MN1; PSID                         | 
@@ -123,12 +113,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 000211 171177  IF A>177 AND A<300 GO FAR RETINDV                  | =177
 000212 143056                                                     | *SKP SA DT LST
 000213 124004                                                     | ELSE
-000214 050006                                                     | =3777
+000214 050006                                                     | ="CERNCODE"
 000215 141065                                                     | *SKP ST DA GRE
 000216 125005                                                     | GO LREG
-000217 135410  CALL STDEV; GO MOURET                              | L217: CALL 10; GO FAR TMWT
-000220 125004                                                     | 
-000222 000300  *)FILL                                             | 
+000217 135410  CALL STDEV; GO MOURET                              | L217: CALL 10
+000220 125004                                                     | GO MOURE
+000222 000300  *)FILL                                             | INTEGER L122
 000225 000000  INTEGER CBHOLD                                     | INTEGER L225
 000226 146175  EVEN: A:=X SHZ -1+T=:X; MAX SHZ -1+T=:L            | L226: =X SHZ -1
 000227 156577                                                     | 
@@ -514,20 +504,20 @@ address word    the real source (no comments, one blank)          | decompiled f
 001177 173405                                                     | X + 5 =: OMSG
 001200 015073                                                     | 
 001201 172027                                                     | B+27
-001202 135072  CALL Z0PHY; * AAB -XXUBF; IOF                      | CALL XPUT
+001202 135072  CALL Z0PHY; * AAB -XXUBF; IOF                      | CALL Z0PHY
 001203 172351                                                     | B+177751
 001204 150401                                                     | *IOF
-001205 055062  X:=RSCUR; CALL ICHAIN; *ION                        | =12DFOPP
-001206 135067                                                     | CALL PT5RST; *ION
+001205 055062  X:=RSCUR; CALL ICHAIN; *ION                        | =RSCUR; CALL ICHAIN; *ION
+001206 135067                                                     | 
 001207 150402                                                     | 
 001210 135410  CALL STDEV                                         | CALL 10
 001211 146106  0=:T; GO RSRET;                                    | 0=:T; GO 57;
 001212 125457                                                     | 
 001213 150401  FI                                                 | L1213: *IOF
                REMSG: *IOF                                        | 
-001214 135062  CALL DOCHAIN; GO CHEMTY                            | CALL PNW5ST; GO L1302; *ION
+001214 135062  CALL DOCHAIN; GO CHEMTY                            | CALL SLOCK; GO L1302
 001215 124065                                                     | 
-001216 150402  *ION                                               | 
+001216 150402  *ION                                               | *ION
 001217 015050  X=:RSCUR; T:=MASTB; * BBID@3 LDATX                 | X=:RSCUR; T:=41; * BBID@3 LDATX
 001220 050441                                                     | 
 001221 000000                                                     | 
@@ -544,8 +534,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 001234 011030                                                     | 
 001235 146156                                                     | 
 001236 124002  ELSE                                               | ELSE
-001237 001025  0=:DDD0                                            | L1237: 0=:X2DBR; CALL O3CHA
-001240 135037  FI; CALL STUSP;                                    | 
+001237 001025  0=:DDD0                                            | L1237: ELSE IF A=4 THEN
+001240 135037  FI; CALL STUSP;                                    | L1240: CALL STUSP
 001241 170435  IMHDLC:                                            | ELSE
                DDD2=:XXUBF; T=:D                                  | 
 001242 005030                                                     | 
@@ -554,7 +544,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001245 173405                                                     | 
 001246 015025                                                     | 
 001247 172027                                                     | B+27
-001250 135030  CALL Z0USR                                         | CALL XPUT
+001250 135030  CALL Z0USR                                         | CALL Z0USR
 001251 172351  * AAB -XXUBF; COPY SB DX; AAX XBBNK                | B+177751
 001252 146137                                                     | =B; *AAX QPFRH
 001253 173442                                                     | 
@@ -617,21 +607,21 @@ address word    the real source (no comments, one blank)          | decompiled f
 === ICHAI  (source lines with no words: 4)
 001363 044461  SUBR ICHAIN,OCHAIN                                 | SUBR ICHAI,OCHAI
                ICHAIN: IF IQUEU =0 THEN                           | DISP 61; INTEGER IQUEU; PSID
-                                                                  | DISP 41; INTEGER D41; PSID
-                                                                  | DISP 4; INTEGER D4; PSID
+                                                                  | DISP 41; INTEGER MASTB; PSID
+                                                                  | DISP 4; INTEGER ISTATE; PSID
                                                                   | DISP 62; INTEGER OQUEU; PSID
                                                                   | ICHAI:
                                                                   | IF A:=IQUEU=0 THEN
 001364 131405                                                     | 
 001365 014461  X=:IQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:IQUEU
-001366 050441                                                     | T:=D41
+001366 050441                                                     | T:=MASTB
 001367 000000                                                     | L1:
                                                                   | *STZ L1
 001370 146142  EXIT                                               | EXIT
 001371 124032  FI                                                 | FI
                GO ICOC                                            | GO L10
 001372 050441  OCHAIN: T:=MASTB; * XCHAI@3 LDATX                  | OCHAI:
-                                                                  | T:=D41
+                                                                  | T:=MASTB
 001373 000000                                                     | L3:
                                                                   | *STZ L3
 001374 050044  IF A >< "OCHAIN" THEN                              | *LDT (OCHAI
@@ -649,7 +639,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | *ION
 001407 146152                                                     | A=:P
 001410 044404  FI                                                 | FI
-               IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | IF A:=D4><0 THEN
+               IF ISTATE >< 0 THEN L=:D; CALL RTACT; D=:L; FI     | IF A:=ISTATE><0 THEN
 001411 131004                                                     | 
 001412 146141                                                     | L=:D
 001413 135026                                                     | *JPL I *+26
@@ -658,14 +648,14 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | A:=OQUEU
 001416 131405                                                     | IF A><0 GO L10
 001417 014462  X=:OQUEU; T:=MASTB; * BCHAI@3 STATX                | X=:OQUEU
-001420 050441                                                     | T:=D41
+001420 050441                                                     | T:=MASTB
 001421 000000                                                     | L7:
                                                                   | *STZ L7
 001422 146142  EXIT                                               | EXIT
 001423 146171  FI                                                 | L10:
                ICOC: X=:D:=A; T:=MASTB                            | X=:D:=A
 001424 146157                                                     | 
-001425 050441                                                     | T:=D41
+001425 050441                                                     | T:=MASTB
 001426 131004  DO WHILE A >< 0                                    | DO
                                                                   | WHILE A><0
 001427 146157  A=:X; * BCHAI@3 LDATX                              | X:=A
@@ -685,9 +675,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 001442 044461  SUBR DICHAIN,DOCHAIN,TSTCH                         | SUBR DICHA,DOCHA,TSTCH
                TSTCH: IF IQUEU><0 THEN EXITA FI EXIT              | DISP 61; INTEGER IQUEU; PSID
                                                                   | DISP 63; INTEGER WAKEF; PSID
-                                                                  | DISP 41; INTEGER D41; PSID
+                                                                  | DISP 41; INTEGER MASTB; PSID
                                                                   | DISP 62; INTEGER OQUEU; PSID
-                                                                  | DISP 4; INTEGER D4; PSID
+                                                                  | DISP 4; INTEGER ISTATE; PSID
                                                                   | TSTCH:
                                                                   | IF A:=IQUEU><0 THEN
 001443 131002                                                     | 
@@ -701,7 +691,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001451 146142                                                     | EXIT
 001452 146157  X:=A; T:=MASTB; * BCHAI@3 LDATX                    | FI
                                                                   | X:=A
-001453 050441                                                     | T:=D41
+001453 050441                                                     | T:=MASTB
 001454 000000                                                     | L3:
                                                                   | *STZ L3
 001455 004461  A =:IQUEU; 1=:WAKEF; EXITA;                        | A=:IQUEU:=1=:WAKEF
@@ -714,17 +704,17 @@ address word    the real source (no comments, one blank)          | decompiled f
 001463 170437  IF DDD4 = 0 THEN -1=:ISTATE FI                     | A:=37
 001464 131403                                                     | IF A=0 THEN
 001465 170777                                                     | *SAA -1
-001466 004404                                                     | A=:D4
+001466 004404                                                     | A=:ISTATE
 001467 146142  EXIT                                               | FI
                                                                   | EXIT
 001470 146157  FI                                                 | FI
                X:=A; T:=MASTB; * BCHAI@3 LDATX                    | X:=A
-001471 050441                                                     | T:=D41
+001471 050441                                                     | T:=MASTB
 001472 000000                                                     | L6:
                                                                   | *STZ L6
 001473 004462  A=:OQUEU; 0=:ISTATE; EXITA;                        | A=:OQUEU
                RBUS                                               | 
-001474 000404                                                     | 0=:D4
+001474 000404                                                     | 0=:ISTATE
 001475 146542                                                     | EXITA
                                                                   | RBUS
 === ZCRAS  (source lines with no words: 2)

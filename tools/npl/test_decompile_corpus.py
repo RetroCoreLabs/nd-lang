@@ -184,6 +184,34 @@ check("DISP names used", dc.name_disps(
 # a mined name already in the text, or an offset used bare and through X with no one name for both: the made name stays
 check("DISP names kept", dc.name_disps("DISP 5; INTEGER D5; PSID\nA:=D5+X.D5\nTINFO:\n", mined)[1], 0)
 
+
+# round 16: a routine that makes no words is not scored (64 held-out SUBR X; RBUS), one with words and no entry is a miss
+check("routine class", [dc.routine_class({}, []), dc.routine_class({0o10: 1}, []), dc.routine_class({0o10: 1}, [(0o10, "EN")])],
+      ["no words", "no entry", "words"])
+
+# round 16: a literal pool word our mac leaves out (the literal of a name the unit does not define; J07 GTRT JPL I (GET0,
+# JMP I (RET) is filled with the name's one value in the symbol lists; a name with two values, or no name, stays a hole
+class StubPrel:
+    @staticmethod
+    def decode(_p, w):
+        return ("x", ("prel", w & 0o377, True, "JPL")) if w & 0o100000 else ("y", None)
+
+
+dc.DR = StubPrel
+check("literal holes", dc.literal_holes(None, {0o105: 0o100004, 0o106: 0o100004, 0o107: 0o100004, 0o110: 1}, 0o105, 0o113,
+                                         {0o105: "JPL    I     (GET0", 0o106: "LDA    I     (TWO", 0o107: "JMP    I     (RET"},
+                                         {"GET0": {0o4711}, "TWO": {1, 2}, "RET": {0o5000}}),
+      {0o111: 0o4711, 0o113: 0o5000})
+
+# round 16: one datafield kind per routine. The training routines whose B fields cover all of a routine's B offsets
+# must all give the same names; none, or two that differ, name nothing
+fams = [{0o177767: "ECHOTAB", 0o177766: "DFLAG", 3: "HDEV"}, {0o177767: "ECHOTAB", 0o177766: "DFLAG"},
+        {3: "PORTN", 0o177766: "XFLAG"}]
+check("family names", [dc.family_names([0o177767, 0o177766], fams), dc.family_names([3], fams),
+                       dc.family_names([0o177766], fams), dc.family_names([0o777], fams)],
+      [{("B", 0o177766): "DFLAG", ("B", 0o177767): "ECHOTAB"}, {}, {}, {}])
+check("bare DISP offsets", dc.bare_disp_offsets("DISP 177767; INTEGER DM11; PSID\nDISP 5; INTEGER D5; PSID\nA:=DM11+X.D5\n"),
+      [0o177767])
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

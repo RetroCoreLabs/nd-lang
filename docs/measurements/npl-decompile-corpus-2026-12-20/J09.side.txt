@@ -1,6 +1,4 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== PT3MC  (source lines with no words: 1)
-               SUBR PT3MC; RBUS; DISP 177777; INTEGER POINTER DRI |
 === MC144  (source lines with no words: 24)
                SUBR MC144                                         |
                DISP 25; INTEGER CASUN; PSID                       |
@@ -47,8 +45,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | *IOF
 000576 174220  K:=1                                               | *BSET ONE 20
 000577 000366  PS1: 0=:FLGX; GO FELLS                             | L3:
-                                                                  | 0=:L2
-000600 124005                                                     | GO L5
+                                                                  | 0=:L2; GO L5
+000600 124005                                                     | 
 000601 150401  PLDWORD: *IOF                                      | PLDWO:
                                                                   | *IOF
 000602 174220  K:=1                                               | *BSET ONE 20
@@ -76,6 +74,3 @@ address word    the real source (no comments, one blank)          | decompiled f
 000623 146142  FI; EXIT                                           | L11:
                RBUS                                               | EXIT
                                                                   | RBUS
-=== B8INS  (source lines with no words: 2)
-               SUBR B8INSYN,B8OUSYN,BM8OUT,BB8OUT                 |
-               RBUS                                               |

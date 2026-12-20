@@ -1,18 +1,4 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== RET  (source lines with no words: 1)
-               SUBR RET; RBUS                                     |
-=== R15ER  (source lines with no words: 1)
-               SUBR R15ER; RBUS                                   |
-=== RETST  (source lines with no words: 1)
-               SUBR RETST; RBUS                                   |
-=== T2P07  (source lines with no words: 1)
-               SUBR T2P07; RBUS                                   |
-=== T2C06  (source lines with no words: 1)
-               SUBR T2C06; RBUS                                   |
-=== WT13  (source lines with no words: 1)
-               SUBR WT13; RBUS                                    |
-=== WT12  (source lines with no words: 1)
-               SUBR WT12; RBUS                                    |
 === STSLI  (source lines with no words: 6)
 002234 170404  SUBR STSLICE                                       | SUBR STSLI
                INTEGER CINDEX=?,CTSLPROC=?,CTSLSTATUS=?           | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?

@@ -10,8 +10,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | T:=D=:L3
 000006 010376                                                     | 
 000007 000374                                                     | 0=:L2
-000010 171001                                                     | T:=1
-000011 124005                                                     | GO L4
+000010 171001                                                     | T:=1; GO L4
+000011 124005                                                     | 
 000012 010371  5MONICO: T=:CLCACHE; T:=D=:WBMASK; T:=0            | 5MONI:
                                                                   | T=:L2:=D=:L3:=0
 000013 146116                                                     | 

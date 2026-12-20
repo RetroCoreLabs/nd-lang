@@ -389,7 +389,7 @@ static void test_words(void)
         {"\n              EN=*\nCOPY DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nT:=0\nEXIT\n"},
         /* a label between them ends the chain */
         {"\n              EN=*\nCOPY SL DA\n              ,0001=*\nAAA 1\nJMP ,0001\n)FILL\n%\n)LINE\n%\n\f", 0,
-         "\nA:=L\nL1:\nA+1\n"},
+         "\nA:=L\nL1:\nA+1; GO L1\n"},
         /* a copy alone takes the form the sources write more often for its pair: L->A as A:=L (51:4) */
         {"\n              EN=*\nCOPY SL DA\nIOF\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L\n*IOF\n"},
         /* a jump to the SUBR's own name stays a * line (GO to an entry is JMP I (NAME) */
@@ -403,7 +403,7 @@ static void test_words(void)
          * data word, a local INTEGER declared in the head) */
         {"\n              EN=*\nLDT I ,0007\n              ,0004=*\nAAA 1\nJMP ,0004\n              ,0007=*\n0\n)FILL\n"
          "%\n)LINE\n%\n\f",
-         0, "L4:\nA+1\nGO L4\nINTEGER L7:=0\n"},
+         0, "L4:\nA+1; GO L4\nINTEGER L7:=0\n"},
         /* a BSKP then JMP inside a loop to the label after the jump back is a WHILE with a BIT test (round 14; our npl:
          * DO WHILE A NBIT 12 A+1 OD gives these words; before the BIT rule it was L7: and GO lines, RDISK 006-S3FS 102054) */
         {"\n              EN=*\n              ,0004=*\nBSKP ZRO 120 DA\nJMP ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\n"
@@ -481,7 +481,7 @@ static void test_words(void)
          "IF A=0 THEN\nA:=1\nIF X><0 THEN\nA:=2\nFI\nFI\nEXIT\n"},
         /* a local a jump goes through is an INTEGER POINTER (U43 fault e; our npl: GO L2 is JMP I L2, A=:"L2" STA L2) */
         {"\n              EN=*\nCOPY SL DA\nSTA ,0002\nJMP I ,0002\n              ,0002=*\n0\n)FILL\n%\n)LINE\n%\n\f", 0,
-         "INTEGER POINTER L2=?\nEN:\nA:=L=:\"L2\"\nGO L2\nINTEGER POINTER L2:=0\n"},
+         "INTEGER POINTER L2=?\nEN:\nA:=L=:\"L2\"; GO L2\nINTEGER POINTER L2:=0\n"},
         /* a test inside an IF that jumps to that IF's end label is no IF .. GO (the outer FI takes the label): it is read
          * from its SKP line as an IF of its own (J17 ICHAI; our npl: IF A>>T THEN T:=44; IF T>>A THEN EXIT FI FI gives
          * SKP SA DT MLST, JMP ,0001, SAT 44, SKP ST DA MLST, JMP ,0002, EXIT, labels ,0002 ,0001 at one word) */
@@ -514,7 +514,7 @@ static void test_words(void)
          * label is written after FI (our npl: IF A=0 THEN A+1; GO L1; FI; L1: gives JAF ,0001, AAA 1, JMP L1, labels
          * ,0001 and L1 at one word) */
         {"\n              EN=*\nJAF ,0001\nAAA 1\nJMP ,0001\n              ,0001=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
-         0, "IF A=0 THEN\nA+1\nGO L1\nFI\nL1:\n"},
+         0, "IF A=0 THEN\nA+1; GO L1\nFI\nL1:\n"},
         /* round 15: a test against 0 with the sides exchanged, SKP Sr cc (our npl: IF A<=0 THEN is SKP SA GRE, JMP;
          * IF T>0 THEN is SKP ST LST, JMP; J20 BYTGE) */
         {"\n              EN=*\nSKP SA GRE\nJMP ,0001\nAAA 1\n              ,0001=*\nSKP ST LST\nJMP ,0002\nAAA 2\n"
@@ -524,6 +524,16 @@ static void test_words(void)
          * COPY DT ST CM1, D+1 is RADD DD AD1, L-1 is RADD DL CM1) */
         {"\n              EN=*\nRADD CM2 CLD SA DA\nRADD CM1 CLD ST DT\nRADD AD1 DD\nRADD CM1 DL\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
          0, "A-\nT-,\nD+1\nL-1\n"},
+        /* round 16, U43 TBREAK 000121-000126: an AND whose second test loads another variable first (our npl: IF X:=DM45
+         * BIT 5 AND L1 BIT 7 THEN is LDX ,B DM45, BSKP ONE DX 50, JMP, LDA L1, BSKP ONE DA 70, JMP; the source: IF
+         * X:=TINFO BIT 58BIT AND CHARN BIT 7 THEN), not two nested IFs */
+        {"\n              EN=*\nLDX -45,B\nBSKP ONE 50 DX\nJMP ,0001\nLDA L1\nBSKP ONE 70 DA\nJMP ,0001\nAAA 1\n"
+         "              ,0001=*\nEXIT\n              L1=*\n0\n)FILL\n%\n)LINE\n%\n\f",
+         0, "IF X:=DM45 BIT 5 AND L1 BIT 7 THEN\nA+1\nFI\n"},
+        /* round 16 layout: a GO after a plain statement is on its line (the training sources: 672 joined, 318 alone),
+         * an EXIT stays on its own line (109 joined, 126 alone); our npl writes the same words for both layouts */
+        {"\n              EN=*\n              ,0001=*\nAAA 1\nJMP ,0001\nSAA 2\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "L1:\nA+1; GO L1\nA:=2\nEXIT\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

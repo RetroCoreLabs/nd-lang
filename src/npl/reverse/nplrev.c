@@ -138,8 +138,68 @@ static char chain_reg(const char *s)
     }
     return 0;
 }
+/* ctx.words: a GO right after a plain statement (no IF, FI, ELSE, DO, OD, WHILE, label, declaration, EXIT, GO or *
+ * line) is written on that statement's line. The training sources (U02-U40, round 16) put a GO after a plain
+ * statement on its line 672 times and on a line of its own 318 times; an EXIT 109 and 126 times, so EXIT stays alone */
+static int go_joins(const R *r, const char *s)
+{
+    size_t e, b;
+    char ln[200];
+    if (!r->ctx.words || strncmp(s, "GO ", 3) || r->out_len < 2 || r->out[r->out_len - 1] != '\n')
+    {
+        return 0;
+    }
+    e = r->out_len - 1;
+    b = e;
+    while (b > 0 && r->out[b - 1] != '\n')
+    {
+        b--;
+    }
+    if (e - b == 0 || e - b >= sizeof ln)
+    {
+        return 0;
+    }
+    memcpy(ln, r->out + b, e - b);
+    ln[e - b] = 0;
+    if (ln[0] == '*' || ln[strlen(ln) - 1] == ':')
+    {
+        return 0;
+    }
+    static const char *const W[] = {"IF", "FI", "ELSE", "THEN", "DO", "OD", "WHILE", "EXIT", "EXITA", "GO", "SUBR",
+                                    "RBUS", "INTEGER", "DISP", "PSID", "SYMBOL", "POINTER"};
+    for (size_t p = 0; ln[p];)
+    {
+        size_t q = p;
+        while (isalnum((unsigned char)ln[q]))
+        {
+            q++;
+        }
+        for (size_t k = 0; q > p && k < sizeof W / sizeof W[0]; k++)
+        {
+            if (strlen(W[k]) == q - p && !strncmp(ln + p, W[k], q - p))
+            {
+                return 0;
+            }
+        }
+        p = q > p ? q : p + 1;
+    }
+    return 1;
+}
+
 static void stmt(R *r, const char *s)
 {
+    if (go_joins(r, s))
+    {
+        r->out_len--; /* the line end of the statement before */
+        r->out[r->out_len] = 0;
+        put(r, "; ");
+        put(r, s);
+        put(r, "\n");
+        r->chain = 0;
+        r->alt_reg = 0;
+        r->last_copy = 0;
+        return;
+    }
     /* ctx.words: a statement on the register the statement just before worked on, with nothing between, joins it as
      * one chain (A:=L then A=:V is A:=L=:V, the form of the sources: MP-P2-PERF-SAMP.NPL A:=L=:"LREG"); the compiler
      * writes one instruction per operation either way */
@@ -1663,6 +1723,43 @@ static int if_head(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lc
     }
     return if_head_chain(r, i, cond, ccap, lab, lcap);
 }
+/* ctx.words: one test at line q, or a load (cond_load) then a test of that register: the test's text with the load in
+ * it, as if_head writes it (round 16, U43 TBREAK "IF X:=TINFO BIT 58BIT AND CHARN BIT 7 THEN"; our npl: IF X:=TINFO BIT
+ * 5 AND L1 BIT 7 THEN is LDX ,B TINFO, BSKP ONE DX 50, JMP ,0001, LDA L1, BSKP ONE DA 70, JMP ,0001). The lines taken */
+static int test_load(R *r, size_t q, int on_true, char *one, size_t cap, char *lab, size_t lcap)
+{
+    char vn[24], c2[64], reg;
+    int n = test_one(r, q, on_true, one, cap, lab, lcap);
+    if (n > 0 || !r->ctx.words || !(reg = cond_load(r, q, vn, sizeof vn)))
+    {
+        return n;
+    }
+    n = test_one(r, q + 1, on_true, c2, sizeof c2, lab, lcap);
+    if (n <= 0 || c2[0] != reg || strlen(c2) + strlen(vn) + 3 >= cap)
+    {
+        return 0;
+    }
+    char out[96];
+    if (reg == 'A' && (!strncmp(c2, "A BIT ", 6) || !strncmp(c2, "A NBIT ", 7)))
+    {
+        snprintf(out, sizeof out, "%s%s", vn, c2 + 1);
+    }
+    else if ((c2[1] != ' ' && !isalpha((unsigned char)c2[1]) && !(c2[1] == ':' && c2[2] == '=')) ||
+             !strncmp(c2 + 1, " BIT ", 5) || !strncmp(c2 + 1, " NBIT ", 6))
+    {
+        snprintf(out, sizeof out, "%c:=%s%s", reg, vn, c2 + 1);
+    }
+    else
+    {
+        return 0;
+    }
+    if (strlen(out) >= cap)
+    {
+        return 0;
+    }
+    memcpy(one, out, strlen(out) + 1);
+    return n + 1;
+}
 static int if_head_chain(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t lcap)
 {
     /* an OR chain first; the AND reading only when there is none */
@@ -1701,7 +1798,7 @@ static int if_head_in(R *r, size_t i, char *cond, size_t ccap, char *lab, size_t
             snprintf(cond, ccap, "%s", one);
             q += (size_t)na;
             k = 1;
-            while (q < r->n && (na = test_one(r, q, 0, one, sizeof one, lb, sizeof lb)) > 0 && !strcmp(la, lb) &&
+            while (q < r->n && (na = test_load(r, q, 0, one, sizeof one, lb, sizeof lb)) > 0 && !strcmp(la, lb) &&
                    strlen(cond) + strlen(one) + 6 < ccap)
             {
                 strcat(cond, " AND ");

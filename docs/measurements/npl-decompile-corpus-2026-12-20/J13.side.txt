@@ -1,3 +1,2 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== ERR22  (source lines with no words: 1)
-               SUBR ERR22; RBUS                                   |
+

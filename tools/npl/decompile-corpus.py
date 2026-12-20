@@ -420,7 +420,33 @@ def unit_words(mac, macfile, work, marks=()):
                 # every value: a name the prelude stands in for (NAME=*;0 at the top) is defined again as a label
                 value_of.setdefault(("all", m.group(1)), []).append(v)
     by_line["image"] = image
+    # the MAC text of the word at each address (literal_holes reads the literal's name in it)
+    text = open(macfile, encoding="latin-1").read().split("\n")
+    by_line["line_of"] = {ad: text[k - 1] for k, aws in list(by_line.items()) if isinstance(k, int) and 0 < k <= len(text)
+                          for ad, _w in aws}
     return by_line, value_of
+
+
+HOLES = collections.Counter()  # literal pool words filled from the symbol lists: "filled", "left" (no single value)
+
+
+def literal_holes(perm, wmap, lo, hi, line_of, name_values):
+    """{address: value} for the words of a routine's literal pool our mac leaves out: the literal of a name the unit does
+    not define (JMP I (T1BEX, J20 SNDRE; JPL I (GET0, J07 GTRT) has no word in the image, so the routine is no run of
+    addresses. On a disk that word holds the linked value. A hole is filled only where a P-relative indirect word of the
+    routine reads it, that word's MAC line names the literal (I (NAME), and NAME has exactly one value in the version's
+    symbol lists (name_values: name -> set of values). The decompiler then sees only the value"""
+    got = collections.defaultdict(set)
+    for a, w in wmap.items():
+        _t, info = DR.decode(perm, w)
+        if not info or info[0] != "prel" or not info[2]:
+            continue
+        t = a + info[1]
+        if lo <= t <= hi and t not in wmap:
+            m = re.search(r"I\s+\(([0-9A-Z]+)", line_of.get(a, ""))
+            vs = name_values.get(m.group(1), set()) if m else set()
+            got[t] |= vs if len(vs) == 1 else {None, -1}
+    return {t: next(iter(vs)) for t, vs in got.items() if len(vs) == 1 and None not in vs}
 
 
 def load_symbols(folder):
@@ -471,8 +497,16 @@ def main():
     for u in units:
         words_of[u], value_of[u] = unit_words(a.mac, os.path.join(a.units_mac, u + ".mac"), a.work, marks[u[0]])
     train = sorted(u for u in units if u.startswith("U") and u not in hold)
+    name_values = {k: collections.defaultdict(set) for k in syms}
+    for k, by_v in syms.items():
+        for v, ns in by_v.items():
+            for nm in ns:
+                name_values[k][nm].add(v)
     disp_names = mine_disp_names({u: [r for (u2, _n), rs in routines.items() if u2 == u for r in rs] for u in train},
                                  value_of)
+    # round 16: the names of one training routine that covers all of a routine's B offsets (family_names); measured
+    # against the unique names alone on the held-out units: 170 lines named in 37 routines against 32 in 17, all proved
+    disp_names["__fam__"] = mine_routine_fields({k: rs for k, rs in routines.items() if k[0] in train}, value_of)
 
     def rec_words(u, r):
         return [aw for k in r.get("macl", []) for aw in words_of[u].get(k, [])]
@@ -485,6 +519,11 @@ def main():
         img = words_of[u]["image"]
         addrs = [ad for ad, _w in allw]
         wmap = {ad: img[ad] for ad in range(addrs[0], addrs[-1] + 1) if ad in img} if addrs else {}
+        if addrs and len(wmap) != addrs[-1] - addrs[0] + 1:
+            fill = literal_holes(perm, wmap, addrs[0], addrs[-1], words_of[u]["line_of"], name_values[u[0]])
+            HOLES["filled"] += len(fill)
+            wmap.update(fill)
+            HOLES["left"] += addrs[-1] - addrs[0] + 1 - len(wmap)
         subr = next((norm(r["src"]) for r in recs if norm(r["src"]).startswith("SUBR ")), "")
         enames = [x.strip()[:5] for x in subr[5:].split(";")[0].split(",") if x.strip()]
         entries = []
@@ -514,7 +553,20 @@ def main():
         if u in train:
             continue
         allw, texts, addrs, wmap, entries = frame(u, recs)
-        got, why = (None, "no entry address") if not entries else rev_routine(
+        if routine_class(wmap, entries) == "no words":
+            # a routine that makes no word (SUBR X; RBUS, or only DISP/SYMBOL lines): nothing on a disk to decompile.
+            # Counted by name ("no words"), left out of the scores; one with words and no entry stays a miss
+            # a source with code that made no words (J08 PANEL, J11 PRTDR) is a fault in how the corpus is assembled,
+            # not an empty routine: named apart so it is not hidden
+            code = any(m.strip() and not m.startswith(")") and not re.match(r"^\s*[^\s=]+=[^*]*$", m)
+                       for r in recs for m in r.get("mac", []))
+            if not code:
+                per_unit.setdefault(u, collections.Counter())["no_words"] += 1
+                refusals["no words (SUBR .. RBUS only, not scored)"] += 1
+                refused_by_routine.append([u, rn, "no words (SUBR .. RBUS only, not scored)", "", 0])
+                continue
+        got, why = (None, "no words, the source has code (scored as missed)" if not wmap else "no entry address") \
+            if not entries else rev_routine(
             perm, tools, wmap, entries, {v: set(n) for v, n in syms[u[0]].items()},
             {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"), disp_names)
         # every routine's MAC text and npl-rev text kept under WORK/keep/<unit>-<routine>.* to read a refusal
@@ -594,7 +646,7 @@ def main():
                      "lines_same": c["lines_same"], "stmts": c["stmts"], "stmts_same": c["stmts_same"],
                      "gen_stmts": c["gen_stmts"], "star": c["star"], "src_star": c["src_star"],
                      "lines_same_masked": c["lines_same_masked"], "stmts_same_masked": c["stmts_same_masked"],
-                     "by_grammar": c["grammar"], "by_table": c["table"]})
+                     "by_grammar": c["grammar"], "by_table": c["table"], "no_words": c["no_words"]})
         with open(os.path.join(a.outdir, u + ".side.txt"), "w") as f:
             f.write("address word    the real source (no comments, one blank)          | decompiled from the words\n")
             f.write("\n".join(sides[u]) + "\n")
@@ -602,7 +654,7 @@ def main():
     for k, c in sorted(table.t.items(), key=lambda kv: -sum(kv[1].values()))[:300]:
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
-               "held_out": sorted(hold), "disp_names_mined": len(disp_names), "disp_names_used": dict(DISP_STATS), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
+               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "literal_holes": dict(HOLES), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
                "grammar_refused_routines": refused_by_routine,
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
@@ -683,6 +735,39 @@ def mine_disp_names(recs_by_unit, value_of):
     return {k: next(iter(c)) for k, c in seen.items() if len(c) == 1}
 
 
+def mine_routine_fields(recs_by_routine, value_of):
+    """[{offset: name}]: per training routine, the B-relative DISP fields it uses (as mine_disp_names reads them: the
+    name's one value in its unit's listing, the source token). A routine family works on one datafield kind, so one
+    routine's names may cover all of another's B offsets at once"""
+    out = []
+    for (u, _rn), recs in recs_by_routine.items():
+        got = mine_disp_names({u: recs}, value_of)
+        f = {v: nm for (base, v), nm in got.items() if base == "B"}
+        if f:
+            out.append(f)
+    return out
+
+
+def family_names(offsets, fams):
+    """{("B", offset): name} when every training routine whose B fields cover all of offsets gives the same names,
+    and there is at least one; else {} (round 16: one datafield kind per routine, named nothing where not unique)"""
+    offsets = sorted(set(offsets))
+    cands = {tuple(f[o] for o in offsets) for f in fams if offsets and all(o in f for o in offsets)}
+    if len(cands) != 1:
+        return {}
+    return {("B", o): nm for o, nm in zip(offsets, cands.pop())}
+
+
+def bare_disp_offsets(text):
+    """the offsets of the made DISP names npl-rev's text uses bare (through B)"""
+    body = [ln for ln in text.split("\n") if not ln.startswith("DISP ")]
+    out = []
+    for v, made in re.findall(r"^DISP ([0-7]+); INTEGER (DM?[0-7]+); PSID$", text, re.M):
+        if any(re.search(r"(?<![\w.])%s\b" % made, ln) for ln in body):
+            out.append(int(v, 8) & 0xFFFF)
+    return out
+
+
 def name_disps(text, names):
     """npl-rev's text with each made DISP name (DISP v; INTEGER D<n>; PSID in the head) replaced by the mined name of
     its offset, where every base it is used with (bare: B, X.name: X) gives the same one name and that name is not in
@@ -753,7 +838,14 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     if rv.returncode != 0:
         return None, "npl-rev: " + rv.stderr.decode("latin-1").strip().split("\n")[0].replace("npl-rev: refused, ", "")
     plain = open(nplf, encoding="latin-1").read()
-    named, nch = name_disps(plain, disp_names or {})
+    names = dict(disp_names or {})
+    fams = names.pop("__fam__", None)
+    if fams is not None:
+        fam = family_names(bare_disp_offsets(plain), fams)
+        if fam:
+            DISP_STATS["family routines"] += 1
+            names.update(fam)
+    named, nch = name_disps(plain, names)
     # the text with mined DISP names first; its proof failing, the text with the made names
     for npl_text in ([named, plain] if named != plain else [plain]):
         got = prove(tools, work, npl_text, org, info, wmap, lo, words, syms, kinds, hi)
@@ -812,6 +904,14 @@ def routine_body(npl_text, at):
     # the top of the routine in the side-by-side files (U43 TECHO "L3: / L4: / FI / L6:"), though the NPL text had it
     # in its place.
     return fill_addresses(out)
+
+
+def routine_class(wmap, entries):
+    """how a held-out routine is scored: "no words" (it makes none: SUBR X; RBUS, or only DISP/SYMBOL lines; left out
+    of the scores and counted by name), "no entry" (words but no entry address: a miss, the table is used), "words" """
+    if not wmap:
+        return "no words"
+    return "no entry" if not entries else "words"
 
 
 def source_at(placed):

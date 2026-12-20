@@ -192,8 +192,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000230 135012                                                     | CALL R135
 000231 011012                                                     | *STT I (3
 000232 173401  X+1                                                | FI
-                                                                  | X+1
-000233 124354  OD                                                 | GO L3
+                                                                  | X+1; GO L3
+000233 124354  OD                                                 | 
 000234 004127  RBUS                                               | *4127
 000235 004137                                                     | INTEGER L7:=4137
 000236 004141                                                     | INTEGER L10:=4141
@@ -210,7 +210,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000247 000000  TRIPLE TADREG=TREG                                 | 
                INTEGER POINTER LREG                               | 
 000250 000000  INTEGER CNDX                                       | 
-000251 000000  INTEGER 1LLIM,2LLIM                                | *)FILL
+000251 000000  INTEGER 1LLIM,2LLIM                                | INTEGER L251,L252,L253,L254,L255
 000252 000000                                                     | 
 000253 000000  DOUBLE CLLIM=1LLIM                                 | 
                INTEGER 1ULIM,2ULIM                                | 
@@ -294,8 +294,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000371 141065                                                     | 
 000372 124343                                                     | 
 000373 174200  *2BANK                                             | L373: *2BANK
-000374 144400  TDALO: 0/\0; GO TYDAL                              | *RAND
-000375 125064                                                     | GO LREG
+000374 144400  TDALO: 0/\0; GO TYDAL                              | 0/\0; GO 5MLXA
+000375 125064                                                     | 
 000376 144400  TDALX: 0/\0; GO ADALG                              | 0/\0; GO L445
 000377 124046                                                     | 
 000400 174000  *1BANK                                             | *1BANK
@@ -345,7 +345,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000453 042000                                                     | 
 000454 144400                                                     | 
 000455 174200  *2BANK                                             | *2BANK
-000456 125003  GO TYDAL                                           | GO LREG
+000456 125003  GO TYDAL                                           | GO TYDAL
 000462 000005  *)FILL                                             | INTEGER POINTER LREG
 000463 000077                                                     | 
 000464 000335                                                     | 
@@ -399,11 +399,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000546 144400                                                     | *RAND
 000547 174200  FI FI FI FI FI                                     | L547: *2BANK
                *2BANK                                             | 
-000550 146402  RWDAL: P+1; GO XDLOG                               | P+1; GO 1RCP1
+000550 146402  RWDAL: P+1; GO XDLOG                               | P+1; GO XDLOG
 000551 125025                                                     | 
 000552 174000  *1BANK                                             | *1BANK
 000553 055022  X:=CCDAD                                           | =12DFOPP
-000554 045023  IF CABFUNC NBIT "0" THEN                           | IF MBSYSEG NBIT 0 THEN
+000554 045023  IF CABFUNC NBIT "0" THEN                           | IF X2DDF NBIT 0 THEN
 000555 175005                                                     | 
 000556 124006                                                     | 
 000557 042015  MIN X.2RRAC; P+1; MIN X.1RRAC; 0/\0                | *MIN 15,X
@@ -417,7 +417,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000567 144400                                                     | *RAND
 000570 174200  FI                                                 | L570: *2BANK
                *2BANK                                             | 
-000571 125005  GO XDLOG                                           | GO LREG
+000571 125005  GO XDLOG                                           | GO XDLOG
 000572 000550  *)FILL                                             | 
 000600 144400  XDLOG: 0/\0; GO FAR OUT                            | 0/\0; GO 5MLXA
 000601 125155                                                     | 
@@ -441,7 +441,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000623 124017                                                     | 
 000624 174000  RWF: *1BANK                                        | L624: *1BANK
 000625 055137  X:=CCDAD                                           | =12DFOPP
-000626 045137  IF CABFUNC NBIT 0 THEN                             | IF MBSYSEG NBIT 0 THEN
+000626 045137  IF CABFUNC NBIT 0 THEN                             | IF X2DDF NBIT 0 THEN
 000627 175005                                                     | 
 000630 124006                                                     | 
 000631 042021  MIN X.2XRAC; P+1; MIN X.1XRAC; 0/\0                | *MIN 21,X
@@ -464,9 +464,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000647 171003                                                     | 
 000650 140065                                                     | 
 000651 124011                                                     | 
-000652 051114  T:=BASEG; X:=SASEG; *LDATX                         | =5MBBANK; X:=5MMESSAGE; *MICFU@3 LDATX
-000653 055114                                                     | 
-000654 000000                                                     | 
+000652 051114  T:=BASEG; X:=SASEG; *LDATX                         | =CORMBANK
+000653 055114                                                     | =12DFOPP
+000654 000000                                                     | INTEGER L654
 000655 051113  IF A=XDLYD OR T=0 GO 1MBOK                         | IF A><S3SEG THEN
 000656 142065                                                     | 
 000657 124002                                                     | 
@@ -477,8 +477,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000663 171003                                                     | 
 000664 140065                                                     | 
 000665 124014                                                     | 
-000666 045073  IF CCTAC=ACC5F THEN                                | *2BANK
-000667 171002                                                     | IF A=2 THEN CALL MCHANDLE
+000666 045073  IF CCTAC=ACC5F THEN                                | IF X2DCC = 2 THEN CALL X21GC FI
+000667 171002                                                     | 
 000670 140065                                                     | 
 000671 124007                                                     | 
 000672 135070  CALL FAR CHRTRES                                   | 
@@ -545,8 +545,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000775 171006  YLO: IF A=6 THEN                                   | IF A=6 THEN
 000776 140065                                                     | 
 000777 124036                                                     | 
-001000 045067  IF CCTAC=ACC1F THEN                                | *2BANK
-001001 171001                                                     | IF A=1 THEN CALL MCHANDLE
+001000 045067  IF CCTAC=ACC1F THEN                                | IF X2DCC = 1 THEN CALL X21GC FI
+001001 171001                                                     | 
 001002 140065                                                     | 
 001003 124031                                                     | 
 001004 135064  YRWF: CALL FAR CHRTRES                             | 
@@ -561,7 +561,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001015 051056  T:=BDLBUADDR; X:=SDLBUADDR+A                       | =CORMBANK
 001016 055056                                                     | =12DFOPP
 001017 146057                                                     | X+A
-001020 045055  IF CABFUNC NBIT 0 THEN                             | IF MBSYSEG NBIT 0 THEN
+001020 045055  IF CABFUNC NBIT 0 THEN                             | IF X2DDF NBIT 0 THEN
 001021 175005                                                     | 
 001022 124006                                                     | 
 001023 000020  *LDDTX 20                                          | INTEGER L1043
@@ -587,8 +587,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 001045 171010                                                     | 
 001046 140065                                                     | 
 001047 124034                                                     | 
-001050 045017  IF CCTAC=ACC5F THEN                                | *2BANK
-001051 171002                                                     | IF A=2 THEN CALL MCHANDLE
+001050 045017  IF CCTAC=ACC5F THEN                                | IF X2DCC = 2 THEN CALL X21GC FI
+001051 171002                                                     | 
 001052 140065                                                     | 
 001053 124027                                                     | 
 001054 135014  CALL FAR CHRTRES                                   | 
@@ -634,10 +634,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 001130 124007                                                     | 
 001131 170777  A:=-1=:D                                           | 177777=:D;
 001132 146151                                                     | 
-001133 051007  T:=BDLBUADDR; X:=SDLBUADDR; *STDTX 20; STDTX 40    | =5MBBANK; X:=5MMESSAGE; *MICFU@3 LDATX
-001134 055007                                                     | 
-001135 000020                                                     | 
-001136 000040                                                     | INTEGER L1176
+001133 051007  T:=BDLBUADDR; X:=SDLBUADDR; *STDTX 20; STDTX 40    | =CORMBANK
+001134 055007                                                     | =12DFOPP
+001135 000020                                                     | INTEGER L1155,L1176
+001136 000040                                                     | 
 001137 125005  FI                                                 | L1137: GO LREG
                FI FI FI FI FI                                     | 
                GO FAR OUT                                         | 

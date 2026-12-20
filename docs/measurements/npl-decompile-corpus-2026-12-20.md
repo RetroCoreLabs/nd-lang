@@ -118,7 +118,7 @@ routine:
 - then one row per word: its address, the word, the source line that starts at that word, and the decompiled line
   that starts there.
 
-The 18 files are 897 KB together. They hold the round 15 output (the last row of the round 15 table); `result.json`
+The 18 files are 913 KB together. They hold the round 16 output (the last row of the round 16 table); `result.json`
 too.
 
 ## Round 12: the compiler's own rules first (same split, words only)
@@ -368,6 +368,56 @@ statements).
 The `*` counts in the table path (the 134 routines the grammar path does not take) are in `result.json` (`star_kinds`).
 `STZ` (165) and `IRW`/`IRR` (79, 42) there come from the stand-in prelude; they changed with the other session's mac
 and prelude change and are not looked into here.
+
+## Round 16: the fallback routines, TBREAK's AND, GO layout, DISP names by datafield kind (same split, words only)
+
+Every rule has a test that was seen failing against the round 15 code (`tests/npl/test_nplrev.c` test_words cases
+42-43; the checks "routine class", "literal holes", "family names", "bare DISP offsets" in
+`tools/npl/test_decompile_corpus.py`). Our npl and mac were not changed.
+
+**The 85 routines with "no entry address"** all make no words. 75 are `SUBR X; RBUS` and nothing else (64), or only
+DISP and SYMBOL lines (9), or a SUBR with several names and RBUS (2): there is nothing on a disk to decompile. They
+are now counted by name as "no words (SUBR .. RBUS only, not scored)" and left out of the scores. The other 10 have
+code in the source that our assembly of the corpus made no words for (J08 PANEL, J08 MOSTI, J09 MC144, J11 PRTDR, ...):
+a fault of the corpus, not an empty routine. They stay in the scores as missed, named "no words, the source has code".
+
+**The 49 routines that were "not one run of addresses"**: every hole is a literal pool word whose literal names
+something the unit does not define (`JMP I (T1BEX`, J20 SNDRE; `JPL I (GET0` and `JMP I (RET`, J07 GTRT: its `)FILL`
+holds CURPR's literal at 000112 only). Our mac writes no word for such a literal; on a disk that word holds the linked
+value. Such a hole is now filled with the name's value from the version's symbol lists, only where a P-relative
+indirect word of the routine reads it, that word's MAC line names the literal, and the name has exactly one value
+(`literal_holes`). The decompiler sees only the value. 724 words filled, 457 left; 31 routines are still not one run.
+That a disk holds exactly the symbol-list value is the link rule; it was not checked against a disk image.
+
+**U43 TBREAK 000121-000126**: `IF X:=TINFO BIT 5 AND L1 BIT 7 THEN` in place of two nested IFs. The later tests of an
+AND may start with a load (`test_load`); our npl: `IF X:=TINFO BIT 5 AND L1 BIT 7 THEN` is `LDX ,B TINFO`,
+`BSKP ONE DX 50`, `JMP ,0001`, `LDA L1`, `BSKP ONE DA 70`, `JMP ,0001`. The source writes `CHARN` where we write `L1`
+(a made local), so the statement is still not equal.
+
+**Layout**, counted in the 40 training units first: after a plain statement, a GO stands on that statement's line 672
+times and on a line of its own 318 times; an EXIT 109 and 126 times. So a GO after a plain statement is now written on
+its line (`A+1; GO L1`), and EXIT stays on its own line.
+
+**DISP names by datafield kind.** Two ways were measured on the held-out units:
+- the names that are unique for a base and offset over all training units (round 15): 32 lines in 17 routines;
+- one training routine's B fields that cover all of a held-out routine's B offsets at once, where every such
+  training routine gives the same names (`family_names`; a routine family works on one datafield kind): 170 lines in
+  37 routines (27 of them named by this rule), all proved. Statements equal rose by 14 (U) and 20 (J).
+
+The second is kept. The proof checks the words, not the names; the names are checked only by the statement score
+against the real source. The inference from the load into B (`A:=L=:"LREG":=41OTAD=:B`, `X:=DFPNT`) was not built in
+this round.
+
+| step | U41-U45 statements equal | names masked | `*` share | proved | J statements equal | names masked | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 15 (afc8309fd) | 514 / 3457 (14.9 %) | 31.5 % | 19.3 % | 63 / 99 | 507 / 3434 (14.8 %) | 31.0 % | 21.2 % | 68 / 166 |
+| routines with no words not scored; literal holes filled | 534 / 3407 (15.7 %) | 33.8 % | 20.1 % | 77 / 86 | 514 / 3280 (15.7 %) | 33.4 % | 22.7 % | 72 / 104 |
+| + AND with a load in a later test (TBREAK) | 533 (15.6 %) | 33.7 % | 20.1 % | 77 | 514 (15.7 %) | 33.4 % | 22.7 % | 72 |
+| + GO on the line before (lines equal, names masked: U 488 -> 497, J 352 -> 353) | 533 | 33.7 % | 20.1 % | 77 | 514 | 33.4 % | 22.7 % | 72 |
+| + DISP names by datafield kind | 547 (16.1 %) | 33.7 % | 20.1 % | 77 / 86 | 534 (16.3 %) | 33.4 % | 22.7 % | 72 / 104 |
+
+The `*` share rose because 14 (U) and 4 (J) more routines now go through the proved path, whose output keeps a `*` line
+for each word it has no rule for, where the table gave a guessed line. No routine fails its proof.
 
 ## Inventory: what our npl's code generator emits
 
@@ -622,7 +672,9 @@ All written with out_line from col 0 unless said.
 - The reads through a literal with no single name (`*LDA I (n` and the like).
 - DISP field names where several training names share a base and offset (334 of 353 uses): needs the datafield B points to.
 - The `*` kinds of round 15's last table that are marked "not looked into".
-- The 50 routines whose words are not one run (the grammar path refuses them).
+- The 31 routines still not one run (literal holes with no single symbol-list value), and the 10 whose source has
+  code our assembly of the corpus made no words for (J08 PANEL, J11 PRTDR, ...).
+- DISP names from the load into B (`A:=L=:"LREG":=41OTAD=:B`, `X:=DFPNT`), not built.
 - The check against ND-60.047.03 section 3.
 - The test is not registered as a ctest: `CMakeLists.txt` has other sessions' uncommitted changes. Run it by hand:
   `python3 -I tools/npl/test_decompile_corpus.py`.

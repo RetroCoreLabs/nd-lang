@@ -1,20 +1,12 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== RET  (source lines with no words: 1)
-               SUBR RET; RBUS                                     |
-=== STUPR  (source lines with no words: 1)
-               SUBR STUPR; RBUS                                   |
-=== MONEN  (source lines with no words: 1)
-               SUBR MONEN; RBUS                                   |
-=== RETST  (source lines with no words: 1)
-               SUBR RETST; RBUS                                   |
-=== BISIZ  (source lines with no words: 1)
-               SUBR BISIZ; RBUS                                   |
 === ERRMO  (source lines with no words: 2)
-000045 135027  SUBR ERRMON                                        | CALL XPUT
-               INTEGER MERRNO=?                                   | 
-               ERRMON: CALL GET0                                  | 
-000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | 12
-000047 050026                                                     | IF A><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 THEN #41 FI
+000045 135027  SUBR ERRMON                                        | SUBR ERRMO
+               INTEGER MERRNO=?                                   | DISP 12; INTEGER D12; PSID
+               ERRMON: CALL GET0                                  | DISP 11; INTEGER D11; PSID
+                                                                  | ERRMO:
+                                                                  | CALL GET0
+000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | IF A:=D12><31465 AND A><34460 AND A><34461 THEN
+000047 050026                                                     | 
 000050 142065                                                     | 
 000051 124016                                                     | 
 000052 050024                                                     | 
@@ -23,18 +15,21 @@ address word    the real source (no comments, one blank)          | decompiled f
 000055 050022                                                     | 
 000056 142065                                                     | 
 000057 124010                                                     | 
-000060 050020                                                     | 
+000060 050020                                                     | IF A>=32460 THEN
 000061 141065                                                     | 
 000062 124004                                                     | 
-000063 050016                                                     | 
-000064 143056                                                     | 
-000065 124002                                                     | 
-000066 044014                                                     | 
-000067 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | L67: A=:L72; 11; CALL 9ERRA
-000070 044411                                                     | 
-000071 135012                                                     | 
-000072 000000  INTEGER MERRNO                                     | INTEGER L72
-000073 125011  GO RET                                             | GO LREG
+000063 050016                                                     | T:=33071
+000064 143056                                                     | *SKP SA DT LST
+000065 124002                                                     | ELSE
+000066 044014                                                     | A:=32061
+000067 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | FI
+                                                                  | FI
+                                                                  | *STA L3
+000070 044411                                                     | A:=D11
+000071 135012                                                     | *JPL I *+12
+000072 000000  INTEGER MERRNO                                     | L3:
+                                                                  | *STZ L3
+000073 125011  GO RET                                             | *JMP I *+11
 000075 031465  RBUS                                               | 
 000076 034460                                                     | 
 000077 034461                                                     | 
@@ -42,11 +37,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000101 033071                                                     | 
 000102 032061                                                     | 
 === GTRT  (source lines with no words: 1)
-000105 135004  SUBR GTRT                                          | CALL GET0; 1=:12; GO RET
-               GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | 
-000106 045004                                                     | 
-000107 004412                                                     | 
-000110 125003                                                     | 
+000105 135004  SUBR GTRT                                          | SUBR GTRT
+               GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | DISP 12; INTEGER D12; PSID
+                                                                  | GTRT:
+                                                                  | CALL GET0
+000106 045004                                                     | *LDA I (1
+000107 004412                                                     | A=:D12
+000110 125003                                                     | *JMP I *+3
 000112 000001  RBUS                                               | 
 === RTON  (source lines with no words: 3)
 000114 135000  SUBR RTON,RTOFF                                    | SUBR RTON,RTOFF
