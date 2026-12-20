@@ -1,0 +1,21 @@
+# TQ6: a background program waiting in 104B HOLD, in 267B TimeOut, and the HOLD command: is it listed in
+# LIST-TIME-QUEUE, and by what name? Terminal 2 (telnet) runs PTQH (nd100-probes/TQH.MAC), terminal 1 lists.
+# Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT and LANE2_FILES=<PTQH.PROG>=SYSTEM/PTQH:PROG.
+# nd-lang docs/time-manager-host-time-2026-12-19.md section 4f.
+^@	30	SET-AVAILABLE
+^@	30	LIST-TIME-QUEUE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	5	PTQH\r
+SLEEP	3	
+^@	30	LIST-TIME-QUEUE
+SLEEP	20	
+^@	30	LIST-TIME-QUEUE
+SLEEP	22	
+2:KEYS	5	HOLD 20,2\r
+SLEEP	3	
+^@	30	LIST-TIME-QUEUE
+SLEEP	22	
+^@	30	LIST-TIME-QUEUE
+2:--EXIT--	30	LOGOUT

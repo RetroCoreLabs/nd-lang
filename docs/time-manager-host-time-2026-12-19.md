@@ -337,8 +337,15 @@ own CPU. His decision of the same day: HOLD goes into the queue, and where the h
   written in C, not SINTRAN programs, so they have nothing to show. On real SINTRAN the matching work is done
   by RT programs that LIST-TIME-QUEUE does show: run TQ4 listed RTSLI, TIMRT, MTSERV, BOPCOM, PROMAN,
   NKNAME, BPTMP, XMFIDO and NKSERV. sintranx shows them only if it runs those programs.
-- **How SINTRAN lists a background program in HOLD** (its terminal's name, or something else) was not
-  measured (NOT VALIDATED). This needs one lane-2 run before the list's text is built.
+- **How SINTRAN lists a background program that waits: measured, run TQ6 (2026-12-20, lane 2).**
+  - Terminal 2 (telnet terminal 39) ran `tools/image/nd100-probes/TQH.MAC`: 104B HOLD 20 s, then 267B TimeOut
+    20 s. After that it typed the HOLD command `HOLD 20,2`. Terminal 1 gave LIST-TIME-QUEUE now and then.
+  - The program showed as `BAK02`, its background RT name, among SINTRAN's own nine programs. It was listed 3 s
+    into the 104B and 23 s in, and 3 s into the HOLD command; it was gone after them.
+  - At 23 s, by the probe's timing, the program was in 267B. Terminal 2's log has the letters H, T, E in order
+    but no times, so that the 23 s list fell inside the 267B is NOT VALIDATED by a time stamp.
+- **Built 2026-12-20** (ndmonlib 2bce46b, Ronny's choice (a)): 104B, 267B and the HOLD command wait in the
+  queue, as section 4f's option (a) describes. LIST-TIME-QUEUE itself is not built yet (BUGS.md M171).
 
 **Ronny's understanding, checked against nd100x's code.** "nd100x with ndmonlib is one CPU, even with several
 users connected, so the list works there." This holds only in part:

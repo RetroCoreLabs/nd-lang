@@ -1,0 +1,43 @@
+% TQH - a background program that waits, for run TQ6 (nd-lang docs/time-manager-host-time-2026-12-19.md
+% section 4f): does SINTRAN list a background program in LIST-TIME-QUEUE while it waits, and by what name?
+% H, then 104B HOLD 20 s; T, then 267B TimeOut 1750B basic units (20 s); E, and it ends.
+START,  SAA     110
+        JPL I   KMARK
+        LDA     KHL
+        MON     104
+        SAA     124
+        JPL I   KMARK
+        LDA     KWL
+        MON     267
+        JMP     *+1
+        SAA     105
+        JPL I   KMARK
+        MON     0
+HLIS,   T20
+        U2
+WLIS,   W20
+        U1
+T20,    24
+U2,     2
+W20,    1750
+U1,     1
+KHL,    HLIS
+KWL,    WLIS
+KMARK,  MARK
+)FILL
+MARK,   STA     MCH
+        COPY    SL DA
+        STA     MRET
+        LDA     MCH
+        JPL     OUT
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   MRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+MRET,   0
+MCH,    0
