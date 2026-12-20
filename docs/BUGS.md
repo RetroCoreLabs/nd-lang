@@ -9170,11 +9170,29 @@ Measured 2026-12-20 on a local MinGW build (w64devkit gcc 16.2.0, Release -O3, t
   entry (every return address in the chain has one; `nd500_emit` has frame register rbp, offset 0, and
   passes rbp to `_setjmp`, so the frame numbers agree on paper); a write past a buffer in the chain (ASan
   and valgrind on Linux clean for this case; `var_name` and `sym_text` write with bounded snprintf).
-- Not found: why the unwinder does not stop at `nd500_emit` on some runs only. Not measured yet: the
-  context (rbp) the unwinder holds when it reaches `nd500_emit` on a failing run against the frame stored
-  in `limit_way_back`.
+- CAUSE, measured 2026-12-20: the unwind description GCC writes for `nd500_emit` is wrong (a fault of
+  GCC 16.2.0, not of our C code). GCC's own assembly (`gcc -S`, CI flags) for the prologue is
+  `push %rbp; mov %rsp,%rbp; .seh_setframe %rbp, 0; push` x7`; sub $1704,%rsp; movaps %xmm6,-80(%rbp);
+  .seh_savexmm %xmm6, 1680`. The 1680 (0x690) is counted from rsp after the allocation, where xmm6 really
+  is (rbp - 0x6e0 + 0x690 = rbp - 0x50). Windows' unwinder counts it from the frame register (rbp - 0),
+  so it reads xmm6 from rbp + 0x690. In every run, failing or passing, the stack is at the same address:
+  `limit_way_back` holds frame 0x5ffa30, which is `nd500_emit`'s rbp, so the frame numbers do agree and the
+  unwinder would stop there. The fault is at 0x6000c0 = 0x5ffa30 + 0x690, in ntdll's code for this
+  save (`movzwl` of the offset, `shl $4`, add the frame base), while it unwinds `nd500_emit` itself - it
+  does not walk past it. 0x6000c0 is above the top of the main thread's stack; on some runs another
+  allocation lies there, on others nothing does. Measured at the `limit_hit` breakpoint in 40 runs under
+  gdb: 0x6000c0 readable 29 times, all 29 passed; not readable 11 times, all 11 crashed. When it is
+  readable the unwinder reads a wrong xmm6 and goes on; the longjmp then sets xmm6 from the jmp_buf, so
+  nothing shows.
+- In the whole planc_unit_tests.exe only `nd500_emit` has both a frame register and a saved XMM register
+  in its unwind data (objdump -x). It has a frame register because MinGW's `setjmp` passes
+  `__builtin_frame_address(0)`, its frame is larger than the 240 bytes a frame offset can name, so GCC sets
+  rbp right after `push %rbp`, and -O3 uses xmm6 in it. Not measured: whether other GCC versions do the
+  same; why `be_nd500.limits` (0 in 60) does not reach an unreadable address (GUESS, NOT VALIDATED: its
+  stack is deeper, so rbp + 0x690 stays inside the stack).
 
-Possible fixes, not applied (owner decides): set `__USE_MINGW_SETJMP_NON_SEH` before `<setjmp.h>` in emit.c
+Possible fixes, not applied (owner decides). Neither changes GCC's wrong unwind data; the first stops
+the unwind from being run at all, which is safe because the C code has no SEH handlers: set `__USE_MINGW_SETJMP_NON_SEH` before `<setjmp.h>` in emit.c
 (the C code has no SEH handlers to run; the crash stopped in 200 runs, but the reason the unwind fails is
 not known), or end a limit without longjmp (every function between returns an error).
 
