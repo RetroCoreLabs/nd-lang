@@ -1,5 +1,26 @@
 # CREATE-FILE in another user's directory: which right it needs, lane 2 (2026-12-20)
 
+## The rule
+
+Measured on real SINTRAN III (lane 2). Cases 0 to 5 are below, and the earlier cases are on
+[create-file-user-prefix-70b-lane2-2026-12-20.md](create-file-user-prefix-70b-lane2-2026-12-20.md).
+
+- To create a file in another user's directory (`CREATE-FILE (SYSTEM)NAME:TYPE,...`), the caller needs the
+  DIRECTORY right (D) at the access level that applies to it in that directory. That is the friend level
+  if the caller is a friend of the owner, otherwise the public level.
+- COMMON (C) does not matter. D without C works; C without D is refused.
+- When the caller has no D, SINTRAN prints `NOT DIRECTORY ACCESS` on the terminal and makes no file.
+- A file that is already there gives `FILE ALREADY EXISTS` and is left as it was.
+- MON 70B (a command from a program) never skips. Success and errors both return to the next instruction,
+  and SINTRAN prints any error text itself.
+- The new file belongs to the directory's owner, not to the caller, and it gets the owner's default file
+  access.
+- A command given through 70B and the same command typed at `@` behave the same.
+- The page count decides the kind of file: `,0` makes an indexed file of 0 pages, and `,5` makes a contiguous
+  file of 5 pages. Both have 0 bytes.
+
+## The measurement
+
 Lane B, for the core / ndmonlib lane. This follows create-file-user-prefix-70b-lane2-2026-12-20.md. There,
 LANE2 got `NOT DIRECTORY ACCESS` for `CREATE-FILE (SYSTEM)...`. The question here: does that depend on
 LANE2's rights in SYSTEM's directory?

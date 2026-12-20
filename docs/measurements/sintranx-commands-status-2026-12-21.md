@@ -231,7 +231,7 @@ Each line gives the forms that stop, as the stop texts in the code say (at most 
 
 ### Files
 
-- **CREATE-FILE**: stops on 1 form(s): a file on another system. Lane 2 took it as one (FILE-ACCESS REENTRANT SEGMENTS NOT * LOADED there, nd-lang docs/measurements/cosmos-user-commands-lane2-2026-12-09.md section 2); not built here. */ if (mon_command_is_remote_name(name)) return no(why, why_max,.
+- **CREATE-FILE**: stops on 1 form(s): a file on another system. Lane 2 took it as one (FILE-ACCESS REENTRANT SEGMENTS NOT * LOADED there, nd-lang docs/measurements/cosmos-user-commands-lane2-2026-12-09.md section 2); not built here. */ if (mon_command_is_remote_name(name)) return no(why, why_max,. Rule for a file in another user's directory, measured on lane 2: it needs the DIRECTORY right at the level that applies to the caller (friend, otherwise public). COMMON does not matter. Without it SINTRAN prints NOT DIRECTORY ACCESS. 70B never skips, and the file gets the owner's default access ([create-file-friend-access-lane2-2026-12-20.md](create-file-friend-access-lane2-2026-12-20.md)).
 - **DELETE-FILE**: stops on 1 form(s): DELETE-FILE of a file on another system: not built (COSMOS remote file access.
 - **CONNECT-FILE**: stops on 5 form(s): CONNECT-FILE with more than three parameters (not measured; CONNECT-FILE with a name with no type or in quotes (not measured.
 - **CLOSE-FILE**: stops on 4 form(s): CLOSE-FILE with more than one parameter (not measured; CLOSE-FILE with an empty file number (not measured.
