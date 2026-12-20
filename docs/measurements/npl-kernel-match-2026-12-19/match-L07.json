@@ -12,7 +12,7 @@
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7004,
   "corpus_kinds": 1807,
-  "mac_undefined_given_values": 1093
+  "mac_undefined_given_values": 1094
  },
  "units_compiled": {
   "units": 70,
@@ -26,8 +26,9 @@
  "prelude_kinds": {
   "read": 3930,
   "mark": 542,
-  "unused": 1826,
+  "unused": 1652,
   "quoted pointer": 2099,
+  "mac word": 174,
   "none": 765,
   "disp": 1185,
   "array": 211,
@@ -96,13 +97,13 @@
  ],
  "counts": {
   "routines": 1824,
-  "source": 75,
-  "none_no_label": 1401,
-  "none_words_differ": 272,
+  "source": 77,
+  "none_no_label": 1403,
+  "none_words_differ": 268,
   "none_other": 76
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 256,
+  "a word differs": 251,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 72
  },
  "routines": [
@@ -222,7 +223,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3601 words): word 0 at 102021: ours 055157, image 174020"
+   "why": "label RDISK in U30 (3602 words): word 0 at 102021: ours 055157, image 174020"
   },
   {
    "start": "102023",
@@ -231,7 +232,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3601 words): word 0 at 102023: ours 055157, image 174220"
+   "why": "label WDISK in U30 (3602 words): word 0 at 102023: ours 055157, image 174220"
   },
   {
    "start": "026572",
@@ -1398,7 +1399,7 @@
     "RTON"
    ],
    "kind": "none",
-   "why": "label RTON in U33 (2 words): word 0 at 072045: ours 135000, image 135013; label RTON in J07 (14 words): word 2 at 072047: ours 046017, image 046001"
+   "why": "label RTON in U33 (3 words): word 0 at 072045: ours 135000, image 135013; label RTON in J07 (8 words): word 0 at 072045: ours 135000, image 135013"
   },
   {
    "start": "072052",
@@ -1407,7 +1408,7 @@
     "RTOFF"
    ],
    "kind": "none",
-   "why": "label RTOFF in J07 (9 words): word 2 at 072054: ours 046017, image 046001"
+   "why": "label RTOFF in J07 (3 words): word 0 at 072052: ours 135000, image 135006"
   },
   {
    "start": "037213",
@@ -1553,7 +1554,7 @@
     "FIXC"
    ],
    "kind": "none",
-   "why": "label FIXC in U37 (1757 words): word 0 at 076342: ours 012201, image 135160"
+   "why": "label FIXC in U37 (1757 words): word 0 at 076342: ours 012014, image 135160"
   },
   {
    "start": "112430",
@@ -2779,55 +2780,8 @@
    "names": [
     "SLRMO"
    ],
-   "kind": "source",
-   "file": "07-SINB-X.NPL",
-   "first_line": 52,
-   "last_line": 54,
-   "source_version": "J",
-   "unit": "J07",
-   "check": {
-    "label": "SLRMO",
-    "words_compared": 10,
-    "words_equal": 9,
-    "address_words": [
-     {
-      "offset": 7,
-      "target": "5FDSZ",
-      "value": "000004"
-     }
-    ],
-    "how": "our npl+mac words from label SLRMO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 52,
-     "text": " SLRMO: CALL GET0; % SET FLAG IF SYSTEM IS CONFIGURED WITH REMOTE FILE ACCESS",
-     "addresses": [
-      "027530"
-     ]
-    },
-    {
-     "line": 53,
-     "text": "        IF \"5FDSZ\"><0 THEN ZAREG=:FACFLAG; FI; GO RET  % FACFLAG ON SYS SEGM OR \"RT\" SEG",
-     "addresses": [
-      "027531",
-      "027532",
-      "027533",
-      "027534",
-      "027535"
-     ]
-    },
-    {
-     "line": 54,
-     "text": " RBUS",
-     "addresses": [
-      "027536",
-      "027537",
-      "027540",
-      "027541"
-     ]
-    }
-   ]
+   "kind": "none",
+   "why": "no label with any of the routine's names in the source"
   },
   {
    "start": "050701",
@@ -2864,7 +2818,7 @@
     "SP09J"
    ],
    "kind": "none",
-   "why": "label SP09J in U13 (55 words): word 0 at 041424: ours 125060, image 170405"
+   "why": "label SP09J in U13 (55 words): word 0 at 041424: ours 000000, image 170405"
   },
   {
    "start": "071066",
@@ -2954,8 +2908,114 @@
    "names": [
     "MUDMA"
    ],
-   "kind": "none",
-   "why": "label MUDMA in U14 (33 words): word 0 at 053276: address word to ALLRT, image 153616 does not resolve to it"
+   "kind": "source",
+   "file": "MP-P2-1.NPL",
+   "first_line": 769,
+   "last_line": 779,
+   "source_version": "L",
+   "unit": "U14",
+   "check": {
+    "label": "MUDMA",
+    "words_compared": 33,
+    "words_equal": 33,
+    "address_words": [],
+    "how": "our npl+mac words from label MUDMA to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 769,
+     "text": "  MUDMA: *IRR ALEVB DT;",
+     "addresses": [
+      "053276"
+     ]
+    },
+    {
+     "line": 770,
+     "text": "         IF A < LUDV OR  A >HUDV THEN \"240\"; GO MERR; FI",
+     "addresses": [
+      "053277",
+      "053300",
+      "053301",
+      "053302",
+      "053303",
+      "053304",
+      "053305",
+      "053306"
+     ]
+    },
+    {
+     "line": 771,
+     "text": "         CALL LOGPH; A:=D",
+     "addresses": [
+      "053307",
+      "053310"
+     ]
+    },
+    {
+     "line": 772,
+     "text": "         IF A=0 THEN \"33\"; GO MERR; FI",
+     "addresses": [
+      "053311",
+      "053312",
+      "053313"
+     ]
+    },
+    {
+     "line": 773,
+     "text": "         IF A.RTRES >< RTREF THEN \"5\"; GO MERR; FI",
+     "addresses": [
+      "053314",
+      "053315",
+      "053316",
+      "053317",
+      "053320",
+      "053321",
+      "053322"
+     ]
+    },
+    {
+     "line": 774,
+     "text": "         A:=X.DFPNT; CALL SWAPPR;",
+     "addresses": [
+      "053323",
+      "053324"
+     ]
+    },
+    {
+     "line": 775,
+     "text": "         GO MONEN",
+     "addresses": [
+      "053325"
+     ]
+    },
+    {
+     "line": 776,
+     "text": "  MERR:  *IRW ALEVB DA",
+     "addresses": [
+      "053326"
+     ]
+    },
+    {
+     "line": 777,
+     "text": "         GO MONEN",
+     "addresses": [
+      "053327"
+     ]
+    },
+    {
+     "line": 779,
+     "text": "  RBUS",
+     "addresses": [
+      "053330",
+      "053331",
+      "053332",
+      "053333",
+      "053334",
+      "053335",
+      "053336"
+     ]
+    }
+   ]
   },
   {
    "start": "110770",
@@ -5717,7 +5777,7 @@
     "COSPS"
    ],
    "kind": "none",
-   "why": "label COSPS in U14 (21 words): word 2 at 054762: address word to MBLGA, image 153422 does not resolve to it"
+   "why": "label COSPS in U14 (21 words): word 17 at 055001: ours 000000, image 000215"
   },
   {
    "start": "110000",
@@ -10718,7 +10778,7 @@
     "CHDFP"
    ],
    "kind": "none",
-   "why": "label CHDFP in J07 (1 words): word 0 at 002361: ours 146142, image 150001"
+   "why": "no label with any of the routine's names in the source"
   },
   {
    "start": "017751",
@@ -10727,7 +10787,7 @@
     "CXRES"
    ],
    "kind": "none",
-   "why": "label CXRES in U03 (22 words): word 11 at 017764: ours 000141, image 153523; label CXRES in J06 (22 words): word 0 at 017751: ours 146404, image 046003"
+   "why": "label CXRES in U03 (22 words): word 19 at 017774: ours 000016, image 076541; label CXRES in J06 (22 words): word 0 at 017751: ours 146404, image 046003"
   },
   {
    "start": "072620",
@@ -12090,8 +12150,76 @@
    "names": [
     "CBRER"
    ],
-   "kind": "none",
-   "why": "label CBRER in U42 (13 words): word 5 at 116071: address word to an unnamed place, image 153523 does not resolve to it"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 106,
+   "last_line": 111,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CBRER",
+    "words_compared": 13,
+    "words_equal": 12,
+    "address_words": [
+     {
+      "offset": 11,
+      "target": "BERES",
+      "value": "076541"
+     }
+    ],
+    "how": "our npl+mac words from label CBRER to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 106,
+     "text": "  CBRERSP: IF TYPRING NBIT 5BAD THEN EXITA FI",
+     "addresses": [
+      "116064",
+      "116065",
+      "116066",
+      "116067"
+     ]
+    },
+    {
+     "line": 107,
+     "text": "          TDRADDR; *IRW LV10B DB     % B = TAD RESIDENT INPUT DATAFIELD",
+     "addresses": [
+      "116070",
+      "116071"
+     ]
+    },
+    {
+     "line": 108,
+     "text": "          \"BERESP\"; *IRW LV10B DP    % P = DRIVER ESCAPE-RESPONSE",
+     "addresses": [
+      "116072",
+      "116073"
+     ]
+    },
+    {
+     "line": 109,
+     "text": "          LV10; *MST PID",
+     "addresses": [
+      "116074",
+      "116075"
+     ]
+    },
+    {
+     "line": 110,
+     "text": "          EXITA",
+     "addresses": [
+      "116076"
+     ]
+    },
+    {
+     "line": 111,
+     "text": "  RBUS",
+     "addresses": [
+      "116077",
+      "116100"
+     ]
+    }
+   ]
   },
   {
    "start": "104213",
@@ -18901,8 +19029,108 @@
    "names": [
     "SNDBU"
    ],
-   "kind": "none",
-   "why": "label SNDBU in U42 (22 words): word 10 at 116050: address word to an unnamed place, image 153523 does not resolve to it; label SNDBU in J20 (17 words): word 0 at 116036: ours 146141, image 150401"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 87,
+   "last_line": 96,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "SNDBU",
+    "words_compared": 22,
+    "words_equal": 20,
+    "address_words": [
+     {
+      "offset": 19,
+      "target": "41ITA",
+      "value": "061157"
+     },
+     {
+      "offset": 20,
+      "target": "BDROU",
+      "value": "077230"
+     }
+    ],
+    "how": "our npl+mac words from label SNDBU to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 87,
+     "text": "  SNDBUF:*IOF",
+     "addresses": [
+      "116036"
+     ]
+    },
+    {
+     "line": 88,
+     "text": "         IF BUFFID><0 THEN",
+     "addresses": [
+      "116037",
+      "116040"
+     ]
+    },
+    {
+     "line": 89,
+     "text": "            IF REMSIZ><41ITAD.FBSIZ-4 THEN     % SOMETHING IN OUTPUT BUFFER?",
+     "addresses": [
+      "116041",
+      "116042",
+      "116043",
+      "116044",
+      "116045",
+      "116046"
+     ]
+    },
+    {
+     "line": 90,
+     "text": "               TDRADDR; *IRW LV10B DB          % B = TAD RESIDENT OUTPUT DATAFIELD",
+     "addresses": [
+      "116047",
+      "116050"
+     ]
+    },
+    {
+     "line": 91,
+     "text": "               \"BDROUT\"; *IRW LV10B DP         % P = DRIVER OUTPUT ROUTINE",
+     "addresses": [
+      "116051",
+      "116052"
+     ]
+    },
+    {
+     "line": 92,
+     "text": "               LV10; *MST PID",
+     "addresses": [
+      "116053",
+      "116054"
+     ]
+    },
+    {
+     "line": 94,
+     "text": "         FI; *ION",
+     "addresses": [
+      "116055"
+     ]
+    },
+    {
+     "line": 95,
+     "text": "         EXITA",
+     "addresses": [
+      "116056"
+     ]
+    },
+    {
+     "line": 96,
+     "text": "  RBUS",
+     "addresses": [
+      "116057",
+      "116060",
+      "116061",
+      "116062",
+      "116063"
+     ]
+    }
+   ]
   },
   {
    "start": "036362",
@@ -20164,7 +20392,7 @@
     "SP03J"
    ],
    "kind": "none",
-   "why": "label SP03J in U13 (112 words): word 0 at 035365: ours 124003, image 146145"
+   "why": "label SP03J in U13 (112 words): word 0 at 035365: ours 000000, image 146145"
   },
   {
    "start": "047365",
@@ -20731,7 +20959,7 @@
     "XRTEN"
    ],
    "kind": "none",
-   "why": "label XRTEN in U03 (61 words): word 56 at 021451: ours 000031, image 114672"
+   "why": "label XRTEN in U03 (61 words): word 56 at 021451: ours 000024, image 114672"
   },
   {
    "start": "100121",

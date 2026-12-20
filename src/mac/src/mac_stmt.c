@@ -289,6 +289,17 @@ void assemble_stmt(mac_state *st, char *stmt)
             mac_err(st, "forward reference in '=' to", u->name);
         }
         mac_sym *s = sym_intern(st, name);
+        if (s->permanent)
+        {
+            /* A permanent symbol keeps its value. Measured on the real MAC
+             * (ND-100 oracle, 2026-12-20): "PON=*;0" and "PON=5" report
+             * "ILL. MNEMONIC   PON" once, at this line, and a later "PON"
+             * is still the instruction 150410 (IOF=*;0 the same, 150401);
+             * "QQQ=*;0" is no error. Our NPL writes such a line for a
+             * declared name the real NPL-1896D does not prefix with ','. */
+            mac_err(st, "ILL. MNEMONIC", s->name);
+            return;
+        }
         s->value = v;
         s->defined = true;
         s->address = a;

@@ -416,4 +416,20 @@ check("uses prelude: a quoted pointer whose plain uses are only GO -> DISP INTEG
       "keeps its own kind (a plain read of a pointer goes through it)",
       lq[:2] == ["DISP 21; INTEGER POINTER LRSA; PSID", "SYMBOL RSRET=57"] and dq["LRSA"][0] == "quoted pointer")
 
+# a stand-in that names a MAC instruction or register word and has no use in the NPL text: add-prelude.py took it
+# from a MAC line after a label ("REDOM: *PON"), the real source does not declare it. Measured on NPL-1896D and
+# the real MAC (ND-100 oracle, 2026-12-20): "INTEGER PON" then "*PON" is "PON=*;0" and "PON" in MAC text, and
+# the real MAC answers ILL. MNEMONIC PON; with no declaration "*PON" is the word 150410. So the line is left out.
+PM = ["INTEGER PON", "INTEGER IOF", "INTEGER ONE", "INTEGER ALEVB", "INTEGER WAIT"]
+lm, dm, mm = km.uses_prelude(PM, {"ONE": 0o1, "ALEVB": 0o10}, set(), {"WAIT": {"read": 1}}, "default",
+                             macwords={"PON", "IOF", "ONE", "WAIT"})
+check("uses prelude: a MAC word with no use in the NPL text gets no stand-in; one used in the NPL text, "
+      "or a name that is not a MAC word, keeps its kind",
+      lm == ["", "", "", "SYMBOL ALEVB=10", "INTEGER WAIT"] and dm["PON"][0] == "mac word" and not mm)
+lm0, _, _ = km.uses_prelude(PM, {"ONE": 0o1, "ALEVB": 0o10}, set(), {}, "default")
+check("uses prelude: with no MAC word list the stand-ins stay as before", lm0[0] == "INTEGER PON")
+check("mac words: the permanent symbols of mac --grammar",
+      km.parse_mac_words('{"permanentSymbols": [{"text": "PON", "value": "150410", "class": "plain"}, '
+                         '{"text": "LDA", "value": "044000", "class": "mri"}]}') == {"PON", "LDA"})
+
 sys.exit(1 if FAILS else 0)

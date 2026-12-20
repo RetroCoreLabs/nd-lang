@@ -2564,6 +2564,39 @@ static void test_nd_path(void)
     check_true("a later colon is still the ND colon", strcmp(out, "C:\\work\\a.b") == 0);
 }
 
+/* A permanent symbol cannot be given a new value. Measured on the real MAC
+ * (ND-100 oracle, 2026-12-20): "PON=*;0" then "PON" reports
+ * "ILL. MNEMONIC   PON" once, at the "=" line (also when PON is never used
+ * after it), "**** 000001 DIAGNOSTICS ****"; the "0" after the ";" is still
+ * a word, and a later "PON" is the instruction 150410. The same for
+ * "IOF=*;0" (150401) and for "PON=5". "QQQ=*;0" then "QQQ" is no error.   */
+static void test_permanent_not_redefined(void)
+{
+    printf("[31] a permanent symbol is not redefined\n");
+    mac_state st;
+
+    fresh(&st);
+    mac_line(&st, "PON=*;0");
+    check_int("PON=*;0: one error          ", st.errors, 1);
+    uint16_t at = st.loc;
+    mac_line(&st, "PON");
+    check_word("PON stays the instruction    ", st.mem[at], 0150410);
+    check_int("PON use: no second error     ", st.errors, 1);
+
+    fresh(&st);
+    mac_line(&st, "IOF=*;0");
+    at = st.loc;
+    mac_line(&st, "IOF");
+    check_word("IOF stays the instruction    ", st.mem[at], 0150401);
+    check_int("IOF=*;0: one error           ", st.errors, 1);
+
+    fresh(&st);
+    mac_line(&st, "QQQ=*;0");
+    mac_line(&st, "QQQ");
+    check_int("QQQ=*;0: no error            ", st.errors, 0);
+    release_states();
+}
+
 int main(void)
 {
     printf("=== MAC-C assembler unit tests ===\n\n");
@@ -2598,6 +2631,7 @@ int main(void)
     test_grammar();
     test_src_map();
     test_nd_path();
+    test_permanent_not_redefined();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

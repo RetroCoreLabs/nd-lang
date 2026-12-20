@@ -585,9 +585,83 @@ The largest cause left is the first row of the table: a name the image addresses
 constant, a literal or a global. HDLC, Z0PHY and Z0USR (U37) now fail only there (`LDT I (XXSBK` in ours,
 `LDT 47,B` in the image).
 
+## Ninth run: MAC instruction names in the stand-in prelude (2026-12-20)
+
+The fault. The stand-in prelude declared names that are MAC instructions or register fields, for example
+`INTEGER PON` in J06. The cause is in `tools/npl/add-prelude.py`, `strip_text`: it stops reading at `*` only
+when the `*` starts a statement (nothing before it on the line, or a `;` just before it). After a label
+(`REDOM: *PON`, `MLVLOC: *IOF`) the MAC text is read as NPL. Every name in it that the unit does not declare
+becomes a stand-in. Our npl's lexer (`npl --tokens`, which `kernel-match.py` reads) does see that text as
+MAC, so these names have no use at all in the NPL text.
+
+Measured on the ND-100 oracle (`tools/oracle/run-probes-npl.sh`; MAC with `ORACLE_MAC=2`; our npl gives the
+same MAC text, byte for byte, for every NPL probe below):
+
+| Source | Real NPL-1896D writes | Real MAC |
+|---|---|---|
+| `INTEGER IOF`, `S: *IOF` | `,IOF=*;0` and `IOF` | no error; `IOF` is 150401 |
+| `S: *IOF` (not declared) | `IOF` | - |
+| `INTEGER PON`, `S: *PON` | `PON=*;0` and `PON` | `ILL. MNEMONIC   PON`, 1 diagnostic; `PON` is still 150410 |
+| `S: *PON` (not declared) | `PON` | no error; 150410 |
+| `INTEGER PON`, `S: *PON`, `A:=PON` | `PON=*;0`, `PON`, `LDA I (PON` | - |
+| `S: IOF` / `S: A:=IOF` (not declared, NPL text) | nothing | NPL: `ILL. ELEM -,IOF-` / `ILL. OPERATION -,IOF-` |
+| MAC text `PON=*;0` with nothing after it | - | `ILL. MNEMONIC   PON` at the `=` line |
+| MAC text `IOF=*;0`, `IOF` | - | `ILL. MNEMONIC   IOF`; `IOF` is 150401 |
+| MAC text `QQQ=*;0`, `QQQ` | - | no error |
+
+So the real NPL puts a `,` in front of a declared name only when that name is in its own MAC-word table
+(`src/npl/compiler/macwords.inc`): IOF, ION, TRA, JMP, LDA, BSET, WAIT, MST, JPC, JPL, BSKP, STA, COPY, DA, DT,
+SA and ONE are in it, and their `*` lines were already the instructions. PON, POF, IRW, IRR, LBYT, MON, RDIV, IOX,
+EXR, SRB, SBYT and ZRO are not in it. For those, the real MAC refuses to give a permanent symbol a new value
+(ILL. MNEMONIC). Our mac took the new value with no message, so `*PON` became the variable's address (J06 BBREC
+`PON` was 000003).
+
+Fixes (each test seen failing first):
+
+1. `tools/npl/kernel-match.py`, `uses_prelude` argument `macwords` (`mac_words`, from `mac --grammar`): a stand-in
+   that is one of our mac's permanent symbols and has no use in the NPL text gets no line (an empty line; the
+   line map is kept). In the real source these names are not declared. A name that is used in the NPL text
+   keeps the kind its uses give. Always on in mode `uses`; `decided` kind `mac word`. 174 stand-ins in each
+   version. Tests in `test_kernel_match.py`: "uses prelude: a MAC word with no use in the NPL text ...",
+   "with no MAC word list ...", "mac words: ...".
+2. Our mac, `src/mac/src/mac_stmt.c` (assignment): `NAME=...` for a permanent symbol is now the error
+   `ILL. MNEMONIC NAME`, and the symbol keeps its value. Test `[31]` in `src/mac/tests/test_mac.c`
+   (PON=*;0, IOF=*;0, QQQ=*;0). mac_unit and mac_brf pass. With fix 1 in place, the matcher results are the
+   same byte for byte with and without this fix. Only IOF and PON were measured. The rule is applied to every
+   permanent symbol; the other names were not measured.
+
+Results (same settings as the eighth run; "before" = the eighth-run files, and the committed matcher run again
+now gives the same L07 match, sample and prelude files):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 42 | 45 | 75 | 77 | 73 | 77 |
+| a label, but the words differ | 323 | 321 | 272 | 268 | 288 | 285 |
+| no label | 1477 | 1476 | 1401 | 1403 | 1462 | 1461 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5435 | 5435 | 4204 | 4204 | 4208 | 4208 |
+
+| | Gained (start address) | Lost |
+|---|---|---|
+| K05 | MUDMA 033777, COSPS 036667, CBRER 102460 | none |
+| L07 | MUDMA 053276, SNDBU 116036, CBRER 116064 | SLRMO 027530 |
+| M06 | REEDU/MUDMA 053720, COSPS 055234, SNDBU 116567, CBRER 116615 | none |
+
+The first lines of three of the gained routines are such lines: MUDMA `MUDMA: *IRR ALEVB DT;` (U14), COSPS
+`COSPS:  *IOF` (U14), SNDBU `SNDBUF:*IOF` (U42). CBRER (U42) has no such first line; which word changed in it
+was not looked into.
+
+The lost one, SLRMO (J07, L07). J07 ends in `END OF FILE`: the file ends inside an `@MAC` block or after a false
+`@LIB`. Both the real NPL-1896D and ours then leave out the tail of the MAC text. Measured with J07 as compiled
+before and after this run, with ours equal to the real compiler byte for byte both times: 245 lines before, 206
+lines after. Where the cut falls depends on how long the text is. With 20 fewer stand-in lines, SLRMO, CHDFP and
+the end of RTOFF are now after the cut, so SLRMO has no label. Why the real compiler cuts at that place was not
+looked into. SLRMO's link had not come from a MAC instruction line. Its one allowed address word was
+`LDA (5FDSZ` (value 000004), not a `*` line.
+
 ## Files
 
-The match, sample and prelude files hold the eighth run (`--corpus --define-undefined`); all mode `uses`, with marks;
+The match, sample and prelude files hold the ninth run (`--corpus --define-undefined`); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
 the kinds and the conflicts.

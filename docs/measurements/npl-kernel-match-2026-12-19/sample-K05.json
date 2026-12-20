@@ -26,8 +26,9 @@
  "prelude_kinds": {
   "read": 3955,
   "mark": 515,
-  "unused": 1829,
+  "unused": 1655,
   "quoted pointer": 1749,
+  "mac word": 174,
   "none": 773,
   "disp": 1185,
   "array": 211,
@@ -96,14 +97,14 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 42,
-  "none_no_label": 1477,
-  "none_words_differ": 323,
+  "source": 45,
+  "none_no_label": 1476,
+  "none_words_differ": 321,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 351,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 97
+  "a word differs": 349,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 99
  },
  "routines": [
   {

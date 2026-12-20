@@ -12,7 +12,7 @@
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7004,
   "corpus_kinds": 1807,
-  "mac_undefined_given_values": 1093
+  "mac_undefined_given_values": 1094
  },
  "units_compiled": {
   "units": 70,
@@ -26,8 +26,9 @@
  "prelude_kinds": {
   "read": 3930,
   "mark": 542,
-  "unused": 1826,
+  "unused": 1652,
   "quoted pointer": 2099,
+  "mac word": 174,
   "none": 765,
   "disp": 1185,
   "array": 211,
@@ -96,13 +97,13 @@
  ],
  "counts": {
   "routines": 1824,
-  "source": 75,
-  "none_no_label": 1401,
-  "none_words_differ": 272,
+  "source": 77,
+  "none_no_label": 1403,
+  "none_words_differ": 268,
   "none_other": 76
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 256,
+  "a word differs": 251,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 72
  },
  "routines": [
@@ -721,7 +722,7 @@
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3601 words): word 0 at 102021: ours 055157, image 174020"
+   "why": "label RDISK in U30 (3602 words): word 0 at 102021: ours 055157, image 174020"
   },
   {
    "start": "102023",
@@ -730,7 +731,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3601 words): word 0 at 102023: ours 055157, image 174220"
+   "why": "label WDISK in U30 (3602 words): word 0 at 102023: ours 055157, image 174220"
   },
   {
    "start": "032673",

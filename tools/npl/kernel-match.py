@@ -660,7 +660,7 @@ PRELUDE_LINE_MAX = 120
 
 
 def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, declared=None, corpus=None,
-                 qpointers=None, entries=None):
+                 qpointers=None, entries=None, macwords=None):
     """mode "uses": the prelude lines rewritten by choose_kind, one line for one line. A name whose
     kind needs a value the list does not have keeps "INTEGER NAME" (no value is made up).
     The kinds the uses do not decide (store, read, unused, and a conflict) get, with open_as
@@ -683,6 +683,14 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
     (RP-P2-MONCALLS.NPL) GO RET is JMP I *+7 in the image at 102514; no unit of ours declares RET, it is a
     stand-in of U37 with value 10341 in SYMBOL-1-LIST. Not every such name has to be an entry in the real
     build; each routine is proved by the link rule only.
+    macwords (a set: the permanent symbols of our mac, mac_words; None = off): a stand-in that is one of them and
+    has no use at all in the NPL text gets no line. add-prelude.py reads the MAC text after a label as NPL
+    ("REDOM: *PON": it stops at "*" only at the start of a statement), so it declared the instruction names of
+    such lines; the real source does not declare them. Measured on NPL-1896D and the real MAC (ND-100 oracle,
+    2026-12-20): "INTEGER PON" with "*PON" is "PON=*;0" and "PON" in the MAC text, and the real MAC answers
+    ILL. MNEMONIC PON (our mac takes the variable's address); with no declaration "*PON" is 150410. A name the
+    real compiler knows as a MAC word (IOF) is written ",IOF=*;0", so its * lines were right, but it is not
+    declared in the source either.
     Returns (lines, {name: (kind, why)}, names whose MAC word gets the value)."""
     out = list(lines)
     decided = {}
@@ -692,6 +700,10 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
         if nm in marks:
             out[i] = ""
             decided[nm] = ("mark", None)
+            continue
+        if macwords is not None and nm in macwords and not uses.get(nm):
+            out[i] = ""
+            decided[nm] = ("mac word", "a MAC instruction or register word used only in MAC text")
             continue
         if declared and nm in declared:
             # add-prelude.py did not see a declaration that goes on over a line end (@ICR) or one on a line it
@@ -817,6 +829,18 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
 # QK05) and unused. Not read, store or a field: a plain use of a pointer goes through it (LDA I ,B NAME), not
 # to its own word, so those uses would change their words; they are left to the kinds the uses give.
 QPTR_KINDS = {"none", "unused"}
+
+
+def parse_mac_words(text):
+    """The names of the permanent symbols in the JSON of mac --grammar (instructions, register and skip
+    fields, MAC's own words)."""
+    return {p["text"] for p in json.loads(text).get("permanentSymbols", ())}
+
+
+def mac_words(mac):
+    """parse_mac_words of our mac's --grammar."""
+    r = subprocess.run([mac, "--grammar"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, check=True)
+    return parse_mac_words(r.stdout.decode("latin-1"))
 
 
 def _add_line(out, n, text):
@@ -997,7 +1021,7 @@ def unit_uses(npl, unit):
 
 
 def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default", corpus=None,
-                 define_undefined=False, corpus_q=None, corpus_e=None):
+                 define_undefined=False, corpus_q=None, corpus_e=None, macwords=None):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
     library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
     file itself is never changed: the text compiled is written into WORK. Returns a dict."""
@@ -1015,7 +1039,7 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
             # quoted pointers (quote_stores): only with --corpus, as the other evidence from the other units
             qptr = quoted_pointers(qstores, set(declared), corpus_q, values)
         text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as, missing, declared,
-                                                      corpus, qptr, corpus_e)
+                                                      corpus, qptr, corpus_e, macwords)
     else:
         text_lines = rewrite_prelude(ulines, mode, values, set(marks))
     with open(src, "w", encoding="latin-1", newline="\n") as f:
@@ -1214,6 +1238,8 @@ def main():
                 corpus_e.update(uu[6])
         corpus = corpus_kinds(every)
     defined_names = 0
+    # mode uses: the permanent symbols of our mac; a stand-in that is one and is used only in MAC text gets no line
+    macwords = mac_words(a.mac) if a.prelude == "uses" else None
     for spec in a.units:
         ver, udir, sdir = spec.split(":", 2)
         srcs = sorted(f for f in os.listdir(sdir) if f.upper().endswith(".NPL"))
@@ -1221,7 +1247,8 @@ def main():
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
             cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks,
-                              a.prelude, values, a.open_as, corpus, a.define_undefined, corpus_q, corpus_e)
+                              a.prelude, values, a.open_as, corpus, a.define_undefined, corpus_q, corpus_e,
+                              macwords)
             compiled["units"] += 1
             dg = os.path.join(a.work, ver, uf[:-4], uf[:-4] + ".diag")
             ndg = 0

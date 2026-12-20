@@ -26,8 +26,9 @@
  "prelude_kinds": {
   "read": 3955,
   "mark": 515,
-  "unused": 1829,
+  "unused": 1655,
   "quoted pointer": 1749,
+  "mac word": 174,
   "none": 773,
   "disp": 1185,
   "array": 211,
@@ -96,14 +97,14 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 42,
-  "none_no_label": 1477,
-  "none_words_differ": 323,
+  "source": 45,
+  "none_no_label": 1476,
+  "none_words_differ": 321,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 351,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 97
+  "a word differs": 349,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 99
  },
  "routines": [
   {
@@ -690,7 +691,7 @@
     "PL002"
    ],
    "kind": "none",
-   "why": "label MRSEG in J11 (72 words): word 0 at 034150: ours 050072, image 135062; label PL002 in U30 (5264 words): word 0 at 034150: address word to an unnamed place, image 135062 does not resolve to it"
+   "why": "label MRSEG in J11 (72 words): word 0 at 034150: ours 050072, image 135062; label PL002 in U30 (5264 words): word 0 at 034150: ours 150005, image 135062"
   },
   {
    "start": "101147",
@@ -1411,7 +1412,7 @@
     "RTON"
    ],
    "kind": "none",
-   "why": "label RTON in U33 (5 words): word 0 at 056275: ours 135000, image 135013; label RTON in J07 (3 words): word 0 at 056275: ours 135000, image 135013"
+   "why": "label RTON in U33 (5 words): word 0 at 056275: ours 135000, image 135013; label RTON in J07 (11 words): word 0 at 056275: ours 135000, image 135013"
   },
   {
    "start": "056302",
@@ -1420,7 +1421,7 @@
     "RTOFF"
    ],
    "kind": "none",
-   "why": "no label with any of the routine's names in the source"
+   "why": "label RTOFF in U33: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label RTOFF in J07 (6 words): word 0 at 056302: ours 135000, image 135006"
   },
   {
    "start": "033131",
@@ -1520,7 +1521,7 @@
     "FIXC"
    ],
    "kind": "none",
-   "why": "label FIXC in U37 (1763 words): word 0 at 064102: ours 000112, image 135160"
+   "why": "label FIXC in U37 (1763 words): word 0 at 064102: ours 000000, image 135160"
   },
   {
    "start": "077271",
@@ -2632,8 +2633,114 @@
    "names": [
     "MUDMA"
    ],
-   "kind": "none",
-   "why": "label MUDMA in U14 (33 words): word 0 at 033777: address word to ALLRT, image 153616 does not resolve to it"
+   "kind": "source",
+   "file": "MP-P2-1.NPL",
+   "first_line": 769,
+   "last_line": 779,
+   "source_version": "L",
+   "unit": "U14",
+   "check": {
+    "label": "MUDMA",
+    "words_compared": 33,
+    "words_equal": 33,
+    "address_words": [],
+    "how": "our npl+mac words from label MUDMA to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 769,
+     "text": "  MUDMA: *IRR ALEVB DT;",
+     "addresses": [
+      "033777"
+     ]
+    },
+    {
+     "line": 770,
+     "text": "         IF A < LUDV OR  A >HUDV THEN \"240\"; GO MERR; FI",
+     "addresses": [
+      "034000",
+      "034001",
+      "034002",
+      "034003",
+      "034004",
+      "034005",
+      "034006",
+      "034007"
+     ]
+    },
+    {
+     "line": 771,
+     "text": "         CALL LOGPH; A:=D",
+     "addresses": [
+      "034010",
+      "034011"
+     ]
+    },
+    {
+     "line": 772,
+     "text": "         IF A=0 THEN \"33\"; GO MERR; FI",
+     "addresses": [
+      "034012",
+      "034013",
+      "034014"
+     ]
+    },
+    {
+     "line": 773,
+     "text": "         IF A.RTRES >< RTREF THEN \"5\"; GO MERR; FI",
+     "addresses": [
+      "034015",
+      "034016",
+      "034017",
+      "034020",
+      "034021",
+      "034022",
+      "034023"
+     ]
+    },
+    {
+     "line": 774,
+     "text": "         A:=X.DFPNT; CALL SWAPPR;",
+     "addresses": [
+      "034024",
+      "034025"
+     ]
+    },
+    {
+     "line": 775,
+     "text": "         GO MONEN",
+     "addresses": [
+      "034026"
+     ]
+    },
+    {
+     "line": 776,
+     "text": "  MERR:  *IRW ALEVB DA",
+     "addresses": [
+      "034027"
+     ]
+    },
+    {
+     "line": 777,
+     "text": "         GO MONEN",
+     "addresses": [
+      "034030"
+     ]
+    },
+    {
+     "line": 779,
+     "text": "  RBUS",
+     "addresses": [
+      "034031",
+      "034032",
+      "034033",
+      "034034",
+      "034035",
+      "034036",
+      "034037"
+     ]
+    }
+   ]
   },
   {
    "start": "075643",
@@ -5040,8 +5147,114 @@
    "names": [
     "COSPS"
    ],
-   "kind": "none",
-   "why": "label COSPS in U14 (22 words): word 2 at 036671: address word to MBLGA, image 153422 does not resolve to it"
+   "kind": "source",
+   "file": "MP-P2-1.NPL",
+   "first_line": 1210,
+   "last_line": 1219,
+   "source_version": "L",
+   "unit": "U14",
+   "check": {
+    "label": "COSPS",
+    "words_compared": 22,
+    "words_equal": 20,
+    "address_words": [
+     {
+      "offset": 16,
+      "target": "+7 in the range",
+      "value": "036676"
+     },
+     {
+      "offset": 18,
+      "target": "COSDA",
+      "value": "103727"
+     }
+    ],
+    "how": "our npl+mac words from label COSPS to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 1210,
+     "text": "  COSPS:  *IOF",
+     "addresses": [
+      "036667"
+     ]
+    },
+    {
+     "line": 1211,
+     "text": "          \"MCOSPS\"; *IRW MLEVB DP",
+     "addresses": [
+      "036670",
+      "036671"
+     ]
+    },
+    {
+     "line": 1212,
+     "text": "          MLEV; *MST PID; ION",
+     "addresses": [
+      "036672",
+      "036673",
+      "036674"
+     ]
+    },
+    {
+     "line": 1213,
+     "text": "          CALL ERRFATAL",
+     "addresses": [
+      "036675"
+     ]
+    },
+    {
+     "line": 1214,
+     "text": "  MCOSPS: \"COSDA\"; *IRW ALEVB DA                % ADDRESS OF SPOOLING DATAFIELD",
+     "addresses": [
+      "036676",
+      "036677"
+     ]
+    },
+    {
+     "line": 1215,
+     "text": "          \"0\"; *IRW ALEVB DP                    % START ADDRESS ON SEGMENT",
+     "addresses": [
+      "036700",
+      "036701"
+     ]
+    },
+    {
+     "line": 1216,
+     "text": "          \"NUPIN+AUPIN+ALEVB+ERNG2\"",
+     "addresses": [
+      "036702"
+     ]
+    },
+    {
+     "line": 1217,
+     "text": "          A=:CURPROG.ACTPRI; *TRR PCR           % NEW ACTPRI",
+     "addresses": [
+      "036703",
+      "036704",
+      "036705"
+     ]
+    },
+    {
+     "line": 1218,
+     "text": "          GO MONEN",
+     "addresses": [
+      "036706"
+     ]
+    },
+    {
+     "line": 1219,
+     "text": "  RBUS",
+     "addresses": [
+      "036707",
+      "036710",
+      "036711",
+      "036712",
+      "036713",
+      "036714"
+     ]
+    }
+   ]
   },
   {
    "start": "062750",
@@ -6723,7 +6936,7 @@
     "INSEG"
    ],
    "kind": "none",
-   "why": "label INSEG in U13 (48 words): word 0 at 114461: ours 030375, image 021145"
+   "why": "label INSEG in U13 (48 words): word 0 at 114461: ours 000000, image 021145"
   },
   {
    "start": "124340",
@@ -8540,7 +8753,7 @@
     "WPOSS"
    ],
    "kind": "none",
-   "why": "label AREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U25 (36 words): word 0 at 000002: ours 000000, image 150401; label AREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U37 (45 words): word 0 at 000002: ours 000000, image 150401; label AREG in U44 (438 words): word 0 at 000002: ours 000000, image 150401; label AREG in J11: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in J12 (26 words): word 0 at 000002: ours 000000, image 150401; label AREG in J17 (45 words): word 0 at 000002: ours 000000, image 150401; label BRRSR in J08 (177 words): word 0 at 000002: ours 146151, image 150401; label CSGNO in U32: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NOTOK in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label BRRSR in J08 (177 words): word 0 at 000002: ours 146151, image 150401; label BRRSR in J08 (177 words): word 0 at 000002: ours 146151, image 150401; label 0NX21 in U28: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NHDLC in U28: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label PMREA in U02 (76 words): word 0 at 000002: ours 011022, image 150401"
+   "why": "label AREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U25 (36 words): word 0 at 000002: ours 000000, image 150401; label AREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U37 (45 words): word 0 at 000002: ours 000000, image 150401; label AREG in U44 (438 words): word 0 at 000002: ours 000000, image 150401; label AREG in J11: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in J12 (28 words): word 0 at 000002: ours 000000, image 150401; label AREG in J17 (45 words): word 0 at 000002: ours 000000, image 150401; label BRRSR in J08 (177 words): word 0 at 000002: ours 146151, image 150401; label CSGNO in U32: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NOTOK in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label BRRSR in J08 (177 words): word 0 at 000002: ours 146151, image 150401; label BRRSR in J08 (177 words): word 0 at 000002: ours 146151, image 150401; label 0NX21 in U28: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label NHDLC in U28: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label PMREA in U02 (76 words): word 0 at 000002: ours 011022, image 150401"
   },
   {
    "start": "046710",
@@ -9988,7 +10201,7 @@
     "FORGE"
    ],
    "kind": "none",
-   "why": "label PAR2 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U02 (28 words): word 0 at 000102: ours 000000, image 171004; label XREG in U08 (25 words): word 0 at 000102: ours 000000, image 171004; label XREG in U14 (135 words): word 0 at 000102: ours 000000, image 171004; label XREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U41 (39 words): word 0 at 000102: ours 000000, image 171004; label XREG in U44 (366 words): word 0 at 000102: ours 000000, image 171004; label XREG in U45 (37 words): word 0 at 000102: ours 000000, image 171004; label XREG in J09 (79 words): word 0 at 000102: ours 000000, image 171004; label XREG in J12 (24 words): word 0 at 000102: ours 000000, image 171004; label GET4 in J12 (42 words): word 0 at 000102: ours 170403, image 171004; label FORGE in U02 (76 words): word 0 at 000102: ours 011022, image 171004"
+   "why": "label PAR2 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U02 (28 words): word 0 at 000102: ours 000000, image 171004; label XREG in U08 (25 words): word 0 at 000102: ours 000000, image 171004; label XREG in U14 (135 words): word 0 at 000102: ours 000000, image 171004; label XREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label XREG in U41 (39 words): word 0 at 000102: ours 000000, image 171004; label XREG in U44 (366 words): word 0 at 000102: ours 000000, image 171004; label XREG in U45 (37 words): word 0 at 000102: ours 000000, image 171004; label XREG in J09 (79 words): word 0 at 000102: ours 000000, image 171004; label XREG in J12 (26 words): word 0 at 000102: ours 000000, image 171004; label XREG in J14: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label GET4 in J12 (42 words): word 0 at 000102: ours 170403, image 171004; label FORGE in U02 (76 words): word 0 at 000102: ours 011022, image 171004"
   },
   {
    "start": "034516",
@@ -10132,7 +10345,7 @@
     "SG10"
    ],
    "kind": "none",
-   "why": "label PAR1 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U25 (36 words): word 0 at 000100: ours 000000, image 171005; label AREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U37 (45 words): word 0 at 000100: ours 000000, image 171005; label AREG in U44 (438 words): word 0 at 000100: ours 000000, image 171005; label AREG in J11: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in J12 (26 words): word 0 at 000100: ours 000000, image 171005; label AREG in J17 (45 words): word 0 at 000100: ours 000000, image 171005; label GET5 in J12 (46 words): word 0 at 000100: ours 170404, image 171005; label 5RFLA in U02 (76 words): word 0 at 000100: ours 011022, image 171005"
+   "why": "label PAR1 in U16: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U20: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U25 (36 words): word 0 at 000100: ours 000000, image 171005; label AREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in U37 (45 words): word 0 at 000100: ours 000000, image 171005; label AREG in U44 (438 words): word 0 at 000100: ours 000000, image 171005; label AREG in J11: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label AREG in J12 (28 words): word 0 at 000100: ours 000000, image 171005; label AREG in J17 (45 words): word 0 at 000100: ours 000000, image 171005; label GET5 in J12 (46 words): word 0 at 000100: ours 170404, image 171005; label 5RFLA in U02 (76 words): word 0 at 000100: ours 011022, image 171005"
   },
   {
    "start": "014063",
@@ -11216,8 +11429,76 @@
    "names": [
     "CBRER"
    ],
-   "kind": "none",
-   "why": "label CBRER in U42 (13 words): word 5 at 102465: address word to SNDBU, image 153523 does not resolve to it"
+   "kind": "source",
+   "file": "RP-P2-TAD.NPL",
+   "first_line": 106,
+   "last_line": 111,
+   "source_version": "L",
+   "unit": "U42",
+   "check": {
+    "label": "CBRER",
+    "words_compared": 13,
+    "words_equal": 12,
+    "address_words": [
+     {
+      "offset": 11,
+      "target": "BERES",
+      "value": "051471"
+     }
+    ],
+    "how": "our npl+mac words from label CBRER to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 106,
+     "text": "  CBRERSP: IF TYPRING NBIT 5BAD THEN EXITA FI",
+     "addresses": [
+      "102460",
+      "102461",
+      "102462",
+      "102463"
+     ]
+    },
+    {
+     "line": 107,
+     "text": "          TDRADDR; *IRW LV10B DB     % B = TAD RESIDENT INPUT DATAFIELD",
+     "addresses": [
+      "102464",
+      "102465"
+     ]
+    },
+    {
+     "line": 108,
+     "text": "          \"BERESP\"; *IRW LV10B DP    % P = DRIVER ESCAPE-RESPONSE",
+     "addresses": [
+      "102466",
+      "102467"
+     ]
+    },
+    {
+     "line": 109,
+     "text": "          LV10; *MST PID",
+     "addresses": [
+      "102470",
+      "102471"
+     ]
+    },
+    {
+     "line": 110,
+     "text": "          EXITA",
+     "addresses": [
+      "102472"
+     ]
+    },
+    {
+     "line": 111,
+     "text": "  RBUS",
+     "addresses": [
+      "102473",
+      "102474"
+     ]
+    }
+   ]
   },
   {
    "start": "071505",
@@ -18036,7 +18317,7 @@
     "CXRES"
    ],
    "kind": "none",
-   "why": "label CXRES in U03 (22 words): word 11 at 020324: ours 000141, image 153523; label CXRES in J06 (22 words): word 0 at 020311: ours 146404, image 046003"
+   "why": "label CXRES in U03 (22 words): word 19 at 020334: ours 000016, image 051471; label CXRES in J06 (22 words): word 0 at 020311: ours 146404, image 046003"
   },
   {
    "start": "067053",
@@ -19995,7 +20276,7 @@
     "DREG"
    ],
    "kind": "none",
-   "why": "label DREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label DREG in U04 (111 words): word 0 at 176102: ours 000000, image 146141; label DREG in U25 (35 words): word 0 at 176102: ours 000000, image 146141; label DREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label DREG in U39 (64 words): word 0 at 176102: ours 000000, image 146141; label DREG in U44 (437 words): word 0 at 176102: ours 000000, image 146141; label DREG in J12 (25 words): word 0 at 176102: ours 000000, image 146141; label DREG in J17 (44 words): word 0 at 176102: ours 000000, image 146141"
+   "why": "label DREG in U03: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label DREG in U04 (111 words): word 0 at 176102: ours 000000, image 146141; label DREG in U25 (35 words): word 0 at 176102: ours 000000, image 146141; label DREG in U30: no RBUS after it, or its block emits no words in our assembly (with the library marks given); label DREG in U39 (64 words): word 0 at 176102: ours 000000, image 146141; label DREG in U44 (437 words): word 0 at 176102: ours 000000, image 146141; label DREG in J12 (27 words): word 0 at 176102: ours 000000, image 146141; label DREG in J17 (44 words): word 0 at 176102: ours 000000, image 146141"
   },
   {
    "start": "021416",
