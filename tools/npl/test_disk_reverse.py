@@ -158,6 +158,50 @@ def main():
         text10, _n, _i = dr.words_to_mac(p, words10, lo, lo + 3, lo, kinds10, {}, {}, ["EN"])
         check("a gap word a jump reaches is code, with flow from there",
               "SAA 1" in text10 and "\nEXIT\n" in text10 and "\n5\n" in text10)
+        # a word that belongs to another routine (its start or its code: UECOM 050701 and UELOG 050726 lie inside
+        # COMSB's span 050673..051024) is not this routine's: kind "other", and it splits the span into pieces
+        rf = {"start": "001000", "decoded": True,
+              "lines": [{"addr": "001000", "kind": "code", "label": "EN"}, {"addr": "001004", "kind": "code"},
+                        {"addr": "001005", "kind": "code"}]}
+        spf, _w = dr.routine_span(rf, {0o1002})
+        check("a word of another routine is other, the gap words beside it stay this routine's",
+              spf is not None and spf[2].get(0o1002) == "other" and spf[2].get(0o1001) == "not listed"
+              and spf[2].get(0o1003) == "not listed")
+        # a word this routine lists stays its own even when another routine starts there or lists it too (MRFI
+        # 025-S3IRPIT 032072 falls through into MRFO at 032074; COMSB's far piece 050771.. is code of UELOG as well)
+        spl, _w = dr.routine_span(rf, {0o1004})
+        check("a listed word is never cut out", spl is not None and spl[2].get(0o1004) == "code")
+        # a listed data word cut off from the code by words not listed (MRFI 025-S3IRPIT 032072: 031720, the address of
+        # STA -174 at 032114) is an operand outside the span, not a part of it
+        rd = {"start": "001000", "decoded": True,
+              "lines": [{"addr": "000700", "kind": "data"}, {"addr": "001000", "kind": "code", "label": "EN"},
+                        {"addr": "001001", "kind": "code"}]}
+        spd, _w = dr.routine_span(rd)
+        check("a far data operand is outside the span", spd is not None and spd[0] == 0o1000 and spd[1] == 0o1001)
+        # two pieces: JMP to the second piece over a word of another routine; the second piece follows an origin line
+        words11 = [0o124003, 0o170401, 0o0, 0o146142]
+        kinds11 = {lo: "code", lo + 1: "not listed", lo + 2: "other", lo + 3: "code"}
+        text11, _n, _i = dr.words_to_mac(p, words11, lo, lo + 3, lo, kinds11, {}, {}, ["EN"])
+        # relative to the location, as the sources write it ("* *+40/", "*+5/"): the shifted assembly moves it too
+        check("the second piece starts with an origin line *+1/", "\n*+1/\n" in text11)
+        res11 = dr.assemble(mac, text11.replace("\f", ""), os.path.join(work, "r11"), "t", lo)
+        check("the pieces assemble at their addresses and nothing at the other routine's word",
+              res11 is not None and res11[0].get(lo) == 0o124003 and res11[0].get(lo + 3) == 0o146142
+              and all(not (ad <= lo + 2 < ad + len(ws)) for _m, ad, ws, _s in res11[2]))
+        # mac -L writes six words a row: the seventh pool word of a )FILL is on a row of its own without "file:line"
+        # (026-S3IMPIT 033357), which kernel-match.py's parse_listing skips; the rows must hold it
+        t7 = "\n              EN=*\n" + "".join("LDA (%o\n" % (v + 1) for v in range(7)) + "EXIT\n)FILL\n%\n)LINE\n%\n"
+        res7p = dr.assemble(mac, t7, os.path.join(work, "r7p"), "t", lo)
+        check("the seventh pool word is in the listing rows",
+              res7p is not None and dr.assembled_addresses(res7p[2]) == set(range(lo, lo + 15)))
+        # the proof compares each piece with the disk words at the same addresses
+        kimg11 = {lo + i: w for i, w in enumerate(words11)}
+        kimg11[lo + 2] = 0o777  # the other routine's word: never compared
+        cw = dr.compare_words(res11, {}, kimg11, lo, 4, {}, kinds11) if res11 else {"equal": False}
+        check("each piece is compared with the disk at its own address", cw["equal"])
+        # (the image file is one run of words, the skipped word reads 0 there: the listing says what was assembled)
+        check("assembled addresses from the listing",
+              dr.assembled_addresses(res11[2]) == {lo, lo + 1, lo + 3})
         # level and register fields as the SINTRAN sources write them (counted in NPL-SOURCE: TRR PCR 80, TRA IIC 92,
         # MST PID 139, SRB 10 / IRW ALEVB DP: the level field as its octal value, bits 3-6)
         check("TRR PCR", dr.decode(p, 0o150103)[0] == "TRR PCR")

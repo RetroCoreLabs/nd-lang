@@ -263,6 +263,54 @@ Refused, by kind: proof 32, span 18, npl-rev 3, image not loaded 2; no refused r
 400 in 247 routines (not linked), 14 in 3 (linked). One routine more is linked than in round 4 (commoncode 021216):
 `match-L07.json` gained that link in a commit of its own; closeness on the 21 linked is 51 of 390 statements.
 
+## Sixth round (same day): other routines in the gaps, far data operands
+
+- **A gap word of another routine is not this routine's.** A word the browser does not list for this routine, that
+  another routine of the same image starts at or lists as code (or that has a symbol-list name in the segment's range),
+  is left out. A data word another routine lists does not count, since two routines can read the same data word. A
+  word this routine lists stays its own even when another routine starts there too (MRFI 025-S3IRPIT 032072 falls
+  through into MRFO at 032074). The words left out cut the span into pieces; a piece without a code word of this
+  routine is left out too. Each later piece follows an origin line relative to the location, the form the SINTRAN
+  sources use (`* *+40/`, `*+5/`), so the second assembly at origin + 010000 moves it as well. The proof compares
+  every piece with the disk words at the same addresses, and checks that our assembly puts words at this routine's
+  words and nowhere else. COMSB (006-S3FS 050673) now:
+
+      SUBR COMSB
+      COMSB:
+      GO L2
+      **+75/
+      L1:
+      *SAA -12
+      *JMP I *+32
+      **+5/
+      L2:
+      *STA 2,B
+      GO L1
+      RBUS
+
+  050673, 050771-050772, 051000-051001 proved. UECOM (050701) and UELOG (050726) are out, and so is UELOG's code
+  050773-050777.
+- **A far data operand is outside the span.** The span runs from the lowest to the highest code word the browser
+  lists, widened over listed words that touch it (literal pool, words before the entry); a listed data word cut off
+  by words not listed is only the address of an operand (MRFI: 031720 is the address of `STA -174` at 032114). MRFI
+  and MRFO now prove.
+- **mac -L writes six words a row.** The seventh word of a `)FILL` goes on a row of its own without `file:line`,
+  which kernel-match.py's `parse_listing` skips; disk-reverse reads those rows too.
+
+Of the 41 routines proved in round 5 out of the 59, all 41 changed: 12 are now in pieces (cut by other routines'
+words), 29 have a shorter span and no pieces (MOFI2 026-S3IMPIT 032330 now ends at 032340, without PFINA 032456-032457; the
+cause was not split further for each one). No other routine's
+NPL changed against round 5 except MRFI and MRFO (newly proved). One routine (GMUSI 006-S3FS 054527) has one word cut
+by a symbol-list name alone. 13 routines are written in pieces. Of the 59: 43 proved.
+
+| | routines | proved word-equal | all NPL | `*` lines | refused |
+|---|---|---|---|---|---|
+| not linked to source | 996 | 943 | 7 | 52.7 % | 53 |
+| linked to source | 21 | 21 | 1 | 50.2 % | 0 |
+
+Refused, by kind: proof 32, span 16 (the browser lists no word), npl-rev 3, image not loaded 2; no refused routine
+carries NPL text. Address words 393 in 243 routines (not linked), 14 in 3 (linked). Closeness 51 of 390.
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other

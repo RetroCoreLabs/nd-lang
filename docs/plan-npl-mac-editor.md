@@ -225,8 +225,9 @@ A word with no NPL form is written as a `*` line. Steps in the order they depend
    MAC has none built in, measured; our mac unchanged), pool cells on the lines that read them (no address on RBUS),
    the 59 spans the browser did not list in full named in the measurement page. Fifth round: the words the browser's
    walk jumps over read from the carve (code when reached, else data): 41 of the 59 proved; whole L07 file 941 of 996
-   not linked and 21 of 21 linked proved. Left: 16 routines the browser lists no word of, 2 whose span leaves the
-   carved words (MRFI, MRFO), locals and labels (no name anywhere), constants by name (nothing in the words
+   not linked and 21 of 21 linked proved. Sixth round: gap words of other routines left out (a routine in pieces,
+   `*+N/` between), far data operands outside the span: 943 of 996 and 21 of 21 proved, 43 of the 59. Left: 16
+   routines the browser lists no word of, locals and labels (no name anywhere), constants by name (nothing in the words
    settles one), DISP fields (no layout data exists to choose from), a `JMP` whose label is not written and bit-field
    forms (32 refused), expressions, `MIN I (G`. Done when: the units of step 2, assembled by `src/mac` to
    words and fed back as words with their symbol list, give the same words after reverse and forward compile and

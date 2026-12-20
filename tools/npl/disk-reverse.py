@@ -268,8 +268,33 @@ def assemble(mac, text, work, name, origin):
             return None
         out.append(km.read_macimg(img))
         if k == 0:
-            out.append(km.parse_listing(lst))
+            out.append(listing_rows(lst))
     return out[0], out[2], out[1]
+
+
+def listing_rows(path):
+    """kernel-match.py parse_listing, and the rows it skips: mac -L writes six words a row, and the words after them
+    (a )FILL of seven or more literals, 026-S3IMPIT 033357) are on rows of their own with an address but no
+    "file:line"; such a row belongs to the MAC line of the row before it"""
+    rows = km.parse_listing(path)
+    cols = None
+    extra = []
+    last = None
+    for line in open(path, encoding="latin-1"):
+        line = line.rstrip(chr(10))
+        if line.startswith("source "):
+            cols = [line.index(h) for h in ("addr", "emitted", "ascii")]
+            continue
+        if cols is None:
+            continue
+        if re.match(r"^\S+:\d+ ", line):
+            last = int(line.split()[0].rsplit(":", 1)[1])
+            continue
+        addr_s = line[cols[0]:cols[1]].strip()
+        words = [int(w, 8) for w in line[cols[1]:cols[2]].split() if re.match(r"^[0-7]{6}$", w)]
+        if last is not None and re.match(r"^[0-7]+$", addr_s) and words:
+            extra.append((last, int(addr_s, 8), words, ""))
+    return rows + extra
 
 
 def check_table(p, mac, work):
@@ -298,12 +323,17 @@ def check_table(p, mac, work):
 NAME_RE = re.compile(r"^(?=.*[A-Z])[A-Z0-9]{1,5}$")
 
 
-def routine_span(r):
-    """(lo, hi, kinds) from the browser's own decoding: the lowest and highest word it marked as code or data, and the
-    kind of every word between (the browser lists every word of the span when lines_every_word is set)."""
-    # the browser lists only the words its code walk reaches (lines_every_word not set: COMSB 006-S3FS 050673 is
-    # JMP 105 -> 051000, 050674-050770 are jumped over); the words between are read from the carve with the kind
-    # "not listed": code only when the flow of words_to_mac reaches them, else data. A routine with no lines is refused
+def routine_span(r, foreign=None):
+    """(lo, hi, kinds, labels) from the browser's own decoding. The span runs from the lowest to the highest word the
+    browser marked as code, widened over the listed words that touch it (the literal pool after the code, words before
+    the entry); a listed data word cut off from it by words not listed is an operand outside the span (MRFI 025-S3IRPIT
+    032072: 031720 is only the address of STA -174 at 032114), like any other address outside it.
+    The browser lists only the words its code walk reaches (COMSB 006-S3FS 050673 is JMP 105 -> 051000, the words
+    between are jumped over): those are read from the carve with the kind "not listed", code only when the flow of
+    words_to_mac reaches them, else data.
+    foreign: the words that belong to another routine of the image (its start, or a word it lists as code; COMSB's span
+    holds UECOM 050701 and UELOG 050726): a word of the gaps among them is kind "other", not part of this routine. They cut the span into pieces; a piece
+    that holds no code word this routine lists is "other" too. A routine with no lines is refused."""
     if not r.get("decoded") or not r.get("lines"):
         return None, "the browser listed no word of the routine"
     kinds, labels = {}, {}
@@ -312,15 +342,46 @@ def routine_span(r):
         kinds[a] = ln["kind"]
         if ln.get("label"):
             labels[a] = ln["label"].split()
-    used = [a for a, k in kinds.items() if k in ("code", "data")]
-    if not used:
-        return None, "the browser marked no word as code or data"
-    lo, hi = min(used), max(used)
+    code = [a for a, k in kinds.items() if k == "code"]
+    if not code:
+        return None, "the browser marked no word as code"
+    lo, hi = min(code), max(code)
+    while lo - 1 in kinds:
+        lo -= 1
+    while hi + 1 in kinds:
+        hi += 1
     if hi - lo + 1 > SPAN_MAX:
         return None, "span %06o-%06o is longer than %d words" % (lo, hi, SPAN_MAX)
+    for a in list(kinds):
+        if not lo <= a <= hi:
+            del kinds[a]
+            labels.pop(a, None)
+    start = int(r["start"], 8)
     for a in range(lo, hi + 1):
-        kinds.setdefault(a, "not listed")
-    return (lo, hi, kinds, labels), None
+        # only a word this routine does not list can be another routine's: a listed word stays its own also when
+        # another routine starts there or lists it too (MRFI falls through into MRFO at 032074)
+        if foreign and a in foreign and a != start and a not in kinds:
+            kinds[a] = "other"
+        else:
+            kinds.setdefault(a, "not listed")
+    # the pieces between the other routines' words: one without a code word of this routine is not this routine's
+    a = lo
+    while a <= hi:
+        if kinds[a] == "other":
+            a += 1
+            continue
+        b = a
+        while b + 1 <= hi and kinds[b + 1] != "other":
+            b += 1
+        if not any(kinds[x] == "code" for x in range(a, b + 1)):
+            for x in range(a, b + 1):
+                kinds[x] = "other"
+        a = b + 1
+    for a in list(labels):
+        if kinds.get(a) == "other":
+            del labels[a]
+    own = [a for a in range(lo, hi + 1) if kinds[a] != "other"]
+    return (min(own), max(own), {a: kinds[a] for a in range(min(own), max(own) + 1)}, labels), None
 
 
 def value_names(kb):
@@ -341,7 +402,8 @@ def flow(p, words, lo, hi, kinds):
     todo = [a for a in range(lo, hi + 1) if kinds.get(a) == "code"]
     while todo:
         a = todo.pop()
-        if a in seen or not lo <= a <= hi:
+        # a word of another routine is not followed: the flow leaves this routine there
+        if a in seen or not lo <= a <= hi or kinds.get(a) == "other":
             continue
         seen.add(a)
         text, info = decode(p, words[a - lo])
@@ -372,6 +434,8 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
     reached = flow(p, words, lo, hi, kinds)
 
     def is_code(a):
+        if kinds.get(a) == "other":
+            return False
         return a in reached or (a >= start and kinds.get(a) not in ("data", "not listed"))
 
     # the P-relative operands
@@ -398,7 +462,7 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
     for a, t in prel.items():
         _t, info = decode(p, words[a - lo])
         if (info[2] and info[1] == 1 and info[3] in ("JPL", "JMP") and t <= hi and refs.get(t) == [a]
-                and kinds.get(t) != "code" and t not in pool):
+                and kinds.get(t) not in ("code", "other") and t not in pool):
             through[a] = words[t - lo]
     skip = {a + 1 for a in through}
     # names of the words that are jumped to or read inside the span (not the pool)
@@ -408,7 +472,7 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
     anon = 0
     targets = set(t for t in prel.values() if t not in skip) | set(v for v in through.values() if lo <= v <= hi)
     for t in sorted(targets):
-        if lo <= t <= hi and t not in pool and t not in names:
+        if lo <= t <= hi and t not in pool and t not in names and kinds.get(t) != "other":
             nm = None
             for cand in labels.get(t, []):
                 if NAME_RE.match(cand) and cand not in used:
@@ -425,7 +489,7 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
     # second entry point (WDATA commoncode 003527, QFIX at 003533) needs its own line for a breakpoint; a label line
     # (NAME=*) adds no word
     for t in sorted(labels):
-        if lo <= t <= hi and t not in pool and t not in skip and t not in names:
+        if lo <= t <= hi and t not in pool and t not in skip and t not in names and kinds.get(t) != "other":
             for cand in labels[t]:
                 if NAME_RE.match(cand) and cand not in used:
                     names[t] = cand
@@ -471,6 +535,15 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
 
     body = []
     for a in range(lo, hi + 1):
+        if kinds.get(a) == "other":
+            continue
+        if a > lo and kinds.get(a - 1) == "other":
+            # the next piece of this routine after words of another one: an origin line relative to the location, as
+            # the SINTRAN sources write it ("* *+40/", "*+5/"), so the assembly at origin + SHIFT moves it as well
+            gap = 0
+            while kinds.get(a - 1 - gap) == "other":
+                gap += 1
+            body.append("*+%o/" % gap)
         if a in pool or a in skip:
             continue
         w = words[a - lo]
@@ -583,20 +656,57 @@ def star_share(npl_text):
     return (star / total) if total else 0.0, star, total
 
 
-def compare_words(res, globs, kimg, lo, n, syms):
-    """kernel-match.py compare_range over the span; the outside variables are labels of our assembly (from the
-    listing) whose names have the values syms gives"""
+def assembled_addresses(rows):
+    """the addresses our mac assembled a word at, from the listing rows (the image file is one run of words and reads 0
+    where nothing was assembled)"""
+    out = set()
+    for _ml, addr, words, _sym in rows:
+        for k in range(len(words)):
+            out.add((addr + k) & 0xFFFF)
+    return out
+
+
+def compare_words(res, globs, kimg, lo, n, syms, kinds=None):
+    """kernel-match.py compare_range over each piece of the span (the runs of words not of kind "other"); the outside
+    variables are labels of our assembly (from the listing) whose names have the values syms gives"""
     img0, img1, rows = res
     labels = {}
     for _ml, addr, _w, sym in rows:
         if sym in globs:
             labels[sym] = addr
-    return km.compare_range(img0, img1, lo, n, labels, kimg, lo, syms)
+    kinds = kinds or {}
+    out = {"equal": True, "reason": "", "relocated": []}
+    a = lo
+    while a < lo + n:
+        if kinds.get(a) == "other":
+            a += 1
+            continue
+        b = a
+        while b + 1 < lo + n and kinds.get(b + 1) != "other":
+            b += 1
+        # our word at a+i against the disk word at a+i (compare_range's start is the disk address of the first word)
+        c = km.compare_range(img0, img1, a, b - a + 1, labels, kimg, a, syms)
+        out["relocated"] += c["relocated"]
+        if not c["equal"]:
+            return c
+        a = b + 1
+    return out
 
 
-def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
+def own_words_only(rows, lo, hi, kinds):
+    """None when our assembly put a word at every word of this routine's pieces and at no other address from lo on
+    (the outside variables lie before lo); else the reason"""
+    got = {x for x in assembled_addresses(rows) if x >= lo}
+    want = {x for x in range(lo, hi + 1) if kinds.get(x) != "other"}
+    if got == want:
+        return None
+    extra, missing = sorted(got - want), sorted(want - got)
+    return "our words %s" % ("at %06o, not of this routine" % extra[0] if extra else "miss %06o" % missing[0])
+
+
+def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None):
     start = int(r["start"], 8)
-    sp, why = routine_span(r)
+    sp, why = routine_span(r, foreign)
     out = {"segment": r.get("segment"), "start": r["start"],
            "names": [n["name"] for n in r.get("names", [])]}
     if sp is None:
@@ -606,6 +716,10 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
     words = []
     for ad in range(lo, hi + 1):
         w = kimg.get(ad)
+        if w is None and kinds.get(ad) == "other":
+            # a word of another routine: not read, never written, never compared (None stays None)
+            words.append(None)
+            continue
         if w is None:
             out.update({"status": "refused", "reason": "span: word %06o is outside the carved image" % ad})
             return out
@@ -634,10 +748,11 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
         if res is None:
             why = "words to MAC: our mac wrote no image"
             continue
-        cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms)
-        if not cmp["equal"] or max(res[0]) != hi:
+        cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms, kinds)
+        ow = own_words_only(res[2], lo, hi, kinds)
+        if not cmp["equal"] or ow:
             why = "words to MAC: the MAC text assembles to other words (%s)" % (cmp["reason"] if not cmp["equal"]
-                                                                                  else "end")
+                                                                                  else ow)
             continue
         why = None
         out["literal_pool"] = use_pool
@@ -671,13 +786,13 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
         out.update({"status": "refused", "reason": "proof: our mac wrote no image"})
         return out
     img0, img1, rows = res
-    cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms)
+    cmp = compare_words(res, info["globals"], kimg, lo, len(words), syms, kinds)
     if not cmp["equal"]:
         out.update({"status": "refused", "reason": "proof: " + cmp["reason"]})
         return out
-    if max(img0) != hi:
-        out.update({"status": "refused", "reason": "proof: our words run to %06o, the span ends at %06o" %
-                    (max(img0), hi)})
+    ow = own_words_only(rows, lo, hi, kinds)
+    if ow:
+        out.update({"status": "refused", "reason": "proof: " + ow})
         return out
     share, nstar, ntot = star_share(npl_text)
     out.update({"status": "npl" if nstar == 0 else "npl with * lines", "npl": npl_text,
@@ -691,6 +806,8 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None):
     # who reads each word: the P-relative operands of the words (proved equal to the disk words above)
     readers = {}
     for x in range(lo, hi + 1):
+        if words[x - lo] is None:
+            continue
         inf = decode(p, words[x - lo])[1]
         if inf:
             readers.setdefault(x + inf[1], []).append(x)
@@ -814,6 +931,46 @@ def main():
         return {k: v for k, v in out.items() if k not in bad}
 
     rcache = {}
+    # the words of the other routines of each image: their starts and the words they list as code (UECOM 050701 and
+    # UELOG 050726 inside COMSB's span); and the addresses with a symbol-list name in that segment's range
+    # (kb "symbols": segments_in_range). A data word another routine lists is not counted: two routines can read
+    # the same data word.
+    seg_owner = {}
+    for x in kb["routines"]:
+        sg = x.get("segment") or ""
+        st = int(x["start"], 8)
+        seg_owner.setdefault(sg, {}).setdefault(st, set()).add(st)
+        for ln in x.get("lines", []):
+            if ln.get("kind") == "code":
+                seg_owner[sg].setdefault(st, set()).add(int(ln["addr"], 8))
+    sym_at = {}
+    for sy in kb.get("symbols", []):
+        if sy.get("names"):
+            for sg in sy.get("segments_in_range") or []:
+                sym_at.setdefault(sg, set()).add(int(sy["addr"], 8))
+    fcache = {}
+
+    def cut_count(r, so):
+        """how many words of r's span (without the other routines) are cut out by a symbol name alone"""
+        sp0, _w = routine_span(r, foreign_of(r)[0])
+        if sp0 is None:
+            return 0
+        return sum(1 for x in range(sp0[0], sp0[1] + 1) if x in so and sp0[2].get(x) != "other")
+
+    def foreign_of(r):
+        """(the words of the other routines in r's image, the gap words with a symbol name only) for r"""
+        sg = r.get("segment") or ""
+        st = int(r["start"], 8)
+        key = (sg, st)
+        if key not in fcache:
+            f = set()
+            for ost, ws in seg_owner.get(sg, {}).items():
+                if ost != st:
+                    f |= ws
+            listed = {int(ln["addr"], 8) for ln in r.get("lines", [])}
+            symonly = {x for x in sym_at.get(sg, set()) if x not in listed and x != st} - f
+            fcache[key] = (f, symonly)
+        return fcache[key]
 
     def rn(seg):
         if seg not in rcache:
@@ -827,15 +984,19 @@ def main():
             e = {"segment": r.get("segment"), "start": r["start"], "names": [n["name"] for n in r.get("names", [])],
                  "status": "refused", "reason": "image: the routine's image is not loaded (segment %s)" % r.get("segment")}
         else:
-            e = do_routine(a, p, r, kimg, vnames, os.path.join(a.work, "r"), rn(r["segment"]), syms)
+            f, so = foreign_of(r)
+            e = do_routine(a, p, r, kimg, vnames, os.path.join(a.work, "r"), rn(r["segment"]), syms, f | so)
+            e["cut_by_symbol_only"] = cut_count(r, so)
         e["kind"] = "generated-disk"
         results.append(e)
     for key, m in sorted(linked.items(), key=lambda kv: (kv[0][0], kv[0][1])):
         r = byk.get(key)
         if r is None:
             continue
+        f, so = foreign_of(r)
         e = do_routine(a, p, r, imgs[r["segment"]], vnames, os.path.join(a.work, "r"), rn(r["segment"]),
-                         syms)
+                       syms, f | so)
+        e["cut_by_symbol_only"] = cut_count(r, so)
         e["kind"] = "generated-disk"
         e["source"] = {"file": m["file"], "unit": m["unit"], "first_line": m["first_line"],
                        "last_line": m["last_line"]}
