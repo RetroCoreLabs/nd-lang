@@ -331,4 +331,43 @@ check("listing: the words after the sixth of a )FILL row are read, at their own 
 check("listing: without continued the continuation row is skipped (the form disk-reverse.py reads on top)",
       len(rows_old) == len(rows) - 1 and all(a != 0o110 for _m, a, _w, _s in rows_old))
 
+
+# kinds from the other units: a name the unit's own uses leave undecided (read, store, unused) takes the one
+# kind its uses in the other units need, read only where those units do not declare it themselves
+EV = km.corpus_kinds({"U1": {"FOO": {"field": 1}, "BAR": {"store": 1}, "BAZ": {"field": 1}, "CON": {"const": 1}},
+                      "U2": {"FOO": {"read": 2}, "BAZ": {"const": 1}, "CON": {"read": 1}, "QUX": {"read": 1}}})
+check("corpus kinds: a field in one unit makes a DISP variable, a store a variable, a constant a SYMBOL",
+      EV.get("FOO") == "disp" and EV.get("BAR") == "store" and EV.get("CON") == "symbol")
+check("corpus kinds: a field in one unit and a constant in another decide nothing, nor reads alone",
+      "BAZ" not in EV and "QUX" not in EV)
+PC = ["INTEGER READV", "INTEGER STORV", "INTEGER RONLY", "INTEGER KONST", "  SUBR FOO"]
+VC = {"READV": 0o7, "STORV": 0o100, "RONLY": 0o4004, "KONST": 3}
+lc, dc, mc = km.uses_prelude(PC, VC, set(), {"READV": {"read": 1}, "STORV": {"store": 1}, "RONLY": {"read": 1},
+                                             "KONST": {"store": 1}}, "default", None, None,
+                             {"READV": "disp", "STORV": "disp", "RONLY": "store", "KONST": "symbol"})
+PB = ["INTEGER RONLY", "INTEGER RSMAL", "  SUBR FOO"]
+lb, _db, mb = km.uses_prelude(PB, {"RONLY": 0o4004, "RSMAL": 0o177763}, set(),
+                              {"RONLY": {"read": 1}, "RSMAL": {"read": 1}}, "default", None, None,
+                              {"RONLY": "store", "RSMAL": "store"})
+check("uses prelude with corpus kinds: read here, stored elsewhere, value beyond a B displacement -> a global; "
+      "a value that fits -128..127 (5CPUSTOPPED, -15: MIN -15,B in U20) -> unchanged",
+      lb[:2] == ["INTEGER RONLY", "SYMBOL RSMAL=177763"] and mb == {"RONLY"})
+check("uses prelude with corpus kinds: read or stored here, a field elsewhere -> DISP; read here, stored "
+      "elsewhere (value 4004) -> a global; stored here, a constant elsewhere -> unchanged",
+      lc[:4] == ["DISP 7; INTEGER READV; PSID", "DISP 100; INTEGER STORV; PSID", "INTEGER RONLY",
+                 "INTEGER KONST"]
+      and mc == {"RONLY", "KONST"} and dc["READV"][0] == "read" and "other units" in dc["READV"][1])
+
+
+# names our mac leaves undefined (a name used only in a "*" MAC line gets no stand-in) get the list's value,
+# except a mark, a name in a library-mark condition line and a name with no single value
+MT = "IRR ALEVB DT\n\"8ABC -XYZ\nLDA ABC\n\"\nJMP NOVAL\n"
+check("mac defines: undefined names with one list value, not marks or names in a mark condition",
+      km.mac_defines(["ALEVB", "XYZ", "ABC", "NOVAL", "8DEF"], {"ALEVB": 0o10, "XYZ": 1, "ABC": 2, "8DEF": 3}, MT,
+                     {"8DEF"}) == ["-d", "ALEVB=10", "-d", "ABC=2"])
+check("mac defines: a name used in a literal (NAME stays undefined (our mac would share a pool cell with an equal "
+      "literal, the image of 5XACT in U20 does not)",
+      km.mac_defines(["S500S", "ALEVB"], {"S500S": 0o13552, "ALEVB": 0o10}, "LDX  (S500S\nIRR ALEVB DT\n", set())
+      == ["-d", "ALEVB=10"])
+
 sys.exit(1 if FAILS else 0)

@@ -418,9 +418,82 @@ one value in the symbol list). For routines with a label whose words differ, onl
 changed (K05 105, L07 89, M06 98 routines); the first differing word is the same in every one. Sample and
 prelude files are unchanged.
 
+## Seventh run: why the words differ, and two prelude fixes (2026-12-20)
+
+L07, sixth-run settings: 321 routines have a label but a differing word. For 262 of them the first differing
+word was read with its unit line, our MAC line, our word and the image word, each word decoded with our mac's
+table (`mac --grammar`, as `disk-reverse.py` decodes). The other 59 have only candidates whose block emits no
+words. Counted per routine, by its first differing word:
+
+| What the first differing word shows | Routines | Example: unit line / our MAC line / ours / image | Whose |
+|---|---|---|---|
+| the image has a B-relative word, ours a constant or a global (the name is a DISP variable in the real build) | 85 | MPASE U37 `T:=D0` / `SAT 20` / 171020 SAT 20 / 050420 LDT 20,B; FIXC5 U37 `IF D0>>13 ...` / `SAA 20` / 170420 SAA 20 / 044420 LDA 20,B; MCALL U41 `X:=ZTREG` / `LDX I (ZTREG` / 055077 LDX I *+77 / 054411 LDX 11,B | prelude (the kind the unit's uses leave open) |
+| the image word starts other code than our label's first word | 58 | SRESE U41 `SRESER: A:=L=:"CLR"...` / `COPY SL DA` / 146145 COPY SL DA / 044033 LDA *+33; RDISK U30 `X:=CBLST; ...` / `LDX I (CBLST` / 055157 / 174020 BSET ZRO 20; WDISK U30 the same line / 055157 / 174220 BSET ONE 20 | not analysed |
+| only the indirect bit differs: ours a constant from the pool, the image a global variable | 45 | GTRT J07 `CURPROG=:ZAREG` / `LDA (4010` / 044004 LDA *+4 / 045004 LDA I *+4; WSEG U41 `T:=SEGTBANK` / `LDT (4320` / 050051 / 051051 LDT I *+51; EDTRM U37 `IF BACKGROUND><0` / `LDA (4004` / 044067 / 045067 LDA I *+67 | prelude (read-only name made a SYMBOL) |
+| the same instruction with another distance to its literal-pool cell (the pool differs further on in the block) | 39 | MSG U37 `CALL GET0` / `JPL I (GET0` / 135042 / 135043 JPL I *+43; MOFIX U41 `CALL GET1` / 135164 / 135167; SLRMO J07 `CALL GET0` / 135000 / 135006 | a later word; not analysed |
+| other | 15 | RTON J07 `X.ACTPRI BZERO 5RTOFF` / `LDA ,X ACTPR` / 046017 LDA 17,X / 046001 LDA 1,X; RTOFF J07 the same; SPLRE U41 `"BFIELD".BPIUSINDX=:CBPIDX` / 046157 LDA 157,X / 046357 LDA -21,X | not analysed |
+| the label's first word is on a stand-in line | 11 | P2CCC U03 `INTEGER BAK01` / `BAK01=*;0` / 044024 / 045026; 7WHO J12 `INTEGER D1400` / 146173 / 146106; 7CPCO J12 `INTEGER E2200` / 170400 / 171001 | not analysed |
+| a field of an instruction is 0 in ours: the name is used only in a `*` MAC line, gets no stand-in, and our mac assembles an undefined name as 0 | 7 | M8OUT J09 `FELLS: *IRR ALEVB DT` / 153606 IRR 6 / 153616 IRR 16 (ALEVB=10 in the list); B8OUT J09 the same; SSSWP U41 `*IRW MLEVB DP` / 153402 / 153422 (MLEVB=20) | prelude |
+| an address word that does not resolve (the same undefined names, here next to a label) | 2 | MUDMA U14 `*IRR ALEVB DT`, image 153616; COSPS U14 `*IRW MLEVB DP`, image 153422 | prelude |
+
+Not found among the first differing words: a word that our npl compiles differently from NPL-1896D. So no npl
+change was made.
+
+Fixes, in `tools/npl/kernel-match.py`, both off unless asked for (`--corpus`, `--define-undefined`); unit
+tests in `tools/npl/test_kernel_match.py`, each seen failing first:
+
+- **Undefined MAC names get the list value** (`mac_defines`). After the unit is assembled, `mac -u` lists the
+  names still undefined; each one with exactly one value in SYMBOL-1-LIST is given that value with `mac -d`
+  for both assemblies. In the real build the unit is assembled with the others, so the name has its value at
+  the end of the build. Left out: library marks; names in a library-mark condition line (a condition tests
+  whether a name is undefined, ND-60.096.01 3.2.3.10); names used in a literal `(NAME`. Why the last: with
+  S500S=13552 given, our mac put `(S500S` into the same pool cell as an equal literal. The image keeps two
+  cells (5XACT, U20, L07 132426: `LDX *+12` in the image, `*+11` in ours), and how the real MAC pools such a
+  literal is not measured. Given per version: K05 635, L07 732, M06 752 names over all units.
+- **The kind from the other units** (`corpus_kinds`, `corpus_form`). A name that a unit only reads, stores
+  or does not use, which that unit does not declare itself, takes:
+  - a **DISP variable** when another unit uses it after a period or right of a typed `=`, and no unit uses it
+    as a constant (example: `BREG.ZTREG` in version J 23-WINCHESTER-POF.NPL);
+  - a **global variable** when another unit stores it, this unit only reads it, and its list value is outside
+    -128..127. A B-relative instruction has an 8-bit signed displacement, so a DISP variable cannot have that
+    value.
+- **First tried and not kept:** "stored in another unit, so a global", with no value test. It gave 51 L07
+  links but lost 8 linked ones (IACT5, ACTRD/NNJ01, RSTAR, MSINI, 5PRAC, 5GBUF, 5CONO, 5XACT). Measured on L07:
+  5CPUSTOPPED (value 177763 = -15) is stored in U20 (MP-P2-N500.NPL). There the image has a DISP variable on B:
+  XTER500 at 145372 begins `LDA -15,B` (`IF 5CPUSTOPPED><0`), and OKRET has `MIN -15,B` at 145450. In U04
+  (CC-P2-N500.NPL line 299) the same `IF 5CPUSTOPPED><0` is `SAA 177763` in the image, a constant. So a store
+  alone leaves global or DISP open, and one name can have different kinds in different units. The "one kind per
+  name for the whole build" idea behind `corpus_kinds` is therefore NOT proved. Each link still stands only
+  on the rule (label and every word equal).
+
+Results (before = the sixth run, the committed matcher run again now: the same match files):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 13 | 31 | 25 | 53 | 25 | 54 |
+| a label, but the words differ | 354 | 336 | 321 | 293 | 338 | 309 |
+| no label | 1475 | 1475 | 1402 | 1402 | 1460 | 1460 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+
+No link was lost in any version. npl error records did not change (K05 5568, L07 4347, M06 4351).
+
+New links, by name (start address):
+
+| Step | K05 | L07 | M06 |
+|---|---|---|---|
+| undefined names + DISP from other units | TECHO 006131, CLRBM 014433, ICHAI 022303, OCHAI 022312, FSEMA 022525, CALLR 022711, ATRNS 054767, OVERL 055022, SSSWP 055105, ZXCHK 062246, PUTPO 102330, IEDCH/SPPR9 103537 | ICHAI 021716, OCHAI 021725, FSEMA 022157, CALLR 022343, P2RPI/CLRBM 066341, OVERL 070571, SSSWP 070654, LIBAT/ZXCHK 104016, PUTPO 115720, GETPO 115740, IEDCH 117143 | ICHAI 023376, OCHAI 023405, FSEMA 023615, CALLR 024001, P2RPI/CLRBM 067445, OVERL 071670, SSSWP 071753, ZXCHK 104774, EUSEL/PUTPO 116451, GETPO 116471, D1225/IEDCH 117674 |
+| and globals stored elsewhere, value outside -128..127 | OKMON 023615, MONIC 023620, MCCO 023634, SPITM 024111, RN5ST 024453, WN5ST 024461 | ESC5O 022203, OKMON 023025, MONIC 023030, MCCO 023044, SPITM 023320, GCPUD 023624, GETC5 023647, RN5ST 023662, WN5ST 023670, CMSTY/CRTRG 120462, CMESC 120640, CMSDA 120746, NOWTS 121422, 5RRTW 132352, DECOM 135361, DECOE 135440, CHACT 146464 | ESC5O 023641, EMONI 024457, OKMON 024463, MONIC 024466, MCCO 024502, SPITM 024756, GETC5 025361, RN5ST 025413, WN5ST 025421, PRITI/NACCO 054201, CMSTY 121200, CMESC 121356, CMSDA 121464, NOWTS 122140, 5RRTW 133162, DECOM 136252, DECOE 136331, CHACT 150531 |
+
+L07 links of the rejected broad rule that the value test does not give: PNW5S 023364, INW5S 023370, 5RESW
+026156, 5RELW 026211, BUSCD 054641, MODIN 101322, MODI1 101323. Their names were not looked at one by one.
+
+L07 after the fixes, first differing words counted the same way (234 with a word reason): image B-relative 67,
+other pool distance 56, other code at the image start 53, other 30, indirect bit 9, address word not resolved 9,
+label on a stand-in line 9, field value 1.
+
 ## Files
 
-The match files hold the sixth run, the sample and prelude files the fifth (the sixth gives the same ones); both are mode `uses`, with marks;
+The match, sample and prelude files hold the seventh run (`--corpus --define-undefined`); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
 the kinds and the conflicts.
@@ -440,7 +513,7 @@ Made with:
       --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json \
       --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT \
       --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT --prelude uses \
-      --prelude-out prelude-<v>.json
+      --prelude-out prelude-<v>.json --corpus --define-undefined
 
 ## Open
 

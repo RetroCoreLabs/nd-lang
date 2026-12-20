@@ -10,7 +10,9 @@
   "mode": "uses",
   "open_as": "default",
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
-  "names_with_one_value": 5420
+  "names_with_one_value": 5420,
+  "corpus_kinds": 1807,
+  "mac_undefined_given_values": 635
  },
  "units_compiled": {
   "units": 70,
@@ -92,16 +94,164 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 13,
+  "source": 31,
   "none_no_label": 1475,
-  "none_words_differ": 354,
+  "none_words_differ": 336,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 388,
+  "a word differs": 366,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 99
  },
  "routines": [
+  {
+   "start": "055105",
+   "segment": "025-S3IRPIT",
+   "names": [
+    "SSSWP"
+   ],
+   "kind": "source",
+   "file": "RP-P2-SEGADM.NPL",
+   "first_line": 764,
+   "last_line": 768,
+   "source_version": "L",
+   "unit": "U41",
+   "check": {
+    "label": "SSSWP",
+    "words_compared": 9,
+    "words_equal": 8,
+    "address_words": [
+     {
+      "offset": 8,
+      "target": "+0 in the range",
+      "value": "055105"
+     }
+    ],
+    "how": "our npl+mac words from label SSSWP to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 764,
+     "text": "  SSSWP: *IOF",
+     "addresses": [
+      "055105"
+     ]
+    },
+    {
+     "line": 765,
+     "text": "         \"XRTEX\"; *IRW MLEVB DP",
+     "addresses": [
+      "055106",
+      "055107"
+     ]
+    },
+    {
+     "line": 766,
+     "text": "         MLEV; *MST PID; ION",
+     "addresses": [
+      "055110",
+      "055111",
+      "055112"
+     ]
+    },
+    {
+     "line": 767,
+     "text": "         GO SSSWP",
+     "addresses": [
+      "055113"
+     ]
+    },
+    {
+     "line": 768,
+     "text": "  RBUS",
+     "addresses": [
+      "055114",
+      "055115"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "022525",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "FSEMA"
+   ],
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 22,
+   "last_line": 26,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "FSEMA",
+    "words_compared": 18,
+    "words_equal": 16,
+    "address_words": [
+     {
+      "offset": 16,
+      "target": "S500S",
+      "value": "076120"
+     },
+     {
+      "offset": 17,
+      "target": "S500E",
+      "value": "100410"
+     }
+    ],
+    "how": "our npl+mac words from label FSEMA to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 22,
+     "text": "  FSEMA: X:=\"BRESLINK\"+D",
+     "addresses": [
+      "022525",
+      "022526"
+     ]
+    },
+    {
+     "line": 23,
+     "text": "         DO WHILE X:=X.RESLINK><D",
+     "addresses": [
+      "022527",
+      "022530",
+      "022531"
+     ]
+    },
+    {
+     "line": 24,
+     "text": "            IF X>>=\"S500S\"+5PRDSIZE AND X<<\"S500E\" THEN EXITA FI",
+     "addresses": [
+      "022532",
+      "022533",
+      "022534",
+      "022535",
+      "022536",
+      "022537",
+      "022540",
+      "022541"
+     ]
+    },
+    {
+     "line": 25,
+     "text": "         OD; EXIT",
+     "addresses": [
+      "022542",
+      "022543"
+     ]
+    },
+    {
+     "line": 26,
+     "text": "  RBUS",
+     "addresses": [
+      "022544",
+      "022545",
+      "022546"
+     ]
+    }
+   ]
+  },
   {
    "start": "014063",
    "segment": "resident SINTRAN-DATA_commoncode",
@@ -193,328 +343,153 @@
    ]
   },
   {
-   "start": "021450",
+   "start": "014433",
    "segment": "resident SINTRAN-DATA_commoncode",
    "names": [
-    "CXCFR"
+    "CLRBM"
    ],
    "kind": "source",
-   "file": "CC-P2-COMMON.NPL",
-   "first_line": 662,
-   "last_line": 670,
+   "file": "RP-P2-SEGADM.NPL",
+   "first_line": 15,
+   "last_line": 19,
    "source_version": "L",
-   "unit": "U03",
+   "unit": "U41",
    "check": {
-    "label": "CXCFR",
-    "words_compared": 32,
-    "words_equal": 32,
+    "label": "CLRBM",
+    "words_compared": 12,
+    "words_equal": 12,
     "address_words": [],
-    "how": "our npl+mac words from label CXCFR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+    "how": "our npl+mac words from label CLRBM to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
    "lines": [
     {
-     "line": 662,
-     "text": "  CXCFR: A=:SAVA:=L=:\"LREG\";X=:SAVX",
+     "line": 15,
+     "text": "         X:=X.RTDLGADDR; *AAX BITMA",
      "addresses": [
-      "021450",
-      "021451",
-      "021452",
-      "021453"
+      "014433",
+      "014434"
      ]
     },
     {
-     "line": 663,
-     "text": "         CURPROG.ACTPRI=:CCPCR;",
+     "line": 16,
+     "text": "         T:=0",
      "addresses": [
-      "021454",
-      "021455",
-      "021456"
+      "014435"
      ]
     },
     {
-     "line": 664,
-     "text": "         A:=NNPCR;          *IOF",
+     "line": 17,
+     "text": "         *STZTX 00; STZTX 10; STZTX 20; STZTX 30",
      "addresses": [
-      "021457",
-      "021460"
+      "014436",
+      "014437",
+      "014440",
+      "014441"
      ]
     },
     {
-     "line": 665,
-     "text": "         A=:CURPROG.ACTPRI; *TRR PCR; ION  % NPIT= FPIT, APIT=DPIT",
+     "line": 18,
+     "text": "         *STZTX 40; STZTX 50; STZTX 60; STZTX 70",
      "addresses": [
-      "021461",
-      "021462",
-      "021463",
-      "021464"
+      "014442",
+      "014443",
+      "014444",
+      "014445"
      ]
     },
     {
-     "line": 666,
-     "text": "         X:=SAVX; A:=SAVA; CALL XCSGM; GO L1; MIN \"LREG\"; 0/\\0",
-     "addresses": [
-      "021465",
-      "021466",
-      "021467",
-      "021470",
-      "021471",
-      "021472"
-     ]
-    },
-    {
-     "line": 667,
-     "text": "  L1:    A=:SAVA; X=:SAVX; A:=CCPCR; *IOF",
-     "addresses": [
-      "021473",
-      "021474",
-      "021475",
-      "021476"
-     ]
-    },
-    {
-     "line": 668,
-     "text": "         A=:CURPROG.ACTPRI; *TRR PCR; ION",
-     "addresses": [
-      "021477",
-      "021500",
-      "021501",
-      "021502"
-     ]
-    },
-    {
-     "line": 669,
-     "text": "         X:=SAVX; A:=SAVA; GO LREG",
-     "addresses": [
-      "021503",
-      "021504",
-      "021505"
-     ]
-    },
-    {
-     "line": 670,
-     "text": "  RBUS",
-     "addresses": [
-      "021506",
-      "021507"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "023565",
-   "segment": "resident SINTRAN-DATA_commoncode",
-   "names": [
-    "SETIO"
-   ],
-   "kind": "source",
-   "file": "CC-P2-N500.NPL",
-   "first_line": 337,
-   "last_line": 345,
-   "source_version": "L",
-   "unit": "U04",
-   "check": {
-    "label": "SETIO",
-    "words_compared": 19,
-    "words_equal": 19,
-    "address_words": [],
-    "how": "our npl+mac words from label SETIO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 337,
-     "text": "  SETIOWAIT: *IOF",
-     "addresses": [
-      "023565"
-     ]
-    },
-    {
-     "line": 338,
-     "text": "         IF X.PSTAT NBIT F5BUFF THEN",
-     "addresses": [
-      "023566",
-      "023567",
-      "023570"
-     ]
-    },
-    {
-     "line": 339,
-     "text": "            A BONE 5REWA=:X.PSTAT                  % MARK THAT PROC WILL WAIT FOR RESTART BY ND-500 DRIVER",
-     "addresses": [
-      "023571",
-      "023572"
-     ]
-    },
-    {
-     "line": 340,
-     "text": "            RTREF.STATUS BONE 5WAIT=:X.STATUS      % SET PROGR IN I/O-WAIT",
-     "addresses": [
-      "023573",
-      "023574",
-      "023575",
-      "023576"
-     ]
-    },
-    {
-     "line": 341,
-     "text": "            \"RWAIT\"; *IRW MLEVB DP                 % RESTART NEXT PROGR IN EX-QUEUE",
-     "addresses": [
-      "023577",
-      "023600"
-     ]
-    },
-    {
-     "line": 342,
-     "text": "            MLEV; *MST PIE; MST PID",
-     "addresses": [
-      "023601",
-      "023602",
-      "023603"
-     ]
-    },
-    {
-     "line": 343,
-     "text": "         FI; *ION",
-     "addresses": [
-      "023604"
-     ]
-    },
-    {
-     "line": 344,
+     "line": 19,
      "text": "         EXIT",
      "addresses": [
-      "023605"
-     ]
-    },
-    {
-     "line": 345,
-     "text": "  RBUS",
-     "addresses": [
-      "023606",
-      "023607"
+      "014446"
      ]
     }
    ]
   },
   {
-   "start": "023553",
-   "segment": "resident SINTRAN-DATA_commoncode",
-   "names": [
-    "LOWAC",
-    "NNJ03"
-   ],
-   "kind": "source",
-   "file": "CC-P2-N500.NPL",
-   "first_line": 321,
-   "last_line": 326,
-   "source_version": "L",
-   "unit": "U04",
-   "check": {
-    "label": "LOWAC",
-    "words_compared": 10,
-    "words_equal": 9,
-    "address_words": [
-     {
-      "offset": 8,
-      "target": "5STDR",
-      "value": "110756"
-     }
-    ],
-    "how": "our npl+mac words from label LOWAC to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 321,
-     "text": "         EXIT                           % Direct exit if nd5000",
-     "addresses": [
-      "023553"
-     ]
-    },
-    {
-     "line": 323,
-     "text": "         A:=B; *IRW LV12B DB",
-     "addresses": [
-      "023554",
-      "023555"
-     ]
-    },
-    {
-     "line": 324,
-     "text": "         \"5STDRIV\"; *IRW LV12B DP",
-     "addresses": [
-      "023556",
-      "023557"
-     ]
-    },
-    {
-     "line": 325,
-     "text": "         LV12; *MST PID; EXIT",
-     "addresses": [
-      "023560",
-      "023561",
-      "023562"
-     ]
-    },
-    {
-     "line": 326,
-     "text": "  RBUS",
-     "addresses": [
-      "023563",
-      "023564"
-     ]
-    }
-   ],
-   "also_proved": [
-    {
-     "file": "CC-P2-N500.NPL",
-     "source_version": "L",
-     "first_line": 321,
-     "last_line": 326
-    }
-   ]
-  },
-  {
-   "start": "103567",
+   "start": "055022",
    "segment": "025-S3IRPIT",
    "names": [
-    "CNVER"
+    "OVERL"
    ],
    "kind": "source",
-   "file": "RP-P2-TAD.NPL",
-   "first_line": 536,
-   "last_line": 537,
+   "file": "RP-P2-SEGADM.NPL",
+   "first_line": 713,
+   "last_line": 720,
    "source_version": "L",
-   "unit": "U42",
+   "unit": "U41",
    "check": {
-    "label": "CNVER",
-    "words_compared": 4,
-    "words_equal": 4,
-    "address_words": [],
-    "how": "our npl+mac words from label CNVER to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+    "label": "OVERL",
+    "words_compared": 11,
+    "words_equal": 10,
+    "address_words": [
+     {
+      "offset": 10,
+      "target": "XOVER",
+      "value": "121415"
+     }
+    ],
+    "how": "our npl+mac words from label OVERL to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
    },
    "lines": [
     {
-     "line": 536,
-     "text": "  CNVERR: A-\\/XKXXX; EXIT",
+     "line": 713,
+     "text": "         *IOF",
      "addresses": [
-      "103567",
-      "103570",
-      "103571"
+      "055022"
      ]
     },
     {
-     "line": 537,
+     "line": 714,
+     "text": "         *IRW SLEVB DA",
+     "addresses": [
+      "055023"
+     ]
+    },
+    {
+     "line": 715,
+     "text": "         A:=T; *IRW SLEVB DT",
+     "addresses": [
+      "055024",
+      "055025"
+     ]
+    },
+    {
+     "line": 716,
+     "text": "         A:=\"XOVERLAP\"",
+     "addresses": [
+      "055026"
+     ]
+    },
+    {
+     "line": 717,
+     "text": "         *IRW SLEVB DP",
+     "addresses": [
+      "055027"
+     ]
+    },
+    {
+     "line": 718,
+     "text": "         SLEV; *MST PID; ION",
+     "addresses": [
+      "055030",
+      "055031",
+      "055032"
+     ]
+    },
+    {
+     "line": 719,
+     "text": "         EXIT",
+     "addresses": [
+      "055033"
+     ]
+    },
+    {
+     "line": 720,
      "text": "  RBUS",
      "addresses": [
-      "103572"
+      "055034"
      ]
-    }
-   ],
-   "also_proved": [
-    {
-     "file": "20-COS-TAD-POF-CODE.NPL",
-     "source_version": "J",
-     "first_line": 626,
-     "last_line": 627
     }
    ]
   },

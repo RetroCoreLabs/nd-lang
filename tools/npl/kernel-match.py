@@ -599,12 +599,67 @@ def choose_kind(uses):
     return "unused", None, words
 
 
+def corpus_kinds(unit_uses):
+    """The kind each name needs by its uses in all units together: {unit: {name: uses}} -> {name: kind}.
+    Only units where the name is a stand-in or a missing name may be given (a unit that declares the
+    name itself says nothing about the build's declaration). SINTRAN's NPL units are compiled with one
+    set of pass-1 declarations for the whole build (npl-decompile-feasibility-2026-12-12.md section 2;
+    the version's symbol lists give each name one value), so a name has one kind in every unit. Each
+    unit's own choose_kind gives the evidence: disp (a field or an equate), symbol (a constant use),
+    store (a variable: a SYMBOL cannot be changed, ND-60.047.03 3.1.3). Kinds:
+      disp    a DISP variable in some unit, a constant in none;
+      symbol  a constant in some unit, a DISP variable, a store or an array in none;
+      store   stored in some unit, nothing else decided: a variable, global or DISP not decided.
+    A name with no evidence or with evidence that disagrees is left out."""
+    ev = {}
+    for uses in unit_uses.values():
+        for nm, u in uses.items():
+            k = choose_kind(u)[0]
+            if k in ("disp", "symbol", "store", "array"):
+                ev.setdefault(nm, set()).add(k)
+    out = {}
+    for nm, e in ev.items():
+        if "disp" in e and not e & {"symbol", "array"}:
+            out[nm] = "disp"
+        elif "symbol" in e and not e & {"disp", "store", "array"}:
+            out[nm] = "symbol"
+        elif e == {"store"}:
+            out[nm] = "store"
+    return out
+
+
+def corpus_form(kind, ck, value=None):
+    """The form for a name whose own uses give KIND (read, store, unused) when the other units give
+    CK (corpus_kinds), or None to keep the unit's own default:
+      disp elsewhere -> a DISP variable;
+      store elsewhere, this unit only reads it, and its list value is outside -128..127 -> a global
+      variable (the form a stored name gets). A stored name is a variable, global or DISP; a DISP
+      variable is addressed B-relative with the 8-bit signed displacement of the instruction (ND-100
+      memory reference instructions, ",B" mode: displacement -128..127), so a value outside that range
+      cannot be a DISP variable's.
+    Why the value test: measured on L07, 5CPUSTOPPED (value 177763 = -15) is stored in U20
+    (MP-P2-N500.NPL), and there the image has a DISP variable: XTER500 at 145372 starts LDA -15,B
+    (IF 5CPUSTOPPED><0) and OKRET has MIN -15,B (MIN 5CPUSTOPPED), 145450; U04's IF 5CPUSTOPPED><0
+    (CC-P2-N500.NPL line 299) is SAA 177763, a constant, in the image at 022552-. So a store elsewhere
+    alone does not make a global, and the kinds of one name differ between units; the link rule (every
+    word equal) is the proof for each routine."""
+    if kind not in ("read", "store", "unused") or ck is None:
+        return None
+    if ck == "disp":
+        return "disp"
+    if ck == "store" and kind in ("read", "unused") and value is not None:
+        v = value - 0o200000 if value & 0o100000 else value
+        if not -128 <= v <= 127:
+            return "global"
+    return None
+
+
 TYPE_OF_WORDS = {1: "INTEGER", 2: "DOUBLE", 3: "REAL"}
 # the longest stand-in line written: below the 127 characters NPL-1896D reads (npl.c, measured)
 PRELUDE_LINE_MAX = 120
 
 
-def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, declared=None):
+def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, declared=None, corpus=None):
     """mode "uses": the prelude lines rewritten by choose_kind, one line for one line. A name whose
     kind needs a value the list does not have keeps "INTEGER NAME" (no value is made up).
     The kinds the uses do not decide (store, read, unused, and a conflict) get, with open_as
@@ -612,6 +667,8 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
     NAME=*;0 becomes NAME=v, rewrite_mac); read, unused and conflict -> SYMBOL NAME=v (the run-3 form),
     a wide read -> a global variable as for store;
     "disp": store and read (and wide ones) -> a DISP variable with the list's value.
+    corpus ({name: kind} from corpus_kinds): before the open_as default, a store, read or unused name
+    takes the form the other units' uses decide (corpus_form).
     Returns (lines, {name: (kind, why)}, names whose MAC word gets the value)."""
     out = list(lines)
     decided = {}
@@ -631,7 +688,11 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
         has = nm in values
         typ = TYPE_OF_WORDS[words]
         form = kind
-        if kind in ("store", "read") and open_as == "disp":
+        cf = corpus_form(kind, (corpus or {}).get(nm), values.get(nm))
+        if cf is not None:
+            form = cf
+            why = (why + "; " if why else "") + "%s by the uses in the other units" % cf
+        elif kind in ("store", "read") and open_as == "disp":
             form = "disp"
         elif kind == "store" or (kind == "read" and words > 1):
             form = "global"
@@ -668,12 +729,18 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
         kind, why, words = choose_kind(uses.get(nm, {}))
         typ = TYPE_OF_WORDS[words]
         text = None
+        cf = corpus_form(kind, (corpus or {}).get(nm), values.get(nm))
+        if cf is not None and nm in values:
+            why = (why + "; " if why else "") + "%s by the uses in the other units" % cf
         if nm not in values:
             why = (why + "; " if why else "") + "no value in the symbol list"
         elif n == 0:
             why = (why + "; " if why else "") + "the unit has no stand-in line to add it to"
-        elif kind == "disp":
+        elif kind == "disp" or cf == "disp":
             text = "DISP %o; %s %s; PSID" % (values[nm], typ, nm)
+        elif cf == "global":
+            text = "%s %s" % (typ, nm)
+            mac_value.add(nm)
         elif kind == "symbol" or (kind in ("read", "unused") and words == 1):
             # read only: the same form as a read-only stand-in (the run-3 SYMBOL form, not decided by the uses)
             text = "SYMBOL %s=%o" % (nm, values[nm])
@@ -717,7 +784,49 @@ def rewrite_mac(text, standins, values):
     return "\n".join(out)
 
 
-def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default"):
+def mac_defines(undefined, values, mac_text, marks):
+    """mac -d arguments for the names our mac leaves undefined at the end of a unit's assembly (mac -u):
+    a name used only in a "*" MAC line, or only in a quote, gets no stand-in, and our mac assembles an
+    undefined name as 0. In the real build the unit is assembled with the others, so the name has the
+    value it has at the end of the whole build, the value in the version's symbol list. Left out: a
+    library mark (it must stay undefined to be a mark), a name in a library-mark condition line (a line
+    starting with a quote: a condition tests whether the name is undefined, ND-60.096.01 3.2.3.10, so
+    defining it would change which text is assembled), a name with no value in the list, and a name
+    used in a literal "(NAME": with the value given, our mac puts that literal in the same pool cell as
+    an equal one, and the image does not (U20 5XACT, L07 132426: LDX (S500S is LDX *+12 in the image,
+    *+11 in ours with S500S=13552 given); how the real MAC pools a literal whose name is defined later
+    or in another unit is not measured, so such a name stays undefined, as before."""
+    cond = set()
+    for ln in mac_text.split("\n"):
+        t = ln.strip()
+        if t.startswith('"'):
+            cond.update(re.findall(r"[A-Z0-9]+", t.upper()))
+    cond.update(re.findall(r"\(\s*([A-Z0-9]+)", mac_text.upper()))
+    out = []
+    for nm in undefined:
+        if nm in marks or nm in cond or nm not in values:
+            continue
+        out += ["-d", "%s=%o" % (nm, values[nm])]
+    return out
+
+
+def unit_uses(npl, unit):
+    """The uses of a unit's stand-in and missing names it does not declare itself (for corpus_kinds),
+    and what uses_prelude needs: (names, missing, uses, declared, lines)."""
+    ulines = open(unit, encoding="latin-1").read().split("\n")
+    tk = subprocess.run([npl, "--tokens", unit], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL)
+    names = prelude_names(ulines)
+    tokens = json.loads(tk.stdout.decode("latin-1") or "[]")
+    missing = missing_names(ulines, tokens, names, len(names) + 1)
+    uses = name_uses(ulines, tokens, names + missing, len(names) + 1)
+    declared = unit_declared(ulines, tokens, len(names) + 1)
+    own = {nm: u for nm, u in uses.items() if nm not in declared}
+    return names, missing, uses, declared, own
+
+
+def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default", corpus=None,
+                 define_undefined=False):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
     library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
     file itself is never changed: the text compiled is written into WORK. Returns a dict."""
@@ -729,14 +838,9 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     src = os.path.join(d, name + ".npl")
     decided, mac_value = {}, set()
     if mode == "uses":
-        tk = subprocess.run([npl, "--tokens", unit], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL)
-        names = prelude_names(ulines)
-        tokens = json.loads(tk.stdout.decode("latin-1") or "[]")
-        missing = missing_names(ulines, tokens, names, len(names) + 1)
-        uses = name_uses(ulines, tokens, names + missing, len(names) + 1)
-        declared = unit_declared(ulines, tokens, len(names) + 1)
-        text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as, missing, declared)
+        names, missing, uses, declared, _own = unit_uses(npl, unit)
+        text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as, missing, declared,
+                                                      corpus)
     else:
         text_lines = rewrite_prelude(ulines, mode, values, set(marks))
     with open(src, "w", encoding="latin-1", newline="\n") as f:
@@ -774,8 +878,14 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     with open(mac1, "w", encoding="latin-1", newline="\n") as f:
         f.write("%o/\n" % SHIFT + text)
     lst, img0p, img1p = (os.path.join(d, name + x) for x in (".lst", ".0.img", ".1.img"))
+    defs = []
+    if define_undefined:
+        u = subprocess.run([mac] + mark_args(marks) + ["-u", "-o", os.devnull, macf], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        undef = re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M)
+        defs = mac_defines(undef, values, text, set(marks))
     for src, img, extra in ((macf, img0p, ["-L", lst]), (mac1, img1p, [])):
-        subprocess.run([mac] + mark_args(marks) + extra + ["-o", img, src], stdin=subprocess.DEVNULL,
+        subprocess.run([mac] + mark_args(marks) + defs + extra + ["-o", img, src], stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if not os.path.exists(img):
             return None
@@ -794,7 +904,7 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     return {"name": name, "rows": rows, "labels": labels, "twice": twice,
             "img0": read_macimg(img0p), "img1": read_macimg(img1p),
             "lines": ulines, "prelude": text_lines[:len(prelude_names(ulines))], "decided": decided,
-            "routines": len(routines), "routines_clean": clean, "errors": nerr}
+            "routines": len(routines), "routines_clean": clean, "errors": nerr, "mac_defines": defs[1::2]}
 
 
 def routine_ranges(lines, first):
@@ -894,6 +1004,11 @@ def main():
     ap.add_argument("--open-as", choices=("default", "disp"), default="default",
                     help="mode uses: the form for names whose uses do not decide the kind (uses_prelude)")
     ap.add_argument("--prelude-out", help="write the prelude lines of every unit as JSON (mode uses)")
+    ap.add_argument("--corpus", action="store_true",
+                    help="mode uses: a name a unit's uses leave undecided takes the kind the other units' uses "
+                         "decide (corpus_kinds)")
+    ap.add_argument("--define-undefined", action="store_true",
+                    help="give the names our mac leaves undefined their symbol-list value (mac_defines)")
     a = ap.parse_args()
 
     kb = json.load(open(a.kb))
@@ -908,6 +1023,15 @@ def main():
 
     units = []
     prel_out, kinds, conflicts = {}, {}, []
+    corpus = None
+    if a.corpus and a.prelude == "uses":
+        every = {}
+        for spec in a.units:
+            ver, udir, _sdir = spec.split(":", 2)
+            for uf in sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f)):
+                every[ver + uf] = unit_uses(a.npl, os.path.join(udir, uf))[4]
+        corpus = corpus_kinds(every)
+    defined_names = 0
     for spec in a.units:
         ver, udir, sdir = spec.split(":", 2)
         srcs = sorted(f for f in os.listdir(sdir) if f.upper().endswith(".NPL"))
@@ -915,7 +1039,7 @@ def main():
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
             cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks,
-                              a.prelude, values, a.open_as)
+                              a.prelude, values, a.open_as, corpus, a.define_undefined)
             compiled["units"] += 1
             dg = os.path.join(a.work, ver, uf[:-4], uf[:-4] + ".diag")
             ndg = 0
@@ -927,6 +1051,7 @@ def main():
             if cu is None:
                 print("compile failed: %s" % uf, file=sys.stderr)
                 continue
+            defined_names += len(cu["mac_defines"])
             errs = cu["errors"]
             compiled["error_records"] = compiled.get("error_records", 0) + errs
             compiled["units_with_no_errors"] = compiled.get("units_with_no_errors", 0) + (errs == 0)
@@ -1002,7 +1127,9 @@ def main():
            "rule": __doc__.split("The rule")[1].strip(),
            "library_marks": {"file": os.path.basename(a.marks) if a.marks else None, "count": len(marks)},
            "prelude": {"mode": a.prelude, "open_as": a.open_as, "symbol_list": os.path.basename(a.symbols) if a.symbols else None,
-                       "names_with_one_value": len(values)},
+                       "names_with_one_value": len(values),
+                       "corpus_kinds": len(corpus) if corpus is not None else None,
+                       "mac_undefined_given_values": defined_names if a.define_undefined else None},
            "units_compiled": compiled,
            "prelude_kinds": kinds, "prelude_conflicts": conflicts,
            "counts": counts,
