@@ -312,6 +312,17 @@ check("eval mark", [dc.eval_mark("-8RSEG -8N500", {"8RSEG", "8N500"}), dc.eval_m
 check("mark section", [dc.mark_section(['"8PACL', "A", '"-8PACL', "B", '"', "C"], k, {"8PACL"}) for k in (2, 4, 6)],
       [None, "-8PACL", None])
 check("dropped marks", dc.dropped_marks("\r\n175777/^8ABAT\r\n175777/^ 8MT1\r\n175777/^ CAMA\r\n"), {"8MT1", "CAMA"})
+# round 19: a variable read or written through a literal whose value has not exactly one name in the symbol lists
+# (J06 MLVULOC "A=:AREG:=MLVSAV", MLVSAV at the unit's own address 6: LDA I (6). Our npl: a global INTEGER G declared
+# outside the SUBR is "LDA I (G" (OPND_FORM global scalar). The value gets G<octal value>, an outside variable; only
+# for a value no call or jump goes through, at most five characters
+_dr, dc.DR = dc.DR, StubDR2
+check("made data names", dc.made_data_names(None, {0: 1, 1: 2}, {3: 0o54, 4: 0o6}, {}), {0o6: {"G6"}})
+check("made data names named", dc.made_data_names(None, {1: 2}, {4: 0o6}, {0o6: {"MLVSA"}}), {})
+check("made data names many", dc.made_data_names(None, {1: 2}, {4: 0o6}, {0o6: {"A", "B"}}), {0o6: {"G6"}})
+check("made data names long", dc.made_data_names(None, {1: 2}, {4: 0o123456}, {}), {})
+check("made data names also called", dc.made_data_names(None, {0: 1, 1: 2}, {3: 0o6, 4: 0o6}, {}), {})
+dc.DR = _dr
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

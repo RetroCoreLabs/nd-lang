@@ -576,6 +576,113 @@ static char *apply_prelude(const char *src, size_t slen, const char *unit, size_
     return out.p;
 }
 
+/* The unit's text with the listing quote taken off the lines units.<unit>.listing_quotes_removed of the prelude names
+ * (1-based unit lines). The kernel matcher (kernel-match.py strip_listing_quotes, eleventh run) compiles the J units so:
+ * the version J listings put a quote in front of the address column on the line after a MAC line with a quote
+ * ('"072733   *98END=*'), the J corpus kept it, and our npl read it as NPL text. Every leading quote of such a line goes,
+ * as in the matcher; a listed line that does not start with a quote is left. Returns a new text (the caller frees it)
+ * and sets *n_done to the lines changed; NULL when the prelude names no line for the unit. */
+static char *strip_listing_quotes(const char *prelude, const char *unit, const char *src, size_t slen, size_t *out_len,
+                                  int *n_done)
+{
+    char key[32];
+    const char *u, *q, *next, *s = src, *end = src + slen;
+    Buf out = {0};
+    int32_t line = 1;
+    *n_done = 0;
+    snprintf(key, sizeof key, "\"%s\": {", unit);
+    if (!prelude || !(u = strstr(prelude, key)))
+    {
+        return NULL;
+    }
+    /* the field belongs to this unit only when it comes before the next unit's lines */
+    next = strstr(u + strlen(key), "\"lines\": [");
+    next = next ? strstr(next + 1, "\"lines\": [") : NULL;
+    q = strstr(u, "\"listing_quotes_removed\": [");
+    if (!q || (next && q > next))
+    {
+        return NULL;
+    }
+    q += strlen("\"listing_quotes_removed\": [");
+    while (s < end)
+    {
+        const char *e = s;
+        int32_t want;
+        while (e < end && *e != '\n')
+        {
+            e++;
+        }
+        /* the next listed line: the list is in increasing order */
+        for (;;)
+        {
+            const char *after;
+            while (*q == ' ' || *q == '\n' || *q == '\r' || *q == ',')
+            {
+                q++;
+            }
+            want = 0;
+            for (after = q; *after >= '0' && *after <= '9' && want < 10000000; after++)
+            {
+                want = want * 10 + (int32_t)(*after - '0');
+            }
+            if (after == q)
+            {
+                want = -1; /* the closing ] or a form this reader does not take */
+                break;
+            }
+            if (want >= line)
+            {
+                break;
+            }
+            q = after;
+        }
+        if (want == line && s < e && *s == '"')
+        {
+            while (s < e && *s == '"')
+            {
+                s++;
+            }
+            (*n_done)++;
+        }
+        bput(&out, s, (size_t)(e - s) + (e < end ? 1 : 0));
+        s = e + (e < end ? 1 : 0);
+        line++;
+    }
+    if (!out.p)
+    {
+        bput(&out, "", 0);
+    }
+    *out_len = out.n;
+    return out.p;
+}
+
+/* strip_listing_quotes on a small prelude: lines 2 and 4 listed, line 4 has two quotes, line 3 (not listed) keeps its
+ * quote, line 5 is listed but has no quote, and the next unit's list is not read for a unit with none */
+static void check_strip_listing_quotes(void)
+{
+    static const char pre[] = "{\"units\": {\n\"J01\": {\n\"lines\": [\n\"X\"\n],\n\"kinds\": {},\n"
+                              "\"listing_quotes_removed\": [\n2,\n4,\n5\n]\n},\n\"J02\": {\n\"lines\": [\n],\n"
+                              "\"kinds\": {}\n},\n\"J03\": {\n\"lines\": [\n],\n\"listing_quotes_removed\": [\n1\n]\n}\n}}";
+    static const char src[] = "A\n\" *X=*\n\"B\n\"\" *Y=1\nC";
+    static const char src2[] = "\"Q\n";
+    size_t n = 0;
+    int k = 0;
+    char *t = strip_listing_quotes(pre, "J01", src, sizeof src - 1, &n, &k);
+    if (!t || strcmp(t, "A\n *X=*\n\"B\n *Y=1\nC") || k != 2)
+    {
+        printf("FAIL: strip_listing_quotes J01 gave %s (%d lines)\n", t ? t : "(none)", k);
+        g_fail++;
+    }
+    free(t);
+    t = strip_listing_quotes(pre, "J02", src2, sizeof src2 - 1, &n, &k);
+    if (t)
+    {
+        printf("FAIL: strip_listing_quotes J02 read J03's list: %s\n", t);
+        g_fail++;
+    }
+    free(t);
+}
+
 /* ------------------------------------------------------------------ one unit */
 typedef struct
 {
@@ -623,6 +730,19 @@ static void one_unit(const char *dir, const char *unit, Count *tot)
             free(src);
             src = with;
             slen = nl;
+        }
+        {
+            /* the listing quotes of the J units, after the prelude's lines (the matcher made those lines from the
+             * text with the quotes already off) */
+            int nq = 0;
+            char *unq = strip_listing_quotes(g_prelude, unit, src, slen, &nl, &nq);
+            if (unq)
+            {
+                free(src);
+                src = unq;
+                slen = nl;
+                printf("%s: listing quotes taken off %d lines\n", unit, nq);
+            }
         }
     }
     if (npl_compile(src, slen, &a) < 0)
@@ -1135,6 +1255,7 @@ int main(void)
     Count tot = {0};
     int found = 0;
     FILE *probe;
+    check_strip_listing_quotes();
     if (env)
     {
         snprintf(base, sizeof base, "%s", env);

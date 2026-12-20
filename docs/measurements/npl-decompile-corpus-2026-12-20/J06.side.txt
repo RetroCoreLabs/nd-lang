@@ -35,16 +35,14 @@ address word    the real source (no comments, one blank)          | decompiled f
                SUBR TSTOWFL,TSTDERR,TSTEND                        | SUBR TSTOW,TSTDE,TSTEN
                                                                   | TSTOW:
 000036 146141  TSTOWFL: L=:D; CALL ERRFATAL                       | L=:D
-000037 135005                                                     | *JPL I L1
+000037 135005                                                     | CALL R215
                                                                   | TSTDE:
 000040 146141  TSTDERR: L=:D; CALL ERRFATAL                       | L=:D
-000041 135003                                                     | *JPL I L1
+000041 135003                                                     | CALL R215
                                                                   | TSTEN:
 000042 146141  TSTEND: L=:D; CALL ERRFATAL                        | L=:D
-000043 135001                                                     | *JPL I L1
-                                                                  | L1:
-000044 000215  RBUS                                               | *STZ *-163
-                                                                  | RBUS
+000043 135001                                                     | CALL R215
+000044 000215  RBUS                                               | RBUS
 === SETST  (source lines with no words: 1)
                SUBR SETSTACK                                      | SUBR SETST
                                                                   | INTEGER L1=?,L2=?,L3=?,L4=?,L5=?,L6=?,L7=?
@@ -61,7 +59,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000112 150401  SETSTACK: *IOF                                     | *IOF
 000113 030367  TAD=:TADREG; X=:XREG                               | *STF L1
 000114 014371                                                     | X=:L3
-000115 051045  T:=TSBANK; X:=TSTADD; *LDATX                       | *LDT I (1
+000115 051045  T:=TSBANK; X:=TSTADD; *LDATX                       | T:=G1
 000116 055045                                                     | *LDX I (0
 000117 143300                                                     | *LDATX
 000120 004366  A=:TSTMAX; X+1; *LDATX                             | A=:L4
@@ -79,7 +77,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000134 050352  IF A>TSTMAX GO STOWF                               | IF T:=L4>=A THEN
 000135 141056                                                     | 
 000136 124021                                                     | 
-000137 051023  T:=TSBANK; X:=TSTADD+1; NEWSTP; *STATX             | *LDT I (1
+000137 051023  T:=TSBANK; X:=TSTADD+1; NEWSTP; *STATX             | T:=G1
 000140 055023                                                     | *LDX I (0
 000141 173401                                                     | X+1
 000142 044347                                                     | A:=L7
@@ -97,8 +95,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000156 146542  EXITA                                              | EXITA
                                                                   | FI
 000157 045004  STOWF: TSTADD; P=:T; GO TSTOWFL                    | *LDA I (0
-000160 146126                                                     | P=:T
-000161 125003                                                     | *JMP I (R36
+000160 146126                                                     | P=:T; GO FAR R36
+000161 125003                                                     | 
 000162 000001  RBUS                                               | RBUS
 000163 000000                                                     | 
 000164 000036                                                     | 
@@ -129,23 +127,23 @@ address word    the real source (no comments, one blank)          | decompiled f
 000207 124002                                                     | ELSE
 000210 000355                                                     | 0=:L1
                                                                   | FI
-000211 051034  T:=TSBANK; X:=TSTADD+1; *LDATX                     | *LDT I (1
-000212 055034                                                     | *LDX I (0
-000213 173401                                                     | X+1
+000211 051034  T:=TSBANK; X:=TSTADD+1; *LDATX                     | T:=G1
+000212 055034                                                     | X:=G0+1
+000213 173401                                                     | 
 000214 143300                                                     | *LDATX
 000215 171001  IF A=1 GO SEMPT                                    | IF A><1 THEN
 000216 142065                                                     | 
 000217 124023                                                     | 
 000220 146057  X+A-2; T:=TSBANK; *LDATX                           | X+A-2
 000221 173776                                                     | 
-000222 051023                                                     | *LDT I (1
+000222 051023                                                     | T:=G1
 000223 143300                                                     | *LDATX
 000224 060341  A+RETFL=:L; X+1; *LDATX                            | A+L1=:L
 000225 146154                                                     | 
 000226 173401                                                     | X+1
 000227 143300                                                     | *LDATX
-000230 055016  X:=TSTADD+1; *STATX                                | *LDX I (0
-000231 173401                                                     | X+1
+000230 055016  X:=TSTADD+1; *STATX                                | X:=G0+1
+000231 173401                                                     | 
 000232 143304                                                     | *STATX
 000233 044336  A:=BREG=:B:=AREG; X:=XREG; T:=TREG; *ION           | A:=L5=:B:=L2
 000234 146153                                                     | 
@@ -155,9 +153,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000240 150402                                                     | *ION
 000241 146142  EXIT                                               | EXIT
                                                                   | FI
-000242 045004  SEMPT: TSTADD; P=:T; GO TSTEND                     | *LDA I (0
-000243 146126                                                     | P=:T
-000244 125003                                                     | *JMP I (R42
+000242 045004  SEMPT: TSTADD; P=:T; GO TSTEND                     | A:=G0
+000243 146126                                                     | P=:T; GO FAR R42
+000244 125003                                                     | 
 000245 000001  RBUS                                               | RBUS
 000246 000000                                                     | 
 000247 000042                                                     | 
@@ -185,23 +183,23 @@ address word    the real source (no comments, one blank)          | decompiled f
 000267 124002                                                     | ELSE
 000270 000360                                                     | 0=:L1
                                                                   | FI
-000271 051032  T:=TSBANK; X:=TSTADD+1; *LDATX                     | *LDT I (1
-000272 055032                                                     | *LDX I (0
-000273 173401                                                     | X+1
+000271 051032  T:=TSBANK; X:=TSTADD+1; *LDATX                     | T:=G1
+000272 055032                                                     | X:=G0+1
+000273 173401                                                     | 
 000274 143300                                                     | *LDATX
 000275 171001  IF A=1 GO SEMPT                                    | IF A><1 THEN
 000276 142065                                                     | 
 000277 124021                                                     | 
 000300 146057  X+A-2; T:=TSBANK; *LDATX                           | X+A-2
 000301 173776                                                     | 
-000302 051021                                                     | *LDT I (1
+000302 051021                                                     | T:=G1
 000303 143300                                                     | *LDATX
 000304 060344  A+RETFL=:L; X+1; *LDATX                            | A+L1=:L
 000305 146154                                                     | 
 000306 173401                                                     | X+1
 000307 143300                                                     | *LDATX
-000310 055014  X:=TSTADD+1; *STATX                                | *LDX I (0
-000311 173401                                                     | X+1
+000310 055014  X:=TSTADD+1; *STATX                                | X:=G0+1
+000311 173401                                                     | 
 000312 143304                                                     | *STATX
 000313 044336  AREG; X:=XREG; T:=TREG; *ION                       | A:=L2
 000314 054336                                                     | X:=L3
@@ -209,9 +207,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000316 150402                                                     | *ION
 000317 146142  EXIT                                               | EXIT
                                                                   | FI
-000320 045004  SEMPT: TSTADD; P=:T; GO TSTEND                     | *LDA I (0
-000321 146126                                                     | P=:T
-000322 125003                                                     | *JMP I (R42
+000320 045004  SEMPT: TSTADD; P=:T; GO TSTEND                     | A:=G0
+000321 146126                                                     | P=:T; GO FAR R42
+000322 125003                                                     | 
 000323 000001  RBUS                                               | RBUS
 000324 000000                                                     | 
 000325 000042                                                     | 
@@ -233,8 +231,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | REDOM:
 000720 150410  REDOM: *PON                                        | *PON
 000721 135012  CALL BRSTACK                                       | CALL R55
-000722 046001  IF X.RTRES-RTREF=0 THEN CALL WDATA FI              | A:=X.D1
-000723 065011                                                     | *SUB I (2
+000722 046001  IF X.RTRES-RTREF=0 THEN CALL WDATA FI              | A:=X.D1-G2
+000723 065011                                                     | 
 000724 131402                                                     | IF A=0 THEN
 000725 135010                                                     | CALL R3527
                                                                   | FI
@@ -1095,8 +1093,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                SUBR PISIZ                                         | SUBR PISIZ
                                                                   | PISIZ:
 002310 150405  PISIZ: *PIOF                                       | *POF 1
-002311 144073  B:=:X; GO OISIZ                                    | B:=:X
-002312 125001                                                     | *JMP I (R2072
+002311 144073  B:=:X; GO OISIZ                                    | B:=:X; GO FAR R2072
+002312 125001                                                     | 
 002313 002072  RBUS                                               | RBUS
 === BOSIZ  (source lines with no words: 2)
                SUBR BOSIZ                                         | SUBR BOSIZ

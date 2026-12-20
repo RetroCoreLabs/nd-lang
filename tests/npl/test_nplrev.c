@@ -547,6 +547,10 @@ static void test_words(void)
         {"\n              EN=*\nBSET ONE 20\nBSET ZRO 20\nBSKP ONE 20\nJMP ,0001\nSAA 1\n              ,0001=*\nEXIT\n"
          ")FILL\n%\n)LINE\n%\n\f",
          0, "K:=1\nK:=0\nIF K THEN\nA:=1\nFI\n"},
+        /* round 19: JMP I (NAME to an outside name that is not an entry: GO FAR NAME (our npl: JMP I (NAME, stmt.inc
+         * 1670-1675; the name also goes into a )KILL line, which makes no word; J06 SETST "GO TSTOWFL", the made name
+         * R36) */
+        {"\nXY=123\n              EN=*\nSAA 1\nJMP I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "A:=1; GO FAR XY\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

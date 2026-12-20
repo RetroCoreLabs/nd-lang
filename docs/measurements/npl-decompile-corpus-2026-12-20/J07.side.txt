@@ -44,23 +44,20 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 12; INTEGER D12; PSID
                                                                   | GTRT:
 000105 135004  GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | CALL R374
-000106 045004                                                     | *LDA I (1
-000107 004412                                                     | A=:D12
+000106 045004                                                     | A:=G1=:D12
+000107 004412                                                     | 
 000110 125003                                                     | *JMP I (10341
 000111 000374  RBUS                                               | RBUS
 000112 000001                                                     | 
 000113 010341                                                     | 
 === RTON  (source lines with no words: 3)
                SUBR RTON,RTOFF                                    | SUBR RTON,RTOFF
-                                                                  | DISP 17; INTEGER D17; PSID
                                                                   | RTON:
 000114 135000  RTON: CALL GET1; CALL RTCHECK; X.ACTPRI BZERO 5RTO | *JPL I RTON
-                                                                  | L1:
-000115 135000                                                     | *JPL I L1
-000116 046017                                                     | A:=X.D17 BZERO 11
-000117 174115                                                     | 
-                                                                  | L2:
-000120 124000                                                     | GO L2
+000115 135000                                                     | *135000
+000116 046017                                                     | *46017
+000117 174115                                                     | *174115
+000120 124000                                                     | *124000
                                                                   | RTOFF:
 000121 134000  RTOFF: CALL GET1; CALL RTCHECK; X.ACTPRI BONE 5RTO | *JPL RTOFF
                RTO: A=:X.ACTPRI; GO RET                           | RBUS

@@ -1,2 +1,143 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-
+=== NACCO  (source lines with no words: 4)
+               SUBR NACCOUNT                                      | SUBR NACCO
+                                                                  | DISP 31; INTEGER D31; PSID
+                                                                  | DISP 0; INTEGER D0; PSID
+                                                                  | DISP 2; INTEGER D2; PSID
+                                                                  | NACCO:
+000035 045044  NACCOUNT: IF A:=CURPROG>"RTBES" GO NN2             | A:=G0
+000036 050044                                                     | *LDT (1
+000037 141056                                                     | IF T>=A THEN
+000040 124020                                                     | 
+000041 050042  IF A="RWRT1" THEN A:="DF1".SSREF;GO NN1;FI         | *LDT (2
+000042 140065                                                     | IF A=T THEN
+000043 124004                                                     | 
+000044 054040                                                     | *LDX *+40
+000045 046031                                                     | A:=X.D31
+000046 124006                                                     | ELSE
+000047 050036  IF A="RWRT2" THEN A:="DF2".SSREF;FI                | *LDT *+36
+000050 140065                                                     | IF A=T THEN
+000051 124003                                                     | 
+000052 054034                                                     | *LDX *+34
+000053 046031                                                     | A:=X.D31
+                                                                  | FI
+                                                                  | FI
+000054 050026  NN1: IF A<"RTBES" THEN EXIT;FI                     | *LDT (1
+000055 143065                                                     | IF A<T THEN
+000056 124002                                                     | 
+000057 146142                                                     | EXIT
+                                                                  | FI
+                                                                  | FI
+000060 064022  NN2: A-"RTBES"=:D:=0;T:=5RTSIZE;*RDIV ST           | *SUB (1
+000061 146151                                                     | A=:D:=0
+000062 146105                                                     | 
+000063 171026                                                     | T:=26
+000064 141660                                                     | *RDIV 60
+000065 146151  A=:D SHZ 1 +D+ "ACTAB"=:X                          | A=:D SHZ 1+D
+000066 156401                                                     | 
+000067 146015                                                     | 
+000070 060017                                                     | *ADD *+17
+000071 146157                                                     | A=:X:=X.D0
+000072 046000  IF X.S0 >< 0 THEN                                  | 
+000073 131005                                                     | IF A=0 GO L4
+000074 042002  MIN X.S2;GO SUITE;MIN X.S1;0/\0                    | MIN X.D2; GO L4
+000075 124003                                                     | 
+000076 042001                                                     | *42001
+000077 144400                                                     | *144400
+               FI                                                 | L4:
+000100 146142  SUITE: EXIT                                        | EXIT
+000101 000000  *)FILL                                             | RBUS
+000102 000001                                                     | 
+000103 000002                                                     | 
+               *"-8ACC                                            | 
+               RBUS                                               | 
+=== MRSEG  (source lines with no words: 5)
+               SUBR MRSEGM                                        | SUBR MRSEG
+               INTEGER ARRAY SCCOM(5)                             | INTEGER L4=?,L6=?,L7=?,L10=?,L11=?,L13=?,L14=?,L15=?,L16=?
+               DISP 0; REAL FS0=S0; DOUBLE DIS3=S3; PSID          | INTEGER L17=?
+                                                                  | INTEGER POINTER L5=?,L12=?,L20=?,L21=?,L22=?
+                                                                  | DISP 21; INTEGER D21; PSID
+                                                                  | DISP 20; INTEGER D20; PSID
+                                                                  | DISP 22; INTEGER D22; PSID
+                                                                  | DISP 7; INTEGER D7; PSID
+                                                                  | DISP 12; INTEGER D12; PSID
+                                                                  | MRSEG:
+000115 050072  MRSEGM: T:="P1"; CALL GET1; T=:D1                  | T:=L4
+000116 135072                                                     | CALL L5
+000117 010421                                                     | T=:D21
+000120 044420  IF D0<0 OR A>SGMAX GO ILLPA                        | A:=D20
+000121 130720                                                     | *JAN *-60
+000122 051067                                                     | *LDT I L6
+000123 141056                                                     | IF T>=A THEN
+000124 124057                                                     | 
+000125 120065  A*5SEGSIZE+SEGSTART=:D2                            | A*L7
+000126 061065                                                     | *ADD I L10
+000127 004422                                                     | A=:D22
+000130 045064  RTREF=:D; D1; T:=5; CALL CHLIM; GO ILLAD           | *LDA I L11
+000131 146151                                                     | A=:D:=D21
+000132 044421                                                     | 
+000133 171005                                                     | T:=5
+000134 135061                                                     | CALL L12; GO L3
+000135 124050                                                     | 
+000136 045060  IF DEMAND><0 THEN MLEV; *MST PIE                   | *LDA I L13
+000137 131315                                                     | *JAZ *-63
+000140 170404                                                     | A:=4
+000141 150307                                                     | *MST PIE
+               FI                                                 | 
+000142 044420  IF D0=0 THEN                                       | A:=D20
+000143 131715                                                     | *JAF *-63
+000144 170500  100-CCFPAGE SH 10+CCFPAGE=:SCCOM(2)                | A:=100-L14 SH 10+L14
+000145 064052                                                     | 
+000146 154410                                                     | 
+000147 060050                                                     | 
+000150 171402                                                     | X:=2
+000151 007047                                                     | *STA I 47,X
+000152 045047  CCSTART=:SCCOM(3)                                  | *LDA I L16
+000153 171403                                                     | X:=3
+000154 007044                                                     | *STA I 44,X
+000155 044045  161000=:SCCOM(4); "SCCOM"=:D2                      | A:=L17
+000156 171404                                                     | X:=4
+000157 007041                                                     | *STA I 41,X
+000160 044040                                                     | A:=L15=:D22
+000161 004422                                                     | 
+               FI                                                 | 
+000162 054422  D2.FS0; X:=D1; CALL ALTON; TAD=:X.FS0; CALL ALTOF  | X:=D22
+000163 036000                                                     | *LDF ,X
+000164 054421                                                     | X:=D21
+000165 135036                                                     | CALL L20
+000166 032000                                                     | *STF ,X
+000167 135035                                                     | CALL L21
+000170 054422  D2.DIS3; X:=D1; CALL ALTON; AD=:X.DIS3; CALL ALTOF | X:=D22
+000171 026003                                                     | *LDD 3,X
+000172 054421                                                     | X:=D21
+000173 135030                                                     | CALL L20
+000174 022003                                                     | *STD 3,X
+000175 135027                                                     | CALL L21
+000176 040407  MIN ZPREG; 0/\0; A:=0                              | MIN D7
+000177 144400                                                     | 0/\0
+000200 146105                                                     | A:=0
+                                                                  | L1:
+000201 004412  OUT: A=:ZAREG; GO RET                              | A=:D12; GO L22
+000202 125023                                                     | 
+                                                                  | FI
+000203 170574  ILLPA: 174; GO OUT                                 | A:=174; GO L1
+000204 124375                                                     | 
+                                                                  | L3:
+000205 170553  ILLAD: 153; GO OUT                                 | A:=153; GO L1
+000206 124373                                                     | 
+000207 000001  RBUS                                               | INTEGER L4:=1
+000210 000372                                                     | INTEGER POINTER L5:=372
+000211 000003                                                     | INTEGER L6:=3
+000212 000010                                                     | INTEGER L7:=10
+000213 000004                                                     | INTEGER L10:=4
+000214 000005                                                     | INTEGER L11:=5
+000215 011544                                                     | INTEGER POINTER L12:=11544
+000216 000006                                                     | INTEGER L13:=6
+000217 004047                                                     | INTEGER L14:=4047
+000220 000110                                                     | INTEGER L15:=110
+000221 161000                                                     | INTEGER L16:=-17000
+000222 004076                                                     | INTEGER L17:=4076
+000224 004116                                                     | INTEGER POINTER L21:=4116
+000225 010341                                                     | INTEGER POINTER L22:=10341
+                                                                  | INTEGER POINTER L20:=1746
+                                                                  | RBUS

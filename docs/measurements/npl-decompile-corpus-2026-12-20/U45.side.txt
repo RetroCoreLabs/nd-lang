@@ -18,8 +18,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000014 010370                                                     | 
 000015 146106                                                     | 
                                                                   | L4:
-000016 010364  MOICO: T=:KKFLIP:=5MBBANK; A=:D; A:=0; *AAX FUNCV; | T=:L1
-000017 051040                                                     | *LDT I (0
+000016 010364  MOICO: T=:KKFLIP:=5MBBANK; A=:D; A:=0; *AAX FUNCV; | T=:L1:=G0
+000017 051040                                                     | 
 000020 146151                                                     | A=:D:=0
 000021 146105                                                     | 
 000022 173413                                                     | X+13
@@ -119,7 +119,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000137 146145  A:=L=:"LREG"; X=:XREG                              | A:=L=:"L2"
 000140 004374                                                     | 
 000141 014372                                                     | X=:L1
-000142 051035  T:=5MBBANK; X:="N500DF".X500DF; *AAX X5MXF; LDATX  | *LDT I (0
+000142 051035  T:=5MBBANK; X:="N500DF".X500DF; *AAX X5MXF; LDATX  | T:=G0
 000143 054035                                                     | *LDX (1
 000144 056345                                                     | X:=X.DM33+5
 000145 173405                                                     | 
@@ -143,9 +143,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000165 146117  X:=D+L; T:=A+C; XREG=:D; A:=5MBBANK                | X:=D+L
 000166 146047                                                     | 
 000167 147156                                                     | *COPY ADC SA DT
-000170 044343                                                     | A:=L1=:D
+000170 044343                                                     | A:=L1=:D:=G0
 000171 146151                                                     | 
-000172 045005                                                     | *LDA I (0
+000172 045005                                                     | 
                                                                   | L5:
 000173 000000  *CNVWADR                                           | *STZ L5
 000174 143306  *STDTX                                             | *STDTX

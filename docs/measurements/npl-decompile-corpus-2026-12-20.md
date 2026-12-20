@@ -570,6 +570,64 @@ No routine fails its proof. The last row's J loss is J17 HDLC alone, moved from 
 | `*JPL I *+n`, `*JMP I *+n` | 45, 23 | a call or jump through a literal outside the routine's words; our npl keeps a routine's literals in its own words |
 | `*BORA n Dr` | 52 | our npl's code generator never writes BORA |
 
+## Round 19: the J listing quotes, made data names, GO FAR, the literal after a call (same split, words only)
+
+Every rule has a check that was seen failing first: `tests/npl/test_nplrev_units.c` check_strip_listing_quotes,
+`tests/npl/test_nplrev.c` words case 47, `tools/npl/test_decompile_corpus.py` "made data names" (five checks),
+`tools/npl/test_disk_reverse.py` "the caller's data word after a call is the pool". Our npl and mac were not changed.
+
+**Step 0: the J units compiled without the listing quotes.** `test_nplrev_units.c` now takes the leading quotes off
+the unit lines that `prelude-L07.json` lists as `listing_quotes_removed`, after the prelude's lines, as the kernel
+matcher does (`kernel-match.py` strip_listing_quotes). All 20 J units with a list are changed, with the same line
+counts as the prelude (J07 32, J13 41, J25 37 ...). The U units have no list and do not change.
+
+The J numbers fall. Measured with our npl on J17 alone (prelude, then one quote line at a time and all but one): with
+the quote off line 406 (after `*"8DLP1+8DLP2+8DVE1+8DVE2`) or line 961 (`" @LIB OLDPIOC`), the compile ends in END OF
+FILE inside a false `@LIB` (J17 407 `@LIB CXCPU-,` ...); the quote had made those lines text inside an NPL string. J17
+keeps 6 of its 16 routines, J25 4 of 20. The cause is the `@` lines the J listings do not print (the @MAC / @LIB block
+ends), which the kernel matcher is being fixed for; the decompiler takes the prelude as it is.
+
+**Tried and withdrawn:** our mac's `-L` listing shows no word for a `)FILL` literal whose name is not defined at the
+`)FILL` (mac_cmd.c cmd_fill writes it without emit(); U42 BDPUT 004220, the literal of BOSTAD). Filling those cells
+from the image looked like a gain (J 464 -> 555 statements), but the image holds 0 there for a name the unit never
+defines: the words were made up. They stay holes (`literal_holes`, as in round 18).
+
+**Step 1, three rules:**
+- **Made data names** (`made_data_names`): a variable read or written through a literal (an MRI with I, not JPL/JMP)
+  whose value has not exactly one name in the version's symbol lists gets the outside variable `G<octal value>`; our
+  npl writes a global scalar as `<mn> I (<name>` (OPND_FORM, npl.c:4078), and the proof takes the made name's one
+  value as it takes a symbol-list name's. J06 MLVULOC `*LDA I (6` (MLVSAV, at the unit's address 6) is now `A:=G6`.
+  Not for a value a call, a jump or a direct read also uses, nor past five characters. Switch: `DC_MADE_DATA=0`.
+- **GO FAR** (nplrev.c, words only): `JMP I (NAME` to a name that is not an entry of the SUBR is `GO FAR NAME`
+  (stmt.inc 1670-1675). Its `)KILL` line makes no word. J06 SETST `GO TSTOWFL` is now `GO FAR R36`.
+- **The literal after a call that does not return** (`words_to_mac` reach_only_code): `code_kinds` already calls it
+  data (round 18), but `words_to_mac` ran its own flow and fell through the JPL into it. It now takes the caller's
+  kinds. J06 TSTOW: `*JPL I L1` three times and `*STZ *-163` -> `CALL R215` three times. Switch: `DC_REACH_CODE=0`.
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 18 code, today's prelude (HEAD) | 638 / 3196 (20.0 %) | 39.5 % | 999 / 4976 (20.1 %) | 80 / 83 | 604 / 3149 (19.2 %) | 36.2 % | 996 / 4651 (21.4 %) | 75 / 99 |
+| step 0: listing quotes off | 638 (20.0 %) | 39.5 % | 999 / 4976 (20.1 %) | 80 | 464 / 3167 (14.7 %) | 30.9 % | 935 / 4319 (21.6 %) | 60 / 86 |
+| + made data names | 638 (20.0 %) | 39.6 % | 907 / 4921 (18.4 %) | 80 | 464 (14.7 %) | 31.3 % | 917 / 4313 (21.3 %) | 60 |
+| + GO FAR, the literal after a call | 638 / 3196 (20.0 %) | 39.6 % | 871 / 4921 (17.7 %) | 80 / 83 | 464 / 3167 (14.7 %) | 31.4 % | 911 / 4302 (21.2 %) | 60 / 86 |
+
+No routine fails its proof. Statements equal do not move: the made names (`G6`, `R215`) are not the source's names.
+The side files and `result.json` hold the last row.
+
+**`*` kinds left** (last row, all held-out units), with the reason:
+
+| shape | lines | reason |
+|---|---|---|
+| `*<number>` | 186 | words no flow reaches; step 2, not done this round |
+| `*2BANK` | 115 | a SYMBOL-1 name the sources write as a MAC line (round 12); 126 with the J quotes off, 27 before: new J17/J22/J23 text, not read further |
+| `*IRW`, `*IOF`, `*ION`, `*LDATX`, `*STATX`, `*MST`, `*PON` ... | 79, 52, 49, 49, 35, 38, 30 | our npl's code generator never writes these words |
+| `*JPL I L<n>` | 39 | most in routines the grammar path refuses as "not one run" (table path, J20); not read further |
+| `*JPL I *+n` | 48 | a call through a literal hole: the name has no single value, so the word is not in the corpus at all; no NPL can be proved for a word that is not there |
+| `*BORA n Dr` | 52 | our npl never writes BORA |
+| `*LDA I (n`, `*LDX I (n` left | 53, 28 (all LDA/LDX `*` lines) | among them `(0` reads in J06 that made_data_names did not take; not looked into |
+
+Not done this round: step 2 (`*<number>` as declarations) and step 3 (layout).
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
@@ -833,7 +891,9 @@ All written with out_line from col 0 unless said.
 - A `NAME/` line with a prelude stand-in moves the location counter back and later code overwrites earlier words
   (round 18); the fix is in the prelude.
 - Holes whose name is not in the symbol lists (537 reads in round 18).
-- `*JMP I (R<n>`; the local words of the last table that are still `*`.
+- The local words of the last table that are still `*`.
+- `*<number>` words no flow reaches as NPL declarations, and the layout toward the real sources (round 19 steps 2, 3).
+- The J units lose routines with the listing quotes off until the @MAC / @LIB block ends are in the prelude (round 19).
 
 Files: `npl-decompile-corpus-2026-12-20/result.json` (per-unit numbers, the 300 most used table keys with their forms,
 the leftover `*` kinds), `not-compiled.txt`, and the `.side.txt` files.

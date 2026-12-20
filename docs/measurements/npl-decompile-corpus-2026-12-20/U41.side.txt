@@ -334,12 +334,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 000522 156413  A SHZ 13; D SHZ 7\/A                               | A SHZ 13
 000523 156207                                                     | D SHZ 7\/A
 000524 145451                                                     | 
-000525 046017  X.OLDPAG=:X.ZDREG/\NACLEAR\/D=:X.OLDPAG            | A:=X.D17=:X.D13/\177\/D=:X.D17
+000525 046017  X.OLDPAG=:X.ZDREG/\NACLEAR\/D=:X.OLDPAG            | A:=X.D17=:X.D13/\177\/D=:X.D17; GO FAR XXHOM
 000526 006013                                                     | 
 000527 070030                                                     | 
 000530 145415                                                     | 
 000531 006017                                                     | 
-000532 125026  GO MCALL                                           | *JMP I (XXHOM
+000532 125026  GO MCALL                                           | 
                                                                   | FI
 000533 070026  PMEXIT: A/\77600=:D                                | A/\77600=:D/\74000
 000534 146151                                                     | 
@@ -352,16 +352,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000543 142005                                                     | *SKP DA UEQ
                                                                   | FI
 000544 124006                                                     | GO L4
-000545 046017  X.OLDPAG/\NACLEAR\/D=:X.OLDPAG                     | A:=X.D17/\177\/D=:X.D17
+000545 046017  X.OLDPAG/\NACLEAR\/D=:X.OLDPAG                     | A:=X.D17/\177\/D=:X.D17; GO FAR R104
 000546 070011                                                     | 
 000547 145415                                                     | 
 000550 006017                                                     | 
-000551 125013  GO MEXIT                                           | *JMP I (R104
+000551 125013  GO MEXIT                                           | 
                                                                   | L4:
 000552 146165  ILLPIT: A:=T; CALL 9ERRA(#94)                      | A:=T
 000553 135012                                                     | CALL 9ERRA
 000554 034464                                                     | *LDF 64,B
-000555 125011  GO RETXIT                                          | *JMP I (RETXI
+000555 125011  GO RETXIT                                          | GO FAR RETXI
 000556 000017  RBUS                                               | RBUS
 000557 000177                                                     | 
 000560 000051                                                     | 
@@ -672,11 +672,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 001063 146142                                                     | EXIT
                                                                   | FI
 001064 014366  X=:XREG                                            | X=:L1
-001065 146165  A:=T*5SEGSIZE+SEGSTART=:X; T:=SEGTBANK; *LOGAD@3 L | A:=T*10
+001065 146165  A:=T*5SEGSIZE+SEGSTART=:X; T:=SEGTBANK; *LOGAD@3 L | A:=T*10+G2
 001066 120026                                                     | 
-001067 061026                                                     | *ADD I (2
+001067 061026                                                     | 
 001070 146157                                                     | X:=A
-001071 051025                                                     | *LDT I (3
+001071 051025                                                     | T:=G3
 001072 143322                                                     | *LDDTX 20
 001073 020360  AD=:CSTLA                                          | *STD L2
 001074 054356  X:=XREG; *LOGAD@3 LDDTX                            | X:=L1
@@ -696,7 +696,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | L10:
 001111 135006  45ERR: CALL 9ERRA(#45); GO RETXIT                  | CALL 9ERRA
 001112 032065                                                     | *STF 65,X
-001113 125005                                                     | *JMP I (RETXI
+001113 125005                                                     | GO FAR RETXI
 001114 000010  RBUS                                               | RBUS
 001115 000002                                                     | 
 001116 000003                                                     | 
@@ -712,7 +712,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001125 170404  MLEV; *MST PID; ION                                | A:=4
 001126 150306                                                     | *MST PID
 001127 150402                                                     | *ION
-001130 125002  GO SSSWP                                           | *JMP I (SSSWP
+001130 125002  GO SSSWP                                           | GO FAR SSSWP
 001131 034401  RBUS                                               | RBUS
 001132 001122                                                     | 
 === SPLRE  (source lines with no words: 21)
@@ -1121,9 +1121,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                FI                                                 | FI
                ENDIF:                                             | 
 001670 044420  D0=:RTREF.RSEGM                                    | A:=D20
-001671 055006                                                     | *LDX I (0
-001672 006021                                                     | A=:X.D21
-001673 125005  GO FAR ESPLRE                                      | *JMP I (R1311
+001671 055006                                                     | X:=G0
+001672 006021                                                     | A=:X.D21; GO FAR R1311
+001673 125005  GO FAR ESPLRE                                      | 
 001674 000013  RBUS                                               | RBUS
 001675 000025                                                     | 
 001676 000003                                                     | 
@@ -1268,12 +1268,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 002056 125332                                                     | 
                                                                   | FI
                                                                   | L11:
-002057 044326  VENT: BRG=:B; ZPREG-1=:ZPREG; GO M61RET            | A:=L1=:B:=D7-1=:D7
+002057 044326  VENT: BRG=:B; ZPREG-1=:ZPREG; GO M61RET            | A:=L1=:B:=D7-1=:D7; GO FAR M61RE
 002060 146153                                                     | 
 002061 044407                                                     | 
 002062 172777                                                     | 
 002063 004407                                                     | 
-002064 125065                                                     | *JMP I (M61RE
+002064 125065                                                     | 
 002065 000000  INTEGER CPROG,XINDX,BBRG,XXRG                      | INTEGER L12:=0
 002066 000000                                                     | INTEGER L13:=0
 002067 000000                                                     | INTEGER L14:=0

@@ -1190,6 +1190,14 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
+        /* round 19, words only: JMP I (NAME to any other name is GO FAR NAME (stmt.inc 1670-1675). Its )KILL line
+         * makes no word, and the words are what the caller proves (J06 SETST "GO TSTOWFL" through the made name R36) */
+        if (r->ctx.words && !strcmp(l->tok[0], "JMP") && !w)
+        {
+            snprintf(s, sizeof s, "GO FAR %s", opn);
+            stmt(r, s);
+            return 1;
+        }
         if (w && is_global(r, opn))
         {
             for (size_t k = 0; k < npl_mem_form_count(); k++)

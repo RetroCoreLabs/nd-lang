@@ -1,2 +1,107 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-
+=== SEGAD  (source lines with no words: 5)
+               SUBR SEGADM                                        | SUBR SEGAD
+                                                                  | INTEGER L2=?,L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
+                                                                  | INTEGER L30=?
+                                                                  | INTEGER POINTER L1=?,L25=?,L26=?,L27=?,L31=?
+                                                                  | DISP 21; INTEGER D21; PSID
+                                                                  | DISP 5; INTEGER D5; PSID
+000103 000000  INTEGER POINTER LREG; INTEGER BREG                 | INTEGER POINTER L1:=0
+000104 000000                                                     | INTEGER L2:=0
+               INTEGER XREG=?                                     | SEGAD:
+000105 051110  SEGADM: IF X=FIXCRT GO XCSEGS                      | *LDT I L16
+000106 142067                                                     | *SKP ST DX UEQ
+                                                                  | L3:
+000107 124000                                                     | GO L3
+000110 146146  T:=L=:"LREG":=B=:BREG; X=:XREG                     | T:=L=:"L1":=B=:L2
+000111 010372                                                     | 
+000112 146136                                                     | 
+000113 010371                                                     | 
+000114 014100                                                     | X=:L15
+000115 146151  A=:D SHZ -10; IF ><0 THEN A*5SEGSIZE+SEGSTART FI;  | A=:D SHZ -10
+000116 156570                                                     | 
+000117 131003                                                     | IF A><0 THEN
+000120 120076                                                     | A*L17
+000121 061076                                                     | *ADD I L20
+                                                                  | FI
+000122 005076                                                     | *STA I L21
+000123 044076  377/\D; IF ><0 THEN A*5SEGSIZE+SEGSTART FI; A=:NSE | A:=L22/\D
+000124 144415                                                     | 
+000125 131003                                                     | IF A><0 THEN
+000126 120070                                                     | A*L17
+000127 061070                                                     | *ADD I L20
+                                                                  | FI
+000130 005072                                                     | *STA I L23
+000131 046021  X.RSEGM/\377; IF ><0 THEN A*5SEGSIZE+SEGSTART FI;  | A:=X.D21/\L22
+000132 070067                                                     | 
+000133 131003                                                     | IF A><0 THEN
+000134 120062                                                     | A*L17
+000135 061062                                                     | *ADD I L20
+                                                                  | FI
+000136 005065                                                     | *STA I L24
+000137 045061  SLOWS: NSEGA=:B; CALL SEGCHECK; IF A<0 THEN CALL S | *LDA I L21
+000140 146153                                                     | A=:B
+000141 135063                                                     | CALL L25
+000142 130002                                                     | IF A<0 THEN
+000143 135062                                                     | CALL L26
+                                                                  | FI
+000144 045056  NSEGB=:B; CALL SEGCHECK; IF A<0 THEN CALL SEGIN FI | *LDA I L23
+000145 146153                                                     | A=:B
+000146 135056                                                     | CALL L25
+000147 130002                                                     | IF A<0 THEN
+000150 135055                                                     | CALL L26
+                                                                  | FI
+000151 045052  NSEGC=:B; CALL SEGCHECK; IF A<0 THEN CALL SEGIN FI | *LDA I L24
+000152 146153                                                     | A=:B
+000153 135051                                                     | CALL L25
+000154 130002                                                     | IF A<0 THEN
+000155 135050                                                     | CALL L26
+                                                                  | FI
+000156 135050  CALL XCSEGS                                        | CALL L27
+000157 045044  NSEGC=:SEGMC; CALL STSEG; NSEGC; X:=RTREF; CALL CL | *LDA I L24
+000160 005047                                                     | *STA I L30
+000161 135047                                                     | CALL L31
+000162 045041                                                     | *LDA I L24
+000163 055046                                                     | *LDX I *+46
+000164 135046                                                     | *JPL I *+46
+000165 045033  NSEGA=:SEGMA; CALL STSEG; NSEGB=:SEGMB; CALL STSEG | *LDA I L21
+000166 005045                                                     | *STA I *+45
+000167 135041                                                     | CALL L31
+000170 045032                                                     | *LDA I L23
+000171 005043                                                     | *STA I *+43
+000172 135036                                                     | CALL L31
+000173 044021  FELLS: XREG=:SEGPROG                               | A:=L15
+000174 005041                                                     | *STA I *+41
+000175 146105  A:=0; IF X:=SEGMA><0 THEN X.FLAG FI                | A:=0
+000176 055035                                                     | *LDX I *+35
+000177 133002                                                     | IF X><0 THEN
+000200 046005                                                     | A:=X.D5
+                                                                  | FI
+000201 055033  IF X:=SEGMB><0 THEN A\/X.FLAG FI                   | *LDX I *+33
+000202 133002                                                     | IF X><0 THEN
+000203 076005                                                     | A\/X.D5
+                                                                  | FI
+000204 175025  IF A NBIT 5SYSEGM THEN CALL SETRT FI               | IF A NBIT 2 THEN
+000205 124002                                                     | 
+000206 135030                                                     | *JPL I *+30
+               *"8LAMU                                            | FI
+000207 135030  CALL SLAMU                                         | *JPL I *+30
+               *"                                                 | 
+000210 044274  OUT: BREG=:B; X:=XREG; GO LREG                     | A:=L2=:B
+000211 146153                                                     | 
+000212 054002                                                     | X:=L15; GO L1
+000213 125270                                                     | 
+000214 000000  INTEGER XREG                                       | INTEGER L15:=0
+000215 000102  *)FILL                                             | INTEGER L16:=102
+000216 000010                                                     | INTEGER L17:=10
+000217 000000                                                     | INTEGER L20:=0
+000220 000001                                                     | INTEGER L21:=1
+000221 000377                                                     | INTEGER L22:=377
+000222 000002                                                     | INTEGER L23:=2
+000223 000003                                                     | INTEGER L24:=3
+000224 000004                                                     | INTEGER POINTER L25:=4
+000225 000005                                                     | INTEGER POINTER L26:=5
+000226 000006                                                     | INTEGER POINTER L27:=6
+000227 000007                                                     | INTEGER L30:=7
+000230 000010                                                     | INTEGER POINTER L31:=10
+               RBUS                                               | RBUS

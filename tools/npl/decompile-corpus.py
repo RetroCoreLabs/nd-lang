@@ -839,6 +839,29 @@ def made_call_names(perm, wmap, pool, vnames, called=frozenset()):
     return out
 
 
+def made_data_names(perm, wmap, pool, vnames):
+    """{value: {made name}} for the variables read or written through a pool word (an MRI with I, not JPL/JMP) whose
+    value has not exactly one name in the symbol lists. Our npl writes a global scalar, declared outside the SUBR, as
+    "<mn> I (<name>" (OPND_FORM, npl.c:4078), so the value gets G<octal value>: an outside variable whose made name has
+    that one value (rev_routine adds it to the names the proof checks). J06 MLVULOC: LDA I (6 is MLVSAV, a variable at
+    the unit's own address 6. Only a value no call, jump or direct read uses, and at most five characters (a MAC
+    name)."""
+    calls, data = set(), set()
+    for a, w in wmap.items():
+        if a in pool:
+            continue
+        _t, info = DR.decode(perm, w)
+        if not info:
+            continue
+        _k, d, ind, mn = info
+        t = (a + d) & 0xFFFF
+        if t in pool:
+            (data if ind and mn not in ("JPL", "JMP") else calls).add(pool[t])
+    return {v: {"G%o" % v} for v in data - calls if len(vnames.get(v, ())) != 1 and len("G%o" % v) <= 5}
+
+
+REACH_CODE = os.environ.get("DC_REACH_CODE", "1") == "1"  # round 19: words_to_mac takes code_kinds' code
+MADE_DATA = os.environ.get("DC_MADE_DATA", "1") == "1"  # round 19: made_data_names on (measured on the page)
 DISP_STATS = collections.Counter()  # made DISP names replaced by mined ones: "named" (lines), "proved", "fell back"
 BKEY_STATS = collections.Counter()  # round 18: size of BKEY_TABLE
 BKEY_TABLE = {}  # round 18: {(key, offset): Counter(name)} from the training routines (b_uses, bkey_fields)
@@ -1046,10 +1069,20 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     if made:
         vnames = dict(vnames)
         vnames.update(made)
+    # round 19: a variable read through a literal with no single name gets G<value> (made_data_names); the proof takes
+    # the made name's one value as it takes a symbol-list name's
+    made_d = made_data_names(perm, {a: w for a, w in wmap.items() if kinds.get(a) == "code"},
+                             literal_pool(perm, wmap, [ad for ad, _n in entries]), vnames) if MADE_DATA else {}
+    if made_d:
+        vnames = dict(vnames)
+        vnames.update(made_d)
+        syms = dict(syms)
+        syms.update({next(iter(ns)): {v} for v, ns in made_d.items()})
     os.makedirs(work, exist_ok=True)
     why = "words to MAC"
     for use_pool in (True, False):
-        text, nout, info = DR.words_to_mac(perm, words, lo, hi, start, kinds, labels, vnames, [entry], use_pool)
+        text, nout, info = DR.words_to_mac(perm, words, lo, hi, start, kinds, labels, vnames, [entry], use_pool,
+                                           reach_only_code=REACH_CODE)
         if text is None:
             why = "words to MAC: " + info
             continue

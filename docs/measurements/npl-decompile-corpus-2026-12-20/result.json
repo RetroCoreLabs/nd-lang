@@ -43,9 +43,9 @@
  ],
  "disp_names_mined": 83,
  "disp_names_used": {
-  "named": 172,
-  "proved": 38,
-  "family routines": 27
+  "named": 144,
+  "proved": 33,
+  "family routines": 23
  },
  "disp_mode": "fam",
  "b_load_keys": {
@@ -53,23 +53,23 @@
   "keys with one name": 249
  },
  "literal_holes": {
-  "filled": 626,
-  "left": 394
+  "filled": 624,
+  "left": 474
  },
  "literal_hole_reads": {
-  "one value": 1710,
-  "read direct, no literal of one value": 394,
-  "name not in the symbol lists": 537,
-  "no name in the MAC line": 16
+  "one value": 1704,
+  "read direct, no literal of one value": 409,
+  "name not in the symbol lists": 596,
+  "no name in the MAC line": 17
  },
  "literal_hole_names": [
   [
-   "MILLF",
-   42
+   "MODPI",
+   46
   ],
   [
-   "MODPI",
-   38
+   "MILLF",
+   42
   ],
   [
    "MOSWX",
@@ -93,10 +93,6 @@
   ],
   [
    "RETU",
-   12
-  ],
-  [
-   "LPOIN",
    12
   ],
   [
@@ -144,6 +140,14 @@
    8
   ],
   [
+   "LMAR1",
+   8
+  ],
+  [
+   "WORD1",
+   8
+  ],
+  [
    "T1BEX",
    7
   ],
@@ -156,72 +160,68 @@
    6
   ],
   [
-   "WORDP",
-   5
-  ],
-  [
-   "BRSTA",
-   5
+   "CONT3",
+   6
   ],
   [
    "HASP6",
-   4
+   5
   ],
   [
    "HASP7",
-   4
+   5
   ],
   [
    "HASP8",
-   4
+   5
   ],
   [
    "HASP9",
-   4
+   5
   ],
   [
    "GEN0",
-   4
+   5
   ],
   [
    "DCT0",
-   4
+   5
   ],
   [
    "CDC0",
-   4
+   5
   ],
   [
    "GER0",
-   4
+   5
   ],
   [
    "NTR0",
-   4
+   5
   ],
   [
    "MSV20",
-   4
+   5
   ],
   [
    "I3270",
-   4
+   5
   ],
   [
    "BTH0",
-   4
+   5
   ],
   [
    "SSAAB",
-   4
+   5
   ],
   [
    "UTS0",
-   4
+   5
   ],
   [
-   "MOSWY",
-   4
+   "WORDP",
+   5
   ]
  ],
  "per_unit": [
@@ -233,11 +233,11 @@
    "lines_same": 55,
    "stmts": 810,
    "stmts_same": 107,
-   "gen_stmts": 1022,
-   "star": 371,
+   "gen_stmts": 1021,
+   "star": 361,
    "src_star": 160,
    "lines_same_masked": 101,
-   "stmts_same_masked": 197,
+   "stmts_same_masked": 199,
    "by_grammar": 11,
    "by_table": 2,
    "no_words": 8
@@ -250,11 +250,11 @@
    "lines_same": 164,
    "stmts": 1581,
    "stmts_same": 327,
-   "gen_stmts": 2780,
-   "star": 378,
+   "gen_stmts": 2728,
+   "star": 270,
    "src_star": 103,
-   "lines_same_masked": 261,
-   "stmts_same_masked": 746,
+   "lines_same_masked": 262,
+   "stmts_same_masked": 747,
    "by_grammar": 47,
    "by_table": 0,
    "no_words": 5
@@ -268,10 +268,10 @@
    "stmts": 363,
    "stmts_same": 112,
    "gen_stmts": 615,
-   "star": 96,
+   "star": 89,
    "src_star": 38,
    "lines_same_masked": 97,
-   "stmts_same_masked": 175,
+   "stmts_same_masked": 176,
    "by_grammar": 15,
    "by_table": 0,
    "no_words": 3
@@ -301,11 +301,11 @@
    "lines_same": 5,
    "stmts": 89,
    "stmts_same": 15,
-   "gen_stmts": 130,
-   "star": 29,
+   "gen_stmts": 128,
+   "star": 26,
    "src_star": 20,
    "lines_same_masked": 13,
-   "stmts_same_masked": 32,
+   "stmts_same_masked": 33,
    "by_grammar": 3,
    "by_table": 0,
    "no_words": 0
@@ -318,11 +318,11 @@
    "lines_same": 50,
    "stmts": 624,
    "stmts_same": 152,
-   "gen_stmts": 904,
-   "star": 171,
+   "gen_stmts": 897,
+   "star": 150,
    "src_star": 82,
    "lines_same_masked": 81,
-   "stmts_same_masked": 278,
+   "stmts_same_masked": 291,
    "by_grammar": 21,
    "by_table": 3,
    "no_words": 3
@@ -335,63 +335,63 @@
    "lines_same": 5,
    "stmts": 26,
    "stmts_same": 5,
-   "gen_stmts": 48,
-   "star": 10,
+   "gen_stmts": 43,
+   "star": 12,
    "src_star": 0,
    "lines_same_masked": 6,
-   "stmts_same_masked": 8,
+   "stmts_same_masked": 7,
    "by_grammar": 3,
    "by_table": 0,
    "no_words": 5
   },
   {
    "unit": "J08",
-   "routines": 4,
-   "lines": 80,
-   "lines_words": 68,
-   "lines_same": 10,
-   "stmts": 126,
-   "stmts_same": 29,
-   "gen_stmts": 244,
-   "star": 44,
-   "src_star": 17,
-   "lines_same_masked": 14,
-   "stmts_same_masked": 41,
-   "by_grammar": 4,
+   "routines": 5,
+   "lines": 89,
+   "lines_words": 75,
+   "lines_same": 11,
+   "stmts": 137,
+   "stmts_same": 30,
+   "gen_stmts": 253,
+   "star": 40,
+   "src_star": 19,
+   "lines_same_masked": 19,
+   "stmts_same_masked": 49,
+   "by_grammar": 5,
    "by_table": 0,
-   "no_words": 7
+   "no_words": 8
   },
   {
    "unit": "J09",
-   "routines": 2,
-   "lines": 46,
-   "lines_words": 22,
-   "lines_same": 6,
-   "stmts": 61,
-   "stmts_same": 14,
-   "gen_stmts": 52,
-   "star": 15,
-   "src_star": 8,
-   "lines_same_masked": 9,
-   "stmts_same_masked": 21,
-   "by_grammar": 2,
+   "routines": 1,
+   "lines": 24,
+   "lines_words": 2,
+   "lines_same": 2,
+   "stmts": 27,
+   "stmts_same": 3,
+   "gen_stmts": 9,
+   "star": 2,
+   "src_star": 0,
+   "lines_same_masked": 2,
+   "stmts_same_masked": 4,
+   "by_grammar": 1,
    "by_table": 0,
-   "no_words": 2
+   "no_words": 1
   },
   {
    "unit": "J11",
-   "routines": 0,
-   "lines": 0,
-   "lines_words": 0,
-   "lines_same": 0,
-   "stmts": 0,
-   "stmts_same": 0,
-   "gen_stmts": 0,
-   "star": 0,
-   "src_star": 0,
-   "lines_same_masked": 0,
-   "stmts_same_masked": 0,
-   "by_grammar": 0,
+   "routines": 2,
+   "lines": 35,
+   "lines_words": 26,
+   "lines_same": 4,
+   "stmts": 68,
+   "stmts_same": 11,
+   "gen_stmts": 136,
+   "star": 27,
+   "src_star": 4,
+   "lines_same_masked": 6,
+   "stmts_same_masked": 28,
+   "by_grammar": 2,
    "by_table": 0,
    "no_words": 5
   },
@@ -404,10 +404,10 @@
    "stmts": 67,
    "stmts_same": 13,
    "gen_stmts": 126,
-   "star": 47,
+   "star": 43,
    "src_star": 21,
-   "lines_same_masked": 11,
-   "stmts_same_masked": 20,
+   "lines_same_masked": 12,
+   "stmts_same_masked": 22,
    "by_grammar": 4,
    "by_table": 0,
    "no_words": 8
@@ -431,6 +431,40 @@
   },
   {
    "unit": "J14",
+   "routines": 1,
+   "lines": 25,
+   "lines_words": 20,
+   "lines_same": 1,
+   "stmts": 49,
+   "stmts_same": 3,
+   "gen_stmts": 100,
+   "star": 25,
+   "src_star": 3,
+   "lines_same_masked": 5,
+   "stmts_same_masked": 17,
+   "by_grammar": 1,
+   "by_table": 0,
+   "no_words": 11
+  },
+  {
+   "unit": "J16",
+   "routines": 1,
+   "lines": 194,
+   "lines_words": 94,
+   "lines_same": 4,
+   "stmts": 256,
+   "stmts_same": 25,
+   "gen_stmts": 133,
+   "star": 11,
+   "src_star": 19,
+   "lines_same_masked": 10,
+   "stmts_same_masked": 44,
+   "by_grammar": 0,
+   "by_table": 1,
+   "no_words": 1
+  },
+  {
+   "unit": "J17",
    "routines": 0,
    "lines": 0,
    "lines_words": 0,
@@ -443,23 +477,6 @@
    "lines_same_masked": 0,
    "stmts_same_masked": 0,
    "by_grammar": 0,
-   "by_table": 0,
-   "no_words": 10
-  },
-  {
-   "unit": "J17",
-   "routines": 7,
-   "lines": 239,
-   "lines_words": 216,
-   "lines_same": 25,
-   "stmts": 480,
-   "stmts_same": 121,
-   "gen_stmts": 807,
-   "star": 213,
-   "src_star": 74,
-   "lines_same_masked": 45,
-   "stmts_same_masked": 198,
-   "by_grammar": 7,
    "by_table": 0,
    "no_words": 5
   },
@@ -471,30 +488,47 @@
    "lines_same": 64,
    "stmts": 1389,
    "stmts_same": 194,
-   "gen_stmts": 1856,
-   "star": 306,
+   "gen_stmts": 1857,
+   "star": 311,
    "src_star": 89,
-   "lines_same_masked": 124,
-   "stmts_same_masked": 452,
+   "lines_same_masked": 126,
+   "stmts_same_masked": 460,
    "by_grammar": 22,
    "by_table": 20,
    "no_words": 7
   },
   {
-   "unit": "J23",
-   "routines": 0,
-   "lines": 0,
-   "lines_words": 0,
-   "lines_same": 0,
-   "stmts": 0,
-   "stmts_same": 0,
-   "gen_stmts": 0,
-   "star": 0,
-   "src_star": 0,
-   "lines_same_masked": 0,
-   "stmts_same_masked": 0,
+   "unit": "J22",
+   "routines": 1,
+   "lines": 199,
+   "lines_words": 174,
+   "lines_same": 5,
+   "stmts": 232,
+   "stmts_same": 9,
+   "gen_stmts": 318,
+   "star": 133,
+   "src_star": 40,
+   "lines_same_masked": 15,
+   "stmts_same_masked": 25,
    "by_grammar": 0,
-   "by_table": 0,
+   "by_table": 1,
+   "no_words": 0
+  },
+  {
+   "unit": "J23",
+   "routines": 1,
+   "lines": 193,
+   "lines_words": 169,
+   "lines_same": 5,
+   "stmts": 226,
+   "stmts_same": 9,
+   "gen_stmts": 307,
+   "star": 127,
+   "src_star": 39,
+   "lines_same_masked": 15,
+   "stmts_same_masked": 25,
+   "by_grammar": 0,
+   "by_table": 1,
    "no_words": 6
   },
   {
@@ -516,139 +550,139 @@
   },
   {
    "unit": "J25",
-   "routines": 12,
-   "lines": 187,
-   "lines_words": 163,
-   "lines_same": 41,
-   "stmts": 310,
-   "stmts_same": 76,
-   "gen_stmts": 455,
-   "star": 104,
-   "src_star": 42,
-   "lines_same_masked": 47,
-   "stmts_same_masked": 110,
-   "by_grammar": 11,
-   "by_table": 1,
-   "no_words": 1
+   "routines": 0,
+   "lines": 0,
+   "lines_words": 0,
+   "lines_same": 0,
+   "stmts": 0,
+   "stmts_same": 0,
+   "gen_stmts": 0,
+   "star": 0,
+   "src_star": 0,
+   "lines_same_masked": 0,
+   "stmts_same_masked": 0,
+   "by_grammar": 0,
+   "by_table": 0,
+   "no_words": 4
   }
  ],
  "keys": 4551,
  "star_kinds": [
   [
+   "2BANK",
+   126
+  ],
+  [
    "JPL",
-   140
-  ],
-  [
-   "JMP",
-   112
-  ],
-  [
-   "LDA",
-   95
+   105
   ],
   [
    "IRW",
-   88
-  ],
-  [
-   "LDX",
-   87
-  ],
-  [
-   "STZ",
-   70
+   79
   ],
   [
    "SKP",
-   64
-  ],
-  [
-   "LDATX",
-   61
-  ],
-  [
-   "MIN",
-   59
-  ],
-  [
-   "IOF",
-   57
+   76
   ],
   [
    "BORA",
-   57
+   59
+  ],
+  [
+   "STZ",
+   54
+  ],
+  [
+   "LDA",
+   53
+  ],
+  [
+   "IOF",
+   52
+  ],
+  [
+   "MIN",
+   51
   ],
   [
    "ION",
-   55
+   49
   ],
   [
-   "STATX",
-   45
+   "LDATX",
+   49
   ],
   [
-   "IRR",
-   45
-  ],
-  [
-   "LDD",
-   37
+   "JMP",
+   38
   ],
   [
    "MST",
-   37
-  ],
-  [
-   "PON",
-   37
-  ],
-  [
-   "STA",
-   36
-  ],
-  [
-   "LDT",
-   35
-  ],
-  [
-   "2BANK",
-   26
-  ],
-  [
-   "STD",
-   24
-  ],
-  [
-   "POF",
-   24
-  ],
-  [
-   "SAT",
-   22
-  ],
-  [
-   "0",
-   20
-  ],
-  [
-   "STF",
-   19
-  ],
-  [
-   "RADD",
-   18
+   38
   ],
   [
    "SHA",
-   18
+   36
+  ],
+  [
+   "STATX",
+   35
+  ],
+  [
+   "LDD",
+   34
+  ],
+  [
+   "STA",
+   34
+  ],
+  [
+   "PON",
+   30
+  ],
+  [
+   "LDX",
+   28
+  ],
+  [
+   "ADD",
+   27
+  ],
+  [
+   "RADD",
+   26
+  ],
+  [
+   "AAA",
+   25
+  ],
+  [
+   "STD",
+   25
+  ],
+  [
+   "POF",
+   25
+  ],
+  [
+   "IRR",
+   24
+  ],
+  [
+   "LDT",
+   19
   ],
   [
    "STDTX",
    18
   ],
   [
-   "ADD",
+   "STF",
    17
+  ],
+  [
+   "RORA",
+   16
   ],
   [
    "MCL",
@@ -663,15 +697,19 @@
    16
   ],
   [
-   "SAA",
+   "1BANK",
+   16
+  ],
+  [
+   "COPY",
    15
   ],
   [
-   "1BANK",
+   "SUB",
    14
   ],
   [
-   "AND",
+   "0",
    13
   ],
   [
@@ -679,20 +717,16 @@
    12
   ],
   [
-   "SBYT",
+   "SAT",
+   12
+  ],
+  [
+   "ORA",
    12
   ],
   [
    "LDF",
    11
-  ],
-  [
-   "ORA",
-   10
-  ],
-  [
-   "STZTX",
-   9
   ]
  ],
  "grammar_refused": [
@@ -709,19 +743,35 @@
    3
   ],
   [
+   "no words: library section \"MODIN, which the version's marks ",
+   2
+  ],
+  [
+   "no words: library section \"-8PACL, which the version's marks",
+   2
+  ],
+  [
    "no words: library section \"-8RSEG -8N500, which the version'",
    2
   ],
   [
-   "no words: library section \"MODIN, which the version's marks ",
-   1
+   "no entry address",
+   2
   ],
   [
    "no words: library section \"IDR4, which the version's marks l",
    1
   ],
   [
-   "no words: library section \"-8PACL, which the version's marks",
+   "no words: library section \"3PITP+3POFP, which the version's ",
+   1
+  ],
+  [
+   "no words: library section \"3POFP;, which the version's marks",
+   1
+  ],
+  [
+   "no words: library section \"3POFP, which the version's marks ",
    1
   ]
  ],
@@ -980,6 +1030,13 @@
   ],
   [
    "J08",
+   "SETCL",
+   "no words: library section \"-8PACL, which the version's marks leave out (not scored)",
+   "",
+   0
+  ],
+  [
+   "J08",
    "PANEL",
    "no words: library section \"-8PACL, which the version's marks leave out (not scored)",
    "",
@@ -988,13 +1045,6 @@
   [
    "J09",
    "PT3MC",
-   "no words (SUBR .. RBUS only, not scored)",
-   "",
-   0
-  ],
-  [
-   "J09",
-   "B8INS",
    "no words (SUBR .. RBUS only, not scored)",
    "",
    0
@@ -1099,6 +1149,13 @@
   ],
   [
    "J14",
+   "PMONE",
+   "no words (SUBR .. RBUS only, not scored)",
+   "",
+   0
+  ],
+  [
+   "J14",
    "PBRTE",
    "no words (SUBR .. RBUS only, not scored)",
    "",
@@ -1166,6 +1223,20 @@
    "no words (SUBR .. RBUS only, not scored)",
    "",
    0
+  ],
+  [
+   "J16",
+   "MODIN",
+   "no words: library section \"MODIN, which the version's marks leave out (not scored)",
+   "",
+   0
+  ],
+  [
+   "J16",
+   "HODIN",
+   "the routine's words are not one run",
+   "1-450",
+   258
   ],
   [
    "J17",
@@ -1255,141 +1326,148 @@
    "J20",
    "CREME",
    "the routine's words are not one run",
-   "537-613",
+   "534-610",
    38
   ],
   [
    "J20",
    "CRHEE",
    "the routine's words are not one run",
-   "615-674",
+   "612-671",
    41
   ],
   [
    "J20",
    "BYTPU",
    "the routine's words are not one run",
-   "1152-1231",
+   "1147-1226",
    47
   ],
   [
    "J20",
    "WORDP",
    "the routine's words are not one run",
-   "1237-1327",
+   "1234-1324",
    54
   ],
   [
    "J20",
    "BDPUT",
    "the routine's words are not one run",
-   "1475-1567",
+   "1472-1564",
    57
   ],
   [
    "J20",
    "BDGET",
    "the routine's words are not one run",
-   "1573-1673",
+   "1570-1670",
    62
   ],
   [
    "J20",
    "BM8OU",
    "the routine's words are not one run",
-   "1701-2051",
+   "1676-2046",
    104
   ],
   [
    "J20",
    "BB4IN",
    "the routine's words are not one run",
-   "2054-2250",
+   "2051-2245",
    119
   ],
   [
    "J20",
    "BB8IN",
    "the routine's words are not one run",
-   "2251-2452",
+   "2246-2447",
    124
   ],
   [
    "J20",
    "CLIDA",
    "the routine's words are not one run",
-   "2561-2721",
+   "2556-2716",
    95
   ],
   [
    "J20",
    "CLODA",
    "the routine's words are not one run",
-   "2725-3015",
+   "2722-3012",
    55
   ],
   [
    "J20",
    "SNDBU",
    "the routine's words are not one run",
-   "3021-3041",
+   "3016-3036",
    16
   ],
   [
    "J20",
    "SNDRF",
    "the routine's words are not one run",
-   "3043-3164",
+   "3040-3161",
    81
   ],
   [
    "J20",
    "SNDRE",
    "the routine's words are not one run",
-   "3167-3344",
+   "3164-3341",
    109
   ],
   [
    "J20",
    "CBREC",
    "the routine's words are not one run",
-   "3347-3411",
+   "3344-3406",
    34
   ],
   [
    "J20",
    "BDECH",
    "the routine's words are not one run",
-   "3413-3523",
+   "3410-3520",
    70
   ],
   [
    "J20",
    "BDBRE",
    "the routine's words are not one run",
-   "3530-3675",
+   "3525-3672",
    99
   ],
   [
    "J20",
    "NWSTA",
    "the routine's words are not one run",
-   "3702-4006",
+   "3677-4003",
    64
   ],
   [
    "J20",
    "SNDCP",
    "the routine's words are not one run",
-   "4013-4101",
+   "4010-4076",
    51
   ],
   [
    "J20",
    "CTRME",
    "the routine's words are not one run",
-   "4105-4173",
+   "4102-4170",
    54
+  ],
+  [
+   "J22",
+   "WIDIS",
+   "no entry address",
+   "63-752",
+   419
   ],
   [
    "J23",
@@ -1432,6 +1510,13 @@
    "no words (SUBR .. RBUS only, not scored)",
    "",
    0
+  ],
+  [
+   "J23",
+   "WIDIS",
+   "no entry address",
+   "144-1016",
+   405
   ],
   [
    "J24",
@@ -1491,10 +1576,24 @@
   ],
   [
    "J25",
-   "PISTA",
-   "the routine's words are not one run",
-   "446-701",
-   155
+   "APIOC",
+   "no words: library section \"3PITP+3POFP, which the version's marks leave out (not scored)",
+   "",
+   0
+  ],
+  [
+   "J25",
+   "EXEL",
+   "no words: library section \"3POFP;, which the version's marks leave out (not scored)",
+   "",
+   0
+  ],
+  [
+   "J25",
+   "PM116",
+   "no words: library section \"3POFP, which the version's marks leave out (not scored)",
+   "",
+   0
   ]
  ],
  "table_top": [

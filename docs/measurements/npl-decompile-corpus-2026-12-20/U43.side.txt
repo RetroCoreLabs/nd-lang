@@ -228,16 +228,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000253 146142                                                     | EXIT
                                                                   | FI
 000254 146404  L+1; T:=0 ; GO TDWPUT                              | L+1
-000255 146106                                                     | T:=0
-000256 125172                                                     | *JMP I (TDWPU
+000255 146106                                                     | T:=0; GO FAR TDWPU
+000256 125172                                                     | 
                                                                   | TTPUT:
 000257 050420  TTPUT: IF T:=CFREE=0 THEN EXIT FI                  | IF T:=D20=0 THEN
 000260 140006                                                     | 
 000261 124002                                                     | 
 000262 146142                                                     | EXIT
                                                                   | FI
-000263 146404  L+1; GO RBPUT                                      | L+1
-000264 125165                                                     | *JMP I (RBPUT
+000263 146404  L+1; GO RBPUT                                      | L+1; GO FAR RBPUT
+000264 125165                                                     | 
                                                                   | TRTPU:
 000265 050420  TRTPUT: IF T:=CFREE=0 THEN EXIT FI                 | IF T:=D20=0 THEN
 000266 140006                                                     | 
@@ -261,8 +261,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
 000306 174075  A BZERO 7                                          | A BZERO 7
                                                                   | L6:
-000307 146404  FI; L+1; GO CXRBPUT                                | L+1
-000310 125142                                                     | *JMP I (CXRBP
+000307 146404  FI; L+1; GO CXRBPUT                                | L+1; GO FAR CXRBP
+000310 125142                                                     | 
 000311 000000  INTEGER SVT,SVL                                    | INTEGER L7:=0
 000312 000000                                                     | INTEGER L10:=0
                                                                   | DIOUT:
@@ -443,7 +443,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000527 156406                                                     | 
 000530 004353                                                     | 
 000531 057042                                                     | *LDX I 42,X
-000532 051042  T:=LOGDBANK; *LDATX                                | *LDT I (3
+000532 051042  T:=LOGDBANK; *LDATX                                | T:=G3
 000533 143300                                                     | *LDATX
 000534 173401  X+1; A SHZ 1+X=:L                                  | X+1
 000535 156401                                                     | A SHZ 1+X=:L
@@ -580,7 +580,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000676 150006                                                     | *TRA PID
 000677 175325  IF A BIT BLV10 THEN                                | IF A BIT 12 THEN
 000700 124003                                                     | 
-000701 125016  GO TO10Q                                           | *JMP I (R641
+000701 125016  GO TO10Q                                           | GO FAR R641
 000702 124014  ELSE                                               | *124014
                                                                   | FI
 000703 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN
@@ -609,7 +609,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000723 150006                                                     | *TRA PID
 000724 175335  IF A BIT BLV11 THEN                                | IF A BIT 13 THEN
 000725 124003                                                     | 
-000726 125016  GO TO11Q                                           | *JMP I (R643
+000726 125016  GO TO11Q                                           | GO FAR R643
 000727 124014  ELSE                                               | *124014
                                                                   | FI
 000730 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN
@@ -638,7 +638,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000750 150006                                                     | *TRA PID
 000751 175345  IF A BIT BLV12 THEN                                | IF A BIT 14 THEN
 000752 124003                                                     | 
-000753 125016  GO TO12Q                                           | *JMP I (R645
+000753 125016  GO TO12Q                                           | GO FAR R645
 000754 124014  ELSE                                               | *124014
                                                                   | FI
 000755 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN

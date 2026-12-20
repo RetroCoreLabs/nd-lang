@@ -241,6 +241,13 @@ def main():
         check("statements: label and ; split", dr.statements("  AB: A:=1; T:=2 % note") == ["AB:", "A:=1", "T:=2"])
         check("statements: a * line to its end", dr.statements("  *LDA ,X   % x") == ["*LDA ,X"])
         check("lcs", dr.lcs(["a", "b", "c"], ["a", "x", "c"]) == 2)
+        # round 19: the caller's kinds decide what is code (reach_only_code): J06 TSTOW "L=:D; CALL ERRFATAL" as its
+        # last line, then ERRFATAL's literal. The flow falls through the JPL into the literal, so without the caller's
+        # kinds it was code (*STZ *-163) and the call *JPL I L1
+        words14 = [0o146141, 0o135001, 0o000215]
+        kinds14 = {lo: "code", lo + 1: "code", lo + 2: "data"}
+        text14, _n, i14 = dr.words_to_mac(p, words14, lo, lo + 2, lo, kinds14, {}, {}, ["EN"], reach_only_code=True)
+        check("the caller's data word after a call is the pool", "JPL I (215" in text14 and i14["pool"] == 1)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("%d failed" % len(FAILS))

@@ -1,0 +1,441 @@
+address word    the real source (no comments, one blank)          | decompiled from the words
+=== WIDIS  (source lines with no words: 25)
+               SUBR WIDIS                                         | 
+               SYMBOL RMAR=0                                      | 
+               SYMBOL LMAR=1                                      | 
+               SYMBOL RSEEK=2                                     | 
+               SYMBOL LDAD=3                                      | 
+               SYMBOL RSTAT=4                                     | 
+               SYMBOL LCONT=5                                     | 
+               SYMBOL RDAD=6                                      | 
+               SYMBOL LWORD=7                                     | 
+               SYMBOL IOXIN=164500                                | 
+               SYMBOL IOXRS=164004                                | 
+               *"8WDIM                                            | 
+               WISTA: TAD=:SATAD ; X=:9XREG                       | 
+               *"8WDIS+8WDIM                                      | 
+000063 156010  T SHZ 10 SHZ -16=:X                                | *SHT ZIN 10
+000064 156162                                                     | *SHT ZIN SHR 16
+000065 146167                                                     | =T
+000066 057151  X:=HTABL(X)                                        | =LUADD(X)
+000067 036000  TAD:=X.CDISD=:DISDE                                | *LDF ,X
+000070 031150                                                     | *STF I *+150
+000071 056003  X:=X.CMAXC=:WMXCY                                  | =X.3=:5MMESSAGE
+000072 015147                                                     | 
+000073 055147  X:=9XREG                                           | =12DFOPP
+               *"8WDIS+8WDIM+8ZWDI                                | 
+000074 044775  IF A:=HDEV+IOXRS-STAT1><0 OR A+STAT1-STAT3><0      | 177775
+000075 060146                                                     | *ADD *+146
+000076 065146                                                     | IF A-DDFADDR=0 THEN
+000077 131404                                                     | 
+000100 061144                                                     | *ADD I *+144
+000101 065144                                                     | IF A-5SWPROC=0 GO L141
+000102 131037                                                     | 
+               THEN                                               | 
+000103 044775  A:=HDEV+IOXRS ; * STA STAT1; STA STAT2; STA I (STA | L103: 177775
+000104 060137                                                     | A+L243 =: L141
+000105 004034                                                     | 
+000106 004106                                                     | A=:L214
+000107 005136                                                     | *2BANK
+000110 172777  A+"LDAD-RSTAT" ; * STA I (DAD1 ; STA I (DAD3       | *AAA -1
+000111 005135                                                     | *2BANK
+000112 005135                                                     | *2BANK
+000113 172403  A+"RDAD-LDAD" ; * STA I (DAD2                      | *AAA 3
+000114 005134                                                     | *2BANK
+000115 172773  A+"LMAR-RDAD" ; * STA I (LMAR1; STA I (LMAR2; STA  | *AAA -5
+000116 005133                                                     | *2BANK
+000117 005133                                                     | *2BANK
+000120 005133                                                     | *2BANK
+000121 005133                                                     | *2BANK
+000122 172404  A+"LCONT-LMAR" ; * STA CONT1; STA CONT2; STA I (CO | A - 7 =: L212
+000123 004067                                                     | 
+000124 004067                                                     | A=:L213
+000125 005130                                                     | *2BANK
+000126 004164                                                     | A=:L312
+000127 005127                                                     | *2BANK
+000130 005127                                                     | *2BANK
+000131 172402  A+"LWORD-LCONT"; * STA I (WORD1; STA I (WORD2; STA | *AAA 2
+000132 005126                                                     | *2BANK
+000133 005126                                                     | *2BANK
+000134 005126                                                     | *2BANK
+000135 005126                                                     | *2BANK
+000136 172771  A+"RMAR-LWORD" ; * STA RMAR1; STA RMAR2            | A - 7 =: L162
+000137 004023                                                     | 
+000140 004024                                                     | DO WHILE XINDX><CNDX
+               FI                                                 | 
+000141 000000  *STAT1, IOXIN RSTAT                                | 
+000142 005122  A=:SSTAT                                           | *2BANK
+000143 175025  IF A BIT ACTIV GO FAR WBUSY                        | IF A BIT 2 GO CTRLR
+000144 125121                                                     | 
+000145 175365  IF A NBIT ONCYL GO FAR RETZ                        | IF A NBIT 16 GO FAR NSPEC
+000146 125120                                                     | 
+000147 050743  IF T:=BUSFL><0                                     | IF T:="177743"><0 THEN
+000150 142006                                                     | 
+000151 124035                                                     | 
+               THEN                                               | 
+000152 175045  IF A BIT ICERR GO IERR                             | IF A NBIT 4 THEN
+000153 124136                                                     | 
+000154 045113  IF A:=TRTZ><0 GO FAR DSEEK                         | *2BANK
+000155 140005                                                     | *SKP DA EQL
+000156 125112                                                     | GO LREG
+000157 045112  IF A:=SEEKF><0 GO FAR RWDIS                        | *2BANK
+000160 140005                                                     | *SKP DA EQL
+000161 125111                                                     | GO LREG
+000162 000000  *RMAR1, IOXIN RMAR                                 | INTEGER L162
+000163 146156  T:=A                                               | A=:T
+000164 000000  *RMAR2, IOXIN RMAR                                 | INTEGER L164
+000165 070106  A/\377:=:T-SVLCA                                   | A/\177
+000166 144065                                                     | =:T
+000167 065105                                                     | *SUB I *+105
+000170 147166  T:=T+C-1                                           | *COPY ADC ST DT
+000171 173377                                                     | T+"RDIST-WCONT"
+000172 065103  A-SVLWC                                            | *SUB I *+103
+000173 147166  T:=T+C-1                                           | *COPY ADC ST DT
+000174 173377                                                     | T+"RDIST-WCONT"
+000175 144065  A:=:T-WANKN                                        | =:T
+000176 065100                                                     | IF A-DDFADDR=0 THEN
+000177 131402  IF A><0 OR T><0 GO FAR MEMER                       | 
+000200 140006                                                     | *SKP DT EQL
+000201 125076                                                     | L201: GO LREG
+000202 045076  IF A:=BADTR><0 GO FAR DBAD                         | *2BANK
+000203 140005                                                     | *SKP DA EQL
+000204 125075                                                     | GO LREG
+000205 124026  ELSE                                               | ELSE
+000206 045074  A:=9TREG/\300 SHZ 3 BONE 4                         | L206: *2BANK
+000207 070074                                                     | A/\177
+000210 156403                                                     | *SHA ZIN 3
+000211 174245                                                     | A BONE 4
+000212 000000  *CONT1, IOXIN LCONT                                | INTEGER POINTER LREG
+000213 000000  *CONT2, IOXIN LCONT                                | 
+000214 000000  *STAT2, IOXIN RSTAT                                | 
+000215 005047  A=:SSTAT                                           | *2BANK
+000216 001053  0=:SEEKF=:BADTR                                    | ELSE IF A=4 THEN
+000217 001061                                                     | 0=:CXBHOLD=:CXHENTE=:XCBHOLD=:XCHENTE
+000220 001064  0=:RTZFL=:TRTZ=:NOSEC                              | 
+000221 001046                                                     | 
+000222 001063                                                     | 
+000223 170477  IF A:=77/\9TREG-20=0 GO FAR DFIN                   | 77
+000224 071056                                                     | A/\10MASK
+000225 172760                                                     | IF A+177760=0 GO L306
+000226 142005                                                     | 
+000227 125057                                                     | 
+000230 172414  IF A+14>=0 GO FAR DILLC                            | *AAA 14
+000231 143005                                                     | *SKP DA LST
+000232 125055                                                     | GO LREG
+               FI                                                 | 
+000233 142007  IF X=0 GO FAR DFIN                                 | L233: *SKP DX UEQ
+000234 125052                                                     | GO LREG
+000235 001053  0=:BADIP                                           | 0=:TMPBUF; GO TDRINP
+000236 125032  GO FAR DSEEK                                       | 
+000237 000002  *)FILL                                             | INTEGER L241
+000240 000057                                                     | *)FILL
+000241 000062                                                     | 
+000242 000055                                                     | 
+000243 164004                                                     | *IOX 4
+000244 000141                                                     | INTEGER L405
+000264 000056                                                     | *)FILL
+000265 000003                                                     | 
+000266 000004                                                     | 
+000267 000377                                                     | 
+000270 000005                                                     | 
+000271 000006                                                     | 
+000276 000007                                                     | *)FILL
+000277 000010                                                     | 
+000300 000052                                                     | 
+000301 000300                                                     | 
+000302 000011                                                     | 
+000303 000012                                                     | 
+000310 000013                                                     | INTEGER L323
+000311 170420  IERR: A:=20                                        | L311: 20
+000312 000000  *CONT4, IOXIN LCONT                                | INTEGER L312
+000313 045135  IF A:=9TREG BIT TEST GO FAR HDERR                  | *2BANK
+000314 175105                                                     | IF A BIT 10 GO CTRLR
+000315 125134                                                     | 
+000316 045134  IF A:=SEEKF><0 GO RETZ                             | *2BANK
+000317 131464                                                     | IF A=0 THEN A:=CURPR FI
+000320 045133  IF A:=TRTZ ><0 GO FAR HDERR                        | 
+000321 140005                                                     | *SKP DA EQL
+000322 125127                                                     | GO LREG
+000323 045131  IF A:=BADTR><0                                     | IF X2DBR >< 0 THEN
+000324 131016                                                     | 
+               THEN                                               | 
+000325 051130  T:=BADDR+1                                         | *1BANK
+000326 173001                                                     | 
+000327 170437  IF A:=37/\T-WSECT>=0                               | 37
+000330 144465                                                     | *RAND ST DA
+000331 065125                                                     | *SUB I *+125
+000332 130406                                                     | IF A>=0 THEN
+               THEN                                               | 
+000333 045124  A:=ADMIA=:SVLBB                                    | MPERFREQUENCY=:M13FREQUENCY
+000334 005124                                                     | 
+000335 045124  A:=ADMIS=:SSTAT                                    | MPERFREQUENCY=:M13FREQUENCY
+000336 005124                                                     | 
+000337 124044  GO RETZ                                            | ELSE
+               FI                                                 | 
+000340 146165  A:=T                                               | L340: =T
+000341 124024  ELSE                                               | ELSE
+000342 045121  A:=9XREG+NOSEC=:9XREG=:X                           | L342: PGCOP+MPAGS=:PGCOP
+000343 061121                                                     | 
+000344 005117                                                     | 
+000345 146157                                                     | =A
+000346 041117  MIN ERRC1 ; GO FAR RWDIS                           | MIN 5ERRFLAG
+000347 125117                                                     | GO LREG
+000350 045117  A:=IRETR=:ERRC1                                    | MPERFREQUENCY=:M13FREQUENCY
+000351 005114                                                     | 
+000352 045110  IF A:=SSTAT NBIT ADDMI GO RETZ                     | IF DMFUN BIT 10 THEN
+000353 175305                                                     | 
+000354 124027                                                     | 
+000355 005104  A=:ADMIS                                           | *2BANK
+000356 044112  A:=100000=:BADTR=:BADIP                            | 100000=:NCROK
+000357 005075                                                     | 
+000360 005111                                                     | *2BANK
+000361 000000  *DAD2, IOXIN RDAD                                  | INTEGER L361
+000362 172777  A-1=:ADMIA                                         | *AAA -1
+000363 005074                                                     | *2BANK
+000364 070106  A/\177740                                          | A/\177
+               FI                                                 | 
+000365 000000  *DAD3, IOXIN LDAD                                  | L365: INTEGER L365
+000366 005067  A=:BADDR                                           | *2BANK
+000367 146105  A:=0=:WANKN                                        | =0
+000370 005103                                                     | *2BANK
+000371 000000  *LMAR3, IOXIN LMAR                                 | INTEGER L371
+000372 170722  A:="ALTPO"+B=:SVLCA                                | 177722
+000373 146035                                                     | *RADD SB DA
+000374 005100                                                     | *2BANK
+000375 000000  *LMAR4, IOXIN LMAR                                 | INTEGER L375
+000376 170401  A:=1=:SVLWC                                        | ELSE
+000377 005076                                                     | 
+000400 000000  *WORD4, IOXIN LWORD                                | INTEGER L400
+000401 050067  T:=100000                                          | ="CERNCODE"
+000402 125074  GO FAR WDACT                                       | GO LREG
+000403 045074  RETZ: IF A:=RTZFL><0 GO FAR HDERR                  | L403: *2BANK
+000404 140005                                                     | *SKP DA EQL
+000405 125044                                                     | GO LREG
+000406 001046  0=:BADTR=:SEEKF=:SHEAD=:BADIP                      | 0=:CXBHOLD=:CXHENTE=:XCBHOLD=:XCHENTE
+000407 001043                                                     | 
+000410 001070                                                     | 
+000411 001060                                                     | 
+000412 045036  A:=9TREG SHZ 10 SHZ -16 =:X                        | *2BANK
+000413 156410                                                     | *SHA ZIN 10
+000414 156562                                                     | A SHZ -16=:X
+000415 146157                                                     | 
+000416 003063  0=:LCYLI(X)                                        | 0=:PTBLE(X)
+000417 045050  A:=IRETR=:ERRC1                                    | MPERFREQUENCY=:M13FREQUENCY
+000420 005045                                                     | 
+000421 050061  T:=34000                                           | ="CERNCODE"
+000422 011055  T=:RTZFL=:TRTZ                                     | A=:XDLXD
+000423 011030                                                     | A=:XDLXD
+000424 125052  GO FAR WDACT                                       | GO LREG
+000425 171322  DBAD: T:=ALTPO                                     | =177722
+000426 045022  A:=9TREG SHZ 10 SHZ -16=:X                         | *2BANK
+000427 156410                                                     | *SHA ZIN 10
+000430 156562                                                     | A SHZ -16=:X
+000431 146157                                                     | 
+000432 146165  A:=T ; AD SHZ -5                                   | =T
+000433 156773                                                     | AD SHZ -5
+000434 067045  A-LCYLI(X)                                         | *SUB I 45,X
+000435 000000  *WORD3, IOXIN LWORD                                | INTEGER L435
+000436 156173  T SHZ -5 =:LCYLI(X)                                | *SHT ZIN SHR 5
+000437 013042                                                     | *STT I 42,X
+000440 146105  A:=0 ; AD SHZ 5 ; A=:SHEAD                         | 0=:A; AD SHZ 5
+000441 156605                                                     | 
+000442 005036                                                     | *2BANK
+000443 170777  A:=-1=:SEEKF                                       | ELSE
+000444 005006                                                     | 
+000445 001007  0=:BADTR                                           | ELSE IF A=4 THEN
+000446 050035  T:=60000                                           | ="DMCHK"; GO DMTWQ
+000447 124167  GO WDACT                                           | 
+000450 000052  *)FILL                                             | INTEGER L522,L455
+000451 000004                                                     | 
+000452 000003                                                     | INTEGER POINTER LREG
+000453 000010                                                     | 
+000454 000014                                                     | 
+000455 000060                                                     | 
+000457 000015                                                     | INTEGER POINTER LREG
+000460 000016                                                     | 
+000461 000017                                                     | 
+000462 000056                                                     | 
+000463 000055                                                     | INTEGER POINTER LREG
+000464 000012                                                     | 
+000465 000020                                                     | 
+000466 000051                                                     | 
+000467 100000                                                     | *FAD *+0
+000470 000013                                                     | INTEGER L503
+000471 177740                                                     | *BORA 140
+000472 000007                                                     | INTEGER L501
+000474 000005                                                     | RBUS
+000475 000006                                                     | 
+000476 000011                                                     | 
+000477 000021                                                     | 
+000500 000022                                                     | 
+000501 034000                                                     | =L501
+000503 060000                                                     | *ADD *+0
+000504 000000  INTEGER TEMPX                                      | *)FILL
+000505 001156  DSEEK: 0=:TRTZ                                     | 
+000506 045156  A:=9DREG=:D                                        | =DSKAD=:D
+000507 146151                                                     | 
+000510 045155  A:=9TREG/\300 SHZ 3 BONE 4                         | *2BANK
+000511 070155                                                     | A/\177
+000512 156403                                                     | *SHA ZIN 3
+000513 174245                                                     | A BONE 4
+000514 000000  *CONT5, IOXIN LCONT                                | INTEGER L514,L515
+000515 000000  *CONT6, IOXIN LCONT                                | 
+000516 045151  A:=9AREG                                           | *2BANK
+000517 173777  X-1;D+X;IF C THEN A+1;FI; X+1                      | X+177777
+000520 146071                                                     | *RADD SX DD
+000521 175260                                                     | IF K THEN
+000522 124002                                                     | 
+000523 172401                                                     | *AAA 1
+000524 173401                                                     | L524: X+1
+000525 051143  T:=WSECY ; * RDIV ST                               | =CORMBANK
+000526 141660                                                     | *RDIV ST
+000527 051142  IF A>>T:=WMXCY GO LAOUR                            | A=:D*5SEGSIZE+SEGSTART=:X; T:=SEGTBANK; *SGSTA@3 LDATX
+000530 141456                                                     | 
+000531 124173                                                     | 
+000532 014352  X=:TEMPX                                           | X=:L504
+000533 051132  T:=9TREG SHZ 10 SHZ-16=:X                          | =CORMBANK
+000534 156010                                                     | *SHT ZIN 10
+000535 156162                                                     | *SHT ZIN SHR 16
+000536 146167                                                     | =T
+000537 053133  T:=LCYLI(X)                                        | =OPTYP(X)
+000540 007132  A=:LCYLI(X)                                        | A=: HWINFO(X)
+000541 054343  X:=TEMPX                                           | =L504
+000542 146665  A-T ; * BLDC 170 DA                                | *RSUB ST DA
+000543 176575                                                     | *BLDC 170 DA
+000544 130002  IF A<0 THEN A:=A- FI                               | IF A<0 THEN
+000545 146755                                                     | *RADD CM2 CLD SA DA
+000546 000000  *WORD1, IOXIN LWORD                                | L546: INTEGER L546
+000547 005124  A=:SSTEP                                           | *2BANK
+000550 146105  A:=0 ; T:=WSECT ; * RDIV ST                        | =0
+000551 051123                                                     | =CORMBANK
+000552 141660                                                     | *RDIV ST
+000553 005122  A=:SHEAD                                           | *2BANK
+000554 146515  A:=D+1=:SSEC                                       | *COPY AD1 SD DA
+000555 005121                                                     | *2BANK
+000556 045115  IF A:=SSTEP><0                                     | IF X2DBR >< 0 THEN
+000557 131005                                                     | 
+               THEN                                               | 
+000560 005117  A=:SEEKF                                           | *2BANK
+000561 050117  T:=20000 ; * BSTA 160 DT                           | ="CERNCODE"
+000562 176366                                                     | *BSTA 160 DT
+000563 124053  GO WDACT                                           | ELSE
+               FI                                                 | 
+000564 001113  RWDIS: 0=:SEEKF                                    | L564: ELSE IF A=4 THEN
+000565 051111  T:=SSEC=:D                                         | =CORMBANK
+000566 146161                                                     | *COPY ST DD
+000567 143467  IF X<<T THEN T:=X FI                               | DO WHILE X<<T
+000570 124002                                                     | 
+000571 146176                                                     | =X
+000572 011107  T=:NOSEC                                           | L572: A=:XDLXD
+000573 146667  X-T=:9XREG                                         | *RSUB ST DX
+000574 015106                                                     | A=:"OPD37".CURBU
+000575 146661  D-T                                                | *RSUB ST DD
+000576 045067  A:=9TREG SHZ 10 SHZ -16=:X                         | *2BANK
+000577 156410                                                     | *SHA ZIN 10
+000600 156562                                                     | A SHZ -16=:X
+000601 146157                                                     | 
+000602 047070  A:=LCYLI(X) SHZ 5 \/D                              | *LDA I 70,X
+000603 156405                                                     | *SHA ZIN 5
+000604 145415                                                     | *RORA SD DA
+000605 000000  *DAD1, IOXIN LDAD                                  | INTEGER L605
+000606 005075  A=:SVLBB                                           | *2BANK
+000607 045075  A:=WSECW ; X:=9XREG ; * RMPY SA DX                 | *2BANK
+000610 055072                                                     | =12DFOPP
+000611 141257                                                     | *RMPY 57
+000612 144015  A:=:D+CMAD2:=:D                                    | =:D
+000613 060426                                                     | *ADD 26,B
+000614 144015                                                     | =:D
+000615 147155  A:=A+C+CMAD1                                       | *COPY ADC SA DA
+000616 060425                                                     | *ADD 25,B
+000617 000000  *LMAR1, IOXIN LMAR                                 | INTEGER L617
+000620 005065  A=:WANKN                                           | *2BANK
+000621 064065  IF A-400>=0 GO MORER                               | *SUB *+65
+000622 130076                                                     | IF A<0 THEN
+000623 146115  A:=D                                               | =D
+000624 000000  *LMAR2, IOXIN LMAR                                 | INTEGER L624
+000625 005062  A=:SVLCA                                           | *2BANK
+000626 146165  A:=T*WSECW                                         | =T
+000627 121055                                                     | *MPY I *+55
+000630 000000  *WORD2, IOXIN LWORD                                | INTEGER L630
+000631 005057  A=:SVLWC                                           | *2BANK
+000632 170403  A:=3/\9TREG SHZ 13 =:T                             | 3
+000633 071032                                                     | A/\10MASK
+000634 156413                                                     | *SHA ZIN 13
+000635 146156                                                     | A=:T
+000636 045037  WDACT: A:=SHEAD SHZ 5 ; T\/A                       | L636: *2BANK
+000637 156405                                                     | *SHA ZIN 5
+000640 145456                                                     | *RORA SA DT
+000641 045024  A:=9TREG/\142000                                   | *2BANK
+000642 070047                                                     | A/\177
+000643 075047  A\/BADIP ; T\/A                                    | *ORA I *+47
+000644 145456                                                     | *RORA SA DT
+000645 045020  A:=9TREG SHZ 3/\3000\/T+5                          | *2BANK
+000646 156403                                                     | *SHA ZIN 3
+000647 070044                                                     | A/\177
+000650 145465                                                     | *RORA ST DA
+000651 172405                                                     | *AAA 5
+000652 000000  *CONT3, IOXIN LCONT                                | INTEGER L652
+000653 005041  A=:SVLCO                                           | *2BANK
+000654 000000  *STAT3, IOXIN RSTAT                                | INTEGER L654
+000655 175225  IF A NBIT ACTIV GO CNACT                           | IF A BIT 2 THEN
+000656 124052                                                     | 
+000657 004743  A=:BUSFL                                           | A=:177743
+000660 035005  WBUSY: TAD:=SATAD ; X:=9XREG                       | =UECMRET
+000661 055021                                                     | =12DFOPP
+000662 124062  GO RETUR                                           | FI; GO L744; *)FILL
+000663 000003  *)FILL                                             | 
+000664 000054                                                     | 
+000665 000052                                                     | 
+000666 000300                                                     | 
+000667 000053                                                     | 
+000670 000061                                                     | 
+000671 000062                                                     | 
+000672 000022                                                     | 
+000673 000023                                                     | 
+000674 000060                                                     | INTEGER POINTER LREG
+000675 000021                                                     | 
+000676 000024                                                     | 
+000677 000004                                                     | 
+000700 020000                                                     | AD=:L700
+000701 000012                                                     | RBUS
+000702 000055                                                     | 
+000703 000016                                                     | 
+000704 000057                                                     | 
+000705 000007                                                     | 
+000706 000400                                                     | 0=:S0
+000707 000005                                                     | INTEGER L714,L716
+000710 000006                                                     | 
+000711 142000                                                     | *SKP UEQ
+000712 000013                                                     | INTEGER L725
+000713 003000                                                     | *STZ I ,X
+000714 000025                                                     | INTEGER L741
+000715 051030  DFIN: T:=9TREG                                     | =CORMBANK
+000716 146404  L+1 ; GO WFINI                                     | L+1; GO L740
+000717 124021                                                     | 
+000720 171001  MORER: T:=1 ; GO DERR                              | L720: =1; GO OUT
+000721 124012                                                     | 
+000722 171004  MEMER: T:=4 ; GO DERR                              | =4; GO OUT
+000723 124010                                                     | 
+000724 171010  LAOUR: T:=10 ; GO DERR                             | L724: =10; GO OUT
+000725 124006                                                     | 
+000726 171100  DILLC: T:=100 ; GO DERR                            | =100; GO OUT
+000727 124004                                                     | 
+000730 050016  CNACT: T:=200 ; GO DERR                            | L730: ="CERNCODE"
+000731 124002                                                     | ELSE T:=0 FI
+000732 146106  HDERR: T:=0                                        | 
+000733 146204  DERR: L-1                                          | L733: *RADD CM1 DL
+000734 156010  T SHZ 10                                           | *SHT ZIN 10
+000735 045010  A:=9TREG/\377 ; T\/A                               | *2BANK
+000736 070011                                                     | A/\177
+000737 145456                                                     | *RORA SA DT
+000740 055010  WFINI: X:=SSTAT                                    | L740: =12DFOPP
+000741 045010  A:=IRETR=:ERRC1                                    | MPERFREQUENCY=:M13FREQUENCY
+000742 005010                                                     | 
+000743 000743  0=:BUSFL                                           | 0=:177743
+000744 146542  RETUR: EXITA                                       | L744: EXITA
+000745 000052  RBUS                                               | *)FILL
+000746 000200                                                     | 
+000747 000377                                                     | 
+000750 000056                                                     | 
+000751 000051                                                     | 
+000752 000020                                                     | 

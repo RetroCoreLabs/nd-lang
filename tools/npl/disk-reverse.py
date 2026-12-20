@@ -451,10 +451,14 @@ def flow(p, words, lo, hi, kinds, dp_jump=True):
 
 
 def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
-                 outside_words=None):
-    """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info)."""
+                 outside_words=None, reach_only_code=False):
+    """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info).
+    reach_only_code: the caller's kinds are complete and decide what is code (decompile-corpus.py code_kinds, which
+    knows the literal after a call that does not return); the flow here then reaches no word they call data."""
     n = hi - lo + 1
     reached = flow(p, words, lo, hi, kinds)
+    if reach_only_code:
+        reached = {a for a in reached if kinds.get(a) == "code"}
 
     def is_code(a):
         if kinds.get(a) == "other":
