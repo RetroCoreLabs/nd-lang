@@ -102,7 +102,10 @@ def clean_line(raw):
     return "".join(c for c in line if ord(c) >= 0x20)
 
 
-LISTING_QUOTE = re.compile(r'^"[0-7]{6}( |$)')
+# one or more quotes: two lines carry two or three ('""065352' in 09-CDR2, '"""131435' in 24-SYMBOLIC-DEBUGGER);
+# all are listing marks (each such mark follows a *" library-mark line or a command line, measured by the carving
+# session over the 25 J listings)
+LISTING_QUOTE = re.compile(r'^"+[0-7]{6}( |$)')
 
 
 def listing_quote_lines(listing_lines):
@@ -122,7 +125,7 @@ def strip_listing_quotes(unit_lines, linemap, qlines):
     out = list(unit_lines)
     for i, ln in enumerate(unit_lines):
         if linemap.get(i + 1) in qlines and ln.startswith('"'):
-            out[i] = ln[1:]
+            out[i] = ln.lstrip('"')
     return out
 
 

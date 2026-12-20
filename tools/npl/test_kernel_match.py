@@ -468,6 +468,13 @@ UQ = ["INTEGER 98END", " RBUS", ' *"-8XMSG', '"', '" *98END=*', '"8STRN -CXCPU',
 check("listing quotes: the quote is taken off the unit lines that map to such a listing line, nothing else",
       km.strip_listing_quotes(UQ, {2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6}, {3, 4, 6})
       == ["INTEGER 98END", " RBUS", ' *"-8XMSG', '', ' *98END=*', '"8STRN -CXCPU', ''])
+# Two lines carry two or three quotes ('""065352' in 09-CDR2.NPL, '"""131435' in 24-SYMBOLIC-DEBUGGER.NPL); the
+# carving session measured that every such mark follows a *" library-mark line or a command line, never meaning
+# the line is skipped (24 line 2407 '"131235 INTEGER ARRAY X2S01(200)': the next address is 131435, so it was
+# assembled). All leading quotes of such a line are listing marks.
+check("listing quotes: two or three quotes in front of the address column are all listing marks",
+      km.listing_quote_lines(['""065352   *X=1', '"""131435   Y']) == {1, 2}
+      and km.strip_listing_quotes(['"" *X=1', '""" Y'], {1: 1, 2: 2}, {1, 2}) == [' *X=1', ' Y'])
 
 # A MAC line "EXPR/" sets the location counter. When EXPR names a stand-in that has no value (our npl wrote it as
 # NAME=*;0, a word of the unit itself), the words after it are assembled over words already there, and the image
