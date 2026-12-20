@@ -67,7 +67,7 @@ S3FS: one body at 050637B with three doors, and TPAGF 051025B. ndfs-c: `src/bit_
 | 10 | Which bit is page p | word p/16, bit p AND 17B, bit 0 = least significant (built `BSTA`/`BSKP` instruction run with `EXR`, 050744B-050761B, 051060B-051073B) | word N/16, bit N%16 from the least significant bit (`bf_byte_index`, `bf_bit_mask`) | Same. |
 | 11 | Page out of range | page must be below the disc size from `GSIZE` and have the top two bits of the high word clear, else error 100B (050653B-050673B) | `block_id >= total_pages` refused with `NDFS_ERR_OUT_OF_RANGE` | Same idea. ndfs-c's limit is its own bitmap size, SINTRAN's is `GSIZE` (not read yet). |
 | 12 | Marking a page that is already in that state | not checked: the bit is simply written | not checked either | Same. Neither catches a double free. |
-| 13 | Clearing a freed page | `RLPAG` writes 1024 zero words over the page before freeing it when bit 3 of the resident cell `EXSEC` (004266B) is set; `XRLPA` never does (050674B-050715B) | never | ndfs-c lacks the option. What sets `EXSEC` bit 3 is NOT VALIDATED. |
+| 13 | Clearing a freed page | `RLPAG` writes 1024 zero words over the page before freeing it when bit 3 of the resident cell `EXSEC` (004266B) is set; `XRLPA` never does (050674B-050715B) | never | ndfs-c lacks the option. On the lane-2 system EXSEC reads 000007B (bit 3 clear, live read below), so freed pages are not zeroed there. What sets `EXSEC` bit 3 is NOT VALIDATED. |
 | 14 | Unreserved-pages count (master block words 16B-17B = directory field 23B-24B; round 4: it is a quota pool, not a free count, see rows 28-30) | not changed by `ALPAG`/`RLPAG` themselves; their callers keep it: `WUSER` lowers directory field 23B-24B by every page it takes and raises it by every page it gives back, then calls `WDIRE` (053512B-053526B, 053632B-053640B) | ``master_block.c`` reads and writes ``ext_pages_available`` (with the master-block checksum) | Correction of the round-2 row: SINTRAN DOES keep a count, in the directory table. Whether field 23B is what `WDIRE` writes to the master block's pages-available word is NOT VALIDATED until `WDIRE` is read; then ndfs-c's updating of ``ext_pages_available`` on every page taken or given back must be compared. |
 
 ## Taking a free page (RSPAG, TESTB, TESTP)
@@ -253,7 +253,7 @@ So `GFILI` gives first = last = version v for a name with `;v`, and the first an
 without one (DLFIL row 64). A version number is the place in the version list, not a stored number: after
 deleting `;2`, object 97 is shown as `;2`. This matches ND-60.128.5 (DELETE-FILE, rule 2). Rows 75 (rename one
 version or all) follow the same rule, as RNFIL also takes its range from `GFILI`.
-| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is clear. GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test NOT VALIDATED | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
+| 76 | A user's access to a file is one 5-bit tier of the access word (byte 26): own, friend (the friend tier AND the friend slot's own bits, for a match among 8 in-use friend slots of the owner's user entry), else public; cut to read + common when bit 3 of `GNFLA` is SET (corrected 2026-12-20, see the live read below). GFIAC 057771B; friend and public rules measured in runs S3AC1-S3AC3 below; owner test NOT VALIDATED | stores the tiers (`NDFS_ACC_*_SHIFT`, `object_entry.h`) and friend slots (`user_friend.h`), and has setters; no routine that works out a user's access to a file was found (searched the headers for access functions) | Missing |
 | 77 | A new-name part `'` keeps the old part; `"` anywhere is error 21B, a too long part 44B. SEPFS 042622B | `parse_path` (`filesystem.c`) | Different (no `'` rule) |
 
 ## Lane-2 runs S3AC1-S3AC3: friend and public access (2026-12-19)
@@ -274,7 +274,7 @@ what ND-60.128.5 says (SET-FRIEND-ACCESS rule 2, CREATE-FRIEND rule 4). "SOURCE 
 passed the access check": the write refusal in run 2 came before it for the same command, so the destination is
 checked first. The plain rule list for an access layer is in the GFIAC write-up (NDInsight
 `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/057771-GFIAC/README.md`).
-Not measured: the owner group for the owner, and directory-table field 13B bit 3 (all groups cut to read and
+Not measured: the owner group for the owner, and device-table field 13B bit 3 (all groups cut to read and
 common when clear).
 
 ## Lane-2 runs S3OW1-S3OW2: the owner's access (2026-12-19)
@@ -289,7 +289,7 @@ Command files `tools/image/lane2-commands/S3OW1.cmds` (as owner S3A) and `S3OW2.
 
 The owner gets the owner group only and does not fall back to public. SYSTEM's write does not show whether
 SYSTEM gets special access, since public allowed write here (settled by runs S3SY1-S3SY2 below: no). Still NOT VALIDATED: NAME-table
-field 13B bit 3 (when clear, every group is cut to read and common; written only by ENTER-DIRECTORY).
+field 13B bit 3 (when SET, every group is cut to read and common - corrected 2026-12-20; see the live read below).
 
 ## Lane-2 runs S3SY1-S3SY2: SYSTEM has no special file access (2026-12-19)
 
@@ -321,3 +321,22 @@ So the file number is block * 256 + entry, the block from the file's place (bloc
 not the rank of the block among the user's used blocks (which would give 256). This matches ROBJE's fixed page
 formula (block*2048 + user*8 + entry/32). Whether the printer takes the block from the place or from entry word
 16B bits 15-12 is not shown, as both are 2 here.
+
+## Live reads on a private running copy: EXSEC and device field 13B (2026-12-20)
+
+nd100x started by hand with its debugger on a private copy of the lane-2 disc (same machine.ini as lane 2), read
+with the DAP tools, then stopped by PID.
+
+| Word | Read | Meaning |
+|---|---|---|
+| `EXSEC` 004266B (resident), through the data page table of levels 1, 2, 3 and 14 | **000007B** | bit 3 clear: `RLPAG` does not zero a freed page on this system (row 13) |
+| NAME table entry 0 (base 127510B, 16B words), at a stop in GNFLA 050336B with T = 0 | name `DISC-75MB-1'` | the table names the device a directory is on |
+| its field 13B | **002001B** | bits 0 and 10 set, bit 3 clear |
+
+The stop's code words matched the carve (050336B = 135014B, its pointer = GNAMT 050223B, base word 127510B,
+size word 16B). Correction: GFIAC cuts every access group to read and common when field 13B bit 3 is **set**
+(060014B `BSKP ONE 30` skips the jump past the cut when the bit is one); earlier text on this page and in
+messages to the test-system lane said "clear". On this disc bit 3 is clear, so nothing is cut, which fits every
+lane-2 write. What bit 3 is called (most likely "device write-protected", a GUESS from its effect) and what sets
+it: NOT VALIDATED. The physical read at 004266B gave another value (027172B): that low area is not mapped one to
+one, so only the page-table reads count.
