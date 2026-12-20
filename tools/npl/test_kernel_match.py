@@ -207,4 +207,93 @@ check("value in MAC: a DOUBLE stand-in's word NAME=*;0;0 becomes NAME=octal",
 check("routine ranges: SUBR to RBUS, 1-based, after the prelude",
       km.routine_ranges(["INTEGER A", "  SUBR F", "F: EXIT", "  RBUS", "SUBR G", "RBUS"], 1) == [(2, 4), (5, 6)])
 
+
+# names on the right of a declaration, and array elements (measured on NPL-1896D 2026-12-20)
+SRC3 = ["INTEGER XSEMS", "INTEGER D0", "  SUBR TST", "  DISP 0; INTEGER SG=D1, S2=D2; PSID",
+        "  INTEGER MS=D0", "  DISP SYWA=SYUWA", "  INTEGER POINTER IW:=WNDN5*2+174000",
+        "TST: XSEMS(7); CALL F(1); A:=B.SG", "  RBUS"]
+T3 = toks(SRC3, {1: [("INTEGER", "word:type"), ("XSEMS", "name")],
+                 2: [("INTEGER", "word:type"), ("D0", "name")],
+                 3: [("SUBR", "word:declaration"), ("TST", "name")],
+                 4: [("DISP", "word:declaration"), ("0", "number"), ("INTEGER", "word:type"), ("SG", "name"),
+                     ("=", "operator"), ("D1", "name"), (",", "operator"), ("S2", "name"), ("=", "operator"),
+                     ("D2", "name"), ("PSID", "word:declaration")],
+                 5: [("INTEGER", "word:type"), ("MS", "name"), ("=", "operator"), ("D0", "name")],
+                 6: [("DISP", "word:declaration"), ("SYWA", "name"), ("=", "operator"), ("SYUWA", "name")],
+                 7: [("INTEGER", "word:type"), ("POINTER", "word:type"), ("IW", "name"), (":=", "operator"),
+                     ("WNDN5", "name"), ("*", "operator"), ("2", "number"), ("+", "operator"),
+                     ("174000", "number")],
+                 8: [("TST", "name"), (":", "operator"), ("XSEMS", "name"), ("(", "operator"), ("7", "number"),
+                     (")", "operator"), ("CALL", "word:control"), ("F", "name"), ("(", "operator"),
+                     ("1", "number"), (")", "operator"), ("A", "register"), (":=", "operator"),
+                     ("B", "register"), (".", "operator"), ("SG", "name")]})
+check("missing: names right of a declaration that nothing declares, labels and declared names not",
+      km.missing_names(SRC3, T3, ["XSEMS", "D0"], 3) == ["D1", "D2", "SYUWA", "WNDN5"])
+U3 = km.name_uses(SRC3, T3, ["XSEMS", "D0", "D1", "SYUWA", "WNDN5", "F"], 3)
+check("uses: NAME(...) is an index, CALL F(...) stays a call",
+      U3.get("XSEMS") == {"index": 1} and U3.get("F") == {"call": 1})
+check("uses: right of a typed declaration is an equate, of DISP or := a declaration constant",
+      U3.get("D0") == {"equate": 1} and U3.get("D1") == {"equate": 1} and U3.get("SYUWA") == {"dconst": 1}
+      and U3.get("WNDN5") == {"dconst": 1})
+check("kind: an equate needs a DISP variable, a declaration constant a SYMBOL, an index an array",
+      km.choose_kind({"equate": 1})[0] == "disp" and km.choose_kind({"dconst": 1})[0] == "symbol"
+      and km.choose_kind({"index": 2, "words2": 1}) == ("array", None, 2)
+      and km.choose_kind({"index": 1, "field": 1})[0] == "conflict")
+V3 = {"XSEMS": 0o1234, "D0": 0o20, "D1": 0o21, "SYUWA": 0o27, "WNDN5": 0o760}
+l3, d3, m3 = km.uses_prelude(SRC3, V3, set(), U3, "default", ["D1", "D2", "SYUWA", "WNDN5"])
+check("uses prelude: an array stand-in, an equated stand-in, the missing names added to the last line",
+      l3[0] == "INTEGER ARRAY XSEMS" and "XSEMS" in m3 and
+      l3[1] == "DISP 20; INTEGER D0; PSID; DISP 21; INTEGER D1; PSID; SYMBOL SYUWA=27; SYMBOL WNDN5=760"
+      and d3["D2"][0] == "missing unused" and "no value" in d3["D2"][1] and len(l3) == len(SRC3))
+
+
+LONG = ["INTEGER A%d" % i for i in range(3)] + ["  SUBR T"]
+VL = {"M%02d" % i: i for i in range(8)}
+lL, dL, _ = km.uses_prelude(LONG, VL, set(), {"M%02d" % i: {"equate": 1} for i in range(8)}, "default",
+                            sorted(VL))
+check("uses prelude: added declarations keep every line at most 120 characters, spread upward, none lost",
+      max(len(x) for x in lL) <= 120 and sum(x.count("PSID") for x in lL) == 8 and len(lL) == len(LONG)
+      and not any(dL[n][1] for n in VL))
+
+
+# widths: only the last name of a chain takes the register's width, a chained store takes it too; MIN stores
+SRC4 = ["INTEGER RTREF", "  SUBR T", "T: AD:=RTREF.ACTSE; AD:=MEMAD=:CMADR; MIN ZPREG; A:=X.S1", "  RBUS"]
+T4 = toks(SRC4, {3: [("T", "name"), (":", "operator"), ("AD", "register"), (":=", "operator"), ("RTREF", "name"),
+                     (".", "operator"), ("ACTSE", "name"), ("AD", "register"), (":=", "operator"), ("MEMAD", "name"),
+                     ("=:", "operator"), ("CMADR", "name"), ("MIN", "word:operator"), ("ZPREG", "name"),
+                     ("A", "register"), (":=", "operator"), ("X", "register"), (".", "operator"), ("S1", "name")]})
+U4 = km.name_uses(SRC4, T4, ["RTREF", "ACTSE", "MEMAD", "CMADR", "ZPREG", "S1"], 3)
+check("uses: the head of a chain loaded by AD is one word, the field at its end two",
+      U4.get("RTREF") == {"read": 1} and U4.get("ACTSE") == {"field": 1, "words2": 1})
+check("uses: AD:=A=:B gives both names two words", U4.get("MEMAD") == {"read": 1, "words2": 1}
+      and U4.get("CMADR") == {"store": 1, "words2": 1})
+check("uses: MIN NAME is a store, A:= does not widen X.S1", U4.get("ZPREG") == {"store": 1}
+      and U4.get("S1") == {"field": 1})
+
+
+# @ICR: a declaration goes on over the line end after a comma; a stand-in the unit declares itself is dropped
+SRC5 = ["INTEGER LBA", "INTEGER RSC", "   @ICR;", "   SYMBOL RSC=2,   % COND", "          LBA=3;", "   @CR;",
+        "  SUBR T", "T: A:=LBA", "  RBUS"]
+T5 = toks(SRC5, {3: [("@ICR;", "command")], 4: [("SYMBOL", "word:type"), ("RSC", "name"), ("=", "operator"),
+                                                ("2", "number"), (",", "operator")],
+                 5: [("LBA", "name"), ("=", "operator"), ("3", "number")], 6: [("@CR;", "command")],
+                 7: [("SUBR", "word:declaration"), ("T", "name")],
+                 8: [("T", "name"), (":", "operator"), ("A", "register"), (":=", "operator"), ("LBA", "name")]})
+check("declared: under @ICR a declaration goes on after a comma at the line end",
+      km.unit_declared(SRC5, T5, 3) == {"RSC", "LBA", "T"})
+l5, d5, _ = km.uses_prelude(SRC5, {}, set(), {"LBA": {"read": 1}}, "default", None, {"RSC", "LBA", "T"})
+check("uses prelude: a stand-in the unit declares itself is left out",
+      l5[0] == "" and l5[1] == "" and d5["LBA"][0] == "declared")
+
+
+# a name the unit uses in a statement that nothing declares (add-prelude.py missed it) is missing too; a
+# name only jumped to or called is not
+SRC6 = ["INTEGER XREG", "  SUBR SEGADM", "SEGADM: IF X=FIXCRT GO XCSEGS; CALL SUB1", "  RBUS"]
+T6 = toks(SRC6, {2: [("SUBR", "word:declaration"), ("SEGADM", "name")],
+                 3: [("SEGADM", "name"), (":", "operator"), ("IF", "word:control"), ("X", "register"),
+                     ("=", "operator"), ("FIXCRT", "name"), ("GO", "word:control"), ("XCSEGS", "name"),
+                     ("CALL", "word:control"), ("SUB1", "name")]})
+check("missing: a name read in a statement and declared nowhere, not a jump or call target",
+      km.missing_names(SRC6, T6, ["XREG"], 2) == ["FIXCR"])
+
 sys.exit(1 if FAILS else 0)

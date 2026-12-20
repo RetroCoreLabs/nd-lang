@@ -178,6 +178,7 @@ typedef struct
     int type;
     int line; /* 1-based source line; the line the compiler counts the token to (a #A at a line end: the next one) */
     int src_line; /* 1-based line the text of the token starts on, for the editor (npl --tokens) */
+    int extra; /* the lexer's extra_lines when the token was made: line less extra is the line in the file */
     int col,
         ecol; /* start and end column in the line (0-based, end exclusive); the text of a MAC line or command runs to the end of the line */
     long val; /* TK_NUM */
@@ -194,6 +195,7 @@ typedef struct
     size_t
         next_off; /* TK_CMD: where the line after the command starts in the source, and the lexer's line counter and */
     int next_line; /* modes before the command, so the rest can be read again when the command line is lost */
+    int next_extra; /* TK_CMD: the lexer's extra_lines before the command, read again with it */
     int lexdec, lexicr;
 } Tok;
 
@@ -207,6 +209,8 @@ typedef struct
     int in_quote; /* set by the caller: the text is the inside of a quote, so it follows the quote element 3F and a
                         * '*' in it is the multiply, never a MAC line (LEXER_FILL_ELEMENT_BUFFER 0x5D89) */
     int pcol; /* column where the token that is being read starts (set by the lexer) */
+    int extra_lines; /* lines the compiler counts that are not lines of the file: the leftover of each line of 128 or more
+                      * characters (U21); a token's src_line is its line less these */
 } Toks;
 
 static Tok *tok_new(Toks *ts, int type, int line)
@@ -228,7 +232,8 @@ static Tok *tok_new(Toks *ts, int type, int line)
     memset(k, 0, sizeof *k);
     k->type = type;
     k->line = line;
-    k->src_line = line;
+    k->src_line = line - ts->extra_lines;
+    k->extra = ts->extra_lines;
     k->col = ts->pcol;
     k->ecol = -1;
     return k;
@@ -706,6 +711,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                             mac_ev[mac_nev++] = (int)macbuf.n;
                         }
                         line++; /* the rest counts as a line of its own, as elsewhere */
+                        ts->extra_lines++;
                     }
                     else
                     {
@@ -782,6 +788,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             int was_icr = icr, has_semi = strchr(ln + p, ';') != NULL;
             k->next_off = i;
             k->next_line = line;
+            k->next_extra = ts->extra_lines;
             k->lexdec = dec;
             k->lexicr = icr;
             if (icr)
@@ -1354,6 +1361,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         if (long_line)
         {
             line++;
+            ts->extra_lines++;
         }
         free(ln);
     }
@@ -2472,6 +2480,12 @@ static void diag_range(const C *c, const Tok *at, npl_diag *d)
     const Tok *e = at, *end = c->ts.t + c->ts.n;
     d->line = at->line;
     d->col = at->col + 1;
+    if (at >= c->ts.t && at < end)
+    {
+        /* the line in the file, for the editor and the tools; the console text counts the leftover of a line of 128 or
+         * more characters as a line of its own (U21) and has its own numbers */
+        d->line = at->line - at->extra;
+    }
     if (at < c->ts.t || at >= end)
     { /* a token made up for a line inside a @MAC block */
         d->end_line = at->line;
@@ -2482,7 +2496,7 @@ static void diag_range(const C *c, const Tok *at, npl_diag *d)
     {
         e++;
     }
-    d->end_line = e->line;
+    d->end_line = e->line - e->extra;
     d->end_col = e->ecol < 0 ? 0 : e->ecol + 1;
 }
 
@@ -2557,7 +2571,7 @@ static void console_eof(C *c)
     snprintf(d.code, sizeof d.code, "%s", CODE_EOF);
     snprintf(d.message, sizeof d.message, "%s", PLAIN_EOF);
     snprintf(d.classic, sizeof d.classic, "%s", CLASSIC_EOF);
-    d.line = d.end_line = c->ts.n > 0 ? c->ts.t[c->ts.n - 1].line : 1;
+    d.line = d.end_line = c->ts.n > 0 ? c->ts.t[c->ts.n - 1].line - c->ts.t[c->ts.n - 1].extra : 1;
     d.col = 1;
     diag_add(c, &d);
     if (c->modern)
@@ -2586,7 +2600,7 @@ static void console_entry(C *c, const char *name, const Tok *at)
     snprintf(d.classic, sizeof d.classic, "%s %s", CLASSIC_ENTRY, name);
     snprintf(d.element, sizeof d.element, "%s", name);
     snprintf(d.routine, sizeof d.routine, "%s", name);
-    d.line = d.end_line = at->line;
+    d.line = d.end_line = at->line - at->extra; /* the line in the file (diag_range) */
     d.col = at->col + 1;
     d.end_col = at->ecol < 0 ? 0 : at->ecol + 1;
     diag_add(c, &d);
@@ -2621,7 +2635,7 @@ static void warn_wide_numbers(C *c)
         snprintf(d.message, sizeof d.message, "%s", PLAIN_WIDE);
         snprintf(d.classic, sizeof d.classic, "%s", "(none)");
         snprintf(d.routine, sizeof d.routine, "%s", c->subr);
-        d.line = d.end_line = t->line;
+        d.line = d.end_line = t->line - t->extra; /* the line in the file (diag_range) */
         d.col = t->col + 1;
         d.end_col = t->ecol < 0 ? 0 : t->ecol + 1;
         diag_add(c, &d);
@@ -2839,6 +2853,7 @@ static void lose_command(C *c)
     size_t off = k->next_off;
     int line0 = k->next_line, dec0 = k->lexdec, icr0 = k->lexicr;
     Toks sub = {0};
+    sub.extra_lines = k->next_extra;
     for (int q = c->pos; q < c->ts.n; q++)
     {
         free(c->ts.t[q].big);
@@ -3527,6 +3542,21 @@ static int parse_operand(C *c, Opnd *o)
         adv(c);
         return 0;
     }
+    if (t->type == TK_OP && !strcmp(t->text, "-") && peek_at(c, 1)->type == TK_ID && !is_op_at(c, 2, "."))
+    {
+        /* -SYMBOL : the negated constant, as -NUMBER (measured: probes KB12..KB15, A SHZ -FIVE is SHA ZIN SHR 3 and
+         * A:=-FIVE is SAA 177775 with FIVE=3) */
+        int sn = find_sym(c, peek_at(c, 1)->text);
+        if (sn >= 0 && c->sym[sn].kind == SK_CONST && word_of(peek_at(c, 1)->text) == W_NONE &&
+            !reg_of(peek_at(c, 1)->text))
+        {
+            o->kind = O_CONST;
+            o->val = -c->sym[sn].val;
+            adv(c);
+            adv(c);
+            return 0;
+        }
+    }
     if (t->type == TK_QUOTE)
     {
         {
@@ -3706,6 +3736,13 @@ static int parse_operand(C *c, Opnd *o)
                         c->force_op = 1;
                         return -2;
                     } /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */ /* a DISP name only: a SYMBOL after the period is ERROR IN EXPR (measured: probes K01, K11, K12, K14; DISP name K13) */
+                    if (c->sym[si].words != 1 && is_op_at(c, 1, "."))
+                    {
+                        /* a field of more than one word with another period after it: ILL. OPERATION -NAME- (measured:
+                         * probe KB02, B.RT.ACT with RT a DISP DOUBLE) */
+                        c->force_op = 1;
+                        return -2;
+                    }
                     o->sym = si;
                     if (o->nchain < 8)
                     {
@@ -3840,6 +3877,14 @@ static int parse_operand(C *c, Opnd *o)
             (peek_at(c, 1)->type == TK_ID || peek_at(c, 1)->type == TK_QUOTE))
         {
             /* VAR.D1 : the variable goes to X first, then the names after the periods (measured: U02) */
+            if (s->words != 1 || s->isptr)
+            {
+                /* only a one-word variable that is no pointer heads a chain: a DOUBLE, TRIPLE or REAL, global, local or
+                 * DISP, and an INTEGER or DOUBLE POINTER is ILL. OPERATION -NAME- (measured: probes KB01, KB03..KB09,
+                 * KB11; an INTEGER compiles, KB10) */
+                c->force_op = 1;
+                return -2;
+            }
             emit_var(c, "LDX", si, 0, 0);
             o->kind = O_CHAIN;
             o->reg = R_NONE;

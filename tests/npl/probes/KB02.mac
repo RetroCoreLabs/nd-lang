@@ -1,0 +1,11 @@
+
+RT=5
+,ACT=3
+              TST=*
+COPY  SB  DX
+
+)FILL
+%
+)LINE
+%
+

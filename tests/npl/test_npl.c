@@ -324,6 +324,38 @@ static void test_tokens_and_names(void)
         free(t);
     }
 
+    /* A line of 128 characters or more: the real compiler counts its leftover as a line of its own in its messages (U21),
+     * but the editor and the tools need the line in the file: the tokens and the message records after it keep the file's
+     * line numbers (measured: SINTRAN unit U21 line 1179, every token after it was given the next line) */
+    {
+        char longsrc[400];
+        npl_result lr;
+        int found = 0;
+        memset(longsrc, 0, sizeof longsrc);
+        (void)snprintf(longsrc, sizeof longsrc, "SUBR S\nS: A:=1\n%% %0126d\nA:=QQQQQ\nRBUS\n", 0);
+        t = npl_tokens_json(longsrc, strlen(longsrc));
+        CHECK(t != NULL, "npl_tokens_json gave nothing for the long line");
+        if (t)
+        {
+            CHECK(strstr(t, "{\"line\":4,\"col\":0,\"end\":1,\"class\":\"register\"}") != NULL,
+                  "A after a 128 character line is not a token of line 4: %s", t);
+            free(t);
+        }
+        memset(&lr, 0, sizeof lr);
+        (void)npl_compile(longsrc, strlen(longsrc), &lr); /* (void): the records are in the result */
+        for (size_t i = 0; i < lr.ndiags; i++)
+        {
+            if (lr.diags[i].severity == NPL_DIAG_ERROR)
+            {
+                found = 1;
+                CHECK(lr.diags[i].line == 4, "the error after a 128 character line is on line %d, not 4",
+                      lr.diags[i].line);
+            }
+        }
+        CHECK(found, "no error for the unknown name after the long line");
+        npl_result_free(&lr);
+    }
+
     memset(&r, 0, sizeof r);
     (void)npl_compile(
         SRC, sizeof SRC - 1,

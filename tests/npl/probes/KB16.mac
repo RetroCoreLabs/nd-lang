@@ -1,0 +1,14 @@
+
+TRPEL=*
+*0/
+              S1=*
+COPY  SD  DX
+JPL    I     (9FLER
+              TRPEL
+4
+)FILL
+)KILL TRPEL
+%
+)LINE
+%
+

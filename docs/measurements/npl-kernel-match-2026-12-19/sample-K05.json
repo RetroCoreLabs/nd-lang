@@ -15,41 +15,33 @@
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 6955,
-  "error_records": 6765,
-  "units_with_no_errors": 3,
+  "diagnostic_lines": 5758,
+  "error_records": 5568,
+  "units_with_no_errors": 10,
   "routines": 1011,
-  "routines_clean": 664
+  "routines_clean": 763
  },
  "prelude_kinds": {
-  "read": 4180,
+  "read": 3955,
   "mark": 515,
-  "unused": 2085,
-  "none": 927,
-  "disp": 1155,
-  "store": 1196,
-  "symbol": 612,
-  "conflict": 13
+  "unused": 1867,
+  "none": 953,
+  "disp": 1185,
+  "array": 211,
+  "store": 1216,
+  "symbol": 691,
+  "missing symbol": 219,
+  "missing read": 81,
+  "declared": 80,
+  "missing disp": 86,
+  "missing conflict": 8,
+  "conflict": 10,
+  "missing store": 4
  },
  "prelude_conflicts": [
   {
-   "unit": "U02",
-   "name": "SLOCK",
-   "why": "call/go and read; no value in the symbol list"
-  },
-  {
-   "unit": "U02",
-   "name": "M1MEX",
-   "why": "call/go and read"
-  },
-  {
    "unit": "U20",
    "name": "STUPR",
-   "why": "call/go and read"
-  },
-  {
-   "unit": "U21",
-   "name": "RET",
    "why": "call/go and read"
   },
   {
@@ -99,15 +91,15 @@
   }
  ],
  "counts": {
-  "routines": 1077,
-  "source": 10,
-  "none_no_label": 774,
-  "none_words_differ": 291,
-  "none_other": 2
+  "routines": 1915,
+  "source": 13,
+  "none_no_label": 1475,
+  "none_words_differ": 354,
+  "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 332,
-  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 63
+  "a word differs": 388,
+  "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 99
  },
  "routines": [
   {
@@ -201,6 +193,286 @@
    ]
   },
   {
+   "start": "021450",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "CXCFR"
+   ],
+   "kind": "source",
+   "file": "CC-P2-COMMON.NPL",
+   "first_line": 662,
+   "last_line": 670,
+   "source_version": "L",
+   "unit": "U03",
+   "check": {
+    "label": "CXCFR",
+    "words_compared": 32,
+    "words_equal": 32,
+    "address_words": [],
+    "how": "our npl+mac words from label CXCFR to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 662,
+     "text": "  CXCFR: A=:SAVA:=L=:\"LREG\";X=:SAVX",
+     "addresses": [
+      "021450",
+      "021451",
+      "021452",
+      "021453"
+     ]
+    },
+    {
+     "line": 663,
+     "text": "         CURPROG.ACTPRI=:CCPCR;",
+     "addresses": [
+      "021454",
+      "021455",
+      "021456"
+     ]
+    },
+    {
+     "line": 664,
+     "text": "         A:=NNPCR;          *IOF",
+     "addresses": [
+      "021457",
+      "021460"
+     ]
+    },
+    {
+     "line": 665,
+     "text": "         A=:CURPROG.ACTPRI; *TRR PCR; ION  % NPIT= FPIT, APIT=DPIT",
+     "addresses": [
+      "021461",
+      "021462",
+      "021463",
+      "021464"
+     ]
+    },
+    {
+     "line": 666,
+     "text": "         X:=SAVX; A:=SAVA; CALL XCSGM; GO L1; MIN \"LREG\"; 0/\\0",
+     "addresses": [
+      "021465",
+      "021466",
+      "021467",
+      "021470",
+      "021471",
+      "021472"
+     ]
+    },
+    {
+     "line": 667,
+     "text": "  L1:    A=:SAVA; X=:SAVX; A:=CCPCR; *IOF",
+     "addresses": [
+      "021473",
+      "021474",
+      "021475",
+      "021476"
+     ]
+    },
+    {
+     "line": 668,
+     "text": "         A=:CURPROG.ACTPRI; *TRR PCR; ION",
+     "addresses": [
+      "021477",
+      "021500",
+      "021501",
+      "021502"
+     ]
+    },
+    {
+     "line": 669,
+     "text": "         X:=SAVX; A:=SAVA; GO LREG",
+     "addresses": [
+      "021503",
+      "021504",
+      "021505"
+     ]
+    },
+    {
+     "line": 670,
+     "text": "  RBUS",
+     "addresses": [
+      "021506",
+      "021507"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "023565",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "SETIO"
+   ],
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 337,
+   "last_line": 345,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "SETIO",
+    "words_compared": 19,
+    "words_equal": 19,
+    "address_words": [],
+    "how": "our npl+mac words from label SETIO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 337,
+     "text": "  SETIOWAIT: *IOF",
+     "addresses": [
+      "023565"
+     ]
+    },
+    {
+     "line": 338,
+     "text": "         IF X.PSTAT NBIT F5BUFF THEN",
+     "addresses": [
+      "023566",
+      "023567",
+      "023570"
+     ]
+    },
+    {
+     "line": 339,
+     "text": "            A BONE 5REWA=:X.PSTAT                  % MARK THAT PROC WILL WAIT FOR RESTART BY ND-500 DRIVER",
+     "addresses": [
+      "023571",
+      "023572"
+     ]
+    },
+    {
+     "line": 340,
+     "text": "            RTREF.STATUS BONE 5WAIT=:X.STATUS      % SET PROGR IN I/O-WAIT",
+     "addresses": [
+      "023573",
+      "023574",
+      "023575",
+      "023576"
+     ]
+    },
+    {
+     "line": 341,
+     "text": "            \"RWAIT\"; *IRW MLEVB DP                 % RESTART NEXT PROGR IN EX-QUEUE",
+     "addresses": [
+      "023577",
+      "023600"
+     ]
+    },
+    {
+     "line": 342,
+     "text": "            MLEV; *MST PIE; MST PID",
+     "addresses": [
+      "023601",
+      "023602",
+      "023603"
+     ]
+    },
+    {
+     "line": 343,
+     "text": "         FI; *ION",
+     "addresses": [
+      "023604"
+     ]
+    },
+    {
+     "line": 344,
+     "text": "         EXIT",
+     "addresses": [
+      "023605"
+     ]
+    },
+    {
+     "line": 345,
+     "text": "  RBUS",
+     "addresses": [
+      "023606",
+      "023607"
+     ]
+    }
+   ]
+  },
+  {
+   "start": "023553",
+   "segment": "resident SINTRAN-DATA_commoncode",
+   "names": [
+    "LOWAC",
+    "NNJ03"
+   ],
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 321,
+   "last_line": 326,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "LOWAC",
+    "words_compared": 10,
+    "words_equal": 9,
+    "address_words": [
+     {
+      "offset": 8,
+      "target": "5STDR",
+      "value": "110756"
+     }
+    ],
+    "how": "our npl+mac words from label LOWAC to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 321,
+     "text": "         EXIT                           % Direct exit if nd5000",
+     "addresses": [
+      "023553"
+     ]
+    },
+    {
+     "line": 323,
+     "text": "         A:=B; *IRW LV12B DB",
+     "addresses": [
+      "023554",
+      "023555"
+     ]
+    },
+    {
+     "line": 324,
+     "text": "         \"5STDRIV\"; *IRW LV12B DP",
+     "addresses": [
+      "023556",
+      "023557"
+     ]
+    },
+    {
+     "line": 325,
+     "text": "         LV12; *MST PID; EXIT",
+     "addresses": [
+      "023560",
+      "023561",
+      "023562"
+     ]
+    },
+    {
+     "line": 326,
+     "text": "  RBUS",
+     "addresses": [
+      "023563",
+      "023564"
+     ]
+    }
+   ],
+   "also_proved": [
+    {
+     "file": "CC-P2-N500.NPL",
+     "source_version": "L",
+     "first_line": 321,
+     "last_line": 326
+    }
+   ]
+  },
+  {
    "start": "103567",
    "segment": "025-S3IRPIT",
    "names": [
@@ -247,371 +519,13 @@
    ]
   },
   {
-   "start": "102770",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "CRHEE"
-   ],
-   "kind": "source",
-   "file": "RP-P2-TAD.NPL",
-   "first_line": 263,
-   "last_line": 272,
-   "source_version": "L",
-   "unit": "U42",
-   "check": {
-    "label": "CRHEE",
-    "words_compared": 35,
-    "words_equal": 33,
-    "address_words": [
-     {
-      "offset": 33,
-      "target": "GETPO",
-      "value": "102350"
-     },
-     {
-      "offset": 34,
-      "target": "WRMHE",
-      "value": "102570"
-     }
-    ],
-    "how": "our npl+mac words from label CRHEE to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 263,
-     "text": "  CRHEEV: A=:AREG:=L=:\"LREG\"; T=:TREG",
-     "addresses": [
-      "102770",
-      "102771",
-      "102772",
-      "102773"
-     ]
-    },
-    {
-     "line": 264,
-     "text": "         IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI          % NO BUFFER",
-     "addresses": [
-      "102774",
-      "102775",
-      "102776",
-      "102777"
-     ]
-    },
-    {
-     "line": 265,
-     "text": "         T:=TREG                                             % GET REQUIRED IFIELD SIZE",
-     "addresses": [
-      "103000"
-     ]
-    },
-    {
-     "line": 266,
-     "text": "         IF TDBTPT BIT \"0\" THEN T+3 ELSE T+2 FI              % ODD OR EVEN START IN BUFFER",
-     "addresses": [
-      "103001",
-      "103002",
-      "103003",
-      "103004",
-      "103005",
-      "103006"
-     ]
-    },
-    {
-     "line": 267,
-     "text": "         IF REMSIZ<T THEN A:=2; GO LREG FI                   % NOT ENOUGH SPACE",
-     "addresses": [
-      "103007",
-      "103010",
-      "103011",
-      "103012",
-      "103013"
-     ]
-    },
-    {
-     "line": 268,
-     "text": "         AREG SHZ 10+TREG; CALL WRMHEAD                      % WRITE MESSAGE HEADER",
-     "addresses": [
-      "103014",
-      "103015",
-      "103016",
-      "103017"
-     ]
-    },
-    {
-     "line": 269,
-     "text": "         TDBTPT-1=:NOBDIS; AREG=:CURMES                      % UPDATE MESSAGE INFO",
-     "addresses": [
-      "103020",
-      "103021",
-      "103022",
-      "103023",
-      "103024"
-     ]
-    },
-    {
-     "line": 270,
-     "text": "         MIN \"LREG\" GO LREG",
-     "addresses": [
-      "103025",
-      "103026"
-     ]
-    },
-    {
-     "line": 271,
-     "text": "  NOPOL: A:=1; GO LREG",
-     "addresses": [
-      "103027",
-      "103030"
-     ]
-    },
-    {
-     "line": 272,
-     "text": "  RBUS",
-     "addresses": [
-      "103031",
-      "103032"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "014062",
-   "segment": "resident SINTRAN-DATA_commoncode",
-   "names": [
-    "MONTH"
-   ],
-   "kind": "source",
-   "file": "XC-P2-2.NPL",
-   "first_line": 75,
-   "last_line": 85,
-   "source_version": "L",
-   "unit": "U44",
-   "check": {
-    "label": "MONTH",
-    "words_compared": 21,
-    "words_equal": 21,
-    "address_words": [],
-    "how": "our npl+mac words from label MONTH to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 75,
-     "text": "  MONTH: AD:=D9CL5",
-     "addresses": [
-      "014062"
-     ]
-    },
-    {
-     "line": 76,
-     "text": "  MNTH1: IF A-14<=0 THEN A+14 FI",
-     "addresses": [
-      "014063",
-      "014064",
-      "014065",
-      "014066"
-     ]
-    },
-    {
-     "line": 77,
-     "text": "         IF A-2=0 THEN   %FEBRUARY",
-     "addresses": [
-      "014067",
-      "014070"
-     ]
-    },
-    {
-     "line": 78,
-     "text": "               T:=-35",
-     "addresses": [
-      "014071"
-     ]
-    },
-    {
-     "line": 79,
-     "text": "               IF 3/\\D=0 THEN T-1 FI",
-     "addresses": [
-      "014072",
-      "014073",
-      "014074",
-      "014075"
-     ]
-    },
-    {
-     "line": 80,
-     "text": "               EXIT",
-     "addresses": [
-      "014076"
-     ]
-    },
-    {
-     "line": 82,
-     "text": "         IF A-6<0 THEN ;*BSET BCM 0 DA",
-     "addresses": [
-      "014077",
-      "014100",
-      "014101"
-     ]
-    },
-    {
-     "line": 84,
-     "text": "         T:=-37; IF A NBIT 0 THEN T-1 FI",
-     "addresses": [
-      "014102",
-      "014103",
-      "014104",
-      "014105"
-     ]
-    },
-    {
-     "line": 85,
-     "text": "         EXIT",
-     "addresses": [
-      "014106"
-     ]
-    }
-   ]
-  },
-  {
-   "start": "103036",
-   "segment": "025-S3IRPIT",
-   "names": [
-    "CRHEO"
-   ],
-   "kind": "source",
-   "file": "RP-P2-TAD.NPL",
-   "first_line": 293,
-   "last_line": 303,
-   "source_version": "L",
-   "unit": "U42",
-   "check": {
-    "label": "CRHEO",
-    "words_compared": 39,
-    "words_equal": 38,
-    "address_words": [
-     {
-      "offset": 38,
-      "target": "GETPO",
-      "value": "102350"
-     }
-    ],
-    "how": "our npl+mac words from label CRHEO to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
-   },
-   "lines": [
-    {
-     "line": 293,
-     "text": "  CRHEOD: A=:AREG:=L=:\"LREG\"; T=:TREG",
-     "addresses": [
-      "103036",
-      "103037",
-      "103040",
-      "103041"
-     ]
-    },
-    {
-     "line": 294,
-     "text": "         IF BUFFID=0 THEN CALL GETPOOL; GO NOPOL FI          % NO BUFFER",
-     "addresses": [
-      "103042",
-      "103043",
-      "103044",
-      "103045"
-     ]
-    },
-    {
-     "line": 295,
-     "text": "         T:=TREG                                             % GET REQUIRED IFIELD SIZE",
-     "addresses": [
-      "103046"
-     ]
-    },
-    {
-     "line": 296,
-     "text": "         IF TDBTPT NBIT \"0\" THEN T+3 ELSE T+2 FI             % ODD OR EVEN START IN BUFFER",
-     "addresses": [
-      "103047",
-      "103050",
-      "103051",
-      "103052",
-      "103053",
-      "103054"
-     ]
-    },
-    {
-     "line": 297,
-     "text": "         IF REMSIZ<T THEN A:=2; GO LREG FI                   % NOT ENOUGH SPACE",
-     "addresses": [
-      "103055",
-      "103056",
-      "103057",
-      "103060",
-      "103061"
-     ]
-    },
-    {
-     "line": 298,
-     "text": "         IF TDBTPT NBIT \"0\" THEN A:=0; CALL STORBYT FI       % EVEN START, CREATE PAD BYTE",
-     "addresses": [
-      "103062",
-      "103063",
-      "103064",
-      "103065",
-      "103066"
-     ]
-    },
-    {
-     "line": 299,
-     "text": "         AREG; CALL STORBYT; TREG; CALL STORBYT              % WRITE TYPE AND BYTE COUNTER",
-     "addresses": [
-      "103067",
-      "103070",
-      "103071",
-      "103072"
-     ]
-    },
-    {
-     "line": 300,
-     "text": "         TDBTPT-1=:NOBDIS; AREG=:CURMES                      % UPDATE MESSAGE INFO",
-     "addresses": [
-      "103073",
-      "103074",
-      "103075",
-      "103076",
-      "103077"
-     ]
-    },
-    {
-     "line": 301,
-     "text": "         MIN \"LREG\"; GO LREG",
-     "addresses": [
-      "103100",
-      "103101"
-     ]
-    },
-    {
-     "line": 302,
-     "text": "  NOPOL: A:=1; GO LREG",
-     "addresses": [
-      "103102",
-      "103103"
-     ]
-    },
-    {
-     "line": 303,
-     "text": "  RBUS",
-     "addresses": [
-      "103104"
-     ]
-    }
-   ]
-  },
-  {
    "start": "075154",
    "segment": "006-S3FS",
    "names": [
     "RDISK"
    ],
    "kind": "none",
-   "why": "label RDISK in U30 (3971 words): word 0 at 075154: ours 044020, image 174020"
+   "why": "label RDISK in U30 (4076 words): word 0 at 075154: ours 044020, image 174020"
   },
   {
    "start": "075156",
@@ -620,7 +534,7 @@
     "WDISK"
    ],
    "kind": "none",
-   "why": "label WDISK in U30 (3966 words): word 0 at 075156: ours 040323, image 174220"
+   "why": "label WDISK in U30 (4071 words): word 0 at 075156: ours 040323, image 174220"
   },
   {
    "start": "034665",

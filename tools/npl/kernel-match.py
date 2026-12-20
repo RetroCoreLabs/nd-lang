@@ -308,6 +308,149 @@ def canon5(text):
     return text[:5].upper()
 
 
+# Declaration words for decl_context, with the context a name on the right of "=" gets there.
+#   INTEGER DOUBLE TRIPLE REAL POINTER ARRAY: "TYPE N=NAME" places N on NAME. Measured on NPL-1896D
+#     (probes 2026-12-20, same result from our npl): NAME a DISP variable compiles (N=NAME in MAC);
+#     NAME a SYMBOL is ERROR IN DECL -NAME- both outside and inside DISP ... PSID; NAME a global
+#     INTEGER compiles outside DISP but is ERROR IN DECL inside it. So the one form that compiles in
+#     every place is a DISP variable: context "equate".
+#   SYMBOL N=EXPR, DISP NAME (the DISP header) and an initial value ":=EXPR": a constant. Measured:
+#     "DISP SYWA=SYUWA" compiles with SYUWA a SYMBOL and is ILL. DISP with SYUWA a DISP variable;
+#     "INTEGER POINTER P:=W*2+174000" compiles with W a SYMBOL: context "dconst".
+DECL_TYPE_WORDS = {"INTEG", "DOUBL", "TRIPL", "REAL", "POINT", "ARRAY"}
+DECL_CONST_WORDS = {"SYMBO", "DISP"}
+
+
+def decl_context(src_lines, toks, first_line=1):
+    """For tokens given as (line, class, text): {index: "equate" | "dconst"} for the names on the right
+    of "=" or ":=" in a declaration (DECL_TYPE_WORDS, DECL_CONST_WORDS), and the set of names the unit
+    declares itself (the declared names of those statements and of SUBR, and labels: a name followed
+    by ":"), the declared names only from first_line on. A statement ends at a ";" (in the text
+    between two tokens, or a ";" token) or at the end of the line; a "," at bracket depth 0 starts the
+    next declared name. Under @ICR (up to @CR) the line end does not end a statement: a declaration
+    whose line ends in a comma goes on on the next line (measured units U08, U34, U35: "SYMBOL RSC=2,"
+    then "LBA=3," on the next line, under @ICR; npl.c reads @ICR the same way)."""
+    ctx, declared = {}, set()
+    kind, expect, rhs, depth, last_ln, last_end = None, False, None, 0, -1, 0
+    icr, last_text = False, ""
+    for i, (ln, cls, text, col, end) in enumerate(toks):
+        line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
+        if cls == "command":
+            word = text.strip().upper()
+            if word.startswith("@ICR"):
+                icr = True
+            elif word.startswith("@CR"):
+                icr = False
+            last_ln, last_end, last_text = ln, len(line), ""
+            kind, expect, rhs, depth = None, False, None, 0
+            continue
+        if cls == "commandArg":
+            continue
+        new_line = ln != last_ln and not (icr and kind and last_text == ",")
+        if ln != last_ln:
+            last_end = 0
+        if new_line or ";" in line[last_end:col] or text == ";":
+            kind, expect, rhs, depth = None, False, None, 0
+        last_ln, last_end, last_text = ln, end, text
+        w = canon5(text.upper())
+        if cls.startswith("word") and (w in DECL_TYPE_WORDS or w in DECL_CONST_WORDS or w == "SUBR"):
+            if w in DECL_TYPE_WORDS and kind not in ("type", None):
+                continue
+            kind = "type" if w in DECL_TYPE_WORDS else ("subr" if w == "SUBR" else "const")
+            expect, rhs, depth = True, None, 0
+            continue
+        if cls == "name":
+            nm = canon5(text)
+            if kind and expect:
+                if ln >= first_line:
+                    declared.add(nm)
+                expect = False
+            elif rhs:
+                ctx[i] = rhs
+            elif kind is None and i + 1 < len(toks) and toks[i + 1][0] == ln and toks[i + 1][2] == ":":
+                if ln >= first_line:
+                    declared.add(nm)
+            continue
+        if kind is None:
+            continue
+        if text == "(":
+            depth += 1
+        elif text == ")":
+            depth -= 1
+        elif text == "," and depth == 0:
+            rhs, expect = None, True
+        elif text == "=" and depth == 0 and rhs is None:
+            rhs = "equate" if kind == "type" else "dconst"
+        elif text == ":=" and depth == 0:
+            rhs = "dconst"
+    return ctx, declared
+
+
+def unit_declared(src_lines, tokens, first_line):
+    """The names the unit declares itself from first_line on (decl_context): declared names of its
+    declarations and SUBR lines, and its labels."""
+    return decl_context(src_lines, _token_list(src_lines, tokens), first_line)[1]
+
+
+def missing_names(src_lines, tokens, standins, first_line):
+    """Names the unit uses that neither the unit nor the stand-in prelude declares: on the right of a
+    declaration (decl_context), or in a statement other than as the target of GO or CALL.
+    add-prelude.py counts every name on a declaration line as declared, so "INTEGER MSEGM=D0" or
+    "DISP SYWA=SYUWA" left D0 and SYUWA with no declaration at all (measured: ERROR IN DECL -D0- on
+    NPL-1896D and ours alike), and it missed names such as FIXCRT in J14 "IF X=FIXCRT GO XCSEGS".
+    Returns the names (5 characters), sorted."""
+    toks = _token_list(src_lines, tokens)
+    ctx, declared = decl_context(src_lines, toks)
+    have = set(standins) | declared
+    out = set()
+    for i, (ln, cls, text, _c, _e) in enumerate(toks):
+        if ln < first_line or cls != "name":
+            continue
+        nm = canon5(text)
+        if nm in have:
+            continue
+        if i not in ctx:
+            # a name in a statement: not one only jumped to or called (GO NAME, GO FAR NAME, CALL NAME need no
+            # declaration: an entry or a label, stmt.inc do_go_call, measured T07)
+            j = i - 1
+            while j >= 0 and toks[j][0] == ln and toks[j][2].upper() == "FAR":
+                j -= 1
+            if j >= 0 and toks[j][0] == ln and toks[j][2].upper() in ("GO", "CALL") and toks[j][1].startswith("word"):
+                continue
+        out.add(nm)
+    return sorted(out)
+
+
+def _token_list(src_lines, tokens):
+    """(line, class, text, col, end) per token of npl --tokens; the text is cut from the source line."""
+    toks = []
+    for t in tokens:
+        ln = t["line"]
+        line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
+        end = t["end"] if t["end"] >= 0 else len(line)
+        toks.append((ln, t["class"], line[t["col"]:end], t["col"], end))
+    return toks
+
+
+def wide_register(src_lines, toks, i):
+    """The register AD or TAD that loads or stores the name at token i, or None: walk back on its line over
+    the chain it ends (names, periods, a register before a period) and over ":=" / "=:" of a chained
+    assignment, to a register that is followed by ":=" or "=:". A ";" between tokens ends the walk."""
+    ln = toks[i][0]
+    line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
+    j = i - 1
+    while j >= 0 and toks[j][0] == ln and ";" not in line[toks[j][4]:toks[j + 1][3]]:
+        cls, text = toks[j][1], toks[j][2]
+        if cls == "register" and toks[j + 1][2] in (":=", "=:"):
+            r = text.upper()
+            return r if r in WIDE_REGS else None
+        if cls == "name" or text in (".", ":=", "=:") or cls == "register" and toks[j + 1][2] == ".":
+            j -= 1
+            continue
+        return None
+    return None
+
+
 def name_uses(src_lines, tokens, names, first_line):
     """How each stand-in name is used in the unit, from the tokens of our npl's lexer (npl --tokens:
     line, col, end, class; the text is cut from the source line). Only lines >= first_line count
@@ -316,20 +459,21 @@ def name_uses(src_lines, tokens, names, first_line):
       const  the operand of a word in CONST_WORDS (a FAR between is passed over);
       call   after CALL;  go  after GO;
       store  after =: , or before := ;
+      index  followed by "(" (NAME(X), NAME(7)) and not after CALL: an array element. Measured on
+             NPL-1896D: an index on a SYMBOL or a plain INTEGER is ILL. STATEMENT, on an INTEGER
+             ARRAY it compiles (LDA ,X I (NAME);
+      equate on the right of "=" in a typed declaration, dconst on the right of SYMBOL/DISP "=" or
+             of ":=" (decl_context, with what was measured for each);
       read   any other place in an expression.
     A name inside a "..." quote is one token of class quote and is not read here: in a data
     expression a name not declared is an address that MAC resolves (npl.c, the quote expression:
     "a name not seen yet is an address to MAC", measured U05), so a quote needs no kind.
     Returns {name: {kind: count}}."""
     want = set(names)
-    toks = []
-    for t in tokens:
-        ln = t["line"]
-        line = src_lines[ln - 1] if 0 < ln <= len(src_lines) else ""
-        end = t["end"] if t["end"] >= 0 else len(line)
-        toks.append((ln, t["class"], line[t["col"]:end]))
+    toks = _token_list(src_lines, tokens)
+    ctx, _ = decl_context(src_lines, toks)
     out = {}
-    for i, (ln, cls, text) in enumerate(toks):
+    for i, (ln, cls, text, _c, _e) in enumerate(toks):
         if ln < first_line or cls != "name":
             continue
         nm = canon5(text)
@@ -341,7 +485,9 @@ def name_uses(src_lines, tokens, names, first_line):
         prev = toks[j] if j >= 0 and toks[j][0] == ln else (ln, "", "")
         nxt = toks[i + 1] if i + 1 < len(toks) and toks[i + 1][0] == ln else (ln, "", "")
         pw = prev[2].upper()
-        if pw == ".":
+        if i in ctx:
+            k = ctx[i]
+        elif pw == ".":
             k = "field"
         elif canon5(pw) in CONST_WORDS and prev[1].startswith("word"):
             k = "const"
@@ -349,23 +495,25 @@ def name_uses(src_lines, tokens, names, first_line):
             k = "call"
         elif pw == "GO":
             k = "go"
-        elif pw == "=:" or nxt[2] == ":=":
+        elif nxt[2] == "(":
+            k = "index"
+        elif pw == "=:" or nxt[2] == ":=" or (pw == "MIN" and prev[1].startswith("word")):
+            # MIN NAME adds one to the word in memory: a variable (MIN of a SYMBOL is ILL. OPERATION -NAME- on
+            # NPL-1896D, of an INTEGER it compiles; measured 2026-12-20)
             k = "store"
         else:
             k = "read"
         d = out.setdefault(nm, {})
         d[k] = d.get(k, 0) + 1
-        # the width: the name (or the chain it ends) loaded by "R:=" or stored by "R=:" with R = AD or
-        # TAD needs a 2- or 3-word variable (npl.h npl_reg_words; AD:=INTEGER is ILL. OPERATION, U06 CADRG)
-        j = i - 1
-        while j >= 0 and toks[j][0] == ln and (toks[j][1] == "name" or toks[j][2] == "." or
-                                                toks[j][1] == "register" and toks[j + 1][2] == "."):
-            j -= 1
-        if j >= 1 and toks[j][0] == ln and toks[j][2] in (":=", "=:") and toks[j - 1][0] == ln:
-            r = toks[j - 1][2].upper()
-            if r in WIDE_REGS:
-                w = "words%d" % WIDE_REGS[r]
-                d[w] = d.get(w, 0) + 1
+        # the width: the name loaded by "R:=" or stored by "R=:" with R = AD or TAD, or ending a chain so
+        # loaded or stored, or stored further along "R:=NAME=:NAME2", needs a 2- or 3-word variable
+        # (npl.h npl_reg_words; AD:=INTEGER is ILL. OPERATION, U06 CADRG; AD:=A=:B with B an INTEGER is
+        # ILL. OPERATION -B- on NPL-1896D). The head of a chain is not widened: a chain's head must be a
+        # one-word variable (DOUBLE head ILL. OPERATION, probes KB01..KB11). The walk stops at a ";".
+        r = wide_register(src_lines, toks, i) if nxt[2] != "." else None
+        if r:
+            w = "words%d" % WIDE_REGS[r]
+            d[w] = d.get(w, 0) + 1
     return out
 
 
@@ -397,6 +545,17 @@ def choose_kind(uses):
     or with a wide use; two widths."""
     ks = {k for k in uses if not k.startswith("words")}
     wides = sorted(int(k[5:]) for k in uses if k.startswith("words"))
+    # a name a declaration places another on needs a DISP variable, the same as a field; a name in a
+    # SYMBOL, DISP-header or initial-value expression needs a constant (decl_context, measured there)
+    if "equate" in ks:
+        ks = (ks - {"equate"}) | {"field"}
+    if "dconst" in ks:
+        ks = (ks - {"dconst"}) | {"const"}
+    if "index" in ks:
+        bad = ks & {"field", "const", "call", "go"}
+        if bad:
+            return "conflict", "index and " + "/".join(sorted(bad)), 1
+        return "array", None, wides[0] if len(wides) == 1 else 1
     if len(wides) > 1:
         return "conflict", "loaded/stored by AD and by TAD", 1
     words = wides[0] if wides else 1
@@ -422,9 +581,11 @@ def choose_kind(uses):
 
 
 TYPE_OF_WORDS = {1: "INTEGER", 2: "DOUBLE", 3: "REAL"}
+# the longest stand-in line written: below the 127 characters NPL-1896D reads (npl.c, measured)
+PRELUDE_LINE_MAX = 120
 
 
-def uses_prelude(lines, values, marks, uses, open_as="default"):
+def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, declared=None):
     """mode "uses": the prelude lines rewritten by choose_kind, one line for one line. A name whose
     kind needs a value the list does not have keeps "INTEGER NAME" (no value is made up).
     The kinds the uses do not decide (store, read, unused, and a conflict) get, with open_as
@@ -441,6 +602,12 @@ def uses_prelude(lines, values, marks, uses, open_as="default"):
             out[i] = ""
             decided[nm] = ("mark", None)
             continue
+        if declared and nm in declared:
+            # add-prelude.py did not see a declaration that goes on over a line end (@ICR) or one on a line it
+            # skipped: the unit declares the name itself, and a stand-in would be a second declaration
+            out[i] = ""
+            decided[nm] = ("declared", None)
+            continue
         kind, why, words = choose_kind(uses.get(nm, {}))
         has = nm in values
         typ = TYPE_OF_WORDS[words]
@@ -451,10 +618,14 @@ def uses_prelude(lines, values, marks, uses, open_as="default"):
             form = "global"
         elif kind in ("read", "unused", "conflict"):
             form = "symbol"
+        elif kind == "array":
+            form = "array"
         if kind == "none":
             out[i] = ""
         elif not has:
-            if words > 1:
+            if kind == "array":
+                out[i] = "%s ARRAY %s" % (typ, nm)
+            elif words > 1:
                 out[i] = "%s %s" % (typ, nm)
             why = (why + "; " if why else "") + "no value in the symbol list"
         elif form == "disp":
@@ -462,9 +633,53 @@ def uses_prelude(lines, values, marks, uses, open_as="default"):
         elif form == "global":
             out[i] = "%s %s" % (typ, nm)
             mac_value.add(nm)
+        elif form == "array":
+            # "INTEGER ARRAY NAME" is NAME=*;0 in MAC (measured NPL-1896D), its element code
+            # LDA ,X I (NAME; the MAC word becomes NAME=v as for a global (rewrite_mac)
+            out[i] = "%s ARRAY %s" % (typ, nm)
+            mac_value.add(nm)
         elif form == "symbol":
             out[i] = "SYMBOL %s=%o" % (nm, values[nm])
         decided[nm] = (kind, why)
+    # names no line declares (missing_names): their declarations are added to the last stand-in line,
+    # after a ";", so no line number of the unit moves; only the kinds that have one form (disp,
+    # symbol, array) and a value in the list are added, the rest are said in decided
+    n = len(prelude_names(lines))
+    for nm in sorted(missing or ()):
+        kind, why, words = choose_kind(uses.get(nm, {}))
+        typ = TYPE_OF_WORDS[words]
+        text = None
+        if nm not in values:
+            why = (why + "; " if why else "") + "no value in the symbol list"
+        elif n == 0:
+            why = (why + "; " if why else "") + "the unit has no stand-in line to add it to"
+        elif kind == "disp":
+            text = "DISP %o; %s %s; PSID" % (values[nm], typ, nm)
+        elif kind == "symbol" or (kind in ("read", "unused") and words == 1):
+            # read only: the same form as a read-only stand-in (the run-3 SYMBOL form, not decided by the uses)
+            text = "SYMBOL %s=%o" % (nm, values[nm])
+        elif kind == "array":
+            text = "%s ARRAY %s" % (typ, nm)
+            mac_value.add(nm)
+        elif kind in ("store", "read"):
+            # stored, or loaded wide: a global variable whose MAC word gets the list's value, as a stand-in
+            text = "%s %s" % (typ, nm)
+            mac_value.add(nm)
+        else:
+            why = (why + "; " if why else "") + "kind %s is not added" % kind
+        if text:
+            # the first stand-in line, from the last one up, with room for it: a line of 128 or more
+            # characters is TOO LONG INPUT LINE on NPL-1896D (npl.c, measured U02 U06)
+            for j in range(n - 1, -1, -1):
+                joined = out[j] + "; " + text if out[j] else text
+                if len(joined) <= PRELUDE_LINE_MAX:
+                    out[j] = joined
+                    break
+            else:
+                why = (why + "; " if why else "") + "no room on the stand-in lines"
+                if kind == "array":
+                    mac_value.discard(nm)
+        decided[nm] = ("missing " + kind, why)
     return out, decided, mac_value
 
 
@@ -498,8 +713,11 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
         tk = subprocess.run([npl, "--tokens", unit], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL)
         names = prelude_names(ulines)
-        uses = name_uses(ulines, json.loads(tk.stdout.decode("latin-1") or "[]"), names, len(names) + 1)
-        text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as)
+        tokens = json.loads(tk.stdout.decode("latin-1") or "[]")
+        missing = missing_names(ulines, tokens, names, len(names) + 1)
+        uses = name_uses(ulines, tokens, names + missing, len(names) + 1)
+        declared = unit_declared(ulines, tokens, len(names) + 1)
+        text_lines, decided, mac_value = uses_prelude(ulines, values, set(marks), uses, open_as, missing, declared)
     else:
         text_lines = rewrite_prelude(ulines, mode, values, set(marks))
     with open(src, "w", encoding="latin-1", newline="\n") as f:

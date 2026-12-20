@@ -1687,7 +1687,24 @@ static void do_go_call(C *c, int is_call)
         {
             Opnd p;
             Tok *pt = cur(c);
-            int rc = parse_operand(c, &p);
+            int rc;
+            int asi = pt->type == TK_ID && !word_of(pt->text) && !reg_of(pt->text) ? find_sym(c, pt->text) : -1;
+            if (asi >= 0 && c->sym[asi].kind == SK_VAR && c->sym[asi].isarr &&
+                (is_op_at(c, 1, ",") || is_op_at(c, 1, ")")))
+            {
+                /* a whole array as an argument: its name, as for a variable (measured: probes KB16, KB17 INTEGER ARRAY,
+                 * KB18 DOUBLE ARRAY; unit U20 CALL 9FLER(TRPELIST,4)) */
+                memset(&p, 0, sizeof p);
+                p.kind = O_VAR;
+                p.sym = asi;
+                p.ix_sym = -1;
+                adv(c);
+                rc = 0;
+            }
+            else
+            {
+                rc = parse_operand(c, &p);
+            }
             if (rc < 0)
             {
                 error_at(c, E_STATEMENT, NULL, pt);

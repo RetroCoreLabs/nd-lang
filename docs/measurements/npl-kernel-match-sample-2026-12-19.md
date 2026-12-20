@@ -310,9 +310,81 @@ same MAC text as the matcher: for a `store` name (and a wide read) with a value,
 `NAME=*;0` (or `;0;0`, `;0;0;0`) becomes `NAME=octal` (`rewrite_mac`); the NPL text alone does not
 carry that value.
 
+## Fifth run: the routines that still did not compile (2026-12-20)
+
+The units round trip (ctest `npl_rev_units`, L07 prelude for the U and the J units) had 259 of 735 routines with a
+compile error in their own lines. The first error of each was read on its unit line, and every form was compiled
+alone on the real NPL-1896D (`tools/oracle/npl-oracle.sh --batch`, own work folder) before it was called ours.
+What was found, and whose it is:
+
+| Cause | Whose | What was done |
+|---|---|---|
+| a name only on the right of a declaration (`INTEGER MSEGM=D0`, `DISP SYWA=SYUWA`, `INTEGER POINTER IW:=WNDN5*2+174000`) had no declaration at all: `add-prelude.py` counts every name on a declaration line as declared | prelude | the matcher adds it (`missing_names`); the form it needs was measured: right of a typed `=` a DISP variable (a SYMBOL there is ERROR IN DECL on NPL-1896D; a global INTEGER is ERROR IN DECL inside DISP ... PSID), right of SYMBOL / DISP-header `=` or of `:=` a SYMBOL (a DISP variable there is ILL. DISP) |
+| the same for names used in statements that `add-prelude.py` missed (J14 `IF X=FIXCRT`) | prelude | `missing_names` takes every name used other than after GO / CALL |
+| the added declarations made the first line longer than 127 characters (TOO LONG INPUT LINE, U13, U37, J07) | prelude | spread over the stand-in lines, at most 120 characters each |
+| a stand-in used with an index (`XSEMS(7)`, `LUADD(X)`) was a SYMBOL or INTEGER: ILL. STATEMENT on NPL-1896D for both | prelude | kind `array`: `INTEGER ARRAY NAME` (NPL-1896D: `NAME=*;0`, the element `LDA ,X I (NAME`), its MAC word gets the list value |
+| `MIN NAME` with NAME a SYMBOL (ILL. OPERATION on NPL-1896D; an INTEGER compiles) | prelude | MIN counts as a store |
+| widths: the head of a chain loaded by AD (`AD:=RTREF.ACTSEG`) was made DOUBLE, a chained store (`AD:=MEMAD=:CMADR`) was not | prelude | only the last name of a chain takes the register's width; the width goes along `:=` / `=:` chains (`wide_register`) |
+| a stand-in the unit declares itself under `@ICR`, over a line end (`SYMBOL RSC=2,` then `LBA=3,`; U08, U34, U35) got a second declaration | prelude | `decl_context` follows `@ICR` up to `@CR`; such a stand-in becomes an empty line (kind `declared`) |
+| the line numbers of `npl --tokens` and of the message records were one too high after a line of 128 or more characters (the compiler counts the rest of such a line as a line of its own, U02 line 1687, U21 line 1179), so the uses of every name after it were read from the wrong line | ours (tool output, not the compile) | the records and tokens keep the file's line (`extra_lines` in the lexer); the console text keeps the compiler's numbers; unit test in `tests/npl/test_npl.c` |
+| a DOUBLE, TRIPLE, REAL or POINTER variable at the head of a chain (`AD:=RT.ACT`), or a DOUBLE field with a period after it (`B.RT.ACT`): ours compiled it, NPL-1896D says ILL. OPERATION -RT- | ours | fixed; probes KB01..KB11 (an INTEGER head compiles, KB10) |
+| a minus before a SYMBOL (`A SHZ -FIVE`, `A:=-7CUTY`): ours said ILL. OPERATION, NPL-1896D folds it to the negated constant (`SHA ZIN SHR 3`, `SAA 177775`) | ours | fixed; probes KB12..KB15 |
+| a whole array as a CALL argument (`CALL 9FLER(TRPELIST,4)`): ours said ILL. ELEM, NPL-1896D writes the name | ours | fixed; probes KB16..KB18 |
+
+The probes KB01..KB18 are in `tests/npl/probes` with the real compiler's MAC and console text (made with
+`tools/oracle/run-probes-npl.sh`); each failed on our compiler first. NPL probes equal to the real compiler: 1475
+before, 1493 now, 0 open.
+
+Routines not compiled, after each step (round trip, L07 prelude):
+
+| Step | Not compiled |
+|---|---|
+| fourth run | 259 |
+| names right of a declaration | 209 |
+| and the 120-character lines | 183 |
+| and the file's line numbers in records and tokens | 159 |
+| and MIN, the width walk, the chain head (prelude) | 124 |
+| and `@ICR`, minus before a SYMBOL | 123 |
+| and every undeclared name used in a statement | 122 |
+| and a whole array as an argument | 122 |
+
+The 122 that are left, by the cause of the first error:
+
+| Cause | Routines | Whose | Example lines |
+|---|---|---|---|
+| a store into a quote, or a quote after a period (`A:=L=:"TRLREG"`, `A:=L+1=:X."LRSA"`, `"BDTOU"=:"TMSUB"`) | 71 | unit text: NPL-1896D says ILL. OPERATION / ERROR IN EXPR. for every form, the name declared or not (probes PD1..PD9, R1..R5, R9, R10; the older real logs too, U14 `CMTRA+0 ... -TRLRE-`) | U06 200 `MTRWOPER: A:=L=:"MTLRG"`; J06 597 `BBREC: A:=L+1=:X."LRSA"` |
+| a quote that goes over two lines (the next line starts with `"`) | 13 | unit text: NPL-1896D ERROR IN DATA EXPR (probe PG1) | J25 177 `"        CALL S3NOALPIT`; U38 137 `*"8DIMI` |
+| a minus inside a quote read as an operand (`T+"RDCR-WDCR"`) | 3 | unit text: ILL. OPERATION -WDCR- on NPL-1896D (probe Q1) | U19 276 |
+| the unit declares a name twice, or uses one another SUBR declared | 8 | unit text: the older real logs give the same message (J09 `ERROR IN DECL -MRTRE-`, J08 `-LREG-`, J14 `ILL. ELEM -FIXCR-`, J24 `ERROR IN EXPR. -ACTSE-`); U20 `INTEGER POINTER O INCREMENT  -` is DOUBLE DEF on both (probe Q8) | J09 306 `DISP 12;INTEGER MRTREF;PSID`; J14 204 `SEGADM: IF X=FIXCRT GO XCSEGS` |
+| a name the version's symbol list has no value for (TSTADD, SEGM, 5COM, 5RWRAP, XFUSG, NBPROGS, RBSIR) | 12 | unit text alone: needs the pass-1 files | J06 273 `FELLX: X.TSTADD; GO FELLS`; J24 1038 `IF A BIT 5COM ...` |
+| a name used in two ways no one declaration allows (DRIVER, TSEGA) | 3 | prelude, not decided by the uses | U09 664 `INTEGER SCLES=DRIVER` |
+| a store from a wide field or register into a one-word name (`X.ABPA2=:CHADD` with ABPA2 a DOUBLE field, `AD SH 12=:5TDADDRESS`) | 5 | prelude: the width of a store from a DOUBLE field is not read from the uses | U09 456; U23 1349 |
+| not decided: the form compiles alone on both compilers, the whole unit takes longer than 240 s on NPL-1896D and was not measured | 7 | open | U38 190 `DISP SYWA=SYUWA`; J17 692 `B8IINDV:` |
+
+Results (before = the fourth run as published; "before, again" = the matcher as committed, run again now with
+the kernel browser files of today, which have more routines; L07 with the committed npl too, K05 and M06 with the new
+npl, so those two columns are not a pure before):
+
+| | K05 published | K05 again | K05 now | L07 published | L07 again | L07 now | M06 published | M06 again | M06 now |
+|---|---|---|---|---|---|---|---|---|---|
+| routines in the kernel browser | 1077 | 1915 | 1915 | 1017 | 1824 | 1824 | 1039 | 1896 | 1896 |
+| linked | 10 | 12 | 13 | 20 | 24 | 25 | 21 | 24 | 25 |
+| npl error records, all 70 units | 6765 | 6802 | 5568 | 5569 | 5569 | 4347 | 5573 | 5613 | 4351 |
+| units with no error (of 70) | 3 | 3 | 10 | 4 | 4 | 17 | 4 | 4 | 17 |
+| routines with no error in their own lines (of 1011) | 664 | 675 | 763 | 749 | 749 | 890 | 748 | 766 | 889 |
+
+Units round trip (L07 prelude): not compiled 259 -> 122; with some `*` lines 118 -> 142; all NPL 20 -> 20; refused
+338 -> 451 (routines that now compile and stop on a form reverse NPL has no rule for).
+
+New link in all three versions, no link lost: CXCFR (L07 also YNREM), CC-P2-COMMON.NPL lines 662-670, unit U03, 32
+words compared, all equal, no address words; K05 021450, L07 021216, M06 022776.
+
+New kinds in `prelude_kinds`: `array`, `declared`, and `missing <kind>` for the names the matcher adds (L07: array
+211, declared 80, missing symbol 219, missing disp 86, missing read 81, missing store 4, missing conflict 8).
+
 ## Files
 
-The files hold the fourth run (mode `uses`, with marks); earlier runs' files are in git history.
+The files hold the fifth run (mode `uses`, with marks); earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). `prelude_kinds` and `prelude_conflicts` in each match file give
 the kinds and the conflicts.
 `prelude` in each file names the mode and list, `units_compiled` the diagnostic count.
@@ -320,7 +392,7 @@ the kinds and the conflicts.
 - `npl-kernel-match-2026-12-19/sample-K05.json`, `sample-L07.json`, `sample-M06.json`: 10 routines
   per version (the linked ones, then some with a label whose words differ, then some with no label).
 - `npl-kernel-match-2026-12-19/match-K05.json`, `match-L07.json`, `match-M06.json`: every routine
-  (237, 204 and 225 KB); `library_marks` names the marks file and the number of marks set.
+  (about 400 KB each); `library_marks` names the marks file and the number of marks set.
 
 Made with:
 
