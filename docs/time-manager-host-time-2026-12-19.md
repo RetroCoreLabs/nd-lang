@@ -345,7 +345,7 @@ own CPU. His decision of the same day: HOLD goes into the queue, and where the h
   - At 23 s, by the probe's timing, the program was in 267B. Terminal 2's log has the letters H, T, E in order
     but no times, so that the 23 s list fell inside the 267B is NOT VALIDATED by a time stamp.
 - **Built 2026-12-20** (ndmonlib 2bce46b, Ronny's choice (a)): 104B, 267B and the HOLD command wait in the
-  queue, as section 4f's option (a) describes. LIST-TIME-QUEUE itself is not built yet (BUGS.md M171).
+  queue, as section 4f's option (a) describes. LIST-TIME-QUEUE was built the same day (ndmonlib 91e8216) from the raw console bytes of a second TQ6 run: CR LF, each name and CR LF in the order due, then CR LF, no padding. A run that ends while it waits, also one the host stops, now leaves the queue.
 
 **Ronny's understanding, checked against nd100x's code.** "nd100x with ndmonlib is one CPU, even with several
 users connected, so the list works there." This holds only in part:
