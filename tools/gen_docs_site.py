@@ -195,6 +195,8 @@ SECTIONS = [
         "docs/time-manager-host-time-2026-12-19.md",
         "docs/ndfs-security-layer-2026-12-19.md",
         "docs/retrofs-retirement-analysis-2026-12-19.md",
+        "docs/sintranx-ethernet-link-plan-2026-12-19.md",
+        "docs/retrohub-to-retroio-migration-2026-12-20.md",
     ]),
 ]
 
