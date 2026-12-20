@@ -39,12 +39,16 @@ So in the earlier run, LANE2 was not a friend of SYSTEM. It got SYSTEM's public 
 | 1 | friend, `SET-FRIEND-ACCESS LANE2,RWA` | `NOT DIRECTORY ACCESS`, N, A D T X 000017 000001 000002 000003 | `NOT DIRECTORY ACCESS` | no (SYSTEM's DELETE-FILE: `NO SUCH FILE NAME`) |
 | 2 | friend, `SET-FRIEND-ACCESS LANE2,RWACD` | no text, N, 000017 000001 000002 000003 | no text | yes |
 | 3 | not a friend (DELETE-FRIEND), SYSTEM's default public `RWACD` | no text, N, 000017 000001 000002 000003 | no text | yes |
+| 4 | friend, `SET-FRIEND-ACCESS LANE2,RWAD` (directory, no common) | no text, N, 000017 000001 000002 000003 | no text | yes |
+| 5 | friend, `SET-FRIEND-ACCESS LANE2,RWAC` (common, no directory) | `NOT DIRECTORY ACCESS`, N, 000017 000001 000002 000003 | `NOT DIRECTORY ACCESS` | no (SYSTEM's DELETE-FILE: `NO SUCH FILE NAME`) |
 
 The text from 70B comes as before: CR LF `000001:` CR LF `NOT DIRECTORY ACCESS` CR LF, then ` N ...`.
 
 So the right that counts is DIRECTORY, from the tier that applies to LANE2 in SYSTEM's directory:
-the friend tier when LANE2 is a friend, otherwise public. I did not try D without C, so
-"D alone is enough" is NOT VALIDATED. Cases 2 and 3 both gave C and D together.
+the friend tier when LANE2 is a friend, otherwise public. COMMON does not matter: D without C makes the
+file (case 4), and C without D gives `NOT DIRECTORY ACCESS` (case 5). Cases 4 and 5 were separate runs,
+`lane2-commands/CFU3.cmds` and `CFU4.cmds`, each on a fresh private copy of the pack. In case 4 the file
+looked the same as in case 2 (SYSTEM's default access).
 
 ## The file afterwards
 
