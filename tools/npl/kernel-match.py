@@ -102,6 +102,61 @@ def clean_line(raw):
     return "".join(c for c in line if ord(c) >= 0x20)
 
 
+LISTING_QUOTE = re.compile(r'^"[0-7]{6}( |$)')
+
+
+def listing_quote_lines(listing_lines):
+    """1-based numbers of the listing lines that have a quote in front of the six-digit address column.
+    In the version J listings (NDInsight SINTRAN/NPL-SOURCE-2/NPL) that quote is on the line after a MAC line
+    that holds a quote ('072731   *"-8XMSG', then '"072731   '); it stands before the address, so it is not
+    source text. clean-unit.py drops it for the s3vs-4 units; NPL-CLEAN kept it ('" *98END=*', from
+    '"072733   *98END=*' in 12-EX-MRES-SINA.NPL), and our npl then reads the quote as NPL text and never sees
+    the MAC line. 348 such lines in the 25 J listings. A quote with no address after it ('"8STRN -CXCPU' in a
+    macro body) is source text."""
+    return {i + 1 for i, ln in enumerate(listing_lines) if LISTING_QUOTE.match(ln.rstrip("\r"))}
+
+
+def strip_listing_quotes(unit_lines, linemap, qlines):
+    """The unit lines with the leading quote taken off each line whose original line (linemap: unit line ->
+    original line, both 1-based) is in qlines (listing_quote_lines). One line for one line."""
+    out = list(unit_lines)
+    for i, ln in enumerate(unit_lines):
+        if linemap.get(i + 1) in qlines and ln.startswith('"'):
+            out[i] = ln[1:]
+    return out
+
+
+# "EXPR/" at the start of a MAC statement, possibly with a word after it ("*-1/1@5SCIN+^", U09)
+LOC_SET = re.compile(r"^\s*([^/;%]*[^/;%\s])\s*/")
+
+
+def standin_overwrites(rows, mac_lines, names):
+    """Addresses whose word is written again after a MAC statement "EXPR/" (it sets the location counter) where
+    EXPR names one of NAMES (stand-ins with no value: our npl wrote each as NAME=*;0, a word of the unit itself).
+    rows: (mac line, address, words, symbol) of the listing in order; mac_lines: the MAC text. Returns
+    {address: (mac line, statement, [names])}. A rewrite after a location set with no such name ("*-1/", which the
+    sources use on purpose) is not one."""
+    written = set()
+    cause = None
+    out = {}
+    seen_line = None
+    for macline, addr, words, _sym in rows:
+        if macline != seen_line:
+            seen_line = macline
+            text = mac_lines[macline - 1] if 0 < macline <= len(mac_lines) else ""
+            for st in text.split("%")[0].split(";"):
+                m = LOC_SET.match(st)
+                if m:
+                    hit = [n for n in re.findall(r"[A-Z0-9]+", m.group(1)) if n in names]
+                    cause = (macline, st.strip(), hit) if hit else None
+        for k in range(len(words)):
+            a = addr + k
+            if a in written and cause is not None and a not in out:
+                out[a] = cause
+            written.add(a)
+    return out
+
+
 def _dropped(line):
     s = line.strip().upper()
     return s.startswith("@DEV") or s == "@EOF"
@@ -1147,6 +1202,11 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     for macline, addr, words, sym in parse_listing(lst, continued=True):
         nl = npl_of_mac[macline - 1] if 0 < macline <= len(npl_of_mac) else 0
         rows.append((nl, addr, words, sym))
+    # stand-ins with no value: a non-empty prelude line for a name the symbol list does not have. A location set
+    # "NAME/" with such a name moves the counter to a word of the unit itself (standin_overwrites).
+    noval = {nm for i, nm in enumerate(prelude_names(ulines))
+             if i < len(text_lines) and text_lines[i].strip() and nm not in values}
+    overwritten = standin_overwrites(parse_listing(lst, continued=True), text.split("\n"), noval)
     labels = {}
     twice = set()
     for nl, addr, words, sym in rows:
@@ -1158,7 +1218,7 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
             "img0": read_macimg(img0p), "img1": read_macimg(img1p),
             "lines": ulines, "prelude": text_lines[:len(prelude_names(ulines))], "decided": decided,
             "routines": len(routines), "routines_clean": clean, "errors": nerr, "mac_defines": (given or defs)[1::2],
-            "mac_defines_not_in_prelude": defs[1::2] if given else None}
+            "mac_defines_not_in_prelude": defs[1::2] if given else None, "overwritten": overwritten}
 
 
 def routine_ranges(lines, first):
@@ -1206,6 +1266,12 @@ def try_candidate(cu, label, routine_start, kimg, syms):
         return None, ("label %s in %s: no RBUS after it, or its block emits no words in our assembly "
                       "(with the library marks given)" % (label, cu["name"]))
     o, n = br
+    ow = sorted(a for a in cu.get("overwritten", {}) if o <= a < o + n)
+    if ow:
+        ml, st, names = cu["overwritten"][ow[0]]
+        return None, ("label %s in %s: refused, %d of its words are written over after MAC line %d '%s' "
+                      "(stand-in %s has no value, so the location counter went back into the unit)"
+                      % (label, cu["name"], len(ow), ml, st, " ".join(names)))
     labels = {k: v[0] for k, v in cu["labels"].items() if k not in cu["twice"]}
     res = compare_range(cu["img0"], cu["img1"], o, n, labels, kimg, routine_start, syms)
     if not res["equal"]:
@@ -1261,6 +1327,10 @@ def main():
     ap.add_argument("--corpus", action="store_true",
                     help="mode uses: a name a unit's uses leave undecided takes the kind the other units' uses "
                          "decide (corpus_kinds)")
+    ap.add_argument("--listings", action="append", default=[], metavar="V:DIR",
+                    help="the listings with the address column the V units were cleaned from (the n-th file of DIR "
+                         "in name order is unit n; for J: NDInsight SINTRAN/NPL-SOURCE-2/NPL); the quote a listing "
+                         "puts in front of the address column is taken off those unit lines (listing_quote_lines)")
     ap.add_argument("--define-undefined", action="store_true",
                     help="give the names our mac leaves undefined their symbol-list value (mac_defines)")
     a = ap.parse_args()
@@ -1280,6 +1350,38 @@ def main():
     corpus = None
     corpus_q = None
     corpus_e = None
+    # The text each unit is compiled from: the unit file, or a copy in WORK/<V>/_src with the listing quotes taken
+    # off (strip_listing_quotes). The unit file is never changed; the line map is made from the unit file as it is.
+    listing_dirs = dict(x.split(":", 1) for x in a.listings)
+    unit_src, unit_quotes = {}, {}
+    for spec in a.units:
+        ver, udir, sdir = spec.split(":", 2)
+        srcs = sorted(f for f in os.listdir(sdir) if f.upper().endswith(".NPL"))
+        lsts = sorted(f for f in os.listdir(listing_dirs[ver]) if f.upper().endswith(".NPL")) if ver in listing_dirs else []
+        for uf in sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f)):
+            path = os.path.join(udir, uf)
+            unit_src[ver + uf] = path
+            idx = int(re.sub(r"\D", "", uf)) - 1
+            if not (0 <= idx < len(lsts) and 0 <= idx < len(srcs)):
+                continue
+            ulines = open(path, encoding="latin-1").read().split("\n")
+            raw = open(os.path.join(sdir, srcs[idx]), "rb").read().decode("latin-1").split("\n")
+            if raw and raw[-1] == "":
+                raw.pop()
+            lm = align_unit(ulines[:-1] if ulines and ulines[-1] == "" else ulines, raw)
+            lst_lines = open(os.path.join(listing_dirs[ver], lsts[idx]), "rb").read().decode("latin-1").split("\n")
+            if lm is None or len(lst_lines) != len(raw) + (1 if lst_lines and lst_lines[-1] == "" else 0):
+                print("listing quotes: %s not used (line map or line count)" % uf, file=sys.stderr)
+                continue
+            new = strip_listing_quotes(ulines, lm, listing_quote_lines(lst_lines))
+            changed = [i + 1 for i in range(len(ulines)) if new[i] != ulines[i]]
+            if changed:
+                sd = os.path.join(a.work, ver, "_src")
+                os.makedirs(sd, exist_ok=True)
+                with open(os.path.join(sd, uf), "w", encoding="latin-1", newline="") as f:
+                    f.write("\n".join(new))
+                unit_src[ver + uf] = os.path.join(sd, uf)
+                unit_quotes[ver + uf] = changed
     if a.corpus and a.prelude == "uses":
         corpus_q = set()
         corpus_e = set()
@@ -1287,11 +1389,12 @@ def main():
         for spec in a.units:
             ver, udir, _sdir = spec.split(":", 2)
             for uf in sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f)):
-                uu = unit_uses(a.npl, os.path.join(udir, uf))
+                uu = unit_uses(a.npl, unit_src[ver + uf])
                 every[ver + uf] = uu[4]
                 corpus_q.update(uu[5])
                 corpus_e.update(uu[6])
         corpus = corpus_kinds(every)
+    overwrite_units = {}
     defined_names = 0
     defined_not_in_prelude = 0
     # mode uses: the permanent symbols of our mac; a stand-in that is one and is used only in MAC text gets no line
@@ -1302,7 +1405,7 @@ def main():
         ufiles = sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f))
         for uf in ufiles:
             idx = int(re.sub(r"\D", "", uf)) - 1
-            cu = compile_unit(a.npl, a.mac, os.path.join(udir, uf), os.path.join(a.work, ver), marks,
+            cu = compile_unit(a.npl, a.mac, unit_src[ver + uf], os.path.join(a.work, ver), marks,
                               a.prelude, values, a.open_as, corpus, a.define_undefined, corpus_q, corpus_e,
                               macwords)
             compiled["units"] += 1
@@ -1325,6 +1428,19 @@ def main():
             compiled["routines_clean"] = compiled.get("routines_clean", 0) + cu["routines_clean"]
             prel_out[cu["name"]] = {"lines": cu["prelude"],
                                     "kinds": {k: v[0] for k, v in cu["decided"].items()}}
+            if unit_quotes.get(ver + uf):
+                # the unit lines (1-based) whose leading quote is a listing mark and was taken off for the compile
+                prel_out[cu["name"]]["listing_quotes_removed"] = unit_quotes[ver + uf]
+            if cu["overwritten"]:
+                # words of this unit our assembly writes over after "NAME/" with a stand-in that has no value: the
+                # routines holding them are refused (try_candidate); a tool compiling from this prelude cannot trust them
+                causes = {}
+                for adr, (ml, st, nms) in sorted(cu["overwritten"].items()):
+                    c = causes.setdefault(ml, {"mac_line": ml, "statement": st, "names": nms, "words": 0,
+                                               "first": "%06o" % adr})
+                    c["words"] += 1
+                prel_out[cu["name"]]["words_overwritten"] = list(causes.values())
+                overwrite_units[cu["name"]] = list(causes.values())
             for k, (kind, why) in cu["decided"].items():
                 kinds[kind] = kinds.get(kind, 0) + 1
                 if kind == "conflict":
@@ -1335,7 +1451,9 @@ def main():
                 raw = open(os.path.join(sdir, srcs[idx]), "rb").read().decode("latin-1").split("\n")
                 if raw and raw[-1] == "":
                     raw.pop()
-                ul = cu["lines"][:-1] if cu["lines"] and cu["lines"][-1] == "" else cu["lines"]
+                # the line map is made from the unit file as it is (with the listing quotes, as NPL-CLEAN has them)
+                olines = open(os.path.join(udir, uf), encoding="latin-1").read().split("\n")
+                ul = olines[:-1] if olines and olines[-1] == "" else olines
                 cu["linemap"] = align_unit(ul, raw)
                 cu["src_name"] = srcs[idx]
                 cu["src_lines"] = raw
@@ -1398,6 +1516,8 @@ def main():
                        "mac_undefined_given_values": defined_names if a.define_undefined else None,
                        "mac_given_values_not_in_prelude": defined_not_in_prelude if a.define_undefined else None},
            "units_compiled": compiled,
+           "listing_quotes_removed": {k[len(k) - len("Jnn.npl"):-4]: len(v) for k, v in sorted(unit_quotes.items())},
+           "units_with_words_overwritten": overwrite_units,
            "prelude_kinds": kinds, "prelude_conflicts": conflicts,
            "counts": counts,
            "reasons_when_a_label_was_found": reasons, "routines": out}

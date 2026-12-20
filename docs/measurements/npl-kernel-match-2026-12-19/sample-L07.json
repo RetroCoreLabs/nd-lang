@@ -11,38 +11,92 @@
   "open_as": "default",
   "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
   "names_with_one_value": 7004,
-  "corpus_kinds": 1807,
-  "mac_undefined_given_values": 1121,
-  "mac_given_values_not_in_prelude": 25
+  "corpus_kinds": 1806,
+  "mac_undefined_given_values": 1057,
+  "mac_given_values_not_in_prelude": 0
  },
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
-  "diagnostic_lines": 4395,
-  "error_records": 4205,
-  "units_with_no_errors": 23,
-  "routines": 1011,
-  "routines_clean": 936
+  "diagnostic_lines": 3890,
+  "error_records": 3704,
+  "units_with_no_errors": 32,
+  "routines": 1024,
+  "routines_clean": 972
+ },
+ "listing_quotes_removed": {
+  "J05": 3,
+  "J06": 1,
+  "J07": 32,
+  "J08": 11,
+  "J09": 25,
+  "J11": 18,
+  "J12": 23,
+  "J13": 41,
+  "J14": 31,
+  "J15": 2,
+  "J16": 6,
+  "J17": 9,
+  "J18": 14,
+  "J19": 2,
+  "J20": 30,
+  "J21": 11,
+  "J22": 9,
+  "J23": 14,
+  "J24": 29,
+  "J25": 37
+ },
+ "units_with_words_overwritten": {
+  "J02": [
+   {
+    "mac_line": 296,
+    "statement": "+$NOC /",
+    "names": [
+     "NOC"
+    ],
+    "words": 6,
+    "first": "000000"
+   },
+   {
+    "mac_line": 329,
+    "statement": "+$NOADR /",
+    "names": [
+     "NOADR"
+    ],
+    "words": 208,
+    "first": "000037"
+   }
+  ],
+  "J04": [
+   {
+    "mac_line": 553,
+    "statement": "+8RT2/",
+    "names": [
+     "8RT2"
+    ],
+    "words": 493,
+    "first": "000004"
+   }
+  ]
  },
  "prelude_kinds": {
-  "read": 3926,
+  "read": 3890,
   "mark": 615,
-  "unused": 1583,
+  "unused": 1611,
   "quoted pointer": 2099,
   "mac word": 174,
-  "none": 765,
+  "none": 770,
   "disp": 1185,
-  "array": 211,
-  "store": 1216,
+  "array": 212,
+  "store": 1217,
   "symbol": 691,
-  "entry": 148,
+  "entry": 149,
   "missing symbol": 219,
-  "missing read": 81,
+  "missing read": 80,
   "declared": 80,
   "missing disp": 85,
   "missing conflict": 7,
-  "conflict": 10,
-  "missing store": 4
+  "conflict": 10
  },
  "prelude_conflicts": [
   {
@@ -99,12 +153,12 @@
  "counts": {
   "routines": 1824,
   "source": 78,
-  "none_no_label": 1403,
-  "none_words_differ": 267,
+  "none_no_label": 1408,
+  "none_words_differ": 262,
   "none_other": 76
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 259,
+  "a word differs": 246,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 61
  },
  "routines": [

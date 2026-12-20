@@ -457,4 +457,29 @@ check("mac words: the permanent symbols of mac --grammar",
       km.parse_mac_words('{"permanentSymbols": [{"text": "PON", "value": "150410", "class": "plain"}, '
                          '{"text": "LDA", "value": "044000", "class": "mri"}]}') == {"PON", "LDA"})
 
+# The version J listings (NDInsight SINTRAN/NPL-SOURCE-2/NPL) put a quote in front of the address column on the line
+# after a MAC line with a quote in it ('"072733   *98END=*', 12-EX-MRES-SINA.NPL line 40); NPL-CLEAN, which the J units
+# are made from, kept that quote as text (' *98END=*' became '" *98END=*'), and our npl then never sees the MAC
+# line 98END=*. A quote with no address after it is source text and stays ('"8STRN -CXCPU' in a macro body).
+LQ = ['072706   RBUS', '072731   *"-8XMSG', '"072731   ', '"072733   *98END=*', '"8STRN -CXCPU', '"072733']
+check("listing quotes: a quote in front of a six-digit address column is a listing mark, not source",
+      km.listing_quote_lines(LQ) == {3, 4, 6})
+UQ = ["INTEGER 98END", " RBUS", ' *"-8XMSG', '"', '" *98END=*', '"8STRN -CXCPU', '"']
+check("listing quotes: the quote is taken off the unit lines that map to such a listing line, nothing else",
+      km.strip_listing_quotes(UQ, {2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6}, {3, 4, 6})
+      == ["INTEGER 98END", " RBUS", ' *"-8XMSG', '', ' *98END=*', '"8STRN -CXCPU', ''])
+
+# A MAC line "EXPR/" sets the location counter. When EXPR names a stand-in that has no value (our npl wrote it as
+# NAME=*;0, a word of the unit itself), the words after it are assembled over words already there, and the image
+# holds the later word at each such address. Those addresses are named, with the line and the name.
+MT = ["98END=*;0", "1;2;3;4", "98END/", "7;6", "*-1/", "5", "Q=*", "OK/"]
+ROWS = [(1, 0, [0], "98END"), (2, 1, [1, 2, 3, 4], ""), (3, 5, [], ""), (4, 0, [7, 6], ""), (5, 2, [], ""),
+        (6, 1, [5], ""), (7, 2, [], "Q"), (8, 2, [], "")]
+OW = km.standin_overwrites(ROWS, MT, {"98END"})
+check("stand-in overwrites: the addresses written again after 'NAME/' with a stand-in that has no value",
+      sorted(OW) == [0, 1] and OW[0] == (3, "98END/", ["98END"]))
+check("stand-in overwrites: a '*-1/' rewrite (the sources do that on purpose) is not one",
+      km.standin_overwrites([(1, 0, [1, 2], ""), (2, 2, [], ""), (3, 1, [5], "")], ["1;2", "*-1/", "5"],
+                            {"98END"}) == {})
+
 sys.exit(1 if FAILS else 0)

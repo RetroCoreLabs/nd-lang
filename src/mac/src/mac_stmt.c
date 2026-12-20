@@ -300,6 +300,16 @@ void assemble_stmt(mac_state *st, char *stmt)
             mac_err(st, "ILL. MNEMONIC", s->name);
             return;
         }
+        if (s->defined)
+        {
+            /* A second "NAME=" with no ")KILL NAME" between. Measured on the
+             * real MAC (ND-100 oracle, 2026-12-20): "X=*;0 ... X=*" prints
+             * ALREADY DEFINED X and counts one diagnostic, and the object
+             * uses the NEW value (a later "X/" goes there; BRF byte-equal).
+             * ND-60.096.01: "The value of the symbol's latest definition is
+             * used." A label (NAME,) differs: it keeps the first (above). */
+            mac_err(st, "ALREADY DEFINED", s->name);
+        }
         s->value = v;
         s->defined = true;
         s->address = a;

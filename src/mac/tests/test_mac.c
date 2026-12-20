@@ -2597,6 +2597,39 @@ static void test_permanent_not_redefined(void)
     release_states();
 }
 
+/* A name given a value with '=' a second time, with no )KILL between. Measured on the real MAC
+ * (ND-100 oracle, 2026-12-20, )9ASSM of "X=*;0 / 1;2;3 / X=* / 4;5 / X/ / 6 / )FILL" at origin 0):
+ * it prints "ERROR AT: 000005 **** ALREADY DEFINED     X" and "000001 DIAGNOSTICS", and the
+ * object is the one where X has the NEW value: 6 is written at 4 (BRF byte-equal to ours). The
+ * manual says the same: "The value of the symbol's latest definition is used" (ND-60.096.01,
+ * error messages, ALREADY DEFINED). After )KILL X a new X=... is no error.                  */
+static void test_redefined_by_equals(void)
+{
+    printf("[32] NAME= a second time: ALREADY DEFINED, the new value is used\n");
+    mac_state st;
+
+    fresh(&st);
+    st.loc = 0;
+    mac_line(&st, "X=*;0");
+    mac_line(&st, "1;2;3");
+    mac_line(&st, "X=*");
+    check_int("X=* again: one error         ", st.errors, 1);
+    check_word("X has the new value          ", sym_lookup_value(&st, "X"), 4);
+    mac_line(&st, "4;5");
+    mac_line(&st, "X/");
+    mac_line(&st, "6");
+    check_word("X/ goes to the new value     ", st.mem[4], 6);
+    check_int("still one error              ", st.errors, 1);
+
+    fresh(&st);
+    mac_line(&st, "Y=5");
+    mac_line(&st, ")KILL Y");
+    mac_line(&st, "Y=7");
+    check_int(")KILL then Y=7: no error     ", st.errors, 0);
+    check_word("Y is 7                       ", sym_lookup_value(&st, "Y"), 7);
+    release_states();
+}
+
 int main(void)
 {
     printf("=== MAC-C assembler unit tests ===\n\n");
@@ -2632,6 +2665,7 @@ int main(void)
     test_src_map();
     test_nd_path();
     test_permanent_not_redefined();
+    test_redefined_by_equals();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

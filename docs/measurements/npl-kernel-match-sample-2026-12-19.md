@@ -732,9 +732,113 @@ error is J01: 8RON is now a mark, so its stand-in is dropped (marks rule, earlie
 in NPL text: `ILL. ELEM -8RON-`. The errors on lines 1001-1002 change from two to three. The J09 MC144 and U43 CATES
 cases the decompiler named are not linked in this run either. Why was not looked into.
 
+## Eleventh run: "NAME/" back into the unit, the listing quote in the J units (2026-12-20)
+
+A fault the decompiler work found (`npl-decompile-corpus-2026-12-20.md`, round 18, step 0): a MAC line `NAME/` sets
+the location counter to NAME's value; when NAME is a stand-in (`98END=*;0`, a word of the unit itself) the code after
+it is assembled over words already there. Checked here first.
+
+**What our assembly does (measured with our npl and mac on every unit, L07 prelude of the tenth run).** Location sets
+naming a stand-in with no value, and the words written over after them:
+
+| unit | line | stand-in | words written over (L07) |
+|---|---|---|---|
+| J12 | `98END/` | 98END | 63 |
+| J20 | `YENDC/`, `7ENDC/` | YENDC, 7ENDC | 131, 27 |
+| J04 | `*+8RT2/` | 8RT2 | 493 |
+| J02 | `*+$NOC /`, `*+$NOADR /` | NOC, NOADR | 6, 208 |
+
+The other addresses written twice (J01 `*+40/` and `*+30/`, J21 `*+XID13/`, U01 and U13 `*-1/`, `*0/` and the like)
+come from location sets with no stand-in in them; the `*-1/` and `*-1/word` forms rewrite a word on purpose in the real
+sources too (U09 `INTEGER SMASK:=0; * *-1/1@5SCIN+^`). They are not part of this fault and were not looked into further.
+
+**Why 98END, YENDC and 7ENDC had no value: they are defined in the unit itself, behind a listing quote.** The version J
+listing (NDInsight `SINTRAN/NPL-SOURCE-2/NPL/12-EX-MRES-SINA.NPL`) has
+
+    072733   *"
+    "072733   *98END=*
+    ...
+    172517   *98END/
+    072733
+
+The quote stands in front of the address column, so it is not source text: the listing puts it on the line after a MAC
+line that holds a quote (`*"-8XMSG`, `*"`, `*"8BACS` ...). `clean-unit.py` drops it for the s3vs-4 units; NPL-CLEAN,
+which the J units are made from, kept it (`" *98END=*`). Our npl reads that quote as NPL text and the MAC line
+`98END=*` never reaches MAC, so the prelude stand-in `INTEGER 98END` (`98END=*;0`, address 4) was what `98END/` went
+to. In the real build 98END=072733, the address after the unit's first part, and the address column after the `/`
+line shows the counter going back to exactly that (`072733`). The version J symbol table agrees
+(`BOUT-6.SYMB`: `98END:072733`). J20 is the same: `"143242   *)KILL YENDC; YENDC=*` and
+`"075600   *)KILL 7ENDC; 7ENDC=*`. There are 348 such lines in the 25 J listings (lines `^"` + six octal digits);
+NPL-CLEAN has the same line count as each listing (checked for all 25), so the lines map one for one.
+Two lines have two or three quotes in front (`""065352` in 09-CDR2, `"""131435` in 24-SYMBOLIC-DEBUGGER); what that
+means was not found out, and those lines are left as they are.
+
+98END has no value in the K05, L07 or M06 symbol lists; only version J's SYMBOL-2-LIST has one (`98END=076416`), and
+that list is the final value of a name the J sources `)KILL` and define again (`BOUT-6.SYMB`: `)KILL 98END;98END=7ENDC+`).
+So a symbol-list value would have been wrong here: the right value is the unit's own definition.
+
+**The real MAC, measured (ND-100 oracle, `npl-oracle.sh`, fresh output folders; probes in the scratch folder, not kept):**
+- `X=*` / `1;2;3` / `X+1/` / `7;6`, and `X=*` / `1;2;3;4` / `X+1/` / `7` / `X+3/` / `5`, and `Y=*;0` / `1;2;3` /
+  `Y/` / `4`: 000000 DIAGNOSTICS, and the BRF (`ORACLE_MAC=2`) is byte-equal to our mac's `-B` for all of them: the
+  later word replaces the earlier one, and that is all.
+- `X=*;0` / `1;2;3` / `X=*` / `4;5` / `X/` / `6`: the real MAC prints `ERROR AT: 000005 **** ALREADY DEFINED     X`
+  and 000001 DIAGNOSTICS; the BRF is byte-equal to ours, so X has the NEW value (6 at address 4). The manual says the
+  same (ND-60.096.01, ALREADY DEFINED: "The value of the symbol's latest definition is used"). **Our mac gave no
+  diagnostic.** Fixed in `src/mac/src/mac_stmt.c` (a second `NAME=` with no `)KILL` between is ALREADY DEFINED, counted,
+  and the new value is used); test `[32]` in `src/mac/tests/test_mac.c`, seen failing first (two checks).
+- The listing: `)9ASSM NAME:MAC,"NAME:LST",` writes the source lines and the error lines only, no addresses and no
+  words. So the real listing cannot say which word a line made; our `mac -L` column of words (the final image) has
+  nothing in the real listing to be compared with, and was not changed.
+
+**Fixes in `kernel-match.py`** (tests seen failing first, in `test_kernel_match.py`: "listing quotes: ..." two checks,
+"stand-in overwrites: ..." two checks):
+- `--listings J:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL`: `listing_quote_lines` finds the lines with the quote in front of
+  the address, `strip_listing_quotes` takes the quote off the matching unit lines, and the unit is compiled from that
+  copy (in the work folder). The unit file is not changed; the line map is still made from it. `prelude-<v>.json` names
+  the changed lines per unit (`listing_quotes_removed`, unit line numbers), so a tool compiling a J unit from that file
+  can do the same; the match file has the count per unit.
+- `standin_overwrites`: after the assembly, the addresses written again after a location set that names a stand-in
+  with no value. A routine whose range holds such an address is refused, by name, with the line and the stand-in
+  ("refused, N of its words are written over after MAC line ..."), and `prelude-<v>.json` lists those units under
+  `words_overwritten` (MAC line, statement, names, word count, first address); the match file has
+  `units_with_words_overwritten`. Units with words written over now, all three versions: **J02** (`*+$NOC /` 6 words,
+  `*+$NOADR /` 206-213) and **J04** (`*+8RT2/` 493-495). In both the line is in a `)MCDEF` macro body or a table the J
+  listing holds as MAC text (`8RT2=8RTN@4-8RTN`, `BUF=*; )KILL BUF; *+$NOC /`), which our npl reads as NPL; no routine
+  the matcher tried lies in those words, so nothing was refused in this run.
+
+**Found, not fixed: J09's `@MAC`.** The listings never show the `@` line that ends an `@MAC` block (09-CDR2 line 64,
+13-MRES-SINI line 997, 24-SYMBOLIC-DEBUGGER line 2429), so in the J units such a block runs to the end of the unit.
+J13 and J24 were already that way. J09 was not, by accident: its line before `@MAC` is `"065352   ` with the listing
+quote, our npl read the quote as an error that throws the next line away (measured earlier, probes QC01..QC09), and
+`@MAC` was lost. With the quote taken off, J09 from line 64 on is raw MAC text: 180 lines of NPL go to MAC as they are,
+the labels after it are gone (M8OUT, B8OUT, CBGET, MERRC, M8OIN, M88IW now have "no label"), and J09's npl errors
+fall from 126 to 1. None of those routines was linked before.
+
+**Results** (same settings as the tenth run plus `--listings`; "before" = the tenth-run files):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 46 | 46 | 78 | 78 | 77 | 77 |
+| a label, but the words differ | 320 | 318 | 267 | 262 | 285 | 283 |
+| no label | 1476 | 1478 | 1403 | 1408 | 1461 | 1463 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5436 | 4935 | 4205 | 3704 | 4208 | 3707 |
+| library marks read | 704 | 704 | 731 | 731 | 908 | 908 |
+| values given to undefined names | 1004 | 936 | 1121 | 1057 | 1119 | 1054 |
+| J unit lines with the listing quote taken off | - | 348 | - | 348 | - | 348 |
+
+Links gained: none. Links lost: none, in all three versions (compared by start address and names). The same run
+without `--listings` (the mac fix and the refusal only) gives exactly the tenth-run counts and errors; there the
+refusal names J12 `98END/` (the GET0..GET6 and GETS2 labels, 8 routines in K05 and L07, 9 in M06 with SWPMT) and
+J20 `7ENDC/` (PIOCM), all "words differ" before.
+The 501 fewer npl error records (L07) are all in J units, per unit: J20 216 -> 2, J09 126 -> 1 (the `@MAC` fault above,
+not a gain), J25 44 -> 0, J23 20 -> 2, J22 205 -> 187, J21 58 -> 48, J08 15 -> 0, J17 13 -> 1, J11 8 -> 0,
+J14 7 -> 0, J12 7 -> 3, J16 6 -> 0, J24 48 -> 42, J18 5 -> 0, J05 32 -> 29, J06, J07, J15, J19 one or two each.
+Fewer names our mac leaves undefined (936 against 1004 in K05) because the units now define them themselves.
+
 ## Files
 
-The match, sample and prelude files hold the tenth run (`--corpus --define-undefined`); all mode `uses`, with marks;
+The match, sample and prelude files hold the eleventh run (`--corpus --define-undefined --listings`); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). Since the tenth run its lines also hold the values given to names our mac
 leaves undefined, as MAC text `*NAME=octal` at the end of a line, every line 127 characters or fewer. `prelude_kinds` and `prelude_conflicts` in each match file give
@@ -755,7 +859,8 @@ Made with:
       --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json \
       --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT \
       --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT --prelude uses \
-      --prelude-out prelude-<v>.json --corpus --define-undefined
+      --prelude-out prelude-<v>.json --corpus --define-undefined \
+      --listings J:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL
 
 ## Open
 
