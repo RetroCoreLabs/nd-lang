@@ -288,6 +288,47 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 37 (core lane): all 253 rows on `~/m2-sxpin` after the user entries (2026-12-21)
+
+Build `~/m2-sxpin`, sintranx 8e09fb9 (ndmonlib 32e70aa, nd100x 2b37564, nd500x 790cec7; checked out in the
+sintranx checkout's submodules at those commits), Release, built 12:12. Same 253 rows, runner and counting rule
+as round 26 (its scripts copied to `~/ts37-work/scripts`, `sum37.py` = `sum26.py` with the folder and file
+names changed). Ports 5897 and 5898 (checked free; `pgrep -x sintranx` showed none). Root: a copy of the owner's
+root taken 12:11:59 (1161 files, 110 570 694 bytes), after item 9 filled all 31 users. Run 12:12 to 12:51
+Results: `~/ts37-work/res-r37-1.json` and `res-r37-2.json`. Round 26's result files still exist
+(`~/ts26-work`), so this time the rows were compared one by one. Running `sum26.py` again on round 26's files gives
+its table exactly.
+
+| Phase | rows | starts (round 26 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 24 / 26 | 1 / 1 | 10 / 10 | 2 / 0 | 14 / 14 |
+| 2 compilers | 16 | 9 / 9 | 0 / 0 | 3 / 3 | 0 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 58 / 61 | 20 / 22 | 49 / 51 | 9 / 2 | 2 / 2 |
+| all | 253 | 115 / 120 | 21 / 23 | 84 / 86 | 11 / 2 | 22 / 22 |
+
+The 11 rows that changed (round 26 -> round 37, read from the two result sets):
+
+| Row | Phase | Was | Now | Read from the new text |
+|---|---|---|---|---|
+| ERFAR-S, TO-B06 | 5 | part not built (44B, UTILITY's entry) | starts | the UTILITY entry of round 27 |
+| FTPRT-D02, PO-PWRFAIL-D02 | 1 | part not built (65B) | starts | |
+| INST-BASY-I05 | 5 | part not built (245B) | starts | |
+| UE-INST-C07 | 5 | part not built (70B RELEASE-DIRECTORY) | starts | |
+| ACC-S-32-203900A, ACC-S-48-203899B | 5 | part not built (65B on terminal n) | stops on a file | `NO SUCH FILE NAME`, `@`: the first line lane 2 prints too (P2-4) |
+| UE-FUNC-NO-B01, UE-PMAN-NO-B00 | 5 | part not built (65B on terminal n) | prints nothing | |
+| SSY-SERVER-A05 | 5 | starts | part not built | `SPRINT server error: 73 (octal)` twice, then `[STOP] RenameFile (232B) '(ND-OPERATIONS)SSY-SYSF-A04:DATA' to 'SSY-SYSF-A05:DATA': the answer 73B (the rename) was not measured for 232B`. In round 26 it printed `SPRINT server error: 56 (octal)` and went on |
+
+NOT VALIDATED: that SSY-SERVER-A05 now gets further because ND-OPERATIONS has a user entry (item 9). Nothing
+was run to show it. The 232B answer 73B still has to be measured on lane 2.
+
+Stops left, ranked (round 37): `NO SUCH FILE NAME` 13 (PICDISP-01/02/03/05/06/07/08/09/11/12/22, ACC-S-32, ACC-S-48);
+`ERROR 24` / `PRIVILEGED INSTRUCTION` 12 (the same 12 as round 26); `ERROR 00` / `ILLEGAL MONITOR CALL` 5 (the same 5);
+`SINTRAN file-error when calling file!` 3; `Error when opening the data base file` 3; `FREE SEGMENT NOT FOUND` 2;
+`ERROR 14` 2; one each: DATABASE-GENERAT, DMAC-1915E, IDB-SIMULATOR, PED-ENG-J, PICASSO-LINKER, INSTALL-FH-C01
+(70B TERMINAL-STATUS with another terminal in the list), SSY-SERVER-A05 (232B, above).
+
 ## Round 39: USER-STATISTICS built for the UE installer; round 26's stops 7 and 8 at 48 bits; the silent IN-CONV (2026-12-21)
 
 **USER-STATISTICS through 70B** (the UE installer stopped at `USER-STATISTICS ...,(SYSTEM)TEMP-FILE-36D:TEMP`).
