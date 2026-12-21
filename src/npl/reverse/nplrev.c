@@ -53,7 +53,8 @@ typedef struct
     char vars[MAXVARS][8]; /* local variables of the SUBR being read */
     int vwords[MAXVARS];   /* their words: 1 INTEGER, 2 DOUBLE, 3 TRIPLE */
     char vfwd[MAXVARS];    /* ctx.words: declared NAME=? in the SUBR's head, its place (INTEGER NAME:=n) not read yet */
-    char vptr[MAXVARS];    /* ctx.words: such a local is an INTEGER POINTER (a jump or call goes through it) */
+    signed char vptr[MAXVARS];   /* ctx.words: such a local is a pointer: 1 INTEGER, 2 DOUBLE, 3 TRIPLE POINTER */
+    char vplain[MAXVARS];        /* ctx.words: an instruction uses such a local plain, not through I */
     int nvars;
     int nglobal; /* the first nglobal of vars are declared outside every SUBR */
     int nsubr;
@@ -80,6 +81,7 @@ typedef struct
     /* ctx.words: the made DISP names of the SUBR being read, one per displacement of an operand "d,B" or "d,X" */
     char disp_nm[MAXDISP][8];
     int disp_off[MAXDISP];
+    int disp_w[MAXDISP]; /* words of the made DISP name: 1 INTEGER, 2 DOUBLE, 3 TRIPLE */
     int ndisp;
     char stops[MAXLOOP][TOKCAP]; /* the end labels of the blocks being read, outermost first ("" for none) */
     int nstops;
@@ -756,6 +758,7 @@ static int add_var(R *r, const char *nm, int words)
     r->vwords[r->nvars] = words;
     r->vfwd[r->nvars] = 0;
     r->vptr[r->nvars] = 0;
+    r->vplain[r->nvars] = 0;
     snprintf(r->vars[r->nvars++], sizeof r->vars[0], "%s", nm);
     return 1;
 }
@@ -833,6 +836,23 @@ static int tok_var(const R *r, const char *tok)
     }
     return mac_name(tok, nm, sizeof nm) ? var_index(r, nm) : -1;
 }
+/* the words of the register of mnemonic mn in the MEM_MN table: 1, 2 (AD) or 3 (TAD); 0 when mn is not in it, -1 when
+ * its rows have two widths (FAD, FSB, FMU, FDV: AD and TAD) */
+static int mem_width(const char *mn)
+{
+    int w = 0;
+    for (size_t m = 0; m < npl_mem_form_count() && w >= 0; m++)
+    {
+        npl_mem_form fm;
+        npl_mem_form_at(m, &fm);
+        if (!strcmp(fm.mn, mn) && op_text(fm.op))
+        {
+            int rw = npl_reg_words(fm.reg);
+            w = (w == 0 || w == rw) ? rw : -1;
+        }
+    }
+    return w;
+}
 static void forward_data(R *r, size_t i, size_t f)
 {
     char s[72], nm[TOKCAP];
@@ -847,23 +867,60 @@ static void forward_data(R *r, size_t i, size_t f)
         v = var_index(r, nm);
         r->vfwd[v] = 1;
         r->vptr[v] = 0;
+        r->vplain[v] = 0;
     }
     /* a local that a jump or call goes through (JMP I L46, JPL I L46) is an INTEGER POINTER (U43 fault e). Our npl:
      * with INTEGER POINTER L46, GO L46 is JMP I L46, CALL L46 JPL I L46, A:=L46 LDA I L46, A:="L46" LDA L46,
      * A=:"L46" STA L46, 0=:"L46" STZ L46, and INTEGER POINTER L46=? / INTEGER POINTER L46:=5 the head and the place */
+    /* Any instruction through I on such a local makes it a pointer, of the width of the register it reads or writes.
+     * Real NPL-1896D, probes RB01, RC01, RC03 (0 errors): with INTEGER POINTER QQ, A:=QQ LDA I QQ, A=:QQ STA I QQ,
+     * T:=QQ LDT I QQ, X=:QQ STX I QQ, A+QQ ADD I QQ, MIN QQ MIN I QQ, 0=:QQ STZ I QQ, CALL QQ JPL I QQ, GO QQ
+     * JMP I QQ; with DOUBLE POINTER PP, AD=:PP STD I PP, AD:=PP LDD I PP; with TRIPLE POINTER TP, TAD:=TP LDF I TP,
+     * TAD=:TP STF I TP; DOUBLE POINTER PP:=147417 and TRIPLE POINTER TP:=3752 are one word each. Uses of two widths,
+     * a mnemonic of two widths (FAD), or a plain use of a DOUBLE or TRIPLE POINTER (not measured): no pointer. */
     for (size_t k = i; k < f; k++)
     {
         const Line *l = &r->lines[k];
-        int v;
-        if (l->ntok == 3 && !l->indented && !strcmp(l->tok[1], "I") &&
-            (!strcmp(l->tok[0], "JMP") || !strcmp(l->tok[0], "JPL")) && (v = tok_var(r, l->tok[2])) >= first &&
-            r->vfwd[v])
+        int v, w = 0;
+        if (l->indented || (v = tok_var(r, l->ntok == 3 ? l->tok[2] : l->ntok == 2 ? l->tok[1] : "")) < first ||
+            !r->vfwd[v] || r->vptr[v] < 0)
         {
-            r->vptr[v] = 1;
+            continue;
+        }
+        if (l->ntok == 2)
+        {
+            if (r->vptr[v] > 1)
+            {
+                r->vptr[v] = -1;
+            }
+            r->vplain[v] = 1;
+            continue;
+        }
+        if (l->ntok != 3 || strcmp(l->tok[1], "I"))
+        {
+            continue;
+        }
+        w = (!strcmp(l->tok[0], "JMP") || !strcmp(l->tok[0], "JPL") || !strcmp(l->tok[0], "STZ") ||
+             !strcmp(l->tok[0], "MIN"))
+                ? 1
+                : mem_width(l->tok[0]);
+        if (w <= 0 || (r->vptr[v] && r->vptr[v] != w) || (w > 1 && r->vplain[v]))
+        {
+            r->vptr[v] = -1;
+            continue;
+        }
+        r->vptr[v] = (signed char)w;
+    }
+    for (int v = first; v < r->nvars; v++)
+    {
+        if (r->vptr[v] < 0)
+        {
+            r->vptr[v] = 0;
         }
     }
-    for (int ptr = 0; ptr < 2; ptr++)
+    for (int ptr = 0; ptr < 4; ptr++)
     {
+        static const char *const HEAD[] = {"INTEGER ", "INTEGER POINTER ", "DOUBLE POINTER ", "TRIPLE POINTER "};
         size_t len = 0;
         for (int v = first; v < r->nvars && !r->oom; v++)
         {
@@ -877,8 +934,7 @@ static void forward_data(R *r, size_t i, size_t f)
                 stmt(r, s);
                 len = 0;
             }
-            len += (size_t)snprintf(s + len, sizeof s - len, "%s%s=?", len ? "," : ptr ? "INTEGER POINTER " : "INTEGER ",
-                                    r->vars[v]);
+            len += (size_t)snprintf(s + len, sizeof s - len, "%s%s=?", len ? "," : HEAD[ptr], r->vars[v]);
         }
         if (len)
         {
@@ -909,16 +965,21 @@ static int rel_mnemonic(const char *mn)
     const char *reg, *op;
     return !strcmp(mn, "STZ") || !strcmp(mn, "MIN") || mem_form_1(mn, &reg, &op);
 }
-static int disp_index(const R *r, int off)
+/* the made DISP name of displacement off for a variable of w words, or -1 */
+static int disp_index_w(const R *r, int off, int w)
 {
     for (int k = 0; k < r->ndisp; k++)
     {
-        if (r->disp_off[k] == off)
+        if (r->disp_off[k] == off && r->disp_w[k] == w)
         {
             return k;
         }
     }
     return -1;
+}
+static int disp_index(const R *r, int off)
+{
+    return disp_index_w(r, off, 1);
 }
 /* ctx.words, at the start of a SUBR: every displacement of an operand through B or X with no name gets a made DISP name,
  * declared in the head (our npl: "DISP 177756; INTEGER DM22; PSID" adds no word; A:=DM22 is LDA ,B DM22 and T:=X.D5 is
@@ -929,17 +990,26 @@ static void disp_scan(R *r, size_t i, size_t f)
     r->ndisp = 0;
     for (size_t k = i; k < f && !r->oom; k++)
     {
+        static const char *const TYPE[] = {"", "INTEGER", "DOUBLE", "TRIPLE"};
+        static const char *const PREFIX[] = {"", "", "D", "T"};
         const Line *l = &r->lines[k];
-        char base;
-        int off;
-        if (l->indented || l->ntok != 2 || !rel_mnemonic(l->tok[0]) || !rel_operand(l->tok[1], &base, &off) ||
-            disp_index(r, off) >= 0 || r->ndisp >= MAXDISP)
+        char base, nm[8];
+        int off, w;
+        /* a two- or three-word register (LDD, STD, LDF, STF ...): a DOUBLE or TRIPLE name, its own name also when an
+         * INTEGER name has the same displacement. Real NPL-1896D, probes RB03, RC02 (0 errors): "DISP 6; DOUBLE DD6;
+         * PSID", AD:=DD6 is LDD ,B DD6, AD=:X.DD6 STD ,X DD6; TAD:=TT4 LDF ,B TT4; DISP 6 with INTEGER I6 and DOUBLE D6
+         * in one SUBR. D with a DOUBLE is ILL. OPERATION (RA03): the register is AD. */
+        w = rel_mnemonic(l->tok[0]) ? 1 : mem_width(l->tok[0]);
+        if (l->indented || l->ntok != 2 || w < 1 || !rel_operand(l->tok[1], &base, &off) ||
+            disp_index_w(r, off, w) >= 0 || r->ndisp >= MAXDISP)
         {
             continue;
         }
         r->disp_off[r->ndisp] = off;
-        disp_name(off, r->disp_nm[r->ndisp], sizeof r->disp_nm[0]);
-        snprintf(s, sizeof s, "DISP %o; INTEGER %s; PSID", (unsigned)off & 0xFFFFu, r->disp_nm[r->ndisp]);
+        r->disp_w[r->ndisp] = w;
+        disp_name(off, nm, sizeof nm);
+        snprintf(r->disp_nm[r->ndisp], sizeof r->disp_nm[0], "%s%s", PREFIX[w], nm);
+        snprintf(s, sizeof s, "DISP %o; %s %s; PSID", (unsigned)off & 0xFFFFu, TYPE[w], r->disp_nm[r->ndisp]);
         r->ndisp++;
         stmt(r, s);
     }
@@ -966,9 +1036,10 @@ static int declaration(R *r, size_t i)
     /* ctx.words: the place of a data word declared NAME=? in the head (forward_data): INTEGER NAME:=n */
     if (data_label(r, i, nm, sizeof nm) && (fv = var_index(r, nm)) >= 0 && r->vfwd[fv])
     {
+        static const char *const PLACE[] = {"INTEGER ", "INTEGER POINTER ", "DOUBLE POINTER ", "TRIPLE POINTER "};
         r->vfwd[fv] = 0;
         number_text(num, sizeof num, r->lines[i + 1].tok[0]);
-        snprintf(s, sizeof s, "INTEGER %s%s:=%s", r->vptr[fv] ? "POINTER " : "", nm, num);
+        snprintf(s, sizeof s, "%s%s:=%s", PLACE[r->vptr[fv] > 0 && r->vptr[fv] < 4 ? r->vptr[fv] : 0], nm, num);
         stmt(r, s);
         return 2;
     }
@@ -1022,7 +1093,7 @@ static int one_line(R *r, size_t i)
     const Line *l = &r->lines[i];
     char s[96], num[16], opn[8] = "";
     const char *a, *b;
-    int nd, opw = 0;
+    int nd, opw = 0, sv = 0;
     if (l->ntok > MAXTOK || l->ntok == 0)
     {
         return 0;
@@ -1136,18 +1207,38 @@ static int one_line(R *r, size_t i)
         const char *pt = l->ntok == 3 ? l->tok[2] : l->tok[1];
         int pv = (l->ntok == 2 || !strcmp(l->tok[1], "I")) ? tok_var(r, pt) : -1;
         const char *reg, *op;
-        if (pv >= 0 && r->vptr[pv])
+        if (pv >= 0 && r->vptr[pv] > 0)
         {
             const char *nm = r->vars[pv];
-            if (l->ntok == 3 && !strcmp(l->tok[0], "JMP"))
+            int pw = r->vptr[pv];
+            reg = NULL;
+            if (l->ntok == 3)
+            {
+                /* the MEM_MN row of the pointer's width (forward_data: probes RB01, RC01, RC03) */
+                for (size_t m = 0; m < npl_mem_form_count() && !reg; m++)
+                {
+                    npl_mem_form fm;
+                    npl_mem_form_at(m, &fm);
+                    if (!strcmp(fm.mn, l->tok[0]) && npl_reg_words(fm.reg) == pw && op_text(fm.op))
+                    {
+                        reg = fm.reg;
+                        op = op_text(fm.op);
+                    }
+                }
+            }
+            if (l->ntok == 3 && pw == 1 && !strcmp(l->tok[0], "JMP"))
             {
                 snprintf(s, sizeof s, "GO %s", nm);
             }
-            else if (l->ntok == 3 && !strcmp(l->tok[0], "JPL"))
+            else if (l->ntok == 3 && pw == 1 && !strcmp(l->tok[0], "JPL"))
             {
                 snprintf(s, sizeof s, "CALL %s", nm);
             }
-            else if (l->ntok == 3 && mem_form_1(l->tok[0], &reg, &op))
+            else if (l->ntok == 3 && pw == 1 && (!strcmp(l->tok[0], "STZ") || !strcmp(l->tok[0], "MIN")))
+            {
+                snprintf(s, sizeof s, l->tok[0][0] == 'S' ? "0=:%s" : "MIN %s", nm);
+            }
+            else if (l->ntok == 3 && reg)
             {
                 snprintf(s, sizeof s, "%s%s%s", reg, op, nm);
             }
@@ -1258,14 +1349,32 @@ static int one_line(R *r, size_t i)
         }
         /* through B or X with no name: the made DISP name of disp_scan; bare it is B-relative, X.NAME X-relative
          * (our npl: A:=DM22 is LDA ,B DM22; T:=X.D5 is LDT ,X D5; 0=:X.D5 is STZ ,X D5; MIN X.D0 is MIN ,X D0) */
-        if (rel_operand(l->tok[1], &base, &off) && (k = disp_index(r, off)) >= 0)
+        /* a two- or three-word register names the DOUBLE or TRIPLE name of the displacement (disp_scan; probes RB03,
+         * RC02: AD:=DD6 is LDD ,B DD6, TAD=:X.TT4 STF ,X TT4) */
+        int dw = rel_mnemonic(l->tok[0]) ? 1 : mem_width(l->tok[0]);
+        if (dw >= 1 && rel_operand(l->tok[1], &base, &off) && (k = disp_index_w(r, off, dw)) >= 0)
         {
             snprintf(dn, sizeof dn, "%s%s", base == 'X' ? "X." : "", r->disp_nm[k]);
-            if (!strcmp(l->tok[0], "STZ") || !strcmp(l->tok[0], "MIN"))
+            reg = NULL;
+            for (size_t m = 0; dw > 1 && m < npl_mem_form_count() && !reg; m++)
+            {
+                npl_mem_form fm;
+                npl_mem_form_at(m, &fm);
+                if (!strcmp(fm.mn, l->tok[0]) && npl_reg_words(fm.reg) == dw && op_text(fm.op))
+                {
+                    reg = fm.reg;
+                    op = op_text(fm.op);
+                }
+            }
+            if (dw == 1 && (!strcmp(l->tok[0], "STZ") || !strcmp(l->tok[0], "MIN")))
             {
                 snprintf(s, sizeof s, l->tok[0][0] == 'S' ? "0=:%s" : "MIN %s", dn);
             }
-            else if (mem_form_1(l->tok[0], &reg, &op))
+            else if (dw == 1 && mem_form_1(l->tok[0], &reg, &op))
+            {
+                snprintf(s, sizeof s, "%s%s%s", reg, op, dn);
+            }
+            else if (dw > 1 && reg)
             {
                 snprintf(s, sizeof s, "%s%s%s", reg, op, dn);
             }
@@ -1414,11 +1523,21 @@ static int one_line(R *r, size_t i)
         return 0;
     }
     /* SAx n : x:=n, a small number into A, T, X (CONST_LOAD H_SET; measured A01, R11). Not for 0: SAA 0 and AAT 0 come
-     * from other source forms (E03, K29, NQ05: the round trip refused x:=0 and x+0), so they stay * lines. */
+     * from other source forms (E03, K29, NQ05: the round trip refused x:=0 and x+0), so they stay * lines.
+     * Also B, and a negative number as disk-reverse.py's decoder writes it ("SAA -6"): real NPL-1896D, probe RA01 and
+     * L13, L21: T:=-3, X:=-3, B:=-3 are SAT/SAX/SAB 177775, B:=5 SAB 5, B:=177 SAB 177, B:=-200 SAB 177600. */
     if (l->ntok == 2 && strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "SA", 2) &&
-        strchr("ATX", l->tok[0][2]) && strcmp(l->tok[1], "0") && is_octal(l->tok[1]))
+        strchr("ATXB", l->tok[0][2]) && strcmp(l->tok[1], "0") &&
+        (is_octal(l->tok[1]) || (signed_octal(l->tok[1], &sv) && sv < 0 && sv >= -0200)))
     {
-        number_text(num, sizeof num, l->tok[1]);
+        if (l->tok[1][0] == '-')
+        {
+            snprintf(num, sizeof num, "-%o", (unsigned)-sv); /* -1..-200, from the value: no cut text */
+        }
+        else
+        {
+            number_text(num, sizeof num, l->tok[1]);
+        }
         snprintf(s, sizeof s, "%c:=%s", l->tok[0][2], num);
         stmt(r, s);
         return 1;

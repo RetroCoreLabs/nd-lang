@@ -110,6 +110,7 @@ static void test_forms(void)
         "SUBR S\nIF A=30 OR A=31 OR A=32 THEN EXIT FI\nRBUS\n",   /* OR: TRUE tests to the body (U06 TLPRI) */
         "SUBR S\nIF A=5 THEN EXIT FI\nRBUS\n",                    /* a small number in the test: SAT 5 */
         "SUBR S\nDO\nWHILE A=0 OR T=0\nA:=A+1\nOD\nRBUS\n",       /* WHILE with OR (Y79) */
+        "SUBR S\nB:=5\nB:=-3\nT:=-3\nX:=-200\nRBUS\n",            /* SAB, negative SAx (real NPL: L13, RA01) */
     };
     for (size_t i = 0; i < sizeof SRC / sizeof SRC[0]; i++)
     {
@@ -400,10 +401,10 @@ static void test_words(void)
          0, "DO\nWHILE A=0\nA+1\nOD\n"},
         /* the label after the jump back is read by a line before the loop (5XACT 026-S3IMPIT 132400 "LDT I ,0010"):
          * no DO, since OD writes no label and that line would name one the NPL text lacks (the word after the label is a
-         * data word, a local INTEGER declared in the head) */
+         * data word, a local declared in the head; LDT I reads through it, so it is an INTEGER POINTER, probe RB01) */
         {"\n              EN=*\nLDT I ,0007\n              ,0004=*\nAAA 1\nJMP ,0004\n              ,0007=*\n0\n)FILL\n"
          "%\n)LINE\n%\n\f",
-         0, "L4:\nA+1; GO L4\nINTEGER L7:=0\n"},
+         0, "T:=L7\nL4:\nA+1; GO L4\nINTEGER POINTER L7:=0\n"},
         /* a BSKP then JMP inside a loop to the label after the jump back is a WHILE with a BIT test (round 14; our npl:
          * DO WHILE A NBIT 12 A+1 OD gives these words; before the BIT rule it was L7: and GO lines, RDISK 006-S3FS 102054) */
         {"\n              EN=*\n              ,0004=*\nBSKP ZRO 120 DA\nJMP ,0007\nAAA 1\nJMP ,0004\n              ,0007=*\n"
@@ -565,7 +566,50 @@ static void test_words(void)
          * npl: GO to an INTEGER is "ILL. OPERATION"); the label stays a label and the word a * line */
         {"\n              EN=*\nJMP ,0001\n              ,0001=*\n171047\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
          "GO L1\nL1:\n*171047\n"},
+        /* any instruction through I makes the local a pointer of that register's width (real NPL-1896D, probes RB01,
+         * RC01, RC03: A:=QQ is LDA I QQ with INTEGER POINTER QQ, AD=:PP STD I PP with DOUBLE POINTER PP, TAD:=TP
+         * LDF I TP with TRIPLE POINTER TP, 0=:QQ STZ I QQ; 006-S3FS XWFIL LDA I, ACOPY STD I) */
+        {"\n              EN=*\nLDA I ,0001\nEXIT\n              ,0001=*\n4004\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "INTEGER POINTER L1=?\nEN:\nA:=L1\nEXIT\nINTEGER POINTER L1:=4004\n"},
+        {"\n              EN=*\nSTD I ,0001\nEXIT\n              ,0001=*\n147417\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "DOUBLE POINTER L1=?\nEN:\nAD=:L1\nEXIT\nDOUBLE POINTER L1:=-30361\n"},
+        {"\n              EN=*\nLDF I ,0001\nSTZ I ,0002\nEXIT\n              ,0001=*\n3752\n              ,0002=*\n5\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "INTEGER POINTER L2=?\nTRIPLE POINTER L1=?\nEN:\nTAD:=L1\n0=:L2\nEXIT\nTRIPLE POINTER L1:=3752\n"},
+        /* a two- or three-word register through B or X: a DOUBLE or TRIPLE DISP name, its own also when an INTEGER name
+         * has the same displacement (real NPL-1896D, probes RB03, RC02: AD:=DD6 is LDD ,B DD6, AD=:X.DD6 STD ,X DD6,
+         * TAD:=TT4 LDF ,B TT4, I6 and D6 both DISP 6; 006-S3FS DMULT STD 6,B / LDD 6,B) */
+        {"\n              EN=*\nLDA 6,B\nSTD 6,B\nLDD 6,X\nLDF -4,B\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "DISP 6; INTEGER D6; PSID\nDISP 6; DOUBLE DD6; PSID\nDISP 177774; TRIPLE TDM4; PSID\nEN:\nA:=D6\nAD=:DD6\n"
+         "AD:=X.DD6\nTAD:=TDM4\n"},
+        /* through I with two widths: no pointer, the word stays INTEGER and the lines * lines */
+        {"\n              EN=*\nLDA I ,0001\nSTD I ,0001\nEXIT\n              ,0001=*\n5\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "INTEGER L1=?\nEN:\n*LDA I L1"},
     };
+    /* the decoder writes a small negative number signed, and SAB like SAA (006-S3FS: SAA -6, SAB 6; real NPL-1896D,
+     * probe RA01: B:=-3 is SAB 177775, the same word as SAB -3) */
+    static const struct
+    {
+        const char *mac;
+        const char *want;
+    } SA[] = {
+        {"\n              EN=*\nSAA -6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=-6\n"},
+        {"\n              EN=*\nSAB 6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "B:=6\n"},
+        {"\n              EN=*\nSAT -200\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "T:=-200\n"},
+    };
+    for (size_t i = 0; i < sizeof SA / sizeof SA[0]; i++)
+    {
+        npl_rev_ctx ctx;
+        npl_rev_result rv;
+        int rc;
+        memset(&ctx, 0, sizeof ctx);
+        ctx.subr_names = "EN";
+        ctx.words = 1;
+        rc = npl_reverse_ctx(SA[i].mac, strlen(SA[i].mac), &ctx, &rv);
+        CHECK(rc == 0 && rv.npl && strstr(rv.npl, SA[i].want) != NULL, "words SA %zu: want \"%s\", got %s", i,
+              SA[i].want, rc == 0 && rv.npl ? rv.npl : rv.reason);
+        npl_rev_free(&rv);
+    }
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {
         npl_rev_ctx ctx;

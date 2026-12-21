@@ -292,6 +292,18 @@ def main():
                         {"addr": "001001", "kind": "code"}]}
         spd, _w = dr.routine_span(rd)
         check("a far data operand is outside the span", spd is not None and spd[0] == 0o1000 and spd[1] == 0o1001)
+        # a dense routine lists every word; a word its walk did not reach is "not reached" (sintran-browser kb_build.c),
+        # the same as a word not listed: code only when the flow reaches it (XWFIL 006-S3FS 026435, the cell JMP I
+        # reads, was printed as *STA L6)
+        rn = {"start": "001000", "decoded": True,
+              "lines": [{"addr": "001000", "kind": "code", "label": "EN"}, {"addr": "001001", "kind": "not reached"},
+                        {"addr": "001002", "kind": "code"}]}
+        spn, _w = dr.routine_span(rn)
+        check("a word the browser did not reach is not listed", spn is not None and spn[2][0o1001] == "not listed")
+        # JMP I *+1 (125001) then the cell: with the cell "not reached" it is a number, not the instruction it decodes to
+        wn = [0o125001, 0o004400, 0o146142]
+        tn, _n, _i = dr.words_to_mac(p, wn, 0o1000, 0o1002, 0o1000, spn[2] if spn else {}, {}, {}, ["EN"])
+        check("the cell a JMP I reads is not printed as code", tn is not None and "STA ,B" not in tn)
         # two pieces: JMP to the second piece over a word of another routine; the second piece follows an origin line
         words11 = [0o124003, 0o170401, 0o0, 0o146142]
         kinds11 = {lo: "code", lo + 1: "not listed", lo + 2: "other", lo + 3: "code"}

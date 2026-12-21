@@ -230,9 +230,72 @@ Each `*` line ends with its reason as a comment (`star_reason`). The text still 
 The furthest from the bar: 2,935 `*` lines are instructions NPL does write (npl-rev work), and 2,696 words are
 written as numbers.
 
+## 6. Round 3: npl-rev statements for the forms NPL writes
+
+Each step was measured on the real NPL-1896D first (tools/oracle/npl-oracle.sh, one boot per probe set; all probes
+used compiled with 0 errors unless said), then taught to npl-rev with a test in tests/npl/test_nplrev.c that was seen
+failing against the committed nplrev.c. After each step the whole text was made again and recompiled.
+
+What the probes measured:
+
+| probe | NPL | real NPL-1896D writes |
+|---|---|---|
+| RA01 (and L13, L21 on file) | `T:=-3`, `X:=-3`, `B:=-3`, `B:=5`, `B:=177`, `B:=-200` | `SAT 177775`, `SAX 177775`, `SAB 177775`, `SAB 5`, `SAB 177`, `SAB 177600` |
+| RB01 | `INTEGER POINTER QQ`: `A:=QQ`, `A=:QQ`, `T:=QQ`, `X=:QQ`, `CALL QQ`, `GO QQ` | `LDA I QQ`, `STA I QQ`, `LDT I QQ`, `STX I QQ`, `JPL I QQ`, `JMP I QQ` |
+| RC01 | `DOUBLE POINTER PP`: `AD=:PP`, `AD:=PP`; `DOUBLE POINTER PP:=147417` | `STD I PP`, `LDD I PP`; one word `147417` |
+| RC03 | `INTEGER POINTER QQ`: `MIN QQ`, `0=:QQ`, `A+QQ`; `TRIPLE POINTER TP`: `TAD:=TP`, `TAD=:TP` | `MIN I QQ`, `STZ I QQ`, `ADD I QQ`, `LDF I TP`, `STF I TP` |
+| RB03 | `DISP 6; DOUBLE DD6; PSID`: `AD:=DD6`, `AD=:DD6`, `AD:=X.DD6`, `AD=:X.DD6` | `LDD ,B DD6`, `STD ,B DD6`, `LDD ,X DD6`, `STD ,X DD6` |
+| RC02 | `DISP 6` twice, `INTEGER I6` and `DOUBLE D6`, both used | `LDA ,B I6`, `LDD ,B D6` (two names at one displacement are fine) |
+| RA03, RB04, RB05 | `D:=`/`D=:` with a DOUBLE (DISP or local) | `ILL. OPERATION`: the double register is written `AD`, not `D` |
+
+The steps:
+
+1. **SAx with a negative number, and SAB.** The rule took only `SAA/SAT/SAX` with a plain octal number. The decoder
+   writes a small negative number signed (`SAA -6`), and SAB was left out. Now `x:=n` for A, T, X, B and -200..177.
+2. **disk-reverse fault: a word the browser did not reach was taken as code.** The browser lists every word of a
+   "dense" routine and gives a word its walk did not reach the kind `not reached` (src/sintran-browser kb_build.c).
+   `routine_span` says such a word is code only when the flow reaches it, but `is_code` only left out `data` and
+   `not listed`, so every `not reached` word after the entry was printed as an instruction. XWFIL (026407) printed
+   the cells its `JMP I`/`LDA I` read as `*STA L6`, `*RAND SA` ... `not reached` is now read as `not listed`. The
+   `*` total rose, since 1,427 words that are no code are now numbers or locals, not made-up instructions.
+3. **Pointers of every width.** A local became an INTEGER POINTER only when a `JMP I`/`JPL I` went through it. Now
+   any instruction through `I` makes it a pointer of that register's width: INTEGER, DOUBLE (`AD`) or TRIPLE
+   (`TAD`). Uses of two widths, a mnemonic of two widths (FAD), or a plain use of a DOUBLE/TRIPLE POINTER (not
+   measured) leave it an INTEGER, with `*` lines as before. One older test (5XACT, `LDT I ,0007`) now expects
+   `T:=L7` and `INTEGER POINTER L7:=0`; its loop shape, the point of that test, is unchanged.
+4. **DOUBLE and TRIPLE DISP names.** `LDD/STD/LDF/STF n,B` and `n,X` get a made DOUBLE or TRIPLE DISP name
+   (`DD6`, `DDM4`, `TD4`, `TDM4`), its own also when an INTEGER name has the same displacement.
+
+| after step | npl errors | words equal | routines all NPL | no npl-rev statement | word as number | P-relative | literal | outside | in no probe output | `*` lines |
+|---|---|---|---|---|---|---|---|---|---|---|
+| start (end of round 2) | 0 | 54,272 of 54,272 | 12 | 2,935 | 2,696 | 949 | 211 | 103 | 165 | 7,059 |
+| 1: SAx -n, SAB | 0 | 54,272 of 54,272 | 12 | 2,256 | 2,696 | 949 | 211 | 103 | 165 | 6,380 |
+| 2: `not reached` is not code | 0 | 54,272 of 54,272 | 12 | 1,525 | 4,123 | 613 | 205 | 103 | 124 | 6,693 |
+| 3: pointers of every width | 0 | 54,272 of 54,272 | 60 | 1,041 | 4,123 | 613 | 205 | 103 | 124 | 6,209 |
+| 4: DOUBLE/TRIPLE DISP names | 0 | 54,272 of 54,272 | **67** | 664 | 4,123 | 613 | 205 | 103 | 124 | **5,832** |
+
+Routines proved stay 448 of 448, words as declarations 24,159, location lines, gaps and overlaps 0, mac 0
+diagnostics, after every step.
+
+Regression checks after the last step:
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (tests/npl/probes, our npl round trip) | 680 tried, 242 all NPL, 163 with `*` lines, 275 refused | 680 tried, **244** all NPL, 161 with `*` lines, 275 refused |
+| decompiler corpus U41-U45, statements equal / proved | 748 of 3196 / 83 of 83 | **753** of 3196 / 83 of 83 |
+| decompiler corpus J, statements equal / proved | 542 of 3179 / 60 of 87 | **545** of 3179 / 60 of 87 |
+
+The no-statement forms left, biggest first: `COPY ADC SA` 57, `SKP ST DA` 53, `STD` on a local word 43, `JPL I`
+through a local of two widths 33, `STD I ,B` 26, `LDA I n,X` 20, `MIN ,B ,X` 17.
+
+Not done in this round: a label for a `*+d` target. Those targets lie in another piece of the map (a word inside
+the routine already gets a label), and a label inside another SUBR is killed at its RBUS; how the real NPL can name
+such a word was not measured.
+
 ## Next, in order
 
-1. The 2,935 `*` lines that NPL can write: npl-rev statements, biggest first (STD 523, SAA 332, SAB 307).
-2. The 949 P-relative and 211 literal `*` lines: give the target words labels or names.
-3. The 2,696 words written as numbers: read which of them are code.
+1. The 664 `*` lines that NPL can write: npl-rev statements, biggest first (`COPY ADC SA` 57, `SKP ST DA` 53,
+   `STD` on a local word 43: a DOUBLE local, `AD=:DV` is `STD DV`, probe RC01).
+2. The 613 P-relative and 205 literal `*` lines: give the target words labels or names.
+3. The 4,123 words written as numbers: read which of them are code.
 4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

@@ -350,7 +350,11 @@ def routine_span(r, foreign=None):
     kinds, labels = {}, {}
     for ln in r.get("lines", []):
         a = int(ln["addr"], 8)
-        kinds[a] = ln["kind"]
+        # a "dense" routine lists every word of its span; a word its walk did not reach has the kind "not reached"
+        # (src/sintran-browser kb_build.c). It is the same as a word not listed: code only when the flow reaches it.
+        # Before, is_code took it as code from the entry on (XWFIL 006-S3FS 026435-026443, the cells JMP I and LDA I
+        # read, printed as *STA L6, *RAND SA ...)
+        kinds[a] = "not listed" if ln["kind"] == "not reached" else ln["kind"]
         if ln.get("label"):
             labels[a] = ln["label"].split()
     code = [a for a, k in kinds.items() if k == "code"]
