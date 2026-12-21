@@ -1,0 +1,5 @@
+INTEGER V
+SUBR S
+S: D:=0=:V
+EXIT
+RBUS

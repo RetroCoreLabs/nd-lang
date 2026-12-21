@@ -1,0 +1,6 @@
+
+SUBR S
+S: A:=B+C
+EXIT
+RBUS
+@EOF

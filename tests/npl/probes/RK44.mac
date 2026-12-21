@@ -1,0 +1,12 @@
+
+V=*;0
+              S=*
+LDA    I     (V
+AAA           1
+
+EXIT
+)FILL
+%
+)LINE
+%
+

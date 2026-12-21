@@ -1,0 +1,10 @@
+
+              S=*
+COPY      DD
+RADD      DD  CM1
+EXIT
+)FILL
+%
+)LINE
+%
+

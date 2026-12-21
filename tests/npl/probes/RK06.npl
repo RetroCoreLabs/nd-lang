@@ -1,0 +1,4 @@
+SUBR S
+S: B:=0+C
+EXIT
+RBUS

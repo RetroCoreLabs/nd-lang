@@ -1927,3 +1927,17 @@ the ND-100 and the host refuse BIT by name.
 - **The neighbour, not a fault:** `X+0+1` is one command, `RADD DX AD1` (A, T, D, L, B, P alike), and `X+0+C` is
   `RADD DX ADC`, the same fold as `X+A+1` / `X+A+C`; `X+0-1` and `X+0+2` are `RADD DX` and then `AAX` (RQ01..RQ31).
 - **Ours:** copied in src/npl/compiler/expr.inc (do_zero_target, and the `+0` case of do_expr_stmt).
+
+## NPL: `R:=0+1` and `R:=0+C` are one COPY; `+C` is legal only as the modifier of the step it follows (RK01..RK65, 2026-12-21)
+
+- **Manual:** not checked for this case (NOT VALIDATED what the NPL manual says about `+C`).
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/RK*.npl): `R:=0+1` is `COPY DR AD1` and `R:=0+C` is
+  `COPY DR ADC`, for A, D, T, L, X, B, P alike (RK01..RK12, RK35, RK36). Only the first `+1` or `+C` folds:
+  `A:=0+C+1` is `COPY DA ADC`, `AAA 1`; `D:=0+C+1` is `COPY DD ADC`, `RADD DD AD1`; `A:=0-1` is `COPY DA`,
+  `AAA 177777`. `A:="0"+1` is `SAA 0`, `AAA 1`: the quoted 0 is the number, not the zero register.
+- **The odd part:** `+C` adds the carry only as the modifier of the one register step just before it: `A:=A+C`,
+  `A:=B+C`, `A:=0+C`, `A:=A+B+C`, `A:=0+B+C`. Everywhere else `+C` is `ILL. OPERATION -C-`, the code before it kept:
+  `A+C` and `B+C` as a statement (no code at all), `A:=V+C`, `A:=5+C`, `A:="0"+C`, `A:=0+1+C`, `A:=A+1+C`,
+  `A:=0+C+C`, `T:=A+C+C`, `A:=A-B+C`, `A:=A/\B+C`, `A:=A=:T+C`. So `A+C` alone cannot add the carry to A, while
+  `A:=A+C` can (COPY SA DA ADC).
+- **Ours:** copied in src/npl/compiler/expr.inc (the `:=` case and the `+C` case of do_expr_stmt).

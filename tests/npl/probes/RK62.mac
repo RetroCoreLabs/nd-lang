@@ -1,0 +1,11 @@
+
+              S=*
+COPY      DD  ADC
+RADD      DD  AD1
+
+EXIT
+)FILL
+%
+)LINE
+%
+

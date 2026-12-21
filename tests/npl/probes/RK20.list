@@ -1,0 +1,9 @@
+
+INTEGER V
+SUBR S
+S: D:=0+1=:V
+***** ERROR, ILL. OPERATION  -V-
+
+EXIT
+RBUS
+@EOF

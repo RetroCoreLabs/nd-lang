@@ -1,0 +1,10 @@
+
+              S=*
+COPY      DA  AD1
+RSUB  SB  DA
+EXIT
+)FILL
+%
+)LINE
+%
+

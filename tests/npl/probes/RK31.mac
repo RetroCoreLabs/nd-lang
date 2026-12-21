@@ -1,0 +1,10 @@
+
+              S=*
+COPY      DA  ADC
+RAND  SB  DA
+EXIT
+)FILL
+%
+)LINE
+%
+

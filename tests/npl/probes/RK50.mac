@@ -1,0 +1,12 @@
+
+V=*;0
+              S=*
+COPY      DA  ADC
+AAA           1
+STA    I     (V
+EXIT
+)FILL
+%
+)LINE
+%
+

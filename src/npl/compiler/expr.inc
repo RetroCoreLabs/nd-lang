@@ -1099,6 +1099,21 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     err_op_bad(c, REGNAME[R], t);
                     return;
                 }
+                if (o.kind == O_ZERO && reg_is16(R) && is_op(c, "+") &&
+                    ((peek_at(c, 1)->type == TK_NUM && peek_at(c, 1)->val == 1) ||
+                     (peek_at(c, 1)->type == TK_ID && reg_of(peek_at(c, 1)->text) == R_C)))
+                {
+                    /* R:=0+1 and R:=0+C: the zero register as the source of one COPY with the increment or the carry,
+                     * for every 16-bit register: COPY DA AD1, COPY DD ADC (measured: RK01-RK12, RK35, RK36). Only the
+                     * first +1 or +C folds: A:=0+C+1 is COPY DA ADC then AAA 1 (RK15, RK16); -1 and -C do not fold
+                     * (RK13, RK14, RK38); "0" in quotes is the number 0, SAA 0 (RK57, RK58) */
+                    int carry = peek_at(c, 1)->type == TK_ID;
+                    adv(c);
+                    adv(c);
+                    rfield(f10, 'D', R);
+                    emit_zero_cmd(c, "COPY", NULL, f10, carry ? "ADC" : "AD1");
+                    continue;
+                }
                 if (o.kind == O_REG && reg_is16(o.reg) && reg_is16(R) && is_op(c, "+") &&
                     peek_at(c, 1)->type == TK_NUM && peek_at(c, 1)->val == 1)
                 {
@@ -1241,11 +1256,13 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 }
                 if (o.kind == O_REG && o.reg == R_C && ch == '+' && reg_is16(R))
                 {
-                    /* A:=A+C adds the carry: COPY SA DA ADC (measured: U06) */
-                    rfield(f6, 'S', R);
-                    rfield(f10, 'D', R);
-                    emit_zero_cmd(c, "COPY", f6, f10, "ADC");
-                    continue;
+                    /* +C is only the carry modifier of the one register step it follows: R:=Q+C (U06, U45, RK40),
+                     * R:=0+C (RK01), X+Q+C (U20, RK41). Anywhere else, here, it is ILL. OPERATION -C-: after a
+                     * constant or a variable (RK28, RK39, RK43), after a step that has its modifier already
+                     * (RK17, RK34, RK45, RK46), after RSUB or RAND (RK54, RK55), after a store (RK64), and as
+                     * A+C alone (RK56, RK61) */
+                    err_op(c, "C", at);
+                    return;
                 }
                 if (o.kind == O_REG)
                 {
