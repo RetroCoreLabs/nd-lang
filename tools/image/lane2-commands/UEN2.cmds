@@ -1,0 +1,9 @@
+# UEN2: was DEFINE-TERMINATION-HANDLING,B,NO TERMINATION DEFINED! taken as a definition? ENABLE tells: with
+# nothing defined it prints NO TERMINATION DEFINED!, with commands defined USER-BREAK TERMINATION ENABLED
+# (termination-handling-lane2-2026-12-20.md section 3). Lane B 2026-12-21, user-entry-16-characters-lane2-2026-12-21.md.
+BACK|@|[:?] *$	60	PDTH
+@|[:?] *$	60	ENABLE-TERMINATION-HANDLING,B,,,
+@|[:?] *$	60	LIST-TERMINATION-HANDLING,B,TERMINAL
+@|[:?] *$	60	DEFINE-TERMINATION-HANDLING,B,QQ TERMINATION DEFINED!
+@|[:?] *$	60	LIST-TERMINATION-HANDLING,B,TERMINAL
+@|[:?] *$	60	ENABLE-TERMINATION-HANDLING,B,,,
