@@ -149,6 +149,22 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         SINTRAN's short names (`ue-pserver-b` and the rest) would find them; that they are the exact versions the
         floppy set shipped with is NOT VALIDATED. (c) also needs them moved from ARCHIVE into USER-ENVIRONMENT.
 
+- **Where USER-STATISTICS reads the user entries of a second entered directory (round 40).** The UE installer may ask
+  for a user on the UE floppy (`USER-STATISTICS,<dir>:<user>,...`). In sintranx a second directory is an NDFS image
+  mounted in a drive unit and read in place through norskdata-ndfs C (sintranx `src/host/sx_discs.c`); the
+  64-byte user entries are in the image (lane 2 printed them, `UST2.cmds`). ndmonlib cannot reach them: the host
+  table it uses (`MonDirectoryHost`) gives files, folders and the directory list, but no user entry, and ndmonlib
+  itself does not link norskdata-ndfs. Today such a call stops by name.
+  - **Options:**
+    - (a) (recommended) Add one function to the host table: "give the 64-byte user entry of user U in directory D".
+      sintranx answers it from the image with `ndfs_get_users`; the built-in answers from USERS.JSON as now. One
+      copy of the data, the one on the disc. Cost: a new member in the host table that every host must fill
+      (ndmonlib and sintranx change together).
+    - (b) Let ndmonlib link norskdata-ndfs and open the image itself. Cost: the image is then opened twice (sintranx
+      already holds it open to read and write), and ndmonlib takes a dependency it does not have.
+    - (c) Leave it stopped by name until the installer is seen to need it. Cost: the UE installer stays blocked if it
+      does.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
@@ -329,6 +345,28 @@ Stops left, ranked (round 37): `NO SUCH FILE NAME` 13 (PICDISP-01/02/03/05/06/07
 `ERROR 14` 2; one each: DATABASE-GENERAT, DMAC-1915E, IDB-SIMULATOR, PED-ENG-J, PICASSO-LINKER, INSTALL-FH-C01
 (70B TERMINAL-STATUS with another terminal in the list), SSY-SERVER-A05 (232B, above).
 
+## Round 41: the float programs at 48 bits, lane 2 against sintranx; second-directory user entries put to Ronny (2026-12-21)
+
+- **LB6F at 48** (FMAC-1920C first in the log-in): prints nothing, HELP not echoed, ESCAPE `USER BREAK AT 12027B`. As
+  at 32 bits (round 6: 2214B, 67635B; the address moves from run to run). sintranx at 48 (the default when the root
+  has no `SINTRANX/settings/ND100.json`, read in sintranx `src/core/core.c`; runner as round 14, private root
+  copy): prints nothing, no monitor call at all in its MON log, ESCAPE `USER BREAK AT 130327B`. Same.
+- **LB6R at 48** (six programs in one log-in): CC-COM-100 USER BREAK AT 154020B, DEBUGGER ERROR 14 AT 7 PAGE NO. 100,
+  as round 6. DMAC-1915E after DEBUGGER: banner, then after HELP ERROR 14 AT 13120 PAGE NO. 105, as round 6's run
+  after DEBUGGER. FMAC-1920C after those: `ERROR 24 AT 125733; PRIVILEGED INSTRUCTION`; round 6 did not write down
+  FMAC-1920C's line from LB6R, so there is nothing at 32 bits to set it against (NOT VALIDATED as same or
+  different). PLANC-100-B-I01: the terminal took nothing more, as round 6, so ND-500-MON-J was not reached.
+- **LANEB-P2-45 at 48:** the 21 rows with an error text and GREP (USER BREAK AT 2176B) gave the lines the 2026-12-20
+  run gave at 32 bits (same as SINTRAN list above). OR-JULIE-C00 again took no ESCAPE and the rest of the run typed
+  into it, as on 2026-12-20, so the silent rows from it on were not measured by this run.
+- **INST-BG-500-C02 alone at 48** (with nd100x's guest MON trace): prints nothing in 25 s; ESCAPE `USER BREAK AT
+  5335B`. Its calls are a loop of 33B AltPageTable, 34B NormalPageTable and 312B CheckMonCall (9954 each in the
+  run) with 140606 FAD between them. sintranx at 48: the same three calls in a loop (27185 each), ESCAPE `USER
+  BREAK AT 5402B`. Same loop; the float in it changes nothing the program prints in this time.
+- So the 32-bit results for these programs stand at 48, except LB6R's FMAC-1920C line, which has no 32-bit record.
+- **Second-directory user entries:** sintranx holds a second directory as an NDFS image (not a folder); ndmonlib has no
+  route to its user entries. Put to Ronny (Questions for Ronny); not built.
+
 ## Round 40: 232B and 220B 073B for a user with no pages; the float check run again one program at a time; USER-STATISTICS with two directories (2026-12-21)
 
 ### 232B and SSY-SERVER-A05 with ND-OPERATIONS at 0 pages
@@ -371,10 +409,17 @@ NLZ of SINTRAN's start-up (SYSEVAL).
   NAME when started, for their own files (ACC-S-32/48, DATABASE-GENERAT, MELD-LINKER, NORA-LINKER, PICDISP-07/08/09,
   UE-MENU-C00): they ran no float before that.
 - **So earlier 32-bit lane-2 results with FMAC-1920C or INST-BG-500-C02 are NOT VALIDATED at 48 bits:**
-  `lane2-commands/LANEB-P2-45.cmds`, `LB6F.cmds` and `LB6R.cmds` (lane-b-round6-2026-12-14.md). Not rerun this round.
+  `lane2-commands/LANEB-P2-45.cmds`, `LB6F.cmds` and `LB6R.cmds` (lane-b-round6-2026-12-14.md). Rerun in round 41.
 - Limit, as before: float that comes only after input the run did not give is not covered.
 
 ### USER-STATISTICS and DIRECTORY-STATISTICS with two directories entered
+
+- **How sintranx holds a second directory (read 2026-12-21):** an NDFS image mounted in a drive unit
+  (`sx_disc_mount`), entered with ENTER-DIRECTORY, read and written in place through norskdata-ndfs C; its host
+  root is `ndfs:<slot>` (sintranx `src/host/sx_discs.h`). Not a folder, so no USERS.JSON of its own. The user
+  entries are in the image, but no route of the host table carries one to ndmonlib (no function for it, and
+  MonHostStat holds no entry). Reading them needs a new host function or a new dependency, so it is a question for
+  Ronny (Questions for Ronny, "Where USER-STATISTICS reads the user entries ..."), not built.
 
 - **Lane 2 (`UST2.cmds`, `UST3.cmds`, the UE floppy 210518C03-SW-01D entered as index 40):** SYSTEM, PACK-ONE:SYSTEM,
   FLOPPY-USER, :FLOPPY-USER and the empty name read PACK-ONE's users only; 210518C03-SW-01D:FLOPPY-USER,
