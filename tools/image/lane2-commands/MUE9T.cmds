@@ -1,0 +1,7 @@
+# MUE9T - MON 256B FullFileName on missing names (probe MUE9), first with no USER-ENVIRONMENT on the pack, then
+# right after CREATE-USER USER-ENVIRONMENT (0 pages reserved), as the UE installer does. Run:
+# ND_WORK_USER=SYSTEM, LANE2_FILES with PMUE9:PROG on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	PMUE9
+(\*|:|[?]|@|>|/) *$	60	CREATE-USER USER-ENVIRONMENT
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS USER-ENVIRONMENT,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	PMUE9

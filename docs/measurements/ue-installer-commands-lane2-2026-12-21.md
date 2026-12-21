@@ -626,6 +626,54 @@ The same page puts bank 2 (the alternate bank) at file byte 0x20200, after a 0x2
 64K-word bank 1. ALT-MEMORY address 1 = byte 0x20200 + 2 = 131586 = file word 200401 octal, which is what
 5.13 measured. So LOOK-AT ALT-MEMORY patches the data bank, and DUMP writes both banks back.
 
+### 5.15 MON 256B FullFileName on names that do not exist (lane 2)
+
+Probe `tools/image/nd100-probes/MUE9.MAC`, commands `lane2-commands/MUE9T.cmds`, run as SYSTEM. The call
+is made with the same registers as the installer's stop at P=074374 in sintranx: X = the name, T = the
+default type, A = the output buffer. The type is an empty string (`'`). The buffers sit at the probe's own
+addresses, not at 000604 / 000601 / 000720.
+
+The probe fills the buffer with `**` before each call. It is run twice: once before USER-ENVIRONMENT
+exists, then again right after `CREATE-USER USER-ENVIRONMENT`, as the installer does. USER-STATISTICS
+then shows `0 PAGES USED OUT OF 0 PAGES`. On the base pack, FLOPPY-USER also has 0 pages reserved, and
+SYSTEM and RONNY have pages.
+
+| case | name | before CREATE-USER: A | after CREATE-USER: A |
+|---|---|---|---|
+| 01 | `(USER-ENVIRONMENT)UE-A` | 000047 | **000073** |
+| 02 | `(USER-ENVIRONMENT)UE-A:DATA` | 000047 | **000073** |
+| 03 | `(FLOPPY-USER)UE-A` | 000073 | 000073 |
+| 04 | `(FLOPPY-USER)UE-A:DATA` | 000073 | 000073 |
+| 05 | `(SYSTEM)UE-A` | 000056 | 000056 |
+| 06 | `(RONNY)UE-A` | 000056 | 000056 |
+| 07 | `(FLOPPY-USER)UNIQUE--` | 000073 | 000073 |
+| 08 | `(NOUSER)UE-A` | 000047 | 000047 |
+
+What else the probe printed:
+- Every case took the error return (P+1, no skip).
+- After the call, D = 000124 and T = 000304 (the probe's type string) in every case.
+- X was the name's own address in each case (000156, 000173, 000212, 000224, 000241, 000251, 000260,
+  000274), the same value it held before the call.
+- The low byte of each of the 32 buffer words still read `*` afterwards, so the call wrote nothing there.
+- The high bytes printed as `T` because of a bug in the probe's print routine. They are therefore not
+  measured.
+
+So a missing name gives:
+- 047 when the user does not exist;
+- 073 when the user exists with 0 pages reserved (on the base pack FLOPPY-USER has no files, so no file
+  under a 0-page user was found to try; UNIQUE-- is missing too and gives 073);
+- 056 when the user has pages.
+
+**Where 073 is set in the carve.** GDEFD, 006-S3FS 055263B (`re/file-system-s3fs/routines/055263-GDEFD/GDEFD.ASM`),
+loads `SAA 73` at 055372 and stores it into the frame's A word at 055373. 055372 is reached in two ways:
+- at 055274, when the test at 055272 (`SKP IF DA EQL ST` on the two words loaded at 055270/055271) fails;
+- when the loop 055307..055371 runs out of entries. The loop steps the frame word ,B 17 by 30 octal, ends
+  when that word equals the word at 055367's T, and goes on to the next entry at 055362 when GUSEI returns
+  045 or 046.
+
+The meanings of those tests are not decoded here: which entry the loop walks, and why a user with pages gets
+056 and not 073.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

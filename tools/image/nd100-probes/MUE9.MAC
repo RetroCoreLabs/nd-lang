@@ -1,0 +1,223 @@
+% MUE9 - ND-100 probe: MON 256B FullFileName on names that do not exist, as the UE installer calls it
+% (its stop at P=074374: A = output buffer, T = default type, X = the name). For each case: the buffer is
+% filled with "**" first, then MON 256 with X = the name, T = an empty type ("'"), A = the buffer; prints
+% N or S, A D T X after the call, then the buffer as text up to the first "'" (at most 64 bytes, "." for a
+% byte outside 040-176). Cases 01-08: (USER-ENVIRONMENT)UE-A, (USER-ENVIRONMENT)UE-A:DATA,
+% (FLOPPY-USER)UE-A, (FLOPPY-USER)UE-A:DATA, (SYSTEM)UE-A, (RONNY)UE-A, (FLOPPY-USER)UNIQUE--,
+% (NOUSER)UE-A. Lane B 2026-12-21.
+START,  SAA     0
+        STA     IX
+LOOP,   LDA     IX
+        AAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        JPL     BFIL
+        LDA     (NAMES
+        ADD     IX
+        COPY    SA DX
+        LDX     ,X
+        LDT     (TYP
+        LDA     (BUF
+        MON     256
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (SPC
+        JPL     PBUF
+        MIN     IX
+        LDA     IX
+        SUB     (10
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+IX,     0
+% BFIL: BUF = 32 words of "**"
+BFIL,   COPY    SL DA
+        STA     FRET
+        LDX     (BUF
+        LDA     (-40
+        STA     FCN
+FL1,    LDA     (52052
+        STA     ,X
+        AAX     1
+        MIN     FCN
+        JMP     FL1
+        JMP I   FRET
+FRET,   0
+FCN,    0
+% PBUF: BUF as text up to the first "'" or 64 bytes; "." for a byte outside 040-176
+PBUF,   COPY    SL DA
+        STA     PBRT
+        LDA     (BUF
+        STA     PBP
+        LDA     (-40
+        STA     PBN
+PB0,    LDA I   PBP
+        SHA     SHR 10
+        JPL     PCH
+        JMP I   PBRT
+        LDA I   PBP
+        AND     (377
+        JPL     PCH
+        JMP I   PBRT
+        MIN     PBP
+        MIN     PBN
+        JMP     PB0
+        JMP I   PBRT
+% PCH: print the byte in A; return to L if it is the "'" end (after printing it), else L+1
+PCH,    AND     (177
+        STA     CH
+        COPY    SL DA
+        STA     PCRT
+        LDA     CH
+        SUB     (47
+        JAZ     PC9
+        LDA     CH
+        SUB     (40
+        JAN     PC5
+        LDA     CH
+        SUB     (177
+        JAN     PC6
+PC5,    SAA     56
+        STA     CH
+PC6,    LDA     CH
+        JPL I   (OUT
+        MIN     PCRT
+        JMP I   PCRT
+PC9,    SAA     47
+        JPL I   (OUT
+        JMP I   PCRT
+PBRT,   0
+PBP,    0
+PBN,    0
+PCRT,    0
+CH,     0
+NAMES,  N1
+        N2
+        N3
+        N4
+        N5
+        N6
+        N7
+        N8
+)FILL
+N1,     '(USER-ENVIRONMENT)UE-A'''
+N2,     '(USER-ENVIRONMENT)UE-A:DATA'''
+N3,     '(FLOPPY-USER)UE-A'''
+N4,     '(FLOPPY-USER)UE-A:DATA'''
+N5,     '(SYSTEM)UE-A'''
+N6,     '(RONNY)UE-A'''
+N7,     '(FLOPPY-USER)UNIQUE--'''
+N8,     '(NOUSER)UE-A'''
+TYP,    ''''
+)FILL
+BUF,    0
+        *+40/
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
