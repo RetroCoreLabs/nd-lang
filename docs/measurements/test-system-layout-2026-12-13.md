@@ -1173,14 +1173,22 @@ partly by the way of counting. Details: Round 12 below.
    costs work for each next function; (b) leave 60B stopped by name for ND-100 programs: those 6 stay red.
    Blocks: those 6 programs.
 
-9. **The enter counts of the test root's users (44B GetUserEntry, UTILITY).** In the test root, 21 of the 25
-   users have no enter count, so 44B stops by name for them. The lane-2 pack has 8 of those 25 users;
-   ndmonlib's `tools/users_json_from_pack.py` copies their values over and never changes a value that is already
-   there (tried on a copy: 32 values for FLOPPY-USER, UTILITY, BPUN-FILES, SCRATCH, RT and DOMAIN-USER).
-   The other 17 users are not on the pack. Options: (a) (recommended) Claude runs the tool on
-   `~/sintranx-test/root/USERS.JSON` with sintranx closed; the 15 users that are not on the pack and have no
-   values (GAMES and COSMOS-BASIC have them already) keep stopping 44B until each is measured or made with
-   CREATE-USER on lane 2; (b) leave the owner's root as it is.
+9. **The user entries of the test root's users (44B GetUserEntry).** Still open: 12 users have only a name and
+   indexes, so 44B stops by name for them: ND-OPERATIONS, TCP-IP, X25-NETWORK, TPE-USER, NOTIS-DS, BACKUP-MANAGER,
+   EMULATOR, BPUN, NO-GA, ADV-ENG, KERMIT, MAG-TAPE. No real source has them: they are not on the lane-2 pack, and no
+   image in the floppy catalogue (norskdata-software-archive `catalog/floppies.json`, 1145 images, searched by user
+   name on 2026-12-21) lists them. Each stays bare until it is made with CREATE-USER on lane 2 and measured.
+   Filled on 2026-12-21 (core lane, round 37) in `~/sintranx-test/root/USERS.JSON`, sintranx not running, the root
+   backed up first as `~/sintranx-test/root-backup-20261221-r37-users.tar`. Values copied byte for byte from the
+   user's entry on the image by ndmonlib's `tools/users_json_from_pack.py --write` (a key already there is never
+   changed), in this order:
+   - from the lane-2 pack (nd100x repository `ND5000.IMG`): FLOPPY-USER, BPUN-FILES, SCRATCH, RT, DOMAIN-USER
+     (UTILITY was done in round 27 from the same pack);
+   - from catalogue image `nd-211092-a01-d1-cd10f825`, volume 211092A01-EN-01D (`ND-disk-00246.img.gz`), the only
+     catalogue image that lists them: USER-ENVIRONMENT, GUEST, NOTIS. USER-ENVIRONMENT: enter count 0, created
+     2503798202, last entered 0, 0 pages reserved, 0 used, default access 1023.
+   SYSTEM, RONNY, GAMES, COSMOS-BASIC, CVS, N500-USER-TEST, ND5000-SEMICS, NT-NETADM, NT-START and
+   OTS-CRS-SOURC-1 had their values already and were not changed.
    What 44B needs, read in ndmonlib (round 6 of the second MON lane, `monb6-2026-12-14.md` section 2): the
    handler builds the 64-byte entry from six keys of the user in USERS.JSON - `ndfs.enter_count`,
    `ndfs.user_date_created`, `ndfs.last_entered`, `ndfs.pages_reserved`, `ndfs.pages_used`,
