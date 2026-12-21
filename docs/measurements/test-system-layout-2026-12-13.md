@@ -189,6 +189,29 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Leave both commands stopped by name. Cost: the UE installer stops at its RTCLOSE_DB step.
   - **What it blocks:** the UE installer's RTCLOSE_DB step, and nothing else measured so far.
 
+- **How LOOK-AT ALT-MEMORY should read its lines (ndmonlib BUGS M180, 2026-12-21).**
+  - **What it is.** The UE installer patches four programs. Each time it runs, in a mode job:
+    - PLACE-PROGRAM <file>: load the program, do not start it;
+    - LOOK-AT ALT-MEMORY, then lines such as `1/2` (put 2 at address 1 of the program's data bank) and `.` to end;
+    - DUMP <file> 0 0: write the program back with start address 0 and restart address 0.
+  - **What real SINTRAN does.** LOOK-AT reads one character at a time. As soon as `1/` is typed it prints the old
+    word (` 000000 `), then it reads the new value. After RETURN it prints the word at the next address (lane 2,
+    nd-lang `ue-installer-commands-lane2-2026-12-21.md` section 5.13).
+  - **What the front ends can do today.** sintranx and nd100x ask for a whole line and hand it to ndmonlib after
+    RETURN (ndmonlib's ask-and-answer loop). They cannot hand over part of a line.
+  - **Options:**
+    - (a) (recommended) Use today's whole-line loop. LOOK-AT gets each line after RETURN and prints the old word
+      and the echo itself. In a mode job (the installer's case) the bytes come out exactly as on lane 2.
+      - Cost: typed by hand at a terminal, the old word appears only after RETURN, not after the `/`.
+      - No change in sintranx or nd100x.
+    - (b) Give ndmonlib a way to read character by character from the front ends, so it works as SINTRAN does
+      when typed too.
+      - Cost: new structure in sintranx and nd100x (other sessions' repositories), and more work before the
+        installer gets past this step.
+    - (c) Leave it stopped by name. Cost: the UE installer stops at PATCH_SERVER.
+  - **Either way, still needed:** a model of the placed program, with its two banks and its start and restart
+    words, and the carves of LOOK-AT (S3CP 112134B) and PLACE-PROGRAM.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
