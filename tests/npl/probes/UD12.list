@@ -1,0 +1,8 @@
+
+SUBR S1
+S1: A:=1
+GO L76
+A:=2
+RBUS
+%****UNDEF: L76
+@EOF

@@ -1,0 +1,6 @@
+
+*JMP L76
+*JMP L77
+*SAA 1
+*L77=*
+@EOF
