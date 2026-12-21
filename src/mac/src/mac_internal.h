@@ -163,5 +163,6 @@ bool          eval_mark(mac_state *st, const char *expr);
  * shows the FINAL contents of memory (forward references patched).   */
 void          asm_list_flush(mac_state *st);
 void          srcmap_label(mac_state *st, const char *name, uint16_t addr);
+void          al_record(mac_state *st, uint16_t addr, uint16_t word);
 
 #endif /* MAC_INTERNAL_H */

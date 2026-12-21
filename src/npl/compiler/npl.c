@@ -492,6 +492,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
     int eol_used =
         0; /* a # constant took this line's end as its CR: the line gives no end of statement */
     int hash3_open = 0; /* a ### text with no # after it ran to the end of the source */
+    char *rest = NULL;  /* the leftover of a too long line: the next line read */
     if (ts->cap == 0)
     {
         /* room for the first 256 tokens now, so that tok_new always has a token to fall back on */
@@ -502,33 +503,48 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         ts->cap = 256;
     }
-    while (i < len)
+    while (i < len || rest)
     {
-        size_t e = i;
-        while (e < len && src[e] != '\n')
+        char *ln;
+        size_t ll;
+        if (rest)
         {
-            e++;
+            /* The leftover of a too long line (from the 129th character on) is read as a line of its own, the way every
+             * line is read: a statement, a MAC line, a comment, or an error with its own recovery (measured: LT01..LT14,
+             * round 23 LL04 and LL16). Its line number was counted at the end of the long line. */
+            ln = rest;
+            rest = NULL;
+            ll = strlen(ln);
         }
-        size_t ll = e - i;
-        char *ln = (char *)malloc(ll + 1);
-        if (!ln)
+        else
         {
-            s_oom = 1;
-            break;
+            size_t e = i;
+            while (e < len && src[e] != '\n')
+            {
+                e++;
+            }
+            ll = e - i;
+            ln = (char *)malloc(ll + 1);
+            if (!ln)
+            {
+                s_oom = 1;
+                break;
+            }
+            memcpy(ln, src + i, ll);
+            ln[ll] = 0;
+            while (ll && ln[ll - 1] == '\r')
+            {
+                ln[--ll] = 0;
+            }
+            for (size_t k = 0; k < ll; k++)
+            {
+                ln[k] &= 0x7F;
+            }
+            i = e < len ? e + 1 : e;
+            line++;
         }
-        memcpy(ln, src + i, ll);
-        ln[ll] = 0;
-        while (ll && ln[ll - 1] == '\r')
-        {
-            ln[--ll] = 0;
-        }
-        for (size_t k = 0; k < ll; k++)
-        {
-            ln[k] &= 0x7F;
-        }
-        i = e < len ? e + 1 : e;
-        line++;
         int long_line = 0, rem_chars = 0;
+        char *tail = NULL; /* this line's leftover when it is too long */
         int rest_bytes = 0; /* the bytes the leftover of a too long line (from the 128th character on) takes in the buffer */
         if (cmd_open)
         {
@@ -656,6 +672,19 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 }
                 free(sub.t);
             }
+            if (ll > 128)
+            {
+                size_t tn = ll - 128;
+                tail = (char *)malloc(tn + 1);
+                if (tail)
+                {
+                    memcpy(tail, ln + 128, tn + 1);
+                }
+                else
+                {
+                    s_oom = 1;
+                }
+            }
             ln[127] = 0;
             ll = 127;
         }
@@ -754,6 +783,14 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             Tok *k = tok_new(ts, TK_STAR, line);
             str_set(k->text, sizeof k->text, ln + p + 1);
             star_clean(k->text);
+            if (tail)
+            {
+                /* a too long MAC line: its leftover is the next line read, and counts as a line (measured: LT01..LT06,
+                 * LT13, round 23 LL04) */
+                rest = tail;
+                line++;
+                ts->extra_lines++;
+            }
             free(ln);
             continue;
         }
@@ -840,6 +877,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 cmd_open = 1;
                 cmd_tok = (int)(k - ts->t);
             }
+            free(tail); /* a too long command line: its leftover is not read (not measured) */
             free(ln);
             continue;
         }
@@ -1227,6 +1265,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         if (hash3_open)
         {
+            free(tail);
             free(ln);
             break;
         }
@@ -1341,23 +1380,13 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         if (long_line && rem_chars >= 2)
         {
-            /* the leftover (from character 128 on) is read together with the next line: ERROR IN ELEMENT, the next line
-             * is lost (measured: Y167, Y168; a leftover of one character is harmless, Y166) */
-            tok_new(ts, TK_ELEMERR, line + 1);
-            tok_new(ts, TK_EOL, line + 1);
-            {
-                /* a command line (@ELIB, @EOF ...) is still taken: the lost line is a statement line (F05) */
-                size_t q = i;
-                while (q < len && (src[q] == ' ' || src[q] == '\t'))
-                {
-                    q++;
-                }
-                if (!(q < len && src[q] == '@'))
-                {
-                    skip_next_line = 1;
-                }
-            }
+            /* the leftover (from the 129th character on) is the next line read (a 128 character line has none, Y166):
+             * "xx" there is ERROR IN ELEMENT and loses the line after it, "A:=5" compiles (measured: Y167, Y168,
+             * LT01..LT14) */
+            rest = tail;
+            tail = NULL;
         }
+        free(tail);
         if (long_line)
         {
             line++;
@@ -1365,6 +1394,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         free(ln);
     }
+    free(rest);
     if (str_open >= 0)
     {
         /* the source ended inside a 'text': it is closed here (what the real compiler does at the end is not measured) */
@@ -3012,6 +3042,14 @@ static void eat_next_stmt(C *c)
     if (cur(c)->type == TK_EOF)
     {
         c->eof_lost = 1;
+    }
+    if (cur(c)->type == TK_STAR)
+    {
+        /* a MAC line (*...) is one whole statement: it is the one lost, the line after it stays (measured: LT15, LT14) */
+        adv(c);
+        c->quiet_next = 0;
+        c->stmt_over = 1;
+        return;
     }
     skip_stmt(c);
 }

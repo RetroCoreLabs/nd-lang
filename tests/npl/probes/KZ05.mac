@@ -1,0 +1,22 @@
+
+              RA=*
+JMP           L2
+L2=*
+FCCLD
+)FILL
+)KILL L2
+FCCLD=*
+1
+2
+FCCLE=*
+3
+              RB=*
+JMP           L3
+L3=*
+FCCLE
+)FILL
+)KILL L3
+%
+)LINE
+%
+

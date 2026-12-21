@@ -191,9 +191,10 @@ typedef struct
 #define MAC_MACRO_BODY_MAX  8192
 #define MAC_MACRO_ARGS_MAX  8
 
-/* Most words any one source line can contribute to the -L address listing.
- * A packed text line ('...') is the worst case in this corpus; 64 covers
- * every line in TSS1-5, MINIT and TDUMP. Beyond it the row is marked "...". */
+/* The words of one source line for the -L listing and the -S source map are
+ * kept in a list that grows with the line: a )FILL writes the whole literal
+ * pool on its line, far more than one row of words. MAC_ASM_LIST_MAX is the
+ * first size of that list.                                                 */
 #define MAC_ASM_LIST_MAX    64
 
 /* Distinct undefined-symbol USES one expression can carry (each becomes a
@@ -334,16 +335,17 @@ typedef struct
      * processed, and mac_line() flushes one row per source line.        */
     FILE       *asm_list;             /**< address listing (NULL = off)       */
     bool        own_asm_list;         /**< close on mac_close_streams         */
-    uint16_t    al_addr[MAC_ASM_LIST_MAX]; /**< addresses written this line   */
-    uint16_t    al_word[MAC_ASM_LIST_MAX]; /**< words written this line       */
-    int         al_n;                 /**< how many, -1 once overflowed       */
+    uint16_t   *al_addr;              /**< addresses written this line (grows) */
+    uint16_t   *al_word;              /**< words written this line (grows)     */
+    int         al_n;                 /**< how many, -1 when out of memory    */
+    int         al_cap;               /**< room in al_addr and al_word        */
     int         al_depth;             /**< mac_line recursion (macro/)9ASSM)  */
 
     /* -------- source map (-S) --------------------------------------
      * NOT a MAC feature either: the line table the nd100x debugger reads
      * (libsymbols map form "file:line -> 000034", octal; the same form
-     * nd100-ld -m writes as .srcmap). One line per source line that
-     * emitted words: its first word's address. Made from the same rows
+     * nd100-ld -m writes as .srcmap). One row for every word a source
+     * line emitted, at its address. Made from the same rows
      * as the -L listing, after every fixup. With a line map (-n) the
      * lines of the MAC text the NPL compiler wrote are given as lines of
      * the NPL source instead.                                           */

@@ -1,0 +1,15 @@
+
+              RA=*
+LDA          (FCCLD
+EXIT
+)FILL
+FCCLD=*
+5
+              RB=*
+LDA    I     (FCCLD
+EXIT
+)FILL
+%
+)LINE
+%
+

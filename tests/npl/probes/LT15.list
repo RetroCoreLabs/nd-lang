@@ -1,0 +1,10 @@
+
+SUBR RA
+RA:  *SAA 7
+XX
+***** ERROR, ILL. ELEM  -XX-
+
+*SAA 3
+       EXIT
+RBUS
+@EOF

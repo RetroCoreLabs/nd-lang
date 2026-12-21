@@ -1,0 +1,11 @@
+
+SUBR RA
+RA:  *SAA 7
+% xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+***** TOO LONG INPUT LINE
+
+A:=5
+*SAA 3
+       EXIT
+RBUS
+@EOF

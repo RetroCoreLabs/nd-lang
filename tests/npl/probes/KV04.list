@@ -1,0 +1,6 @@
+
+SUBR RA
+RA:    GO L2
+DOUBLE L2:=5
+RBUS
+@EOF

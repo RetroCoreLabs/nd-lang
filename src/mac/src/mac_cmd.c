@@ -47,16 +47,7 @@ void cmd_fill(mac_state *st)
                  * shows st->mem at the end, so the value patched in when the name is defined. */
                 if (st->asm_list != NULL || st->src_map != NULL)
                 {
-                    if (st->al_n >= 0 && st->al_n < MAC_ASM_LIST_MAX)
-                    {
-                        st->al_addr[st->al_n] = st->loc;
-                        st->al_word[st->al_n] = L->extra;
-                        st->al_n++;
-                    }
-                    else if (st->al_n >= 0)
-                    {
-                        st->al_n = -1; /* overflowed: the row is marked "..." */
-                    }
+                    al_record(st, st->loc, L->extra);
                 }
                 st->mem[st->loc] = L->extra;
                 st->used[st->loc] = 1;

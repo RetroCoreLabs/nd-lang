@@ -2413,8 +2413,8 @@ static bool slurp(const char *path, char *buf, size_t cap)
 }
 
 /* [21] -S source map: the line table of the nd100x debugger, in the form
- * libsymbols reads ("file:line -> 002000", octal). One line per source line
- * that emits words, at its first word; a comment line and a location set
+ * libsymbols reads ("file:line -> 002000", octal). One row per word a
+ * source line emits, first word first; a comment line and a location set
  * give none. With -n the lines of the MAC text are written as the NPL lines
  * the line map names.                                                     */
 static void test_src_map(void)
@@ -2432,7 +2432,7 @@ static void test_src_map(void)
           "L3,    5\n", f);                /* line 4: one word, 2002  */
     fclose(f);
 
-    char buf[4096];
+    char buf[16384];
     mac_state st;
     fresh(&st);
     check_true("mac_open_src_map opens         ", mac_open_src_map(&st, map));
@@ -2472,6 +2472,33 @@ static void test_src_map(void)
     mac_close_streams(&st);
     check_true("source map written a third time", slurp(map, buf, sizeof(buf)));
     check_true("a backslash becomes a slash    ", strstr(buf, "dir/sub/prog.npl:11 -> 002000\n") != NULL);
+    /* every word of a line has its row: a )FILL writes the literal pool on its own line, and a pool of more than 64 words
+     * (the first size of the word list) is given whole as well */
+    f = fopen(src, "wb");
+    check_true("fill source written            ", f != NULL);
+    if (f == NULL) { remove(map); remove(lines); release_states(); return; }
+    fputs("2000/\n"                            /* line 1                   */
+          "L1,    LDA (1234\n"                 /* line 2: 2000             */
+          "       LDT (2345\n"                 /* line 3: 2001             */
+          ")FILL\n", f);                       /* line 4: 2002, 2003       */
+    fputs("3000/\n", f);                       /* line 5                   */
+    for (int k = 0; k < 70; k++)
+    {
+        fprintf(f, "       LDA (%o\n", 100 + k); /* lines 6..75: 3000..3105 */
+    }
+    fputs(")FILL\n", f);                       /* line 76: 3106..3213      */
+    fclose(f);
+    fresh(&st);
+    check_true("mac_open_src_map opens a fourth time", mac_open_src_map(&st, map));
+    check_true("the fill text assembles        ", mac_assemble_file(&st, src));
+    mac_close_streams(&st);
+    check_true("source map written a fourth time", slurp(map, buf, sizeof(buf)));
+    check_true(")FILL first word has a row     ", strstr(buf, "mac_test_sm.mac:4 -> 002002\n") != NULL);
+    check_true(")FILL second word has a row    ", strstr(buf, "mac_test_sm.mac:4 -> 002003\n") != NULL);
+    check_true("70-word )FILL first word       ", strstr(buf, "mac_test_sm.mac:76 -> 003106\n") != NULL);
+    check_true("70-word )FILL 65th word        ", strstr(buf, "mac_test_sm.mac:76 -> 003206\n") != NULL);
+    check_true("70-word )FILL last word        ", strstr(buf, "mac_test_sm.mac:76 -> 003213\n") != NULL);
+    check_true("no row after the last word     ", strstr(buf, "-> 003214\n") == NULL);
     remove(src);
     remove(map);
     remove(lines);

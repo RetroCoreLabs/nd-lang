@@ -1,0 +1,8 @@
+
+SUBR RA
+RA:    GO L3
+       GO L2
+INTEGER L2:=5
+INTEGER L3:=6
+RBUS
+@EOF

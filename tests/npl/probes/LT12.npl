@@ -1,0 +1,6 @@
+SUBR RA
+RA:  *SAA 7
+% xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx*SAA 5
+*SAA 3
+       EXIT
+RBUS

@@ -1970,3 +1970,37 @@ the ND-100 and the host refuse BIT by name.
 - **The odd part:** the name is entered once, in the first SUBR, but behaves as a new local label of each SUBR that
   jumps to it, so the MAC text kills a symbol it never defined, once per SUBR.
 - **Ours:** copied in src/npl/compiler/stmt.inc (do_go_call, and the IF cond GO case).
+
+## NPL: the rest of a line over 128 characters is read as a line of its own (LT01..LT17, 2026-12-21)
+
+- **Manual:** not checked for this case.
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/LT*.npl; docs/measurements/npl-segment-006-S3FS-2026-12-21
+  probes-round23 LL01..LL16): a line of 127 characters is read whole; from 128 the compiler prints `***** TOO LONG
+  INPUT LINE` (not counted as an error), keeps the first 127 characters and drops the 128th. The characters from the
+  129th on are read as the next line, with a line number of their own, and compiled as any line: `A:=5` there writes
+  `SAA 5` (LT01, LT07, LT11), `*SAA 5` writes `SAA 5` (LT02, LT08, LT12), `+2+3` is `ERROR IN EXPR.` (LT04, LT10,
+  LL16), lower-case `xx` is `ERROR IN ELEMENT` and loses the line after it (LT03, LT09, LT13, LL04), `XX` is `ILL. ELEM
+  -XX-` and loses the line after it (LT14). This holds after a `*` MAC line, a statement and a `%` comment alike; inside
+  a comment the comment ends at the cut, so its tail is read as source.
+- **The odd part:** a comment or a MAC line that runs over the edge turns its tail into NPL source.
+- **Ours:** copied in src/npl/compiler/npl.c (lex_source_from, `rest`). A name alone followed by a `*` line loses that
+  MAC line only (LT15), copied in eat_next_stmt.
+
+## NPL: a name quoted in a SUBR and declared outside every SUBR later is a global name (KZ01..KZ06, KV01..KV06, 2026-12-21)
+
+- **Manual:** not checked for this case.
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/KZ*.npl, KV*.npl): `INTEGER POINTER L2:=FCCLD` in a SUBR,
+  then `INTEGER ARRAY FCCLD:=(1,2)` outside every SUBR, then more SUBRs: FCCLD is in no `)KILL` line, neither of the
+  SUBR that quoted it nor of a later one (KZ01..KZ06). A jump target declared as a variable in the same SUBR
+  (`GO L2` then `INTEGER POINTER L2:=5`, INTEGER, DOUBLE, ARRAY) is listed once in `)KILL`, in the place the jump
+  gave it, with no empty line (KV01..KV05).
+- **Also measured, not copied yet:** `INTEGER FCCLD=?` outside every SUBR and then `INTEGER ARRAY FCCLD:=(1,2)` is
+  `ERROR, DOUBLE DEF` and writes an empty line for the array (round 23 FP01); our npl takes it with no message.
+- **Ours:** copied in src/npl/compiler/stmt.inc (define_var).
+
+## MAC: the listing file shows the source only, so a )FILL's words are seen in no listing (2026-12-21)
+
+- **Real MAC** (ND-100 oracle, `)9ASSM NAME:MAC,"NAME:LST"` through npl-oracle.sh with ORACLE_MAC=1, one probe of three literals and a )FILL, not kept): the LST file
+  holds the source lines only, with no addresses and no words; the literal pool that `)FILL` writes appears nowhere.
+- **Ours:** `mac -L` (our own address listing, not a MAC feature) and `mac -S` (the debugger's source map) now give
+  every word of a line, a `)FILL` of any size included (src/mac/src/mac_stmt.c, al_record).

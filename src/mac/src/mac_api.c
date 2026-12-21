@@ -88,6 +88,11 @@ void mac_free(mac_state *st)
     free(st->sm_lines);
     st->sm_lines = NULL;
     st->sm_nlines = 0;
+    free(st->al_addr);
+    st->al_addr = NULL;
+    free(st->al_word);
+    st->al_word = NULL;
+    st->al_cap = 0;
 }
 
 void mac_define(mac_state *st, const char *name, uint16_t value)

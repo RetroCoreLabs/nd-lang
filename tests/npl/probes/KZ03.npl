@@ -1,0 +1,9 @@
+SUBR RA
+RA:    A:="FCCLD"
+       EXIT
+RBUS
+INTEGER FCCLD:=5
+SUBR RB
+RB:    A:=FCCLD
+       EXIT
+RBUS

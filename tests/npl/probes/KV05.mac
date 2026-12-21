@@ -1,0 +1,15 @@
+
+              RA=*
+JMP           L2
+JMP           L4
+L2=*
+1
+2
+              L4=*
+EXIT
+)FILL
+)KILL L2 L4
+%
+)LINE
+%
+

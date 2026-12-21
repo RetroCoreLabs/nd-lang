@@ -1,0 +1,14 @@
+
+SUBR RA
+RA:  *SAA 7
+*SAA 1 % xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+***** TOO LONG INPUT LINE
+
+xx
+
+***** ERROR IN ELEMENT
+
+*SAA 3
+       EXIT
+RBUS
+@EOF

@@ -1989,6 +1989,39 @@ static void define_var(C *c, const char *name, int words, int isarr, int isptr, 
             c->sym[si].kind = SK_VAR;
             c->sym[si].quote_only = 0;
             slot = 1;
+            if (!c->in_subr)
+            {
+                /* declared outside every SUBR after a SUBR quoted it: a global name, killed at no later RBUS (measured:
+                 * KZ01..KZ06; round 23 FP04, FP05; 006-S3FS GNAMT, GDNMT) */
+                c->sym[si].local = 0;
+                c->sym[si].carried = 0;
+                for (int k = 0; k < c->nkill; k++)
+                {
+                    if (c->userkill[k] == si)
+                    {
+                        memmove(&c->userkill[k], &c->userkill[k + 1],
+                                (size_t)(c->nkill - k - 1) * sizeof c->userkill[0]);
+                        c->nkill--;
+                        break;
+                    }
+                }
+            }
+        }
+        else if (fi >= 0 && c->sym[fi].kind == SK_LABEL && c->sym[fi].local && !c->sym[fi].defined && c->in_subr)
+        {
+            /* a jump target named before (GO L2) and declared here as a variable is the same name: it keeps the place
+             * the jump gave it in )KILL and is listed once, with no empty line (measured: KV01..KV06; round 23 FP01..FP05) */
+            si = fi;
+            c->sym[si].kind = SK_VAR;
+            slot = 0;
+            for (int k = 0; k < c->nkill; k++)
+            {
+                if (c->userkill[k] == si)
+                {
+                    slot = 1; /* already listed: not listed again */
+                    break;
+                }
+            }
         }
         else
         {

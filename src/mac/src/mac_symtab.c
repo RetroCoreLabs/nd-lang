@@ -215,16 +215,7 @@ void emit(mac_state *st, uint16_t word)
      * the same record.                                                    */
     if (st->asm_list != NULL || st->src_map != NULL)
     {
-        if (st->al_n >= 0 && st->al_n < MAC_ASM_LIST_MAX)
-        {
-            st->al_addr[st->al_n] = st->loc;
-            st->al_word[st->al_n] = word;
-            st->al_n++;
-        }
-        else if (st->al_n >= 0)
-        {
-            st->al_n = -1; /* overflowed: the row is marked "..." */
-        }
+        al_record(st, st->loc, word);
     }
 
     st->mem[st->loc] = word;

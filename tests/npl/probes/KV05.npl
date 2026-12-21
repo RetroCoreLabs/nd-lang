@@ -1,0 +1,6 @@
+SUBR RA
+RA:    GO L2
+       GO L4
+INTEGER ARRAY L2:=(1,2)
+L4:    EXIT
+RBUS

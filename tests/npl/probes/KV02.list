@@ -1,0 +1,6 @@
+
+SUBR RA
+RA:    GO L2
+INTEGER L2:=5
+RBUS
+@EOF

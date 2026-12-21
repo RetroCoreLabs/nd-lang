@@ -1589,8 +1589,8 @@ typedef struct al_row
     char            file[64]; /**< basename of the source file (-S)       */
     int             line;     /**< its line number (-S)                     */
     char            src[256];
-    uint16_t        addr[MAC_ASM_LIST_MAX];
-    int             n;      /**< word count, or -1 if the line overflowed  */
+    uint16_t       *addr;   /**< the address of each word (n of them)      */
+    int             n;      /**< word count, or -1 when out of memory      */
     uint16_t        loc;    /**< location counter when the line started    */
     int             depth;  /**< mac_line recursion depth                  */
     struct al_row  *next;
@@ -1612,6 +1612,38 @@ static void srcmap_row(FILE *out, const char *file, int line, unsigned addr)
 
 /* A label is remembered for the source map: the rows FUNC:NAME -> address name the places of the program, and the debugger shows the name in
  * the stack frame (libsymbols reads them as functions). */
+/* One word of the current line, for the -L listing and the -S source map. The list grows with the line (a )FILL holds the
+ * whole literal pool); when memory runs out the line is marked -1 and the listing says so. */
+void al_record(mac_state *st, uint16_t addr, uint16_t word)
+{
+    if (st->al_n < 0)
+    {
+        return;
+    }
+    if (st->al_n == st->al_cap)
+    {
+        int nc = st->al_cap ? st->al_cap * 2 : MAC_ASM_LIST_MAX;
+        uint16_t *na = (uint16_t *)realloc(st->al_addr, (size_t)nc * sizeof *na);
+        if (na == NULL)
+        {
+            st->al_n = -1;
+            return;
+        }
+        st->al_addr = na;
+        uint16_t *nw = (uint16_t *)realloc(st->al_word, (size_t)nc * sizeof *nw);
+        if (nw == NULL)
+        {
+            st->al_n = -1;
+            return;
+        }
+        st->al_word = nw;
+        st->al_cap = nc;
+    }
+    st->al_addr[st->al_n] = addr;
+    st->al_word[st->al_n] = word;
+    st->al_n++;
+}
+
 void srcmap_label(mac_state *st, const char *name, uint16_t addr)
 {
     if (st->src_map == NULL || name[0] == ',')      /* a name with a comma in front is one the compiler made up (,0001) */
@@ -1634,22 +1666,29 @@ void asm_list_flush(mac_state *st)
     for (al_row *r = g_al_head; r != NULL; )
     {
         al_row *next = r->next;
-        /* -S: one line per source line that emitted words, at its first
-         * word. A line of the MAC text the NPL compiler wrote is given as
-         * the NPL line behind it (-n), when the line map names one.       */
+        /* -S: one row for every word a source line emitted, at the word's
+         * address, its first word first: a )FILL, a text or a line of
+         * several statements gives all its words (the debugger looks an
+         * address up as the row at or below it, and a line up as its
+         * lowest address). A line of the MAC text the NPL compiler wrote is
+         * given as the NPL line behind it (-n), when the line map names one. */
         if (st->src_map != NULL && r->n > 0)
         {
+            const char *mfile = r->file;
+            int         mline = r->line;
             if (st->sm_text != NULL && strcmp(r->file, st->sm_text) == 0)
             {
+                mfile = NULL;
                 if (r->line >= 1 && (size_t)r->line <= st->sm_nlines
                     && st->sm_lines[r->line - 1] > 0)
                 {
-                    srcmap_row(st->src_map, st->sm_source, st->sm_lines[r->line - 1], r->addr[0]);
+                    mfile = st->sm_source;
+                    mline = st->sm_lines[r->line - 1];
                 }
             }
-            else
+            for (int w = 0; mfile != NULL && w < r->n; w++)
             {
-                srcmap_row(st->src_map, r->file, r->line, r->addr[0]);
+                srcmap_row(st->src_map, mfile, mline, r->addr[w]);
             }
         }
         if (st->asm_list != NULL)
@@ -1732,6 +1771,7 @@ void asm_list_flush(mac_state *st)
                 }
             }
         }
+        free(r->addr);
         free(r);
         r = next;
     }
@@ -1761,17 +1801,15 @@ void mac_line(mac_state *st, const char *line)
 
     /* A nested mac_line (macro expansion, or a line read by )9ASSM from
      * inside another line) must not clobber the outer line's word list.
-     * Save and restore it around the recursion; the inner line prints its
-     * own row, indented by depth.                                         */
-    uint16_t save_addr[MAC_ASM_LIST_MAX];
-    uint16_t save_word[MAC_ASM_LIST_MAX];
-    int      save_n     = st->al_n;
-    int      save_count = (save_n > 0) ? save_n : 0;
-    if (save_count > 0)
-    {
-        memcpy(save_addr, st->al_addr, (size_t)save_count * sizeof(uint16_t));
-        memcpy(save_word, st->al_word, (size_t)save_count * sizeof(uint16_t));
-    }
+     * The outer lists are set aside and the inner line gets new ones; the
+     * inner line prints its own row, indented by depth.                   */
+    uint16_t *save_addr = st->al_addr;
+    uint16_t *save_word = st->al_word;
+    int       save_n    = st->al_n;
+    int       save_cap  = st->al_cap;
+    st->al_addr = NULL;
+    st->al_word = NULL;
+    st->al_cap  = 0;
 
     const char *file = al_basename(st->cur_file);
     int         lno  = st->cur_line + 1; /* mac_line_inner bumps it first  */
@@ -1802,11 +1840,8 @@ void mac_line(mac_state *st, const char *line)
             r->loc = loc_before;
             r->depth = depth;
             r->next = NULL;
-            int keep = (n > 0) ? n : 0;
-            for (int i = 0; i < keep; i++)
-            {
-                r->addr[i] = st->al_addr[i];
-            }
+            r->addr = st->al_addr; /* the row takes the line's list */
+            st->al_addr = NULL;
             if (g_al_tail == NULL) { g_al_head = r; }
             else                   { g_al_tail->next = r; }
             g_al_tail = r;
@@ -1814,10 +1849,10 @@ void mac_line(mac_state *st, const char *line)
     }
 
     /* restore the enclosing line's accumulation */
-    if (save_count > 0)
-    {
-        memcpy(st->al_addr, save_addr, (size_t)save_count * sizeof(uint16_t));
-        memcpy(st->al_word, save_word, (size_t)save_count * sizeof(uint16_t));
-    }
+    free(st->al_addr); /* not taken by a row */
+    free(st->al_word);
+    st->al_addr = save_addr;
+    st->al_word = save_word;
+    st->al_cap  = save_cap;
     st->al_n = save_n;
 }
