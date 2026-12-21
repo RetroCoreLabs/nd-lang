@@ -40,21 +40,22 @@ address word    the real source (no comments, one blank)          | decompiled f
 000041 173771                                                     | X-7
 000042 146141  L=:D; MSGN500; CALL WN5STATUS                      | L=:D
 000043 170401                                                     | A:=1
-000044 135015                                                     | CALL FINISH
+000044 135015                                                     | CALL WN5STATUS
 000045 146114  D=:L:=X; *AAX XADPR; LDXTX                         | D=:L
 000046 146171                                                     | X=:D+144
 000047 173544                                                     | 
 000050 143301                                                     | *LDXTX
-000051 046004  X.PSTAT/\5CLRUNSTATUS+5ACTIVE=:X.PSTAT             | X.D4
-000052 070010                                                     | *AND *+10
-000053 172401                                                     | A+1=:X.D4
+000051 046004  X.PSTAT/\5CLRUNSTATUS+5ACTIVE=:X.PSTAT             | X.D4/\177770+1=:X.D4
+000052 070010                                                     | 
+000053 172401                                                     | 
 000054 006004                                                     | 
 000055 146117  D=:X; EXIT                                         | D=:X
 000056 146142                                                     | EXIT
 000057 000000  RBUS                                               | RBUS
 000060 140300                                                     | 
-000061 177770                                                     | 
-=== CLE5S  (source lines with no words: 4)
+000061 000000                                                     | 
+000062 177770                                                     | 
+=== CLE5S  (source lines with no words: 3)
                SUBR CLE5STATUS                                    | SUBR CLE5STATUS
                                                                   | INTEGER L1=?
                                                                   | DISP 177775; INTEGER DM3; PSID
@@ -77,8 +78,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
 000101 146145  A:=L=:"LREG"                                       | A:=L=:L1
 000102 004361                                                     | 
-000103 135027  CALL TER500; GO CLABORT                            | *JPL I *+27
-000104 124015                                                     | GO L4
+000103 135027  CALL TER500; GO CLABORT                            | CALL TER500; GO L4
+000104 124015                                                     | 
 000105 170410  10; T:=HDEV+LCON5; *IOXT                           | A:=10
 000106 050775                                                     | T:=DM3+5
 000107 173005                                                     | 
@@ -104,7 +105,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                FI                                                 | FI
                                                                   | L6:
 000131 146142  FI; EXIT                                           | EXIT
-               RBUS                                               | RBUS
+000132 000000  RBUS                                               | RBUS
 === ITOFI  (source lines with no words: 3)
                SUBR ITOFIFOQ                                      | SUBR ITOFIFOQ
                                                                   | INTEGER L1=?

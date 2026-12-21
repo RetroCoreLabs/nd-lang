@@ -191,443 +191,527 @@ address word    the real source (no comments, one blank)          | decompiled f
 000242 000135                                                     | RBUS
 000243 000003                                                     | 
 === DIALO  (source lines with no words: 24)
-               SUBR DIALO,TDALO,TDALX,TYDAL,RWDAL,XDLOG           | 
-000244 000000  INTEGER TREG,AREG,DREG,XREG=?                      | 
-000245 000000                                                     | INTEGER L245,L246
-000246 000000                                                     | 
+               SUBR DIALO,TDALO,TDALX,TYDAL,RWDAL,XDLOG           | SUBR DIALO,TDALO,TDALX,TYDAL,RWDAL,XDLOG
+                                                                  | INTEGER L1=?,L2=?,L133=?,L4=?,L134=?,L135=?,L136=?,L137=?
+                                                                  | INTEGER L5=?,L14=?,L15=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
+                                                                  | INTEGER L140=?,L25=?,L32=?,L33=?,L141=?,L142=?,L143=?,L144=?
+                                                                  | INTEGER L35=?,L145=?,L146=?,L41=?,L43=?,L67=?,L71=?,L73=?
+                                                                  | INTEGER L74=?,L75=?,L76=?,L77=?,L100=?,L101=?,L102=?,L103=?
+                                                                  | INTEGER L104=?,L114=?,L116=?,L117=?,L120=?,L121=?,L122=?
+                                                                  | INTEGER L125=?,L126=?
+                                                                  | INTEGER POINTER L3=?,L16=?,L34=?,L40=?,L42=?,L66=?,L70=?
+                                                                  | INTEGER POINTER L72=?,L115=?,L123=?,L124=?
+                                                                  | DISP 1; INTEGER D1; PSID
+                                                                  | DISP 14; INTEGER D14; PSID
+                                                                  | DISP 15; INTEGER D15; PSID
+                                                                  | DISP 17; INTEGER D17; PSID
+                                                                  | DISP 21; INTEGER D21; PSID
+                                                                  | DISP 23; INTEGER D23; PSID
+                                                                  | DISP 177745; INTEGER DM33; PSID
+                                                                  | DISP 7; INTEGER D7; PSID
+000244 000000  INTEGER TREG,AREG,DREG,XREG=?                      | INTEGER L1
+000245 000000                                                     | INTEGER L2
+000246 000000                                                     | INTEGER L133
                TRIPLE TADREG=TREG                                 | 
-000247 000000  INTEGER POINTER LREG                               | 
-000250 000000  INTEGER CNDX                                       | 
-000251 000000  INTEGER 1LLIM,2LLIM                                | INTEGER TREG,AREG,DREG,XREG; TRIPLE TADREG=TREG
-000252 000000                                                     | 
+000247 000000  INTEGER POINTER LREG                               | INTEGER POINTER L3
+000250 000000  INTEGER CNDX                                       | INTEGER L4
+000251 000000  INTEGER 1LLIM,2LLIM                                | INTEGER L134
+000252 000000                                                     | INTEGER L135
                DOUBLE CLLIM=1LLIM                                 | 
-000253 000000  INTEGER 1ULIM,2ULIM                                | 
-000254 000000                                                     | 
+000253 000000  INTEGER 1ULIM,2ULIM                                | INTEGER L136
+000254 000000                                                     | INTEGER L137
                DOUBLE CULIM=1ULIM                                 | 
-000255 000000  INTEGER PCRSAVE                                    | 
+000255 000000  INTEGER PCRSAVE                                    | INTEGER L5
                SYMBOL MPNORM=50000                                | 
                SYMBOL CLNPIT=103777                               | 
-000256 174200  CHRTRES: *2BANK                                    | *2BANK
-000257 044064  IF RTSTART>>XREG.RTRES OR RTEND<<=T THEN CALL ERRF | =L343
-000260 054075                                                     | ="0"
-000261 052001                                                     | =X.1
-000262 141456                                                     | *SKP SA DT MGRE
-000263 124004                                                     | ELSE "S13ERR";FI
-000264 044060                                                     | 
-000265 141456                                                     | *SKP SA DT MGRE
-000266 124002                                                     | ELSE CALL 5RRTWT
-000267 135056                                                     | 
-000270 146142  EXIT                                               | L270: EXIT
-000271 144400  DIALO: 0/\0; EXIT                                  | 0/\0; EXIT
-000272 146142                                                     | 
-000273 030351  TAD=:TADREG                                        | TAD=:TADREG
-000274 045052  IF ACTMPERFORM=0 THEN                              | IF DMWCP=0 THEN
-000275 131403                                                     | 
-000276 044347  AREG; EXIT                                         | =L245
+000256 174200  CHRTRES: *2BANK                                    | *BSET ONE 0
+000257 044064  IF RTSTART>>XREG.RTRES OR RTEND<<=T THEN CALL ERRF | L14
+000260 054075                                                     | X:=L25
+000261 052001                                                     | IF T:=X.D1>>=A THEN
+000262 141456                                                     | 
+000263 124004                                                     | 
+000264 044060                                                     | L15
+000265 141456                                                     | IF A>>T GO L7
+000266 124002                                                     | 
+                                                                  | FI
+000267 135056                                                     | CALL L16
+                                                                  | L7:
+000270 146142  EXIT                                               | EXIT
+                                                                  | DIALO:
+000271 144400  DIALO: 0/\0; EXIT                                  | 0/\0
+000272 146142                                                     | EXIT
+000273 030351  TAD=:TADREG                                        | *STF L1
+000274 045052  IF ACTMPERFORM=0 THEN                              | *LDA I L17
+000275 131403                                                     | IF A=0 THEN
+000276 044347  AREG; EXIT                                         | L2
 000277 146142                                                     | EXIT
-               FI                                                 | 
-000300 014055  X=:XREG; A:=L=:"LREG"                              | L300: *STX (0
-000301 146145                                                     | =L=:"LREG"
+               FI                                                 | FI
+000300 014055  X=:XREG; A:=L=:"LREG"                              | X=:L25
+000301 146145                                                     | A:=L=:"L3"
 000302 004345                                                     | 
-000303 170530  LV11B; *TRA PGC                                    | =130
-000304 150014                                                     | *150017
-000305 004350  A=:PCRSAVE                                         | *STA (0
-000306 070041  A /\ CLNPIT \/ MPNORM; *TRR PCR                    | A/\160000\/MSGN500
+000303 170530  LV11B; *TRA PGC                                    | A:=130
+000304 150014                                                     | *TRA 14
+000305 004350  A=:PCRSAVE                                         | A=:L5/\L20\/L21
+000306 070041  A /\ CLNPIT \/ MPNORM; *TRR PCR                    | 
 000307 074041                                                     | 
 000310 150103                                                     | *TRR PCR
-000311 046014  X.ABFUNC                                           | =X.14; *1BANK
-000312 174000  *1BANK                                             | 
-000313 005036  A=:CABFUNC                                         | A=:BSEGLINK
-000314 154572  A SH -6/\7=:CDRIV=:L                               | *SHA SHR 6
-000315 070035                                                     | A/\177
-000316 005035                                                     | A=:BSEGLINK
+000311 046014  X.ABFUNC                                           | X.D14
+000312 174000  *1BANK                                             | *BSET
+000313 005036  A=:CABFUNC                                         | *STA I L22
+000314 154572  A SH -6/\7=:CDRIV=:L                               | A SH -6/\L23
+000315 070035                                                     | 
+000316 005035                                                     | *STA I L24
 000317 146154                                                     | A=:L
-000320 000330  0=:CNDX                                            | INTEGER POINTER LREG
-000321 054327  FOR CNDX DO WHILE X:=CNDX<4                        | L321: ="0"
-000322 171004                                                     | =4
-000323 143067                                                     | *SKP ST DX LST
-000324 124011                                                     | ELSE
-000325 057027  X:=DILGU(X); AD:=X.DS0                             | =LUADD(X)
+000320 000330  0=:CNDX                                            | 0=:L4
+                                                                  | L11:
+000321 054327  FOR CNDX DO WHILE X:=CNDX<4                        | X:=L4
+000322 171004                                                     | IF X>=4 GO L13
+000323 143067                                                     | 
+000324 124011                                                     | 
+000325 057027  X:=DILGU(X); AD:=X.DS0                             | *LDX I 27,X
 000326 026000                                                     | *LDD ,X
-000327 140035  IF A=B AND D=L GO FOUND                            | *SKP SB DA EQL
-000330 124003                                                     | ELSE
-000331 142041                                                     | *SKP SL DD UEQ
-000332 124024                                                     | ELSE
-000333 040315  OD                                                 | L333: *MIN (0
-000334 124365                                                     | OD; *2BANK
-000335 174200  OUT: *2BANK                                        | 
-000336 044317  PCRSAVE; *TRR PCR                                  | "NMPIT+ADPIT+MLEVB+ERNG2"; *TRR PCR
-000337 150103                                                     | 
-000340 034304  TAD:=TADREG; X:=XREG; GO LREG                      | =TADREG
-000341 054014                                                     | ="0"
-000342 125305                                                     | GO 0
-000343 004020  *)FILL                                             | RBUS
-000344 004323                                                     | 
-000345 000215                                                     | INTEGER L162,L352
-000346 000004                                                     | 
-000347 103777                                                     | *FAD I ,B ,X -1
-000350 050000                                                     | =L350
-000352 000007                                                     | INTEGER L361
-000355 000000  INTEGER XREG                                       | 
-000356 170777  FOUND: NODTY=:CCTAC                                | L356: 177777=:ACTSIZE
-000357 005100                                                     | 
-000360 170477  IF 77/\CABFUNC>=67 OR A>1 AND A<60 GO OUT          | =77
-000361 071077                                                     | A/\10MASK
+000327 140035  IF A=B AND D=L GO FOUND                            | IF A><B OR D><L THEN
+000330 124003                                                     | 
+000331 142041                                                     | 
+000332 124024                                                     | 
+000333 040315  OD                                                 | MIN L4; GO L11
+000334 124365                                                     | 
+                                                                  | L13:
+000335 174200  OUT: *2BANK                                        | *BSET ONE 0
+000336 044317  PCRSAVE; *TRR PCR                                  | L5
+000337 150103                                                     | *TRR PCR
+000340 034304  TAD:=TADREG; X:=XREG; GO LREG                      | *LDF L1
+000341 054014                                                     | X:=L25; GO L3
+000342 125305                                                     | 
+000343 004020  *)FILL                                             | INTEGER L14:=4020
+000344 004323                                                     | INTEGER L15:=4323
+000345 000215                                                     | INTEGER POINTER L16:=215
+000346 000004                                                     | INTEGER L17:=4
+000347 103777                                                     | INTEGER L20:=-74001
+000350 050000                                                     | INTEGER L21:=50000
+000351 000000                                                     | INTEGER L22:=-62773
+000352 000007                                                     | INTEGER L23:=7
+000353 000000                                                     | INTEGER L24:=-62772
+000354 000000                                                     | INTEGER L140
+000355 000000  INTEGER XREG                                       | INTEGER L25
+                                                                  | FI
+000356 170777  FOUND: NODTY=:CCTAC                                | *SAA -1
+000357 005100                                                     | *STA I L32
+000360 170477  IF 77/\CABFUNC>=67 OR A>1 AND A<60 GO OUT          | A:=77
+000361 071077                                                     | *AND I L33
 000362 171067                                                     | IF A<67 THEN
 000363 143065                                                     | 
 000364 124006                                                     | 
-000365 171001                                                     | =1
-000366 143056                                                     | *SKP SA DT LST
-000367 124004                                                     | ELSE
-000370 171060                                                     | IF A >= 60 THEN
-000371 141065                                                     | 
-000372 124343                                                     | 
-000373 174200  *2BANK                                             | L373: *2BANK
-000374 144400  TDALO: 0/\0; GO TYDAL                              | 0/\0; GO 5MLXA
+000365 171001                                                     | T:=1
+000366 143056                                                     | IF T>=A GO L30
+000367 124004                                                     | 
+000370 171060                                                     | T:=60
+000371 141065                                                     | *SKP ST DA GRE
+                                                                  | FI
+000372 124343                                                     | GO L13
+                                                                  | L30:
+000373 174200  *2BANK                                             | *BSET ONE 0
+                                                                  | TDALO:
+000374 144400  TDALO: 0/\0; GO TYDAL                              | 0/\0; GO L34
 000375 125064                                                     | 
-000376 144400  TDALX: 0/\0; GO ADALG                              | 0/\0; GO L445
+                                                                  | TDALX:
+000376 144400  TDALX: 0/\0; GO ADALG                              | 0/\0; GO L31
 000377 124046                                                     | 
-000400 174000  *1BANK                                             | *1BANK
-000401 044247  CNDX SH 2+"XFDA1"=:X                               | 0
-000402 154402                                                     | A SH 2+"1DAPC"=:X
-000403 060057                                                     | 
-000404 146157                                                     | 
-000405 026000  AD:=X.DS0=:CLLIM; AD:=X.DS2=:CULIM                 | *LDD ,X
-000406 020243                                                     | AD=:L251
-000407 026004                                                     | =X.4
-000410 020243                                                     | AD=:L253
-000411 045047  CABFUNC; X:=XREG                                   | =ML5FL
-000412 054343                                                     | ="0"
-000413 174200  *2BANK                                             | *2BANK
-000414 070047  IF A/\77>=2 THEN                                   | A/\177
-000415 171002                                                     | IF A >= 2 THEN
-000416 141065                                                     | 
-000417 124003                                                     | 
-000420 026017  AD:=X.ABPA2                                        | =X.17
-000421 124004  ELSE                                               | ELSE
-000422 046017  X.ABP21=:D; A:=0                                   | L422: X.17=:D
-000423 146151                                                     | 
-000424 146105                                                     | =0
+000400 174000  *1BANK                                             | *174000
+000401 044247  CNDX SH 2+"XFDA1"=:X                               | *44247
+000402 154402                                                     | *154402
+000403 060057                                                     | *60057
+000404 146157                                                     | *146157
+000405 026000  AD:=X.DS0=:CLLIM; AD:=X.DS2=:CULIM                 | *26000
+000406 020243                                                     | *20243
+000407 026004                                                     | *26004
+000410 020243                                                     | *20243
+000411 045047  CABFUNC; X:=XREG                                   | *45047
+000412 054343                                                     | *54343
+000413 174200  *2BANK                                             | *174200
+000414 070047  IF A/\77>=2 THEN                                   | *70047
+000415 171002                                                     | *171002
+000416 141065                                                     | *141065
+000417 124003                                                     | *124003
+000420 026017  AD:=X.ABPA2                                        | *26017
+000421 124004  ELSE                                               | *124004
+000422 046017  X.ABP21=:D; A:=0                                   | *46017
+000423 146151                                                     | *146151
+000424 146105                                                     | *146105
                FI                                                 | 
-000425 050224  IF A<<1LLIM OR A=T AND D<<2LLIM GO FAR OUT         | L425: =L251
-000426 141465                                                     | *SKP ST DA MGRE
-000427 124005                                                     | ELSE
-000430 140065                                                     | IF A=T THEN
-000431 124004                                                     | 
-000432 050220                                                     | =L252
-000433 141461                                                     | *SKP ST DD MGRE
-000434 125030                                                     | L434: GO LREG
-000435 050216  IF A>>1ULIM OR A=T AND D>>2ULIM GO FAR OUT         | L435: =L253
-000436 141456                                                     | *SKP SA DT MGRE
-000437 124005                                                     | ELSE
-000440 140065                                                     | IF A=T THEN
-000441 124004                                                     | 
-000442 050212                                                     | =L254
-000443 141416                                                     | *SKP SD DT MGRE
-000444 125020                                                     | L444: GO LREG
-000445 174000  ADALG: *1BANK                                      | L445: *1BANK
-000446 054202  X:=CDADR(CNDX)=:CCDAD                              | =APRDESCR(CCPRIMNO)
-000447 057016                                                     | 
-000450 015016                                                     | X=:CMSGA
-000451 042001  MIN X.2TDAC; P+1; MIN X.1TDAC; 0/\0                | MIN X.1; P+1; MIN X.S0; 0/\0
-000452 146402                                                     | 
-000453 042000                                                     | 
-000454 144400                                                     | 
-000455 174200  *2BANK                                             | *2BANK
-000456 125003  GO TYDAL                                           | GO TYDAL
-000462 000005  *)FILL                                             | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
-000463 000077                                                     | 
-000464 000335                                                     | 
-000467 144400  TYDAL: 0/\0; GO RWDAL                              | 0/\0; GO 5MLXA
+000425 050224  IF A<<1LLIM OR A=T AND D<<2LLIM GO FAR OUT         | *50224
+000426 141465                                                     | *141465
+000427 124005                                                     | *124005
+000430 140065                                                     | *140065
+000431 124004                                                     | *124004
+000432 050220                                                     | *50220
+000433 141461                                                     | *141461
+000434 125030                                                     | *125030
+000435 050216  IF A>>1ULIM OR A=T AND D>>2ULIM GO FAR OUT         | *50216
+000436 141456                                                     | *141456
+000437 124005                                                     | *124005
+000440 140065                                                     | *140065
+000441 124004                                                     | *124004
+000442 050212                                                     | *50212
+000443 141416                                                     | *141416
+000444 125020                                                     | *125020
+                                                                  | L31:
+000445 174000  ADALG: *1BANK                                      | *BSET
+000446 054202  X:=CDADR(CNDX)=:CCDAD                              | X:=L4
+000447 057016                                                     | *LDX I 16,X
+000450 015016                                                     | *STX I L35
+000451 042001  MIN X.2TDAC; P+1; MIN X.1TDAC; 0/\0                | MIN X.D1
+000452 146402                                                     | *RADD AD1 DP
+000453 042000                                                     | *42000
+000454 144400                                                     | 0/\0
+000455 174200  *2BANK                                             | *BSET ONE 0
+000456 125003  GO TYDAL                                           | GO L34
+000457 000000  *)FILL                                             | INTEGER L32:=-62770
+000460 000000                                                     | INTEGER L33:=-62773
+000461 000467                                                     | INTEGER POINTER L34:=467
+000462 000005                                                     | INTEGER L141:=5
+000463 000077                                                     | INTEGER L142:=77
+000464 000335                                                     | INTEGER L143:=335
+000465 000000                                                     | INTEGER L144
+000466 000000                                                     | INTEGER L35:=-62771
+                                                                  | TYDAL:
+000467 144400  TYDAL: 0/\0; GO RWDAL                              | 0/\0; GO L40
 000470 125102                                                     | 
-000471 174000  *1BANK                                             | *1BANK
-000472 045101  CCTAC; X:=XREG; CALL FDTYP; A=:CCTAC; X:=CCDAD     | =ML5FL
-000473 054262                                                     | ="0"
-000474 135100                                                     | CALL KREAD; A=:MASTA
-000475 005076                                                     | 
-000476 055077                                                     | =12DFOPP
-000477 045074  IF CCTAC=ACC1F THEN                                | IF 5HIFLAG=1 THEN
-000500 171001                                                     | 
-000501 140065                                                     | 
-000502 124006                                                     | 
-000503 042003  MIN X.2FIL1; P+1; MIN X.1FIL1; 0/\0                | *MIN 3,X
-000504 146402                                                     | *RADD AD1 DP
-000505 042002                                                     | *MIN 2,X
-000506 144400                                                     | 0/\0; GO L547
-000507 124040  ELSE IF A=ACC5F THEN                               | 
-000510 171002                                                     | L510: IF A=2 THEN
-000511 140065                                                     | 
-000512 124006                                                     | 
-000513 042007  MIN X.2FIL5; P+1; MIN X.1FIL5; 0/\0                | *MIN 7,X
-000514 146402                                                     | *RADD AD1 DP
-000515 042006                                                     | *MIN 6,X
-000516 144400                                                     | 0/\0; GO L547
-000517 124030  ELSE IF A=ACC1S THEN                               | 
-000520 171003                                                     | L520: IF A=3 THEN
-000521 140065                                                     | 
-000522 124006                                                     | 
-000523 042005  MIN X.2SWP1; P+1; MIN X.1SWP1; 0/\0                | *MIN 5,X
-000524 146402                                                     | *RADD AD1 DP
-000525 042004                                                     | *MIN 4,X
-000526 144400                                                     | 0/\0; GO L547
-000527 124020  ELSE IF A=ACC5S THEN                               | 
-000530 171004                                                     | L530: IF A=4 THEN
-000531 140065                                                     | 
-000532 124006                                                     | 
-000533 042011  MIN X.2SWP5; P+1; MIN X.1SWP5; 0/\0                | *MIN 11,X
-000534 146402                                                     | *RADD AD1 DP
-000535 042010                                                     | *MIN 10,X
-000536 144400                                                     | 0/\0; GO L547
-000537 124010  ELSE IF A=ACCFS THEN                               | 
-000540 171005                                                     | L540: IF A=5 THEN
-000541 140065                                                     | 
-000542 124005                                                     | 
-000543 042013  MIN X.2FISG; P+1; MIN X.1FISG; 0/\0                | *MIN 13,X
-000544 146402                                                     | *RADD AD1 DP
-000545 042012                                                     | *MIN 12,X
-000546 144400                                                     | *RAND
+000471 174000  *1BANK                                             | *174000
+000472 045101  CCTAC; X:=XREG; CALL FDTYP; A=:CCTAC; X:=CCDAD     | *45101
+000473 054262                                                     | *54262
+000474 135100                                                     | *135100
+000475 005076                                                     | *5076
+000476 055077                                                     | *55077
+000477 045074  IF CCTAC=ACC1F THEN                                | *45074
+000500 171001                                                     | *171001
+000501 140065                                                     | *140065
+000502 124006                                                     | *124006
+000503 042003  MIN X.2FIL1; P+1; MIN X.1FIL1; 0/\0                | *42003
+000504 146402                                                     | *146402
+000505 042002                                                     | *42002
+000506 144400                                                     | *144400
+000507 124040  ELSE IF A=ACC5F THEN                               | *124040
+000510 171002                                                     | *171002
+000511 140065                                                     | *140065
+000512 124006                                                     | *124006
+000513 042007  MIN X.2FIL5; P+1; MIN X.1FIL5; 0/\0                | *42007
+000514 146402                                                     | *146402
+000515 042006                                                     | *42006
+000516 144400                                                     | *144400
+000517 124030  ELSE IF A=ACC1S THEN                               | *124030
+000520 171003                                                     | *171003
+000521 140065                                                     | *140065
+000522 124006                                                     | *124006
+000523 042005  MIN X.2SWP1; P+1; MIN X.1SWP1; 0/\0                | *42005
+000524 146402                                                     | *146402
+000525 042004                                                     | *42004
+000526 144400                                                     | *144400
+000527 124020  ELSE IF A=ACC5S THEN                               | *124020
+000530 171004                                                     | *171004
+000531 140065                                                     | *140065
+000532 124006                                                     | *124006
+000533 042011  MIN X.2SWP5; P+1; MIN X.1SWP5; 0/\0                | *42011
+000534 146402                                                     | *146402
+000535 042010                                                     | *42010
+000536 144400                                                     | *144400
+000537 124010  ELSE IF A=ACCFS THEN                               | *124010
+000540 171005                                                     | *171005
+000541 140065                                                     | *140065
+000542 124005                                                     | *124005
+000543 042013  MIN X.2FISG; P+1; MIN X.1FISG; 0/\0                | *42013
+000544 146402                                                     | *146402
+000545 042012                                                     | *42012
+000546 144400                                                     | *144400
                FI FI FI FI FI                                     | 
-000547 174200  *2BANK                                             | L547: *2BANK
-000550 146402  RWDAL: P+1; GO XDLOG                               | P+1; GO XDLOG
-000551 125025                                                     | 
-000552 174000  *1BANK                                             | *1BANK
-000553 055022  X:=CCDAD                                           | =12DFOPP
-000554 045023  IF CABFUNC NBIT "0" THEN                           | IF X2DDF NBIT 0 THEN
-000555 175005                                                     | 
+000547 174200  *2BANK                                             | *174200
+                                                                  | RWDAL:
+000550 146402  RWDAL: P+1; GO XDLOG                               | *RADD AD1 DP
+000551 125025                                                     | *125025
+000552 174000  *1BANK                                             | *BSET
+000553 055022  X:=CCDAD                                           | *LDX I L41
+000554 045023  IF CABFUNC NBIT "0" THEN                           | *LDA I L43
+000555 175005                                                     | IF A NBIT 0 THEN
 000556 124006                                                     | 
-000557 042015  MIN X.2RRAC; P+1; MIN X.1RRAC; 0/\0                | *MIN 15,X
+000557 042015  MIN X.2RRAC; P+1; MIN X.1RRAC; 0/\0                | MIN X.D15
 000560 146402                                                     | *RADD AD1 DP
-000561 042014                                                     | *MIN 14,X
-000562 144400                                                     | 0/\0; GO L570
-000563 124005  ELSE                                               | 
-000564 042017  MIN X.2TWAC; P+1; MIN X.1TWAC; 0/\0                | L564: *MIN 17,X
+000561 042014                                                     | *42014
+000562 144400                                                     | 0/\0
+000563 124005  ELSE                                               | ELSE
+000564 042017  MIN X.2TWAC; P+1; MIN X.1TWAC; 0/\0                | MIN X.D17
 000565 146402                                                     | *RADD AD1 DP
-000566 042016                                                     | *MIN 16,X
-000567 144400                                                     | *RAND
-               FI                                                 | 
-000570 174200  *2BANK                                             | L570: *2BANK
-000571 125005  GO XDLOG                                           | GO XDLOG
-000572 000550  *)FILL                                             | 
-000600 144400  XDLOG: 0/\0; GO FAR OUT                            | 0/\0; GO 5MLXA
+000566 042016                                                     | *42016
+000567 144400                                                     | 0/\0
+               FI                                                 | FI
+000570 174200  *2BANK                                             | *BSET ONE 0
+000571 125005  GO XDLOG                                           | GO L42
+000572 000550  *)FILL                                             | INTEGER POINTER L40:=550
+000573 000000                                                     | INTEGER L145:=-62770
+000574 000000                                                     | INTEGER L146:=-52237
+000575 000000                                                     | INTEGER L41:=-62771
+000576 000600                                                     | INTEGER POINTER L42:=600
+000577 000000                                                     | INTEGER L43:=-62773
+                                                                  | XDLOG:
+000600 144400  XDLOG: 0/\0; GO FAR OUT                            | 0/\0; GO L66
 000601 125155                                                     | 
-000602 174000  *1BANK                                             | *1BANK
-000603 045154  IF XDLFL>5 GO FAR YLO                              | =ML5FL
-000604 171005                                                     | =5
+000602 174000  *1BANK                                             | *BSET
+000603 045154  IF XDLFL>5 GO FAR YLO                              | *LDA I L67
+000604 171005                                                     | T:=5
 000605 141056                                                     | *SKP SA DT GRE
-000606 125152                                                     | GO LREG
+000606 125152                                                     | GO L70
 000607 171001  IF A=1 THEN                                        | IF A=1 THEN
 000610 140065                                                     | 
 000611 124032                                                     | 
-000612 045147  IF CCTAC=ACC1F THEN                                | IF X2DCC = 1 THEN CALL X21GC FI
-000613 171001                                                     | 
+000612 045147  IF CCTAC=ACC1F THEN                                | *LDA I L71
+000613 171001                                                     | IF A=1 THEN
 000614 140065                                                     | 
 000615 124025                                                     | 
-000616 135144  1MBOK: CALL FAR CHRTRES; *1BANK                    | 
-000617 174000                                                     | *1BANK
-000620 045143  IF XDLXD=0 OR A=T THEN                             | IF MLXRT=0 OR A=T THEN
-000621 131003                                                     | 
-000622 140065                                                     | 
+                                                                  | L44:
+000616 135144  1MBOK: CALL FAR CHRTRES; *1BANK                    | CALL L72
+000617 174000                                                     | *BSET
+000620 045143  IF XDLXD=0 OR A=T THEN                             | *LDA I L73
+000621 131003                                                     | IF A=0 GO L45
+000622 140065                                                     | IF A=T THEN
 000623 124017                                                     | 
-000624 174000  RWF: *1BANK                                        | L624: *1BANK
-000625 055137  X:=CCDAD                                           | =12DFOPP
-000626 045137  IF CABFUNC NBIT 0 THEN                             | IF X2DDF NBIT 0 THEN
-000627 175005                                                     | 
+                                                                  | L45:
+000624 174000  RWF: *1BANK                                        | *BSET
+000625 055137  X:=CCDAD                                           | *LDX I L74
+000626 045137  IF CABFUNC NBIT 0 THEN                             | *LDA I L75
+000627 175005                                                     | IF A NBIT 0 THEN
 000630 124006                                                     | 
-000631 042021  MIN X.2XRAC; P+1; MIN X.1XRAC; 0/\0                | *MIN 21,X
+000631 042021  MIN X.2XRAC; P+1; MIN X.1XRAC; 0/\0                | MIN X.D21
 000632 146402                                                     | *RADD AD1 DP
-000633 042020                                                     | *MIN 20,X
-000634 144400                                                     | 0/\0; GO L642
-000635 124005  ELSE                                               | 
-000636 042023  MIN X.2XWAC; P+1; MIN X.1XWAC; 0/\0                | L636: *MIN 23,X
+000633 042020                                                     | *42020
+000634 144400                                                     | 0/\0
+000635 124005  ELSE                                               | ELSE
+000636 042023  MIN X.2XWAC; P+1; MIN X.1XWAC; 0/\0                | MIN X.D23
 000637 146402                                                     | *RADD AD1 DP
-000640 042022                                                     | *MIN 22,X
-000641 144400                                                     | 0/\0; GO L755
-               FI                                                 | 
-               FI                                                 | 
-               FI                                                 | 
-000642 124113  ELSE IF A=2 THEN                                   | 
-000643 171002                                                     | L643: IF A=2 THEN
+000640 042022                                                     | *42022
+000641 144400                                                     | 0/\0
+               FI                                                 | FI
+               FI                                                 | FI
+               FI                                                 | FI
+000642 124113  ELSE IF A=2 THEN                                   | ELSE
+000643 171002                                                     | IF A=2 THEN
 000644 140065                                                     | 
 000645 124016                                                     | 
-000646 045113  IF CCTAC=ACC1S THEN                                | IF 5HIFLAG=3 THEN
-000647 171003                                                     | 
+000646 045113  IF CCTAC=ACC1S THEN                                | *LDA I L71
+000647 171003                                                     | IF A=3 THEN
 000650 140065                                                     | 
 000651 124011                                                     | 
-000652 051114  T:=BASEG; X:=SASEG; *LDATX                         | =CORMBANK
-000653 055114                                                     | =12DFOPP
+000652 051114  T:=BASEG; X:=SASEG; *LDATX                         | *LDT I L76
+000653 055114                                                     | *LDX I L77
 000654 143300                                                     | *LDATX
-000655 051113  IF A=XDLYD OR T=0 GO 1MBOK                         | IF A><S3SEG THEN
-000656 142065                                                     | 
+000655 051113  IF A=XDLYD OR T=0 GO 1MBOK                         | *LDT I L100
+000656 142065                                                     | IF A><T THEN
 000657 124002                                                     | 
-000660 142006                                                     | IF T><0 THEN
-000661 124335                                                     | 
-               FI                                                 | 
-000662 124073  ELSE IF A=3 THEN                                   | L662: ELSE IF A=3 THEN
-000663 171003                                                     | 
+000660 142006                                                     | *SKP DT UEQ
+                                                                  | FI
+000661 124335                                                     | GO L44
+               FI                                                 | FI
+000662 124073  ELSE IF A=3 THEN                                   | ELSE
+000663 171003                                                     | IF A=3 THEN
 000664 140065                                                     | 
 000665 124014                                                     | 
-000666 045073  IF CCTAC=ACC5F THEN                                | IF X2DCC = 2 THEN CALL X21GC FI
-000667 171002                                                     | 
+000666 045073  IF CCTAC=ACC5F THEN                                | *LDA I L71
+000667 171002                                                     | IF A=2 THEN
 000670 140065                                                     | 
 000671 124007                                                     | 
-000672 135070  CALL FAR CHRTRES                                   | 
-000673 055070  IF X:=XDLXD=0 OR X.RTRES=T GO RWF                  | IF X:=10DFOPP><0 THEN
-000674 133003                                                     | 
-000675 046001                                                     | IF X.1 >< T THEN
-000676 142065                                                     | 
-000677 124325                                                     | 
-               FI                                                 | 
-000700 124055  ELSE IF A=4 THEN                                   | L700: ELSE IF A=4 THEN
-000701 171004                                                     | 
+000672 135070  CALL FAR CHRTRES                                   | CALL L72
+000673 055070  IF X:=XDLXD=0 OR X.RTRES=T GO RWF                  | *LDX I L73
+000674 133003                                                     | IF X><0 THEN
+000675 046001                                                     | X.D1
+000676 142065                                                     | *SKP ST DA UEQ
+                                                                  | FI
+000677 124325                                                     | GO L45
+               FI                                                 | FI
+000700 124055  ELSE IF A=4 THEN                                   | ELSE
+000701 171004                                                     | IF A=4 THEN
 000702 140065                                                     | 
 000703 124027                                                     | 
-000704 045055  IF CCTAC=ACC5S THEN                                | IF 5HIFLAG=4 THEN
-000705 171004                                                     | 
+000704 045055  IF CCTAC=ACC5S THEN                                | *LDA I L71
+000705 171004                                                     | IF A=4 THEN
 000706 140065                                                     | 
 000707 124022                                                     | 
-000710 045061  5FELS: IF C5SEG=0 OR A=XDLYD THEN                  | L710: IF X2DBR >< 0 THEN
-000711 131004                                                     | 
-000712 051056                                                     | IF A=5LOGPROC THEN
-000713 140065                                                     | 
-000714 124015                                                     | 
-000715 174200  *2BANK                                             | L715: *2BANK
-000716 051054  T:=5MBBANK; X:="N500DF".X500DF; *AAX X5SWO; LDDTX  | =5MBBANK; X:="N500DF".177745; *AAX 12; LDDTX
-000717 054054                                                     | 
+                                                                  | L57:
+000710 045061  5FELS: IF C5SEG=0 OR A=XDLYD THEN                  | *LDA I L101
+000711 131004                                                     | IF A><0 THEN
+000712 051056                                                     | *LDT I L100
+000713 140065                                                     | *SKP ST DA EQL
+000714 124015                                                     | ELSE
+000715 174200  *2BANK                                             | *BSET ONE 0
+000716 051054  T:=5MBBANK; X:="N500DF".X500DF; *AAX X5SWO; LDDTX  | *LDT I L102
+000717 054054                                                     | X:=L103:=X.DM33+12
 000720 056345                                                     | 
 000721 173412                                                     | 
-000722 143302                                                     | 
-000723 000000  *NNC54, CNVBYADR                                   | 0=:INDXX; *1BANK
-000724 174000  *1BANK                                             | 
-000725 045036  IF XDLXD=0 OR A=D GO RWF                           | IF X2DBR >< 0 THEN
-000726 131002                                                     | 
-000727 142015                                                     | IF A><D THEN
-000730 124274                                                     | 
-               FI                                                 | 
-               FI                                                 | 
-000731 124024  ELSE IF A=5 THEN                                   | L731: ELSE
-000732 171005                                                     | L732: IF A=5 THEN
+000722 143302                                                     | *LDDTX
+                                                                  | L61:
+000723 000000  *NNC54, CNVBYADR                                   | *STZ L61
+000724 174000  *1BANK                                             | *BSET
+000725 045036  IF XDLXD=0 OR A=D GO RWF                           | *LDA I L73
+000726 131002                                                     | IF A><0 THEN
+000727 142015                                                     | *SKP SD DA UEQ
+                                                                  | FI
+000730 124274                                                     | GO L45
+               FI                                                 | FI
+               FI                                                 | FI
+000731 124024  ELSE IF A=5 THEN                                   | ELSE
+000732 171005                                                     | IF A=5 THEN
 000733 140065                                                     | 
 000734 124021                                                     | 
-000735 045024  IF CCTAC=ACCFS GO 5FELS                            | IF OISTATE=-1 OR A=-2 THEN
-000736 171005                                                     | 
+000735 045024  IF CCTAC=ACCFS GO 5FELS                            | *LDA I L71
+000736 171005                                                     | IF A=5 GO L57
 000737 142065                                                     | 
 000740 124350                                                     | 
-000741 171004  IF A=ACC5S AND 5NPAR=7 THEN                        | 
+000741 171004  IF A=ACC5S AND 5NPAR=7 THEN                        | IF A=4 THEN
 000742 140065                                                     | 
 000743 124012                                                     | 
-000744 045030                                                     | IF 5HIFLAG=7 THEN
-000745 171007                                                     | 
+000744 045030                                                     | *LDA I L104
+000745 171007                                                     | IF A=7 THEN
 000746 140065                                                     | 
 000747 124006                                                     | 
-000750 170777  A:=-1=:D; AD=:CCDAD.D1XRAC; AD=:X.D1XWAC           | 177777=:D;
-000751 146151                                                     | 
-000752 055012                                                     | =12DFOPP
-000753 022020                                                     | AD=:X.20
-000754 022022                                                     | AD=:X.22
-               FI                                                 | 
-               FI FI FI FI FI                                     | 
-000755 125001  GO FAR OUT; *)FILL                                 | L755: GO ER206
-000756 000335                                                     | 
-000757 000256                                                     | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
-000760 000006                                                     | 
-000761 000007                                                     | 
+000750 170777  A:=-1=:D; AD=:CCDAD.D1XRAC; AD=:X.D1XWAC           | *SAA -1
+000751 146151                                                     | A=:D
+000752 055012                                                     | *LDX I L74
+000753 022020                                                     | *STD 20,X
+000754 022022                                                     | *STD 22,X
+               FI                                                 | FI
+               FI FI FI FI FI                                     | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+000755 125001  GO FAR OUT; *)FILL                                 | GO L66
+000756 000335                                                     | INTEGER POINTER L66:=335
+000757 000000                                                     | INTEGER L67:=-62767
+000760 000775                                                     | INTEGER POINTER L70:=775
+000761 000000                                                     | INTEGER L71:=-62770
+000762 000256                                                     | INTEGER POINTER L72:=256
+000763 000000                                                     | INTEGER L73:=-62724
+000764 000000                                                     | INTEGER L74:=-62771
+000765 000000                                                     | INTEGER L75:=-62773
+000766 000000                                                     | INTEGER L76:=-62720
+000767 000000                                                     | INTEGER L77:=-62717
+000770 000000                                                     | INTEGER L100:=-62723
+000771 000000                                                     | INTEGER L101:=-62766
+000772 000006                                                     | INTEGER L102:=6
+000773 000007                                                     | INTEGER L103:=7
+000774 000000                                                     | INTEGER L104:=-62765
 000775 171006  YLO: IF A=6 THEN                                   | IF A=6 THEN
 000776 140065                                                     | 
 000777 124036                                                     | 
-001000 045067  IF CCTAC=ACC1F THEN                                | IF X2DCC = 1 THEN CALL X21GC FI
-001001 171001                                                     | 
+001000 045067  IF CCTAC=ACC1F THEN                                | *LDA I L114
+001001 171001                                                     | IF A=1 THEN
 001002 140065                                                     | 
 001003 124031                                                     | 
-001004 135064  YRWF: CALL FAR CHRTRES                             | 
-001005 146165  A:=T-RTSTART=:D; A:=0; T:=5RTSIZE; *RDIV ST        | =T
-001006 064063                                                     | A-"2THSS"=:D:=0; T:=26; *RDIV ST
+                                                                  | L105:
+001004 135064  YRWF: CALL FAR CHRTRES                             | CALL L115
+001005 146165  A:=T-RTSTART=:D; A:=0; T:=5RTSIZE; *RDIV ST        | A:=T-L116=:D:=0
+001006 064063                                                     | 
 001007 146151                                                     | 
 001010 146105                                                     | 
-001011 171026                                                     | 
-001012 141660                                                     | 
-001013 120057  A*5                                                | *MPY *+57
-001014 174000  XYRWF: *1BANK                                      | L1014: *1BANK
-001015 051056  T:=BDLBUADDR; X:=SDLBUADDR+A                       | =CORMBANK
-001016 055056                                                     | =12DFOPP
+001011 171026                                                     | T:=26
+001012 141660                                                     | *RDIV 60
+001013 120057  A*5                                                | A*L117
+                                                                  | L106:
+001014 174000  XYRWF: *1BANK                                      | *BSET
+001015 051056  T:=BDLBUADDR; X:=SDLBUADDR+A                       | *LDT I L120
+001016 055056                                                     | *LDX I L121
 001017 146057                                                     | X+A
-001020 045055  IF CABFUNC NBIT 0 THEN                             | IF X2DDF NBIT 0 THEN
-001021 175005                                                     | 
+001020 045055  IF CABFUNC NBIT 0 THEN                             | *LDA I L122
+001021 175005                                                     | IF A NBIT 0 THEN
 001022 124006                                                     | 
 001023 143322  *LDDTX 20                                          | *LDDTX 20
-001024 146401  D+1; A:=A+C; *STDTX 20                             | D+1; A:=A+C; *STDTX 20
-001025 147155                                                     | 
-001026 143326                                                     | 
+001024 146401  D+1; A:=A+C; *STDTX 20                             | D+1
+001025 147155                                                     | *COPY ADC SA DA
+001026 143326                                                     | *STDTX 20
 001027 124005  ELSE                                               | ELSE
-001030 143342  *LDDTX 40                                          | L1030: *LDDTX 40
-001031 146401  D+1; A:=A+C; *STDTX 40                             | D+1; A:=A+C; *STDTX 40
-001032 147155                                                     | 
-001033 143346                                                     | 
-               FI                                                 | 
-               FI                                                 | 
-001034 124103  ELSE IF A=7 THEN                                   | L1034: ELSE IF A=7 THEN
-001035 171007                                                     | 
+001030 143342  *LDDTX 40                                          | *LDDTX 40
+001031 146401  D+1; A:=A+C; *STDTX 40                             | D+1
+001032 147155                                                     | *COPY ADC SA DA
+001033 143346                                                     | *STDTX 40
+               FI                                                 | FI
+               FI                                                 | FI
+001034 124103  ELSE IF A=7 THEN                                   | ELSE
+001035 171007                                                     | IF A=7 THEN
 001036 140065                                                     | 
 001037 124006                                                     | 
-001040 045027  IF CCTAC=ACC1S GO YRWF                             | DO WHILE X2D00><"3"
-001041 171003                                                     | 
+001040 045027  IF CCTAC=ACC1S GO YRWF                             | *LDA I L114
+001041 171003                                                     | IF A=3 GO L105
 001042 142065                                                     | 
 001043 124341                                                     | 
-001044 124073  ELSE IF A=10 THEN                                  | ELSE IF A=10 THEN
-001045 171010                                                     | 
+001044 124073  ELSE IF A=10 THEN                                  | ELSE
+001045 171010                                                     | IF A=10 THEN
 001046 140065                                                     | 
 001047 124034                                                     | 
-001050 045017  IF CCTAC=ACC5F THEN                                | IF X2DCC = 2 THEN CALL X21GC FI
-001051 171002                                                     | 
+001050 045017  IF CCTAC=ACC5F THEN                                | *LDA I L114
+001051 171002                                                     | IF A=2 THEN
 001052 140065                                                     | 
 001053 124027                                                     | 
-001054 135014  CALL FAR CHRTRES                                   | 
-001055 146161  D:=T; CALL FSEMA; GO FAR OUT                       | *COPY ST DD
-001056 135020                                                     | CALL MXMSG; GO FAERR
+001054 135014  CALL FAR CHRTRES                                   | CALL L115
+001055 146161  D:=T; CALL FSEMA; GO FAR OUT                       | T=:D
+001056 135020                                                     | CALL L123; GO L124
 001057 125020                                                     | 
-001060 056007  X:=X.MESSBUFF                                      | =X.7
-001061 174200  55FEL: *2BANK                                      | L1061: *2BANK
-001062 051016  T:=5MBBANK; *SENDE@3 LDATX                         | =5MBBANK; *SENDE@3 LDATX
-001063 143330                                                     | 
-001064 120015  A*4-1                                              | *MPY *+15
-001065 172777                                                     | A+177777; GO L1014
+001060 056007  X:=X.MESSBUFF                                      | X:=X.D7
+                                                                  | L113:
+001061 174200  55FEL: *2BANK                                      | *BSET ONE 0
+001062 051016  T:=5MBBANK; *SENDE@3 LDATX                         | *LDT I L125
+001063 143330                                                     | *LDATX 30
+001064 120015  A*4-1                                              | A*L126-1; GO L106
+001065 172777                                                     | 
 001066 124326  GO XYRWF                                           | 
-001070 000256  *)FILL                                             | INTEGER L746
-001071 004020                                                     | A=:L1111
-001072 000005                                                     | INTEGER TREG,AREG,DREG,XREG; TRIPLE TADREG=TREG
-001073 000335                                                     | 
-001074 000006                                                     | 
-001075 000004                                                     | 
-               FI                                                 | 
-001102 124035  ELSE IF A=11 THEN                                  | L1102: ELSE IF A=11 THEN
-001103 171011                                                     | 
+001067 000000  *)FILL                                             | INTEGER L114:=-62770
+001070 000256                                                     | INTEGER POINTER L115:=256
+001071 004020                                                     | INTEGER L116:=4020
+001072 000005                                                     | INTEGER L117:=5
+001073 000000                                                     | INTEGER L120:=-62722
+001074 000000                                                     | INTEGER L121:=-62721
+001075 000000                                                     | INTEGER L122:=-62773
+001076 000000                                                     | INTEGER POINTER L123:=22157
+001077 000335                                                     | INTEGER POINTER L124:=335
+001100 000006                                                     | INTEGER L125:=6
+001101 000004                                                     | INTEGER L126:=4
+               FI                                                 | FI
+001102 124035  ELSE IF A=11 THEN                                  | ELSE
+001103 171011                                                     | IF A=11 THEN
 001104 140065                                                     | 
 001105 124006                                                     | 
-001106 045032  IF CCTAC=ACC5S GO 55FEL                            | IF 1PCFL=4 GO L1061; GO L1137
-001107 171004                                                     | 
+001106 045032  IF CCTAC=ACC5S GO 55FEL                            | CCTAC
+001107 171004                                                     | IF A=4 GO L113
 001110 142065                                                     | 
 001111 124350                                                     | 
-001112 124025  ELSE IF A=12 THEN                                  | 
-001113 171012                                                     | L1113: IF A=12 THEN
+001112 124025  ELSE IF A=12 THEN                                  | ELSE
+001113 171012                                                     | IF A=12 THEN
 001114 140065                                                     | 
 001115 124022                                                     | 
-001116 045022  IF CCTAC=ACCFS GO 55FELL                           | IF OISTATE=-1 OR A=-2 THEN
-001117 171005                                                     | 
+001116 045022  IF CCTAC=ACCFS GO 55FELL                           | CCTAC
+001117 171005                                                     | IF A=5 GO L113
 001120 142065                                                     | 
 001121 124340                                                     | 
-001122 171004  IF A=ACC5S AND 5NPAR=7 THEN                        | 
+001122 171004  IF A=ACC5S AND 5NPAR=7 THEN                        | IF A=4 THEN
 001123 140065                                                     | 
 001124 124013                                                     | 
-001125 045014                                                     | IF 5HIFLAG=7 THEN
-001126 171007                                                     | 
+001125 045014                                                     | 5NPAR
+001126 171007                                                     | IF A=7 THEN
 001127 140065                                                     | 
 001130 124007                                                     | 
-001131 170777  A:=-1=:D                                           | 177777=:D;
-001132 146151                                                     | 
-001133 051007  T:=BDLBUADDR; X:=SDLBUADDR; *STDTX 20; STDTX 40    | =CORMBANK
-001134 055007                                                     | =12DFOPP
+001131 170777  A:=-1=:D                                           | *SAA -1
+001132 146151                                                     | A=:D
+001133 051007  T:=BDLBUADDR; X:=SDLBUADDR; *STDTX 20; STDTX 40    | *LDT I (115056
+001134 055007                                                     | X:=SDLBU
 001135 143326                                                     | *STDTX 20
 001136 143346                                                     | *STDTX 40
-               FI                                                 | 
-               FI FI FI FI FI                                     | 
-001137 125005  GO FAR OUT                                         | L1137: GO LREG
-001144 000335  RBUS                                               | INTEGER L1101
+               FI                                                 | FI
+               FI FI FI FI FI                                     | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+                                                                  | FI
+001137 125005  GO FAR OUT                                         | GO FAR L13
+001140 000000  RBUS                                               | RBUS
+001141 000000                                                     | 
+001142 000000                                                     | 
+001143 000000                                                     | 
+001144 000335                                                     | 

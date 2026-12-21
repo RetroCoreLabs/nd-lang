@@ -122,12 +122,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 002402 124240  OD; MLEV; *MST PIE                                 | OD
 002403 170404                                                     | A:=4
 002404 150307                                                     | *MST PIE
-002405 135044  CALL N500SCHEDULER                                 | CALL R16
+002405 135044  CALL N500SCHEDULER                                 | CALL NW5ST
 002406 150401  *IOF                                               | *IOF
-002407 055043  X:=RTREF; CALL FREXQ; 1=:MTOR                      | *LDX I (11016
-002410 135043                                                     | CALL R52
+002407 055043  X:=RTREF; CALL FREXQ; 1=:MTOR                      | X:=G16
+002410 135043                                                     | *JPL I (11016
 002411 170401                                                     | A:=1
-002412 005042                                                     | *STA I (6
+002412 005042                                                     | *STA I (52
 002413 044042  "MONEN"; *IRW MLEVB DP                             | A:=32000
 002414 153422                                                     | *IRW 22
 002415 170404  MLEV; *MST PID; ION; JMP *                         | A:=4
@@ -159,7 +159,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 002446 000051                                                     | INTEGER L42:=51
 002447 011025                                                     | RBUS
 002450 010760                                                     | 
-002451 000016                                                     | 
-002452 011016                                                     | 
-002453 000052                                                     | 
+002451 000000                                                     | 
+002452 000016                                                     | 
+002453 011016                                                     | 
+002454 000052                                                     | 
 002455 032000                                                     | 

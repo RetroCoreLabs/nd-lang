@@ -18,19 +18,15 @@ address word    the real source (no comments, one blank)          | decompiled f
                RBUS                                               | RBUS
 === SGMTY  (source lines with no words: 17)
                SUBR SGMTY,MCALL,MEXIT,0LEGSEG,LEGSEG,R15ERRD,RLEG | SUBR SGMTY,MCALL,MEXIT,0LEGS,LEGSE,R15ER,RLEGS
-               DISP 0                                             | INTEGER L10=?,L11=?,L13=?,L26=?,L27=?,L66=?,L30=?,L34=?
-               DOUBLE MSTADR                                      | INTEGER L36=?,L37=?,L40=?,L41=?,L67=?,L70=?,L71=?,L72=?
-               INTEGER MSEGM=D0                                   | INTEGER L73=?,L74=?,L75=?,L76=?,L77=?,L100=?,L101=?,L102=?
-               INTEGER FUNCTION=D0, ADRESS=D1, SEG1=D2, SEG2=D3,  | INTEGER L103=?,L104=?,L105=?,L106=?,L107=?,L110=?,L111=?
-               DOUBLE SVSEG=D5                                    | INTEGER L112=?,L44=?,L45=?,L113=?,L114=?,L115=?,L116=?
-               PSID                                               | INTEGER L117=?,L120=?,L121=?,L122=?,L123=?,L51=?,L124=?
-               INTEGER MSEG1=?, MSEG2=?                           | INTEGER L125=?,L126=?,L127=?,L54=?,L55=?,L56=?,L57=?
-               DOUBLE DMSEG=?                                     | INTEGER POINTER L5=?,L6=?,L7=?,L12=?,L31=?,L32=?,L33=?,L35=?
-               INTEGER STRA=?,LA=?,STRB=?,LB=?                    | INTEGER POINTER L42=?,L43=?,L46=?,L53=?
-                                                                  | DISP 11; INTEGER D11; PSID
-                                                                  | DISP 17; INTEGER D17; PSID
-                                                                  | DISP 7; INTEGER D7; PSID
-                                                                  | DISP 14; INTEGER D14; PSID
+               DISP 0                                             | INTEGER L10=?,L11=?,L13=?,L26=?,L27=?,L76=?,L30=?,L34=?
+               DOUBLE MSTADR                                      | INTEGER L36=?,L37=?,L40=?,L41=?,L47=?,L50=?,L55=?,L57=?
+               INTEGER MSEGM=D0                                   | INTEGER L64=?,L65=?,L66=?,L67=?
+               INTEGER FUNCTION=D0, ADRESS=D1, SEG1=D2, SEG2=D3,  | INTEGER POINTER L5=?,L6=?,L7=?,L12=?,L31=?,L32=?,L33=?,L35=?
+               DOUBLE SVSEG=D5                                    | INTEGER POINTER L42=?,L43=?,L51=?,L60=?,L61=?,L62=?,L63=?
+               PSID                                               | DISP 11; INTEGER D11; PSID
+               INTEGER MSEG1=?, MSEG2=?                           | DISP 17; INTEGER D17; PSID
+               DOUBLE DMSEG=?                                     | DISP 7; INTEGER D7; PSID
+               INTEGER STRA=?,LA=?,STRB=?,LB=?                    | DISP 14; INTEGER D14; PSID
                                                                   | DISP 20; INTEGER D20; PSID
                                                                   | DISP 23; INTEGER D23; PSID
                                                                   | DISP 22; INTEGER D22; PSID
@@ -113,7 +109,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000152 004116                                                     | INTEGER POINTER L7:=4116
 000153 000000                                                     | INTEGER L10
 000154 000376                                                     | INTEGER L11:=376
-000155 000377                                                     | INTEGER POINTER L12:=377
+000155 000431                                                     | INTEGER POINTER L12:=431
+000156 000377                                                     | INTEGER L13:=377
                                                                   | SGMTY:
 000157 146163  SGMTY: T=:B; CALL GET5                             | T=:B
 000160 135127                                                     | CALL L31
@@ -179,7 +176,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000246 124002                                                     | 
 000247 046014                                                     | X.D14
                                                                   | FI
-000250 004076  A=:MSEG1; CALL DECO; A=:STRA                       | A=:L44
+000250 004076  A=:MSEG1; CALL DECO; A=:STRA                       | A=:L47
 000251 135047                                                     | CALL L42
 000252 004031                                                     | A=:L26
 000253 010031  T=:LA; X:=RTREF                                    | T=:L27
@@ -190,110 +187,117 @@ address word    the real source (no comments, one blank)          | decompiled f
 000260 124002                                                     | 
 000261 046015                                                     | X.D15
                                                                   | FI
-000262 004065  A=:MSEG2; CALL DECO; T=:LB                         | A=:L45
+000262 004065  A=:MSEG2; CALL DECO; T=:LB                         | A=:L50
 000263 135035                                                     | CALL L42
 000264 010022                                                     | T=:L30
 000265 050016  IF A>STRA THEN IF A-LA<T GO ERRO                   | IF T:=L26<A THEN
 000266 143056                                                     | 
 000267 124005                                                     | 
 000270 064014                                                     | A-L27
-000271 141065                                                     | IF A<T GO L62
+000271 141065                                                     | IF A<T GO L72
 000272 124146                                                     | 
 000273 124004  ELSE IF A+LB>T GO ERRO                             | ELSE
 000274 060012                                                     | A+L30
-000275 141056                                                     | IF T<A GO L62
+000275 141056                                                     | IF T<A GO L72
 000276 124142                                                     | 
                FI                                                 | FI
-000277 024047  DMSEG=:RTREF.DACTSEG                               | *LDD L44
+000277 024047  DMSEG=:RTREF.DACTSEG                               | *LDD L47
 000300 055017                                                     | *LDX I L41
 000301 022014                                                     | *STD 14,X
 000302 125017  GO RETSTUPR                                        | GO L43
 000303 000000  INTEGER STRA,LA,STRB,LB                            | INTEGER L26
 000304 000000                                                     | INTEGER L27
-000305 000000                                                     | INTEGER L66
+000305 000000                                                     | INTEGER L76
 000306 000000                                                     | INTEGER L30
 000307 000362  *)FILL                                             | INTEGER POINTER L31:=362
-000310 000377                                                     | INTEGER POINTER L32:=377
-000311 100177                                                     | INTEGER POINTER L33:=-77601
-000312 000017                                                     | INTEGER L34:=17
-000313 007400                                                     | INTEGER POINTER L35:=7400
-000314 000000                                                     | INTEGER L36
+000310 000445                                                     | INTEGER POINTER L32:=445
+000311 000000                                                     | INTEGER POINTER L33
+000312 000377                                                     | INTEGER L34:=377
+000313 000322                                                     | INTEGER POINTER L35:=322
+000314 100177                                                     | INTEGER L36:=-77601
+000315 000017                                                     | INTEGER L37:=17
+000316 007400                                                     | INTEGER L40:=7400
+000317 000000                                                     | INTEGER L41
+000320 000351                                                     | INTEGER POINTER L42:=351
 000321 010331                                                     | INTEGER POINTER L43:=10331
-000322 171001  LEGPIT:IF A=1 OR=2 OR=17 THEN EXIT FI              | INTEGER L67:=-6777
-000323 142065                                                     | INTEGER L70:=-35713
-000324 124007                                                     | INTEGER L71:=-53771
-000325 171002                                                     | INTEGER L72:=-6776
-000326 142065                                                     | INTEGER L73:=-35713
-000327 124004                                                     | INTEGER L74:=-53774
-000330 171017                                                     | INTEGER L75:=-6761
-000331 140065                                                     | INTEGER L76:=-37713
-000332 124002                                                     | INTEGER L77:=-53776
-000333 146142                                                     | INTEGER L100:=-31636
-000334 131007  IF A><0 AND OLDPAG/\3 >= 2 THEN EXIT FI            | INTEGER L101:=-46771
-000335 044417                                                     | INTEGER L102:=44417
-000336 070060                                                     | INTEGER L103:=70060
-000337 171002                                                     | INTEGER L104:=-6776
-000340 141065                                                     | INTEGER L105:=-36713
-000341 124002                                                     | INTEGER L106:=-53776
-000342 146142                                                     | INTEGER L107:=-31636
-000343 135054  CALL 9ERRA(#94)                                    | INTEGER L110:=-42724
-000344 034464                                                     | INTEGER L111:=34464
-000345 125053  GO RETXIT                                          | INTEGER L112:=-52725
-000346 000000  INTEGER MSEG1, MSEG2                               | INTEGER L44
-000347 000000                                                     | INTEGER L45
+000322 171001  LEGPIT:IF A=1 OR=2 OR=17 THEN EXIT FI              | IF A=1 OR A=2 OR A=17 THEN EXIT FI
+000323 142065                                                     | 
+000324 124007                                                     | 
+000325 171002                                                     | 
+000326 142065                                                     | 
+000327 124004                                                     | 
+000330 171017                                                     | 
+000331 140065                                                     | 
+000332 124002                                                     | 
+000333 146142                                                     | 
+000334 131007  IF A><0 AND OLDPAG/\3 >= 2 THEN EXIT FI            | IF A><0 THEN
+000335 044417                                                     | D17/\L57
+000336 070060                                                     | 
+000337 171002                                                     | IF A>=2 THEN EXIT FI
+000340 141065                                                     | 
+000341 124002                                                     | 
+000342 146142                                                     | 
+                                                                  | FI
+000343 135054  CALL 9ERRA(#94)                                    | CALL L60
+000344 034464                                                     | *LDF 64,B
+000345 125053  GO RETXIT                                          | GO L61
+000346 000000  INTEGER MSEG1, MSEG2                               | INTEGER L47
+000347 000000                                                     | INTEGER L50
                DOUBLE DMSEG=MSEG1                                 | 
-000350 000000  INTEGER POINTER LREG                               | INTEGER POINTER L46
-000351 131403  DECO: IF A=0 THEN T:=0; EXIT FI                    | INTEGER L113:=-46375
-000352 146106                                                     | INTEGER L114:=-31672
-000353 146142                                                     | INTEGER L115:=-31636
-000354 146146  T:=L=:"LREG"; IF A=X.RSEGM GO ERRIL                | INTEGER L116:=-31632
-000355 010373                                                     | INTEGER L117:=10373
-000356 052021                                                     | INTEGER L120:=52021
-000357 142065                                                     | INTEGER L121:=-35713
-000360 124051                                                     | INTEGER L122:=-53727
-000361 135040  CALL LEGSEG                                        | INTEGER L123:=-42740
-000362 135040  CALL SHRSOVERLAP                                   | CALL L53
+000350 000000  INTEGER POINTER LREG                               | INTEGER POINTER L51
+000351 131403  DECO: IF A=0 THEN T:=0; EXIT FI                    | IF A=0 THEN
+000352 146106                                                     | T:=0
+000353 146142                                                     | EXIT
+                                                                  | FI
+000354 146146  T:=L=:"LREG"; IF A=X.RSEGM GO ERRIL                | T:=L=:"L51":=X.D21
+000355 010373                                                     | 
+000356 052021                                                     | 
+000357 142065                                                     | *SKP ST DA UEQ
+000360 124051                                                     | *JMP R15ER
+000361 135040  CALL LEGSEG                                        | CALL L62
+000362 135040  CALL SHRSOVERLAP                                   | CALL L63
 000363 144037  X:=:B                                              | X:=:B
-000364 000003  *LDASG SEGLE                                       | *STZ L47
+000364 000003  *LDASG SEGLE                                       | *STZ L53
 000365 146156  A=:T                                               | A=:T
-000366 000002  *LDASG LOGAD                                       | *STZ L50
-                                                                  | L47:
+000366 000002  *LDASG LOGAD                                       | *STZ L54
+                                                                  | L53:
 000367 144037  X:=:B                                              | X:=:B
-                                                                  | L50:
-000370 125360  GO LREG                                            | GO L46
-000371 000000  INTEGER TTTTT                                      | INTEGER L51
+                                                                  | L54:
+000370 125360  GO LREG                                            | GO L51
+000371 000000  INTEGER TTTTT                                      | INTEGER L55
                                                                   | 0LEGS:
 000372 131037  0LEGSEG: IF A=0 GO ERRIL                           | *JAZ R15ER
                                                                   | LEGSE:
-000373 055030  LEGSEG: IF A>>X:=SGMAX OR A=X:=1 GO ERRIL          | *LDX I L54
+000373 055030  LEGSEG: IF A>>X:=SGMAX OR A=X:=1 GO ERRIL          | *LDX I L64
 000374 141457                                                     | IF X>>=A THEN
 000375 124003                                                     | 
 000376 171401                                                     | X:=1
 000377 142075                                                     | *SKP SX DA UEQ
                                                                   | FI
 000400 124031                                                     | *JMP R15ER
-000401 146151  A=:D*5SEGSIZE+SEGSTART=:X                          | A=:D*L55
+000401 146151  A=:D*5SEGSIZE+SEGSTART=:X                          | A=:D*L65
 000402 120022                                                     | 
-000403 061022                                                     | *ADD I L56
+000403 061022                                                     | *ADD I L66
 000404 146157                                                     | A=:X
-000405 010364  T=:TTTTT:=SEGTBANK                                 | T=:L51
-000406 051020                                                     | *LDT I L57
+000405 010364  T=:TTTTT:=SEGTBANK                                 | T=:L55
+000406 051020                                                     | *LDT I L67
 000407 143360  *SGSTA@3 LDATX                                     | *LDATX 60
 000410 131024  IF A = 0 GO ERRNL                                  | IF A><0 THEN
 000411 143350  *FLAG@3 LDATX                                      | *LDATX 50
-000412 050357  T:=TTTTT                                           | T:=L51
+000412 050357  T:=TTTTT                                           | T:=L55
 000413 175015  IF A BIT 5INHB GO ERRNL                            | IF A NBIT 1 THEN
 000414 124020                                                     | 
 000415 146142  EXIT                                               | EXIT
-000416 000003  *)FILL                                             | INTEGER L124:=3
-000417 012201                                                     | INTEGER L125:=12201
-000420 010325                                                     | INTEGER L126:=10325
-000421 000373                                                     | INTEGER L127:=373
-000422 000001                                                     | INTEGER POINTER L53:=1
-000423 000010                                                     | INTEGER L54:=10
-000425 000002                                                     | INTEGER L56:=2
-000426 000003                                                     | INTEGER L57:=3
-                                                                  | L60:
+000416 000003  *)FILL                                             | INTEGER L57:=3
+000417 012201                                                     | INTEGER POINTER L60:=12201
+000420 010325                                                     | INTEGER POINTER L61:=10325
+000421 000373                                                     | INTEGER POINTER L62:=373
+000422 001055                                                     | INTEGER POINTER L63:=1055
+000423 000001                                                     | INTEGER L64:=1
+000424 000010                                                     | INTEGER L65:=10
+000425 000002                                                     | INTEGER L66:=2
+000426 000003                                                     | INTEGER L67:=3
+                                                                  | L70:
 000427 144037  ERRRIL:X:=:B;A:=D0                                 | X:=:B
 000430 044420                                                     | D20
                R15ERRD:                                           | R15ER:
@@ -306,15 +310,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 000435 135036                                                     | CALL 9ERRA
 000436 030466                                                     | *STF 66,B
 000437 125035                                                     | GO FAR RETXI
-                                                                  | L62:
-000440 044306  ERRO: A:=MSEG1; T:=MSEG2                           | L44
-000441 050306                                                     | T:=L45
+                                                                  | L72:
+000440 044306  ERRO: A:=MSEG1; T:=MSEG2                           | L47
+000441 050306                                                     | T:=L50
 000442 135031  CALL 9ERRA(#42); GO RETXIT                         | CALL 9ERRA
 000443 032062                                                     | *STF 62,X
 000444 125030                                                     | GO FAR RETXI
-000445 135026  ERRFUNC: CALL 9ERRA(#95); GO RETXIT                | *135026
-000446 034465                                                     | *34465
-000447 125025                                                     | *125025
+000445 135026  ERRFUNC: CALL 9ERRA(#95); GO RETXIT                | CALL 9ERRA
+000446 034465                                                     | *LDF 65,B
+000447 125025                                                     | GO FAR RETXI
                                                                   | RLEGS:
 000450 045025  RLEGSEG: IF BACKGROUND><0 AND OLDPAGE/\3=0 THEN    | G4
 000451 131021                                                     | IF A><0 THEN
@@ -322,19 +326,19 @@ address word    the real source (no comments, one blank)          | decompiled f
 000453 070023                                                     | 
 000454 131416                                                     | IF A=0 THEN
 000455 144037  X:=:B; *LDASG LOGAD                                | X:=:B
-000456 000002                                                     | *STZ L63
+000456 000002                                                     | *STZ L73
 000457 070020  IF A/\1700><100 AND A><200 GO ERRRIL               | A/\1700
-                                                                  | L63:
-000460 171100                                                     | IF A=100 GO L64
+                                                                  | L73:
+000460 171100                                                     | IF A=100 GO L74
 000461 142065                                                     | 
 000462 124004                                                     | 
-000463 050015                                                     | IF A><200 GO L60
+000463 050015                                                     | IF A><200 GO L70
 000464 140065                                                     | 
 000465 124342                                                     | 
-                                                                  | L64:
+                                                                  | L74:
 000466 000006  *LDASG SGSTA                                       | *STZ (10325
 000467 070012  IF A/\3000><0 GO ERRRIL                            | A/\3000
-000470 131737                                                     | IF A><0 GO L60
+000470 131737                                                     | IF A><0 GO L70
 000471 144037  X:=:B                                              | X:=:B
                                                                   | FI
                                                                   | FI
@@ -346,12 +350,6 @@ address word    the real source (no comments, one blank)          | decompiled f
 000477 001700                                                     | 
 000500 000200                                                     | 
 000501 003000                                                     | 
-                                                                  | INTEGER L13:=377
-                                                                  | INTEGER L37:=17
-                                                                  | INTEGER L40:=7400
-                                                                  | INTEGER L41:=4007
-                                                                  | INTEGER POINTER L42:=66655
-                                                                  | INTEGER L55:=10
 === SPCHG  (source lines with no words: 2)
                SUBR SPCHG                                         | SUBR SPCHG
                SPCHG:                                             | DISP 13; INTEGER D13; PSID
@@ -543,110 +541,115 @@ address word    the real source (no comments, one blank)          | decompiled f
                ERRPF: B:=X; D0; CALL 9ERRA(#96); GO RETXIT        | 
                RBUS                                               | 
 === SGAND  (source lines with no words: 20)
-               SUBR SGAND,SGOR                                    | 
-               SGAND: K:="0"; GO FELLS                            | 
-               SGOR: K:="1"                                       | 
-               FELLS: MLEV; *MCL PIE                              | 
-               "1XCSEGS"; *IOF; IRW SLEVB DP                      | 
-               SLEV; *MST PID; ION                                | 
-               "1XCLSEG"; *IOF; IRW SLEVB DP                      | 
-               SLEV; *MST PID                                     | 
-               S3SEG; *ION                                        | 
-               0=:S3SEG                                           | 
-               "1XCLSEG"; *IOF; IRW SLEVB DP                      | 
+               SUBR SGAND,SGOR                                    | SUBR SGAND,SGOR
+               SGAND: K:="0"; GO FELLS                            | INTEGER L5=?,L1=?,L6=?,L7=?,L10=?,L11=?,L12=?,L13=?,L14=?
+               SGOR: K:="1"                                       | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
+               FELLS: MLEV; *MCL PIE                              | INTEGER L25=?,L26=?,L27=?,L30=?,L31=?,L32=?,L33=?,L34=?
+               "1XCSEGS"; *IOF; IRW SLEVB DP                      | INTEGER L35=?,L36=?,L37=?,L40=?,L41=?,L42=?,L43=?,L44=?
+               SLEV; *MST PID; ION                                | INTEGER L45=?,L46=?,L47=?,L50=?,L51=?,L52=?,L53=?,L54=?
+               "1XCLSEG"; *IOF; IRW SLEVB DP                      | INTEGER L55=?,L56=?,L57=?,L60=?,L61=?,L62=?,L63=?,L64=?
+               SLEV; *MST PID                                     | INTEGER L65=?,L66=?,L67=?,L70=?,L71=?,L72=?,L73=?,L74=?
+               S3SEG; *ION                                        | INTEGER L75=?,L76=?,L77=?,L2=?,L3=?,L4=?,L100=?,L101=?
+               0=:S3SEG                                           | INTEGER L102=?,L103=?
+               "1XCLSEG"; *IOF; IRW SLEVB DP                      | SGAND:
                SLEV; *MST PID                                     | 
                FILSEGM; *ION                                      | 
                *"8RFAC                                            | 
-000646 044121  "1XCLSEG"; *IOF; IRW SLEVB DP                      | "20"; *IOF; IRW SLEVB DP
-000647 150401                                                     | 
-000650 153432                                                     | 
-000651 170410  SLEV; *MST PID                                     | 10; *MST PID
-000652 150306                                                     | 
-000653 044115  FUSEGM; *ION                                       | FUSEG
+000646 044121  "1XCLSEG"; *IOF; IRW SLEVB DP                      | L2
+000647 150401                                                     | *IOF
+000650 153432                                                     | *IRW 32
+000651 170410  SLEV; *MST PID                                     | A:=10
+000652 150306                                                     | *MST PID
+000653 044115  FUSEGM; *ION                                       | L3
 000654 150402                                                     | *ION
                *"8N500                                            | 
-000655 044112  "1XCLSEG"; *IOF; IRW SLEVB DP                      | "20"; *IOF; IRW SLEVB DP
-000656 150401                                                     | 
-000657 153432                                                     | 
-000660 170410  SLEV; *MST PID                                     | 10; *MST PID
-000661 150306                                                     | 
-000662 044107  5NSEGM; *ION                                       | 5NSEG
+000655 044112  "1XCLSEG"; *IOF; IRW SLEVB DP                      | L2
+000656 150401                                                     | *IOF
+000657 153432                                                     | *IRW 32
+000660 170410  SLEV; *MST PID                                     | A:=10
+000661 150306                                                     | *MST PID
+000662 044107  5NSEGM; *ION                                       | L4
 000663 150402                                                     | *ION
                *"                                                 | 
-000664 146131  B=:D:=T                                            | *COPY SB DD
-000665 146163                                                     | =T
-000666 000006  *LDASG SGSTA                                       | INTEGER L674
-000667 175220  IF K THEN A BONE 5WPM ELSE A BZERO 5WPM FI         | IF K THEN A BONE 17
-000670 124306                                                     | 
-000671 174375                                                     | 
-000672 124306                                                     | ELSE A BZERO 17 FI
-000673 174175                                                     | 
-000674 000006  *STASG SGSTA                                       | INTEGER L702,L704
-000675 000007  *LDXSG BPAGL                                       | 
-000676 146113  B:=D                                               | =D
-000677 051073  T:=CORMBANK                                        | =CORMBANK
-000700 133305  DO WHILE X><0                                      | L700: DO WHILE X >< 0
-000701 143320  *PROTE@3 LDATX                                     | *LOGPA@3 LDATX
-000702 175220  IF K THEN                                          | IF K THEN A BONE 17
-000703 124305                                                     | 
-000704 174375  A BONE 5WPM                                        | 
-000705 124310  ELSE                                               | ELSE
-000706 174175  A BZERO 5WPM                                       | A BZERO 17; *FLAG@3 STATX
+000664 146131  B=:D:=T                                            | B=:D
+000665 146163                                                     | T=:B
+000666 000006  *LDASG SGSTA                                       | 0=:L1
+000667 175220  IF K THEN A BONE 5WPM ELSE A BZERO 5WPM FI         | *BSKP ONE 20
+000670 124306                                                     | *JMP *-72
+000671 174375                                                     | A BONE 17
+000672 124306                                                     | *JMP *-72
+000673 174175                                                     | INTEGER L5:=-3603
+000674 000006  *STASG SGSTA                                       | INTEGER L1:=6
+000675 000007  *LDXSG BPAGL                                       | INTEGER L6:=7
+000676 146113  B:=D                                               | INTEGER L7:=-31665
+000677 051073  T:=CORMBANK                                        | INTEGER L10:=51073
+000700 133305  DO WHILE X><0                                      | INTEGER L11:=-44473
+000701 143320  *PROTE@3 LDATX                                     | INTEGER L12:=-34460
+000702 175220  IF K THEN                                          | INTEGER L13:=-2560
+000703 124305                                                     | INTEGER L14:=-53473
+000704 174375  A BONE 5WPM                                        | INTEGER L15:=-3403
+000705 124310  ELSE                                               | INTEGER L16:=-53470
+000706 174175  A BZERO 5WPM                                       | INTEGER L17:=-3603
                FI                                                 | 
-000707 143324  *PROTE@3 STATX                                     | 
-000710 143301  *PAGLI@3 LDXTX                                     | *PAGLI@3 LDXTX
-000711 124367  OD                                                 | ELSE
-000712 051061  T:=SEGTBANK                                        | =CORMBANK
-000713 054061  X:=FILSEGM; *BPAGL@3 LDXTX                         | =L774
-000714 143371                                                     | *BPAGL@3 LDXTX
-000715 044060  "1XSSEG"; *IOF; IRW SLEVB DP                       | =L775
-000716 150401                                                     | *IOF; IRW LV10B DT
-000717 153432                                                     | 
-000720 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-000721 150306                                                     | 
-000722 150402                                                     | 
+000707 143324  *PROTE@3 STATX                                     | INTEGER L20:=-34454
+000710 143301  *PAGLI@3 LDXTX                                     | INTEGER L21:=-34477
+000711 124367  OD                                                 | INTEGER L22:=-53411
+000712 051061  T:=SEGTBANK                                        | INTEGER L23:=51061
+000713 054061  X:=FILSEGM; *BPAGL@3 LDXTX                         | INTEGER L24:=54061
+000714 143371                                                     | INTEGER L25:=-34407
+000715 044060  "1XSSEG"; *IOF; IRW SLEVB DP                       | INTEGER L26:=44060
+000716 150401                                                     | INTEGER L27:=-27377
+000717 153432                                                     | INTEGER L30:=-24346
+000720 170410  SLEV; *MST PID; ION                                | INTEGER L31:=-7370
+000721 150306                                                     | INTEGER L32:=-27472
+000722 150402                                                     | INTEGER L33:=-27376
                *"8RFAC                                            | 
-000723 054045  X:=FUSEGM; *BPAGL@3 LDXTX                          | ="FUSEG"
-000724 143371                                                     | *BPAGL@3 LDXTX
-000725 044050  "1XSSEG"; *IOF; IRW SLEVB DP                       | =L775
-000726 150401                                                     | *IOF; IRW LV10B DT
-000727 153432                                                     | 
-000730 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-000731 150306                                                     | 
-000732 150402                                                     | 
+000723 054045  X:=FUSEGM; *BPAGL@3 LDXTX                          | INTEGER L34:=54045
+000724 143371                                                     | INTEGER L35:=-34407
+000725 044050  "1XSSEG"; *IOF; IRW SLEVB DP                       | INTEGER L36:=44050
+000726 150401                                                     | INTEGER L37:=-27377
+000727 153432                                                     | INTEGER L40:=-24346
+000730 170410  SLEV; *MST PID; ION                                | INTEGER L41:=-7370
+000731 150306                                                     | INTEGER L42:=-27472
+000732 150402                                                     | INTEGER L43:=-27376
                *"8N500                                            | 
-000733 054036  X:=5NSEGM; *BPAGL@3 LDXTX                          | ="5NSEG"
-000734 143371                                                     | *BPAGL@3 LDXTX
-000735 044040  "1XSSEG"; *IOF; IRW SLEVB DP                       | =L775
-000736 150401                                                     | *IOF; IRW LV10B DT
-000737 153432                                                     | 
-000740 170410  SLEV; *MST PID; ION                                | 10; *MST PID; ION
-000741 150306                                                     | 
-000742 150402                                                     | 
+000733 054036  X:=5NSEGM; *BPAGL@3 LDXTX                          | INTEGER L44:=54036
+000734 143371                                                     | INTEGER L45:=-34407
+000735 044040  "1XSSEG"; *IOF; IRW SLEVB DP                       | INTEGER L46:=44040
+000736 150401                                                     | INTEGER L47:=-27377
+000737 153432                                                     | INTEGER L50:=-24346
+000740 170410  SLEV; *MST PID; ION                                | INTEGER L51:=-7370
+000741 150306                                                     | INTEGER L52:=-27472
+000742 150402                                                     | INTEGER L53:=-27376
                *"                                                 | 
-000743 044022  "STUPR"; *IOF; IRW MLEVB DP                        | =L765
-000744 150401                                                     | *IOF; IRW LV10B DT
-000745 153422                                                     | 
-000746 170404  MLEV; *MST PIE; MST PID; ION                       | 4; *MST PIE; MST PID
-000747 150307                                                     | 
-000750 150306                                                     | 
-000751 150402                                                     | *ION; EXIT
-000752 146142  EXIT                                               | 
-000753 000372  RBUS                                               | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
-000754 000372                                                     | 
-000755 000005                                                     | 
-000756 004440                                                     | A=:40
-000757 004326                                                     | A=:L705; 0=:XINDX
-000760 000000                                                     | 
-000765 032034                                                     | RBUS
-000766 000006                                                     | INTEGER L774
-000767 000020                                                     | 
-000770 004527                                                     | 
-000771 004526                                                     | 
-000772 000007                                                     | INTEGER L1001,L776
-000773 000003                                                     | 
-000774 004525                                                     | A=:125
-000775 000022                                                     | INTEGER L1017
+000743 044022  "STUPR"; *IOF; IRW MLEVB DP                        | INTEGER L54:=44022
+000744 150401                                                     | INTEGER L55:=-27377
+000745 153422                                                     | INTEGER L56:=-24356
+000746 170404  MLEV; *MST PIE; MST PID; ION                       | INTEGER L57:=-7374
+000747 150307                                                     | INTEGER L60:=-27471
+000750 150306                                                     | INTEGER L61:=-27472
+000751 150402                                                     | INTEGER L62:=-27376
+000752 146142  EXIT                                               | INTEGER L63:=-31636
+000753 000372  RBUS                                               | INTEGER L64:=372
+000754 000372                                                     | INTEGER L65:=372
+000755 000000                                                     | INTEGER L66
+000756 000000                                                     | INTEGER L67
+000757 000005                                                     | INTEGER L70:=5
+000760 004440                                                     | INTEGER L71:=4440
+000761 000000                                                     | INTEGER L72
+000762 004326                                                     | INTEGER L73:=4326
+000763 000000                                                     | INTEGER L74
+000764 000000                                                     | INTEGER L75
+000765 032034                                                     | INTEGER L76:=32034
+000766 000006                                                     | INTEGER L77:=6
+000767 000020                                                     | INTEGER L2:=20
+000770 004527                                                     | INTEGER L3:=4527
+000771 004526                                                     | INTEGER L4:=4526
+000772 000007                                                     | INTEGER L100:=7
+000773 000003                                                     | INTEGER L101:=3
+000774 004525                                                     | INTEGER L102:=4525
+000775 000022                                                     | INTEGER L103:=22
+                                                                  | RBUS
 === ATRNS  (source lines with no words: 1)
                SUBR ATRNSEG                                       | SUBR ATRNSEG
                                                                   | INTEGER L1=?,L2=?,L3=?,L4=?,L5=?
@@ -920,10 +923,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 001324 125007  GO RETSTUPR                                        | GO L40
 001325 000200  *)FILL                                             | INTEGER L32:=200
 001326 000431                                                     | INTEGER POINTER L33:=431
-001327 177766                                                     | INTEGER POINTER L34:=-12
-001330 004475                                                     | INTEGER L35:=4475
-001331 004515                                                     | INTEGER POINTER L36:=4515
-001332 010331                                                     | INTEGER POINTER L37:=10331
+001327 000000                                                     | INTEGER POINTER L34:=17307
+001330 177766                                                     | INTEGER L35:=-12
+001331 004475                                                     | INTEGER POINTER L36:=4475
+001332 004515                                                     | INTEGER POINTER L37:=4515
+001333 010331                                                     | INTEGER POINTER L40:=10331
                                                                   | SPLRE:
 001334 135103  SPLRE: CALL GET6                                   | CALL L46
 001335 054103  "BFIELD".BPIUSINDX=:CBPIDX                         | X:=L47
@@ -1007,8 +1011,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 001446 010331                                                     | INTEGER POINTER L55:=10331
 001447 000204                                                     | INTEGER L56:=204
 001450 004264                                                     | INTEGER L57:=4264
-001451 000373                                                     | INTEGER POINTER L60:=373
-001452 000003                                                     | INTEGER POINTER L61:=3
+001451 001765                                                     | INTEGER POINTER L60:=1765
+001452 000373                                                     | INTEGER POINTER L61:=373
+001453 000003                                                     | INTEGER L62:=3
 001454 000003                                                     | INTEGER L63:=3
 001455 000017                                                     | INTEGER L64:=17
                                                                   | L65:
@@ -1120,8 +1125,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 001606 124032                                                     | GO L115
 001607 124005  GO COVERLAP; *)FILL                                | GO L114
 001610 004263                                                     | INTEGER L110:=4263
-001611 000012                                                     | INTEGER POINTER L111:=12
-001612 000003                                                     | INTEGER L112:=3
+001611 001670                                                     | INTEGER POINTER L111:=1670
+001612 000012                                                     | INTEGER L112:=12
+001613 000003                                                     | INTEGER L113:=3
                                                                   | FI
                                                                   | L114:
 001614 172700  COVERLAP: A-100; AD SHZ -4; A+CREBMAP=:X           | A-100
@@ -1181,9 +1187,6 @@ address word    the real source (no comments, one blank)          | decompiled f
 001676 000003                                                     | 
 001677 000000                                                     | 
 001700 001311                                                     | 
-                                                                  | INTEGER POINTER L40:=10331
-                                                                  | INTEGER L62:=4320
-                                                                  | INTEGER L113:=4320
 === STMLE  (source lines with no words: 1)
                SUBR STMLEV,YTRNSEG                                | SUBR STMLE,YTRNS
                                                                   | STMLE:
@@ -1201,7 +1204,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 === WSEG  (source lines with no words: 1)
                SUBR WSEG, WSEGX, WSOUT                            | SUBR WSEG,WSEGX,WSOUT
                                                                   | INTEGER L2=?,L6=?,L10=?,L11=?,L13=?,L14=?,L15=?,L16=?
-                                                                  | INTEGER POINTER L1=?,L4=?,L5=?,L7=?,L12=?
+                                                                  | INTEGER POINTER L1=?,L4=?,L5=?,L7=?,L12=?,L17=?
                                                                   | DISP 20; INTEGER D20; PSID
 001713 000000  INTEGER POINTER CRETADR                            | INTEGER POINTER L1
 001714 000000  INTEGER SVFLG                                      | INTEGER L2
@@ -1245,7 +1248,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001760 150402  *ION                                               | *ION
 001761 044333  A:=SVFLG; *FLAG@3 STATX                            | L2
 001762 143354                                                     | *STATX 50
-001763 135021  CALL SRELES                                        | *JPL I *+21
+001763 135021  CALL SRELES                                        | CALL L17
                                                                   | WSOUT:
 001764 125327  WSOUT: GO CRETADR                                  | GO L1
                                                                   | WSEGX:
@@ -1259,11 +1262,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 001774 000372                                                     | INTEGER POINTER L7:=372
 001775 000003                                                     | INTEGER L10:=3
 001776 000027                                                     | INTEGER L11:=27
+001777 002011                                                     | INTEGER POINTER L12:=2011
 002000 000000                                                     | INTEGER L13
 002001 000030                                                     | INTEGER L14:=30
 002002 000031                                                     | INTEGER L15:=31
 002003 000032                                                     | INTEGER L16:=32
-                                                                  | INTEGER POINTER L12:=71633
+002004 002075                                                     | INTEGER POINTER L17:=2075
                                                                   | RBUS
 === SRESE  (source lines with no words: 5)
                SUBR SRESER,SRELES,ZSRELES                         | SUBR SRESE,SRELE,ZSREL

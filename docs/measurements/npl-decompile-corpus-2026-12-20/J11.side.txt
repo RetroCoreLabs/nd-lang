@@ -9,16 +9,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000036 050044                                                     | *LDT (1
 000037 141056                                                     | IF T>=A THEN
 000040 124020                                                     | 
-000041 050042  IF A="RWRT1" THEN A:="DF1".SSREF;GO NN1;FI         | *LDT (2
-000042 140065                                                     | IF A=T THEN
+000041 050042  IF A="RWRT1" THEN A:="DF1".SSREF;GO NN1;FI         | IF A=50213 THEN
+000042 140065                                                     | 
 000043 124004                                                     | 
-000044 054040                                                     | *LDX *+40
+000044 054040                                                     | X:=36147
 000045 046031                                                     | X.D31
 000046 124006                                                     | ELSE
-000047 050036  IF A="RWRT2" THEN A:="DF2".SSREF;FI                | *LDT *+36
-000050 140065                                                     | IF A=T THEN
+000047 050036  IF A="RWRT2" THEN A:="DF2".SSREF;FI                | IF A=50232 THEN
+000050 140065                                                     | 
 000051 124003                                                     | 
-000052 054034                                                     | *LDX *+34
+000052 054034                                                     | X:=36217
 000053 046031                                                     | X.D31
                                                                   | FI
                                                                   | FI
@@ -35,7 +35,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000065 146151  A=:D SHZ 1 +D+ "ACTAB"=:X                          | A=:D SHZ 1+D
 000066 156401                                                     | 
 000067 146015                                                     | 
-000070 060017                                                     | *ADD *+17
+000070 060017                                                     | *ADD (2
 000071 146157                                                     | A=:X:=X.D0
 000072 046000  IF X.S0 >< 0 THEN                                  | 
 000073 131005                                                     | IF A=0 GO L4
@@ -47,7 +47,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000100 146142  SUITE: EXIT                                        | EXIT
 000101 000000  *)FILL                                             | RBUS
 000102 000001                                                     | 
-000103 000002                                                     | 
+000103 000000                                                     | 
+000104 000000                                                     | 
+000105 000000                                                     | 
+000106 000000                                                     | 
+000107 000002                                                     | 
                *"-8ACC                                            | 
                RBUS                                               | 
 === MRSEG  (source lines with no words: 5)
@@ -134,9 +138,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000216 000006                                                     | INTEGER L13:=6
 000217 004047                                                     | INTEGER L14:=4047
 000220 000110                                                     | INTEGER L15:=110
-000221 161000                                                     | INTEGER L16:=-17000
-000222 004076                                                     | INTEGER L17:=4076
+000221 000000                                                     | INTEGER L16:=57475
+000222 161000                                                     | INTEGER L17:=-17000
+000223 004076                                                     | INTEGER POINTER L20:=4076
 000224 004116                                                     | INTEGER POINTER L21:=4116
 000225 010341                                                     | INTEGER POINTER L22:=10341
-                                                                  | INTEGER POINTER L20:=1746
                                                                   | RBUS

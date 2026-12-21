@@ -2160,6 +2160,31 @@ static void test_asm_listing(void)
     check_true("ascii column: none for code  ",
                strstr(buf, "|                    L1") == NULL && strstr(buf, "170420 164505 |") == NULL);
 
+    /* a )FILL literal whose name is not defined yet is a word too: the row lists every cell at the address the
+       object puts it (U42 CTOBA: the row at 001551 left out the cell of (CLODA, so the next word looked like
+       001552's). The cell shows the value patched in when the name is defined. */
+    fresh(&st);
+    check_true("mac_open_asm_listing reopens  ", mac_open_asm_listing(&st, lst));
+    mac_line(&st, "AA=1");
+    mac_line(&st, "BB=2");
+    mac_line(&st, "3000/");
+    mac_line(&st, "LDA I (AA");
+    mac_line(&st, "LDA I (FWD");
+    mac_line(&st, "LDA I (BB");
+    mac_line(&st, ")FILL");
+    mac_line(&st, "FWD,   5");
+    mac_close_streams(&st);
+    f = fopen(lst, "rb");
+    n = (f != NULL) ? fread(buf, 1, sizeof(buf) - 1, f) : 0;
+    buf[n] = '\0';
+    if (f != NULL)
+    {
+        fclose(f);
+    }
+    remove(lst);
+    check_true("row: )FILL lists the forward cell",
+               strstr(buf, "003003  000001 003006 000002") != NULL);
+
     /* with -L off, nothing is recorded and nothing crashes                */
     fresh(&st);
     st.asm_list = NULL;

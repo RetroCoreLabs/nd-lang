@@ -290,6 +290,14 @@ check("literal holes, a number", dc.literal_holes(None, {0o105: 0o40004, 0o106: 
                                                   {0o105: "LDT           (377"}, {}),
       {0o111: 0o377})
 dc.DR = StubPrel
+# round 23: our mac's listing now has a word for every )FILL cell (src/mac mac_cmd.c cmd_fill); the cell of a name the
+# unit does not define holds no linked value in one unit's assembly, so it is taken out and literal_holes fills it from
+# the symbol lists as before. A name the unit defines (CLODA) and a number literal stay words
+check("outside literals", dc.outside_literals(None, {0o105: 0o100004, 0o106: 0o100004, 0o107: 0o100004, 0o110: 1,
+                                                     0o111: 0, 0o112: 0o1721, 0o113: 7},
+                                              {0o105: "JPL    I     (GET0", 0o106: "JPL    I     (CLODA",
+                                               0o107: "LDA    I     (7"}, {"CLODA"}),
+      {0o111})
 
 # round 16: one datafield kind per routine. The training routines whose B fields cover all of a routine's B offsets
 # must all give the same names; none, or two that differ, name nothing
@@ -425,6 +433,13 @@ check("layout: a * data or )FILL line is not joined", dc.layout("*)FILL\n*IOF\n*
 check("layout: a * word our npl writes is not joined", dc.layout("*IOF\n*STF L1\n*LDATX\n*ION", {"star4"}),
       "*IOF\n*STF L1\n*LDATX; ION")
 check("layout: a * number line is data, not joined", dc.layout("*44432\n*50100", {"star4"}), "*44432\n*50100")
+# round 23: A+n or A-n and then an IF that tests A is one condition (training units 29 joined, 7 split; our npl: both give
+# AAA 1, JAP and AAA 177775, SKP DA UEQ, JMP). Only A was measured
+check("layout: A+n joins the IF that tests A", dc.layout("A+1\nIF A<0 THEN\nB:=A\nFI\nA-N5\nIF A=0 GO L3\nT+1\nIF T<0 GO L3",
+                                                         {"ifexpr"}),
+      "IF A+1<0 THEN\nB:=A\nFI\nIF A-N5=0 GO L3\nT+1\nIF T<0 GO L3")
+check("layout: A+n not joined to an IF on another register", dc.layout("A+1\nIF X<0 GO L3", {"ifexpr"}),
+      "A+1\nIF X<0 GO L3")
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

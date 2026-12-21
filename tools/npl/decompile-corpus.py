@@ -458,6 +458,23 @@ def unit_words(mac, macfile, work, marks=()):
 HOLES = collections.Counter()  # literal pool words filled from the symbol lists: "filled", "left" (no single value)
 
 
+def outside_literals(perm, wmap, line_of, unit_names):
+    """the literal cells of names the unit does not define: read by a P-relative word whose MAC line names the literal
+    (I (NAME or (NAME), NAME not a number and not in unit_names. Since round 23 our mac lists such a cell as a word
+    (src/mac/src/mac_cmd.c cmd_fill), but in one unit's assembly it holds no linked value (0 or the constant part), so
+    frame() takes it out and literal_holes fills it from the symbol lists, as it did when the listing left it out"""
+    out = set()
+    for a, w in wmap.items():
+        _t, info = DR.decode(perm, w)
+        if not info or info[0] != "prel":
+            continue
+        m = re.search(r"\s\(([0-9A-Z]+)" if not info[2] else r"I\s+\(([0-9A-Z]+)", line_of.get(a, ""))
+        t = a + info[1]
+        if m and t in wmap and not re.fullmatch(r"[0-7]+", m.group(1)) and m.group(1) not in unit_names:
+            out.add(t)
+    return out
+
+
 HOLE_WHY = collections.Counter()  # round 17: why a hole read by a P-relative indirect word is filled or not
 HOLE_NAMES = collections.Counter()  # the literal names that leave a hole unfilled
 
@@ -544,7 +561,8 @@ def main():
     for u in units:
         words_of[u], value_of[u] = unit_words(a.mac, os.path.join(a.units_mac, u + ".mac"), a.work, marks[u[0]])
     train = sorted(u for u in units if u.startswith("U") and u not in hold)
-    name_values = {k: collections.defaultdict(set) for k in syms}
+    unit_names = {u: {k[1] for k in value_of[u] if isinstance(k, tuple)} for u in units}
+    name_values ={k: collections.defaultdict(set) for k in syms}
     for k, by_v in syms.items():
         for v, ns in by_v.items():
             for nm in ns:
@@ -570,6 +588,9 @@ def main():
         img = words_of[u]["image"]
         addrs = [ad for ad, _w in allw]
         wmap = {ad: img[ad] for ad in range(addrs[0], addrs[-1] + 1) if ad in img} if addrs else {}
+        # round 23: the cells of outside names are holes again (outside_literals), so literal_holes fills them
+        for t in outside_literals(perm, wmap, words_of[u]["line_of"], unit_names[u]):
+            del wmap[t]
         if addrs and len(wmap) != addrs[-1] - addrs[0] + 1:
             fill = literal_holes(perm, wmap, addrs[0], addrs[-1], words_of[u]["line_of"], name_values[u[0]])
             HOLES["filled"] += len(fill)
@@ -1317,6 +1338,18 @@ def layout(npl_text, forms=None, long_map=None):
             i += 2
         out.append(x)
         i += 1
+    if "ifexpr" in forms:
+        # round 23: A+n / A-n and then an IF whose condition starts with A is one condition, IF A+n<0 (training units:
+        # 29 joined, 7 split). Our npl gives the same words for both (probe: AAA 1, JAP; AAA 177775, SKP DA UEQ, JMP).
+        # Only A was measured; T and X are left as they are
+        joined = []
+        for x in out:
+            m = re.match(r"^IF A\s*(><|>=|<=|>>|<<|=|<|>)", x)
+            if m and joined and re.fullmatch(r"A[+\-][0-9A-Z]+", joined[-1]):
+                joined[-1] = "IF " + joined[-1] + x[4:]
+            else:
+                joined.append(x)
+        out = joined
     if "split" in forms:
         out = [y for x in out for y in split_stores(x)]
     if "dowhile" in forms:

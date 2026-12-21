@@ -2,8 +2,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 === SEGAD  (source lines with no words: 5)
                SUBR SEGADM                                        | SUBR SEGADM
                                                                   | INTEGER L2=?,L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
-                                                                  | INTEGER L30=?
-                                                                  | INTEGER POINTER L1=?,L25=?,L26=?,L27=?,L31=?
+                                                                  | INTEGER L30=?,L32=?,L34=?,L35=?,L36=?
+                                                                  | INTEGER POINTER L1=?,L25=?,L26=?,L27=?,L31=?,L33=?,L37=?
                                                                   | DISP 21; INTEGER D21; PSID
                                                                   | DISP 5; INTEGER D5; PSID
 000103 000000  INTEGER POINTER LREG; INTEGER BREG                 | INTEGER POINTER L1
@@ -59,28 +59,28 @@ address word    the real source (no comments, one blank)          | decompiled f
 000160 005047                                                     | *STA I L30
 000161 135047                                                     | CALL L31
 000162 045041                                                     | *LDA I L24
-000163 055046                                                     | *LDX I *+46
-000164 135046                                                     | *JPL I *+46
+000163 055046                                                     | *LDX I L32
+000164 135046                                                     | CALL L33
 000165 045033  NSEGA=:SEGMA; CALL STSEG; NSEGB=:SEGMB; CALL STSEG | *LDA I L21
-000166 005045                                                     | *STA I *+45
+000166 005045                                                     | *STA I L34
 000167 135041                                                     | CALL L31
 000170 045032                                                     | *LDA I L23
-000171 005043                                                     | *STA I *+43
+000171 005043                                                     | *STA I L35
 000172 135036                                                     | CALL L31
 000173 044021  FELLS: XREG=:SEGPROG                               | L15
-000174 005041                                                     | *STA I *+41
+000174 005041                                                     | *STA I L36
 000175 146105  A:=0; IF X:=SEGMA><0 THEN X.FLAG FI                | A:=0
-000176 055035                                                     | *LDX I *+35
+000176 055035                                                     | *LDX I L34
 000177 133002                                                     | IF X><0 THEN
 000200 046005                                                     | X.D5
                                                                   | FI
-000201 055033  IF X:=SEGMB><0 THEN A\/X.FLAG FI                   | *LDX I *+33
+000201 055033  IF X:=SEGMB><0 THEN A\/X.FLAG FI                   | *LDX I L35
 000202 133002                                                     | IF X><0 THEN A\/X.D5 FI
 000203 076005                                                     | 
-000204 175025  IF A NBIT 5SYSEGM THEN CALL SETRT FI               | IF A NBIT 2 THEN
+000204 175025  IF A NBIT 5SYSEGM THEN CALL SETRT FI               | IF A NBIT 2 THEN CALL L37 FI
 000205 124002                                                     | 
-000206 135030                                                     | *JPL I *+30
-               *"8LAMU                                            | FI
+000206 135030                                                     | 
+               *"8LAMU                                            | 
 000207 135030  CALL SLAMU                                         | *JPL I *+30
                *"                                                 | 
 000210 044274  OUT: BREG=:B; X:=XREG; GO LREG                     | L2=:B
@@ -95,9 +95,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000221 000377                                                     | INTEGER L22:=377
 000222 000002                                                     | INTEGER L23:=2
 000223 000003                                                     | INTEGER L24:=3
-000224 000004                                                     | INTEGER POINTER L25:=4
-000225 000005                                                     | INTEGER POINTER L26:=5
-000226 000006                                                     | INTEGER POINTER L27:=6
-000227 000007                                                     | INTEGER L30:=7
-000230 000010                                                     | INTEGER POINTER L31:=10
+000224 000000                                                     | INTEGER POINTER L25:=-61520
+000225 000000                                                     | INTEGER POINTER L26:=-61016
+000226 000000                                                     | INTEGER POINTER L27:=-61356
+000227 000004                                                     | INTEGER L30:=4
+000230 000000                                                     | INTEGER POINTER L31:=-61642
+000231 000005                                                     | INTEGER L32:=5
+000232 000000                                                     | INTEGER POINTER L33:=-61452
+000233 000006                                                     | INTEGER L34:=6
+000234 000007                                                     | INTEGER L35:=7
+000235 000010                                                     | INTEGER L36:=10
+000236 000000                                                     | INTEGER POINTER L37:=-61553
+000237 000000                                                     | 
                RBUS                                               | RBUS

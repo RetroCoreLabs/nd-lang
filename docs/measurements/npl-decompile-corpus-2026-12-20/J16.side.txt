@@ -41,8 +41,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000050 173011                                                     | 
 000051 140660                                                     | 
 000052 125106  GO HODIN                                           | GO 23
-000053 124002  ELSE                                               | ELSE
-000054 125105  GO FAR MODPIN                                      | L54: GO LREG
+000053 124002  ELSE                                               | OD; GO EMPTY
+000054 125105  GO FAR MODPIN                                      | 
                FI                                                 | 
                FI                                                 | 
 000055 050775  T:=HDEV+BRRDR;*EXR ST                              | L55: =177775+0; *EXR ST
@@ -82,8 +82,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000112 140660                                                     | 
                MOTERMF:                                           | 
 000113 044771  LAST                                               | 177771
-000114 051061  MOSW3: T:=MBSYMOD; CALL TDBPUT                     | L114: =SHPAGE ; CALL COPYP
-000115 135061                                                     | 
+000114 051061  MOSW3: T:=MBSYMOD; CALL TDBPUT                     | L114: =CORMBANK
+000115 135061                                                     | CALL XPUT
 000116 135061  MOSWX: CALL RTACT                                  | L116: CALL 13552
 000117 044766  IF HERSW=7 OR =12 OR =14 GO MOSWY                  | IF 177766=7 OR =12 OR =14 GO L142
 000120 171007                                                     | 
@@ -116,16 +116,27 @@ address word    the real source (no comments, one blank)          | decompiled f
 000153 033666  *)FILL                                             | 
 000154 060000                                                     | 
 000155 000017                                                     | 
-000156 000003                                                     | INTEGER L161
+000156 000003                                                     | RBUS
 000157 000304                                                     | 
 000160 000023                                                     | 
+000161 000000                                                     | 
+000162 000422                                                     | 0=:22=:26
+000163 000426                                                     | 
+000164 000000                                                     | RBUS
+000165 000252                                                     | 
+000166 000264                                                     | 
+000167 000276                                                     | 
+000170 000305                                                     | 
+000171 000320                                                     | 
+000172 000327                                                     | 
+000173 000333                                                     | 
 000174 000300                                                     | 
 000175 000000                                                     | INTEGER L175
 000176 005357                                                     | *STA I (17
 000177 013552                                                     | 
 000200 000307                                                     | 
                @ICR;                                              | 
-000201 050766  MOSW0: T:=HERSW GOSW FAR GEN0, FAR DCT0, FAR CDC0, | L201: =177766 GOSW FAR GEN0, FAR DCT0, FAR CDC0, FAR GER0, L377, L356, L220,
+000201 050766  MOSW0: T:=HERSW GOSW FAR GEN0, FAR DCT0, FAR CDC0, | L201: =177766 GOSW FAR 0, FAR DCT0, FAR CDC0, FAR GER0, L377, L356, L220,
 000202 146062                                                     | 
 000203 125133                                                     | 
 000204 125133                                                     | 
@@ -155,8 +166,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000231 050120  IF A=EBPAD GO FAR MOSWX                            | IF A=EBPAD GO FAR MOSWX
 000232 142065                                                     | 
 000233 125117                                                     | 
-000234 051117  T:=MBSYMOD; CALL TDBPUT                            | =SHPAGE ; CALL COPYP
-000235 135117                                                     | 
+000234 051117  T:=MBSYMOD; CALL TDBPUT                            | =CORMBANK
+000235 135117                                                     | CALL XPUT
 000236 171020  IF A=EBDLE THEN                                    | IF A=20 THEN
 000237 140065                                                     | 
 000240 124004                                                     | 
@@ -171,8 +182,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                FI                                                 | 
                FI                                                 | 
 000251 125104  GO FAR MODPIN                                      | 
-000252 051101  HASP3: T:=MBSYMOD; CALL TDBPUT                     | =SHPAGE ; CALL COPYP
-000253 135101                                                     | 
+000252 051101  HASP3: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
+000253 135101                                                     | CALL XPUT
 000254 171002  IF A=EBSTX THEN                                    | IF A=2 THEN
 000255 140065                                                     | 
 000256 124004                                                     | 
@@ -182,8 +193,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000262 124234  GO MOSWX                                           | 
                FI                                                 | 
 000263 125072  GO FAR MODPIN                                      | L263: GO LREG
-000264 051067  HASP4: T:=MBSYMOD; CALL TDBPUT                     | =SHPAGE ; CALL COPYP
-000265 135067                                                     | 
+000264 051067  HASP4: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
+000265 135067                                                     | CALL XPUT
 000266 171002  IF A=EBSTX THEN                                    | IF A=2 THEN
 000267 140065                                                     | 
 000270 124004                                                     | 
@@ -193,15 +204,15 @@ address word    the real source (no comments, one blank)          | decompiled f
 000274 124222  GO MOSWX                                           | 
                FI                                                 | 
 000275 125060  GO FAR MODPIN                                      | L275: GO LREG
-000276 051055  HASP5: T:=MBSYMOD; CALL TDBPUT                     | =SHPAGE ; CALL COPYP
-000277 135055                                                     | 
+000276 051055  HASP5: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
+000277 135055                                                     | CALL XPUT
 000300 171020  IF A=EBDLE THEN MIN MOSW FI                        | IF A=20 THEN
 000301 140065                                                     | 
 000302 124002                                                     | 
 000303 040770                                                     | MIN 177770; GO FAR MODPIN
 000304 125051  GO FAR MODPIN                                      | 
-000305 051046  HASP6: T:=MBSYMOD; CALL TDBPUT                     | =SHPAGE ; CALL COPYP
-000306 135046                                                     | 
+000305 051046  HASP6: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
+000306 135046                                                     | CALL XPUT
 000307 171046  IF A=EBETB THEN                                    | IF A=46 THEN
 000310 140065                                                     | 
 000311 124004                                                     | 
@@ -212,31 +223,42 @@ address word    the real source (no comments, one blank)          | decompiled f
 000316 004770                                                     | 
                FI                                                 | 
 000317 125036  GO FAR MODPIN                                      | 
-000320 051033  HASP7: T:=MBSYMOD; CALL TDBPUT                     | =SHPAGE ; CALL COPYP
-000321 135033                                                     | 
+000320 051033  HASP7: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
+000321 135033                                                     | CALL XPUT
 000322 171046  IF A=EBETB THEN MIN MOSW FI                        | IF A=46 THEN
 000323 140065                                                     | 
 000324 124002                                                     | 
 000325 040770                                                     | MIN 177770; GO FAR MODPIN
 000326 125027  GO FAR MODPIN                                      | 
-000327 051024  HASP8: T:=MBSYMOD; CALL TDBPUT                     | =SHPAGE ; CALL COPYP
-000330 135024                                                     | 
+000327 051024  HASP8: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
+000330 135024                                                     | CALL XPUT
 000331 040770  MIN MOSW; GO FAR MODPIN                            | MIN 177770; GO FAR MODPIN
 000332 125023                                                     | 
 000333 051020  HASP9: T:=MBSYMOD; CALL TDBPUT                     | =CORMBANK
-000334 135020                                                     | CALL MXMSG; GO FAERR
+000334 135020                                                     | CALL SLOCK; GO FAR N500ERR
 000335 125015  GO FAR MOSWX                                       | 
-000350 032507  *)FILL                                             | *STF ,B ,X 107
+000336 000000  *)FILL                                             | 
+000337 000000                                                     | INTEGER L337
+000340 000000                                                     | RBUS
+000341 000432                                                     | 
+000342 000000                                                     | DOUBLE L342,L344,L346
+000343 000000                                                     | 
+000344 000000                                                     | 
+000345 000000                                                     | 
+000346 000000                                                     | 
+000347 000000                                                     | 
+000350 032507                                                     | *STF ,B ,X 107
 000351 000377                                                     | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
 000352 000116                                                     | 
 000353 000000                                                     | 
 000354 005357                                                     | A=:BSEGLINK
+000355 000000                                                     | INTEGER L355
 000356 131003  VIP0: IF A=0 OR =ASSYN GO FAR MORET                | L356: IF A><0 THEN
 000357 171026                                                     | IF A=26 GO FAR MOSWX
 000360 142065                                                     | 
 000361 125000                                                     | 
-000362 051000  T:=MBSYMOD; CALL TDBPUT;A/\177                     | =SHPAGE ; CALL COPYP
-000363 135000                                                     | 
+000362 051000  T:=MBSYMOD; CALL TDBPUT;A/\177                     | =CORMBANK
+000363 135000                                                     | CALL XPUT
 000364 070000                                                     | IF A/\177=3 THEN
 000365 171003  IF A=ASETX THEN                                    | 
 000366 140065                                                     | 
@@ -252,8 +274,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000377 171062  IBM0: IF A=EBSYN GO FAR MORET                      | L377: IF A=62 GO FAR MOSWX
 000400 142065                                                     | 
 000401 125000                                                     | 
-000402 051000  T:=MBSYMOD; CALL TDBPUT                            | =SHPAGE ; CALL COPYP
-000403 135000                                                     | 
+000402 051000  T:=MBSYMOD; CALL TDBPUT                            | =CORMBANK
+000403 135000                                                     | CALL XPUT
 000404 171003  IF A=EBETX OR =EBETB OR =EBIUS THEN                | IF A><3 AND A><46 THEN
 000405 142065                                                     | 
 000406 124007                                                     | 
@@ -269,8 +291,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000417 142065                                                     | 
 000420 125000                                                     | 
 000421 125000  GO FAR MODPIN                                      | GO LREG
-000422 051000  IBM1: T:=MBSYMOD; CALL TDBPUT                      | =SHPAGE ; CALL COPYP
-000423 135000                                                     | 
+000422 051000  IBM1: T:=MBSYMOD; CALL TDBPUT                      | =CORMBANK
+000423 135000                                                     | CALL XPUT
 000424 040770  MIN MOSW; GO FAR MODPIN                            | MIN 177770; GO FAR MODPIN
 000425 125000                                                     | 
 000426 051000  IBM2: T:=MBSYMOD; CALL TDBPUT                      | =CORMBANK

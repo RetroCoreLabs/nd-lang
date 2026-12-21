@@ -65,10 +65,10 @@ address word    the real source (no comments, one blank)          | decompiled f
                THEN                                               | 
 000222 175045  IF A BIT ICERR GO IERR                             | IF A NBIT 4 THEN
 000223 124132                                                     | 
-000224 045107  IF A:=TRTZ><0 GO FAR DSEEK                         | =ML5FL
+000224 045107  IF A:=TRTZ><0 GO FAR DSEEK                         | =NOOK
 000225 140005                                                     | *SKP DA EQL
 000226 125106                                                     | GO LREG
-000227 045106  IF A:=SEEKF><0 GO FAR RWDIS                        | =ML5FL
+000227 045106  IF A:=SEEKF><0 GO FAR RWDIS                        | =NOOK
 000230 140005                                                     | *SKP DA EQL
 000231 125105                                                     | GO LREG
 000232 000000  *RMAR1, IOXIN RMAR                                 | INTEGER L232
@@ -87,11 +87,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 000247 131402  IF A><0 OR T><0 GO FAR MEMER                       | 
 000250 140006                                                     | *SKP DT EQL
 000251 125072                                                     | L251: GO LREG
-000252 045072  IF A:=BADTR><0 GO FAR DBAD                         | =ML5FL
+000252 045072  IF A:=BADTR><0 GO FAR DBAD                         | =NOOK
 000253 140005                                                     | *SKP DA EQL
 000254 125071                                                     | GO LREG
 000255 124026  ELSE                                               | ELSE
-000256 045070  A:=9TREG/\300 SHZ 3 BONE 4                         | L256: =ML5FL
+000256 045070  A:=9TREG/\300 SHZ 3 BONE 4                         | L256: =NOOK
 000257 070070                                                     | A/\177
 000260 156403                                                     | *SHA ZIN 3
 000261 174245                                                     | A BONE 4
@@ -115,29 +115,52 @@ address word    the real source (no comments, one blank)          | decompiled f
                FI                                                 | 
 000303 142007  IF X=0 GO FAR DFIN                                 | L303: *SKP DX UEQ
 000304 125046                                                     | GO LREG
-000305 001047  0=:BADIP                                           | 0=:TMPBUF; GO TDRINP
-000306 125026  GO FAR DSEEK                                       | 
+000305 001047  0=:BADIP                                           | 0=:L354
+000306 125026  GO FAR DSEEK                                       | GO LREG
 000307 164004  *)FILL                                             | *IOX 4
-000310 000211                                                     | RBUS
-000311 000137                                                     | 
-000312 000002                                                     | 
-000313 000003                                                     | 
-000314 000377                                                     | 
-000340 000004                                                     | *)FILL
+000310 000211                                                     | INTEGER L121
+000311 000720                                                     | 0=:177720=:177651
+000312 000651                                                     | 
+000313 000431                                                     | 0=: 31 =: 25 =: XBCHF =: 177670
+000314 000425                                                     | 
+000315 000663                                                     | 
+000316 000670                                                     | 
+000317 000435                                                     | 0=: 35 =: 41 =: OSVCO =: 160
+000320 000441                                                     | 
+000321 000716                                                     | 
+000322 000560                                                     | 
+000323 000561                                                     | 0=: 161 =: 177612 =: 177674 =: 101
+000324 000612                                                     | 
+000325 000674                                                     | 
+000326 000501                                                     | 
+000327 000444                                                     | RBUS
+000330 000137                                                     | 
+000331 000724                                                     | 0=:177724=:47
+000332 000447                                                     | 
+000333 000002                                                     | RBUS
+000334 000551                                                     | 
+000335 000003                                                     | RBUS
+000336 000630                                                     | 
+000337 000377                                                     | RBUS
+000340 000004                                                     | 
 000341 000005                                                     | 
 000342 000006                                                     | 
-000343 000007                                                     | 
-000344 000133                                                     | 
-000345 000300                                                     | 
-000350 000010                                                     | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
-000351 000011                                                     | 
-000352 000012                                                     | 
+000343 000766                                                     | 
+000344 000007                                                     | 
+000345 000471                                                     | 0=:71
+000346 000133                                                     | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
+000347 000300                                                     | 
+000350 000010                                                     | 
+000351 000011                                                     | RBUS
+000352 000761                                                     | 
+000353 000772                                                     | RBUS
+000354 000012                                                     | 
 000355 170420  IERR: A:=20                                        | L355: =20
 000356 000000  *CONT4, IOXIN LCONT                                | INTEGER L356
-000357 045135  IF A:=9TREG BIT TEST GO FAR HDERR                  | =ML5FL
+000357 045135  IF A:=9TREG BIT TEST GO FAR HDERR                  | =NOOK
 000360 175105                                                     | IF A BIT 10 GO CTRLR
 000361 125134                                                     | 
-000362 045134  IF A:=SEEKF><0 GO RETZ                             | =ML5FL
+000362 045134  IF A:=SEEKF><0 GO RETZ                             | =NOOK
 000363 131464                                                     | IF A=0 THEN A:=CURPR FI
 000364 045133  IF A:=TRTZ ><0 GO FAR HDERR                        | 
 000365 140005                                                     | *SKP DA EQL
@@ -194,14 +217,14 @@ address word    the real source (no comments, one blank)          | decompiled f
 000444 000000  *WORD4, IOXIN LWORD                                | INTEGER L444
 000445 050067  T:=100000                                          | =L534
 000446 125074  GO FAR WDACT                                       | GO LREG
-000447 045074  RETZ: IF A:=RTZFL><0 GO FAR HDERR                  | L447: =ML5FL
+000447 045074  RETZ: IF A:=RTZFL><0 GO FAR HDERR                  | L447: =NOOK
 000450 140005                                                     | *SKP DA EQL
 000451 125044                                                     | GO LREG
 000452 001046  0=:BADTR=:SEEKF=:SHEAD=:BADIP                      | 0=:CXBHOLD=:CXHENTE=:XCBHOLD=:XCHENTE
 000453 001043                                                     | 
 000454 001070                                                     | 
 000455 001060                                                     | 
-000456 045036  A:=9TREG SHZ 10 SHZ -16 =:X                        | =ML5FL
+000456 045036  A:=9TREG SHZ 10 SHZ -16 =:X                        | =NOOK
 000457 156410                                                     | *SHA ZIN 10
 000460 156562                                                     | A SHZ -16=:X
 000461 146157                                                     | 
@@ -213,7 +236,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000467 011030                                                     | T=:XDLFL
 000470 125052  GO FAR WDACT                                       | GO LREG
 000471 171322  DBAD: T:=ALTPO                                     | =177722
-000472 045022  A:=9TREG SHZ 10 SHZ -16=:X                         | =ML5FL
+000472 045022  A:=9TREG SHZ 10 SHZ -16=:X                         | =NOOK
 000473 156410                                                     | *SHA ZIN 10
 000474 156562                                                     | A SHZ -16=:X
 000475 146157                                                     | 
@@ -231,42 +254,45 @@ address word    the real source (no comments, one blank)          | decompiled f
 000511 001007  0=:BADTR                                           | 0=:L520
 000512 050035  T:=60000                                           | ="DMCHK"; GO DMTWQ
 000513 124167  GO WDACT                                           | 
-000514 000133  *)FILL                                             | INTEGER L647,L520
-000515 000003                                                     | 
-000516 000002                                                     | INTEGER TREG,AREG,DREG,XREG; TRIPLE TADREG=TREG
-000517 000007                                                     | 
-000520 000013                                                     | 
-000521 000141                                                     | 
-000523 000014                                                     | INTEGER TREG,AREG,DREG,XREG; TRIPLE TADREG=TREG
+000514 000133  *)FILL                                             | *)FILL
+000515 000776                                                     | 
+000516 000003                                                     | 
+000517 000002                                                     | RBUS
+000520 000007                                                     | 
+000521 000013                                                     | 
+000522 000141                                                     | 
+000523 000014                                                     | 
 000524 000015                                                     | 
 000525 000016                                                     | 
 000526 000137                                                     | 
-000527 000136                                                     | INTEGER TREG,AREG,DREG,XREG; TRIPLE TADREG=TREG
+000527 000136                                                     | INTEGER L665,L541
 000530 000011                                                     | 
-000531 000017                                                     | 
-000532 000132                                                     | 
-000533 100000                                                     | *FAD *+0
-000534 000012                                                     | INTEGER L546
-000535 177740                                                     | *BORA 140
-000536 000006                                                     | INTEGER L544
-000540 000004                                                     | RBUS
-000541 000005                                                     | 
-000542 000010                                                     | 
-000543 000020                                                     | 
-000544 000021                                                     | 
-000545 034000                                                     | =TADREG
+000531 000017                                                     | *)FILL
+000532 000630                                                     | 
+000533 000132                                                     | 
+000534 100000                                                     | *FAD *+0
+000535 000012                                                     | INTEGER L547
+000536 177740                                                     | *BORA 140
+000537 000006                                                     | INTEGER L545,L544
+000540 000004                                                     | 
+000541 000005                                                     | RBUS
+000542 000702                                                     | 
+000543 000010                                                     | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
+000544 000020                                                     | 
+000545 000021                                                     | 
+000546 034000                                                     | =TADREG
 000547 060000                                                     | *ADD *+0
-000550 000000  INTEGER TEMPX                                      | *)FILL
-000551 001156  DSEEK: 0=:TRTZ                                     | 
+000550 000000  INTEGER TEMPX                                      | INTEGER L550
+000551 001156  DSEEK: 0=:TRTZ                                     | 0=:L727
 000552 045156  A:=9DREG=:D                                        | =DSKAD=:D
 000553 146151                                                     | 
-000554 045155  A:=9TREG/\300 SHZ 3 BONE 4                         | =ML5FL
+000554 045155  A:=9TREG/\300 SHZ 3 BONE 4                         | =NOOK
 000555 070155                                                     | A/\177
 000556 156403                                                     | *SHA ZIN 3
 000557 174245                                                     | A BONE 4
 000560 000000  *CONT5, IOXIN LCONT                                | INTEGER L560,L561
 000561 000000  *CONT6, IOXIN LCONT                                | 
-000562 045151  A:=9AREG                                           | =ML5FL
+000562 045151  A:=9AREG                                           | =NOOK
 000563 173777  X-1;D+X;IF C THEN A+1;FI; X+1                      | X+177777
 000564 146071                                                     | *RADD SX DD
 000565 175260                                                     | IF K THEN
@@ -275,9 +301,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000570 173401                                                     | L570: X+1
 000571 051143  T:=WSECY ; * RDIV ST                               | =CORMBANK
 000572 141660                                                     | *RDIV ST
-000573 051142  IF A>>T:=WMXCY GO LAOUR                            | IF A<<=MX5PROCS THEN
-000574 141456                                                     | 
-000575 124173                                                     | 
+000573 051142  IF A>>T:=WMXCY GO LAOUR                            | =CORMBANK
+000574 141456                                                     | *SKP SA DT MGRE
+000575 124173                                                     | ELSE
 000576 014352  X=:TEMPX                                           | X=:L550
 000577 051132  T:=9TREG SHZ 10 SHZ-16=:X                          | =CORMBANK
 000600 156010                                                     | *SHT ZIN 10
@@ -316,7 +342,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000637 146667  X-T=:9XREG                                         | *RSUB ST DX
 000640 015106                                                     | X=:CMSGA
 000641 146661  D-T                                                | *RSUB ST DD
-000642 045067  A:=9TREG SHZ 10 SHZ -16=:X                         | =ML5FL
+000642 045067  A:=9TREG SHZ 10 SHZ -16=:X                         | =NOOK
 000643 156410                                                     | *SHA ZIN 10
 000644 156562                                                     | A SHZ -16=:X
 000645 146157                                                     | 
@@ -325,7 +351,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000650 145415                                                     | *RORA SD DA
 000651 000000  *DAD1, IOXIN LDAD                                  | INTEGER L651
 000652 005075  A=:SVLBB                                           | A=:BSEGLINK
-000653 045075  A:=WSECW ; X:=9XREG ; * RMPY SA DX                 | =ML5FL
+000653 045075  A:=WSECW ; X:=9XREG ; * RMPY SA DX                 | =NOOK
 000654 055072                                                     | =12DFOPP
 000655 141257                                                     | *RMPY 57
 000656 144015  A:=:D+CMAD2:=:D                                    | =:D
@@ -348,14 +374,14 @@ address word    the real source (no comments, one blank)          | decompiled f
 000677 071032                                                     | A/\10MASK
 000700 156413                                                     | *SHA ZIN 13
 000701 146156                                                     | A=:T
-000702 045037  WDACT: A:=SHEAD SHZ 5 ; T\/A                       | L702: =ML5FL
+000702 045037  WDACT: A:=SHEAD SHZ 5 ; T\/A                       | L702: =NOOK
 000703 156405                                                     | *SHA ZIN 5
 000704 145456                                                     | *RORA SA DT
-000705 045024  A:=9TREG/\142000                                   | =ML5FL
+000705 045024  A:=9TREG/\142000                                   | =NOOK
 000706 070047                                                     | A/\177
 000707 075047  A\/BADIP ; T\/A                                    | *ORA I *+47
 000710 145456                                                     | *RORA SA DT
-000711 045020  A:=9TREG SHZ 3/\3000\/T+5                          | =ML5FL
+000711 045020  A:=9TREG SHZ 3/\3000\/T+5                          | =NOOK
 000712 156403                                                     | *SHA ZIN 3
 000713 070044                                                     | A/\177
 000714 145465                                                     | *RORA ST DA
@@ -368,9 +394,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000723 004743  A=:BUSFL                                           | A=:177743
 000724 035005  WBUSY: TAD:=SATAD ; X:=9XREG                       | =UECMRET
 000725 055021                                                     | =12DFOPP
-000726 124062  GO RETUR                                           | FI; GO L1010; *)FILL
+000726 124062  GO RETUR                                           | *XLX02, JMP * 2; 0
 000727 000002  *)FILL                                             | 
-000730 000135                                                     | 
+000730 000135                                                     | RBUS
 000731 000133                                                     | 
 000732 000300                                                     | 
 000733 000134                                                     | 
@@ -411,7 +437,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000776 146106  HDERR: T:=0                                        | 
 000777 146204  DERR: L-1                                          | L777: *RADD CM1 DL
 001000 156010  T SHZ 10                                           | *SHT ZIN 10
-001001 045010  A:=9TREG/\377 ; T\/A                               | =ML5FL
+001001 045010  A:=9TREG/\377 ; T\/A                               | =NOOK
 001002 070011                                                     | A/\177
 001003 145456                                                     | *RORA SA DT
 001004 055010  WFINI: X:=SSTAT                                    | L1004: =12DFOPP
@@ -419,7 +445,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001006 005010                                                     | 
 001007 000743  0=:BUSFL                                           | 0=:177743
 001010 146542  RETUR: EXITA                                       | L1010: EXITA
-001011 000133  RBUS                                               | *)FILL
+001011 000133  RBUS                                               | DOUBLE L1144,L1012,L1147
 001012 000200                                                     | 
 001013 000377                                                     | 
 001014 000137                                                     | 

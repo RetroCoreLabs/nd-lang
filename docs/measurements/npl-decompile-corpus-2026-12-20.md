@@ -922,6 +922,95 @@ Measured after each step (same split):
 
 `DC_UNIT_ENTRIES=0` switches the call names off. The side files and `result.json` hold the default row.
 
+## Round 23: a fault in our mac's listing, call names by address, labels, IF forms, the 006-S3FS bar
+
+**Step 0: the call names, paired by address.** The side files give every word's address with the source line and our
+line that start there. A source line's k-th JPL word is its k-th `CALL`, the same for our line. Our names were taken
+from two runs, with and without `DC_UNIT_ENTRIES`, and the source name was compared at the same word.
+
+Read on round 22's code: 116 calls are named by the unit's entries. 105 are right, BB4IN `CALL CNVER` among them.
+The other 11 are no naming fault:
+- 1 is right but cut: the side file shows only 50 characters of the source (`CALL LOA..`, LOADBYT).
+- 10 come from a fault in our mac's listing: BISIZ `CALL CREME` for the source's PUTPOOL, and 9 in U42 CTOBA.
+
+The fault: `src/mac/src/mac_cmd.c` cmd_fill writes the cell of a `)FILL` literal whose name is not yet defined
+straight into memory, without `emit()`. So the `-L` row leaves it out, and that row prints only its first address and
+then its words. Every word after such a cell was read one address too low. Example, U42 CTOBA:
+- the row at 001551 lists 000000 000132 000014 ...;
+- the image has 000000 at 001551, the cell of `(CLODA` at 001552 (patched with 001721 when CLODA is defined), and
+  000132 (SNDBUF) at 001553;
+- the reader put 000132 at 001552, so `JPL I (CLODA` read SNDBUF's address.
+
+The real MAC's listing has no word column, so the rule is the object's. The fix is in cmd_fill: the cell is recorded
+in the listing at its address, and the row shows the value patched in later. Test: `test_mac.c` [16], "row: )FILL lists
+the forward cell" (failed first; mac_unit 800 of 800).
+
+With every cell now a word, the corpus reader takes out the cells of names the unit does not define
+(`outside_literals`, its check failed first). In one unit's assembly such a cell holds no linked value, so
+`literal_holes` fills it from the symbol lists as before. Holes filled: 714 -> 563. Holes left: 384 -> 249.
+After the fix: 124 calls named by the unit's entries, 122 right, and the other 2 are the cut source text (LOADBYT,
+PUTPOOL). No naming rule changed.
+
+The routines whose proof changed were proved before against words at the wrong addresses:
+- U41 SGAND, U44 DIALO: now proved (U 83 of 83).
+- J06 BBREC, BCESC, BDTOU, BSDAE, BSTTY, BTMOD, CTMOD and J20 CRHEO: now not one run. Their holes are outside names with
+  no single value in the lists (SNDBU, CREME, LDAB, STAB ...).
+
+**Step 1: labels** (proved routines; a source label lined up with ours at the same word, our label rows read with it):
+
+| | U41-U45 | J |
+|---|---|---|
+| source labels | 287 | 120 |
+| ours has a label at that word | 242 | 100 |
+| ... with the source's name (the entries) | 103 | 73 |
+| ... a made `L<n>` where the source has a name | 138 | 27 |
+| no label of ours at that word (no jump goes there) | 45 | 20 |
+| ours has a label where the source has none | 90 | 24 |
+
+So the place is right for 242 of 287 and 100 of 120; only the name differs for the made ones. Training units: 1801
+label lines. 452 are the routine's own entry name, 98 start with the routine's first 3-4 letters, and 197 are letters
+then digits. 1438 names are distinct; the most used are OUT 62, ERR 43, L1 27, FELLS 20, RETU 16.
+
+Behind the 138 made U labels the source has RETU 18, ECHEC 8, FELLS 5, ERR 5, CNXE 5 ...:
+- none starts with its routine's first 3 letters, and 12 are letters then digits;
+- J's 27: 14 letters then digits (MOSI1..MOSI6, MOS1..MOS7, one routine).
+
+No pattern predicts the name, so the made names stay.
+
+**Step 2: IF forms.** Counted in the training units:
+- `BIT n` 140, `BIT name` 485, `BIT "n"` 22. The words carry only the number, and a name was the round 13 fault, so
+  no change.
+- `A+n` / `A-n` and then an IF on A: one condition (`IF A+1<0`) 29 times, two statements 7 times.
+  - Our npl gives the same words for both (probe: `AAA 1`, `JAP`; `AAA 177775`, `SKP DA UEQ`, `JMP`).
+  - Layout form `ifexpr` (A only; T and X not measured). Check "layout: A+n joins the IF that tests A" failed first.
+  - Measured: U 750 -> 752 (U44 MONTH), J 515 -> 515. Not better on both sets, so a switch only: `DC_LAYOUT=...,ifexpr`.
+
+**Step 3: 006-S3FS against the bar.** This is `npl-reverse-disk-2026-12-20/generated-disk-L07.json`. It was made by the
+code of commit 2026-12-20 10:58. `disk-reverse.py` and `nplrev.c` have changed since, and the browser file it needs is
+not on this machine, so it was not made again: the counts are that file's, not today's.
+
+| shortfall against the bar | count |
+|---|---|
+| routines in the segment, each its own SUBR..RBUS | 240 |
+| ... with `*` lines | 236 |
+| no whole-segment text: gaps between the routine spans | 91 gaps, 24,805 words |
+| spans that overlap the one before | 89 |
+| data written as `*<number>`, not declarations | 1246 |
+| location lines (`*+N/`, `N/`) | 771 |
+| outside names as `*NAME=value`, not declarations | 265 |
+| instructions as `*` lines (LDA 1596, STA 996, JPL 916, LDX 701, LDT 505, JMP 396 ...), none with a reason | 8879 |
+
+Measured after each step (same split, words only):
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 22 | 752 / 3196 (23.5 %) | 47.4 % | 739 / 5015 (14.7 %) | 81 / 83 | 530 / 3179 (16.7 %) | 35.1 % | 769 / 4296 (17.9 %) | 60 / 87 |
+| mac listing fixed, `outside_literals` | 750 (23.5 %) | 47.7 % | 810 / 5201 (15.6 %) | 83 / 83 | 515 (16.2 %) | 33.3 % | 715 / 4284 (16.7 %) | 52 / 87 |
+| + `ifexpr` (switch only) | 752 | 47.8 % | 810 / 5193 | 83 | 515 | 33.3 % | 715 / 4282 | 52 |
+
+The side files and `result.json` hold the second row. The J numbers are lower because the round 22 proofs of 8 J
+routines were against words at the wrong addresses.
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
@@ -1193,8 +1282,8 @@ All written with out_line from col 0 unless said.
 - Layout: column 8 with +3 indents; the label form waits for names that are the source's.
 - Names (round 22): made labels and DISP names have no unique match in the allowed inputs; J's made call names are not
   entries of the unit; 104 names longer than 5 characters have no long form in the training units. The 10 unread
-  "wrong" `R<n>` pairs of round 22 step 1.
-- Conditions the source writes as one expression (`IF A+1<0`) where ours loads first (`A+1` / `IF A<0`): not counted.
+  "wrong" `R<n>` pairs of round 22 step 1 were read in round 23 (none wrong).
+- Conditions the source writes as one expression (`IF A+1<0`): counted in round 23, a switch only (`ifexpr`); T and X not measured.
 - The J units lose routines with the listing quotes off until the @MAC / @LIB block ends are in the prelude (round 19).
 
 Files: `npl-decompile-corpus-2026-12-20/result.json` (per-unit numbers, the 300 most used table keys with their forms,

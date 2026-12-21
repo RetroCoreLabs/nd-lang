@@ -1,5 +1,5 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
-=== ZXS12  (source lines with no words: 2)
+=== ZXS12  (source lines with no words: 1)
                SUBR ZXS12,ZXS13                                   | SUBR ZXS12,ZXS13
                                                                   | INTEGER POINTER L1=?
 000135 000000  INTEGER POINTER HOME                               | INTEGER POINTER L1
@@ -7,19 +7,21 @@ address word    the real source (no comments, one blank)          | decompiled f
 000136 146145  ZXS12: A:=L=:"HOME"; *PIOF                         | A:=L=:"L1"
 000137 004376                                                     | 
 000140 150405                                                     | *POF 1
-000141 135012  CALL ICHAIN; CALL ACT12; GO UT                     | *JPL I *+12
-000142 135012                                                     | *JPL I *+12
-000143 124006                                                     | GO L2
+000141 135012  CALL ICHAIN; CALL ACT12; GO UT                     | CALL ICHAIN
+000142 135012                                                     | CALL ACT12; GO L2
+000143 124006                                                     | 
                                                                   | ZXS13:
 000144 146145  ZXS13: A:=L=:"HOME"; *PIOF                         | A:=L=:"L1"
 000145 004370                                                     | 
 000146 150405                                                     | *POF 1
-000147 135004  CALL ICHAIN; CALL ACT13;                           | *JPL I *+4
-000150 135005                                                     | *JPL I *+5
+000147 135004  CALL ICHAIN; CALL ACT13;                           | CALL ICHAIN
+000150 135005                                                     | CALL ACT13
                                                                   | L2:
 000151 150412  UT: *PION;                                         | *PON 2
 000152 125363  GO HOME                                            | GO L1
-               RBUS                                               | RBUS
+000153 000000  RBUS                                               | RBUS
+000154 000000                                                     | 
+000155 000000                                                     | 
 === GET0  (source lines with no words: 3)
                SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2      | SUBR GET0,GET1,GET2,GET3,GET4,GET5,GET6,GETS2
                DISP 0; DOUBLE POINTER DP1=P1; DOUBLE DD1=D1; PSID | DISP 25; INTEGER D25; PSID
@@ -105,21 +107,25 @@ address word    the real source (no comments, one blank)          | decompiled f
 000263 150404                                                     | *POF
 000264 125373  GO LREG                                            | GO L1
 000265 000011  RBUS                                               | RBUS
-=== PPAGE  (source lines with no words: 2)
+=== PPAGE  (source lines with no words: 1)
                SUBR PPAGEFAULT,P2PAGE2FAULT,PPWFAIL,PRESYS,PCOLDS | SUBR PPAGE,P2PAG,PPWFA,PRESY,PCOLD
                                                                   | PPAGE:
 000266 150404  PPAGEFAULT: *POF                                   | *POF
-000267 125011  GO PAGEFAULT                                       | *JMP I *+11
+000267 125011  GO PAGEFAULT                                       | GO FAR PAGEFAULT
                                                                   | P2PAG:
 000270 150404  P2PAGEFAULT: *POF                                  | *POF
-000271 125010  GO PAGE2FAULT                                      | *JMP I *+10
+000271 125010  GO PAGE2FAULT                                      | GO FAR PAGE2FAULT
                                                                   | PPWFA:
 000272 150405  PPWFAIL: *PIOF                                     | *POF 1
-000273 125007  GO PWFAIL                                          | *JMP I *+7
+000273 125007  GO PWFAIL                                          | GO FAR PWFAI
                                                                   | PRESY:
 000274 150405  PRESYS: *PIOF                                      | *POF 1
-000275 125006  GO RESYS                                           | *JMP I *+6
+000275 125006  GO RESYS                                           | GO FAR RESYS
                                                                   | PCOLD:
 000276 150405  PCOLDSTART: *PIOF                                  | *POF 1
-000277 125005  GO COLDSTART                                       | *JMP I *+5
-               RBUS                                               | RBUS
+000277 125005  GO COLDSTART                                       | GO FAR COLDS
+000300 000000  RBUS                                               | RBUS
+000301 000000                                                     | 
+000302 000000                                                     | 
+000303 000000                                                     | 
+000304 000000                                                     | 

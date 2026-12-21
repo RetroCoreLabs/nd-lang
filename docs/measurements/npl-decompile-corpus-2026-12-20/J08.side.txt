@@ -245,12 +245,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000365 146145  A:=L=:"LREG"                                       | A:=L=:"L1"
 000366 004373                                                     | 
 000367 150405  *PIOF                                              | *POF 1
-000370 135006  CALL 3RCLOCK; *PION                                | *JPL I *+6
+000370 135006  CALL 3RCLOCK; *PION                                | CALL 3RCLO
 000371 150412                                                     | *PON 2
 000372 170401  1=:PWRFREST; GO LREG                               | A:=1=:CPNUMB; GO L1
 000373 005002                                                     | 
 000374 125365                                                     | 
 000375 000357  RBUS                                               | RBUS
+000376 000000                                                     | 
 === EX113  (source lines with no words: 2)
                SUBR EX113M,EX112M                                 | SUBR EX113,EX112
                                                                   | EX113:
@@ -276,15 +277,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000411 170404                                                     | A:=4
 000412 150307                                                     | *MST PIE
 000413 171005  T:=5ERRSEG; CALL MMEXY; A:=PTTNO; CALL MMEXY A=:ZA | T:=5
-000414 135012                                                     | *JPL I (10376
+000414 135012                                                     | CALL MMEXY
 000415 045372                                                     | *LDA I L1
-000416 135010                                                     | *JPL I (10376
+000416 135010                                                     | CALL MMEXY
 000417 004412                                                     | A=:D12
-000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I (10341
+000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I (10376
 000421 146117                                                     | D=:X
 000422 046001                                                     | X.D1=:D13
 000423 004413                                                     | 
-000424 125004                                                     | *JMP I *+4
+000424 125004                                                     | *JMP I (10341
 000425 000374  RBUS                                               | RBUS
-000426 010376                                                     | 
-000427 010341                                                     | 
+000426 000000                                                     | 
+000427 010376                                                     | 
+000430 010341                                                     | 

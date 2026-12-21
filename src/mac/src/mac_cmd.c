@@ -37,6 +37,22 @@ void cmd_fill(mac_state *st)
             }
             else
             {
+                /* the -L listing records this cell too, at its address: without it the row's later words were
+                 * read at the wrong addresses (the row prints its first address and then its words). The row
+                 * shows st->mem at the end, so the value patched in when the name is defined. */
+                if (st->asm_list != NULL || st->src_map != NULL)
+                {
+                    if (st->al_n >= 0 && st->al_n < MAC_ASM_LIST_MAX)
+                    {
+                        st->al_addr[st->al_n] = st->loc;
+                        st->al_word[st->al_n] = L->extra;
+                        st->al_n++;
+                    }
+                    else if (st->al_n >= 0)
+                    {
+                        st->al_n = -1; /* overflowed: the row is marked "..." */
+                    }
+                }
                 st->mem[st->loc] = L->extra;
                 st->used[st->loc] = 1;
                 brf_word(st, st->loc, L->extra, L->rel);
