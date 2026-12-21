@@ -1846,6 +1846,8 @@ MACRO_DEFS = ["*)MCDEF DATA $PAR",
               "*)KILL A; A=$PAR +1; ]",
               "*)MCDEF FENTR",
               "*STD I (ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH; ]"]
+FLEAV_DEFS = ["*)MCDEF FLEAV",
+              "*SAA -A; JMP I (SPOP; )KILL A; ]"]
 FENTR_NOTE = "% FENTR of 05-SSCOM"
 ASTCK_VALUE = 0o147417
 
@@ -1853,6 +1855,33 @@ ASTCK_VALUE = 0o147417
 def _code(ln):
     """the statement part of a line: no comment, no blanks at either end"""
     return ln.split("%")[0].strip()
+
+
+def spop_kept_defined(ls):
+    """Round 25: NPL kills SPOP at the RBUS of a SUBR with a GO FAR SPOP (MN02's MAC text ends in )KILL SPOP); a pool
+    word INTEGER POINTER Lx:=SPOP does not kill it (taking it as a kill gave ALREADY DEFINED SPOP after SOUTB in the
+    round-25 text). A FLEAV names SPOP only inside a * line, so after a SUBR whose every GO FAR SPOP is a FLEAV the
+    MAC symbol SPOP stays defined, and the next *SPOP=3776 in front of a later SUBR would be ALREADY DEFINED SPOP.
+    That line is dropped while SPOP is still defined with the same value (it makes no word); a SUBR with a
+    GO FAR SPOP kills it again at its RBUS. Returns the lines."""
+    out, alive, in_subr, names = [], None, False, False
+    for ln in ls:
+        code = _code(ln)
+        m = re.match(r"^\*SPOP=([0-7]+)$", code)
+        if m and not in_subr:
+            if alive == m.group(1):
+                continue
+            alive = m.group(1)
+        elif code.startswith("SUBR "):
+            in_subr, names = True, False
+        elif code == "RBUS":
+            if names:
+                alive = None
+            in_subr = False
+        elif in_subr and not code.startswith("*") and re.search(r"\bGO FAR SPOP\b", code):
+            names = True
+        out.append(ln)
+    return out
 
 
 def macro_prologues(text, skip=()):
@@ -1864,6 +1893,7 @@ def macro_prologues(text, skip=()):
     front of it there (MG07 = MG08). The words are proved by the caller's whole compile. Returns (text, count)."""
     ls = text.split("\n")
     out_count = 0
+    fleav_count = [0]
     # SUBR ranges
     i = 0
     res = list(ls)
@@ -1943,6 +1973,37 @@ def macro_prologues(text, skip=()):
         if not changes:
             i = j + 1
             continue
+        # round 25 (probes-round25, real NPL-1896D and real MAC). N: the one exit "A:=-n; GO FAR SPOP" of a *DATA's
+        # stretch (to the next *DATA or RBUS) with n = that DATA's frame is *FLEAV (SAA -A; JMP I (SPOP: MN01 = MN02, a
+        # DATA after a FLEAV is no error); a label stays (MN03). A stretch with two such exits keeps both: FLEAV kills A,
+        # and the sources write one FLEAV per routine, the other exits jump to it (24-SYMBOLIC-DEBUGGER PT3FUSER
+        # GO FAR NSGSX, RMAGT), which would be other words here.
+        # M: *DATA names the frame's last field, as the sources do (24-SYMBOLIC-DEBUGGER "*DATA FUBU2", "*DATA ERRCO",
+        # each the last field of the DISP 0 block of the frame), when the SUBR declares an INTEGER field at DISP n-1
+        # (MD01 = MD02: the DISP field is a MAC symbol before the DATA line, A = field + 1).
+        fields = {}
+        for k in sub:
+            mf = re.match(r"^DISP ([0-7]+); INTEGER ([A-Z][A-Z0-9]*); PSID$", _code(res[k]))
+            if mf:
+                fields.setdefault(int(mf.group(1), 8), mf.group(2))
+        data_at = sorted(k for k, v in changes.items() if v is not None and _code(v).startswith("*DATA "))
+        for n_d, kd in enumerate(data_at):
+            v = int(_code(changes[kd]).split()[1], 8)
+            end = data_at[n_d + 1] if n_d + 1 < len(data_at) else j
+            exits = []
+            for k in range(kd + 1, end):
+                if k in changes:
+                    continue
+                me = re.match(r"^(?:([A-Z0-9]+):\s*)?A:=-([0-7]+); GO FAR SPOP$", _code(res[k]))
+                if me:
+                    exits.append((k, me.group(1), int(me.group(2), 8)))
+            if len(exits) == 1 and exits[0][2] == v + 1:
+                k, lab, _n = exits[0]
+                ind = re.match(r"^(\s*)", changes[kd]).group(1)
+                changes[k] = ((lab + ":").ljust(len(ind)) if lab else ind) + "*FLEAV"
+                fleav_count[0] += 1
+            if v in fields:
+                changes[kd] = re.match(r"^(\s*)", changes[kd]).group(1) + "*DATA " + fields[v]
         gone = set()
         for pair in sorted(used_pairs):
             k0 = pairs[pair]
@@ -1963,42 +2024,136 @@ def macro_prologues(text, skip=()):
             res[k] = v
         i = j + 1
     res = [ln for ln in res if ln is not None]
+    if fleav_count[0]:
+        res = spop_kept_defined(res)
     if out_count:
-        res = MACRO_DEFS + res
+        res = MACRO_DEFS + (FLEAV_DEFS if fleav_count[0] else []) + res
     return "\n".join(res), out_count
+
+
+def pool_far_literals(text, heads):
+    """Round 25 (task 3): in each SUBR whose line is in heads, every GO FAR NAME of a statement becomes GO Lz, and
+    INTEGER POINTER Lz:=NAME is put where NAME's literal lands: in front of the next *)FILL line, else in front of
+    RBUS (NPL's literals go to the next )FILL, the one of RBUS last; MG06, MG08). One word per name and place, in the
+    order of first use; the new names Lz=? are declared on a line after the SUBR line. GO Lz through an INTEGER
+    POINTER is the same JMP I as GO FAR NAME through its literal cell (the pool form npl-rev writes, "GO L7" with
+    INTEGER POINTER L7:=SPOP). Then no literal of a GO FAR waits at a *)FILL that macro_prologues puts in place of the
+    pool pair (SOUTB: GO FAR SPOP moved the words). The words are proved by the caller."""
+    ls = text.split("\n")
+    out = []
+    i = 0
+    while i < len(ls):
+        if ls[i] not in heads or not ls[i].startswith("SUBR "):
+            out.append(ls[i])
+            i += 1
+            continue
+        j = i + 1
+        while j < len(ls) and ls[j] != "RBUS":
+            j += 1
+        body = ls[i + 1:j]
+        nums = [int(x, 8) for x in re.findall(r"\bL([0-7]+)\b", "\n".join(body))]
+        nxt = [max(nums) + 1 if nums else 1]
+        groups = []  # [(landing index in body, {name: Lz})] in order
+        cur = {}
+        rewritten = []
+        for k, ln in enumerate(body):
+            code = _code(ln)
+            if code == "*)FILL":
+                if cur:
+                    groups.append((k, cur))
+                cur = {}
+                rewritten.append(ln)
+                continue
+            if code.startswith("*") or not re.search(r"\bGO FAR [A-Z0-9]+\b", code):
+                rewritten.append(ln)
+                continue
+
+            def sub(m):
+                nm = m.group(1)
+                if nm not in cur:
+                    cur[nm] = "L%o" % nxt[0]
+                    nxt[0] += 1
+                return "GO " + cur[nm]
+
+            rewritten.append(re.sub(r"\bGO FAR ([A-Z0-9]+)\b", sub, ln))
+        if cur:
+            groups.append((len(body), cur))
+        if not groups:
+            out.extend(ls[i:j + 1])
+            i = j + 1
+            continue
+        at = {k: g for k, g in groups}
+        names = [z for _k, g in groups for z in g.values()]
+        out.append(ls[i])
+        out.append("INTEGER POINTER " + ",".join(z + "=?" for z in names))
+        for k in range(len(rewritten) + 1):
+            if k in at:
+                for nm, z in at[k].items():
+                    out.append("INTEGER POINTER %s:=%s" % (z, nm))
+            if k < len(rewritten):
+                out.append(rewritten[k])
+        out.append("RBUS") if j < len(ls) else None
+        i = j + 1
+    return "\n".join(out)
 
 
 def macro_prologues_proved(a, text, seg_lo, kimg):
     """macro_prologues, proved: the text is compiled (whole_line_addresses, listing_line_pairs); every SUBR with a
     line whose words differ from the carve keeps npl-rev's prologue, and the rest is made again, until no word
-    differs (at most 8 rounds; after that no prologue is changed). A *)FILL in place of the pool pair also puts out
-    any other literal still waiting there (SOUTB: GO FAR SPOP), so such a SUBR moves its words and is refused.
-    Returns (text, prologues written, SUBR lines refused)."""
-    skip = set()
+    differs (at most 8 rounds a phase; after that no prologue is changed). A *)FILL in place of the pool pair also
+    puts out any other literal still waiting there (SOUTB: GO FAR SPOP), so such a SUBR moves its words and is
+    refused. Phase 2 (round 25, task 3): each SUBR refused in phase 1 is tried again with its GO FAR literals as pool
+    words (pool_far_literals); one whose words still differ gets its phase-1 text back and keeps npl-rev's prologue.
+    Returns (text, prologues written, SUBR lines refused, SUBR lines whose GO FAR went to pool words)."""
     d = os.path.join(a.work, "fentr")
-    for _round in range(8):
-        new, n = macro_prologues(text, skip)
-        if n == 0:
-            return text, 0, sorted(skip)
-        rl = whole_line_addresses(a, new, seg_lo, d)
-        if rl is None:
+
+    def phase(src, skip, conv=frozenset()):
+        # returns (text, count, skip), or ("back", heads) when a SUBR of conv has words that differ, or None
+        for _round in range(8):
+            new, n = macro_prologues(src, skip)
+            if n == 0:
+                return None
+            rl = whole_line_addresses(a, new, seg_lo, d)
+            if rl is None:
+                return None
+            got = rl[1]
+            lp = listing_line_pairs(os.path.join(d, "lines.lst"), os.path.join(d, "lines.o.map"))
+            bad = {ln for ln, x in lp if got.get(x) != [kimg.get(x)]}
+            nl = new.split("\n")
+            if not bad:
+                return new, n, skip
+            before = len(skip)
+            heads = set()
+            for ln in bad:
+                k = min(ln - 1, len(nl) - 1)
+                while k >= 0 and not nl[k].startswith("SUBR "):
+                    k -= 1
+                if k >= 0:
+                    heads.add(nl[k])
+            if heads & conv:
+                return "back", heads & conv
+            skip |= heads
+            if len(skip) == before:
+                return None
+        return None
+
+    r1 = phase(text, set())
+    if r1 is None:
+        return text, 0, [], []
+    new, n, skip1 = r1
+    conv = {h for h in skip1 if pool_far_literals(text, {h}) != text}
+    for _try in range(16):
+        if not conv:
             break
-        got = rl[1]
-        lp = listing_line_pairs(os.path.join(d, "lines.lst"), os.path.join(d, "lines.o.map"))
-        bad = {ln for ln, x in lp if got.get(x) != [kimg.get(x)]}
-        nl = new.split("\n")
-        if not bad:
-            return new, n, sorted(skip)
-        before = len(skip)
-        for ln in bad:
-            k = min(ln - 1, len(nl) - 1)
-            while k >= 0 and not nl[k].startswith("SUBR "):
-                k -= 1
-            if k >= 0:
-                skip.add(nl[k])
-        if len(skip) == before:
+        r2 = phase(pool_far_literals(text, conv), set(skip1 - conv), frozenset(conv))
+        if r2 is None:
             break
-    return text, 0, sorted(skip)
+        # a converted SUBR whose words still differ goes back to its phase-1 text (and stays refused)
+        if r2[0] == "back":
+            conv -= r2[1]
+            continue
+        return r2[0], r2[1], sorted(r2[2]), sorted(conv)
+    return new, n, sorted(skip1), []
 
 
 def layout_text(text):
@@ -2904,7 +3059,7 @@ def whole_segment(a, p, kb):
     # hand check F: the layout of the real sources (layout_text); the proof below compiles this text
     text = layout_text(text)
     # round 24: the prologues as the real sources' macro *FENTR (macro_prologues); the proof below compiles this text
-    text, fentr_lines, fentr_refused = macro_prologues_proved(a, text, seg_lo, kimg)
+    text, fentr_lines, fentr_refused, fentr_far = macro_prologues_proved(a, text, seg_lo, kimg)
     nplf =os.path.join(a.out_dir, seg + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
@@ -2980,6 +3135,7 @@ def whole_segment(a, p, kb):
         "star lines": sum(v for k, v in star.items()),
         "prologues as *FENTR (05-SSCOM macro)": fentr_lines,
         "SUBRs whose prologues stay (a *FENTR there moved a word)": len(fentr_refused),
+        "SUBRs whose GO FAR went to pool words for *FENTR (pool_far_literals)": len(fentr_far),
         "outside name clashes": len(clashes),
     }
     doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,

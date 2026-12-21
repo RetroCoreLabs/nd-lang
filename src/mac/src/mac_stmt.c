@@ -653,8 +653,11 @@ void assemble_stmt(mac_state *st, char *stmt)
              * 2026-12-21, 006-S3FS round 24 MK01 MK04 MK05; a plain forward
              * "SAA X" is no error, MK02 MK03). The second FLEAV after a
              * )KILL A is this case (MH05). The word kept after the error was
-             * not measured; the constant part is written. */
+             * not measured; the constant part is written. In the BRF the
+             * word is INHB, and the real MAC writes nothing after it (MK01,
+             * MK04, MK05: BEG INHB only; brf_write). */
             mac_err(st, "ILL. EXPRESSION", uo->name);
+            st->next_rel = MAC_REL_BAD;
             emit(st, (uint16_t)(opc + (arg & 0x00FF)));
             return;
         }
@@ -662,7 +665,15 @@ void assemble_stmt(mac_state *st, char *stmt)
         {
             /* emit() so the -L listing records this word too; identical
              * semantics to the former inline store (here == st->loc). */
+            /* In the BRF the word is LR with the constant part, and the
+             * definition of the name writes an AFR that adds its value, as
+             * for a data word naming a later name (real MAC, MK02: "SAA X"
+             * before X=3 is LR 170400, then AFR 000003 000001; MK03: a name
+             * never defined leaves the LR alone). Measured with constant
+             * part 0 and an absolute name only. */
+            st->next_rel = MAC_REL_UNDEF;
             emit(st, opc);
+            brf_fix_word(st, here, (uint16_t)(opc + (arg & 0x00FF)));
             /* arg = constant part of the expression (undef sym counted 0)  */
             pending_add(uo, here, here, MAC_FIX_ARG8, arg, 1);
             /* Flag: undefined VALUE OPERAND of a defined ARG8 instr, e.g.

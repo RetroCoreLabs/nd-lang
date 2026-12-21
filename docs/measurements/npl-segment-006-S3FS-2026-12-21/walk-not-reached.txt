@@ -17,8 +17,6 @@
 053134-053134     1 TUSRT    after a data word; word before: 053133 AAX 151
 053453-053527    45 WUSER    after a far jump (JMP I); word before: 053452 JMP I *+123
 056046-056127    50 WOBJE    after a far jump (JMP I); word before: 056045 JMP I *+123
-061060-061070     9 MDEAB    after a word not reached (not a number line: a statement or declaration of the text); word before: 061057 STD I *+124
-061102-061107     6 MDEAB    after a word not reached (not a number line: a statement or declaration of the text); word before: 061101 STD I *+102
 064601-064631    25 CRNEW    after a word not reached (not a number line: a statement or declaration of the text); word before: 064600 JMP *+43
 065266-065267     2 FFILE    after a far jump (JMP I); word before: 065265 JMP I *+10
 066300-066300     1 SOFT     after a far jump (JMP I); word before: 066277 JMP I *+47
@@ -31,10 +29,6 @@
 077156-077210    27 REBUF    after a direct jump (JMP); word before: 077155 JMP *+37
 100031-100102    42 FREA     after a direct jump (JMP); word before: 100030 JMP *+66
 101232-101250    15 DEENT    (code only if calls return) after a direct jump (JMP); word before: 101231 JMP *+22
-103745-103745     1 SMAX     after a word not reached (not a number line: a statement or declaration of the text); word before: 103744 JMP *+4
-103762-103762     1 SMAX     after a word not reached (not a number line: a statement or declaration of the text); word before: 103761 JMP *+4
-103777-104000     2 SMAX     after a word not reached (not a number line: a statement or declaration of the text); word before: 103776 JMP *+5
-104015-104016     2 SMAX     after a word not reached (not a number line: a statement or declaration of the text); word before: 104014 JMP *+5
 104170-104170     1 MROBJ    after a far jump (JMP I); word before: 104167 JMP I *+43
 104335-104350    12 MROBJ    (code only if calls return) after a direct jump (JMP); word before: 104334 JMP *+26
 106253-106253     1 RSPQE    after a word not reached (not a number line: a statement or declaration of the text); word before: 106252 JMP *+13

@@ -1817,3 +1817,81 @@ DO..OD form is unchanged.
 | the same text from two runs | - | byte-equal |
 | probe-set reverse / corpus U / J | 245 / 757 / 545 | not run again: npl-rev and decompile-corpus.py did not change; ctest npl_rev_unit and npl_rev_units passed |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+
+## 25. Round 25: our mac's BRF after an error, the FENTR entries inside MDEAB, *DATA by field name, *FLEAV
+
+Same command and walk as round 24, the walk made again (step 2). **Step 0:** with this round's mac (step 1) and the
+round-24 tools the text is byte-equal to round 24's. Probes in `probes-round25/` (MD, MN: NPL sources, `.mac` the real
+NPL-1896D's MAC text, `.diag` its console text, `.real-mac.brf` / `.real-mac.log` the real MAC's object and messages for
+that text; ND-100 oracle lane, npl-oracle.sh --batch, then ORACLE_MAC=2). Our npl gives the real MAC text of all five,
+and our mac the real BRF of all five.
+
+**Step 1, MK01-MK05 (src/mac).** The real objects, decoded group by group: MK02 (`SAA X` before `X=3`) is `LR 170400`,
+`LF 170401`, `AFR 000003 000001`; MK03 (X killed, never defined) the same without the AFR; MK01, MK04, MK05 (`SAA -X`,
+`SAA 2-X`, ILL. EXPRESSION) are `BEG INHB` and nothing more, the `SAA 1` after it is not in the file. MH05 ends the same
+way: INHB at the second FLEAV, and the `)FILL` cells after it are missing. Every INHB in the 622 probe objects is the
+last group. Ours wrote `LF` for the SAA with a forward name, no AFR, and `LF` plus everything after for the error word.
+Fixed: an argument instruction with a forward name is `LR` with the constant part and gets an AFR when the name is
+defined (MAC_FIX_ARG8); the ILL. EXPRESSION word is INHB; brf_write stops after an INHB word. Test [35] in test_mac.c,
+6 rows (MK01-MK05, MH05), all 6 seen failing first. mac_unit 838 passed, 0 failed; brf-check of the npl probes 639
+equal; all 23 round-24 probes (MG, MH, MK) now give the real MAC's BRF, MG03/MG04/MH05 included. In
+docs/real-compiler-faults.md. Not measured: an argument forward reference with a constant part other than 0, or to a
+label (the AFR adds label+1 as for a data word; written so, marked in the code).
+
+**Step 2, IDEAB / DEABB.** segment-walk.py `prologue_starts`: a symbol-list start that lies inside a proved routine
+of `--entries`, whose five words are the FENTR prologue (STD I, 146145, 146131, SAB n, JPL I) and whose two cells hold
+the same values as the prologue at the routine's own entry, is an entry like the proved one. Test in
+test_segment_walk.py (4 checks) seen failing first. 17 starts taken: 035250, 035451, 035476, 040336, 041022, 056645,
+061057 (IDEAB), 061071, 061101 (DEABB), 067602, 067612, 103720, 103735, 103752, 103767, 104005, 161622. Walk: code
+29,142 -> 29,227, not reached 17,518 -> 17,434. IDEAB and DEABB are now `*DATA` / `IDEAB: *FENTR` and NPL statements
+(`A:=D=:D27`, `0=:D7`, `A:=L20; GO L2`; `0=:D27`, `A:=3`); CLRDB (035476) is code too. walk-not-reached.txt made
+again: 861 number words in 78 runs (was 882 in 84).
+
+**Step M, `*DATA` with a field name.** The real sources use DATA twice, both in 24-SYMBOLIC-DEBUGGER:
+`*SDATA`, a `DISP 0` block, `PSID`, then `*DATA FUBU2` (RMAGT) and `*DATA ERRCO` (PT3FUSER). In both the name is the
+LAST field of that DISP 0 block (FUBU2 = 29 of 0..29, ERRCO = 13 of 0..13), so A = the frame size. RMAGT also declares
+`DISP 24` fields up to 30, so it is not the highest DISP field of the routine: it is the frame's last field. MD01
+(`*DATA D31` with `DISP 31; INTEGER D31`) and MD02 (`*DATA 31`) give the same BRF on the real MAC (the DISP field is a
+MAC symbol before the DATA line). disk-reverse `macro_prologues`: `*DATA n-1` becomes `*DATA NAME` when the SUBR
+declares `DISP n-1; INTEGER NAME`. 174 of 283 DATA lines have a name; 109 keep the number (no field there).
+*SDATA is not written: SDATA after an earlier A with no FLEAV between is ALREADY DEFINED A (MG03).
+
+**Step N, `*FLEAV`.** The sources write one FLEAV per routine, at its end (RMAGT line 1305, PT3FUSER `NSGSX: *FLEAV`
+line 1408); the other exits jump to it (`GO FAR NSGSX`), and each further routine has its own `*SDATA` / `*DATA`. MN01
+(two routines, each DATA / FENTR / FLEAV, the second DATA right after the first FLEAV) and MN02 (the same with
+`A:=-6; GO FAR SPOP`, `A:=-10; GO FAR SPOP`) give the same BRF on the real MAC, 0 diagnostics; MN03 (a label on FLEAV)
+0 diagnostics. Rule: in the stretch from a *DATA to the next *DATA or RBUS, the one exit `A:=-n; GO FAR SPOP` with n =
+that DATA's frame becomes `*FLEAV` (its label kept); a stretch with two such exits keeps both (jumping to one FLEAV
+would be other words). MN02's MAC text ends with `)KILL SPOP`: NPL kills SPOP at RBUS after a GO FAR SPOP; a pool
+word `INTEGER POINTER Lx:=SPOP` does not kill it (taking it as a kill gave ALREADY DEFINED SPOP after SOUTB). So after a
+SUBR whose every GO FAR SPOP is a FLEAV, SPOP stays defined and the next `*SPOP=3776` line is dropped
+(`spop_kept_defined`) until a SUBR with a GO FAR SPOP kills it. Tests in test_disk_reverse.py, each seen failing first
+(the SPOP test also against the pool-word rule). 47 FLEAV; GO FAR SPOP 82 -> 16, `*SPOP=` lines 82 -> 16.
+
+**Step 3, the 32 SUBRs that kept npl-rev's prologue.** Compiled with every prologue as *FENTR, the words that differ
+are pool words one or two places later: the `*)FILL` written in place of the pool pair also puts out the literal of
+a GO FAR waiting there (SOUTB: `A:=-6; GO FAR SPOP` comes before the pair). `pool_far_literals`: each GO FAR NAME of such
+a SUBR becomes `GO Lz` through `INTEGER POINTER Lz:=NAME`, put where the literal lands (in front of the next `*)FILL`,
+else in front of RBUS; one word per name and place, in order of first use), the form npl-rev already writes for a pool
+SPOP. `macro_prologues_proved` phase 2 tries this on the refused SUBRs; one whose words still differ gets its phase-1
+text back. Test in test_disk_reverse.py seen failing first. 19 of the 32 now have *FENTR; 13 keep npl-rev's prologue
+(their differences were not looked into one by one).
+
+**Step 4, TUSRT's DO..OD: not done this round** (time).
+
+**Step 5.** Probe-set reverse (npl_rev_unit_tests): 245 all NPL, 181 with `*` lines, 437 refused of 863 (the same).
+Corpus (decompile-corpus.py, held out U41-U45): U 757 of 3196, J 545 of 3179 (the same).
+
+| | round 24 | round 25 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | the same |
+| routines all NPL | 122 | **124** |
+| prologues as `*FENTR` / SUBRs that keep npl-rev's prologue | 259 / 32 | **283** / **13** (19 through pool words for GO FAR) |
+| `*DATA` with a field name / `*FLEAV` | 0 / 0 | **174** / **47** |
+| text lines / `*` lines / longest line | 29,499 / 2,516 / under 128 | 29,380 / 2,540 / 123 |
+| line_check (each line's words) | 23,435 lines, 0 mismatches | 23,337 lines, 54,272 words, **0 mismatches** |
+| walk: code / not reached / number words not reached | 29,142 / 17,518 / 882 in 84 runs | 29,227 / 17,434 / 861 in 78 runs |
+| our mac on the round-24 probes (MG, MH, MK) | 18 of 23 BRF equal | **23 of 23** |
+| mac_unit / brf-check npl probes | 832 / 639 | 838 / 639 |
+| probe-set reverse / corpus U / J | 245 / 757 / 545 | the same |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |

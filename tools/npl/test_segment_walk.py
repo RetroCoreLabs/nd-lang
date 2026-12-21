@@ -194,6 +194,26 @@ def main():
     finally:
         os.unlink(f.name)
     check("read_executed: level 1 only, 056250 not taken", got == [0o26331])
+    # prologue_starts: a symbol-list start inside a proved routine whose five words are the routine's FENTR prologue
+    # (same ASTCK and SPUSH cells) is an entry; other words, other cells, or outside the routine are not (IDEAB 061057)
+    pm = [0o146142] * 0o50
+
+    def fentr(at, n, astck=0o40, spush=0o41):
+        pm[at] = 0o021000 | ((astck - at) & 0o377)
+        pm[at + 1], pm[at + 2], pm[at + 3] = 0o146145, 0o146131, 0o170000 | n
+        pm[at + 4] = 0o135000 | ((spush - at - 4) & 0o377)
+
+    fentr(0, 0o32)
+    fentr(0o10, 0o32)
+    fentr(0o20, 0o5, spush=0o42)
+    pm[0o30] = 0o170401
+    pm[0o40], pm[0o41], pm[0o42] = 0o1000, 0o3752, 0o3753
+    starts = [0o26010, 0o26020, 0o26030, 0o26046]
+    got = sw.prologue_starts(memory(pm), starts, [(0o26000, 0o26045)])
+    check("prologue_starts: the routine's own prologue inside it is an entry", 0o26010 in got)
+    check("prologue_starts: another SPUSH cell value is not", 0o26020 not in got)
+    check("prologue_starts: words that are no prologue are not", 0o26030 not in got)
+    check("prologue_starts: a start outside the routine is not", 0o26046 not in got)
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

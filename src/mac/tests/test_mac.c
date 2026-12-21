@@ -2896,6 +2896,51 @@ static void test_kill_drops_newest_forward_ref(void)
     }
 }
 
+/* Argument instructions (SAA) with a name not defined yet, and the object after an ILL. EXPRESSION. Measured on the real MAC
+ * (ND-100 oracle lane, 2026-12-21, )9ASSM of each text, NAME:BRF compared byte for byte; the texts and objects are MK01-MK05
+ * and MH05 of docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24):
+ * - "SAA X" before X=3 is LR 170400 (the word with the constant part, like a data word naming a later name) and, when X is
+ *   defined, AFR 000003 000001 (MK02); a name that is never defined (killed) leaves the LR and no AFR (MK03);
+ * - "SAA -X" / "SAA 2-X" with X not defined is ILL. EXPRESSION and the object is BEG, INHB and nothing more: no later word, no
+ *   literal cell, no AFR (MK01, MK04, MK05; MH05 ends with INHB at the second FLEAV, the )FILL cells after it are not written).
+ * The expected bytes are the real MAC's files (the 127 zero bytes in front are added by the loop). */
+static void test_arg8_forward_and_inhb_end(void)
+{
+    printf("[35] SAA with a later name: LR + AFR; nothing after an INHB word\n");
+    static const unsigned char inhb[] = {0017, 0022};
+    static const unsigned char mk02[] = {0017, 0002, 0361, 0000, 0001, 0361, 0001, 0006, 0000, 0003, 0000, 0001};
+    static const unsigned char mk03[] = {0017, 0002, 0361, 0000, 0001, 0361, 0001};
+    static const unsigned char mh05[] = {0017, 0001, 0041, 0377, 0001, 0314, 0145, 0001, 0314, 0131, 0001, 0360, 0006,
+                                         0001, 0271, 0373, 0001, 0361, 0001, 0001, 0361, 0372, 0001, 0251, 0370, 0022};
+    static const struct
+    {
+        const char *what;
+        const char *text;
+        const unsigned char *want;
+        size_t nwant;
+    } rows[] = {
+        {"SAA -X, X later (MK01)        ", "SAA -X\nSAA 1\nX=3\n)FILL\n)LINE\n", inhb, sizeof inhb},
+        {"SAA X, X later (MK02)         ", "SAA X\nSAA 1\nX=3\n)FILL\n)LINE\n", mk02, sizeof mk02},
+        {"SAA X, )KILL X (MK03)         ", "SAA X\n)KILL X\nSAA 1\n)FILL\n)LINE\n", mk03, sizeof mk03},
+        {"SAA -X, )KILL X (MK04)        ", "SAA -X\n)KILL X\nSAA 1\n)FILL\n)LINE\n", inhb, sizeof inhb},
+        {"SAA 2-X, X later (MK05)       ", "SAA 2-X\nSAA 1\nX=3\n)FILL\n)LINE\n", inhb, sizeof inhb},
+        {"second FLEAV (MH05)           ",
+         "\nASTCK=1000; SPUSH=2000; SPOP=3000\n)MCDEF SDATA\nA=6; ]\n)MCDEF FENTR\n"
+         "STD I (ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH; ]\n)MCDEF FLEAV\nSAA -A; JMP I (SPOP; )KILL A; ]\n"
+         "SDATA\n              S=*\nFENTR\nSAA           1\nFLEAV\nFLEAV\n)FILL\n%\n)LINE\n%\n",
+         mh05, sizeof mh05},
+    };
+    for (size_t r = 0; r < sizeof rows / sizeof rows[0]; r++)
+    {
+        unsigned char got[512], want[512];
+        size_t n = 0;
+        int ok = brf_of_text(rows[r].text, got, sizeof got, &n);
+        memset(want, 0, 127);
+        memcpy(want + 127, rows[r].want, rows[r].nwant);
+        check_true(rows[r].what, ok && n == 127 + rows[r].nwant && memcmp(got, want, n) == 0);
+    }
+}
+
 int main(void)
 {
     printf("=== MAC-C assembler unit tests ===\n\n");
@@ -2934,6 +2979,7 @@ int main(void)
     test_redefined_by_equals();
     test_pool_cell_by_definition_time();
     test_kill_drops_newest_forward_ref();
+    test_arg8_forward_and_inhb_end();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

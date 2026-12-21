@@ -40,7 +40,8 @@ Entries: every proved routine entry (--entries, disk-reverse's SEG.json: pieces 
 the segment's symbol list. A symbol-list address is a GUESS as an entry (it may be a data label): its walk is kept only
 when it meets no stop, has no open path (every path ends in a return or in code already walked), and reaches no word
 that the proved code or its own code reads or writes as data without reaching it as code; else the start is refused
-by name with the reason.
+by name with the reason. A symbol-list address inside a proved routine whose five words are that routine's FENTR
+prologue (the same ASTCK and SPUSH cells; prologue_starts) is not a guess: it is an entry like the proved one.
 """
 import argparse
 import importlib.util
@@ -1018,6 +1019,52 @@ def strip_reason(ln):
     return ln
 
 
+FENTR_MID = (0o146145, 0o146131)  # COPY SL DA, COPY SB DD: words 2 and 3 of the real sources' FENTR macro (05-SSCOM)
+
+
+def _sdisp(w):
+    d = w & 0o377
+    return d - 0o400 if d & 0o200 else d
+
+
+def fentr_cells(mem, a):
+    """the two cells the FENTR prologue at a names (STD I (ASTCK; COPY SL DA; COPY SB DD; SAB n; JPL I (SPUSH, the macro of
+    05-SSCOM), as the values in them; None when the five words at a are not that prologue"""
+    w = [mem.get(a + k) for k in range(5)]
+    if None in w:
+        return None
+    if (w[0] & 0o177400) != 0o021000 or (w[1], w[2]) != FENTR_MID or (w[3] & 0o177400) != 0o170000             or (w[4] & 0o177400) != 0o135000:
+        return None
+    c0, c4 = mem.get(a + _sdisp(w[0])), mem.get(a + 4 + _sdisp(w[4]))
+    if c0 is None or c4 is None:
+        return None
+    return (c0, c4)
+
+
+def prologue_starts(mem, starts, spans):
+    """symbol-list starts that are code by their words: the start lies inside a proved routine (spans: (first, last) of
+    the routine pieces of --entries), its five words are the FENTR prologue, and the prologue's cells hold the same
+    values (ASTCK, SPUSH) as the prologue at the routine's own entry. Such a start is an entry of that routine like the
+    proved one (IDEAB 061057 and DEABB 061101 inside MDEAB 061044, FILSYS-SYMBOLS: the same words as MDEAB's and SDEAB's
+    prologues, which the walk reaches)."""
+    out = []
+    for s0 in sorted(starts):
+        for (lo, hi) in spans:
+            if lo < s0 <= hi:
+                own = fentr_cells(mem, lo)
+                if own is not None and fentr_cells(mem, s0) == own:
+                    out.append(s0)
+                break
+    return out
+
+
+def read_routine_spans(path):
+    """(first, last) of each proved routine piece of disk-reverse's SEG.json"""
+    doc = json.load(open(path))
+    return sorted((int(e["first"], 8), int(e["last"], 8)) for e in doc["pieces"]
+                  if e["kind"] == "routine" and e.get("status") in ("npl", "npl with * lines"))
+
+
 def read_entries(path):
     doc = json.load(open(path))
     return sorted(int(e["first"], 8) for e in doc["pieces"]
@@ -1049,6 +1096,9 @@ def main():
     proved = sorted(set(proved) | {x for x in executed if mem.lo <= x <= mem.hi})
     syms = dr.read_symbols(a.symbols)
     starts = [x for x in syms if mem.lo <= x <= mem.hi]
+    # a symbol-list start inside a proved routine whose words are that routine's FENTR prologue is an entry like it
+    pro = prologue_starts(mem, starts, read_routine_spans(a.entries)) if a.entries else []
+    proved = sorted(set(proved) | set(pro))
     n, diff = browser_check(p, mem, kb, a.segment)
     nr, diffr = browser_check(p, mem, kb, "resident SINTRAN-DATA_commoncode")
     wk, code, data, opens, stops, accepted, refused, from_proved = run(p, mem, proved, starts)
@@ -1084,7 +1134,7 @@ def main():
     doc = {"segment": a.segment, "generator": "tools/npl/segment-walk.py", "how": __doc__.strip(),
            "browser_check": {"segment lines compared": n, "segment differences": diff,
                              "resident lines compared": nr, "resident differences": diffr},
-           "entries": {"proved": len(proved), "symbol-list starts": len(starts), "accepted": len(accepted),
+           "entries": {"proved": len(proved), "symbol-list starts": len(starts), "prologue starts": ["%06o" % x for x in pro], "accepted": len(accepted),
                        "accepted if calls return": len(acc_l),
                        "refused": {"%06o" % k: v for k, v in sorted(refused.items())},
                        "refused if calls return": {"%06o" % k: v for k, v in sorted(ref_l.items())}},

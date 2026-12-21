@@ -118,6 +118,13 @@ void sym_resolve_fixups(mac_state *st, mac_sym *sym, mac_fixup **head)
             break;
         }
         case MAC_FIX_ARG8:
+            if (st->brf != NULL)
+            {
+                /* the word was stored as LR with the constant part; the AFR group adds the name, a label counted from 1 (real MAC,
+                 * MK02: AFR 000003 000001 for X=3; a label was not measured, it follows the data-word rule of MAC_FIX_FULL) */
+                unsigned v = (unsigned)sym->value + (sym->address ? 1u : 0u);
+                brf_afr(st, (uint16_t)v, (uint16_t)(f->addr + 1));
+            }
             /* same addend rule for argument instructions (SAA FOO+2)      */
             st->mem[f->addr] = (uint16_t)((st->mem[f->addr] & 0xFF00) |
                                           ((sym->value + f->addend) & 0x00FF));

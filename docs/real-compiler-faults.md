@@ -2016,6 +2016,16 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
 - **Odd:** an argument instruction whose operand SUBTRACTS a symbol not yet defined (`SAA -X`, `SAA 2-X`) is
   ILL. EXPRESSION at that line, even when X is defined later (MK01, MK05); a plain forward `SAA X` is no error (MK02,
   MK03). So a second FLEAV after the first one's )KILL A is an error (MH05). The word kept after the error was not
-  measured. The BRF of MK01-MK05 still differs from ours (not looked at: a forward argument reference in BRF).
+  measured.
+- **Odd, the object after that error (round 25):** the word with ILL. EXPRESSION is `INHB` (022) in the BRF, and the
+  real MAC writes NOTHING after it: no later word, no literal cell, no AFR (MK01, MK04, MK05 are BEG INHB only; MH05
+  ends with INHB at the second FLEAV, the cells of the `)FILL` after it are missing). Every INHB in the 622 probe
+  objects of tests/npl/probes is the last group too.
+- **A forward argument reference in the BRF (round 25):** `SAA X` before `X=3` is `LR 170400` (the word with the
+  constant part) and, at `X=3`, `AFR 000003 000001` (MK02); a name that is killed and never defined leaves the LR and no
+  AFR (MK03). Measured with constant part 0 and an absolute name only.
 - **Ours:** copied in src/mac/src/mac_macro.c (macro_capture_line) and mac_stmt.c (the )KILL split, arg8_subtracts);
   tests in src/mac/tests/test_mac.c [9b]. Macro body lines in our `-L` listing and `-S` map now carry the call line.
+  Round 25: mac_stmt.c (ARG8 forward: LR + AFR; ILL. EXPRESSION word: INHB), mac_symtab.c (MAC_FIX_ARG8 writes the
+  AFR), mac_brf.c (brf_write stops after an INHB word); test [35] in test_mac.c. All 23 round-24 probes now give the
+  real MAC's BRF.

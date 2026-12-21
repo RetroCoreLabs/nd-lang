@@ -245,6 +245,12 @@ void brf_write(mac_state *st)
             break;
         }
         have_words = 1;
+        if (e->rel == MAC_REL_BAD)
+        {
+            /* the real MAC writes nothing after an INHB word: no later word, literal cell or AFR (MK01, MK04, MK05: BEG INHB;
+             * MH05: the cells of the )FILL after the INHB are missing; every INHB in the 622 probe objects is the last group) */
+            break;
+        }
     }
     if (!have_words && st->lines_read == 0)
     {

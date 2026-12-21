@@ -136,6 +136,37 @@ def main():
         n4, c4 = mp(t4)
         check("macro_prologues: two pairs whose names share one =? line both go (%d)" % c4,
               c4 == 2 and all(x not in n4 for x in ("L16", "L17", "L18", "L19")))
+        # round 25 (probes-round25 MD01 = MD02, MN01 = MN02, MN03, real NPL-1896D and real MAC): *DATA names the frame's
+        # last field when the SUBR has it (24-SYMBOLIC-DEBUGGER "*DATA FUBU2", "*DATA ERRCO"); the one exit
+        # A:=-n; GO FAR SPOP of a *DATA's stretch with n = the frame is *FLEAV, a label kept; two exits in one stretch
+        # stay (FLEAV kills A; the sources jump to the one FLEAV: PT3FUSER GO FAR NSGSX)
+        t5 = ("SUBR S,U\nDISP 31; INTEGER D31; PSID\nS:     *STD I (ASTCK\n       A:=L\n       B=:D:=32\n"
+              "       CALL SPUSH\n       A:=1\nL1:    A:=-32; GO FAR SPOP\nU:     *STD I (ASTCK\n       A:=L\n"
+              "       B=:D:=6\n       CALL SPUSH\n       A:=-6; GO FAR SPOP\n       A:=-6; GO FAR SPOP\nRBUS")
+        n5, c5 = mp(t5)
+        check("macro_prologues: *DATA D31 for the frame's last field, *FLEAV for the one exit (%d)" % c5,
+              c5 == 2 and "\n       *DATA D31\nS:     *FENTR\n       A:=1\nL1:    *FLEAV\n" in n5
+              and "*)MCDEF FLEAV\n*SAA -A; JMP I (SPOP; )KILL A; ]\n" in n5
+              and "\n       *DATA 5\nU:     *FENTR\n       A:=-6; GO FAR SPOP\n       A:=-6; GO FAR SPOP\nRBUS" in n5)
+        # a SUBR whose every SPOP is a FLEAV leaves SPOP defined (NPL kills it at RBUS only after a GO FAR SPOP, MN02):
+        # the next *SPOP=3776 is dropped, until a SUBR with a GO FAR SPOP kills it again (a pool word :=SPOP does not)
+        t6 = ("*SPOP=3776\nSUBR S\nS:     *STD I (ASTCK\n       A:=L\n       B=:D:=6\n       CALL SPUSH\n"
+              "       A:=-6; GO FAR SPOP\nRBUS\nSUBR P\nINTEGER POINTER L7:=SPOP\nRBUS\n*SPOP=3776      % outside value\nSUBR U\nU:     A:=1; GO FAR SPOP\nRBUS\n"
+              "*SPOP=3776\nSUBR W\nRBUS")
+        n6, c6 = mp(t6)
+        check("macro_prologues: SPOP left defined by a FLEAV, its next *SPOP= line dropped (%d)" % c6,
+              c6 == 1 and "\n       *FLEAV\nRBUS\nSUBR P\nINTEGER POINTER L7:=SPOP\nRBUS\nSUBR U\n" in n6 and n6.endswith("RBUS\n*SPOP=3776\nSUBR W\nRBUS"))
+        # round 25 task 3: in a SUBR whose *)FILL would also put out the literal of a GO FAR waiting there (SOUTB), each
+        # GO FAR NAME becomes GO Lz through a pool word INTEGER POINTER Lz:=NAME, put where the literal lands: in front of
+        # the next *)FILL, else in front of RBUS, one word per name and place, in the order of first use
+        pf = getattr(dr, "pool_far_literals", lambda t, h: t)
+        t7 = ("SUBR S\nINTEGER POINTER L7=?\nS:     A:=1; GO FAR SPOP\n       GO FAR X1\n       *)FILL\n"
+              "       A:=-6; GO FAR SPOP\n       GO FAR SPOP\nINTEGER POINTER L7:=X2\nRBUS\nSUBR U\n       GO FAR SPOP\nRBUS")
+        n7 = pf(t7, {"SUBR S"})
+        check("pool_far_literals: GO FAR NAME through pool words where the literals land", n7 ==
+              "SUBR S\nINTEGER POINTER L10=?,L11=?,L12=?\nINTEGER POINTER L7=?\nS:     A:=1; GO L10\n       GO L11\n"
+              "INTEGER POINTER L10:=SPOP\nINTEGER POINTER L11:=X1\n       *)FILL\n       A:=-6; GO L12\n       GO L12\n"
+              "INTEGER POINTER L7:=X2\nINTEGER POINTER L12:=SPOP\nRBUS\nSUBR U\n       GO FAR SPOP\nRBUS")
         lay = getattr(dr, "layout_text", lambda t: t)(
             "SUBR AB\nINTEGER L1=?\nAB:\nIF A<0 THEN\nA:=1\nELSE\nL2:\nT:=2; GO L2\nFI\n*JMP I *1 % no form\nRBUS\n")
         check("layout like the real sources", lay ==
