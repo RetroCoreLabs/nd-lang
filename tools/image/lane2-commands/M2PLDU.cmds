@@ -1,0 +1,10 @@
+# M2PLDU: DUMP before any PLACE-PROGRAM, then PLACE-PROGRAM and DUMP to new files and over the placed file. Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES the sintranx test root's (USER-ENVIRONMENT)UE-PSERVER-C03:PROG put as SYSTEM/UE-PSERVER-C:PROG; compare the files taken off.
+# docs/measurements/test-system-layout-2026-12-13.md round 43, the placed program
+(\*|:|[?]|@|>|/) *$	60	DUMP "QQE0:PROG" 0 0
+(\*|:|[?]|@|>|/) *$	60	PLACE-PROGRAM UE-PSERVER-C:PROG
+(\*|:|[?]|@|>|/) *$	60	DUMP "QQE1:PROG" 0 0
+(\*|:|[?]|@|>|/) *$	60	DUMP "QQE2:PROG" 1234 5670
+(\*|:|[?]|@|>|/) *$	60	DUMP UE-PSERVER-C:PROG 0 0
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQE0:PROG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQE1:PROG,TERMINAL

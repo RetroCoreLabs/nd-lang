@@ -468,6 +468,67 @@ the 22 terminal-type rows ask on a real machine too, and the test root needs no 
 rows end as on lane 2. Left: COP-VERIFY-H00 (lane B). In sintranx FS, XDA0002 and the DS files ran as their own users
 (RONNY, UTILITY, NOTIS), on lane 2 as SYSTEM; the endings do not name the user.
 
+### Round 43 (MON lane 2): PLACE-PROGRAM, LOOK-AT and DUMP carved; the placed program (M180)
+
+Nothing built: see "The model" below.
+
+**The carve (L07 S3CP and the resident code, NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re`).**
+- PLACE-PROGRAM (070124B) and RECOVER (070134B) are one routine: each stores a state in B-174 (PLACE-PROGRAM 2,
+  RECOVER 1) and goes on at 070137B. The program-file path (070374B on) opens `<name>:PROG` with 50B access 3,
+  refuses a file that is not on a disc (133B), calls resident LAMDI (021140B), reads the file with 117B (list
+  at 145774B) and sets three flag words. Then the two part: state 2 calls resident **2BREC 013641B**, state 1
+  calls **2BSRE 013637B**, both with T = the file and X = 144063B (BSTAR); then the file is closed.
+- Resident 013631B to 013644B are four entries of one routine that stores a mode word and goes on at 013642B:
+  2BDUM (013631B) mode 3, 2BDBR (013635B) mode 2, 2BSRE (013637B) mode 0, 2BREC (013641B) mode 1. DUMP calls
+  013631B (round 41, M180: "state 3"); RECOVER's NPL source calls 2BDBRECOVER (NDInsight
+  SINTRAN/File-Formats/prog-fileformat.md section 2). So the four commands share one loader and dumper, and
+  PLACE-PROGRAM is RECOVER that does not start. The body (013644B to 014115B: 117B and 120B per block, the bank
+  bounds) was not read word by word.
+- LOOK-AT (112134B) reads its first parameter and looks it up in the table at 111522B (4-word records: name,
+  0, action, kind). The names and what they set in B-122: CORE, the empty name and MEMORY -> B-117; ALT-MEMORY ->
+  B-117 with bit 15 set; SEGMENT and ALT-SEGMENT (kind 1, a segment number); COMMON-CODE (kind 2); PHYSICAL-MEMORY
+  -> -2; REGISTERS -> -1; RTCOMMON -> 1. Reading a word switches the PTM status bit (`BSET ZRO/ONE SSPTM`,
+  112176B-112204B). So MEMORY and ALT-MEMORY are the same thing seen through the normal and the alternate page
+  table. What B-117 holds, and the dialogue after READY:, were not read.
+
+**Measured on lane 2** (`tools/image/lane2-commands/M2PLDU.cmds`, SYSTEM, the test root's UE-PSERVER-C03:PROG put
+as UE-PSERVER-C:PROG; header: start 0, restart 0, bank 1 0..153430B, bank 2 0..076762B; 196608 bytes):
+
+| Typed | Printed | File made |
+|---|---|---|
+| `DUMP "QQE0:PROG" 0 0`, nothing placed since log-in | `@` | 181422 bytes; header 0 0, bank 1 0..177777B, bank 2 0..060526B: the terminal's own memory |
+| `PLACE-PROGRAM UE-PSERVER-C:PROG` | `@` | - |
+| `DUMP "QQE1:PROG" 0 0` | `@` | 196070 bytes; header as the original |
+| `DUMP "QQE2:PROG" 1234 5670` | `@` | 196070 bytes; header words 0 and 1 001234 005670 (typed octal) |
+| `DUMP UE-PSERVER-C:PROG 0 0` | `@` | the file unchanged, byte for byte, 196608 bytes |
+
+- The byte count of a new file is the end of the last bank: 0x20200 + (bank 2 last + 1) x 2 = 196070 (QQE1),
+  181422 (QQE0). Dumped over an existing longer file, the file keeps its length.
+- Every word inside the header's bounds is the original's. The words that differ are outside them: in the
+  header block from word 10B (junk where the original has 0), and in bank 1 after its last address (153431B to
+  153600B in QQE1; 153431B on and 177400B-177777B in QQE2). They differ between QQE1 and QQE2, typed seconds
+  apart, so DUMP writes whole pages of the terminal's memory with what was left in them.
+- DUMP with nothing placed wrote the terminal's existing memory with bounds of its own. So the placed program is
+  not a copy kept by the command: it is the terminal's background-program memory and the bounds in its header.
+
+**The model (design; not built, it needs the owners).**
+- What is placed: the terminal's background program: two banks of up to 64K words each (bank 1 through the
+  normal page table, bank 2 through the alternate one), and the 8 header words (start, restart, bank 1 first and
+  last, bank 2 first and last, debug first and last).
+- PLACE-PROGRAM fills that memory from the :PROG (header block, bank 1 at byte 0x200, bank 2 at byte 0x20200) and
+  does not start it. RECOVER does the same and starts it. GOTO-USER starts what is placed.
+- LOOK-AT MEMORY / ALT-MEMORY read and change words of bank 1 / bank 2 of that memory.
+- DUMP f s r writes the header (s, r, the bounds) and the banks of that memory; a new file ends at the last bank's
+  last word.
+- In sintranx the background program's memory is nd100x's, not ndmonlib's: nd100x loads and runs the program
+  (run-one-program). So ndmonlib cannot keep this memory itself without a second copy of program memory
+  next to the one the CPU runs. The model therefore needs a host door: "load this :PROG into the terminal's
+  memory without starting", "read/write word n of bank 1/2", "the bounds", "start at P". That is new structure
+  in nd100x and sintranx, the owners' decision, and it is the same door whatever Ronny answers on M180 (the
+  line-by-line input is separate).
+- Words outside the bounds (the junk in the header block and in the pages after the last word) cannot be
+  matched byte for byte unless the host keeps whole pages; the installer only uses the words inside.
+
 ## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
 
 Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
