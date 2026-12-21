@@ -1629,6 +1629,25 @@ static void do_go_call(C *c, int is_call)
             /* CALL of a name not seen: an entry; a label of that name later is not killed (measured: T07) */
             si = add_sym(c, nm, SK_ENTRY);
         }
+        if (si >= 0 && is_call && c->sym[si].kind == SK_LABEL && c->sym[si].local && !c->sym[si].defined &&
+            !c->sym[si].quote_only && !c->sym[si].carried)
+        {
+            /* CALL of a name a GO before it entered as a local label, not defined yet: the name becomes an entry, it is taken
+             * out of )KILL and lives on past RBUS, so a later SUBR AA,BB defines it. The GO already written stays a direct
+             * JMP BB. (Measured: FE01 GO BB, CALL BB gives JMP ,BB, JPL I (,BB and no )KILL; FE05 the same for QX; GO only
+             * keeps )KILL, FE02 FE04 FE08.) */
+            int w = 0;
+            for (int i = 0; i < c->nkill; i++)
+            {
+                if (c->userkill[i] != si)
+                {
+                    c->userkill[w++] = c->userkill[i];
+                }
+            }
+            c->nkill = w;
+            c->sym[si].kind = SK_ENTRY;
+            c->sym[si].local = 0;
+        }
         if (si < 0 && !is_call && !reg_of(nm) && !c->in_subr)
         {
             /* GO outside a SUBR (after a refused statement) to a name not seen: a global name, JMP I (L1 (measured: GL12) */

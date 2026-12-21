@@ -1,0 +1,13 @@
+
+              S=*
+SAA           1
+W1=*
+153122
+SAA           2
+EXIT
+)FILL
+)KILL W1
+%
+)LINE
+%
+

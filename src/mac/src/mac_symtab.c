@@ -60,6 +60,15 @@ mac_sym *sym_intern(mac_state *st, const char *name)
     sym_norm(name, s->name);
     s->next = st->symtab;
     st->symtab = s;
+    /* forward references left by a )KILL of this name while it was undefined belong to the new symbol (cmd_kill) */
+    for (pending *p = g_pending; p != NULL; p = p->next)
+    {
+        if (p->sym == NULL && strcmp(p->name, s->name) == 0)
+        {
+            p->sym = s;
+            break;
+        }
+    }
     return s;
 }
 
@@ -137,6 +146,7 @@ mac_fixup **pending_chain_for(mac_sym *sym)
     }
     pending *p = (pending *)calloc(1, sizeof(pending));
     p->sym = sym;
+    memcpy(p->name, sym->name, sizeof p->name);
     p->next = g_pending;
     g_pending = p;
     return &p->chain;

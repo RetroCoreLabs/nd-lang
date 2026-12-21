@@ -27,10 +27,14 @@
 /* Per-symbol pending-fixup chains live in a side map keyed by symbol.
  * We store the chain head directly on the (undefined) symbol via a small
  * intrusive pointer kept in def_seq's sibling: to stay simple we use a
- * parallel list.                                                          */
+ * parallel list.
+ * A chain whose symbol was removed by )KILL while it was still undefined
+ * stays here with sym == NULL and the name in 'name': the next symbol of
+ * that name takes it over (sym_intern), as on the real MAC (cmd_kill).    */
 typedef struct pending
 {
     mac_sym        *sym;
+    char            name[MAC_SYM_LEN + 1];
     mac_fixup      *chain;
     struct pending *next;
 } pending;

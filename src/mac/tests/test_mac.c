@@ -747,10 +747,11 @@ static void test_commands(void)
     mac_line(&st, "A1");
     check_word(")KILL then redefine         ", st.mem[01000], 6);
 
-    /* )KILL of a symbol that is still undefined drops its forward references: the JMP keeps its stored word and the new
-     * LBLAB does not fill it in (the real MAC, tests/npl/probes/KP06.mac: the JMP stays 124000). The chain must be gone,
-     * not merely unreachable: chains are keyed by the symbol's address, and a new symbol at the same address took over a
-     * chain left behind (the WebAssembly build did). */
+    /* )KILL of a symbol that is still undefined drops its newest forward reference (here the only one): the JMP keeps its
+     * stored word and the new LBLAB does not fill it in (the real MAC, tests/npl/probes/KP06.mac: the JMP stays 124000;
+     * more references: test [34]). No chain may stay keyed by the freed symbol's address, because a new symbol at the
+     * same address took over a chain left behind (the WebAssembly build did); what is left of a killed name's chain is
+     * kept by name with no symbol, and here nothing is left in it. */
     fresh(&st);
     st.loc = 0;
     mac_line(&st, "JMP LBLAB");
@@ -764,7 +765,7 @@ static void test_commands(void)
             {
                 known = known || s == p->sym;
             }
-            left = left || !known;
+            left = left || (p->sym != NULL && !known) || (p->sym == NULL && p->chain != NULL);
         }
         check_true(")KILL drops the chain       ", !left);
     }
@@ -2740,6 +2741,78 @@ static void test_pool_cell_by_definition_time(void)
     }
 }
 
+/* )KILL of a name that is still undefined, with forward references to it. Measured on the real MAC (ND-100 oracle,
+ * 2026-12-21, )9ASSM of each text below, NAME:BRF compared byte for byte; docs/measurements/mac-kill-forward-refs-2026-12-21.md):
+ * each )KILL of the name drops its NEWEST reference only; the older ones stay with the NAME, and the next definition of
+ * that name writes their AFR groups (newest first), together with any reference made after the )KILL. A definition of
+ * another name fills nothing. One reference and one )KILL (tests/npl/probes/KP06.mac) leaves nothing to fill.
+ * The expected bytes are the real MAC's files (the 127 zero bytes in front are added by the loop). */
+static void test_kill_drops_newest_forward_ref(void)
+{
+    printf("[34] )KILL of an undefined name drops its newest forward reference only\n");
+    /* FE08 (tests/npl/probes/FE08.mac, the real NPL-1896D's text): the real MAC writes AFR 000005 000001 after the
+     * second SAA 1; the SAA 1 at label AA comes before it. */
+    static const unsigned char fe08[] = {0017, 0001, 0247, 0377, 0001, 0361, 0001, 0001, 0247, 0375, 0001, 0361, 0001,
+                                         0006, 0000, 0005, 0000, 0001, 0001, 0361, 0002, 0001, 0314, 0142};
+    static const unsigned char other[] = {0017, 0001, 0247, 0377, 0001, 0361, 0001, 0001, 0247,
+                                          0375, 0001, 0361, 0002, 0001, 0314, 0142};
+    static const unsigned char four[] = {0017, 0001, 0247, 0377, 0001, 0361, 0001, 0001, 0247, 0375, 0001, 0247, 0374,
+                                         0001, 0247, 0373, 0006, 0000, 0006, 0000, 0004, 0006, 0000, 0006, 0000, 0003,
+                                         0006, 0000, 0006, 0000, 0001, 0001, 0361, 0002, 0001, 0314, 0142};
+    static const unsigned char kill2[] = {0017, 0001, 0247, 0377, 0001, 0361, 0001, 0001,
+                                          0247, 0375, 0001, 0361, 0002, 0001, 0314, 0142};
+    static const unsigned char newref[] = {0017, 0001, 0247, 0377, 0001, 0361, 0001, 0001, 0247, 0375, 0001,
+                                           0247, 0374, 0001, 0361, 0003, 0006, 0000, 0006, 0000, 0004, 0006,
+                                           0000, 0006, 0000, 0001, 0001, 0361, 0002, 0001, 0314, 0142};
+    static const unsigned char pername[] = {0017, 0001, 0247, 0377, 0001, 0247, 0376, 0001, 0247, 0375,
+                                            0006, 0000, 0004, 0000, 0001, 0001, 0361, 0002, 0006, 0000,
+                                            0005, 0000, 0003, 0001, 0361, 0003, 0001, 0314, 0142};
+    static const unsigned char data[] = {0017, 0002, 0000, 0000, 0001, 0361, 0001, 0002, 0000, 0000, 0006,
+                                         0000, 0004, 0000, 0001, 0001, 0361, 0002, 0001, 0314, 0142};
+#define KJ "JMP           QX\n"
+#define KS(n) "SAA           " n "\n"
+#define KE "EXIT\n)FILL\n%\n)LINE\n%\n"
+    static const struct
+    {
+        const char *what;
+        const char *text;
+        const unsigned char *want;
+        size_t nwant;
+    } rows[] = {
+        {"2 JMP, )KILL, same name (FE08)", "              CC=*\n" KJ KS("1") KJ ")FILL\n\n)KILL QX\n              AA=*\n" KS("1")
+                                         "              QX=*\n" KS("2") KE,
+         fe08, sizeof fe08},
+        {"2 JMP, )KILL, other name      ", "              CC=*\n" KJ KS("1") KJ ")FILL\n\n)KILL QX\n              QY=*\n" KS("2") KE,
+         other, sizeof other},
+        {"4 JMP, )KILL                  ", "              CC=*\n" KJ KS("1") KJ KJ KJ ")KILL QX\n              QX=*\n" KS("2") KE,
+         four, sizeof four},
+        {"2 JMP, )KILL twice            ", "              CC=*\n" KJ KS("1") KJ ")KILL QX\n)KILL QX\n              QX=*\n" KS("2") KE,
+         kill2, sizeof kill2},
+        {"2 JMP, )KILL, JMP, definition ", "              CC=*\n" KJ KS("1") KJ ")FILL\n\n)KILL QX\n" KJ KS("3")
+                                         "              QX=*\n" KS("2") KE,
+         newref, sizeof newref},
+        {"QX QX JMP QZ, )KILL QX        ", "              CC=*\n" KJ KJ "JMP           QZ\n)KILL QX\n              QX=*\n" KS("2")
+                                         "              QZ=*\n" KS("3") KE,
+         pername, sizeof pername},
+        {"2 data words, )KILL           ", "              CC=*\nQX\n" KS("1") "QX\n)KILL QX\n              QX=*\n" KS("2") KE,
+         data, sizeof data},
+    };
+#undef KJ
+#undef KS
+#undef KE
+    for (size_t r = 0; r < sizeof rows / sizeof rows[0]; r++)
+    {
+        unsigned char got[512], want[512];
+        size_t n = 0;
+        const unsigned char *w = rows[r].want;
+        size_t nw = rows[r].nwant;
+        int ok = brf_of_text(rows[r].text, got, sizeof got, &n);
+        memset(want, 0, 127);
+        memcpy(want + 127, w, nw);
+        check_true(rows[r].what, ok && n == 127 + nw && memcmp(got, want, n) == 0);
+    }
+}
+
 int main(void)
 {
     printf("=== MAC-C assembler unit tests ===\n\n");
@@ -2777,6 +2850,7 @@ int main(void)
     test_permanent_not_redefined();
     test_redefined_by_equals();
     test_pool_cell_by_definition_time();
+    test_kill_drops_newest_forward_ref();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

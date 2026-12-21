@@ -1,0 +1,16 @@
+
+              CC=*
+JMP    I     (QX
+SAA           1
+JMP    I     (QX
+)FILL
+              AA=*
+SAA           1
+              QX=*
+SAA           2
+EXIT
+)FILL
+%
+)LINE
+%
+

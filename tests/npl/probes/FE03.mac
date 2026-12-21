@@ -1,0 +1,15 @@
+
+              CC=*
+JPL    I     (,BB
+JMP    I     (,BB
+)FILL
+              AA=*
+SAA           1
+              ,BB=*
+SAA           2
+EXIT
+)FILL
+%
+)LINE
+%
+

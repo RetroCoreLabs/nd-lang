@@ -1289,6 +1289,81 @@ def segment_label(ln, segsym):
     return out
 
 
+def whole_line_addresses(a, text, origin, d):
+    """npl text line (1 based) -> the first address its words take, the text compiled by our npl and assembled by our
+    mac at origin (npl --map, mac -S -n); with the assembled words {address: [words]} and the npl error count. None
+    when a step fails."""
+    os.makedirs(d, exist_ok=True)
+    src = os.path.join(d, "lines.npl")
+    with open(src, "w", encoding="latin-1", newline="\n") as f:
+        f.write(text.rstrip("\n") + "\n@EOF\n")
+    m1, dg, mp = (os.path.join(d, x) for x in ("lines.mac", "lines.diag", "lines.map"))
+    subprocess.run([a.npl, "--map=" + mp, src, m1, dg], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
+    if not (os.path.exists(m1) and os.path.exists(mp) and os.path.exists(dg)):
+        return None
+    mm = re.search(r"(\d+) ERRORS? DETECTED", open(dg, encoding="latin-1").read())
+    errs = int(mm.group(1)) if mm else None
+    om, mp2, sm, img, lst = (os.path.join(d, x) for x in ("lines.o.mac", "lines.o.map", "lines.srcmap",
+                                                          "lines.img", "lines.lst"))
+    # the origin line in front of the MAC text: one more MAC line, so the line map gets one more entry in front
+    with open(om, "w", encoding="latin-1", newline="\n") as f:
+        f.write("%o/\n" % origin + open(m1, encoding="latin-1").read())
+    with open(mp2, "w", encoding="latin-1", newline="\n") as f:
+        f.write("0\n" + open(mp, encoding="latin-1").read())
+    rv = subprocess.run([a.mac, "-S", sm, "-n", src, mp2, "-L", lst, "-o", img, om], stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if rv.returncode != 0 or not os.path.exists(sm) or not os.path.exists(lst):
+        return None
+    l2a = {}
+    for ln in open(sm, encoding="latin-1"):
+        m = re.match(r".*:(\d+)\s*->\s*([0-7]+)\s*$", ln)
+        if m:
+            l2a.setdefault(int(m.group(1)), int(m.group(2), 8))
+    got = {}
+    for _ml, ad, ws, _s in listing_rows(lst):
+        for k, v in enumerate(ws):
+            got.setdefault(ad + k, []).append(v)
+    return l2a, got, errs
+
+
+def declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made):
+    """A word inside a routine written as a number ("*153122") becomes INTEGER Dn:=153122 where the browser's walk lists
+    it as data (a pointer cell an I instruction reads through, a variable read or written). Measured on the real
+    NPL-1896D (tests/npl/probes DW01-DW03): INTEGER W1:=153122 between statements of a SUBR writes W1=* and the word
+    in place, also after EXIT, 0 errors. A word the walk did not reach, or reached as code, stays a number: whether it
+    is code or data is not known. Kept only when the whole text still gives every word of the segment and npl reports
+    no error; else the text is returned as it was. Returns (text, words declared)."""
+    d = os.path.join(a.work, "walkdata")
+    r = whole_line_addresses(a, text.rstrip("\n"), seg_lo, d)
+    if r is None:
+        return text, 0
+    l2a, _got, _e = r
+    lines = text.split("\n")
+    n = 0
+    for i, ln in enumerate(lines):
+        m = re.match(r"^\*([0-7]+)$", ln)
+        x = l2a.get(i + 1)
+        if not m or x is None or kimg.get(x) != int(m.group(1), 8):
+            continue
+        if (listed.get(x) or {}).get("kind") != "data":
+            continue
+        lines[i] = "INTEGER %s:=%s" % (made(), m.group(1))
+        n += 1
+    if n == 0:
+        return text, 0
+    new = "\n".join(lines)
+    r2 = whole_line_addresses(a, new.rstrip("\n"), seg_lo, d)
+    if r2 is None or r2[2] != 0:
+        return text, 0
+    got = r2[1]
+    for x in range(seg_lo, seg_hi + 1):
+        g = got.get(x)
+        if g is None or len(g) != 1 or g[0] != kimg.get(x):
+            return text, 0
+    return new, n
+
+
 def whole_segment(a, p, kb):
     seg = a.segment
     imgs = km.load_images(a.carve)
@@ -1495,6 +1570,7 @@ def whole_segment(a, p, kb):
     outs, clashes = merge_outside([o for o, _b in blocks], {k: v for k, v in defined.items()}, kills, later)
     clashes = [c for c in clashes if c[2] is not None]
     text = "\n".join(ln for o, (_o, b) in zip(outs, blocks) for ln in o + b) + "\n"
+    text, walk_data_decl = declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made)
     # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
     ops = probe_ops(a.probes)
     star_reasons = {}
@@ -1569,7 +1645,8 @@ def whole_segment(a, p, kb):
         "routines failing (written as words)": sum(1 for e in results if e["status"] == "failing"),
         "data pieces": sum(1 for e in results if e["kind"] == "data"),
         "data pieces named from the symbol list": sum(1 for e in results if e.get("name_from") == "symbol list"),
-        "words as declarations": data_decl_words,
+        "words as declarations": data_decl_words + walk_data_decl,
+        "words as declarations inside routines (browser walk: data)": walk_data_decl,
         "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
         "gaps": 0, "overlaps": 0,
         "browser spans cut by the map": len(cut),

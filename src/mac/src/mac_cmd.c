@@ -137,39 +137,39 @@ void cmd_kill(mac_state *st, const char *args)
         }
         char key[MAC_SYM_LEN + 1];
         sym_norm(name, key);
-        mac_sym **pp = &st->symtab;
-        while (*pp != NULL)
+        mac_sym *dead = NULL;
+        for (mac_sym **pp = &st->symtab; *pp != NULL; pp = &(*pp)->next)
         {
             if (strcmp((*pp)->name, key) == 0)
             {
-                mac_sym *dead = *pp;
+                dead = *pp;
                 *pp = dead->next;
-                /* A killed symbol that was still undefined takes its forward references with it: the words that used it keep
-                 * what was stored, and a later symbol of the same name does not fill them in. Measured on the real MAC
-                 * (tests/npl/probes/KP06.mac, "JMP LBLAB" then ")KILL LBLAB" and a new LBLAB: the real object leaves the
-                 * JMP as 124000). The chains are keyed by the symbol's address, so a chain left behind was taken over
-                 * by whichever new symbol the allocator put at the same address (it was, in the WebAssembly build). */
-                for (pending **cp = &g_pending; *cp != NULL; cp = &(*cp)->next)
-                {
-                    if ((*cp)->sym == dead)
-                    {
-                        pending *gone = *cp;
-                        *cp = gone->next;
-                        for (mac_fixup *f = gone->chain; f != NULL;)
-                        {
-                            mac_fixup *fnext = f->next;
-                            free(f);
-                            f = fnext;
-                        }
-                        free(gone);
-                        break;
-                    }
-                }
-                free(dead);
                 break;
             }
-            pp = &(*pp)->next;
         }
+        /* A killed name that is still undefined loses its NEWEST forward reference only: that word keeps what was
+         * stored and gets no AFR. The older references stay with the NAME, and the next definition of the same name
+         * fills them in (AFR groups, newest first), with any reference made after the )KILL; a second )KILL drops the
+         * next newest. A definition of another name fills nothing. Measured on the real MAC, ND-100 oracle 2026-12-21
+         * (docs/measurements/mac-kill-forward-refs-2026-12-21.md; one reference: tests/npl/probes/KP06.mac, the JMP
+         * stays 124000). The chain is kept by name with no symbol (sym NULL), and sym_intern gives it to the next
+         * symbol of that name; it is not left keyed by the freed symbol's address, which the allocator may hand to
+         * any new symbol. */
+        for (pending *cp = g_pending; cp != NULL; cp = cp->next)
+        {
+            if ((dead != NULL && cp->sym == dead) || (cp->sym == NULL && strcmp(cp->name, key) == 0))
+            {
+                mac_fixup *newest = cp->chain;
+                if (newest != NULL)
+                {
+                    cp->chain = newest->next;
+                    free(newest);
+                }
+                cp->sym = NULL;
+                break;
+            }
+        }
+        free(dead);
     }
 }
 

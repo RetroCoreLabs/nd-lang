@@ -1889,3 +1889,12 @@ the ND-100 and the host refuse BIT by name.
 - **Ours:** QH13 copied on the ND-500 (src/planc/be-nd500/emit.c own_routine_label). QR01 and EXS05 copied
   2026-12-20: one object per module, a further PROGRAM of a module is `planc_start_K`, and ndlink keeps the first
   of each with B01's warning text (docs/BUGS.md B35).
+
+## MAC: `)KILL` of an undefined name forgets only its newest forward reference (FMAC-1408D, 2026-12-21)
+
+- **Manual:** ND-60.096.01 `)KILL` not read for this case in this round (NOT VALIDATED what it says about forward
+  references to a symbol that is still undefined).
+- **Real MAC** (ND-100 oracle, docs/measurements/mac-kill-forward-refs-2026-12-21.md): with two or more references,
+  `)KILL` drops only the newest; the older ones are filled by the next definition of the same name, with no
+  diagnostic for the dropped one. Seen in NPL output: FE08 (`GO QX` twice before `SUBR AA,QX`).
+- **Ours:** copied in src/mac (cmd_kill, sym_intern); test [34] in src/mac/tests/test_mac.c holds the real bytes.

@@ -1,0 +1,12 @@
+
+SUBR CC,QX
+CC: GO QX
+A:=1
+GO QX
+RBUS
+SUBR AA
+AA: A:=1
+QX: A:=2
+EXIT
+RBUS
+@EOF

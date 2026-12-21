@@ -357,12 +357,97 @@ The `STD Ln` lines (43) are not code: in the routine at 1465-1500 of the text th
 `LDX` words between `JPL I` words, which reads as a table of addresses decoded as instructions (GUESS, NOT VALIDATED:
 not checked against the browser's walk). They were left alone.
 
+## 8. Round 5: the `)KILL` fault, the jumps into another SUBR, the words written as numbers
+
+The probe sources, the real NPL-1896D's MAC text and messages, and the BRF the real MAC made of each real MAC text
+(`*.real-mac.brf`) are in `probes-round5/`. FE01-FE11 and DW01-DW03 are also in tests/npl/probes with their goldens.
+
+**Step 1, our npl's extra `)KILL ,BB` (SF02).** Cause: `GO BB` to a name not seen enters BB as a local label that goes
+into `)KILL`. A later `CALL BB` in the same SUBR found that label and left it as it was. The real compiler turns it into
+an entry instead. Measured:
+
+| probe | NPL (in SUBR CC, before SUBR AA,BB) | real NPL-1896D |
+|---|---|---|
+| FE01 | `GO BB`, `CALL BB` | `JMP ,BB`, `JPL I (,BB`, no `)KILL` |
+| FE02, FE07 | `GO BB` only (later SUBR / never defined) | `JMP ,BB`, `)KILL ,BB` |
+| FE03 | `CALL BB`, `GO BB` | `JPL I (,BB`, `JMP I (,BB` |
+| FE04, FE08 | `GO QX` only (once / twice) | `JMP QX`, `)KILL QX` |
+| FE05 | `GO QX`, `CALL QX` | `JMP QX`, `JPL I (QX`, no `)KILL` |
+| FE06 | SF01 without the faulty `A:=BB` line | `JMP I (,BB`, `JPL I (,BB`, `JMP I (AA` |
+| FE09, FE10 | `SUBR CC,QX` and `GO QX`, QX in a later SUBR | `JMP I (QX` (far), 0 errors |
+| FE11 | `GO QX` in an earlier SUBR DD, then `GO QX`, `CALL QX` in CC | DD: `)KILL QX`; CC: `JMP QX`, `JPL I (QX` |
+
+The fix is in src/npl/compiler/stmt.inc: a CALL of a local label that a GO entered and nothing has defined makes it
+an entry, taken out of `)KILL`. The test failed first (FE01, FE05 differed). Now npl_unit is 3244 of 3244 checks,
+1567 probes equal, 0 open. SF01 and SF02 are byte-equal.
+
+**Step 2, the 613 `*+d` lines.** What the real tools do with a jump into a later SUBR, measured:
+- With `GO X` alone, the real NPL writes `)KILL X` at that SUBR's RBUS (FE02, FE04, FE08). The real MAC then leaves
+  the JMP unfilled (KP06; for FE04 the real MAC's BRF and ours are equal).
+- Only a `CALL X` later in the same SUBR keeps X alive (FE01, FE05), and that CALL adds a `JPL I` word and a pool
+  word.
+- An entry named in the SUBR line gives `JMP I (X` (FE09, FE10), which is a different word.
+
+The 613 lines, split by where the target is (found from our mac's listing of the whole text):
+
+| kind | forward, into a later piece | backward, an earlier piece | inside the same piece |
+|---|---|---|---|
+| `JMP` | 128 | 43 | 6 |
+| `JPL I` | 162 | 0 | 3 |
+| `JMP I` | 47 | 1 | 3 |
+| others (LDA, STD, LDX, AND, ...) | 202 | 9 | 9 |
+
+No forward `JMP *+d` has a later `JPL I` to the same address in its own SUBR, so the measured form fits **0** of them.
+All 613 stay `*` lines. A backward target gives `JMP I (X`, not a P-relative word (SF01, FE06). A forward one needs a
+CALL that is not in the words (FE01).
+
+Our mac and the real MAC differ on FE08 (two forward `JMP QX`, then `)KILL QX`). The real MAC writes an AFR group;
+ours writes none (`probes-round5/FE08.real-mac.brf`). That is a defect of src/mac, outside this round's files. It
+is not fixed, and FE08.brf is not in tests/npl/probes.
+
+**Step 3, the 4,123 words written as numbers**, split by the browser's walk (kb-L07.json, the lines of the routines
+of 006-S3FS). Each line's address was found with npl --map and mac -S -n, and checked against the disk word:
+1,648 of 1,648 walked addresses agree.
+
+| kind | words |
+|---|---|
+| inside a routine piece the browser never walked (2,475: 938 in 131654-173565, which are routines by pattern; 1,537 below, which no browser routine lists) | 2,475 |
+| inside a browser routine, but the walk did not reach the word | 1,541 |
+| the same, right after an EXIT word | 1 |
+| walk: data, a pointer cell that an `I` instruction reads through | 82 |
+| walk: data, a variable read or written | 24 |
+
+The 43 `STD Ln` lines (GUESS in round 4: an address table) against the walk: 24 are in a routine piece the browser
+never walked, 12 the walk did not reach, 1 is a data word (a pointer cell), and **6 the walk reached as code**
+(031466, 031515-031522, browser text `STD 106`, `STD 40`, `LDX 40`). So the guess holds for no more than 37 of them,
+and those 37 are still not known to be data.
+
+The real NPL writes an INTEGER declaration word for word, in place, inside a SUBR: DW01 between statements, DW02 after
+EXIT, DW03 an INTEGER ARRAY. Values of 100000 and above are written as they are, with 0 errors. disk-reverse
+(`declare_walk_data`) now writes a number word as `INTEGER Dn:=w` only where the walk lists it as data. The change
+is kept only if the whole text still gives every word and npl reports 0 errors. 102 of the 106 data words became
+declarations. The other 4 were not changed; why has not been checked. Words the walk did not reach, or reached as code, stay numbers: it is
+not known whether they are code or data.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | words as declarations | word as number | P-relative | `*` lines |
+|---|---|---|---|---|---|---|---|---|
+| start (end of round 4) | 0 | 54,272 of 54,272 | 448 | 77 | 24,159 | 4,123 | 613 | 5,659 |
+| 1: npl `)KILL` fix | 0 | 54,272 of 54,272 | 448 | 77 | 24,159 | 4,123 | 613 | 5,659 (text the same) |
+| 2: `*+d` into later SUBRs | 0 | 54,272 of 54,272 | 448 | 77 | 24,159 | 4,123 | 613 | 5,659 (0 fit the form) |
+| 3: walk-data words as INTEGER | 0 | 54,272 of 54,272 | 448 | 77 | **24,261** | **4,021** | 613 | **5,557** |
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 680 tried, 244 all NPL, 161 with `*`, 275 refused | 694 tried, **244** all NPL, 161 with `*`, 289 refused (the 14 new FE/DW probes are all refused) |
+| decompiler corpus U41-U45 / J | 757 of 3196 / 545 of 3179 | the same. Not rerun: npl-rev and decompile-corpus.py did not change. The old and new npl give the same MAC text for every unit in npl-work (units, junits) and every probe except FE01, FE05 and FE11 |
+
 ## Next, in order
 
-1. The 491 `*` lines with no npl-rev statement: `STD Ln` 43 (see above, probably data), `JPL I Ln` through a local of
-   two widths 33, `STD I ,B ,X` 26 and `LDA I ,B ,X` 9 (no NPL form, probes SD02, SD03: give them that reason),
-   `LDA I n,X` 20, `JMP I Ln` 12.
-2. The 613 P-relative and 205 literal `*` lines: fix our npl's `)KILL` of a forward entry (SF02) first, then name
-   jump targets in later SUBRs as entries.
-3. The 4,123 words written as numbers: read which of them are code.
+1. The 491 `*` lines with no npl-rev statement: `STD Ln` 43 (6 are code by the walk, see round 5), `JPL I Ln`
+   through a local of two widths 33, `STD I ,B ,X` 26 and `LDA I ,B ,X` 9 (no NPL form, probes SD02, SD03: give them
+   that reason), `LDA I n,X` 20, `JMP I Ln` 12.
+2. The 613 P-relative lines: no measured NPL form fits them (round 5). Give each its measured reason (forward: `)KILL`
+   leaves the word unfilled, FE04; backward: `JMP I (`, SF01) in star_reason. The 205 literal lines.
+3. Our mac's missing AFR group for two forward references to a killed name (FE08): a src/mac defect.
+4. The 4,017 number words the walk did not reach (and the 4 walk-data words not declared): walk them (the browser) before deciding code or data.
 4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

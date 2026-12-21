@@ -1,0 +1,18 @@
+
+              CC=*
+JMP           QX
+SAA           1
+JMP           QX
+)FILL
+
+)KILL QX
+              AA=*
+SAA           1
+              QX=*
+SAA           2
+EXIT
+)FILL
+%
+)LINE
+%
+

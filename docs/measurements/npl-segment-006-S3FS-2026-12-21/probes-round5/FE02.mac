@@ -1,0 +1,16 @@
+
+              CC=*
+JMP           ,BB
+)FILL
+
+)KILL ,BB
+              AA=*
+SAA           1
+              ,BB=*
+SAA           2
+EXIT
+)FILL
+%
+)LINE
+%
+

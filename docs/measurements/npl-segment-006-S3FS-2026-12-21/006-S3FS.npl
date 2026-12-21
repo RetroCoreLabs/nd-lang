@@ -1555,38 +1555,38 @@ SUBR RV2
 INTEGER POINTER L1=?
 RV2:
 A:=-134; GO L1
-*40730 % word as number
-*40336 % word as number
+INTEGER D3570:=40730
+INTEGER D3571:=40336
 *13 % word as number
 *41712 % word as number
 *16306 % word as number
-*1645 % word as number
-*4004 % word as number
-*507 % word as number
-*10500 % word as number
-*10 % word as number
-*42607 % word as number
-*1224 % word as number
+INTEGER D3572:=1645
+INTEGER D3573:=4004
+INTEGER D3574:=507
+INTEGER D3575:=10500
+INTEGER D3576:=10
+INTEGER D3577:=42607
+INTEGER D3601:=1224
 *31322 % word as number
-*10506 % word as number
+INTEGER D3602:=10506
 INTEGER POINTER L1:=3776
 *146145 % word as number
 *4527 % word as number
 *45144 % word as number
-*4423 % word as number
+INTEGER D3603:=4423
 *533 % word as number
 *171100 % word as number
 *141065 % word as number
 *124004 % word as number
 *50137 % word as number
-*143056 % word as number
-*124003 % word as number
+INTEGER D3604:=143056
+INTEGER D3605:=124003
 *135135 % word as number
 *125527 % word as number
 *171100 % word as number
-*141065 % word as number
+INTEGER D3606:=141065
 *124035 % word as number
-*50127 % word as number
+INTEGER D3607:=50127
 RBUS
 INTEGER ARRAY D0066:=(141056,124032,135126,131402,146115,131026,4530,54122,146037,171100,146105,135117)
 INTEGER ARRAY D0067:=(44530,135116,125527,144176,170577,141075,124007,142200,172731,131402,142600,173401)
@@ -3007,7 +3007,7 @@ A=:D2
 *7000 % word as number
 *4007 % word as number
 *11236 % word as number
-*3776 % word as number
+INTEGER D3610:=3776
 RBUS
 INTEGER D0163:=35240
 SUBR RCBLO
@@ -3266,10 +3266,10 @@ DISP 2; INTEGER D2; PSID
 RV5:
 A=:D2
 *JMP *-5 % (54400 P-relative, no label
-*147417 % word as number
-*3752 % word as number
-*37101 % word as number
-*36335 % word as number
+INTEGER D3611:=147417
+INTEGER D3612:=3752
+INTEGER D3613:=37101
+INTEGER D3614:=36335
 *2 % word as number
 *50124 % word as number
 *36335 % word as number
@@ -3280,8 +3280,8 @@ A=:D2
 *1 % word as number
 *10635 % word as number
 *7000 % word as number
-*35476 % word as number
-*3776 % word as number
+INTEGER D3615:=35476
+INTEGER D3616:=3776
 RBUS
 SUBR WCBLO
 INTEGER L10=?,L15=?,L16=?,L17=?,L20=?,L12=?,L21=?
@@ -5018,9 +5018,9 @@ DISP 2; INTEGER D2; PSID
 RV7:
 A:=44=:D2
 *JMP *-6 % (170767 P-relative, no label
-*30062 % word as number
-*30100 % word as number
-*3776 % word as number
+INTEGER D3617:=30062
+INTEGER D3620:=30100
+INTEGER D3621:=3776
 RBUS
 *SPOP=3776 % outside value
 SUBR SEPPA
@@ -7086,9 +7086,9 @@ DISP 2; INTEGER D2; PSID
 RV10:
 A=:D2
 *JMP *-105 % (54407 P-relative, no label
-*175206 % word as number
-*170 % word as number
-*177000 % word as number
+INTEGER D3622:=175206
+INTEGER D3623:=170
+INTEGER D3624:=177000
 RBUS
 SUBR GP5IX
 GP5IX:
@@ -7222,12 +7222,12 @@ CALL RBLOC; GO L1
 *54406 % word as number
 *135014 % word as number
 *124315 % word as number
-*147417 % word as number
-*3752 % word as number
-*1000 % word as number
+INTEGER D3625:=147417
+INTEGER D3626:=3752
+INTEGER D3627:=1000
 INTEGER POINTER L1:=52062
-*51644 % word as number
-*30164 % word as number
+INTEGER D3630:=51644
+INTEGER D3631:=30164
 INTEGER POINTER L2:=3776
 RBUS
 INTEGER ARRAY D0343:=(2000,35476)
@@ -7323,10 +7323,10 @@ DISP 3; INTEGER D3; PSID
 DISP 2; DOUBLE DD2; PSID
 PRKEY:
 A:=-16; GO L1
-*147417 % word as number
-*3752 % word as number
-*30164 % word as number
-*52306 % word as number
+INTEGER D3632:=147417
+INTEGER D3633:=3752
+INTEGER D3634:=30164
+INTEGER D3635:=52306
 INTEGER POINTER L1:=3776
 A:=D10-2000
 IF A>=0 THEN
@@ -7428,8 +7428,8 @@ DISP 2; INTEGER D2; PSID
 RV15:
 A=:D2
 *JMP I (52151 % literal, no name
-*377 % word as number
-*35531 % word as number
+INTEGER D3636:=377
+INTEGER D3637:=35531
 *2000 % word as number
 *1776 % word as number
 *777 % word as number
@@ -7553,18 +7553,18 @@ DISP 12; INTEGER D12; PSID
 DISP 1; INTEGER D1; PSID
 RV16:
 A:=D12=:D1:=-22; GO FAR SPOP
-*147417 % word as number
-*3752 % word as number
-*52663 % word as number
-*51120 % word as number
-*53030 % word as number
-*377 % word as number
+INTEGER D3640:=147417
+INTEGER D3641:=3752
+INTEGER D3642:=52663
+INTEGER D3643:=51120
+INTEGER D3644:=53030
+INTEGER D3645:=377
 *34557 % word as number
 *2000 % word as number
 *30164 % word as number
 *36221 % word as number
-*1777 % word as number
-*35531 % word as number
+INTEGER D3646:=1777
+INTEGER D3647:=35531
 *1224 % word as number
 RBUS
 SUBR LPL3A
@@ -7590,8 +7590,8 @@ DISP 2; INTEGER D2; PSID
 RV17:
 A=:D2
 *JMP I (52641 % literal, no name
-*377 % word as number
-*35531 % word as number
+INTEGER D3650:=377
+INTEGER D3651:=35531
 *1776 % word as number
 *35476 % word as number
 *51120 % word as number
@@ -11010,10 +11010,10 @@ A=:D2:=-43; GO FAR SPOP
 *1776 % word as number
 *123456 % word as number
 *1777 % word as number
-*4051 % word as number
+INTEGER D3652:=4051
 *23420 % word as number
 *35476 % word as number
-*31064 % word as number
+INTEGER D3653:=31064
 RBUS
 INTEGER ARRAY CNEWV:=(174020,124002)
 INTEGER ARRAY CHIGV:=(174220,21177,146145,146131,170031,135174,422,175220,124002,40422,427,4426)
@@ -13062,7 +13062,7 @@ IF X=L5 THEN
 *JMP *-16 % (44436 P-relative, no label
 FI
 OD
-*147417 % word as number
+INTEGER D3654:=147417
 INTEGER L7:=3752
 INTEGER L10:=-30264
 INTEGER L11:=3200
@@ -13797,8 +13797,8 @@ DISP 2; INTEGER D2; PSID
 RV26:
 A=:D2
 *JMP *-4 % (170770 P-relative, no label
-*77000 % word as number
-*3776 % word as number
+INTEGER D3655:=77000
+INTEGER D3656:=3776
 RBUS
 SUBR CPFIL
 INTEGER L34=?,L66=?,L103=?,L104=?,L113=?,L114=?,L115=?
@@ -14947,7 +14947,7 @@ FI
 *120022 % word as number
 INTEGER POINTER L2:=10500
 *4172 % word as number
-*10506 % word as number
+INTEGER D3657:=10506
 *3776 % word as number
 RBUS
 SUBR RV37
@@ -15441,10 +15441,10 @@ A=:D2
 *172000 % word as number
 *1536 % word as number
 *4007 % word as number
-*74521 % word as number
+INTEGER D3660:=74521
 *35531 % word as number
 *35476 % word as number
-*3776 % word as number
+INTEGER D3661:=3776
 RBUS
 SUBR WRBUF
 INTEGER L25=?,L10=?,L17=?,L20=?,L21=?,L26=?
@@ -15638,14 +15638,14 @@ DISP 2; INTEGER D2; PSID
 RV43:
 A=:D2
 *JMP *-3 % (170751 P-relative, no label
-*74521 % word as number
+INTEGER D3662:=74521
 *1777 % word as number
 *35531 % word as number
 *34557 % word as number
 *215 % word as number
 *1536 % word as number
 *36221 % word as number
-*3776 % word as number
+INTEGER D3663:=3776
 RBUS
 SUBR FREA
 DISP 12; INTEGER D12; PSID
@@ -15761,18 +15761,18 @@ DISP 0; INTEGER D0; PSID
 DISP 15; INTEGER D15; PSID
 RNGCL:
 A:=-23; GO L1
-*147417 % word as number
-*3752 % word as number
-*3600 % word as number
-*20731 % word as number
-*11544 % word as number
-*100115 % word as number
-*2000 % word as number
-*34643 % word as number
-*100116 % word as number
+INTEGER D3664:=147417
+INTEGER D3665:=3752
+INTEGER D3666:=3600
+INTEGER D3667:=20731
+INTEGER D3670:=11544
+INTEGER D3671:=100115
+INTEGER D3672:=2000
+INTEGER D3673:=34643
+INTEGER D3674:=100116
 *172000 % word as number
-*35112 % word as number
-*215 % word as number
+INTEGER D3675:=35112
+INTEGER D3676:=215
 INTEGER POINTER L1:=3776
 *124167 % word as number
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
@@ -16029,19 +16029,19 @@ DISP 14; DOUBLE DD14; PSID
 DISP 15; INTEGER D15; PSID
 GPRNA:
 A:=-25; GO L1
-*147417 % word as number
-*3752 % word as number
-*3600 % word as number
-*20731 % word as number
-*11542 % word as number
-*100553 % word as number
-*2000 % word as number
-*34643 % word as number
-*100554 % word as number
+INTEGER D3677:=147417
+INTEGER D3701:=3752
+INTEGER D3702:=3600
+INTEGER D3703:=20731
+INTEGER D3704:=11542
+INTEGER D3705:=100553
+INTEGER D3706:=2000
+INTEGER D3707:=34643
+INTEGER D3710:=100554
 *172000 % word as number
-*35112 % word as number
-*215 % word as number
-*146355 % word as number
+INTEGER D3711:=35112
+INTEGER D3712:=215
+INTEGER D3713:=146355
 INTEGER POINTER L1:=3776
 *124177 % word as number
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
@@ -17566,7 +17566,7 @@ A=:D2
 *7777 % word as number
 *26 % word as number
 *31064 % word as number
-*3776 % word as number
+INTEGER D3714:=3776
 RBUS
 SUBR DWOBJ
 INTEGER L16=?,L21=?,L22=?,L33=?,L34=?,L35=?,L36=?,L37=?
@@ -17839,7 +17839,7 @@ A:=56
 *157777 % word as number
 *20000 % word as number
 *55750 % word as number
-*3776 % word as number
+INTEGER D3715:=3776
 RBUS
 INTEGER D1036:=56307
 SUBR MRUSE
@@ -18038,7 +18038,7 @@ A:=153
 *1224 % word as number
 *53721 % word as number
 *31064 % word as number
-*3776 % word as number
+INTEGER D3716:=3776
 RBUS
 *SPOP=3776 % outside value
 SUBR GUSNA
@@ -19112,17 +19112,17 @@ DISP 2; INTEGER D2; PSID
 RV54:
 A=:D2
 *JMP *-4 % (170672 P-relative, no label
-*51 % word as number
-*1224 % word as number
-*31064 % word as number
-*50323 % word as number
-*10500 % word as number
-*10506 % word as number
-*251 % word as number
+INTEGER D3717:=51
+INTEGER D3720:=1224
+INTEGER D3721:=31064
+INTEGER D3722:=50323
+INTEGER D3723:=10500
+INTEGER D3724:=10506
+INTEGER D3725:=251
 *31067 % word as number
 *317 % word as number
 *47716 % word as number
-*3776 % word as number
+INTEGER D3726:=3776
 RBUS
 SUBR RESDI
 RESDI:
@@ -19905,7 +19905,7 @@ A+22
 *53 % word as number
 *50635 % word as number
 *55206 % word as number
-*3776 % word as number
+INTEGER D3727:=3776
 RBUS
 SUBR MGFIL
 MGFIL:
@@ -20226,7 +20226,7 @@ A=:D2
 *3 % word as number
 *50124 % word as number
 *10506 % word as number
-*3776 % word as number
+INTEGER D3730:=3776
 RBUS
 *SPOP=3776 % outside value
 SUBR SDRUS
@@ -21689,13 +21689,13 @@ P77R4:
 A=:D2
 X:=D3
 A=:X.D35:=122633=:D4:=-34; GO FAR SPOP
-*4007 % word as number
-*4735 % word as number
-*172000 % word as number
-*11236 % word as number
-*1224 % word as number
-*123435 % word as number
-*20274 % word as number
+INTEGER D3731:=4007
+INTEGER D3732:=4735
+INTEGER D3733:=172000
+INTEGER D3734:=11236
+INTEGER D3735:=1224
+INTEGER D3736:=123435
+INTEGER D3737:=20274
 RBUS
 SUBR SPARM
 DISP 0; INTEGER D0; PSID

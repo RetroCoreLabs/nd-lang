@@ -1,0 +1,13 @@
+
+SUBR CC
+CC: GO QX
+A:=1
+GO QX
+RBUS
+%****UNDEF: QX
+SUBR AA,QX
+AA: A:=1
+QX: A:=2
+EXIT
+RBUS
+@EOF
