@@ -186,4 +186,42 @@ What this means for sintranx (read, not run in sintranx yet):
   - `PLACE-PROGRAM` / `LOOK-AT ALT-MEMORY` / `DUMP` inside a mode file;
   - `SET-ERROR-DEVICE`, `LIST-RTOPEN-FILES`, `RTCLOSE-FILE`;
   - the reentrant dumps of UE-LOAD:MODE.
-  Which of these sintranx already carries out has not been checked.
+  The table below says which of them ndmonlib already carries out.
+
+What ndmonlib 0580aa8 has for each command on the path:
+- **How it was read:** its command list (`rows[]` in `src/support/mon_command_line.c`; a row's doors say
+  whether the command is taken when typed at @, and whether it is taken through 70B from an ND-100
+  program). In sintranx's own sources (outside its externals) none of these command names appears, except
+  FILE-STATISTICS in a comment of its file window (`src/apps/files.c`), which is not a command. Only the rows and the USER-STATISTICS comment were read, not
+  every handler. So "done" means there is a row for that door; which forms stop by name inside the handler
+  was not read, except for USER-STATISTICS.
+- **Which door each line uses:** in the command file a `^@` line goes through 70B; a plain `@` line is
+  written to the mode file UE-TEMP:SYMB and run as a MODE job, which is the typed-at-@ path.
+
+| Command (installer order) | How the installer gives it | At @ (and in a MODE job) | Through 70B (ND-100) |
+|---|---|---|---|
+| `USER-STATISTICS <user>,<file>` and `USER-STATISTICS <dir>:<user>,,,` | `^@` | missing (no @ row) | partly: DIR:NAME, :NAME, NAME, an empty name, to TERMINAL or a file. Stops: no parameters, another directory, a start of more than one name. Not read: the `,,,` form (empty output unit) |
+| `GIVE-USER-SPACE <dir>:<user> <n>` (GIVE_USER_SPACE, and the operator's `@GIVE-USER-SPACE` typed at the installer's question) | `^@` | done (SYSTEM only) | **missing** |
+| `HOLD 1,1` | `^@` | done | done |
+| `CREATE-FRIEND`, `SET-FRIEND-ACCESS`, `DELETE-FRIEND` | `@` (MODE job) | done | missing (not needed on this path) |
+| `SET-DEFAULT-FILE-ACCESS,N,RWAD,,` and `,,RWACD,,` | `@` (MODE job) | **missing** (no row) | **missing** |
+| `CREATE-FILE`, `SET-FILE-ACCESS`, `DELETE-FILE`, `COPY-FILE`, `LIST-FILES` | `^@` and `@` | done | done |
+| `DISABLE-ESCAPE,,,,` (EXECUTE, before every MODE job; an abbreviation of DISABLE-ESCAPE-FUNCTION) | `^@` | done | done (whether the 70B lookup takes this abbreviation was not read) |
+| `MODE <file>` (EXECUTE's `^EXECUTE_MODE`, and `MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,`) | `@` / XCOM | done | done |
+| `ENTER 'SCRATCH'`, `ENTER 'USER-ENVIRONMENT'`, `ENTER 'SYSTEM'` | XCOM `^ENTER` | done (ENTER row) | missing. How XCOM's `^ENTER` reaches SINTRAN was not read |
+| `LIST-DIRECTORIES-ENTERED,,<file>` | `^@` | missing (no @ row) | done (with two directories since 0580aa8; not run here) |
+| `LIST-DIRECTORIES <dir>,<file>` (FIND_DIR, at every enter and release) | `^@` | **missing** (no row; the name may be an abbreviation of LIST-DIRECTORIES-ENTERED, not checked) | **missing**, same note |
+| `ENTER-DIRECTORY <dir>,FLOPPY-DISC-1,0` | `^@` | done | **missing** (the row has the @ door only) |
+| `RELEASE-DIRECTORY <dir>` | `^@` | done | done |
+| `FILE-STATISTICS <file>,<file>` (COPY_NEW_FILE, every file) | `^@` | **missing** (no row; the name is only in the ND-500 70B name list) | **missing** |
+| `USER-STATISTICS,<_USER>,<file>` (GET_DEF_DIR, every file) | `^@` | missing | partly, as in the first row: a bare name with two directories entered is answered since 0580aa8 |
+| `RENAME-FILE <a> <b>` (COPY_V_FILE, C_L_1_2) | `^@` | done | **missing** (the row has the @ door only) |
+| `LIST-USERS ,<file>` (FIND_NO_USERS, GIVE_USER_SPACE) | `^@` | done | **missing** |
+| `CREATE-USER <dir>:<user>` (COPY_NEW_FILE when a user is missing) | `^@` | done | done (the dir:user form not read) |
+| `PLACE-PROGRAM`, `LOOK-AT ALT-MEMORY` with `n/value` lines and `.`, `DUMP <file> 0 0` (PATCH_SERVER) | `@` (MODE job) | **missing** (no rows) | not needed |
+| `()UE-PMAN-MAIN-C ;(USER-ENVIRONMENT)UE-PMAN-EN-C,UE-PMAN-MAIN-C` and three more (DUMP_CONF: running a program with a `;` argument) | `@` (MODE job) | not a list command (a program call); whether the `;` argument reaches the program was not read | not needed |
+| `DELETE-USERS-FILES <names> N` | `^@` | missing (no @ row) | done |
+| `SET-ERROR-DEVICE <terminal>` | `^@` | done | done |
+| `LIST-RTOPEN-FILES <file>`, `RTCLOSE-FILE <n>` (RTCLOSE_DB) | `^@` | **missing** (no rows) | **missing** |
+| `UE-FUNC-C START` (a reentrant program with an argument) | `@` (MODE job) | not a list command; not read | not needed |
+| UE-LOAD:MODE itself (reentrant loads and dumps; its lines are written by MAKE_DUMP and not listed here) | `@` | not read | not needed |
