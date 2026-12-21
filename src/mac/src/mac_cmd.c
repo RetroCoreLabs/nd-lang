@@ -32,7 +32,12 @@ void cmd_fill(mac_state *st)
             mac_sym *s = sym_intern(st, L->sym);
             if (s->defined)
             {
-                st->next_rel = s->address ? MAC_REL_REL : MAC_REL_ABS;
+                /* the name was undefined at the literal's use and is defined now. A label (an address) is an LR
+                 * word, as before (Y174-QUOTE-1ST). An absolute value is written as the real MAC writes the cell of
+                 * a name still undefined: group LR with the value as it is (MAC_REL_UNDEF), not LF. Measured on the
+                 * real MAC (2026-12-21, test_mac.c [33]): "LDA (XRTAC", then "XRTAC=13552", then )FILL gives
+                 * LR 013552. */
+                st->next_rel = s->address ? MAC_REL_REL : MAC_REL_UNDEF;
                 emit(st, (uint16_t)(s->value + L->extra));
             }
             else

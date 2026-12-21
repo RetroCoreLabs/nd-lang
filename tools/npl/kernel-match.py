@@ -1040,7 +1040,41 @@ def rewrite_mac(text, standins, values):
     return "\n".join(out)
 
 
-def mac_defines(undefined, values, mac_text, marks, added=()):
+def literal_only_names(mac_text):
+    """The names of MAC_TEXT whose every use is a literal "(NAME" (an instruction operand, as npl writes CALL and GO to
+    an outside name: JPL I (XRTAC). A name with any other use (an operand, a "*" MAC line, a quote) is not one."""
+    lit, other = set(), set()
+    for m in re.finditer(r"(\(?)\b([A-Z0-9]+)\b", mac_text.upper()):
+        (lit if m.group(1) else other).add(m.group(2))
+    return lit - other
+
+
+def lines_after_unit(lines, defs):
+    """LINES with the values DEFS ("-d NAME=octal" pairs, mac_defines AFTER) put on new "*NAME=octal; ..." lines right
+    after the unit's last RBUS line, so after the unit's last )FILL: in the real build these names were not defined
+    yet where the unit uses them (fifteenth run). The lines before keep their numbers; every line stays under 128
+    characters (prelude_with_defines). Returns (lines, the 1-based number of the last RBUS line, after which they go),
+    or (LINES, None) when there is nothing to put or no RBUS line."""
+    if not defs:
+        return lines, None
+    last = None
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s*RBUS\b", ln.upper()):
+            last = i
+    if last is None:
+        return lines, None
+    new, cur = [], ""
+    for d in defs[1::2]:
+        cand = "*" + d if not cur else cur + "; " + d
+        if cur and len(cand) >= 128:
+            new.append(cur)
+            cand = "*" + d
+        cur = cand
+    new.append(cur)
+    return lines[:last + 1] + new + lines[last + 1:], last + 1
+
+
+def mac_defines(undefined, values, mac_text, marks, added=(), after=None, refused=None):
     """mac -d arguments for the names our mac leaves undefined at the end of a unit's assembly (mac -u):
     a name used only in a "*" MAC line, or only in a quote, gets no stand-in, and our mac assembles an
     undefined name as 0. In the real build the unit is assembled with the others, so the name has the
@@ -1048,14 +1082,22 @@ def mac_defines(undefined, values, mac_text, marks, added=()):
     library mark (it must stay undefined to be a mark), a name in a library-mark condition line (a line
     starting with a quote: a condition tests whether the name is undefined, ND-60.096.01 3.2.3.10, so
     defining it would change which text is assembled), a name with no value in the list, and a name
-    used in a literal "(NAME": with the value given, our mac puts that literal in the same pool cell as
-    an equal one, and the image does not (U20 5XACT, L07 132426: LDX (S500S is LDX *+12 in the image,
-    *+11 in ours with S500S=13552 given); how the real MAC pools a literal whose name is defined later
-    or in another unit is not measured. So a name in a literal stays undefined when another literal of
-    the unit has the same value (an octal number, a name of the list, or a name the MAC text defines as
-    NAME=octal): only then can sharing a pool cell change a word. A literal name with a value no other
-    literal has gets its value (GO to an entry of another unit is JMP I (NAME, uses_prelude entries:
-    with NAME undefined our pool cell would be 0)."""
+    used in a literal "(NAME" whose value another literal of the unit has (an octal number, a name of the
+    list, or a name the MAC text defines as NAME=octal). The case: U20 5XACT, L07 132426. JPL I (XRTAC and
+    JPL I (RTACT, both 013552 in SYMBOL-1-LIST, are two pool cells in the image (132443, 132444); with
+    both names given before their use our mac shares one cell, and the next cell, LDX (S500S, is
+    LDX *+11 in ours and LDX *+12 in the image. (S500S is 115542, SYMBOL-2-LIST, not 013552.)
+    Measured on the real MAC (fifteenth run, src/mac/tests/test_mac.c [33]): two literal names with the
+    same value share one cell when both are defined before their use, and get a cell each when they are
+    defined after it (after the )FILL, or between the use and the )FILL); a number literal and a name
+    defined before its use share a cell too. So, with AFTER given, such a name used ONLY as "(NAME"
+    (literal_only_names) goes into AFTER ("-d" pairs, put after the unit's last RBUS by
+    lines_after_unit) and gets its value there, as in the real build, where it was not defined yet at
+    its use. A name that also has other uses stays undefined (REFUSED, if given, gets it): a forward
+    reference in those other uses was not measured. Without AFTER every such name stays undefined, as
+    before. A literal name with a value no other literal has gets its value at the start (GO to an entry
+    of another unit is JMP I (NAME, uses_prelude entries: with NAME undefined our pool cell would be 0);
+    defined before or after, it has a cell of its own either way."""
     cond = set()
     for ln in mac_text.split("\n"):
         t = ln.strip()
@@ -1084,13 +1126,25 @@ def mac_defines(undefined, values, mac_text, marks, added=()):
         v = lit_value(t)
         if v is not None:
             lit_vals.setdefault(v, set()).add(t)
+    only = literal_only_names(mac_text) if after is not None else set()
+    late = set()
     for t in lits:
         v = values.get(t)
-        if v is None or len(lit_vals.get(v & 0xFFFF, ())) > 1:
+        if v is None:
             cond.add(t)
+        elif len(lit_vals.get(v & 0xFFFF, ())) > 1:
+            # with AFTER: a name used only as "(NAME" is defined after the unit instead (lines_after_unit), so it
+            # gets a cell of its own, as in the real build; a name with other uses would then be a forward reference
+            # in those uses too, which was not measured, so it stays refused
+            (late if t in only else cond).add(t)
+            if t not in only and refused is not None and t in undefined:
+                refused.append(t)
     out = []
     for nm in undefined:
         if nm in marks or nm in cond or nm not in values:
+            continue
+        if nm in late:
+            after += ["-d", "%s=%o" % (nm, values[nm])]
             continue
         out += ["-d", "%s=%o" % (nm, values[nm])]
     return out
@@ -1259,10 +1313,13 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     else:
         text_lines = rewrite_prelude(ulines, mode, values, set(marks))
     npre = len(prelude_names(ulines))
-    given, left = [], []
+    given, left, late, after_at, after_lines, refused = [], [], [], None, [], []
     # Pass 1 compiles the prelude as made. With --define-undefined the values mac_defines finds then go into the
     # prelude lines (prelude_with_defines) and pass 2 compiles that prelude, so the words come from the prelude
     # alone - the same text prelude-<v>.json holds. A unit with no prelude line keeps the mac -d options.
+    # The values mac_defines puts in LATE (literal-only names whose value another literal of the unit has) go on new
+    # lines after the unit's last RBUS instead (lines_after_unit): defined after their use, each gets its own pool
+    # cell, as the real MAC does (fifteenth run). prelude-<v>.json holds them as "after_rbus".
     for npass in (1, 2):
         with open(src, "w", encoding="latin-1", newline="\n") as f:
             f.write("\n".join(text_lines))
@@ -1300,17 +1357,24 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
         u = subprocess.run([mac] + mark_args(marks) + ["-u", "-o", os.devnull, macf], stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         given = mac_defines(re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M), def_values, text,
-                            set(marks), extra_values or {})
-        if not given:
+                            set(marks), extra_values or {}, late, refused)
+        if not given and not late:
             break
-        new_prelude, left = prelude_with_defines(text_lines[:npre], given)
-        text_lines = new_prelude + text_lines[npre:]
+        if given:
+            new_prelude, left = prelude_with_defines(text_lines[:npre], given)
+            text_lines = new_prelude + text_lines[npre:]
+        nbefore = len(text_lines)
+        text_lines, after_at = lines_after_unit(text_lines, late)
+        if after_at is None:
+            late = []
+        else:
+            after_lines = text_lines[after_at:after_at + len(text_lines) - nbefore]
     mac1 = os.path.join(d, name + ".shift.mac")
     with open(mac1, "w", encoding="latin-1", newline="\n") as f:
         f.write("%o/\n" % SHIFT + text)
     lst, img0p, img1p = (os.path.join(d, name + x) for x in (".lst", ".0.img", ".1.img"))
     defs = []
-    if given:
+    if given or late:
         # the values that fit on no prelude line (prelude_with_defines) stay mac -d options
         defs = left
     elif define_undefined:
@@ -1336,6 +1400,9 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     labels = {}
     twice = set()
     for nl, addr, words, sym in rows:
+        if after_at is not None and nl > after_at:
+            # a value put after the unit's last RBUS (lines_after_unit) is not a label of the unit
+            continue
         if sym and re.match(r"^[A-Z0-9]{1,5}$", sym):
             if sym in labels and labels[sym][0] != addr:
                 twice.add(sym)
@@ -1343,8 +1410,11 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
     return {"name": name, "rows": rows, "labels": labels, "twice": twice,
             "img0": read_macimg(img0p), "img1": read_macimg(img1p),
             "lines": ulines, "prelude": text_lines[:len(prelude_names(ulines))], "decided": decided,
-            "routines": len(routines), "routines_clean": clean, "errors": nerr, "mac_defines": (given or defs)[1::2],
-            "mac_defines_not_in_prelude": defs[1::2] if given else None, "overwritten": overwritten}
+            "routines": len(routines), "routines_clean": clean, "errors": nerr,
+            "mac_defines": (given or defs)[1::2] + late[1::2],
+            "mac_defines_not_in_prelude": defs[1::2] if (given or late) else None, "overwritten": overwritten,
+            "after_rbus": {"after_line": after_at, "lines": after_lines} if late else None,
+            "literal_names_refused": sorted(set(refused))}
 
 
 def routine_ranges(lines, first):
@@ -1575,6 +1645,14 @@ def main():
                     extra_used.setdefault(nm, []).append(cu["name"])
             prel_out[cu["name"]] = {"lines": cu["prelude"],
                                     "kinds": {k: v[0] for k, v in cu["decided"].items()}}
+            if cu["after_rbus"]:
+                # values put on new lines after the unit's last RBUS (lines_after_unit): AFTER_LINE is the 1-based number
+                # of that RBUS line in the compiled text, LINES the new lines that follow it
+                prel_out[cu["name"]]["after_rbus"] = cu["after_rbus"]
+            if cu["literal_names_refused"]:
+                # names in a literal "(NAME" left with no value: another literal has the same value and the name has
+                # uses outside a literal too (mac_defines), so it was not put after the unit
+                prel_out[cu["name"]]["literal_names_refused"] = cu["literal_names_refused"]
             if unit_quotes.get(ver + uf):
                 # the unit lines (1-based) whose leading quote is a listing mark and was taken off for the compile
                 prel_out[cu["name"]]["listing_quotes_removed"] = unit_quotes[ver + uf]
@@ -1696,7 +1774,10 @@ def main():
         with open(a.prelude_out, "w") as f:
             json.dump({"version": kb.get("version"), "generator": "tools/npl/kernel-match.py --prelude " + a.prelude,
                        "format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, "
-                                 "one for one (an empty string is an empty line); kinds: {name: kind}}}",
+                                 "one for one (an empty string is an empty line); kinds: {name: kind}; "
+                                 "after_rbus (some units): {after_line: N, lines: [...]}, the lines put in after "
+                                 "line N of the compiled text (its last RBUS line); literal_names_refused (some "
+                                 "units): names in a literal left with no value}}",
                        "values_from_extra_lists": extra_doc,
                        "units": prel_out}, f, indent=0)
     print(json.dumps(counts), json.dumps(reasons), json.dumps(compiled), file=sys.stderr)

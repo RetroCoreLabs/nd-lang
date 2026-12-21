@@ -8197,7 +8197,7 @@
   "names_with_one_value": 7174,
   "names_added_from_other_lists": 9018,
   "corpus_kinds": 1811,
-  "mac_undefined_given_values": 1496,
+  "mac_undefined_given_values": 1509,
   "mac_given_values_not_in_prelude": 26
  },
  "values_from_extra_lists": [
@@ -8292,6 +8292,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -8304,6 +8306,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -8324,6 +8328,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -8361,6 +8367,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -8885,6 +8893,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -8974,6 +8984,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -9048,6 +9060,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -9087,6 +9101,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -9100,6 +9116,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -9228,6 +9246,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -9249,6 +9269,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -9270,6 +9292,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -9637,6 +9661,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -9750,6 +9776,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -9873,6 +9901,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -9889,6 +9919,8 @@
     "U44"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -9922,6 +9954,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -9948,6 +9982,8 @@
     "U23"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -10008,6 +10044,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10135,6 +10173,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -10217,6 +10257,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -10234,6 +10276,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10338,6 +10382,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -10382,6 +10428,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10405,6 +10453,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10527,6 +10577,8 @@
     "U26"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10577,6 +10629,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10599,6 +10653,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10612,6 +10668,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10696,6 +10754,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10739,6 +10799,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10766,6 +10828,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -10862,6 +10926,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -11132,6 +11198,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -11275,6 +11343,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -11385,6 +11455,8 @@
     "U39"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -11605,6 +11677,8 @@
     "U45"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)",
@@ -11658,6 +11732,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -11670,6 +11746,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -11682,6 +11760,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -11693,6 +11773,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -11706,6 +11788,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -11733,6 +11817,8 @@
    ],
    "linked_routines": [
     "CXCFR (022776)",
+    "ICHAI (023376)",
+    "OCHAI (023405)",
     "ZDALT (023255)"
    ]
   },
@@ -11848,6 +11934,8 @@
     "U20"
    ],
    "linked_routines": [
+    "5RRTW (133162)",
+    "5XACT (133236)",
     "CHACT (150531)",
     "DECOE (136331)",
     "DECOM (136252)"
@@ -12041,13 +12129,13 @@
  ],
  "counts": {
   "routines": 1896,
-  "source": 76,
+  "source": 80,
   "none_no_label": 1461,
-  "none_words_differ": 286,
+  "none_words_differ": 282,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 311,
+  "a word differs": 307,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 73
  },
  "routines": [
@@ -29194,8 +29282,162 @@
    "names": [
     "OCHAI"
    ],
-   "kind": "none",
-   "why": "label OCHAI in U03 (33 words): word 32 at 023445: ours 000000, image 014552"
+   "kind": "source",
+   "file": "CC-P2-COMMON.NPL",
+   "first_line": 954,
+   "last_line": 974,
+   "source_version": "L",
+   "unit": "U03",
+   "check": {
+    "label": "OCHAI",
+    "words_compared": 33,
+    "words_equal": 33,
+    "address_words": [],
+    "how": "our npl+mac words from label OCHAI to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 954,
+     "text": "  OCHAIN: T:=MASTB; * BBID@3 LDATX",
+     "addresses": [
+      "023405",
+      "023406"
+     ]
+    },
+    {
+     "line": 955,
+     "text": "          IF A < 0 THEN                                      % DOES DCB BELONG TO XMSG",
+     "addresses": [
+      "023407"
+     ]
+    },
+    {
+     "line": 956,
+     "text": "             * XCHAI@3 LDATX                                 % YES",
+     "addresses": [
+      "023410"
+     ]
+    },
+    {
+     "line": 957,
+     "text": "             IF A >< 0 THEN",
+     "addresses": [
+      "023411"
+     ]
+    },
+    {
+     "line": 958,
+     "text": "                * ION; COPY SA DP                            % GOTO ROUTINE SPECIFIED IN DCB",
+     "addresses": [
+      "023412",
+      "023413"
+     ]
+    },
+    {
+     "line": 960,
+     "text": "             EXIT                                            % PART OF CLEARING SEQUENCE EXECUTED",
+     "addresses": [
+      "023414"
+     ]
+    },
+    {
+     "line": 962,
+     "text": "          IF ISTATE >< 0  THEN L=:D; CALL RTACT; D=:L; FI",
+     "addresses": [
+      "023415",
+      "023416",
+      "023417",
+      "023420",
+      "023421"
+     ]
+    },
+    {
+     "line": 963,
+     "text": "          IF OQUEU =0 THEN                                   % AM I ALONE?",
+     "addresses": [
+      "023422",
+      "023423"
+     ]
+    },
+    {
+     "line": 964,
+     "text": "            X=:OQUEU; T:=MASTB; * BCHAI@3 STATX              % YES, 0 IN LINK WORD",
+     "addresses": [
+      "023424",
+      "023425",
+      "023426"
+     ]
+    },
+    {
+     "line": 965,
+     "text": "            EXIT",
+     "addresses": [
+      "023427"
+     ]
+    },
+    {
+     "line": 967,
+     "text": "  ICOC: X=:D:=A; T:=MASTB",
+     "addresses": [
+      "023430",
+      "023431",
+      "023432"
+     ]
+    },
+    {
+     "line": 968,
+     "text": "     DO WHILE A >< 0",
+     "addresses": [
+      "023433"
+     ]
+    },
+    {
+     "line": 969,
+     "text": "         A=:X; * BCHAI@3 LDATX",
+     "addresses": [
+      "023434",
+      "023435"
+     ]
+    },
+    {
+     "line": 970,
+     "text": "     OD",
+     "addresses": [
+      "023436"
+     ]
+    },
+    {
+     "line": 971,
+     "text": "         A:=D; * BCHAI@3 STATX                     % LINK IN AT END OF LIST",
+     "addresses": [
+      "023437",
+      "023440"
+     ]
+    },
+    {
+     "line": 972,
+     "text": "         A=:X:=0; * BCHAI@3 STATX                  % 0 AT END OF LIST",
+     "addresses": [
+      "023441",
+      "023442",
+      "023443"
+     ]
+    },
+    {
+     "line": 973,
+     "text": "         EXIT",
+     "addresses": [
+      "023444"
+     ]
+    },
+    {
+     "line": 974,
+     "text": "  RBUS",
+     "addresses": [
+      "023445"
+     ]
+    }
+   ]
   },
   {
    "start": "104774",
@@ -33993,8 +34235,193 @@
    "names": [
     "ICHAI"
    ],
-   "kind": "none",
-   "why": "label ICHAI in U03 (40 words): word 39 at 023445: ours 000000, image 014552"
+   "kind": "source",
+   "file": "CC-P2-COMMON.NPL",
+   "first_line": 949,
+   "last_line": 974,
+   "source_version": "L",
+   "unit": "U03",
+   "check": {
+    "label": "ICHAI",
+    "words_compared": 40,
+    "words_equal": 40,
+    "address_words": [],
+    "how": "our npl+mac words from label ICHAI to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 949,
+     "text": "  ICHAIN: IF IQUEU =0 THEN                                   % AM I ALONE ?",
+     "addresses": [
+      "023376",
+      "023377"
+     ]
+    },
+    {
+     "line": 950,
+     "text": "            X=:IQUEU; T:=MASTB; * BCHAI@3 STATX              % YES, 0 IN NEXT POINTER",
+     "addresses": [
+      "023400",
+      "023401",
+      "023402"
+     ]
+    },
+    {
+     "line": 951,
+     "text": "            EXIT",
+     "addresses": [
+      "023403"
+     ]
+    },
+    {
+     "line": 953,
+     "text": "          GO ICOC                                            % NO, LINK IN AT END OF LIST",
+     "addresses": [
+      "023404"
+     ]
+    },
+    {
+     "line": 954,
+     "text": "  OCHAIN: T:=MASTB; * BBID@3 LDATX",
+     "addresses": [
+      "023405",
+      "023406"
+     ]
+    },
+    {
+     "line": 955,
+     "text": "          IF A < 0 THEN                                      % DOES DCB BELONG TO XMSG",
+     "addresses": [
+      "023407"
+     ]
+    },
+    {
+     "line": 956,
+     "text": "             * XCHAI@3 LDATX                                 % YES",
+     "addresses": [
+      "023410"
+     ]
+    },
+    {
+     "line": 957,
+     "text": "             IF A >< 0 THEN",
+     "addresses": [
+      "023411"
+     ]
+    },
+    {
+     "line": 958,
+     "text": "                * ION; COPY SA DP                            % GOTO ROUTINE SPECIFIED IN DCB",
+     "addresses": [
+      "023412",
+      "023413"
+     ]
+    },
+    {
+     "line": 960,
+     "text": "             EXIT                                            % PART OF CLEARING SEQUENCE EXECUTED",
+     "addresses": [
+      "023414"
+     ]
+    },
+    {
+     "line": 962,
+     "text": "          IF ISTATE >< 0  THEN L=:D; CALL RTACT; D=:L; FI",
+     "addresses": [
+      "023415",
+      "023416",
+      "023417",
+      "023420",
+      "023421"
+     ]
+    },
+    {
+     "line": 963,
+     "text": "          IF OQUEU =0 THEN                                   % AM I ALONE?",
+     "addresses": [
+      "023422",
+      "023423"
+     ]
+    },
+    {
+     "line": 964,
+     "text": "            X=:OQUEU; T:=MASTB; * BCHAI@3 STATX              % YES, 0 IN LINK WORD",
+     "addresses": [
+      "023424",
+      "023425",
+      "023426"
+     ]
+    },
+    {
+     "line": 965,
+     "text": "            EXIT",
+     "addresses": [
+      "023427"
+     ]
+    },
+    {
+     "line": 967,
+     "text": "  ICOC: X=:D:=A; T:=MASTB",
+     "addresses": [
+      "023430",
+      "023431",
+      "023432"
+     ]
+    },
+    {
+     "line": 968,
+     "text": "     DO WHILE A >< 0",
+     "addresses": [
+      "023433"
+     ]
+    },
+    {
+     "line": 969,
+     "text": "         A=:X; * BCHAI@3 LDATX",
+     "addresses": [
+      "023434",
+      "023435"
+     ]
+    },
+    {
+     "line": 970,
+     "text": "     OD",
+     "addresses": [
+      "023436"
+     ]
+    },
+    {
+     "line": 971,
+     "text": "         A:=D; * BCHAI@3 STATX                     % LINK IN AT END OF LIST",
+     "addresses": [
+      "023437",
+      "023440"
+     ]
+    },
+    {
+     "line": 972,
+     "text": "         A=:X:=0; * BCHAI@3 STATX                  % 0 AT END OF LIST",
+     "addresses": [
+      "023441",
+      "023442",
+      "023443"
+     ]
+    },
+    {
+     "line": 973,
+     "text": "         EXIT",
+     "addresses": [
+      "023444"
+     ]
+    },
+    {
+     "line": 974,
+     "text": "  RBUS",
+     "addresses": [
+      "023445"
+     ]
+    }
+   ]
   },
   {
    "start": "104154",
@@ -37116,8 +37543,218 @@
    "names": [
     "5RRTW"
    ],
-   "kind": "none",
-   "why": "label 5RRTW in U20 (60 words): word 57 at 133253: ours 000000, image 014552"
+   "kind": "source",
+   "file": "MP-P2-N500.NPL",
+   "first_line": 24,
+   "last_line": 47,
+   "source_version": "L",
+   "unit": "U20",
+   "check": {
+    "label": "5RRTW",
+    "words_compared": 60,
+    "words_equal": 58,
+    "address_words": [
+     {
+      "offset": 53,
+      "target": "XRSTA",
+      "value": "150141"
+     },
+     {
+      "offset": 59,
+      "target": "S500S",
+      "value": "114454"
+     }
+    ],
+    "how": "our npl+mac words from label 5RRTW to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 24,
+     "text": "  5RRTWT: A:=L=:\"LREG\"=:\"LRG\"",
+     "addresses": [
+      "133162",
+      "133163",
+      "133164"
+     ]
+    },
+    {
+     "line": 25,
+     "text": "         T:=5MBBANK; *AAX 5MSFL; LDATX; AAX -5MSFL",
+     "addresses": [
+      "133165",
+      "133166",
+      "133167",
+      "133170"
+     ]
+    },
+    {
+     "line": 26,
+     "text": "         IF A BIT 5SYSRES THEN",
+     "addresses": [
+      "133171",
+      "133172"
+     ]
+    },
+    {
+     "line": 27,
+     "text": "            *SENDE@3 LDDTX",
+     "addresses": [
+      "133173"
+     ]
+    },
+    {
+     "line": 28,
+     "text": "            IF A=D THEN EPFINSWAP; CALL XRSTARTALL; GO LRG FI",
+     "addresses": [
+      "133174",
+      "133175",
+      "133176",
+      "133177",
+      "133200"
+     ]
+    },
+    {
+     "line": 30,
+     "text": "         CALL SLOCK; 0/\\0",
+     "addresses": [
+      "133201",
+      "133202"
+     ]
+    },
+    {
+     "line": 31,
+     "text": "         CALL IFM500XQ                                 % REMOVE MESSAGE FROM EX-QUEUE",
+     "addresses": [
+      "133203"
+     ]
+    },
+    {
+     "line": 32,
+     "text": "         CALL SUNLOCK",
+     "addresses": [
+      "133204"
+     ]
+    },
+    {
+     "line": 33,
+     "text": "  ACTRT: IF X><-1 THEN",
+     "addresses": [
+      "133205",
+      "133206",
+      "133207"
+     ]
+    },
+    {
+     "line": 34,
+     "text": "            T:=5MBBANK; *SENDE@3 LDATX",
+     "addresses": [
+      "133210",
+      "133211"
+     ]
+    },
+    {
+     "line": 35,
+     "text": "            IF A+1=0 GO LREG                           % HISTOGRAM/WATCHDOG MESSAGE",
+     "addresses": [
+      "133212",
+      "133213",
+      "133214"
+     ]
+    },
+    {
+     "line": 36,
+     "text": "            X=:CMESS; *AAX XADPR; LDXTX                % X=PROCESS DESCRIPTION",
+     "addresses": [
+      "133215",
+      "133216",
+      "133217"
+     ]
+    },
+    {
+     "line": 37,
+     "text": "  ACT5SWAP: X.PSTAT BONE F5BUFF BZERO T5BUFF=:X.PSTAT  % MARK THAT PROCESS IS RESTARTED BY THE DRIVER",
+     "addresses": [
+      "133220",
+      "133221",
+      "133222",
+      "133223"
+     ]
+    },
+    {
+     "line": 38,
+     "text": "            X:=:B",
+     "addresses": [
+      "133224"
+     ]
+    },
+    {
+     "line": 39,
+     "text": "            *TRA STS",
+     "addresses": [
+      "133225"
+     ]
+    },
+    {
+     "line": 40,
+     "text": "            IF A NBIT 17 THEN CALL XRTACT ELSE CALL RTACT FI  % INTERRUPT OFF OR ON?",
+     "addresses": [
+      "133226",
+      "133227",
+      "133230",
+      "133231",
+      "133232"
+     ]
+    },
+    {
+     "line": 41,
+     "text": "            X:=:B:=CMESS",
+     "addresses": [
+      "133233",
+      "133234"
+     ]
+    },
+    {
+     "line": 42,
+     "text": "         FI; GO LREG",
+     "addresses": [
+      "133235"
+     ]
+    },
+    {
+     "line": 44,
+     "text": "  5XACTRT:  A:=L=:\"LREG\"; GO ACTRT                      % MESSAGE OF PROCESS TO RESTART, NOT IN EX-QUEUE",
+     "addresses": [
+      "133236",
+      "133237",
+      "133240"
+     ]
+    },
+    {
+     "line": 45,
+     "text": "  5SWACTRT: A:=L=:\"LREG\"; X:=\"S500S\"; GO ACT5SWAP       % START 5SWAP",
+     "addresses": [
+      "133241",
+      "133242",
+      "133243",
+      "133244"
+     ]
+    },
+    {
+     "line": 47,
+     "text": "  RBUS",
+     "addresses": [
+      "133245",
+      "133246",
+      "133247",
+      "133250",
+      "133251",
+      "133252",
+      "133253",
+      "133254",
+      "133255"
+     ]
+    }
+   ]
   },
   {
    "start": "136331",
@@ -37447,8 +38084,66 @@
    "names": [
     "5XACT"
    ],
-   "kind": "none",
-   "why": "label 5XACT in U20 (16 words): word 13 at 133253: ours 000000, image 014552"
+   "kind": "source",
+   "file": "MP-P2-N500.NPL",
+   "first_line": 44,
+   "last_line": 47,
+   "source_version": "L",
+   "unit": "U20",
+   "check": {
+    "label": "5XACT",
+    "words_compared": 16,
+    "words_equal": 14,
+    "address_words": [
+     {
+      "offset": 9,
+      "target": "XRSTA",
+      "value": "150141"
+     },
+     {
+      "offset": 15,
+      "target": "S500S",
+      "value": "114454"
+     }
+    ],
+    "how": "our npl+mac words from label 5XACT to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 44,
+     "text": "  5XACTRT:  A:=L=:\"LREG\"; GO ACTRT                      % MESSAGE OF PROCESS TO RESTART, NOT IN EX-QUEUE",
+     "addresses": [
+      "133236",
+      "133237",
+      "133240"
+     ]
+    },
+    {
+     "line": 45,
+     "text": "  5SWACTRT: A:=L=:\"LREG\"; X:=\"S500S\"; GO ACT5SWAP       % START 5SWAP",
+     "addresses": [
+      "133241",
+      "133242",
+      "133243",
+      "133244"
+     ]
+    },
+    {
+     "line": 47,
+     "text": "  RBUS",
+     "addresses": [
+      "133245",
+      "133246",
+      "133247",
+      "133250",
+      "133251",
+      "133252",
+      "133253",
+      "133254",
+      "133255"
+     ]
+    }
+   ]
   },
   {
    "start": "150353",

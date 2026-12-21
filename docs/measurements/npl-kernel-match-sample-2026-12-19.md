@@ -1105,9 +1105,95 @@ SYMBOL-2-LIST 301, N500-SYMBOLS 56, FILSYS-SYMBOLS 4, RTLO-SYMBOLS 1; L07 SYMBOL
 FILSYS-SYMBOLS 4; M06 SYMBOL-2-LIST 330, N500-SYMBOLS 4, FILSYS-SYMBOLS 3. A name from an ND-500 list (N500-SYMBOLS)
 is given only when no ND-100 list has it; 5CPUN (K05 GCPUD) is one such value that the image confirms.
 
+## Fifteenth run: a literal name defined after its use gets a pool cell of its own (2026-12-21)
+
+Same settings and command as the fourteenth run. What changed: `src/mac` (one BRF word class, below) and the
+equal-value rule of the eighth run (`mac_defines`).
+
+**The real MAC's pool-cell rule, measured.** Eight MAC texts were assembled by the real MAC on the ND-100 oracle
+(`ORACLE_MAC=2 tools/oracle/run-probes-npl.sh`, own output folder; each text ends with `%`, `)LINE`, `%`, as the npl
+texts do; without that ending the real MAC stopped with `I/O-ERROR NO SUCH PAGE`). The BRF files were read group by
+group. `LDA (XRTAC` and `LDA (RTACT` with `XRTAC=13552`, `RTACT=13552`:
+
+| text | real MAC: pool cells | ours before | ours now |
+|---|---|---|---|
+| both names defined before their use | 1 (LF 013552) | equal | equal |
+| both defined after the `)FILL` | 2 (LR 000000 each, filled in later) | equal | equal |
+| both used first, defined between the use and the `)FILL` | 2 (LR 013552 each) | 2, but LF: **differs** | equal |
+| `(13552` and `(XRTAC`, XRTAC defined before | 1 | equal | equal |
+| XRTAC defined before, RTACT after the `)FILL` | 2 | equal | equal |
+| `(XRTAC` twice, defined after the `)FILL` | 1 | equal | equal |
+| `(13552` and `(XRTAC`, XRTAC defined after the `)FILL` | 2 | equal | equal |
+| both defined before, `(XRTAC`, `(RTACT`, `(XRTAC` | 1 | equal | equal |
+
+So: a literal whose value is known at its use is pooled by value, with every other such literal of that value. A
+literal whose name is not yet defined at its use gets a cell per name, shared only with later uses of the same name.
+The cell count of ours was right in all eight. The one difference was in the BRF only: a cell of the third row was
+written as LF by ours and as LR (value as it is) by the real MAC. Fixed in `cmd_fill` (`src/mac/src/mac_cmd.c`): an
+absolute value is written as the real MAC does for a name still undefined at its use; a label stays LR (+1) as before.
+Test: `src/mac/tests/test_mac.c` [33], the real MAC's bytes for rows 1 to 3; row 3 failed first. mac_unit 803 of 803,
+mac_brf 622 of 622 pairs; all eight texts byte-equal to the real MAC after the fix. The image words do not change
+(the value is the same).
+
+**The real NPL-1896D**, two sources (`CALL XRTACT; CALL RTACT` with both names undeclared, and with `SUBR XRTACT,RTACT;
+RBUS` first): both write `JPL I (XRTAC` and `JPL I (RTACT`, one literal line per name. Nothing else in the NPL output
+makes two cells; the two cells of 5XACT's pool come from the MAC rule above.
+
+**The record corrected.** The eighth-run text and the old `mac_defines` comment said "S500S=13552". Checked in the
+lists: in L07, S500S is 115542 and only in SYMBOL-2-LIST; XRTAC and RTACT are both 013552 in SYMBOL-1-LIST. The case
+was XRTAC/RTACT (they share a cell, so the next cell, `(S500S`, is one place lower). The comment is corrected.
+
+**The prelude change** (`mac_defines` with `after`, `literal_only_names`, `lines_after_unit`). In the image, XRTAC and
+RTACT have two cells, so in the real build they were not defined where the unit uses them. A name the equal-value
+rule refused, and whose every use in the MAC text is `(NAME`, now gets its value on a new line `*NAME=octal; ...`
+after the unit's last RBUS (so after its last `)FILL`), not none at all. The prelude lines are not changed. A value
+placed there is not read as a label of the unit. `prelude-<v>.json` holds these lines per unit as `after_rbus` (the
+number of the RBUS line in the compiled text, and the lines). A name with any use outside a literal stays refused, as
+before: a forward reference in that other use was not measured. Those names are listed per unit as
+`literal_names_refused`. Names with a value no other literal has keep their place at the start: before or after,
+they get a cell of their own.
+
+Values now put after the unit (K05 18 in 12 units, L07 15 in 8, M06 13 in 7):
+
+| version | unit: names |
+|---|---|
+| K05 | U03, U04, U13, U23, U30, U39, U44: ERRFA; U14: PSTUP, BUSY, STUPR; U20: X5MCS; U21: ALTOF, ERRFA, SINAL; U37: ERRFA, SINAL, GET6; U43: RBPUT |
+| L07 | U03, U20, U26: RTACT, XRTAC; U06: XRTAC; U14: ERRFA, PSTUP, BUSY, STUPR; U21: ALTOF, SINAL; U36: GET0; U37: SINAL |
+| M06 | U03, U20, U26: RTACT, XRTAC; U06: XRTAC; U14: PSTUP, BUSY, STUPR; U21: ALTOF, SINAL; U37: SINAL |
+
+Still refused, because the name is also used outside a literal: K05 U06 BUSY, ERROR; U20 A5XMS, B5XMS, DVIO, NOUTS;
+U37 ALTOF. L07 and M06: U06 BUSY, ERROR, RTACT; U20 A5XMS, B5XMS, DVIO, NOUTS; U30 MSDPT; U37 ALTOF. So the
+equal-value rule is not removed; it now covers only these names.
+
+**Results** ("14th" = the fourteenth-run files; a run of the fourteenth-run tool with today's build gave the
+fourteenth-run match files byte for byte):
+
+| | K05 14th | K05 now | L07 14th | L07 now | M06 14th | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 51 | 53 | 77 | 82 | 76 | 80 |
+| a label, but the words differ | 315 | 313 | 267 | 262 | 286 | 282 |
+| no label | 1476 | 1476 | 1404 | 1404 | 1461 | 1461 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5010 | 5010 | 3779 | 3779 | 3782 | 3782 |
+
+No link lost; no other routine's result or reason changed. Links gained (11), each with the cell that was 000000 in
+ours and now holds the image word:
+
+| version | routine (start) | unit | the cell |
+|---|---|---|---|
+| K05 | PNW5S (024155), INW5S (024161) | U04 | 024314: ERRFA = 000002 |
+| L07 | ICHAI (021716), OCHAI (021725) | U03 | 021765: RTACT = 013552 |
+| L07 | 5RRTW (132352), 5XACT (132426) | U20 | 132443: XRTAC = 013552 (the second cell, 132444, RTACT) |
+| L07 | COSPS (054760) | U14 | 055001: ERRFA = 000215 |
+| M06 | ICHAI (023376), OCHAI (023405) | U03 | 023445: RTACT = 014552 |
+| M06 | 5RRTW (133162), 5XACT (133236) | U20 | 133253: XRTAC = 014552 (and RTACT after it) |
+
+The `(S500S` cell of 5XACT (L07 132445), an address word in ours (the fourteenth run), was accepted by the link rule.
+DOTER (U21) is still not linked: the `"PMO61"` cell, as before.
+
 ## Files
 
-The match, sample and prelude files hold the fourteenth run (`--corpus --define-undefined --listings`, every symbol list); all mode `uses`, with marks;
+The match, sample and prelude files hold the fifteenth run (`--corpus --define-undefined --listings`, every symbol list); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). Since the tenth run its lines also hold the values given to names our mac
 leaves undefined, as MAC text `*NAME=octal` at the end of a line, every line 127 characters or fewer. `prelude_kinds` and `prelude_conflicts` in each match file give
@@ -1135,6 +1221,9 @@ Made with:
 ## Open
 
 - Whether the version J units should get a version's marks at all (PANEL, above).
+- The names the equal-value rule still refuses (fifteenth run: BUSY, ERROR, RTACT in U06, A5XMS, B5XMS, DVIO, NOUTS
+  in U20, MSDPT in U30, ALTOF in U37): they are also used outside a literal, and how the real MAC assembles such a use
+  when the name is defined only later was not measured.
 - The words that still differ (about 270-290 per version). Since the fourth run each name gets the
   kind its uses need; for stored-only and read-only names the uses do not decide the kind, and a
   choice per name (not one rule for all) is not tried.

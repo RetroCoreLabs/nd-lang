@@ -1,7 +1,7 @@
 {
 "version": "L07",
 "generator": "tools/npl/kernel-match.py --prelude uses",
-"format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, one for one (an empty string is an empty line); kinds: {name: kind}}}",
+"format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, one for one (an empty string is an empty line); kinds: {name: kind}; after_rbus (some units): {after_line: N, lines: [...]}, the lines put in after line N of the compiled text (its last RBUS line); literal_names_refused (some units): names in a literal left with no value}}",
 "values_from_extra_lists": [
 {
 "name": "0CHME",
@@ -94,6 +94,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -106,6 +108,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -126,6 +130,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -163,6 +169,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -374,6 +382,7 @@
 ],
 "linked_routines": [
 "BUSCD (054641)",
+"COSPS (054760)",
 "MUDMA (053276)",
 "NACCO (053547)"
 ]
@@ -706,6 +715,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -763,6 +774,7 @@
 ],
 "linked_routines": [
 "BUSCD (054641)",
+"COSPS (054760)",
 "MUDMA (053276)",
 "NACCO (053547)"
 ]
@@ -794,6 +806,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -868,6 +882,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -907,6 +923,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -920,6 +938,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -1048,6 +1068,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -1069,6 +1091,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -1090,6 +1114,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -1457,6 +1483,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -1558,6 +1586,7 @@
 ],
 "linked_routines": [
 "BUSCD (054641)",
+"COSPS (054760)",
 "MUDMA (053276)",
 "NACCO (053547)"
 ]
@@ -1570,6 +1599,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -1681,6 +1712,7 @@
 ],
 "linked_routines": [
 "BUSCD (054641)",
+"COSPS (054760)",
 "MUDMA (053276)",
 "NACCO (053547)"
 ]
@@ -1694,6 +1726,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -1710,6 +1744,8 @@
 "U44"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -1743,6 +1779,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -1769,6 +1807,8 @@
 "U23"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -1829,6 +1869,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -1924,6 +1966,7 @@
 ],
 "linked_routines": [
 "BUSCD (054641)",
+"COSPS (054760)",
 "MUDMA (053276)",
 "NACCO (053547)"
 ]
@@ -2099,6 +2142,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -2191,6 +2236,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -2208,6 +2255,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2312,6 +2361,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -2356,6 +2407,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2379,6 +2432,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2501,6 +2556,8 @@
 "U26"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2551,6 +2608,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2573,6 +2632,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2586,6 +2647,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2670,6 +2733,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2713,6 +2778,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2740,6 +2807,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -2836,6 +2905,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -3106,6 +3177,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -3249,6 +3322,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -3359,6 +3434,8 @@
 "U39"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -3640,6 +3717,8 @@
 "U45"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)",
@@ -3693,6 +3772,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3705,6 +3786,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3717,6 +3800,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3729,6 +3814,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3741,6 +3828,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3753,6 +3842,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3764,6 +3855,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -3777,6 +3870,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -3804,6 +3899,8 @@
 ],
 "linked_routines": [
 "CXCFR (021216)",
+"ICHAI (021716)",
+"OCHAI (021725)",
 "ZDALT (021575)"
 ]
 },
@@ -3919,6 +4016,8 @@
 "U20"
 ],
 "linked_routines": [
+"5RRTW (132352)",
+"5XACT (132426)",
 "CHACT (146464)",
 "DECOE (135440)",
 "DECOM (135361)"
@@ -5933,6 +6032,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1212,
+"lines": [
+"*RTACT=13552; XRTAC=13552"
+]
 }
 },
 "U04": {
@@ -6697,7 +6802,18 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
-}
+},
+"after_rbus": {
+"after_line": 2832,
+"lines": [
+"*XRTAC=13552"
+]
+},
+"literal_names_refused": [
+"BUSY",
+"ERROR",
+"RTACT"
+]
 },
 "U07": {
 "lines": [
@@ -8668,6 +8784,12 @@
 "STDEV": "quoted pointer",
 "TMSUB": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1433,
+"lines": [
+"*ERRFA=215; PSTUP=32034; BUSY=177767; STUPR=32034"
+]
 }
 },
 "U15": {
@@ -10421,7 +10543,19 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
-}
+},
+"after_rbus": {
+"after_line": 4229,
+"lines": [
+"*RTACT=13552; XRTAC=13552"
+]
+},
+"literal_names_refused": [
+"A5XMS",
+"B5XMS",
+"DVIO",
+"NOUTS"
+]
 },
 "U21": {
 "lines": [
@@ -10925,6 +11059,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 3024,
+"lines": [
+"*ALTOF=4116; SINAL=4116"
+]
 }
 },
 "U22": {
@@ -12556,6 +12696,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 3576,
+"lines": [
+"*RTACT=13552; XRTAC=13552"
+]
 }
 },
 "U27": {
@@ -14679,7 +14825,10 @@
 "SCWTI": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
-}
+},
+"literal_names_refused": [
+"MSDPT"
+]
 },
 "U31": {
 "lines": [
@@ -16393,6 +16542,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 341,
+"lines": [
+"*GET0=374"
+]
 }
 },
 "U37": {
@@ -16825,7 +16980,16 @@
 "STDRI": "quoted pointer",
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer"
-}
+},
+"after_rbus": {
+"after_line": 4192,
+"lines": [
+"*SINAL=4116"
+]
+},
+"literal_names_refused": [
+"ALTOF"
+]
 },
 "U38": {
 "lines": [

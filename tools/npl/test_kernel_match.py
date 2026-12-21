@@ -403,6 +403,37 @@ check("mac defines: a name the MAC text defines as NAME=* gets no value from the
       km.mac_defines(["XONRE", "RET"], {"XONRE": 0o43447, "RET": 0o10341},
                      "JPL    I     (XONRE\n              XONRE=*\nJMP RET\n", set(), {"XONRE"}) == ["-d", "RET=10341"]
       and km.mac_defines(["ERR"], {"ERR": 0o44045}, "  ERR=*\nJMP ERR\n", set(), {"XONRE"}) == ["-d", "ERR=44045"])
+# A name the equal-value rule refused, used ONLY as a literal "(NAME", is given its value AFTER the unit (AFTER
+# list), not refused. Measured on the real MAC (fifteenth run): two literal names with the same value share one pool
+# cell when both are defined before their use, and get one cell each when they are defined after it; the L07 image
+# keeps XRTAC and RTACT (both 013552) in two cells of 5XACT's pool. A name also used outside a literal stays refused.
+AFT = []
+check("mac defines: literal-only names with an equal value go to AFTER, a name also used outside a literal stays "
+      "refused",
+      km.mac_defines(["XRTAC", "RTACT", "BOTH", "ALEVB"],
+                     {"XRTAC": 0o13552, "RTACT": 0o13552, "BOTH": 0o13552, "ALEVB": 0o10},
+                     "JPL    I     (XRTAC\nJPL    I     (RTACT\nLDA  (BOTH\nIRR BOTH DT\nIRR ALEVB DT\n", set(), (),
+                     AFT) == ["-d", "ALEVB=10"]
+      and AFT == ["-d", "XRTAC=13552", "-d", "RTACT=13552"])
+check("mac defines: without an AFTER list the equal-value rule refuses as before",
+      km.mac_defines(["XRTAC", "RTACT"], {"XRTAC": 0o13552, "RTACT": 0o13552},
+                     "JPL    I     (XRTAC\nJPL    I     (RTACT\n", set()) == [])
+check("literal-only names: every use is (NAME",
+      km.literal_only_names("JPL    I     (XRTAC\nLDA (XRTAC\nLDA (BOTH\nIRR BOTH DT\n") == {"XRTAC"})
+# The AFTER values go on new lines after the unit's last RBUS (so after its last )FILL); the lines before it keep
+# their numbers. Several values share a "*" line, split by ";", each line under 128 characters.
+UL = ["INTEGER A", "  SUBR F", "F: EXIT", "  RBUS", "", "  *\"-8N500"]
+NL, AT = km.lines_after_unit(UL, ["-d", "XRTAC=13552", "-d", "RTACT=13552"])
+check("after the unit: new lines after the last RBUS, the lines before it unchanged",
+      NL == UL[:4] + ["*XRTAC=13552; RTACT=13552"] + UL[4:] and AT == 4)
+MANY = []
+for i in range(40):
+    MANY += ["-d", "N%03d=1" % i]
+NL2, _ = km.lines_after_unit(UL, MANY)
+check("after the unit: no line of 128 characters or more, every value written once",
+      all(len(x) < 128 for x in NL2) and sum(x.count("=1") for x in NL2) == 40 and len(NL2) > len(UL) + 1)
+check("after the unit: nothing to put, nothing changed", km.lines_after_unit(UL, []) == (UL, None))
+
 # The values mac_defines gives go into the prelude lines themselves, as MAC text "*NAME=octal" (npl copies a "*" line
 # to the MAC text unchanged, and declares no NPL name: a SYMBOL NAME changed the NPL code where the unit uses the name,
 # U27 T:=DRIVE was LDT (DRIVE with mac -d and SAT 177777 with SYMBOL DRIVE). A reader of prelude-<v>.json then

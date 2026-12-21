@@ -1,7 +1,7 @@
 {
 "version": "K05",
 "generator": "tools/npl/kernel-match.py --prelude uses",
-"format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, one for one (an empty string is an empty line); kinds: {name: kind}}}",
+"format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, one for one (an empty string is an empty line); kinds: {name: kind}; after_rbus (some units): {after_line: N, lines: [...]}, the lines put in after line N of the compiled text (its last RBUS line); literal_names_refused (some units): names in a literal left with no value}}",
 "values_from_extra_lists": [
 {
 "name": "0DBNU",
@@ -128,11 +128,13 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MMPER (102424)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -769,6 +771,7 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MMPER (102424)",
@@ -776,6 +779,7 @@
 "MONIC (023620)",
 "MONTH (014062)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -1502,10 +1506,12 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -2282,10 +2288,12 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -2399,10 +2407,12 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -3189,10 +3199,12 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -3468,6 +3480,15 @@
 "linked_routines": []
 },
 {
+"name": "X5MCS",
+"value": "023172",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
 "name": "X5MXF",
 "value": "000005",
 "list": "N500-SYMBOLS.SYMB.TXT",
@@ -3518,10 +3539,12 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -3541,10 +3564,12 @@
 "FSEMA (022525)",
 "GCPUD (024415)",
 "GETC5 (024440)",
+"INW5S (024161)",
 "LOWAC (023553)",
 "MCCO (023634)",
 "MONIC (023620)",
 "OKMON (023615)",
+"PNW5S (024155)",
 "RN5ST (024453)",
 "SETIO (023565)",
 "SPITM (024111)",
@@ -5771,6 +5796,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1212,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U04": {
@@ -6030,6 +6061,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 911,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U05": {
@@ -6521,7 +6558,11 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
-}
+},
+"literal_names_refused": [
+"BUSY",
+"ERROR"
+]
 },
 "U07": {
 "lines": [
@@ -7996,6 +8037,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1889,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U14": {
@@ -8455,6 +8502,12 @@
 "STDEV": "quoted pointer",
 "TMSUB": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1433,
+"lines": [
+"*PSTUP=26034; BUSY=177767; STUPR=26034"
+]
 }
 },
 "U15": {
@@ -10179,7 +10232,19 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
-}
+},
+"after_rbus": {
+"after_line": 4229,
+"lines": [
+"*X5MCS=23172"
+]
+},
+"literal_names_refused": [
+"A5XMS",
+"B5XMS",
+"DVIO",
+"NOUTS"
+]
 },
 "U21": {
 "lines": [
@@ -10678,6 +10743,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 3024,
+"lines": [
+"*ALTOF=5057; ERRFA=2; SINAL=5057"
+]
 }
 },
 "U22": {
@@ -11389,6 +11460,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1772,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U24": {
@@ -14387,6 +14464,12 @@
 "RSRET": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 4942,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U31": {
@@ -16499,7 +16582,16 @@
 "STDRI": "quoted pointer",
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer"
-}
+},
+"after_rbus": {
+"after_line": 4192,
+"lines": [
+"*ERRFA=2; SINAL=5057; GET6=76"
+]
+},
+"literal_names_refused": [
+"ALTOF"
+]
 },
 "U38": {
 "lines": [
@@ -17249,6 +17341,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 1273,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U40": {
@@ -18159,6 +18257,12 @@
 "STDEV": "quoted pointer",
 "TMSUB": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 492,
+"lines": [
+"*RBPUT=6435"
+]
 }
 },
 "U44": {
@@ -18310,6 +18414,12 @@
 "TMSUB": "quoted pointer",
 "TRLRE": "quoted pointer",
 "XXHOM": "quoted pointer"
+},
+"after_rbus": {
+"after_line": 400,
+"lines": [
+"*ERRFA=2"
+]
 }
 },
 "U45": {

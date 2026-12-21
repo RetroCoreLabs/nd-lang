@@ -3442,7 +3442,7 @@
   "names_with_one_value": 5420,
   "names_added_from_other_lists": 7836,
   "corpus_kinds": 1811,
-  "mac_undefined_given_values": 1419,
+  "mac_undefined_given_values": 1437,
   "mac_given_values_not_in_prelude": 28
  },
  "values_from_extra_lists": [
@@ -3571,11 +3571,13 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MMPER (102424)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -4212,6 +4214,7 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MMPER (102424)",
@@ -4219,6 +4222,7 @@
     "MONIC (023620)",
     "MONTH (014062)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -4945,10 +4949,12 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -5725,10 +5731,12 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -5842,10 +5850,12 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -6632,10 +6642,12 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -6911,6 +6923,15 @@
    "linked_routines": []
   },
   {
+   "name": "X5MCS",
+   "value": "023172",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
    "name": "X5MXF",
    "value": "000005",
    "list": "N500-SYMBOLS.SYMB.TXT",
@@ -6961,10 +6982,12 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -6984,10 +7007,12 @@
     "FSEMA (022525)",
     "GCPUD (024415)",
     "GETC5 (024440)",
+    "INW5S (024161)",
     "LOWAC (023553)",
     "MCCO (023634)",
     "MONIC (023620)",
     "OKMON (023615)",
+    "PNW5S (024155)",
     "RN5ST (024453)",
     "SETIO (023565)",
     "SPITM (024111)",
@@ -7408,13 +7433,13 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 51,
+  "source": 53,
   "none_no_label": 1476,
-  "none_words_differ": 315,
+  "none_words_differ": 313,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 337,
+  "a word differs": 335,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 90
  },
  "routines": [
@@ -28256,8 +28281,421 @@
    "names": [
     "PNW5S"
    ],
-   "kind": "none",
-   "why": "label PNW5S in U04 (106 words): word 95 at 024314: ours 000000, image 000002"
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 534,
+   "last_line": 577,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "PNW5S",
+    "words_compared": 106,
+    "words_equal": 93,
+    "address_words": [
+     {
+      "offset": 90,
+      "target": "+4 in the range",
+      "value": "024161"
+     },
+     {
+      "offset": 91,
+      "target": "FSEMA",
+      "value": "022525"
+     },
+     {
+      "offset": 93,
+      "target": "RN5ST",
+      "value": "024453"
+     },
+     {
+      "offset": 94,
+      "target": "GCPUD",
+      "value": "024415"
+     },
+     {
+      "offset": 96,
+      "target": "FR5TM",
+      "value": "023514"
+     },
+     {
+      "offset": 97,
+      "target": "SPITM",
+      "value": "024111"
+     },
+     {
+      "offset": 98,
+      "target": "TER50",
+      "value": "023055"
+     },
+     {
+      "offset": 99,
+      "target": "SLOCK",
+      "value": "024477"
+     },
+     {
+      "offset": 100,
+      "target": "ITO50",
+      "value": "023360"
+     },
+     {
+      "offset": 101,
+      "target": "SUNLO",
+      "value": "024632"
+     },
+     {
+      "offset": 102,
+      "target": "OKMON",
+      "value": "023615"
+     },
+     {
+      "offset": 103,
+      "target": "IACT5",
+      "value": "023062"
+     },
+     {
+      "offset": 105,
+      "target": "LOWAC",
+      "value": "023553"
+     }
+    ],
+    "how": "our npl+mac words from label PNW5S to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 534,
+     "text": "  PNW5ST: X:=TDRADDR.RTRES; GO INW5ST",
+     "addresses": [
+      "024155",
+      "024156",
+      "024157"
+     ]
+    },
+    {
+     "line": 535,
+     "text": "  NW5ST:  X:=RTRES",
+     "addresses": [
+      "024160"
+     ]
+    },
+    {
+     "line": 536,
+     "text": "  INW5ST: A:=L=:\"NW5RET\"; A:=0",
+     "addresses": [
+      "024161",
+      "024162",
+      "024163"
+     ]
+    },
+    {
+     "line": 537,
+     "text": "  0NW5ST: IF X=0 THEN EXITA FI; A=:NWFLAG",
+     "addresses": [
+      "024164",
+      "024165",
+      "024166",
+      "024167"
+     ]
+    },
+    {
+     "line": 538,
+     "text": "         IF X.WLINK=0 AND X.TLINK=0 AND X.STATUS NBIT 5RWAIT THEN EXITA FI",
+     "addresses": [
+      "024170",
+      "024171",
+      "024172",
+      "024173",
+      "024174",
+      "024175",
+      "024176",
+      "024177"
+     ]
+    },
+    {
+     "line": 539,
+     "text": "         D:=X; CALL FSEMA; GO NWRET; X=:NWPROC     % RESERVED ANY ND-500 PROC?",
+     "addresses": [
+      "024200",
+      "024201",
+      "024202",
+      "024203"
+     ]
+    },
+    {
+     "line": 540,
+     "text": "         A:=X.PSTAT; T:=5MBBANK; X:=X.MESSBUFF",
+     "addresses": [
+      "024204",
+      "024205",
+      "024206"
+     ]
+    },
+    {
+     "line": 541,
+     "text": "         IF A NBIT T5BUF GO NIQUEUE",
+     "addresses": [
+      "024207",
+      "024210"
+     ]
+    },
+    {
+     "line": 542,
+     "text": "         CALL RN5STATUS",
+     "addresses": [
+      "024211"
+     ]
+    },
+    {
+     "line": 543,
+     "text": "         IF A=I5TMQU OR A=STOPPED THEN             % PROC WAITING FOR RESPONSE FROM ND500?",
+     "addresses": [
+      "024212",
+      "024213",
+      "024214",
+      "024215",
+      "024216",
+      "024217"
+     ]
+    },
+    {
+     "line": 544,
+     "text": "            A=:NWSTATUS",
+     "addresses": [
+      "024220"
+     ]
+    },
+    {
+     "line": 545,
+     "text": "            CALL GCPUDF; CALL ERRFATAL",
+     "addresses": [
+      "024221",
+      "024222"
+     ]
+    },
+    {
+     "line": 546,
+     "text": "            A:=:B=:NWBSAVE                         % B=ND-500 CPU DF.",
+     "addresses": [
+      "024223",
+      "024224"
+     ]
+    },
+    {
+     "line": 547,
+     "text": "            IF NWSTATUS=I5TMQU THEN                % PROCESS IN TIME QUEUE",
+     "addresses": [
+      "024225",
+      "024226",
+      "024227",
+      "024230"
+     ]
+    },
+    {
+     "line": 548,
+     "text": "               CALL FR5TMQU; A:=1; CALL SPITMQU",
+     "addresses": [
+      "024231",
+      "024232",
+      "024233"
+     ]
+    },
+    {
+     "line": 550,
+     "text": "               CALL TER500; 0/\\0",
+     "addresses": [
+      "024234",
+      "024235"
+     ]
+    },
+    {
+     "line": 551,
+     "text": "               CALL SLOCK; 0/\\0",
+     "addresses": [
+      "024236",
+      "024237"
+     ]
+    },
+    {
+     "line": 552,
+     "text": "               CALL ITO500XQ                       % ACTIVATE PROCESS",
+     "addresses": [
+      "024240"
+     ]
+    },
+    {
+     "line": 553,
+     "text": "               CALL SUNLOCK",
+     "addresses": [
+      "024241"
+     ]
+    },
+    {
+     "line": 554,
+     "text": "            ELSE                                   % PROCESS HAS BEEN STOPPED",
+     "addresses": [
+      "024242"
+     ]
+    },
+    {
+     "line": 555,
+     "text": "               CALL OKMONICO                       % RESTART PROC AFTER MONCALL",
+     "addresses": [
+      "024243"
+     ]
+    },
+    {
+     "line": 557,
+     "text": "            CALL IACT500",
+     "addresses": [
+      "024244"
+     ]
+    },
+    {
+     "line": 559,
+     "text": "            GO W5ST",
+     "addresses": [
+      "024245"
+     ]
+    },
+    {
+     "line": 560,
+     "text": "            *TRA STS",
+     "addresses": [
+      "024246"
+     ]
+    },
+    {
+     "line": 561,
+     "text": "            IF A SH -5/\\170><LV12B THEN CALL LOWACT500 FI",
+     "addresses": [
+      "024247",
+      "024250",
+      "024251",
+      "024252",
+      "024253",
+      "024254"
+     ]
+    },
+    {
+     "line": 562,
+     "text": "  W5ST:     NWBSAVE=:B",
+     "addresses": [
+      "024255",
+      "024256"
+     ]
+    },
+    {
+     "line": 563,
+     "text": "         ELSE",
+     "addresses": [
+      "024257"
+     ]
+    },
+    {
+     "line": 564,
+     "text": "  NIQUEUE:  IF NWFLAG=0 THEN",
+     "addresses": [
+      "024260",
+      "024261"
+     ]
+    },
+    {
+     "line": 565,
+     "text": "               CALL SLOCK; 0/\\0",
+     "addresses": [
+      "024262",
+      "024263"
+     ]
+    },
+    {
+     "line": 566,
+     "text": "               T:=5MBBANK; *AAX 5MSFL; LDATX",
+     "addresses": [
+      "024264",
+      "024265",
+      "024266"
+     ]
+    },
+    {
+     "line": 567,
+     "text": "               A BONE 55REP; *STATX                % SET REPEAT",
+     "addresses": [
+      "024267",
+      "024270"
+     ]
+    },
+    {
+     "line": 568,
+     "text": "               CALL SUNLOCK",
+     "addresses": [
+      "024271"
+     ]
+    },
+    {
+     "line": 570,
+     "text": "            MIN \"NW5RET\"",
+     "addresses": [
+      "024272"
+     ]
+    },
+    {
+     "line": 572,
+     "text": "         NWPROC.PSTAT BONE 55BRKPRIOR=:X.PSTAT     % SET BREAK PRIORITY",
+     "addresses": [
+      "024273",
+      "024274",
+      "024275",
+      "024276"
+     ]
+    },
+    {
+     "line": 573,
+     "text": "         IF X:=X.RTRES><0 THEN X.STATUS BONE 5BRKF=:X.STATUS FI",
+     "addresses": [
+      "024277",
+      "024300",
+      "024301",
+      "024302",
+      "024303"
+     ]
+    },
+    {
+     "line": 574,
+     "text": "         GO NW5RET",
+     "addresses": [
+      "024304"
+     ]
+    },
+    {
+     "line": 576,
+     "text": "  NWRET: MIN \"NW5RET\"; GO NW5RET",
+     "addresses": [
+      "024305",
+      "024306"
+     ]
+    },
+    {
+     "line": 577,
+     "text": "  RBUS",
+     "addresses": [
+      "024307",
+      "024310",
+      "024311",
+      "024312",
+      "024313",
+      "024314",
+      "024315",
+      "024316",
+      "024317",
+      "024320",
+      "024321",
+      "024322",
+      "024323",
+      "024324",
+      "024325",
+      "024326"
+     ]
+    }
+   ]
   },
   {
    "start": "013202",
@@ -30872,8 +31310,405 @@
    "names": [
     "INW5S"
    ],
-   "kind": "none",
-   "why": "label INW5S in U04 (102 words): word 91 at 024314: ours 000000, image 000002"
+   "kind": "source",
+   "file": "CC-P2-N500.NPL",
+   "first_line": 536,
+   "last_line": 577,
+   "source_version": "L",
+   "unit": "U04",
+   "check": {
+    "label": "INW5S",
+    "words_compared": 102,
+    "words_equal": 89,
+    "address_words": [
+     {
+      "offset": 86,
+      "target": "+0 in the range",
+      "value": "024161"
+     },
+     {
+      "offset": 87,
+      "target": "FSEMA",
+      "value": "022525"
+     },
+     {
+      "offset": 89,
+      "target": "RN5ST",
+      "value": "024453"
+     },
+     {
+      "offset": 90,
+      "target": "GCPUD",
+      "value": "024415"
+     },
+     {
+      "offset": 92,
+      "target": "FR5TM",
+      "value": "023514"
+     },
+     {
+      "offset": 93,
+      "target": "SPITM",
+      "value": "024111"
+     },
+     {
+      "offset": 94,
+      "target": "TER50",
+      "value": "023055"
+     },
+     {
+      "offset": 95,
+      "target": "SLOCK",
+      "value": "024477"
+     },
+     {
+      "offset": 96,
+      "target": "ITO50",
+      "value": "023360"
+     },
+     {
+      "offset": 97,
+      "target": "SUNLO",
+      "value": "024632"
+     },
+     {
+      "offset": 98,
+      "target": "OKMON",
+      "value": "023615"
+     },
+     {
+      "offset": 99,
+      "target": "IACT5",
+      "value": "023062"
+     },
+     {
+      "offset": 101,
+      "target": "LOWAC",
+      "value": "023553"
+     }
+    ],
+    "how": "our npl+mac words from label INW5S to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
+   },
+   "lines": [
+    {
+     "line": 536,
+     "text": "  INW5ST: A:=L=:\"NW5RET\"; A:=0",
+     "addresses": [
+      "024161",
+      "024162",
+      "024163"
+     ]
+    },
+    {
+     "line": 537,
+     "text": "  0NW5ST: IF X=0 THEN EXITA FI; A=:NWFLAG",
+     "addresses": [
+      "024164",
+      "024165",
+      "024166",
+      "024167"
+     ]
+    },
+    {
+     "line": 538,
+     "text": "         IF X.WLINK=0 AND X.TLINK=0 AND X.STATUS NBIT 5RWAIT THEN EXITA FI",
+     "addresses": [
+      "024170",
+      "024171",
+      "024172",
+      "024173",
+      "024174",
+      "024175",
+      "024176",
+      "024177"
+     ]
+    },
+    {
+     "line": 539,
+     "text": "         D:=X; CALL FSEMA; GO NWRET; X=:NWPROC     % RESERVED ANY ND-500 PROC?",
+     "addresses": [
+      "024200",
+      "024201",
+      "024202",
+      "024203"
+     ]
+    },
+    {
+     "line": 540,
+     "text": "         A:=X.PSTAT; T:=5MBBANK; X:=X.MESSBUFF",
+     "addresses": [
+      "024204",
+      "024205",
+      "024206"
+     ]
+    },
+    {
+     "line": 541,
+     "text": "         IF A NBIT T5BUF GO NIQUEUE",
+     "addresses": [
+      "024207",
+      "024210"
+     ]
+    },
+    {
+     "line": 542,
+     "text": "         CALL RN5STATUS",
+     "addresses": [
+      "024211"
+     ]
+    },
+    {
+     "line": 543,
+     "text": "         IF A=I5TMQU OR A=STOPPED THEN             % PROC WAITING FOR RESPONSE FROM ND500?",
+     "addresses": [
+      "024212",
+      "024213",
+      "024214",
+      "024215",
+      "024216",
+      "024217"
+     ]
+    },
+    {
+     "line": 544,
+     "text": "            A=:NWSTATUS",
+     "addresses": [
+      "024220"
+     ]
+    },
+    {
+     "line": 545,
+     "text": "            CALL GCPUDF; CALL ERRFATAL",
+     "addresses": [
+      "024221",
+      "024222"
+     ]
+    },
+    {
+     "line": 546,
+     "text": "            A:=:B=:NWBSAVE                         % B=ND-500 CPU DF.",
+     "addresses": [
+      "024223",
+      "024224"
+     ]
+    },
+    {
+     "line": 547,
+     "text": "            IF NWSTATUS=I5TMQU THEN                % PROCESS IN TIME QUEUE",
+     "addresses": [
+      "024225",
+      "024226",
+      "024227",
+      "024230"
+     ]
+    },
+    {
+     "line": 548,
+     "text": "               CALL FR5TMQU; A:=1; CALL SPITMQU",
+     "addresses": [
+      "024231",
+      "024232",
+      "024233"
+     ]
+    },
+    {
+     "line": 550,
+     "text": "               CALL TER500; 0/\\0",
+     "addresses": [
+      "024234",
+      "024235"
+     ]
+    },
+    {
+     "line": 551,
+     "text": "               CALL SLOCK; 0/\\0",
+     "addresses": [
+      "024236",
+      "024237"
+     ]
+    },
+    {
+     "line": 552,
+     "text": "               CALL ITO500XQ                       % ACTIVATE PROCESS",
+     "addresses": [
+      "024240"
+     ]
+    },
+    {
+     "line": 553,
+     "text": "               CALL SUNLOCK",
+     "addresses": [
+      "024241"
+     ]
+    },
+    {
+     "line": 554,
+     "text": "            ELSE                                   % PROCESS HAS BEEN STOPPED",
+     "addresses": [
+      "024242"
+     ]
+    },
+    {
+     "line": 555,
+     "text": "               CALL OKMONICO                       % RESTART PROC AFTER MONCALL",
+     "addresses": [
+      "024243"
+     ]
+    },
+    {
+     "line": 557,
+     "text": "            CALL IACT500",
+     "addresses": [
+      "024244"
+     ]
+    },
+    {
+     "line": 559,
+     "text": "            GO W5ST",
+     "addresses": [
+      "024245"
+     ]
+    },
+    {
+     "line": 560,
+     "text": "            *TRA STS",
+     "addresses": [
+      "024246"
+     ]
+    },
+    {
+     "line": 561,
+     "text": "            IF A SH -5/\\170><LV12B THEN CALL LOWACT500 FI",
+     "addresses": [
+      "024247",
+      "024250",
+      "024251",
+      "024252",
+      "024253",
+      "024254"
+     ]
+    },
+    {
+     "line": 562,
+     "text": "  W5ST:     NWBSAVE=:B",
+     "addresses": [
+      "024255",
+      "024256"
+     ]
+    },
+    {
+     "line": 563,
+     "text": "         ELSE",
+     "addresses": [
+      "024257"
+     ]
+    },
+    {
+     "line": 564,
+     "text": "  NIQUEUE:  IF NWFLAG=0 THEN",
+     "addresses": [
+      "024260",
+      "024261"
+     ]
+    },
+    {
+     "line": 565,
+     "text": "               CALL SLOCK; 0/\\0",
+     "addresses": [
+      "024262",
+      "024263"
+     ]
+    },
+    {
+     "line": 566,
+     "text": "               T:=5MBBANK; *AAX 5MSFL; LDATX",
+     "addresses": [
+      "024264",
+      "024265",
+      "024266"
+     ]
+    },
+    {
+     "line": 567,
+     "text": "               A BONE 55REP; *STATX                % SET REPEAT",
+     "addresses": [
+      "024267",
+      "024270"
+     ]
+    },
+    {
+     "line": 568,
+     "text": "               CALL SUNLOCK",
+     "addresses": [
+      "024271"
+     ]
+    },
+    {
+     "line": 570,
+     "text": "            MIN \"NW5RET\"",
+     "addresses": [
+      "024272"
+     ]
+    },
+    {
+     "line": 572,
+     "text": "         NWPROC.PSTAT BONE 55BRKPRIOR=:X.PSTAT     % SET BREAK PRIORITY",
+     "addresses": [
+      "024273",
+      "024274",
+      "024275",
+      "024276"
+     ]
+    },
+    {
+     "line": 573,
+     "text": "         IF X:=X.RTRES><0 THEN X.STATUS BONE 5BRKF=:X.STATUS FI",
+     "addresses": [
+      "024277",
+      "024300",
+      "024301",
+      "024302",
+      "024303"
+     ]
+    },
+    {
+     "line": 574,
+     "text": "         GO NW5RET",
+     "addresses": [
+      "024304"
+     ]
+    },
+    {
+     "line": 576,
+     "text": "  NWRET: MIN \"NW5RET\"; GO NW5RET",
+     "addresses": [
+      "024305",
+      "024306"
+     ]
+    },
+    {
+     "line": 577,
+     "text": "  RBUS",
+     "addresses": [
+      "024307",
+      "024310",
+      "024311",
+      "024312",
+      "024313",
+      "024314",
+      "024315",
+      "024316",
+      "024317",
+      "024320",
+      "024321",
+      "024322",
+      "024323",
+      "024324",
+      "024325",
+      "024326"
+     ]
+    }
+   ]
   },
   {
    "start": "044045",

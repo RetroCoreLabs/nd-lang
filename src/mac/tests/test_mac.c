@@ -2655,6 +2655,91 @@ static void test_redefined_by_equals(void)
     release_states();
 }
 
+/* Pool cells of literal names, by when the name is defined. Measured on the real MAC (ND-100 oracle,
+ * 2026-12-21, )9ASSM of each text below (the oracle puts ")9BEG" before and ")9END" after), NAME:BRF compared byte for
+ * byte; docs/measurements/npl-kernel-match-sample-2026-12-19.md, "Fifteenth run"):
+ *   names defined BEFORE their use, same value     -> ONE cell, absolute (LF);
+ *   names used first, defined after the )FILL       -> one cell per name, relocatable (LR), filled later;
+ *   names used first, defined before the )FILL      -> one cell per name, relocatable (LR), the value in it.
+ * The last row is the one ours had wrong: the cell took its class from the name at the )FILL (absolute),
+ * the real MAC keeps the class the literal got at its use. The expected bytes are the real MAC's files. */
+static int brf_of_text(const char *text, unsigned char *buf, size_t cap, size_t *n)
+{
+    static const char src[] = "mac_test_pool.mac", obj[] = "mac_test_pool.brf";
+    mac_state *st = (mac_state *)malloc(sizeof *st);
+    FILE *f = fopen(src, "wb");
+    int ok = 0;
+    *n = 0;
+    if (st == NULL || f == NULL)
+    {
+        free(st);
+        if (f != NULL)
+        {
+            fclose(f);
+        }
+        return 0;
+    }
+    fputs(text, f);
+    fclose(f);
+    mac_init(st);
+    if (mac_open_brf(st, obj) && mac_assemble_file(st, src))
+    {
+        mac_close_streams(st);
+        mac_free(st);
+        f = fopen(obj, "rb");
+        if (f != NULL)
+        {
+            *n = fread(buf, 1, cap, f);
+            fclose(f);
+            ok = 1;
+        }
+    }
+    free(st);
+    remove(src);
+    remove(obj);
+    return ok;
+}
+
+static void test_pool_cell_by_definition_time(void)
+{
+    printf("[33] literal pool cells: names defined before their use, after it, after the )FILL\n");
+    /* the 127 zero bytes in front of every BRF the real MAC wrote are added by the loop below */
+    static const unsigned char before[] = {0017, 0001, 0107, 0377, 0001, 0107, 0376, 0001, 0314, 0142, 0001, 0027,
+                                           0152, 0006, 0000, 0004, 0000, 0001, 0006, 0000, 0004, 0000, 0002};
+    static const unsigned char after_fill[] = {0017, 0001, 0107, 0377, 0001, 0107, 0376, 0001, 0314, 0142, 0002, 0000,
+                                               0000, 0006, 0000, 0004, 0000, 0001, 0002, 0000, 0000, 0006, 0000, 0005,
+                                               0000, 0002, 0006, 0027, 0152, 0000, 0004, 0006, 0027, 0152, 0000, 0005};
+    static const unsigned char before_fill[] = {0017, 0001, 0107, 0377, 0001, 0107, 0376, 0001, 0314,
+                                                0142, 0002, 0027, 0152, 0006, 0000, 0004, 0000, 0001,
+                                                0002, 0027, 0152, 0006, 0000, 0005, 0000, 0002};
+    static const struct
+    {
+        const char *what;
+        const char *text;
+        const unsigned char *want;
+        size_t nwant;
+    } rows[] = {
+        {"defined before use: 1 cell   ",
+         "XRTAC=13552\nRTACT=13552\nLDA          (XRTAC\nLDA          (RTACT\nEXIT\n)FILL\n%\n)LINE\n%\n",
+         before, sizeof before},
+        {"defined after )FILL: 2 cells ",
+         "LDA          (XRTAC\nLDA          (RTACT\nEXIT\n)FILL\nXRTAC=13552\nRTACT=13552\n%\n)LINE\n%\n",
+         after_fill, sizeof after_fill},
+        {"defined before )FILL: 2 LR   ",
+         "LDA          (XRTAC\nLDA          (RTACT\nEXIT\nXRTAC=13552\nRTACT=13552\n)FILL\n%\n)LINE\n%\n",
+         before_fill, sizeof before_fill},
+    };
+    for (size_t r = 0; r < sizeof rows / sizeof rows[0]; r++)
+    {
+        unsigned char got[512], want[512];
+        size_t n = 0;
+        int ok = brf_of_text(rows[r].text, got, sizeof got, &n);
+        memset(want, 0, 127);
+        memcpy(want + 127, rows[r].want, rows[r].nwant);
+        check_true(rows[r].what, ok && n == 127 + rows[r].nwant && memcmp(got, want, n) == 0);
+    }
+}
+
 int main(void)
 {
     printf("=== MAC-C assembler unit tests ===\n\n");
@@ -2691,6 +2776,7 @@ int main(void)
     test_nd_path();
     test_permanent_not_redefined();
     test_redefined_by_equals();
+    test_pool_cell_by_definition_time();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
