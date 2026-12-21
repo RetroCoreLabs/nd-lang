@@ -1,0 +1,10 @@
+# TSB1: the batch process row of TERMINAL-STATUS over time after the boot (test-system round 29): TERMINAL-STATUS 670
+# and LIST-BATCH-PROCESS at once after the log-in, after 60 s and after 240 s. ND_WORK_USER=SYSTEM.
+@ *$|[:?] *$	15	TERMINAL-STATUS 670,,
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+SLEEP	60	
+@ *$|[:?] *$	15	TERMINAL-STATUS 670,,
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+SLEEP	180	
+@ *$|[:?] *$	15	TERMINAL-STATUS 670,,
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS

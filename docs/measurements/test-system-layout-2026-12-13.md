@@ -288,6 +288,56 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 29: DIRECTORY-STATISTICS for INST-BASY-I05, and the batch process row of TERMINAL-STATUS
+
+Measured on lane 2 (SYSTEM). Nothing built in ndmonlib this round: both need one more step, named below.
+
+**DIRECTORY-STATISTICS ,(SYSTEM)TEMP-FILE-37D:TEMP** (INST-BASY-I05; the call is MON 317B ExecuteCommand, which
+goes through the same command door as 70B). Its monitor-call log in `~/ts28-work` shows what comes before:
+`SET-TEMPORARY-FILE "(SYSTEM)TEMP-FILE-37D:TEMP"`, `SET-FILE-ACCESS ...`, `LIST-DIRECTORIES-ENTERED 210337,(SYSTEM)TEMP-FILE-37D:TEMP`,
+an open of that file, then DIRECTORY-STATISTICS into it; so the program reads the statistics back from the file.
+Probe `tools/image/nd100-probes/DSTA.MAC` (70B):
+
+- with no such file on the pack: CR LF, `NO SUCH FILE NAME`, CR LF, back at P+1, A D T X as loaded;
+- no parameters: `DIRECTORY NAME: ` and `OUTPUT FILE: ` asked (both answered with RETURN), then CR LF, CR LF and
+
+```
+DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE
+      (MAIN AND DEFAULT DIRECTORY)
+      4986 PAGES UNRESERVED AND 19371 PAGES UNUSED OUT OF 36945 PAGES
+      MAXIMUM UNUSED CONTIGUOUS AREA ON DIRECTORY 11756 PAGES
+```
+
+36945 is 110121B, the capacity in DISC-75MB-1's name entry (245B, MB9B). The other three numbers are not the plain
+sums: on the run's own pack (`ndtool -u`) 36945 minus the users' reserved pages is 4993 (SINTRAN 4986) and minus
+their used pages 19427 (SINTRAN 19371); ndfs-py's page map gives 20824 free of 38400. How SINTRAN counts them was not
+read (the command's body in the L07 carve is the next step). For sintranx's pack, a folder of host files, "pages
+unused" and "maximum unused contiguous area" have no source: what sintranx answers there is a decision for the owner,
+as the pack's name was (BUGS M153). Until then DIRECTORY-STATISTICS stops by name.
+
+**The batch process row** (TERMINAL-STATUS, INSTALL-FH-C01). Command files `tools/image/lane2-commands/TSB1.cmds`,
+`TSB2.cmds`, `TSB3.cmds`. The pack's boot runs batch process 1 (670) with `(SYSTEM)LOAD-MODE:BATC` (XMSG, the
+servers, two HOLDs, then `(SYSTEM)ND-500-MON-J`), so round 28's `HOLD` / `(SYSTEM)ND-500-MON-J` was that job still
+running. Once the job has ended, LIST-BATCH-PROCESS shows `1 IDLE, NO USER LOGGED IN` and the row is
+
+```
+    670 SYSTEM           COMMAND      0     0  
+```
+
+(two blanks after OUT OF, LAST COMMAND empty). OUT OF counts the process's minutes: 0, 1 and 4 at the log-in, 60 s
+and 240 s later (TSB1). After ABORT-BATCH 1 and BATCH it went on counting (2, TSB2). A second process started with
+BATCH 150 s after the log-in (TSB3) showed 0 while 670 showed 3, so the count is the process's own, and its row ended
+right after OUT OF, with no blanks:
+
+```
+    672 SYSTEM           COMMAND      0     0
+```
+
+ndmonlib's batch process is one started by BATCH with no job ever run (mon_batch_start); on lane 2 that is 672's
+state, but sintranx's process is number 1 (670), and lane 2's 670 has always run the boot job. Whether the row of a
+process 1 that never ran a job also ends after OUT OF is not separated by these runs (a pack whose boot starts no batch
+would show it). So the batch row still stops by name.
+
 ## Round 28: 70B RELEASE-DIRECTORY with no name, 70B TERMINAL-STATUS with another terminal, 245B index 23B
 
 Three stops of round 26's top 10, each measured on lane 2 (SYSTEM), then built test-first in ndmonlib (section 13 of

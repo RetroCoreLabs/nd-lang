@@ -1,0 +1,7 @@
+# TSB3: OUT OF of a batch process started late (test-system round 29): wait 150 s after the log-in, then BATCH (a second
+# process, 672 as measured before), then TERMINAL-STATUS for every terminal. 0 for 672 means its own start; about 3
+# means the boot. ND_WORK_USER=SYSTEM.
+SLEEP	150	
+@ *$|[:?] *$	15	BATCH
+@ *$|[:?] *$	15	TERMINAL-STATUS ,,
+@ *$|[:?] *$	15	ABORT-BATCH 2

@@ -1,0 +1,10 @@
+# TSB2: the batch process row of TERMINAL-STATUS for a batch process started by BATCH with no job queued (the state
+# ndmonlib models, mon_batch_start): ABORT-BATCH 1, BATCH, then TERMINAL-STATUS for every terminal and for 670, and
+# LIST-BATCH-PROCESS (test-system round 29). ND_WORK_USER=SYSTEM.
+SLEEP	120	
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	ABORT-BATCH 1
+@ *$|[:?] *$	15	BATCH
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	TERMINAL-STATUS ,,
+@ *$|[:?] *$	15	TERMINAL-STATUS 670,,
