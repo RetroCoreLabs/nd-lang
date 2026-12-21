@@ -288,6 +288,30 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 32: carve gaps behind DIRECTORY-STATISTICS and the TERMINAL-STATUS batch row
+
+Nothing built. The carve write-ups in NDInsight were extended (DIRST README, TERMINAL-STATUS-ROW.md, the same paths as
+round 31).
+
+- **What moves the unreserved count (field 23B), read in the code:** CREATE-DIRECTORY sets it to the size and takes
+  off only the bit-file pages (3 on this pack; it sets the object and user file pointers to 0). WUSER takes off the
+  user file's new index pages plus one, and gives one back when a page is freed. WOBJE takes off the object file's new
+  index pages. GIVE-USER-SPACE takes off n, TAKE-USER-SPACE adds n, and DELETE-USER (through ALPOF) adds the user's
+  reserved pages. CREATE-USER does not touch it.
+- **Measured** (`DST4.cmds`): CREATE-USER 4986, GIVE-USER-SPACE 10 → 4976, TAKE-USER-SPACE 5 → 4981, DELETE-USER →
+  4986.
+- **The 7 pages:** by the code, 6 are explained: bit file 3, object-file index 1, user file index and data 2. The
+  seventh is NOT VALIDATED.
+- **The used pages no file holds:** I walked all 140 object entries from their file pointers, with no name lookups.
+  1555 used pages are held by no file: 1512 of them are charged to users (SYSTEM 1507, UTILITY 1, SCRATCH 2,
+  DOMAIN-USER 1, RONNY 1), and 43 to nobody. Not identified, apart from the single pages 0 and 10256 and five runs
+  (17314-17565, 19323-19372, 32762-32859, 33138-33652, 34213-34850).
+- **INLOG** (the word TERMINAL-STATUS tests before printing OUT OF, the two blanks and the last command): S3CP stores
+  1 into it at 047652B and 065302B, 0 at 065357B and 067375B, and -1 at 102740B. Which of these runs at a log-in, a
+  batch job's start or the boot's initial commands was not read. So the batch row is not built, and it still stops by
+  name.
+- **Not done this round:** DIRST's parameter reading, questions and error exits.
+
 ## Round 31: the owner's DIRECTORY-STATISTICS formulas checked against the carve and a real pack; PICDISP-07 run
 
 Nothing built. The owner's choice for sintranx (a size set per root; UNRESERVED = size - the users' reserved pages;
