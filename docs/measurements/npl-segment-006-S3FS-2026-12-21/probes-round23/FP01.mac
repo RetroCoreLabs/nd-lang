@@ -1,0 +1,12 @@
+
+              RA=*
+JMP           L2
+L2=*
+FCCLD
+)FILL
+)KILL L2
+
+%
+)LINE
+%
+

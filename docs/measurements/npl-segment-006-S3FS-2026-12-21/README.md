@@ -1637,3 +1637,119 @@ compiler's count for these lines is GUESS, NOT VALIDATED: no probe of a long `*`
 | corpus U41-U45 / J, statements equal | 757 / 545 | 757 / 545 (after A and again after E and F) |
 | test_disk_reverse.py, test_segment_walk.py | 0 failed | 0 failed |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+
+## 23. Round 23: line length, each line's words, reasons as codes, pointers to data by name, the joins of the sources
+
+Same command and walk as round 22. **Step 0:** made again with today's tools, the text and json are byte-equal to
+round 22's (line ends aside). Probes in `probes-round23/` (real NPL-1896D, tools/oracle/npl-oracle.sh --batch; `.mac`
+the MAC text it wrote, `.diag` the console text).
+
+**Step 1, line length, measured** (LL01-LL16: a line of each kind at 126, 127, 128 and 140 characters, between
+`RA:  *SAA 7` and `*SAA 3`):
+
+| line | 126, 127 | 128 | 140 |
+|---|---|---|---|
+| `*` line with a comment (LL01-LL04) | 0 errors | TOO LONG INPUT LINE, not counted; 0 errors; the same words | TOO LONG INPUT LINE, then `RA+2 IN RA ERROR IN ELEMENT`, 1 error; `*SAA 3` is lost (an empty MAC line) |
+| statement, blanks then `+2+3` (LL13-LL16) | 0 errors | TOO LONG; `ILL. OPERATION -A-`, 1 error; `AAA 3` lost | TOO LONG; `ERROR IN EXPR.`, 1 error |
+| comment line (LL09-LL12) | 0 errors | TOO LONG, 0 errors | TOO LONG, `ERROR IN ELEMENT`, 1 error; `*SAA 3` lost |
+| statement `A:=1+1+...` (LL05-LL08) | ERROR, BUFFER FULL at 126 already (the number of elements, not the length) | the same, and TOO LONG | the same, and TOO LONG |
+
+So a line of 127 characters is read whole, a longer one is cut after 128 and the rest (from the 129th character) is
+read as a line of its own. The claim of earlier rounds that 127 is too long is wrong for these kinds; npl.c's note
+"a line of 127 gives ERROR, BUFFER FULL" is about lines inside an `@MAC` block (U06), not measured here.
+Our npl gives the same messages and MAC text in 14 of 16. It differs in two (not fixed, src/npl/compiler):
+- LL04 (`*` line of 140): our npl gives 0 errors and keeps `SAA 3`; the real one `ERROR IN ELEMENT`, 1 error, and
+  writes an empty line in its place.
+- LL16 (statement of 140): our npl `ERROR IN ELEMENT` and loses `SAA 3`; the real one `ERROR IN EXPR.` and keeps it.
+
+The 142 lines of round 22 were 129 to 252 characters long, all `*` lines with a reason; on the real compiler each would
+have given TOO LONG INPUT LINE and, with a rest after the 128th character, an error. Now no line is longer than 123
+(H below).
+
+**Hand check L, each line's own words** (disk-reverse `line_word_check`, `listing_line_pairs`, `srcmap_pairs`; tests in
+test_disk_reverse.py seen failing first): every word of our mac's listing of the whole text belongs to the npl line of
+its MAC line (the line map given to mac); each line's words must be one run that starts at its json address, each word
+equal to the carve, no address written by two lines. Result in the json, `line_check`: 24,436 lines, 54,272 words, 0
+words in no line, **0 mismatches**. Found on the way: our mac's `-S` source map gives only the FIRST word of a )FILL line
+(327 words of 006-S3FS were in no line of the map); the listing is used for that reason. Not fixed (src/mac).
+
+**H and G, reasons as codes.** disk-reverse `code_reasons`: a reason longer than 20 characters is written in the text
+as a code R1, R2, ... (numbered by the number of lines, most first); `reason_codes` in the json holds the full text with
+its probe names, and every json line of such a `*` line has its `reason`. Short reasons (`word as number`, `outside
+value`) stay. 128 codes on 691 lines. With this, G is answered: the `*` lines of TUSRT/TUSEN were at column 0 because
+layout_text leaves a line of 128 or more as it is; they are now indented like the statements (0 `*` instruction lines at
+column 0).
+
+**I, TUSRT's pool word.** `GO L2` / `INTEGER POINTER L2:=-4227` / `*124010` inside DO..OD: the pointer word and the
+number word are at those addresses in the carve, between the WHILE and the jump back of OD, so they cannot move after
+RBUS without moving every word. The DO..OD is npl-rev's form for the backward jump at the OD's address; whether the
+original source had a loop there is not known. -4227 is 173551, the start of the data piece FCCLD (the walk does not
+reach 173551 as code). Measured: `INTEGER POINTER L2:=FCCLD` with `INTEGER ARRAY FCCLD:=(1,2)` after RBUS is 0 errors
+and the word FCCLD on the real NPL (FP02), also with FCCLD before the SUBR and in two SUBRs (FP04, FP05); `INTEGER FCCLD=?`
+in front is DOUBLE DEF (FP01); `INTEGER ARRAY FCCLD=?` is taken (FP03). disk-reverse `name_data_pointers`: an `INTEGER
+POINTER Ln:=number` inside a SUBR whose number is the first word of a declaration outside every SUBR is written by its
+name (test seen failing first). 121 pointers named (TUSRT `L2:=FCCLD`). 25 stay numbers (GNAMT 12, INPER 10, GDNMT 2,
+GVERS 1): our npl writes `)KILL GNAMT GDNMT` at the RBUS of a SUBR that names them (GNFLA), so every later use
+assembles to 000000; in FP04 and FP05 the real NPL kills no such name. Two faults of our npl, not fixed
+(src/npl/compiler): that )KILL, and `)KILL L2 L2` with an empty line in front where the real NPL writes `)KILL L2`
+(FP01-FP05). Whether the real NPL kills GNAMT in GNFLA's own shape was not probed.
+
+**J.** A `*` line through a literal whose value has several list names and no pick keeps the number and names them in
+its comment, in front of the code (`note_literal_names`; test seen failing first): `*LDA I (146274 % CUSER or XSTZ,
+R3`; 19 lines (146274 9, 144032 5TTIF/TTIFI 2, 144037 2, 144134 2, 144040, 146345, 147425, 147506).
+
+**K, the prologue.** The real sources write it as a MAC macro: NPL-SOURCE-2 05-SSCOM.NPL `)MCDEF FENTR` = `STD I
+(ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH`, with `)MCDEF SDATA` (A=6) or `)MCDEF DATA $PAR` (A=$PAR+1) in
+front, and `FLEAV` = `SAA -A; JMP I (SPOP`. Used as `NAME: *FENTR` 3 times in the 70 listing sources (CC-P2-COMMON
+FILUS, 24-SYMBOLIC-DEBUGGER RMAGT and PT3FUSER), 53 `)MCDEF` lines in all. The text keeps npl-rev's form: writing it as
+`*FENTR` needs the `)MCDEF` lines inside the NPL text, which was not probed on the real compiler.
+
+**Step 2, the joins of the real sources** (the 70 listing files of NPL-SOURCE/NPL and NPL-SOURCE-2/NPL; the "142 NPL
+files" of NDInsight are these 70, the 25 copies in NPL-SOURCE-2/NPL-CLEAN and 47 carved files of mon-analysis). The same
+pair of statements joined on one line against on two lines (no label between):
+
+| pair | joined | apart |
+|---|---|---|
+| assignment ; assignment | 2,943 | 1,220 |
+| assignment ; CALL | 1,137 | 405 |
+| CALL ; GO | 799 | 140 |
+| assignment ; GO | 650 | 184 |
+| CALL ; assignment | 499 | 353 |
+| CALL ; CALL | 344 | 230 |
+| assignment ; EXIT | 128 | 109 |
+
+Whole lines most often: `assignment ; assignment` 1,130, `assignment ; GO` 455, `assignment ; *` 439, `assignment ;
+assignment ; assignment` 326, `CALL ; GO` 282, `assignment ; CALL` 263. npl-rev already writes a GO on the line of a plain
+statement. A rule that joined assignments and CALLs (up to three statements, 60 characters) was written in nplrev.c
+and tried: the segment text stayed equal (54,272, 0 errors; 30,456 -> 25,845 lines), but the corpus fell (U 757 -> 738, J
+545 -> 528; assignments only: 743 / 530). The corpus compares each line of the real source with the line made at the
+same word, and the joins put statements on lines where the real source has none. The rule was taken out again; nplrev.c
+is as before. A join rule needs to know where the real sources break a line, which the counts above do not say.
+
+**Step 3, IDEAB / DEABB.** The browser lists 061057 (IDEAB) and 061101 (DEABB) inside MDEAB as `not reached`; the walk
+refused both as starts (walk-summary.json, each with two reasons: "open path at 061411: the called code's returns are
+not known" and "open path at 036730: far jump through a cell whose value is not known"). So
+the map takes their words as data, while the SUBR line names them as entries from the symbol list (FILSYS-SYMBOLS
+61057B IDEAB, 61101B DEABB): `INTEGER IDEAB:=21124` and 9 number words. The words say code: 061057-061063 are 021124
+(STD I *+124, to 061203, the ASTCK literal of MDEAB), 146145, 146131, 170032, 135121 (JPL I to SPUSH): the same
+prologue as MDEAB (061044) and SDEAB (061071), which the walk does reach. So the map is wrong there. Not fixed this
+round: a symbol-list entry inside a proved routine would have to count as code in the walk (or the entry be taken off
+the SUBR line); neither was done in the time.
+
+**walk-not-reached.txt** was made again: segment-walk.py read no number word of the laid-out text, because it took the
+reason off a `*` line only at column 0 (round 22's file was the one of round 21). `strip_reason` (test seen failing
+first) now takes it off any `*` line: 882 number words in 84 runs, the same as before.
+
+| | round 22 | round 23 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | the same |
+| lines longer than 127 / longest | 142 / 252 | **0 / 123** |
+| each line's words against the carve (line_check) | not checked | 24,436 lines, 54,272 words, 0 mismatches |
+| `*` lines / at column 0 inside a SUBR | 1,803 / 142 | 1,803 / 0 |
+| reasons in the text as codes / codes | 0 / - | 691 / 128 (full text in the json) |
+| pointers named after a declaration outside every SUBR | 0 | 121 (25 left as numbers: our npl's )KILL) |
+| routines all NPL / joins / words as declarations | 122 / 79 / 23,059 | the same |
+| probe-set reverse | 245 all NPL | 245 all NPL (650 checks, 0 failed) |
+| corpus U41-U45 / J, statements equal | 757 / 545 | 757 / 545 |
+| test_disk_reverse.py, test_segment_walk.py | 0 failed | 0 failed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |

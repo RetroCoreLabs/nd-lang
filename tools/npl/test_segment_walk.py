@@ -55,6 +55,11 @@ def main():
     check("number word at column 0", nw("*153122") == 0o153122)
     check("number word indented after a label", nw("L1:       *153122") == 0o153122 and nw("   *2 % x") is None)
     check("is_push: the resident push routine", sw.is_push(p, m, 0o3752))
+    # round 23: the reason comment of an indented * line is no part of its words (strip_reason); before, only a line
+    # at column 0 lost it, and the round 22 text's indented number words were all missed (0 runs)
+    sr = getattr(sw, "strip_reason", lambda l: l)
+    check("reason stripped from an indented number word", nw(sr("       *124010" + " " * 20 + "% word as number")) ==
+          0o124010 and sr("L3:    *LDA I (5   % R3") == "L3:    *LDA I (5" and sr("A:=1 % x") == "A:=1 % x")
     check("is_spop: the resident SPOP routine", sw.is_spop(p, m, 0o3776))
     check("is_spop: the push routine is not SPOP", not sw.is_spop(p, m, 0o3752))
     # a framed routine at 026000: COPY SL DA, JPL I (push), MIN 4,B, SAA -10 (the word a skip of MIN would land on,

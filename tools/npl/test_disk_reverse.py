@@ -127,6 +127,61 @@ def main():
               if hasattr(dr, "star_line") else False)
         check("json lines: first address per line", jl == [{"line": 3, "addr": "026000", "text": "A:=1"},
                                                             {"line": 4, "addr": "026001", "text": "EXIT"}])
+        # round 23, hand check L: each line's own words (mac -S: every address a line writes) against the carve at the
+        # line's json address: a word that differs, a line whose words are not one run from its json address, an
+        # address two lines claim
+        lc = getattr(dr, "line_word_check", lambda *_x: None)(
+            [(3, 0o26000), (4, 0o26001), (4, 0o26002), (5, 0o26004), (6, 0o26005), (7, 0o26005)],
+            {0o26000: [1], 0o26001: [2], 0o26002: [9], 0o26004: [5], 0o26005: [6]},
+            {0o26000: 1, 0o26001: 2, 0o26002: 3, 0o26004: 5, 0o26005: 6},
+            [{"line": 3, "addr": "026000"}, {"line": 4, "addr": "026001"}, {"line": 5, "addr": "026003"},
+             {"line": 6, "addr": "026005"}, {"line": 7, "addr": "026005"}])
+        check("line words against the carve", lc == {
+            "lines": 5, "words": 5, "mismatches": [
+                {"line": 4, "addr": "026002", "why": "word: ours 000011, carve 000003"},
+                {"line": 5, "addr": "026004", "why": "first address 026004, json 026003"},
+                {"line": 7, "addr": "026005", "why": "address also written by line 6"}]})
+        # mac -S maps only the first row of a )FILL of more than six literals; the rows after it (an address, no
+        # "file:line") belong to the same MAC line, so to the npl line of that MAC line (the o.map line of it)
+        lst_t = os.path.join(work, "fill.lst")
+        with open(lst_t, "w") as f:
+            f.write("source           addr    emitted words (octal)                     ascii          symbol   "
+                    "statement\n---------------- ------  ----------------------------------------- -------------- "
+                    "-------- ---------\n"
+                    "x.mac:2          026000  000001 000002 000003 000004 000005 000006                         )FILL\n"
+                    "                 026006  000007 000010                                    \n")
+        map_t = os.path.join(work, "fill.map")
+        with open(map_t, "w") as f:
+            f.write("0\n9\n")
+        xp = getattr(dr, "listing_line_pairs", lambda *_x: None)(lst_t, map_t)
+        check("every listing word belongs to its npl line, the )FILL rows after the first too",
+              xp == [(9, 0o26000 + k) for k in range(8)])
+        # round 23, H and step 1: a long reason of a * line is a short code in the text (R1, R2, ... by count, most
+        # first, ties by the reason's text) and the full text goes into the json's table; a reason of 20 characters
+        # or fewer stays as it is
+        mon = "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
+        oth = "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)"
+        cr = getattr(dr, "code_reasons", lambda *_x: (None, None))(
+            ["*MON 123 % " + mon, "*124010 % word as number", "*JMP 3 % " + oth, "A:=1", "*MON 5 % " + mon])
+        check("long reasons as codes", cr == (["*MON 123 % R1", "*124010 % word as number", "*JMP 3 % R2", "A:=1",
+                                               "*MON 5 % R1"], {"R1": mon, "R2": oth}))
+        # round 23, I: an INTEGER POINTER inside a SUBR whose number is the first word of a named declaration outside
+        # every SUBR (earlier or later in the text) is written by that name (real NPL-1896D FP02: INTEGER POINTER
+        # L2:=FCCLD with INTEGER ARRAY FCCLD after RBUS, 0 errors, the word FCCLD); a word inside the array, or a
+        # declaration inside a SUBR, keeps the number
+        ndp = getattr(dr, "name_data_pointers", lambda *_x: None)(
+            ["SUBR RA", "RA:    GO L2", "INTEGER POINTER L2:=-4227", "INTEGER POINTER L3:=-4226",
+             "INTEGER LOC:=5", "INTEGER POINTER L4:=27000", "RBUS", "INTEGER ARRAY FCCLD:=(1,2)"],
+            {3: 0o26001, 4: 0o26002, 5: 0o27000, 6: 0o26003, 8: 0o173551})
+        check("pointer to a named data piece by its name", ndp == (
+            ["SUBR RA", "RA:    GO L2", "INTEGER POINTER L2:=FCCLD", "INTEGER POINTER L3:=-4226",
+             "INTEGER LOC:=5", "INTEGER POINTER L4:=27000", "RBUS", "INTEGER ARRAY FCCLD:=(1,2)"], 1))
+        # round 23, J: a * line through a literal whose value has several list names and no pick (none used in the
+        # real sources) keeps the number and names the candidates in its comment, in front of the reason code
+        nl = getattr(dr, "note_literal_names", lambda *_x: None)(
+            ["*LDA I (146274 % R3", "*LDT I (146274", "*LDA I (5 % R3", "A:=1"], {0o146274: "CUSER or XSTZ"})
+        check("literal with several names: the names in the comment", nl == [
+            "*LDA I (146274 % CUSER or XSTZ, R3", "*LDT I (146274 % CUSER or XSTZ", "*LDA I (5 % R3", "A:=1"])
         check("STA ,B", dr.decode(p, 0o004400)[0] == "STA ,B")
         # a JPL through a literal whose value is the start of a routine the browser names: that name (ALTON)
         words5 = [0o135002, 0o146142, 0o004076]

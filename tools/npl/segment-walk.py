@@ -951,7 +951,7 @@ def write_not_reached(a, p, mem, cls):
     (disk-reverse whole_line_addresses); every line that is a number ("*153122") gives its word's address"""
     text = open(a.not_reached, encoding="latin-1").read()
     # the reason comments disk-reverse writes after a * line are no part of the words
-    text = "\n".join(ln.split(" % ")[0] if ln.startswith("*") else ln for ln in text.split("\n"))
+    text = "\n".join(strip_reason(ln) for ln in text.split("\n"))
     work = a.o + ".lines"
     r = dr.whole_line_addresses(a, text, mem.lo, work)
     if r is None or r[2] != 0:
@@ -1008,6 +1008,14 @@ def number_word(ln):
     layout_text writes it ("L1:    *153122"); None for any other line"""
     m = re.match(r"^(?:[A-Z0-9]+:)?\s*\*([0-7]+)\s*$", ln)
     return int(m.group(1), 8) if m else None
+
+
+def strip_reason(ln):
+    """a * line of the text without the reason comment disk-reverse writes after it, also when the * line is indented
+    or follows a label (layout_text); any other line as it is"""
+    if re.match(r"^(?:[A-Z0-9]+:)?\s*\*", ln):
+        return ln.split(" % ")[0].rstrip()
+    return ln
 
 
 def read_entries(path):

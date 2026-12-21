@@ -1586,6 +1586,48 @@ def name_inner_literals(lines, picks):
     return out, top
 
 
+REASON_KEEP = 20  # a reason of this many characters or fewer stays in the text as it is ("word as number")
+
+
+def code_reasons(lines):
+    """Round 23 (H, step 1): the reason of a * line (its comment, after the first " % ") is written in the text as a
+    short code R1, R2, ... when it is longer than REASON_KEEP characters; the full text is in the returned table
+    {code: reason}, which goes into the json. Codes are given by the number of lines, most first, ties by the text.
+    A long line read by the real NPL-1896D is cut at 128 characters and the rest read as a line of its own
+    (probes-round23 LL03 LL04 LL11 LL12): with the codes no line of the text reaches 128."""
+    def reason(ln):
+        if star_line(ln) is None or " % " not in ln:
+            return None
+        r = ln.split(" % ", 1)[1]
+        return r if len(r) > REASON_KEEP else None
+    n = {}
+    for ln in lines:
+        r = reason(ln)
+        if r is not None:
+            n[r] = n.get(r, 0) + 1
+    code = {r: "R%d" % (k + 1) for k, (r, _c) in enumerate(sorted(n.items(), key=lambda kv: (-kv[1], kv[0])))}
+    out = []
+    for ln in lines:
+        r = reason(ln)
+        out.append(ln if r is None else ln.split(" % ", 1)[0] + " % " + code[r])
+    return out, {c: r for r, c in sorted(code.items(), key=lambda kv: int(kv[1][1:]))}
+
+
+def note_literal_names(lines, notes):
+    """Round 23, J: a * line "*MN I (octal" whose value is in notes (several list names, none picked: no use in the
+    real sources, 146274 = CUSER or XSTZ) keeps the number and gets the names in its comment, in front of the reason
+    code ("% CUSER or XSTZ, R3"). Runs after code_reasons."""
+    out = []
+    for ln in lines:
+        m = INNER_LIT_RE.match(ln)
+        v = int(m.group(2), 8) if m else None
+        if m and v in notes:
+            code, sep, why = ln.partition(" % ")
+            ln = code + " % " + notes[v] + (", " + why if sep else "")
+        out.append(ln)
+    return out
+
+
 def pick_by_count(names, counts):
     """the one name of names with the most uses in counts; None when the most is 0 or two names share it"""
     best = sorted(((counts.get(n, 0), n) for n in names), reverse=True)
@@ -1870,6 +1912,65 @@ def json_lines(lines, l2a):
     return out
 
 
+def srcmap_pairs(path):
+    """Every (npl line, address) pair of a mac -S source map (whole_line_addresses' lines.srcmap): mac writes one entry
+    for every word a MAC line writes, mapped back to the npl line through npl --map."""
+    out = []
+    for ln in open(path, encoding="latin-1"):
+        m = re.match(r".*:(\d+)\s*->\s*([0-7]+)\s*$", ln)
+        if m:
+            out.append((int(m.group(1)), int(m.group(2), 8)))
+    return out
+
+
+def listing_line_pairs(lst, omap):
+    """Every (npl line, address) pair of a mac -L listing: each row's words belong to its MAC line, and that MAC line to
+    the npl line the line map given to mac names (omap, one npl line per MAC line, 1 based). The rows after the first of
+    a )FILL of more than six literals are listing_rows' extra rows, of the same MAC line. mac -S is not enough: for a
+    )FILL line it maps only the first word (measured round 23: 327 words of 006-S3FS in no line of lines.srcmap)."""
+    nl = [int(x) for x in open(omap, encoding="latin-1").read().split()]
+    out = []
+    for ml, ad, ws, _src in listing_rows(lst):
+        if 1 <= ml <= len(nl):
+            for k in range(len(ws)):
+                out.append((nl[ml - 1], ad + k))
+    return sorted(out)
+
+
+def line_word_check(pairs, got, kimg, jl):
+    """Hand check L (round 23): each text line's own words against the carve, not only the whole segment. pairs:
+    srcmap_pairs of the whole text; got: the assembled words {address: [words]}; kimg: the carve; jl: json_lines.
+    A mismatch is a word that differs from the carve at its address, a line whose words are not one run from its
+    json address (or whose first word is not at it), a json line that writes no word in the map, or an address that
+    two lines write. Returns {"lines", "words", "mismatches"} (each mismatch {"line", "addr", "why"})."""
+    by_line = {}
+    owner = {}
+    bad = []
+    for ln, x in pairs:
+        by_line.setdefault(ln, []).append(x)
+    for e in jl:
+        ln = e["line"]
+        xs = sorted(set(by_line.get(ln, [])))
+        if not xs:
+            bad.append({"line": ln, "addr": e["addr"], "why": "no word in the source map"})
+            continue
+        if "%06o" % xs[0] != e["addr"]:
+            bad.append({"line": ln, "addr": "%06o" % xs[0], "why": "first address %06o, json %s" % (xs[0], e["addr"])})
+        elif xs != list(range(xs[0], xs[0] + len(xs))):
+            bad.append({"line": ln, "addr": "%06o" % xs[0], "why": "words not one run"})
+        for x in xs:
+            if x in owner:
+                bad.append({"line": ln, "addr": "%06o" % x, "why": "address also written by line %d" % owner[x]})
+                continue
+            owner[x] = ln
+            g = got.get(x)
+            if g is None or len(g) != 1 or g[0] != kimg.get(x):
+                bad.append({"line": ln, "addr": "%06o" % x, "why": "word: ours %s, carve %s" % (
+                    "none" if g is None else " ".join("%06o" % v for v in g),
+                    "none" if kimg.get(x) is None else "%06o" % kimg[x])})
+    return {"lines": len(jl), "words": len(owner), "mismatches": bad}
+
+
 def declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made):
     """A word inside a routine written as a number ("*153122") becomes INTEGER Dn:=153122 where the browser's walk lists
     it as data (a pointer cell an I instruction reads through, a variable read or written). Measured on the real
@@ -1930,6 +2031,84 @@ def alias_statement(line):
     if st is None:
         return None
     return st, bool(m.group(2)), int(m.group(3), 8)
+
+
+POINTER_NUM_RE = re.compile(r"^INTEGER POINTER ([A-Z0-9]+):=(-?[0-7]+)$")
+
+
+def name_data_pointers(lines, l2a):
+    """Round 23, I: "INTEGER POINTER Ln:=number" inside a SUBR whose number (octal, 16 bits) is the first word of a
+    declaration outside every SUBR (DECL_RE, earlier or later in the text) is written "INTEGER POINTER Ln:=NAME".
+    Measured on the real NPL-1896D (probes-round23 FP02): INTEGER POINTER L2:=FCCLD with INTEGER ARRAY FCCLD:=(1,2)
+    after RBUS gives 0 errors and the word FCCLD, the same word. (FP01: INTEGER FCCLD=? in front is DOUBLE DEF;
+    FP03: INTEGER ARRAY FCCLD=? in front is accepted; neither is needed.) lines: the text's lines; l2a: 1-based line
+    -> first address (whole_line_addresses). Returns (lines, pointers named)."""
+    starts, depth = {}, 0
+    for i, ln in enumerate(lines):
+        if ln.startswith("SUBR "):
+            depth = 1
+        elif ln == "RBUS":
+            depth = 0
+        elif depth == 0:
+            m = DECL_RE.match(ln)
+            if m and l2a.get(i + 1) is not None:
+                starts.setdefault(l2a[i + 1], m.group(2))
+    out, n, depth = [], 0, 0
+    for ln in lines:
+        if ln.startswith("SUBR "):
+            depth = 1
+        elif ln == "RBUS":
+            depth = 0
+        m = POINTER_NUM_RE.match(ln) if depth else None
+        if m:
+            v = int(m.group(2), 8) & 0o177777
+            if v in starts:
+                ln = "INTEGER POINTER %s:=%s" % (m.group(1), starts[v])
+                n += 1
+        out.append(ln)
+    return out, n
+
+
+def name_data_pointers_text(a, text, seg_lo, seg_hi, kimg):
+    """name_data_pointers on the whole text, kept only when the whole text still gives every word of the segment and
+    npl reports no error; else the text as it was. Returns (text, pointers named)."""
+    d = os.path.join(a.work, "datapointers")
+    r = whole_line_addresses(a, text.rstrip("\n"), seg_lo, d)
+    if r is None:
+        return text, 0
+    old = text.split("\n")
+    lines, n = name_data_pointers(old, r[0])
+    # A name our npl kills at the RBUS of a SUBR that uses it (GNAMT, GDNMT, GVERS, INPER in 006-S3FS, measured round
+    # 23; the real NPL-1896D keeps the name in FP04 and FP05, so the fault is our npl's) assembles to 000000 in every
+    # later use: each pointer whose word then differs goes back to its number, with every other pointer of that name
+    # (up to four tries)
+    for _try in range(4):
+        if n == 0:
+            return text, 0
+        new = "\n".join(lines)
+        r2 = whole_line_addresses(a, new.rstrip("\n"), seg_lo, d)
+        if r2 is None or r2[2] != 0:
+            return text, 0
+        bad = set()
+        for x in range(seg_lo, seg_hi + 1):
+            g = r2[1].get(x)
+            if g is None or len(g) != 1 or g[0] != kimg.get(x):
+                bad.add(x)
+        if not bad:
+            return new, n
+        names = set()
+        for ln_no, x in r2[0].items():
+            m = re.match(r"^INTEGER POINTER [A-Z0-9]+:=([A-Z][A-Z0-9]*)$", lines[ln_no - 1])
+            if x in bad and m and lines[ln_no - 1] != old[ln_no - 1]:
+                names.add(m.group(1))
+        if not names:
+            return text, 0
+        for i, ln in enumerate(lines):
+            m = re.match(r"^INTEGER POINTER [A-Z0-9]+:=([A-Z][A-Z0-9]*)$", ln)
+            if m and m.group(1) in names and ln != old[i]:
+                lines[i] = old[i]
+                n -= 1
+    return text, 0
 
 
 def alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made):
@@ -2468,6 +2647,7 @@ def whole_segment(a, p, kb):
     text, walk_data_decl = declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed_walk, made)
     text, alias_lines = alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made)
     text, forward_literal_lines = forward_literal_words(a, text, seg_lo, seg_hi, kimg, made)
+    text, data_pointer_names = name_data_pointers_text(a, text, seg_lo, seg_hi, kimg)
     # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
     ops = probe_ops(a.probes)
     star_reasons = {}
@@ -2545,6 +2725,15 @@ def whole_segment(a, p, kb):
         tl = top + tl
         if top:
             star_reasons["outside value"] = star_reasons.get("outside value", 0) + len(top)
+        # J: a value with several list names and no pick keeps its number, the names go into the comment
+        notes = {v: " or ".join(sorted(n for n in vnames.get(v, ()) if NAME_RE.match(n))) for v in cand if v not in picks}
+        notes = {v: t for v, t in notes.items() if " or " in t}
+    else:
+        notes = {}
+    # H: a long reason is a short code in the text, its full text in the json (code_reasons); after hand check B,
+    # which reads the reason of a line
+    tl, reason_codes = code_reasons(tl)
+    tl = note_literal_names(tl, notes)
     text = "\n".join(tl)
     os.makedirs(a.out_dir, exist_ok=True)
     # hand check F: the layout of the real sources (layout_text); the proof below compiles this text
@@ -2616,6 +2805,7 @@ def whole_segment(a, p, kb):
         "words as declarations inside routines (browser walk: data)": walk_data_decl,
         "lines reaching an earlier piece through a local alias": alias_lines,
         "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": forward_literal_lines,
+        "pointers to a declaration outside every SUBR by its name (FP02)": data_pointer_names,
         "pieces joined into one SUBR (--join-forward)": sum(j["pieces"] for j in joins), "joins": len(joins),
         "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
         "gaps": 0, "overlaps": 0,
@@ -2631,6 +2821,25 @@ def whole_segment(a, p, kb):
     # hand check E: each line's first address (json_lines), from the whole text's line map
     rl = whole_line_addresses(a, text.rstrip("\n"), seg_lo, os.path.join(a.work, "jsonlines"))
     doc["lines"] = json_lines(text.rstrip("\n").split("\n"), rl[0]) if rl is not None else None
+    # H: the reasons by code, and each * line's full reason in its json line
+    doc["reason_codes"] = reason_codes
+    for e in doc["lines"] or []:
+        mc = re.search(r"(?: % |, )(R\d+)$", e["text"])
+        if mc and star_line(e["text"]) is not None and mc.group(1) in reason_codes:
+            e["reason"] = reason_codes[mc.group(1)]
+    # hand check L: each line's own words against the carve at its json address (line_word_check)
+    if rl is not None:
+        jd = os.path.join(a.work, "jsonlines")
+        lp = listing_line_pairs(os.path.join(jd, "lines.lst"), os.path.join(jd, "lines.o.map"))
+        sp = srcmap_pairs(os.path.join(jd, "lines.srcmap"))
+        lc = line_word_check(sorted(set(lp) | set(sp)), rl[1], kimg, doc["lines"])
+        owned = lc["words"]
+        doc["line_check"] = {"lines": lc["lines"], "words": owned,
+                             "segment words in no line": (seg_hi - seg_lo + 1) - owned,
+                             "source map pairs not in the listing": len(set(sp) - set(lp)),
+                             "mismatches": len(lc["mismatches"]),
+                             "first_mismatches": lc["mismatches"][:40]}
+        print(json.dumps({k: v for k, v in doc["line_check"].items() if k != "first_mismatches"}), file=sys.stderr)
     with open(os.path.join(a.out_dir, seg + ".json"), "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps(counts), json.dumps({k: v for k, v in proof.items() if k != "first_differences"}),
