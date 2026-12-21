@@ -225,7 +225,8 @@ def main():
               and rs("*JMP *-45 % (4412", gold) == dr.PREL_BACKWARD_JMP
               and rs("*LDA *+35 % (164635", gold) == getattr(dr, "PREL_FORWARD_OTHER", None)
               and rs("*LDA *-35 % (164635", gold) == getattr(dr, "PREL_BACKWARD_OTHER", None)
-              and rs("*MON 140", gold) == "MON in no probe output"
+              and rs("*MON 140", gold) == dr.NOFORM_ELEM["MON"]
+              and rs("*MST PID", gold) == "MST in no probe output"
               and rs("*STZ I L10", gold) == "no npl-rev statement yet")
         # the measured no-form reasons (real NPL-1896D, probes RG01-RG07 and SC01, SD02-SD05)
         g2 = {"STD", "LDA", "SAX", "SKP", "BSKP", "JPL"}
@@ -239,6 +240,15 @@ def main():
               # LDD/STD on a local declared INTEGER: AD=:L1, AD:=L1 are ILL. OPERATION (RP01, probes-round12)
               and rs("*STD L40", g2, set(), None, None, {"L40"}) == getattr(dr, "NOFORM_DOUBLE_ON_INTEGER", 0)
               and rs("*STD L40", g2, set(), None, None, set()) == "no npl-rev statement yet"
+              # LDD/STD on a local INTEGER POINTER: AD=:"QP", AD:="QP", AD=:QP are ILL. OPERATION (ST05-ST07,
+              # probes-round16); A=:"QP" is STA QP (ST08), a one-word load or store is not this reason
+              and rs("*STD L41", g2, set(), None, None, set(), {"L41"}) == getattr(dr, "NOFORM_DOUBLE_ON_POINTER", 0)
+              # MON n, ION, IOF, SBYT, LBYT as statements are ILL. ELEM on the real NPL-1896D (MO01 IO01 IO02 BY01
+              # BY02, probes-round16); the real kernel sources write *MON 2, *IOF
+              and rs("*MON 122", g2) == getattr(dr, "NOFORM_ELEM", {}).get("MON", 0)
+              and rs("*SBYT", g2) == getattr(dr, "NOFORM_ELEM", {}).get("SBYT", 0)
+              and rs("*MST PID", g2) == "MST in no probe output"
+              and rs("*LDA L41", g2, set(), None, None, set(), {"L41"}) == "no npl-rev statement yet"
               and rs("*SKP DA UEQ", g2, set(), "GO L4") == dr.NOFORM_SKP_A
               and rs("*BSKP ZRO 60 DA", g2, set(), "A BZERO 5") == dr.NOFORM_ONE_SKIP
               and rs("*BSKP ZRO 60 DA", g2, set(), "GO L4") == "no npl-rev statement yet"
@@ -553,6 +563,27 @@ def main():
                   n3 == 2 and "INTEGER GA:=1\nINTEGER D0001:=2\nINTEGER D0002:=3\n" in new3
                   and "SUBR S\nINTEGER D0003=D0001\nINTEGER POINTER D0004=D0002\n" in new3
                   and "\n".join(["S:", "A=:D0003", "A:=D0004", "*LDA *+2", ""]) in new3)
+            # forward_literal_words: an indirect literal (n to a word of a LATER declaration outside every SUBR is the
+            # name of that word, predeclared INTEGER G=? in front of the SUBR (real NPL-1896D RL07: A=:G, A*G, A-G give
+            # STA I (G, MPY I (G, SUB I (G; RL04: A:=G, MIN G). The declaration is cut before and after the word, as an
+            # ARRAY name is no word (RL01). Measured first on 006-S3FS FCSTA/INIQ (026000): STA I (165120 and 6 more.
+            # An earlier declaration and an operation no probe measured (ADD) stay * lines.
+            fl = getattr(dr, "forward_literal_words", None)
+            tmpl = ("INTEGER ARRAY GZ:=(7,7)\nSUBR S\nS:\n*STA I (%o\n*MPY I (%o\n*SUB I (%o\n*ADD I (%o\n*LDA I (%o\n"
+                    "EXIT\nRBUS\nINTEGER ARRAY GA:=(1,2,3,4)\n")
+            r4 = dr.whole_line_addresses(na, tmpl % (0o1000, 0o1000, 0o1001, 0o1002, 0o1003), 0o1000,
+                                         os.path.join(work, "fl0"))
+            ga = r4[0][tmpl.count("\n")]  # the address of the last line, GA
+            src4 = tmpl % (ga + 2, ga + 2, ga + 1, ga + 3, 0o1001)
+            r4 = dr.whole_line_addresses(na, src4, 0o1000, os.path.join(work, "fl1"))
+            img4 = {x: v[0] for x, v in r4[1].items()}
+            cnt[0] = 0
+            new4, n4 = fl(na, src4, 0o1000, ga + 3, img4, made_wd) if fl else ("", 0)
+            check("forward_literal_words: STA/MPY/SUB I (n of a later declaration become A=:G, A*G, A-G (%d)" % n4,
+                  n4 == 3 and "\nA=:D0001\nA*D0001\nA-D0002\n*ADD I (" in new4
+                  and "INTEGER D0001=?\nINTEGER D0002=?\nSUBR S\n" in new4
+                  and "INTEGER GA:=1\nINTEGER D0002:=2\nINTEGER D0001:=3\nINTEGER D0003:=4\n" in new4
+                  and "*LDA I (1001" in new4 and "INTEGER ARRAY GZ:=(7,7)\n" in new4)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("%d failed" % len(FAILS))

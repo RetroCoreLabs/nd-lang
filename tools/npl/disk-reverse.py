@@ -1294,6 +1294,15 @@ NOFORM_SKP_TARGET = ("the word after the skip is also a jump target (a label or 
                      "its jump as one statement, SKP then JMP (SK01-SK08)")
 NOFORM_SKIPS_STAR = "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)"
 NOFORM_DOUBLE_ON_INTEGER = "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)"
+# real NPL-1896D, probes ST05-ST08 in probes-round16: on INTEGER POINTER QP=? (a local), AD=:"QP", AD:="QP" and AD=:QP
+# are ILL. OPERATION -QP-; A=:"QP" is STA QP (a one-word store has a form, a two-word one has none)
+NOFORM_DOUBLE_ON_POINTER = ("LDD/STD on a local INTEGER POINTER: AD=:\"L\", AD:=\"L\", AD=:L are NPL ILL. OPERATION "
+                            "(ST05-ST07)")
+# instructions with no NPL element: each written as a statement is ILL. ELEM on the real NPL-1896D (probes-round16:
+# MO01 "MON 2" -MON-, IO01 ION -,ION-, IO02 IOF -,IOF-, BY01 SBYT, BY02 LBYT); the real kernel sources write them as MAC
+# lines (5P-P2-MON60: "PM104"; *MON 2, 5TOERS: *IOF)
+NOFORM_ELEM = {op: "%s: no NPL element (%s as a statement is ILL. ELEM, %s); the real sources write *%s" % (op, op, pr, op)
+               for op, pr in (("MON", "MO01"), ("ION", "IO01"), ("IOF", "IO02"), ("SBYT", "BY01"), ("LBYT", "BY02"))}
 NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)"
 NOFORM_BSET_BAC = ("BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in "
                    "its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)")
@@ -1456,7 +1465,7 @@ def literal_reason(t, v, where, nnames):
     return LIT_ABSOLUTE
 
 
-def noform_reason(t, labels, nxt, subrs=None, ints=None):
+def noform_reason(t, labels, nxt, subrs=None, ints=None, iptrs=None):
     """the measured no-form reason of an instruction (t: its words), or None. labels: the code labels of the SUBR it
     stands in (a line NAME:); nxt: the next line of the text; subrs: (the SUBR names defined before this SUBR's end,
     every SUBR name of the text)"""
@@ -1469,6 +1478,9 @@ def noform_reason(t, labels, nxt, subrs=None, ints=None):
     # ints: the names the SUBR declares INTEGER (not DOUBLE); real NPL-1896D, RP01 in probes-round12
     if ints and t[0] in ("LDD", "STD") and len(ops) == 1 and ops[0] in ints:
         return NOFORM_DOUBLE_ON_INTEGER
+    # iptrs: the names the SUBR declares INTEGER POINTER
+    if iptrs and t[0] in ("LDD", "STD") and len(ops) == 1 and ops[0] in iptrs:
+        return NOFORM_DOUBLE_ON_POINTER
     if "I" in ops and ",B" in ops and ",X" in ops:
         return NOFORM_INDEXED
     if "I" in ops and re.match(r"^-?[0-7]*,X$", ops[-1]):
@@ -1494,7 +1506,7 @@ def noform_reason(t, labels, nxt, subrs=None, ints=None):
     return None
 
 
-def star_reason(line, ops, labels=None, nxt=None, subrs=None, ints=None):
+def star_reason(line, ops, labels=None, nxt=None, subrs=None, ints=None, iptrs=None):
     """Why a * line of the whole text is not NPL, by kind: an outside NAME=value line; a word written as a number; an
     instruction whose operand is a literal number with no name, or a P-relative *+d to a word with no label; an
     instruction no probe output of the real NPL holds (ops, probe_ops); else an instruction the real NPL writes for which
@@ -1513,9 +1525,11 @@ def star_reason(line, ops, labels=None, nxt=None, subrs=None, ints=None):
         if t[0] == "JMP" and len(t) == 2:
             return PREL_FORWARD_JMP if t[1].startswith("*+") else PREL_BACKWARD_JMP
         return PREL_FORWARD_OTHER if any(x.startswith("*+") for x in t[1:]) else PREL_BACKWARD_OTHER
+    if t[0] in NOFORM_ELEM:
+        return NOFORM_ELEM[t[0]]
     if t[0] not in ops:
         return "%s in no probe output" % t[0]
-    return noform_reason(t, labels, nxt, subrs, ints) or "no npl-rev statement yet"
+    return noform_reason(t, labels, nxt, subrs, ints, iptrs) or "no npl-rev statement yet"
 
 
 def segment_label(ln, segsym):
@@ -1701,6 +1715,100 @@ def alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made):
         new[j] = "\n".join(out)
     for s, al in adds.items():
         new[s] = new[s] + "\n" + "\n".join(al)
+    res = "\n".join(new)
+    r2 = whole_line_addresses(a, res.rstrip("\n"), seg_lo, d)
+    if r2 is None or r2[2] != 0:
+        return text, 0
+    got = r2[1]
+    for x in range(seg_lo, seg_hi + 1):
+        g = got.get(x)
+        if g is None or len(g) != 1 or g[0] != kimg.get(x):
+            return text, 0
+    return res, len(uses)
+
+
+# An indirect literal "OP I (n" inside a SUBR whose n is a word of a LATER declaration outside every SUBR: NPL writes it
+# with the name of that word when the name is predeclared "INTEGER G=?" outside every SUBR in front of it (measured
+# 2026-12-21 on the real NPL-1896D: RL07 in probes-round15, A=:G / A*G / A-G give STA I (G, MPY I (G, SUB I (G; RL04 in
+# probes-round12, A:=G / MIN G give LDA I (G, MIN I (G). An ARRAY name stands for no word (A:=GA is ILL. ELEM, RL01), so
+# the declaration is cut before AND after the word: it becomes a one-word INTEGER G:=v. Only the statements seen in
+# those probes are used.
+FORWARD_LITERAL = {"LDA": "A:=%s", "STA": "A=:%s", "MIN": "MIN %s", "MPY": "A*%s", "SUB": "A-%s"}
+
+
+def forward_literal_words(a, text, seg_lo, seg_hi, kimg, made):
+    """Every "*OP I (n" line inside a SUBR (OP in FORWARD_LITERAL) whose n is a word of a declaration outside every
+    SUBR later in the text becomes the statement with that word's name: the declaration is cut so the word is one
+    INTEGER of its own, and "INTEGER NAME=?" is written in front of the first SUBR that uses it. Kept only when the
+    whole text still gives every word of the segment and npl reports no error; else the text is returned as it was.
+    Returns (text, lines made statements)."""
+    d = os.path.join(a.work, "forward-literal")
+    r = whole_line_addresses(a, text.rstrip("\n"), seg_lo, d)
+    if r is None:
+        return text, 0
+    l2a = r[0]
+    lines = text.split("\n")
+    subr_of, cur = [None] * len(lines), None
+    for i, ln in enumerate(lines):
+        if ln.startswith("SUBR "):
+            cur = i
+        subr_of[i] = cur
+        if ln == "RBUS":
+            cur = None
+    decls = []
+    for i, ln in enumerate(lines):
+        m = DECL_RE.match(ln)
+        if m and subr_of[i] is None and l2a.get(i + 1) is not None:
+            decls.append((l2a[i + 1], i, m.group(2), [int(v, 8) & 0xFFFF for v in m.group(3).split(",")]))
+    decls.sort()
+    starts = [x[0] for x in decls]
+    splits = {}          # declaration line -> {word index: name}
+    uses = []            # (line, SUBR line, statement, decl line, word index)
+    for i, ln in enumerate(lines):
+        if subr_of[i] is None:
+            continue
+        m = re.match(r"^\*([A-Z]+) I \(([0-7]+)\s*(%.*)?$", ln)
+        if not m or m.group(1) not in FORWARD_LITERAL:
+            continue
+        t = int(m.group(2), 8)
+        k = bisect.bisect_right(starts, t) - 1
+        if k < 0:
+            continue
+        ad, j, nm, ws = decls[k]
+        if not ad <= t < ad + len(ws) or j < i:
+            continue
+        idx = t - ad
+        sp = splits.setdefault(j, {0: nm})
+        if idx not in sp:
+            sp[idx] = made()
+        uses.append((i, subr_of[i], FORWARD_LITERAL[m.group(1)], j, idx))
+    if not uses:
+        return text, 0
+    # the cut after each used word (a one-word INTEGER), made after the names of the used words
+    for j, sp in splits.items():
+        ws = decls[[x[1] for x in decls].index(j)][3]
+        for idx in sorted({u[4] for u in uses if u[3] == j}):
+            if idx + 1 < len(ws) and idx + 1 not in sp:
+                sp[idx + 1] = made()
+    new = list(lines)
+    pre = {}             # SUBR line -> names predeclared in front of it
+    done = set()
+    for i, s, stmt, j, idx in uses:
+        nm = splits[j][idx]
+        new[i] = stmt % nm
+        if nm not in done:
+            done.add(nm)
+            pre.setdefault(s, []).append("INTEGER %s=?" % nm)
+    for j, sp in splits.items():
+        ws = decls[[x[1] for x in decls].index(j)][3]
+        cuts = sorted(sp)
+        out = []
+        for n, c in enumerate(cuts):
+            part = ws[c:cuts[n + 1] if n + 1 < len(cuts) else len(ws)]
+            out += data_lines(sp[c], part, made)
+        new[j] = "\n".join(out)
+    for s, ps in pre.items():
+        new[s] = "\n".join(ps) + "\n" + new[s]
     res = "\n".join(new)
     r2 = whole_line_addresses(a, res.rstrip("\n"), seg_lo, d)
     if r2 is None or r2[2] != 0:
@@ -2049,6 +2157,7 @@ def whole_segment(a, p, kb):
     text = "\n".join(ln for o, (_o, b) in zip(outs, blocks) for ln in o + b) + "\n"
     text, walk_data_decl = declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed_walk, made)
     text, alias_lines = alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made)
+    text, forward_literal_lines = forward_literal_words(a, text, seg_lo, seg_hi, kimg, made)
     # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
     ops = probe_ops(a.probes)
     star_reasons = {}
@@ -2057,10 +2166,12 @@ def whole_segment(a, p, kb):
     all_lines = text.split("\n")
     sub_labels, cur = [None] * len(all_lines), None
     sub_ints, cur_ints = [set()] * len(all_lines), set()
+    sub_iptrs, cur_iptrs = [set()] * len(all_lines), set()
     for i, ln in enumerate(all_lines):
         if ln.startswith("SUBR "):
             cur = set()
             cur_ints = set()
+            cur_iptrs = set()
             j = i + 1
             while j < len(all_lines) and all_lines[j] != "RBUS":
                 m = re.match(r"^([A-Z0-9]+):\s*$", all_lines[j])
@@ -2070,12 +2181,18 @@ def whole_segment(a, p, kb):
                 if mi:
                     for x in mi.group(1).split(","):
                         cur_ints.add(re.split(r"[:=]", x.strip())[0])
+                mp = re.match(r"^INTEGER POINTER (.*)$", all_lines[j])
+                if mp:
+                    for x in mp.group(1).split(","):
+                        cur_iptrs.add(re.split(r"[:=]", x.strip())[0])
                 j += 1
         elif ln == "RBUS":
             cur = None
             cur_ints = set()
+            cur_iptrs = set()
         sub_labels[i] = cur
         sub_ints[i] = cur_ints
+        sub_iptrs[i] = cur_iptrs
     # the SUBR names: all of them, and those of the SUBRs up to the current one (a GO to an earlier SUBR, SF01)
     subr_all, subr_seen = set(), set()
     for ln in all_lines:
@@ -2087,7 +2204,7 @@ def whole_segment(a, p, kb):
             subr_seen |= {x.strip() for x in ln[5:].split(",")}
         if ln.startswith("*"):
             why = star_reason(ln, ops, sub_labels[i], all_lines[i + 1] if i + 1 < len(all_lines) else None,
-                              (subr_seen, subr_all), sub_ints[i])
+                              (subr_seen, subr_all), sub_ints[i], sub_iptrs[i])
             if why == "literal, no name":
                 tk = ln[1:].split("%")[0].split()
                 lv = int(tk[-1][1:], 8)
@@ -2168,6 +2285,7 @@ def whole_segment(a, p, kb):
         "words as declarations": data_decl_words + walk_data_decl,
         "words as declarations inside routines (browser walk: data)": walk_data_decl,
         "lines reaching an earlier piece through a local alias": alias_lines,
+        "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": forward_literal_lines,
         "pieces joined into one SUBR (--join-forward)": sum(j["pieces"] for j in joins), "joins": len(joins),
         "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
         "gaps": 0, "overlaps": 0,

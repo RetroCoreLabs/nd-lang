@@ -607,10 +607,10 @@ static void test_words(void)
          "              ,0001=*\n246\n)FILL\n%\n)LINE\n%\n\f",
          0, "A/\\L1\nIF A=\"L1\" THEN\n"},
         /* RADD with AD1 or ADC (real NPL-1896D, probes-round15: RA01 X+A+1 RADD SA DX AD1, RA07 X+D+1 RADD SD DX AD1,
-         * RA02 T+A+C RADD SA DT ADC, RA03 A+T+C RADD ST DA ADC). RADD DX AD1 (RA04 X+0+1) stays a * line: our npl
-         * writes X+0+1 as RADD DX, AAX 1 */
-        {"\n              EN=*\nRADD AD1 SA DX\nRADD ADC ST DA\nRADD AD1 DX\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
-         "X+A+1\nA+T+C\n*RADD AD1 DX\n"},
+         * RA02 T+A+C RADD SA DT ADC, RA03 A+T+C RADD ST DA ADC). RADD AD1 / ADC with no source is r+0+1 / r+0+C
+         * (real NPL-1896D RA04 X+0+1 RADD DX AD1, RA05 A+0+1; our npl the same since the RQ probes, RQ01-RQ58) */
+        {"\n              EN=*\nRADD AD1 SA DX\nRADD ADC ST DA\nRADD AD1 DX\nRADD ADC DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "X+A+1\nA+T+C\nX+0+1\nT+0+C\n"},
         /* any instruction through I makes the local a pointer of that register's width (real NPL-1896D, probes RB01,
          * RC01, RC03: A:=QQ is LDA I QQ with INTEGER POINTER QQ, AD=:PP STD I PP with DOUBLE POINTER PP, TAD:=TP
          * LDF I TP with TRIPLE POINTER TP, 0=:QQ STZ I QQ; 006-S3FS XWFIL LDA I, ACOPY STD I) */

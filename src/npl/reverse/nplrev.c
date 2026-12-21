@@ -1561,8 +1561,16 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
-        /* RADD AD1 Dr with no source (X, A, T) stays a * line: the real NPL-1896D writes X+0+1 as RADD DX AD1
-         * (probes-round15 RA04, A+0+1 RA05), our npl as RADD DX then AAX 1, so the text would not prove */
+        /* RADD AD1 / ADC Dr with no source: r+0+1, r+0+C (real NPL-1896D, probes-round15 RA04 X+0+1 RADD DX AD1,
+         * RA05 A+0+1 RADD DA AD1; our npl writes the same, probes RQ01-RQ58). D+1 / L+1 above keep their form */
+        if (l->ntok == 3 && (!strcmp(l->tok[1], "AD1") || !strcmp(l->tok[1], "ADC")) &&
+            (b = reg16_field(l->tok[2], 'D')))
+        {
+            snprintf(s, sizeof s, "%c+0+%c", b[0], l->tok[1][2] == 'C' ? 'C' : '1');
+            stmt(r, s);
+            r->chain = 0;
+            return 1;
+        }
     }
     /* RADD AD1/ADC Sx Dy: y+x+1, y+x+C (real NPL-1896D, probes-round15 RA01 X+A+1 RADD SA DX AD1, RA07 X+D+1, RA02
      * T+A+C RADD SA DT ADC, RA03 A+T+C RADD ST DA ADC) */

@@ -1063,14 +1063,89 @@ Checks at the end:
 | fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 
+## 16. Round 16: forward literals named, STD on a POINTER local, RADD with no source, instructions with no element
+
+Probes compiled on the real NPL-1896D (tools/oracle/npl-oracle.sh --batch, one boot per set); sources, MAC text and
+console text in `probes-round16/`.
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| ST05, ST06, ST07 | `INTEGER POINTER QP=?` local, `AD=:"QP"` / `AD:="QP"` / `AD=:QP` | `ILL. OPERATION -QP-` each |
+| ST08 | the same local, `A:="QP"`, `A=:"QP"` | `LDA QP`, `STA QP` |
+| MO01 | `MON 2` | `ILL. ELEM -MON-` |
+| IO01, IO02 | `ION`, `IOF` | `ILL. ELEM -,ION-`, `ILL. ELEM -,IOF-` |
+| BY01, BY02 | `SBYT`, `LBYT` | `ILL. ELEM -SBYT-`, `ILL. ELEM -LBYT-` |
+
+Made with the command of round 15 (walk.json from segment-walk.py with the round-14 JSON, e113e5f63, as entries); step 0
+gives round 15's text again, byte for byte (2,554). Made with the round-15 JSON as entries, the walk gives 2,552
+instead (a later run should make the walk from the current JSON; not done here, so the counts stay comparable).
+
+**Step 1, the 7 literals in FCSTA/INIQ/RELQ (026000).** disk-reverse `forward_literal_words`: an `*OP I (n` line inside
+a SUBR whose n is a word of a LATER declaration outside every SUBR becomes `A=:G`, `A*G`, `A-G` (RL07), `A:=G`, `MIN G`
+(RL04); the declaration is cut before and after the word (a one-word `INTEGER G:=v`, an ARRAY name is no word, RL01), and
+`INTEGER G=?` is written in front of the first SUBR that uses it. Kept only when the whole text gives every word. Test
+in test_disk_reverse.py, failed first. A converted line and a `*` line that share one pool word would give two pool
+words; the proof refuses that (seen in the test, not in the segment).
+
+**Step 2, STD on an INTEGER POINTER local.** ST05-ST07 (name QP, no register): no form. The 11 `STD Ln` lines on an
+INTEGER POINTER local get that reason (test failed first).
+
+**Step 3, the 115 forward data lines and 17 forward jumps,** sorted by what the words show (target word, its piece):
+
+| target | lines |
+|---|---|
+| a word inside a later data piece | 59 |
+| the first word of a later data piece | 7 |
+| a word inside a later routine piece (its local or pool word, no entry) | 49 |
+| a jump to a later routine piece's first word (an entry) | 10 |
+| a jump inside a later routine piece | 4 |
+| a jump into a later data piece | 3 |
+
+By join: 82 lines are in a join refused for "no fewer `*` lines" (as round 15), 18 in a join whose target lies past it,
+32 in pieces where no join is tried (their routine's words after its span, e.g. GPAGE 076622-076630, RV7 076012, RV1
+052042-052044). None of the kinds has a measured NPL form outside one SUBR: a direct P-relative word of a later
+declaration is RL03/RL04/RM02, a later SUBR's word RN04/RM03, a GO to a later SUBR FE02/FE04. Tried: taking a
+routine's words after its span again while its taken code reads further (GPAGE): the text came out the same (2,547),
+so the change was taken out. No count changes in this step.
+
+**Step 3b, RADD with no source** (our npl since c506e8f6f writes `X+0+1` as `RADD DX AD1`, RQ01-RQ58): npl-rev writes
+`RADD AD1 Dr` / `RADD ADC Dr` as `r+0+1` / `r+0+C` (D+1 and L+1 keep their form). Test in test_nplrev.c failed first.
+
+**Step 4, the biggest groups.** Breakdown at the start of step 4 (2,539): word as number 1,418; code label 185; outside
+value 130; later piece 115; indexed pointer 77; MON 71; word inside another SUBR 70; outside variable 58; no npl-rev
+statement 58; DISP pointer through X 57; r:=0 32; SBYT 17; jump into a later piece 17; SKP before a target 16; own
+entry 14; LBYT 13; rest 1 to 13 each. The groups above 30 all had a measured reason except MON, so MON, ION, IOF,
+SBYT, LBYT were probed (MO01, IO01, IO02, BY01, BY02: ILL. ELEM each). The real kernel sources write them as MAC lines
+(NDInsight NPL-SOURCE and NPL-SOURCE-2: `*MON 2`, `*IOF`, `*ION` 787 times, `*SBYT` 117, `*LBYT` 126). 113 lines now
+have that measured reason instead of "in no probe output" (test failed first). The 1,418 number words need the
+emulator trace (Next 4).
+
+| after step | npl errors | words equal | routines proved | routines all NPL | joins | `*` lines | later piece (data / jump) | no npl-rev statement | no element measured |
+|---|---|---|---|---|---|---|---|---|---|
+| end of round 15 (as committed) | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | 2,554 | 115 / 17 | 69 | |
+| 0: round 15's command again | 0 | the same text, byte for byte | | | | 2,554 | | | |
+| 1: forward literals | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | **2,547** | 115 / 17 | 69 | |
+| 2: STD on a POINTER local | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | 2,547 | 115 / 17 | **58** | |
+| 3: forward lines sorted | | no change | | | | | | | |
+| 3b: RADD with no source | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | **2,539** | 115 / 17 | 58 | |
+| 4: MON/ION/IOF/SBYT/LBYT | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | 2,539 | 115 / 17 | 58 | **113** |
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 787 tried, **244 all NPL**, 182 with `*`, 361 refused (52 more tried and refused than round 15: the RQ probes of c506e8f6f); 635 checks, 0 failed |
+| test_disk_reverse.py | 0 failed |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
+| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+
 ## Next, in order
 
-1. The 7 literals inside a data declaration: a forward `INTEGER G=?` outside the SUBR and the declaration cut before and
-   after the word (RL07, RL01).
-2. Our npl compiles `X+0+1` / `A+0+1` as `RADD Dr`, `AAr 1`; the real NPL writes `RADD Dr AD1` (RA04 RA05). For the
-   compiler (src/npl/compiler); then npl-rev can write it (8 lines).
-3. `STD Ln` / `LDD Ln` on an INTEGER POINTER local: probe again with a name that is no register (ST03/ST04 used P).
-4. The 115 forward data lines and 17 forward jumps that no join tries.
-5. The no-statement lines left (69): `LDD/LDF ,B ,X`, `SWAP CLD`, `COPY AD1 DD`, `BSKP`, `RADD CM1`.
-6. The number words our walk does not reach (walk-not-reached.txt, not made again this round): a trace on the emulator.
-7. The 2-word BSET entries in 131654-173565 that jump into the next piece.
+1. The no-statement lines left (58): `LDD/LDF ,B ,X`, `SWAP CLD`, `COPY AD1 DD`, `BSKP`, `RADD CM1`, `STA I (NAME`.
+2. The instructions still "in no probe output": RDIV, STATX, LDATX, BLDA, MST, EXR, RMPY, BSTA and smaller (probe each,
+   as MO01).
+3. The 32 forward lines in pieces with no join tried: the routine's words after its span (GPAGE, RV7, RV1, SAVDI, MFFSC).
+4. The number words our walk does not reach (walk-not-reached.txt): a trace on the emulator.
+5. The 2-word BSET entries in 131654-173565 that jump into the next piece.
+6. Make the walk from the current JSON (gives 2,552 at round 15's state).

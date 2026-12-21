@@ -3,6 +3,12 @@
 *RTREF=4007 % outside value
 *SEGST=4321 % outside value
 *UNLQ=26277 % outside value
+INTEGER D3411=?
+INTEGER D3412=?
+INTEGER D3413=?
+INTEGER D3414=?
+INTEGER D3415=?
+INTEGER D3416=?
 SUBR FCSTA,INIQ,RELQ
 DISP 0; DOUBLE DD0; PSID
 DISP 14; INTEGER D14; PSID
@@ -11,11 +17,11 @@ AD:=X.DD0
 *BORA 170 DX % BORA in no probe output
 X+166
 INIQ:
-*STA I (165120 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+A=:D3411
 A:=D
-*STA I (165121 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+A=:D3412
 A:=164632
-*MON 122 % MON in no probe output
+*MON 122 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 *STZ I (PRINC % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 *LDX I (RTREF % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 A:=X.D14*10
@@ -26,34 +32,34 @@ X:=A
 A SHZ 12+164000-165122=:D:=0
 X:=210
 *RDIV 70 % RDIV in no probe output
-*STA I (165117 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+A=:D3413
 A:=210
-*MPY I (165117 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+A*D3413
 A+165122
-*STA I (165116 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+A=:D3414
 X=:D
 *LDX I (RTREF % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 A:=X.D14
-*STA I (165111 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+A=:D3415
 X:=D
 A:=164645
-*MON 164 % MON in no probe output
+*MON 164 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO FAR UNLQ
 RELQ:
 A:=164632
-*MON 122 % MON in no probe output
+*MON 122 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=164635
-*MON 140 % MON in no probe output
-*SUB I (164643 % word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
+A-D3416
 IF A=0 THEN
 A:=164635
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A+1
 *SKP DA UEQ % no npl-rev statement yet
 GO FAR UNLQ
 FI
 A:=164632
-*MON 123 % MON in no probe output
+*MON 123 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L+1
 *JMP I (26301 % word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)
 RBUS
@@ -77,7 +83,7 @@ INTEGER L13=?,L14=?,L15=?,L16=?,L17=?,L20=?,L21=?,L22=?
 INTEGER L23=?,L24=?
 UNLQ:
 A:=L1
-*MON 123 % MON in no probe output
+*MON 123 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 EXIT
 XUNLQ:
 L+1; GO FAR UNLQ
@@ -372,7 +378,7 @@ X:=7
 *LDD I L103 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 D+X
 T:=A+X
-*SBYT 304 % SBYT in no probe output
+*SBYT 304 % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 *LDX I L101 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 A:=X.D34=:D46
 *LDX I L76 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
@@ -416,7 +422,7 @@ X:=7
 *LDD I L103 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 D+X
 T:=A+X
-*SBYT 304 % SBYT in no probe output
+*SBYT 304 % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 *LDX I L101 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 A:=X.D34=:D46
 *JPL I L113 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
@@ -650,7 +656,7 @@ INTEGER ARRAY D0061:=(146274,132263,134113,53243,55563,122562,71,123034,34202,37
 SUBR GETCH
 GETCH:
 X:=:T
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 *BSKP ZRO 60 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
 A BZERO 5
 X:=:T
@@ -660,7 +666,7 @@ SUBR GTTCH
 GTTCH:
 X:=:T
 0 BZERO "0"
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 0 BONE "0"
 *BSKP ZRO 60 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
 A BZERO 5
@@ -670,7 +676,7 @@ RBUS
 SUBR PUTCH
 PUTCH:
 X:=:T
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X:=:T
 EXIT
 RBUS
@@ -690,11 +696,11 @@ L1:
 A:=D1-1
 IF A>=X THEN
 T:=D0
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 *BSKP ZRO 60 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
 A BZERO 5
 T:=D2
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 A=:D:=15
 IF A><D THEN
 A:=47
@@ -704,7 +710,7 @@ IF A><D GO L3
 FI
 FI
 A:=47
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 GO L4
 L3:
 X+1; GO L1
@@ -1117,12 +1123,12 @@ A:=L
 B=:D:=6
 CALL L3
 DO
-*IOF % IOF in no probe output
+*IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 A:=L4=:L5:=L6
 *IRW 42 % IRW in no probe output
 A:=20
 *MST PID % MST in no probe output
-*ION % ION in no probe output
+*ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 OD
 *174375 % word as number
 INTEGER L10:=4402
@@ -1145,7 +1151,7 @@ B=:D:=6
 CALL SPUSH
 X:=D2
 L1:
-*IOF % IOF in no probe output
+*IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 A:=102625
 *STA I (4204 % indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:"NAME" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)
 A:=32261
@@ -1154,7 +1160,7 @@ A:=20
 *MST PID % MST in no probe output
 A:=X
 CALL SETPA
-*ION % ION in no probe output
+*ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 GO L1
 *5011 % word as number
 *170772 % word as number
@@ -1698,7 +1704,7 @@ INTEGER POINTER L6=?,L7=?,L10=?,L11=?
 DISP 1; INTEGER D1; PSID
 FBREL:
 K:=1
-*IOF % IOF in no probe output
+*IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 T=:L6
 A:=L=:L7
 IF K THEN
@@ -1718,7 +1724,7 @@ A:=0
 FI
 FI
 T:=L7=:L:=L6
-*ION % ION in no probe output
+*ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 EXIT
 INTEGER POINTER L6:=7763
 INTEGER POINTER L7:=7764
@@ -2224,7 +2230,7 @@ A:=L
 B=:D:=16
 CALL L2
 A:=L3+B=:D15:=L4+B
-*MON 113 % MON in no probe output
+*MON 113 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=D14-L5=:D
 AD SHZ 4
 T:=D13
@@ -2492,7 +2498,7 @@ OD
 A:=L22
 CALL L23
 A:=L24
-*MON 104 % MON in no probe output
+*MON 104 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=L22
 CALL L25; GO L10
 INTEGER POINTER L16:=7727
@@ -4364,7 +4370,7 @@ L1:
 IF T:=L7>=X THEN
 T:=D2
 0 BZERO "0"
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 0 BONE "0"
 IF A><47 AND A NBIT 7 THEN
 IF A=44 THEN
@@ -4718,8 +4724,8 @@ A:=L
 B=:D:=10
 CALL L10
 A:=2
-*MON 3 % MON in no probe output
-*MON 4 % MON in no probe output
+*MON 3 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
+*MON 4 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 CALL L11
 AD=:X.DD44
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
@@ -4800,7 +4806,7 @@ IF T>=A GO L25
 FI
 CALL L40
 *STD *+77 % (171072 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
-*STD L40 % no npl-rev statement yet
+*STD L40 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 0=:D7; GO L26
 L25:
 A-60
@@ -4834,9 +4840,9 @@ MIN X.D44
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L36:
 A:=1
-*MON 4 % MON in no probe output
+*MON 4 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L37:
-*MON 3 % MON in no probe output
+*MON 3 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=-10; GO L45
 INTEGER POINTER L40:=40730
 INTEGER POINTER L41:=40336
@@ -5796,7 +5802,7 @@ A:=D2+1
 CALL L154
 IF A:=D7=120 THEN
 A:=-1
-*MON 3 % MON in no probe output
+*MON 3 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 0=:L155
 DO
 CALL L156
@@ -5913,7 +5919,7 @@ A:=L
 B=:D:=12
 CALL L7
 A:="L10"=:D6:=L11+B
-*MON 152 % MON in no probe output
+*MON 152 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF D><0 THEN
 TAD=:TD7
 T:=0
@@ -10729,10 +10735,10 @@ FI
 GO L10
 A:=11=:L:=L13=:D
 T:=25+B
-*SBYT 301 % SBYT in no probe output
+*SBYT 301 % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 A:=3=:L:=L14=:D
 T:=37+B
-*SBYT 301 % SBYT in no probe output
+*SBYT 301 % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X:=25+B
 A:=37+B
 T:=0
@@ -11430,7 +11436,7 @@ IF X.D44 BIT 1 THEN
 A:=L16+X=:D32:=L17+B=:D33
 0=:D34
 A:=L20+B
-*MON 140 % MON in no probe output
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 T:=-1
 IF A=T THEN
 D:=0
@@ -11438,7 +11444,7 @@ ELSE
 A=:D=:D17
 FI
 A:=1=:D34:=L20+B
-*MON 140 % MON in no probe output
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 T:=-1
 IF A=T THEN
 A:=0
@@ -12751,7 +12757,7 @@ IF X.D3 NBIT 6 AND A BIT 12 THEN
 T:=X
 0=:D41
 A:=L21+B
-*MON 141 % MON in no probe output
+*MON 141 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A>0 THEN
 A=:D36
 FI
@@ -12778,7 +12784,7 @@ IF A:=X.D5><1 AND A><3 AND A><7 THEN
 X:=X.D24
 IF X.D3 NBIT 6 AND A BIT 12 THEN
 A:=-1=:D40:=1=:D41:=L31+B
-*MON 141 % MON in no probe output
+*MON 141 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A>0 THEN
 A=:D36
 FI
@@ -12888,7 +12894,7 @@ CALL L71
 A:=L72=:D27
 0=:D41
 A:=L73+B=:D30:=L74+B=:D31:=L75=:D37:=L76+B
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 A:=1=:D7
 AD:=X.DD25
@@ -12925,7 +12931,7 @@ IF A=T THEN
 A:=L103=:D27
 0=:D41
 A:=L104+B=:D30:=L105+B=:D31:=L106=:D37:=L107+B
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L110
 INTEGER POINTER L100:=71015
 INTEGER POINTER L101:=-31477
@@ -13800,10 +13806,10 @@ IF A=1 THEN
 CALL L24
 L13:
 T:=D1
-*MON 1 % MON in no probe output
+*MON 1 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L14
 T:=D2
-*MON 2 % MON in no probe output
+*MON 2 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L25
 GO L13
 L14:
@@ -13946,7 +13952,7 @@ L55:
 IF A:=D13=1 THEN
 L56:
 T:=D1
-*MON 1 % MON in no probe output
+*MON 1 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L62
 A=:D
 X:=D15
@@ -13963,7 +13969,7 @@ L60:
 T:=X.D12
 A+1
 A=:X:=D
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X:=D15
 AD:=X.DD17
 AD=:X.DD21
@@ -13999,10 +14005,10 @@ L67:
 T:=X.D12
 A+1
 X:=A
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 FI
 T:=D2
-*MON 2 % MON in no probe output
+*MON 2 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L74
 GO L64
 FI
@@ -14216,10 +14222,10 @@ X:=0
 T=:D
 DO
 T:=D6
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 T:=D7
 X:=:D
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 A/\L31-47
 WHILE A><0
 X+1
@@ -15062,11 +15068,11 @@ FI
 A:=L21=:D11:=L22+B=:D12
 0=:D14
 A:=L23+B
-*MON 140 % MON in no probe output
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 T:=L20
 IF A=T THEN
 A:=L23+B
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 X:=D0
 T:=X.D15
@@ -15625,9 +15631,9 @@ X=:L:=0
 L34:
 IF T:=D25>=X THEN
 T:=L
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 T:=D
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X+1; GO L34
 FI
 FI
@@ -16585,7 +16591,7 @@ X:=T
 L7:
 A=:X.D12=:T
 X:=0
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 MIN D4
 A=:D2
 L10:
@@ -16706,7 +16712,7 @@ FI
 A:=D2
 T:=X.D12
 X:=0
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 MIN D4
 L20:
 A:=-6; GO L40
@@ -17008,8 +17014,8 @@ T:=X.D4
 L3:
 *BSET BCM 20 DT % BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)
 T=:X.D4
-*BSKP ONE 20 DT % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*RADD AD1 DA % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+*BSKP ONE 20 DT % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
+A+0+1
 A=:X.D2=:D13
 T=:D
 A=:X:=14+B
@@ -17080,8 +17086,8 @@ D SH -1
 A:=X.D0=:X.D2
 IF M THEN
 *BSET BCM 20 DT % BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)
-*BSKP ONE 20 DT % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*RADD AD1 DA % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+*BSKP ONE 20 DT % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
+A+0+1
 FI
 A+D=:X.D2
 T=:X.D4
@@ -17841,7 +17847,7 @@ X:=L16+B
 CALL L24; GO L5
 A:=L16+B=:T=:D62
 *SAX 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 IF A=77 THEN
 A:=L25; GO L5
 FI
@@ -20607,7 +20613,7 @@ CALL L16
 A:=0; GO L1
 T:=D11
 X:=0
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 L1:
 IF A=47 OR A=0 THEN
 X:=0
@@ -21103,7 +21109,7 @@ L15:
 T:=D35
 A:=D42
 *ADD (16 % direct literal: A:="n" is SAA n (LQ01); the pool form A:="NAME" needs a name, and the words do not say the number is one (99 names in the symbol lists) (LQ01 LQ05)
-*MON 131 % MON in no probe output
+*MON 131 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A=:D35:=T
 IF A>=2206 THEN
 T:=2207
@@ -21846,9 +21852,9 @@ IF D61 BIT 1 OR A BIT 0 THEN
 A:=L33+B=:D66
 0=:D64
 A:=L34+B=:D65:=L35+B
-*MON 140 % MON in no probe output
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A=:D:=1=:D64:=L35+B
-*MON 140 % MON in no probe output
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 T:=-1
 IF D=T THEN
 D:=0
@@ -21921,7 +21927,7 @@ T:=L63
 T:=L61
 *MIN I ,B ,X 122 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 MIN D115
-*STD L46 % no npl-rev statement yet
+*STD L46 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 CALL L47
 *LDF ,B ,X 75 % no npl-rev statement yet
 ELSE
@@ -21929,14 +21935,14 @@ IF D BIT 1 OR D BIT 0 THEN
 A:=D67/\L50=:D63:=L51+B=:D66
 0=:D64
 A:=L52+B=:D65:=L53+B
-*MON 140 % MON in no probe output
+*MON 140 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A><X THEN
 CALL L46
 T:=L64:=Q105:=L70
 MIN E104(X)
 *STD L65 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 *LDA I ,B ,X 122 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
-*STD L70 % no npl-rev statement yet
+*STD L70 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 T:=X.D55
 *LDT L71 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *LDA I ,B ,X 107 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
@@ -22683,7 +22689,7 @@ X:=L35
 CALL L30; GO L36
 A=:D26
 IF A><0 THEN
-*MON 122 % MON in no probe output
+*MON 122 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 A:=147; GO L36
 FI
@@ -22916,7 +22922,7 @@ L73:
 A:=D26
 L74:
 IF A><0 THEN
-*MON 123 % MON in no probe output
+*MON 123 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 A:=-41; GO L115
 L76:
@@ -24313,14 +24319,14 @@ CALL L4; GO L1
 *135017 % word as number
 *124010 % word as number
 L1:
-*IOF % IOF in no probe output
+*IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 A=:L5
 X:=L6
 CALL L7
 *STA I -112,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 *STZ L2 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 L2:
-*ION % ION in no probe output
+*ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 *SAA 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
 GO L10
 DOUBLE POINTER L3:=-30361
@@ -24372,14 +24378,14 @@ CALL L4; GO L1
 *135017 % word as number
 *124010 % word as number
 L1:
-*IOF % IOF in no probe output
+*IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 A=:L5
 X:=L6
 CALL L7
 *STA I -112,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 *STZ L2 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 L2:
-*ION % ION in no probe output
+*ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 *SAA 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
 GO L10
 DOUBLE POINTER L3:=-30361
@@ -24429,13 +24435,13 @@ CALL L5
 AD=:X.DD127
 A/\L27
 *SUB I 147,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*STD L34 % no npl-rev statement yet
+*STD L34 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 A+E163(X)/\L33
 *SUB I 163,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*STD L27 % no npl-rev statement yet
+*STD L27 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 *SUB I 40,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 A/\L25+Q145-D166+E144(X)
-*STD L41 % no npl-rev statement yet
+*STD L41 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 A+E163(X)/\Q141
 *ADD I ,B ,X 145 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 *STD L36 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
@@ -24925,7 +24931,7 @@ A:=1=:D10:=11=:D
 X:=7
 T:=1
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D16=:D2
 MIN D4
@@ -24983,7 +24989,7 @@ T:=1
 0=:D11
 0=:D12
 A:=L14+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D14=:D2
 MIN D4
@@ -25028,7 +25034,7 @@ A:=6=:D10:=13=:D
 X:=7
 T:=1
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D20=:D2
 MIN D4
@@ -25067,7 +25073,7 @@ T:=3
 0=:D11
 0=:D12
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D16=:D2
 MIN D4
@@ -25124,7 +25130,7 @@ T:=3
 0=:D11
 0=:D12
 A:=L14+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D14=:D2
 MIN D4
@@ -25172,7 +25178,7 @@ A:=14=:D7:=6=:D10:=13=:D
 X:=7
 T:=3
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D20=:D2
 MIN D4
@@ -25213,7 +25219,7 @@ A:=7=:D10:=7=:D
 X:=7
 T:=1
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 MIN D4
 L1:
@@ -25252,7 +25258,7 @@ A:=14=:D7:=7=:D10:=7=:D
 X:=7
 T:=3
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 MIN D4
 L1:
@@ -25292,7 +25298,7 @@ TAD=:TD13
 X:=3
 T:=1
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 X=:D2
 MIN D4
@@ -25334,7 +25340,7 @@ A=:D15:=D=:D13
 X:=1
 T:=1
 A:=L5+B
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 MIN D4
 L1:
@@ -25371,7 +25377,7 @@ T=:D11
 A:=L5+B
 X:=2
 T:=1
-*MON 347 % MON in no probe output
+*MON 347 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=D13=:D0:=D15=:D2
 MIN D4
@@ -25479,7 +25485,7 @@ CALL L34
 X:=L35
 CALL L30; GO L31
 IF A><0 THEN
-*MON 124 % MON in no probe output
+*MON 124 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 A:=147=:D2; GO L31
 FI
@@ -25625,7 +25631,7 @@ CALL L111
 A:=D33
 CALL L112
 CALL L111
-*STD L116 % no npl-rev statement yet
+*STD L116 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 T:=Q40
 *MIN I L110 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 MIN X.D47
@@ -25684,7 +25690,7 @@ T:=D21
 X:=L132
 CALL L131; GO L107
 IF A=0 GO L107
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L107:
 A:=-34
 L110:
@@ -25957,7 +25963,7 @@ CALL L43
 X:=L44
 CALL L40; GO L35
 IF A><0 THEN
-*MON 124 % MON in no probe output
+*MON 124 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 A:=147; GO L35
 FI
@@ -25998,7 +26004,7 @@ CALL L43
 X:=L44
 CALL L40; GO L33
 IF A=0 GO L33
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L33:
 A:=-32; GO FAR SPOP
 L34:
@@ -26081,7 +26087,7 @@ X=:D25
 A:=X.D3
 *JPL I *+137 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A:=X.D4><0 THEN
-*MON 124 % MON in no probe output
+*MON 124 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 A:=147
 *JMP I *+132 % (141024 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
@@ -26239,7 +26245,7 @@ CALL L54; GO L30
 X:=L55
 CALL L36; GO L30
 IF A=0 GO L25
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L25:
 T:=D22
 X:=L56
@@ -26439,7 +26445,7 @@ X:=A
 T:=20
 CALL L34
 CALL L31
-*STD L34 % no npl-rev statement yet
+*STD L34 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 *LDA I 111,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 T:=X.D40
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
@@ -26456,10 +26462,10 @@ L10:
 IF X.D2 BIT 10 THEN
 L11:
 CALL L31
-*STD L41 % no npl-rev statement yet
+*STD L41 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 A:=D130
 MIN E104(X)
-*STD L41 % no npl-rev statement yet
+*STD L41 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 MIN D122
 T:=X.D122
 A:=D104
@@ -27538,16 +27544,16 @@ B=:D:=22
 CALL L13
 CALL L14; GO L11
 A=:D20:=0
-*MON 4 % MON in no probe output
+*MON 4 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=-1
-*MON 3 % MON in no probe output
+*MON 3 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=L15
 CALL L16; GO L11
 A=:D6:=L17
 CALL L16; GO L11
 A=:D7:=1
-*MON 4 % MON in no probe output
-*MON 3 % MON in no probe output
+*MON 4 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
+*MON 3 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 CALL L20; GO L11
 T=:D21
 CALL L21; GO L11
@@ -29160,7 +29166,7 @@ L16:
 A:=X.D45=:D63
 0=:D64
 A:=1=:D65:=L25+B=:D66+1=:D67+1=:D70:=L26+B
-*MON 122 % MON in no probe output
+*MON 122 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A=0 THEN
 A:=L27
 X:=D57
@@ -29246,7 +29252,7 @@ T:=X.D105
 *LDT I L72 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 A:=D116
 MIN D114
-*STD L63 % no npl-rev statement yet
+*STD L63 % LDD/STD on a local INTEGER POINTER: AD=:"L", AD:="L", AD=:L are NPL ILL. OPERATION (ST05-ST07)
 L40:
 A:=D62
 CALL L61
@@ -29316,7 +29322,7 @@ X=:D17
 A:=X.D3
 CALL L115
 IF A:=X.D4><0 THEN
-*MON 124 % MON in no probe output
+*MON 124 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L71:
 IF A<0 THEN
 L72:
@@ -29358,7 +29364,7 @@ A=:D2:=L114
 CALL L126
 X:=D17
 IF A:=X.D4><0 THEN
-*MON 125 % MON in no probe output
+*MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 GO L76
 DOUBLE POINTER L106:=-30361
@@ -29879,7 +29885,7 @@ X:=D13
 A=:X.D13
 IF A><L24 THEN
 A:=L27+B
-*MON 124 % MON in no probe output
+*MON 124 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 X:=L30=:D102
 A:=D20
@@ -29974,16 +29980,16 @@ L40:
 T:=17
 IF T<X GO L41
 T:=D
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 T:=L55+B
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X+1; GO L40
 L41:
 A:=47
 T:=L55+B
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X+1
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 X:=L
 T:=D6
 A:=D10=:D
@@ -30317,7 +30323,7 @@ X:=D17:=X.D1
 IF T:=X.D1 BIT 15 THEN
 X=:D33
 A:=L55+B=:D32:=L56+B
-*MON 100 % MON in no probe output
+*MON 100 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L34
 FI
 FI
@@ -30709,7 +30715,8 @@ INTEGER ARRAY IOPA1:=(6026,146105,146151,22060)
 INTEGER ARRAY IOPA2:=(22064,124027,34062,164706)
 INTEGER ARRAY EPHOL:=(207,164677)
 INTEGER EPHTI:=26
-INTEGER ARRAY BPHOL:=(7772,57173,164704,377,133,55111,53740,55566,60151,55206,120022,10500)
+INTEGER ARRAY BPHOL:=(7772,57173,164704,377,133,55111,53740,55566,60151,55206,120022)
+INTEGER D3416:=10500
 INTEGER ARRAY ASTR:=(4172,10506)
 INTEGER SPDEV:=120025
 INTEGER WSWGP:=162
@@ -30740,8 +30747,15 @@ INTEGER ARRAY PRSTR:=(25032,146661,147155,172777)
 INTEGER ARRAY RTACN:=(146645,130006,45022,135024,44024,124010,124007,21017,45014,135016)
 INTEGER ARRAY ACNAM:=(40404,170770,125015,4402,124375,147417,3752,53047,43343,44777,120022,10500)
 INTEGER D2643:=4172
-INTEGER ARRAY QUANT:=(10506,210,3776)
-INTEGER ARRAY SPOPL:=(21040,146145,146131,170006,135035,135035,22047,25034)
+INTEGER QUANT:=10506
+INTEGER D3415:=210
+INTEGER D3420:=3776
+INTEGER ARRAY SPOPL:=(21040,146145,146131)
+INTEGER D3414:=170006
+INTEGER D3413:=135035
+INTEGER D3411:=135035
+INTEGER D3412:=22047
+INTEGER D3417:=25034
 INTEGER ARRAY FDCLD:=(135034,135031,20123,50117,47514,44516,43440,50101,43505,23400,131404,171001)
 INTEGER ARRAY D2644:=(142061,124003,135014,51447,135012,20114,42506,52044,23400,40404,170772,125006)
 INTEGER ARRAY D2645:=(147417,3752,40730,4172,40616,3776)
@@ -31341,7 +31355,7 @@ ELSE
 A:=L41+D24+L42=:T
 X:=0
 DO
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 A/\L43-47
 WHILE A><0
 X+1
@@ -31350,10 +31364,10 @@ X+1
 D:=0
 DO
 A:=L41+D24+L42=:T
-*LBYT % LBYT in no probe output
+*LBYT % LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT
 T:=L44+B
 X:=:D
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 A/\L43
 WHILE A><47
 X+1
@@ -31808,7 +31822,7 @@ X=:L:=D
 IF X.D3 BIT 12 THEN
 T:=X.D22
 A:=L3
-*MON 131 % MON in no probe output
+*MON 131 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 0=:D30
 EXIT
@@ -31852,7 +31866,7 @@ A:=D60=:L
 X:=D22
 T:=D23
 AD:=DD65
-*SBYT 310 % SBYT in no probe output
+*SBYT 310 % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 ELSE
 A:=D60-
 A=:D60
@@ -31902,11 +31916,11 @@ SUBR XCRLF
 XCRLF:
 *LDT I *+40 % (XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=15
-*MON 2 % MON in no probe output
-*MON 65 % MON in no probe output
+*MON 2 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
+*MON 65 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A:=12
-*MON 2 % MON in no probe output
-*MON 65 % MON in no probe output
+*MON 2 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
+*MON 65 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 EXIT
 RBUS
 INTEGER ARRAY DO1SU:=(44031,171003,54030,146037,153220,125026,146156,4414,153236,125022,44022,153076)
@@ -31961,12 +31975,12 @@ A=:X.D15:=D20=:X.D12
 X:=D
 T:=X.D22
 A:=D21+L22
-*MON 131 % MON in no probe output
+*MON 131 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 T:=D2
 A:=15
-*MON 2 % MON in no probe output
-*MON 65 % MON in no probe output
+*MON 2 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
+*MON 65 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 EXIT
 A:=L23+B=:D55:=L24+B=:D56:=L25+B=:D57:=D23=:D
@@ -31984,7 +31998,7 @@ A:=D60 SHZ -1-1
 WHILE A>=X
 X:=:D
 *LDATX % LDATX in no probe output
-*RADD AD1 DX % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+X+0+1
 X:=:D
 A=:EM40(X)
 X+1
@@ -31997,13 +32011,13 @@ X:=D:=:A
 A SHZ 1
 X:=:A
 T:=L24+B
-*SBYT % SBYT in no probe output
+*SBYT % SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT
 FI
 A:=D20-D60=:D20:=L26+B
-*MON 162 % MON in no probe output
+*MON 162 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 IF A<0 THEN
 A/\L27
-*MON 65 % MON in no probe output
+*MON 65 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 FI
 GO L7
 FI
@@ -32035,7 +32049,7 @@ ELSE
 *AND L36 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 FI
 T:=D2
-*MON 2 % MON in no probe output
+*MON 2 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 GO L35
 X:=D67
 IF A:=X.D7><1 AND A><2 THEN
@@ -32044,7 +32058,7 @@ FI
 FI
 EXIT
 L35:
-*MON 65 % MON in no probe output
+*MON 65 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 L36:
 *STZ L35 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 RBUS
@@ -32073,7 +32087,7 @@ EXIT
 K:=0; GO L3
 K:=1
 L3:
-*IOF % IOF in no probe output
+*IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 T=:L12
 A:=L=:L13
 IF K THEN
@@ -32090,7 +32104,7 @@ A:=0
 FI
 FI
 T:=L13=:L:=L12
-*ION % ION in no probe output
+*ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 EXIT
 INTEGER L16:=-5534
 INTEGER L17:=-5517
@@ -32142,7 +32156,7 @@ X:=D23
 T:=D22
 A:=L13
 *STATX % STATX in no probe output
-*RADD AD1 DX % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+X+0+1
 CALL L14
 CALL L15
 CALL L16
@@ -32177,7 +32191,7 @@ T:=D
 L4:
 A:=L13
 *STATX % STATX in no probe output
-*RADD AD1 DX % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+X+0+1
 A:=X-D23 SHZ 1=:D20
 MIN D61
 A:=2+D23
@@ -32198,7 +32212,7 @@ X+1
 OD
 A:=L46
 *STATX % STATX in no probe output
-*RADD AD1 DX % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+X+0+1
 EXIT
 *45077 % word as number
 *143304 % word as number
@@ -32233,13 +32247,13 @@ ELSE
 A:=X.D0
 X:=:D
 *STATX % STATX in no probe output
-*RADD AD1 DX % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+X+0+1
 D+1:=:X; GO L7
 FI
 X:=:D
 *STATX % STATX in no probe output
 D+1
-*RADD AD1 DX % RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it
+X+0+1
 D:=:X
 EXIT
 INTEGER L13:=6015

@@ -1,0 +1,13 @@
+
+              S=*
+LDA           QP
+STA           QP
+EXIT
+QP=*
+4
+)FILL
+)KILL QP
+%
+)LINE
+%
+
