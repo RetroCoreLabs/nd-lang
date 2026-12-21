@@ -320,8 +320,27 @@ The runs used `tools/image/lane2-commands/SDFA2.cmds` and `SDFA3.cmds`, logged i
   `READ, WRITE, APPEND, DIRECTORY`.
 - A file made in run 2 (SDFC:DATA) got public NONE, friend RWAD, own RWAD.
 
-So the default access is written to the pack, and a cold boot reads it back. Where in the user entry it sits
-is not read here. The carve says the SDFIA routine does not write the user entry itself (MON lane 2,
+So the default access is written to the pack, and a cold boot reads it back.
+
+**Where it sits.** The norskdata-ndfs layout (`docs/NDFS-FORMAT.md`, User Entry) puts Default File Access at user-entry
+bytes 40-41, 16 bits big-endian. `ndfs-c/include/ndfs/object_entry.h` gives own = bits 0-4, friend = bits 5-9,
+public = bits 10-14. Bit 3 is C, bit 4 is D, and by the readings below bit 0 is R, bit 1 W and bit 2 A.
+
+SYSTEM's 64-byte entry was compared on the pack, the base pack against the same pack after SDFA2 (byte
+38270976, page 18687, offset 0):
+
+| Bytes 40-41 | Own (bits 0-4) | Friend (5-9) | Public (10-14) | USER-STATISTICS said |
+|---|---|---|---|---|
+| before `04 f7` | 0x17 R W A D | 0x07 R W A | 0x01 R | own RWAD, friend RWA, public READ |
+| after `02 f7` | 0x17 R W A D | 0x17 R W A D | 0x00 | own RWAD, friend RWAD, public NONE |
+
+Only three bytes of the entry changed:
+- byte 40, the access word above;
+- byte 27, the last byte of Last Date Entered (bytes 24-27);
+- byte 35, the last byte of Pages Used (bytes 32-35), from `42 c3` to `42 c4`.
+
+So SET-DEFAULT-FILE-ACCESS writes bytes 40-41 of the user entry, and the value read off the disc matches the
+printed text bit for bit. The carve says the SDFIA routine does not write the user entry itself (MON lane 2,
 ndmonlib BUGS M176), so some other routine writes it.
 
 ### 5.6 XCOM's ^ENTER: MON 241B and 242B in XCOM
@@ -351,8 +370,49 @@ path is the one that reaches the MON 241 at word 074413 is NOT traced: the routi
 disassembled, and lane 2 here logs only ND-500 monitor calls. The way to prove it is a breakpoint on that
 instruction while XCOM runs `^ENTER`.
 
+### 5.7 XCOM's ^ENTER caught at the monitor call (nd100x DAP breakpoint)
+
+How it was run:
+- nd100x's own UE C02 install script ran on a private lane-2 pack at fpp 48, with nd100x started with its
+  debugger on a private port.
+- After XCOM had started, an instruction breakpoint was set at the L07 monitor-call dispatch `072260` (the
+  `JMP ,X` after ENT14), with the condition `PIL == 14 && (T == 0241 || T == 0242)`.
+- Address and condition come from the nd100-debug skill's `sintran_bp.py` for L07.
+- The first three runs stopped elsewhere, so their results are not used:
+  - a native `--breakpoint` at file word 074413 minus 200 (it has no condition);
+  - a native breakpoint at the NewUser handler `106377`, which stopped in another program as ERS3WD started;
+  - a DAP run with the breakpoint set before log-in, which stopped the log-in.
+
+During the copy of the language files (COPY_DISCETTES) it stopped four times, in this order:
+
+| Stop | Call | Level 1 P (after the MON) | Level 1 A, T, X | At X (data page table of level 1) |
+|---|---|---|---|---|
+| 1 | MON 242 (OldUser) | 074031 | not kept | - |
+| 2 | MON 241 (NewUser) | 074014 | A 0, T 000444, X 000444 | `SYSTEM'''` |
+| 3 | MON 242 (OldUser) | 074031 | A 000047, T 000416, X 000435 | - |
+| 4 | MON 241 (NewUser) | 074014 | A 0, T 000444, X 000444 | `USER-ENVIRONMENT''` |
+
+The four stops show four things:
+- **The code that ran is XCOM's, at file word minus 400.** At stop 1 the code around level 1's 074030 read
+  `... 104165 146547 135005 000000 153242 135003 135003 104130`. That is the word sequence at file words
+  074420-074433 of UE-INSTALL-C01:PROG. So the MON 242 at file word 074430 runs at 074030 (file word = address +
+  400; the 400 is the header of this file). The MON 241 at file word 074413 is at 074013 (P after it is 074014).
+- **Each ^ENTER is OldUser followed by NewUser:** first MON 242 (back to the user that started XCOM), then MON 241
+  with the new user's name. Stops 1-2 are an ENTER to SYSTEM, stops 3-4 an ENTER to USER-ENVIRONMENT.
+- **NewUser's argument:** X (and T) = 000444, the address of the user name, which ends with `'`.
+  - SYSTEM is followed by two more `'` (stop 2); USER-ENVIRONMENT by one more (stop 4).
+  - That fits the call's three parameters: user name, password word, project password (241B_NewUser.yaml),
+    with the two strings empty.
+  - A = 0 before the call; the code loads it from `,B -167`, so 0 may be the password word.
+  - The words before the name at stop 4, 000435-000443, read `000374 000000 000021 000000 000374 000444
+    000021`. So 000444 also appears as a pointer at 000442. Which of these words SINTRAN reads, and how, is NOT
+    decoded here.
+- **Which ^ENTER lines these were** (the COPY_V_FILE path enters USER-ENVIRONMENT and goes back to SYSTEM around
+  the copies) was not tied to a line of the :COM file. The call order and arguments are measured; the line is
+  not.
+
 ## 6. Not measured
 
-- That XCOM's `^ENTER` reaches the MON 241 at word 074413 (5.6).
+- Which words of the block at 000435-000444 NewUser reads, and what A = 0 is (5.7).
 - What a device-0 read returns past the CR (5.1).
 - When PROMAN closes PMA-ERS-BUFFER (5.3).
