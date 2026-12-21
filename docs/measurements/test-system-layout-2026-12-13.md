@@ -288,6 +288,24 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 36: IDB-XREF's missing status digit is the root's floating-point size
+
+IDB-XREF prints `" A-DBSERV-IN ", status is  2` on lane 2; on sintranx no digit (a 0 byte). Checked again this round:
+
+- The connect routine's status is the same on both machines. After XFREA it reads the answer letter's word 0
+  (000441B, the same on both) and returns 2 (005041B-005076B, IDB-XREF.PROG, address 0 at file word 400B).
+- No monitor call between the last XFREL and the print writes the program's text (sintranx MON log).
+- The digit is made with floating-point instructions (ndmonlib BUGS M165, closed 2026-12-18).
+- Lane 2's machine is an ND-120/CX with 32-bit floating point (`tools/image/lane2-lib.sh`, `fpp = 32`). The test
+  root has no `SINTRANX/settings/ND100.json`, so sintranx runs it as an ND-100/CX with 48 bits (its default).
+- Measured (round-26 runner, build `~/m2-sxpin`, copies of the owner's root, IDB-XREF as SYSTEM):
+  - as the root is: `status is  ` and no digit;
+  - with `ND100.json` = `{ "cpu": 120, "fpu": 32 }`: `status is  2`, as lane 2.
+
+So no monitor call or emulator fault: the cause is the root's machine setting. Not changed here: the owner's root
+is not this lane's, and the floating-point size is a whole-root choice (sintranx's note says a program built for 48
+bits, SPILL-48, hangs on a 32-bit machine). It is a question for the owner and the test-system lane.
+
 ## Round 35: TERMINAL-STATUS's batch row from the carve
 
 Built in ndmonlib 32e70aa (BUGS M155), through 70B. The carve is in NDInsight
