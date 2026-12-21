@@ -288,6 +288,68 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 28: 70B RELEASE-DIRECTORY with no name, 70B TERMINAL-STATUS with another terminal, 245B index 23B
+
+Three stops of round 26's top 10, each measured on lane 2 (SYSTEM), then built test-first in ndmonlib (section 13 of
+the C standard checked: clang-format clean, ASCII only, Doxygen on the new function; ctest Debug and Release
+57 of 57 except `sessions`, which fails on another session's new 44B tests (UE44) that were not committed yet).
+
+**RELEASE-DIRECTORY through 70B with no name** (UE-INST-C07 gives `RELEASE-DIRECTORY ` with a blank). Lane B's
+installer runs never reach it (lane B, 2026-12-21: they stop earlier, at 44B and at DEFINE-TERMINATION-HANDLING).
+Probe `tools/image/nd100-probes/RLDN.MAC` (the form of MPAZ): with the blank and without, SINTRAN asks
+`DIRECTORY NAME: ` at the terminal and waits (ESCAPE gave `USER BREAK AT 2176B`); an empty answer printed CR LF,
+`FILES OPEN ON THIS DIRECTORY`, CR LF; the answer `ND-10624A` CR LF, `DIRECTORY NOT ENTERED`, CR LF; each back at P+1
+with A D T X as loaded. The same as at the @ prompt. Built: ndmonlib de12b39 (the 70B door asks, as OPERATOR and
+HOLD do already).
+
+**TERMINAL-STATUS through 70B with another terminal** (INSTALL-FH-C01 gives `TERM-STAT,,,,`). Probe
+`tools/image/nd100-probes/TSTA.MAC`; run once alone and once with `tools/image/lane2-commands/TST2.cmds` (SET-AVAILABLE,
+SYSTEM logged in at terminal 39 over telnet, WHO-IS-ON typed there, then the probe on terminal 1):
+
+```
+ LOG.NO  USER            MODE    CPU-MIN OUT OF  LAST COMMAND
+      1 SYSTEM           COMMAND      0     0  TERM-STAT,,,,
+     39 SYSTEM           COMMAND      0     0  WHO-IS-ON
+    670 SYSTEM           COMMAND      0     0
+```
+
+Alone (no SET-AVAILABLE, right after the boot) row 670 read `HOLD` and `(SYSTEM)ND-500-MON-J` instead. `TERMINAL-STATUS`
+with no parameters asked `TERMINAL NUMBER: ` and then `INTERVAL(SEC.): `; after those two answered with RETURN the own
+row's LAST COMMAND was empty. Built: ndmonlib 14ce3eb - another terminal at @ gets its row (mode COMMAND, the line it
+typed last, kept now at the @ prompt too), in the order of the terminal numbers. Still stopped by name: another
+terminal running a program, one whose last line answered a question, and a running batch process (what decides
+670's mode and line was not read).
+
+**245B GetNameEntry name index 23B** (INST-BASY-I05). Probe `tools/image/nd100-probes/MB9E.MAC` (22B, 23B, 24B): 23B
+gave the skip return with 14 words of 0, as 22B; 24B P+1 with A 174B. Built: ndmonlib 4e01993.
+
+**The three rows again** (`~/ts28-work`, the same runner, port 5897, a copy of the owner's root of 2026-12-21). The
+build: `~/m2-sx28`, sintranx ae8ffc0 Release with ndmonlib `~/repos/ndmonlib` at 4e01993 (SX_NDMONLIB_DIR; the
+pinned ndmonlib of sintranx is 6ea5606, the pin move belongs to the core lane), nd100x e0f83d5:
+
+| Row | Round 27 | Now |
+|---|---|---|
+| UE-INST-C07 | a part not built (RELEASE-DIRECTORY with no name) | starts: its banner, then `The correct directory is not entered.` |
+| INST-BASY-I05 | a part not built (245B index 23B) | a part not built, later: 70B `DIRECTORY-STATISTICS ,(SYSTEM)TEMP-FILE-37D:TEMP` |
+| INSTALL-FH-C01 | a part not built (another terminal in the list) | a part not built: a batch process is running in sintranx, and its row was not measured |
+
+**PICDISP-07/08/09 (stop 2 of round 26).** On the real c3 disc (`WD0-M.IMG` of the c3 machine, read only with
+ndfs-py) TAG-NAMES-07/08/09:TAGN are in user RT's directory, as in the test root, and PICD07 is "a 2-bank RT-program"
+loaded by `(RT)LOAD-PICDISP-07:MODE` (RT-LOADER, `(OTS-CRS-BRF-1)HELP-PICD07`). Started from a terminal as
+OTS-CRS-SOURC-1, a name with no user is looked up in that user's directory and then SYSTEM's, so real SINTRAN cannot
+find RT's files either: the stop is what SINTRAN does, marked correct. That last step rests on the lookup rule; the
+program was not run that way on lane 2.
+
+**Counts after this round** (round 27's, with UE-INST-C07 moved; the build above, not yet the pinned one):
+
+| Phase | rows | starts (round 27 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 24 / 24 | 1 / 1 | 10 / 10 | 2 / 2 | 14 / 14 |
+| 2 compilers | 16 | 9 / 9 | 0 / 0 | 3 / 3 | 0 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 60 / 61 | 20 / 20 | 49 / 49 | 7 / 6 | 2 / 2 |
+
 ## Round 27: round 26's stops 1, 2 and 4 sorted; UTILITY's user entry
 
 Each program of round 26's stops 1, 2 and 4 is put in one of three: real SINTRAN does the same on lane 2 (correct),

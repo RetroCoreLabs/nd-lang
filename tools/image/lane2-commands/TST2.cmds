@@ -1,0 +1,12 @@
+# TST2: PTSTA (probe TSTA, TERMINAL-STATUS through 70B) with a second terminal logged in as SYSTEM that has typed
+# WHO-IS-ON, the case the test system stops at (INSTALL-FH-C01, round 26). LANE2_TELNET_PORT=auto, ND_WORK_USER=SYSTEM.
+@ *$|[:?] *$	10	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	10	\033
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	10	WHO-IS-ON\r
+@ *$|[:?] *$	40	PTSTA2
+KEYS	10	\r
+@ *$	10	
+2:KEYS	10	LOGOUT\r
