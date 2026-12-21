@@ -83,6 +83,40 @@ def main():
         text6, n6, i6 = dr.words_to_mac(p, words6, lo, lo + 2, lo, kinds6, {}, {0o11072: {"ACTMP"}}, ["EN"])
         check("global through a literal declared as a variable",
               "\nACTMP=*;0\n" in text6 and "LDA I (ACTMP" in text6 and i6.get("globals") == {"ACTMP": 0o11072})
+        # whole segment (006-S3FS): no outside variable declaration, its word would be an extra word in one text
+        text6b, _n, i6b = dr.words_to_mac(p, words6, lo, lo + 2, lo, kinds6, {}, {0o11072: {"ACTMP"}}, ["EN"],
+                                          globals_ok=False)
+        check("whole segment: no outside variable declaration", "=*;0" not in text6b and not i6b.get("globals"))
+        # the segment map: every address in one piece; a symbol a routine lists is its label, not a cut
+        pcs = dr.segment_map(0o100, 0o117, 0o113, {0o104}, set(range(0o104, 0o110)), {0o106, 0o110})
+        check("segment map pieces", pcs == [(0o100, 0o103, "data"), (0o104, 0o107, "routine"),
+                                            (0o110, 0o113, "data"), (0o114, 0o117, "data")])
+        cnt = {}
+        for plo, phi, _k in pcs:
+            for x in range(plo, phi + 1):
+                cnt[x] = cnt.get(x, 0) + 1
+        check("segment map: every address exactly once", sorted(cnt) == list(range(0o100, 0o120))
+              and set(cnt.values()) == {1})
+        made = iter(["D0001", "D0002"])
+        dl = dr.data_lines("TAB", list(range(1, 15)), lambda: next(made))
+        check("data lines: 12 values a line, the next line a made name",
+              dl == ["INTEGER ARRAY TAB:=(1,2,3,4,5,6,7,10,11,12,13,14)", "INTEGER ARRAY D0001:=(15,16)"])
+        check("data lines: one word is INTEGER", dr.data_lines("X", [0o177777], None) == ["INTEGER X:=177777"])
+        ol, cl = dr.merge_outside([["*FREA=77542", "*SPOP=3776"], ["*SPOP=3776", "*FWRT=100130"]],
+                                  {"FREA": 0o77542, "FWRT": 0o100131})
+        check("outside lines: before each routine (npl kills SPOP at RBUS), none for a name the text defines",
+              ol == [["*SPOP=3776"], ["*SPOP=3776"]])
+        ol2, _c = dr.merge_outside([["*MOFTY=4"], ["*MOFTY=4"], ["*MOFTY=4"]], {}, [set(), {"MOFTY"}, set()])
+        check("outside lines: again only after npl killed the name (MAC: ALREADY DEFINED)",
+              ol2 == [["*MOFTY=4"], [], ["*MOFTY=4"]])
+        check("location lines: *+5/ and * *+40/ are, the statement 0/\\0 is not",
+              dr.is_location_line("*+5/") and dr.is_location_line("* *+40/") and dr.is_location_line("26000/")
+              and not dr.is_location_line("0/\\0"))
+        ol3, _c = dr.merge_outside([["*UNLQ=26277"], ["*UNLQ=26277"]], {"UNLQ": 0o26277}, [{"UNLQ"}, set()],
+                                   [{"UNLQ"}, set()])
+        check("outside lines: a name defined later keeps its line when npl kills it (UNLQ 026102 was 000000)",
+              ol3 == [["*UNLQ=26277"], []])
+        check("outside lines: a name defined at another address is a clash", cl == [("FWRT", 0o100130, 0o100131)])
         # every browser label inside the span is printed, also one nothing in the span jumps to: a second entry point
         # (WDATA commoncode 003527 has QFIX at 003533), which needs its own line for a breakpoint; the words stay
         words7 = [0o170401, 0o170402, 0o146142]

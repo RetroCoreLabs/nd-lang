@@ -532,8 +532,10 @@ def else_after_go(p, words, lo, hi, kinds, seen):
 
 
 def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
-                 outside_words=None, reach_only_code=False):
+                 outside_words=None, reach_only_code=False, globals_ok=True):
     """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info).
+    globals_ok=False (whole-segment mode): no outside variable declarations (INTEGER NAME in front of the routine,
+    one word each); in one text for the whole segment those words would be extra words.
     reach_only_code: the caller's kinds are complete and decide what is code (decompile-corpus.py code_kinds, which
     knows the literal after a call that does not return); the flow here then reaches no word they call data."""
     n = hi - lo + 1
@@ -647,7 +649,7 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
             if lo <= v <= hi and v in names:
                 lit = names[v]
-            elif ind and kind == "mri" and mn not in ("JPL", "JMP") and one and NAME_RE.match(one) and (
+            elif globals_ok and ind and kind == "mri" and mn not in ("JPL", "JMP") and one and NAME_RE.match(one) and (
                     one in globs or (one not in used and one not in outside)):
                 # a variable read or written through a literal (LDA I (ACTMP): an outside variable declaration, so that
                 # npl-rev reads A:=ACTMP; the literal is then an address word of our assembly, allowed by the
@@ -864,7 +866,9 @@ def own_words_only(rows, lo, hi, kinds):
     return "our words %s" % ("at %06o, not of this routine" % extra[0] if extra else "miss %06o" % missing[0])
 
 
-def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None):
+def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None, globals_ok=True, entries=None,
+               made_name="RV1"):
+    """entries: the SUBR names (the first is the routine's own); made_name: the name of a routine with none"""
     start = int(r["start"], 8)
     sp, why = routine_span(r, foreign)
     out = {"segment": r.get("segment"), "start": r["start"],
@@ -885,11 +889,11 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
             return out
         words.append(w)
     out.update({"span_first": "%06o" % lo, "span_last": "%06o" % hi, "words": len(words)})
-    entry = [n for n in out["names"] if NAME_RE.match(n)]
+    entry = list(entries) if entries else [n for n in out["names"] if NAME_RE.match(n)]
     if not entry:
         # no name in the symbol lists: the made-up name npl-rev gives a routine (RV1, reverse-npl.md section 3)
-        entry = ["RV1"]
-        out["name_made_up"] = "RV1"
+        entry = [made_name]
+        out["name_made_up"] = made_name
     tag = r["start"] + "-" + re.sub(r"[^A-Za-z0-9]", "_", r.get("segment") or "")
     d = os.path.join(work, tag)
     os.makedirs(d, exist_ok=True)
@@ -898,7 +902,7 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     why = None
     for use_pool in (True, False):
         text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
-                                        routine_names, kimg)
+                                        routine_names, kimg, globals_ok=globals_ok)
         if text is None:
             why = "words to MAC: " + info
             continue
@@ -924,7 +928,7 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     with open(macf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
     nplf = os.path.join(d, "disk.npl")
-    rv = subprocess.run([a.npl_rev, "--words", "--outside", str(nout), "--names", entry[0], macf, nplf],
+    rv = subprocess.run([a.npl_rev, "--words", "--outside", str(nout), "--names", ",".join(entry), macf, nplf],
                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if rv.returncode != 0:
         msg = rv.stderr.decode("latin-1").strip().split("\n")[0]
@@ -1037,10 +1041,345 @@ def pick_unlinked(cands, n):
     return out
 
 
+# ---------------------------------------------------------------------------------------------
+# Whole segment: one NPL text for every word of a segment, in address order
+# ---------------------------------------------------------------------------------------------
+
+DATA_PER_LINE = 12  # values per declaration line: our npl (as the real NPL-1896D) reads at most 126 characters a
+#                     line ("***** TOO LONG INPUT LINE", npl.c), and a value list cannot go on to the next line
+#                     (measured: "ERROR IN DATA EXPR" on the line after an open list)
+
+
+def segment_map(seg_lo, seg_hi, content_end, starts, listed, sym_addrs):
+    """The segment cut into pieces, every address seg_lo..seg_hi in exactly one: [(lo, hi, kind)], kind "routine"
+    (lo is a routine start of the browser) or "data". A piece starts at seg_lo, at every routine start, at every
+    symbol-list address no routine lists (a word a routine lists is its own label, WDISK inside RDISK), and after
+    content_end (the zero words at the end of the segment, one data piece)."""
+    bounds = {seg_lo}
+    bounds |= {a for a in starts if seg_lo <= a <= seg_hi}
+    bounds |= {a for a in sym_addrs if seg_lo <= a <= content_end and a not in listed}
+    if content_end < seg_hi:
+        bounds.add(content_end + 1)
+    bs = sorted(bounds)
+    out = []
+    for i, lo in enumerate(bs):
+        hi = bs[i + 1] - 1 if i + 1 < len(bs) else seg_hi
+        out.append((lo, hi, "routine" if lo in starts else "data"))
+    return out
+
+
+def data_lines(name, words, made):
+    """NPL declarations that give exactly these words in place: INTEGER NAME:=w for one word, else INTEGER ARRAY
+    NAME:=(...) lines of DATA_PER_LINE values; a line after the first takes the next name made(). Values octal."""
+    out = []
+    for i in range(0, len(words), DATA_PER_LINE):
+        part = words[i:i + DATA_PER_LINE]
+        nm = name if i == 0 else made()
+        if len(part) == 1:
+            out.append("INTEGER %s:=%o" % (nm, part[0]))
+        else:
+            out.append("INTEGER ARRAY %s:=(%s)" % (nm, ",".join("%o" % w for w in part)))
+    return out
+
+
+def is_location_line(ln):
+    """a MAC location line in the NPL text: "*+5/", "* *+40/", "*26000/" (a "*" line), or "26000/" alone; an NPL
+    statement such as "0/\\0" (npl-rev, 006-S3FS) is not one"""
+    return re.match(r"^\*?\s*(\*[+-]?[0-7]*|[0-7]+)/\s*$", ln) is not None
+
+
+OUTSIDE_RE = re.compile(r"^\*([A-Z0-9]+)=([0-7]+)$")
+
+
+def merge_outside(texts, defined, kills=None, later=None):
+    """The outside lines (*NAME=value before a SUBR) of every routine text, kept in front of that routine's SUBR: npl
+    writes )KILL NAME at RBUS for a name a GO FAR reaches (measured: SPOP), so one line at the top serves only the
+    first routine. A name the whole text defines itself (a SUBR name or a declaration) is left out: MAC refuses a
+    later definition of it ("ALREADY DEFINED", measured). Returns (lines per text, clashes): a clash is a name with
+    two values, or defined in the text at another address.
+    kills: per text the names npl kills at its RBUS. A line is written only where its name is not defined at that
+    point: MAC refuses a second definition also with the same value ("ALREADY DEFINED MOFTY", measured).
+    later: per text the names the whole text defines after it. Such a name keeps its line when npl kills it at this
+    RBUS: a literal or GO FAR to a name not yet defined is killed there and assembles as 000000 (measured: UNLQ,
+    026102); the kill also clears the line, so the later definition is no second one."""
+    seen, clashes, out = {}, [], []
+    live = set()
+    for i, t in enumerate(texts):
+        out.append([])
+        for ln in t:
+            m = OUTSIDE_RE.match(ln)
+            if not m:
+                continue
+            nm, v = m.group(1), int(m.group(2), 8)
+            if nm in defined:
+                if defined[nm] is not None and defined[nm] != v:
+                    clashes.append((nm, v, defined[nm]))
+                if not (later is not None and kills is not None and nm in later[i] and nm in kills[i]):
+                    continue
+            if nm in seen and seen[nm] != v:
+                clashes.append((nm, v, seen[nm]))
+            seen.setdefault(nm, v)
+            if kills is not None and nm in live:
+                continue
+            live.add(nm)
+            out[-1].append(ln)
+        if kills is not None:
+            live -= kills[i]
+    return out, clashes
+
+
+def split_routine_text(npl_text):
+    """(outside lines, SUBR..RBUS lines) of one routine's NPL text"""
+    lines = npl_text.rstrip("\n").split("\n")
+    k = next(i for i, ln in enumerate(lines) if ln.startswith("SUBR"))
+    return [ln for ln in lines[:k] if ln.strip()], lines[k:]
+
+
+def read_symbols(path):
+    """address -> names of a carved segment's symbol list ("26000B  FCSTA(FILSYS-SYMBOLS) / ...")"""
+    out = {}
+    for line in open(path, encoding="latin-1"):
+        m = re.match(r"\s*([0-7]+)B\s+(.*)", line)
+        if m:
+            out[int(m.group(1), 8)] = [x.split("(")[0].strip() for x in m.group(2).split("/")]
+    return out
+
+
+def whole_segment(a, p, kb):
+    seg = a.segment
+    imgs = km.load_images(a.carve)
+    kimg = imgs.get(seg)
+    if kimg is None:
+        print("segment %s: no image" % seg, file=sys.stderr)
+        return 1
+    seg_lo, seg_hi = kimg.base, kimg.base + len(kimg.words) - 1
+    content_end = max(x for x in range(seg_lo, seg_hi + 1) if kimg.get(x))
+    vnames = value_names(kb)
+    syms = {}
+    for v, ns in vnames.items():
+        for nm in ns:
+            syms.setdefault(nm, set()).add(v)
+    segsym = read_symbols(a.symbols)
+    rs = [r for r in kb["routines"] if r.get("segment") == seg and r.get("lines")]
+    by_start = {int(r["start"], 8): r for r in rs}
+    listed = {}
+    for r in rs:
+        for ln in r["lines"]:
+            x = int(ln["addr"], 8)
+            old = listed.get(x)
+            if old is None or (ln["kind"] == "code" and old["kind"] != "code"):
+                listed[x] = ln
+            elif ln.get("label") and not old.get("label"):
+                listed[x] = dict(old, label=ln["label"])
+    pieces = segment_map(seg_lo, seg_hi, content_end, set(by_start), set(listed), set(segsym))
+    # the browser's spans that the map cuts (the browser listed words past the next piece's start)
+    cut = []
+    for r in rs:
+        st = int(r["start"], 8)
+        pc = next(pc for pc in pieces if pc[0] <= st <= pc[1])
+        out_of = [int(ln["addr"], 8) for ln in r["lines"] if not pc[0] <= int(ln["addr"], 8) <= pc[1]]
+        if out_of:
+            cut.append({"start": r["start"], "names": [n["name"] for n in r.get("names", [])],
+                        "piece": "%06o-%06o" % (pc[0], pc[1]), "words_listed_outside": len(out_of)})
+    all_names = set(syms)
+    counter = [0]
+
+    def made():
+        while True:
+            counter[0] += 1
+            nm = "D%04o" % counter[0]
+            if nm not in all_names:
+                return nm
+
+    used = set()
+
+    def one_name(x):
+        ns = [n for n in segsym.get(x, []) if NAME_RE.match(n) and n not in used]
+        return ns[0] if len(segsym.get(x, [])) == 1 and ns else None
+
+    rnames_seg = {}
+    for x in kb["routines"]:
+        sg = x.get("segment") or ""
+        nms = [n["name"] for n in x.get("names", [])]
+        if (sg == seg or sg.startswith("resident")) and len(nms) == 1 and NAME_RE.match(nms[0]):
+            rnames_seg.setdefault(int(x["start"], 8), nms[0])
+    blocks, results, made_r, kills = [], [], [0], []
+    defined = {}
+    for lo, hi, kind in pieces:
+        words = [kimg.get(x) for x in range(lo, hi + 1)]
+        e = {"first": "%06o" % lo, "last": "%06o" % hi, "words": hi - lo + 1, "kind": kind}
+        if kind == "routine":
+            r = by_start[lo]
+            lines = [listed[x] for x in range(lo, hi + 1) if x in listed]
+            r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
+            own = [n["name"] for n in r.get("names", []) if NAME_RE.match(n["name"]) and n["name"] not in used]
+            entries = own[:1]
+            # the other symbol-list labels inside the piece are SUBR names too: npl kills a label at RBUS (measured),
+            # so another routine reaches it only as a SUBR name
+            for x in range(lo + 1, hi + 1):
+                for nm in (listed.get(x, {}).get("label") or "").split():
+                    if NAME_RE.match(nm) and nm not in used and nm not in entries and x in segsym:
+                        entries.append(nm)
+                        break
+            if not entries:
+                made_r[0] += 1
+                entries = ["RV%o" % made_r[0]]
+                e["name_made_up"] = entries[0]
+            res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
+                             globals_ok=False, entries=entries)
+            e["names"] = entries
+            if "npl" in res:
+                outs, body = split_routine_text(res["npl"])
+                slo, shi = int(res["span_first"], 8), int(res["span_last"], 8)
+                pre = list(range(lo, slo))
+                post = list(range(shi + 1, hi + 1))
+                blk = []
+                if pre:
+                    blk += data_lines(made(), [kimg.get(x) for x in pre], made)
+                blk += body
+                if post:
+                    blk += data_lines(made(), [kimg.get(x) for x in post], made)
+                for i, nm in enumerate(entries):
+                    used.add(nm)
+                defined[entries[0]] = lo
+                e.update({"status": res["status"], "span": "%s-%s" % (res["span_first"], res["span_last"]),
+                          "data_words_around": len(pre) + len(post)})
+                # the names our npl kills at this routine's RBUS (its )KILL lines, from the routine's own proof)
+                kf = os.path.join(a.work, "w", r["start"] + "-" + re.sub(r"[^A-Za-z0-9]", "_", seg), "again.mac")
+                kills.append({ln.split()[1] for ln in open(kf, encoding="latin-1") if ln.startswith(")KILL ")}
+                             if os.path.exists(kf) else set())
+                blocks.append((outs, blk))
+            else:
+                # not proved: not hidden, written as its words with the reason, and counted as failing
+                nm = entries[0] if entries[0] not in used else made()
+                used.add(nm)
+                defined[nm] = lo
+                e.update({"status": "failing", "reason": res.get("reason")})
+                kills.append(set())
+                blocks.append(([], ["% ROUTINE NOT PROVED, WRITTEN AS ITS WORDS: " +
+                                    re.sub(r"[%]", "", res.get("reason") or "")[:80] + " %"]
+                               + data_lines(nm, words, made)))
+        else:
+            nm = one_name(lo)
+            e["name_from"] = "symbol list" if nm else "made"
+            if nm is None:
+                nm = made()
+            used.add(nm)
+            defined[nm] = lo
+            e["status"] = "data"
+            kills.append(set())
+            blocks.append(([], data_lines(nm, words, made)))
+        results.append(e)
+    # every SUBR name is defined at its own label: its address from the routine texts is not known here, so a name a
+    # routine text lists as an outside line and the whole text declares is dropped (checked by the word comparison)
+    for _o, blk in blocks:
+        for ln in blk:
+            m = re.match(r"^SUBR (.*)$", ln)
+            if m:
+                for nm in m.group(1).split(","):
+                    defined.setdefault(nm.strip(), None)
+    # per block the names defined after it (declarations and SUBR names of the later blocks)
+    later, acc = [], set()
+    for _o, blk in reversed(blocks):
+        later.append(set(acc))
+        for ln in blk:
+            m = re.match(r"^SUBR (.*)$", ln) or re.match(r"^INTEGER (?:ARRAY )?([A-Z0-9]+):=", ln)
+            if m:
+                acc |= {x.strip() for x in m.group(1).split(",")}
+    later.reverse()
+    outs, clashes = merge_outside([o for o, _b in blocks], {k: v for k, v in defined.items()}, kills, later)
+    clashes = [c for c in clashes if c[2] is not None]
+    text = "\n".join(ln for o, (_o, b) in zip(outs, blocks) for ln in o + b) + "\n"
+    os.makedirs(a.out_dir, exist_ok=True)
+    nplf = os.path.join(a.out_dir, seg + ".npl")
+    with open(nplf, "w", encoding="latin-1", newline="\n") as f:
+        f.write(text)
+    # the proof: the whole text compiled by our npl, assembled by our mac at the segment's start, every word compared
+    d = os.path.join(a.work, "whole")
+    os.makedirs(d, exist_ok=True)
+    src = os.path.join(d, "whole.npl")
+    with open(src, "w", encoding="latin-1", newline="\n") as f:
+        f.write(text + "@EOF\n")
+    m2 = os.path.join(d, "whole.mac")
+    diag = os.path.join(d, "whole.diag")
+    subprocess.run([a.npl, src, m2, diag], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
+    proof = {"npl_errors": None, "mac_ok": False, "words_equal": 0, "words_differ": 0, "first_differences": []}
+    if os.path.exists(diag):
+        dt = open(diag, encoding="latin-1").read()
+        mm = re.search(r"(\d+) ERRORS? DETECTED", dt)
+        proof["npl_errors"] = int(mm.group(1)) if mm else None
+        proof["npl_first_errors"] = [ln for ln in dt.split("\n") if "ERROR" in ln][:20]
+    if os.path.exists(m2):
+        macsrc = os.path.join(d, "whole.o.mac")
+        with open(macsrc, "w", encoding="latin-1", newline="\n") as f:
+            f.write("%o/\n" % seg_lo + open(m2, encoding="latin-1").read())
+        img = os.path.join(d, "whole.img")
+        lst = os.path.join(d, "whole.lst")
+        rv = subprocess.run([a.mac, "-L", lst, "-o", img, macsrc], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        # without the work folder's path: the file goes into the repository
+        proof["mac_messages"] = [ln.replace(macsrc, "whole.mac") for ln in
+                                 rv.stdout.decode("latin-1").strip().split("\n")[:20]]
+        if os.path.exists(lst):
+            got = {}
+            for _ml, ad, ws, _s in listing_rows(lst):
+                for k, v in enumerate(ws):
+                    got.setdefault(ad + k, []).append(v)
+            proof["mac_ok"] = rv.returncode == 0
+            for x in range(seg_lo, seg_hi + 1):
+                g = got.get(x)
+                if g is not None and len(g) == 1 and g[0] == kimg.get(x):
+                    proof["words_equal"] += 1
+                else:
+                    proof["words_differ"] += 1
+                    if len(proof["first_differences"]) < 40:
+                        proof["first_differences"].append("%06o disk %06o ours %s" % (
+                            x, kimg.get(x), "none" if g is None else " ".join("%06o" % v for v in g)))
+            proof["words_outside_segment"] = sum(1 for x in got if not seg_lo <= x <= seg_hi)
+    # the counts against the bar
+    star = {}
+    for ln in text.split("\n"):
+        if ln.startswith("*"):
+            k = "outside NAME=value" if OUTSIDE_RE.match(ln) else ln[1:].split()[0] if ln[1:].split() else "*"
+            star[k] = star.get(k, 0) + 1
+    data_decl_words = sum(e["words"] for e in results if e["status"] in ("data", "failing"))
+    data_decl_words += sum(e.get("data_words_around", 0) for e in results)
+    counts = {
+        "pieces": len(pieces),
+        "routines": sum(1 for e in results if e["kind"] == "routine"),
+        "routines proved": sum(1 for e in results if e["status"] in ("npl", "npl with * lines")),
+        "routines all NPL": sum(1 for e in results if e["status"] == "npl"),
+        "routines failing (written as words)": sum(1 for e in results if e["status"] == "failing"),
+        "data pieces": sum(1 for e in results if e["kind"] == "data"),
+        "data pieces named from the symbol list": sum(1 for e in results if e.get("name_from") == "symbol list"),
+        "words as declarations": data_decl_words,
+        "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
+        "gaps": 0, "overlaps": 0,
+        "browser spans cut by the map": len(cut),
+        "star lines": sum(v for k, v in star.items()),
+        "outside name clashes": len(clashes),
+    }
+    doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,
+           "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_kind": dict(
+               sorted(star.items(), key=lambda kv: -kv[1])), "proof": proof, "clashes": clashes,
+           "browser_spans_cut": cut, "pieces": results}
+    with open(os.path.join(a.out_dir, seg + ".json"), "w") as f:
+        json.dump(doc, f, indent=1)
+    print(json.dumps(counts), json.dumps({k: v for k, v in proof.items() if k != "first_differences"}),
+          file=sys.stderr)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    for opt in ("--npl", "--mac", "--npl-rev", "--kb", "--carve", "--match", "--work", "-o"):
+    for opt in ("--npl", "--mac", "--npl-rev", "--kb", "--carve", "--work"):
         ap.add_argument(opt, required=True)
+    ap.add_argument("--match", help="kernel-match.py's file (not with --segment)")
+    ap.add_argument("-o", help="the output JSON (not with --segment)")
+    ap.add_argument("--segment", help="one NPL text for the whole segment SEG (e.g. 006-S3FS), in address order")
+    ap.add_argument("--symbols", help="with --segment: the segment's symbol list (<seg>.symbols.txt)")
+    ap.add_argument("--out-dir", help="with --segment: where SEG.npl, SEG.json and SEG-map.txt are written")
     ap.add_argument("--pick", type=int, default=50)
     ap.add_argument("--all", action="store_true", help="every routine of the browser file that is not linked to source "
                     "(instead of --pick); a routine whose image is not loaded is refused by name")
@@ -1053,6 +1392,10 @@ def main():
             print("decode table: %d words do not come back, first %06o" % (len(bad), bad[0]), file=sys.stderr)
             return 1
     kb = json.load(open(a.kb))
+    if a.segment:
+        return whole_segment(a, p, kb)
+    if not a.match or not a.o:
+        ap.error("--match and -o are needed without --segment")
     match = json.load(open(a.match))
     imgs = km.load_images(a.carve)
     vnames = value_names(kb)

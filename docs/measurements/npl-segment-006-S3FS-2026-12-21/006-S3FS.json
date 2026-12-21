@@ -1,0 +1,8818 @@
+{
+ "segment": "006-S3FS",
+ "first": "026000",
+ "last": "177777",
+ "content_end": "173565",
+ "generator": "tools/npl/disk-reverse.py --segment",
+ "counts": {
+  "pieces": 821,
+  "routines": 240,
+  "routines proved": 230,
+  "routines all NPL": 10,
+  "routines failing (written as words)": 10,
+  "data pieces": 581,
+  "data pieces named from the symbol list": 574,
+  "words as declarations": 44212,
+  "location lines": 0,
+  "gaps": 0,
+  "overlaps": 0,
+  "browser spans cut by the map": 111,
+  "star lines": 2986,
+  "outside name clashes": 0
+ },
+ "star_lines_by_kind": {
+  "JPL": 455,
+  "JMP": 312,
+  "STD": 241,
+  "LDA": 195,
+  "LDD": 148,
+  "STZ": 137,
+  "SAA": 124,
+  "SAB": 106,
+  "LDX": 104,
+  "outside NAME=value": 100,
+  "LDT": 94,
+  "SKP": 76,
+  "STA": 70,
+  "AND": 60,
+  "COPY": 57,
+  "BSKP": 49,
+  "LDF": 43,
+  "STF": 33,
+  "RADD": 29,
+  "ADD": 25,
+  "MPY": 24,
+  "SAT": 23,
+  "STT": 18,
+  "BSET": 13,
+  "MON": 12,
+  "MIN": 12,
+  "FAD": 11,
+  "3776": 11,
+  "FDV": 9,
+  "SUB": 8,
+  "SAX": 8,
+  "146037": 8,
+  "FMU": 8,
+  "RDIV": 6,
+  "147417": 6,
+  "146035": 6,
+  "FSB": 6,
+  "BLDA": 5,
+  "STX": 5,
+  "JAZ": 5,
+  "3752": 5,
+  "171400": 5,
+  "SBYT": 4,
+  "124003": 4,
+  "SWAP": 4,
+  "BSTA": 4,
+  "AAB": 4,
+  "LBYT": 3,
+  "10500": 3,
+  "1224": 3,
+  "EXR": 3,
+  "30164": 3,
+  "377": 3,
+  "35531": 3,
+  "146106": 3,
+  "140065": 3,
+  "50443": 3,
+  "20446": 3,
+  "40404": 3,
+  "BORC": 3,
+  "50553": 3,
+  "125146": 3,
+  "BORA": 2,
+  "RAND": 2,
+  "MST": 2,
+  "RMPY": 2,
+  "215": 2,
+  "2000": 2,
+  "BSTC": 2,
+  "124002": 2,
+  "170420": 2,
+  "146036": 2,
+  "146151": 2,
+  "135121": 2,
+  "171047": 2,
+  "124004": 2,
+  "44402": 2,
+  "135102": 2,
+  "125102": 2,
+  "20444": 2,
+  "4402": 2,
+  "142065": 2,
+  "24444": 2,
+  "4401": 2,
+  "31064": 2,
+  "74521": 2,
+  "JAF": 2,
+  "124013": 2,
+  "10553": 2,
+  "124011": 2,
+  "44554": 2,
+  "44553": 2,
+  "156410": 2,
+  "60554": 2,
+  "171040": 2,
+  "135051": 2,
+  "44536": 2,
+  "46007": 2,
+  "6007": 2,
+  "SAD": 2,
+  "LDATX": 1,
+  "374": 1,
+  "RORA": 1,
+  "101707": 1,
+  "LRB": 1,
+  "SRB": 1,
+  "IOF": 1,
+  "IRW": 1,
+  "ION": 1,
+  "40730": 1,
+  "40336": 1,
+  "4004": 1,
+  "507": 1,
+  "10": 1,
+  "42607": 1,
+  "4423": 1,
+  "143056": 1,
+  "141065": 1,
+  "50127": 1,
+  "JNC": 1,
+  "25": 1,
+  "7724": 1,
+  "7725": 1,
+  "7726": 1,
+  "37101": 1,
+  "30062": 1,
+  "30100": 1,
+  "JPC": 1,
+  "140000": 1,
+  "4266": 1,
+  "34557": 1,
+  "36221": 1,
+  "50354": 1,
+  "175206": 1,
+  "1000": 1,
+  "51644": 1,
+  "52306": 1,
+  "51120": 1,
+  "53030": 1,
+  "1777": 1,
+  "172777": 1,
+  "131410": 1,
+  "10443": 1,
+  "4441": 1,
+  "146115": 1,
+  "4442": 1,
+  "54400": 1,
+  "135144": 1,
+  "171050": 1,
+  "440": 1,
+  "6423": 1,
+  "170404": 1,
+  "6433": 1,
+  "170405": 1,
+  "6435": 1,
+  "54123": 1,
+  "50125": 1,
+  "44124": 1,
+  "44122": 1,
+  "125121": 1,
+  "54116": 1,
+  "135110": 1,
+  "146171": 1,
+  "54101": 1,
+  "44441": 1,
+  "44100": 1,
+  "54067": 1,
+  "135074": 1,
+  "124101": 1,
+  "131416": 1,
+  "24446": 1,
+  "135070": 1,
+  "124074": 1,
+  "50447": 1,
+  "140061": 1,
+  "50446": 1,
+  "124366": 1,
+  "124024": 1,
+  "171001": 1,
+  "146656": 1,
+  "10450": 1,
+  "44450": 1,
+  "131403": 1,
+  "124015": 1,
+  "146117": 1,
+  "135043": 1,
+  "124047": 1,
+  "140071": 1,
+  "170474": 1,
+  "124043": 1,
+  "40450": 1,
+  "124367": 1,
+  "44032": 1,
+  "4403": 1,
+  "44442": 1,
+  "4400": 1,
+  "44443": 1,
+  "4051": 1,
+  "77000": 1,
+  "3600": 1,
+  "20731": 1,
+  "11544": 1,
+  "100115": 1,
+  "ORA": 1,
+  "JAP": 1,
+  "JAN": 1,
+  "BLDC": 1,
+  "72016": 1,
+  "6503": 1,
+  "6472": 1,
+  "44136": 1,
+  "4502": 1,
+  "54406": 1,
+  "50134": 1,
+  "44133": 1,
+  "135132": 1,
+  "124120": 1,
+  "54126": 1,
+  "135126": 1,
+  "54120": 1,
+  "124105": 1,
+  "146165": 1,
+  "70117": 1,
+  "4554": 1,
+  "156170": 1,
+  "135113": 1,
+  "124075": 1,
+  "54103": 1,
+  "135107": 1,
+  "124070": 1,
+  "10554": 1,
+  "44556": 1,
+  "131456": 1,
+  "175305": 1,
+  "70071": 1,
+  "54064": 1,
+  "135073": 1,
+  "125073": 1,
+  "135063": 1,
+  "125072": 1,
+  "124007": 1,
+  "146156": 1,
+  "135065": 1,
+  "124040": 1,
+  "45064": 1,
+  "135062": 1,
+  "124033": 1,
+  "135057": 1,
+  "124027": 1,
+  "44056": 1,
+  "146075": 1,
+  "146157": 1,
+  "44054": 1,
+  "4555": 1,
+  "54555": 1,
+  "135046": 1,
+  "124005": 1,
+  "5044": 1,
+  "5053": 1,
+  "45040": 1,
+  "5052": 1,
+  "51": 1,
+  "50323": 1,
+  "10506": 1,
+  "251": 1,
+  "135052": 1,
+  "174145": 1,
+  "135034": 1,
+  "174135": 1,
+  "4007": 1,
+  "4735": 1,
+  "11236": 1,
+  "20274": 1
+ },
+ "proof": {
+  "npl_errors": 21,
+  "mac_ok": true,
+  "words_equal": 12065,
+  "words_differ": 42207,
+  "first_differences": [
+   "026017 disk 143330 ours 143312",
+   "050560 disk 000004 ours 000005",
+   "050565 disk 021032 ours 047365",
+   "050566 disk 146145 ours 021032",
+   "050567 disk 146131 ours 146145",
+   "050570 disk 170006 ours 146131",
+   "050571 disk 135027 ours 170006",
+   "050572 disk 050401 ours 135027",
+   "050573 disk 135026 ours 050401",
+   "050575 disk 046002 ours 135026",
+   "050576 disk 135025 ours 046002",
+   "050577 disk 046001 ours 135025",
+   "050600 disk 171377 ours 046001",
+   "050601 disk 142065 ours 171377",
+   "050602 disk 124004 ours 142065",
+   "050603 disk 050401 ours 124004",
+   "050604 disk 135020 ours 050401",
+   "050605 disk 124010 ours 135020",
+   "050606 disk 170777 ours 124010",
+   "050607 disk 006001 ours 170777",
+   "050610 disk 040404 ours 006001",
+   "050611 disk 046002 ours 040404",
+   "050612 disk 135013 ours 046002",
+   "050613 disk 170772 ours 135013",
+   "050614 disk 125012 ours 170772",
+   "050615 disk 004402 ours 125012",
+   "050616 disk 124373 ours 004402",
+   "050617 disk 147417 ours 124373",
+   "050620 disk 003752 ours 147417",
+   "050621 disk 030225 ours 003752",
+   "050622 disk 050354 ours 030225",
+   "050623 disk 010500 ours 050354",
+   "050624 disk 050476 ours 010500",
+   "050625 disk 010506 ours 050476",
+   "050626 disk 003776 ours 010506",
+   "050627 disk 174220 ours 003776",
+   "050630 disk 174270 ours 174220",
+   "050631 disk 124006 ours 174270",
+   "050632 disk 174020 ours 124006",
+   "050633 disk 174270 ours 174020"
+  ],
+  "npl_first_errors": [
+   "SMTBR+2 IN RV11 ERROR IN JUMP",
+   "HITRN+17 IN PRKEY ERROR IN JUMP",
+   "L25+60 IN RUSER ERROR, DOUBLE DEF",
+   "L22+2 IN FDINA ERROR, DOUBLE DEF  -IOUT-",
+   "GETXM+2 IN GNAEN ERROR, DOUBLE DEF  -SPCLO-",
+   "DMLP2+12 IN GNAEN ERROR, DOUBLE DEF  -MROBJ-",
+   "500WD+5 IN 500WD ERROR, DOUBLE DEF  -RUSER-",
+   "ELOFF+4 IN COPAG ERROR, DOUBLE DEF  -MDLFI-",
+   "CPULG+10 IN RV56 ERROR, DOUBLE DEF  -RSPQE-",
+   "DEABF+3 IN DEABF ERROR, DOUBLE DEF  -RMAX-",
+   "L7+4 IN TRTER ERROR, DOUBLE DEF  -SUSCN-",
+   "PPR13+2 IN CALAB ERROR, DOUBLE DEF  -RUSCN-",
+   "YSTLX+4 IN CALAB ERROR, DOUBLE DEF  -FDINA-",
+   "AR2RE+2 IN CALAB ERROR, DOUBLE DEF  -GDIEN-",
+   "RMAGT+11 IN RMAGT ERROR, DOUBLE DEF  -GNAEN-",
+   "L2+3 IN RMAGT ERROR, DOUBLE DEF  -FDFDI-",
+   "ZSAPT+7 IN RMAGT ERROR, DOUBLE DEF  -COPAG-",
+   "21 ERRORS DETECTED"
+  ],
+  "mac_messages": [
+   "000000 DIAGNOSTICS"
+  ],
+  "words_outside_segment": 0
+ },
+ "clashes": [],
+ "browser_spans_cut": [
+  {
+   "start": "102021",
+   "names": [
+    "RDISK"
+   ],
+   "piece": "102021-102022",
+   "words_listed_outside": 69
+  },
+  {
+   "start": "026572",
+   "names": [
+    "XRPAG"
+   ],
+   "piece": "026572-026573",
+   "words_listed_outside": 273
+  },
+  {
+   "start": "026574",
+   "names": [
+    "XWPAG"
+   ],
+   "piece": "026574-026652",
+   "words_listed_outside": 228
+  },
+  {
+   "start": "050666",
+   "names": [
+    "SETOL"
+   ],
+   "piece": "050666-050672",
+   "words_listed_outside": 90
+  },
+  {
+   "start": "051377",
+   "names": [
+    "IOUT"
+   ],
+   "piece": "051377-051427",
+   "words_listed_outside": 17
+  },
+  {
+   "start": "067572",
+   "names": [
+    "SPCLO"
+   ],
+   "piece": "067572-067601",
+   "words_listed_outside": 91
+  },
+  {
+   "start": "104035",
+   "names": [
+    "MROBJ"
+   ],
+   "piece": "104035-104036",
+   "words_listed_outside": 134
+  },
+  {
+   "start": "105010",
+   "names": [
+    "MRUSE"
+   ],
+   "piece": "105010-105011",
+   "words_listed_outside": 47
+  },
+  {
+   "start": "103034",
+   "names": [
+    "OPFIL"
+   ],
+   "piece": "103034-103036",
+   "words_listed_outside": 137
+  },
+  {
+   "start": "103767",
+   "names": [
+    "RMAX"
+   ],
+   "piece": "103767-104004",
+   "words_listed_outside": 23
+  },
+  {
+   "start": "050673",
+   "names": [
+    "COMSB"
+   ],
+   "piece": "050673-050700",
+   "words_listed_outside": 5
+  },
+  {
+   "start": "103706",
+   "names": [
+    "SMAX"
+   ],
+   "piece": "103706-103717",
+   "words_listed_outside": 73
+  },
+  {
+   "start": "103720",
+   "names": [
+    "SETBY"
+   ],
+   "piece": "103720-103734",
+   "words_listed_outside": 60
+  },
+  {
+   "start": "103752",
+   "names": [
+    "SBSIZ"
+   ],
+   "piece": "103752-103766",
+   "words_listed_outside": 36
+  },
+  {
+   "start": "103735",
+   "names": [
+    "SETBC"
+   ],
+   "piece": "103735-103751",
+   "words_listed_outside": 48
+  },
+  {
+   "start": "026405",
+   "names": [
+    "XRFIL"
+   ],
+   "piece": "026405-026406",
+   "words_listed_outside": 31
+  },
+  {
+   "start": "051430",
+   "names": [
+    "RSIO"
+   ],
+   "piece": "051430-051443",
+   "words_listed_outside": 56
+  },
+  {
+   "start": "026354",
+   "names": [
+    "MAGTP"
+   ],
+   "piece": "026354-026374",
+   "words_listed_outside": 40
+  },
+  {
+   "start": "103026",
+   "names": [
+    "DOPEN"
+   ],
+   "piece": "103026-103030",
+   "words_listed_outside": 143
+  },
+  {
+   "start": "051453",
+   "names": [
+    "RINDX",
+    "GBGSZ"
+   ],
+   "piece": "051453-051475",
+   "words_listed_outside": 95
+  },
+  {
+   "start": "105555",
+   "names": [
+    "EXPFI"
+   ],
+   "piece": "105555-105557",
+   "words_listed_outside": 179
+  },
+  {
+   "start": "106060",
+   "names": [
+    "MRNFI"
+   ],
+   "piece": "106060-106062",
+   "words_listed_outside": 87
+  },
+  {
+   "start": "106052",
+   "names": [
+    "STEFI"
+   ],
+   "piece": "106052-106054",
+   "words_listed_outside": 93
+  },
+  {
+   "start": "106055",
+   "names": [
+    "SPEFI"
+   ],
+   "piece": "106055-106057",
+   "words_listed_outside": 90
+  },
+  {
+   "start": "103031",
+   "names": [
+    "SCROP",
+    "ENSTA"
+   ],
+   "piece": "103031-103033",
+   "words_listed_outside": 140
+  },
+  {
+   "start": "103353",
+   "names": [
+    "SPERM"
+   ],
+   "piece": "103353-103354",
+   "words_listed_outside": 34
+  },
+  {
+   "start": "105552",
+   "names": [
+    "SFACC"
+   ],
+   "piece": "105552-105554",
+   "words_listed_outside": 182
+  },
+  {
+   "start": "107111",
+   "names": [
+    "GDIEN"
+   ],
+   "piece": "107111-107113",
+   "words_listed_outside": 177
+  },
+  {
+   "start": "107114",
+   "names": [
+    "GNAEN"
+   ],
+   "piece": "107114-107363",
+   "words_listed_outside": 9
+  },
+  {
+   "start": "107401",
+   "names": [
+    "RESDI"
+   ],
+   "piece": "107401-107402",
+   "words_listed_outside": 25
+  },
+  {
+   "start": "106732",
+   "names": [
+    "FDFDI"
+   ],
+   "piece": "106732-106733",
+   "words_listed_outside": 105
+  },
+  {
+   "start": "103350",
+   "names": [
+    "BCLOS"
+   ],
+   "piece": "103350-103352",
+   "words_listed_outside": 36
+  },
+  {
+   "start": "105560",
+   "names": [
+    "CRALN"
+   ],
+   "piece": "105560-105561",
+   "words_listed_outside": 177
+  },
+  {
+   "start": "063022",
+   "names": [
+    "CPUST"
+   ],
+   "piece": "063022-063264",
+   "words_listed_outside": 1
+  },
+  {
+   "start": "026375",
+   "names": [
+    "500RF"
+   ],
+   "piece": "026375-026400",
+   "words_listed_outside": 37
+  },
+  {
+   "start": "026401",
+   "names": [
+    "500WF"
+   ],
+   "piece": "026401-026404",
+   "words_listed_outside": 33
+  },
+  {
+   "start": "026351",
+   "names": [
+    "500MT"
+   ],
+   "piece": "026351-026353",
+   "words_listed_outside": 57
+  },
+  {
+   "start": "107447",
+   "names": [
+    "RDPAG"
+   ],
+   "piece": "107447-107450",
+   "words_listed_outside": 172
+  },
+  {
+   "start": "111013",
+   "names": [
+    "MGFIL"
+   ],
+   "piece": "111013-111014",
+   "words_listed_outside": 123
+  },
+  {
+   "start": "111210",
+   "names": [
+    "FOBJN",
+    "MNLOG"
+   ],
+   "piece": "111210-111211",
+   "words_listed_outside": 61
+  },
+  {
+   "start": "106043",
+   "names": [
+    "SETTF",
+    "ECHOM"
+   ],
+   "piece": "106043-106051",
+   "words_listed_outside": 96
+  },
+  {
+   "start": "107106",
+   "names": [
+    "WDIEN"
+   ],
+   "piece": "107106-107110",
+   "words_listed_outside": 180
+  },
+  {
+   "start": "050701",
+   "names": [
+    "UECOM"
+   ],
+   "piece": "050701-050725",
+   "words_listed_outside": 55
+  },
+  {
+   "start": "051476",
+   "names": [
+    "MBECH"
+   ],
+   "piece": "051476-051551",
+   "words_listed_outside": 56
+  },
+  {
+   "start": "107434",
+   "names": [
+    "500RD"
+   ],
+   "piece": "107434-107435",
+   "words_listed_outside": 183
+  },
+  {
+   "start": "107436",
+   "names": [
+    "500WD"
+   ],
+   "piece": "107436-107446",
+   "words_listed_outside": 174
+  },
+  {
+   "start": "077542",
+   "names": [
+    "FREA"
+   ],
+   "piece": "077542-077674",
+   "words_listed_outside": 135
+  },
+  {
+   "start": "100130",
+   "names": [
+    "FWRT"
+   ],
+   "piece": "100130-100307",
+   "words_listed_outside": 174
+  },
+  {
+   "start": "036221",
+   "names": [
+    "WBLOC"
+   ],
+   "piece": "036221-036334",
+   "words_listed_outside": 6
+  },
+  {
+   "start": "031064",
+   "names": [
+    "SUCPB"
+   ],
+   "piece": "031064-031066",
+   "words_listed_outside": 91
+  },
+  {
+   "start": "031067",
+   "names": [
+    "USCPB"
+   ],
+   "piece": "031067-031074",
+   "words_listed_outside": 85
+  },
+  {
+   "start": "104362",
+   "names": [],
+   "piece": "104362-104407",
+   "words_listed_outside": 3
+  },
+  {
+   "start": "067612",
+   "names": [
+    "FCLOS"
+   ],
+   "piece": "067612-067710",
+   "words_listed_outside": 20
+  },
+  {
+   "start": "067602",
+   "names": [
+    "XFCLO"
+   ],
+   "piece": "067602-067611",
+   "words_listed_outside": 83
+  },
+  {
+   "start": "105243",
+   "names": [
+    "RRESA"
+   ],
+   "piece": "105243-105300",
+   "words_listed_outside": 2
+  },
+  {
+   "start": "072620",
+   "names": [
+    "SMAXB"
+   ],
+   "piece": "072620-072621",
+   "words_listed_outside": 176
+  },
+  {
+   "start": "072622",
+   "names": [
+    "SBYTE"
+   ],
+   "piece": "072622-073074",
+   "words_listed_outside": 5
+  },
+  {
+   "start": "072014",
+   "names": [
+    "RBYTE",
+    "LISTX"
+   ],
+   "piece": "072014-072015",
+   "words_listed_outside": 44
+  },
+  {
+   "start": "026446",
+   "names": [
+    "XMRW"
+   ],
+   "piece": "026446-026571",
+   "words_listed_outside": 180
+  },
+  {
+   "start": "104764",
+   "names": [],
+   "piece": "104764-105007",
+   "words_listed_outside": 3
+  },
+  {
+   "start": "107364",
+   "names": [],
+   "piece": "107364-107400",
+   "words_listed_outside": 3
+  },
+  {
+   "start": "131256",
+   "names": [
+    "SRESD"
+   ],
+   "piece": "131256-131257",
+   "words_listed_outside": 17
+  },
+  {
+   "start": "110376",
+   "names": [],
+   "piece": "110376-110471",
+   "words_listed_outside": 18
+  },
+  {
+   "start": "111463",
+   "names": [],
+   "piece": "111463-111500",
+   "words_listed_outside": 20
+  },
+  {
+   "start": "063267",
+   "names": [],
+   "piece": "063267-063276",
+   "words_listed_outside": 11
+  },
+  {
+   "start": "107725",
+   "names": [],
+   "piece": "107725-110047",
+   "words_listed_outside": 20
+  },
+  {
+   "start": "110765",
+   "names": [],
+   "piece": "110765-111012",
+   "words_listed_outside": 6
+  },
+  {
+   "start": "035240",
+   "names": [
+    "CL1DB"
+   ],
+   "piece": "035240-035364",
+   "words_listed_outside": 100
+  },
+  {
+   "start": "066036",
+   "names": [
+    "FS537"
+   ],
+   "piece": "066036-066071",
+   "words_listed_outside": 10
+  },
+  {
+   "start": "122712",
+   "names": [
+    "CALAB"
+   ],
+   "piece": "122712-123141",
+   "words_listed_outside": 1
+  },
+  {
+   "start": "031336",
+   "names": [
+    "7LOGG",
+    "DTSSS"
+   ],
+   "piece": "031336-031607",
+   "words_listed_outside": 34
+  },
+  {
+   "start": "036335",
+   "names": [],
+   "piece": "036335-036356",
+   "words_listed_outside": 4
+  },
+  {
+   "start": "077230",
+   "names": [
+    "WRBUF",
+    "BDROU"
+   ],
+   "piece": "077230-077524",
+   "words_listed_outside": 6
+  },
+  {
+   "start": "050121",
+   "names": [
+    "GDDRT"
+   ],
+   "piece": "050121-050123",
+   "words_listed_outside": 60
+  },
+  {
+   "start": "054527",
+   "names": [
+    "GMUSI"
+   ],
+   "piece": "054527-054623",
+   "words_listed_outside": 8
+  },
+  {
+   "start": "077000",
+   "names": [
+    "REBUF"
+   ],
+   "piece": "077000-077213",
+   "words_listed_outside": 9
+  },
+  {
+   "start": "073076",
+   "names": [],
+   "piece": "073076-073101",
+   "words_listed_outside": 3
+  },
+  {
+   "start": "131630",
+   "names": [],
+   "piece": "131630-131653",
+   "words_listed_outside": 6
+  },
+  {
+   "start": "074510",
+   "names": [
+    "DFPAG"
+   ],
+   "piece": "074510-074515",
+   "words_listed_outside": 255
+  },
+  {
+   "start": "061367",
+   "names": [],
+   "piece": "061367-061450",
+   "words_listed_outside": 15
+  },
+  {
+   "start": "057374",
+   "names": [
+    "PACK"
+   ],
+   "piece": "057374-057504",
+   "words_listed_outside": 20
+  },
+  {
+   "start": "035365",
+   "names": [
+    "CLRDP",
+    "SP03J"
+   ],
+   "piece": "035365-035475",
+   "words_listed_outside": 22
+  },
+  {
+   "start": "035750",
+   "names": [],
+   "piece": "035750-035765",
+   "words_listed_outside": 8
+  },
+  {
+   "start": "112005",
+   "names": [],
+   "piece": "112005-112214",
+   "words_listed_outside": 29
+  },
+  {
+   "start": "123142",
+   "names": [
+    "RMAGT"
+   ],
+   "piece": "123142-123414",
+   "words_listed_outside": 14
+  },
+  {
+   "start": "077530",
+   "names": [],
+   "piece": "077530-077541",
+   "words_listed_outside": 2
+  },
+  {
+   "start": "077525",
+   "names": [],
+   "piece": "077525-077527",
+   "words_listed_outside": 10
+  },
+  {
+   "start": "042237",
+   "names": [
+    "SEPST"
+   ],
+   "piece": "042237-042427",
+   "words_listed_outside": 8
+  },
+  {
+   "start": "077214",
+   "names": [],
+   "piece": "077214-077227",
+   "words_listed_outside": 2
+  },
+  {
+   "start": "075557",
+   "names": [],
+   "piece": "075557-075562",
+   "words_listed_outside": 46
+  },
+  {
+   "start": "051451",
+   "names": [
+    "GP5IX"
+   ],
+   "piece": "051451-051452",
+   "words_listed_outside": 114
+  },
+  {
+   "start": "075563",
+   "names": [],
+   "piece": "075563-075570",
+   "words_listed_outside": 43
+  },
+  {
+   "start": "075571",
+   "names": [],
+   "piece": "075571-075576",
+   "words_listed_outside": 43
+  },
+  {
+   "start": "075133",
+   "names": [],
+   "piece": "075133-075553",
+   "words_listed_outside": 55
+  },
+  {
+   "start": "075115",
+   "names": [],
+   "piece": "075115-075132",
+   "words_listed_outside": 328
+  },
+  {
+   "start": "075555",
+   "names": [],
+   "piece": "075555-075556",
+   "words_listed_outside": 51
+  },
+  {
+   "start": "057155",
+   "names": [],
+   "piece": "057155-057172",
+   "words_listed_outside": 35
+  },
+  {
+   "start": "040310",
+   "names": [
+    "MOCTA"
+   ],
+   "piece": "040310-040335",
+   "words_listed_outside": 16
+  },
+  {
+   "start": "042432",
+   "names": [],
+   "piece": "042432-042437",
+   "words_listed_outside": 4
+  },
+  {
+   "start": "042430",
+   "names": [],
+   "piece": "042430-042431",
+   "words_listed_outside": 8
+  },
+  {
+   "start": "052501",
+   "names": [
+    "WINDX"
+   ],
+   "piece": "052501-052640",
+   "words_listed_outside": 18
+  },
+  {
+   "start": "050635",
+   "names": [
+    "RLPAG"
+   ],
+   "piece": "050635-050665",
+   "words_listed_outside": 8
+  },
+  {
+   "start": "075554",
+   "names": [],
+   "piece": "075554-075554",
+   "words_listed_outside": 53
+  },
+  {
+   "start": "052663",
+   "names": [
+    "LPL3A"
+   ],
+   "piece": "052663-053027",
+   "words_listed_outside": 2
+  },
+  {
+   "start": "076651",
+   "names": [],
+   "piece": "076651-076740",
+   "words_listed_outside": 24
+  },
+  {
+   "start": "052066",
+   "names": [
+    "FINDX"
+   ],
+   "piece": "052066-052150",
+   "words_listed_outside": 91
+  },
+  {
+   "start": "051444",
+   "names": [],
+   "piece": "051444-051450",
+   "words_listed_outside": 68
+  },
+  {
+   "start": "052306",
+   "names": [],
+   "piece": "052306-052463",
+   "words_listed_outside": 2
+  },
+  {
+   "start": "074516",
+   "names": [
+    "GPREA"
+   ],
+   "piece": "074516-074520",
+   "words_listed_outside": 252
+  },
+  {
+   "start": "034643",
+   "names": [
+    "G3BUF"
+   ],
+   "piece": "034643-035063",
+   "words_listed_outside": 14
+  },
+  {
+   "start": "100116",
+   "names": [],
+   "piece": "100116-100117",
+   "words_listed_outside": 6
+  }
+ ],
+ "pieces": [
+  {
+   "first": "026000",
+   "last": "026105",
+   "words": 70,
+   "kind": "routine",
+   "names": [
+    "FCSTA",
+    "INIQ",
+    "RELQ"
+   ],
+   "status": "npl with * lines",
+   "span": "026000-026102",
+   "data_words_around": 3
+  },
+  {
+   "first": "026106",
+   "last": "026115",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026116",
+   "last": "026124",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026125",
+   "last": "026127",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026130",
+   "last": "026133",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026134",
+   "last": "026135",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026136",
+   "last": "026145",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026146",
+   "last": "026276",
+   "words": 89,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026277",
+   "last": "026330",
+   "words": 26,
+   "kind": "routine",
+   "names": [
+    "UNLQ",
+    "XUNLQ"
+   ],
+   "status": "npl with * lines",
+   "span": "026277-026304",
+   "data_words_around": 20
+  },
+  {
+   "first": "026331",
+   "last": "026333",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026334",
+   "last": "026350",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026351",
+   "last": "026353",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "500MT"
+   ],
+   "status": "npl with * lines",
+   "span": "026351-026353",
+   "data_words_around": 0
+  },
+  {
+   "first": "026354",
+   "last": "026374",
+   "words": 17,
+   "kind": "routine",
+   "names": [
+    "MAGTP"
+   ],
+   "status": "npl with * lines",
+   "span": "026354-026374",
+   "data_words_around": 0
+  },
+  {
+   "first": "026375",
+   "last": "026400",
+   "words": 4,
+   "kind": "routine",
+   "names": [
+    "500RF"
+   ],
+   "status": "npl with * lines",
+   "span": "026375-026400",
+   "data_words_around": 0
+  },
+  {
+   "first": "026401",
+   "last": "026404",
+   "words": 4,
+   "kind": "routine",
+   "names": [
+    "500WF"
+   ],
+   "status": "npl with * lines",
+   "span": "026401-026404",
+   "data_words_around": 0
+  },
+  {
+   "first": "026405",
+   "last": "026406",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "XRFIL"
+   ],
+   "status": "npl with * lines",
+   "span": "026405-026406",
+   "data_words_around": 0
+  },
+  {
+   "first": "026407",
+   "last": "026445",
+   "words": 31,
+   "kind": "routine",
+   "names": [
+    "XWFIL"
+   ],
+   "status": "npl with * lines",
+   "span": "026407-026445",
+   "data_words_around": 0
+  },
+  {
+   "first": "026446",
+   "last": "026571",
+   "words": 84,
+   "kind": "routine",
+   "names": [
+    "XMRW"
+   ],
+   "status": "npl with * lines",
+   "span": "026446-026571",
+   "data_words_around": 0
+  },
+  {
+   "first": "026572",
+   "last": "026573",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "XRPAG"
+   ],
+   "status": "npl with * lines",
+   "span": "026572-026573",
+   "data_words_around": 0
+  },
+  {
+   "first": "026574",
+   "last": "026652",
+   "words": 47,
+   "kind": "routine",
+   "names": [
+    "XWPAG",
+    "YFGET",
+    "YFPUT"
+   ],
+   "status": "npl with * lines",
+   "span": "026574-026652",
+   "data_words_around": 0
+  },
+  {
+   "first": "026653",
+   "last": "027055",
+   "words": 131,
+   "kind": "routine",
+   "name_made_up": "RV1",
+   "names": [
+    "RV1"
+   ],
+   "status": "failing",
+   "reason": "proof: word 27 at 026706: ours 130000, image 130005"
+  },
+  {
+   "first": "027056",
+   "last": "027220",
+   "words": 99,
+   "kind": "routine",
+   "names": [
+    "COMEN"
+   ],
+   "status": "npl with * lines",
+   "span": "027056-027220",
+   "data_words_around": 0
+  },
+  {
+   "first": "027221",
+   "last": "027223",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027224",
+   "last": "027234",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027235",
+   "last": "027236",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027237",
+   "last": "027527",
+   "words": 185,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027530",
+   "last": "027541",
+   "words": 10,
+   "kind": "routine",
+   "names": [
+    "SLRMO"
+   ],
+   "status": "npl with * lines",
+   "span": "027530-027541",
+   "data_words_around": 0
+  },
+  {
+   "first": "027542",
+   "last": "027575",
+   "words": 28,
+   "kind": "routine",
+   "names": [
+    "RSCAL"
+   ],
+   "status": "npl with * lines",
+   "span": "027542-027575",
+   "data_words_around": 0
+  },
+  {
+   "first": "027576",
+   "last": "027621",
+   "words": 20,
+   "kind": "routine",
+   "names": [
+    "SVCAL"
+   ],
+   "status": "npl with * lines",
+   "span": "027576-027621",
+   "data_words_around": 0
+  },
+  {
+   "first": "027622",
+   "last": "027651",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027652",
+   "last": "027777",
+   "words": 86,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030000",
+   "last": "030017",
+   "words": 16,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030020",
+   "last": "030061",
+   "words": 34,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030062",
+   "last": "030067",
+   "words": 6,
+   "kind": "routine",
+   "names": [
+    "GETCH"
+   ],
+   "status": "npl with * lines",
+   "span": "030062-030067",
+   "data_words_around": 0
+  },
+  {
+   "first": "030070",
+   "last": "030077",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030100",
+   "last": "030103",
+   "words": 4,
+   "kind": "routine",
+   "names": [
+    "PUTCH"
+   ],
+   "status": "npl with * lines",
+   "span": "030100-030103",
+   "data_words_around": 0
+  },
+  {
+   "first": "030104",
+   "last": "030147",
+   "words": 36,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030150",
+   "last": "030163",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030164",
+   "last": "030204",
+   "words": 17,
+   "kind": "routine",
+   "names": [
+    "SETBL"
+   ],
+   "status": "npl with * lines",
+   "span": "030164-030204",
+   "data_words_around": 0
+  },
+  {
+   "first": "030205",
+   "last": "030224",
+   "words": 16,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030225",
+   "last": "030234",
+   "words": 8,
+   "kind": "routine",
+   "names": [
+    "GDIRA"
+   ],
+   "status": "npl",
+   "span": "030225-030234",
+   "data_words_around": 0
+  },
+  {
+   "first": "030235",
+   "last": "030244",
+   "words": 8,
+   "kind": "routine",
+   "names": [
+    "GNAMA"
+   ],
+   "status": "npl",
+   "span": "030235-030244",
+   "data_words_around": 0
+  },
+  {
+   "first": "030245",
+   "last": "030266",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030267",
+   "last": "030345",
+   "words": 47,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030346",
+   "last": "030567",
+   "words": 146,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030570",
+   "last": "030655",
+   "words": 54,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030656",
+   "last": "030732",
+   "words": 45,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "030733",
+   "last": "030777",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "031000",
+   "last": "031027",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "031030",
+   "last": "031063",
+   "words": 28,
+   "kind": "routine",
+   "names": [
+    "SOUTB"
+   ],
+   "status": "npl with * lines",
+   "span": "031030-031061",
+   "data_words_around": 2
+  },
+  {
+   "first": "031064",
+   "last": "031066",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "SUCPB"
+   ],
+   "status": "npl with * lines",
+   "span": "031064-031066",
+   "data_words_around": 0
+  },
+  {
+   "first": "031067",
+   "last": "031074",
+   "words": 6,
+   "kind": "routine",
+   "names": [
+    "USCPB",
+    "SUCPS"
+   ],
+   "status": "npl with * lines",
+   "span": "031067-031074",
+   "data_words_around": 0
+  },
+  {
+   "first": "031075",
+   "last": "031221",
+   "words": 85,
+   "kind": "routine",
+   "names": [
+    "USCPS"
+   ],
+   "status": "npl with * lines",
+   "span": "031075-031221",
+   "data_words_around": 0
+  },
+  {
+   "first": "031222",
+   "last": "031335",
+   "words": 76,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "031336",
+   "last": "031607",
+   "words": 170,
+   "kind": "routine",
+   "names": [
+    "7LOGG"
+   ],
+   "status": "npl with * lines",
+   "span": "031336-031607",
+   "data_words_around": 0
+  },
+  {
+   "first": "031610",
+   "last": "032424",
+   "words": 397,
+   "kind": "routine",
+   "name_made_up": "RV2",
+   "names": [
+    "RV2"
+   ],
+   "status": "npl with * lines",
+   "span": "031610-031651",
+   "data_words_around": 363
+  },
+  {
+   "first": "032425",
+   "last": "032437",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032440",
+   "last": "032455",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032456",
+   "last": "032467",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032470",
+   "last": "032501",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032502",
+   "last": "032531",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032532",
+   "last": "032551",
+   "words": 16,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032552",
+   "last": "032567",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032570",
+   "last": "032605",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032606",
+   "last": "032740",
+   "words": 91,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "032741",
+   "last": "033006",
+   "words": 38,
+   "kind": "routine",
+   "names": [
+    "7MCTY"
+   ],
+   "status": "npl with * lines",
+   "span": "032741-033006",
+   "data_words_around": 0
+  },
+  {
+   "first": "033007",
+   "last": "033010",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033011",
+   "last": "033235",
+   "words": 149,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033236",
+   "last": "033306",
+   "words": 41,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033307",
+   "last": "033310",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033311",
+   "last": "033346",
+   "words": 30,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033347",
+   "last": "033373",
+   "words": 21,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033374",
+   "last": "033503",
+   "words": 72,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033504",
+   "last": "033543",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033544",
+   "last": "033570",
+   "words": 21,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033571",
+   "last": "033645",
+   "words": 45,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033646",
+   "last": "033675",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "033676",
+   "last": "033737",
+   "words": 34,
+   "kind": "routine",
+   "names": [
+    "MPYAT"
+   ],
+   "status": "npl with * lines",
+   "span": "033676-033737",
+   "data_words_around": 0
+  },
+  {
+   "first": "033740",
+   "last": "033760",
+   "words": 17,
+   "kind": "routine",
+   "names": [
+    "ATMUL"
+   ],
+   "status": "npl with * lines",
+   "span": "033740-033760",
+   "data_words_around": 0
+  },
+  {
+   "first": "033761",
+   "last": "034005",
+   "words": 21,
+   "kind": "routine",
+   "names": [
+    "DMULT",
+    "NDPIT"
+   ],
+   "status": "npl with * lines",
+   "span": "033761-034005",
+   "data_words_around": 0
+  },
+  {
+   "first": "034006",
+   "last": "034031",
+   "words": 20,
+   "kind": "routine",
+   "names": [
+    "DDMUL"
+   ],
+   "status": "npl with * lines",
+   "span": "034006-034031",
+   "data_words_around": 0
+  },
+  {
+   "first": "034032",
+   "last": "034061",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034062",
+   "last": "034103",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034104",
+   "last": "034112",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034113",
+   "last": "034146",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034147",
+   "last": "034201",
+   "words": 27,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034202",
+   "last": "034222",
+   "words": 17,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034223",
+   "last": "034266",
+   "words": 36,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034267",
+   "last": "034304",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034305",
+   "last": "034322",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034323",
+   "last": "034370",
+   "words": 38,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034371",
+   "last": "034556",
+   "words": 118,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034557",
+   "last": "034632",
+   "words": 44,
+   "kind": "routine",
+   "names": [
+    "GDEVB"
+   ],
+   "status": "npl with * lines",
+   "span": "034557-034632",
+   "data_words_around": 0
+  },
+  {
+   "first": "034633",
+   "last": "034642",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "034643",
+   "last": "035063",
+   "words": 145,
+   "kind": "routine",
+   "names": [
+    "G3BUF"
+   ],
+   "status": "npl with * lines",
+   "span": "034643-035063",
+   "data_words_around": 0
+  },
+  {
+   "first": "035064",
+   "last": "035101",
+   "words": 14,
+   "kind": "routine",
+   "name_made_up": "RV3",
+   "names": [
+    "RV3"
+   ],
+   "status": "npl with * lines",
+   "span": "035064-035101",
+   "data_words_around": 0
+  },
+  {
+   "first": "035102",
+   "last": "035111",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "035112",
+   "last": "035230",
+   "words": 79,
+   "kind": "routine",
+   "names": [
+    "R3BUF"
+   ],
+   "status": "npl with * lines",
+   "span": "035112-035230",
+   "data_words_around": 0
+  },
+  {
+   "first": "035231",
+   "last": "035237",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "035240",
+   "last": "035364",
+   "words": 85,
+   "kind": "routine",
+   "names": [
+    "CL1DB",
+    "CLRDB"
+   ],
+   "status": "npl with * lines",
+   "span": "035240-035364",
+   "data_words_around": 0
+  },
+  {
+   "first": "035365",
+   "last": "035475",
+   "words": 73,
+   "kind": "routine",
+   "names": [
+    "CLRDP",
+    "RELRT"
+   ],
+   "status": "npl with * lines",
+   "span": "035365-035475",
+   "data_words_around": 0
+  },
+  {
+   "first": "035476",
+   "last": "035530",
+   "words": 27,
+   "kind": "routine",
+   "names": [
+    "RELBU"
+   ],
+   "status": "npl with * lines",
+   "span": "035476-035530",
+   "data_words_around": 0
+  },
+  {
+   "first": "035531",
+   "last": "035747",
+   "words": 143,
+   "kind": "routine",
+   "names": [
+    "RBLOC"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: compiler label: an IF whose end label is missing (MAC line \")FILL\")"
+  },
+  {
+   "first": "035750",
+   "last": "035765",
+   "words": 14,
+   "kind": "routine",
+   "name_made_up": "RV4",
+   "names": [
+    "RV4"
+   ],
+   "status": "npl with * lines",
+   "span": "035750-035764",
+   "data_words_around": 1
+  },
+  {
+   "first": "035766",
+   "last": "036220",
+   "words": 155,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "036221",
+   "last": "036334",
+   "words": 76,
+   "kind": "routine",
+   "names": [
+    "WBLOC"
+   ],
+   "status": "npl with * lines",
+   "span": "036221-036334",
+   "data_words_around": 0
+  },
+  {
+   "first": "036335",
+   "last": "036356",
+   "words": 18,
+   "kind": "routine",
+   "name_made_up": "RV5",
+   "names": [
+    "RV5"
+   ],
+   "status": "npl with * lines",
+   "span": "036335-036356",
+   "data_words_around": 0
+  },
+  {
+   "first": "036357",
+   "last": "036510",
+   "words": 90,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "036511",
+   "last": "036615",
+   "words": 69,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "036616",
+   "last": "036751",
+   "words": 92,
+   "kind": "routine",
+   "names": [
+    "COMPP"
+   ],
+   "status": "npl with * lines",
+   "span": "036616-036751",
+   "data_words_around": 0
+  },
+  {
+   "first": "036752",
+   "last": "037100",
+   "words": 87,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "037101",
+   "last": "037156",
+   "words": 46,
+   "kind": "routine",
+   "names": [
+    "GSIZE"
+   ],
+   "status": "npl with * lines",
+   "span": "037101-037156",
+   "data_words_around": 0
+  },
+  {
+   "first": "037157",
+   "last": "037376",
+   "words": 144,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "037377",
+   "last": "037564",
+   "words": 118,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "037565",
+   "last": "037642",
+   "words": 46,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "037643",
+   "last": "037701",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "037702",
+   "last": "037762",
+   "words": 49,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "037763",
+   "last": "037777",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040000",
+   "last": "040161",
+   "words": 114,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "040162",
+   "last": "040220",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040221",
+   "last": "040264",
+   "words": 36,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040265",
+   "last": "040307",
+   "words": 19,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040310",
+   "last": "040335",
+   "words": 22,
+   "kind": "routine",
+   "names": [
+    "MOCTA"
+   ],
+   "status": "npl with * lines",
+   "span": "040310-040335",
+   "data_words_around": 0
+  },
+  {
+   "first": "040336",
+   "last": "040360",
+   "words": 19,
+   "kind": "routine",
+   "names": [
+    "OCTAL"
+   ],
+   "status": "npl with * lines",
+   "span": "040336-040360",
+   "data_words_around": 0
+  },
+  {
+   "first": "040361",
+   "last": "040437",
+   "words": 47,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040440",
+   "last": "040447",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040450",
+   "last": "040472",
+   "words": 19,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040473",
+   "last": "040520",
+   "words": 22,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040521",
+   "last": "040605",
+   "words": 53,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040606",
+   "last": "040615",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040616",
+   "last": "040651",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040652",
+   "last": "040703",
+   "words": 26,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040704",
+   "last": "040727",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "040730",
+   "last": "041012",
+   "words": 51,
+   "kind": "routine",
+   "names": [
+    "OUTRC"
+   ],
+   "status": "npl with * lines",
+   "span": "040730-041012",
+   "data_words_around": 0
+  },
+  {
+   "first": "041013",
+   "last": "041070",
+   "words": 46,
+   "kind": "routine",
+   "names": [
+    "OUTST",
+    "SRTOU"
+   ],
+   "status": "npl with * lines",
+   "span": "041013-041070",
+   "data_words_around": 0
+  },
+  {
+   "first": "041071",
+   "last": "041140",
+   "words": 40,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041141",
+   "last": "041233",
+   "words": 59,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041234",
+   "last": "041265",
+   "words": 26,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041266",
+   "last": "041410",
+   "words": 83,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041411",
+   "last": "041412",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041413",
+   "last": "041520",
+   "words": 70,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041521",
+   "last": "041551",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041552",
+   "last": "041711",
+   "words": 96,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041712",
+   "last": "041722",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041723",
+   "last": "041731",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "041732",
+   "last": "042002",
+   "words": 41,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "042003",
+   "last": "042236",
+   "words": 156,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "042237",
+   "last": "042427",
+   "words": 121,
+   "kind": "routine",
+   "names": [
+    "SEPST"
+   ],
+   "status": "npl with * lines",
+   "span": "042237-042427",
+   "data_words_around": 0
+  },
+  {
+   "first": "042430",
+   "last": "042431",
+   "words": 2,
+   "kind": "routine",
+   "name_made_up": "RV6",
+   "names": [
+    "RV6"
+   ],
+   "status": "npl with * lines",
+   "span": "042430-042431",
+   "data_words_around": 0
+  },
+  {
+   "first": "042432",
+   "last": "042437",
+   "words": 6,
+   "kind": "routine",
+   "name_made_up": "RV7",
+   "names": [
+    "RV7"
+   ],
+   "status": "npl with * lines",
+   "span": "042432-042437",
+   "data_words_around": 0
+  },
+  {
+   "first": "042440",
+   "last": "042621",
+   "words": 114,
+   "kind": "routine",
+   "names": [
+    "SEPPA"
+   ],
+   "status": "npl with * lines",
+   "span": "042440-042621",
+   "data_words_around": 0
+  },
+  {
+   "first": "042622",
+   "last": "043077",
+   "words": 174,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043100",
+   "last": "043220",
+   "words": 81,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043221",
+   "last": "043232",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043233",
+   "last": "043246",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043247",
+   "last": "043262",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043263",
+   "last": "043272",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043273",
+   "last": "043302",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043303",
+   "last": "043314",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043315",
+   "last": "043333",
+   "words": 15,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043334",
+   "last": "043342",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043343",
+   "last": "043354",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043355",
+   "last": "043365",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043366",
+   "last": "043375",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043376",
+   "last": "043404",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043405",
+   "last": "043415",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043416",
+   "last": "043426",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043427",
+   "last": "043436",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043437",
+   "last": "043464",
+   "words": 22,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043465",
+   "last": "043473",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043474",
+   "last": "043502",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043503",
+   "last": "043516",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043517",
+   "last": "043534",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043535",
+   "last": "043550",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043551",
+   "last": "043602",
+   "words": 26,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043603",
+   "last": "043634",
+   "words": 26,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043635",
+   "last": "043664",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043665",
+   "last": "043675",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043676",
+   "last": "043721",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043722",
+   "last": "043734",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043735",
+   "last": "043747",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043750",
+   "last": "043763",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043764",
+   "last": "043774",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "043775",
+   "last": "043777",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044000",
+   "last": "044004",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044005",
+   "last": "044017",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044020",
+   "last": "044034",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044035",
+   "last": "044044",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044045",
+   "last": "044057",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044060",
+   "last": "044073",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044074",
+   "last": "044104",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044105",
+   "last": "044121",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044122",
+   "last": "044134",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044135",
+   "last": "044162",
+   "words": 22,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044163",
+   "last": "044173",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044174",
+   "last": "044203",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044204",
+   "last": "044213",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044214",
+   "last": "044225",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044226",
+   "last": "044240",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044241",
+   "last": "044266",
+   "words": 22,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044267",
+   "last": "044312",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044313",
+   "last": "044334",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044335",
+   "last": "044370",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044371",
+   "last": "044407",
+   "words": 15,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044410",
+   "last": "044421",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044422",
+   "last": "044433",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044434",
+   "last": "044447",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044450",
+   "last": "044462",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044463",
+   "last": "044475",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044476",
+   "last": "044531",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044532",
+   "last": "044552",
+   "words": 17,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044553",
+   "last": "044555",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044556",
+   "last": "044571",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044572",
+   "last": "044604",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044605",
+   "last": "044617",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044620",
+   "last": "044632",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044633",
+   "last": "044650",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044651",
+   "last": "044703",
+   "words": 27,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044704",
+   "last": "044740",
+   "words": 29,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044741",
+   "last": "044776",
+   "words": 30,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "044777",
+   "last": "046117",
+   "words": 593,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "046120",
+   "last": "046134",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "046135",
+   "last": "046230",
+   "words": 60,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "046231",
+   "last": "046232",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "046233",
+   "last": "047203",
+   "words": 489,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "047204",
+   "last": "047261",
+   "words": 46,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "047262",
+   "last": "047364",
+   "words": 67,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "047365",
+   "last": "047401",
+   "words": 13,
+   "kind": "routine",
+   "names": [
+    "TSTWP"
+   ],
+   "status": "npl with * lines",
+   "span": "047365-047401",
+   "data_words_around": 0
+  },
+  {
+   "first": "047402",
+   "last": "047535",
+   "words": 92,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "047536",
+   "last": "047652",
+   "words": 77,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "047653",
+   "last": "047715",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "047716",
+   "last": "047777",
+   "words": 50,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050000",
+   "last": "050024",
+   "words": 21,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050025",
+   "last": "050120",
+   "words": 60,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050121",
+   "last": "050123",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "GDDRT"
+   ],
+   "status": "npl with * lines",
+   "span": "050121-050123",
+   "data_words_around": 0
+  },
+  {
+   "first": "050124",
+   "last": "050217",
+   "words": 60,
+   "kind": "routine",
+   "names": [
+    "GDIRT",
+    "PDDRT",
+    "PDIRT"
+   ],
+   "status": "npl with * lines",
+   "span": "050124-050217",
+   "data_words_around": 0
+  },
+  {
+   "first": "050220",
+   "last": "050222",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050223",
+   "last": "050225",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050226",
+   "last": "050230",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050231",
+   "last": "050322",
+   "words": 58,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050323",
+   "last": "050353",
+   "words": 25,
+   "kind": "routine",
+   "names": [
+    "GNFLA"
+   ],
+   "status": "npl with * lines",
+   "span": "050323-050353",
+   "data_words_around": 0
+  },
+  {
+   "first": "050354",
+   "last": "050406",
+   "words": 27,
+   "kind": "routine",
+   "names": [
+    "FBFBU"
+   ],
+   "status": "npl with * lines",
+   "span": "050354-050406",
+   "data_words_around": 0
+  },
+  {
+   "first": "050407",
+   "last": "050475",
+   "words": 55,
+   "kind": "routine",
+   "names": [
+    "RBFBL"
+   ],
+   "status": "npl with * lines",
+   "span": "050407-050475",
+   "data_words_around": 0
+  },
+  {
+   "first": "050476",
+   "last": "050564",
+   "words": 55,
+   "kind": "routine",
+   "names": [
+    "WBFBL"
+   ],
+   "status": "npl with * lines",
+   "span": "050476-050564",
+   "data_words_around": 0
+  },
+  {
+   "first": "050565",
+   "last": "050626",
+   "words": 34,
+   "kind": "routine",
+   "names": [
+    "WBFBU"
+   ],
+   "status": "npl with * lines",
+   "span": "050565-050626",
+   "data_words_around": 0
+  },
+  {
+   "first": "050627",
+   "last": "050631",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050632",
+   "last": "050634",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "050635",
+   "last": "050665",
+   "words": 25,
+   "kind": "routine",
+   "names": [
+    "RLPAG"
+   ],
+   "status": "npl with * lines",
+   "span": "050635-050655",
+   "data_words_around": 8
+  },
+  {
+   "first": "050666",
+   "last": "050672",
+   "words": 5,
+   "kind": "routine",
+   "names": [
+    "SETOL"
+   ],
+   "status": "npl with * lines",
+   "span": "050666-050672",
+   "data_words_around": 0
+  },
+  {
+   "first": "050673",
+   "last": "050700",
+   "words": 6,
+   "kind": "routine",
+   "names": [
+    "COMSB"
+   ],
+   "status": "npl with * lines",
+   "span": "050673-050700",
+   "data_words_around": 0
+  },
+  {
+   "first": "050701",
+   "last": "050725",
+   "words": 21,
+   "kind": "routine",
+   "names": [
+    "UECOM"
+   ],
+   "status": "npl with * lines",
+   "span": "050701-050725",
+   "data_words_around": 0
+  },
+  {
+   "first": "050726",
+   "last": "051024",
+   "words": 63,
+   "kind": "routine",
+   "names": [
+    "UELOG"
+   ],
+   "status": "npl with * lines",
+   "span": "050726-051024",
+   "data_words_around": 0
+  },
+  {
+   "first": "051025",
+   "last": "051117",
+   "words": 59,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "051120",
+   "last": "051376",
+   "words": 175,
+   "kind": "routine",
+   "names": [
+    "RSPAG",
+    "TESTB",
+    "TESTP"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: compiler label: an IF whose end label is missing (MAC line \")FILL\")"
+  },
+  {
+   "first": "051377",
+   "last": "051427",
+   "words": 25,
+   "kind": "routine",
+   "names": [
+    "IOUT"
+   ],
+   "status": "npl with * lines",
+   "span": "051377-051427",
+   "data_words_around": 0
+  },
+  {
+   "first": "051430",
+   "last": "051443",
+   "words": 12,
+   "kind": "routine",
+   "names": [
+    "RSIO"
+   ],
+   "status": "npl with * lines",
+   "span": "051430-051443",
+   "data_words_around": 0
+  },
+  {
+   "first": "051444",
+   "last": "051450",
+   "words": 5,
+   "kind": "routine",
+   "name_made_up": "RV10",
+   "names": [
+    "RV10"
+   ],
+   "status": "npl with * lines",
+   "span": "051444-051450",
+   "data_words_around": 0
+  },
+  {
+   "first": "051451",
+   "last": "051452",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "GP5IX"
+   ],
+   "status": "npl with * lines",
+   "span": "051451-051452",
+   "data_words_around": 0
+  },
+  {
+   "first": "051453",
+   "last": "051475",
+   "words": 19,
+   "kind": "routine",
+   "names": [
+    "RINDX"
+   ],
+   "status": "npl with * lines",
+   "span": "051453-051475",
+   "data_words_around": 0
+  },
+  {
+   "first": "051476",
+   "last": "051551",
+   "words": 44,
+   "kind": "routine",
+   "names": [
+    "MBECH"
+   ],
+   "status": "npl with * lines",
+   "span": "051476-051551",
+   "data_words_around": 0
+  },
+  {
+   "first": "051552",
+   "last": "051643",
+   "words": 58,
+   "kind": "routine",
+   "name_made_up": "RV11",
+   "names": [
+    "RV11"
+   ],
+   "status": "npl with * lines",
+   "span": "051552-051641",
+   "data_words_around": 2
+  },
+  {
+   "first": "051644",
+   "last": "052061",
+   "words": 142,
+   "kind": "routine",
+   "name_made_up": "RV12",
+   "names": [
+    "RV12"
+   ],
+   "status": "npl with * lines",
+   "span": "051644-051647",
+   "data_words_around": 138
+  },
+  {
+   "first": "052062",
+   "last": "052065",
+   "words": 4,
+   "kind": "routine",
+   "name_made_up": "RV13",
+   "names": [
+    "RV13"
+   ],
+   "status": "npl with * lines",
+   "span": "052062-052065",
+   "data_words_around": 0
+  },
+  {
+   "first": "052066",
+   "last": "052150",
+   "words": 51,
+   "kind": "routine",
+   "names": [
+    "FINDX"
+   ],
+   "status": "npl with * lines",
+   "span": "052066-052150",
+   "data_words_around": 0
+  },
+  {
+   "first": "052151",
+   "last": "052305",
+   "words": 93,
+   "kind": "routine",
+   "names": [
+    "PRKEY"
+   ],
+   "status": "npl with * lines",
+   "span": "052151-052303",
+   "data_words_around": 2
+  },
+  {
+   "first": "052306",
+   "last": "052463",
+   "words": 110,
+   "kind": "routine",
+   "name_made_up": "RV14",
+   "names": [
+    "RV14"
+   ],
+   "status": "npl with * lines",
+   "span": "052306-052310",
+   "data_words_around": 107
+  },
+  {
+   "first": "052464",
+   "last": "052500",
+   "words": 13,
+   "kind": "routine",
+   "name_made_up": "RV15",
+   "names": [
+    "RV15"
+   ],
+   "status": "npl with * lines",
+   "span": "052464-052500",
+   "data_words_around": 0
+  },
+  {
+   "first": "052501",
+   "last": "052640",
+   "words": 96,
+   "kind": "routine",
+   "names": [
+    "WINDX"
+   ],
+   "status": "npl with * lines",
+   "span": "052501-052640",
+   "data_words_around": 0
+  },
+  {
+   "first": "052641",
+   "last": "052662",
+   "words": 18,
+   "kind": "routine",
+   "name_made_up": "RV16",
+   "names": [
+    "RV16"
+   ],
+   "status": "npl with * lines",
+   "span": "052641-052662",
+   "data_words_around": 0
+  },
+  {
+   "first": "052663",
+   "last": "053027",
+   "words": 101,
+   "kind": "routine",
+   "names": [
+    "LPL3A"
+   ],
+   "status": "npl with * lines",
+   "span": "052663-052667",
+   "data_words_around": 96
+  },
+  {
+   "first": "053030",
+   "last": "053046",
+   "words": 15,
+   "kind": "routine",
+   "name_made_up": "RV17",
+   "names": [
+    "RV17"
+   ],
+   "status": "npl with * lines",
+   "span": "053030-053046",
+   "data_words_around": 0
+  },
+  {
+   "first": "053047",
+   "last": "053113",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "053114",
+   "last": "053173",
+   "words": 48,
+   "kind": "routine",
+   "names": [
+    "TUSRT"
+   ],
+   "status": "npl with * lines",
+   "span": "053114-053173",
+   "data_words_around": 0
+  },
+  {
+   "first": "053174",
+   "last": "053216",
+   "words": 19,
+   "kind": "routine",
+   "names": [
+    "TUSEN"
+   ],
+   "status": "npl with * lines",
+   "span": "053174-053216",
+   "data_words_around": 0
+  },
+  {
+   "first": "053217",
+   "last": "053242",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "053243",
+   "last": "053245",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "FUSEB"
+   ],
+   "status": "npl",
+   "span": "053243-053245",
+   "data_words_around": 0
+  },
+  {
+   "first": "053246",
+   "last": "053407",
+   "words": 98,
+   "kind": "routine",
+   "names": [
+    "RUSER"
+   ],
+   "status": "npl with * lines",
+   "span": "053246-053407",
+   "data_words_around": 0
+  },
+  {
+   "first": "053410",
+   "last": "053720",
+   "words": 201,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "053721",
+   "last": "053737",
+   "words": 15,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "053740",
+   "last": "053777",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054000",
+   "last": "054127",
+   "words": 88,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054130",
+   "last": "054327",
+   "words": 128,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054330",
+   "last": "054340",
+   "words": 9,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "054341",
+   "last": "054377",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054400",
+   "last": "054463",
+   "words": 52,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054464",
+   "last": "054526",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054527",
+   "last": "054623",
+   "words": 61,
+   "kind": "routine",
+   "names": [
+    "GMUSI"
+   ],
+   "status": "npl with * lines",
+   "span": "054527-054617",
+   "data_words_around": 4
+  },
+  {
+   "first": "054624",
+   "last": "054723",
+   "words": 64,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054724",
+   "last": "054740",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "054741",
+   "last": "055107",
+   "words": 103,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "055110",
+   "last": "055110",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "055111",
+   "last": "055205",
+   "words": 61,
+   "kind": "routine",
+   "names": [
+    "GUSEN",
+    "NGUSN",
+    "MOUTB"
+   ],
+   "status": "npl with * lines",
+   "span": "055111-055205",
+   "data_words_around": 0
+  },
+  {
+   "first": "055206",
+   "last": "055262",
+   "words": 45,
+   "kind": "routine",
+   "names": [
+    "CUSED"
+   ],
+   "status": "npl with * lines",
+   "span": "055206-055262",
+   "data_words_around": 0
+  },
+  {
+   "first": "055263",
+   "last": "055411",
+   "words": 87,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "055412",
+   "last": "055537",
+   "words": 86,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "055540",
+   "last": "055562",
+   "words": 19,
+   "kind": "routine",
+   "names": [
+    "GSYSI"
+   ],
+   "status": "npl with * lines",
+   "span": "055540-055562",
+   "data_words_around": 0
+  },
+  {
+   "first": "055563",
+   "last": "055565",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "FOBJB"
+   ],
+   "status": "npl",
+   "span": "055563-055565",
+   "data_words_around": 0
+  },
+  {
+   "first": "055566",
+   "last": "055747",
+   "words": 114,
+   "kind": "routine",
+   "names": [
+    "ROBJE"
+   ],
+   "status": "npl with * lines",
+   "span": "055566-055747",
+   "data_words_around": 0
+  },
+  {
+   "first": "055750",
+   "last": "056306",
+   "words": 223,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "056307",
+   "last": "056325",
+   "words": 15,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "056326",
+   "last": "056620",
+   "words": 187,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "056621",
+   "last": "056644",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "056645",
+   "last": "057154",
+   "words": 200,
+   "kind": "routine",
+   "names": [
+    "SEPOB"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: round trip: the NPL text has compile errors"
+  },
+  {
+   "first": "057155",
+   "last": "057172",
+   "words": 14,
+   "kind": "routine",
+   "name_made_up": "RV20",
+   "names": [
+    "RV20"
+   ],
+   "status": "npl with * lines",
+   "span": "057155-057156",
+   "data_words_around": 12
+  },
+  {
+   "first": "057173",
+   "last": "057373",
+   "words": 129,
+   "kind": "routine",
+   "names": [
+    "GFILI"
+   ],
+   "status": "npl with * lines",
+   "span": "057173-057373",
+   "data_words_around": 0
+  },
+  {
+   "first": "057374",
+   "last": "057504",
+   "words": 73,
+   "kind": "routine",
+   "names": [
+    "PACK"
+   ],
+   "status": "npl with * lines",
+   "span": "057374-057375",
+   "data_words_around": 71
+  },
+  {
+   "first": "057505",
+   "last": "057526",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "057527",
+   "last": "057566",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "057567",
+   "last": "057626",
+   "words": 32,
+   "kind": "routine",
+   "names": [
+    "GNEXV"
+   ],
+   "status": "npl with * lines",
+   "span": "057567-057626",
+   "data_words_around": 0
+  },
+  {
+   "first": "057627",
+   "last": "057770",
+   "words": 98,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "057771",
+   "last": "057777",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "060000",
+   "last": "060032",
+   "words": 27,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "060033",
+   "last": "060146",
+   "words": 76,
+   "kind": "routine",
+   "names": [
+    "ERLIS"
+   ],
+   "status": "npl with * lines",
+   "span": "060033-060146",
+   "data_words_around": 0
+  },
+  {
+   "first": "060147",
+   "last": "060150",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "060151",
+   "last": "060577",
+   "words": 279,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "060600",
+   "last": "061025",
+   "words": 150,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "061026",
+   "last": "061043",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "061044",
+   "last": "061366",
+   "words": 211,
+   "kind": "routine",
+   "names": [
+    "MDEAB",
+    "IDEAB",
+    "SDEAB",
+    "DEABB"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: compiler label: an IF whose end label is missing (MAC line \")FILL\")"
+  },
+  {
+   "first": "061367",
+   "last": "061450",
+   "words": 50,
+   "kind": "routine",
+   "name_made_up": "RV21",
+   "names": [
+    "RV21"
+   ],
+   "status": "npl with * lines",
+   "span": "061367-061370",
+   "data_words_around": 48
+  },
+  {
+   "first": "061451",
+   "last": "061501",
+   "words": 25,
+   "kind": "routine",
+   "names": [
+    "REMCH"
+   ],
+   "status": "npl with * lines",
+   "span": "061451-061501",
+   "data_words_around": 0
+  },
+  {
+   "first": "061502",
+   "last": "061734",
+   "words": 155,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "061735",
+   "last": "062060",
+   "words": 84,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "062061",
+   "last": "062205",
+   "words": 85,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "062206",
+   "last": "062313",
+   "words": 70,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "062314",
+   "last": "062555",
+   "words": 162,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "062556",
+   "last": "062675",
+   "words": 80,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "062676",
+   "last": "063021",
+   "words": 84,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "063022",
+   "last": "063264",
+   "words": 163,
+   "kind": "routine",
+   "names": [
+    "CPUST"
+   ],
+   "status": "npl with * lines",
+   "span": "063022-063152",
+   "data_words_around": 74
+  },
+  {
+   "first": "063265",
+   "last": "063266",
+   "words": 2,
+   "kind": "routine",
+   "name_made_up": "RV22",
+   "names": [
+    "RV22"
+   ],
+   "status": "npl with * lines",
+   "span": "063265-063266",
+   "data_words_around": 0
+  },
+  {
+   "first": "063267",
+   "last": "063276",
+   "words": 8,
+   "kind": "routine",
+   "name_made_up": "RV23",
+   "names": [
+    "RV23"
+   ],
+   "status": "npl with * lines",
+   "span": "063267-063276",
+   "data_words_around": 0
+  },
+  {
+   "first": "063277",
+   "last": "063312",
+   "words": 12,
+   "kind": "routine",
+   "name_made_up": "RV24",
+   "names": [
+    "RV24"
+   ],
+   "status": "npl with * lines",
+   "span": "063277-063312",
+   "data_words_around": 0
+  },
+  {
+   "first": "063313",
+   "last": "063314",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "063315",
+   "last": "063725",
+   "words": 265,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "063726",
+   "last": "063777",
+   "words": 42,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "064000",
+   "last": "064145",
+   "words": 102,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "064146",
+   "last": "064407",
+   "words": 162,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "064410",
+   "last": "064667",
+   "words": 176,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "064670",
+   "last": "065143",
+   "words": 172,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "065144",
+   "last": "065452",
+   "words": 199,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "065453",
+   "last": "066035",
+   "words": 243,
+   "kind": "routine",
+   "names": [
+    "UEADM"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: round trip: the NPL text has compile errors"
+  },
+  {
+   "first": "066036",
+   "last": "066071",
+   "words": 28,
+   "kind": "routine",
+   "names": [
+    "FS537"
+   ],
+   "status": "npl with * lines",
+   "span": "066036-066071",
+   "data_words_around": 0
+  },
+  {
+   "first": "066072",
+   "last": "066122",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "066123",
+   "last": "066513",
+   "words": 249,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "066514",
+   "last": "066734",
+   "words": 145,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "066735",
+   "last": "067001",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "067002",
+   "last": "067415",
+   "words": 268,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "067416",
+   "last": "067431",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "067432",
+   "last": "067571",
+   "words": 96,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "067572",
+   "last": "067601",
+   "words": 8,
+   "kind": "routine",
+   "names": [
+    "SPCLO"
+   ],
+   "status": "npl with * lines",
+   "span": "067572-067601",
+   "data_words_around": 0
+  },
+  {
+   "first": "067602",
+   "last": "067611",
+   "words": 8,
+   "kind": "routine",
+   "names": [
+    "XFCLO"
+   ],
+   "status": "npl with * lines",
+   "span": "067602-067611",
+   "data_words_around": 0
+  },
+  {
+   "first": "067612",
+   "last": "067710",
+   "words": 63,
+   "kind": "routine",
+   "names": [
+    "FCLOS"
+   ],
+   "status": "npl with * lines",
+   "span": "067612-067710",
+   "data_words_around": 0
+  },
+  {
+   "first": "067711",
+   "last": "067735",
+   "words": 21,
+   "kind": "routine",
+   "names": [
+    "RLPRS"
+   ],
+   "status": "npl with * lines",
+   "span": "067711-067735",
+   "data_words_around": 0
+  },
+  {
+   "first": "067736",
+   "last": "067771",
+   "words": 28,
+   "kind": "routine",
+   "names": [
+    "CHECP"
+   ],
+   "status": "npl with * lines",
+   "span": "067736-067771",
+   "data_words_around": 0
+  },
+  {
+   "first": "067772",
+   "last": "070131",
+   "words": 96,
+   "kind": "routine",
+   "names": [
+    "FCL1"
+   ],
+   "status": "npl with * lines",
+   "span": "067772-070131",
+   "data_words_around": 0
+  },
+  {
+   "first": "070132",
+   "last": "071375",
+   "words": 676,
+   "kind": "routine",
+   "names": [
+    "FCL2"
+   ],
+   "status": "npl with * lines",
+   "span": "070132-070226",
+   "data_words_around": 615
+  },
+  {
+   "first": "071376",
+   "last": "071412",
+   "words": 13,
+   "kind": "routine",
+   "name_made_up": "RV25",
+   "names": [
+    "RV25"
+   ],
+   "status": "npl with * lines",
+   "span": "071376-071412",
+   "data_words_around": 0
+  },
+  {
+   "first": "071413",
+   "last": "071420",
+   "words": 6,
+   "kind": "routine",
+   "names": [
+    "STDUO"
+   ],
+   "status": "npl",
+   "span": "071413-071420",
+   "data_words_around": 0
+  },
+  {
+   "first": "071421",
+   "last": "071422",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "071423",
+   "last": "071770",
+   "words": 230,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "071771",
+   "last": "072013",
+   "words": 19,
+   "kind": "routine",
+   "names": [
+    "RBUF"
+   ],
+   "status": "npl with * lines",
+   "span": "071771-072013",
+   "data_words_around": 0
+  },
+  {
+   "first": "072014",
+   "last": "072015",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "RBYTE"
+   ],
+   "status": "npl with * lines",
+   "span": "072014-072015",
+   "data_words_around": 0
+  },
+  {
+   "first": "072016",
+   "last": "072071",
+   "words": 44,
+   "kind": "routine",
+   "names": [
+    "RMAXB"
+   ],
+   "status": "npl with * lines",
+   "span": "072016-072071",
+   "data_words_around": 0
+  },
+  {
+   "first": "072072",
+   "last": "072160",
+   "words": 55,
+   "kind": "routine",
+   "names": [
+    "SBLOP"
+   ],
+   "status": "npl with * lines",
+   "span": "072072-072160",
+   "data_words_around": 0
+  },
+  {
+   "first": "072161",
+   "last": "072162",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "072163",
+   "last": "072350",
+   "words": 118,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "072351",
+   "last": "072464",
+   "words": 76,
+   "kind": "routine",
+   "names": [
+    "SBLSZ"
+   ],
+   "status": "npl with * lines",
+   "span": "072351-072464",
+   "data_words_around": 0
+  },
+  {
+   "first": "072465",
+   "last": "072617",
+   "words": 91,
+   "kind": "routine",
+   "names": [
+    "SETPO"
+   ],
+   "status": "npl with * lines",
+   "span": "072465-072617",
+   "data_words_around": 0
+  },
+  {
+   "first": "072620",
+   "last": "072621",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "SMAXB"
+   ],
+   "status": "npl with * lines",
+   "span": "072620-072621",
+   "data_words_around": 0
+  },
+  {
+   "first": "072622",
+   "last": "073074",
+   "words": 171,
+   "kind": "routine",
+   "names": [
+    "SBYTE"
+   ],
+   "status": "npl with * lines",
+   "span": "072622-073074",
+   "data_words_around": 0
+  },
+  {
+   "first": "073075",
+   "last": "073075",
+   "words": 1,
+   "kind": "routine",
+   "names": [
+    "COMEC"
+   ],
+   "status": "npl",
+   "span": "073075-073075",
+   "data_words_around": 0
+  },
+  {
+   "first": "073076",
+   "last": "073101",
+   "words": 4,
+   "kind": "routine",
+   "name_made_up": "RV26",
+   "names": [
+    "RV26"
+   ],
+   "status": "npl with * lines",
+   "span": "073076-073101",
+   "data_words_around": 0
+  },
+  {
+   "first": "073102",
+   "last": "073777",
+   "words": 446,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "074000",
+   "last": "074176",
+   "words": 127,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "074177",
+   "last": "074315",
+   "words": 79,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "074316",
+   "last": "074442",
+   "words": 85,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "074443",
+   "last": "074507",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "074510",
+   "last": "074515",
+   "words": 6,
+   "kind": "routine",
+   "names": [
+    "DFPAG",
+    "GPCOP"
+   ],
+   "status": "npl with * lines",
+   "span": "074510-074515",
+   "data_words_around": 0
+  },
+  {
+   "first": "074516",
+   "last": "074520",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "GPREA"
+   ],
+   "status": "npl with * lines",
+   "span": "074516-074520",
+   "data_words_around": 0
+  },
+  {
+   "first": "074521",
+   "last": "075114",
+   "words": 252,
+   "kind": "routine",
+   "names": [
+    "GPADR"
+   ],
+   "status": "npl with * lines",
+   "span": "074521-075114",
+   "data_words_around": 0
+  },
+  {
+   "first": "075115",
+   "last": "075132",
+   "words": 14,
+   "kind": "routine",
+   "name_made_up": "RV27",
+   "names": [
+    "RV27"
+   ],
+   "status": "npl with * lines",
+   "span": "075115-075132",
+   "data_words_around": 0
+  },
+  {
+   "first": "075133",
+   "last": "075553",
+   "words": 273,
+   "kind": "routine",
+   "name_made_up": "RV30",
+   "names": [
+    "RV30"
+   ],
+   "status": "npl with * lines",
+   "span": "075133-075553",
+   "data_words_around": 0
+  },
+  {
+   "first": "075554",
+   "last": "075554",
+   "words": 1,
+   "kind": "routine",
+   "name_made_up": "RV31",
+   "names": [
+    "RV31"
+   ],
+   "status": "npl",
+   "span": "075554-075554",
+   "data_words_around": 0
+  },
+  {
+   "first": "075555",
+   "last": "075556",
+   "words": 2,
+   "kind": "routine",
+   "name_made_up": "RV32",
+   "names": [
+    "RV32"
+   ],
+   "status": "npl with * lines",
+   "span": "075555-075556",
+   "data_words_around": 0
+  },
+  {
+   "first": "075557",
+   "last": "075562",
+   "words": 4,
+   "kind": "routine",
+   "name_made_up": "RV33",
+   "names": [
+    "RV33"
+   ],
+   "status": "npl with * lines",
+   "span": "075557-075562",
+   "data_words_around": 0
+  },
+  {
+   "first": "075563",
+   "last": "075570",
+   "words": 6,
+   "kind": "routine",
+   "name_made_up": "RV34",
+   "names": [
+    "RV34"
+   ],
+   "status": "npl with * lines",
+   "span": "075563-075570",
+   "data_words_around": 0
+  },
+  {
+   "first": "075571",
+   "last": "075576",
+   "words": 6,
+   "kind": "routine",
+   "name_made_up": "RV35",
+   "names": [
+    "RV35"
+   ],
+   "status": "npl with * lines",
+   "span": "075571-075576",
+   "data_words_around": 0
+  },
+  {
+   "first": "075577",
+   "last": "075642",
+   "words": 36,
+   "kind": "routine",
+   "name_made_up": "RV36",
+   "names": [
+    "RV36"
+   ],
+   "status": "npl with * lines",
+   "span": "075577-075642",
+   "data_words_around": 0
+  },
+  {
+   "first": "075643",
+   "last": "076012",
+   "words": 104,
+   "kind": "routine",
+   "name_made_up": "RV37",
+   "names": [
+    "RV37"
+   ],
+   "status": "npl with * lines",
+   "span": "075643-076011",
+   "data_words_around": 1
+  },
+  {
+   "first": "076013",
+   "last": "076204",
+   "words": 122,
+   "kind": "routine",
+   "names": [
+    "WBACK",
+    "MASKE"
+   ],
+   "status": "npl with * lines",
+   "span": "076013-076106",
+   "data_words_around": 62
+  },
+  {
+   "first": "076205",
+   "last": "076650",
+   "words": 292,
+   "kind": "routine",
+   "names": [
+    "GPAGE"
+   ],
+   "status": "npl with * lines",
+   "span": "076205-076334",
+   "data_words_around": 204
+  },
+  {
+   "first": "076651",
+   "last": "076740",
+   "words": 56,
+   "kind": "routine",
+   "name_made_up": "RV40",
+   "names": [
+    "RV40"
+   ],
+   "status": "npl with * lines",
+   "span": "076651-076740",
+   "data_words_around": 0
+  },
+  {
+   "first": "076741",
+   "last": "076777",
+   "words": 31,
+   "kind": "routine",
+   "names": [
+    "BDDSC"
+   ],
+   "status": "npl with * lines",
+   "span": "076741-076776",
+   "data_words_around": 1
+  },
+  {
+   "first": "077000",
+   "last": "077213",
+   "words": 140,
+   "kind": "routine",
+   "names": [
+    "REBUF"
+   ],
+   "status": "npl with * lines",
+   "span": "077000-077213",
+   "data_words_around": 0
+  },
+  {
+   "first": "077214",
+   "last": "077227",
+   "words": 12,
+   "kind": "routine",
+   "name_made_up": "RV41",
+   "names": [
+    "RV41"
+   ],
+   "status": "npl with * lines",
+   "span": "077214-077227",
+   "data_words_around": 0
+  },
+  {
+   "first": "077230",
+   "last": "077524",
+   "words": 189,
+   "kind": "routine",
+   "names": [
+    "WRBUF"
+   ],
+   "status": "npl with * lines",
+   "span": "077230-077524",
+   "data_words_around": 0
+  },
+  {
+   "first": "077525",
+   "last": "077527",
+   "words": 3,
+   "kind": "routine",
+   "name_made_up": "RV42",
+   "names": [
+    "RV42"
+   ],
+   "status": "npl with * lines",
+   "span": "077525-077527",
+   "data_words_around": 0
+  },
+  {
+   "first": "077530",
+   "last": "077541",
+   "words": 10,
+   "kind": "routine",
+   "name_made_up": "RV43",
+   "names": [
+    "RV43"
+   ],
+   "status": "npl with * lines",
+   "span": "077530-077541",
+   "data_words_around": 0
+  },
+  {
+   "first": "077542",
+   "last": "077674",
+   "words": 91,
+   "kind": "routine",
+   "names": [
+    "FREA"
+   ],
+   "status": "npl with * lines",
+   "span": "077542-077674",
+   "data_words_around": 0
+  },
+  {
+   "first": "077675",
+   "last": "100114",
+   "words": 144,
+   "kind": "routine",
+   "names": [
+    "RNGCL",
+    "PCRMA"
+   ],
+   "status": "npl with * lines",
+   "span": "077675-100103",
+   "data_words_around": 9
+  },
+  {
+   "first": "100115",
+   "last": "100115",
+   "words": 1,
+   "kind": "routine",
+   "name_made_up": "RV44",
+   "names": [
+    "RV44"
+   ],
+   "status": "npl",
+   "span": "100115-100115",
+   "data_words_around": 0
+  },
+  {
+   "first": "100116",
+   "last": "100117",
+   "words": 2,
+   "kind": "routine",
+   "name_made_up": "RV45",
+   "names": [
+    "RV45"
+   ],
+   "status": "npl with * lines",
+   "span": "100116-100117",
+   "data_words_around": 0
+  },
+  {
+   "first": "100120",
+   "last": "100127",
+   "words": 8,
+   "kind": "routine",
+   "name_made_up": "RV46",
+   "names": [
+    "RV46"
+   ],
+   "status": "npl with * lines",
+   "span": "100120-100127",
+   "data_words_around": 0
+  },
+  {
+   "first": "100130",
+   "last": "100307",
+   "words": 112,
+   "kind": "routine",
+   "names": [
+    "FWRT"
+   ],
+   "status": "npl with * lines",
+   "span": "100130-100307",
+   "data_words_around": 0
+  },
+  {
+   "first": "100310",
+   "last": "100552",
+   "words": 163,
+   "kind": "routine",
+   "names": [
+    "GPRNA"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: round trip: the NPL text has compile errors"
+  },
+  {
+   "first": "100553",
+   "last": "100553",
+   "words": 1,
+   "kind": "routine",
+   "name_made_up": "RV47",
+   "names": [
+    "RV47"
+   ],
+   "status": "npl",
+   "span": "100553-100553",
+   "data_words_around": 0
+  },
+  {
+   "first": "100554",
+   "last": "100565",
+   "words": 10,
+   "kind": "routine",
+   "names": [
+    "CPFTS"
+   ],
+   "status": "npl with * lines",
+   "span": "100554-100565",
+   "data_words_around": 0
+  },
+  {
+   "first": "100566",
+   "last": "100567",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "100570",
+   "last": "101042",
+   "words": 171,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101043",
+   "last": "101117",
+   "words": 45,
+   "kind": "routine",
+   "names": [
+    "FOPTB"
+   ],
+   "status": "npl with * lines",
+   "span": "101043-101117",
+   "data_words_around": 0
+  },
+  {
+   "first": "101120",
+   "last": "101126",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101127",
+   "last": "101176",
+   "words": 40,
+   "kind": "routine",
+   "names": [
+    "DECTS"
+   ],
+   "status": "npl with * lines",
+   "span": "101127-101176",
+   "data_words_around": 0
+  },
+  {
+   "first": "101177",
+   "last": "101200",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101201",
+   "last": "101302",
+   "words": 66,
+   "kind": "routine",
+   "names": [
+    "DEENT"
+   ],
+   "status": "npl with * lines",
+   "span": "101201-101302",
+   "data_words_around": 0
+  },
+  {
+   "first": "101303",
+   "last": "101370",
+   "words": 54,
+   "kind": "routine",
+   "names": [
+    "CHDUO"
+   ],
+   "status": "npl with * lines",
+   "span": "101303-101370",
+   "data_words_around": 0
+  },
+  {
+   "first": "101371",
+   "last": "101372",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101373",
+   "last": "101450",
+   "words": 46,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101451",
+   "last": "101536",
+   "words": 54,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101537",
+   "last": "101706",
+   "words": 104,
+   "kind": "routine",
+   "names": [
+    "CHLDN"
+   ],
+   "status": "npl with * lines",
+   "span": "101537-101706",
+   "data_words_around": 0
+  },
+  {
+   "first": "101707",
+   "last": "101710",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "101711",
+   "last": "102020",
+   "words": 72,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "102021",
+   "last": "102022",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "RDISK"
+   ],
+   "status": "npl with * lines",
+   "span": "102021-102022",
+   "data_words_around": 0
+  },
+  {
+   "first": "102023",
+   "last": "102127",
+   "words": 69,
+   "kind": "routine",
+   "names": [
+    "WDISK"
+   ],
+   "status": "npl with * lines",
+   "span": "102023-102127",
+   "data_words_around": 0
+  },
+  {
+   "first": "102130",
+   "last": "102131",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "102132",
+   "last": "102516",
+   "words": 245,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "102517",
+   "last": "102624",
+   "words": 70,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "102625",
+   "last": "103025",
+   "words": 129,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "103026",
+   "last": "103030",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "DOPEN"
+   ],
+   "status": "npl with * lines",
+   "span": "103026-103030",
+   "data_words_around": 0
+  },
+  {
+   "first": "103031",
+   "last": "103033",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "SCROP"
+   ],
+   "status": "npl with * lines",
+   "span": "103031-103033",
+   "data_words_around": 0
+  },
+  {
+   "first": "103034",
+   "last": "103036",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "OPFIL"
+   ],
+   "status": "npl with * lines",
+   "span": "103034-103036",
+   "data_words_around": 0
+  },
+  {
+   "first": "103037",
+   "last": "103312",
+   "words": 172,
+   "kind": "routine",
+   "names": [
+    "OLDOP"
+   ],
+   "status": "npl with * lines",
+   "span": "103037-103247",
+   "data_words_around": 35
+  },
+  {
+   "first": "103313",
+   "last": "103347",
+   "words": 29,
+   "kind": "routine",
+   "name_made_up": "RV50",
+   "names": [
+    "RV50"
+   ],
+   "status": "npl with * lines",
+   "span": "103313-103345",
+   "data_words_around": 2
+  },
+  {
+   "first": "103350",
+   "last": "103352",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "BCLOS"
+   ],
+   "status": "npl with * lines",
+   "span": "103350-103352",
+   "data_words_around": 0
+  },
+  {
+   "first": "103353",
+   "last": "103354",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "SPERM"
+   ],
+   "status": "npl with * lines",
+   "span": "103353-103354",
+   "data_words_around": 0
+  },
+  {
+   "first": "103355",
+   "last": "103416",
+   "words": 34,
+   "kind": "routine",
+   "names": [
+    "CLOFI"
+   ],
+   "status": "npl with * lines",
+   "span": "103355-103416",
+   "data_words_around": 0
+  },
+  {
+   "first": "103417",
+   "last": "103462",
+   "words": 36,
+   "kind": "routine",
+   "names": [
+    "SETUP"
+   ],
+   "status": "npl with * lines",
+   "span": "103417-103462",
+   "data_words_around": 0
+  },
+  {
+   "first": "103463",
+   "last": "103601",
+   "words": 79,
+   "kind": "routine",
+   "names": [
+    "WCI"
+   ],
+   "status": "npl with * lines",
+   "span": "103463-103577",
+   "data_words_around": 2
+  },
+  {
+   "first": "103602",
+   "last": "103705",
+   "words": 68,
+   "kind": "routine",
+   "names": [
+    "SETW"
+   ],
+   "status": "npl with * lines",
+   "span": "103602-103705",
+   "data_words_around": 0
+  },
+  {
+   "first": "103706",
+   "last": "103717",
+   "words": 10,
+   "kind": "routine",
+   "names": [
+    "SMAX"
+   ],
+   "status": "npl with * lines",
+   "span": "103706-103717",
+   "data_words_around": 0
+  },
+  {
+   "first": "103720",
+   "last": "103734",
+   "words": 13,
+   "kind": "routine",
+   "names": [
+    "SETBY"
+   ],
+   "status": "npl with * lines",
+   "span": "103720-103734",
+   "data_words_around": 0
+  },
+  {
+   "first": "103735",
+   "last": "103751",
+   "words": 13,
+   "kind": "routine",
+   "names": [
+    "SETBC"
+   ],
+   "status": "npl with * lines",
+   "span": "103735-103751",
+   "data_words_around": 0
+  },
+  {
+   "first": "103752",
+   "last": "103766",
+   "words": 13,
+   "kind": "routine",
+   "names": [
+    "SBSIZ"
+   ],
+   "status": "npl with * lines",
+   "span": "103752-103766",
+   "data_words_around": 0
+  },
+  {
+   "first": "103767",
+   "last": "104004",
+   "words": 14,
+   "kind": "routine",
+   "names": [
+    "RMAX"
+   ],
+   "status": "npl with * lines",
+   "span": "103767-104004",
+   "data_words_around": 0
+  },
+  {
+   "first": "104005",
+   "last": "104034",
+   "words": 24,
+   "kind": "routine",
+   "names": [
+    "REABT"
+   ],
+   "status": "npl with * lines",
+   "span": "104005-104034",
+   "data_words_around": 0
+  },
+  {
+   "first": "104035",
+   "last": "104036",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "MROBJ"
+   ],
+   "status": "npl with * lines",
+   "span": "104035-104036",
+   "data_words_around": 0
+  },
+  {
+   "first": "104037",
+   "last": "104360",
+   "words": 210,
+   "kind": "routine",
+   "names": [
+    "DROBJ"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: compiler label: an IF whose end label is missing (MAC line \")FILL\")"
+  },
+  {
+   "first": "104361",
+   "last": "104361",
+   "words": 1,
+   "kind": "routine",
+   "name_made_up": "RV51",
+   "names": [
+    "RV51"
+   ],
+   "status": "npl",
+   "span": "104361-104361",
+   "data_words_around": 0
+  },
+  {
+   "first": "104362",
+   "last": "104407",
+   "words": 22,
+   "kind": "routine",
+   "name_made_up": "RV52",
+   "names": [
+    "RV52"
+   ],
+   "status": "npl with * lines",
+   "span": "104362-104407",
+   "data_words_around": 0
+  },
+  {
+   "first": "104410",
+   "last": "104763",
+   "words": 236,
+   "kind": "routine",
+   "names": [
+    "DWOBJ"
+   ],
+   "status": "npl with * lines",
+   "span": "104410-104763",
+   "data_words_around": 0
+  },
+  {
+   "first": "104764",
+   "last": "105007",
+   "words": 20,
+   "kind": "routine",
+   "name_made_up": "RV53",
+   "names": [
+    "RV53"
+   ],
+   "status": "npl with * lines",
+   "span": "104764-105006",
+   "data_words_around": 1
+  },
+  {
+   "first": "105010",
+   "last": "105011",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "MRUSE"
+   ],
+   "status": "npl with * lines",
+   "span": "105010-105011",
+   "data_words_around": 0
+  },
+  {
+   "first": "105012",
+   "last": "105242",
+   "words": 153,
+   "kind": "routine",
+   "names": [
+    "MUIDI"
+   ],
+   "status": "npl with * lines",
+   "span": "105012-105242",
+   "data_words_around": 0
+  },
+  {
+   "first": "105243",
+   "last": "105300",
+   "words": 30,
+   "kind": "routine",
+   "names": [
+    "RRESA"
+   ],
+   "status": "npl with * lines",
+   "span": "105243-105300",
+   "data_words_around": 0
+  },
+  {
+   "first": "105301",
+   "last": "105431",
+   "words": 89,
+   "kind": "routine",
+   "names": [
+    "GUSNA"
+   ],
+   "status": "npl with * lines",
+   "span": "105301-105431",
+   "data_words_around": 0
+  },
+  {
+   "first": "105432",
+   "last": "105551",
+   "words": 80,
+   "kind": "routine",
+   "names": [
+    "GUIOI"
+   ],
+   "status": "npl with * lines",
+   "span": "105432-105551",
+   "data_words_around": 0
+  },
+  {
+   "first": "105552",
+   "last": "105554",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "SFACC"
+   ],
+   "status": "npl with * lines",
+   "span": "105552-105554",
+   "data_words_around": 0
+  },
+  {
+   "first": "105555",
+   "last": "105557",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "EXPFI"
+   ],
+   "status": "npl with * lines",
+   "span": "105555-105557",
+   "data_words_around": 0
+  },
+  {
+   "first": "105560",
+   "last": "105561",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "CRALN"
+   ],
+   "status": "npl with * lines",
+   "span": "105560-105561",
+   "data_words_around": 0
+  },
+  {
+   "first": "105562",
+   "last": "106042",
+   "words": 177,
+   "kind": "routine",
+   "names": [
+    "CRALF"
+   ],
+   "status": "npl with * lines",
+   "span": "105562-106042",
+   "data_words_around": 0
+  },
+  {
+   "first": "106043",
+   "last": "106051",
+   "words": 7,
+   "kind": "routine",
+   "names": [
+    "SETTF"
+   ],
+   "status": "npl with * lines",
+   "span": "106043-106051",
+   "data_words_around": 0
+  },
+  {
+   "first": "106052",
+   "last": "106054",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "STEFI"
+   ],
+   "status": "npl with * lines",
+   "span": "106052-106054",
+   "data_words_around": 0
+  },
+  {
+   "first": "106055",
+   "last": "106057",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "SPEFI"
+   ],
+   "status": "npl with * lines",
+   "span": "106055-106057",
+   "data_words_around": 0
+  },
+  {
+   "first": "106060",
+   "last": "106062",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "MRNFI"
+   ],
+   "status": "npl with * lines",
+   "span": "106060-106062",
+   "data_words_around": 0
+  },
+  {
+   "first": "106063",
+   "last": "106211",
+   "words": 87,
+   "kind": "routine",
+   "names": [
+    "MDLFI",
+    "UKPAR",
+    "UDDEV",
+    "USUNI",
+    "EWLIM",
+    "EDIER",
+    "CLTHI",
+    "DFCEN",
+    "UKFNC",
+    "UKTAG",
+    "NWTAG",
+    "NAUT",
+    "CLCNG",
+    "DTRER",
+    "NOVAL",
+    "MBDCN",
+    "ILADR",
+    "ILDWD",
+    "NOMIR"
+   ],
+   "status": "npl with * lines",
+   "span": "106063-106211",
+   "data_words_around": 0
+  },
+  {
+   "first": "106212",
+   "last": "106306",
+   "words": 61,
+   "kind": "routine",
+   "names": [
+    "RSPQE"
+   ],
+   "status": "npl with * lines",
+   "span": "106212-106306",
+   "data_words_around": 0
+  },
+  {
+   "first": "106307",
+   "last": "106364",
+   "words": 46,
+   "kind": "routine",
+   "names": [
+    "APSPF"
+   ],
+   "status": "npl with * lines",
+   "span": "106307-106364",
+   "data_words_around": 0
+  },
+  {
+   "first": "106365",
+   "last": "106376",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "106377",
+   "last": "106561",
+   "words": 115,
+   "kind": "routine",
+   "names": [
+    "SUSCN"
+   ],
+   "status": "npl with * lines",
+   "span": "106377-106511",
+   "data_words_around": 40
+  },
+  {
+   "first": "106562",
+   "last": "106731",
+   "words": 104,
+   "kind": "routine",
+   "names": [
+    "RUSCN"
+   ],
+   "status": "npl with * lines",
+   "span": "106562-106731",
+   "data_words_around": 0
+  },
+  {
+   "first": "106732",
+   "last": "106733",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "FDFDI"
+   ],
+   "status": "npl with * lines",
+   "span": "106732-106733",
+   "data_words_around": 0
+  },
+  {
+   "first": "106734",
+   "last": "107105",
+   "words": 106,
+   "kind": "routine",
+   "names": [
+    "FDINA"
+   ],
+   "status": "npl with * lines",
+   "span": "106734-107104",
+   "data_words_around": 1
+  },
+  {
+   "first": "107106",
+   "last": "107110",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "WDIEN"
+   ],
+   "status": "npl with * lines",
+   "span": "107106-107110",
+   "data_words_around": 0
+  },
+  {
+   "first": "107111",
+   "last": "107113",
+   "words": 3,
+   "kind": "routine",
+   "names": [
+    "GDIEN"
+   ],
+   "status": "npl with * lines",
+   "span": "107111-107113",
+   "data_words_around": 0
+  },
+  {
+   "first": "107114",
+   "last": "107363",
+   "words": 168,
+   "kind": "routine",
+   "names": [
+    "GNAEN"
+   ],
+   "status": "npl with * lines",
+   "span": "107114-107363",
+   "data_words_around": 0
+  },
+  {
+   "first": "107364",
+   "last": "107400",
+   "words": 13,
+   "kind": "routine",
+   "name_made_up": "RV54",
+   "names": [
+    "RV54"
+   ],
+   "status": "npl with * lines",
+   "span": "107364-107400",
+   "data_words_around": 0
+  },
+  {
+   "first": "107401",
+   "last": "107402",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "RESDI"
+   ],
+   "status": "npl with * lines",
+   "span": "107401-107402",
+   "data_words_around": 0
+  },
+  {
+   "first": "107403",
+   "last": "107433",
+   "words": 25,
+   "kind": "routine",
+   "names": [
+    "RELDI"
+   ],
+   "status": "npl with * lines",
+   "span": "107403-107433",
+   "data_words_around": 0
+  },
+  {
+   "first": "107434",
+   "last": "107435",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "500RD"
+   ],
+   "status": "npl with * lines",
+   "span": "107434-107435",
+   "data_words_around": 0
+  },
+  {
+   "first": "107436",
+   "last": "107446",
+   "words": 9,
+   "kind": "routine",
+   "names": [
+    "500WD"
+   ],
+   "status": "npl with * lines",
+   "span": "107436-107446",
+   "data_words_around": 0
+  },
+  {
+   "first": "107447",
+   "last": "107450",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "RDPAG"
+   ],
+   "status": "npl with * lines",
+   "span": "107447-107450",
+   "data_words_around": 0
+  },
+  {
+   "first": "107451",
+   "last": "107724",
+   "words": 172,
+   "kind": "routine",
+   "names": [
+    "WDPAG"
+   ],
+   "status": "npl with * lines",
+   "span": "107451-107724",
+   "data_words_around": 0
+  },
+  {
+   "first": "107725",
+   "last": "110047",
+   "words": 83,
+   "kind": "routine",
+   "name_made_up": "RV55",
+   "names": [
+    "RV55"
+   ],
+   "status": "npl with * lines",
+   "span": "107725-107726",
+   "data_words_around": 81
+  },
+  {
+   "first": "110050",
+   "last": "110375",
+   "words": 214,
+   "kind": "routine",
+   "names": [
+    "COPAG"
+   ],
+   "status": "npl with * lines",
+   "span": "110050-110375",
+   "data_words_around": 0
+  },
+  {
+   "first": "110376",
+   "last": "110471",
+   "words": 60,
+   "kind": "routine",
+   "name_made_up": "RV56",
+   "names": [
+    "RV56"
+   ],
+   "status": "npl with * lines",
+   "span": "110376-110463",
+   "data_words_around": 6
+  },
+  {
+   "first": "110472",
+   "last": "110764",
+   "words": 187,
+   "kind": "routine",
+   "names": [
+    "DELPG"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: round trip: the NPL text has compile errors"
+  },
+  {
+   "first": "110765",
+   "last": "111012",
+   "words": 22,
+   "kind": "routine",
+   "name_made_up": "RV57",
+   "names": [
+    "RV57"
+   ],
+   "status": "npl with * lines",
+   "span": "110765-111012",
+   "data_words_around": 0
+  },
+  {
+   "first": "111013",
+   "last": "111014",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "MGFIL"
+   ],
+   "status": "npl with * lines",
+   "span": "111013-111014",
+   "data_words_around": 0
+  },
+  {
+   "first": "111015",
+   "last": "111207",
+   "words": 123,
+   "kind": "routine",
+   "names": [
+    "DEABF"
+   ],
+   "status": "npl with * lines",
+   "span": "111015-111207",
+   "data_words_around": 0
+  },
+  {
+   "first": "111210",
+   "last": "111211",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "FOBJN"
+   ],
+   "status": "npl with * lines",
+   "span": "111210-111211",
+   "data_words_around": 0
+  },
+  {
+   "first": "111212",
+   "last": "111462",
+   "words": 169,
+   "kind": "routine",
+   "names": [
+    "FOPFN"
+   ],
+   "status": "failing",
+   "reason": "npl-rev: round trip: the NPL text has compile errors"
+  },
+  {
+   "first": "111463",
+   "last": "111500",
+   "words": 14,
+   "kind": "routine",
+   "name_made_up": "RV60",
+   "names": [
+    "RV60"
+   ],
+   "status": "npl with * lines",
+   "span": "111463-111500",
+   "data_words_around": 0
+  },
+  {
+   "first": "111501",
+   "last": "111562",
+   "words": 50,
+   "kind": "routine",
+   "names": [
+    "SDRUS"
+   ],
+   "status": "npl with * lines",
+   "span": "111501-111562",
+   "data_words_around": 0
+  },
+  {
+   "first": "111563",
+   "last": "112004",
+   "words": 146,
+   "kind": "routine",
+   "names": [
+    "MFFSC"
+   ],
+   "status": "npl with * lines",
+   "span": "111563-112004",
+   "data_words_around": 0
+  },
+  {
+   "first": "112005",
+   "last": "112214",
+   "words": 136,
+   "kind": "routine",
+   "name_made_up": "RV61",
+   "names": [
+    "RV61"
+   ],
+   "status": "npl with * lines",
+   "span": "112005-112006",
+   "data_words_around": 134
+  },
+  {
+   "first": "112215",
+   "last": "112465",
+   "words": 169,
+   "kind": "routine",
+   "name_made_up": "RV62",
+   "names": [
+    "RV62"
+   ],
+   "status": "npl with * lines",
+   "span": "112215-112222",
+   "data_words_around": 163
+  },
+  {
+   "first": "112466",
+   "last": "113233",
+   "words": 358,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "113234",
+   "last": "113311",
+   "words": 46,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "113312",
+   "last": "114035",
+   "words": 340,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "114036",
+   "last": "114337",
+   "words": 194,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "114340",
+   "last": "114347",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "114350",
+   "last": "114352",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "114353",
+   "last": "114355",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "114356",
+   "last": "114360",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "114361",
+   "last": "115015",
+   "words": 285,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115016",
+   "last": "115017",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115020",
+   "last": "115226",
+   "words": 135,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115227",
+   "last": "115261",
+   "words": 27,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115262",
+   "last": "115316",
+   "words": 29,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115317",
+   "last": "115424",
+   "words": 70,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115425",
+   "last": "115427",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115430",
+   "last": "115432",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115433",
+   "last": "115435",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "115436",
+   "last": "116124",
+   "words": 311,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "116125",
+   "last": "116127",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "116130",
+   "last": "116132",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "116133",
+   "last": "116135",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "116136",
+   "last": "116622",
+   "words": 309,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "116623",
+   "last": "116624",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "116625",
+   "last": "117351",
+   "words": 341,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "117352",
+   "last": "117353",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "117354",
+   "last": "120036",
+   "words": 307,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120037",
+   "last": "120066",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120067",
+   "last": "120070",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120071",
+   "last": "120232",
+   "words": 98,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120233",
+   "last": "120235",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120236",
+   "last": "120240",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120241",
+   "last": "120243",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120244",
+   "last": "120467",
+   "words": 148,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120470",
+   "last": "120471",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120472",
+   "last": "120751",
+   "words": 176,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120752",
+   "last": "120753",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "120754",
+   "last": "121251",
+   "words": 190,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "121252",
+   "last": "121313",
+   "words": 34,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "121314",
+   "last": "122605",
+   "words": 698,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "122606",
+   "last": "122711",
+   "words": 68,
+   "kind": "routine",
+   "names": [
+    "TRTER"
+   ],
+   "status": "npl with * lines",
+   "span": "122606-122711",
+   "data_words_around": 0
+  },
+  {
+   "first": "122712",
+   "last": "123141",
+   "words": 152,
+   "kind": "routine",
+   "names": [
+    "CALAB"
+   ],
+   "status": "npl with * lines",
+   "span": "122712-123141",
+   "data_words_around": 0
+  },
+  {
+   "first": "123142",
+   "last": "123414",
+   "words": 171,
+   "kind": "routine",
+   "names": [
+    "RMAGT"
+   ],
+   "status": "npl with * lines",
+   "span": "123142-123414",
+   "data_words_around": 0
+  },
+  {
+   "first": "123415",
+   "last": "123434",
+   "words": 16,
+   "kind": "routine",
+   "names": [
+    "P77R4"
+   ],
+   "status": "npl with * lines",
+   "span": "123415-123434",
+   "data_words_around": 0
+  },
+  {
+   "first": "123435",
+   "last": "123472",
+   "words": 30,
+   "kind": "routine",
+   "names": [
+    "SPARM"
+   ],
+   "status": "npl with * lines",
+   "span": "123435-123472",
+   "data_words_around": 0
+  },
+  {
+   "first": "123473",
+   "last": "123507",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "123510",
+   "last": "123524",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "123525",
+   "last": "123637",
+   "words": 75,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "123640",
+   "last": "123740",
+   "words": 65,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "123741",
+   "last": "123777",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124000",
+   "last": "124001",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124002",
+   "last": "124475",
+   "words": 316,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124476",
+   "last": "124541",
+   "words": 36,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124542",
+   "last": "124567",
+   "words": 22,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124570",
+   "last": "124634",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124635",
+   "last": "124700",
+   "words": 36,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "124701",
+   "last": "125032",
+   "words": 90,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "125033",
+   "last": "125507",
+   "words": 301,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "125510",
+   "last": "125655",
+   "words": 102,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "125656",
+   "last": "125710",
+   "words": 27,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "125711",
+   "last": "126047",
+   "words": 95,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "126050",
+   "last": "126103",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "126104",
+   "last": "126175",
+   "words": 58,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "126176",
+   "last": "126311",
+   "words": 76,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "126312",
+   "last": "126513",
+   "words": 130,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "126514",
+   "last": "127403",
+   "words": 440,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "127404",
+   "last": "127406",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "127407",
+   "last": "127411",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "127412",
+   "last": "131163",
+   "words": 874,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131164",
+   "last": "131165",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131166",
+   "last": "131255",
+   "words": 56,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131256",
+   "last": "131257",
+   "words": 2,
+   "kind": "routine",
+   "names": [
+    "SRESD"
+   ],
+   "status": "npl with * lines",
+   "span": "131256-131257",
+   "data_words_around": 0
+  },
+  {
+   "first": "131260",
+   "last": "131627",
+   "words": 232,
+   "kind": "routine",
+   "names": [
+    "SRELD"
+   ],
+   "status": "npl with * lines",
+   "span": "131260-131627",
+   "data_words_around": 0
+  },
+  {
+   "first": "131630",
+   "last": "131653",
+   "words": 20,
+   "kind": "routine",
+   "name_made_up": "RV63",
+   "names": [
+    "RV63"
+   ],
+   "status": "npl with * lines",
+   "span": "131630-131653",
+   "data_words_around": 0
+  },
+  {
+   "first": "131654",
+   "last": "131655",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131656",
+   "last": "131731",
+   "words": 44,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131732",
+   "last": "132057",
+   "words": 86,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "132060",
+   "last": "132067",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "132070",
+   "last": "132071",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "132072",
+   "last": "133202",
+   "words": 585,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "133203",
+   "last": "133204",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "133205",
+   "last": "133342",
+   "words": 94,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "133343",
+   "last": "133636",
+   "words": 188,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "133637",
+   "last": "133700",
+   "words": 34,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "133701",
+   "last": "134027",
+   "words": 87,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134030",
+   "last": "134121",
+   "words": 58,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134122",
+   "last": "134205",
+   "words": 52,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134206",
+   "last": "134302",
+   "words": 61,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134303",
+   "last": "134345",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134346",
+   "last": "134515",
+   "words": 104,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134516",
+   "last": "134617",
+   "words": 66,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134620",
+   "last": "134656",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134657",
+   "last": "134667",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134670",
+   "last": "134720",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "134721",
+   "last": "135007",
+   "words": 55,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135010",
+   "last": "135074",
+   "words": 53,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135075",
+   "last": "135154",
+   "words": 48,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135155",
+   "last": "135301",
+   "words": 85,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135302",
+   "last": "135305",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135306",
+   "last": "135306",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135307",
+   "last": "135413",
+   "words": 69,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135414",
+   "last": "135474",
+   "words": 49,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135475",
+   "last": "135556",
+   "words": 50,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135557",
+   "last": "135635",
+   "words": 47,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135636",
+   "last": "135710",
+   "words": 43,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135711",
+   "last": "135732",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "135733",
+   "last": "135777",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136000",
+   "last": "136055",
+   "words": 46,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136056",
+   "last": "136122",
+   "words": 37,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136123",
+   "last": "136161",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136162",
+   "last": "136251",
+   "words": 56,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136252",
+   "last": "136311",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136312",
+   "last": "136351",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136352",
+   "last": "136442",
+   "words": 57,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136443",
+   "last": "136505",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136506",
+   "last": "136543",
+   "words": 30,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136544",
+   "last": "136602",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136603",
+   "last": "136612",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136613",
+   "last": "136647",
+   "words": 29,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136650",
+   "last": "136704",
+   "words": 29,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136705",
+   "last": "136740",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "136741",
+   "last": "137477",
+   "words": 351,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "137500",
+   "last": "137730",
+   "words": 153,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "137731",
+   "last": "140117",
+   "words": 119,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140120",
+   "last": "140130",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140131",
+   "last": "140131",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140132",
+   "last": "140132",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140133",
+   "last": "140175",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140176",
+   "last": "140277",
+   "words": 66,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140300",
+   "last": "140300",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140301",
+   "last": "140301",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140302",
+   "last": "140302",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140303",
+   "last": "140477",
+   "words": 125,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140500",
+   "last": "140500",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140501",
+   "last": "140503",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140504",
+   "last": "140507",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140510",
+   "last": "140510",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140511",
+   "last": "140511",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140512",
+   "last": "140512",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140513",
+   "last": "140513",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140514",
+   "last": "140514",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "140515",
+   "last": "141041",
+   "words": 213,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141042",
+   "last": "141263",
+   "words": 146,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141264",
+   "last": "141265",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141266",
+   "last": "141400",
+   "words": 75,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141401",
+   "last": "141402",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141403",
+   "last": "141526",
+   "words": 84,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141527",
+   "last": "141530",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "141531",
+   "last": "142573",
+   "words": 547,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "142574",
+   "last": "142613",
+   "words": 16,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "142614",
+   "last": "143032",
+   "words": 143,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143033",
+   "last": "143034",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143035",
+   "last": "143077",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143100",
+   "last": "143100",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143101",
+   "last": "143101",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143102",
+   "last": "143102",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143103",
+   "last": "143103",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143104",
+   "last": "143104",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143105",
+   "last": "143105",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143106",
+   "last": "143106",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143107",
+   "last": "143107",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143110",
+   "last": "143164",
+   "words": 45,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143165",
+   "last": "143276",
+   "words": 74,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143277",
+   "last": "143277",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143300",
+   "last": "143300",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143301",
+   "last": "143301",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143302",
+   "last": "143302",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143303",
+   "last": "143303",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143304",
+   "last": "143304",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143305",
+   "last": "143305",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143306",
+   "last": "143422",
+   "words": 77,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "143423",
+   "last": "144016",
+   "words": 252,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144017",
+   "last": "144264",
+   "words": 166,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144265",
+   "last": "144377",
+   "words": 75,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144400",
+   "last": "144611",
+   "words": 138,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144612",
+   "last": "144766",
+   "words": 109,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144767",
+   "last": "144770",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144771",
+   "last": "145213",
+   "words": 147,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145214",
+   "last": "145373",
+   "words": 112,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145374",
+   "last": "145375",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145376",
+   "last": "146221",
+   "words": 404,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146222",
+   "last": "146343",
+   "words": 82,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146344",
+   "last": "146505",
+   "words": 98,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146506",
+   "last": "146701",
+   "words": 124,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146702",
+   "last": "146762",
+   "words": 49,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146763",
+   "last": "147157",
+   "words": 125,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147160",
+   "last": "147310",
+   "words": 89,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147311",
+   "last": "147456",
+   "words": 102,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147457",
+   "last": "147515",
+   "words": 31,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147516",
+   "last": "147740",
+   "words": 147,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147741",
+   "last": "147742",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147743",
+   "last": "150400",
+   "words": 286,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150401",
+   "last": "150401",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150402",
+   "last": "150404",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150405",
+   "last": "150405",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150406",
+   "last": "150406",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150407",
+   "last": "150407",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150410",
+   "last": "150411",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150412",
+   "last": "150414",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150415",
+   "last": "150415",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150416",
+   "last": "150416",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150417",
+   "last": "152521",
+   "words": 1091,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "152522",
+   "last": "153314",
+   "words": 379,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "153315",
+   "last": "153454",
+   "words": 96,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "153455",
+   "last": "153554",
+   "words": 64,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "153555",
+   "last": "154054",
+   "words": 192,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154055",
+   "last": "154056",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154057",
+   "last": "154233",
+   "words": 109,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154234",
+   "last": "154310",
+   "words": 45,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154311",
+   "last": "154312",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154313",
+   "last": "154366",
+   "words": 44,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154367",
+   "last": "154535",
+   "words": 103,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154536",
+   "last": "154672",
+   "words": 93,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "154673",
+   "last": "155060",
+   "words": 118,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "155061",
+   "last": "155250",
+   "words": 120,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "155251",
+   "last": "155356",
+   "words": 70,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "155357",
+   "last": "155465",
+   "words": 71,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "155466",
+   "last": "155475",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "155476",
+   "last": "155477",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "155500",
+   "last": "157213",
+   "words": 844,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "157214",
+   "last": "157244",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "157245",
+   "last": "157246",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "157247",
+   "last": "157414",
+   "words": 102,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "157415",
+   "last": "157727",
+   "words": 203,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "157730",
+   "last": "160067",
+   "words": 96,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160070",
+   "last": "160173",
+   "words": 68,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160174",
+   "last": "160175",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160176",
+   "last": "160205",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160206",
+   "last": "160207",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160210",
+   "last": "160275",
+   "words": 54,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160276",
+   "last": "160456",
+   "words": 113,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160457",
+   "last": "160677",
+   "words": 145,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "160700",
+   "last": "161010",
+   "words": 73,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "161011",
+   "last": "161446",
+   "words": 286,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "161447",
+   "last": "161567",
+   "words": 81,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "161570",
+   "last": "161577",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "161600",
+   "last": "161607",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "161610",
+   "last": "161621",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "161622",
+   "last": "162121",
+   "words": 192,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "162122",
+   "last": "162443",
+   "words": 210,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "162444",
+   "last": "163232",
+   "words": 375,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "163233",
+   "last": "163234",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "163235",
+   "last": "163777",
+   "words": 355,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164000",
+   "last": "164042",
+   "words": 35,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "164043",
+   "last": "164145",
+   "words": 67,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "164146",
+   "last": "164147",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164150",
+   "last": "164342",
+   "words": 123,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164343",
+   "last": "164402",
+   "words": 32,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "164403",
+   "last": "164465",
+   "words": 51,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164466",
+   "last": "164577",
+   "words": 74,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164600",
+   "last": "164600",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164601",
+   "last": "164603",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164604",
+   "last": "164606",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164607",
+   "last": "164611",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164612",
+   "last": "164614",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164615",
+   "last": "164620",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164621",
+   "last": "164624",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164625",
+   "last": "164626",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164627",
+   "last": "164627",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164630",
+   "last": "164643",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164644",
+   "last": "164645",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164646",
+   "last": "164646",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164647",
+   "last": "164647",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164650",
+   "last": "164657",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164660",
+   "last": "164673",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164674",
+   "last": "164704",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164705",
+   "last": "164715",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164716",
+   "last": "164725",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164726",
+   "last": "164730",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164731",
+   "last": "164734",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164735",
+   "last": "164737",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164740",
+   "last": "164742",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164743",
+   "last": "164743",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164744",
+   "last": "164746",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164747",
+   "last": "164753",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164754",
+   "last": "164755",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164756",
+   "last": "164776",
+   "words": 17,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "164777",
+   "last": "165020",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165021",
+   "last": "165022",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165023",
+   "last": "165024",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165025",
+   "last": "165031",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165032",
+   "last": "165034",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165035",
+   "last": "165047",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165050",
+   "last": "165054",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165055",
+   "last": "165060",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165061",
+   "last": "165072",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165073",
+   "last": "165107",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165110",
+   "last": "165112",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165113",
+   "last": "165122",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165123",
+   "last": "165160",
+   "words": 30,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165161",
+   "last": "165166",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165167",
+   "last": "165170",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165171",
+   "last": "165306",
+   "words": 78,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165307",
+   "last": "165360",
+   "words": 42,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165361",
+   "last": "165566",
+   "words": 134,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "165567",
+   "last": "165777",
+   "words": 137,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "166000",
+   "last": "166242",
+   "words": 163,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "166243",
+   "last": "166531",
+   "words": 183,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "166532",
+   "last": "166540",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "166541",
+   "last": "167011",
+   "words": 169,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "167012",
+   "last": "167201",
+   "words": 120,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "167202",
+   "last": "167346",
+   "words": 101,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "167347",
+   "last": "167462",
+   "words": 76,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "167463",
+   "last": "170075",
+   "words": 267,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "170076",
+   "last": "171013",
+   "words": 462,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171014",
+   "last": "171254",
+   "words": 161,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171255",
+   "last": "171305",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171306",
+   "last": "171373",
+   "words": 54,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171374",
+   "last": "171404",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171405",
+   "last": "171605",
+   "words": 129,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171606",
+   "last": "171611",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171612",
+   "last": "171626",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171627",
+   "last": "171636",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171637",
+   "last": "171674",
+   "words": 30,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171675",
+   "last": "171753",
+   "words": 47,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "171754",
+   "last": "171777",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172000",
+   "last": "172134",
+   "words": 93,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172135",
+   "last": "172243",
+   "words": 71,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172244",
+   "last": "172256",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172257",
+   "last": "172260",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172261",
+   "last": "172327",
+   "words": 39,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172330",
+   "last": "172645",
+   "words": 206,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "172646",
+   "last": "173013",
+   "words": 102,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "173014",
+   "last": "173103",
+   "words": 56,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "173104",
+   "last": "173237",
+   "words": 92,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "173240",
+   "last": "173550",
+   "words": 201,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "173551",
+   "last": "173565",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "173566",
+   "last": "177777",
+   "words": 2186,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  }
+ ]
+}
