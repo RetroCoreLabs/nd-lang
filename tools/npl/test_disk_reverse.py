@@ -83,8 +83,50 @@ def main():
         res4b = dr.assemble(mac, text4b.replace("\f", ""), os.path.join(work, "r4b"), "t", lo)
         check("JMP I ,0001 with its data word assembles to the words",
               res4b is not None and [res4b[0].get(lo + i) for i in range(3)] == words4b)
+        # round 22, hand check A: a data word that the routine only jumps or calls through (JPL I / JMP I to its label)
+        # holds the address of code; its value gets the list name, as a literal would (RUSPW "CALL L4" with
+        # L4 = 003752 = SPUSH; real NPL-1896D NA01: *SPUSH=3752; INTEGER POINTER QQ:=SPUSH is the word SPUSH)
+        words4c = [0o135002, 0o146142, 0o003752]
+        kinds4c = {lo: "code", lo + 1: "code", lo + 2: "data"}
+        text4c, _n, _i = dr.words_to_mac(p, words4c, lo, lo + 2, lo, kinds4c, {}, {0o3752: {"SPUSH"}}, ["EN"],
+                                         use_pool=False, globals_ok=False)
+        check("a call-through data word by its list name",
+              "JPL I ,0001" in text4c and "              ,0001=*\nSPUSH\n" in text4c and "SPUSH=3752" in text4c)
+        res4c = dr.assemble(mac, text4c.replace("\f", ""), os.path.join(work, "r4c"), "t", lo)
+        check("the named call-through data word assembles to the words",
+              res4c is not None and [res4c[0].get(lo + i) for i in range(3)] == words4c)
+        # the same word also read as data (LDA I): no name, the word stays a number
+        words4d = [0o135003, 0o045002, 0o146142, 0o003752]
+        kinds4d = {lo: "code", lo + 1: "code", lo + 2: "code", lo + 3: "data"}
+        text4d, _n, _i = dr.words_to_mac(p, words4d, lo, lo + 3, lo, kinds4d, {}, {0o3752: {"SPUSH"}}, ["EN"],
+                                         use_pool=False, globals_ok=False)
+        check("a data word also loaded keeps its number", "\n3752\n" in text4d and "SPUSH" not in text4d)
         # a zero displacement as the sources write it: "*LDA ,X" (RP-P2-MSYSU.NPL), not LDA 0,X
         check("LDA ,X", dr.decode(p, 0o046000)[0] == "LDA ,X")
+        # round 22, hand check E: each text line that writes words gets its first address, as the browser's lines do
+        # ("addr" in octal, six digits); a line writing no word (SUBR, a declaration of no word, a comment) has none
+        jl = getattr(dr, "json_lines", lambda *_x: None)(["SUBR AB", "AB:", "A:=1", "EXIT", "RBUS"],
+                                                          {3: 0o26000, 4: 0o26001})
+        # round 22, hand check F: the layout of the real sources (README section 22): SUBR, RBUS, declarations and *
+        # lines at column 0; statements at column 7, 3 more per THEN/DO level, FI/OD/ELSE at the level of their IF; a
+        # label alone on its line goes in front of the next statement; a comment at column 49. A * line inside a SUBR
+        # is indented like a statement (the sources: 1897 of 3101 indented, MP-P2-TERM-DRIV "MTP03: *JMP I *1; MTP00");
+        # an outside line *NAME=value in front of a SUBR stays at column 0
+        lay = getattr(dr, "layout_text", lambda t: t)(
+            "SUBR AB\nINTEGER L1=?\nAB:\nIF A<0 THEN\nA:=1\nELSE\nL2:\nT:=2; GO L2\nFI\n*JMP I *1 % no form\nRBUS\n")
+        check("layout like the real sources", lay ==
+              "SUBR AB\nINTEGER L1=?\nAB:    IF A<0 THEN\n          A:=1\n       ELSE\nL2:       T:=2; GO L2\n"
+              "       FI\n       *JMP I *1" + " " * 33 + "% no form\nRBUS\n")
+        lay2 = getattr(dr, "layout_text", lambda t: t)("*SPOP=3776 % outside value\nSUBR AB\nAB:\n*JMP I *1; 1\nRBUS\n")
+        check("layout: outside line at column 0, a label in front of a * line", lay2 ==
+              "*SPOP=3776" + " " * 39 + "% outside value\nSUBR AB\nAB:    *JMP I *1; 1\nRBUS\n")
+        long_ln = "*STD I (ASTCK % " + "X" * 120
+        lay3 = getattr(dr, "layout_text", lambda t: t)("SUBR AB\nAB:\n" + long_ln + "\nRBUS\n")
+        check("layout: a line too long stays as it was, its label alone", lay3 == "SUBR AB\nAB:\n" + long_ln + "\nRBUS\n")
+        check("star_line: a * line after a label and blanks", dr.star_line("L2:    *LDA I (5 % x") == "*LDA I (5 % x"
+              if hasattr(dr, "star_line") else False)
+        check("json lines: first address per line", jl == [{"line": 3, "addr": "026000", "text": "A:=1"},
+                                                            {"line": 4, "addr": "026001", "text": "EXIT"}])
         check("STA ,B", dr.decode(p, 0o004400)[0] == "STA ,B")
         # a JPL through a literal whose value is the start of a routine the browser names: that name (ALTON)
         words5 = [0o135002, 0o146142, 0o004076]

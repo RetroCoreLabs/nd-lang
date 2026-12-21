@@ -1,0 +1,13 @@
+
+              RA=*
+SAA 1
+JMP           RB
+              RB=*
+SAA 2
+EXIT
+)FILL
+)KILL RB
+%
+)LINE
+%
+

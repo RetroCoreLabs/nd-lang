@@ -1,0 +1,12 @@
+SUBR RA
+RA:    A:=1
+       IF A=0 THEN
+          *SAA 3
+          A:=2
+       ELSE
+          T:=1
+       FI
+L1:    A:=3                                      % A COMMENT
+       *SAA 4                                    % ANOTHER
+       EXIT
+RBUS

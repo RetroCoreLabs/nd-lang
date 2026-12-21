@@ -1555,3 +1555,85 @@ RESAR 0); data pieces named from the list 349 -> 352. ALPON/ALPOF, FDSTA/NNATA, 
 | MinGW -O3 -Werror, nplrev.c and test_nplrev.c | clean | clean |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
 
+
+## 22. Round 22: pointer words by their list name, each line's address in the json, the layout of the real sources
+
+Same command and walk as round 21. **Step 0:** made again with today's npl (with the `)KILL` and GO FAR change of
+e0e613d9b, JI06-JI15, KL01-KL14): the text is byte-equal to round 21's, 54,272 of 54,272, 0 errors, 336 of 336, 1,784
+`*` lines. The compiler change moved nothing. Probes in `probes-round22/` (real NPL-1896D, tools/oracle/npl-oracle.sh
+--batch, one boot; `.diag` is the console text of the compile).
+
+**Hand check A (pointer and call words by their list name).** disk-reverse.py `code_pointer_name`: a data word inside
+a routine that every reader in the routine only jumps or calls through (JPL I / JMP I to its label: `CALL Ln`,
+`GO Ln`) holds the address of code; when that address is outside the routine and has a name, the word is written by
+the name, chosen as for a literal: the whole text's entry there, else the routine the browser names there, else the
+one symbol-list name. npl-rev then writes `INTEGER POINTER Ln:=NAME` (NA01). A word also read as data keeps its number.
+RUSPW now reads `INTEGER POINTER L4:=SPUSH`, `L5:=RUSER`, `L6:=RUSEB`, `L7:=SPOP`. Tests in test_disk_reverse.py seen
+failing first. The first run gave 2 words wrong (074430, 161360 assembled to 000000): there the name was IDEAB / DEABB,
+an entry inside MDEAB whose own SUBR declares it as data (`SUBR MDEAB,IDEAB,...` with `INTEGER IDEAB:=21124`), which
+npl kills at RBUS. So an entry of the text is used only at the start of a routine piece or outside the segment
+(`pointer_entries`). Why the real text has IDEAB as an entry and a data word was not looked at further.
+
+**Hand check E.** `006-S3FS.json` has `lines`: every text line that writes words, `{"line", "addr", "text"}`, with the
+first address its words take (six octal digits, as the browser's lines), from our npl's line map and our mac
+(`json_lines`; test seen failing first). 24,436 lines; no address is given twice.
+
+**Hand check F, the layout, measured first** on the 70 listing files of NDInsight SINTRAN NPL-SOURCE/NPL (45) and
+NPL-SOURCE-2/NPL (25), the address column taken off, comment-only and blank lines left out:
+
+| what | measured |
+|---|---|
+| SUBR / RBUS | column 0: 1,013 of 1,015 / 1,000 of 1,007 |
+| declarations inside a SUBR | column 0: 2,269 of 2,592 |
+| statements at the outer level | column 7: 14,145 of 21,190 (column 8: 3,839) |
+| statements one, two, ... seven THEN/DO levels in | columns 10, 13, 16, 19, 22, 25, 28 the most common (4,829; 2,248; 812; 349; 104; 49; 19): 3 more per level |
+| FI, OD, ELSE | at the level of their IF / DO |
+| labels | column 0: 4,804 of 4,826; with the statement on the same line 4,180, alone 646 |
+| a statement after a label | at the column it would have alone (column 7: 2,309, the most common) |
+| a comment after code | column 49 the most common (3,003), then 59 (1,464) and 44 (1,453) |
+| `*` lines inside a SUBR | column 0: 1,204 of 3,101; the rest indented like statements (7: 628, 10: 261, 13: 222 ...), also after a label (MP-P2-TERM-DRIV "MTP03: *JMP I *1; MTP00") |
+| lines with `;` | 0: 21,295; 1: 8,172; 2: 4,162; 3 or more: 2,071. Most common joins: CALL ; GO 344, IF .. ; GO 317, CALL ; CALL 78, CALL ; GO ; GO 78 |
+
+disk-reverse.py `layout_text` writes that layout as the last step before the proof: SUBR, RBUS, declarations and the
+outside lines `*NAME=value` at column 0; statements and `*` lines at 7 plus 3 per level; a label alone on its line goes
+in front of the next statement or `*` line; a comment at column 49 (one blank where the code is longer). Only blanks
+change. A line that would be 128 characters or longer stays as it was with its label alone: the first run joined labels
+to `*` lines that were already longer than 127 (their reasons), and our npl gave 45 ERROR IN ELEMENT (the cut at 127
+moved). Tests in test_disk_reverse.py and test_segment_walk.py (`number_word`, the not-reached list reads indented
+number words) seen failing first. Probes LY01-LY04 (a label in front of a `*` line, indented `*` lines and statements,
+comments at column 49, `*SAA 1; SAA 2` after a label): real NPL-1896D 0 errors each, and our npl writes the same MAC text.
+The joins with `;` were not changed: npl-rev already writes `CALL ..; GO ..` (the most common join of the sources) and
+the other joins need rules not measured yet.
+
+The text now reads, in RUSPW:
+
+    RUSPW: AD=:L3
+           A:=L
+           B=:D:=6
+           CALL L4
+           CALL L5; GO L2
+           ...
+    L1:    A:=-6; GO L7
+    L2:    A=:D2; GO L1
+    DOUBLE POINTER L3:=-30361
+    INTEGER POINTER L4:=SPUSH
+
+Labels on a statement line 1,581, alone 38 (before a declaration, RBUS or a line too long).
+
+Not changed and still open: 142 lines are longer than 127 characters, all `*` lines with their reason. They were there
+before this round (142 in round 21 too). Our npl reports no error for them; on the real NPL-1896D such a line gives
+TOO LONG INPUT LINE (src/npl/compiler npl.c, measured U02 U06). Whether that counts as an error in the real
+compiler's count for these lines is GUESS, NOT VALIDATED: no probe of a long `*` line with a comment was run.
+
+| | round 21 | round 22 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | the same |
+| `*` lines | 1,784 | 1,803 (19 more `*NAME=value` outside lines for the named pointer words: outside lines 132 -> 151; instruction `*` lines unchanged) |
+| pointer words written by name / as a number | 0 / 2,706 | 1,977 / 729 |
+| routines all NPL / joins / words as declarations | 122 / 79 / 23,059 | the same |
+| data pieces named from the symbol list | 352 | 352 |
+| json lines with their first address | none | 24,436 |
+| probe-set reverse | 245 all NPL | 245 all NPL (845 tried, 650 checks, 0 failed) |
+| corpus U41-U45 / J, statements equal | 757 / 545 | 757 / 545 (after A and again after E and F) |
+| test_disk_reverse.py, test_segment_walk.py | 0 failed | 0 failed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |

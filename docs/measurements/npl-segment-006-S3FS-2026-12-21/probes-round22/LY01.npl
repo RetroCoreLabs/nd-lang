@@ -1,0 +1,6 @@
+SUBR RA
+RA: *SAA 1
+       GO RB
+RB:    *SAA 2
+       EXIT
+RBUS

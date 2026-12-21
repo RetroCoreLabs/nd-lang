@@ -546,7 +546,8 @@ def else_after_go(p, words, lo, hi, kinds, seen):
 
 
 def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
-                 outside_words=None, reach_only_code=False, globals_ok=True, forbid=None, text_entries=None):
+                 outside_words=None, reach_only_code=False, globals_ok=True, forbid=None, text_entries=None,
+                 pointer_entries=None):
     """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info).
     text_entries (whole-segment mode): {address: SUBR name} of every routine entry of the whole text. An indirect
     literal of a JPL or JMP whose value is such an entry is that name, also when the SUBR comes later in the text: real
@@ -742,6 +743,33 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             return names[t]
         return None
 
+    def code_pointer_name(t, v):
+        """round 22, hand check A: the name of data word t (value v) when every reader of it in the span is a JPL I or
+        JMP I through its label (CALL Ln / GO Ln: the word holds the address of code) and v, outside the span, has a
+        name: the whole text's entry there, else the routine the browser names there, else its one list name, chosen
+        as for a literal (pool_text). npl-rev then writes INTEGER POINTER Ln:=NAME (real NPL-1896D NA01: the word NAME;
+        RUSPW L4..L7 = SPUSH, RUSER, RUSEB, SPOP). A word also read as data, or with no reader, keeps its number."""
+        rd = refs.get(t, [])
+        if not rd or lo <= v <= hi:
+            return None
+        for a in rd:
+            got = []
+            decode(p, words[a - lo], lambda kind, d, ind, mn, got=got: got.append((kind, ind, mn)))
+            if not got or not got[0][1] or got[0][2] not in ("JPL", "JMP"):
+                return None
+        # only the whole text's entries outside the segment or at the START of a routine piece (pointer_entries; None:
+        # all of text_entries). An entry inside a piece may label a word that its own SUBR declares as data (MDEAB 061057: SUBR MDEAB,IDEAB with
+        # INTEGER IDEAB:=21124), which npl kills at RBUS: INTEGER POINTER L20:=IDEAB assembled to 000000 (measured
+        # 2026-12-21 on the whole text, 006-S3FS 074430 and 161360)
+        te = ((text_entries or {}) if pointer_entries is None else pointer_entries).get(v)
+        rn = (routine_names or {}).get(v)
+        one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
+        for nm in (te, None if rn in forbid else rn, None if one in forbid else one):
+            if nm and NAME_RE.match(nm) and nm not in used and outside.get(nm, v) == v:
+                outside[nm] = v
+                return nm
+        return None
+
     body = []
     for a in range(lo, hi + 1):
         if kinds.get(a) == "other":
@@ -763,7 +791,7 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
                 body.append("%s=*" % nm)
             elif nm:
                 body.append("              %s=*" % nm)
-            body.append("%o" % w)
+            body.append(code_pointer_name(a, w) or "%o" % w)
             continue
         if nm:
             body.append("              %s=*" % nm)
@@ -937,7 +965,7 @@ def own_words_only(rows, lo, hi, kinds):
 
 
 def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None, globals_ok=True, entries=None,
-               made_name="RV1", forbid=None, text_entries=None):
+               made_name="RV1", forbid=None, text_entries=None, pointer_entries=None):
     """entries: the SUBR names (the first is the routine's own); made_name: the name of a routine with none;
     forbid: names not to use for a value (words_to_mac)"""
     start = int(r["start"], 8)
@@ -974,7 +1002,7 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     for use_pool in (True, False):
         text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
                                         routine_names, kimg, globals_ok=globals_ok, forbid=forbid,
-                                        text_entries=text_entries)
+                                        text_entries=text_entries, pointer_entries=pointer_entries)
         if text is None:
             why = "words to MAC: " + info
             continue
@@ -1732,6 +1760,116 @@ def whole_line_addresses(a, text, origin, d):
     return l2a, got, errs
 
 
+# Hand check F (round 22): the layout of the real SINTRAN sources, measured on the 70 listing files of NDInsight SINTRAN
+# NPL-SOURCE/NPL and NPL-SOURCE-2/NPL (README section 22): SUBR 1013 of 1015 and RBUS 1000 of 1007 at column 0,
+# declarations at column 0 (2269 of 2592); a statement at column 7 (14,145 of 21,190 at the outer level) and 3 more for
+# each THEN/DO level (10, 13, 16, 19, 22, 25, 28 the most common at levels 1-7); FI/OD/ELSE at the level of their IF; a
+# label at column 0 (4804 of 4826), with its statement on the same line (4180 of 4826), the statement at the column it
+# would have alone (column 7: 2309 times, the most common); a comment after code most often at column 49 (3003 times).
+# A * line inside a SUBR is indented like a statement (1897 of 3101 such lines are indented; 1204 at column 0), also
+# after a label ("MTP03: *JMP I *1; MTP00", MP-P2-TERM-DRIV); an outside line *NAME=value in front of a SUBR stays at
+# column 0. Readers of the text find a * line with star_line. A line is never made 128
+# characters or longer: our npl and the real NPL read at most 127 (src/npl/compiler/npl.c, measured U02 U06).
+LAYOUT_STMT, LAYOUT_STEP, LAYOUT_COMMENT, LAYOUT_MAX = 7, 3, 49, 127
+LAYOUT_COL0 = re.compile(r"^(SUBR|RBUS|INTEGER|DOUBLE|TRIPLE|BYTE|REAL|DISP|PSID)\b")
+
+
+def star_line(ln):
+    """the * line in a line of the laid-out text (after a label and blanks: layout_text), or None"""
+    m = re.match(r"^(?:[A-Z0-9]+:)?\s*(\*.*)$", ln)
+    return m.group(1) if m else None
+
+
+def layout_split(ln):
+    """(code, comment) of a line: the comment from the first % outside quotes, or None"""
+    q = None
+    for i, c in enumerate(ln):
+        if q:
+            if c == q:
+                q = None
+        elif c in "'\"":
+            q = c
+        elif c == "%":
+            return ln[:i].rstrip(), ln[i:]
+    return ln.rstrip(), None
+
+
+def layout_text(text):
+    """The text in the layout of the real sources (see LAYOUT_STMT above). Only blanks change, so the words do not."""
+    out, depth, label = [], 0, None
+    in_subr = False
+
+    def put(ln):
+        code, com = layout_split(ln)
+        if com is not None and code:
+            pad = code + " " * max(1, LAYOUT_COMMENT - len(code))
+            ln = pad + com if len(pad + com) <= LAYOUT_MAX else code + " " + com
+        out.append(ln)
+
+    for ln0 in text.split("\n"):
+        ln = ln0.strip()
+        code, _com = layout_split(ln)
+        if label is not None:
+            ordinary = (in_subr and code and not LAYOUT_COL0.match(code)
+                        and not re.match(r"^[A-Z0-9]+:$", code))
+            if not ordinary:
+                out.append(label)
+                label = None
+        if not in_subr or not code or code.startswith("%"):
+            if code.startswith("SUBR"):
+                in_subr, depth = True, 0
+            put(ln if ln else ln0)
+            continue
+        if code.startswith("RBUS"):
+            in_subr, depth = False, 0
+            put(ln)
+            continue
+        if LAYOUT_COL0.match(code):
+            put(ln)
+            continue
+        if re.match(r"^[A-Z0-9]+:$", code) and _com is None:
+            label = code
+            continue
+        d = depth - 1 if re.match(r"^(FI|OD|ELSE|ELSIF)\b", code) else depth
+        col = LAYOUT_STMT + LAYOUT_STEP * max(d, 0)
+        if label is not None:
+            lead = label + " " * max(1, col - len(label))
+            label = None
+        else:
+            lead = " " * col
+        cand = lead + ln
+        if len(cand) > LAYOUT_MAX:
+            # too long laid out (or already too long, a * line with its reason): the line as it was, its label alone
+            # in front. A label joined to a line of 128 or more characters moved the cut at 127 and gave ERROR IN
+            # ELEMENT in our npl (whole text, 45 places, measured 2026-12-21)
+            if lead.strip():
+                out.append(lead.strip())
+            out.append(ln0)
+        else:
+            put(cand)
+        for k in ([] if code.startswith("*") else re.findall(r"\"[^\"]*\"|'[^']*'|\b(?:THEN|DO|FI|OD)\b", code)):
+            if k in ("THEN", "DO"):
+                depth += 1
+            elif k in ("FI", "OD"):
+                depth = max(depth - 1, 0)
+    if label is not None:
+        out.append(label)
+    return "\n".join(out)
+
+
+def json_lines(lines, l2a):
+    """Hand check E (round 22): every line of the text that writes words, with the first address its words take, in
+    the form of the browser's lines ("addr" six octal digits). lines: the text's lines; l2a: whole_line_addresses'
+    map (1-based line -> first address). A line with no entry in the map (SUBR, RBUS, a declaration of no word) is
+    left out."""
+    out = []
+    for i, ln in enumerate(lines):
+        x = l2a.get(i + 1)
+        if x is not None:
+            out.append({"line": i + 1, "addr": "%06o" % x, "text": ln})
+    return out
+
+
 def declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made):
     """A word inside a routine written as a number ("*153122") becomes INTEGER Dn:=153122 where the browser's walk lists
     it as data (a pointer cell an I instruction reads through, a variable read or written). Measured on the real
@@ -2206,6 +2344,7 @@ def whole_segment(a, p, kb):
     # text RBLOC (035531) failed and is INTEGER ARRAY RBLOC, so npl gave "ERROR IN JUMP" and dropped a word (measured
     # 2026-12-21)
     as_data = {piece_names[k][0][0] for k in range(len(pieces)) if pieces[k][2] != "routine"}
+    piece_lo = {lo for lo, _hi, kind in pieces if kind == "routine"}
     for k, (lo, hi, kind) in enumerate(pieces):
         words = [kimg.get(x) for x in range(lo, hi + 1)]
         e = {"first": "%06o" % lo, "last": "%06o" % hi, "words": hi - lo + 1, "kind": kind}
@@ -2218,7 +2357,8 @@ def whole_segment(a, p, kb):
                 e["name_made_up"] = made_up
             res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                              globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
-                             text_entries={x: n for x, n in entry_at.items() if n not in as_data})
+                             text_entries={x: n for x, n in entry_at.items() if n not in as_data},
+                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)})
             walk_here = sum(1 for x in range(lo, hi + 1) if x in listed and listed[x] is not listed0.get(x))
             if walk_here and "npl" not in res:
                 # the walk's code words do not give a proved routine: the routine as it was, and the reason kept
@@ -2227,7 +2367,8 @@ def whole_segment(a, p, kb):
                 r2 = dict(r2, lines=lines)
                 res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                                  globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
-                             text_entries={x: n for x, n in entry_at.items() if n not in as_data})
+                             text_entries={x: n for x, n in entry_at.items() if n not in as_data},
+                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)})
             elif walk_here:
                 e["walk_code_words"] = walk_here
             if "npl" in res:
@@ -2245,7 +2386,8 @@ def whole_segment(a, p, kb):
                     res2 = do_routine(a, p, dict(r2, lines=lines + more), kimg, vnames, os.path.join(a.work, "w"),
                                       rnames_seg, syms, None, globals_ok=False, entries=entries,
                                       forbid=after[k + 1] | as_data,
-                                      text_entries={x: n for x, n in entry_at.items() if n not in as_data})
+                                      text_entries={x: n for x, n in entry_at.items() if n not in as_data},
+                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)})
                     # kept only with fewer * lines: words after the span that nothing reads stay numbers inside the
                     # SUBR (* lines), where outside it they were a declaration (RV12 051644: 125 words, 122 more *
                     # lines, measured 2026-12-21)
@@ -2405,6 +2547,8 @@ def whole_segment(a, p, kb):
             star_reasons["outside value"] = star_reasons.get("outside value", 0) + len(top)
     text = "\n".join(tl)
     os.makedirs(a.out_dir, exist_ok=True)
+    # hand check F: the layout of the real sources (layout_text); the proof below compiles this text
+    text = layout_text(text)
     nplf = os.path.join(a.out_dir, seg + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
@@ -2454,7 +2598,8 @@ def whole_segment(a, p, kb):
     # the counts against the bar
     star = {}
     for ln in text.split("\n"):
-        if ln.startswith("*"):
+        ln = star_line(ln)
+        if ln is not None:
             k = "outside NAME=value" if OUTSIDE_RE.match(ln) else ln[1:].split()[0] if ln[1:].split() else "*"
             star[k] = star.get(k, 0) + 1
     data_decl_words = sum(e["words"] for e in results if e["status"] in ("data", "failing"))
@@ -2483,6 +2628,9 @@ def whole_segment(a, p, kb):
            "probe_ops_measured": len(ops), "star_lines_by_kind": dict(
                sorted(star.items(), key=lambda kv: -kv[1])), "proof": proof, "clashes": clashes,
            "browser_spans_cut": cut, "joins": joins, "joins_refused": join_refused, "pieces": results}
+    # hand check E: each line's first address (json_lines), from the whole text's line map
+    rl = whole_line_addresses(a, text.rstrip("\n"), seg_lo, os.path.join(a.work, "jsonlines"))
+    doc["lines"] = json_lines(text.rstrip("\n").split("\n"), rl[0]) if rl is not None else None
     with open(os.path.join(a.out_dir, seg + ".json"), "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps(counts), json.dumps({k: v for k, v in proof.items() if k != "first_differences"}),

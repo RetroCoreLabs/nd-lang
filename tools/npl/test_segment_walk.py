@@ -50,6 +50,10 @@ def memory(seg_words):
 def main():
     p = sw.dr.load_perm(sys.argv[1])
     m = memory([0])
+    # round 22: the text is laid out like the real sources, a number word may be indented or follow a label
+    nw = getattr(sw, "number_word", lambda _l: None)
+    check("number word at column 0", nw("*153122") == 0o153122)
+    check("number word indented after a label", nw("L1:       *153122") == 0o153122 and nw("   *2 % x") is None)
     check("is_push: the resident push routine", sw.is_push(p, m, 0o3752))
     check("is_spop: the resident SPOP routine", sw.is_spop(p, m, 0o3776))
     check("is_spop: the push routine is not SPOP", not sw.is_spop(p, m, 0o3752))

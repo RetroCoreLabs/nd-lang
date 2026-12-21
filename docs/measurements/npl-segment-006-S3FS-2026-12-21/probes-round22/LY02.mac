@@ -1,0 +1,21 @@
+
+              RA=*
+SAA           1
+JAF           ,0001
+SAA 3
+SAA           2
+JMP           ,0002
+              ,0001=*
+SAT           1
+              ,0002=*
+              L1=*
+SAA           3
+SAA 4
+EXIT
+)FILL
+)KILL L1
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

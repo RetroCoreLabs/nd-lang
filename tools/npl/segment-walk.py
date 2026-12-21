@@ -961,7 +961,7 @@ def write_not_reached(a, p, mem, cls):
     nums = set()
     for i, ln in enumerate(text.split("\n")):
         x = l2a.get(i + 1)
-        if x is not None and re.match(r"^\*[0-7]+\s*$", ln) and mem.get(x) == int(ln[1:].strip(), 8):
+        if x is not None and number_word(ln) is not None and mem.get(x) == number_word(ln):
             nums.add(x)
     names = []
     if a.entries:
@@ -1001,6 +1001,13 @@ def read_executed(path):
         if t[2] == "1" and x not in EXECUTED_NOT_PROVED:
             out.append(x)
     return out
+
+
+def number_word(ln):
+    """the value of a number word line of the text ("*153122"), also indented or after a label as disk-reverse's
+    layout_text writes it ("L1:    *153122"); None for any other line"""
+    m = re.match(r"^(?:[A-Z0-9]+:)?\s*\*([0-7]+)\s*$", ln)
+    return int(m.group(1), 8) if m else None
 
 
 def read_entries(path):
