@@ -797,6 +797,49 @@ After continuing, the breakpoint did not fire again, and the call returned `N 00
 Case 02, `(SYSTEM)UE-A`, returned `N 000056 ...` without the breakpoint firing at all. So for a user with pages,
 256B does not reach 055323B.
 
+### 5.19 The two missing cases of 5.17 (lane 2)
+
+**(1b) TERMINAL-STATUS while a batch job runs** (commands `lane2-commands/MTS2T.cmds`). Batch processor 1 was
+already `IDLE` after the boot, so the processor was not the problem in 5.17. The problem was the job file:
+`@HOLD 120` with no unit asked `TIME UNIT:`, and the job ended at once. TSJ:OUT shows the prompt and the
+log-out at the same second.
+
+With the job `@ENTER SYSTEM,,,5` / `@HOLD 120,2` / ESC ESC (even parity), LIST-BATCH-PROCESS showed
+`1 ACTIVE, USER SYSTEM LOGGED IN`. LIST-BATCH-QUEUE still answered `EMPTY` while the job ran: the queue does
+not list the job being run. The probe MTS1 (70B) then printed:
+
+```
+ LOG.NO  USER            MODE    CPU-MIN OUT OF  LAST COMMAND
+      1 SYSTEM           COMMAND      0     0  TERMINAL-STATUS,,,,
+    670 SYSTEM           HOLD         0     0  HOLD 120,2
+```
+
+So line 670 is batch processor 1. Its MODE was `HOLD` and its LAST COMMAND was the batch command without the
+`@`. When the processor is idle, the line reads `COMMAND` with an empty last command (5.17). TSJ:OUT afterwards
+holds the batch banner, `@HOLD 120,2`, and `BATCH USER LOGGED OUT AT 09.36.42`, with `TIME LOGGED ON IS 2 MINS
+0 SECS`.
+
+**(4) 65B from an RT program** (probe `MRT1.MAC`, `)9RT RTP65 PRI` with PRI = 30; commands
+`lane2-commands/MRT1T.cmds`).
+
+The probe was loaded with the RT loader:
+- `NEW-SEGMENT RTSEG,,,` asked `WP/NP:`. RETURN answered it, and the loader replied `NEW SEGMENT NO:   132`.
+- `LOAD MRT1,,,`, then `END-LOAD`.
+- `WRITE-PROGRAMS TERMINAL` listed `RTP65    15123   132     0`.
+
+`RT RTP65` gave `@` on the terminal at once. The console then printed:
+
+```
+ERROR   * 15B:35B * 1988-12-16 09:34:52 * RTP65.2B
+          SINTRAN III Runtime System
+          File-system error
+          10066B
+```
+
+This is the same text as from a background program (5.17), with the RT program's name and 2B, the address
+after the MON 65. `LIST-RT-DESCRIPTION RTP65` afterwards showed it `PASSIVE`, with A = 010066 and P = 017044
+in the saved registers. So the program ended at the call: it never reached its MON 0 at address 2.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

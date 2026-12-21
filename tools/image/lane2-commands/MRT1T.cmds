@@ -1,0 +1,15 @@
+# MRT1T - MON 65B from an RT program: MRT1:BRF (probe MRT1) loaded with RT-LOADER onto a new segment, started
+# with RT, then the RT description. NEW-SEGMENT asks WP/NP: (RETURN takes the default). Run:
+# ND_WORK_USER=SYSTEM, LANE2_FILES with MRT1:BRF on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	RT-LOADER
+(\*|:|[?]|@|>|/) *$	60	NEW-SEGMENT RTSEG,,,
+(\*|:|[?]|@|>|/) *$	60	
+(\*|:|[?]|@|>|/) *$	60	LOAD MRT1,,,
+(\*|:|[?]|@|>|/) *$	60	WRITE-PROGRAMS TERMINAL
+(\*|:|[?]|@|>|/) *$	60	END-LOAD
+(\*|:|[?]|@|>|/) *$	60	EXIT-LOADER
+(\*|:|[?]|@|>|/) *$	60	RT RTP65
+SLEEP	15	
+(\*|:|[?]|@|>|/) *$	60	LIST-RT-DESCRIPTION
+(\*|:|[?]|@|>|/) *$	60	RTP65
+(\*|:|[?]|@|>|/) *$	60	

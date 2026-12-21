@@ -1,0 +1,13 @@
+# MTS2T - 70B TERMINAL-STATUS,,,, (probe MTS1) while batch processor 1 runs a job in a HOLD (TSJ:BATC:
+# @ENTER SYSTEM,,,5 / @HOLD 120,2 / ESC ESC; @HOLD with no unit asks TIME UNIT: and the job ends, even parity), then the job's output file. Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES with PMTS1:PROG and TSJ:BATC on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	LIST-BATCH-PROCESS
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE TSJ:OUT,0
+(\*|:|[?]|@|>|/) *$	60	APPEND-BATCH 1,TSJ:BATC,TSJ:OUT
+SLEEP	10	
+(\*|:|[?]|@|>|/) *$	60	LIST-BATCH-PROCESS
+(\*|:|[?]|@|>|/) *$	60	LIST-BATCH-QUEUE 1
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	150	
+(\*|:|[?]|@|>|/) *$	60	LIST-BATCH-PROCESS
+(\*|:|[?]|@|>|/) *$	60	COPY TERMINAL,TSJ:OUT

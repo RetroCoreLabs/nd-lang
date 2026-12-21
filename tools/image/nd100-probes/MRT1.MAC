@@ -1,0 +1,9 @@
+% MRT1 - ND-100 probe as an RT program (MAC )9RT, as ND-60.047.03 5.1 shows for NORD PL): RTP65 calls
+% MON 65B ErrorMessage with A = 10066B, then MON 0. Loaded with RT-LOADER and started with RT (see
+% lane2-commands/MRT1T.cmds); only the BRF is used, not a :PROG. Lane B 2026-12-21.
+PRI=    30
+)9RT RTP65 PRI
+RTP65,  LDA     (10066
+        MON     65
+        MON     0
+)FILL
