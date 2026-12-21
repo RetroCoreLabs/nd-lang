@@ -1,0 +1,9 @@
+# TSB6: as TSB5, but waits 20 s after the APPEND-BATCH so the batch process has read (and failed on) the missing
+# file before the second TERMINAL-STATUS (test-system round 30). ND_WORK_USER=SYSTEM, the normal pack.
+@ *$|[:?] *$	15	BATCH
+@ *$|[:?] *$	15	TERMINAL-STATUS 672,,
+@ *$|[:?] *$	15	APPEND-BATCH 2 (SYSTEM)NO-SUCH-TSB6:BATC SYSTEM-OUTPUT-1
+SLEEP	20	
+@ *$|[:?] *$	15	TERMINAL-STATUS 672,,
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	ABORT-BATCH 2

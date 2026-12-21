@@ -1,0 +1,6 @@
+# TSB4: the batch process row of TERMINAL-STATUS for process 1 (670) that never ran a job (test-system round 30): run
+# on a private pack copy whose (SYSTEM)LOAD-MODE:BATC was renamed, so the boot BATCH starts process 1 and the
+# APPEND-BATCH finds no job. ND_WORK_USER=SYSTEM, ND_BASE_IMAGE that copy.
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	TERMINAL-STATUS ,,
+@ *$|[:?] *$	15	TERMINAL-STATUS 670,,

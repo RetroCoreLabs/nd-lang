@@ -1,0 +1,7 @@
+# DST2: DIRECTORY-STATISTICS on the pack as it boots, so the numbers can be checked against the pack afterwards
+# (test-system round 30: the L07 carve reads unreserved from the master block, counts unused and the longest run in
+# the bit file). Both questions answered with an empty line. ND_WORK_USER=SYSTEM, the normal pack.
+@ *$|[:?] *$	15	DIRECTORY-STATISTICS
+: *$	15	
+: *$	15	
+@ *$	15	

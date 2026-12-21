@@ -1,0 +1,8 @@
+# TSB8: does a batch process row get the two blanks after OUT OF once its OUT OF reaches 1 (TSB7 waited 75 s and OUT OF stayed 0) (test-system round 30)?
+# BATCH starts process 2 (672), which never runs a job; its row at once, then after 180 s. ND_WORK_USER=SYSTEM, normal pack.
+@ *$|[:?] *$	15	BATCH
+@ *$|[:?] *$	15	TERMINAL-STATUS 672,,
+SLEEP	180	
+@ *$|[:?] *$	15	
+@ *$|[:?] *$	15	TERMINAL-STATUS 672,,
+@ *$|[:?] *$	15	ABORT-BATCH 2

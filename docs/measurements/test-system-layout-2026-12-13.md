@@ -288,6 +288,55 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 30: how DIRECTORY-STATISTICS counts, and the row of a batch process 1 that ran no job
+
+Nothing built in ndmonlib this round.
+
+**DIRECTORY-STATISTICS, read in the L07 carve and checked on lane 2.** The command is DIRST at 141531B in S3FS
+(NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/141531-DIRST/DIRST.ASM`).
+What it prints, read in the code:
+
+| Printed | Where it comes from (carve) |
+|---|---|
+| `PAGES UNRESERVED` | `LDD ,X 23` at 142414B: a double word kept in the directory's entry, not computed. ndfs-py reads it as the master block's `unreserved_pages` |
+| `PAGES UNUSED` | B56, counted at 141772B: one for every 0 bit in the bit file (the loop 141747B-142014B reads the bit file a block at a time with RBLOC and tests each bit with an executed BSKP ONE n DT, 142060B) |
+| `OUT OF ... PAGES` | B52, from GSIZE at 141665B: the directory's capacity (36945, ndfs-py `ext_pages_available`) |
+| `MAXIMUM UNUSED CONTIGUOUS AREA` | B46: the longest run of 0 bits. The run (B50) goes on across bit-file blocks; a 1 bit (141777B) or the end (142025B) closes it, and the longest is kept |
+
+Checked on one pack: command file `tools/image/lane2-commands/DST2.cmds` ran DIRECTORY-STATISTICS on lane 2 and
+printed `4986 PAGES UNRESERVED AND 19381 PAGES UNUSED OUT OF 36945 PAGES` and `... 11756 PAGES`. On that same pack
+after the run, ndfs-py gives unreserved 4986, 19381 free bits among pages 0 to 36944, and a longest free run of 11756
+(the same in page order and in the bit order the loop walks). All four match. Round 29's 19371 was a pack that the run
+had already written files to.
+
+For sintranx's pack, a folder of host files, there is no bit file and no stored unreserved count, so the decision for
+the owner stays as round 29 wrote it. DIRECTORY-STATISTICS still stops by name.
+
+**The batch row of a process 1 that never ran a job.** On a private copy of the lane-2 pack,
+`(SYSTEM)LOAD-MODE:BATC` was renamed (ndfs-py, the copy only), so the boot's `BATCH` starts process 1 and its
+`APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC SYSTEM-OUTPUT-1` finds no file (`Batch input error`, `No such file name` on the
+error device). This is the same pair of initial commands as the test root's `SINTRANX/initial-commands.txt`. Command
+file `TSB4.cmds`: LIST-BATCH-PROCESS shows `1 IDLE, NO USER LOGGED IN`, and the row is
+
+```
+    670 SYSTEM           COMMAND      0     1  
+```
+
+so it has the two blanks after OUT OF, like round 29's 670. Process 2 (672), started with a typed BATCH, never shows
+them:
+
+- TSB5/TSB6: after an `APPEND-BATCH 2` of a missing file, with the same input error, the row was still
+  `    672 SYSTEM           COMMAND      0     0`;
+- TSB7/TSB8: 75 s and 180 s after BATCH, the row was the same, and OUT OF stayed 0. Meanwhile process 1's OUT OF counts
+  up (round 29).
+
+The run did not show what makes the difference. Process 1 is started by the boot's initial commands, and process 2 by
+a typed BATCH. Process 1's OUT OF counts and process 2's stays at 0. What OUT OF counts is also not known. It is not
+minutes since BATCH, because 672 stays at 0 after 180 s. NOT VALIDATED: it may count from the boot. The batch row
+still stops by name, because sintranx would have to print a number for OUT OF and the rule for it is not known. Next
+step: read TERMINAL-STATUS's batch-row code in the carve, or measure process 1 started by a typed BATCH after
+ABORT-BATCH on this pack.
+
 ## Round 29: DIRECTORY-STATISTICS for INST-BASY-I05, and the batch process row of TERMINAL-STATUS
 
 Measured on lane 2 (SYSTEM). Nothing built in ndmonlib this round: both need one more step, named below.

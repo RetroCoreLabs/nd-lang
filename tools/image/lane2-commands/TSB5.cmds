@@ -1,0 +1,9 @@
+# TSB5: does an APPEND-BATCH (here of a file that is not there) give a batch process the two blanks after OUT OF in
+# TERMINAL-STATUS (test-system round 30)? BATCH starts process 2 (672); its row first, then APPEND-BATCH 2 of a missing
+# file, then its row again. ND_WORK_USER=SYSTEM, the normal pack.
+@ *$|[:?] *$	15	BATCH
+@ *$|[:?] *$	15	TERMINAL-STATUS 672,,
+@ *$|[:?] *$	15	APPEND-BATCH 2 (SYSTEM)NO-SUCH-TSB5:BATC SYSTEM-OUTPUT-1
+@ *$|[:?] *$	15	TERMINAL-STATUS 672,,
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	ABORT-BATCH 2
