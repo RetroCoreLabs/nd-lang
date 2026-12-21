@@ -178,7 +178,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000256 124004                                                     | 
 000257 170413  13=:MOSW                                           | 13=:177770
 000260 004770                                                     | 
-000261 124002  ELSE                                               | FI; FI
+000261 124002  ELSE                                               | OD; GO OUT
 000262 124234  GO MOSWX                                           | 
                FI                                                 | 
 000263 125072  GO FAR MODPIN                                      | L263: GO LREG
@@ -189,7 +189,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000270 124004                                                     | 
 000271 170415  15=:MOSW                                           | 15=:177770
 000272 004770                                                     | 
-000273 124002  ELSE                                               | FI; FI
+000273 124002  ELSE                                               | OD; GO OUT
 000274 124222  GO MOSWX                                           | 
                FI                                                 | 
 000275 125060  GO FAR MODPIN                                      | L275: GO LREG
@@ -227,10 +227,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 000334 135020                                                     | CALL MXMSG; GO FAERR
 000335 125015  GO FAR MOSWX                                       | 
 000350 032507  *)FILL                                             | *STF ,B ,X 107
-000351 000377                                                     | INTEGER POINTER LREG
+000351 000377                                                     | INTEGER TREG,AREG,DREG; TRIPLE TADREG=TREG
 000352 000116                                                     | 
 000353 000000                                                     | 
-000354 005357                                                     | *2BANK
+000354 005357                                                     | A=:BSEGLINK
 000356 131003  VIP0: IF A=0 OR =ASSYN GO FAR MORET                | L356: IF A><0 THEN
 000357 171026                                                     | IF A=26 GO FAR MOSWX
 000360 142065                                                     | 
@@ -278,7 +278,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000430 000770  0=:MOSW; GO FAR MODPIN                             | 
 000431 125000                                                     | GO LREG
 000432 131006  GER0: IF A=0 OR =ASSYN OR =377 GO FAR MORET        | IF A><0 THEN
-000433 171026                                                     | IF A><26 THEN
+000433 171026                                                     | IF A><-1 THEN
 000434 142065                                                     | 
 000435 124003                                                     | 
 000436 050000                                                     | IF A=EBPAD GO FAR MOSWX

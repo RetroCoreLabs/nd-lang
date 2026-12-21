@@ -551,6 +551,7 @@ def main():
                 name_values[k][nm].add(v)
     DROPPED_MARKS.update(dropped_marks(open(os.path.join(a.symbols, "L07", "LIBRARY-MARKS.SYMB.TXT"),
                                             encoding="latin-1").read()))
+    LONG_NAMES.update(mine_long_names(r["src"] for (u2, _n), rs in routines.items() if u2 in train for r in rs))
     CALLED.update(mine_called_names(r["src"] for (u2, _n), rs in routines.items() if u2 in train for r in rs))
     disp_names = mine_disp_names({u: [r for (u2, _n), rs in routines.items() if u2 == u for r in rs] for u in train},
                                  value_of)
@@ -628,6 +629,18 @@ def main():
             aw = rec_words(u, r)
             if s and aw:
                 table.add([DR.decode(perm, w)[0] for _a, w in aw], [ad for ad, _w in aw], s, value_of[u], pool)
+    # round 22: each held-out unit's routine entries {address: name}, for calls between its routines (made_call_names).
+    # Only a name in the version's symbol lists: on a disk the name at that address comes from those lists
+    unit_entries = collections.defaultdict(dict)
+    holes_e = collections.Counter(HOLES)
+    for (u, _rn), recs in routines.items():
+        if u in train:
+            continue
+        for ad, nm in frame(u, recs)[4]:
+            if name_values[u[0]].get(nm):
+                unit_entries[u].setdefault(ad, nm)
+    HOLES.clear()
+    HOLES.update(holes_e)
     per_unit = collections.OrderedDict()
     stars = collections.Counter()
     refusals = collections.Counter()
@@ -678,7 +691,7 @@ def main():
                     "no entry address") \
             if not entries else rev_routine(
             perm, tools, wmap, entries, {v: set(n) for v, n in syms[u[0]].items()},
-            {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"), disp_names)
+            {nm: {v} for v, ns in syms[u[0]].items() for nm in ns}, os.path.join(a.work, "r"), disp_names, unit_entries[u])
         # every routine's MAC text and npl-rev text kept under WORK/keep/<unit>-<routine>.* to read a refusal
         keep = os.path.join(a.work, "keep")
         os.makedirs(keep, exist_ok=True)
@@ -821,10 +834,13 @@ def code_kinds(perm, words, lo, hi, starts, other=None, chain=True, pac_rule=Tru
     return {a: ("other" if a in other else "code" if a in reached else "data") for a in range(lo, hi + 1)}
 
 
-def made_call_names(perm, wmap, pool, vnames, called=frozenset()):
+def made_call_names(perm, wmap, pool, vnames, called=frozenset(), unit_entries=None):
     """{value: {made name}} for the routines called through a pool word whose value has not exactly one name in the symbol lists:
     CALL needs a name (our npl: CALL X is JPL I (X), so the value gets R<octal value> (five characters at most), an
-    outside definition that adds no word. Only for a value that is read by JPL I / JMP I alone, never as data."""
+    outside definition that adds no word. Only for a value that is read by JPL I / JMP I alone, never as data.
+    Round 22: a value that is the entry of another routine of the same image (unit_entries {address: name}; on a disk the
+    symbol lists' name at that address, in the corpus the unit's SUBR name, kept only when it is in the version's lists)
+    gets that name before a training call name or R<value> (U42 BDTOU "CALL SNDBUF": JPL I to 132, SNDBUF's entry)."""
     calls, data = set(), set()
     for a, w in wmap.items():
         if a in pool:
@@ -842,7 +858,9 @@ def made_call_names(perm, wmap, pool, vnames, called=frozenset()):
             continue
         # round 17: several names, one of them a routine the training units call (GET0 among VDCSE, 7WHO, ER237)
         c = call_name(vnames.get(v, ()), called) if vnames.get(v) else None
-        if c:
+        if unit_entries and v in unit_entries:
+            out[v] = {unit_entries[v]}
+        elif c:
             out[v] = {c}
         elif len("R%o" % v) <= 5:
             out[v] = {"R%o" % v}
@@ -1062,7 +1080,7 @@ def name_disps(text, names):
     return out, changed
 
 
-def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None):
+def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None, unit_entries=None):
     """one routine's words {address: word} and its entries [(address, name)], the first the SUBR's own -> ((NPL text,
     NPL line -> address), None) proved word-equal, or (None, reason)"""
     lo, hi = min(wmap), max(wmap)
@@ -1076,7 +1094,8 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     kinds = code_kinds(perm, words, lo, hi, [ad for ad, _n in entries])
     # a routine called through a pool word with no name in the symbol lists: a made name, so the call is CALL R<value>
     made = made_call_names(perm, {a: w for a, w in wmap.items() if kinds.get(a) == "code"},
-                           literal_pool(perm, wmap, [ad for ad, _n in entries]), vnames, CALLED)
+                           literal_pool(perm, wmap, [ad for ad, _n in entries]), vnames, CALLED,
+                           unit_entries if UNIT_ENTRIES else None)
     if made:
         vnames = dict(vnames)
         vnames.update(made)
@@ -1174,12 +1193,15 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     return got
 
 
+UNIT_ENTRIES = os.environ.get("DC_UNIT_ENTRIES", "1") == "1"  # round 22: calls named by the same unit's entries
 DUMP = os.environ.get("DC_DUMP", "")  # round 21: a file to write every scored routine to (analysis only)
-LAYOUT = set(x for x in os.environ.get("DC_LAYOUT", "if1,int0,aload,rstore").split(",") if x)  # round 20: "label" is a switch only (it lost 6 equal statements on U41-U45: made labels are not the source names)
+LAYOUT = set(x for x in os.environ.get("DC_LAYOUT", "if1,int0,aload,rstore,long,split,xload").split(",") if x)  # round 20: "label" is a switch only (it lost 6 equal statements on U41-U45: made labels are not the source names)
 REGS = {"A", "B", "D", "L", "P", "T", "X", "AD", "TAD", "K", "Z", "Q", "O", "C", "M", "S"}
 # A:=NAME at the start of a statement, after THEN / ELSE, or as the start of a condition; NAME not a number, not quoted,
 # not a chain from a register (X.D7); the round 21 "aload" layout
 ALOAD = re.compile(r"(^|\bTHEN |\bELSE |\bIF |\bAND |\bOR |\bWHILE )A:=([0-9]*[A-Z][0-9A-Z]*)(?![0-9A-Z.(])")
+# A:=X.F or A:=B.F at the start of a statement or a condition, not indexed; the round 22 "xload" layout
+XLOAD = re.compile(r"(^|\bTHEN |\bELSE |\bIF |\bAND |\bOR |\bWHILE )A:=([BX]\.[0-9A-Z\"]+)(?![0-9A-Z.(\"])")
 # R1:=R2 as a whole statement (two 16-bit registers); the round 21 "rstore" layout
 RCOPY = re.compile(r"(^|\bTHEN |\bELSE )([ABDLPTX]):=([ABDLPTX])(?=$| FI\b| ELSE\b)")
 # a * line that is one instruction: not a number (data), not )FILL or another MAC command, not a quoted text
@@ -1199,7 +1221,76 @@ def star_joinable(x):
 NOJOIN = re.compile(r"^(SUBR|RBUS|INTEGER|DOUBLE|TRIPLE|REAL|BYTES|DISP|PSID|FI|ELSE|OD|DO|WHILE)\b|^[0-9A-Z]+:")
 
 
-def layout(npl_text, forms=None):
+CHAIN_REGS = {"A", "B", "D", "L", "T", "X"}
+SPLIT_SKIP = re.compile(r"^(IF|WHILE|DO|OD|FI|ELSE|GO|CALL|EXIT|SUBR|RBUS|INTEGER|DOUBLE|TRIPLE|REAL|BYTES|DISP|PSID|"
+                        r"MIN|SYMBOL)\b|^[0-9A-Z]+:(?!=)|;|\bTHEN\b|:=:")
+
+
+def split_stores(x):
+    """round 22 "split": a statement whose chain stores A into memory and then loads A again (=:V:=E) written as two
+    statements, the second A:=E. The chain's register: the one the statement starts with (R:= or R=:), else A, changed
+    by every store into a register (=:R); only where it is A at the store (the counted case). Not inside brackets or
+    quotes; not a line with ;, IF, a label or a * line. The words are the same (STA V, then the load); proved again"""
+    if not x or x.startswith("*") or SPLIT_SKIP.search(x):
+        return [x]
+    m0 = re.match(r"^([ABDLTX])(:=|=:)", x)
+    reg = m0.group(1) if m0 else "A"
+    depth, q, i = 0, False, 0
+    while i < len(x):
+        ch = x[i]
+        if ch == '"':
+            q = not q
+        elif not q and ch == "(":
+            depth += 1
+        elif not q and ch == ")":
+            depth -= 1
+        elif not q and depth == 0 and x.startswith("=:", i):
+            m = re.match(r"=:([0-9A-Z]+(?:\.[0-9A-Z]+)*|\"[^\"]*\")(:=)?", x[i:])
+            if m:
+                tgt = m.group(1)
+                if tgt in CHAIN_REGS:
+                    reg = tgt
+                elif m.group(2) and reg == "A":
+                    j = i + len(m.group(0))
+                    return [x[:i + 2 + len(tgt)]] + split_stores("A:=" + x[j:])
+                i += len(m.group(0)) - (2 if m.group(2) else 0)
+                continue
+        i += 1
+    return [x]
+
+
+LONG_NAMES = {}  # round 22: five characters -> the one long form in the training sources (mine_long_names)
+
+
+def mine_long_names(srcs):
+    """{five characters: long name} from source lines (comments and quoted text left out): a name longer than five
+    characters whose first five no other long name shares and that is never a whole name itself. Our npl and mac keep
+    five characters of a name, so the words cannot carry the rest; the training units are allowed input"""
+    longs, whole = collections.defaultdict(set), set()
+    for s in srcs:
+        s = re.sub(r'"[^"]*"', " ", norm(s))
+        for t in re.findall(r"[0-9A-Z]+", s):
+            if t.isdigit() or t in NPL_WORDS:
+                continue
+            if len(t) > 5:
+                longs[t[:5]].add(t)
+            else:
+                whole.add(t)
+    return {k: next(iter(v)) for k, v in longs.items() if len(v) == 1 and k not in whole}
+
+
+def long_names(x, names):
+    """a line with every five-character name that has a long form written long; not a * line, not in quotes"""
+    if x.startswith("*"):
+        return x
+    parts = x.split('"')
+    for k in range(0, len(parts), 2):
+        parts[k] = re.sub(r"(?<![0-9A-Z])[0-9A-Z]{5}(?![0-9A-Z])", lambda m: names.get(m.group(0), m.group(0)),
+                          parts[k])
+    return '"'.join(parts)
+
+
+def layout(npl_text, forms=None, long_map=None):
     """round 20: npl-rev's text laid out as the real sources write it. Counted in the 40 training units:
     - "label": a label on the line of the statement after it, 3846 times, against 273 on a line of its own
       (U41 "NOTSET: MIN CCPOTADDR; 0/\\0");
@@ -1209,6 +1300,11 @@ def layout(npl_text, forms=None):
     A label and a line break make no word, so the words stay the same; the caller proves the text again."""
     forms = LAYOUT if forms is None else forms
     lines = npl_text.split("\n")
+    if "long" in forms:
+        # round 22: names longer than five characters as the training sources write them (mine_long_names); the words
+        # keep five characters, so the proof still compares the same words
+        lm = LONG_NAMES if long_map is None else long_map
+        lines = [long_names(x, lm) for x in lines]
     if "int0" in forms:
         lines = [re.sub(r"^(INTEGER (?:POINTER )?[0-9A-Z]+):=0$", r"\1", x) for x in lines]
     out, i = [], 0
@@ -1221,6 +1317,8 @@ def layout(npl_text, forms=None):
             i += 2
         out.append(x)
         i += 1
+    if "split" in forms:
+        out = [y for x in out for y in split_stores(x)]
     if "dowhile" in forms:
         # round 21: DO WHILE on one line, 152 times in the training units, against DO and WHILE on two lines 9 times;
         # DO makes no word (its start label), so the words are the same (our npl, probe: both give the same MAC)
@@ -1237,6 +1335,10 @@ def layout(npl_text, forms=None):
         # loaded into its primary register (inventory section 2); npl-rev writes A:= only for a one-word variable
         out = [ALOAD.sub(lambda m: m.group(1) + m.group(2) if m.group(2) not in REGS else m.group(0), x)
                if not x.startswith("*") else x for x in out]
+    if "xload" in forms:
+        # round 22: a field loaded through X or B starts its statement or condition: training units 223 statements and
+        # 221 conditions, against 1 with "A:=" written (U43 "IF X.NLINK >< 0 THEN CALL ERRFATAL FI"); proved again
+        out = [XLOAD.sub(r"\1\2", x) if not x.startswith("*") else x for x in out]
     if "rstore" in forms:
         # round 21: a register copy written R2=:R1, 398 times in the training units, against R1:=R2 8 times (the same
         # COPY word: our npl writes COPY SD DX and COPY DX SD, one word)
@@ -1256,6 +1358,26 @@ def layout(npl_text, forms=None):
             run = []
             if x is not None:
                 joined.append(x)
+        out = joined
+    if "ifelse" in forms:
+        # round 22: IF c THEN x ELSE y FI on one line when the line is at most 48 characters, x and y are no * line
+        # and hold at most two statements together. Training units: that shape is on one line 37 times and on five
+        # lines 17 times; the other IFs with an ELSE on five lines 40 times and on one line 12 times. Line breaks make
+        # no word; proved again
+        joined, i = [], 0
+        while i < len(out):
+            x = out[i]
+            if (re.match(r"^IF\b.*\bTHEN$", x) and i + 4 < len(out) and out[i + 2] == "ELSE" and out[i + 4] == "FI"
+                    and all(y and not y.startswith("*") and not NOJOIN.match(y) and not re.search(r"\b(IF|DO)\b", y)
+                            for y in (out[i + 1], out[i + 3]))
+                    and len(statements(out[i + 1])) + len(statements(out[i + 3])) <= 2):
+                one = "%s %s ELSE %s FI" % (x, out[i + 1], out[i + 3])
+                if len(one) <= 48:
+                    joined.append(one)
+                    i += 5
+                    continue
+            joined.append(x)
+            i += 1
         out = joined
     if "label" in forms:
         joined = []

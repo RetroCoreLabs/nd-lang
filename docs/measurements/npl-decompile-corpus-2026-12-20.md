@@ -801,8 +801,11 @@ of a line and counts the rest as a line of its own (`npl.c` 637-660 and 1361-136
 U02, U06, U21). Our npl's diagnostics take that extra line off again (`npl.c` 2495, `at->line - at->extra`), but its
 line map does not: `stmt.inc` 3552 sets `c->curline = t->line`. Probes: a 126 or 127 character line leaves the next
 statement on its own number; a 128 character line moves every later number up by one. So the map gives the compiler's
-line count, not the text line. Lines of 128 or more characters are in U02, U06, U21 and J03 (one each); 1485 of the
-26,914 corpus records (37 routines, all training units) are shifted. No held-out routine is touched.
+line count, not the text line. Lines of 128 or more characters are in U02, U06, U21 and J03 (one each). Only
+U21 has corpus records after its long line: U02's and U06's long lines come after their last record, and J03 has none.
+Corrected in round 22: this paragraph first said "1485 of the 26,914 corpus records are shifted". That number counted
+every U21 record after line 1179 (all 37 routines), also the records with no MAC line. Recounted on round 22's corpus:
+1484 records after that line, 1219 of them with MAC lines. No held-out routine is touched.
 
 Not fixed: the fix belongs in our npl's line map (`src/npl/compiler`, outside this round's scope). Taking the
 extra lines off in the corpus harness instead would hide the compiler's fault. The proposed fix (GUESS, NOT VALIDATED:
@@ -838,6 +841,86 @@ of these is a form our npl's grammar cannot express. J17 and J25 are not counted
 | step 3: number literals | 715 / 3196 (22.4 %) | 46.2 % | 740 / 4944 (15.0 %) | 81 / 83 | 493 / 3179 (15.5 %) | 33.1 % | 881 / 4262 (20.7 %) | 60 / 87 |
 
 No routine fails its proof. The side files and `result.json` hold the last row.
+
+## Round 22: the line map fixed, names from the unit's entries and the training sources, stores split (same split, words only)
+
+Every rule has a check that was seen failing first (`tools/npl/test_decompile_corpus.py`: "made call names unit
+entry", "long names mined", "long names layout", "split after a memory store", "xload", "ifelse"). Our npl, our mac and
+`nplrev.c` were not changed in this round. Each laid-out routine is proved again (128 proved, none fell back).
+
+**Step 0: today's tree** (19f20d96b: our npl's line map after a line of 128 or more characters). The corpus was built
+again: 26,913 records (26,914 in round 21). All 118 training records whose source line is `*2BANK` now have the MAC line
+`2BANK`. The table's key `BSET ONE $1` now gives `*2BANK` 134 times of 141 (80 in round 21), and no other key gives
+`*2BANK` among its 5 most used forms (40 times in round 21: `MIN $1`, `STA I $1`, `STATX` ...). `*2BANK` lines in the
+output: 126 -> 9 (the side files). `*` lines in the output: J 881 -> 769, U41-U45 740 -> 738. Which routines the 117
+fewer `*2BANK` lines came from was not counted (round 20 put 94 of them in J22 and J23 WIDIS).
+
+**Step 1: names.** Measured on U41-U45 and the J units, in proved routines, our name against the source's in the
+statements that differ only by a name:
+
+| our name | how a name was looked for | right | wrong | kept |
+|---|---|---|---|---|
+| made call name `R<n>` | the called address is the entry of another routine of the same unit, and that entry's name is in the version's symbol lists (on a disk: the lists' name at that address) | U 65 (U42 CREMES, SNDBUF, WORDPUT ...) | U 11 (see below), J 0 right of 24 (J's call values are not entries of the unit) | yes |
+| made label `L<n>` | address: the routine's entry gives the step from our assembly to the kernel address (entry address in the lists minus entry address in the words); a label at that kernel address with one name in the lists | training units 29 | training units 97 | no |
+| made label `L<n>` | the entry of another routine of the same unit | 0 | 17 | no |
+| made DISP name `D<n>` | the offset's value with one name in the symbol lists | none: every offset value has several names in the lists (U 81, J 43 cases) | | no |
+| a name longer than 5 characters | the one long form in the 40 training units' sources whose first 5 characters no other long name shares and that is never a whole name itself (1617 such names) | U 27, J 17 | 0 | yes |
+
+The symbol lists hold no name longer than 5 characters (SYMBOL-1/2, FILSYS, RTLO, XMSG; N500 holds 3: FP2ENT, CNVWADR,
+CNVBYADR). Labels: the symbol lists hold global names only; our assembly of a unit does not lie at the kernel's distances
+(the step from our address to the kernel's drifts inside a unit). So made labels stay made. The 11 "wrong" `R<n>` cases
+were counted by lining up statements with names hidden, and every `CALL N` looks the same there. One was read: U42 BB4IN
+`CALL R1267` lined up with the source's `CALL SNDREJ`, but 1267 is CNVER's entry (U42.mac line 933, `CNVER=*` at 001267)
+and SNDREJ's is 3731. So at least that one is a pairing fault of the count, not a wrong name. The other 10 were not read.
+
+**Step 2: what else differs.** Counted with the same pairing (DC_DUMP; proved routines). After step 1 the source
+statements that differ, by kind (U41-U45 / J): a plain statement 692 / 336, name only 658 / 229, an IF line 273 / 104,
+a `*` line 212 / 73. A plain statement that differs is:
+
+| sub-kind | U41-U45 | J |
+|---|---|---|
+| a label on its line in the source (`EROUT: A=:DERROR`), and the statement after it differs too | 262 | 118 |
+| a label on its line in the source; the statement itself is ours | 100 | 50 |
+| a part of a longer chain of ours (`TDBTPT+2=:TDBTPT` inside `A=:CTTYP:=TDBTPT+2=:TDBTPT:=REMSIZ-2=:REMSIZ`) | 130 | 58 |
+| a name where ours has a number | 15 | 5 |
+| other | 181 | 104 |
+
+The label rows wait for the source's label names (round 20: the made label breaks the equal statement). Counted in the
+40 training units and kept:
+
+| form | in the training units | the other way | layout name | kept |
+|---|---|---|---|---|
+| a store into memory, then a new load of A: two statements (`TDBTPT+2=:TDBTPT` / `REMSIZ-2=:REMSIZ`) | 479 | 108 written `=:V:=` in one chain | `split` | yes. After a store into a register the chain is kept (234 chained, 142 split); a chain in another register than A is not split (not counted) |
+| a field through X or B starts its statement or condition (`IF X.NLINK >< 0 THEN`) | 223 statements, 221 conditions | 1 with `A:=` written | `xload` | yes (names hidden moves, equal statements do not: the field names are made) |
+
+The IF lines that differ are mostly names (`X.NLINK` against `X.D5`), quoted constants (`BIT "0"` against our `BIT 0`:
+the words carry 0), and conditions the source writes as an expression (`IF A+1<0` against our `A+1` / `IF A<0`). The
+last kind was not counted.
+
+**Step 3: `IF c THEN x ELSE y FI` on one line.** In the training units the length of the one-line text predicts it:
+
+| shape (training units) | on one line | on five lines |
+|---|---|---|
+| at most 48 characters on one line, no `*` line, at most 2 statements in x and y | 37 | 17 |
+| any other | 12 | 40 |
+
+The rule (`ifelse`) is right on 77 of the 106 training IFs, against 57 for "always five lines". On the held-out units the
+output has 24 (U41-U45) and 28 (J) fewer statements with it, and no equal statement changes (the joined IFs differ in names or in a statement),
+so it stays a switch: `DC_LAYOUT=if1,int0,aload,rstore,long,split,xload,ifelse`.
+
+Measured after each step (same split):
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| round 21 | 715 / 3196 (22.4 %) | 46.2 % | 740 / 4944 (15.0 %) | 81 / 83 | 493 / 3179 (15.5 %) | 33.1 % | 881 / 4262 (20.7 %) | 60 / 87 |
+| step 0: line map fixed, corpus built again | 718 (22.5 %) | 46.4 % | 738 / 4951 (14.9 %) | 81 | 506 (15.9 %) | 34.7 % | 769 / 4280 (18.0 %) | 60 |
+| + calls named by the unit's entries | 721 (22.6 %) | 46.5 % | 739 / 4965 (14.9 %) | 81 | 506 (15.9 %) | 34.7 % | 769 / 4280 (18.0 %) | 60 |
+| + long names (`long`) | 744 (23.3 %) | 46.5 % | 739 / 4965 (14.9 %) | 81 | 523 (16.5 %) | 34.7 % | 769 / 4280 (18.0 %) | 60 |
+| + `split` | 752 (23.5 %) | 47.3 % | 739 / 5015 (14.7 %) | 81 | 530 (16.7 %) | 35.0 % | 769 / 4296 (17.9 %) | 60 |
+| + `xload` (default) | 752 / 3196 (23.5 %) | 47.4 % | 739 / 5015 (14.7 %) | 81 / 83 | 530 / 3179 (16.7 %) | 35.1 % | 769 / 4296 (17.9 %) | 60 / 87 |
+| + `ifelse` (switch only) | 752 | 47.4 % | 739 / 4991 (14.8 %) | 81 | 530 | 35.1 % | 769 / 4268 (18.0 %) | 60 |
+
+`DC_UNIT_ENTRIES=0` switches the call names off. The side files and `result.json` hold the default row.
 
 ## Inventory: what our npl's code generator emits
 
@@ -1105,10 +1188,13 @@ All written with out_line from col 0 unless said.
 - The local words of the last table that are still `*`.
 - The 34 `*<number>` lines left in round 20 (reasons in its table), and why J06's value 0 gets no made data name
   (round 20 step 4).
-- Our npl's line map counts the rest of a line of 128 or more characters as a line (round 21 step 2): U02, U06 and U21
-  give shifted training pairs (the bad `*2BANK` pairs) until it is fixed in the compiler.
-- `IF c THEN x ELSE y FI` on one line: 49 against 64 in the training units, not decided.
+- `IF c THEN x ELSE y FI` on one line: decided by length in the training units (round 22), but a switch only: it moves
+  nothing on the held-out units.
 - Layout: column 8 with +3 indents; the label form waits for names that are the source's.
+- Names (round 22): made labels and DISP names have no unique match in the allowed inputs; J's made call names are not
+  entries of the unit; 104 names longer than 5 characters have no long form in the training units. The 10 unread
+  "wrong" `R<n>` pairs of round 22 step 1.
+- Conditions the source writes as one expression (`IF A+1<0`) where ours loads first (`A+1` / `IF A<0`): not counted.
 - The J units lose routines with the listing quotes off until the @MAC / @LIB block ends are in the prelude (round 19).
 
 Files: `npl-decompile-corpus-2026-12-20/result.json` (per-unit numbers, the 300 most used table keys with their forms,

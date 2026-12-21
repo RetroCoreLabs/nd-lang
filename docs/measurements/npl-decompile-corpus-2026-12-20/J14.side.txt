@@ -1,6 +1,6 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === SEGAD  (source lines with no words: 5)
-               SUBR SEGADM                                        | SUBR SEGAD
+               SUBR SEGADM                                        | SUBR SEGADM
                                                                   | INTEGER L2=?,L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
                                                                   | INTEGER L30=?
                                                                   | INTEGER POINTER L1=?,L25=?,L26=?,L27=?,L31=?
@@ -8,7 +8,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 5; INTEGER D5; PSID
 000103 000000  INTEGER POINTER LREG; INTEGER BREG                 | INTEGER POINTER L1
 000104 000000                                                     | INTEGER L2
-               INTEGER XREG=?                                     | SEGAD:
+               INTEGER XREG=?                                     | SEGADM:
 000105 051110  SEGADM: IF X=FIXCRT GO XCSEGS                      | *LDT I L16
 000106 142067                                                     | *SKP ST DX UEQ
                                                                   | L3:
@@ -32,7 +32,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000127 061070                                                     | *ADD I L20
                                                                   | FI
 000130 005072                                                     | *STA I L23
-000131 046021  X.RSEGM/\377; IF ><0 THEN A*5SEGSIZE+SEGSTART FI;  | A:=X.D21/\L22
+000131 046021  X.RSEGM/\377; IF ><0 THEN A*5SEGSIZE+SEGSTART FI;  | X.D21/\L22
 000132 070067                                                     | 
 000133 131003                                                     | IF A><0 THEN
 000134 120062                                                     | A*L17
@@ -72,7 +72,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000175 146105  A:=0; IF X:=SEGMA><0 THEN X.FLAG FI                | A:=0
 000176 055035                                                     | *LDX I *+35
 000177 133002                                                     | IF X><0 THEN
-000200 046005                                                     | A:=X.D5
+000200 046005                                                     | X.D5
                                                                   | FI
 000201 055033  IF X:=SEGMB><0 THEN A\/X.FLAG FI                   | *LDX I *+33
 000202 133002                                                     | IF X><0 THEN A\/X.D5 FI

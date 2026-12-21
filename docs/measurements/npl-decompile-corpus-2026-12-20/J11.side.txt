@@ -1,10 +1,10 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === NACCO  (source lines with no words: 4)
-               SUBR NACCOUNT                                      | SUBR NACCO
+               SUBR NACCOUNT                                      | SUBR NACCOUNT
                                                                   | DISP 31; INTEGER D31; PSID
                                                                   | DISP 0; INTEGER D0; PSID
                                                                   | DISP 2; INTEGER D2; PSID
-                                                                  | NACCO:
+                                                                  | NACCOUNT:
 000035 045044  NACCOUNT: IF A:=CURPROG>"RTBES" GO NN2             | G0
 000036 050044                                                     | *LDT (1
 000037 141056                                                     | IF T>=A THEN
@@ -13,13 +13,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000042 140065                                                     | IF A=T THEN
 000043 124004                                                     | 
 000044 054040                                                     | *LDX *+40
-000045 046031                                                     | A:=X.D31
+000045 046031                                                     | X.D31
 000046 124006                                                     | ELSE
 000047 050036  IF A="RWRT2" THEN A:="DF2".SSREF;FI                | *LDT *+36
 000050 140065                                                     | IF A=T THEN
 000051 124003                                                     | 
 000052 054034                                                     | *LDX *+34
-000053 046031                                                     | A:=X.D31
+000053 046031                                                     | X.D31
                                                                   | FI
                                                                   | FI
 000054 050026  NN1: IF A<"RTBES" THEN EXIT;FI                     | *LDT (1

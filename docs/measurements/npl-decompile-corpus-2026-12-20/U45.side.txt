@@ -1,18 +1,18 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === 5MONI  (source lines with no words: 1)
-               SUBR 5MONICO,5EMONICO                              | SUBR 5MONI,5EMON
+               SUBR 5MONICO,5EMONICO                              | SUBR 5MONICO,5EMONICO
                                                                   | INTEGER L1=?,L2=?,L3=?
                                                                   | DISP 4; INTEGER D4; PSID
 000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | INTEGER L1
 000003 000000                                                     | INTEGER L2
 000004 000000                                                     | INTEGER L3
-                                                                  | 5EMON:
+                                                                  | 5EMONICO:
 000005 146116  5EMONICO:T:=D=:WBMASK; 0=:CLCACHE; T:=1; GO MOICO  | T:=D=:L3
 000006 010376                                                     | 
 000007 000374                                                     | 0=:L2
 000010 171001                                                     | T:=1; GO L4
 000011 124005                                                     | 
-                                                                  | 5MONI:
+                                                                  | 5MONICO:
 000012 010371  5MONICO: T=:CLCACHE; T:=D=:WBMASK; T:=0            | T=:L2:=D=:L3:=0
 000013 146116                                                     | 
 000014 010370                                                     | 
@@ -40,12 +40,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 000041 173771                                                     | X-7
 000042 146141  L=:D; MSGN500; CALL WN5STATUS                      | L=:D
 000043 170401                                                     | A:=1
-000044 135015                                                     | CALL FINIS
+000044 135015                                                     | CALL FINISH
 000045 146114  D=:L:=X; *AAX XADPR; LDXTX                         | D=:L
 000046 146171                                                     | X=:D+144
 000047 173544                                                     | 
 000050 143301                                                     | *LDXTX
-000051 046004  X.PSTAT/\5CLRUNSTATUS+5ACTIVE=:X.PSTAT             | A:=X.D4
+000051 046004  X.PSTAT/\5CLRUNSTATUS+5ACTIVE=:X.PSTAT             | X.D4
 000052 070010                                                     | *AND *+10
 000053 172401                                                     | A+1=:X.D4
 000054 006004                                                     | 
@@ -55,12 +55,12 @@ address word    the real source (no comments, one blank)          | decompiled f
 000060 140300                                                     | 
 000061 177770                                                     | 
 === CLE5S  (source lines with no words: 4)
-               SUBR CLE5STATUS                                    | SUBR CLE5S
+               SUBR CLE5STATUS                                    | SUBR CLE5STATUS
                                                                   | INTEGER L1=?
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | DISP 15; INTEGER D15; PSID
 000063 000000  INTEGER POINTER LREG                               | INTEGER L1
-               CLE5STATUS:                                        | CLE5S:
+               CLE5STATUS:                                        | CLE5STATUS:
 000064 146151  A=:D; T:=HDEV+RSTA5; *IOXT                         | A=:D
 000065 050775                                                     | T:=DM3+2
 000066 173002                                                     | 
@@ -106,13 +106,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000131 146142  FI; EXIT                                           | EXIT
                RBUS                                               | RBUS
 === ITOFI  (source lines with no words: 3)
-               SUBR ITOFIFOQ                                      | SUBR ITOFI
+               SUBR ITOFIFOQ                                      | SUBR ITOFIFOQ
                                                                   | INTEGER L1=?
                                                                   | INTEGER POINTER L2=?
                                                                   | DISP 177745; INTEGER DM33; PSID
 000133 000000  INTEGER XREG                                       | INTEGER L1
 000134 000000  INTEGER POINTER LREG                               | INTEGER POINTER L2
-               ITOFIFOQ:                                          | ITOFI:
+               ITOFIFOQ:                                          | ITOFIFOQ:
                *NNJ02=*                                           | 
 000135 146402  P+1; EXIT                                          | *RADD AD1 DP
 000136 146142                                                     | *146142

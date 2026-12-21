@@ -341,6 +341,39 @@ check("fill call name", [dc.fill_words("CALL $1", [("n", 0o374)], {0o374: ["7WHO
 _dr, dc.DR = dc.DR, StubDR2
 check("made call names called", dc.made_call_names(None, {0: 1}, {3: 0o374}, {0o374: {"GET0", "ER237"}}, {"GET0"}),
       {0o374: {"GET0"}})
+# round 22: the long form of a five-character name, from the training sources: only one long form, and the five
+# characters never a whole name there (SNDBU -> SNDBUF; GETPO has GETPOOL and GETPOS: not known; ABCDE is also a name)
+check("long names mined", dc.mine_long_names(["CALL SNDBUF; A:=GETPOOL", "GETPOS:=1 % SNDBUX in a comment",
+                                              'T:="LONGNAME"', "ABCDEF:=ABCDE"]), {"SNDBU": "SNDBUF"})
+check("long names layout", dc.layout('*SNDBU=132\nSUBR BDTOU\nBDTOU:\nCALL SNDBU\nA:="SNDBU"\n*JPL I (SNDBU\nRBUS',
+                                     {"long"}, {"SNDBU": "SNDBUF", "BDTOU": "BDTOUT"}),
+      '*SNDBU=132\nSUBR BDTOUT\nBDTOUT:\nCALL SNDBUF\nA:="SNDBU"\n*JPL I (SNDBU\nRBUS')
+# round 22: "split": a store into memory and a new load of A written as two statements (training units: 479 times
+# "...=:V" then a statement loading A, 108 times "=:V:=" in one chain); after a store into a register the chain stays
+# (234 against 142), and a chain in another register stays (not counted)
+check("split after a memory store",
+      dc.layout("A=:CTTYP:=TDBTPT+2=:TDBTPT:=REMSIZ-2=:REMSIZ\nA=:X:=X.D20=:B\nT:=D=:WBMASK:=5\n*STA V:=4\n"
+                'IF A=0 THEN A=:V:=4 FI\nA:="AB"=:V:=X.D2', {"split"}),
+      "A=:CTTYP\nA:=TDBTPT+2=:TDBTPT\nA:=REMSIZ-2=:REMSIZ\nA=:X:=X.D20=:B\nT:=D=:WBMASK:=5\n*STA V:=4\n"
+      'IF A=0 THEN A=:V:=4 FI\nA:="AB"=:V\nA:=X.D2')
+# round 22: "xload": a statement or condition that loads a field through X or B starts with it (training units: 223
+# statements and 221 conditions, against 1 with A:= written; U43 "IF X.NLINK >< 0 THEN CALL ERRFATAL FI")
+check("xload", dc.layout("IF A:=X.D5><0 THEN CALL ERRFATAL FI\nA:=B.D2=:T\nT:=X.D3\nA:=X.D4(X)\nIF T<A AND A:=X.D6=0 THEN",
+                         {"xload"}),
+      "IF X.D5><0 THEN CALL ERRFATAL FI\nB.D2=:T\nT:=X.D3\nA:=X.D4(X)\nIF T<A AND X.D6=0 THEN")
+# round 22: "ifelse": IF c THEN x ELSE y FI on one line when it is at most 48 characters, with no * line and at most
+# two statements (training units: 37 one-line and 17 five-line IFs of that shape; longer or with a * line: 40 five-line,
+# 12 one-line)
+check("ifelse", dc.layout("IF D BIT 0 THEN\nA/\\377\nELSE\nA SHZ -10\nFI\nIF D BIT 0 THEN\n*IOF\nELSE\nA:=1\nFI\n"
+                          "IF D BIT 0 THEN\nA:=REMSIZ-TDBTPT=:REMSIZ\nELSE\nA:=TDBTPT+REMSIZ=:TDBTPT\nFI", {"ifelse"}),
+      "IF D BIT 0 THEN A/\\377 ELSE A SHZ -10 FI\nIF D BIT 0 THEN\n*IOF\nELSE\nA:=1\nFI\n"
+      "IF D BIT 0 THEN\nA:=REMSIZ-TDBTPT=:REMSIZ\nELSE\nA:=TDBTPT+REMSIZ=:TDBTPT\nFI")
+# round 22: a call whose value is the entry of another routine of the same image gets that routine's name (U42 BDTOU
+# "CALL SNDBUF": JPL I to 132, the entry of SUBR SNDBUF in the same unit); before the made R<n> name
+check("made call names unit entry", dc.made_call_names(None, {0: 1}, {3: 0o132}, {}, frozenset(), {0o132: "SNDBU"}),
+      {0o132: {"SNDBU"}})
+check("made call names unit entry, one list name first",
+      dc.made_call_names(None, {0: 1}, {3: 0o132}, {0o132: {"XRSTA"}}, frozenset(), {0o132: "SNDBU"}), {})
 dc.DR = _dr
 # round 17: why a routine with code made no words. Our mac's mark condition: '-' NOT, '+' OR, blank AND, left to right
 check("eval mark", [dc.eval_mark("-8RSEG -8N500", {"8RSEG", "8N500"}), dc.eval_mark("8MT1+8MT2", {"8MT2"}),

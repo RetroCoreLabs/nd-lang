@@ -78,7 +78,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000223 150404                                                     | *POF
                FI                                                 | FI
 000224 055016  RTREF.ACTPRI/\177177=:X.ACTPRI/\3773; B=:X; *TRR P | X:=G2
-000225 046017                                                     | A:=X.D17/\177177=:X.D17/\3773
+000225 046017                                                     | X.D17/\177177=:X.D17/\3773
 000226 070015                                                     | 
 000227 006017                                                     | 
 000230 070014                                                     | 
@@ -95,13 +95,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000243 177177                                                     | 
 000244 003773                                                     | 
 === PMTRA  (source lines with no words: 1)
-               SUBR PMTRANS                                       | SUBR PMTRA
+               SUBR PMTRANS                                       | SUBR PMTRANS
                                                                   | INTEGER POINTER L1=?
 000257 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1
-                                                                  | PMTRA:
+                                                                  | PMTRANS:
 000260 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | T:=L=:"L1"
 000261 010376                                                     | 
-000262 135003                                                     | CALL MTRAN
+000262 135003                                                     | CALL MTRANS
 000263 150404                                                     | *POF
 000264 125373  GO LREG                                            | GO L1
 000265 000011  RBUS                                               | RBUS

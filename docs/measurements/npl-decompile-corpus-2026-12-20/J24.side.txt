@@ -16,7 +16,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 002242 050163  DO WHILE X<<LPTSLICE                               | WHILE T:=L21>>X
 002243 143467                                                     | 
 002244 124137                                                     | 
-002245 046013  IF X.WLINK=0 GO NXTSLPROG                          | IF A:=X.D13><0 THEN
+002245 046013  IF X.WLINK=0 GO NXTSLPROG                          | IF X.D13><0 THEN
 002246 131132                                                     | 
 002247 146173  X=:B=:CTSLPROC                                     | X=:B=:L16:=L15
 002250 014152                                                     | 
@@ -40,9 +40,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                FI                                                 | 
 002272 175245  IF A BIT 5BRKF THEN                                | IF A NBIT 4 GO L4
 002273 124026                                                     | 
-002274 174045  A BZERO 5BRKF=:CTSLSTATUS                          | A BZERO 4=:L17:=D1/\L23
+002274 174045  A BZERO 5BRKF=:CTSLSTATUS                          | A BZERO 4=:L17
 002275 004126                                                     | 
-002276 044401  IF STATUS/\377<=TSLLOWLG THEN                      | 
+002276 044401  IF STATUS/\377<=TSLLOWLG THEN                      | D1/\L23
 002277 070132                                                     | 
 002300 050132                                                     | T:=L24
 002301 141056                                                     | IF T<A GO L4

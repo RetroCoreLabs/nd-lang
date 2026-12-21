@@ -1,9 +1,9 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === ERRMO  (source lines with no words: 2)
-               SUBR ERRMON                                        | SUBR ERRMO
+               SUBR ERRMON                                        | SUBR ERRMON
                INTEGER MERRNO=?                                   | DISP 12; INTEGER D12; PSID
                                                                   | DISP 11; INTEGER D11; PSID
-                                                                  | ERRMO:
+                                                                  | ERRMON:
 000045 135027  ERRMON: CALL GET0                                  | CALL R374
 000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | IF D12><31465 AND A><34460 AND A><34461 THEN
 000047 050026                                                     | 

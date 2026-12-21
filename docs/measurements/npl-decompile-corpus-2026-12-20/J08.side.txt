@@ -48,9 +48,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000036 173374                                                     | 
 000037 140006                                                     | IF T=0 THEN
 000040 124004                                                     | 
-000041 170405                                                     | A:=5=:DM10:=1
+000041 170405                                                     | A:=5=:DM10
 000042 004770                                                     | 
-000043 170401                                                     | 
+000043 170401                                                     | A:=1
                                                                   | FI
 000044 146142                                                     | EXIT
                                                                   | L6:
@@ -80,9 +80,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | L10:
 000073 146142  MOSI6: EXIT                                        | EXIT
                                                                   | HOTMI:
-000074 170404  HOTMI: 4=:MOSW                                     | A:=4=:DM10:=100
+000074 170404  HOTMI: 4=:MOSW                                     | A:=4=:DM10
 000075 004770                                                     | 
-000076 170500  100; T:=HDEV+BWRTC; *EXR ST                        | 
+000076 170500  100; T:=HDEV+BWRTC; *EXR ST                        | A:=100
 000077 050775                                                     | T:=DM3+11
 000100 173011                                                     | 
 000101 140660                                                     | *EXR ST
@@ -180,17 +180,17 @@ address word    the real source (no comments, one blank)          | decompiled f
 000215 125044  GO FAR CLBUF                                       | 
                                                                   | L34:
 000216 044044  MOS0: "MODXX"=:"DRIVER"                            | *LDA (2
-000217 004777                                                     | A=:DM1:=1
-000220 170401  1; T:=HDEV+BWTCR; *EXR ST                          | 
+000217 004777                                                     | A=:DM1
+000220 170401  1; T:=HDEV+BWTCR; *EXR ST                          | A:=1
 000221 050775                                                     | T:=DM3+7
 000222 173007                                                     | 
 000223 140660                                                     | *EXR ST
 000224 170505  105; T+"BWTTC-BWTCR"; *EXR ST                      | A:=105
 000225 173004                                                     | T+4
 000226 140660                                                     | *EXR ST
-000227 044774  TTMR=:TMR;2=:HOWSTAT;EXIT                          | DM4=:DM5:=2=:DM13
+000227 044774  TTMR=:TMR;2=:HOWSTAT;EXIT                          | DM4=:DM5
 000230 004773                                                     | 
-000231 170402                                                     | 
+000231 170402                                                     | A:=2=:DM13
 000232 004765                                                     | 
 000233 146142                                                     | EXIT
                                                                   | HOTRO:
@@ -203,9 +203,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000242 051021                                                     | T:=G1; GO FAR R5357
 000243 125021                                                     | 
                                                                   | HOTMO:
-000244 170412  HOTMO: 12=:DERROR                                  | A:=12=:D13:=0
+000244 170412  HOTMO: 12=:DERROR                                  | A:=12=:D13
 000245 004413                                                     | 
-000246 146105  A:=0; T:=HDEV+BWTTC; *EXR ST                       | 
+000246 146105  A:=0; T:=HDEV+BWTTC; *EXR ST                       | A:=0
 000247 050775                                                     | T:=DM3+13
 000250 173013                                                     | 
 000251 140660                                                     | *EXR ST
@@ -239,7 +239,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | INTEGER POINTER L1=?
 000361 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1
                READCLOCK:                                         | READC:
-000362 045013  IF PWRFREST><0 THEN EXIT FI                        | CPNUM
+000362 045013  IF PWRFREST><0 THEN EXIT FI                        | CPNUMB
 000363 131002                                                     | IF A><0 THEN EXIT FI
 000364 146142                                                     | 
 000365 146145  A:=L=:"LREG"                                       | A:=L=:"L1"
@@ -247,7 +247,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000367 150405  *PIOF                                              | *POF 1
 000370 135006  CALL 3RCLOCK; *PION                                | *JPL I *+6
 000371 150412                                                     | *PON 2
-000372 170401  1=:PWRFREST; GO LREG                               | A:=1=:CPNUM; GO L1
+000372 170401  1=:PWRFREST; GO LREG                               | A:=1=:CPNUMB; GO L1
 000373 005002                                                     | 
 000374 125365                                                     | 
 000375 000357  RBUS                                               | RBUS
@@ -282,7 +282,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000417 004412                                                     | A=:D12
 000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I (10341
 000421 146117                                                     | D=:X
-000422 046001                                                     | A:=X.D1=:D13
+000422 046001                                                     | X.D1=:D13
 000423 004413                                                     | 
 000424 125004                                                     | *JMP I *+4
 000425 000374  RBUS                                               | RBUS

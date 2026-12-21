@@ -23,7 +23,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000026 044362                                                     | L1
 000027 156364                                                     | D SHZ -14+A
 000030 146051                                                     | 
-000031 046000  X.S0; *EXR SD                                      | A:=X.D0
+000031 046000  X.S0; *EXR SD                                      | X.D0
 000032 140610                                                     | *EXR SD
 000033 146142  EXIT                                               | EXIT
 000034 136000  RBUS                                               | RBUS
@@ -40,8 +40,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000037 000000  INTEGER CHARN; INTEGER POINTER LREG                | INTEGER L1
 000040 000000                                                     | INTEGER POINTER L2
                SYMBOL 5PIP=17                                     | TECHO:
-000041 004376  TECHO: A=:CHARN; A:=L=:"LREG"                      | A=:L1:=L=:"L2"
-000042 146145                                                     | 
+000041 004376  TECHO: A=:CHARN; A:=L=:"LREG"                      | A=:L1
+000042 146145                                                     | A:=L=:"L2"
 000043 004375                                                     | 
 000044 054767  IF X:=ECHOTAB><0 THEN                              | IF X:=DM11><0 THEN
 000045 133041                                                     | 
@@ -53,7 +53,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000053 124002                                                     | 
 000054 146142  EXIT                                               | 
                FI                                                 | 
-000055 135033  CALL VSXGETBIT                                     | CALL MTRAN
+000055 135033  CALL VSXGETBIT                                     | CALL VSXGE
 000056 130017  IF A<0 THEN                                        | IF A<0 THEN
 000057 054767  IF X:=ECHOTAB><"ECH0" AND X><"ECH1" AND X><"ECH2"  | IF X:=DM11><6510 AND X><6520 AND X><6530 THEN
 000060 050031                                                     | 
@@ -89,7 +89,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000112 006520                                                     | 
 000113 006530                                                     | 
 === TBREA  (source lines with no words: 9)
-               SUBR TBREAK                                        | SUBR TBREA
+               SUBR TBREAK                                        | SUBR TBREAK
                                                                   | INTEGER L1=?
                                                                   | INTEGER POINTER L2=?
                                                                   | DISP 177733; INTEGER TINFO; PSID
@@ -99,9 +99,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 177763; INTEGER DM15; PSID
 000114 000000  INTEGER CHARN; INTEGER POINTER LREG                | INTEGER L1
 000115 000000                                                     | INTEGER POINTER L2
-               SYMBOL 5PIP=17                                     | TBREA:
-000116 004376  TBREAK: A=:CHARN; A:=L=:"LREG"                     | A=:L1:=L=:"L2"
-000117 146145                                                     | 
+               SYMBOL 5PIP=17                                     | TBREAK:
+000116 004376  TBREAK: A=:CHARN; A:=L=:"LREG"                     | A=:L1
+000117 146145                                                     | A:=L=:"L2"
 000120 004375                                                     | 
 000121 054733  IF X:=TINFO BIT 58BIT AND CHARN BIT 7 THEN         | IF X:=TINFO BIT 5 AND L1 BIT 7 THEN
 000122 175257                                                     | 
@@ -130,10 +130,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 000146 175225                                                     | 
 000147 124012                                                     | 
 000150 001074  0=:NCBRK                                           | *STZ I (0
-000151 174025  A BZERO 5SPEC BZERO 5CTRLO=:DFLAG                  | A BZERO 2 BZERO 5=:DM12:=DM22 BONE 1 BZERO 0=:DM22
+000151 174025  A BZERO 5SPEC BZERO 5CTRLO=:DFLAG                  | A BZERO 2 BZERO 5=:DM12
 000152 174055                                                     | 
 000153 004766                                                     | 
-000154 044756  BRECHOFL BONE 5BREAK BZERO 5ECHO=:BRECHOFL         | 
+000154 044756  BRECHOFL BONE 5BREAK BZERO 5ECHO=:BRECHOFL         | DM22 BONE 1 BZERO 0=:DM22
 000155 174215                                                     | 
 000156 174005                                                     | 
 000157 004756                                                     | 
@@ -173,7 +173,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
                                                                   | FI
 000220 044274  A:=CHARN; CALL VSXGETBIT                           | L1
-000221 135026                                                     | CALL MTRAN
+000221 135026                                                     | CALL VSXGE
 000222 130007  IF A<0 THEN                                        | IF A<0 THEN
 000223 001021  0=:NCBRK                                           | *STZ I (0
 000224 044756  BRECHOFL BONE 5BREAK BZERO 5PIP=:BRECHOFL          | DM22 BONE 1 BZERO 17=:DM22
@@ -257,7 +257,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
 000306 174075  A BZERO 7                                          | A BZERO 7
                                                                   | L6:
-000307 146404  FI; L+1; GO CXRBPUT                                | L+1; GO FAR CXRBP
+000307 146404  FI; L+1; GO CXRBPUT                                | L+1; GO FAR CXRBPUT
 000310 125142                                                     | 
 000311 000000  INTEGER SVT,SVL                                    | INTEGER L7
 000312 000000                                                     | INTEGER L10
@@ -311,7 +311,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
 000364 054402  X:=XOPPDF+B; IF X.DFLAG NBIT 5LBRK GO L1           | X:=D2+B
 000365 146037                                                     | 
-000366 046366                                                     | A:=X.DFLAG
+000366 046366                                                     | X.DFLAG
 000367 175365                                                     | IF A NBIT 16 GO L20
 000370 124037                                                     | 
 000371 044420  IF CFREE=MAX THEN                                  | D20
@@ -322,9 +322,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000376 174175                                                     | 
 000377 004422                                                     | 
                FI                                                 | FI
-000400 046024  IF X.DBPROG><0 THEN                                | IF A:=X.D24><0 THEN
+000400 046024  IF X.DBPROG><0 THEN                                | IF X.D24><0 THEN
 000401 131013                                                     | 
-000402 046366  X.DFLAG BZERO 5LBRK=:X.DFLAG; T:=HDEV+DST-4; *IOXT | A:=X.DFLAG BZERO 16=:X.DFLAG
+000402 046366  X.DFLAG BZERO 5LBRK=:X.DFLAG; T:=HDEV+DST-4; *IOXT | X.DFLAG BZERO 16=:X.DFLAG
 000403 174165                                                     | 
 000404 006366                                                     | 
 000405 050775                                                     | T:=DM3+2-4
@@ -343,7 +343,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000416 004274                                                     | 
 000417 135036                                                     | CALL CLBUF
 000420 044036                                                     | A:=33477
-000421 135036                                                     | CALL CXXRT
+000421 135036                                                     | CALL CXXRTACT
 000422 044270                                                     | L10=:L:=D22 BZERO 17=:D22
 000423 146154                                                     | 
 000424 044422  MINBHOLD BZERO 5BLOC=:MINBHOLD                     | 
@@ -469,7 +469,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000562 141056                                                     | WHILE T>=A
 000563 124002                                                     | 
 000564 124335  OD                                                 | OD
-000565 135010  CALL ERRFATAL                                      | CALL ERRFA
+000565 135010  CALL ERRFATAL                                      | CALL ERRFATAL
                                                                   | L14:
 000566 034314  FOUND: SVTAD; X:=SAVB=:B:=SAVX; GO HOME            | *LDF L1
 000567 054317                                                     | X:=L4=:B:=L3; GO L6
@@ -480,22 +480,22 @@ address word    the real source (no comments, one blank)          | decompiled f
 000574 000003                                                     | RBUS
 000575 000215                                                     | 
 === GETOU  (source lines with no words: 3)
-               SUBR GETOUT,PUTIN                                  | SUBR GETOU,PUTIN
+               SUBR GETOUT,PUTIN                                  | SUBR GETOUT,PUTIN
                GETOUT:                                            | DISP 0; INTEGER D0; PSID
                                                                   | DISP 5; INTEGER D5; PSID
-                                                                  | GETOU:
-000576 052000  T:=X.S0 ;IF T=0 THEN CALL ERRFATAL; FI             | IF T:=X.D0=0 THEN CALL ERRFA FI
+                                                                  | GETOUT:
+000576 052000  T:=X.S0 ;IF T=0 THEN CALL ERRFATAL; FI             | IF T:=X.D0=0 THEN CALL ERRFATAL FI
 000577 140006                                                     | 
 000600 124002                                                     | 
 000601 135015                                                     | 
 000602 144067  X:=:T; A:=X.NLINK; 0=:X.NLINK                      | X:=:T
-000603 046005                                                     | A:=X.D5
+000603 046005                                                     | X.D5
 000604 002005                                                     | 0=:X.D5
 000605 144067  X:=:T; A=:X.S0                                     | X:=:T
 000606 006000                                                     | A=:X.D0
 000607 146142  EXIT                                               | EXIT
                PUTIN:                                             | PUTIN:
-000610 046000  A:=X.S0; X:=:T                                     | A:=X.D0
+000610 046000  A:=X.S0; X:=:T                                     | X.D0
 000611 144067                                                     | X:=:T
 000612 006005  A=:X.NLINK; X:=:T                                  | A=:X.D5
 000613 144067                                                     | X:=:T
@@ -503,13 +503,13 @@ address word    the real source (no comments, one blank)          | decompiled f
 000615 146142  EXIT                                               | EXIT
 000616 000215  RBUS                                               | RBUS
 === PTFRE  (source lines with no words: 1)
-               SUBR PTFREE                                        | SUBR PTFRE
+               SUBR PTFREE                                        | SUBR PTFREE
                                                                   | INTEGER L2=?
                                                                   | INTEGER POINTER L1=?
                                                                   | DISP 13; INTEGER D13; PSID
 000617 000000  INTEGER POINTER SAVL                               | INTEGER POINTER L1
 000620 000000  INTEGER SAVB                                       | INTEGER L2
-                                                                  | PTFRE:
+                                                                  | PTFREE:
 000621 146147  PTFREE: X:=L=:"SAVL"; X:=:B=:SAVB:="QP100"=:B; *AA | X:=L=:"L1":=:B=:L2
 000622 014375                                                     | 
 000623 144037                                                     | 
@@ -541,14 +541,14 @@ address word    the real source (no comments, one blank)          | decompiled f
 000645 050026  TO12Q: T:="IL12Q-NLINK";                           | T:=7260
                                                                   | L2:
 000646 150401  TOQ: *IOF                                          | *IOF
-000647 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN CALL ERRFA FI
+000647 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF X.D5><0 THEN CALL ERRFATAL FI
 000650 131002                                                     | 
 000651 135023                                                     | 
 000652 014366  X=:SVX:=T; T:=-1                                   | X=:L1:=T
 000653 146167                                                     | 
 000654 171377                                                     | *SAT -1
                                                                   | DO
-000655 046005  DO WHILE X.NLINK >< T                              | WHILE A:=X.D5><T
+000655 046005  DO WHILE X.NLINK >< T                              | WHILE X.D5><T
 000656 142065                                                     | 
 000657 124003                                                     | 
 000660 056005  X:=X.NLINK                                         | X:=X.D5
@@ -573,16 +573,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000676 150006                                                     | *TRA PID
 000677 175325  IF A BIT BLV10 THEN                                | IF A BIT 12 THEN
 000700 124003                                                     | 
-000701 125016  GO TO10Q                                           | GO FAR R641
+000701 125016  GO TO10Q                                           | GO FAR TO10Q
 000702 124014  ELSE                                               | ELSE
-000703 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN CALL ERRFA FI
+000703 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF X.D5><0 THEN CALL ERRFATAL FI
 000704 131002                                                     | 
 000705 135013                                                     | 
 000706 146135  A:=B; *IRW LV10B DB                                | B=:A
 000707 153523                                                     | *IRW 123
 000710 146175  A:=X; *IRW LV10B DX                                | X=:A
 000711 153527                                                     | *IRW 127
-000712 046006  X.NFUNC; *IRW LV10B DP                             | A:=X.D6
+000712 046006  X.NFUNC; *IRW LV10B DP                             | X.D6
 000713 153522                                                     | *IRW 122
 000714 044005  LV10; *MST PID                                     | A:=2000
 000715 150306                                                     | *MST PID
@@ -600,16 +600,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000723 150006                                                     | *TRA PID
 000724 175335  IF A BIT BLV11 THEN                                | IF A BIT 13 THEN
 000725 124003                                                     | 
-000726 125016  GO TO11Q                                           | GO FAR R643
+000726 125016  GO TO11Q                                           | GO FAR TO11Q
 000727 124014  ELSE                                               | ELSE
-000730 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN CALL ERRFA FI
+000730 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF X.D5><0 THEN CALL ERRFATAL FI
 000731 131002                                                     | 
 000732 135013                                                     | 
 000733 146135  A:=B; *IRW LV11B DB                                | B=:A
 000734 153533                                                     | *IRW 133
 000735 146175  A:=X; *IRW LV11B DX                                | X=:A
 000736 153537                                                     | *IRW 137
-000737 046006  X.NFUNC; *IRW LV11B DP                             | A:=X.D6
+000737 046006  X.NFUNC; *IRW LV11B DP                             | X.D6
 000740 153532                                                     | *IRW 132
 000741 044005  LV11; *MST PID                                     | A:=4000
 000742 150306                                                     | *MST PID
@@ -627,16 +627,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000750 150006                                                     | *TRA PID
 000751 175345  IF A BIT BLV12 THEN                                | IF A BIT 14 THEN
 000752 124003                                                     | 
-000753 125016  GO TO12Q                                           | GO FAR R645
+000753 125016  GO TO12Q                                           | GO FAR TO12Q
 000754 124014  ELSE                                               | ELSE
-000755 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF A:=X.D5><0 THEN CALL ERRFA FI
+000755 046005  IF X.NLINK >< 0 THEN CALL ERRFATAL FI              | IF X.D5><0 THEN CALL ERRFATAL FI
 000756 131002                                                     | 
 000757 135013                                                     | 
 000760 146135  A:=B; *IRW LV12B DB                                | B=:A
 000761 153543                                                     | *IRW 143
 000762 146175  A:=X; *IRW LV12B DX                                | X=:A
 000763 153547                                                     | *IRW 147
-000764 046006  X.NFUNC; *IRW LV12B DP                             | A:=X.D6
+000764 046006  X.NFUNC; *IRW LV12B DP                             | X.D6
 000765 153542                                                     | *IRW 142
 000766 044005  LV12; *MST PID                                     | A:=10000
 000767 150306                                                     | *MST PID
@@ -676,7 +676,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001013 000405  0=:MLINK; CALL RTACT                               | 0=:D5
 001014 135032                                                     | *JPL I L5
 001015 144037  X:=:B; A:=X."TRLREG"=:P                            | X:=:B
-001016 046007                                                     | A:=X.D7=:P
+001016 046007                                                     | X.D7=:P
 001017 146152                                                     | 
                FI                                                 | FI
                *"                                                 | 
@@ -685,7 +685,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001022 150401                                                     | *IOF
 001023 135025  CALL ST11L ; *ION                                  | *JPL I L7
 001024 150402                                                     | *ION
-001025 046007  A:=X."TRLREG"=:L; EXIT                             | A:=X.D7=:L
+001025 046007  A:=X."TRLREG"=:L; EXIT                             | X.D7=:L
 001026 146154                                                     | 
 001027 146142                                                     | EXIT
                                                                   | DL11T:
@@ -698,7 +698,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 001036 150402                                                     | *ION
 001037 124005  GO WT11                                            | GO L3
                                                                   | DL12T:
-001040 046007  DL12T: A:=X."TRLREG"=:L; EXITA                     | A:=X.D7=:L
+001040 046007  DL12T: A:=X."TRLREG"=:L; EXITA                     | X.D7=:L
 001041 146154                                                     | 
 001042 146542                                                     | EXITA
 001043 000005  RBUS                                               | INTEGER L2:=5
