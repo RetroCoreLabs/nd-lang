@@ -288,6 +288,47 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 39: USER-STATISTICS built for the UE installer; round 26's stops 7 and 8 at 48 bits; the silent IN-CONV (2026-12-21)
+
+**USER-STATISTICS through 70B** (the UE installer stopped at `USER-STATISTICS ...,(SYSTEM)TEMP-FILE-36D:TEMP`).
+The installers' line templates (read in the root's programs): COS-BAS-IN-E04 `USER-STATISTICS,<<P1>>:<P0>,<TEMPFILE>`,
+XMSG-IN-L03 `USER-STATISTICS,<P0>,<TEMPFILE>`. The L07 routine is 145376B in 006-S3FS (command table; a loop over the
+user entries, not carved further). Measured on lane 2 at 48 bits (`tools/image/lane2-commands/UST1.cmds`, SYSTEM):
+
+- `USER-STATISTICS SYSTEM,TERMINAL` and `,PACK-ONE:SYSTEM,TERMINAL`, `,:SYSTEM,TERMINAL`, `,SYS,TERMINAL`: the same
+  block, right after the echo's CR LF: `USER 0 : PACK-ONE:SYSTEM`, then lines indented 14 blanks: `CREATED 13.09.05
+  JULY 6, 1998`, `LAST DATE ENTERED 09.34.38  DECEMBER 16, 1988`, `DEFAULT PUBLIC ACCESS : READ`, `DEFAULT FRIEND
+  ACCESS : READ, WRITE, APPEND`, `DEFAULT OWN ACCESS : READ, WRITE, APPEND, DIRECTORY`, `17092 PAGES USED OUT OF 24750
+  PAGES`, `MAXIMUM NUMBER OF FILES : 256`.
+- `,RONNY,TERMINAL`: `DEFAULT PUBLIC ACCESS : NONE`, COMMON in the others. `,,TERMINAL`: all nine users by user index;
+  FLOPPY-USER (last entered 0 on the pack) has no LAST DATE ENTERED line. `,NOBODY,TERMINAL`: nothing.
+- To `(SYSTEM)TEMP-FILE-36D:TEMP` after `SET-TEMPORARY-FILE` and to `"UST-NEW"`: nothing on the terminal; the file held
+  the same text with even parity, 399 bytes. `,SYSTEM,UST-NOFILE`: CR LF, `NO SUCH FILE NAME`. No parameters:
+  `USER NAME: `.
+
+Built in ndmonlib (BUGS M175), test first in `test/unit/test_command_files.c` with the lane-2 texts and the pack's
+entry values. Stops by name: no parameters, another directory, the start of more than one name, a user whose entry
+values are not in USERS.JSON.
+
+**Stop 7 at 48 bits** (`S7B.cmds`): `ND (SYSTEM)BM-FILERE-B02` gives `"(SYSTEM)BM-FILERE-XX-B02:SEG"` FREE SEGMENT NOT
+FOUND, `ND (SYSTEM)TEST-REAL` gives `"(SYSTEM)FORTRAN-LIB-K02:SEG"` FREE SEGMENT NOT FOUND, as core round 33 at 32
+bits. Missing files: BM-FILERE-XX-B02:SEG is made by the product's install (core round 33), FORTRAN-LIB-K02:SEG is on
+no disc found. Typed by name (`S78.cmds`) a :DOM gives NO SUCH FILE NAME on lane 2.
+
+**Stop 8 at 48 bits** (`S78.cmds`): DEBUGGER and `LOAD-BINARY DEBUGGER-F01`: `ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS`,
+`PAGE NO.: 100`, and the console block `15B:16B ... BAK01.7B`, `Outside segment bounds`, `Page number...........100B`.
+The cause (read in the program and the 205B YAML): words 4-5 are `SAT 0; MON 205B`, function 0 GET DATA SEGMENT, which
+makes the debugger data segment the program's first segment; the next fetch, at 7, is outside it. Same as SINTRAN.
+
+**The sweep's silent IN-CONV (round 38).** Not the program and not the order of programs: IN-CONV printed its three lines
+after FTPRT-D02 and ESCAPE (`S78`), after the sweep's whole order (`INC3`), on a pack with the sweep's 23 files
+(`INC4` via `INC2.cmds`), with the float log, and on four machines at once each typing only IN-CONV (`INC2`). With all of
+those at once (four machines, float log, 23 files, INC3's order) two of four were silent; in both, no `@` came after the
+earlier programs' ESCAPEs, and the script typed on after its 25 s waits ran out, so IN-CONV's name went to an earlier
+program still holding the terminal. The sweep's line is a script out of step under load, not a result. The sweep's
+"no float arithmetic" counts are per typed name, so programs typed out of step there are counted under the wrong name;
+NOT VALIDATED which ones.
+
 ## Round 38: which 32-bit lane-2 results could depend on the float size; round 26's stops 3, 5 and 6 (2026-12-21)
 
 ### What the float size changes on lane 2 (read and measured)

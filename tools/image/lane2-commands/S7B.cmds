@@ -1,0 +1,9 @@
+# S7B - round 26 stop 7 on lane 2 at 48 bits: ND (SYSTEM)BM-FILERE-B02 and ND (SYSTEM)TEST-REAL (test-root :DOM put as
+# SYSTEM), as core round 33; then IN-CONV-XX-A03 with the float log on (LANE2_TRACE_FLOAT), timed, for the sweep's
+# silent IN-CONV. ND_WORK_USER=SYSTEM.
+^@ *$	60	ND (SYSTEM)BM-FILERE-B02
+ESC	15	
+^@ *$	60	ND (SYSTEM)TEST-REAL
+ESC	15	
+^@ *$	120	IN-CONV-XX-A03
+ESC	15	

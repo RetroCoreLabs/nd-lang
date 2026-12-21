@@ -209,7 +209,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [DUMP-OBJECT-ENTRY](#dump-object-entry) | not built | 4 |
 | [CHANGE-OBJECT-ENTRY](#change-object-entry) | not built | 4 |
 | [DIRECTORY-STATISTICS](#directory-statistics) | partly built | 4 |
-| [USER-STATISTICS](#user-statistics) | not built | 4 |
+| [USER-STATISTICS](#user-statistics) | partly built | 4 |
 | [FILE-STATISTICS](#file-statistics) | not built | 5 |
 | [OPEN-FILE](#open-file) | not built | 5 |
 | [CONNECT-FILE](#connect-file) | partly done | 7 |
@@ -3365,14 +3365,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## USER-STATISTICS
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** built in part. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `USER-STATISTICS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@USER-STATISTICS" [ directory-name ":" ] user-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built through 70B (ndmonlib, BUGS M175) from lane 2 (command file UST1: [test-system-layout-2026-12-13.md](measurements/test-system-layout-2026-12-13.md) round 39): one block per user from the user entry, `DIR:NAME`, `:NAME`, `NAME` and the start of a name, an empty name for every user, to TERMINAL or an output file, NO SUCH FILE NAME. The UE installer gives `USER-STATISTICS,<dir>:<user>,(SYSTEM)TEMP-FILE-36D:TEMP`.
+- Open: the @ prompt (answers `USER-STATISTICS: not in sintranx yet`; no prompt door yet; lane 2 asks `USER NAME: ` with no parameters, the rest not measured); the start of more than one name; another directory; a user of class 0.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**

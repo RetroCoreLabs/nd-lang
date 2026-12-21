@@ -1,0 +1,4 @@
+# INC2 - IN-CONV-XX-A03 with the sweep's 25 s wait; run as four lane-2 machines at once with the float log,
+# as the round-38 sweep was, to see whether load explains its silent IN-CONV. ND_WORK_USER=SYSTEM.
+^@ *$	25	IN-CONV-XX-A03
+ESC	15	

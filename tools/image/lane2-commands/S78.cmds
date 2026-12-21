@@ -1,0 +1,12 @@
+# S78 - round 26 stops 7 and 8 on lane 2 at 48 bits (test-root files put as SYSTEM), then the sweep's order before
+# IN-CONV-XX-A03 (FTPRT-D02, ESCAPE), IN-CONV, and IN-CONV again. ND_WORK_USER=SYSTEM.
+^@ *$	30	DEBUGGER
+^@ *$	30	LOAD-BINARY DEBUGGER-F01
+^@ *$	30	BM-FILERE-B02
+^@ *$	30	TEST-REAL
+^@ *$	25	FTPRT-D02
+ESC	15	
+^@ *$	25	IN-CONV-XX-A03
+ESC	15	
+^@ *$	25	IN-CONV-XX-A03
+ESC	15	

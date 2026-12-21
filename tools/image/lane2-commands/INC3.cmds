@@ -1,0 +1,20 @@
+# INC3 - the round-38 sweep's part 4 up to IN-CONV-XX-A03, in its order (25 s, ESCAPE), then IN-CONV again with 60 s:
+# which earlier program leaves IN-CONV silent. ND_WORK_USER=SYSTEM, the eight programs from the test root as SYSTEM.
+^@ *$	25	AD-PROD-C00
+ESC	15	
+^@ *$	25	BG-PR3-EN-C04
+ESC	15	
+^@ *$	25	BRF-LINKER-C01
+ESC	15	
+^@ *$	25	DATABASE-GENERAT
+ESC	15	
+^@ *$	25	DS-SEG1-D04
+ESC	15	
+^@ *$	25	FMAC-1408D
+ESC	15	
+^@ *$	25	FTPRT-D02
+ESC	15	
+^@ *$	25	IN-CONV-XX-A03
+ESC	15	
+^@ *$	60	IN-CONV-XX-A03
+ESC	15	
