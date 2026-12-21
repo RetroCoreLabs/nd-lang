@@ -453,7 +453,8 @@ static void err_op_bad(C *c, const char *regname, Tok *at)
 
 /* One expression statement: the chain of operations on one primary register. */
 /* A shift or bit word after the right side of a relation works on T: IF A=V SHZ -10, IF X><V SH 2,
- * IF A><V BZERO 17 (measured: U10, U23, U37). Returns 1 when one word was done, 0 when none follows. */
+ * IF A><V BZERO 17 (measured: U10, U23, U37). Returns 1 when one word was done, 0 when none follows, -1 after an
+ * error was reported. */
 static int word_on_t(C *c)
 {
     Tok *t = cur(c);
@@ -473,6 +474,14 @@ static int word_on_t(C *c)
     if (parse_operand(c, &v) < 0 || (v.kind != O_CONST && v.kind != O_ZERO))
     {
         return 0;
+    }
+    if ((w == W_BONE || w == W_BZERO) && v.kind == O_ZERO)
+    {
+        /* the bit number written as the number 0 is ILL. OPERATION -BZERO-, after the LDT; "0" is BSET ZRO DT 0
+         * (measured: BZ50, BZ51) */
+        canon5(t->text, b);
+        err_op(c, b, t);
+        return -1;
     }
     if (w == W_BONE || w == W_BZERO)
     {
@@ -794,6 +803,17 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 int neg = 0;
                 adv(c);
                 rc = parse_operand(c, &v);
+                if ((w == W_BONE || w == W_BZERO) && rc == 0 && v.kind == O_ZERO)
+                {
+                    /* The bit number written as the number 0 (or 00) is ILL. OPERATION with the word as the element, for
+                     * every register and for the zero register: 0 BZERO 0, A BONE 0, K BONE 0. The same bit written "0",
+                     * -0 or as a SYMBOL whose value is 0 is BSET .. 0. What was written before stays: 5 BONE 0 keeps
+                     * SAA 5, A BONE 3 BZERO 0 keeps the first BSET (measured: BZ01..BZ04, BZ24, BZ44, BZ55..BZ57). */
+                    char bw[8];
+                    canon5(t->text, bw);
+                    err_op(c, bw, t);
+                    return;
+                }
                 if (rc == -2 || (rc == 0 && v.kind != O_CONST && v.kind != O_ZERO &&
                                  !(w == W_XOR && v.kind == O_REG) && v.kind != O_REG && v.sym >= 0))
                 {
@@ -801,6 +821,25 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     error_at(c, E_OPERATION, v.name, t);
                     skip_stmt(c);
                     return;
+                }
+                if (rc == -3 && (w == W_BONE || w == W_BZERO))
+                {
+                    /* a quote whose data expression fails: ERROR IN DATA EXPR naming the last name it read, as after A:=
+                     * (measured: BZ65 A BONE "N+M" is -M-) */
+                    err_expr(c, v.name, t);
+                    return;
+                }
+                if ((w == W_BONE || w == W_BZERO || w == W_SHZ) && rc == 0 && v.kind == O_ADDR)
+                {
+                    /* a quote whose value is not a constant ("N", "N+1", "1+N", "V"): ILL. OPERATION names the last name
+                     * the quote read, cut to 5 characters (measured: BZ39, BZ60..BZ64) */
+                    char qn[8];
+                    last_name_read_q(c, qn);
+                    if (qn[0])
+                    {
+                        err_op(c, qn, t);
+                        return;
+                    }
                 }
                 if (rc < 0 ||
                     (v.kind != O_CONST && v.kind != O_ZERO && !(w == W_XOR && v.kind == O_REG)))
@@ -842,7 +881,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                             8); /* BSET takes the bit number times 8 (measured: 3 -> 30, 7 -> 70) */
                     if (zero_primary)
                     {
-                        f10[0] = 0; /* 0 BZERO 0: the zero register, no destination (U17) */
+                        f10[0] = 0; /* 0 BZERO "0": the zero register, no destination (U17, BZ01) */
                     }
                     else
                     {

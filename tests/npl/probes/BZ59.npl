@@ -1,0 +1,3 @@
+SUBR S
+IF A BIT 0 GO S
+RBUS

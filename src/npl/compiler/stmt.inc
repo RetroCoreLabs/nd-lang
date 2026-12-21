@@ -155,6 +155,7 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
     Opnd l, r;
     int R = *prim ? *prim : R_A;
     int rc;
+    int zero_reg = 0; /* IF 0 BIT n: the bit test is on the zero register field */
     char f6[8], f10[8];
 
     if (c->cond_word && (t0->type == TK_EOL || t0->type == TK_SEMI || t0->type == TK_EOF))
@@ -228,6 +229,14 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
     {
         /* IF K NBIT GO X : the one-bit register tested for "not set" (measured: U13) */
         int nb = word_of(peek_at(c, 1)->text) == W_NBIT;
+        if (!nb)
+        {
+            /* IF K BIT is ILL. ELEM -BIT-, with or without a bit number after it, for K and C; only NBIT is taken
+             * (measured: BZ22, BZ48, BZ49, BZ53, BZ54) */
+            error_at(c, E_ELEM, "BIT", peek_at(c, 1));
+            skip_stmt(c);
+            return -1;
+        }
         R = reg_of(t0->text);
         adv(c);
         adv(c);
@@ -236,8 +245,17 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
         emit_jmp(c, "JMP", target);
         return 0;
     }
-    if (!(t0->type == TK_OP && is_rel(t0->text)) &&
-        !(t0->type == TK_ID && (word_of(t0->text) == W_BIT || word_of(t0->text) == W_NBIT)))
+    if (t0->type == TK_NUM && t0->val == 0 && peek_at(c, 1)->type == TK_ID &&
+        (word_of(peek_at(c, 1)->text) == W_BIT || word_of(peek_at(c, 1)->text) == W_NBIT))
+    {
+        /* IF 0 BIT n, IF 0 NBIT n: the zero register field, nothing loaded and no destination register: BSKP ONE 0,
+         * BSKP ZRO 30. IF 5 BIT 0 loads A (SAA 5, BSKP .. DA) as any other constant does (measured: BZ12, BZ13, BZ19,
+         * BZ31, BZ32, BZ33, BZ52, BZ58) */
+        adv(c);
+        zero_reg = 1;
+    }
+    else if (!(t0->type == TK_OP && is_rel(t0->text)) &&
+             !(t0->type == TK_ID && (word_of(t0->text) == W_BIT || word_of(t0->text) == W_NBIT)))
     {
         /* IF X:=RTREF=RTRES, IF D:=A SHZ -10<3 : loads and operations first, then the relation (measured: U02, U10) */
         int before = c->errors, pr = R_NONE;
@@ -276,7 +294,14 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
             return -1;
         }
         octal(bit, (r.kind == O_ZERO ? 0 : r.val) * 8);
-        rfield(f10, 'D', R);
+        if (zero_reg)
+        {
+            f10[0] = 0;
+        }
+        else
+        {
+            rfield(f10, 'D', R);
+        }
         emit_zero_cmd(c, "BSKP", (nbit ^ on_true) ? "ZRO" : "ONE", f10, bit);
         emit_jmp(c, "JMP", target);
         return 0;
@@ -510,8 +535,13 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
             }
             if (rr == R_T)
             {
-                while (word_on_t(c))
+                int wr;
+                while ((wr = word_on_t(c)) > 0)
                 {
+                }
+                if (wr < 0)
+                {
+                    return -1;
                 }
             }
             if (!swap)

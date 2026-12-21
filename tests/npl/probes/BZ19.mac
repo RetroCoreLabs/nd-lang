@@ -1,0 +1,10 @@
+
+BSKP  ONE     0
+JMP    I     (S
+              ,0001=*
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

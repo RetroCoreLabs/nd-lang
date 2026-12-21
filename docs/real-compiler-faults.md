@@ -1898,3 +1898,17 @@ the ND-100 and the host refuse BIT by name.
   `)KILL` drops only the newest; the older ones are filled by the next definition of the same name, with no
   diagnostic for the dropped one. Seen in NPL output: FE08 (`GO QX` twice before `SUBR AA,QX`).
 - **Ours:** copied in src/mac (cmd_kill, sym_intern); test [34] in src/mac/tests/test_mac.c holds the real bytes.
+
+## NPL: BONE / BZERO refuse the bit number written as the number 0 (BZ01..BZ65, 2026-12-21)
+
+- **Manual:** not checked for this case (NOT VALIDATED what the NPL manual says about bit 0).
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/BZ*.npl): `A BONE 3` is `BSET ONE DA 30`, but a bit
+  number written as the plain number `0` (or `00`) is `ILL. OPERATION -BONE-` / `-BZERO-` for every register (A, X,
+  T, B, D, L, K) and for the zero register (`0 BZERO 0`). The same bit 0 written `"0"`, `-0` or as a `SYMBOL N=0` is
+  taken: `0 BZERO "0"` is `BSET ZRO 0`, `A BONE -0` is `BSET ONE DA 0`. What came before stays written (`5 BONE 0`
+  keeps `SAA 5`; `A BONE 3 BZERO 0` keeps the first `BSET`), and `IF A><V BZERO 0` keeps its `LDT V`. The bit tests
+  take the plain 0: `IF A BIT 0 GO S` is `BSKP ZRO DA 0`. Two neighbours measured in the same round:
+  `IF K BIT ...` (also C) is `ILL. ELEM -BIT-` while `IF K NBIT ...` is taken; and `IF 0 BIT n` tests the zero
+  register field (`BSKP ONE 0`, nothing loaded), while `IF 5 BIT 0` loads A first (`SAA 5`, `BSKP ONE DA 0`).
+  A quote that is not a constant after BONE/BZERO/SHZ names the last name it read (`0 BONE "1+N"` is `-N-`).
+- **Ours:** copied in src/npl/compiler (expr.inc do_expr_stmt and word_on_t, stmt.inc cond_one).
