@@ -165,13 +165,13 @@
  ],
  "counts": {
   "routines": 1824,
-  "source": 78,
+  "source": 72,
   "none_no_label": 1404,
-  "none_words_differ": 266,
+  "none_words_differ": 272,
   "none_other": 76
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 251,
+  "a word differs": 257,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 61
  },
  "routines": [
@@ -454,7 +454,7 @@
    "unit": "U41",
    "check": {
     "label": "WSEG",
-    "words_compared": 55,
+    "words_compared": 56,
     "words_equal": 52,
     "address_words": [
      {
@@ -471,6 +471,11 @@
       "offset": 54,
       "target": "SMWSE",
       "value": "041746"
+     },
+     {
+      "offset": 55,
+      "target": "SRELE",
+      "value": "071717"
      }
     ],
     "how": "our npl+mac words from label WSEG to the end of its SUBR..RBUS block equal the image words; address words allowed only as the rule says"
@@ -668,10 +673,12 @@
       "071616",
       "071617",
       "071620",
+      "071621",
       "071622",
       "071623",
       "071624",
-      "071625"
+      "071625",
+      "071626"
      ]
     }
    ]

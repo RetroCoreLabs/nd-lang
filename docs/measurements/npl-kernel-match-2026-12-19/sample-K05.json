@@ -165,13 +165,13 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 46,
+  "source": 45,
   "none_no_label": 1476,
-  "none_words_differ": 320,
+  "none_words_differ": 321,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 345,
+  "a word differs": 346,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 90
  },
  "routines": [

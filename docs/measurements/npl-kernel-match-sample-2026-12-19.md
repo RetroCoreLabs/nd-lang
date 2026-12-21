@@ -928,9 +928,68 @@ general stand-in work, not looked into here. Labels back in J09, words still dif
 to the eleventh run:** M8OIN and M88IW are not J09 labels; they are labels in J17 (`M8OINDV:` unit line 481,
 `M88IWORD:` 492), inside its `@LIB CXCPU` regions, and still have no label (the `@LIB` matter above).
 
+## Thirteenth run: our mac's listing now shows every pool cell (2026-12-21)
+
+Same settings as the twelfth run (command under "Files"). Three changes since then in the tools the matcher drives:
+our mac's `-L` listing now lists a `)FILL` pool cell whose name is not defined yet (35eb52e88; before, the row left
+the cell out, so the row printed fewer words than it filled); our npl's line map after a source line of 128 characters
+or more (19f20d96b; before, every later line was given the next line number, U21 from line 1180); our npl's `@LIB`
+rules (d721d962b).
+
+**How the matcher reads a listing row (checked in the code).** `parse_listing` takes a row's address and gives the
+words after it the next addresses, one after another; a continuation row (a pool of seven words or more) is read with
+its own address. Nothing in `kernel-match.py` made up for the old fault: no shift, no extra word, no special case for
+`)FILL`. The words that are compared come from the assembled images (`.0.img`, `.1.img`), never from the listing; the
+listing gives only the labels, where a block ends (`block_range`: the last address a row of the block fills), the
+addresses of each source line, and the words written twice (`standin_overwrites`). So the old fault made some blocks
+end too early: a pool cell at the end of a block was never compared. No code had to go, and none was changed.
+
+**Results** ("before" = the twelfth-run files):
+
+| | K05 before | K05 now | L07 before | L07 now | M06 before | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 46 | 45 | 78 | 72 | 77 | 71 |
+| a label, but the words differ | 320 | 321 | 266 | 272 | 285 | 291 |
+| no label | 1476 | 1476 | 1404 | 1404 | 1461 | 1461 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5010 | 5010 | 3779 | 3779 | 3782 | 3782 |
+| values given to undefined names | 965 | 965 | 1083 | 1083 | 1080 | 1080 |
+
+The prelude files are byte for byte the same as the twelfth run's; the `@LIB` change moved no error count.
+
+Links gained: none. Links lost (13), each one an old link whose last pool cells had never been compared:
+
+| version | routine (start) | unit | words before -> now | the word that differs, and why |
+|---|---|---|---|---|
+| K05 | CXCFR (021450) | U03 | 32 -> 33 | word 32: the `(XCSGM` cell. Ours 000000, image 101373. XCSGM is not defined in U03 and is not in SYMBOL-1-LIST; its value 101373 is in K05 FILSYS-SYMBOLS, which the matcher does not read, so it gets no value |
+| L07 | CXCFR (021216, also YNREM) | U03 | 32 -> 33 | the same cell: ours 000000, image 101371 = XCSGM in L07 FILSYS-SYMBOLS |
+| L07 | ICHAI (021716), OCHAI (021725) | U03 | 39 -> 40, 32 -> 33 | the `(RTACT` cell at 021765: ours 000000, image 013552 = RTACT in SYMBOL-1-LIST. RTACT is left undefined on purpose: XRTAC has the same value 013552, and `mac_defines` gives no value to a literal name when another literal of the unit has the same value (pool sharing, U20 5XACT, documented in the code) |
+| L07 | 5RRTW (132352), 5XACT (132426) | U20 | 54 -> 60, 10 -> 16 | the pool row at unit address 000201 fills 9 cells; the old listing showed 3. The six left out were names not yet defined at the `)FILL`: SLOCK, IFM50, SUNLO (U20 never defines them; values only in SYMBOL-2-LIST, not read), XRTAC and RTACT (never defined; same value, as above), S500S (a prelude stand-in; its cell is 000000 in ours, not looked into). First word that differs: the `(SLOCK` cell, ours 000000, image 023706 = SLOCK in SYMBOL-2-LIST |
+| L07 | DOTER (117407) | U21 | 23 -> 36 | not the mac change: the npl line map. U21 has a 128-character line (1179); before, the `)FILL` of DOTER was mapped to the line after its `RBUS`, so the whole 13-word pool was outside the block. Now it is inside, and word 33 is the cell of `"PMO61"`, a quoted name of U21 placed 16 (octal) words before DOTER both in ours and in the image; it points outside the compared range and PMO61 is in no symbol list, so the rule (address words only inside the range, or to a label with one value in the symbol list) refuses it |
+| M06 | CXCFR (022776) | U03 | 32 -> 33 | `(XCSGM` cell: ours 000000, image 104672 = XCSGM in M06 FILSYS-SYMBOLS |
+| M06 | ICHAI (023376), OCHAI (023405) | U03 | 39 -> 40, 32 -> 33 | `(RTACT` cell: ours 000000, image 014552 = RTACT (same value as XRTAC) |
+| M06 | 5RRTW (133162), 5XACT (133236) | U20 | 54 -> 60, 10 -> 16 | `(SLOCK` cell: ours 000000, image 025437 = SLOCK in M06 SYMBOL-2-LIST |
+| M06 | DOTER (120176) | U21 | 23 -> 36 | as in L07: word 33, the `"PMO61"` cell, image 120160 |
+
+Every image word above was read against the symbol files: K05 XCSGM 101373, L07 101371, M06 104672; RTACT L07 013552,
+M06 014552; SLOCK L07 023706, M06 025437. So these 13 were linked with words left out, not by fault of the words that
+were compared. They stay unlinked by the rule as it stands.
+
+Links kept, now with more words compared, all equal or allowed address words (the newly listed cells): K05 4
+(MONIC, OKMON, MCCO, CRHEO), L07 11 (WSEG, WSEGX, BBREC, MONIC, OKMON, MCCO, PNW5S, INW5S, CRHEO, DECOM, DECOE),
+M06 10 (as L07 without PNW5S and INW5S, with EMONI). Example, BBREC (U42, L07 117710): its pool row holds the two
+forward cells `(BDBRE` and `(BDECH`; the old listing showed the row with no words, so 16 words were compared and the
+`RBUS` line 707 had no address; now 18, both cells are addresses of U42 labels with one value (BDBRE 120106, BDECH
+117770). MODIN and MODI1 (U18) compare the same number of words as before, but the addresses given to their source
+lines 68, 163, 203, 216, 235 and 296 now have no holes (pool cells in the middle of the routine were not listed
+before).
+
+Open: SLOCK, IFM50, SUNLO (SYMBOL-2-LIST) and XCSGM (FILSYS-SYMBOLS) have one value in the version's other symbol
+files, which `--symbols` does not read. Whether those files may give values is not decided here.
+
 ## Files
 
-The match, sample and prelude files hold the twelfth run (`--corpus --define-undefined --listings`); all mode `uses`, with marks;
+The match, sample and prelude files hold the thirteenth run (`--corpus --define-undefined --listings`); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). Since the tenth run its lines also hold the values given to names our mac
 leaves undefined, as MAC text `*NAME=octal` at the end of a line, every line 127 characters or fewer. `prelude_kinds` and `prelude_conflicts` in each match file give
