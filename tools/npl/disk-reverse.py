@@ -532,8 +532,13 @@ def else_after_go(p, words, lo, hi, kinds, seen):
 
 
 def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
-                 outside_words=None, reach_only_code=False, globals_ok=True):
+                 outside_words=None, reach_only_code=False, globals_ok=True, forbid=None):
     """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info).
+    forbid (whole-segment mode): names the routine must not use for a value, because the whole text defines them only
+    AFTER this routine. A name used before its definition assembles to other words in the whole text than in the
+    routine's own proof, where an outside line defines it in front (measured on our mac, 006-S3FS 2026-12-21: WBFBL's
+    (TSTWP and (47365 are one pool word when TSTWP=47365 is defined in front, two when TSTWP is a later SUBR name, so
+    every later word moved one address). Such a value is written as its number.
     globals_ok=False (whole-segment mode): no outside variable declarations (INTEGER NAME in front of the routine,
     one word each); in one text for the whole segment those words would be extra words.
     reach_only_code: the caller's kinds are complete and decide what is code (decompile-corpus.py code_kinds, which
@@ -640,13 +645,20 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
                     used.add(names[x])
     outside = {}
     globs = {}
+    forbid = forbid or set()
 
-    def operand(a, kind, d, ind, mn):
-        t = a + d
-        if t in pool:
+    pool_lit = {}
+
+    def pool_text(t, kind, ind, mn):
+        """the literal text of pool word t, chosen for the reader (kind, ind, mn)"""
+        if True:
             v = words[t - lo]
             rn = (routine_names or {}).get(v)
+            if rn in forbid:
+                rn = None
             one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
+            if one in forbid:
+                one = None
             if lo <= v <= hi and v in names:
                 lit = names[v]
             elif globals_ok and ind and kind == "mri" and mn not in ("JPL", "JMP") and one and NAME_RE.match(one) and (
@@ -662,8 +674,8 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
                 # the start of a routine the browser decoded in this image or the resident code, by its name
                 outside[rn] = v
                 lit = rn
-            elif (ind or kind == "jump") and len(vnames.get(v, ())) == 1:
-                nm = next(iter(vnames[v]))
+            elif (ind or kind == "jump") and one:
+                nm = one
                 if NAME_RE.match(nm) and nm not in used:
                     outside[nm] = v
                     lit = nm
@@ -672,6 +684,29 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             else:
                 lit = "%o" % v
             return "(" + lit
+
+    # one pool word has ONE literal text for all its readers. MAC keeps an absolute number and a relocatable name with
+    # the same value as two cells (FMAC-1408D, measured: src/mac mac_expr.c literal_intern), so two texts for one word
+    # ("JPL I (TSTWP" and "STZ (47365", WBFBL 050545 and 050560, both reading 050564) fold into one cell only while
+    # the name is an absolute outside line; in the whole segment TSTWP is a label and they were two cells, one word too
+    # many (measured 2026-12-21). The text is chosen for the reader that may name it (indirect or jump) first, then by
+    # address.
+    for t in sorted(pool):
+        rd = []
+        for a in refs.get(t, []):
+            # the reader's operand as decode passes it to operand(): (kind, displacement, indirect, mnemonic)
+            got = []
+            decode(p, words[a - lo], lambda kind, d, ind, mn, got=got: got.append((kind, ind, mn)))
+            knd, ind, mn = got[0]
+            rd.append((0 if (ind or knd == "jump") else 1, a, knd, ind, mn))
+        if rd:
+            _pr, _a, knd, ind, mn = min(rd)
+            pool_lit[t] = pool_text(t, knd, ind, mn)
+
+    def operand(a, kind, d, ind, mn):
+        t = a + d
+        if t in pool:
+            return pool_lit[t] if t in pool_lit else pool_text(t, kind, ind, mn)
         if t in names:
             return names[t]
         return None
@@ -718,6 +753,10 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
                 if v is not None:
                     rn = (routine_names or {}).get(v)
                     one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
+                    if one in forbid:
+                        one = None
+                    if rn in forbid:
+                        rn = None
                     if ind and one and NAME_RE.match(one):
                         lit = one
                     elif ind and rn and NAME_RE.match(rn):
@@ -867,8 +906,9 @@ def own_words_only(rows, lo, hi, kinds):
 
 
 def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None, globals_ok=True, entries=None,
-               made_name="RV1"):
-    """entries: the SUBR names (the first is the routine's own); made_name: the name of a routine with none"""
+               made_name="RV1", forbid=None):
+    """entries: the SUBR names (the first is the routine's own); made_name: the name of a routine with none;
+    forbid: names not to use for a value (words_to_mac)"""
     start = int(r["start"], 8)
     sp, why = routine_span(r, foreign)
     out = {"segment": r.get("segment"), "start": r["start"],
@@ -902,7 +942,7 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     why = None
     for use_pool in (True, False):
         text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
-                                        routine_names, kimg, globals_ok=globals_ok)
+                                        routine_names, kimg, globals_ok=globals_ok, forbid=forbid)
         if text is None:
             why = "words to MAC: " + info
             continue
@@ -1145,6 +1185,16 @@ def read_symbols(path):
     return out
 
 
+def piece_name(names_here, used):
+    """The name of a data piece from the symbol list's names at its address: the one name there, if it is a NAME_RE
+    name not used yet and not one of the TX instruction names. LDATX..STDTX (143300-143306) are instruction words
+    (ND-06.014.2A section 3.3.10.1) that the L07 symbol list carries with those values; 143300 lies inside 006-S3FS,
+    so the map cut a piece there. Naming that piece LDATX made `*LDATX 30` at 026017 (FCSTA) a forward use of a label
+    defined at 143300: our mac then assembled 143312, the disk has 143330 (measured 2026-12-21). None: no name."""
+    ns = [n for n in names_here if NAME_RE.match(n) and n not in used and n not in TX_VALUE]
+    return ns[0] if len(names_here) == 1 and ns else None
+
+
 def whole_segment(a, p, kb):
     seg = a.segment
     imgs = km.load_images(a.carve)
@@ -1194,8 +1244,7 @@ def whole_segment(a, p, kb):
     used = set()
 
     def one_name(x):
-        ns = [n for n in segsym.get(x, []) if NAME_RE.match(n) and n not in used]
-        return ns[0] if len(segsym.get(x, [])) == 1 and ns else None
+        return piece_name(segsym.get(x, []), used)
 
     rnames_seg = {}
     for x in kb["routines"]:
@@ -1203,15 +1252,14 @@ def whole_segment(a, p, kb):
         nms = [n["name"] for n in x.get("names", [])]
         if (sg == seg or sg.startswith("resident")) and len(nms) == 1 and NAME_RE.match(nms[0]):
             rnames_seg.setdefault(int(x["start"], 8), nms[0])
-    blocks, results, made_r, kills = [], [], [0], []
-    defined = {}
+    # the names of every piece first (SUBR names of a routine, the name of a data piece), so that each routine is
+    # proved without the names the whole text defines only after it (words_to_mac forbid): in its own proof such a name
+    # is defined in front by an outside line, in the whole text it is a forward use and assembles to other words
+    made_r = [0]
+    piece_names = []
     for lo, hi, kind in pieces:
-        words = [kimg.get(x) for x in range(lo, hi + 1)]
-        e = {"first": "%06o" % lo, "last": "%06o" % hi, "words": hi - lo + 1, "kind": kind}
         if kind == "routine":
             r = by_start[lo]
-            lines = [listed[x] for x in range(lo, hi + 1) if x in listed]
-            r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
             own = [n["name"] for n in r.get("names", []) if NAME_RE.match(n["name"]) and n["name"] not in used]
             entries = own[:1]
             # the other symbol-list labels inside the piece are SUBR names too: npl kills a label at RBUS (measured),
@@ -1221,12 +1269,43 @@ def whole_segment(a, p, kb):
                     if NAME_RE.match(nm) and nm not in used and nm not in entries and x in segsym:
                         entries.append(nm)
                         break
+            made_up = None
             if not entries:
                 made_r[0] += 1
                 entries = ["RV%o" % made_r[0]]
-                e["name_made_up"] = entries[0]
+                made_up = entries[0]
+            used.update(entries)
+            piece_names.append((entries, made_up))
+        else:
+            nm = one_name(lo)
+            from_list = nm is not None
+            if nm is None:
+                nm = made()
+            used.add(nm)
+            piece_names.append(([nm], "symbol list" if from_list else "made"))
+    # names defined at piece k or later
+    after = [set() for _ in range(len(pieces) + 1)]
+    for k in range(len(pieces) - 1, -1, -1):
+        after[k] = after[k + 1] | set(piece_names[k][0])
+    blocks, results, kills = [], [], []
+    defined = {}
+    # names the whole text declares as data (data pieces, and routines written as their words): another routine may
+    # not reach them as a routine. RV11 (051552) proved alone with "*RBLOC=35531" in front and CALL RBLOC; in the whole
+    # text RBLOC (035531) failed and is INTEGER ARRAY RBLOC, so npl gave "ERROR IN JUMP" and dropped a word (measured
+    # 2026-12-21)
+    as_data = {piece_names[k][0][0] for k in range(len(pieces)) if pieces[k][2] != "routine"}
+    for k, (lo, hi, kind) in enumerate(pieces):
+        words = [kimg.get(x) for x in range(lo, hi + 1)]
+        e = {"first": "%06o" % lo, "last": "%06o" % hi, "words": hi - lo + 1, "kind": kind}
+        if kind == "routine":
+            r = by_start[lo]
+            lines = [listed[x] for x in range(lo, hi + 1) if x in listed]
+            r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
+            entries, made_up = piece_names[k]
+            if made_up:
+                e["name_made_up"] = made_up
             res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
-                             globals_ok=False, entries=entries)
+                             globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
             e["names"] = entries
             if "npl" in res:
                 outs, body = split_routine_text(res["npl"])
@@ -1239,8 +1318,6 @@ def whole_segment(a, p, kb):
                 blk += body
                 if post:
                     blk += data_lines(made(), [kimg.get(x) for x in post], made)
-                for i, nm in enumerate(entries):
-                    used.add(nm)
                 defined[entries[0]] = lo
                 e.update({"status": res["status"], "span": "%s-%s" % (res["span_first"], res["span_last"]),
                           "data_words_around": len(pre) + len(post)})
@@ -1251,20 +1328,17 @@ def whole_segment(a, p, kb):
                 blocks.append((outs, blk))
             else:
                 # not proved: not hidden, written as its words with the reason, and counted as failing
-                nm = entries[0] if entries[0] not in used else made()
-                used.add(nm)
+                nm = entries[0]
                 defined[nm] = lo
+                as_data.update(entries)
                 e.update({"status": "failing", "reason": res.get("reason")})
                 kills.append(set())
                 blocks.append(([], ["% ROUTINE NOT PROVED, WRITTEN AS ITS WORDS: " +
                                     re.sub(r"[%]", "", res.get("reason") or "")[:80] + " %"]
                                + data_lines(nm, words, made)))
         else:
-            nm = one_name(lo)
-            e["name_from"] = "symbol list" if nm else "made"
-            if nm is None:
-                nm = made()
-            used.add(nm)
+            nm = piece_names[k][0][0]
+            e["name_from"] = piece_names[k][1]
             defined[nm] = lo
             e["status"] = "data"
             kills.append(set())

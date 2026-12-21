@@ -373,6 +373,25 @@ in 259 routines (not linked), 14 in 3 (linked). Closeness 51 of 390. No refused 
   addresses are the resident common code under the callers' page table is not proved from our data; it would have to
   be confirmed by the carving before they are decoded from the resident image.
 
+## Proof context re-check (2026-12-21)
+
+Two routines (FCSTA, WBFBL) passed their own proof and gave other words in the whole 006-S3FS text. The
+per-routine comparison was right; the context was different (the cause and fixes are in
+`npl-segment-006-S3FS-2026-12-21/README.md` section 3). One fix also changes every routine here: `words_to_mac` now
+writes one literal text per pool word (before, two readers of one pool word could get `(TSTWP` and `(47365`, which
+are one cell only while TSTWP is an absolute outside line).
+
+Re-measured with the whole L07 browser file made again today (`--all`, same command as above), old code against new
+code, same build. The browser file is newer than the one behind the 978 of 996 above, so the totals differ from that
+row. Those numbers were measured with the old code; they are kept as they were.
+
+| | routines | proved word-equal, old code | proved word-equal, now | refused, old -> now |
+|---|---|---|---|---|
+| not linked to source | 945 | 913 (28 all NPL) | 914 (28 all NPL) | 32 -> 31 (npl-rev 3 -> 2) |
+| linked to source | 72 | 72 (9 all NPL) | 72 (9 all NPL) | 0 -> 0 |
+
+No routine that was proved before is lost; one more is proved.
+
 ## What is not done
 
 - Globals through a literal: loads and stores come back (`A:=ACTMP`, `A:=MPERF=:M13FR`); `MIN I (G` and the other

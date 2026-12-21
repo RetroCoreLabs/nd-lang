@@ -41,7 +41,7 @@ inside RDISK), and at 173566 (the zero tail). Each piece runs to the next start.
 |---|---|
 | pieces | 821 |
 | ... routine pieces (start = a browser routine start) | 240 |
-| ... data pieces | 581 (574 named from the symbol list, 7 made names) |
+| ... data pieces | 581 (567 named from the symbol list, 14 made names; first run 574 and 7: the 7 TX instruction names no longer name a piece) |
 | gaps | 0 |
 | overlaps | 0 |
 | browser routines whose listed words run past their piece (the map cuts them) | 111 |
@@ -76,20 +76,35 @@ code the browser's walk does not reach.
 
 ## 3. The proof (whole text, our npl, our mac at 026000)
 
-| | count |
-|---|---|
-| npl errors | 21 (17 shown in the JSON: 15 DOUBLE DEF, 2 ERROR IN JUMP) |
-| mac errors | 0 |
-| words equal to the segment | **12,065 of 54,272** |
-| words that differ | 42,207 |
+| | first run (proved in the wrong context, see below) | now |
+|---|---|---|
+| npl errors | 21 (15 DOUBLE DEF, 2 ERROR IN JUMP) | 17 (all DOUBLE DEF) |
+| mac errors | 0 | 0 |
+| words equal to the segment | 12,065 of 54,272 | **14,008 of 54,272** |
+| words that differ | 42,207 | 40,264 |
+| routines proved alone | 230 of 240 | 230 of 240 |
 
-First differences:
-- 026017: disk 143330, ours 143312 (`LDATX 30` in FCSTA). The routine passed its own proof, so that proof lets this
-  word through; not analysed yet.
-- 050560 on: WBFBL (050476-050564) ends with data words that npl-rev writes as instructions; `STZ (47365` adds a
-  literal word after RBUS and every later word is one address too high. The routine passed its own proof; why the
-  extra word was not seen there is not analysed yet.
-- The 15 DOUBLE DEF errors: a name a routine reaches before its SUBR defines it (RUSER, IOUT, SPCLO ...). Not analysed.
+### Why routines that passed their own proof gave other words in the whole text
+
+The per-routine comparison itself was right: each routine compiled alone gives exactly its disk words. The fault was
+the context. Each routine was proved with every outside name defined in front of it as `NAME=value` (an absolute
+value). In the whole text some of those names are defined differently, and our npl and mac then make other words.
+Three kinds, each one measured on this segment:
+
+| case | routine's own proof | whole text, first run | cause | fix |
+|---|---|---|---|---|
+| FCSTA 026017 `*LDATX 30` | `LDATX=143300` in front: 143330, equal | 143312 | The L07 symbol list has LDATX at 143300, inside 006-S3FS. The map named the data piece at 143300 LDATX, so the instruction became a forward use of a label | `piece_name`: a data piece never takes a TX instruction name (LDATX..STDTX, 143300-143306) |
+| WBFBL 050545 `JPL I (TSTWP` and 050560 `STZ (47365`, both reading pool word 050564 = 047365 | `TSTWP=47365` (absolute): the two literals are one cell, equal | TSTWP is a label (SUBR at 047365): two cells, a word too many, every later word one address too high | MAC keeps an absolute number and a relocatable name with the same value as two cells (FMAC-1408D, measured; src/mac `literal_intern`). words_to_mac chose the literal text per reader, not per pool word | `words_to_mac`: one literal text per pool word, chosen for the reader that may name it |
+| RV11 051556 `CALL RBLOC` | `RBLOC=35531` in front: equal | RBLOC (035531) failed and is `INTEGER ARRAY RBLOC`: npl "ERROR IN JUMP", a word lost | a name the whole text declares as data, used as a routine | names of data pieces and of failing routines are not used for values |
+
+Also: a name the whole text defines only after the routine (a forward use) is not used for a value either
+(`forbid`). Every piece's names are worked out first, then each routine is proved without the names defined later.
+Tests in `test_disk_reverse.py` for the first two cases and for `forbid`; all three were seen failing on the old code.
+The RV11 case (data names) has no unit test of its own: it lives inside `whole_segment`, and the whole-text run
+above is its check.
+
+First difference now: 054400 (disk 124005, ours 046000). Not analysed. The 17 errors left are DOUBLE DEF: a name a
+routine reaches before its SUBR defines it (RUSER, IOUT, SPCLO ...).
 
 ## 4. Against the bar
 
@@ -97,13 +112,13 @@ First differences:
 |---|---|---|
 | routines, each its own SUBR..RBUS | 230 of 240 (10 written as words, failing) | 240 |
 | routines all NPL | 10 | 240 |
-| `*` lines | 2,986: 2,683 instructions (JPL 455, JMP 312, STD 241, LDA 195, LDD 148, STZ 137, SAA 124, SAB 106, LDX 104, LDT 94 ...), 303 octal words, 100 `*NAME=value` | only where NPL cannot, each with a reason |
+| `*` lines | 3,002 now (first run 2,986; the breakdown that follows is from the first run): 2,683 instructions (JPL 455, JMP 312, STD 241, LDA 195, LDD 148, STZ 137, SAA 124, SAB 106, LDX 104, LDT 94 ...), 303 octal words, 100 `*NAME=value` | only where NPL cannot, each with a reason |
 | `*` lines with a reason | 0 | all |
 | words as declarations | 44,212 (data pieces, the 10 failing routines, words around routine spans) | all data |
 | location lines | 0 | 0 |
 | gaps | 0 | 0 |
 | overlaps | 0 | 0 |
-| whole text word-equal | no: 12,065 of 54,272 | all |
+| whole text word-equal | no: 14,008 of 54,272 (first run 12,065) | all |
 
 The 10 failing routines (reason from the per-routine path):
 
@@ -122,7 +137,7 @@ The 10 failing routines (reason from the per-routine path):
 
 ## Next, in order
 
-1. The shift at 050560 (WBFBL's end words) and the 026017 word: find why the per-routine proof passed them.
-2. The 21 npl errors (DOUBLE DEF of names reached before their SUBR).
+1. The difference at 054400.
+2. The 17 npl errors (DOUBLE DEF of names reached before their SUBR).
 3. 131654-173565: is it code? (the browser's walk, or entry tables that point into it).
 4. The 10 failing routines; then a reason on every `*` line.

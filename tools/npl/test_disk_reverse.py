@@ -123,6 +123,33 @@ def main():
         kinds7 = {lo: "code", lo + 1: "code", lo + 2: "code"}
         text7, _n, _i = dr.words_to_mac(p, words7, lo, lo + 2, lo, kinds7, {lo + 1: ["QFIX"]}, {}, ["EN"])
         check("a label nothing jumps to is still printed", "              QFIX=*" in text7)
+        # WBFBL 050545 "JPL I (TSTWP" and 050560 "STZ (47365" read ONE pool word (050564 = 047365). MAC keeps an
+        # absolute number and a relocatable name with the same value as two cells, so in the whole 006-S3FS text
+        # (TSTWP a label there) they were two words and every later word moved one address. One pool word, one text.
+        words8 = [0o135003, 0o000002, 0o146142, 0o047365]
+        kinds8 = {lo: "code", lo + 1: "code", lo + 2: "code", lo + 3: "data"}
+        try:
+            text8, _n, _i = dr.words_to_mac(p, words8, lo, lo + 3, lo, kinds8, {}, {}, ["EN"],
+                                            routine_names={0o47365: "TSTWP"})
+        except TypeError:
+            text8 = ""
+        check("one pool word read by two instructions has one literal text (WBFBL 050564)",
+              "JPL I (TSTWP" in text8 and "STZ (TSTWP" in text8 and "(47365" not in text8)
+        # a name the whole text defines only after the routine is not used for a value (a forward use assembles to
+        # other words than the routine's own proof, where an outside line defines it in front)
+        try:
+            text9, _n, _i = dr.words_to_mac(p, words8, lo, lo + 3, lo, kinds8, {}, {}, ["EN"],
+                                            routine_names={0o47365: "TSTWP"}, forbid={"TSTWP"})
+        except TypeError:
+            text9 = "TSTWP"
+        check("a name defined later in the whole text is written as its value",
+              "TSTWP" not in text9 and "JPL I (47365" in text9 and "STZ (47365" in text9)
+        # FCSTA 026017 "*LDATX 30" (143330): the L07 symbol list has LDATX at 143300, inside 006-S3FS. A data piece
+        # named LDATX made the instruction a forward use of a label, which our mac assembled as 143312
+        pn = getattr(dr, "piece_name", None)
+        check("a data piece never takes a TX instruction name (LDATX at 143300)",
+              pn is not None and pn(["LDATX"], set()) is None and pn(["FCSTA"], set()) == "FCSTA"
+              and pn(["FCSTA"], {"FCSTA"}) is None and pn(["A", "B"], set()) is None)
         res7 = dr.assemble(mac, text7.replace("\f", ""), os.path.join(work, "r7"), "t", lo)
         check("the extra label does not change the words",
               res7 is not None and [res7[0].get(lo + i) for i in range(3)] == words7)

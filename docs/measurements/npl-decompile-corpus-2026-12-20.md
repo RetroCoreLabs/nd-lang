@@ -1011,6 +1011,20 @@ Measured after each step (same split, words only):
 The side files and `result.json` hold the second row. The J numbers are lower because the round 22 proofs of 8 J
 routines were against words at the wrong addresses.
 
+## Proof context re-check (2026-12-21)
+
+`disk-reverse.py`'s `words_to_mac` (used here) now writes one literal text per pool word
+(`npl-segment-006-S3FS-2026-12-21/README.md` section 3). Re-run on the same corpus, old code and new code, same
+build: `result.json` byte-equal, so no number on this page changes because of it.
+
+| | U41-U45 statements equal | `by_grammar` in result.json | J statements equal | `by_grammar` |
+|---|---|---|---|---|
+| old code, today | 748 / 3196 | 83 / 83 | 542 / 3179 | 60 / 87 |
+| new code, today | 748 / 3196 | 83 / 83 | 542 / 3179 | 60 / 87 |
+
+GUESS, NOT VALIDATED: `by_grammar` is the "proved" column of the tables above; not checked in the code. These are not the round 23 numbers (750 and 515 / 52) because the corpus was made again today from the current npl
+and units. What else changed since round 23 was not looked into.
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
