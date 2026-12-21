@@ -1,0 +1,17 @@
+SUBR S
+S:     A:=1
+       DO
+          X:=10015
+          WHILE A><0
+          A:=2
+       OD
+       A:=25
+RBUS
+SUBR U
+U:     A:=1
+L1:    X:=10015
+       IF A=0 GO L2
+       A:=2
+       GO L1
+L2:    A:=25
+RBUS

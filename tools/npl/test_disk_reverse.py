@@ -167,6 +167,63 @@ def main():
               "SUBR S\nINTEGER POINTER L10=?,L11=?,L12=?\nINTEGER POINTER L7=?\nS:     A:=1; GO L10\n       GO L11\n"
               "INTEGER POINTER L10:=SPOP\nINTEGER POINTER L11:=X1\n       *)FILL\n       A:=-6; GO L12\n       GO L12\n"
               "INTEGER POINTER L7:=X2\nINTEGER POINTER L12:=SPOP\nRBUS\nSUBR U\n       GO FAR SPOP\nRBUS")
+        # round 26: the other literals that wait at a *)FILL get pool words too: CALL NAME of a name the SUBR does
+        # not label (JPL I (NAME), *JPL I (v as CALL Lz, *JMP I (v as GO Lz, *LDX (v as X:=Lz with INTEGER Lz:=v
+        # (our npl: JPL I L5, LDX L6); a value of 100000 or more is written negative as in npl-rev's pool words.
+        # CALL of the SUBR's own entry is a literal too (JPL I (MOCTA, RJ01); CALL of a name the SUBR declares (DISP
+        # 10; INTEGER POINTER Q10: JPL I,B Q10) or of a label Ln is not
+        t8 = ("SUBR S\nDISP 10; INTEGER POINTER Q10; PSID\nS:     CALL RELBU; GO L1\n       CALL S\n       CALL Q10\n"
+              "L1:    *JPL I (215                % R21\n"
+              "       *LDX (6                 % R42\n       *JMP I (101120\n       *)FILL\nRBUS")
+        n8 = pf(t8, {"SUBR S"})
+        check("pool_far_literals: CALL NAME, *JPL I (v, *JMP I (v, *LDX (v through pool words", n8 ==
+              "SUBR S\nINTEGER POINTER L2=?,L3=?,L4=?,L6=?\nINTEGER L5=?\nDISP 10; INTEGER POINTER Q10; PSID\n"
+              "S:     CALL L2; GO L1\n       CALL L3\n       CALL Q10\n"
+              "L1:    CALL L4\n       X:=L5\n       GO L6\nINTEGER POINTER L2:=RELBU\nINTEGER POINTER L3:=S\n"
+              "INTEGER POINTER L4:=215\nINTEGER L5:=6\nINTEGER POINTER L6:=-76660\n       *)FILL\nRBUS")
+        # and a number of a statement that our npl puts out as a literal (nums, measured from its MAC text: AND (377,
+        # LDT (147715) is INTEGER Lz:=n; the same number elsewhere on the line, or not measured, stays
+        n9 = pf("SUBR S\nS:     A/\\377\n       IF X><147715 GO S\n       A:=377\n       *)FILL\nRBUS", {"SUBR S"},
+                {"SUBR S": {"A/\\377": ["377"], "IF X><147715 GO S": ["147715"]}})
+        # *LDA I (v, *STA I (v, *ADD I (v, *LDT I (v, *STT I (v, *LDX I (v, *STX I (v as A:=Lz, A=:Lz, A+Lz, ...
+        # through INTEGER POINTER Lz:=v (our npl: LDA I L5, STA I L5, ADD I L5, LDT I L5, STT I L5, LDX I L5)
+        n10 = pf("SUBR S\nS:     *LDA I (SUSDN       % R4\n       *STA I (146274\n       *ADD I (USNO\n"
+                 "       *LDT I (SUSDN\n       *STT I (X1\n       *LDX I (X2\n       *STX I (X3\nRBUS", {"SUBR S"})
+        check("pool_far_literals: * loads and stores through pool words", n10 ==
+              "SUBR S\nINTEGER POINTER L1=?,L2=?,L3=?,L4=?,L5=?,L6=?\nS:     A:=L1\n       A=:L2\n       A+L3\n"
+              "       T:=L1\n       T=:L4\n       X:=L5\n       X=:L6\nINTEGER POINTER L1:=SUSDN\n"
+              "INTEGER POINTER L2:=-31504\nINTEGER POINTER L3:=USNO\nINTEGER POINTER L4:=X1\nINTEGER POINTER L5:=X2\n"
+              "INTEGER POINTER L6:=X3\nRBUS")
+        # round 26 task 2: a DO..OD whose body holds a label a GO outside names is labels and GO: DO a label on the
+        # first statement, OD GO to it, WHILE c IF not-c GO a label after OD; a WHILE whose opposite is not one
+        # relation (>>=) keeps the loop, and so does a loop with no outside entry
+        ol = getattr(dr, "open_loops", lambda t, s=(): (t, 0, []))
+        t11 = ("SUBR S\nS:     A:=1\n       DO\n          X:=10015\n          WHILE A><0\nL3:       MIN D4\n       OD\n"
+               "       A:=25\n       IF A=47 GO L3\n       DO\n          WHILE A>>=X\nL4:       A:=1\n       OD\n"
+               "       GO L4\n       DO\n          WHILE T>=A\n       OD\nRBUS")
+        n11, c11, h11 = ol(t11)
+        check("open_loops: a loop entered from outside as labels and GO (%d)" % c11, c11 == 1 and h11 == ["SUBR S"]
+              and n11 == ("SUBR S\nS:     A:=1\nL5:\n          X:=10015\nIF A=0 GO L6\nL3:       MIN D4\nGO L5\n"
+                          "L6:\n       A:=25\n"
+                          "       IF A=47 GO L3\n       DO\n          WHILE A>>=X\nL4:       A:=1\n       OD\n"
+                          "       GO L4\n       DO\n          WHILE T>=A\n       OD\nRBUS"))
+        # item O: a pool pointer word read only by CALL / GO, whose value has one list name that the text defines
+        # where every SUBR sees it (an entry on a SUBR line, or an outside *NAME=v line), or a label of its own SUBR,
+        # is written by that name; a word also read as data, a value with several names or none keeps its number
+        npw = getattr(dr, "name_pointer_words", lambda t, la, vn: (t, {}))
+        t12 = ("SUBR P,GDIRT\nP:     A:=1\nGDIRT: A:=2\nRBUS\n*BACKG=4004\nSUBR S\nS:     CALL L1; GO L2\nL3:    CALL L4\n"
+               "       A:=L5; CALL L5\n       CALL L6\n       GO L7\nINTEGER POINTER L1:=50124\nINTEGER POINTER L2:=3\n"
+               "INTEGER POINTER L4:=4004\nINTEGER POINTER L5:=4004\nINTEGER POINTER L6:=215\nINTEGER POINTER L7:=40000\nRBUS")
+        la = {2: 0o50123, 3: 0o50124, 7: 0o40000, 8: 0o40001}
+        vn = {0o50124: {"GDIRT"}, 0o4004: {"BACKG"}, 0o215: {"ER126", "ERRFA"}, 0o3: {"XX"}, 0o40001: {"L3NM"}}
+        n12, r12 = npw(t12, la, vn)
+        check("name_pointer_words: one list name the text defines, by name (%s)" % sorted(r12.items()), n12 ==
+              t12.replace("L1:=50124", "L1:=GDIRT").replace("L4:=4004", "L4:=BACKG") and r12 == {
+                  "named": 2, "read as data": 1, "several list names": 1, "no list name": 1,
+                  "list name not defined where the SUBR sees it": 1})
+        check("pool_far_literals: measured number literals through pool words", n9 ==
+              "SUBR S\nINTEGER L1=?,L2=?\nS:     A/\\L1\n       IF X><L2 GO S\n       A:=377\n"
+              "INTEGER L1:=377\nINTEGER L2:=-30063\n       *)FILL\nRBUS")
         lay = getattr(dr, "layout_text", lambda t: t)(
             "SUBR AB\nINTEGER L1=?\nAB:\nIF A<0 THEN\nA:=1\nELSE\nL2:\nT:=2; GO L2\nFI\n*JMP I *1 % no form\nRBUS\n")
         check("layout like the real sources", lay ==

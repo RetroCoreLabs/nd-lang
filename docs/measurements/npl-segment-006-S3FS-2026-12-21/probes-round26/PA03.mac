@@ -1,0 +1,27 @@
+
+              S=*
+AND           L1
+LDT           L2
+SKP   ST  DX  EQL
+JMP    I     (S
+              ,0001=*
+LDT           L1
+RADD  SA  DT
+AND          (377
+LDT          (147715
+SKP   ST  DX  EQL
+JMP    I     (S
+              ,0002=*
+LDT          (2000
+RADD  SA  DT
+L1=*
+377
+L2=*
+147715
+)FILL
+)KILL L1 L2
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

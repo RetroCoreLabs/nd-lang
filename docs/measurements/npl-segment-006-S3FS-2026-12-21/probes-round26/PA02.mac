@@ -1,0 +1,29 @@
+
+              S=*
+SAA           1
+              ,0001=*
+LDX          (10015
+JAZ           ,0002
+SAA           2
+JMP           ,0001
+              ,0002=*
+SAA           25
+)FILL
+)KILL ,0001 ,0002
+              U=*
+SAA           1
+              L1=*
+LDX          (10015
+JAZ           L2
+              ,0001=*
+SAA           2
+JMP           L1
+              L2=*
+SAA           25
+)FILL
+)KILL L1 L2
+)KILL ,0001
+%
+)LINE
+%
+

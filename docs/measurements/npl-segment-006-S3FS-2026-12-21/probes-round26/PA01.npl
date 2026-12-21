@@ -1,0 +1,19 @@
+*SUSDN=146300
+SUBR S
+INTEGER POINTER L5=?,L6=?,L7=?
+INTEGER L10=?
+S:     CALL L5
+       A:=L7
+       A=:L7
+       A+L7
+       T:=L7
+       T=:L7
+       X:=L7
+       X=:L7
+       X:=L10
+       GO L6
+INTEGER POINTER L5:=215
+INTEGER POINTER L6:=-76660
+INTEGER POINTER L7:=SUSDN
+INTEGER L10:=6
+RBUS

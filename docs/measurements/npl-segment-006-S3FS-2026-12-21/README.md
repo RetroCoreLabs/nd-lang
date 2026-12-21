@@ -1895,3 +1895,121 @@ Corpus (decompile-corpus.py, held out U41-U45): U 757 of 3196, J 545 of 3179 (th
 | mac_unit / brf-check npl probes | 832 / 639 | 838 / 639 |
 | probe-set reverse / corpus U / J | 245 / 757 / 545 | the same |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+
+## 26. Round 26: no routine keeps the old prologue, loops with no outside entry, pointer words by name
+
+Same command and walk as round 25. **Step 0:** with this round's build of HEAD da64d344b, the text and the json are
+byte-equal to round 25's (walk: code 29,227, not reached 17,434, the same walk file). Probes in `probes-round26/`
+(PA: NPL sources, `.mac` the real NPL-1896D's MAC text, `.diag` its console text; ND-100 oracle lane,
+npl-oracle.sh --batch, one boot). Our npl gives the real MAC text of all four, byte for byte; 0 errors each.
+
+**Step 1, the 13 SUBRs that kept npl-rev's prologue.** For each one the literals that the `*)FILL` in place of the pool
+pair would put out first were listed from our npl's MAC text (one line per MAC line, `lines.map`): in all 13 a literal
+of a later line was waiting there, which moved the pool words. Not only GO FAR (round 25): `CALL NAME` is `JPL I (NAME`
+(GDEVB, WBLOC, RINDX, RUSER, ROBJE, SETPO, WCI, SMAX, FDINA, WBFBL), `CALL` of the SUBR's own entry too (MOCTA `CALL
+MOCTA`, `JPL I (MOCTA`), the `*` lines `*JPL I (215` (GDEVB), `*LDX (6` (MOCTA), `*LDX (14` (WCI), the 20 `*LDA I (`,
+`*STA I (`, `*ADD I (`, `*JPL I (` lines of SUSCN, and numbers of NPL statements: `A/\377` is `AND (377`, `T:=2000+A`
+`LDT (2000`, `IF X><147715` `LDT (147715`, `A=:X:=43334` `LDA (43334` (RINDX, SETPO, GUIOI, SUSCN). `CALL Q10` with
+`DISP 10; INTEGER POINTER Q10` is `JPL I,B Q10`, no literal (taking it as one moved 20,865 lines: measured, then left out).
+
+pool_far_literals now makes a pool word for each of them, where the literal lands, in the order of first use:
+`CALL NAME` -> `CALL Lz` (not for a name the SUBR declares or a label that is not an entry); `*JPL I (v` -> `CALL Lz`,
+`*JMP I (v` -> `GO Lz`, `*LDA I (v`, `*STA I (v`, `*ADD I (v`, `*LDT I (v`, `*STT I (v`, `*LDX I (v`, `*STX I (v` ->
+`A:=Lz`, `A=:Lz`, `A+Lz`, `T:=Lz`, `T=:Lz`, `X:=Lz`, `X=:Lz`, all with `INTEGER POINTER Lz:=v`; `*LDX (v` -> `X:=Lz`
+with `INTEGER Lz:=v`; a measured number literal of a statement -> `INTEGER Lz:=n` in its place (phase 3 of
+macro_prologues_proved: the numbers come from the MAC text of the phase-2 compile, `measured_number_literals`). A
+value of 100000 or more is written negative, as npl-rev writes pool words. At most 8 names on a `=?` line (SUSCN's
+first try had one line over 127 characters: TOO LONG INPUT LINE, our npl). Real NPL-1896D, PA01: every one of these
+forms with an outside name (`*SUSDN=146300`, `INTEGER POINTER L7:=SUSDN`) gives `JPL I L5`, `LDA I L7`, `STA I L7`,
+`ADD I L7`, `LDT I L7`, `STT I L7`, `LDX I L7`, `STX I L7`, `LDX L10`, `JMP I L6`; PA03: `A/\L1` is `AND L1`,
+`IF X><L2` `LDT L2` and the same compare, `T:=L1+A` `LDT L1` as `T:=2000+A` is `LDT (2000`. Tests in
+test_disk_reverse.py, each seen failing first (4 checks). The words of every SUBR are proved by the whole compile, a
+SUBR whose words still differ gets its earlier text back.
+
+Result: **302 prologues as *FENTR, 0 SUBRs keep npl-rev's prologue** (13 before; 32 SUBRs now have pool words for
+their literals). The json key `SUBRs whose literals went to pool words for *FENTR (pool_far_literals)` replaces the GO
+FAR key of round 25; `SUBRs whose prologues stay` is 0, so there is no SUBR left to give a reason for.
+
+**Step 2, DO..OD with an outside entry.** Counted on the whole text (`loop_entry_counts`): 121 DO..OD loops, 9 with a
+label in the body that a GO outside the loop names (FINDQ, TUSRT, ERLIS, COBJE twice, CRUSE, CRFRI, DLFRI, SFRIA).
+PA02 (real NPL-1896D): `DO / X:=10015 / WHILE A><0 / A:=2 / OD` and `L1: X:=10015 / IF A=0 GO L2 / A:=2 / GO L1 /
+L2:` give the same words (LDX (10015, JAZ, SAA 2, JMP back). disk-reverse `open_loops`: the innermost such loop is
+written with labels: the DO line becomes a label on the first statement (its own label if it has one), OD becomes
+`GO` to it, each WHILE c of the loop becomes `IF not-c GO` a label on the statement after OD. Only conditions whose
+opposite is one relation are taken (`=`/`><`, `>=`/`<`, BIT/NBIT); `open_loops_proved` compiles the text and gives a
+SUBR whose words differ its DO..OD back. Test in test_disk_reverse.py seen failing first. **8 of 9 loops opened; 1
+stays:** FINDQ, `WHILE A>>=X`, whose opposite is not one NPL relation (not measured). TUSRT now reads:
+
+    TUSRT: *FENTR
+           CALL GSYSI; GO L5
+           *LDA I (146274                            % CUSER or XSTZ, R3
+           IF A=T GO L3
+    L10:   X:=10015
+           CALL GMUSI; GO L7
+           IF A=0 GO L11
+           GO L2
+
+**Item O, pool pointer words still a number** (from the coordinator, from the carving session; checked here). Each
+`INTEGER POINTER Lx:=number` of the text (589), by what the text shows (`name_pointer_words`):
+
+| result | count |
+|---|---|
+| read as data too (not only `CALL Lx` / `GO Lx`) | 307 |
+| no list name at the value (most are code of the pointer's own SUBR: MDEAB L22 061373, L24 061367) | 191 |
+| several list names (000215: ER126, ERRFA, GSGFP) | 28 |
+| one list name, but not defined where every SUBR sees it (a label inside a SUBR is killed at RBUS) | 38 |
+| **named now** (one list name, an entry on a SUBR line at that address, or an outside `*NAME=v` line) | **25** |
+
+MDEAB: `CALL L21; GO L3`, `CALL L23; GO L24`, `CALL L25; GO L24` now read `L21:=REMCH`, `L23:=GFILI`, `L25:=GFIAC`;
+`GO L22` / `GO L24` stay numbers (061373, 061367: code inside MDEAB, no list name). PA04 (real NPL-1896D): a pool
+word naming an entry of an earlier SUBR (`L1:=GDIRT`) and of a later SUBR (`L2:=LATER`): 0 errors, the names in the MAC
+text. All 25 proved by the whole compile (`name_pointer_words_proved`; a SUBR with a differing word gets its numbers
+back: none did). Test in test_disk_reverse.py seen failing first. The counts are in the json (`pool pointer words ...
+by result`).
+
+**Item P, DISP field names from the real source units: not done, measured why.** The family rule of the corpus work
+(decompile-corpus.py `family_names`, round 16) needs training routines whose MAC operands name their B fields; the 70
+listing files of NDInsight SINTRAN NPL-SOURCE/NPL and NPL-SOURCE-2/NPL hold the source and the addresses, no MAC lines.
+More: of the 426 SUBR entry names of this text, 9 stand as a label in those listings (BIOAC, CALAB, CLOFI, RDISK, RMAGT,
+SETAL, SLRMO, SPARM, WDISK; RMAGT and 3 more in 24-SYMBOLIC-DEBUGGER), so the file system's own source is not among
+them. Names taken from other units' frames would be names of other routines' fields: GUESS, NOT VALIDATED, so none
+was written. 0 fields named.
+
+**Step 3, the number words not reached.** segment-walk.py made again, with the round-14 JSON as entries (as before)
+and with this round's JSON as entries: both give the same walk (code 29,227, not reached 17,434; walk file byte-equal
+to round 25's), and `--not-reached` on this round's text gives the same list: **861 number words in 78 runs**
+(walk-not-reached.txt unchanged). Why, by the word in front of the run:
+
+| in front of the run | words | runs |
+|---|---|---|
+| a direct jump (JMP) | 369 | 29 |
+| a far jump (JMP I) | 259 | 15 |
+| a direct jump, code only if calls return | 98 | 5 |
+| a word not reached that is a statement or declaration of the text | 88 | 22 |
+| a data word | 20 | 4 |
+| EXIT | 20 | 1 |
+| a far jump, code only if calls return | 7 | 2 |
+
+No reached word jumps or falls into any of these runs; the rules of this round change the text, not the words the walk
+reads, so they could not reach more.
+
+**Not in this round:** no change to src/mac or src/npl; no new fault of the real compilers. The json's
+`star_lines_by_reason` is counted before the prologue step, as in rounds 24 and 25, so it still counts the `*` lines
+that pool_far_literals made into statements (`star_lines_by_kind` is of the final text: LDA 76 -> 67, STA 44 -> 36,
+JPL 71 -> 65, LDX 42 -> 40, ADD 13 -> 12, DATA and FENTR 283 -> 302, )FILL 244 -> 257, *SPOP=3776 16 -> 6).
+
+| | round 25 | round 26 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | the same |
+| routines all NPL | 124 | 124 |
+| prologues as `*FENTR` / SUBRs that keep npl-rev's prologue | 283 / 13 | **302 / 0** |
+| DO..OD loops entered from outside their body | 9 of 121 | **1 of 113** (8 as labels and GO) |
+| pool pointer words named this round | - | **25** (of 589 numbers) |
+| text lines / `*` lines / longest line | 29,380 / 2,540 / 123 | 29,369 / 2,555 (19 more DATA and FENTR pairs, 21 `*` lines fewer) / 123 |
+| line_check (each line's words) | 23,337 lines, 0 mismatches | 23,305 lines, 54,272 words, **0 mismatches** |
+| walk: code / not reached / number words not reached | 29,227 / 17,434 / 861 in 78 runs | the same |
+| the same text from two runs | byte-equal | byte-equal |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863 | the same |
+| corpus U41-U45 / J, statements equal (fresh corpus from npl_rev_units_tests, decompile-corpus.py) | 757 of 3196 / 545 of 3179 | the same |
+| test_disk_reverse.py | 0 failed | 0 failed (6 new checks, each seen failing first) |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |

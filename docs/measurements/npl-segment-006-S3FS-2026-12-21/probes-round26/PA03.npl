@@ -1,0 +1,11 @@
+SUBR S
+INTEGER L1=?,L2=?
+S:     A/\L1
+       IF X><L2 GO S
+       T:=L1+A
+       A/\377
+       IF X><147715 GO S
+       T:=2000+A
+INTEGER L1:=377
+INTEGER L2:=-30063
+RBUS

@@ -1,0 +1,27 @@
+
+SUSDN=146300
+              S=*
+JPL    I      L5
+LDA    I      L7
+STA    I      L7
+ADD    I      L7
+LDT    I      L7
+STT    I      L7
+LDX    I      L7
+STX    I      L7
+LDX           L10
+JMP    I      L6
+L5=*
+215
+L6=*
+101120
+L7=*
+SUSDN
+L10=*
+6
+)FILL
+)KILL L10 L5 L6 L7
+%
+)LINE
+%
+

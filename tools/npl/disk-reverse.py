@@ -2031,7 +2031,7 @@ def macro_prologues(text, skip=()):
     return "\n".join(res), out_count
 
 
-def pool_far_literals(text, heads):
+def pool_far_literals(text, heads, lit_nums=None):
     """Round 25 (task 3): in each SUBR whose line is in heads, every GO FAR NAME of a statement becomes GO Lz, and
     INTEGER POINTER Lz:=NAME is put where NAME's literal lands: in front of the next *)FILL line, else in front of
     RBUS (NPL's literals go to the next )FILL, the one of RBUS last; MG06, MG08). One word per name and place, in the
@@ -2053,9 +2053,32 @@ def pool_far_literals(text, heads):
         body = ls[i + 1:j]
         nums = [int(x, 8) for x in re.findall(r"\bL([0-7]+)\b", "\n".join(body))]
         nxt = [max(nums) + 1 if nums else 1]
-        groups = []  # [(landing index in body, {name: Lz})] in order
+        # round 26: the names whose CALL is no literal: the SUBR's labels that are not its entries (CALL of an own
+        # entry is JPL I (entry, RJ01) and the names it declares
+        entries = set(ls[i][5:].split(","))
+        own = set()
+        for ln in body:
+            own |= set(re.findall(r"^([A-Z][A-Z0-9]*):(?!=)", _code(ln))) - entries
+            # a name the SUBR declares (DISP 10; INTEGER POINTER Q10: CALL Q10 is JPL I,B Q10, no literal)
+            md = re.match(r"^(?:DISP [0-7]+; )?(?:INTEGER|DOUBLE|TRIPLE|BYTE|REAL)\b(.*)$", _code(ln))
+            if md:
+                own |= set(re.findall(r"\b([A-Z][A-Z0-9]*)\b", md.group(1)))
+        groups = []  # [(landing index in body, {(kind, value): Lz})] in order; kind "P" pointer, "I" plain INTEGER
         cur = {}
         rewritten = []
+
+        def pool(kind, v):
+            if (kind, v) not in cur:
+                cur[(kind, v)] = "L%o" % nxt[0]
+                nxt[0] += 1
+            return cur[(kind, v)]
+
+        def value(v):
+            # a number as npl-rev writes a pool word: octal, 100000 and up negative
+            if re.match(r"^[0-7]+$", v) and int(v, 8) >= 0o100000:
+                return "-%o" % (0o200000 - int(v, 8))
+            return v
+
         for k, ln in enumerate(body):
             code = _code(ln)
             if code == "*)FILL":
@@ -2064,18 +2087,48 @@ def pool_far_literals(text, heads):
                 cur = {}
                 rewritten.append(ln)
                 continue
-            if code.startswith("*") or not re.search(r"\bGO FAR [A-Z0-9]+\b", code):
+            # round 26: a * line whose one literal waits at the *)FILL: *JPL I (v is CALL Lz, *JMP I (v GO Lz (an
+            # INTEGER POINTER Lz:=v, JPL I Lz / JMP I Lz), *LDX (v is X:=Lz with INTEGER Lz:=v (LDX Lz); measured on
+            # our npl (round-26 README), the words are proved by the caller's compile
+            # *LDA I (v, *STA I (v, *ADD I (v, *LDT I (v, *STT I (v, *LDX I (v, *STX I (v are A:=Lz, A=:Lz, A+Lz,
+            # T:=Lz, T=:Lz, X:=Lz, X=:Lz through INTEGER POINTER Lz:=v (our npl: LDA I L5 .. STX I L5)
+            ms = re.match(r"^((?:[A-Z0-9]+:)?\s*)\*(JPL I|JMP I|LDX|LDA I|STA I|ADD I|LDT I|STT I|LDX I|STX I) "
+                          r"\(([A-Z0-9]+)$", code)
+            if ms:
+                head = re.match(r"^((?:[A-Z0-9]+:)?\s*)", ln).group(1)
+                op, v = ms.group(2), value(ms.group(3))
+                deref = {"LDA I": "A:=", "STA I": "A=:", "ADD I": "A+", "LDT I": "T:=", "STT I": "T=:",
+                         "LDX I": "X:=", "STX I": "X=:"}
+                if op == "LDX":
+                    rewritten.append(head + "X:=" + pool("I", v))
+                elif op in deref:
+                    rewritten.append(head + deref[op] + pool("P", v))
+                else:
+                    rewritten.append(head + ("CALL " if op == "JPL I" else "GO ") + pool("P", v))
+                continue
+            # round 26: lit_nums {SUBR line: {statement: [numbers]}}, measured from our npl's MAC text: each number our
+            # npl put out as a literal on that statement ("AND (377", "LDT (147715") is INTEGER Lz:=n, its first
+            # place on the line after its label (the key is the statement without its label)
+            lab_len = len(re.match(r"^(\s*(?:[A-Z0-9]+:(?!=))?\s*)", ln).group(1))
+            stmt = _code(ln[lab_len:])
+            measured = ((lit_nums or {}).get(ls[i]) or {}).get(stmt) if not stmt.startswith("*") else None
+            if measured:
+                for v in measured:
+                    pm = re.search(r"(?<![A-Z0-9.])%s(?![A-Z0-9])" % re.escape(v), ln[lab_len:])
+                    if pm:
+                        p0, p1 = lab_len + pm.start(), lab_len + pm.end()
+                        ln = ln[:p0] + pool("I", value(v)) + ln[p1:]
+                code = _code(ln)
+            if code.startswith("*") or not re.search(r"\b(GO FAR|CALL) [A-Z][A-Z0-9]*\b", code):
                 rewritten.append(ln)
                 continue
 
             def sub(m):
-                nm = m.group(1)
-                if nm not in cur:
-                    cur[nm] = "L%o" % nxt[0]
-                    nxt[0] += 1
-                return "GO " + cur[nm]
+                if m.group(1) == "CALL" and (m.group(2) in own or re.match(r"^L[0-7]+$", m.group(2))):
+                    return m.group(0)
+                return ("GO " if m.group(1) == "GO FAR" else "CALL ") + pool("P", m.group(2))
 
-            rewritten.append(re.sub(r"\bGO FAR ([A-Z0-9]+)\b", sub, ln))
+            rewritten.append(re.sub(r"\b(GO FAR|CALL) ([A-Z][A-Z0-9]*)\b", sub, ln))
         if cur:
             groups.append((len(body), cur))
         if not groups:
@@ -2083,18 +2136,293 @@ def pool_far_literals(text, heads):
             i = j + 1
             continue
         at = {k: g for k, g in groups}
-        names = [z for _k, g in groups for z in g.values()]
+        names = [z for _k, g in groups for kv, z in g.items() if kv[0] == "P"]
+        plain = [z for _k, g in groups for kv, z in g.items() if kv[0] == "I"]
         out.append(ls[i])
-        out.append("INTEGER POINTER " + ",".join(z + "=?" for z in names))
+        # at most 8 names a line, as npl-rev writes them (a line of 128 characters or more is TOO LONG INPUT LINE)
+        for b in range(0, len(names), 8):
+            out.append("INTEGER POINTER " + ",".join(z + "=?" for z in names[b:b + 8]))
+        for b in range(0, len(plain), 8):
+            out.append("INTEGER " + ",".join(z + "=?" for z in plain[b:b + 8]))
         for k in range(len(rewritten) + 1):
             if k in at:
-                for nm, z in at[k].items():
-                    out.append("INTEGER POINTER %s:=%s" % (z, nm))
+                for (kind, nm), z in at[k].items():
+                    out.append(("INTEGER POINTER %s:=%s" if kind == "P" else "INTEGER %s:=%s") % (z, nm))
             if k < len(rewritten):
                 out.append(rewritten[k])
         out.append("RBUS") if j < len(ls) else None
         i = j + 1
     return "\n".join(out)
+
+
+# Round 26 (task 2): a DO..OD whose body holds a label that a GO outside the loop names (TUSRT: L3, L4 and L5 inside
+# the loop, reached from the code after OD) is written with labels instead: DO is a label on the loop's first
+# statement, OD is GO to it (OD is the jump back to the DO), WHILE c is IF not-c GO to a label on the statement after
+# OD. Only the conditions whose opposite is one NPL relation are taken: = and ><, >= and <, BIT and NBIT; others
+# (>>=, >, <=, ...) keep the DO..OD. The words are proved by open_loops_proved.
+LOOP_NOT = {"><": "=", "=": "><", ">=": "<", "<": ">=", " BIT ": " NBIT ", " NBIT ": " BIT "}
+
+
+def _loop_not(cond):
+    """the opposite of a WHILE condition, or None when it is not one of LOOP_NOT's relations"""
+    m = cond.replace(":=", "\x01\x02").replace("=:", "\x03\x04")
+    hits = [(x.start(), x.group(0)) for x in re.finditer(r">>=|<<=|>>|<<|><|>=|<=| NBIT | BIT |=|<|>", m)]
+    if len(hits) != 1 or hits[0][1] not in LOOP_NOT:
+        return None
+    p, op = hits[0]
+    m = m[:p] + LOOP_NOT[op] + m[p + len(op):]
+    return m.replace("\x01\x02", ":=").replace("\x03\x04", "=:")
+
+
+def open_loops(text, skip=()):
+    """Every innermost DO..OD of a SUBR not in skip whose body holds a label named by a GO outside the loop, written
+    as labels and GO (see LOOP_NOT). Returns (text, loops changed, SUBR lines changed)."""
+    ls = text.split("\n")
+    out, n, heads = [], 0, []
+    i = 0
+    while i < len(ls):
+        if not ls[i].startswith("SUBR ") or ls[i] in skip:
+            out.append(ls[i])
+            i += 1
+            continue
+        j = i
+        while j < len(ls) and ls[j] != "RBUS":
+            j += 1
+        sub = ls[i:j]
+        changed = False
+        for _rep in range(16):
+            codes = [_code(x) for x in sub]
+            bare = [re.sub(r"^[A-Z0-9]+:(?!=)\s*", "", c) for c in codes]
+            labs = [(re.match(r"^([A-Z0-9]+):(?!=)", c) or [None, None])[1] for c in codes]
+            found = None
+            st = []
+            for k, c in enumerate(bare):
+                if c == "DO":
+                    st.append(k)
+                elif c == "OD" and st:
+                    s = st.pop()
+                    if any(bare[x] == "DO" or bare[x].endswith(" DO") for x in range(s + 1, k)):
+                        continue
+                    inner = {labs[x] for x in range(s + 1, k) if labs[x]}
+                    outer = set()
+                    for x in list(range(0, s + 1)) + list(range(k, len(sub))):
+                        outer |= set(re.findall(r"\bGO ([A-Z0-9]+)\b", codes[x])) if not codes[x].startswith("*") else set()
+                    if not (inner & outer) or labs[s] or labs[k] or s + 1 >= k:
+                        continue
+                    whiles = [x for x in range(s + 1, k) if bare[x].startswith("WHILE ")]
+                    if any(_loop_not(bare[x][6:]) is None for x in whiles):
+                        continue
+                    if LAYOUT_COL0.match(bare[s + 1]) or (whiles and (k + 1 >= len(sub) or not bare[k + 1]
+                                                                       or LAYOUT_COL0.match(bare[k + 1]))):
+                        continue
+                    found = (s, k, whiles)
+                    break
+                elif c.endswith(" DO"):
+                    st.append(k)
+            if found is None:
+                break
+            s, k, whiles = found
+            nums = [int(x, 8) for x in re.findall(r"\bL([0-7]+)\b", "\n".join(sub))]
+            nxt = max(nums) + 1 if nums else 1
+            # a new label stands on a line of its own, as in the text before layout_text (which joins it to the
+            # statement after it): the top label in place of the DO line, the end label after the OD line
+            top = labs[s + 1]
+            sub[s] = None
+            if top is None:
+                top = "L%o" % nxt
+                nxt += 1
+                sub[s] = top + ":"
+            od = "GO " + top
+            if whiles:
+                end = labs[k + 1]
+                if end is None:
+                    end = "L%o" % nxt
+                    od += "\n" + end + ":"
+                for x in whiles:
+                    sub[x] = "IF " + _loop_not(bare[x][6:]) + " GO " + end
+            sub[k] = od
+            sub = [y for x in sub if x is not None for y in x.split("\n")]
+            n += 1
+            changed = True
+        if changed:
+            heads.append(ls[i])
+        out.extend(sub)
+        i = j
+    return "\n".join(out), n, heads
+
+
+def name_pointer_words(text, line_addr, vnames):
+    """Round 26, item O: each INTEGER POINTER Lx:=number of a SUBR that the SUBR reads only by CALL Lx / GO Lx (the
+    word holds the address of code, as for code_pointer_name), whose value has exactly one list name (vnames, NAME_RE)
+    that the text defines where every SUBR sees it, at that value: an entry on a SUBR line whose label line takes that
+    address (line_addr: text line, 1 based -> first address), or an outside line *NAME=value. Such a word is written
+    INTEGER POINTER Lx:=NAME. A name only a label inside some SUBR is killed at its RBUS, and an entry its own SUBR
+    declares as data assembled to 000000 (MDEAB IDEAB, round 22), so those are not taken. The words are proved by the
+    caller. Returns (text, {reason: count})."""
+    ls = text.split("\n")
+    where = {}
+    entries = set()
+    for k, ln in enumerate(ls):
+        if ln.startswith("SUBR "):
+            entries |= set(ln[5:].split(","))
+    for k, ln in enumerate(ls):
+        c = _code(ln)
+        mo = re.match(r"^\*([A-Z][A-Z0-9]*)=([0-7]+)$", c)
+        if mo:
+            where.setdefault(mo.group(1), set()).add(int(mo.group(2), 8))
+            continue
+        ml = re.match(r"^([A-Z][A-Z0-9]*):(?!=)", c)
+        if ml and ml.group(1) in entries and (k + 1) in line_addr:
+            where.setdefault(ml.group(1), set()).add(line_addr[k + 1])
+    reasons = {}
+
+    def count(r):
+        reasons[r] = reasons.get(r, 0) + 1
+
+    i = 0
+    while i < len(ls):
+        if not ls[i].startswith("SUBR "):
+            i += 1
+            continue
+        j = i
+        while j < len(ls) and ls[j] != "RBUS":
+            j += 1
+        codes = [_code(x) for x in ls[i:j]]
+        for k in range(i, j):
+            m = re.match(r"^INTEGER POINTER (L[0-7]+):=(-?[0-7]+)$", codes[k - i])
+            if not m:
+                continue
+            lx, v = m.group(1), int(m.group(2), 8) & 0xFFFF
+            uses = [c for x, c in enumerate(codes) if x != k - i and not LAYOUT_COL0.match(c)
+                    and re.search(r"\b%s\b" % lx, c)]
+            if not uses:
+                count("no reader")
+                continue
+            if any(re.search(r"\b%s\b" % lx, re.sub(r"\b(CALL|GO) %s\b" % lx, "", c)) for c in uses):
+                count("read as data")
+                continue
+            ns = sorted(n for n in vnames.get(v, ()) if NAME_RE.match(n))
+            if not ns:
+                count("no list name")
+                continue
+            if len(ns) > 1:
+                count("several list names")
+                continue
+            if where.get(ns[0]) != {v}:
+                count("list name not defined where the SUBR sees it")
+                continue
+            ls[k] = ls[k].replace(":=" + m.group(2), ":=" + ns[0], 1)
+            count("named")
+        i = j + 1
+    return "\n".join(ls), reasons
+
+
+def name_pointer_words_proved(a, text, seg_lo, kimg, vnames):
+    """name_pointer_words, proved: line addresses from a compile of text, then the named text compiled; a SUBR with a
+    line whose words differ gets its numbers back (at most 8 rounds). Returns (text, reasons)."""
+    d = os.path.join(a.work, "ptrnames")
+    rl = whole_line_addresses(a, text, seg_lo, d)
+    if rl is None:
+        return text, {}
+    la = rl[0]
+    new, reasons = name_pointer_words(text, la, vnames)
+    for _round in range(8):
+        if new == text:
+            return text, reasons
+        r2 = whole_line_addresses(a, new, seg_lo, d)
+        if r2 is None:
+            return text, {}
+        got = r2[1]
+        lp = listing_line_pairs(os.path.join(d, "lines.lst"), os.path.join(d, "lines.o.map"))
+        bad = {ln for ln, x in lp if got.get(x) != [kimg.get(x)]}
+        if not bad and r2[2] == 0:
+            return new, reasons
+        nl, ol = new.split("\n"), text.split("\n")
+        if len(nl) != len(ol):
+            return text, {}
+        heads = set()
+        for ln in bad:
+            k = min(ln - 1, len(nl) - 1)
+            while k >= 0 and not nl[k].startswith("SUBR "):
+                k -= 1
+            heads.add(k)
+        if not heads:
+            return text, {}
+        # the SUBRs with a word that differs: their lines back as they were, the count moved to a reason
+        for k in heads:
+            j = k
+            while j < len(nl) and nl[j] != "RBUS":
+                if nl[j] != ol[j]:
+                    nl[j] = ol[j]
+                    reasons["named"] -= 1
+                    reasons["named, words differ in the whole text"] = reasons.get(
+                        "named, words differ in the whole text", 0) + 1
+                j += 1
+        new = "\n".join(nl)
+    return text, {}
+
+
+def loop_entry_counts(text):
+    """(DO..OD loops, loops whose body holds a label named by a GO outside the loop) of the whole text"""
+    ls = text.split("\n")
+    total = entered = 0
+    i = 0
+    while i < len(ls):
+        if not ls[i].startswith("SUBR "):
+            i += 1
+            continue
+        j = i
+        while j < len(ls) and ls[j] != "RBUS":
+            j += 1
+        codes = [_code(x) for x in ls[i:j]]
+        bare = [re.sub(r"^[A-Z0-9]+:(?!=)\s*", "", c) for c in codes]
+        st = []
+        for k, c in enumerate(bare):
+            if c == "DO" or c.endswith(" DO"):
+                st.append(k)
+            elif c == "OD" and st:
+                s0 = st.pop()
+                total += 1
+                inner = {m.group(1) for x in range(s0 + 1, k) for m in [re.match(r"^([A-Z0-9]+):(?!=)", codes[x])] if m}
+                outer = set()
+                for x in list(range(0, s0 + 1)) + list(range(k, len(codes))):
+                    if not codes[x].startswith("*"):
+                        outer |= set(re.findall(r"\bGO ([A-Z0-9]+)\b", codes[x]))
+                if inner & outer:
+                    entered += 1
+        i = j + 1
+    return total, entered
+
+
+def open_loops_proved(a, text, seg_lo, kimg):
+    """open_loops, proved: the text compiled, a SUBR with a line whose words differ from the carve keeps its DO..OD
+    (at most 8 rounds). Returns (text, loops changed, SUBR lines kept, SUBR lines changed)."""
+    d = os.path.join(a.work, "loops")
+    skip = set()
+    for _round in range(8):
+        new, n, heads = open_loops(text, skip)
+        if n == 0:
+            return text, 0, sorted(skip), []
+        rl = whole_line_addresses(a, new, seg_lo, d)
+        if rl is None:
+            return text, 0, sorted(skip | set(heads)), []
+        got = rl[1]
+        lp = listing_line_pairs(os.path.join(d, "lines.lst"), os.path.join(d, "lines.o.map"))
+        nl = new.split("\n")
+        bad = set()
+        for ln, x in lp:
+            if got.get(x) != [kimg.get(x)]:
+                k = min(ln - 1, len(nl) - 1)
+                while k >= 0 and not nl[k].startswith("SUBR "):
+                    k -= 1
+                if k >= 0 and nl[k] in heads:
+                    bad.add(nl[k])
+        if rl[2] == 0 and not bad and all(got.get(x) == [kimg.get(x)] for _ln, x in lp):
+            return new, n, sorted(skip), heads
+        if not bad:
+            return text, 0, sorted(skip | set(heads)), []
+        skip |= bad
+    return text, 0, sorted(skip), []
 
 
 def macro_prologues_proved(a, text, seg_lo, kimg):
@@ -2141,19 +2469,68 @@ def macro_prologues_proved(a, text, seg_lo, kimg):
     if r1 is None:
         return text, 0, [], []
     new, n, skip1 = r1
-    conv = {h for h in skip1 if pool_far_literals(text, {h}) != text}
-    for _try in range(16):
-        if not conv:
-            break
-        r2 = phase(pool_far_literals(text, conv), set(skip1 - conv), frozenset(conv))
-        if r2 is None:
-            break
-        # a converted SUBR whose words still differ goes back to its phase-1 text (and stays refused)
-        if r2[0] == "back":
-            conv -= r2[1]
+    def converted(conv, lit=None, fixed=frozenset()):
+        # phase 2/3: the SUBRs of conv through pool words; a converted SUBR (not in fixed) whose words still differ
+        # goes back to its phase-1 text and stays refused. Returns (result of phase, conv) or None
+        for _try in range(16):
+            if not conv:
+                return None
+            r2 = phase(pool_far_literals(text, conv, lit), set(skip1 - conv), frozenset(conv - fixed))
+            if r2 is None:
+                return None
+            if r2[0] == "back":
+                conv = conv - r2[1]
+                continue
+            return r2, conv
+        return None
+
+    conv0 = {h for h in skip1 if pool_far_literals(text, {h}) != text}
+    got2 = converted(conv0)
+    if got2 is None:
+        return new, n, sorted(skip1), []
+    (new, n, skip2), conv = got2
+    # phase 3 (round 26): the SUBRs still refused, with the numbers our npl put out as literals on their statements
+    # (measured from the MAC text of the phase-2 compile, which is still in d) through pool words too
+    lit = measured_number_literals(d, set(skip2))
+    conv3 = {h for h in skip2 if pool_far_literals(text, conv | {h}, lit) != pool_far_literals(text, conv | {h})}
+    if conv3:
+        got3 = converted(conv | conv3, lit, frozenset(conv))
+        if got3 is not None:
+            (new, n, skip2), conv = got3
+    return new, n, sorted(skip2), sorted(conv)
+
+
+def measured_number_literals(d, heads):
+    """{SUBR line: {statement without its label: [numbers]}} for the SUBRs of heads in the last compile in d
+    (lines.npl, lines.mac, lines.map: one npl line per MAC line): each MAC line "OP (n" with n a number, of a
+    statement that is no * line. The numbers our npl put out as literals (AND (377, LDT (147715, LDA (43334)."""
+    try:
+        npl = open(os.path.join(d, "lines.npl"), encoding="latin-1").read().split("\n")
+        mac = open(os.path.join(d, "lines.mac"), encoding="latin-1").read().split("\n")
+        mp = [int(x) for x in open(os.path.join(d, "lines.map"), encoding="latin-1").read().split()]
+    except OSError:
+        return {}
+    owner, cur = [], None
+    for ln in npl:
+        if ln.startswith("SUBR "):
+            cur = ln
+        owner.append(cur)
+        if ln == "RBUS":
+            cur = None
+    out = {}
+    for k in range(min(len(mac), len(mp))):
+        m = re.match(r"^[A-Z]+\s+(?:[A-Z,]+\s+)?\((-?[0-7]+)\s*$", mac[k].strip())
+        if not m or not (1 <= mp[k] <= len(npl)):
             continue
-        return r2[0], r2[1], sorted(r2[2]), sorted(conv)
-    return new, n, sorted(skip1), []
+        h = owner[mp[k] - 1]
+        if h not in heads:
+            continue
+        ln = npl[mp[k] - 1]
+        stmt = _code(re.sub(r"^\s*[A-Z0-9]+:(?!=)", "", ln))
+        if stmt.startswith("*") or not stmt:
+            continue
+        out.setdefault(h, {}).setdefault(stmt, []).append(m.group(1))
+    return out
 
 
 def layout_text(text):
@@ -3056,10 +3433,17 @@ def whole_segment(a, p, kb):
     tl = note_literal_names(tl, notes)
     text = "\n".join(tl)
     os.makedirs(a.out_dir, exist_ok=True)
+    # round 26: a DO..OD entered from outside its body as labels and GO (open_loops); proved by its own compile, on
+    # the text before the layout (layout_text is made once, below)
+    loops_total, loops_entered = loop_entry_counts(text)
+    text, loops_opened, loops_kept, _loop_heads = open_loops_proved(a, text, seg_lo, kimg)
+    _lt, loops_entered_after = loop_entry_counts(text)
     # hand check F: the layout of the real sources (layout_text); the proof below compiles this text
     text = layout_text(text)
     # round 24: the prologues as the real sources' macro *FENTR (macro_prologues); the proof below compiles this text
     text, fentr_lines, fentr_refused, fentr_far = macro_prologues_proved(a, text, seg_lo, kimg)
+    # round 26, item O: pool pointer words read only by CALL / GO by their one list name (name_pointer_words)
+    text, ptr_reasons = name_pointer_words_proved(a, text, seg_lo, kimg, vnames)
     nplf =os.path.join(a.out_dir, seg + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
@@ -3135,7 +3519,12 @@ def whole_segment(a, p, kb):
         "star lines": sum(v for k, v in star.items()),
         "prologues as *FENTR (05-SSCOM macro)": fentr_lines,
         "SUBRs whose prologues stay (a *FENTR there moved a word)": len(fentr_refused),
-        "SUBRs whose GO FAR went to pool words for *FENTR (pool_far_literals)": len(fentr_far),
+        "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": len(fentr_far),
+        "DO..OD loops": loops_total,
+        "DO..OD loops entered from outside their body (before open_loops)": loops_entered,
+        "DO..OD loops written as labels and GO (open_loops)": loops_opened,
+        "DO..OD loops still entered from outside their body": loops_entered_after,
+        "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": dict(sorted(ptr_reasons.items())),
         "outside name clashes": len(clashes),
     }
     doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,
