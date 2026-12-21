@@ -1,0 +1,7 @@
+# DST3: the exact bytes DIRECTORY-STATISTICS writes to an existing file (INST-BASY-I05 sends it to a file), read back
+# with ndfs-py from the run pack; and the same with the directory named. ND_WORK_USER=SYSTEM, the normal pack.
+@ *$|[:?] *$	15	CREATE-FILE DSTO3:SYMB,0
+@ *$|[:?] *$	15	CREATE-FILE DSTP3:SYMB,0
+@ *$|[:?] *$	15	DIRECTORY-STATISTICS ,DSTO3:SYMB
+@ *$|[:?] *$	15	DIRECTORY-STATISTICS PACK-ONE,DSTP3:SYMB
+@ *$|[:?] *$	15	DIRECTORY-STATISTICS ,TERMINAL

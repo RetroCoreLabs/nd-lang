@@ -288,6 +288,45 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 31: the owner's DIRECTORY-STATISTICS formulas checked against the carve and a real pack; PICDISP-07 run
+
+Nothing built. The owner's choice for sintranx (a size set per root; UNRESERVED = size - the users' reserved pages;
+UNUSED = size - the users' used pages; the largest area = UNUSED) was checked first, as asked, against the lane-2
+pack. The carve is written up in NDInsight next to it:
+`tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/141531-DIRST/README.md` and
+`DIRST.pseudo.c`; the TERMINAL-STATUS row in
+`tools/sintran-segment-carver/versions/L-VSX-500/re/command-processor/TERMINAL-STATUS-ROW.md`.
+
+**Bytes.** `DST3.cmds`: DIRECTORY-STATISTICS into an existing file writes the terminal's text with even parity (219
+bytes, read back with ndfs-py), with and without the directory name PACK-ONE.
+
+**UNRESERVED.** SINTRAN prints a stored count, the directory-table field 23B (the master block's unreserved count).
+CREATE-DIRECTORY sets it to the size and takes one off for each page it allocates for itself (CRDIR 137153B-137161B,
+137322B-137336B, read). On the lane-2 pack: 36945 - 31952 (nine users' reserved pages) = 4993, SINTRAN 4986. The 7:
+the new directory's own pages (bit file 3, object file index block and page, user file index block and page), counted
+on the pack with ndfs-py. NOT VALIDATED: that CRDIR's loop takes exactly those 7 (its trip count was not traced), and
+how CREATE-USER, GIVE-, TAKE-USER-SPACE and DELETE-USER change the field (their code was not read). So the owner's
+formula is 7 off on the real pack; size - reserved - 7 matches it, but only for a directory made like this one.
+
+**UNUSED.** SINTRAN counts the 0 bits of the bit file (read, DIRST 141747B-142014B). On the lane-2 pack (base, no run)
+36945 - 17506 (the users' used pages) = 19439, but the bit file has 19382 free: 57 pages are used and charged to no
+user. 14 of them are the directory's own structures (bit file 3, object file 1 + 8, user file 1 + 1); 43 were not
+identified (an ndfs-py walk of every file's pages failed on 90 of the names, so it does not count). The owner's
+UNUSED formula does not give the real pack's number, and with only the users' counts no formula can.
+
+**MAXIMUM UNUSED CONTIGUOUS AREA.** The longest run of 0 bits (read). The owner's "= UNUSED" is sintranx's own
+choice: on the lane-2 pack it is 11756, not 19382.
+
+So the build waits: the formulas are back with the owner, with these numbers.
+
+**TERMINAL-STATUS batch row** (carve, TERMINAL-STATUS-ROW.md above): after CPU-MIN, GET1L reads the word INLOG of the
+terminal's datafield (115147B-115152B). If it is 0 the row prints one number (DTDEC) and ends; otherwise it prints
+OUT OF, the two blanks (TCO2 of 020040B, 115162B) and the last command. This fits every lane-2 row (670 from the
+boot's initial commands has the blanks, 672 from a typed BATCH never does). Not read: what sets INLOG, and what the
+two numbers are. The batch row still stops by name.
+
+**PICDISP-07** run on lane 2 as OTS-CRS-SOURC-1 (`PIC7.cmds`): see round 27's text, now measured.
+
 ## Round 30: how DIRECTORY-STATISTICS counts, and the row of a batch process 1 that ran no job
 
 Nothing built in ndmonlib this round.
@@ -435,9 +474,10 @@ pinned ndmonlib of sintranx is 6ea5606, the pin move belongs to the core lane), 
 **PICDISP-07/08/09 (stop 2 of round 26).** On the real c3 disc (`WD0-M.IMG` of the c3 machine, read only with
 ndfs-py) TAG-NAMES-07/08/09:TAGN are in user RT's directory, as in the test root, and PICD07 is "a 2-bank RT-program"
 loaded by `(RT)LOAD-PICDISP-07:MODE` (RT-LOADER, `(OTS-CRS-BRF-1)HELP-PICD07`). Started from a terminal as
-OTS-CRS-SOURC-1, a name with no user is looked up in that user's directory and then SYSTEM's, so real SINTRAN cannot
-find RT's files either: the stop is what SINTRAN does, marked correct. That last step rests on the lookup rule; the
-program was not run that way on lane 2.
+OTS-CRS-SOURC-1, a name with no user is looked up in that user's directory and then SYSTEM's. That reasoning alone
+was not enough to mark the stop correct; round 31 ran it on lane 2 (`PIC7.cmds`): real SINTRAN prints the same
+`PICD07:  Open error of TAG-NAMES-07:TAGN` and `NO SUCH FILE NAME`, so for PICDISP-07 the stop is what SINTRAN does
+(measured). PICDISP-08 and -09 were not run.
 
 **Counts after this round** (round 27's, with UE-INST-C07 moved; the build above, not yet the pinned one):
 

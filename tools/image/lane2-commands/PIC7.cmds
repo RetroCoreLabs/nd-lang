@@ -1,0 +1,6 @@
+# PIC7: PICDISP-07 started from a terminal as OTS-CRS-SOURC-1 (as the test row runs it), with TAG-NAMES-07:TAGN only in
+# user RT, as on the c3 disc and in the test root. Checks whether real SINTRAN finds RT's file (round 26 stop 2 was
+# marked correct from the lookup rule only). ND_WORK_USER=OTS-CRS-SOURC-1, LANE2_FILES the two files from the test root.
+@ *$|[:?] *$	15	PICDISP-07
+SLEEP	20	
+@ *$|[:?] *$	15	
