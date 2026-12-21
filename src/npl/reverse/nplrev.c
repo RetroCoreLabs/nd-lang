@@ -1540,6 +1540,16 @@ static int one_line(R *r, size_t i)
         stmt(r, s);
         return 1;
     }
+    /* COPY AD1 DD with no source: D:=1 (real NPL-1896D, probes RJ03-RJ04 in the 006-S3FS measurement folder,
+     * probes-round18: D:=1 and D:=0+1 are COPY DD AD1; our npl writes the same for D:=1). Not taught: A:=0+C is COPY
+     * DA ADC on the real NPL (RJ02) but COPY DA, COPY SA DA ADC from our npl, so it would not compile back to the
+     * word; A:=C is ILL. OPERATION -C- (RJ01). Other registers are not measured. */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "COPY") && !strcmp(l->tok[1], "AD1") &&
+        !strcmp(l->tok[2], "DD"))
+    {
+        stmt(r, "D:=1");
+        return 1;
+    }
     /* RADD with the flags first, as the words' decoder writes them (COPY is RADD CLD): round 15, our npl:
      * A- is COPY DA SA CM2 (RADD CM2 CLD SA DA), A-, is COPY DA SA CM1, D+1 is RADD DD AD1, L-1 is RADD DL CM1
      * (expr.inc:897-912, 1150-1164; J06 SETST, J20 BDDUM, J09 PSTWO, J17 PRTCG) */

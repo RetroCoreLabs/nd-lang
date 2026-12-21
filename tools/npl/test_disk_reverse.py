@@ -226,8 +226,14 @@ def main():
               and rs("*LDA *+35 % (164635", gold) == getattr(dr, "PREL_FORWARD_OTHER", None)
               and rs("*LDA *-35 % (164635", gold) == getattr(dr, "PREL_BACKWARD_OTHER", None)
               and rs("*MON 140", gold) == dr.NOFORM_ELEM["MON"]
-              and rs("*MST PID", gold) == "MST in no probe output"
+              and rs("*MST PID", gold) == dr.NOFORM_ELEM.get("MST")
+              and rs("*SKP DA EQL", gold) == "SKP in no probe output"
               and rs("*STZ I L10", gold) == "no npl-rev statement yet")
+        # round 18: instructions that are ILL. ELEM as a statement (real NPL-1896D, probes RI01-RI18, probes-round18)
+        check("ILL. ELEM instructions carry their probe",
+              "RI01" in (rs("*RDIV 60", gold) or "") and "RI03" in (rs("*STATX", gold) or "")
+              and "RI18" in (rs("*REXO CLD SD DT", gold) or "") and "*RDIV" in (rs("*RDIV 60", gold) or "")
+              and "RI14" in (rs("*BORA 170 DX", gold) or "") and "XOR" in (rs("*REXO CLD SD DT", gold) or ""))
         # the measured no-form reasons (real NPL-1896D, probes RG01-RG07 and SC01, SD02-SD05)
         g2 = {"STD", "LDA", "SAX", "SKP", "BSKP", "JPL"}
         check("a * line with no NPL form gets its measured reason",
@@ -247,7 +253,7 @@ def main():
               # BY02, probes-round16); the real kernel sources write *MON 2, *IOF
               and rs("*MON 122", g2) == getattr(dr, "NOFORM_ELEM", {}).get("MON", 0)
               and rs("*SBYT", g2) == getattr(dr, "NOFORM_ELEM", {}).get("SBYT", 0)
-              and rs("*MST PID", g2) == "MST in no probe output"
+              and rs("*MST PID", g2) == dr.NOFORM_ELEM["MST"]  # RI07, probes-round18
               and rs("*LDA L41", g2, set(), None, None, set(), {"L41"}) == "no npl-rev statement yet"
               and rs("*SKP DA UEQ", g2, set(), "GO L4") == dr.NOFORM_SKP_A
               and rs("*BSKP ZRO 60 DA", g2, set(), "A BZERO 5") == dr.NOFORM_ONE_SKIP
@@ -360,6 +366,20 @@ def main():
               dr.flow(p, words17, lo, lo + 2, {lo: "code", lo + 1: "data", lo + 2: "data"}) == {lo})
         check("a call goes on at P+1 when that word is not listed data",
               lo + 1 in dr.flow(p, words17, lo, lo + 2, {lo: "code", lo + 2: "data"}))
+        # round 17 (006-S3FS) apply_walk: a word listed code that the walk reads as data and reaches as code only if
+        # calls return (the pool after CALL RET, 026557) or never (class "data") is data; inline text that was "not
+        # listed" is data; a word listed code that the walk reaches as code ("both") stays code
+        lw = {}
+        ls = {1: {"addr": "000001", "kind": "code", "label": ""}, 2: {"addr": "000002", "kind": "code", "label": ""},
+              3: {"addr": "000003", "kind": "not listed", "label": ""}, 4: {"addr": "000004", "kind": "code", "label": ""},
+              5: {"addr": "000005", "kind": "not listed", "label": ""}}
+        dr.apply_walk(ls, lw, {1: "both if calls return", 2: "data", 3: "not reached", 4: "both", 5: "not reached"},
+                      {3}, {"code"}, 1, 5)
+        check("apply_walk: listed code read as data, code only if calls return -> data", ls[1]["kind"] == "data")
+        check("apply_walk: listed code the walk only reads -> data", ls[2]["kind"] == "data")
+        check("apply_walk: not listed inline text -> data", ls[3]["kind"] == "data")
+        check("apply_walk: listed code the walk reaches as code stays code", ls[4]["kind"] == "code")
+        check("apply_walk: not listed and not text stays not listed", ls[5]["kind"] == "not listed")
         # P+1 (RADD AD1 DP) skips one word: the flow goes on two words further (U45 ITOFI "P+1; EXIT")
         reached13 = dr.flow(p, [0o146402, 0o146142, 0o170401, 0o146142], lo, lo + 3, {lo: "code"})
         check("P+1 skips the next word", dr.decode(p, 0o146402)[0] == "RADD AD1 DP" and reached13 == {lo, lo + 2, lo + 3})

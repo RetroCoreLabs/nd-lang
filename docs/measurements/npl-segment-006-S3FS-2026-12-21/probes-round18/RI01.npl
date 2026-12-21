@@ -1,0 +1,4 @@
+SUBR S
+S: RDIV 60
+EXIT
+RBUS

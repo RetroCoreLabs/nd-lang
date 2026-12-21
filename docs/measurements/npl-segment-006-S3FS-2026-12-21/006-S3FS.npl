@@ -14,7 +14,7 @@ DISP 0; DOUBLE DD0; PSID
 DISP 14; INTEGER D14; PSID
 FCSTA:
 AD:=X.DD0
-*BORA 170 DX % BORA in no probe output
+*BORA 170 DX % BORA: no NPL element (BORA as a statement is ILL. ELEM, RI14)
 X+166
 INIQ:
 A=:D4162
@@ -28,10 +28,10 @@ A:=X.D14*10
 *ADD I (SEGST % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 X:=A
 *LDT I (4320 % indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:"NAME" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)
-*LDATX 30 % LDATX in no probe output
+*LDATX 30 % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 A SHZ 12+164000-165122=:D:=0
 X:=210
-*RDIV 70 % RDIV in no probe output
+*RDIV 70 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 A=:D4164
 A:=210
 A*D4164
@@ -382,7 +382,7 @@ FI
 X:=D33:=X.D25
 T:=0
 A:=B
-*STATX 70 % STATX in no probe output
+*STATX 70 % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X:=D33
 *JPL I L113 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *LDT L100 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
@@ -482,14 +482,14 @@ A:=1=:X.D22:=X.D42=:D4
 *LDA I (COBST % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 IF A=2 THEN
 X:=B+7
-*LRB 40 % LRB in no probe output
+*LRB 40 % LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB
 X:=144330
-*SRB 40 % SRB in no probe output
+*SRB 40 % SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB
 A:=B
 *STA I (CMDFF % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 FI
 A:=4
-*MST PIE % MST in no probe output
+*MST PIE % MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST
 CALL ESCOF
 *LDX I (RTREF % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 *STX I (CRTRE % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
@@ -1111,9 +1111,9 @@ CALL L3
 DO
 *IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 A:=L4=:L5:=L6
-*IRW 42 % IRW in no probe output
+*IRW 42 % IRW: no NPL element (IRW as a statement is ILL. ELEM, RI10); the real sources write *IRW
 A:=20
-*MST PID % MST in no probe output
+*MST PID % MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST
 *ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
 OD
 *174375 % word as number
@@ -1142,9 +1142,9 @@ X:=D2
 L1:
 *IOF % IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF
 A:=L4=:L5:=L6
-*IRW 42 % IRW in no probe output
+*IRW 42 % IRW: no NPL element (IRW as a statement is ILL. ELEM, RI10); the real sources write *IRW
 A:=20
-*MST PID % MST in no probe output
+*MST PID % MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST
 A:=X
 CALL L7
 *ION % ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION
@@ -1292,14 +1292,14 @@ EXIT
 L6:
 A-L20=:D:=0
 T:=26
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 A SHZ 1+L7
 X:=A
 T:=L21
-*LDDTX % LDDTX in no probe output
+*LDDTX % LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX
 D+1
 A:=A+C
-*STDTX % STDTX in no probe output
+*STDTX % STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX
 EXIT
 INTEGER POINTER L7:=7250
 INTEGER POINTER L10:=4004
@@ -1821,7 +1821,7 @@ INTEGER POINTER L1=?,L2=?,L3=?
 DISP 25; INTEGER D25; PSID
 CTOWQ:
 A:=4
-*MCL PIE % MCL in no probe output
+*MCL PIE % MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL
 A:=L
 A=:D4154
 X:=L1
@@ -1829,12 +1829,12 @@ CALL L2
 CALL L3
 T:=0
 X:=L1:=X.D25
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 A-1
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 A:=D4155
 A=:L:=4
-*MST PIE % MST in no probe output
+*MST PIE % MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST
 EXIT
 INTEGER POINTER L1:=-31477
 INTEGER POINTER L2:=11016
@@ -1921,7 +1921,7 @@ DISP 2; DOUBLE DD2; PSID
 MPYAT:
 IF T>=0 THEN
 A SHZ -1
-*RMPY 56 % RMPY in no probe output
+*RMPY 56 % RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY
 IF M THEN
 AD SHZ 1
 D+T
@@ -3358,7 +3358,7 @@ A=:D7/\L14=:T
 X:=L15
 CALL L16; GO L7
 A=:X:=L17=:D:=0
-*RDIV 70 % RDIV in no probe output
+*RDIV 70 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF D><0 THEN
 A:=L20; GO L7
 FI
@@ -3369,7 +3369,7 @@ A=:X:=D2/\L22=:D2
 IF X BIT 10 AND A:=D2><L22 THEN
 T:=D7 SHZ -14
 A:=D1=:D:=0
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF D><0 THEN
 A:=L20; GO L7
 FI
@@ -3520,7 +3520,7 @@ IF A><0 THEN
 CALL L16
 FI
 A:=D7/\L17 SHZ -10=:T
-*RMPY 16 % RMPY in no probe output
+*RMPY 16 % RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY
 FI
 AD=:DD2
 MIN D4
@@ -5495,7 +5495,7 @@ GO L100
 FI
 GO L66
 L45:
-*REXO CLD SD DT % no npl-rev statement yet
+*REXO CLD SD DT % REXO: ILL. ELEM as a statement (RI18); NPL writes REXO for XOR (U08), the XOR form of this line is not measured
 L46:
 *STF L67 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 L47:
@@ -5901,14 +5901,14 @@ A:=L20
 IF A><0 THEN
 A:=L21-L22=:D:=0
 T:=26
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF D><0 OR A<0 THEN
 A:=174=:D2
 ELSE
 A*L23+L24
 X:=A
 T:=L25
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 IF A=0 GO L6
 X:=D0
 A=:X.D62:=L21=:X.D61
@@ -6483,7 +6483,7 @@ AD=:L13
 A:=L
 B=:D:=12
 CALL L14
-*BSTA 0 DX % BSTA in no probe output
+*BSTA 0 DX % BSTA: no NPL element (BSTA as a statement is ILL. ELEM, RI13); the real sources write *BSTA
 IF M THEN
 X BONE 1
 ELSE
@@ -6538,12 +6538,12 @@ T:=D1
 CALL L27; GO L11
 FI
 X:=D11
-*BLDA 0 DX % BLDA in no probe output
+*BLDA 0 DX % BLDA: no NPL element (BLDA as a statement is ILL. ELEM, RI11); the real sources write *BLDA
 A:=D7/\L30+L31+D10
 X:=A
 T:=X.D0
 A:=D3/\L30 SHZ 3+L32
-*EXR SA % EXR in no probe output
+*EXR SA % EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR
 T=:X.D0
 X:=D10
 A:=X.D2
@@ -6619,7 +6619,7 @@ X:=A
 T:=X.D0
 0=:D2
 A:=D3/\L13 SHZ 3+L15
-*EXR SA % EXR in no probe output
+*EXR SA % EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR
 MIN D2
 X:=D7
 A:=X.D2
@@ -6820,7 +6820,7 @@ FI
 T-1
 L51:
 A+175206
-*EXR SA % EXR in no probe output
+*EXR SA % EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR
 GO L53
 A/\170-10
 IF A<0 THEN
@@ -6830,7 +6830,7 @@ FI
 GO L51
 L53:
 A+177000
-*EXR SA % EXR in no probe output
+*EXR SA % EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR
 T=:X.D0
 A/\170 SHZ -3=:T:=X-D10 SHZ 4+T=:T
 D:=0
@@ -8537,7 +8537,7 @@ IF A=0 AND D=0 THEN
 T:=D1
 A:=D3 SHZ -10
 A=:X:=0
-*COPY AD1 DD % no npl-rev statement yet
+D:=1
 CALL L22; GO L23
 *50401 % word as number
 *135122 % word as number
@@ -13203,7 +13203,7 @@ CALL L22; GO L10
 A=:T
 X:=D
 A:=D2=:D:=0
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF D><0 THEN
 A:=L23; GO L10
 FI
@@ -15026,7 +15026,7 @@ IF X.D7 BIT 2 THEN
 T:=X.D15
 A:=X.D16 SHZ -10
 A=:X:=0
-*COPY AD1 DD % no npl-rev statement yet
+D:=1
 CALL L11; GO L6
 X:=D0
 T:=X.D15
@@ -16034,7 +16034,7 @@ INTEGER POINTER L13:=30225
 INTEGER POINTER L14:=10506
 INTEGER POINTER L15:=53246
 0=:"L15"
-*BORC % BORC in no probe output
+*BORC % BORC: no NPL element (BORC as a statement is ILL. ELEM, RI15)
 *LDT I ,B ,X 10 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L16:
 *STZ I ,B ,X -2 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
@@ -16704,7 +16704,7 @@ CALL SPUSH
 AD SH -1
 D=:A:=0
 A+T
-*BLDC 70 % BLDC in no probe output
+*BLDC 70 % BLDC: no NPL element (BLDC as a statement is ILL. ELEM, RI12); the real sources write *BLDC
 *BSET BAC 30 DD % BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)
 *BSKP ZRO 30 DD % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *RADD CM1 DA % no npl-rev statement yet
@@ -16767,7 +16767,7 @@ D SH 10
 A\/D=:D14; GO L10
 L5:
 T:=X.D4
-*BLDA 20 DT % BLDA in no probe output
+*BLDA 20 DT % BLDA: no NPL element (BLDA as a statement is ILL. ELEM, RI11); the real sources write *BLDA
 *BSKP BAC 30 DT % no npl-rev statement yet
 GO L3
 A:=44=:D2
@@ -16816,8 +16816,8 @@ L1:
 IF A>=0 THEN
 T:=X.D4
 D SH -1
-*BLDA 0 DT % BLDA in no probe output
-*BSTA 20 DT % BSTA in no probe output
+*BLDA 0 DT % BLDA: no NPL element (BLDA as a statement is ILL. ELEM, RI11); the real sources write *BLDA
+*BSTA 20 DT % BSTA: no NPL element (BSTA as a statement is ILL. ELEM, RI13); the real sources write *BSTA
 A:=X.D0=:X.D2
 IF M THEN
 *BSET BCM 20 DT % BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)
@@ -16836,10 +16836,10 @@ IF D=A THEN
 A:=T/\L12
 IF A><2 GO L15
 FI
-*BLDA 10 DA % BLDA in no probe output
+*BLDA 10 DA % BLDA: no NPL element (BLDA as a statement is ILL. ELEM, RI11); the real sources write *BLDA
 A:=X.D1=:X.D2
 T:=X.D4
-*BSTA 20 DT % BSTA in no probe output
+*BSTA 20 DT % BSTA: no NPL element (BSTA as a statement is ILL. ELEM, RI13); the real sources write *BSTA
 T=:X.D4; GO L15
 FI
 A:=0
@@ -20798,7 +20798,7 @@ T:=1
 IF T>=A THEN
 T:=1000
 A:=D24=:D:=0
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF D><0 THEN
 A+1
 FI
@@ -20821,7 +20821,7 @@ A=:X:=X.D0+D36
 X:=A
 T:=X.D0
 A:=D24=:D:=0
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF D><0 THEN
 A+1
 FI
@@ -25403,8 +25403,8 @@ T:=D1
 CALL L15; GO L27
 AD SHZ -1
 T:=11
-*RDIV 60 % RDIV in no probe output
-*RMPY 65 % RMPY in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
+*RMPY 65 % RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY
 AD=:DD10
 FI
 T:=D1
@@ -25492,7 +25492,7 @@ AD:=DD10
 D-L
 A:=A+C-T
 T:=11
-*RDIV 60 % RDIV in no probe output
+*RDIV 60 % RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV
 IF A<=0 THEN
 A*L35+D3=:D:=A+C+D2
 AD=:DD2
@@ -31429,10 +31429,10 @@ A=:L
 T:=D65
 X:=D66
 L4:
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 T:=:L
 D:=:X
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X+1
 D+1
 L:=:T
@@ -31518,9 +31518,9 @@ A:=D20 SHZ -1=:D20
 IF M THEN
 T:=D22
 X:=D23+A
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 A/\L21
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 MIN D20
 FI
 A:=1
@@ -31551,7 +31551,7 @@ DO
 A:=D60 SHZ -1-1
 WHILE A>=X
 X:=:D
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 X+0+1
 X:=:D
 A=:EM40(X)
@@ -31559,7 +31559,7 @@ X+1
 OD
 IF D60 BIT 0 THEN
 D:=:X
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 A SHZ -10
 X:=D:=:A
 A SHZ 1
@@ -31596,7 +31596,7 @@ IF T:=D20>=A THEN
 A=:D SHZ -1
 X:=D23+A
 T:=D22
-*LDATX % LDATX in no probe output
+*LDATX % LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX
 IF D NBIT 0 THEN
 A SHZ -10
 ELSE
@@ -31709,7 +31709,7 @@ A:=L=:D61
 X:=D23
 T:=D22
 A:=L13
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X+0+1
 CALL L14
 CALL L15
@@ -31744,7 +31744,7 @@ A=:T SHZ 10\/T=:L34
 T:=D
 L4:
 A:=L13
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X+0+1
 A:=X-D23 SHZ 1=:D20
 MIN D61
@@ -31761,11 +31761,11 @@ CALL L45
 A:=76-2+X=:D:=L34
 DO
 WHILE D>=X
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X+1
 OD
 A:=L46
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X+0+1
 EXIT
 *45077 % word as number
@@ -31800,12 +31800,12 @@ A:=X.D0/\L47
 ELSE
 A:=X.D0
 X:=:D
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 X+0+1
 D+1:=:X; GO L7
 FI
 X:=:D
-*STATX % STATX in no probe output
+*STATX % STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX
 D+1
 X+0+1
 D:=:X

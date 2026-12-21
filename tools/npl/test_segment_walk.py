@@ -164,12 +164,18 @@ def main():
     check("text_end: OUTRC's shape gives the end byte 047", wt.text_end(0o26000) == 0o47)
     code, data, _o, _s = wt.closure([0o26064])
     check("after a call of OUTRC's shape the walk goes on past the text", 0o26070 in code)
+    check("after a call of OUTRC's shape the call returns past the text word that holds the 047 byte",
+          wt.after_call(0o26064, wt.st(0o26064)) == [0o26070])
     check("the text after the call is data, not code", 0o26066 not in code and 0o26067 not in code and
           data.get(0o26066, "").startswith("inline text"))
     tw = list(outrc)
     tw[12] = 0o124001  # the high byte's exit no longer jumps to the MIN 4,B
     tw[28] = 0o124001
     check("text_end: no exit to MIN 4,B, no text end", sw.Walk(p, memory(tw)).text_end(0o26000) is None)
+    tm = list(outrc)
+    tm[40] = 0o040405  # the exits jump to MIN 5,B, not to the return-word count MIN 4,B
+    tm[42] = 0o040405
+    check("text_end: the exit word must be MIN 4,B", sw.Walk(p, memory(tm)).text_end(0o26000) is None)
     # read_executed: level-1 words only, 056250 left out
     import tempfile
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:

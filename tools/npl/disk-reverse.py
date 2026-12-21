@@ -1304,7 +1304,22 @@ NOFORM_DOUBLE_ON_POINTER = ("LDD/STD on a local INTEGER POINTER: AD=:\"L\", AD:=
 # MO01 "MON 2" -MON-, IO01 ION -,ION-, IO02 IOF -,IOF-, BY01 SBYT, BY02 LBYT); the real kernel sources write them as MAC
 # lines (5P-P2-MON60: "PM104"; *MON 2, 5TOERS: *IOF)
 NOFORM_ELEM = {op: "%s: no NPL element (%s as a statement is ILL. ELEM, %s); the real sources write *%s" % (op, op, pr, op)
-               for op, pr in (("MON", "MO01"), ("ION", "IO01"), ("IOF", "IO02"), ("SBYT", "BY01"), ("LBYT", "BY02"))}
+               for op, pr in (("MON", "MO01"), ("ION", "IO01"), ("IOF", "IO02"), ("SBYT", "BY01"), ("LBYT", "BY02"),
+                              # round 18, probes-round18 RI01-RI17: the instruction as a statement is ILL. ELEM (the
+                              # name, or ",NAME" for one NPL reads after a register). The real sources (NDInsight
+                              # SINTRAN/NPL-SOURCE) write them in MAC lines (*RDIV, "*...; RDIV ST"; the uses
+                              # without a * seen were later statements of a * line, not every one checked)
+                              ("RDIV", "RI01"), ("RMPY", "RI02"), ("STATX", "RI03"), ("LDATX", "RI04"),
+                              ("LDDTX", "RI05"), ("STDTX", "RI06"), ("MST", "RI07"), ("MCL", "RI08"), ("EXR", "RI09"),
+                              ("IRW", "RI10"), ("BLDA", "RI11"), ("BLDC", "RI12"), ("BSTA", "RI13"), ("LRB", "RI16"),
+                              ("SRB", "RI17"))}
+# BORA, BORC: ILL. ELEM as a statement too (RI14, RI15); how the real sources write them is not measured
+NOFORM_ELEM.update({op: "%s: no NPL element (%s as a statement is ILL. ELEM, %s)" % (op, op, pr)
+                    for op, pr in (("BORA", "RI14"), ("BORC", "RI15"))})
+# REXO: ILL. ELEM as a statement (RI18), but the real NPL writes REXO for XOR (unit U08: IF A SHZ -17 XOR T BIT 0 gives
+# REXO ST DA); the XOR form of REXO CLD SD DT is not measured
+NOFORM_ELEM["REXO"] = ("REXO: ILL. ELEM as a statement (RI18); NPL writes REXO for XOR (U08), the XOR form of this "
+                       "line is not measured")
 NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)"
 NOFORM_BSET_BAC = ("BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in "
                    "its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)")
@@ -1859,6 +1874,23 @@ LISTED_RANK = {"code": 2, "data": 1}
 WALK_DATA_OVER_CODE = ("data", "both if calls return")
 
 
+def apply_walk(listed, listed_walk, walk_cls, walk_text, code_cls, seg_lo, seg_hi):
+    """the walk's classes into the routine lines (listed) and the data lines (listed_walk), in place: a walk code word
+    is code; a word listed code that the walk classes WALK_DATA_OVER_CODE, or a "not listed" word of inline text
+    (walk_text), is data; a walk data word not listed code or data is data in listed_walk"""
+    for x, c in walk_cls.items():
+        if not seg_lo <= x <= seg_hi:
+            continue
+        if c in code_cls and (listed.get(x) or {}).get("kind") != "code":
+            old = listed.get(x) or {"addr": "%06o" % x, "label": ""}
+            listed[x] = dict(old, kind="code")
+        elif (c in WALK_DATA_OVER_CODE and (listed.get(x) or {}).get("kind") == "code") or (
+                x in walk_text and (listed.get(x) or {}).get("kind") == "not listed"):
+            listed[x] = dict(listed[x], kind="data")
+        if c == "data" and (listed_walk.get(x) or {}).get("kind") not in ("code", "data"):
+            old = listed_walk.get(x) or {"addr": "%06o" % x, "label": ""}
+            listed_walk[x] = dict(old, kind="data")
+
 def merge_listed(rs):
     """address -> one browser line, from every routine that lists the word. A routine whose walk reached the word as
     code wins; else one whose walk read it as data; else the first that lists it. A label from any of them is kept.
@@ -1946,19 +1978,7 @@ def whole_segment(a, p, kb):
         wdoc = json.load(open(a.walk))
         walk_cls = {int(k, 8): v for k, v in wdoc["class"].items()}
         walk_text = {int(k, 8) for k, v in wdoc.get("data_reason", {}).items() if v.startswith("inline text")}
-        code_cls = set(a.walk_code.split(","))
-        for x, c in walk_cls.items():
-            if not seg_lo <= x <= seg_hi:
-                continue
-            if c in code_cls and (listed.get(x) or {}).get("kind") != "code":
-                old = listed.get(x) or {"addr": "%06o" % x, "label": ""}
-                listed[x] = dict(old, kind="code")
-            elif (c in WALK_DATA_OVER_CODE and (listed.get(x) or {}).get("kind") == "code") or (
-                    x in walk_text and (listed.get(x) or {}).get("kind") == "not listed"):
-                listed[x] = dict(listed[x], kind="data")
-            if c == "data" and (listed_walk.get(x) or {}).get("kind") not in ("code", "data"):
-                old = listed_walk.get(x) or {"addr": "%06o" % x, "label": ""}
-                listed_walk[x] = dict(old, kind="data")
+        apply_walk(listed, listed_walk, walk_cls, walk_text, set(a.walk_code.split(",")), seg_lo, seg_hi)
     # the browser's spans that the map cuts (the browser listed words past the next piece's start)
     cut = []
     for r in rs:

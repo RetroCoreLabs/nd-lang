@@ -1208,13 +1208,100 @@ Checks at the end:
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 | fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
 
+## 18. Round 18: the tests of round 17 checked, the number words split, instructions probed, D:=1
+
+Made with the command of round 17 (walk from segment-walk.py with the round-14 JSON, e113e5f63, as entries, and
+`--executed trace-executed.txt`). Step 0 gives round 17's text and JSON again, byte for byte (1,820). Probes in
+`probes-round18/` (real NPL-1896D, tools/oracle/npl-oracle.sh --batch; `.diag` is the console text of the compile).
+
+**Step 0, test order.** Each round-17 rule was taken out for one run of the tests, in a copy of tools/npl, the repo file
+untouched:
+
+| rule taken out | before this round | now |
+|---|---|---|
+| text_end always None | 2 checks fail | 3 fail: new check, the call returns past the text word that holds 047 (`after_call`); "the walk goes on past the text" alone did not fail, the words of the text decode as instructions that reach 026070 too |
+| text_end without the MIN 4,B test | nothing failed (the old negative check moves the jump, and the SPOP test stops it) | 1 fails: new check, the exits point at MIN 5,B |
+| read_executed takes every level / keeps 056250 | 1 fails each | the same |
+| the data rule of disk-reverse (WALK_DATA_OVER_CODE, inside whole_segment) | **no test at all** | moved, unchanged, into `apply_walk`; 5 checks, 2 fail with the rule taken out |
+
+The flow test of round 17 (a call before a listed data word) had been seen failing first.
+
+**Step 1, the walk files.** walk-summary.json is the walk this text was made with; walk-not-reached.txt made again from
+this text: **882 words in 84 runs** (round 14's list: 1,357 in 117).
+
+| word before the run | runs | words |
+|---|---|---|
+| a direct JMP | 29 | 369 |
+| a far jump JMP I | 15 | 259 |
+| a word not reached (a statement or declaration of the text) | 28 | 109 |
+| a direct JMP, in code reached only if calls return | 5 | 98 |
+| a data word | 4 | 20 |
+| EXIT | 1 | 20 |
+| a far jump, in code reached only if calls return | 2 | 7 |
+
+**Step 2, the 961 number words**, by the walk and the trace:
+
+| class | words | ran in the trace |
+|---|---|---|
+| not reached | 882 | none |
+| code only if calls return | 62 | none |
+| both (reached as code and read as data) | 17 | none |
+| data (read, never reached) | 0 | |
+
+No number word is proved data, and none is proved code that is not also read as data. The 17 "both" words as code
+(`--walk-code code,both`) was tried: 1,869 `*` lines, 335 routines (one fewer), so it was not kept. The 62 rest on the
+guess that a call returns and stay numbers. No change.
+
+**Step 3, the 102 code-label lines**, by what the walk says of the word the line names: 40 both if calls return, 30 not
+reached, 24 data, 6 both, 2 code; none ran in the trace. Many are pool words reached by a jump as well (026653 `LDA L75`
+reads 027036, and `GO L75` jumps there). Tried: every "not listed" word the walk classes data or both if calls return
+made data, per routine, kept only with fewer `*` lines: fewer in 0 of 201 routines, so it was taken out again. In the
+real sources (NDInsight SINTRAN, 95 .NPL files; a search for a label followed by a statement that the same file loads
+or stores by name, in NPL or in a MAC line) there is one such case: MP-P2-DISK-START 073555 `A:=124012; *STA DCNVA`
+writes the first word of DCNVA ("IS MODIFIED IN FIRST CALL TO THIS ROUTINE") in a MAC line. The NPL forms are ILL.
+OPERATION (RG03, RG04). So these lines stay `*`, as the real source writes such a store. No change.
+
+**Step 4, the instructions in no probe output and the no-statement lines.**
+- RI01-RI18: RDIV, RMPY, STATX, LDATX, LDDTX, STDTX, MST, MCL, EXR, IRW, BLDA, BLDC, BSTA, BORA, BORC, LRB, SRB, REXO as a
+  statement are each ILL. ELEM (the name, or `,NAME` / `,PIE` / `,SA` / `,CLD` where NPL reads the first word as a
+  register). RI19: `*RDIV 60` goes through as MAC text. The real sources write these in MAC lines (`*RDIV ST`, `*MST
+  PID`, `*...; STATX`). REXO: NPL also writes REXO for XOR (unit U08 `IF A SHZ -17 XOR T BIT 0` gives REXO ST DA); the
+  XOR form of `REXO CLD SD DT` is not measured. These 57 lines now carry the probe as their reason (56 were "in no probe
+  output", 1 "no npl-rev statement").
+- RJ01-RJ06: `A:=C` and `A+C` ILL. OPERATION -C-; `A:=0+C` COPY DA ADC; `D:=0+1` and `D:=1` COPY DD AD1; `A:=A` no word.
+  npl-rev writes `COPY AD1 DD` as `D:=1` (test in test_nplrev.c failed first): 2 lines.
+- **Faults of our npl** (src/npl/compiler, not changed here): `A:=0+C` gives COPY DA, COPY SA DA ADC (real: one word
+  COPY DA ADC); `D:=0+1` gives COPY DD, RADD DD AD1 (real: COPY DD AD1). So `COPY ADC DA` (5 lines) is not taught: tried,
+  the text no longer compiled back to the words in some routines and the map moved (1,937 `*`).
+
+| after step | npl errors | words equal | routines proved | routines all NPL | joins | `*` lines | word as number | code label | in no probe output | no npl-rev statement |
+|---|---|---|---|---|---|---|---|---|---|---|
+| end of round 17 (as committed) | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 79 | 1,820 | 961 | 102 | 56 | 52 |
+| 0: round 17's command again | 0 | the same text, byte for byte | | | | 1,820 | | | | |
+| 1: walk files made again | | no change to the text | | | | | | | | |
+| 2: number words split | | no change | | | | | 961 | | | |
+| 3: code-label lines | | no change | | | | | | 102 | | |
+| 4: probes RI, D:=1 | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 79 | **1,818** | 961 | 102 | **0** | **49** |
+
+Outside value 130, outside variable 58 and word of a later piece 73 did not change.
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 787 tried, **245 all NPL**, 181 with `*`, 361 refused; 637 checks, 0 failed |
+| test_disk_reverse.py, test_segment_walk.py | 0 failed each |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests) |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+
 ## Next, in order
 
-1. The no-statement lines left (58): `LDD/LDF ,B ,X`, `SWAP CLD`, `COPY AD1 DD`, `BSKP`, `RADD CM1`, `STA I (NAME`.
-2. The instructions still "in no probe output": RDIV, STATX, LDATX, BLDA, MST, EXR, RMPY, BSTA and smaller (probe each,
-   as MO01).
+1. The no-statement lines left (49): `SKP` before a jump target, `BSKP ZRO/ONE n DA`, `RADD ADC CM1 CLD SA DA`, `SWAP
+   CLD SA DD`, `LDD/STD I n,B`, `LDD/LDF ,B ,X`, `STA I (NAME`, `JPL ,X`, `JMP I n,B`.
+2. `COPY ADC DA` (5 lines): after our npl writes A:=0+C as one word (fault above).
 3. The 32 forward lines in pieces with no join tried: the routine's words after its span (GPAGE, RV7, RV1, SAVDI, MFFSC).
-4. The 961 number words left after the trace entries (round 17 step 3); walk-not-reached.txt to be made again.
-4a. The 102 code-label lines: code that reads or writes its own words, and OUTRC text that no entry reaches.
+4. The 882 not-reached number words: more trace runs (commands that reach them), the only evidence that can make them
+   code or data.
 5. The 2-word BSET entries in 131654-173565 that jump into the next piece.
 6. Make the walk from the current JSON (gives 2,552 at round 15's state).

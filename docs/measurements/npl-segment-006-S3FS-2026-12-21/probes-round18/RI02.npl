@@ -1,0 +1,4 @@
+SUBR S
+S: RMPY 16
+EXIT
+RBUS

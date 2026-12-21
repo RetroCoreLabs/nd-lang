@@ -648,6 +648,10 @@ static void test_words(void)
          * DA ADC; a bare A+C is ILL. OPERATION -C-; probe Y56 T:=A+C is COPY SA DT ADC); the decoder writes ADC
          * first (006-S3FS, 57 lines after RADD .. DD) */
         {"\n              EN=*\nRADD ST DD\nCOPY ADC SA DA\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "D+T\nA:=A+C\n"},
+        /* no source register: D:=1 and D:=0+1 are COPY DD AD1 (real NPL-1896D, probes RJ03-RJ04 in the 006-S3FS
+         * measurement folder, probes-round18). COPY ADC DA stays a * line: real A:=0+C is COPY DA ADC (RJ02), our
+         * npl writes COPY DA, COPY SA DA ADC for it */
+        {"\n              EN=*\nCOPY AD1 DD\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "D:=1\n"},
         /* IF .. GO to an INTEGER POINTER: the jump on TRUE is JMP I (real NPL-1896D, probe SB01: INTEGER POINTER QQ,
          * IF A=73 GO QQ is SAT 73, SKP ST DA UEQ, JMP I QQ; 006-S3FS SEPST 042237) */
         {"\n              EN=*\nSAT 73\nSKP ST DA UEQ\nJMP I ,0001\nEXIT\n              ,0001=*\n4004\n"
