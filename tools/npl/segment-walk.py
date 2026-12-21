@@ -25,7 +25,9 @@ kb_flow.c, which are from nd100-dis decode.c and ND-06.014):
   JAP JAN JAZ JAF JPC JNC JXZ JXN (the jump8 class of the table)  P+d and P+1.
   SKP, BSKP, MIN            P+1 and P+2.
   EXIT, 146542, LEAVE, ELEAV a return.
-  any other register operation into P, JMP/JPL with ,X or ,B, EXR: not followed, listed under "open".
+  EXR                       P+1 (and P+2 when a value is a skip) when every value of the register is proved from
+                            the words before it and is a bit operation or a skip (Walk.exr_next); else open.
+  any other register operation into P, JMP/JPL with ,X or ,B: not followed, listed under "open".
   any other memory reference P-relative: the word at P+d is data (two words for LDD/STD, three for LDF/STF and the
                             floating instructions); with I, P+d is a pointer cell and the word(s) it names are data.
   a word decode cannot write as an instruction, or the word 000000: the path stops, listed under "stops".
@@ -206,11 +208,119 @@ class Walk:
         self.cache = {}
         self.written = set()
         self.ret_memo = {}
+        self.w4_memo = {}
+        self.eff_memo = {}
+        self.exr_win = {}  # EXR address: first word of the run its value is read from
+        self.exr_bad = set()  # EXRs whose run a reached jump lands inside
 
     def st(self, a):
         if a not in self.cache:
-            self.cache[a] = step(self.p, self.mem, a)
+            s = step(self.p, self.mem, a)
+            if s["kind"] == "open" and s["why"].startswith("EXR") and a not in self.exr_bad:
+                nx = self.exr_next(a)
+                if nx:
+                    s = dict(s, kind=None, why="", next=nx)
+            self.cache[a] = s
         return self.cache[a]
+
+    def exr_next(self, a):
+        """EXR sr (ND-06.014: the register's word is run as an instruction at the EXR's place, so a skip skips the
+        word after the EXR): the words after it when every value sr can hold is proved from the words before it and
+        is a bit operation or a skip. The values come from a straight run of words before the EXR (no jump, call or
+        skip in it), read forward from an unknown register: AND with a word known from the image gives the values
+        under that mask, SHA ZIN shifts them, ADD/ORA/SA*/AA* move them; any other write of the register makes it
+        unknown. run() drops the rule for an EXR when a reached jump lands inside that run (exr_bad). The resident
+        020301-020312 (L07) is the case: A = ((X AND 17) shifted left 3) + 175206, sixteen BSKP ONE n DT."""
+        w = self.mem.get(a)
+        t = dr.decode(self.p, w)[0].split()
+        if len(t) != 2 or not t[1].startswith("S"):
+            return None
+        r = t[1][1:]
+        lo = a
+        for _k in range(12):
+            b = lo - 1
+            if self.mem.get(b) is None:
+                break
+            sb = step(self.p, self.mem, b)
+            if sb["kind"] or sb["call"] is not None or sb["tail"] is not None or sb["next"] != [b + 1]:
+                break
+            lo = b
+        vals = None  # None: not known
+        for b in range(lo, a):
+            vals = self.exr_eval(b, r, vals)
+            if vals is not None and len(vals) > 512:
+                vals = None
+        if not vals:
+            return None
+        skip = False
+        for v in vals:
+            mn = dr.decode(self.p, v)[0].split()[0]
+            if mn in ("SKP", "BSKP"):
+                skip = True
+            elif mn not in ("BSET", "BSTA", "BSTC", "BLDA", "BLDC", "BANC", "BAND", "BORA", "BORC"):
+                return None
+        self.exr_win[a] = lo
+        return [a + 1, a + 2] if skip else [a + 1]
+
+    def exr_eval(self, b, r, vals):
+        """the values register r can hold after the word at b, from vals before it (None: not known)"""
+        w = self.mem.get(b)
+        text = dr.decode(self.p, w)[0]
+        t = text.split()
+        mn = t[0]
+        s = step(self.p, self.mem, b)
+        cell = None
+        if (w & 0o174000) in self.p.mri and not (w & 0o3400):
+            cell = (b + dr.signed8(w & 0o377)) & 0xFFFF
+        if mn in ("AND", "ADD", "ORA", "LDA") and r == "A":
+            if cell is None or cell in self.written or self.mem.get(cell) is None:
+                return None
+            c = self.mem.get(cell)
+            if mn == "LDA":
+                return {c}
+            if mn == "AND":
+                if vals is None:
+                    if bin(c).count("1") > 9:
+                        return None
+                    out, m = set(), c
+                    while True:  # every value under the mask c
+                        out.add(m)
+                        if m == 0:
+                            break
+                        m = (m - 1) & c
+                    return out
+                return {v & c for v in vals}
+            if vals is None:
+                return None
+            return {(v + c) & 0xFFFF for v in vals} if mn == "ADD" else {v | c for v in vals}
+        if len(t) == 2 and mn in ("SA" + r, "AA" + r):
+            n = int(t[1], 8) if re.match(r"^-?[0-7]+$", t[1]) else None
+            if n is None:
+                return None
+            if mn.startswith("SA"):
+                return {n & 0xFFFF}
+            return None if vals is None else {(v + n) & 0xFFFF for v in vals}
+        if mn == "SHA" and r == "A":
+            if t[1:2] != ["ZIN"] or vals is None:
+                return None
+            n = int(t[-1], 8)
+            if "SHR" in t:
+                return {v >> n for v in vals}
+            return {(v << n) & 0xFFFF for v in vals}
+        # words that leave r alone: stores, loads of another register, bit operations and register operations
+        # whose destination is another register, IOF/ION
+        if mn in ("STA", "STT", "STX", "STZ", "STD", "STF", "IOF", "ION", "POF", "PON"):
+            return vals
+        if mn in ("LDT", "LDX", "LDB") and mn[2] != r:
+            return vals
+        if mn in ("SAA", "SAT", "SAX", "SAB", "AAA", "AAT", "AAX", "AAB") and mn[2] != r:
+            return vals
+        if mn in ("BSET", "BSTA", "BSTC") and ("D" + r) not in t:
+            return vals
+        if mn in ("COPY", "RADD", "RSUB", "RAND", "REXO", "RORA", "SWAP") and ("D" + r) not in t and \
+                not (mn == "SWAP" and ("S" + r) in t):
+            return vals
+        return None
 
     def writes_reg(self, a, reg):
         """does the instruction at a change register reg ('B' or 'L')? by its text: a register operation, SAB,
@@ -228,10 +338,16 @@ class Walk:
 
     def frame_entry(self, entry):
         """the word after the call of the push routine when the routine at entry opens a frame: COPY SL DA (the
-        caller's L into A), then a JPL to a push routine, with no jump before; else None"""
+        caller's L into A), then a JPL to a push routine, with no branch before; an unconditional JMP on the way is
+        followed (006-S3FS 050124: BSET ZRO 70, BSET ZRO 20, JMP *+6, then STD I, COPY SL DA, ... JPL I (push))"""
         seen_l = False
         a = entry
-        for _k in range(8):
+        for _k in range(16):
+            w = self.mem.get(a)
+            s = self.st(a)
+            if w is not None and (w & 0o177400) == 0o124000 and len(s["next"]) == 1 and not s["kind"]:
+                a = s["next"][0]  # JMP P-relative: the flow goes on at its target only
+                continue
             w = self.mem.get(a)
             if w == 0o146145:  # COPY SL DA
                 seen_l = True
@@ -250,8 +366,8 @@ class Walk:
         known). Without a frame: EXIT returns to L+0 and 146542 to L+1 only while L is still the caller's (no call and
         no write of L on the path before; else 'open'). With a frame (frame_entry): the push routine keeps the caller's
         L in word 4 of the frame and SPOP returns to that word (is_push, is_spop), so a far jump to SPOP returns to
-        L + the number of MIN 4,B on the path; a write of B or of 4,B other than MIN makes it 'open'. ASSUMPTION, not
-        shown: a routine called from the framed routine does not change the caller's frame word 4,B."""
+        L + the number of MIN 4,B on the path; a write of B or of 4,B other than MIN makes it 'open', and
+        so does a call of code that can write 4,B with B unchanged (writes_w4)."""
         if entry in self.ret_memo:
             return self.ret_memo[entry]
         if entry in stack or len(stack) > 50:
@@ -261,7 +377,7 @@ class Walk:
         if f0 is not None:
             todo, seen = [(f0, 0)], set()
         else:
-            todo, seen = [(entry, True)], set()
+            todo, seen = [(entry, frozenset(["L"]))], set()
         while todo:
             st0 = todo.pop()
             if st0 in seen:
@@ -278,6 +394,10 @@ class Walk:
                 if s["tail"] is not None:
                     if s["tail"] >= 0 and s["cell"] not in self.written and is_spop(self.p, self.mem, s["tail"]):
                         res.add("L+%d" % k)
+                    elif s["tail"] >= 0 and s["cell"] not in self.written and self.frame_entry(s["tail"]) is None:
+                        # a far jump to other code: B and the frame are unchanged, so the flow goes on there with the
+                        # same frame and the same count of MIN 4,B
+                        todo.append((s["tail"], k))
                     else:
                         res.add("open")
                     continue
@@ -291,13 +411,22 @@ class Walk:
                     continue
                 nxt = list(s["next"])
                 if s["call"] is not None:
+                    if s["call"] >= 0 and self.writes_w4(s["call"]):
+                        # the return word is not the caller's L after this call: no L+n on this path
+                        res.add("open")
+                        continue
                     r = self.returns(s["call"], stack + (entry,)) if s["call"] >= 0 else {"open"}
                     if "open" in r:
                         res.add("open")
                     nxt += self.after_call(a, s, stack + (entry,))
                 todo += [(x, k) for x in nxt]
                 continue
-            lok = v
+            # v: where the caller's L is held now: registers ('L', 'A', ...), words ('m', address) and words of the
+            # B block ('b', displacement), kept by l_flow
+            lok = "L" in v
+            if len(seen) > 20000:
+                res.add("open")
+                break
             if s["kind"] == "ret":
                 res.add("L+0" if lok else "open")
                 continue
@@ -308,20 +437,219 @@ class Walk:
                 res.add("open")
                 continue
             if s["tail"] is not None:
-                if s["tail"] < 0 or s["cell"] in self.written or not lok:
-                    res.add("open")
-                else:
+                if s["tail"] >= 0 and s["cell"] not in self.written and lok:
                     res |= self.returns(s["tail"], stack + (entry,))
+                elif s["cell"] is not None and ("m", s["cell"]) in v and not (self.mem.get(a) & 0o3400 & ~0o1000):
+                    # JMP I through the word that holds the caller's L: a return to L+0
+                    res.add("L+0")
+                else:
+                    res.add("open")
                 continue
             nxt = list(s["next"])
             if s["call"] is not None:
                 if s["call"] < 0 or "open" in self.returns(s["call"], stack + (entry,)):
                     res.add("open")
                 nxt += self.after_call(a, s, stack + (entry,))
-            lok2 = lok and not self.writes_reg(a, "L")
-            todo += [(x, lok2) for x in nxt]
+                v2 = self.l_after_call(s["call"], v)
+            else:
+                v2 = self.l_flow(a, v)
+            todo += [(x, v2) for x in nxt]
         self.ret_memo[entry] = res
         return res
+
+    def l_key(self, a):
+        """the word a memory reference at a names, as a key: ('m', address) for P-relative (direct, or I through a
+        pointer cell no reached code writes), ('b', d) for d,B; None for ,X, ,B ,X, I ,B and the rest"""
+        w = self.mem.get(a)
+        if (w & 0o174000) not in self.p.mri or w & 0o177700 == 0o143300:
+            return None
+        x, ind, b = w & 0o2000, w & 0o1000, w & 0o400
+        d = dr.signed8(w & 0o377)
+        if x:
+            return None
+        if b:
+            return None if ind else ("b", d)
+        t = (a + d) & 0xFFFF
+        if not ind:
+            return ("m", t)
+        if t in self.written or not self.mem.get(t):
+            return None
+        return ("m", self.mem.get(t))
+
+    def l_flow(self, a, v):
+        """where the caller's L is held after the word at a (not a call), from v before it. A copy of a register that
+        holds it (COPY SL DA, SWAP) or a store of it (STA, STT, STX) or a load back (LDA, LDT, LDX of a word that
+        holds it) carries it; any other write of a register or of a word drops that register or word; a store to an
+        address that is not known drops every word; a write of B drops the words of the B block."""
+        w = self.mem.get(a)
+        t = dr.decode(self.p, w)[0].split()
+        if not t:
+            return frozenset()
+        mn = t[0]
+        out = set(v)
+        regs = ("A", "T", "D", "X", "L", "B")
+        if mn in ("COPY", "SWAP") and len(t) >= 3 and t[-2][0] == "S" and t[-1][0] == "D" and len(t) == 3 \
+                and t[-2][1:] in regs and t[-1][1:] in regs:
+            sr, dd = t[1][1:], t[2][1:]
+            hs, hd = sr in v, dd in v
+            out.discard(dd)
+            if hs:
+                out.add(dd)
+            if mn == "SWAP":
+                out.discard(sr)
+                if hd:
+                    out.add(sr)
+            if dd == "B" or (mn == "SWAP" and sr == "B"):
+                out = {k for k in out if not (isinstance(k, tuple) and k[0] == "b")}
+            return frozenset(out)
+        if (w & 0o174000) in self.p.mri and w & 0o177700 != 0o143300:
+            key = self.l_key(a)
+            src = {"STA": "A", "STT": "T", "STX": "X"}.get(mn)
+            if mn in STORES:
+                if key is None:
+                    out = {k for k in out if not isinstance(k, tuple)}
+                    return frozenset(out)
+                width = WIDTH.get(mn, 1)
+                for k in range(width):
+                    out.discard((key[0], key[1] + k))
+                if src is not None and src in v:
+                    out.add(key)
+                return frozenset(out)
+            dst = {"LDA": "A", "LDT": "T", "LDX": "X"}.get(mn)
+            if dst is not None:
+                out.discard(dst)
+                if key is not None and key in v:
+                    out.add(dst)
+                return frozenset(out)
+            if mn in ("JMP", "SKP", "BSKP"):
+                return frozenset(out)
+        # any other word: the registers it may write lose L
+        for r in regs:
+            if self.writes_reg(a, r) or (r == "A" and mn in ("LDD", "LDF", "ADD", "SUB", "AND", "ORA", "MPY", "SAA",
+                                                             "AAA", "SHA", "SHD", "SHL", "RMPY", "RDIV", "LBYT",
+                                                             "TRA", "IOX", "IOXT", "BLDA", "BLDC", "LDATX")) \
+                    or (r == "T" and mn in ("LDF", "SAT", "AAT", "SHT", "LDT")) \
+                    or (r == "D" and mn in ("LDD", "LDF", "SHD", "RMPY", "RDIV", "LDDTX")) \
+                    or (r == "X" and mn in ("SAX", "AAX", "MIX3", "LDXTX")):
+                out.discard(r)
+        if self.writes_reg(a, "B"):
+            out = {k for k in out if not (isinstance(k, tuple) and k[0] == "b")}
+        return frozenset(out)
+
+    def callee_effects(self, entry):
+        """what code entered at entry can write, walked through its calls too: (words by address, B-block
+        displacements written with B unchanged, writes B, stores to an address not known)"""
+        if entry in self.eff_memo:
+            return self.eff_memo[entry]
+        self.eff_memo[entry] = (set(), set(), True, True)  # a loop back: not known
+        mw, bw, wb, unk = set(), set(), False, False
+        seen, todo = set(), [(entry, True)]
+        while todo:
+            a, bsame = todo.pop()
+            if (a, bsame) in seen:
+                continue
+            seen.add((a, bsame))
+            if len(seen) > 20000:
+                unk = wb = True
+                break
+            s = self.st(a)
+            w = self.mem.get(a)
+            if w is None:
+                continue
+            mn = dr.decode(self.p, w)[0].split()[0] if dr.decode(self.p, w)[0].split() else ""
+            if mn in STORES and (w & 0o174000) in self.p.mri:
+                key = self.l_key(a)
+                if key is None:
+                    unk = True
+                elif key[0] == "m":
+                    for k in range(WIDTH.get(mn, 1)):
+                        mw.add(key[1] + k)
+                elif bsame:
+                    for k in range(WIDTH.get(mn, 1)):
+                        bw.add(key[1] + k)
+                else:
+                    unk = True
+            b2 = bsame
+            if self.writes_reg(a, "B"):
+                wb, b2 = True, False
+            if s["kind"]:
+                continue
+            nx = list(s["next"])
+            if s["tail"] is not None:
+                if s["tail"] < 0:
+                    unk = wb = True
+                else:
+                    nx.append(s["tail"])
+            if s["call"] is not None:
+                if s["call"] < 0:
+                    unk = wb = True
+                else:
+                    e2 = self.callee_effects(s["call"])
+                    mw |= e2[0]
+                    if b2:
+                        bw |= e2[1]
+                    wb = wb or e2[2]
+                    unk = unk or e2[3]
+                    nx += self.after_call(a, s)
+            todo += [(x, b2) for x in nx]
+        r = (mw, bw, wb, unk)
+        self.eff_memo[entry] = r
+        return r
+
+    def l_after_call(self, callee, v):
+        """where the caller's L is held after a call: registers are lost (the call writes L, the called code may
+        write any register); a word stays when the called code is shown not to write it (and not to store to an
+        address that is not known); a word of the B block stays when the called code also leaves B alone"""
+        if callee < 0:
+            return frozenset()
+        mw, bw, wb, unk = self.callee_effects(callee)
+        out = set()
+        for k in v:
+            if not isinstance(k, tuple) or unk:
+                continue
+            if k[0] == "m" and k[1] not in mw:
+                out.add(k)
+            if k[0] == "b" and not wb and k[1] not in bw:
+                out.add(k)
+        return frozenset(out)
+
+    def writes_w4(self, entry):
+        """can code entered at entry write word 4 of the B frame it was called with (B not changed on the way, into
+        the code it calls too)? STZ/STA/STT/STX/STD/STF on 4,B (STD 3,B, STF 2,B and 3,B cover it too); MIN 4,B is
+        the return-offset count and is not counted. Checked for the resident WDATA 003533 STA 4,B, BRELE 010653
+        STZ 4,B and COMEN 027075 STA 4,B: no framed path of L07 006-S3FS calls them with B still its frame."""
+        if entry in self.w4_memo:
+            return self.w4_memo[entry]
+        self.w4_memo[entry] = False  # a loop back to entry adds nothing
+        seen, todo, hit = set(), [entry], False
+        while todo and not hit:
+            a = todo.pop()
+            if a in seen:
+                continue
+            seen.add(a)
+            w = self.mem.get(a)
+            if w is None:
+                continue
+            t = dr.decode(self.p, w)[0].split()
+            if len(t) == 2 and t[0] != "MIN" and ((t[0] in STORES and t[1] == "4,B") or (t[0] == "STD" and t[1] == "3,B")
+                                                  or (t[0] == "STF" and t[1] in ("2,B", "3,B"))):
+                hit = True
+                break
+            if self.writes_reg(a, "B"):
+                continue
+            s = self.st(a)
+            if s["kind"]:
+                continue
+            todo += s["next"]
+            if s["tail"] is not None and s["tail"] >= 0:
+                todo.append(s["tail"])
+            if s["call"] is not None and s["call"] >= 0:
+                if self.writes_w4(s["call"]):
+                    hit = True
+                    break
+                todo += self.after_call(a, s)
+        self.w4_memo[entry] = hit
+        return hit
 
     def after_call(self, a, s, stack=()):
         if s["call"] < 0 or (s["cell"] is not None and s["cell"] in self.written):
@@ -422,11 +750,24 @@ def run(p, mem, proved, starts, assume_return=False):
             for (t, n) in s["writes"]:
                 for k in range(n):
                     written.add((t + k) & 0xFFFF)
-        if written <= wk.written:
+        bad = set()
+        for a in code:
+            s = wk.st(a)
+            succ = list(s["next"]) + [x for x in (s["tail"], s["call"]) if x is not None and x >= 0]
+            if s["call"] is not None and s["call"] >= 0:
+                succ += wk.after_call(a, s)
+            for e, lo in wk.exr_win.items():
+                if e in code and any(lo < x <= e and not (x == a + 1 and lo <= a < e) for x in succ):
+                    bad.add(e)
+        if written <= wk.written and bad <= wk.exr_bad:
             return wk, code, data, opens, stops, accepted, refused, from_proved
         wk.written |= written
+        wk.exr_bad |= bad
         wk.cache.clear()
         wk.ret_memo.clear()
+        wk.w4_memo.clear()
+        wk.eff_memo.clear()
+        wk.exr_win.clear()
 
 
 def browser_check(p, mem, kb, seg):

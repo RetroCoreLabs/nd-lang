@@ -547,6 +547,94 @@ Checks:
 | decompiler corpus U41-U45 / J | 757 of 3196 / 545 of 3179 | not run again: npl-rev, decompile-corpus.py and the disk-reverse functions it uses (decode, flow, words_to_mac) did not change |
 | ctest -R 'npl\|mac', fresh Release build | | 13 of 13 passed; npl_segment_walk_unit and npl_disk_reverse_unit passed after a reconfigure of the same folder |
 
+## 10. Round 7: more of the walk's returns shown from the words
+
+Same text and same proof after each step. Every new rule in `tools/npl/segment-walk.py` has a test in
+`tools/npl/test_segment_walk.py` that failed before the rule was written.
+
+**Step 1, the frame-word-4 writers (section 9's open assumption).** At each site, the place that last set B before it:
+- 003533 `STA 4,B` (resident WDATA, 003527-003534): the reached calls of it are 026764 and 027011. On every path to
+  them, B was last set by 026732 `COPY SA DB` or 026717 `SWAP SB DA`.
+- 027075 `STA 4,B` (COMEN, 027056): its only reached call is 027035, and B was last set at 026717 `SWAP SB DA`.
+- 010653 `STZ 4,B` (resident BRELE, 010610): it is reached only from 027530, 033307/033311 and 172257/172261. None
+  of these entries opens a frame.
+- None of the framed paths (296 framed proved routines, plus the accepted starts) calls code that can reach a store to
+  4,B with B unchanged. This was checked through the called code's own calls.
+
+So at none of the three sites does B point to the caller's frame, and the return model stays as it was. The
+assumption is now a rule: a framed path that calls code which can write 4,B (STD 3,B, STF 2,B or STF 3,B count too)
+with B unchanged gets no L+n on that path (`writes_w4`). The walk's counts did not change.
+
+**Step 2, rules from the words for returns and jumps:**
+- A frame call reached through a JMP. `frame_entry` now follows an unconditional JMP P-relative and looks up to 16
+  words. In 050124 (`BSET ZRO 70`, `BSET ZRO 20`, `JMP *+6`, then `STD I`, `COPY SL DA`, ..., `JPL I` (push)), the
+  frame was not found before, so its 31 callers did not go on.
+- `EXR sr` with a value proved from the words. ND-06.014 says EXR runs the register's word at the EXR's place, so a
+  skip skips the word after the EXR. A straight run of words before the EXR (no jump, call or skip in it) is read
+  forward from an unknown register: AND with a word known from the image gives every value under that mask, `SHA ZIN`
+  shifts them, ADD, ORA, SA* and AA* move them, and any other write of the register makes the value not known. When
+  every value is a bit operation, the flow goes on at P+1; when one of them is a skip, at P+1 and P+2. The rule is
+  dropped for an EXR when a reached jump lands inside that run. Resolved: 020312 (A = ((X AND 17) shifted left 3) +
+  175206, so sixteen `BSKP ONE n DT`), 050760 and 051073.
+- A far jump inside a framed routine. A `JMP I` through a cell no reached code writes, to code other than SPOP that
+  does not open a frame itself, goes on there with the same frame and the same `MIN 4,B` count. Before, it was open.
+
+**Step 3, calls whose return was not shown:** a new rule for the caller's L kept in a word of memory. The walk now
+follows where the caller's L is held: in registers (`COPY SL DA`, SWAP), in P-relative words (direct, or `I` through
+a cell no reached code writes), and in words of the B block. It is put back by a load and `COPY SA DL`/`COPY ST DL`
+and then EXIT, or it is used directly by `JMP I` through the word. Across a call, a word is still counted as holding L
+only when the called code is shown not to write that word, not to store to any address that is not known, and, for a
+B-block word, not to change B (`callee_effects`). Cases are BRELE 010612/010721 and 033314/033340. 035365/035447
+stays open: `STA 23,X` stores to an address that is not known on the way.
+
+| class (026000-177777) | round 6 | after step 1 + frame JMP | after step 2 (EXR, framed far jump) | after step 3 (L kept in a word) |
+|---|---|---|---|---|
+| code | 16,970 | 25,343 | 25,957 | 26,092 |
+| data | 3,744 | 5,060 | 5,090 | 5,090 |
+| both | 51 | 134 | 135 | 136 |
+| code only if every call returns | 1,635 (+69 both) | 1,522 (+97) | 1,266 (+97) | 1,131 (+96) |
+| not reached | 31,803 | 22,116 | 21,727 | 21,727 |
+| reached calls with no return shown | 359 (111 callees) | | 159 (55) | 140 (44) |
+
+Browser check after every step: 8,455 segment lines and 5,420 resident lines, 0 differences. Symbol-list starts:
+487 accepted / 407 refused before, 513 / 381 now.
+
+The text (disk-reverse `--walk`, strict code class):
+
+| after step | npl errors | words equal | routines proved | routines all NPL | words as declarations (in routines) | word as number | P-relative | no npl-rev statement | literal | `*` lines |
+|---|---|---|---|---|---|---|---|---|---|---|
+| end of round 6 | 0 | 54,272 of 54,272 | 448 | 88 | 24,076 (140) | 3,331 | 780 | 518 | 199 | 5,065 |
+| 1 + frame JMP | 0 | 54,272 of 54,272 | 448 | **99** | 23,328 (216) | **1,769** | 990 | 621 | 197 | **3,842** |
+| 2: EXR, framed far jump | 0 | 54,272 of 54,272 | 448 | 99 | 23,311 (224) | **1,502** | 1,007 | 624 | 197 | **3,597** |
+| 3: L kept in a word | 0 | 54,272 of 54,272 | 448 | 99 | 23,311 (224) | 1,502 | 1,007 | 624 | 197 | 3,597 |
+
+Step 3 adds 135 code words, but they are in words the text already writes as statements, so the text counts do not
+move. P-relative and "no npl-rev statement" lines go up because there are more code words: they used to be numbers.
+
+**What is still open** (strict walk, 140 call sites to 44 callees with no return shown; 1,108 open paths in the
+segment, 1,063 of them "the called code's returns are not known"):
+- Resident 000215 (28 call sites, the largest one left): `EXR ST` at 000235 inside a loop. The words show that
+  T = (the word at 000205, `TRA 0`, loaded through `LDA I 77,X` with X = 0; ND-06.014: `,X` is applied after the
+  indirect step) OR X, so the EXR runs `TRA n`. Proving it needs a bound on X in the loop (000222 `SAX 0`, 000237
+  `AAX 1`, 000227 `SKP SX DT GRE` with T = 17), and the walk has no loop rule. Its calls at 000243/000245 also reach
+  031440 `JPL ,X`, where X comes from a table indexed by a value read at run time (`LDX I 17,X`).
+- `SWAP SB DX` ... `COPY SX DB` (030245, 9 sites): B is kept in X across calls and put back. A rule would need the
+  calls to be shown to leave X alone. Not built.
+- Jumps and calls through ,X or ,B (027136, 031440, 034123, 017157, 122675, 172243, 172751), and P set from a
+  register (000411 `RADD ST DP`, 016241, 033534, 067770, 111577, 171366): the value comes from run-time data (B-block
+  words, tables indexed by an unknown). None of these has a bounded table guarded by a check in the straight run
+  before the jump, so no table rule was written.
+- **Not checked:** a callee on a framed path that returns with B changed. 186 callees write B on some path, mostly
+  through SPOP (004006), which puts B back from frame word 5. Callees that return another way (for example 012074,
+  015013, 026125) have not been looked at one by one.
+
+`walk-not-reached.txt` is still the round-6 list (3,317 words). No tool in the repository makes it, and it was not
+made again this round. `walk-summary.json` is this round's walk.
+
+**Trace (task item 4): not attempted.** 1,502 number words are left, and most of them sit behind the 000215 chain and
+the ,X/,B jumps. A run of L07 SINTRAN on nd100x with a trace of segment 006 has not been checked for this machine
+this round.
+
 ## Next, in order
 
 1. The 518 `*` lines with no npl-rev statement (491 before round 6): `STD Ln` 43 (6 are code by the walk, see round 5), `JPL I Ln`

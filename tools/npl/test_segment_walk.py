@@ -87,6 +87,58 @@ def main():
     wr = [0o125002, 0o005001, 0o026003, 0o146142]  # JMP I *+2 (cell 026002 = 026003); STA I *+1 at 026001
     s = sw.step(p, memory(wr), 0o26000)
     check("JMP I through a cell: the cell's value is the target", s["tail"] == 0o26003 and s["cell"] == 0o26002)
+    # a framed routine that calls code which writes word 4 of the frame (B not changed on the way): the return word is
+    # not the caller's L any more, so the return is open. 026000 COPY SL DA, JPL I (push), JPL 026007, JMP I (SPOP);
+    # 026007 SAA 1, STA 4,B, EXIT (the shape of resident WDATA 003527-003534)
+    fw = [0o146145, 0o135004, 0o134005, 0o125003, 0o0, 0o003752, 0o003776, 0o170401, 0o004404, 0o146142]
+    check("a call that writes the frame's word 4 makes the framed return open",
+          sw.Walk(p, memory(fw)).returns(0o26000) == {"open"})
+    # the same callee with B set first (COPY SA DB at 026007): word 4 of another block, the return stays L+0
+    fb = fw[:7] + [0o146153, 0o004404, 0o146142]
+    check("a write of 4,B after B is set elsewhere leaves the framed return L+0",
+          sw.Walk(p, memory(fb)).returns(0o26000) == {"L+0"})
+    # a framed routine whose entry jumps to the frame call (006-S3FS 050124: BSET, BSET, JMP *+6, ... COPY SL DA,
+    # JPL I (push)): the frame is found through the unconditional JMP. 026000 BSET ZRO 70, JMP *+2; 026003 COPY SL
+    # DA, JPL I (push), JMP I (SPOP)
+    fj = [0o174070, 0o124002, 0o0, 0o146145, 0o135003, 0o125003, 0o0, 0o003752, 0o003776]
+    check("a frame call reached through a JMP at the entry: the framed return is L+0",
+          sw.Walk(p, memory(fj)).returns(0o26000) == {"L+0"})
+    # EXR SA where A is proved from the words to be a bit skip (the shape of resident 020301-020312: AND a mask,
+    # SHA ZIN 3, ADD BSKP ONE 0 DT): the walk goes on at P+1 and P+2. 026000 AND (17), SHA ZIN 3, ADD (175206),
+    # EXR SA, EXIT, EXIT; cells 026006 = 17, 026007 = 175206
+    ex = [0o070006, 0o156403, 0o060005, 0o140650, 0o146142, 0o146142, 0o000017, 0o175206]
+    c = sw.run(p, memory(ex), [0o26000], [])[1]
+    check("EXR of a register proved to hold a bit skip: P+1 and P+2", 0o26004 in c and 0o26005 in c)
+    # the same, but another reached word jumps into the middle (026010 JMP to 026002): A there is not known
+    ej = ex + [0o124372]
+    c = sw.run(p, memory(ej), [0o26000, 0o26010], [])[1]
+    check("EXR value not used when a jump lands inside the words that compute it", 0o26004 not in c)
+    # a framed routine that far-jumps to other code with the frame still in B (006-S3FS 035537 JMP I): the flow
+    # goes on there with the same frame, and that code's JMP I (SPOP) returns to L+0. 026000 COPY SL DA, JPL I
+    # (push), JMP I (026007); 026007 JMP I (SPOP)
+    ft = [0o146145, 0o135004, 0o125004, 0o0, 0o0, 0o003752, 0o026007, 0o125001, 0o003776]
+    check("a framed far jump to code other than SPOP goes on with the same frame",
+          sw.Walk(p, memory(ft)).returns(0o26000) == {"L+0"})
+    # the caller's L kept in a word of memory across a call, then put back (the shape of resident BRELE 010612-010613
+    # and 010721, and of 006-S3FS 035365-035366 and 035446-035450): 026000 COPY SL DA, STA (026010), JPL 026007,
+    # LDA (026010), COPY SA DL, EXIT; 026007 EXIT (the called code)
+    sv = [0o146145, 0o004007, 0o134005, 0o044005, 0o146154, 0o146142, 0o0, 0o146142, 0o0]
+    wk = sw.run(p, memory(sv), [0o26000], [])[0]
+    check("L kept in a word across a call and loaded back: return L+0", wk.returns(0o26000) == {"L+0"})
+    # the same, returning by JMP I through that word: 026003 JMP I (026010)
+    sj = list(sv)
+    sj[3] = 0o125005
+    wk = sw.run(p, memory(sj), [0o26000], [])[0]
+    check("L kept in a word, return by JMP I through it: L+0", wk.returns(0o26000) == {"L+0"})
+    # the called code writes that word (026007 STZ (026011), EXIT; the word is 026011): the return is not known
+    sz = [0o146145, 0o004010, 0o134005, 0o044006, 0o146154, 0o146142, 0o0, 0o000002, 0o146142, 0o0]
+    wk = sw.run(p, memory(sz), [0o26000], [])[0]
+    check("L kept in a word that the called code writes: open", wk.returns(0o26000) == {"open"})
+    # kept in a word of the B block (STA 7,B ... LDA 7,B, as 035366/035446) with a call between: the called code
+    # does not write 7,B and does not change B: L+0
+    sb = [0o146145, 0o004407, 0o134005, 0o044407, 0o146154, 0o146142, 0o0, 0o146142]
+    wk = sw.run(p, memory(sb), [0o26000], [])[0]
+    check("L kept in 7,B across a call that leaves 7,B and B alone: L+0", wk.returns(0o26000) == {"L+0"})
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 
