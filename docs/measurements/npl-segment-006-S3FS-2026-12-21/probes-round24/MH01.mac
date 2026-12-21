@@ -1,0 +1,25 @@
+
+ASTCK=1000; SPUSH=2000; SPOP=3000
+
+
+
+
+
+
+
+
+
+
+
+
+
+SDATA
+              S=*
+FENTR
+SAA           1
+FLEAV
+)FILL
+%
+)LINE
+%
+

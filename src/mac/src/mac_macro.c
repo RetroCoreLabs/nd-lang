@@ -101,6 +101,28 @@ bool macro_capture_line(mac_state *st, const char *line)
     }
     mac_macro *m = &st->macros[st->cap_index];
     size_t n = strlen(line);
+    /* A ']' after body text on the same line also ends the definition: the
+     * real SINTRAN sources write ")MCDEF SDATA" then "A=6; ]" (NPL-SOURCE-2
+     * 05-SSCOM), and the real MAC assembles such a body (probes MG05, MH,
+     * real MAC on the ND-100 oracle lane, 2026-12-21). The text in front of
+     * the ']' is the last body line. Text after the ']' was not measured:
+     * it is refused by name, never assembled on a guess. */
+    const char *close = strchr(line, ']');
+    bool done = false;
+    if (close != NULL)
+    {
+        const char *q = close + 1;
+        while (*q != '\0' && isspace((unsigned char)*q))
+        {
+            q++;
+        }
+        if (*q != '\0')
+        {
+            mac_err(st, "text after ] in a macro body (not measured) in", m->name);
+        }
+        n = (size_t)(close - line);
+        done = true;
+    }
     if (st->cap_len + n + 2 < MAC_MACRO_BODY_MAX)
     {
         memcpy(m->body + st->cap_len, line, n);
@@ -112,7 +134,11 @@ bool macro_capture_line(mac_state *st, const char *line)
     {
         mac_err(st, "macro body overflow in", m->name);
     }
-    return false;
+    if (done)
+    {
+        st->capturing = false;
+    }
+    return done;
 }
 
 /* Expand a macro call: substitute the arguments for the dummy parameters
@@ -120,6 +146,7 @@ bool macro_capture_line(mac_state *st, const char *line)
 void macro_expand(mac_state *st, int idx, const char *arglist)
 {
     mac_macro *m = &st->macros[idx];
+    int call_line = st->cur_line;
 
     /* split the argument list on commas */
     char args[MAC_MACRO_ARGS_MAX][128];
@@ -216,8 +243,13 @@ void macro_expand(mac_state *st, int idx, const char *arglist)
         {
             b++;
         }
+        /* a body line belongs to the call line: the listing and the -S source map
+         * name the call line for its words, and the lines after the call keep
+         * their own numbers (mac_line_inner bumps cur_line first) */
+        st->cur_line = call_line - 1;
         mac_line(st, out);
     }
+    st->cur_line = call_line;
     st->expand_depth--;
 }
 

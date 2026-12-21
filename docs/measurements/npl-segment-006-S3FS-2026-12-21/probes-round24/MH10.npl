@@ -1,0 +1,25 @@
+*ASTCK=1000; SPUSH=2000; SPOP=3000
+*)MCDEF SDATA
+*A=6
+*]
+*)MCDEF DATA $PAR
+*)KILL A; A=$PAR +1
+*]
+*)MCDEF FENTR
+*STD I (ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH
+*]
+*)MCDEF FLEAV
+*SAA -A; JMP I (SPOP; )KILL A
+*]
+SUBR S
+       *DATA 31
+S:     *FENTR
+       A:=1
+       *)FILL
+RBUS
+SUBR U
+       *DATA 5
+U:     *FENTR
+       A:=2
+       *)FILL
+RBUS

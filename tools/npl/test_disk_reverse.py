@@ -112,6 +112,30 @@ def main():
         # label alone on its line goes in front of the next statement; a comment at column 49. A * line inside a SUBR
         # is indented like a statement (the sources: 1897 of 3101 indented, MP-P2-TERM-DRIV "MTP03: *JMP I *1; MTP00");
         # an outside line *NAME=value in front of a SUBR stays at column 0
+        # round 24: prologues as *DATA n-1 / *FENTR (probes-round24 MF01, MG07 = MG08, MH03, MH10)
+        mp = getattr(dr, "macro_prologues", lambda t: (t, 0))
+        t1 = ("SUBR S\nINTEGER POINTER L17=?,L9=?\nDOUBLE POINTER L16=?\nS:     AD=:L16\n       A:=L\n"
+              "       B=:D:=32\n       CALL L17\n       A:=1\nDOUBLE POINTER L16:=-30361\n"
+              "INTEGER POINTER L17:=SPUSH\nRBUS")
+        n1, c1 = mp(t1)
+        check("macro_prologues: pool form -> *DATA 31 / S: *FENTR / *)FILL, pair and =? names gone (%d)" % c1,
+              c1 == 1 and n1.startswith("*)MCDEF DATA $PAR\n") and
+              "\n       *DATA 31\nS:     *FENTR\n       A:=1\n       *)FILL\nRBUS" in n1
+              and "INTEGER POINTER L9=?\n" in n1 and "L16" not in n1 and "L17" not in n1)
+        t2 = ("SUBR S\nS:     *STD I (ASTCK % R3\n       A:=L\n       B=:D:=6\n       CALL SPUSH\nRBUS")
+        n2, c2 = mp(t2)
+        check("macro_prologues: literal form -> *DATA 5 / S: *FENTR (%d)" % c2,
+              c2 == 1 and "\n       *DATA 5\nS:     *FENTR\nRBUS" in n2)
+        t3 = t1.replace("       A:=1\n", "       A:=L16\n")
+        n3, c3 = mp(t3)
+        check("macro_prologues: a pool word named elsewhere keeps the prologue (%d)" % c3, c3 == 0 and n3 == t3)
+        t4 = ("SUBR S,U\nINTEGER POINTER L17=?,L19=?\nDOUBLE POINTER L16=?,L18=?\nS:     AD=:L16\n       A:=L\n"
+              "       B=:D:=6\n       CALL L17\n       A:=1\nDOUBLE POINTER L16:=-30361\n"
+              "INTEGER POINTER L17:=SPUSH\nU:     AD=:L18\n       A:=L\n       B=:D:=6\n       CALL L19\n"
+              "DOUBLE POINTER L18:=-30361\nINTEGER POINTER L19:=SPUSH\nRBUS")
+        n4, c4 = mp(t4)
+        check("macro_prologues: two pairs whose names share one =? line both go (%d)" % c4,
+              c4 == 2 and all(x not in n4 for x in ("L16", "L17", "L18", "L19")))
         lay = getattr(dr, "layout_text", lambda t: t)(
             "SUBR AB\nINTEGER L1=?\nAB:\nIF A<0 THEN\nA:=1\nELSE\nL2:\nT:=2; GO L2\nFI\n*JMP I *1 % no form\nRBUS\n")
         check("layout like the real sources", lay ==

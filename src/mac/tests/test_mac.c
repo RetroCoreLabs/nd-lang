@@ -886,6 +886,62 @@ static void test_macros(void)
     check_true("cmd in body runs on call    ", sym_is_defined(&st, "MARK1"));
     check_word("macro-defined symbol value  ",
                sym_lookup_value(&st, "MARK1"), 04000);
+
+    /* ']' after body text on one line ends the body, as the real SINTRAN
+     * sources write it (NPL-SOURCE-2 05-SSCOM: ")MCDEF SDATA" / "A=6; ]").
+     * Measured on the real MAC, ND-100 oracle lane, 2026-12-21 (006-S3FS
+     * round 24, MG05/MH probes): the body is assembled on each call, and
+     * SDATA after DATA, with no )KILL A between, is ALREADY DEFINED A
+     * (MG03, one diagnostic). */
+    fresh(&st);
+    st.loc = 05000;
+    mac_line(&st, ")MCDEF SDATA");
+    mac_line(&st, "A=6; ]");
+    mac_line(&st, ")MCDEF DATA $PAR");
+    mac_line(&st, ")KILL A; A=$PAR +1; ]");
+    mac_line(&st, ")MCDEF SETB");
+    mac_line(&st, "COPY SB DD; SAB A; ]");
+    check_true("'; ]' ends the body         ", !st.capturing);
+    mac_line(&st, "DATA 31");
+    mac_line(&st, "SETB");
+    check_word("SETB word 1 (COPY SB DD)    ", st.mem[05000], 0146131);
+    check_word("SETB word 2 (SAB A, A=32)   ", st.mem[05001], 0170032);
+    check_int("words after SETB            ", st.loc, 05002);
+    check_int("no error so far             ", st.errors, 0);
+    mac_line(&st, "SDATA");
+    check_int("SDATA after DATA: 1 error   ", st.errors, 1);
+
+    /* "; )KILL A" inside a line kills A (real macro FLEAV; MH07: SDATA after
+     * FLEAV is no error on the real MAC). */
+    fresh(&st);
+    st.loc = 06000;
+    mac_line(&st, ")MCDEF SDATA");
+    mac_line(&st, "A=6; ]");
+    mac_line(&st, ")MCDEF FLEAV");
+    mac_line(&st, "SAA -A; )KILL A; ]");
+    mac_line(&st, "SDATA");
+    mac_line(&st, "FLEAV");
+    mac_line(&st, "SDATA");
+    check_word("FLEAV SAA -A                ", st.mem[06000], 0170772);
+    check_int("SDATA after FLEAV: no error ", st.errors, 0);
+    /* 7 lines fed: the body lines of the calls count as their call line, so
+     * the listing and -S map name the right line after a call */
+    check_int("line number after 3 calls   ", st.cur_line, 7);
+
+    /* a second FLEAV after A was killed: SAA -A is ILL. EXPRESSION (MH05),
+     * as "SAA -X" / "SAA 2-X" with X defined later (MK01 MK05); a plain
+     * forward "SAA X" is no error (MK02) */
+    mac_line(&st, ")KILL A");
+    mac_line(&st, "FLEAV");
+    check_int("FLEAV with A killed: 1 error", st.errors, 1);
+    fresh(&st);
+    st.loc = 07000;
+    mac_line(&st, "SAA 2-X");
+    mac_line(&st, "SAA Y");
+    mac_line(&st, "X=3");
+    mac_line(&st, "Y=4");
+    check_int("SAA 2-X forward: 1 error    ", st.errors, 1);
+    check_word("SAA Y forward filled        ", st.mem[07001], 0170404);
     release_states();
 }
 

@@ -1753,3 +1753,67 @@ first) now takes it off any `*` line: 882 number words in 84 runs, the same as b
 | corpus U41-U45 / J, statements equal | 757 / 545 | 757 / 545 |
 | test_disk_reverse.py, test_segment_walk.py | 0 failed | 0 failed |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+
+## 24. Round 24: the prologue as the real sources' macro *FENTR
+
+Same command and walk as round 23. **Step 0:** made again with the npl of 4dc8dbc4f (long lines, )KILL of names
+declared later): 54,272 of 54,272, 0 errors, 336 of 336 proved, line_check 0 mismatches. 25 lines changed, all
+`INTEGER POINTER Ln:=number` that are now named (121 -> 146 pointers; GNAMT 12, INPER 10, GDNMT 2, GVERS 1), because
+our npl no longer writes `)KILL GNAMT GDNMT` at GNFLA's RBUS.
+
+Probes in `probes-round24/` (MF, MG, MH: NPL sources, `.mac` the real NPL-1896D's MAC text, `.diag` its messages,
+`.real-mac.brf` / `.real-mac.log` the real MAC's object and messages for that text; MK: MAC texts given to the real
+MAC only). The real sources (NPL-SOURCE-2 05-SSCOM.NPL) define `SDATA` (`A=6`), `DATA $PAR` (`)KILL A; A=$PAR +1`),
+`FENTR` (`STD I (ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH`), `FLEAV` (`SAA -A; JMP I (SPOP; )KILL A`) and use
+them as `*SDATA` / `*DATA ERRCO` in front of `NAME: *FENTR`, with no argument: A comes from SDATA or DATA.
+
+**Measured macro rules:**
+
+| probe | what | real NPL-1896D / real MAC |
+|---|---|---|
+| MF01 | the `)MCDEF` lines as `*` lines in front of the SUBR, `*SDATA`, `S: *FENTR`, `*FLEAV` | 0 errors; the lines are copied to the MAC text as they are; our npl's MAC text is equal |
+| MF02, MH01 | the same lines without `*` | NPL errors (ILL. STATEMENT, ILL. ELEM), 15 errors |
+| MH02 | the `*)MCDEF` lines inside the SUBR | 0 errors and 0 diagnostics; our mac gives the real MAC's BRF |
+| MH03, MH10 | `*DATA 31` | SAB 32; DATA after DATA is no error (it kills A first) |
+| MG03 | `*SDATA` after `*DATA`, no FLEAV between | real MAC ALREADY DEFINED A |
+| MH07 | `*SDATA` after a FLEAV | no error: the `)KILL A` after `;` kills |
+| MH05, MK01, MK04, MK05 | a second FLEAV after A was killed; `SAA -X`, `SAA 2-X` with X defined later | ILL. EXPRESSION at that line; a plain forward `SAA X` is no error (MK02, MK03) |
+| MH04 | `*FENTR 6` | 0 errors and 0 diagnostics; our mac gives the real MAC's BRF (whether the 6 changes a word was not compared) |
+| MG06, MG08 | literals of FENTR | go to the next `)FILL` in the order of first use, after any literal already waiting (`*LDA (7` first) |
+| MG07 = MG08 | npl-rev's form (`AD=:L16 / A:=L / B=:D:=6 / CALL L17`, pool words after) against `*SDATA` / `S: *FENTR` / `*)FILL` | the same 8 words |
+
+**Our mac, faults found and fixed** (src/mac, tests in test_mac.c [9b], each seen failing first; mac_unit 832 checks,
+brf-check of the npl probes 639 equal): a `]` after body text (`A=6; ]`) did not end the body, so everything after it
+was taken into the macro; `)KILL A; A=...` took the whole line as names; `...; )KILL A` after a `;` did not kill;
+`SAA -A` with A not defined was no error in a BRF; body lines in the `-L` listing and the `-S` map had their own line
+numbers, moving every later line. All 18 MG/MH probes give the real MAC's BRF now, except MG03/MG04 (both error, the
+same BRF) and MH05 (the word after the error is not measured). MK01-MK05's BRF still differ from ours: not looked at.
+In docs/real-compiler-faults.md.
+
+**Step 1, *FENTR in the text** (disk-reverse `macro_prologues`, `macro_prologues_proved`; tests in test_disk_reverse.py
+seen failing first). The `)MCDEF DATA` and `)MCDEF FENTR` lines of 05-SSCOM stand once at the top, word for word. Each
+prologue npl-rev writes becomes `*DATA n-1` and `LABEL: *FENTR`: the literal form (`*STD I (ASTCK / A:=L / B=:D:=n /
+CALL SPUSH`) as it is, the pool form (`AD=:Lx ... CALL Ly`) when the SUBR's pool holds `DOUBLE POINTER Lx:=ASTCK` and on
+the next line `INTEGER POINTER Ly:=SPUSH`, named by the prologues only: that pair becomes `*)FILL`. DATA, not SDATA, for
+A=6 too, because SDATA after an earlier A is ALREADY DEFINED (MG03) and no FLEAV is written. Each SUBR with a line
+whose words then differ keeps npl-rev's prologue: 32 SUBRs (for example SOUTB, where `GO FAR SPOP` also waits for the
+`*)FILL`). FLEAV is not written: one FLEAV kills A, and a routine with a second exit would need A again.
+
+**Task 2.** SDATA (054330), DATA (054400) and ISTCK (054724) are not macro uses: SDATA and DATA make no word at all
+(MF01, MH03), and the words there are data (054330 050323; 054400 124005, read as a pointer value by about 200 words)
+and an NPL statement (054724 044431, LDA, where ISTCK's first word would be STA I). Why the symbol list has these
+names at these addresses is not known.
+
+**Tasks 3 and 4 were not done this round** (time cap): IDEAB/DEABB at 061057 are still data in the map, and TUSRT's
+DO..OD form is unchanged.
+
+| | round 23 | round 24 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | the same |
+| prologues as `*FENTR` / SUBRs that keep npl-rev's prologue | 0 / - | **259** / 32 |
+| text lines / `*` lines / longest line | 30,456 / 1,803 / 123 | 29,499 / 2,516 (DATA, FENTR, )FILL lines) / under 128 |
+| line_check (each line's words) | 24,436 lines, 0 mismatches | 23,435 lines, 54,272 words, **0 mismatches** |
+| pointers named after a declaration outside every SUBR | 121 | 146 |
+| the same text from two runs | - | byte-equal |
+| probe-set reverse / corpus U / J | 245 / 757 / 545 | not run again: npl-rev and decompile-corpus.py did not change; ctest npl_rev_unit and npl_rev_units passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |

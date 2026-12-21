@@ -58,6 +58,30 @@ void cmd_interval(mac_state *st, char *stmt, char *lt)
     st->ihigh = hi;
 }
 
+/* True when the expression 'expr' has a '-' right in front of the symbol
+ * whose (five-character) table name is 'name': "-X", "2-X", "2 - X". */
+static bool arg8_subtracts(const char *expr, const char *name)
+{
+    size_t nl = strlen(name);
+    for (const char *p = expr; *p != '\0'; p++)
+    {
+        if (*p != '-')
+        {
+            continue;
+        }
+        const char *q = p + 1;
+        while (*q != '\0' && isspace((unsigned char)*q))
+        {
+            q++;
+        }
+        if (nl > 0 && strncmp(q, name, nl) == 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* ---------------------------------------------------------------------- */
 
 void assemble_stmt(mac_state *st, char *stmt)
@@ -621,6 +645,19 @@ void assemble_stmt(mac_state *st, char *stmt)
         bool oa = false;
         uint16_t arg = eval_expr(st, rest, &uo, &oa);
         uint16_t here = st->loc;
+        if (uo != NULL && arg8_subtracts(rest, uo->name))
+        {
+            /* An argument operand that subtracts a symbol not yet defined
+             * ("SAA -X", "SAA 2-X") is ILL. EXPRESSION at this line on the
+             * real MAC, also when X is defined later (ND-100 oracle lane,
+             * 2026-12-21, 006-S3FS round 24 MK01 MK04 MK05; a plain forward
+             * "SAA X" is no error, MK02 MK03). The second FLEAV after a
+             * )KILL A is this case (MH05). The word kept after the error was
+             * not measured; the constant part is written. */
+            mac_err(st, "ILL. EXPRESSION", uo->name);
+            emit(st, (uint16_t)(opc + (arg & 0x00FF)));
+            return;
+        }
         if (uo != NULL)
         {
             /* emit() so the -L listing records this word too; identical
@@ -1413,6 +1450,30 @@ static void mac_line_inner(mac_state *st, const char *line)
 
     /* commands starting with ')' that we handle at the line level: the
      * table RCMD above, first prefix match in table order               */
+    /* ")KILL A; A=$PAR +1": the names of )KILL end at ';' and the rest of the
+     * line is assembled as statements. Measured on the real MAC, ND-100
+     * oracle lane, 2026-12-21 (006-S3FS round 24, MH10: the real SINTRAN
+     * macro DATA of NPL-SOURCE-2 05-SSCOM called twice, 0 diagnostics, the
+     * second A is the new value). Only )KILL was measured this way. */
+    if (strncmp(s, ")KILL", 5) == 0)
+    {
+        char *semi = strchr(s, ';');
+        if (semi != NULL)
+        {
+            *semi = '\0';
+            cmd_kill(st, s + 5);
+            char *rest = semi + 1;
+            while (*rest != '\0' && isspace((unsigned char)*rest))
+            {
+                rest++;
+            }
+            memmove(s, rest, strlen(rest) + 1);
+            if (*s == '\0')
+            {
+                return;
+            }
+        }
+    }
     if (s[0] == ')')
     {
         FILE *lst = st->listing ? st->listing : stdout;
@@ -1455,7 +1516,23 @@ static void mac_line_inner(mac_state *st, const char *line)
             char tmp[512];
             strncpy(tmp, start, sizeof(tmp) - 1);
             tmp[sizeof(tmp) - 1] = '\0';
-            assemble_stmt(st, tmp);
+            const char *tp = tmp;
+            while (*tp != '\0' && isspace((unsigned char)*tp))
+            {
+                tp++;
+            }
+            /* "SAA -A; JMP I (SPOP; )KILL A": a )KILL after ';' kills, as the
+             * real MAC does (real SINTRAN macro FLEAV, NPL-SOURCE-2 05-SSCOM;
+             * measured 2026-12-21, 006-S3FS round 24 MH07: SDATA's A=6 after
+             * FLEAV is no error). Only )KILL was measured after a ';'. */
+            if (strncmp(tp, ")KILL", 5) == 0)
+            {
+                cmd_kill(st, tp + 5);
+            }
+            else
+            {
+                assemble_stmt(st, tmp);
+            }
             if (save == '\0')
             {
                 break;

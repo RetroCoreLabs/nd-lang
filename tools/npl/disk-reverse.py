@@ -1836,6 +1836,171 @@ def layout_split(ln):
     return ln.rstrip(), None
 
 
+# Round 24: the routine prologue as the real sources write it, the MAC macros of NPL-SOURCE-2 05-SSCOM.NPL, line for
+# line. Measured on the real NPL-1896D and the real MAC (probes-round24 MF01, MG05-MG08, MH03, MH10): the )MCDEF lines
+# as * lines are copied to the MAC text as they are; "*DATA n" then "LABEL: *FENTR" is the five words STD I (ASTCK;
+# COPY SL DA; COPY SB DD; SAB n+1; JPL I (SPUSH, and the two literals go to the next )FILL in the order of first use.
+# DATA kills A first, so it may follow another DATA with no FLEAV between (MH10); SDATA (A=6) may not (MG03, ALREADY
+# DEFINED A), so DATA is written for every prologue.
+MACRO_DEFS = ["*)MCDEF DATA $PAR",
+              "*)KILL A; A=$PAR +1; ]",
+              "*)MCDEF FENTR",
+              "*STD I (ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH; ]"]
+FENTR_NOTE = "% FENTR of 05-SSCOM"
+ASTCK_VALUE = 0o147417
+
+
+def _code(ln):
+    """the statement part of a line: no comment, no blanks at either end"""
+    return ln.split("%")[0].strip()
+
+
+def macro_prologues(text, skip=()):
+    """Round 24 (task 1): each routine prologue npl-rev writes, in the two shapes the text holds, as "*DATA n-1" and
+    "*FENTR" (MACRO_DEFS, once at the top). Shape 1, the literal form: [L:] *STD I (ASTCK / A:=L / B=:D:=n /
+    CALL SPUSH; the literals stay the same two in the same order. Shape 2, the pool form: [L:] AD=:Lx / A:=L /
+    B=:D:=n / CALL Ly, where the SUBR declares DOUBLE POINTER Lx:=ASTCK's value and on the next line INTEGER POINTER
+    Ly:=SPUSH, and names Lx and Ly nowhere else: that pair becomes *)FILL, which puts the two literals of the FENTRs in
+    front of it there (MG07 = MG08). The words are proved by the caller's whole compile. Returns (text, count)."""
+    ls = text.split("\n")
+    out_count = 0
+    # SUBR ranges
+    i = 0
+    res = list(ls)
+    while i < len(res):
+        if not res[i].startswith("SUBR ") or res[i] in skip:
+            i += 1
+            continue
+        j = i + 1
+        while j < len(res) and res[j] != "RBUS":
+            j += 1
+        sub = list(range(i, j))
+        # the pool pairs of this SUBR
+        pairs = {}
+        for k in sub:
+            m = re.match(r"^DOUBLE POINTER (L\d+):=(-?\d+|ASTCK)$", _code(res[k]))
+            if m and k + 1 < j:
+                v = m.group(2)
+                val = ASTCK_VALUE if v == "ASTCK" else int(v, 8) & 0xFFFF
+                m2 = re.match(r"^INTEGER POINTER (L\d+):=SPUSH$", _code(res[k + 1]))
+                if val == ASTCK_VALUE and m2:
+                    pairs[(m.group(1), m2.group(1))] = k
+        changes = {}
+        used_pairs = set()
+        pro_pair = {}
+        for k in sub:
+            if k + 3 >= j:
+                break
+            c0 = _code(res[k])
+            ml = re.match(r"^(?:([A-Z0-9]+):\s*)?(.*)$", c0)
+            lab, st0 = ml.group(1), ml.group(2)
+            if _code(res[k + 1]) != "A:=L" or _code(res[k + 3]) == "":
+                continue
+            mb = re.match(r"^B=:D:=([0-7]+)$", _code(res[k + 2]))
+            if not mb or int(mb.group(1), 8) < 1:
+                continue
+            c3 = _code(res[k + 3])
+            pair = None
+            if st0 == "*STD I (ASTCK" and c3 == "CALL SPUSH":
+                pass
+            else:
+                ma = re.match(r"^AD=:(L\d+)$", st0)
+                mc = re.match(r"^CALL (L\d+)$", c3)
+                if not (ma and mc and (ma.group(1), mc.group(1)) in pairs):
+                    continue
+                pair = (ma.group(1), mc.group(1))
+            if any(x in changes for x in range(k, k + 4)):
+                continue
+            ind = re.match(r"^(\s*)", res[k + 1]).group(1)
+            head = (lab + ":").ljust(len(ind)) if lab else ind
+            changes[k] = ind + "*DATA %o" % (int(mb.group(1), 8) - 1)
+            changes[k + 1] = head + "*FENTR"
+            changes[k + 2] = None
+            changes[k + 3] = None
+            if pair:
+                used_pairs.add(pair)
+                pro_pair[k] = pair
+        # a pair is taken only when its names are used by the prologues alone
+        for pair in list(used_pairs):
+            names = set(pair)
+            k0 = pairs[pair]
+            bad = False
+            for k in sub:
+                if k in (k0, k0 + 1) or changes.get(k, "") is None or k in changes:
+                    continue
+                code = _code(res[k])
+                if re.match(r"^(INTEGER|DOUBLE) POINTER .*=\?", code):
+                    continue
+                if names & set(re.findall(r"[A-Z0-9]+", code)):
+                    bad = True
+                    break
+            if bad:
+                used_pairs.discard(pair)
+        for k, pair in pro_pair.items():
+            if pair not in used_pairs:
+                for x in range(k, k + 4):
+                    changes.pop(x, None)
+        if not changes:
+            i = j + 1
+            continue
+        gone = set()
+        for pair in sorted(used_pairs):
+            k0 = pairs[pair]
+            changes[k0] = "       *)FILL"
+            changes[k0 + 1] = None
+            gone |= set(pair)
+        # the =? predeclarations of the names of every pair taken, all at once (one line may hold names of two pairs)
+        for k in sub:
+            code = _code(res[k])
+            mp = re.match(r"^((?:INTEGER|DOUBLE) POINTER )(.*)$", code)
+            if mp and "=?" in code and k not in changes:
+                items = [x.strip() for x in mp.group(2).split(",")]
+                keep = [x for x in items if x.split("=")[0] not in gone]
+                if len(keep) != len(items):
+                    changes[k] = (mp.group(1) + ",".join(keep)) if keep else None
+        out_count += sum(1 for v in changes.values() if v is not None and v.endswith("*FENTR"))
+        for k, v in changes.items():
+            res[k] = v
+        i = j + 1
+    res = [ln for ln in res if ln is not None]
+    if out_count:
+        res = MACRO_DEFS + res
+    return "\n".join(res), out_count
+
+
+def macro_prologues_proved(a, text, seg_lo, kimg):
+    """macro_prologues, proved: the text is compiled (whole_line_addresses, listing_line_pairs); every SUBR with a
+    line whose words differ from the carve keeps npl-rev's prologue, and the rest is made again, until no word
+    differs (at most 8 rounds; after that no prologue is changed). A *)FILL in place of the pool pair also puts out
+    any other literal still waiting there (SOUTB: GO FAR SPOP), so such a SUBR moves its words and is refused.
+    Returns (text, prologues written, SUBR lines refused)."""
+    skip = set()
+    d = os.path.join(a.work, "fentr")
+    for _round in range(8):
+        new, n = macro_prologues(text, skip)
+        if n == 0:
+            return text, 0, sorted(skip)
+        rl = whole_line_addresses(a, new, seg_lo, d)
+        if rl is None:
+            break
+        got = rl[1]
+        lp = listing_line_pairs(os.path.join(d, "lines.lst"), os.path.join(d, "lines.o.map"))
+        bad = {ln for ln, x in lp if got.get(x) != [kimg.get(x)]}
+        nl = new.split("\n")
+        if not bad:
+            return new, n, sorted(skip)
+        before = len(skip)
+        for ln in bad:
+            k = min(ln - 1, len(nl) - 1)
+            while k >= 0 and not nl[k].startswith("SUBR "):
+                k -= 1
+            if k >= 0:
+                skip.add(nl[k])
+        if len(skip) == before:
+            break
+    return text, 0, sorted(skip)
+
+
 def layout_text(text):
     """The text in the layout of the real sources (see LAYOUT_STMT above). Only blanks change, so the words do not."""
     out, depth, label = [], 0, None
@@ -1967,7 +2132,7 @@ def line_word_check(pairs, got, kimg, jl):
             if g is None or len(g) != 1 or g[0] != kimg.get(x):
                 bad.append({"line": ln, "addr": "%06o" % x, "why": "word: ours %s, carve %s" % (
                     "none" if g is None else " ".join("%06o" % v for v in g),
-                    "none" if kimg.get(x) is None else "%06o" % kimg[x])})
+                    "none" if kimg.get(x) is None else "%06o" % kimg.get(x))})
     return {"lines": len(jl), "words": len(owner), "mismatches": bad}
 
 
@@ -2738,7 +2903,9 @@ def whole_segment(a, p, kb):
     os.makedirs(a.out_dir, exist_ok=True)
     # hand check F: the layout of the real sources (layout_text); the proof below compiles this text
     text = layout_text(text)
-    nplf = os.path.join(a.out_dir, seg + ".npl")
+    # round 24: the prologues as the real sources' macro *FENTR (macro_prologues); the proof below compiles this text
+    text, fentr_lines, fentr_refused = macro_prologues_proved(a, text, seg_lo, kimg)
+    nplf =os.path.join(a.out_dir, seg + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
     # the proof: the whole text compiled by our npl, assembled by our mac at the segment's start, every word compared
@@ -2811,6 +2978,8 @@ def whole_segment(a, p, kb):
         "gaps": 0, "overlaps": 0,
         "browser spans cut by the map": len(cut),
         "star lines": sum(v for k, v in star.items()),
+        "prologues as *FENTR (05-SSCOM macro)": fentr_lines,
+        "SUBRs whose prologues stay (a *FENTR there moved a word)": len(fentr_refused),
         "outside name clashes": len(clashes),
     }
     doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,

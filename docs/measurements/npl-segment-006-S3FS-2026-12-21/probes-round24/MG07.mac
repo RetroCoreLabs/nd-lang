@@ -1,0 +1,19 @@
+
+ASTCK=1000; SPUSH=2000; SPOP=3000
+              S=*
+STD    I      L16
+COPY  SL  DA
+COPY  DD  SB
+SAB           6
+JPL    I      L17
+SAA           1
+L16=*
+ASTCK
+L17=*
+SPUSH
+)FILL
+)KILL L16 L17
+%
+)LINE
+%
+

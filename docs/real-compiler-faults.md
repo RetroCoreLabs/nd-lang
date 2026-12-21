@@ -2004,3 +2004,18 @@ the ND-100 and the host refuse BIT by name.
   holds the source lines only, with no addresses and no words; the literal pool that `)FILL` writes appears nowhere.
 - **Ours:** `mac -L` (our own address listing, not a MAC feature) and `mac -S` (the debugger's source map) now give
   every word of a line, a `)FILL` of any size included (src/mac/src/mac_stmt.c, al_record).
+
+## MAC: macro bodies, )KILL with ';' and a subtracted forward symbol (MG, MH, MK probes, 2026-12-21)
+
+Measured on the real MAC (ND-100 oracle lane, npl-oracle.sh ORACLE_MAC=2; probes in
+docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macros of NPL-SOURCE-2 05-SSCOM.NPL:
+- **`]` after body text on one line** (`A=6; ]`) ends the macro body; the text before it is the last body line (MG05, MH03).
+- **`)KILL A; A=$PAR +1`**: the names of )KILL end at `;`, the rest of the line is assembled (MH10: DATA twice, 0
+  diagnostics). **`SAA -A; JMP I (SPOP; )KILL A`**: a )KILL after `;` kills (MH07).
+- **SDATA (`A=6`) after DATA with no )KILL A between** is ALREADY DEFINED A (MG03).
+- **Odd:** an argument instruction whose operand SUBTRACTS a symbol not yet defined (`SAA -X`, `SAA 2-X`) is
+  ILL. EXPRESSION at that line, even when X is defined later (MK01, MK05); a plain forward `SAA X` is no error (MK02,
+  MK03). So a second FLEAV after the first one's )KILL A is an error (MH05). The word kept after the error was not
+  measured. The BRF of MK01-MK05 still differs from ours (not looked at: a forward argument reference in BRF).
+- **Ours:** copied in src/mac/src/mac_macro.c (macro_capture_line) and mac_stmt.c (the )KILL split, arg8_subtracts);
+  tests in src/mac/tests/test_mac.c [9b]. Macro body lines in our `-L` listing and `-S` map now carry the call line.

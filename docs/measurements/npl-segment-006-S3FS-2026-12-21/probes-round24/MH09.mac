@@ -1,0 +1,15 @@
+
+ASTCK=1000; SPUSH=2000; SPOP=3000
+)MCDEF FENTR
+STD I (ASTCK; COPY SL DA; COPY SB DD; SAB A; JPL I (SPUSH
+]
+A=6
+              S=*
+FENTR
+SAA           1
+)FILL
+)FILL
+%
+)LINE
+%
+
