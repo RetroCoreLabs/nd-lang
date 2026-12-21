@@ -1,0 +1,6 @@
+# MUE8T - MUE7T case 2 again, with the mode file in the right form ("@" before the command, even parity). Run:
+# ND_WORK_USER=SYSTEM, LANE2_FILES with PMUE8:PROG and MUE8:MODE on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	PMUE8
+SLEEP	10
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE QQNV:DATA,0

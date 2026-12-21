@@ -1,0 +1,129 @@
+% MUE7 - ND-100 probe: does the user that MON 241B (NewUser) switches to stay after the program ends with
+% MON 0 and no MON 242B? Case 01: MON 241 to RONNY (the base pack has no USER-ENVIRONMENT) with A = 0 and X = T = the name, as XCOM does
+% (nd-lang docs/measurements/ue-installer-commands-lane2-2026-12-21.md 5.7); prints N or S and A D T X.
+% Then MON 0. The command file types WHO-IS-ON and CREATE-FILE afterwards. Lane B 2026-12-21.
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDX     (NAM
+        COPY    SX DT
+        SAA     0
+        MON     241
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+)FILL
+NAM,    'RONNY'''''
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

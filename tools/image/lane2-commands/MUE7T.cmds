@@ -1,0 +1,20 @@
+# MUE7T - does the user MON 241B switches to stay after the program ends (MON 0, no 242B)? Case 1 PMUE7, case 2
+# PMUE8 (the probe also starts MODE (SYSTEM)MUE8:MODE, one line CREATE-FILE QQNM:DATA,0). After each, WHO-IS-ON
+# and CREATE-FILE; LIST-FILES shows which user got the file. Run: ND_WORK_USER=SYSTEM, LANE2_FILES with
+# PMUE7:PROG, PMUE8:PROG and MUE8:MODE on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+(\*|:|[?]|@|>|/) *$	60	PMUE7
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE QQNU:DATA,0
+(\*|:|[?]|@|>|/) *$	60	LIST-FILES (SYSTEM)QQN
+(\*|:|[?]|@|>|/) *$	60	LIST-FILES (RONNY)QQN
+(\*|:|[?]|@|>|/) *$	60	LOGOUT
+SLEEP	5
+KEYS	15	\033
+KEYS	20	SYSTEM\r\r
+(\*|:|[?]|@|>|/) *$	60	PMUE8
+SLEEP	10
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE QQNV:DATA,0
+(\*|:|[?]|@|>|/) *$	60	LIST-FILES (SYSTEM)QQN
+(\*|:|[?]|@|>|/) *$	60	LIST-FILES (RONNY)QQN

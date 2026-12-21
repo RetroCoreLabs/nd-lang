@@ -1,0 +1,7 @@
+# PSRV1 - the installer's PATCH_SERVER lines for the UE profile server (UE-INSTAL-EN-C02:COM 1267-1276) in a
+# MODE job, with test values 1/2 2/10 3/30 4/5 5/3 6/0 in place of <UEFIX>..<INTEGRATION>, on SYSTEM's copy of
+# UE-PSERVER-C02:PROG named UE-PSERVER-C:PROG. Run: ND_WORK_USER=SYSTEM, LANE2_FILES with that PROG and
+# PSRV:MODE on SYSTEM; compare the PROG taken off before and after. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	120	MODE PSRV:MODE,TERMINAL
+SLEEP	10
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS UE-PSERVER-C:PROG,TERMINAL

@@ -1,0 +1,8 @@
+# FSTAT2 - FILE-STATISTICS ...,TERMINAL as SYSTEM: SET-TEMPORARY-FILE on a new file before it is used, and two
+# files of other users (RONNY, UTILITY) on the base pack. Run: ND_WORK_USER=SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE QQF3:DATA,0
+(\*|:|[?]|@|>|/) *$	60	SET-TEMPORARY-FILE QQF3:DATA
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQF3:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (RONNY)TEST:SYMB,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (RONNY)TEST,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (UTILITY)LINKAGE-LOAD-H02:UTIL,TERMINAL

@@ -1,0 +1,13 @@
+# FSTAT1 - FILE-STATISTICS ...,TERMINAL as SYSTEM on: a new file of its own, the same file after one read, a
+# contiguous file, another user's file (RONNY's only file on the base pack), a name matching two files, and a
+# temporary file. Raw bytes from transcript.txt. Run: ND_WORK_USER=SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE QQF1:DATA,0
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQF1:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	COPY-FILE TERMINAL,QQF1:DATA
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQF1:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE QQF2:DATA,5
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQF2:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (RONNY)TEST:SYMB,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQF,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	SET-TEMPORARY-FILE QQF1:DATA
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS QQF1:DATA,TERMINAL
