@@ -1,0 +1,7 @@
+
+INTEGER V
+SUBR S
+S: 0+X+1=:V
+EXIT
+RBUS
+@EOF

@@ -1912,3 +1912,18 @@ the ND-100 and the host refuse BIT by name.
   register field (`BSKP ONE 0`, nothing loaded), while `IF 5 BIT 0` loads A first (`SAA 5`, `BSKP ONE DA 0`).
   A quote that is not a constant after BONE/BZERO/SHZ names the last name it read (`0 BONE "1+N"` is `-N-`).
 - **Ours:** copied in src/npl/compiler (expr.inc do_expr_stmt and word_on_t, stmt.inc cond_one).
+
+## NPL: a statement that starts `0+R` keeps the zero register as its destination (RQ01..RQ58, 2026-12-21)
+
+- **Manual:** not checked for this case (NOT VALIDATED what the NPL manual says about `0+R`).
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/RQ*.npl): `0+X` is `RADD SX` with no destination
+  field, and every later step of the statement also works on the zero register, one register command each with no
+  destination field: `0+X+1` is `RADD SX AD1`, `0+X+1+1` adds `RADD AD1`, `-1` is `RADD CM1`, `+0` is `RADD`, `-0`
+  is `RSUB`, `+A`, `-A`, `/\A`, `\/A` are `RADD SA`, `RSUB SA`, `RAND SA`, `RORA SA`. The statement computes nothing
+  that is kept: `0+X+1=:V` writes `RADD SX AD1` and then `STZ (V`, so V gets 0, not X+1, and `0+X+1=:A` is `COPY DA`.
+  0 errors for all of them. `+5`, `*A`, `-C` and a `+C` that does not follow a register are `ILL. OPERATION`, after the
+  `RADD SX` is written; the element is the operand when it is a name (`-C-`, `-A-`), otherwise the last name read
+  (`0+X+5` is `-X-`). `A:=0+X+1` is not this case: it is `COPY DA`, `RADD SX DA AD1`.
+- **The neighbour, not a fault:** `X+0+1` is one command, `RADD DX AD1` (A, T, D, L, B, P alike), and `X+0+C` is
+  `RADD DX ADC`, the same fold as `X+A+1` / `X+A+C`; `X+0-1` and `X+0+2` are `RADD DX` and then `AAX` (RQ01..RQ31).
+- **Ours:** copied in src/npl/compiler/expr.inc (do_zero_target, and the `+0` case of do_expr_stmt).

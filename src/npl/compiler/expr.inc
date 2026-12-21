@@ -544,6 +544,95 @@ static int neg_follow(C *c, int k)
            w == W_THEN || w == W_GO || w == W_OD;
 }
 
+/* A statement 0+R... with the zero register as its destination (the rules are at the call in do_expr_stmt). The current
+ * token is the + after the 0. Returns 1 when the statement is finished (its end, or an error reported), 0 when it stops
+ * at =:, which the caller stores as the zero register. */
+static int do_zero_target(C *c)
+{
+    for (;;)
+    {
+        Tok *at;
+        Tok *opnd;
+        int ch;
+        char f6[FIELD_CAP];
+        if (tok_is_stmt_end(cur(c)))
+        {
+            return 1;
+        }
+        if (is_op(c, "=:"))
+        {
+            return 0;
+        }
+        if (is_op(c, "+") || is_op(c, "-"))
+        {
+            ch = cur(c)->text[0];
+        }
+        else if (is_op(c, "/\\"))
+        {
+            ch = '&';
+        }
+        else if (is_op(c, "\\/"))
+        {
+            ch = '|';
+        }
+        else
+        {
+            ch = 0;
+        }
+        at = cur(c);
+        opnd = peek_at(c, 1);
+        if (ch && opnd->type == TK_ID && reg_is16(reg_of(opnd->text)))
+        {
+            const char *rm = ch == '+' ? "RADD" : ch == '-' ? "RSUB" : ch == '&' ? "RAND" : "RORA";
+            const char *arg = NULL;
+            rfield(f6, 'S', reg_of(opnd->text));
+            adv(c);
+            adv(c);
+            if (ch == '+' && is_op(c, "+") && peek_at(c, 1)->type == TK_NUM && peek_at(c, 1)->val == 1)
+            {
+                arg = "AD1"; /* 0+X+1 (RQ28), 0+X+A+1 (RQ42) */
+            }
+            else if (ch == '+' && is_op(c, "+") && peek_at(c, 1)->type == TK_ID &&
+                     reg_of(peek_at(c, 1)->text) == R_C)
+            {
+                arg = "ADC"; /* 0+X+C (RQ32), 0+X+A+C (RQ47) */
+            }
+            if (arg)
+            {
+                adv(c);
+                adv(c);
+            }
+            emit_zero_cmd(c, rm, f6, NULL, arg);
+            continue;
+        }
+        if ((ch == '+' || ch == '-') && opnd->type == TK_NUM && (opnd->val == 0 || opnd->val == 1))
+        {
+            /* +1 RADD AD1 (RQ33), -1 RADD CM1 (RQ39), +0 RADD (RQ51), -0 RSUB (RQ53) */
+            const char *mn = ch == '-' && opnd->val == 0 ? "RSUB" : "RADD";
+            const char *arg = opnd->val == 0 ? NULL : ch == '+' ? "AD1" : "CM1";
+            adv(c);
+            adv(c);
+            emit_zero_cmd(c, mn, NULL, NULL, arg);
+            continue;
+        }
+        {
+            /* +5 names the last name read, -X- (RQ35, RQ46); a name as the operand is named itself: +1+C, +C+C and -C
+             * are -C- (RQ44, RQ45, RQ57), *A is -A- (RQ56) */
+            char nm[8];
+            if (opnd->type == TK_ID)
+            {
+                canon5(opnd->text, nm);
+            }
+            else
+            {
+                last_name_read(c, nm);
+            }
+            err_op(c, nm, at);
+            return 1;
+        }
+    }
+}
+
 static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
 {
     Opnd o;
@@ -717,6 +806,22 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 adv(c);
                 adv(c);
                 return;
+            }
+            else if (!forceR && is_op(c, "+") && peek_at(c, 1)->type == TK_ID &&
+                     reg_is16(reg_of(peek_at(c, 1)->text)))
+            {
+                /* 0+X and more: the zero register stays the destination of the whole statement, every step is one
+                 * register command with no destination field (measured: RQ28..RQ58):
+                 *   +R RSUB -R /\R \/R   RADD SR, RSUB SR, RAND SR, RORA SR; +R+1 and +R+C fold into AD1 / ADC
+                 *   +1 -1 +0 -0          RADD AD1, RADD CM1, RADD, RSUB
+                 *   =:                   a store of the zero register (COPY DA, STZ V)
+                 * Anything else (+5, +C not right after a register, -C, *A) is ILL. OPERATION; the element is the
+                 * operand when it is a name, otherwise the last name read (+5 is -X-) */
+                if (do_zero_target(c))
+                {
+                    return;
+                }
+                zero_primary = 1;
             }
             else if (!forceR && (is_op(c, "+") || is_op(c, "-") || is_op(c, "*") || is_op(c, "/")))
             {
@@ -1205,6 +1310,26 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         {
                             /* P+0 : add the zero register (measured: U27 RADD with an empty source) */
                             rfield(f10, 'D', R);
+                            if (ch == '+' && is_op(c, "+") && peek_at(c, 1)->type == TK_NUM &&
+                                peek_at(c, 1)->val == 1)
+                            {
+                                /* X+0+1 : the +1 is the increment of the same RADD, as after a register source
+                                 * (X+A+1): RADD DX AD1, for every register (measured: RQ01..RQ06, RQ25). +2 and
+                                 * -1 are not taken in (RQ09..RQ13), nor +1 after X-0 (RQ24) */
+                                adv(c);
+                                adv(c);
+                                emit_zero_cmd(c, "RADD", NULL, f10, "AD1");
+                                continue;
+                            }
+                            if (ch == '+' && is_op(c, "+") && peek_at(c, 1)->type == TK_ID &&
+                                reg_of(peek_at(c, 1)->text) == R_C)
+                            {
+                                /* X+0+C : RADD DX ADC (measured: RQ07, RQ08, RQ23, RQ26) */
+                                adv(c);
+                                adv(c);
+                                emit_zero_cmd(c, "RADD", NULL, f10, "ADC");
+                                continue;
+                            }
                             emit_zero_cmd(c, ch == '+' ? "RADD" : "RSUB", NULL, f10, NULL);
                             continue;
                         }
