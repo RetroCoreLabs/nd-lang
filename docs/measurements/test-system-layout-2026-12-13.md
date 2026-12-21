@@ -288,6 +288,42 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 33: the carve gaps for the owner's option 1 closed; design of the page store (question 29)
+
+**Carve gaps.** Everything below was read in the L07 code; the NDInsight DIRST README has the addresses.
+
+- **The 7th page is page 0.** CREATE-DIRECTORY's loop starts at page 0, and page 0 goes straight to ALPAG and takes
+  one off the count (137173B-137176B to 137322B). So the directory takes 4 pages itself (page 0 and the 3 bit-file
+  pages). Then the user file's index and data page (WUSER) and the object file's index page (WOBJE) make 7. ndfs-py
+  states the same rule as measured on SINTRAN M; this round checked it in the L07 code.
+- **The "+1" in WUSER** is the new user-file data page that WUSER takes (RSPAG, 053451B) when a slot is empty.
+- **The object file's data pages are charged to their user,** not to the unreserved count. WOBJE calls CUSED with +1
+  for the user (056036B-056044B), and CUSED adds to the user's pages-used count.
+- **TAKE-USER-SPACE's 55B:** the new reserved count (reserved - n) minus the pages used is below 0. A negative n
+  gives 174B.
+- **The used pages no file holds** (lane-2 base pack): 17563 used - 17506 charged to users - 7 (the directory's own
+  pages) = **50 pages used and charged to nobody**. Separately, SYSTEM's charge is **1504 pages more** than its files
+  and object pages hold. Neither was identified. Both are this pack's own history (how they came about is not known),
+  not something a command makes. Named stop: a sintranx root starts clean, so it will not have them, and the lane-2
+  numbers can be checked only as changes (DST4), not as the pack's totals.
+
+**Design note: the page store.** Ronny chose a real unreserved count and a free-page map per root. What it needs:
+
+1. **The size,** in pages: a new key in `SINTRANX/settings/PACK.json`, next to the pack name.
+2. **The unreserved count:** USERS.JSON's top-level key `ndfs.directory_pages_unreserved`. ndmonlib already reads and
+   writes this key (mon_config_get/set_unreserved_pages), but the test root does not have it.
+3. **The free-page map:** a new file, one bit a page in bit-file order (bit 0 = free), e.g. `SINTRANX/PAGES.MAP`.
+4. **Where each file's pages are:** a page list in the file's `.xat` side file. A delete must free the exact pages,
+   and the largest free area depends on where files sit.
+5. **Which page a new page gets:** SINTRAN's allocator (RSPAG, ALPAG), which must be carved before coding. It is NOT
+   VALIDATED which page SINTRAN picks.
+6. **A root that already has files** needs a first layout: page 0, the bit file, the user file and the object file as
+   CREATE-DIRECTORY, WUSER and WOBJE place them, then the files in a fixed order through the carved allocator.
+
+Every path the carve shows then changes the store: CREATE-USER (nothing), GIVE/TAKE-USER-SPACE and DELETE-USER (the
+count), user and object entry writes (count, map, CUSED), and file create, extend and delete (map, the user's pages
+used). The question is number 29 in "Questions for Ronny".
+
 ## Round 32: carve gaps behind DIRECTORY-STATISTICS and the TERMINAL-STATUS batch row
 
 Nothing built. The carve write-ups in NDInsight were extended (DIRST README, TERMINAL-STATUS-ROW.md, the same paths as
@@ -1302,6 +1338,25 @@ partly by the way of counting. Details: Round 12 below.
    one way only; cost: work in two emulators that today need no tick; (c) keep HOLD on the host clock and the
    queue for SET and INTV only: no work; cost: LIST-TIME-QUEUE never shows a program in HOLD, and setting the
    clock does not touch it, unlike SINTRAN. Until answered, HOLD stays as it is.
+
+29. **How should a sintranx root keep its disc pages? (MON lane 2, 2026-12-21; round 33 has the design note.)**
+   Ronny chose that sintranx keeps a real "unreserved pages" count and a map of free pages per root, so that
+   DIRECTORY-STATISTICS prints its four numbers the way SINTRAN works them out. On a real disc SINTRAN marks every
+   page used or free in a bit file, and puts each file's pages at numbered places. A sintranx root is a folder of
+   host files, so today no page has a number. The new structure needs a place in the root and a rule for which
+   page a file gets. Options:
+   (a) (recommended) Three things, all in the root: the size in pages in `SINTRANX/settings/PACK.json`; the count
+   in USERS.JSON (the key ndmonlib already has); a new file `SINTRANX/PAGES.MAP`, one bit per page. Each file's
+   `.xat` side file lists the page numbers the file holds. New pages are picked the way SINTRAN's allocator picks
+   them, which Claude carves first. A root that already has files gets a first layout once, in a fixed order.
+   All four numbers then come out as SINTRAN works them out. Cost: a new file per root, a page list in every
+   .xat, the allocator to carve, and a one-time layout of the owner's existing root.
+   (b) The same count and map, but no page list per file: a delete frees the file's number of pages from the end
+   of the map. Smaller. Cost: after deletes, the largest free area no longer matches what SINTRAN would show.
+   (c) Make each root's pack a real NDFS disc image that sintranx reads and writes with the ndfs library, instead
+   of a folder. Closest to SINTRAN. Cost: the biggest change, because every file path in sintranx and ndmonlib
+   changes.
+   Until answered, DIRECTORY-STATISTICS stops by name.
 
 
 ## What the manuals say
