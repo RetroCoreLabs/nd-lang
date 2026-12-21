@@ -901,14 +901,90 @@ Checks at the end:
 | fresh Release build, ctest -R 'npl\|mac' | | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | | clean |
 
+## 14. Round 14: bit 0 written "0", the literals named or given their reason, SUBR line measured
+
+Probes compiled on the real NPL-1896D (tools/oracle/npl-oracle.sh --batch, one boot); sources, MAC text and console
+text in `probes-round14/`.
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| LC01, LC02 | `INTEGER ARRAY DA:=(1,2)` before the SUBR, then `CALL DA` / `GO FAR DA` | `ERROR IN JUMP` |
+| SK01-SK08 | `IF D=0`, `A=T`, `T>=A`, `A><T`, `X=0`, `D><0`, `A<T`, `T>A` `GO S` | `SKP DD UEQ`, `SKP ST DA UEQ`, `SKP SA DT LST`, `SKP ST DA EQL`, `SKP DX UEQ`, `SKP DD EQL`, `SKP ST DA GRE`, `SKP ST DA GRE` (T>A is turned round to A<T), each then `JMP I (S` |
+| SL01, SL02 | `SUBR AA,AB,` with `AC` (or `  AC;`) on the next line | `ILL. ELEM -AB-`: a SUBR line does not go on to the next line. The real sources under NDInsight SINTRAN/NPL-SOURCE do write `SUBR A,B,` + next line (3 places); those are not compiled by this NPL |
+| SL03 | one SUBR line of 148 characters | `TOO LONG INPUT LINE` after 126 characters, the rest read as the next line (`ILL. STATEMENT`) |
+
+**Step 0, the start of this round.** The committed text of round 13 no longer compiles with today's npl: it holds
+`A:=D27 BONE 0=:D27`, `D:=0 BONE 0` and 2 more, which our npl refuses since 6f6cae085 (real NPL-1896D BZ25, BZ37:
+the plain 0 after BONE/BZERO is ILL. OPERATION on every register; BZ51 `V BZERO "0"` gives `BSET ZRO DT 0`). npl-rev
+now writes `R BONE "0"` / `R BZERO "0"` for bit 0 (test in test_nplrev.c, seen failing first). Made again with the
+command of the header plus `--walk walk.json --walk-code code --join-forward` (walk.json from segment-walk.py with the
+round-13 JSON as entries). One join (157415-160067) is now refused, one word differs (below).
+
+**Step 1, the literals.**
+- A `JPL I` / `JMP I` literal whose value is an entry of the whole text is that SUBR name, earlier or later in the
+  text (`CALL NAME` / `GO FAR NAME`, LQ06 LQ07). disk-reverse `words_to_mac(text_entries=)`, the map of every routine
+  entry of the text (`entry_at`). Tests in test_disk_reverse.py, seen failing first.
+- A value outside the segment with several names: the name the real sources (NDInsight `SINTRAN/`, new option
+  `--sources`) write most often as `CALL NAME`, `GO FAR NAME`, `JPL I (NAME` or `JMP I (NAME` (`source_call_counts`,
+  `pick_by_count`). A tie or no use keeps the number. Picked: SPUSH (EMCOM 0, SPUSH 4), XLOCK (45 against LOCK 5),
+  UNLOC (3 against XUNLO 0), ESCON (18 / RRPOO 0), ESCOF (5 / FCPUN 2 / KABAC 0), M1MEX (4 / MTOMA 0), GET0 (154).
+  Not picked: COPYT/S1732, COPYF/S1734, ER126/ERRFA/GSGFP (no use).
+- Every literal line left carries its measured reason (`literal_reason`).
+
+| literal line, by reason | lines |
+|---|---|
+| word inside another SUBR, no entry there (RN04 RM03; `*NAME=v` ILL. OPERATION, LQ02 LQ04); 33 of them `STD I (147417` | 70 |
+| direct literal: `A:="n"` is SAA n, the pool form needs a name the words do not give (LQ01 LQ05) | 31 |
+| word inside a data declaration: needs the declaration cut at the word (RL01 RL04); **open** | 7 |
+| call or far jump to a word the text declares as data (LC01 LC02) | 6 |
+| several names, the sources call none more than the others | 4 |
+| indirect to a word with no declaration (LQ02 LQ04) | 2 |
+
+**Step 2, joins.** A SUBR's entry list cannot continue onto the next line and is cut at 126 characters (SL01-SL03),
+so the 3 joins at 106043 (23 entries) stay refused. Each join's proof now has its own work folder
+(`j/<first>-<last>/`), as the parts alone start at the same address and overwrote it. The word that differs in
+157415-160067 (word 215 at 157744, ours 124000, image 124060) was found: npl-rev reads `JMP ,0066` as the OD of a DO
+and drops the label `,0076` that follows it, but a `JMP ,0076` inside the loop is written `GO L76`; the text names a
+label it never defines, and our mac assembled `JMP L76` as 124000 without refusing the line (**not checked whether our
+mac gave a diagnostic; to look at in src/mac**). A test for it was not made to fail in a small case in this round; the
+fix in npl-rev (write the label after OD when a jump names it) is open. The 2 other one-word joins (135075, 172646)
+and the 17 "no fewer * lines" joins were not looked at. Joins over more than 8 pieces were not tried.
+
+**Step 3, no-statement lines.** The SKP lines whose next line is a label or `FI` (16) now have the reason "the word
+after the skip is also a jump target: NPL writes a test and its jump as one statement" (SK01-SK08). RADD forms,
+`STD Ln`, `BSET BAC` / `BSET BCM` were not probed. The real sources write `BSET BCM` only as MAC lines.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | `*` lines | literal | no npl-rev statement |
+|---|---|---|---|---|---|---|---|
+| end of round 13 (as committed) | 0 | 54,272 of 54,272 | 335 of 335 | 104 | 2,673 | 220 | 94 |
+| 0: today's npl, `BONE "0"` | 0 | 54,272 of 54,272 | 336 of 336 | 104 | 2,681 | 220 | 94 |
+| 1a: text entries named | 0 | 54,272 of 54,272 | 336 of 336 | 104 | 2,647 | 183 | 95 |
+| 1b: names by source calls | 0 | 54,272 of 54,272 | 336 of 336 | 104 | **2,590** | **120** | 95 |
+| 1c + 3: literal reasons; SKP before a target | 0 | 54,272 of 54,272 | 336 of 336 | 104 | 2,590 | 120, each with its reason | **79** |
+
+Outside value lines 120 -> 123 (1a) -> 130 (1b): one `*NAME=v` line per name used. Forward data lines 161, forward jumps 17.
+
+**Step 4.** walk-not-reached.txt made again with segment-walk.py --not-reached from this text: **1,357 words in 117
+runs** (1,442 in 135 before).
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 727 tried, **244 all NPL**, 182 with `*`, 301 refused; 627 checks, 0 failed |
+| test_disk_reverse.py | 0 failed |
+| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+| decompiler corpus U41-U45 / J | **not run this round** (time cap) |
+
 ## Next, in order
 
-1. The literals (step 2 above): name a SUBR entry by the text's own piece name (LQ06, LQ07), choose a name for a
-   value with several names, and give the measured reason (LQ02, LQ04) to the absolute-address lines.
-2. The 159 forward data lines left, and the 22 refused joins (`joins_refused`).
-3. Our npl accepts `0 BZERO 0`; the real one refuses it (BS01). The fix belongs in src/npl/compiler.
-4. The no-statement lines: `STD Ln` to a name not declared INTEGER, `SKP DD EQL` 4, `RADD AD1 DX` 4,
-   `SKP ST DA EQL` 3, `SKP SA DT GRE` 3, `BSET BAC` / `BSET BCM` 5.
-5. The number words our walk does not reach (walk-not-reached.txt, made by segment-walk.py --not-reached): a trace on
-   the emulator.
-6. The 2-word BSET entries in 131654-173565 that jump into the next piece.
+1. npl-rev: the label after OD that a jump inside the loop names (157415 join); a small failing test first. Check
+   whether our mac refuses `JMP L76` with L76 undefined.
+2. The 7 literals inside a data declaration: cut the declaration at the word (RL01 RL04).
+3. The 2 other one-word joins (135075, 172646), the 17 joins with no fewer `*` lines, joins over more than 8 pieces.
+4. The 161 forward data lines left.
+5. The no-statement lines: `RADD` forms, `STD Ln`, `BSET BAC` / `BSET BCM`.
+6. The number words our walk does not reach (walk-not-reached.txt): a trace on the emulator.
+7. The 2-word BSET entries in 131654-173565 that jump into the next piece.
+8. The decompiler corpus check (U 757, J 545), not run in round 14.

@@ -1,0 +1,4 @@
+SUBR S
+IF A=T GO S
+RBUS
+@EOF

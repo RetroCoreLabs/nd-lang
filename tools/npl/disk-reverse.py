@@ -544,8 +544,12 @@ def else_after_go(p, words, lo, hi, kinds, seen):
 
 
 def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
-                 outside_words=None, reach_only_code=False, globals_ok=True, forbid=None):
+                 outside_words=None, reach_only_code=False, globals_ok=True, forbid=None, text_entries=None):
     """MAC text of the words lo..hi in the form npl-rev --words reads. Returns (text, outside line count, info).
+    text_entries (whole-segment mode): {address: SUBR name} of every routine entry of the whole text. An indirect
+    literal of a JPL or JMP whose value is such an entry is that name, also when the SUBR comes later in the text: real
+    NPL-1896D writes CALL AA / GO FAR AA as JPL I (AA / JMP I (AA to the entries of an earlier (LQ06) or a later (LQ07)
+    SUBR AA,AB, no )KILL, 0 errors.
     forbid (whole-segment mode): names the routine must not use for a value, because the whole text defines them only
     AFTER this routine. A name used before its definition assembles to other words in the whole text than in the
     routine's own proof, where an outside line defines it in front (measured on our mac, 006-S3FS 2026-12-21: WBFBL's
@@ -671,8 +675,14 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
             one = next(iter(vnames[v])) if len(vnames.get(v, ())) == 1 else None
             if one in forbid:
                 one = None
+            te = (text_entries or {}).get(v)
             if lo <= v <= hi and v in names:
                 lit = names[v]
+            elif ind and mn in ("JPL", "JMP") and te and NAME_RE.match(te) and te not in used and (
+                    outside.get(te, v) == v):
+                # an entry of the whole text, earlier or later (LQ06, LQ07): CALL NAME / GO FAR NAME
+                outside[te] = v
+                lit = te
             elif globals_ok and ind and kind == "mri" and mn not in ("JPL", "JMP") and one and NAME_RE.match(one) and (
                     one in globs or (one not in used and one not in outside)):
                 # a variable read or written through a literal (LDA I (ACTMP): an outside variable declaration, so that
@@ -918,7 +928,7 @@ def own_words_only(rows, lo, hi, kinds):
 
 
 def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None, globals_ok=True, entries=None,
-               made_name="RV1", forbid=None):
+               made_name="RV1", forbid=None, text_entries=None):
     """entries: the SUBR names (the first is the routine's own); made_name: the name of a routine with none;
     forbid: names not to use for a value (words_to_mac)"""
     start = int(r["start"], 8)
@@ -954,7 +964,8 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     why = None
     for use_pool in (True, False):
         text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
-                                        routine_names, kimg, globals_ok=globals_ok, forbid=forbid)
+                                        routine_names, kimg, globals_ok=globals_ok, forbid=forbid,
+                                        text_entries=text_entries)
         if text is None:
             why = "words to MAC: " + info
             continue
@@ -1279,6 +1290,8 @@ NOFORM_ZERO = "r:=0 is COPY Dr in NPL, not SAr 0 (RG01)"
 NOFORM_SKP_A = "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)"
 NOFORM_OWN_ENTRY = "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)"
 NOFORM_ONE_SKIP = "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
+NOFORM_SKP_TARGET = ("the word after the skip is also a jump target (a label or an IF's end): NPL writes a test and "
+                     "its jump as one statement, SKP then JMP (SK01-SK08)")
 NOFORM_SKIPS_STAR = "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)"
 NOFORM_DOUBLE_ON_INTEGER = "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)"
 NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)"
@@ -1334,7 +1347,10 @@ def join_forward_pieces(a, p, kimg, seg, pieces, by_start, listed, segsym, vname
                 if NAME_RE.match(nm) and nm not in ents and nm in segsym.get(x, []):
                     ents.append(nm)
                     break
-        res = do_routine(a, p, r2, kimg, vnames, work, None, syms, None, globals_ok=False, entries=ents)
+        # one work folder per span: the joined proof and the proofs of its parts alone start at the same address,
+        # and each keeps its own files for reading afterwards
+        res = do_routine(a, p, r2, kimg, vnames, os.path.join(work, "%06o-%06o" % (lo, hi)), None, syms, None,
+                         globals_ok=False, entries=ents)
         if "npl" not in res:
             why[0] = res.get("reason")
             return None
@@ -1369,6 +1385,73 @@ def join_forward_pieces(a, p, kimg, seg, pieces, by_start, listed, segsym, vname
     return out, joins
 
 
+CALL_USE_RE = r"(?:CALL\s+|GO\s+FAR\s+|JPL\s+I\s+\(|JMP\s+I\s+\()(%s)(?![A-Z0-9])"
+
+
+def source_call_counts(root, names):
+    """name -> how often the real sources under root write it as the target of a call or far jump (CALL NAME,
+    GO FAR NAME, JPL I (NAME, JMP I (NAME), for the names given"""
+    counts = {n: 0 for n in names}
+    if not names:
+        return counts
+    alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
+    rx = re.compile(CALL_USE_RE % alt)
+    for d, _sub, files in sorted(os.walk(root)):
+        for fn in sorted(files):
+            try:
+                txt = open(os.path.join(d, fn), encoding="latin-1").read()
+            except OSError:
+                continue
+            for m in rx.finditer(txt):
+                counts[m.group(1)] += 1
+    return counts
+
+
+def pick_by_count(names, counts):
+    """the one name of names with the most uses in counts; None when the most is 0 or two names share it"""
+    best = sorted(((counts.get(n, 0), n) for n in names), reverse=True)
+    if not best or best[0][0] == 0 or (len(best) > 1 and best[1][0] == best[0][0]):
+        return None
+    return best[0][1] if NAME_RE.match(best[0][1]) else None
+
+
+def syms_in_segment(syms, lo, hi):
+    """the names whose value in the symbol lists lies inside lo..hi"""
+    return {n for n, vs in syms.items() if any(lo <= v <= hi for v in vs)}
+
+
+LIT_ABSOLUTE = ("indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL "
+                "ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)")
+LIT_OTHER_SUBR = ("word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); "
+                  "*NAME=v is ILL. OPERATION (LQ02 LQ04)")
+LIT_IN_ARRAY = "word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open"
+LIT_CALL_DATA = "call or far jump to a word the text declares as data: CALL / GO FAR of a data name (LC01 LC02)"
+LIT_TIE = "value with several names, the real sources call none of them more than the others: which name is not known"
+LIT_NO_NAME = "value with no name in the symbol lists: NPL CALL / GO FAR needs a name (LQ01 LQ03)"
+LIT_DIRECT = ("direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do "
+              "not say the number is one (%s in the symbol lists) (LQ01 LQ05)")
+
+
+def literal_reason(t, v, where, nnames):
+    """the reason of a * line whose operand is a literal number (n: its value v): where is "out" (outside the
+    segment), "data" (inside a data piece of the text), "entry" (a routine's entry) or "inside" (inside a routine, no
+    entry); nnames the count of names the symbol lists give v"""
+    ind = "I" in t[1:]
+    if not ind:
+        return LIT_DIRECT % ("no name" if nnames == 0 else "1 name" if nnames == 1 else "%d names" % nnames)
+    if t[0] in ("JPL", "JMP"):
+        if where == "data":
+            return LIT_CALL_DATA
+        if where == "inside":
+            return LIT_OTHER_SUBR
+        return LIT_TIE if nnames > 1 else LIT_NO_NAME
+    if where == "data":
+        return LIT_IN_ARRAY
+    if where == "inside":
+        return LIT_OTHER_SUBR
+    return LIT_ABSOLUTE
+
+
 def noform_reason(t, labels, nxt, subrs=None, ints=None):
     """the measured no-form reason of an instruction (t: its words), or None. labels: the code labels of the SUBR it
     stands in (a line NAME:); nxt: the next line of the text; subrs: (the SUBR names defined before this SUBR's end,
@@ -1398,6 +1481,8 @@ def noform_reason(t, labels, nxt, subrs=None, ints=None):
         return NOFORM_SKIPS_STAR
     if t[0] == "BSKP" and nxt is not None and not re.match(r"^(\*?JMP|GO) ", nxt.strip()):
         return NOFORM_ONE_SKIP
+    if t[0] == "SKP" and nxt is not None and (nxt.strip() in ("FI", "ELSE") or re.match(r"^[A-Z0-9]+:\s*$", nxt)):
+        return NOFORM_SKP_TARGET
     return None
 
 
@@ -1784,6 +1869,8 @@ def whole_segment(a, p, kb):
     # is defined in front by an outside line, in the whole text it is a forward use and assembles to other words
     made_r = [0]
     piece_names = []
+    # address -> SUBR name of every routine entry of the whole text (words_to_mac text_entries, LQ06 LQ07)
+    entry_at = {}
     for lo, hi, kind in pieces:
         if kind == "routine":
             r = by_start[lo]
@@ -1795,12 +1882,14 @@ def whole_segment(a, p, kb):
                 for nm in (listed.get(x, {}).get("label") or "").split():
                     if NAME_RE.match(nm) and nm not in used and nm not in entries and nm in segsym.get(x, []):
                         entries.append(nm)
+                        entry_at.setdefault(x, nm)
                         break
             made_up = None
             if not entries:
                 made_r[0] += 1
                 entries = ["RV%o" % made_r[0]]
                 made_up = entries[0]
+            entry_at.setdefault(lo, entries[0])
             used.update(entries)
             piece_names.append((entries, made_up))
         else:
@@ -1810,6 +1899,17 @@ def whole_segment(a, p, kb):
                 nm = made()
             used.add(nm)
             piece_names.append(([nm], "symbol list" if from_list else "made"))
+    # a value outside the segment with two or more names in the symbol lists (SPUSH 003752 is EMCOM and SPUSH): the
+    # name the real sources write as a call or far jump to it (source_call_counts), when one name has more such uses
+    # than every other; a tie stays the number. CALL NAME with an outside *NAME=v is the measured form (LQ01)
+    if getattr(a, "sources", None):
+        many = {v: ns for v, ns in vnames.items() if len(ns) > 1 and not seg_lo <= v <= seg_hi}
+        counts = source_call_counts(a.sources, {n for ns in many.values() for n in ns})
+        inseg = syms_in_segment(syms, seg_lo, seg_hi)
+        for v, ns in many.items():
+            pick = pick_by_count(ns, counts)
+            if pick and pick not in used and pick not in inseg:
+                entry_at.setdefault(v, pick)
     # names defined at piece k or later
     after = [set() for _ in range(len(pieces) + 1)]
     for k in range(len(pieces) - 1, -1, -1):
@@ -1832,7 +1932,8 @@ def whole_segment(a, p, kb):
             if made_up:
                 e["name_made_up"] = made_up
             res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
-                             globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
+                             globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
+                             text_entries={x: n for x, n in entry_at.items() if n not in as_data})
             walk_here = sum(1 for x in range(lo, hi + 1) if x in listed and listed[x] is not listed0.get(x))
             if walk_here and "npl" not in res:
                 # the walk's code words do not give a proved routine: the routine as it was, and the reason kept
@@ -1840,7 +1941,8 @@ def whole_segment(a, p, kb):
                 lines = [segment_label(listed0[x], segsym) for x in range(lo, hi + 1) if x in listed0]
                 r2 = dict(r2, lines=lines)
                 res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
-                                 globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
+                                 globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
+                             text_entries={x: n for x, n in entry_at.items() if n not in as_data})
             elif walk_here:
                 e["walk_code_words"] = walk_here
             if "npl" in res:
@@ -1857,7 +1959,8 @@ def whole_segment(a, p, kb):
                             for x in range(shi + 1, ext + 1) if x not in listed]
                     res2 = do_routine(a, p, dict(r2, lines=lines + more), kimg, vnames, os.path.join(a.work, "w"),
                                       rnames_seg, syms, None, globals_ok=False, entries=entries,
-                                      forbid=after[k + 1] | as_data)
+                                      forbid=after[k + 1] | as_data,
+                                      text_entries={x: n for x, n in entry_at.items() if n not in as_data})
                     # kept only with fewer * lines: words after the span that nothing reads stay numbers inside the
                     # SUBR (* lines), where outside it they were a declaration (RV12 051644: 125 words, 122 more *
                     # lines, measured 2026-12-21)
@@ -1977,6 +2080,16 @@ def whole_segment(a, p, kb):
         if ln.startswith("*"):
             why = star_reason(ln, ops, sub_labels[i], all_lines[i + 1] if i + 1 < len(all_lines) else None,
                               (subr_seen, subr_all), sub_ints[i])
+            if why == "literal, no name":
+                tk = ln[1:].split("%")[0].split()
+                lv = int(tk[-1][1:], 8)
+                lwhere = "out"
+                for (plo, phi, _pk), pe in zip(pieces, results):
+                    if plo <= lv <= phi:
+                        lwhere = ("data" if pe.get("kind") != "routine" or pe.get("status") in ("failing", "data")
+                                  else "entry" if lv in entry_at else "inside")
+                        break
+                why = literal_reason(tk, lv, lwhere, len(vnames.get(lv, ())))
             star_reasons[why] = star_reasons.get(why, 0) + 1
             ln = ln + (" " if "%" in ln else " % ") + why
         tl.append(ln)
@@ -2077,6 +2190,8 @@ def main():
     ap.add_argument("--probes", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests",
                                                      "npl", "probes"),
                     help="with --segment: the real NPL's probe outputs (*.mac), for the * line reasons")
+    ap.add_argument("--sources", help="with --segment: the real NPL sources (a folder); a value with several names "
+                    "takes the name they call most (source_call_counts)")
     ap.add_argument("--walk", help="with --segment: tools/npl/segment-walk.py's file of the segment")
     ap.add_argument("--walk-code", default="code", help="with --walk: the walk classes taken as code (comma list)")
     ap.add_argument("--join-forward", action="store_true", help="with --segment: join a routine piece with the later "

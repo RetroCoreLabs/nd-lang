@@ -451,6 +451,11 @@ static void test_words(void)
          * A BONE 2 BZERO 3 is BSET ONE DA 20, BSET ZRO DA 30) */
         {"\n              EN=*\nBSET ONE 20 DA\nBSET ZRO 30 DA\nBSET ONE 10 DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
          "\nA BONE 2 BZERO 3\nT BONE 1\nEXIT\n"},
+        /* bit 0 of a register: after BONE/BZERO the plain number 0 is ILL. OPERATION on every register (real
+         * NPL-1896D, probes BZ25 A BONE 0, BZ37 A BZERO 0); the quoted "0" is taken (BZ51 V BZERO "0" gives
+         * BSET ZRO DT 0) */
+        {"\n              EN=*\nBSET ONE 0 DA\nBSET ZRO 0 DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "\nA BONE \"0\"\nT BZERO \"0\"\nEXIT\n"},
         /* shifts (our npl): A SH 3 SHA 3; A SHZ -4 SHA ZIN SHR 4; A SHR -2 SHA ROT SHR 2; A SHL 3 SHA LIN 3;
          * AD SHZ -4 SAD ZIN SHR 4; T SH 5 SHT 5; D SHZ -14 SHD ZIN SHR 14 */
         {"\n              EN=*\nSHA 3\nSHA ZIN SHR 4\nSHA ROT SHR 2\nSHA LIN 3\nSAD ZIN SHR 4\nSHT 5\nSHD ZIN SHR 14\nEXIT\n"

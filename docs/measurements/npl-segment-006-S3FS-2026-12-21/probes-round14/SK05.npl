@@ -1,0 +1,4 @@
+SUBR S
+IF X=0 GO S
+RBUS
+@EOF

@@ -1,0 +1,13 @@
+
+
+SAA           1
+              AB=*
+SAA           2
+              AC=*
+SAA           3
+)FILL
+)KILL AC
+%
+)LINE
+%
+

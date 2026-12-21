@@ -1579,7 +1579,16 @@ static int one_line(R *r, size_t i)
         unsigned long bit = strtoul(l->tok[2], NULL, 8);
         if (bit % 8 == 0 && bit / 8 < 16)
         {
-            snprintf(s, sizeof s, "%c %s %lo", b[0], l->tok[1][0] == 'O' ? "BONE" : "BZERO", bit / 8);
+            /* bit 0 is written "0": after BONE/BZERO the plain number 0 is ILL. OPERATION on every register (real
+             * NPL-1896D, BZ25 A BONE 0, BZ37 A BZERO 0); the quoted "0" is taken (BZ51 V BZERO "0") */
+            if (bit == 0)
+            {
+                snprintf(s, sizeof s, "%c %s \"0\"", b[0], l->tok[1][0] == 'O' ? "BONE" : "BZERO");
+            }
+            else
+            {
+                snprintf(s, sizeof s, "%c %s %lo", b[0], l->tok[1][0] == 'O' ? "BONE" : "BZERO", bit / 8);
+            }
             stmt(r, s);
             return 1;
         }

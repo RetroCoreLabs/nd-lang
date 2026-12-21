@@ -1,0 +1,7 @@
+SUBR AA,AB,
+  AC;
+A:=1
+AB: A:=2
+AC: A:=3
+RBUS
+@EOF

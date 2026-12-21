@@ -1,0 +1,4 @@
+SUBR S
+IF D><0 GO S
+RBUS
+@EOF

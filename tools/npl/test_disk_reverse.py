@@ -79,6 +79,38 @@ def main():
         kinds5 = {lo: "code", lo + 1: "code", lo + 2: "data"}
         text5, n5, _i = dr.words_to_mac(p, words5, lo, lo + 2, lo, kinds5, {}, {}, ["EN"], routine_names={0o4076: "ALTON"})
         check("JPL I (ALTON from the browser's routine name", "JPL I (ALTON" in text5 and "ALTON=4076" in text5)
+        # a JPL through a literal whose value is an entry of the whole text, here a LATER SUBR (forbid holds it): the
+        # text's own name, CALL AB (real NPL-1896D LQ06 earlier, LQ07 later: JPL I (AB, no )KILL, 0 errors)
+        words5b = [0o135002, 0o146142, 0o052100]
+        text5b, _n, _i = dr.words_to_mac(p, words5b, lo, lo + 2, lo, kinds5, {}, {0o52100: {"X1", "X2"}}, ["EN"],
+                                         globals_ok=False, forbid={"AB"}, text_entries={0o52100: "AB"})
+        check("JPL I (AB from the whole text's entry, later SUBR", "JPL I (AB" in text5b and "AB=52100" in text5b)
+        # a direct (not indirect) load of the same value stays its number: LDA (n is A:="NAME", not a call
+        words5c = [0o044002, 0o146142, 0o052100]
+        text5c, _n, _i = dr.words_to_mac(p, words5c, lo, lo + 2, lo, kinds5, {}, {}, ["EN"], globals_ok=False,
+                                         text_entries={0o52100: "AB"})
+        check("LDA (52100 not named by a text entry", "LDA (52100" in text5c)
+        # a value with several names: the one the real sources call most (SPUSH 003752 has EMCOM and SPUSH; the sources
+        # write JPL I (SPUSH), a tie or no use at all keeps the number
+        sd = os.path.join(work, "srcs")
+        os.makedirs(sd, exist_ok=True)
+        with open(os.path.join(sd, "A.NPL"), "w") as f:
+            f.write("*JPL I (SPUSH\nCALL ESCOF\nGO FAR FCPUN\nCALL SPUSHX\n% EMCOM\n")
+        cnt = dr.source_call_counts(sd, {"SPUSH", "EMCOM", "ESCOF", "FCPUN", "COPYT"})
+        check("source call counts", cnt == {"SPUSH": 1, "EMCOM": 0, "ESCOF": 1, "FCPUN": 1, "COPYT": 0})
+        check("pick SPUSH over EMCOM", dr.pick_by_count({"SPUSH", "EMCOM"}, cnt) == "SPUSH")
+        check("tie ESCOF FCPUN: no name", dr.pick_by_count({"ESCOF", "FCPUN"}, cnt) is None)
+        check("no use: no name", dr.pick_by_count({"COPYT", "EMCOM"}, cnt) is None)
+        # the reasons of literal lines (real NPL-1896D: LQ01-LQ05 round 13, LC01 LC02 round 14 ERROR IN JUMP)
+        check("call of a data word", dr.literal_reason(["JPL", "I", "(101120"], 0o101120, "data", 0) == dr.LIT_CALL_DATA)
+        check("far jump inside another SUBR",
+              dr.literal_reason(["JMP", "I", "(26301"], 0o26301, "inside", 0) == dr.LIT_OTHER_SUBR)
+        check("resident tie", dr.literal_reason(["JPL", "I", "(1732"], 0o1732, "out", 2) == dr.LIT_TIE)
+        check("STD I absolute", dr.literal_reason(["STD", "I", "(147417"], 0o147417, "out", 1) == dr.LIT_ABSOLUTE)
+        check("direct literal", "(3 names in" in dr.literal_reason(["LDA", "(27"], 0o27, "out", 3))
+        # a SKP followed by a label or FI: the test and its jump cannot be one statement (SK01-SK08)
+        check("SKP before a label", dr.noform_reason(["SKP", "DD", "EQL"], set(), "L32:") == dr.NOFORM_SKP_TARGET)
+        check("SKP before FI", dr.noform_reason(["SKP", "SA", "DT", "GRE"], set(), "FI") == dr.NOFORM_SKP_TARGET)
         # a variable read through a literal (LDA I (ACTMP, MP-P2-PERF-SAMP.NPL "IF ACTMPERFORM=0"): an outside variable
         # declaration ACTMP=*;0, so that npl-rev reads A:=ACTMP; the literal is then an address word of our assembly
         words6 = [0o045002, 0o146142, 0o011072]
