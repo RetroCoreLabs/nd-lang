@@ -1,0 +1,15 @@
+# F48C: SINTRAN alone with the ND-100 float log (LANE2_TRACE_FLOAT): boot, the start-up job, common commands.
+SLEEP	100	
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	TERMINAL-STATUS ,,
+@ *$|[:?] *$	15	WHO-IS-ON
+@ *$|[:?] *$	15	LIST-FILES (SYSTEM)L,,,
+@ *$|[:?] *$	15	DIRECTORY-STATISTICS ,,
+@ *$|[:?] *$	15	USER-STATISTICS SYSTEM,,
+@ *$|[:?] *$	15	DATCL
+@ *$|[:?] *$	15	LIST-REENTRANT
+@ *$|[:?] *$	15	LIST-OPEN-FILES
+@ *$|[:?] *$	15	CREATE-FILE F48C,0
+@ *$|[:?] *$	15	COPY-FILE F48C,(SYSTEM)L:SYMB
+@ *$|[:?] *$	15	DELETE-FILE F48C
+@ *$|[:?] *$	15	PERFORMANCE-INFO

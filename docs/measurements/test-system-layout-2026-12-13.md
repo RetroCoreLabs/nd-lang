@@ -288,6 +288,61 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 38: which 32-bit lane-2 results could depend on the float size; round 26's stops 3, 5 and 6 (2026-12-21)
+
+### What the float size changes on lane 2 (read and measured)
+
+- nd100x reads the float size in six places only: FAD, FSB, FMU, FDV, NLZ and DNZ (`src/cpu/cpu_instr.c`, the six
+  `g_current_fpp_type == FPP48` tests). LDF and STF always move three words (T, A, D), at 32 bits as well.
+  nd500x never reads it, so ND-500 programs (every PLANC-500 and FORTRAN-500 probe) cannot depend on it.
+- So a lane-2 result from 2026-12-01 to 2026-12-21 can differ between 32 and 48 bits only through (a) an ND-100
+  program that runs one of those six instructions, or (b) the CPU type SINTRAN works out at start-up (SYSEVAL's NLZ:
+  MON 262B byte 2, and whatever reads it). Before the first such instruction both runs execute the same instructions.
+- SINTRAN alone (F48C.cmds, new option `LANE2_TRACE_FLOAT` of `lane2-commands.sh`: nd100x's float log): boot, the
+  start-up job, LIST-BATCH-PROCESS, TERMINAL-STATUS, WHO-IS-ON, LIST-FILES, DIRECTORY-STATISTICS, USER-STATISTICS,
+  DATCL, LIST-REENTRANT, LIST-OPEN-FILES, CREATE-FILE, COPY-FILE, DELETE-FILE, PERFORMANCE-INFO: 237 274 LDF,
+  215 835 STF and **one** NLZ (SYSEVAL); no FAD, FSB, FMU, FDV or DNZ. So results that only typed SINTRAN commands
+  are not affected.
+- The 574 ND-100 probes (`tools/image/nd100-probes/*.MAC`) hold none of the six instructions (read: searched the
+  sources for the six names).
+- Every program from the test root that a lane-2 command file of this period typed (the typed names of the 268
+  command files added or changed from 2026-12-01 to 2026-12-21 matched against the root's :PROG files: 91 programs;
+  the :BPUN files RONNY, DMAC-1915G and FMAC-1408D's :BPUN left out) run on lane 2 at 48 bits as SYSTEM, each typed at
+  `@`, 25 s, then ESCAPE, with the float log, the float lines counted per program. All 91 started (the only `NO SUCH
+  FILE NAME` is ACC-S-32/48's own file, as P2-4). **Only BACKGAMMON ran float arithmetic** (FAD 201, FSB 494, FMU 69,
+  NLZ 141, DNZ 629); the other 90 ran none in their first 25 s. Limit: a program that runs float only after input
+  it did not get here (a reply, a menu choice) is not covered; the earlier runs that typed such input into
+  NOTIS-CALC, NOTIS-BG or TCCOM, for example, are NOT VALIDATED by this.
+
+| Earlier lane-2 result (32 bits) | Float in it? | Status |
+|---|---|---|
+| IDB-XREF status digit (round 36) | yes (its own NLZ, FAD, DNZ; this sweep's 25 s did not reach them) | rechecked (round 37): no digit at 48, as sintranx |
+| BACKGAMMON, `lane-c-round7-2026-12-14.md` section 3 | yes | rechecked (round 37, F48B): the board, as sintranx |
+| 262B bytes, `262b-machine-variants-lane2-2026-12-18.md` | CPU type | not affected: both sizes measured there |
+| `test-content-lane2-2026-12-17.md` `Computer :` lines | CPU type | not affected: measured per machine there |
+| ND-100 probe pages (`moncall-*-nd100-*`, `mon3x-lane2`, `monb*`, lane B/C probe rounds) | no (sources) | not affected |
+| ND-500 probe pages (PLANC-500, FORTRAN-500) | nd500x ignores the setting | not affected |
+| SINTRAN-command pages (escape, terminal mode, batch, files, friends, users, RT, XMSG, COSMOS commands) | no (F48C) | not affected |
+| the other 90 test-root programs' first 25 s (lane B/C rounds, P2 sweeps, `LANEB-P2-45.cmds`) | none measured | not affected up to their first input |
+
+### Round 26's stops 3, 5 and 6
+
+- **Stop 3, 65B from a program on another terminal** (6 programs): already built (ndmonlib 24b482f, in sintranx's
+  pin 32e70aa; sintranx prints the block on the console). It was built from OTH5's 105B block; now measured for 65B
+  itself (`tools/image/lane2-commands/Q65T.cmds`, probe QERB built by `lane2-nd100.sh`, run by SYSTEM on terminal 39):
+  terminal 39 gets `<`, `NO SUCH USER NAME`, `@` and nothing more; the console gets CR LF, `ERROR   * 15B:35B *
+  1988-12-16 09:34:49 * BAK02.10B`, `SINTRAN III Runtime System`, `File-system error`, `No such user name`. As built.
+  ndmonlib 4c78a43 cites it (BUGS M173).
+- **Stop 5, `SINTRAN file-error when calling file!`** (IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02): the same on
+  lane 2 (`INC1.cmds`, IN-CONV-XX-A03 from the root, as SYSTEM): `^callfile (211229:f)in-:init`, `DIRECTORY NOT
+  ENTERED`, `@`. In sintranx (MON log) the failing calls are 256B FullFileName and 50B OpenFile of
+  `(211229:F)IN-:INIT`, both 26B. Same as SINTRAN; not a gap. (In the 25 s sweep above IN-CONV printed nothing before
+  ESCAPE, `USER BREAK AT 46B`; why it differs from INC1 was not looked into, NOT VALIDATED.)
+- **Stop 6, `Error when opening the data base file`** (MELD-LINKER, NORA-LINKER, NORA-FRANZ-LINK): already sorted
+  (round 22: PICASSO-DABAS:DATA is on no disc; same as SINTRAN).
+- Left from round 26's list: stop 7 `FREE SEGMENT NOT FOUND` (BM-FILERE-B02, TEST-REAL) and stop 8 `ERROR 14` /
+  `OUTSIDE SEGMENT BOUNDS` (DEBUGGER-F01, DEBUGGER). Not looked at this round.
+
 ## Round 37: lane 2 now runs 48-bit floating point (2026-12-21)
 
 The owner's decision: the compare machine is an ND-120/CX with **48-bit** floating point. `tools/image/lane2-lib.sh`

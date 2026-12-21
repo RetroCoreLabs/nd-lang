@@ -1,0 +1,8 @@
+# INC1 - IN-CONV-XX-A03 (test root, put as SYSTEM) on lane 2 at 48 bits, then a RETURN, as the sintranx runner's
+# input gave it (its MON log: 1B InByte answered 215B). Round 26 stop 5: sintranx prints
+# "SINTRAN file-error when calling file!" for (211229:F)IN-:INIT, DIRECTORY NOT ENTERED.
+^@ *$	30	IN-CONV-XX-A03
+SLEEP	8	
+KEYS	30	\r
+SLEEP	20	
+ESC	15	

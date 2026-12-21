@@ -1,0 +1,12 @@
+# Q65T - probe nd100-probes/QERB.MAC (65B ErrorMessage, A 46B) run by SYSTEM on the second terminal (terminal 39):
+# where does the error device's block go, and which BAKnn does it name. Run with ND_WORK_USER=SYSTEM,
+# LANE2_TELNET_PORT=auto, LANE2_FILES=<PQERB.PROG from lane2-nd100.sh>=SYSTEM/PQERB:PROG. ndmonlib BUGS M173.
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	30	PQERB\r
+SLEEP	10	
+2:KEYS	10	WHO-IS-ON\r
+SLEEP	5	
+@ *$|[:?] *$	15	WHO-IS-ON
