@@ -288,6 +288,36 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 34: DIRECTORY-STATISTICS built for a folder root (question 29 answered)
+
+Ronny answered question 29: no page store. Built in ndmonlib 2bd26fb (BUGS M174), through 70B only (the form
+INST-BASY-I05 uses); the @ prompt still answers "not in sintranx yet".
+
+- **The numbers** are sintranx's own emulated counts for a folder root, not SINTRAN's bit-file counts:
+  - OUT OF = the size the host sets for the root (a new field in ndmonlib's directory entry; sintranx must read it
+    from `SINTRANX/settings/PACK.json`, core lane). No size set: stops by name.
+  - UNRESERVED = size - every user's reserved pages - 7.
+  - UNUSED = size - every user's used pages - 7.
+  - The largest free area = UNUSED.
+  - The 7 are the directory's own pages, read in the carve (round 33).
+  - A user without page counts in USERS.JSON: stops by name.
+- **The limits** (Ronny: the numbers must stay within what SINTRAN and its monitor calls can hold):
+  - every count is kept to 0 .. the size, so quotas larger than the size give 0;
+  - the size is at most 2^30 - 1 pages. Read in the carve: DIRST keeps the size as a double word and finds the
+    bit-file blocks by shifting it left 2 (141715B), which wraps at 2^30.
+  - The numbers are printed by MDDEC (S3FS 040521B), which steps through nine double words. The words at DPT10
+    (010034B) in the S3IDPIT carve are 10^9 down to 10^1, so up to ten digits, and 2^30 - 1 has ten.
+  - NOT READ: which segment is mapped at 010034B while DIRST prints, and whether MDDEC prints signed.
+- **GetNameEntry (245B)** now gives the same size in its capacity words (8 and 9), so both calls agree; 36945 gives
+  lane 2's words. No size, or one above 2^30 - 1: stops by name.
+- **Tests at the edges** (ndmonlib `test_command_files`, `test_mon_handlers`): the lane-2 users give UNRESERVED
+  4986 as lane 2; the largest size prints 1073741823; one above it stops; quotas larger than the size give 0; a
+  size of 0 stops.
+- **Not the same as lane 2:** with lane 2's users the formula gives UNUSED 19432; lane 2's bit file gave 19381
+  (DST2) and 19371 (DSTA). The largest area on a real disc is smaller than UNUSED (11756 on lane 2).
+- **For the core lane:** sintranx reads the size from `PACK.json`, refuses a size above 2^30 - 1 by name when the
+  root is read, passes it to the directory entry, and moves the ndmonlib pin to 2bd26fb.
+
 ## Round 33: the carve gaps for the owner's option 1 closed; design of the page store (question 29)
 
 **Carve gaps.** Everything below was read in the L07 code; the NDInsight DIRST README has the addresses.
@@ -1339,24 +1369,10 @@ partly by the way of counting. Details: Round 12 below.
    queue for SET and INTV only: no work; cost: LIST-TIME-QUEUE never shows a program in HOLD, and setting the
    clock does not touch it, unlike SINTRAN. Until answered, HOLD stays as it is.
 
-29. **How should a sintranx root keep its disc pages? (MON lane 2, 2026-12-21; round 33 has the design note.)**
-   Ronny chose that sintranx keeps a real "unreserved pages" count and a map of free pages per root, so that
-   DIRECTORY-STATISTICS prints its four numbers the way SINTRAN works them out. On a real disc SINTRAN marks every
-   page used or free in a bit file, and puts each file's pages at numbered places. A sintranx root is a folder of
-   host files, so today no page has a number. The new structure needs a place in the root and a rule for which
-   page a file gets. Options:
-   (a) (recommended) Three things, all in the root: the size in pages in `SINTRANX/settings/PACK.json`; the count
-   in USERS.JSON (the key ndmonlib already has); a new file `SINTRANX/PAGES.MAP`, one bit per page. Each file's
-   `.xat` side file lists the page numbers the file holds. New pages are picked the way SINTRAN's allocator picks
-   them, which Claude carves first. A root that already has files gets a first layout once, in a fixed order.
-   All four numbers then come out as SINTRAN works them out. Cost: a new file per root, a page list in every
-   .xat, the allocator to carve, and a one-time layout of the owner's existing root.
-   (b) The same count and map, but no page list per file: a delete frees the file's number of pages from the end
-   of the map. Smaller. Cost: after deletes, the largest free area no longer matches what SINTRAN would show.
-   (c) Make each root's pack a real NDFS disc image that sintranx reads and writes with the ndfs library, instead
-   of a folder. Closest to SINTRAN. Cost: the biggest change, because every file path in sintranx and ndmonlib
-   changes.
-   Until answered, DIRECTORY-STATISTICS stops by name.
+29. **Closed 2026-12-21. How should a sintranx root keep its disc pages?** Ronny's answer: no page store. A
+   sintranx folder root gives simple emulated numbers; real page tracking belongs only to NDFS disc and floppy
+   images (the ndfs libraries). The numbers stay within what SINTRAN and its monitor calls can hold. Built in
+   ndmonlib 2bd26fb (round 34).
 
 
 ## What the manuals say

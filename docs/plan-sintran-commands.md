@@ -208,7 +208,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [LIST-FILES](#list-files) | partly done | 18 |
 | [DUMP-OBJECT-ENTRY](#dump-object-entry) | not built | 4 |
 | [CHANGE-OBJECT-ENTRY](#change-object-entry) | not built | 4 |
-| [DIRECTORY-STATISTICS](#directory-statistics) | not built | 4 |
+| [DIRECTORY-STATISTICS](#directory-statistics) | partly built | 4 |
 | [USER-STATISTICS](#user-statistics) | not built | 4 |
 | [FILE-STATISTICS](#file-statistics) | not built | 5 |
 | [OPEN-FILE](#open-file) | not built | 5 |
@@ -3351,14 +3351,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## DIRECTORY-STATISTICS
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** built in part. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `DIRECTORY-STATISTICS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DIRECTORY-STATISTICS" directory-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built through 70B (ndmonlib 2bd26fb, BUGS M174) from lane 2 (probe DSTA, command files DST2, DST3: [test-system-layout-2026-12-13.md](measurements/test-system-layout-2026-12-13.md) rounds 29 to 34): the text, the two questions, the output file, NO SUCH FILE NAME. The four numbers are sintranx's own emulated counts for a folder root (Ronny, 2026-12-21), not SINTRAN's bit-file counts.
+- Open: the @ prompt (answers `DIRECTORY-STATISTICS: not in sintranx yet`; no prompt door yet, DST2 measured its two questions); more than one directory, another directory name, a user of class 0; the size from sintranx's `PACK.json` (core lane).
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
