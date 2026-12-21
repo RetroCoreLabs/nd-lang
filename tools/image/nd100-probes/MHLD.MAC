@@ -1,0 +1,11 @@
+% MHLD - ND-100 probe: MON 104B HOLD 60 seconds (the parameter block form of DEV1L: A = the address of a list of
+% the address of the count and the address of the unit; unit 2 = seconds), then MON 0. Lane B 2026-12-22.
+START,  LDA     KPAR
+        MON     104
+        MON     0
+KPAR,   PAR
+PAR,    TIM
+        BAS
+TIM,    74
+BAS,    2
+)FILL

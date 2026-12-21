@@ -908,6 +908,22 @@ ILLEGAL MONITOR CALL. Words from 032247B: 055045 046017 175215 125036 044043 153
 73, 73, 73, 133, 174, 174, 174, 133, 0, 73 (octal), then `timeout in ssyse_waitreq` over and over, and went on
 running. Which call gave each code was not read.
 
+### 5.23 TERMINAL-STATUS of terminal 39 in a CPU loop and in HOLD, and COP-VERIFY-H00 as FLOPPY-USER (lane 2)
+
+**MTS4T (debugger).** Terminal 39 runs PMBRN (a CPU loop) then PMHLD (MON 104B HOLD 60 seconds); terminal 1 runs
+TERMINAL-STATUS through PMTS1. BAK02's RT description 023365B, read as data on the level-14 page table:
+
+| Terminal 39 | Row | Words 0 to 13B |
+|---|---|---|
+| PMBRN, the CPU loop (two runs) | `39 SYSTEM USER 0 0 TIME-USED` | 000000 000007 100100 000024 000000 004532 000000 000000 042105 000003 001074 030505 |
+| PMHLD, 15 s into the HOLD | `39 SYSTEM HOLD 2 5 PMHLD` | 014465 020027 100100 000024 000000 047663 000000 000000 042105 000003 001074 000000 |
+
+Word 13B in the loop is 030505B, BCH01's RT description. Not run: a wait in another monitor call.
+
+**COPV1.** `LOAD-BINARY COP-VERIFY-H00:BPUN` as FLOPPY-USER, the sintranx test root's copy (md5
+a1e64162e30cde849cdce75b065e1057): `ERROR 24 AT  11512; PRIVILEGED INSTRUCTION`, console `BAK01.11512B`. No CHECKSUM
+ERROR.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

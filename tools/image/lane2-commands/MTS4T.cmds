@@ -1,0 +1,22 @@
+# MTS4T - 70B TERMINAL-STATUS,,,, (probe MTS1) from terminal 1 while terminal 2 (39) runs (a) PMBRN, a CPU loop,
+# and (b) PMHLD, MON 104 HOLD 60 seconds. A debugger reads words 0 and 13B of BAK02's RT description (023365B)
+# during each. Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, ND100X = a wrapper adding --debugger -p PORT, LANE2_FILES
+# with PMTS1:PROG, PMBRN:PROG and PMHLD:PROG on SYSTEM. Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	60	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	15	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	10	PMBRN\r
+SLEEP	20	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	30	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	240	
+2:KEYS	10	PMHLD\r
+SLEEP	15	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	30	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	30	
+2:KEYS	15	LOGOUT\r
