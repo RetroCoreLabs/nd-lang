@@ -1,0 +1,239 @@
+% MWF1 - ND-100 probe: MON 120B WriteToFile on files opened with MON 50 at access 7 and at access 11 (octal).
+% 01 70B CREATE-FILE QQW:DATA,0; 02 MON 50 QQW access 7 (X name, A type, T access); 03 120B block 0, COUNT
+% one word 20 (the word after it 0); 04 120B block 1, COUNT as two words 0,20; 05 MON 43 close; 06 70B
+% CREATE-FILE QQX:DATA,0; 07 MON 50 QQX access 11; 08 120B block 0 COUNT 20; 09 MON 43 close. The buffer
+% holds 000101, 000102, ... Each case prints N or S and A D T X. Lane B 2026-12-21.
+START,  JPL     BFIL
+        SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NW
+        LDA     (TYP
+        SAT     7
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     FN
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (PAR1
+        MON     120
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (PAR2
+        MON     120
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     FN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     6
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     7
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NX
+        LDA     (TYP
+        SAT     11
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     FN
+        SAA     10
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (PAR1
+        MON     120
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     11
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     FN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+% BFIL: BUF word i = 000101 + i, 40 words
+BFIL,   COPY    SL DA
+        STA     FRET
+        LDX     (BUF
+        LDA     (-40
+        STA     FCN
+        LDA     (101
+        STA     FV
+FL1,    LDA     FV
+        STA     ,X
+        AAX     1
+        MIN     FV
+        MIN     FCN
+        JMP     FL1
+        JMP I   FRET
+FRET,   0
+FCN,    0
+FV,     0
+FN,     0
+WFL,    0
+BK0,    0
+BK1,    1
+CNT1,   20
+        0
+CNT2,   0
+        20
+PAR1,   FN
+        WFL
+        BUF
+        BK0
+        CNT1
+PAR2,   FN
+        WFL
+        BUF
+        BK1
+        CNT2
+)FILL
+T1,     'CREATE-FILE QQW:DATA,0'''
+T2,     'CREATE-FILE QQX:DATA,0'''
+NW,     'QQW'''
+NX,     'QQX'''
+TYP,    'DATA'''
+)FILL
+BUF,    0
+        *+40/
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

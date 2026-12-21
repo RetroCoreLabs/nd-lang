@@ -710,6 +710,93 @@ What the table shows:
   creation time (words 40-43). So the entry holds no version number: the number has to come from the
   entry's place in the chain, counted from the lowest (;1, prev = self).
 
+### 5.17 Five calls below 200B for MON lane 2 (lane 2)
+
+All runs are as SYSTEM. N = the P+1 return and S = the skip return. Registers are given as A D T X, as each
+probe printed them after the call.
+
+**(1) 70B with `TERMINAL-STATUS,,,,`** (probe `MTS1.MAC`, commands `lane2-commands/MTS1T.cmds`, terminal 2 =
+telnet terminal 39). Every call returned `N 000012 000001 000002 000003`. The probe's terminal printed this
+list, as typed:
+
+```
+ LOG.NO  USER            MODE    CPU-MIN OUT OF  LAST COMMAND
+      1 SYSTEM           COMMAND      0     0  TERMINAL-STATUS,,,,
+     39 SYSTEM           USER         0     0  FMAC-1408D
+    670 SYSTEM           COMMAND      0     0  
+```
+
+- a. Terminal 39 inside FMAC-1408D, waiting at `IMAGE-FILE :`: MODE `USER`, LAST COMMAND `FMAC-1408D`.
+- c. Terminal 39 after `CREATE-FILE` asked `FILE NAME:` and `NUMBER OF PAGES:`, answered `QQT:DATA` and `0`:
+  MODE `COMMAND`, and LAST COMMAND is `0`. The last line typed counts as the last command, even when it was
+  the answer to a question.
+- d. After probe `MBRN.MAC` used CPU: its TIME-USED printed CPU 2 MINS 2 SECS and logged on 3 MINS 21 SECS.
+  Own terminal 1 then showed CPU-MIN `2`, OUT OF `3`. Terminal 39, logged on 09.34.49, showed `0  2` at
+  about 09.37.4x. Both columns are whole minutes, rounded down. The "OUT OF" column is the time logged on.
+- Line 670 (SYSTEM, COMMAND, empty LAST COMMAND) is in every list, along with the logged-in terminals.
+- b. A batch job could not be shown. `APPEND-BATCH 1,TSJ:BATC,TSJ:OUT` was taken, but `LIST-BATCH-QUEUE 1`
+  answered `EMPTY` 20 s later, and no batch line appeared. The job file was `@ENTER SYSTEM,,` / `@HOLD 600` /
+  `@LOGOUT`, with even parity. In the first try, with no TSJ:OUT, the console printed `Batch output error` /
+  `No such file name`. Not measured.
+- Trap: terminal 39 answers `SYSTEM UNAVAILABLE` until terminal 1 has typed `SET-AVAILABLE`.
+- Trap: a typed `TERMINAL-STATUS 39` asks `INTERVAL(SEC.):`.
+
+**(2) 120B WriteToFile** (probe `MWF1.MAC`, run by lane2-nd100.sh). The QQW and QQX files were made with 70B
+`CREATE-FILE ...,0`.
+
+| case | call | return |
+|---|---|---|
+| 02 | MON 50 QQW access 7 | N A=000114 (error return) |
+| 03 | 120B on that "file number" (114) | N A=000132 |
+| 04 | 120B again, with COUNT as two words 0,20 | N A=000132 |
+| 07 | MON 50 QQX access 11 | S A=000101 (file 101) |
+| 08 | 120B block 0, COUNT word 20 | N A=000000 |
+| 09 | MON 43 close | S |
+
+Afterwards, ndtool shows QQW 0 bytes, and QQX 32 bytes holding 000101 ... 000120. That is 20 octal words,
+the whole COUNT. So the single word COUNT is the word count. The two-word form was not tried on an open file.
+120B's A was 0 on success and 132 for the bad file number.
+
+**(3) 65B ErrorMessage, A = 10066B, from a background program on terminal 39** (probe `MEM1.MAC`, commands
+`lane2-commands/MEM1T.cmds`).
+- Terminal 39 printed `000001:` (the probe's own text), then blank lines and `@`.
+- The program ended at the call: case 02 never printed.
+- The console (terminal 1, the error device) printed:
+  `ERROR   * 15B:35B * 1988-12-16 09:34:52 * BAK02.5B` / `SINTRAN III Runtime System` / `File-system error` /
+  `10066B`.
+- Run on terminal 1 itself, the same block names `BAK01.5B`.
+
+**(4) 65B from an RT program: not measured.** It needs an RT program loaded with RT-LOADER, which this round
+did not build.
+
+**(5) 105B StopRTProgram from a background program** (probe `MSR1.MAC`, commands `lane2-commands/MSR1T.cmds`).
+- A pointed at a word holding BOPCOM's RT description, 14671B, taken from LIST-RT-PROGRAMS (status RTWAIT).
+- The program printed `ERROR 00 AT      5; ILLEGAL MONITOR CALL` / `105` and ended. No register line came, so
+  there was no return.
+- The console printed `ERROR   * 15B:0B * ... * BAK01.5B` / `SINTRAN III Runtime System` /
+  `Illegal monitor call` / `Monitor call number...105B`.
+- LIST-RT-PROGRAMS afterwards still shows BOPCOM in RTWAIT, so it was not stopped.
+
+### 5.18 GDEFD at 055323B during 256B (nd100x debugger, lane 2)
+
+Probe `MUE10.MAC` (commands `lane2-commands/MUE10T.cmds`, nd100x run with `--debugger`). It waits for a key
+before each 256B call. While it waited, a breakpoint was set at 055323B, the instruction after the call to
+GNFLA in GDEFD.
+
+Case 01, `(FLOPPY-USER)UE-A` (a 0-page user), hit it once:
+- Registers: level 1, PT 4. A = 002001B (GNFLA's answer), T = 000000B, X = 130143B, D = 000001B,
+  B = 147004B.
+- The instruction at 055323B is 175235 `BSKP ONE 30 DA`. Bit 3 of 002001B is 0.
+- The frame at B: `,B 16` = 000000 (the T loaded at 055320B: directory number 0), `,B 17` = 130143 (X), and
+  the user name `FLOPPY-USER'` in the frame.
+- The directory entry at X (130143B, data page table of level 1) reads word 0 = 150001B, then 001100, 000000,
+  002500, 000000, and the name `PACK-ONE'`.
+
+After continuing, the breakpoint did not fire again, and the call returned `N 000073 ...` (as in 5.15).
+
+Case 02, `(SYSTEM)UE-A`, returned `N 000056 ...` without the breakpoint firing at all. So for a user with pages,
+256B does not reach 055323B.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

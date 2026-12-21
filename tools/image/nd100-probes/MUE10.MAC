@@ -1,0 +1,130 @@
+% MUE10 - ND-100 probe for a breakpoint in GDEFD (006-S3FS 055323B) during MON 256B: it waits for one key
+% (MON 1, T = 1) so the breakpoint can be set first, then MON 256B on (FLOPPY-USER)UE-A (case 01); waits for
+% a key again, then 256B on (SYSTEM)UE-A (case 02). Registers as in MUE9 (X name, T type "'", A buffer).
+% Lane B 2026-12-21.
+START,  SAT     1
+        MON     1
+        JMP     *+1
+        SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (N1
+        LDT     (TYP
+        LDA     (BUF
+        MON     256
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAT     1
+        MON     1
+        JMP     *+1
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (N2
+        LDT     (TYP
+        LDA     (BUF
+        MON     256
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+)FILL
+N1,     '(FLOPPY-USER)UE-A'''
+N2,     '(SYSTEM)UE-A'''
+TYP,    ''''
+)FILL
+BUF,    0
+        *+40/
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

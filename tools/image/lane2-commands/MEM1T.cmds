@@ -1,0 +1,17 @@
+# MEM1T - MON 65B ErrorMessage, A = 10066B, from a background program (probe MEM1) on terminal 2 (39), so the
+# program's terminal and the console (the error device) are apart; then LIST-RT-DESCRIPTION on the console to
+# find an RT description for 105B. Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, LANE2_FILES with PMEM1:PROG
+# on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	15	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	30	PMEM1\r
+SLEEP	10	
+2:KEYS	15	WHO-IS-ON\r
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+(\*|:|[?]|@|>|/) *$	60	LIST-RT-DESCRIPTION
+(\*|:|[?]|@|>|/) *$	60	
+(\*|:|[?]|@|>|/) *$	60	
+2:KEYS	15	LOGOUT\r

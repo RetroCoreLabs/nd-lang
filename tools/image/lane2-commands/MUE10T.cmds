@@ -1,0 +1,11 @@
+# MUE10T - probe MUE10 under the nd100x debugger: it waits for a key before each 256B call, so a breakpoint
+# at GDEFD 055323B (after GNFLA) can be set while it waits. Run: ND_WORK_USER=SYSTEM, ND100X = a wrapper that
+# adds --debugger -p PORT, LANE2_FILES with PMUE10:PROG on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+SLEEP	20	
+KEYS	20	PMUE10\r
+SLEEP	60	
+KEYS	10	x
+SLEEP	180	
+KEYS	10	x
+SLEEP	180	

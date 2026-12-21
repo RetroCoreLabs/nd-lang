@@ -1,0 +1,7 @@
+# MSR1T - MON 105B StopRTProgram from a background program (probe MSR1) on BOPCOM's RT description, then
+# LIST-RT-PROGRAMS to see BOPCOM's state. Run: ND_WORK_USER=SYSTEM, LANE2_FILES with PMSR1:PROG on SYSTEM.
+# Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	90	LIST-RT-PROGRAMS TERMINAL
+(\*|:|[?]|@|>|/) *$	60	PMSR1
+SLEEP	5	
+(\*|:|[?]|@|>|/) *$	90	LIST-RT-PROGRAMS TERMINAL
