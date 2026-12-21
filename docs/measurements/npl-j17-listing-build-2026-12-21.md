@@ -79,6 +79,54 @@ it was (see "Still unknown" below).
 
 These probes were run into a scratch folder and are not added to `tests/npl/probes`.
 
+## Other NPL versions (searched 2026-12-21)
+
+The aim was to find an NPL version other than NPL-1896D and run LX23 and JA04 on it. None was found.
+
+Where we looked:
+
+- The ND software archive (`norskdata-software-archive`, catalog `catalog/floppies.json`, 1145 floppies).
+  We searched file names, volume names and product numbers for `NPL`, `NORD-PL`, `1896` and the 210xxx
+  product numbers. NPL appears only as `NPL-1896D:BPUN` (62288 bytes), on 9 floppies: ND-10044Q (two
+  images), ND-10400A (three) and 210400B00-XX-01D (four). All nine copies have the same MD5,
+  `54bf7acd966fb33479db92e07f61f94b`. One more ND-10400 image lists `NPL-1896D`, but ndfs cannot read that
+  image. The other `NPL` names (`NPL-SC-MP`, `NPL-LIBRARY`, `BACK-UP-NORD-PL` on OMAR-A, and games on
+  other floppies) are user programs. `BACK-UP-NORD-PL:SYMB` is a Swedish user's BASIC routines, not ND's
+  compiler.
+- Disc images: the oracle pack `BIGDISK0-K-100.IMG` (`(BPUN-FILES)NPL-1896D:BPUN`, the same 62288 bytes),
+  the other nd100x, nd100em, ndcompile, SMD-Backup and simh packs, the nd100x image cache, and every image
+  under the RonnyTest folder. The only other NPL binary is `(SYSTEM)NPL-1896D:PROG` (62236 bytes, dated
+  1986-08-07) on the SINTRAN M packs `WD0-M*.IMG`. Two loose copies, `system/npl-1896d.prog` in two backup
+  folders, have the same MD5, `ae1f8f3934c641328c6be9483ecf44d5`.
+
+| Version | Form | Date | Where |
+|---|---|---|---|
+| NPL-1896D | `:BPUN`, 62288 bytes | not stated | 9 archive floppies, oracle pack (all byte-equal) |
+| NPL-1896D | `:PROG` (dumped), 62236 bytes | 1986-08-07 | SINTRAN M pack and two backup copies (all byte-equal) |
+
+The `:PROG` is the only binary that is not the oracle's `NPL`, so we ran the probes on it too. We copied it
+byte for byte into a copy of the oracle pack as `(SYSTEM)XNPLM:PROG`. Then we ran
+`tools/oracle/npl-oracle.sh --batch` twice on that copy, in our own work folder, with one boot per batch:
+once with the oracle's `NPL`, once with `NPL_PROGRAM=XNPLM`. JA01-JA04 were rebuilt from the table above.
+In JA03, the part after the third `@LIB CXCPU-,` is `T:=4|@ELIB`.
+
+| Probe | Oracle `NPL` (1896D, from `:BPUN`) | `NPL-1896D:PROG` from the M pack |
+|---|---|---|
+| LX23 | END OF FILE, no text (equal to the golden) | the same |
+| LX24 | `SAA 2`, `SAA 4`, `SAT 6` (equal to the golden) | the same |
+| JA01 | `"CXCPU`, `SAA 2`, `SAT 4` | the same |
+| JA02 | `JPL I (CXCPU`, `SAA 2`, `SAT 4` | the same |
+| JA03 | `WARNING: SUBROUTINE ENTRYPOINT CHANGED TO ,SB`, END OF FILE, no text | the same |
+| JA04 | the listing leaves out the `@LIB FALSE` region; text `R=*`, `SAT 4` | the same |
+
+For every probe, the MAC text and the listing are byte-equal between the two binaries. Neither binary
+compiles both kinds of region, as the J17 listing does.
+
+Result: no NPL version other than 1896D exists in the archive or on the disc images we have. The NPL that
+compiled the SINTRAN J (1985) and s3vs-4 objects is not available. Candidate (c) stays a GUESS, NOT
+VALIDATED. A copy of another NPL version (for example on an ND-10044 floppy with a version letter other
+than D, or on a SINTRAN J/K generation pack) would be needed to test it.
+
 ## Still unknown
 
 - Which NPL version (or which command or setting) ND used to compile the SINTRAN J (1985) and s3vs-4

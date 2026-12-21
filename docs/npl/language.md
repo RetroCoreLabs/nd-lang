@@ -261,6 +261,10 @@ The guide's chapters 2 to 9 follow the manual and are usable as a reading aid; i
    region, and labels jump across the region borders inside one SUBR. Pasted-together compiles, a change of
    state, and a different source are all ruled out. Still open: which NPL version or setting ND used. Its
    `@LIB` rule is not NPL-1896D's; finding that version and probing it would settle it.
+   Searched 2026-12-21 (same page, section "Other NPL versions"): the ND floppy archive and the disc images
+   hold no NPL version but 1896D. The only separate binary, the 1986 `NPL-1896D:PROG` of a SINTRAN M pack,
+   gives the same text and listing as the oracle's NPL on LX23, LX24 and JA01-JA04. So the version that
+   compiled the J objects is not available to probe; this point stays open.
 6. BASE without ESAB (40 BASE, 1 ESAB in set one).
 7. MODULE / IMPORT / EXPORT: syntax unknown, messages exist.
 8. The unary complement operators' written form (the OCR shows a dash for both).
