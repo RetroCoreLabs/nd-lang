@@ -2582,7 +2582,7 @@ static void do_subr(C *c)
         skip_stmt(c);
         return;
     }
-    c->subr_line = cur(c)->line;
+    c->subr_line = cur(c)->line - cur(c)->extra; /* the line in the file (diag_range) */
     c->subr_first[0] = 0;
     adv(c);
     c->in_subr = 1;
@@ -2848,7 +2848,7 @@ static void do_rbus(C *c)
         snprintf(r->routine, sizeof r->routine, "%s",
                  c->subr); /* the name the symbols of the body carry */
         r->line = c->subr_line;
-        r->end_line = t->line;
+        r->end_line = t->line - t->extra; /* the line in the file (diag_range) */
     }
     c->in_subr = 0;
     c->ghost = 0;
@@ -3549,7 +3549,8 @@ static void stmt(C *c);
 static void stmt(C *c)
 {
     Tok *t = cur(c);
-    c->curline = t->line;
+    c->curline = t->line - t->extra; /* the line in the file: the leftover of a line of 128 characters or more is a line only to the
+                                        * compiler's messages (U21; the real listing numbers no lines, probe LMP1) */
     c->cond_ctx = NULL;
     c->stmt_over = 0;
     /* The compiler keeps the handler of the statement before this one (B-0x63, copied from B-0x64 at the top of its main loop).
@@ -4243,7 +4244,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
             /* inside text skipped by a false @LIB an @MAC does nothing, so the end of the file is only END OF FILE (measured:
              * LB01 LB03) */
             Tok *eoft = &c.ts.t[c.ts.n - 1];
-            c.curline = eoft->line;
+            c.curline = eoft->line - eoft->extra;
             if (c.in_subr)
             {
                 c.eof_report = 1;

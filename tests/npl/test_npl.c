@@ -354,6 +354,54 @@ static void test_tokens_and_names(void)
         }
         CHECK(found, "no error for the unknown name after the long line");
         npl_result_free(&lr);
+
+        /* The line map and the name records name the line in the file too. The real NPL-1896D's listing has no line
+         * numbers (probe LMP1: the source lines, then "***** TOO LONG INPUT LINE"); only its console messages count the
+         * leftover (S+5 for file line 6, S on line 2). Our line map gave every line after the long one the number of the
+         * line after it (U21: X=:T:=0 on line 1180 was recorded as 1181). */
+        memset(longsrc, 0, sizeof longsrc);
+        (void)snprintf(longsrc, sizeof longsrc, "SUBR S\nS: A:=1\n%% %0126d\nA:=2\nL2: T:=3\nRBUS\n", 0);
+        memset(&lr, 0, sizeof lr);
+        (void)npl_compile(longsrc, strlen(longsrc), &lr); /* (void): the records are in the result */
+        {
+            const char *m = lr.mac;
+            size_t ln = 0;
+            int saa2 = 0, sat3 = 0, subr = 0, l2 = 0;
+            while (m && *m)
+            {
+                const char *e = strchr(m, '\n');
+                size_t n = e ? (size_t)(e - m) : strlen(m);
+                if (ln < lr.nlinemap && n == 15 && !strncmp(m, "SAA           2", 15))
+                {
+                    saa2 = lr.linemap[ln];
+                }
+                if (ln < lr.nlinemap && n == 15 && !strncmp(m, "SAT           3", 15))
+                {
+                    sat3 = lr.linemap[ln];
+                }
+                ln++;
+                m = e ? e + 1 : m + n;
+            }
+            CHECK(saa2 == 4, "A:=2 on line 4 after a 128 character line is mapped to line %d", saa2);
+            CHECK(sat3 == 5, "T:=3 on line 5 after a 128 character line is mapped to line %d", sat3);
+            for (size_t i = 0; i < lr.nsyms; i++)
+            {
+                if (lr.syms[i].kind == NPL_SYM_SUBR && !strcmp(lr.syms[i].name, "S"))
+                {
+                    subr = 1;
+                    CHECK(lr.syms[i].line == 1 && lr.syms[i].end_line == 6,
+                          "SUBR S runs from line 1 to line 6 of the file, got %d..%d", lr.syms[i].line,
+                          lr.syms[i].end_line);
+                }
+                else if (lr.syms[i].kind == NPL_SYM_LABEL && !strcmp(lr.syms[i].name, "L2"))
+                {
+                    l2 = 1;
+                    CHECK(lr.syms[i].line == 5, "L2 is written on line 5 of the file, got %d", lr.syms[i].line);
+                }
+            }
+            CHECK(subr && l2, "the records of SUBR S (%d) and L2 (%d) after the long line", subr, l2);
+        }
+        npl_result_free(&lr);
     }
 
     memset(&r, 0, sizeof r);

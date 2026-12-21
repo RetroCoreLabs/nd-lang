@@ -1733,7 +1733,7 @@ typedef struct
     int reuse_sym;     /* NAME=? seen before: the later declaration keeps the first place (U19) */
     int pre_jmp_label; /* IF a OR b GO X : the OR label is written in front of the last JMP (U07) */
     int go_defined;    /* IF cond GO NAME: NAME is a label already seen */
-    int curline;       /* source line of the statement being compiled */
+    int curline;       /* line in the file of the statement being compiled (its token line less extra) */
     int *lmap;         /* source line of each output line */
     size_t nl, capl;
 } C;
@@ -1826,7 +1826,7 @@ static void sym_place(C *c, Sym *s)
         {
             continue;
         }
-        s->dline = t->line;
+        s->dline = t->line - t->extra; /* the line in the file, as the messages (diag_range) */
         s->dcol = t->col + 1;
         s->dend = (t->ecol > t->col ? t->ecol : t->col + (int)strlen(t->text)) + 1;
         return;
