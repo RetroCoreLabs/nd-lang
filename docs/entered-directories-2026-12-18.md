@@ -123,3 +123,67 @@ SINTRAN); what happens to the pages past a smaller size (not measured).
 5. sintranx: norskdata-ndfs as an external, the mount table and its virtual file system, the interface served
    from it, the floppy-change command. Pins moved by the core lane.
 6. The UE installer from its three floppies, as the end-to-end check.
+
+### 6.1 What the UE installer does after USER-STATISTICS (lane B, 2026-12-21)
+
+Why: sintranx (ndmonlib 849d13d) stops the installer at its first USER-STATISTICS with two directories
+entered. This list says which commands come after it, so they can be built before the next run.
+
+How it was measured:
+- **Lane 2:** nd100x's own `tools/installs/user-environment-c02/install.py` was run on a private copy of the
+  lane-2 pack ND5000.IMG, with the machine at `fpp = 48` (the script's INI says 32; it was changed in memory
+  for the run only, not in nd100x). The three C02 floppies were checked by md5.
+- **Result:** the install ended with `** The User Environment version C02 installation is complete. **`. UE's
+  log-in screen came up after a second boot. The script's checks passed, and the copy was deleted after.
+- **What the screen does not show:** the installer is an XCOM command file, `UE-INSTAL-EN-C02:COM` on
+  210518C02-EN-01D. Its `^@` commands are carried out WITHOUT being shown on the screen. So the screen only
+  shows which branch lane 2 took. The commands on that branch are READ IN THE COMMAND FILE (2262 lines,
+  taken off the floppy with ndtool), not seen on the screen. "Line" below means a line of that file.
+
+The branch lane 2 took (seen on the screen):
+- USER-ENVIRONMENT did not exist, so `@CREATE-USER USER-ENVIRONMENT` ran (printed).
+- RETURN was given at "type the name of the directory".
+- The first USER-STATISTICS ran. Then `USER 9 : PACK-ONE:USER-ENVIRONMENT ... 0 PAGES USED OUT OF 0 PAGES`
+  was printed, and the hint `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230` was typed by the operator.
+- The three floppies were copied, the program files were patched and dumped, and UE was enabled.
+
+The commands, in the order of the command file, from the point where sintranx stops (`P` = a parameter of
+the routine):
+
+| Step | Command (as written in the command file) | Line | On the lane-2 screen |
+|---|---|---|---|
+| CE1 | `USER-STATISTICS USER-ENVIRONMENT,<TEMPFILE>`; the file is read for `USER` and `USED OUT OF ` (finds `dir:user`) | 495 | no (sintranx stops here) |
+| CE3 | `_PAGES_LEFT(UEUSER)` with UEUSER = `PACK-ONE:USER-ENVIRONMENT`; needs 890 + 240 (menu editor) + 100 (library) = 1230 | 677 | "requires approx. 1230 pages" |
+| CE3_1 | `USER-STATISTICS PACK-ONE:USER-ENVIRONMENT,,,` to the terminal | 690 | yes, the USER 9 block |
+| CE3_1 | the operator's `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230`, then `_PAGES_LEFT` again | 694 | yes |
+| CE4-CE5_3 | `OPENR` of `UE-ERMSG-EN-C00:ERR`, `UE-RENAME-A:PROG`, `DDBTABLES-E07:VTM` on SYSTEM; `_PAGES_LEFT`, `_FILES_LEFT` of SYSTEM | 705-739 | no |
+| CE5_4 | `ENTER 'USER-ENVIRONMENT'`, `HOLD 1,1`, then into the mode file: `CREATE-FRIEND SYSTEM`, `SET-FRIEND-ACCESS SYSTEM RWAD`, `CREATE-FRIEND RT`, `SET-FRIEND-ACCESS RT RWAD`, `SET-DEFAULT-FILE-ACCESS,N,RWAD,,`, `CREATE-FILE` of UE-LOG-FILE, UE-USER-PROFILE, BE-USER-PROFILE, UE-TERM-PROFILE, BE-TERM-PROFILE (:DATA 0), `SET-FILE-ACCESS` of three of them; run by `EXECUTE` (`DISABLE-ESCAPE,,,,` then the mode file) | 752-772 | no |
+| CE5_4 | `ENTER 'SYSTEM'`, `DELETE-FRIEND USER-ENVIRONMENT`; `ENTER 'SCRATCH'`, `CREATE-FRIEND USER-ENVIRONMENT`, `SET-FRIEND-ACCESS USER-ENVIRONMENT RWACD`, `SET-DEFAULT-FILE-ACCESS,,RWACD,,` | 773-781 | no |
+| COPY_DISCETTES | `LIST-DIRECTORIES-ENTERED,,<TEMPFILE>`, read for `210518C02-EN` | 793 | no |
+| FIND_DIR (every enter and release) | `LIST-DIRECTORIES <dir>,<TEMPFILE>`, read for `FLOPPY-DISC-1 UNIT 0` | 1871 | no |
+| COPYFILE, each file | `_FULLFILENAME('(<dir>:FLOPPY-USER)<file>')`, then COPY_NEW_FILE: delete old revisions, `CREATE-FILE <dest>,0`, `SET-FILE-ACCESS <dest>,R,R,RWACD`, `COPY-FILE <dest>,<source>`, `FILE-STATISTICS <source>,<TEMPFILE>` | 1245, 1925- | the "-- Copying from ... OK." lines |
+| GET_DEF_DIR (inside COPY_NEW_FILE) | `USER-STATISTICS,<_USER>,<TEMPFILE>`, the file read for `USER`, `dir:user` and `OUT OF ... PAGES`; then GIVE_USER_SPACE if needed (`GIVE-USER-SPACE <dir>:<user> <n>`, errors 44 and 112 handled) | 1896, 2215 | no |
+| RELEASE_DIR | `RELEASE-DIRECTORY <dir>` | 1830 | "Directory ... released." |
+| ENTER_DIRECTORY | `ENTER-DIRECTORY <dir>,FLOPPY-DISC-1,0` (completion codes 28, 32, 121, 132 handled) | 1799 | "Directory ... is entered." |
+| COPY_V_FILE | `SET-FILE-ACCESS`/`DELETE-FILE` of an older revision on SYSTEM; `COPY-FILE`; `RENAME-FILE`, `SET-FILE-ACCESS <file>,R,,,` | 887-990 | "is not copied (a more recent revision present)" |
+| C_L_1_2 | `CREATE-FILE BE-ACTIV-EN-C:RPRT 10`, `COPY-FILE`, `DELETE-FILE`, `RENAME-FILE`, `SET-FILE-ACCESS ...,RC,RWACD,RWACD` | 1008-1012 | no |
+| PATCH_SERVER | into the mode file: `PLACE-PROGRAM (USER-ENVIRONMENT)UE-PSERVER-C:PROG`, `LOOK-AT ALT-MEMORY` with `1/...` to `6/...` and `.`, `DUMP ... 0 0`; the same for UE-FUNC-C (50002), UE-LOGIN-C (13562), UE-RUN-C (077056) | 1260-1292 | no |
+| DUMP_CONF | `()UE-PMAN-MAIN-C ;(USER-ENVIRONMENT)UE-PMAN-EN-C,UE-PMAN-MAIN-C` and the same for UE-FUNC-C, UE-LOGIN-C, UE-RUN-C; `DELETE-USERS-FILES ... N` | 1297- | "The English UE files are loaded into the programs and then deleted." |
+| MAKE_DUMP, MAKE_ENABLE | `DELETE-USERS-FILES (USER-ENVIRONMENT)UE-LOAD:MODE N`, the file written with `OPENW`; the same for UE-ENABLE:MODE | 1331-1458 | the two "-- The MODE file ..." blocks |
+| DO_IT | `MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,`, `SET-ERROR-DEVICE <terminal>`, `LIST-RTOPEN-FILES <TEMPFILE>` and `RTCLOSE-FILE`, `UE-FUNC-C START`, `MODE (USER-ENVIRONMENT)UE-ENABLE:MODE,,,` | 1459- | "UE P.server is started", "USER-BREAK TERMINATION DISABLED" |
+| MAIN0 | `DELETE-FILE UE-INSTALL:PROG`, `ENTER 'USER-ENVIRONMENT'`, `DELETE-USERS-FILES UE-INSTALL:SAVE N` and `:MODE N`, `ENTER 'SYSTEM'`; at the end `DELETE-FILE UE-TEMP:SYMB` | 57-127 | the closing texts |
+
+What this means for sintranx (read, not run in sintranx yet):
+- **USER-STATISTICS comes back for every file copied** (GET_DEF_DIR). It names the logged-in user while a
+  floppy directory is entered, so it runs with two directories entered. ndmonlib 0580aa8 is meant to answer
+  that case; this has not been run yet.
+- **After USER-STATISTICS**, these are new to sintranx on this path:
+  - `LIST-DIRECTORIES <dir>,<file>` and `LIST-DIRECTORIES-ENTERED,,<file>` (their text is parsed);
+  - `FILE-STATISTICS <file>,<file>`;
+  - `_FULLFILENAME` of a floppy file;
+  - `HOLD`, and `ENTER` of another user (SCRATCH, USER-ENVIRONMENT);
+  - friends and `SET-DEFAULT-FILE-ACCESS`;
+  - `PLACE-PROGRAM` / `LOOK-AT ALT-MEMORY` / `DUMP` inside a mode file;
+  - `SET-ERROR-DEVICE`, `LIST-RTOPEN-FILES`, `RTCLOSE-FILE`;
+  - the reentrant dumps of UE-LOAD:MODE.
+  Which of these sintranx already carries out has not been checked.
