@@ -1,0 +1,11 @@
+# GUS: probes GUSA GUSB GUSC (MON 70B GIVE-USER-SPACE from a program, tools/image/nd100-probes/GUS?.MAC) as SYSTEM
+# after CREATE-USER QQGU, with USER-STATISTICS after each. Run: ND_WORK_USER=SYSTEM, LANE2_FILES PGUSA:PROG PGUSB:PROG
+# PGUSC:PROG on SYSTEM. Round 42 of docs/measurements/test-system-layout-2026-12-13.md.
+@ *$|[:?] *$	20	CREATE-USER QQGU
+@ *$|[:?] *$	20	USER-STATISTICS QQGU,TERMINAL
+@ *$|[:?] *$	40	PGUSA
+@ *$|[:?] *$	20	USER-STATISTICS QQGU,TERMINAL
+@ *$|[:?] *$	40	PGUSB
+@ *$|[:?] *$	40	PGUSC
+@ *$|[:?] *$	20	USER-STATISTICS QQGU,TERMINAL
+@ *$|[:?] *$	20	DIRECTORY-STATISTICS ,TERMINAL

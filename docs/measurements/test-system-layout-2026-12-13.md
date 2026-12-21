@@ -345,6 +345,34 @@ Stops left, ranked (round 37): `NO SUCH FILE NAME` 13 (PICDISP-01/02/03/05/06/07
 `ERROR 14` 2; one each: DATABASE-GENERAT, DMAC-1915E, IDB-SIMULATOR, PED-ENG-J, PICASSO-LINKER, INSTALL-FH-C01
 (70B TERMINAL-STATUS with another terminal in the list), SSY-SERVER-A05 (232B, above).
 
+## Round 42: GIVE-USER-SPACE through 70B (2026-12-21)
+
+The UE installer's GIVE_USER_SPACE gives `GIVE-USER-SPACE <dir>:<user> <n>` through 70B. ndmonlib had only the
+@ door.
+
+**Carve.** The S3CP command table row of GIVE-USER-SPACE points at GIUSE, 006-S3FS 144612B. GIUSE reads the
+user name (COLUN), checks for SYSTEM (TUSSY), reads the page count (CLPAR; a negative count gives 0174
+ILLEGAL PARAMETER), then gives 054 (NOT SO MUCH SPACE UNRESERVED IN DIRECTORY) or 0160 (TWO PAGES MUST BE
+LEFT UNRESERVED). Lane B's "44 and 112" are these two codes in decimal.
+
+**Measured** on lane 2 (fpp 48) as SYSTEM, with probes `tools/image/nd100-probes/GUSA.MAC`, `GUSB.MAC` and
+`GUSC.MAC` and the commands file `tools/image/lane2-commands/GUS.cmds`. A is the text, D is a buffer, T and X
+are loaded with 3 and 4.
+
+| Text | Printed | Return |
+|---|---|---|
+| `GIVE-USER-SPACE PACK-ONE:QQGU 5` | nothing; USER-STATISTICS then gave 0 PAGES USED OUT OF 5 PAGES | P+1, A D T X as loaded |
+| `GIVE-USER-SPACE QQGU 999999` | CR LF, NOT SO MUCH SPACE UNRESERVED IN DIRECTORY, CR LF | P+1, A D T X as loaded |
+| `GIVE-USER-SPACE QQGU,-1` | CR LF, ILLEGAL PARAMETER, CR LF | P+1, A D T X as loaded |
+
+The error comes back as printed text, not as a code in A. How the installer gets codes 44 and 112 from it
+is NOT VALIDATED.
+
+Lane B's probe MUE1 gave the same result for `PACK-ONE:U 5` (`ue-installer-commands-lane2-2026-12-21.md`).
+
+**Built** in ndmonlib as a 70B door that runs the @ prompt's code. It stops by name in two cases, which
+were not measured from a program: a user other than SYSTEM, and no page count.
+
 ## Round 41: the float programs at 48 bits, lane 2 against sintranx; second-directory user entries put to Ronny (2026-12-21)
 
 - **LB6F at 48** (FMAC-1920C first in the log-in): prints nothing, HELP not echoed, ESCAPE `USER BREAK AT 12027B`. As
