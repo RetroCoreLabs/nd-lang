@@ -1,0 +1,9 @@
+# F48A: lane 2 with 48-bit floating point (lane2-lib.sh fpp = 48, the owner's decision 2026-12-21). After
+# 150 s (PROMAN complains about 90 s after boot when the Nucleus does not start): the batch process and the
+# startup job, then IDB-XREF (put from the test root as SYSTEM). ND_WORK_USER=SYSTEM.
+SLEEP	150	
+@ *$|[:?] *$	15	LIST-BATCH-PROCESS
+@ *$|[:?] *$	15	TERMINAL-STATUS 670,,
+@ *$|[:?] *$	15	WHO-IS-ON
+^@ *$	40	IDB-XREF
+ESC	15	

@@ -12,12 +12,16 @@ lane2_machine_ini() {
     cat > "$OUT/machine.ini" <<'EOF'
 # The machine of ND5000.ini (nd100x repository) with the SMD pack only.
 [machine]
-# ND-120/CX with 32-bit floating point, as ND5000.ini. The NUCLEUS server NKSERV gives up unless
-# GetSystemInfo (MON 262B) gives CPU type 5; PROMAN then prints "Nucleus not started" (1010B:25B)
-# and "Error in Nucleus initialisation" (1050B:16B) about 90 s after boot. NDInsight
-# SINTRAN/ND5000/DOMINO-NUCLEUS-PROMAN-2026-11-04.md section 6.
+# ND-120/CX: the NUCLEUS server NKSERV gives up unless GetSystemInfo (MON 262B) gives an ND-110/120
+# CPU type; PROMAN then prints "Nucleus not started" (1010B:25B) and "Error in Nucleus initialisation"
+# (1050B:16B) about 90 s after boot. NDInsight SINTRAN/ND5000/DOMINO-NUCLEUS-PROMAN-2026-11-04.md
+# section 6.
+# 48-bit floating point (the owner's decision 2026-12-21). It was 32 from 2026-12-01, copied from
+# ND5000.ini for the CPU type without the float size being checked. SINTRAN finds the size itself at
+# start-up (SYSEVAL: NLZ, then T tested; NPL PH-P2-OPPSTART), and ND-120/CX boards were made with either
+# (nd-lang docs/measurements/test-system-layout-2026-12-13.md round 37).
 cpu = ND120CX
-fpp = 32
+fpp = 48
 
 [controller.smd.0]
 enabled = yes

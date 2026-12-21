@@ -1,0 +1,4 @@
+# F48B: BACKGAMMON (from the test root's NO-GA, put as SYSTEM) on lane 2 at 48-bit floating point. Lane C round 7
+# measured ZERO OR NEGATIVE MARGIN on lane 2 at 32 bits.
+^@ *$	40	BACKGAMMON
+ESC	15	

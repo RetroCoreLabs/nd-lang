@@ -288,6 +288,62 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 37: lane 2 now runs 48-bit floating point (2026-12-21)
+
+The owner's decision: the compare machine is an ND-120/CX with **48-bit** floating point. `tools/image/lane2-lib.sh`
+now writes `cpu = ND120CX`, `fpp = 48`. The `fpp = 32` it had since 2026-12-01 was copied from nd100x's
+`config/ND5000.ini` to get a CPU type NKSERV accepts; nobody checked the float size then.
+
+Measured on lane 2 with `fpp = 48` (command files `tools/image/lane2-commands/F48A.cmds` and `F48B.cmds`):
+
+- Boot and Nucleus: the start-up text has `No domino controllers found in system` (1050B:35B, as with 32 bits) and
+  nothing else from PROMAN in 150 s after boot; no `Nucleus not started`, no `Error in Nucleus initialisation`.
+  So NKSERV accepts this machine too. Why (which CPU-type values NKSERV takes; 262B gives 6 here, 7 at 32 bits): NOT READ.
+- The start-up job ran and ended; batch 1 then `IDLE`.
+- `TERMINAL-STATUS 670,,`: `670 SYSTEM COMMAND 0 3`.
+
+IDB-XREF, side by side (lane 2: F48A; sintranx: build `~/m2-sxpin`, the round-26 runner, copies of the owner's root
+with `XMSG.json` removed, IDB-XREF as SYSTEM):
+
+| Machine | `" A-DBSERV-IN ", status is` |
+|---|---|
+| lane 2, ND-120/CX, 48 bits | no digit |
+| sintranx, root as it is (no `ND100.json`: ND-100/CX, 48 bits) | no digit |
+| sintranx, `ND100.json` `{ "cpu": 120, "fpu": 48 }` | no digit |
+| sintranx, `ND100.json` `{ "cpu": 120, "fpu": 32 }` | `2` |
+
+So at 48 bits lane 2 and sintranx agree. The digit comes out only on a 32-bit unit. The conversion is at
+012133B-012210B in IDB-XREF (divide by 10, `NLZ 20`, `FAD 102`, `DNZ -20`); `FAD 102` reads the words at 012267B,
+`040640B 000000B 012370B`. As a 32-bit number (A,D: 040640B 000000B) or a 48-bit one (T,A,D) they give
+different values, which is why the result depends on the unit. Which value each gives and which is the one the
+program was written for: NOT WORKED OUT.
+
+Background, not needed for the change (all read, sources given):
+
+- SINTRAN finds the float size itself at start-up: `SYSEVAL` in `PH-P2-OPPSTART.NPL` (NDInsight
+  `SINTRAN/NPL-SOURCE/NPL`, version L) does `T:=0; A:=1; *NLZ 20` and takes T changed as 48 bits. Nothing in the
+  generation picks the size.
+- The MON 262B manual text (NDInsight `Developer/MON/Monitor Calls.md`): CPU type 4 = ND-110/CX or ND-120/CX with
+  48-bit, 5 = the same with 32-bit floating point.
+- ND-120/CX boards were made with either size: the local sintran.com mirror lists board 3202 as 350102, 350104,
+  350106 "ND-120 CX CPU with 48 bit floating point" and 350002, 350103, 350105 "... with 32 bit floating point"
+  (mirror `docs/hardware/nd-100/nd-3501*.md`, `nd-350002.md`). The ND-100/CX product sheet (NDInsight
+  `Installation/Product-Info/ND-100CX-A1-EN.md`) calls 48 bits standard and 32 bits optional.
+- Which size the real ND-5000 machine this pack came from had: not known.
+
+Earlier lane-2 results that ran with 32 bits and used floating point (found by searching the measurement pages for
+float words, so the list may be short):
+
+- IDB-XREF status digit (round 36): rerun above; at 48 bits no digit, as sintranx.
+- BACKGAMMON (`lane-c-round7-2026-12-14.md` section 3): lane 2 at 32 bits gave `BASIC RUN ERROR AT ADDRESS 124662:
+  ZERO OR NEGATIVE MARGIN`. Rerun at 48 bits (F48B): it draws the board, as the 48-bit shell and sintranx do.
+- 262B GetSystemInfo bytes (`262b-machine-variants-lane2-2026-12-18.md`): measured for both sizes already; the
+  ND-120/CX 48-bit row (6, 8, 0200B, 014B) is now the lane-2 machine. No rerun needed.
+- ND-BASIC FOR loop (NDInsight `Installation/Software/ND-BASIC-100/TOOLCHAIN.md`): `0 0 0` with "the machine of
+  lane 2"; that was the nd100x shell, not lane 2. Not rerun.
+- `test-content-lane2-2026-12-17.md` `Computer :` line and other runs from 2026-12-01 to 2026-12-21 that print
+  computed numbers: not checked one by one.
+
 ## Round 36: IDB-XREF's missing status digit is the root's floating-point size
 
 IDB-XREF prints `" A-DBSERV-IN ", status is  2` on lane 2; on sintranx no digit (a 0 byte). Checked again this round:
@@ -296,7 +352,8 @@ IDB-XREF prints `" A-DBSERV-IN ", status is  2` on lane 2; on sintranx no digit 
   (000441B, the same on both) and returns 2 (005041B-005076B, IDB-XREF.PROG, address 0 at file word 400B).
 - No monitor call between the last XFREL and the print writes the program's text (sintranx MON log).
 - The digit is made with floating-point instructions (ndmonlib BUGS M165, closed 2026-12-18).
-- Lane 2's machine is an ND-120/CX with 32-bit floating point (`tools/image/lane2-lib.sh`, `fpp = 32`). The test
+- Lane 2's machine then was an ND-120/CX with 32-bit floating point (`fpp = 32`, an unchecked copy of ND5000.ini;
+  48 since round 37). The test
   root has no `SINTRANX/settings/ND100.json`, so sintranx runs it as an ND-100/CX with 48 bits (its default).
 - Measured (round-26 runner, build `~/m2-sxpin`, copies of the owner's root, IDB-XREF as SYSTEM):
   - as the root is: `status is  ` and no digit;
