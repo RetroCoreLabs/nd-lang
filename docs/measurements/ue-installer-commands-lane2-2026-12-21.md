@@ -411,8 +411,48 @@ The four stops show four things:
   the copies) was not tied to a line of the :COM file. The call order and arguments are measured; the line is
   not.
 
+### 5.8 What the carve says about NewUser's argument, and ndmonlib's 241B/242B against 5.7
+
+**The carve.** NDInsight `mon-analysis/241B-NewUser/` holds the SUSCN worker, 006-S3FS `106377`-`106527`.
+- Its control flow is byte-verified: name check, the user-RT test, saving and restoring the old name, the
+  install call and the error tails.
+- Its register table is marked "inferred (manual)":
+  - X = address of the user name;
+  - A = the password word (the contents of the password location in the user entry);
+  - T = address of the project password;
+  - on return, A = the user type.
+- So the carve does NOT decode, from the bytes, which words are read. The words at 000435-000443 in 5.7 are not
+  named anywhere in it.
+
+What 5.7 adds:
+- At XCOM's call, **X = T = 000444**, so the project-password pointer is the user name's own text.
+- **A = 0.** Read with the manual, that is the password word of a user that has no password. SYSTEM and
+  USER-ENVIRONMENT have none on this pack.
+- Each name ends at its first `'`. The extra `'` after it are XCOM's own bytes and are not part of the name.
+  Which bytes SINTRAN reads past the first `'` is not decoded.
+
+**ndmonlib 0580aa8..429bdbd** (read only):
+- `src/handlers/mon_241B_NewUser.c` and `mon_242B_OldUser.c`;
+- the reader `mon_fetch_nd100_241B` in `include/ndmon/mon_calling_gen.h`.
+
+| Point | What 5.7 measured | What ndmonlib does | Same? |
+|---|---|---|---|
+| Name | X, ends at the first `'` | reads bytes from X and stops after the first `'` (at most 64), drops that `'` | yes |
+| Password word | A = 0 | compares A with the user's password word from USERS.JSON (0 if the user has none). Stops (halt) if USERS.JSON has a password hash but no word | yes, if USERS.JSON gives USER-ENVIRONMENT a word or no password; a user made by CREATE-USER in sintranx was not checked |
+| Project password | T = X | not read (measured earlier with T = X: no change, probe MONNP) | yes |
+| Who may call | XCOM runs as SYSTEM | SYSTEM allowed; RT after a NewUser from SYSTEM allowed; other users 025B | yes |
+| Order | 242 first, then 241 to the new user | 242 gives back the first user and clears it; a 241 after that is again "from SYSTEM" | yes |
+| 241 to SYSTEM while SYSTEM | stop 2 (after the 242 of stop 1) | allowed, password word compared | yes |
+| Return | not read at the stops | skip with A = user type (RT 1, SYSTEM 2, others 0, from probe MONUS) | not checked by 5.7 |
+| Effect on later commands and new files | the install's mode-job files landed on USER-ENVIRONMENT (section 3) | the handlers change `mon_session()->user`. Whether the 70B command path and the mode job in sintranx use that user was not read | not checked |
+
+No difference was found in what the two handlers do with the measured arguments. Two things are left open:
+- whether a user made by CREATE-USER in sintranx has a password word in USERS.JSON (if it has only a hash, 241B
+  stops);
+- whether sintranx's 70B command path and its mode job follow the switched user.
+
 ## 6. Not measured
 
-- Which words of the block at 000435-000444 NewUser reads, and what A = 0 is (5.7).
+- Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
 - What a device-0 read returns past the CR (5.1).
 - When PROMAN closes PMA-ERS-BUFFER (5.3).
