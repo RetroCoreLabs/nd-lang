@@ -840,6 +840,30 @@ This is the same text as from a background program (5.17), with the RT program's
 after the MON 65. `LIST-RT-DESCRIPTION RTP65` afterwards showed it `PASSIVE`, with A = 010066 and P = 017044
 in the saved registers. So the program ended at the call: it never reached its MON 0 at address 2.
 
+### 5.20 SSY-SERVER-A05's 327B function 1 (nd100x debugger, lane 2)
+
+Run with `lane2-commands/SSY1T.cmds`. The pack is the base pack with user ND-OPERATIONS added (3000 pages) and
+`(ND-OPERATIONS)SSY-SERVER-A05:PROG` (taken from the sintranx test root). The program was started as SYSTEM.
+Without user ND-OPERATIONS the program stops before the call with `Can not open backup file` and
+`No such user name in main directory(s)`.
+
+The program's only MON 327 is at 147726B (file word 150326). The instruction before it is `LDA 606`.
+
+| Where | A | T | X | D | Other |
+|---|---|---|---|---|---|
+| 147726B, before the call (PIL 1) | 000101B | 000001B | 147723B | 000117B | B 134200B, L 150050B |
+| 111647B, after LOGPH (PCR 021606B) | 155473B | 147723B | 147723B | 155473B | B 146440B, L 111642B |
+| 147730B, after the call | 000101B | 000001B | 147723B | 000117B | the skip return |
+
+The datafield at 155473B, words 0 to 15 (read as data on the PIL 1 page table):
+`000000 023337 000000 040000 042730 000002 000010 020037 000000 000000 000000 000000 000264 000000 004401 000001`.
+Word 3 has bit 14 set, and the call still took the skip return with A unchanged. So bit 14 of word 3 does not
+by itself give 133B. MON lane 2 says the 101B is an open file. sintranx stopped on "function 1B on 73B", so in
+sintranx the word at 606 held 73B; the cause is in an earlier call.
+
+After the call the program printed `SPRINT server error:  56  (octal)` and `timeout in ssyse_waitreq`, and
+waited. Which call gave the 56 was not read.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

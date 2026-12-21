@@ -1,0 +1,8 @@
+# SSY1T - SSY-SERVER-A05 (taken from the sintranx test root) run as SYSTEM under the nd100x debugger, with a
+# breakpoint at its MON 327B (147726B). Run: ND_WORK_USER=SYSTEM, ND100X = a wrapper adding --debugger -p PORT,
+# ND_BASE_IMAGE = a copy of the base pack with user ND-OPERATIONS (3000 pages) and SSY-SERVER-A05:PROG put there. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+SLEEP	40	
+(\*|:|[?]|@|>|/) *$	120	(ND-OPERATIONS)SSY-SERVER-A05
+SLEEP	240	
+(\*|:|[?]|@|>|/) *$	30	
