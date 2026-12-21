@@ -392,6 +392,36 @@ Stops left, ranked (round 37): `NO SUCH FILE NAME` 13 (PICDISP-01/02/03/05/06/07
 `ERROR 14` 2; one each: DATABASE-GENERAT, DMAC-1915E, IDB-SIMULATOR, PED-ENG-J, PICASSO-LINKER, INSTALL-FH-C01
 (70B TERMINAL-STATUS with another terminal in the list), SSY-SERVER-A05 (232B, above).
 
+## Round 43 (MON lane 2): round 41's stops ranked (2026-12-22)
+
+Every `return stopped:` in round 41's call logs (`~/ts41-work/mon-logs/*/*-20261221-*.LOG`, 236 logs; the 341 older
+logs in the same folders were left out), XMSG 200B left out, counted by call and reason:
+
+| # | count | call | stop | programs | what it needs |
+|---|---|---|---|---|---|
+| - | 32 | 1B, 104B, 503B | User break (ESCAPE) | ACCOUNTS-2183A, BACKGAMMON, FINGER and others | nothing: the runner's own ESCAPE |
+| 1 | 1 | 327B | function 1B on 73B is not built | SSY-SERVER-A05 | a lane-2 run (below) |
+| 2 | 1 | 70B | TERMINAL-STATUS with another terminal running a program | INSTALL-FH-C01 | a lane-2 run (below) |
+
+So round 41 has two ndmonlib stops, one program each. Neither can be built from the lane-2 data there is:
+
+- **327B.** The 73B is not a file number. User ND-OPERATIONS has no pages in the test root (`ndfs.pages_reserved` 0),
+  so 237B, 50B, 274B and 220B all give 073B, as SINTRAN does for such a user (round 40, GDEFD). The program keeps
+  the 073B in its file-number word and hands it to 327B. Lane B ran the program on lane 2 with ND-OPERATIONS given
+  3000 pages (ue-installer-commands-lane2-2026-12-21.md): there the open gave file 101B, and 327B function 1 took the
+  skip return with A unchanged, which ndmonlib already does. MFFSC (S3FS 111563B) runs functions 1, 2 and 3 through
+  the same code first (LOGPH 010376B). Reading the BSKP at 111652B as a test of bit 14 of the datafield's word 3 was
+  wrong: lane 2 had that bit set and still took the skip. Needed: 327B function 1 with A = 73B on lane 2, and the
+  whole program with ND-OPERATIONS at 0 pages, as the test root has it.
+- **TERMINAL-STATUS.** ndmonlib d19e92b built the row for another terminal whose program waits for its terminal's
+  input (USER). TERMS picks the mode from the RT description's words 13B and 0 and the terminal's word 22B (S3CP
+  115100B-115117B). A program in any other state was not measured.
+
+The rest of round 41's ends are not stops in ndmonlib. 12 PRIVILEGED INSTRUCTION ends, mostly BPUN files started as
+background programs; 5 ILLEGAL MONITOR CALL ends after 142B, 125B or 105B from a background program, each measured on lane 2 (probes MONWG/MONOU, MFRA, RTSA, MSR1)
+; 2 OUTSIDE SEGMENT BOUNDS (DEBUGGER, after 205B); and the programs' own messages (22 "What is
+your terminal type?", 16 END OF FILE, 14 NO SUCH FILE NAME).
+
 ## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
 
 Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
