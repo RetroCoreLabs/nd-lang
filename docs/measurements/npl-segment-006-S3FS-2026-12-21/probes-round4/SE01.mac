@@ -1,0 +1,38 @@
+
+              L1=*
+SAA           1
+SAT           100
+SKP   ST  DA  UEQ
+JMP           ,0001
+SAT           56
+SKP   ST  DA  UEQ
+              ,0001=*
+JMP           L1
+              ,0002=*
+SAT           15
+SKP   ST  DA  UEQ
+JMP           ,0003
+SAT           20
+SKP   ST  DA  UEQ
+JMP           ,0003
+SAT           25
+SKP   ST  DA  UEQ
+              ,0003=*
+JMP           L1
+              ,0004=*
+SAT           15
+SKP   ST  DA  EQL
+JMP           ,0005
+SAT           40
+SKP   ST  DA  UEQ
+              ,0005=*
+JMP           L1
+              ,0006=*
+SAA           2
+)FILL
+)KILL L1
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006
+%
+)LINE
+%
+

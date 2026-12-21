@@ -292,10 +292,77 @@ Not done in this round: a label for a `*+d` target. Those targets lie in another
 the routine already gets a label), and a label inside another SUBR is killed at its RBUS; how the real NPL can name
 such a word was not measured.
 
+## 7. Round 4: more forms measured, and how a word of another SUBR can be named
+
+Same method as round 6: each probe compiled on the real NPL-1896D (tools/oracle/npl-oracle.sh), each rule a test in
+tests/npl/test_nplrev.c seen failing against the committed nplrev.c, the whole text made again after each step. The
+probe sources, the real compiler's MAC text and its messages are in `probes-round4/`.
+
+| probe | NPL | real NPL-1896D writes |
+|---|---|---|
+| SA01 | `D+T; A+C; D+1; A+C; A:=A+C` | `RADD ST DD`, `RADD DD AD1`, `COPY SA DA ADC`; the bare `A+C` is `ILL. OPERATION -C-` |
+| SA02-SA05 | `AD+T`, `AD+1`, `AD-1`, `AD+L` | all `ILL. OPERATION`: a double add with carry has no NPL form but `D+..; A:=A+C` |
+| SB01, SB02 | `INTEGER POINTER QQ`: `IF A=73 GO QQ`, `IF A=15 OR A=20 OR A=25 GO QQ`, `IF A><73 GO QQ` | `SAT 73`, `SKP ST DA UEQ`, `JMP I QQ`; the OR form: the TRUE tests `JMP ,0002`, the last `SKP`, then `,0002=*`, `JMP I QQ` |
+| SC01 | `DISP 1; INTEGER POINTER IP; PSID`: `A:=IP`, `A=:IP`, `X:=IP`, `MIN IP`, `CALL IP`, `A:=X.IP` | `LDA I,B IP`, `STA I,B`, `LDX I,B`, `MIN I,B`, `JPL I,B`; `A:=X.IP` is `ILL. OPERATION` |
+| SD01 | `DISP 5; INTEGER ARRAY DA(3); PSID`: `A:=DA(X)`, `A=:DA(X)`, `MIN DA(X)`, `A+DA(X)`, `T:=DA(X)` | `LDA ,X ,B ,DA`, `STA`, `MIN`, `ADD`, `LDT` the same |
+| SD02, SD03, SD04, SD05 | `DP(X)` of a DISP DOUBLE POINTER, `IP(X)` of a DISP INTEGER POINTER, `QQ(X)` of a local INTEGER POINTER, `DV(X)` of a DISP INTEGER | all `ILL. STATEMENT`: an indexed pointer has no NPL form, so `STD I ,B ,X` (26) and `LDA I ,B ,X` (9) stay `*` lines |
+| SE01 | `IF A=100 OR A=56 GO L1`, `IF A=15 OR A=20 OR A=25 GO L1`, `IF A><15 OR A=40 GO L1` | the TRUE tests jump to `,000n`, which stands after the last `SKP`, in front of `JMP L1` |
+| SF01 | `SUBR AA,BB` first, then in `SUBR CC`: `GO BB`, `CALL BB`, `GO AA`, `A:=BB` | `JMP I (,BB`, `JPL I (,BB`, `JMP I (AA`; `A:=BB` is `ILL. OPERATION -,BB-` |
+| SF02 | `SUBR CC` first (`GO BB`, `CALL BB`), then `SUBR AA,BB` with `BB:` inside | `JMP ,BB` (a P-relative jump into the later SUBR), `JPL I (,BB`; warning `SUBROUTINE ENTRYPOINT CHANGED TO ,BB`, 0 errors |
+| SF03 | a label between two SUBRs | `ILL. STATEMENT`: nothing outside a SUBR takes a label |
+| SF04 | `GO LL` to a label of an earlier SUBR | `JMP LL` and `)KILL LL`: a new, undefined LL, not the earlier word |
+
+Our npl writes the same MAC text as the real one for SA01 (the `A:=A+C` lines), SB01, SC01 (without `X.IP`), SD01
+and SE01.
+
+The steps:
+
+1. **`A:=A+C`** (probe SA01, Y56): `COPY ADC Sx Dy` is `y:=x+C`.
+2. **`IF cond GO QQ`** through a local INTEGER POINTER (probe SB01): a TRUE test followed by `JMP I` through it.
+3. **DISP INTEGER POINTER through B** (probe SC01): `LDA/STA/LDX/MIN/JPL I n,B` get a made name `Q<n>` declared
+   `DISP n; INTEGER POINTER Q<n>; PSID`. Not through X (ILL. OPERATION).
+4. **DISP INTEGER ARRAY indexed by X** (probe SD01): a one-word register instruction on `,B ,X n` gets a made name
+   `E<n>` declared `DISP n; INTEGER ARRAY E<n>(3); PSID` and is written `E<n>(X)`. The size 3 is the probe's; a DISP
+   array makes no word, so the size does not change the words.
+5. **`IF a OR b .. GO L`** (probes SE01, SB01): tests that jump on TRUE to one compiler label that stands between the
+   last test and the JMP, and that nothing else names.
+
+| after step | npl errors | words equal | routines all NPL | no npl-rev statement | word as number | P-relative | literal | outside | in no probe output | `*` lines |
+|---|---|---|---|---|---|---|---|---|---|---|
+| start (end of round 3) | 0 | 54,272 of 54,272 | 67 | 664 | 4,123 | 613 | 205 | 103 | 124 | 5,832 |
+| 1 and 2: `A:=A+C`, `IF .. GO QQ` | 0 | 54,272 of 54,272 | 70 | 589 | 4,123 | 613 | 205 | 103 | 124 | 5,757 |
+| 3: DISP INTEGER POINTER | 0 | 54,272 of 54,272 | 71 | 557 | 4,123 | 613 | 205 | 103 | 124 | 5,725 |
+| 4: DISP INTEGER ARRAY (X) | 0 | 54,272 of 54,272 | 75 | 508 | 4,123 | 613 | 205 | 103 | 124 | 5,676 |
+| 5: `IF a OR b GO L` | 0 | 54,272 of 54,272 | **77** | 491 | 4,123 | 613 | 205 | 103 | 124 | **5,659** |
+
+Routines proved stay 448 of 448, words as declarations 24,159, location lines, gaps and overlaps 0, mac 0 diagnostics,
+after every step.
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (tests/npl/probes, our npl round trip) | 680 tried, 244 all NPL, 161 with `*` lines, 275 refused | the same |
+| decompiler corpus U41-U45, statements equal | 753 of 3196 | **757** of 3196 |
+| decompiler corpus J, statements equal | 545 of 3179 | 545 of 3179 |
+
+**A word of another SUBR (the 613 `*+d` lines), measured, not yet used.** The only form that gives a direct
+P-relative word into another SUBR is SF02: a jump (`GO`, not `CALL`) to an entry of a SUBR that comes LATER in the
+text, named in that SUBR's line (`SUBR AA,BB`, `BB:` inside). A SUBR earlier in the text gives `JMP I (,BB` (SF01),
+and no other instruction can name it (`A:=BB` is ILL. OPERATION). Not used yet because our npl differs from the real
+one here: for SF02 it writes `)KILL ,BB` after CC's `)FILL`, the real NPL-1896D writes no such line. That is a fault
+of the compiler (src/npl), outside this round's files; it has to be fixed with a test first before npl-rev may use the
+form. Of the 613: 177 are `JMP *+d`, 83 `JPL I *+d` through a pool word (the pool of another piece), 30 `LDA *+d`,
+26 `STD *+d`, 26 `JMP I *+d`.
+
+The `STD Ln` lines (43) are not code: in the routine at 1465-1500 of the text they stand in a run of `STD`, `STD *+d`,
+`LDX` words between `JPL I` words, which reads as a table of addresses decoded as instructions (GUESS, NOT VALIDATED:
+not checked against the browser's walk). They were left alone.
+
 ## Next, in order
 
-1. The 664 `*` lines that NPL can write: npl-rev statements, biggest first (`COPY ADC SA` 57, `SKP ST DA` 53,
-   `STD` on a local word 43: a DOUBLE local, `AD=:DV` is `STD DV`, probe RC01).
-2. The 613 P-relative and 205 literal `*` lines: give the target words labels or names.
+1. The 491 `*` lines with no npl-rev statement: `STD Ln` 43 (see above, probably data), `JPL I Ln` through a local of
+   two widths 33, `STD I ,B ,X` 26 and `LDA I ,B ,X` 9 (no NPL form, probes SD02, SD03: give them that reason),
+   `LDA I n,X` 20, `JMP I Ln` 12.
+2. The 613 P-relative and 205 literal `*` lines: fix our npl's `)KILL` of a forward entry (SF02) first, then name
+   jump targets in later SUBRs as entries.
 3. The 4,123 words written as numbers: read which of them are code.
 4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

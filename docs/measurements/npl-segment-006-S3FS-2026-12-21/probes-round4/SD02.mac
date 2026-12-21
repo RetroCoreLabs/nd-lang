@@ -1,0 +1,12 @@
+
+,DP=0
+STD    I,B    ,DP
+
+LDD    I,B    ,DP
+
+)FILL
+)KILL ,DP
+%
+)LINE
+%
+

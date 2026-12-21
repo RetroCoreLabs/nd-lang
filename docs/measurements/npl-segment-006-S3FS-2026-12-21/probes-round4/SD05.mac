@@ -1,0 +1,10 @@
+
+DV=5
+LDA     ,B    DV
+
+)FILL
+)KILL DV
+%
+)LINE
+%
+

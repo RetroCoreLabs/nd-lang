@@ -1,0 +1,14 @@
+
+IP=3
+LDA    I,B    IP
+
+STA    I,B    IP
+
+MIN    I,B    IP
+
+)FILL
+)KILL IP
+%
+)LINE
+%
+

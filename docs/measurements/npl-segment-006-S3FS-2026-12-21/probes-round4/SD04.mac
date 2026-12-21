@@ -1,0 +1,12 @@
+
+QQ=*;0
+LDA    I      QQ
+
+STA    I      QQ
+
+)FILL
+)KILL QQ
+%
+)LINE
+%
+

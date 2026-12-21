@@ -65,6 +65,7 @@ typedef struct
     char entries[MAXVARS][8]; /* entry names of other SUBRs (ctx.entries) */
     size_t nentries;
     int user_target; /* test_one takes a user label as the target (IF .. GO) */
+    const char *or_lab; /* ctx.words, or_go: the last test of IF a OR b GO L skips over this label line to the JMP */
     /* ctx.words: every anonymous label ,nnnn, the line where it stands and how many tokens name it */
     char lab_name[MAXLAB][TOKCAP];
     size_t lab_line[MAXLAB];
@@ -981,6 +982,20 @@ static int disp_index(const R *r, int off)
 {
     return disp_index_w(r, off, 1);
 }
+/* the NPL text of an instruction through an INTEGER POINTER DISP field, "%s" the name (probe SC01), or NULL */
+static const char *disp_ptr_mn(const char *mn)
+{
+    static const char *const MN[][2] = {
+        {"LDA", "A:=%s"}, {"STA", "A=:%s"}, {"LDX", "X:=%s"}, {"MIN", "MIN %s"}, {"JPL", "CALL %s"}};
+    for (size_t k = 0; k < sizeof MN / sizeof MN[0]; k++)
+    {
+        if (!strcmp(mn, MN[k][0]))
+        {
+            return MN[k][1];
+        }
+    }
+    return NULL;
+}
 /* ctx.words, at the start of a SUBR: every displacement of an operand through B or X with no name gets a made DISP name,
  * declared in the head (our npl: "DISP 177756; INTEGER DM22; PSID" adds no word; A:=DM22 is LDA ,B DM22 and T:=X.D5 is
  * LDT ,X D5, the words of LDA -22,B and LDT 5,X) */
@@ -999,6 +1014,41 @@ static void disp_scan(R *r, size_t i, size_t f)
          * INTEGER name has the same displacement. Real NPL-1896D, probes RB03, RC02 (0 errors): "DISP 6; DOUBLE DD6;
          * PSID", AD:=DD6 is LDD ,B DD6, AD=:X.DD6 STD ,X DD6; TAD:=TT4 LDF ,B TT4; DISP 6 with INTEGER I6 and DOUBLE D6
          * in one SUBR. D with a DOUBLE is ILL. OPERATION (RA03): the register is AD. */
+        /* through I and B: an INTEGER POINTER DISP name Q<off> (kept as width 4; real NPL-1896D, probe SC01: DISP 1;
+         * INTEGER POINTER IP; PSID, A:=IP is LDA I,B IP; STA, LDX, MIN, JPL likewise; X.IP is ILL. OPERATION) */
+        if (!l->indented && l->ntok == 3 && !strcmp(l->tok[1], "I") && disp_ptr_mn(l->tok[0]) &&
+            rel_operand(l->tok[2], &base, &off) && base == 'B' && disp_index_w(r, off, 4) < 0 && r->ndisp < MAXDISP)
+        {
+            r->disp_off[r->ndisp] = off;
+            r->disp_w[r->ndisp] = 4;
+            disp_name(off, nm, sizeof nm);
+            snprintf(r->disp_nm[r->ndisp], sizeof r->disp_nm[0], "Q%s", nm + 1);
+            snprintf(s, sizeof s, "DISP %o; INTEGER POINTER %s; PSID", (unsigned)off & 0xFFFFu,
+                     r->disp_nm[r->ndisp]);
+            r->ndisp++;
+            stmt(r, s);
+            continue;
+        }
+        /* through B and X (no I), a one-word register: an INTEGER ARRAY DISP name E<off> indexed by X (kept as width 5;
+         * real NPL-1896D, probe SD01: DISP 5; INTEGER ARRAY DA(3); PSID, A:=DA(X) is LDA ,X ,B ,DA; STA, MIN, ADD,
+         * LDT likewise. The same through I has no NPL form: DP(X) and IP(X) of a DISP POINTER are ILL. STATEMENT,
+         * probes SD02, SD03) */
+        if (!l->indented && l->ntok == 4 && !strcmp(l->tok[1], ",B") && !strcmp(l->tok[2], ",X") &&
+            rel_mnemonic(l->tok[0]) && signed_octal(l->tok[3], &off) && off >= -128 && off <= 127)
+        {
+            if (disp_index_w(r, off, 5) < 0 && r->ndisp < MAXDISP)
+            {
+                r->disp_off[r->ndisp] = off;
+                r->disp_w[r->ndisp] = 5;
+                disp_name(off, nm, sizeof nm);
+                snprintf(r->disp_nm[r->ndisp], sizeof r->disp_nm[0], "E%s", nm + 1);
+                snprintf(s, sizeof s, "DISP %o; INTEGER ARRAY %s(3); PSID", (unsigned)off & 0xFFFFu,
+                         r->disp_nm[r->ndisp]);
+                r->ndisp++;
+                stmt(r, s);
+            }
+            continue;
+        }
         w = rel_mnemonic(l->tok[0]) ? 1 : mem_width(l->tok[0]);
         if (l->indented || l->ntok != 2 || w < 1 || !rel_operand(l->tok[1], &base, &off) ||
             disp_index_w(r, off, w) >= 0 || r->ndisp >= MAXDISP)
@@ -1335,6 +1385,42 @@ static int one_line(R *r, size_t i)
         }
         return 0;
     }
+    /* ctx.words: through I and B, the INTEGER POINTER DISP name of disp_scan (probe SC01) */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[1], "I") && disp_ptr_mn(l->tok[0]))
+    {
+        char base;
+        int off, k;
+        if (rel_operand(l->tok[2], &base, &off) && base == 'B' && (k = disp_index_w(r, off, 4)) >= 0)
+        {
+            snprintf(s, sizeof s, disp_ptr_mn(l->tok[0]), r->disp_nm[k]);
+            stmt(r, s);
+            return 1;
+        }
+    }
+    /* ctx.words: through B and X, the INTEGER ARRAY DISP name of disp_scan indexed by X (probe SD01) */
+    if (r->ctx.words && l->ntok == 4 && !strcmp(l->tok[1], ",B") && !strcmp(l->tok[2], ",X") &&
+        rel_mnemonic(l->tok[0]))
+    {
+        const char *reg, *op;
+        int off, k;
+        if (signed_octal(l->tok[3], &off) && (k = disp_index_w(r, off, 5)) >= 0)
+        {
+            if (!strcmp(l->tok[0], "STZ") || !strcmp(l->tok[0], "MIN"))
+            {
+                snprintf(s, sizeof s, l->tok[0][0] == 'S' ? "0=:%s(X)" : "MIN %s(X)", r->disp_nm[k]);
+            }
+            else if (mem_form_1(l->tok[0], &reg, &op))
+            {
+                snprintf(s, sizeof s, "%s%s%s(X)", reg, op, r->disp_nm[k]);
+            }
+            else
+            {
+                return 0;
+            }
+            stmt(r, s);
+            return 1;
+        }
+    }
     if (r->ctx.words && l->ntok == 2)
     {
         const char *reg, *op;
@@ -1424,6 +1510,16 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
+    }
+    /* COPY ADC Sx Dy: y:=x+C, the carry added (real NPL-1896D, probe SA01: A:=A+C is COPY SA DA ADC, and D+T; A:=A+C
+     * is RADD ST DD, COPY SA DA ADC; probe Y56 T:=A+C is COPY SA DT ADC; a bare A+C is ILL. OPERATION -C-; the
+     * words' decoder writes ADC before the fields, 006-S3FS) */
+    if (r->ctx.words && l->ntok == 4 && !strcmp(l->tok[0], "COPY") && !strcmp(l->tok[1], "ADC") &&
+        (a = reg16_field(l->tok[2], 'S')) && (b = reg16_field(l->tok[3], 'D')) && b[0] != 'P')
+    {
+        snprintf(s, sizeof s, "%c:=%c+C", b[0], a[0]);
+        stmt(r, s);
+        return 1;
     }
     /* RADD with the flags first, as the words' decoder writes them (COPY is RADD CLD): round 15, our npl:
      * A- is COPY DA SA CM2 (RADD CM2 CLD SA DA), A-, is COPY DA SA CM1, D+1 is RADD DD AD1, L-1 is RADD DL CM1
@@ -1867,6 +1963,42 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
     {
         const Line *j = &r->lines[i + 1];
         const char *a = reg16_field(l->tok[1], 'S'), *b = reg16_field(l->tok[2], 'D');
+        int extra = 0;
+        /* ctx.words, the last test of IF a OR b GO L (or_go): the label the other tests jump to stands between the SKP
+         * and the JMP (real NPL-1896D, probe SE01: IF A=100 OR A=56 GO L1 is SAT 100, SKP ST DA UEQ, JMP ,0001, SAT 56,
+         * SKP ST DA UEQ, ,0001=*, JMP L1; probe SB01 the same with JMP I QQ) */
+        if (r->or_lab && j->indented && j->ntok == 1 && i + 2 < r->n &&
+            !strncmp(j->tok[0], r->or_lab, strlen(r->or_lab)) && !strcmp(j->tok[0] + strlen(r->or_lab), "=*"))
+        {
+            j = &r->lines[i + 2];
+            extra = 1;
+        }
+        /* ctx.words, a jump on TRUE through a local INTEGER POINTER: IF cond GO QQ (real NPL-1896D, probe SB01:
+         * INTEGER POINTER QQ, IF A=73 GO QQ is SAT 73, SKP ST DA UEQ, JMP I QQ; 006-S3FS SEPST 042237) */
+        if (a && b && r->ctx.words && on_true && r->user_target && j->ntok == 3 && !j->indented &&
+            !strcmp(j->tok[0], "JMP") && !strcmp(j->tok[1], "I") && is_genlab(j->tok[2]))
+        {
+            char nm[8];
+            int v;
+            user_label(j->tok[2], nm, sizeof nm);
+            v = var_index(r, nm);
+            if (v < 0 || r->vptr[v] != 1)
+            {
+                return 0;
+            }
+            for (size_t k = 0; k < npl_rel_form_count(); k++)
+            {
+                npl_rel_form f;
+                npl_rel_form_at(k, &f);
+                if (!strcmp(f.cc_true, l->tok[3]))
+                {
+                    snprintf(cond, ccap, "%s%s%s", f.swap ? a : b, f.rel, f.swap ? b : a);
+                    snprintf(lab, lcap, "%s", j->tok[2]);
+                    return 2 + extra;
+                }
+            }
+            return 0;
+        }
         if (!a || !b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") ||
             !is_target(r, j->tok[1]))
         {
@@ -1887,11 +2019,75 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
                     snprintf(cond, ccap, "%s%s%s", b, f.rel, a);
                 }
                 snprintf(lab, lcap, "%s", j->tok[1]);
-                return 2;
+                return 2 + extra;
             }
         }
     }
     return 0;
+}
+
+/* ctx.words: IF a OR b .. OR z GO L at line i. Each test but the last jumps on TRUE to one compiler label G that stands
+ * after the last test, right in front of the JMP to L (or JMP I through a local INTEGER POINTER); nothing else names G
+ * (real NPL-1896D, probes SE01 and SB01). The NPL text in s, the lines taken, else 0. */
+static int or_go(R *r, size_t i, char *s, size_t cap)
+{
+    char cond[96], lab[TOKCAP], g[TOKCAP], all[256], nm[8];
+    size_t pos = i;
+    int parts = 0, ng, len = 0;
+    g[0] = 0;
+    for (;;)
+    {
+        r->user_target = 1;
+        ng = test_one(r, pos, 1, cond, sizeof cond, lab, sizeof lab);
+        r->user_target = 0;
+        if (ng <= 0 || !is_genlab(lab) || (g[0] && strcmp(g, lab)) || len + strlen(cond) + 5 >= sizeof all)
+        {
+            break;
+        }
+        snprintf(g, sizeof g, "%s", lab);
+        len += snprintf(all + len, sizeof all - (size_t)len, "%s%s", parts ? " OR " : "", cond);
+        pos += (size_t)ng;
+        parts++;
+    }
+    if (parts < 1 || words_refs_in(r, g, 0, r->n) != parts)
+    {
+        return 0;
+    }
+    r->or_lab = g;
+    r->user_target = 1;
+    ng = test_one(r, pos, 1, cond, sizeof cond, lab, sizeof lab);
+    r->user_target = 0;
+    r->or_lab = NULL;
+    /* the last test must have taken the label line G=* (its lines end at the JMP after it) */
+    if (ng < 3 || pos + (size_t)ng - 2 >= r->n || !r->lines[pos + (size_t)ng - 2].indented ||
+        len + strlen(cond) + 5 >= sizeof all)
+    {
+        return 0;
+    }
+    for (int k = 0; k < r->nloop; k++)
+    {
+        if (!strcmp(lab, r->loop_el[k]))
+        {
+            return 0;
+        }
+    }
+    for (int k = 0; k < r->nstops && k < MAXLOOP; k++)
+    {
+        if (!strcmp(lab, r->stops[k]))
+        {
+            return 0;
+        }
+    }
+    if (is_genlab(lab))
+    {
+        user_label(lab, nm, sizeof nm);
+    }
+    else if (!mac_name(lab, nm, sizeof nm) || (r->ctx.subr_names && name_in_list(r->ctx.subr_names, nm)))
+    {
+        return 0;
+    }
+    snprintf(s, cap, "IF %s OR %s GO %s", all, cond, nm);
+    return (int)(pos - i) + ng;
 }
 
 /* The condition of an IF (or WHILE) whose jump to its FI, ELSE or OD label starts at line i: the NPL text and that label;
@@ -2342,6 +2538,18 @@ static void block_in(R *r, size_t *i, const char *stop)
         }
         /* IF cond GO NAME: a test that jumps on TRUE straight to the user label, then a label of the compiler that nothing
          * jumps to (the IF's own end label is still written; unit U06 TLPRI "IF XRG=0 GO CRTACT": JAZ CRTAC, ,0002=*) */
+        if (r->ctx.words)
+        {
+            char s[300];
+            int no = or_go(r, *i, s, sizeof s);
+            if (no > 0)
+            {
+                stmt(r, s);
+                r->lines_npl += no;
+                *i += (size_t)no;
+                continue;
+            }
+        }
         nh = if_head(r, *i, cond, sizeof cond, lab, sizeof lab);
         /* ctx.words: a test whose anonymous label cannot end an IF here (used elsewhere too, behind, or past the end
          * of the part) is IF cond GO Lnnnn: the same test read as a jump on TRUE, no label of the compiler after it */

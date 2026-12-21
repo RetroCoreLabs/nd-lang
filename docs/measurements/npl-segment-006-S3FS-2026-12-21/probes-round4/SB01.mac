@@ -1,0 +1,24 @@
+
+QQ=*;0
+SAT           73
+SKP   ST  DA  UEQ
+JMP    I      QQ
+              ,0001=*
+SAT           15
+SKP   ST  DA  UEQ
+JMP           ,0002
+SAT           20
+SKP   ST  DA  UEQ
+JMP           ,0002
+SAT           25
+SKP   ST  DA  UEQ
+              ,0002=*
+JMP    I      QQ
+              ,0003=*
+)FILL
+)KILL QQ
+)KILL ,0001 ,0002 ,0003
+%
+)LINE
+%
+

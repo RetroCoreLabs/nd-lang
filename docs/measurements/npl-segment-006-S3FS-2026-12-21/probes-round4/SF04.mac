@@ -1,0 +1,16 @@
+
+              AA=*
+SAA           1
+              LL=*
+SAA           2
+)FILL
+)KILL LL
+              CC=*
+JMP           LL
+)FILL
+
+)KILL LL
+%
+)LINE
+%
+

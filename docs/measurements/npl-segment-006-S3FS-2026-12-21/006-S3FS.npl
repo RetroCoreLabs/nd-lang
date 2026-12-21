@@ -321,6 +321,7 @@ DISP 32; INTEGER D32; PSID
 DISP 12; INTEGER D12; PSID
 DISP 33; INTEGER D33; PSID
 DISP 25; INTEGER D25; PSID
+DISP 177733; INTEGER ARRAY EM45(3); PSID
 DISP 163; INTEGER D163; PSID
 DISP 177760; INTEGER DM20; PSID
 RV1:
@@ -434,7 +435,7 @@ L22:
 L23:
 *STA L32 % no npl-rev statement yet
 L24:
-*STT ,B ,X -45 % no npl-rev statement yet
+T=:EM45(X)
 L25:
 T=:D163
 L26:
@@ -478,6 +479,7 @@ DISP 42; INTEGER D42; PSID
 DISP 4; INTEGER D4; PSID
 DISP 10; INTEGER D10; PSID
 DISP 11; TRIPLE TD11; PSID
+DISP 30; INTEGER POINTER Q30; PSID
 DISP 7; INTEGER D7; PSID
 COMEN:
 *LDX I (RTREF % no npl-rev statement yet
@@ -518,8 +520,7 @@ A:=23447
 *STA I (147506 % literal, no name
 X:=D10
 TAD:=TD11
-*JPL I 30,B % no npl-rev statement yet
-GO L12
+CALL Q30; GO L12
 GO L4
 *40407 % word as number
 *144400 % word as number
@@ -892,9 +893,7 @@ X:=D0
 AD:=X.DD5
 T:=X.D12
 CALL L13
-A:=:D+D10=:X.D14
-*COPY ADC SD DA % no npl-rev statement yet
-A/\L14+D7=:X.D13
+A:=:D+D10=:X.D14:=D+C/\L14+D7=:X.D13
 ELSE
 AD:=X.DD5
 T:=X.D12
@@ -1309,7 +1308,7 @@ X:=A
 T:=L21
 *LDDTX % LDDTX in no probe output
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 *STDTX % STDTX in no probe output
 EXIT
 INTEGER POINTER L7:=7250
@@ -1361,8 +1360,11 @@ DISP 2; INTEGER D2; PSID
 DISP 15; INTEGER D15; PSID
 DISP 132; INTEGER D132; PSID
 DISP 44; DOUBLE DD44; PSID
+DISP 162; INTEGER ARRAY E162(3); PSID
 DISP 156; INTEGER D156; PSID
 DISP 154; INTEGER D154; PSID
+DISP 40; INTEGER ARRAY E40(3); PSID
+DISP 155; INTEGER ARRAY E155(3); PSID
 DISP 164; INTEGER D164; PSID
 DISP 40; INTEGER D40; PSID
 DISP 40; DOUBLE DD40; PSID
@@ -1408,11 +1410,7 @@ GO L22
 FI
 X:=D5
 A:=X.D46=:D11
-IF A><15 AND A><20 THEN
-T:=25
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L22
+IF A=15 OR A=20 OR A=25 GO L22
 IF A=144 THEN
 A:=D2
 *SKP DA LST % no npl-rev statement yet
@@ -1448,16 +1446,15 @@ A:=D6
 IF A=0 GO L30
 *JPL I *+132 % (40730 P-relative, no label
 AD=:X.DD44
-*MIN ,B ,X 162 % no npl-rev statement yet
+MIN E162(X)
 *AND I *+157 % (143056 P-relative, no label
 *AND I L27 % no npl-rev statement yet
 A-D156
 *STD L44 % no npl-rev statement yet
-A-D154
-*ADD ,B ,X 40 % no npl-rev statement yet
+A-D154+E40(X)
 *LDT I 171,B % no npl-rev statement yet
 *AND I 164,B % no npl-rev statement yet
-*ADD ,B ,X 155 % no npl-rev statement yet
+A+E155(X)
 *STD *+155 % (50127 P-relative, no label
 *SUB I ,B ,X 156 % no npl-rev statement yet
 A-D164
@@ -1934,7 +1931,7 @@ A SHZ -1
 IF M THEN
 AD SHZ 1
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 ELSE
 AD SHZ 1
 FI
@@ -1953,7 +1950,7 @@ AD SHZ 1
 T SHZ 1
 IF M THEN
 D+L
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 FI
 *JNC L4 % no npl-rev statement yet
 AD=:DD2
@@ -2073,6 +2070,7 @@ INTEGER L12=?,L5=?,L11=?
 INTEGER POINTER L4=?,L6=?,L7=?,L10=?
 DOUBLE POINTER L3=?
 DISP 11; INTEGER D11; PSID
+DISP 11; INTEGER POINTER Q11; PSID
 DISP 14; INTEGER D14; PSID
 DISP 2; INTEGER D2; PSID
 WRITQ:
@@ -2082,8 +2080,7 @@ B=:D:=13
 CALL L4
 A:=L5=:D11
 CALL L6
-*JPL I 11,B % no npl-rev statement yet
-GO L2
+CALL Q11; GO L2
 *40404 % word as number
 L1:
 X:=L7
@@ -3038,6 +3035,7 @@ DISP 11; INTEGER D11; PSID
 DISP 2; INTEGER D2; PSID
 DISP 0; INTEGER D0; PSID
 DISP 12; INTEGER D12; PSID
+DISP 10; INTEGER POINTER Q10; PSID
 DISP 5; DOUBLE DD5; PSID
 RCBLO:
 AD=:L1
@@ -3162,11 +3160,9 @@ L6:
 A:=-17; GO L13
 A:=D12/\L10+66
 X:=D11=:D:=D16
-*JPL I 10,B % no npl-rev statement yet
-GO L7
+CALL Q10; GO L7
 A:=D12/\L10+63
-*JPL I 10,B % no npl-rev statement yet
-GO L7
+CALL Q10; GO L7
 GO L5
 L7:
 A=:D2
@@ -3296,6 +3292,7 @@ DISP 0; INTEGER D0; PSID
 DISP 4; INTEGER D4; PSID
 DISP 11; INTEGER D11; PSID
 DISP 12; INTEGER D12; PSID
+DISP 10; INTEGER POINTER Q10; PSID
 DISP 2; INTEGER D2; PSID
 WCBLO:
 AD=:L4
@@ -3356,11 +3353,9 @@ L2:
 A:=-13; GO L14
 A:=D11/\L12+61
 X:=D12=:D:=D0
-*JPL I 10,B % no npl-rev statement yet
-GO L3
+CALL Q10; GO L3
 A:=D11/\L12+63
-*JPL I 10,B % no npl-rev statement yet
-GO L3
+CALL Q10; GO L3
 GO L1
 L3:
 A=:D2
@@ -3716,13 +3711,12 @@ A-1
 CALL L15
 AD SHZ 1
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:X.DD17
 FI
 AD:=X.DD17
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD SHZ -1
 AD SHZ -12
 CALL L16; GO L10
@@ -3751,13 +3745,12 @@ A-1
 CALL L22
 AD SHZ 1
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:X.DD17
 FI
 AD:=X.DD17
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD SHZ -1
 AD=:DD17
 A:=L23=:D6
@@ -4119,6 +4112,7 @@ SUBR WDIRS
 INTEGER L12=?
 INTEGER POINTER L7=?,L10=?,L11=?,L13=?,L14=?
 DOUBLE POINTER L6=?
+DISP 6; INTEGER ARRAY E6(3); PSID
 DISP 1; INTEGER D1; PSID
 DISP 6; DOUBLE DD6; PSID
 DISP 4; INTEGER D4; PSID
@@ -4134,7 +4128,7 @@ X:=0
 T:=10
 DO
 WHILE X<T
-*STZ ,B ,X 6 % no npl-rev statement yet
+0=:E6(X)
 X+1
 OD
 T:=D1
@@ -4492,9 +4486,13 @@ DISP 6; INTEGER D6; PSID
 DISP 104; INTEGER D104; PSID
 DISP 40; DOUBLE DD40; PSID
 DISP 124; INTEGER D124; PSID
+DISP 47; INTEGER ARRAY E47(3); PSID
 DISP 2; INTEGER D2; PSID
 DISP 120; INTEGER D120; PSID
+DISP 117; INTEGER POINTER Q117; PSID
+DISP 115; INTEGER ARRAY E115(3); PSID
 DISP 111; INTEGER D111; PSID
+DISP 124; INTEGER POINTER Q124; PSID
 DISP 47; INTEGER D47; PSID
 LACCW:
 AD=:L13
@@ -4524,7 +4522,7 @@ FI
 CALL L15
 *LDT I ,B ,X 122 % no npl-rev statement yet
 A:=D124
-*MIN ,B ,X 47 % no npl-rev statement yet
+MIN E47(X)
 MIN D6
 FI
 IF D2 BIT 2 THEN
@@ -4547,8 +4545,8 @@ AD:=X.DD40
 *STD I ,B ,X 0 % no npl-rev statement yet
 FI
 CALL L15
-*MIN I 117,B % no npl-rev statement yet
-*LDA ,B ,X 115 % no npl-rev statement yet
+MIN Q117
+A:=E115(X)
 *LDA I ,B ,X 116 % no npl-rev statement yet
 *STD I ,B ,X 0 % no npl-rev statement yet
 MIN D6
@@ -4562,7 +4560,7 @@ FI
 CALL L15
 MIN X.D111
 *LDT I *+105 % (173401 P-relative, no label
-*MIN I 124,B % no npl-rev statement yet
+MIN Q124
 *LDA I ,B ,X 122 % no npl-rev statement yet
 X:=D47
 FI
@@ -4762,9 +4760,12 @@ DISP 6; INTEGER D6; PSID
 DISP 47; DOUBLE DD47; PSID
 DISP 2; INTEGER D2; PSID
 DISP 104; INTEGER D104; PSID
+DISP 124; INTEGER ARRAY E124(3); PSID
+DISP 44; INTEGER ARRAY E44(3); PSID
 DISP 0; INTEGER D0; PSID
 DISP 7; INTEGER D7; PSID
 DISP 55; DOUBLE DD55; PSID
+DISP 116; INTEGER ARRAY E116(3); PSID
 DISP 44; INTEGER D44; PSID
 CHANG:
 AD=:L7
@@ -4786,11 +4787,7 @@ IF A><15 GO L2
 CALL L11
 AD=:X.DD47; GO L1
 L2:
-IF A><100 THEN
-T:=56
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L15
+IF A=100 OR A=56 GO L15
 IF A>=60 THEN
 T:=67
 IF T>=A GO L5
@@ -4825,12 +4822,12 @@ MIN X.D104
 *LDT I L32 % no npl-rev statement yet
 *LDT I 123,B % no npl-rev statement yet
 *STD L36 % no npl-rev statement yet
-*LDT ,B ,X 124 % no npl-rev statement yet
+T:=E124(X)
 *STD L37 % no npl-rev statement yet
 *MIN I 40,X % no npl-rev statement yet
 *LDT I L34 % no npl-rev statement yet
 *LDA I 107,X % no npl-rev statement yet
-*MIN ,B ,X 44 % no npl-rev statement yet
+MIN E44(X)
 *STD I ,B ,X 0 % no npl-rev statement yet
 0=:D6; GO L1
 FI
@@ -4849,11 +4846,7 @@ AD=:X.DD47
 MIN D6; GO L16
 FI
 IF A=40 GO L20
-IF A><100 THEN
-T:=56
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L35
+IF A=100 OR A=56 GO L35
 0=:D7
 DO
 IF A>=60 THEN
@@ -4891,7 +4884,7 @@ MIN D6; GO L16
 L35:
 CALL L40
 AD=:X.DD55
-*MIN ,B ,X 116 % no npl-rev statement yet
+MIN E116(X)
 MIN X.D44
 *STD I ,B ,X 0 % no npl-rev statement yet
 L36:
@@ -4910,11 +4903,13 @@ RBUS
 SUBR SEPST
 INTEGER POINTER L11=?,L12=?,L13=?,L14=?,L15=?
 DOUBLE POINTER L10=?
+DISP 1; INTEGER POINTER Q1; PSID
 DISP 10; INTEGER D10; PSID
 DISP 7; INTEGER D7; PSID
 DISP 6; INTEGER D6; PSID
 DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
+DISP 2; INTEGER POINTER Q2; PSID
 DISP 2; INTEGER D2; PSID
 DISP 4; INTEGER D4; PSID
 SEPST:
@@ -4922,7 +4917,7 @@ AD=:L10
 A:=L
 B=:D:=11
 CALL L11
-*LDA I 1,B % no npl-rev statement yet
+A:=Q1
 *ADD I 2,B % no npl-rev statement yet
 A-1=:D
 0=:D10
@@ -4940,16 +4935,13 @@ OD
 GO L7
 L3:
 0=:D7
-*LDA I 1,B % no npl-rev statement yet
-A-1=:D:=D7
+A:=Q1-1=:D:=D7
 DO
 WHILE D>=A
 X:=D0
 T:=D10
 CALL L12
-T:=73
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L13
+IF A=73 GO L13
 IF A=47 GO L7
 IF A=72 THEN
 MIN D10; GO L7
@@ -4964,9 +4956,7 @@ X:=D0
 T:=D10
 CALL L12
 IF A><47 THEN
-T:=72
-*SKP ST DA EQL % no npl-rev statement yet
-GO L15
+IF A><72 GO L15
 MIN D10; GO L16
 L7:
 X:=D1
@@ -4982,8 +4972,7 @@ INTEGER POINTER L15:=42432
 FI
 L16:
 0=:D7
-*LDA I 2,B % no npl-rev statement yet
-A-1=:D:=D7
+A:=Q2-1=:D:=D7
 DO
 WHILE D>=A
 X:=D0
@@ -5037,8 +5026,10 @@ RBUS
 SUBR SEPPA
 DISP 6; INTEGER D6; PSID
 DISP 7; INTEGER D7; PSID
+DISP 1; INTEGER POINTER Q1; PSID
 DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
+DISP 2; INTEGER POINTER Q2; PSID
 DISP 2; INTEGER D2; PSID
 DISP 4; INTEGER D4; PSID
 SEPPA:
@@ -5052,8 +5043,7 @@ T:=D6
 CALL GETCH
 IF A=50 THEN
 MIN D6
-*LDA I 1,B % no npl-rev statement yet
-A-1=:D:=D7
+A:=Q1-1=:D:=D7
 DO
 WHILE D>=A
 X:=D0
@@ -5086,18 +5076,13 @@ A:=47
 CALL PUTCH
 L5:
 0=:D7
-*LDA I 2,B % no npl-rev statement yet
-A-1=:D:=D7
+A:=Q2-1=:D:=D7
 DO
 WHILE D>=A
 X:=D0
 T:=D6
 CALL GETCH
-IF A><50 THEN
-T:=51
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L15
+IF A=50 OR A=51 GO L15
 IF A=47 GO L12
 X:=D2
 T:=D7
@@ -5108,11 +5093,7 @@ OD
 X:=D0
 T:=D6
 CALL GETCH
-IF A><50 THEN
-T:=51
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L15
+IF A=50 OR A=51 GO L15
 IF A><47 GO L16
 GO L13
 L12:
@@ -5135,9 +5116,12 @@ INTEGER POINTER L41=?
 DOUBLE POINTER L7=?
 DISP 7; INTEGER D7; PSID
 DISP 6; INTEGER D6; PSID
+DISP 1; INTEGER POINTER Q1; PSID
 DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
+DISP 2; INTEGER POINTER Q2; PSID
 DISP 2; INTEGER D2; PSID
+DISP 3; INTEGER POINTER Q3; PSID
 DISP 3; INTEGER D3; PSID
 DISP 4; INTEGER D4; PSID
 SEPFS:
@@ -5147,21 +5131,14 @@ B=:D:=10
 CALL L10
 0=:D7
 0=:D6
-*LDA I 1,B % no npl-rev statement yet
-A-1=:D:=D6
+A:=Q1-1=:D:=D6
 DO
 WHILE D>=A
 X:=D0
 T:=D7
 CALL L11
-T:=42
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L12
-IF A><47 THEN
-T:=73
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L6
+IF A=42 GO L12
+IF A=47 OR A=73 GO L6
 IF A=72 THEN
 MIN D7; GO L6
 FI
@@ -5174,17 +5151,9 @@ OD
 X:=D0
 T:=D7
 CALL L11
-T:=42
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L12
-IF A><47 THEN
-T:=73
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L15
-T:=72
-*SKP ST DA EQL % no npl-rev statement yet
-GO L14
+IF A=42 GO L12
+IF A=47 OR A=73 GO L15
+IF A><72 GO L14
 MIN D7; GO L15
 L6:
 X:=D1
@@ -5199,18 +5168,13 @@ INTEGER POINTER L13:=30100
 INTEGER POINTER L14:=43072
 L15:
 0=:D6
-*LDA I 2,B % no npl-rev statement yet
-A-1=:D:=D6
+A:=Q2-1=:D:=D6
 DO
 WHILE D>=A
 X:=D0
 T:=D7
 CALL L37
-IF A><72 THEN
-T:=42
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L34
+IF A=72 OR A=42 GO L34
 IF A=47 GO L23
 IF A=73 THEN
 MIN D7; GO L23
@@ -5224,11 +5188,7 @@ OD
 X:=D0
 T:=D7
 CALL L37
-IF A><72 THEN
-T:=42
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L34
+IF A=72 OR A=42 GO L34
 IF A><47 THEN
 IF A><73 GO L35
 MIN D7; GO L24
@@ -5240,18 +5200,13 @@ CALL L40
 FI
 L24:
 0=:D6
-*LDA I 3,B % no npl-rev statement yet
-A-1=:D:=D6
+A:=Q3-1=:D:=D6
 DO
 WHILE D>=A
 X:=D0
 T:=D7
 CALL L37
-IF A><72 THEN
-T:=73
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L34
+IF A=72 OR A=73 GO L34
 IF A=47 GO L31
 X:=D3
 T:=D6
@@ -5262,11 +5217,7 @@ OD
 X:=D0
 T:=D7
 CALL L37
-IF A><72 THEN
-T:=73
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L34
+IF A=72 OR A=73 GO L34
 IF A><47 GO L35
 GO L32
 L31:
@@ -5291,6 +5242,7 @@ RBUS
 SUBR SEPUS
 INTEGER POINTER L15=?,L16=?,L17=?,L20=?,L21=?
 DOUBLE POINTER L14=?
+DISP 0; INTEGER POINTER Q0; PSID
 DISP 6; INTEGER D6; PSID
 DISP 7; INTEGER D7; PSID
 DISP 10; INTEGER D10; PSID
@@ -5304,8 +5256,7 @@ AD=:L14
 A:=L
 B=:D:=12
 CALL L15
-*LDA I ,B % no npl-rev statement yet
-A=:D6
+A:=Q0=:D6
 0=:D7
 0=:D10
 0=:D11
@@ -5328,11 +5279,7 @@ T:=D10
 CALL L17
 MIN D10
 WHILE A><51
-IF A><47 THEN
-T:=42
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L11
+IF A=47 OR A=42 GO L11
 IF A><72 THEN
 X:=D0
 T:=D11
@@ -5479,6 +5426,9 @@ DISP 7; INTEGER D7; PSID
 DISP 10; INTEGER D10; PSID
 DISP 111; DOUBLE DD111; PSID
 DISP 114; INTEGER D114; PSID
+DISP 107; INTEGER ARRAY E107(3); PSID
+DISP 123; INTEGER ARRAY E123(3); PSID
+DISP 122; INTEGER POINTER Q122; PSID
 DISP 120; INTEGER D120; PSID
 DISP 117; INTEGER D117; PSID
 DISP 16; INTEGER D16; PSID
@@ -5487,6 +5437,12 @@ DISP 12; INTEGER D12; PSID
 DISP 1; INTEGER D1; PSID
 DISP 0; INTEGER D0; PSID
 DISP 13; DOUBLE DD13; PSID
+DISP 177635; INTEGER POINTER QM143; PSID
+DISP 177633; INTEGER POINTER QM145; PSID
+DISP 177647; INTEGER POINTER QM131; PSID
+DISP 177657; INTEGER POINTER QM121; PSID
+DISP 177714; INTEGER POINTER QM64; PSID
+DISP 177615; INTEGER POINTER QM163; PSID
 DISP 13; INTEGER D13; PSID
 DISP 14; INTEGER D14; PSID
 DISP 15; INTEGER D15; PSID
@@ -5537,11 +5493,11 @@ L7:
 CALL L13
 AD=:X.DD111
 A:=X.D114
-*MIN ,B ,X 107 % no npl-rev statement yet
+MIN E107(X)
 MIN D114
 *STD L25 % no npl-rev statement yet
-*MIN ,B ,X 123 % no npl-rev statement yet
-*MIN I 122,B % no npl-rev statement yet
+MIN E123(X)
+MIN Q122
 A:=D120
 T:=X.D117
 *LDT I L20 % no npl-rev statement yet
@@ -5561,9 +5517,7 @@ X:=L26
 T:=L27
 CALL L30
 A=:D16
-T:=15
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L31
+IF A=15 GO L31
 IF X:=D7><130 AND A=40 THEN
 MIN L27; GO L15
 FI
@@ -5576,11 +5530,7 @@ L20:
 GO L23
 IF A:=D16><15 THEN
 IF X:=D7><130 THEN
-IF A><40 THEN
-T:=54
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L23
+IF A=40 OR A=54 GO L23
 FI
 X:=L32
 T:=D11
@@ -5701,19 +5651,19 @@ L50:
 L51:
 *STF L72 % no npl-rev statement yet
 L52:
-*LDA I -143,B % no npl-rev statement yet
+A:=QM143
 L53:
 *STF L76 % no npl-rev statement yet
 L54:
-*LDA I -145,B % no npl-rev statement yet
+A:=QM145
 L55:
-*LDA I -131,B % no npl-rev statement yet
+A:=QM131
 L56:
-*LDA I -121,B % no npl-rev statement yet
+A:=QM121
 L57:
-*LDA I -64,B % no npl-rev statement yet
+A:=QM64
 L60:
-*LDA I -163,B % no npl-rev statement yet
+A:=QM163
 FI
 0=:D12
 A:=D12
@@ -5725,17 +5675,13 @@ T:=D12
 CALL L65
 X:=D0
 CALL L66
-T:=47
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L67
+IF A=47 GO L67
 A:=D12+1=:D12
 OD
 X:=L64
 T:=D1
 CALL L65
-T:=47
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L67
+IF A=47 GO L67
 A:=44; GO L70
 INTEGER L64:=-32662
 INTEGER POINTER L65:=30062
@@ -5778,10 +5724,9 @@ X:=D
 AD:=DD13
 AD SHZ 1
 D+X
-*COPY ADC SA DA % no npl-rev statement yet
-A+L
+A:=A+C+L
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD13
 A:=D12+1=:D12
 OD
@@ -5824,8 +5769,7 @@ IF T:=D15><0 THEN
 T:=D
 A=:L:=0
 D:=0-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-L
+A:=A+C-1-L
 FI
 X:=-1; GO L114
 X:=0; GO L114
@@ -5849,9 +5793,7 @@ AD=:DD2
 FI
 GO L113
 A:=D10
-T:=120
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L124
+IF A=120 GO L124
 0=:D12
 0=:D13
 0=:D15
@@ -6167,6 +6109,7 @@ DISP 22; INTEGER D22; PSID
 DISP 21; INTEGER D21; PSID
 DISP 7; INTEGER D7; PSID
 DISP 10; INTEGER D10; PSID
+DISP 11; INTEGER ARRAY E11(3); PSID
 DISP 0; INTEGER D0; PSID
 DISP 6; INTEGER D6; PSID
 DISP 1; INTEGER D1; PSID
@@ -6195,8 +6138,7 @@ A:=L22+D10
 X:=A
 CALL L21; GO L14
 X:=D10
-*STA ,B ,X 11 % no npl-rev statement yet
-A:=D10+1=:D10
+A=:E11(X):=D10+1=:D10
 OD
 A:=B+L23
 X:=D0
@@ -6253,6 +6195,7 @@ DISP 22; INTEGER D22; PSID
 DISP 21; INTEGER D21; PSID
 DISP 7; INTEGER D7; PSID
 DISP 10; INTEGER D10; PSID
+DISP 11; INTEGER ARRAY E11(3); PSID
 DISP 0; INTEGER D0; PSID
 DISP 6; INTEGER D6; PSID
 DISP 1; INTEGER D1; PSID
@@ -6277,8 +6220,7 @@ A:=L17+D10
 X:=A
 CALL L20; GO L13
 X:=D10
-*STA ,B ,X 11 % no npl-rev statement yet
-A:=D10+1=:D10
+A=:E11(X):=D10+1=:D10
 OD
 A:=B+L21
 X:=D0
@@ -7131,7 +7073,7 @@ D:=0
 A:=D16
 AD SHZ -10
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD2
 A:=D16
 X:=D7
@@ -7216,12 +7158,11 @@ IF T>=A THEN
 AD:=DD7
 T:=D3
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
-A+D2
+A:=A+C+D2
 AD=:X.DD0
 AD:=DD7
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD7
 X+2
 A:=D20+1=:D20; GO L3
@@ -7361,12 +7302,11 @@ WHILE T>=A
 AD:=DD7
 T:=D3
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
-A+D2
+A:=A+C+D2
 AD=:X.DD0
 AD:=DD7
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD7
 X+2
 A:=D15+1=:D15
@@ -8078,8 +8018,7 @@ X:=L16
 CALL L17; GO L15
 T:=D7+1
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 CALL L20; GO L15
 GO L15
 INTEGER L137:=35240
@@ -8273,6 +8212,8 @@ INTEGER ARRAY ENTER:=(50411,156170,44412,143065,124013,135032,46000,4407,44411,1
 INTEGER ARRAY D0421:=(70022,4413,124336,170473,124012,44406,156570,4401,44406,70011,4402,40404)
 INTEGER ARRAY D0422:=(170764,125011,4402,124375,147417,3752,377,30225,53246,53721,3776)
 SUBR GMUSI
+DISP 6; INTEGER ARRAY E6(3); PSID
+DISP 16; INTEGER ARRAY E16(3); PSID
 DISP 0; INTEGER D0; PSID
 DISP 27; INTEGER D27; PSID
 DISP 26; INTEGER D26; PSID
@@ -8285,8 +8226,7 @@ B=:D:=32
 *JPL I *+125 % (3752 P-relative, no label
 A:=20
 *SAX 0 % no npl-rev statement yet
-*STA ,B ,X 6 % no npl-rev statement yet
-*STA ,B ,X 16 % no npl-rev statement yet
+A=:E6(X)=:E16(X)
 X:=D0
 *LDT *+120 % (6 P-relative, no label
 T+B
@@ -9338,6 +9278,8 @@ INTEGER L215=?,L216=?,L217=?,L220=?,L221=?,L222=?,L223=?
 INTEGER L224=?,L225=?,L226=?
 INTEGER POINTER L2=?,L4=?,L5=?,L6=?
 DOUBLE POINTER L1=?
+DISP 6; INTEGER ARRAY E6(3); PSID
+DISP 2; INTEGER POINTER Q2; PSID
 DISP 0; INTEGER D0; PSID
 DISP 2; INTEGER D2; PSID
 SEPOB:
@@ -9347,9 +9289,7 @@ B=:D:=54
 CALL L2
 A:=42
 *SAX 0 % no npl-rev statement yet
-*STA ,B ,X 6 % no npl-rev statement yet
-A:=31
-*STA I 2,B % no npl-rev statement yet
+A=:E6(X):=31=:Q2
 X:=D0
 T:=L3+B
 A:=D2
@@ -10324,6 +10264,7 @@ INTEGER L27=?,L33=?
 INTEGER POINTER L2=?,L5=?,L6=?,L21=?,L22=?,L24=?,L26=?,L30=?
 INTEGER POINTER L31=?,L32=?,L34=?,L35=?
 DOUBLE POINTER L1=?
+DISP 6; INTEGER ARRAY E6(3); PSID
 DISP 2; INTEGER D2; PSID
 DISP 24; INTEGER D24; PSID
 DISP 21; INTEGER D21; PSID
@@ -10353,8 +10294,7 @@ B=:D:=27
 CALL L2
 A:=L3
 X:=10
-*STA ,B ,X 6 % no npl-rev statement yet
-A:=D2
+A=:E6(X):=D2
 X:=L4+B
 CALL L5; GO L17
 CALL L6; GO L17
@@ -10690,11 +10630,7 @@ L7:
 IF A=L22 GO L4
 GO L12
 L10:
-IF A><46 THEN
-T:=45
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L6
+IF A=46 OR A=45 GO L6
 L12:
 A=:D2; GO L5
 DOUBLE POINTER L13:=-30361
@@ -10728,8 +10664,7 @@ AD=:L2
 A:=L
 B=:D:=14
 CALL L3
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L4
+IF A=T GO L4
 A:=D1/\L5=:D11:=D2/\L5=:D7:=D2 SHZ -10=:D6
 T SHZ -10=:D10
 IF A<T THEN
@@ -11244,8 +11179,7 @@ A:=0
 D:=0
 T:=D15
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-D14
+A:=A+C-1-D14
 T:=D3 SHZ -10
 T=:X:=D1
 CALL L33; GO L31
@@ -11259,18 +11193,15 @@ A:=D15
 IF A=0 GO L27
 FI
 A:=D13+D15
-T:=D12
-*COPY ADC ST DT % no npl-rev statement yet
+T:=D12:=T+C
 A=:D:=T+D14
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 T:=D1
 CALL L34; GO L31
 AD:=DD14
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:DD14; GO L25
 L27:
 MIN D4
@@ -11512,11 +11443,7 @@ CALL L10
 IF A=47 THEN
 A:=21; GO L11
 FI
-IF A><50 AND A><51 AND A><54 AND A><55 THEN
-T:=42
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L12
+IF A=50 OR A=51 OR A=54 OR A=55 OR A=42 GO L12
 IF A>=60 THEN
 T:=73
 IF T>=A GO L12
@@ -13472,7 +13399,7 @@ ELSE
 AD:=X.DD21
 FI
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD2
 MIN D4
 L10:
@@ -13782,8 +13709,7 @@ A:=D3=:L
 AD:=X.DD23
 AD SHZ 13
 D-L
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-D2
+A:=A+C-1-D2
 *SKP DA GRE % no npl-rev statement yet
 GO L26
 IF A=0 THEN
@@ -13805,7 +13731,7 @@ T:=-1
 ELSE
 L:=0
 A:=D3-1
-*COPY ADC SL DL % no npl-rev statement yet
+L:=L+C
 T:=X.D13 SHZ -1
 *RADD CM1 CLD ST DD % no npl-rev statement yet
 A:=D3-1/\D
@@ -13816,8 +13742,7 @@ T:=X.D17
 IF A=T THEN
 AD:=DD2
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:X.DD17; GO L33
 FI
 FI
@@ -13832,8 +13757,7 @@ INTEGER POINTER L27:=77230
 L30:
 AD:=DD2
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:X.DD17
 0=:X.D12
 IF A:=X.D5><2 AND A><3 THEN
@@ -14073,9 +13997,7 @@ CALL L47; GO L42
 *22021 % word as number
 *125031 % word as number
 L42:
-T:=22
-*SKP ST DA EQL % no npl-rev statement yet
-GO L46
+IF A><22 GO L46
 CALL L50
 MIN D27
 *SKP % no npl-rev statement yet
@@ -14132,8 +14054,7 @@ IF A:=D14=1 THEN
 AD:=DD62
 AD SHZ 13
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:DD6
 L60:
 X:=D16
@@ -14142,8 +14063,7 @@ T:=D6
 IF A=T THEN
 A:=X.D20
 T:=D7
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L73
+IF A=T GO L73
 FI
 A:=X.D20/\L66
 IF A=177 THEN
@@ -14261,9 +14181,7 @@ CALL L110; GO L101
 *22021 % word as number
 *125041 % word as number
 L101:
-T:=22
-*SKP ST DA EQL % no npl-rev statement yet
-GO L107
+IF A><22 GO L107
 CALL L111
 MIN D27
 *SKP % no npl-rev statement yet
@@ -14533,8 +14451,7 @@ D=:L
 A=:T
 AD:=DD2
 D-L
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-T
+A:=A+C-1-T
 IF A>=0 THEN
 A:=3; GO L23
 FI
@@ -14551,8 +14468,7 @@ A=:L
 T:=D
 AD:=X.DD23
 T-D
-*COPY ADC SL DL % no npl-rev statement yet
-L-1-A
+L:=L+C-1-A
 IF L>=0 THEN
 IF A:=D10=3 THEN
 0=:D1
@@ -14624,7 +14540,7 @@ X:=D0
 AD=:X.DD27
 T:=20
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD6
 *LDA (27 % literal, no name
 A+D0=:T
@@ -14761,7 +14677,7 @@ IF A:=D10><0 THEN
 IF A=2 THEN
 AD:=DD2
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD6
 T:=1=:D1
 L12:
@@ -14795,7 +14711,7 @@ FI
 MIN D1
 AD:=DD6
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD6; GO L12
 L20:
 A:=D1=:D0
@@ -14942,8 +14858,7 @@ IF X.D6 BIT 2 THEN
 *LDD I *+102 % (FREEC P-relative, no label
 T:=D17
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 *STD I *+75 % (FREEC P-relative, no label
 *LDA I *+72 % (SLDN P-relative, no label
 *JPL I *+74 % (10506 P-relative, no label
@@ -15051,8 +14966,7 @@ RV37:
 A:=D20
 *JPL I (10500 % literal, no name
 AD:=DD2
-A:=:D+10/\177770:=:D
-*COPY ADC SA DA % no npl-rev statement yet
+A:=:D+10/\177770:=:D:=A+C
 AD=:DD6
 X:=D0
 IF T:=X.D7 NBIT 16 THEN
@@ -15125,9 +15039,7 @@ A-5
 IF A><T GO L10
 IF D=0 GO L6
 L10:
-A+5:=:D+D1=:D0:=D
-*COPY ADC SA DA % no npl-rev statement yet
-A=:D1:=22
+A+5:=:D+D1=:D0:=D:=A+C=:D1:=22
 *JMP I *+10 % (75577 P-relative, no label
 RBUS
 INTEGER D0720:=75577
@@ -15170,8 +15082,7 @@ CALL L11
 AD:=L12
 T:=D11
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:L12
 A:=L10
 CALL L13
@@ -15342,7 +15253,7 @@ FI
 T=:X.D7
 AD:=X.DD23
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:X.DD23
 X:=D2
 AD:=X.DD0
@@ -15352,8 +15263,7 @@ X:=D0
 IF X.D6 BIT 2 THEN
 *LDD I *+41 % (FREEC P-relative, no label
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 *STD I *+35 % (FREEC P-relative, no label
 FI
 *JMP *+3 % (54400 P-relative, no label
@@ -15425,7 +15335,7 @@ IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
 A:=L3=:D20
 AD:=X.DD17
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD11
 AD SHZ -13
 AD=:DD7
@@ -15568,8 +15478,7 @@ CALL L6
 AD:=X.DD17
 T:=-1
 IF A=T THEN
-*SKP ST DD UEQ % no npl-rev statement yet
-GO L7
+IF D=T GO L7
 FI
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
 0=:D17
@@ -15597,8 +15506,7 @@ X:=D0
 AD:=X.DD17
 T:=X.D13 SHZ 7-1/\D
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD SHZ -1
 AD=:DD15
 X=:A:=L16
@@ -15626,8 +15534,7 @@ FI
 AD:=X.DD17
 T:=X.D13 SHZ 7-1/\D=:D25
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:DD11
 AD SHZ -13
 AD=:DD7
@@ -15762,7 +15669,7 @@ B=:D:=23
 T=:D12
 AD:=X.DD17
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD SHZ -1
 AD=:DD14
 A:=D2=:D=:D22
@@ -15821,7 +15728,7 @@ IF M THEN
 A+1
 FI
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:X.DD17
 A:=X.D3
 *BSKP ONE 160 DA % no npl-rev statement yet
@@ -16017,7 +15924,7 @@ B=:D:=25
 T=:D12
 AD:=X.DD17
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD SHZ -1
 AD=:DD14
 A:=D2=:D=:D24
@@ -16076,16 +15983,14 @@ IF M THEN
 A+1
 FI
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:X.DD17
 AD:=X.DD21
 IF A=D THEN
 T:=-1
 IF A=T GO L10
 FI
-A:=X.D20-D:=X.D17
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-X.D21
+A:=X.D20-D:=X.D17:=A+C-1-X.D21
 IF A>=0 THEN
 L10:
 AD:=X.DD17
@@ -16235,9 +16140,7 @@ CALL L23
 *135041 % word as number
 *124043 % word as number
 FI
-A:=D15+D13=:D15:=D14
-*COPY ADC SA DA % no npl-rev statement yet
-A=:D14:=D12-D13=:D12:=D24+D13=:D24; GO L24
+A:=D15+D13=:D15:=D14:=A+C=:D14:=D12-D13=:D12:=D24+D13=:D24; GO L24
 INTEGER L5:=2000
 INTEGER POINTER L6:=27542
 INTEGER POINTER L7:=11236
@@ -16645,8 +16548,7 @@ A-1
 *JPL I (33740 % literal, no name
 AD SHZ 1
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:X.DD17
 FI
 A:=D5=:D:=D0
@@ -16723,8 +16625,7 @@ A:=X.D5
 IF A><4 GO L5
 AD:=X.DD17
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:X.DD17
 A:=X.D13
 CALL L17; GO L12
@@ -16833,7 +16734,7 @@ A:=X.D7
 ELSE
 AD:=X.DD17
 D+1
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD SHZ -13
 CALL L36; GO L21
 FI
@@ -16852,9 +16753,7 @@ A=:X.D12
 MIN X.D20; GO L16
 MIN X.D17; GO L16
 L16:
-A:=X.D20-X.D22:=X.D17
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-X.D21
+A:=X.D20-X.D22:=X.D17:=A+C-1-X.D21
 IF A>=0 THEN
 AD:=X.DD17
 AD=:X.DD21
@@ -18338,6 +18237,7 @@ DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
 DISP 2; INTEGER D2; PSID
 DISP 3; INTEGER D3; PSID
+DISP 110; INTEGER ARRAY E110(3); PSID
 DISP 2; DOUBLE DD2; PSID
 DISP 4; INTEGER D4; PSID
 CRALF:
@@ -18392,7 +18292,7 @@ INTEGER POINTER L20:=53114
 L21:
 A:=20
 *SAX 0 % no npl-rev statement yet
-*STA ,B ,X 110 % no npl-rev statement yet
+A=:E110(X)
 T:=L36+B
 X:=L37+B
 CALL L40; GO L34
@@ -19056,6 +18956,7 @@ DISP 102; INTEGER D102; PSID
 DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
 DISP 2; INTEGER D2; PSID
+DISP 51; INTEGER ARRAY E51(3); PSID
 DISP 4; INTEGER D4; PSID
 GNAEN:
 K:=1
@@ -19186,7 +19087,7 @@ A+B
 *JPL I *+42 % (USCPB P-relative, no label
 *JMP *+30 % (4402 P-relative, no label
 *SAX 0 % no npl-rev statement yet
-*LDA ,B ,X 51 % no npl-rev statement yet
+A:=E51(X)
 IF A NBIT 17 AND A BIT 13 THEN
 *LDA *+33 % (317 P-relative, no label
 FI
@@ -20908,6 +20809,7 @@ DISP 12; INTEGER D12; PSID
 DISP 0; INTEGER D0; PSID
 DISP 13; INTEGER D13; PSID
 DISP 14; INTEGER D14; PSID
+DISP 6; INTEGER POINTER Q6; PSID
 DISP 1; INTEGER D1; PSID
 DISP 10; INTEGER D10; PSID
 DISP 7; INTEGER D7; PSID
@@ -20935,7 +20837,7 @@ A=:D12:=D0
 IF A><0 GO L3
 A=:D13:=5=:D14:=D6-1=:D6; GO L22
 L3:
-*LDX I 6,B % no npl-rev statement yet
+X:=Q6
 T:=-1
 IF X><T THEN
 IF X=0 GO L4
@@ -20964,7 +20866,7 @@ INTEGER POINTER L15:=15013
 INTEGER L16:=311
 INTEGER POINTER L17:=-63460
 L20:
-*LDX I 6,B % no npl-rev statement yet
+X:=Q6
 T:=-1
 IF X><T THEN
 IF X><0 THEN
@@ -21472,6 +21374,7 @@ DISP 10; INTEGER D10; PSID
 DISP 11; INTEGER D11; PSID
 DISP 100; INTEGER D100; PSID
 DISP 106; INTEGER D106; PSID
+DISP 177712; INTEGER ARRAY EM66(3); PSID
 TRTER:
 IF A NBIT 16 THEN
 A:=L2
@@ -21530,7 +21433,7 @@ T=:D100
 L15:
 T=:D106
 L16:
-*MPY ,B ,X -66 % no npl-rev statement yet
+A*EM66(X)
 L17:
 *STA I ,B ,X 170 % no npl-rev statement yet
 L20:
@@ -23169,18 +23072,29 @@ DISP 22; INTEGER D22; PSID
 DISP 24; INTEGER D24; PSID
 DISP 25; INTEGER D25; PSID
 DISP 116; INTEGER D116; PSID
+DISP 123; INTEGER ARRAY E123(3); PSID
 DISP 111; INTEGER D111; PSID
 DISP 105; INTEGER D105; PSID
 DISP 40; DOUBLE DD40; PSID
+DISP 51; INTEGER POINTER Q51; PSID
+DISP 103; INTEGER ARRAY E103(3); PSID
 DISP 47; DOUBLE DD47; PSID
 DISP 4; INTEGER D4; PSID
+DISP 122; INTEGER ARRAY E122(3); PSID
+DISP 105; INTEGER POINTER Q105; PSID
+DISP 101; INTEGER ARRAY E101(3); PSID
 DISP 54; INTEGER D54; PSID
 DISP 107; INTEGER D107; PSID
+DISP 40; INTEGER ARRAY E40(3); PSID
 DISP 117; INTEGER D117; PSID
+DISP 113; INTEGER POINTER Q113; PSID
 DISP 50; DOUBLE DD50; PSID
 DISP 2; INTEGER D2; PSID
 DISP 105; DOUBLE DD105; PSID
 DISP 101; INTEGER D101; PSID
+DISP 117; INTEGER ARRAY E117(3); PSID
+DISP 116; INTEGER ARRAY E116(3); PSID
+DISP 122; INTEGER POINTER Q122; PSID
 SAVDI:
 AD=:L1
 A:=L
@@ -23446,7 +23360,7 @@ CALL L37
 CALL L36
 A:=D116
 *STD L30 % no npl-rev statement yet
-*MIN ,B ,X 123 % no npl-rev statement yet
+MIN E123(X)
 T:=X.D111
 *LDA I 101,X % no npl-rev statement yet
 T:=X.D111
@@ -23460,9 +23374,9 @@ AD:=X.DD40
 *STD L25 % no npl-rev statement yet
 *MIN I L34 % no npl-rev statement yet
 *LDA I ,B ,X 103 % no npl-rev statement yet
-*LDA I 51,B % no npl-rev statement yet
+A:=Q51
 *LDD L33 % no npl-rev statement yet
-*MIN ,B ,X 103 % no npl-rev statement yet
+MIN E103(X)
 AD:=DD47
 AD:=DD37
 CALL L40; GO L10
@@ -23515,23 +23429,23 @@ CALL L36
 *STD L53 % no npl-rev statement yet
 *LDA I 40,X % no npl-rev statement yet
 *LDT I 117,B % no npl-rev statement yet
-*LDT ,B ,X 122 % no npl-rev statement yet
-*MIN I 105,B % no npl-rev statement yet
+T:=E122(X)
+MIN Q105
 *STD L55 % no npl-rev statement yet
 L31:
-*MIN ,B ,X 101 % no npl-rev statement yet
+MIN E101(X)
 MIN X.D54
 *STD L56 % no npl-rev statement yet
 MIN D107
-*MIN ,B ,X 40 % no npl-rev statement yet
+MIN E40(X)
 L32:
 *LDD L54 % no npl-rev statement yet
 A:=X.D117
-*MIN I 113,B % no npl-rev statement yet
+MIN Q113
 AD:=DD50
 L33:
 MIN X.D105
-*MIN I 51,B % no npl-rev statement yet
+MIN Q51
 *STD I ,B ,X 0 % no npl-rev statement yet
 AD:=DD37
 CALL L40
@@ -23586,10 +23500,9 @@ AD=:X.DD105
 T:=X.D101
 *LDT *+105 % (135117 P-relative, no label
 *LDD ,B ,X 40 % no npl-rev statement yet
-*LDA ,B ,X 117 % no npl-rev statement yet
+A:=E117(X)
 L53:
-*LDT ,B ,X 116 % no npl-rev statement yet
-T:=X.D40
+T:=E116(X):=X.D40
 *LDA I 105,X % no npl-rev statement yet
 *LDX *+124 % (14513 P-relative, no label
 L54:
@@ -23598,9 +23511,9 @@ L54:
 *LDD *+101 % (44440 P-relative, no label
 *LDA I 104,X % no npl-rev statement yet
 *STD *+120 % (46003 P-relative, no label
-*LDT ,B ,X 123 % no npl-rev statement yet
+T:=E123(X)
 *LDA *+40 % (124004 P-relative, no label
-*MIN I 122,B % no npl-rev statement yet
+MIN Q122
 AD:=DD47
 X:=L65
 L55:
@@ -25050,7 +24963,10 @@ SUBR WERRE
 INTEGER POINTER L3=?,L4=?,L5=?,L6=?,L7=?
 DOUBLE POINTER L2=?
 DISP 127; DOUBLE DD127; PSID
+DISP 163; INTEGER ARRAY E163(3); PSID
 DISP 166; INTEGER D166; PSID
+DISP 144; INTEGER ARRAY E144(3); PSID
+DISP 40; INTEGER ARRAY E40(3); PSID
 DISP 117; INTEGER D117; PSID
 DISP 40; INTEGER D40; PSID
 DISP 144; INTEGER D144; PSID
@@ -25068,27 +24984,25 @@ AD=:X.DD127
 *AND I *+157 % (246 P-relative, no label
 *SUB I 147,X % no npl-rev statement yet
 *STD *+162 % (135733 P-relative, no label
-*ADD ,B ,X 163 % no npl-rev statement yet
+A+E163(X)
 *AND *+157 % (330 P-relative, no label
 *SUB I 163,X % no npl-rev statement yet
 *STD *+151 % (246 P-relative, no label
 *SUB I 40,X % no npl-rev statement yet
 *AND I *+145 % (3752 P-relative, no label
 *ADD I 145,B % no npl-rev statement yet
-A-D166
-*ADD ,B ,X 144 % no npl-rev statement yet
+A-D166+E144(X)
 *STD *+155 % (3776 P-relative, no label
-*ADD ,B ,X 163 % no npl-rev statement yet
+A+E163(X)
 *AND I 141,B % no npl-rev statement yet
 *ADD I ,B ,X 145 % no npl-rev statement yet
 *STD *+146 % (104172 P-relative, no label
 *AND I *+157 % (RLOCA P-relative, no label
-*SUB ,B ,X 40 % no npl-rev statement yet
+A-E40(X)
 *MIN I *+104 % (142065 P-relative, no label
 A:=D117
 *STD *+141 % (104172 P-relative, no label
-A/\X.D40+D144+X.D162
-*ADD ,B ,X 163 % no npl-rev statement yet
+A/\X.D40+D144+X.D162+E163(X)
 *AND I 40,B % no npl-rev statement yet
 *STD I ,B ,X 0 % no npl-rev statement yet
 A:=D4-1
@@ -26492,8 +26406,7 @@ IF D><T GO L3
 AD:=DD15
 T:=D21+1
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD=:DD2
 L3:
 AD:=DD15
@@ -26501,8 +26414,7 @@ A=:T
 D=:L
 AD:=DD2
 D-L
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-T
+A:=A+C-1-T
 IF A>=0 THEN
 A:=100; GO L27
 FI
@@ -26524,7 +26436,7 @@ WHILE T:=D21>=A
 T:=D7
 AD:=DD2
 D+T
-*COPY ADC SA DA % no npl-rev statement yet
+A:=A+C
 AD=:DD17
 0=:D14
 A:=D14
@@ -26560,20 +26472,16 @@ A=:T
 D=:L
 AD:=DD10
 D-L
-*COPY ADC SA DA % no npl-rev statement yet
-A-T
+A:=A+C-T
 T:=11
 *RDIV 60 % RDIV in no probe output
 IF A<=0 THEN
-A*L35+D3=:D
-*COPY ADC SA DA % no npl-rev statement yet
-A+D2
+A*L35+D3=:D:=A+C+D2
 AD=:DD2
 ELSE
 A*L35=:D:=D3
 D-A
-*COPY ADC SA DA % no npl-rev statement yet
-A+D2
+A:=A+C+D2
 AD=:DD2
 FI
 GO L3
@@ -27097,9 +27005,13 @@ DISP 116; INTEGER D116; PSID
 DISP 105; INTEGER D105; PSID
 DISP 40; INTEGER D40; PSID
 DISP 130; INTEGER D130; PSID
+DISP 104; INTEGER ARRAY E104(3); PSID
 DISP 122; INTEGER D122; PSID
 DISP 104; INTEGER D104; PSID
+DISP 115; INTEGER ARRAY E115(3); PSID
 DISP 102; INTEGER D102; PSID
+DISP 102; INTEGER ARRAY E102(3); PSID
+DISP 116; INTEGER ARRAY E116(3); PSID
 DISP 124; INTEGER D124; PSID
 DISP 47; DOUBLE DD47; PSID
 DISP 4; INTEGER D4; PSID
@@ -27166,7 +27078,7 @@ L11:
 CALL L31
 *STD L41 % no npl-rev statement yet
 A:=D130
-*MIN ,B ,X 104 % no npl-rev statement yet
+MIN E104(X)
 *STD L41 % no npl-rev statement yet
 MIN D122
 T:=X.D122
@@ -27178,7 +27090,7 @@ ELSE
 CALL L31
 L13:
 *STD *+122 % (124005 P-relative, no label
-*MIN ,B ,X 115 % no npl-rev statement yet
+MIN E115(X)
 *LDA I ,B ,X 126 % no npl-rev statement yet
 MIN D102
 A:=X.D105
@@ -27205,8 +27117,7 @@ IF T>=A GO L21
 L20:
 CALL L31
 *STD *+123 % (60041 P-relative, no label
-*LDT ,B ,X 102 % no npl-rev statement yet
-*LDT ,B ,X 116 % no npl-rev statement yet
+T:=E102(X):=E116(X)
 A:=D124
 *STD *+47 % (124004 P-relative, no label
 X:=D7
@@ -27560,11 +27471,7 @@ CALL L45; GO L21
 L21:
 A=:D2:=L41
 CALL L42; GO L14
-IF A><45 THEN
-T:=46
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L7
+IF A=45 OR A=46 GO L7
 L23:
 A=:D2:=L41
 CALL L42; GO L13
@@ -27725,11 +27632,7 @@ INTEGER POINTER L44:=62206
 INTEGER POINTER L45:=10506
 INTEGER POINTER L46:=3776
 L47:
-IF A><45 THEN
-T:=46
-*SKP ST DA UEQ % no npl-rev statement yet
-FI
-GO L6
+IF A=45 OR A=46 GO L6
 GO L52
 L51:
 CALL L55
@@ -27880,8 +27783,7 @@ X:=L30
 CALL L31; GO L13
 T:=D11
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-D10
+A:=A+C-1-D10
 IF A<0 THEN
 A:=54; GO L13
 FI
@@ -28455,6 +28357,7 @@ DISP 22; INTEGER D22; PSID
 DISP 24; INTEGER D24; PSID
 DISP 0; INTEGER D0; PSID
 DISP 2; INTEGER D2; PSID
+DISP 6; INTEGER ARRAY E6(3); PSID
 CRFRI:
 AD=:L13
 A:=L
@@ -28534,7 +28437,7 @@ A=:D2; GO L5
 L12:
 A:=L36
 X:=10
-*STA ,B ,X 6 % no npl-rev statement yet
+A=:E6(X)
 X:=L17+B
 CALL L37; GO L10
 A:=L40; GO L10
@@ -29232,8 +29135,7 @@ IF A<0 THEN
 A:=100; GO L5
 FI
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-L
+A:=A+C-1-L
 IF A>=0 THEN
 A:=100; GO L5
 FI
@@ -29341,8 +29243,7 @@ IF A<0 THEN
 A:=100; GO L7
 FI
 D-T
-*COPY ADC SA DA % no npl-rev statement yet
-A-1-L
+A:=A+C-1-L
 IF A>=0 THEN
 A:=100; GO L7
 FI
@@ -29428,8 +29329,7 @@ A:=145; GO L6
 FI
 CALL L26; GO L6
 D-1
-*COPY ADC SA DA % no npl-rev statement yet
-A-1
+A:=A+C-1
 AD SHZ -10
 A:=D37
 IF D<A THEN
@@ -29893,8 +29793,13 @@ DISP 54; INTEGER D54; PSID
 DISP 3; INTEGER D3; PSID
 DISP 101; DOUBLE DD101; PSID
 DISP 122; INTEGER D122; PSID
+DISP 101; INTEGER ARRAY E101(3); PSID
 DISP 131; INTEGER D131; PSID
+DISP 104; INTEGER ARRAY E104(3); PSID
+DISP 116; INTEGER ARRAY E116(3); PSID
 DISP 40; INTEGER D40; PSID
+DISP 123; INTEGER ARRAY E123(3); PSID
+DISP 122; INTEGER ARRAY E122(3); PSID
 DISP 2; INTEGER D2; PSID
 DISP 45; INTEGER D45; PSID
 RESFI:
@@ -30012,7 +29917,7 @@ CALL L21
 CALL L22
 AD=:X.DD101
 A:=X.D122
-*MIN ,B ,X 101 % no npl-rev statement yet
+MIN E101(X)
 MIN X.D131
 *STD L12 % no npl-rev statement yet
 IF A:=D60=0 THEN
@@ -30020,20 +29925,20 @@ CALL L22
 T:=L25
 *LDT I 105,B % no npl-rev statement yet
 *LDT I *+126 % (135105 P-relative, no label
-*MIN ,B ,X 104 % no npl-rev statement yet
+MIN E104(X)
 *STD I ,B ,X 0 % no npl-rev statement yet
 ELSE
 CALL L22
 *LDA I ,B ,X 120 % no npl-rev statement yet
-*MIN ,B ,X 116 % no npl-rev statement yet
-*MIN ,B ,X 104 % no npl-rev statement yet
+MIN E116(X)
+MIN E104(X)
 *STD I ,B ,X 0 % no npl-rev statement yet
 FI
 CALL L22
 *STD *+102 % (170021 P-relative, no label
 X:=D40
-*LDT ,B ,X 123 % no npl-rev statement yet
-*MIN ,B ,X 122 % no npl-rev statement yet
+T:=E123(X)
+MIN E122(X)
 *STD L15 % no npl-rev statement yet
 T:=D61 SHZ -10
 A:=D61/\L23
@@ -30402,7 +30307,10 @@ DOUBLE POINTER L15=?
 TRIPLE POINTER L11=?
 DISP 122; DOUBLE DD122; PSID
 DISP 40; INTEGER D40; PSID
+DISP 156; INTEGER ARRAY E156(3); PSID
 DISP 124; DOUBLE DD124; PSID
+DISP 162; INTEGER ARRAY E162(3); PSID
+DISP 40; INTEGER ARRAY E40(3); PSID
 DISP 3; INTEGER D3; PSID
 DISP 2; INTEGER D2; PSID
 LSTFI:
@@ -30415,7 +30323,7 @@ CALL L17
 AD=:X.DD122
 T:=X.D40
 *SUB I ,B ,X 160 % no npl-rev statement yet
-*ADD ,B ,X 156 % no npl-rev statement yet
+A+E156(X)
 *LDF I L4 % no npl-rev statement yet
 *STD L5 % no npl-rev statement yet
 *STD L6 % no npl-rev statement yet
@@ -30424,8 +30332,7 @@ T:=X.D40
 ELSE
 CALL L17
 AD=:X.DD124
-*ADD ,B ,X 162 % no npl-rev statement yet
-*SUB ,B ,X 40 % no npl-rev statement yet
+A+E162(X)-E40(X)
 *SUB I 157,X % no npl-rev statement yet
 *STD L10 % no npl-rev statement yet
 A:=X
@@ -32973,6 +32880,7 @@ INTEGER L60=?,L61=?,L62=?,L63=?,L64=?,L65=?
 DISP 20; INTEGER D20; PSID
 DISP 60; INTEGER D60; PSID
 DISP 22; INTEGER D22; PSID
+DISP 177740; INTEGER ARRAY EM40(3); PSID
 TLBUF:
 IF A><T THEN
 IF A:=D20<100 THEN
@@ -32987,7 +32895,7 @@ X:=:D
 *LDATX % LDATX in no probe output
 *RADD AD1 DX % no npl-rev statement yet
 X:=:D
-*STA ,B ,X -40 % no npl-rev statement yet
+A=:EM40(X)
 X+1
 OD
 IF D60 BIT 0 THEN

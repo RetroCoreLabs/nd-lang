@@ -596,6 +596,34 @@ static void test_words(void)
         {"\n              EN=*\nSAA -6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=-6\n"},
         {"\n              EN=*\nSAB 6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "B:=6\n"},
         {"\n              EN=*\nSAT -200\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "T:=-200\n"},
+        /* the carry added: A:=A+C is COPY SA DA ADC (real NPL-1896D, probe SA01: D+T; A:=A+C is RADD ST DD, COPY SA
+         * DA ADC; a bare A+C is ILL. OPERATION -C-; probe Y56 T:=A+C is COPY SA DT ADC); the decoder writes ADC
+         * first (006-S3FS, 57 lines after RADD .. DD) */
+        {"\n              EN=*\nRADD ST DD\nCOPY ADC SA DA\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "D+T\nA:=A+C\n"},
+        /* IF .. GO to an INTEGER POINTER: the jump on TRUE is JMP I (real NPL-1896D, probe SB01: INTEGER POINTER QQ,
+         * IF A=73 GO QQ is SAT 73, SKP ST DA UEQ, JMP I QQ; 006-S3FS SEPST 042237) */
+        {"\n              EN=*\nSAT 73\nSKP ST DA UEQ\nJMP I ,0001\nEXIT\n              ,0001=*\n4004\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         "IF A=73 GO L1\n"},
+        /* an INTEGER POINTER DISP field through B (real NPL-1896D, probe SC01: DISP 1; INTEGER POINTER IP; PSID, then
+         * A:=IP is LDA I,B IP, A=:IP STA I,B, X:=IP LDX I,B, MIN IP MIN I,B, CALL IP JPL I,B; A:=X.IP is ILL.
+         * OPERATION, so only B; 006-S3FS LDA I 1,B) */
+        {"\n              EN=*\nLDA I 1,B\nSTA I 1,B\nLDX I 1,B\nMIN I 1,B\nJPL I 1,B\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "DISP 1; INTEGER POINTER Q1; PSID\nEN:\nA:=Q1=:Q1\nX:=Q1\nMIN Q1\nCALL Q1\n"},
+        /* through B and X: an INTEGER ARRAY DISP field indexed by X (real NPL-1896D, probe SD01: DISP 5; INTEGER ARRAY
+         * DA(3); PSID, A:=DA(X) is LDA ,X ,B ,DA, MIN DA(X) MIN ,X ,B; 006-S3FS MIN ,B ,X 104) */
+        {"\n              EN=*\nMIN ,B ,X 104\nLDT ,B ,X -10\nADD ,B ,X 104\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "DISP 104; INTEGER ARRAY E104(3); PSID\nDISP 177770; INTEGER ARRAY EM10(3); PSID\nEN:\nMIN E104(X)\n"
+         "T:=EM10(X)\nA+E104(X)\n"},
+        /* IF a OR b GO L: the TRUE tests jump to a label in front of the JMP to L (real NPL-1896D, probe SE01: IF A=100
+         * OR A=56 GO L1 is SAT 100, SKP ST DA UEQ, JMP ,0001, SAT 56, SKP ST DA UEQ, ,0001=*, JMP L1; probe SB01 the
+         * same with JMP I QQ; 006-S3FS 031336) */
+        {"\n              EN=*\n              ,0002=*\nSAA 1\nSAT 100\nSKP ST DA UEQ\nJMP ,0001\nSAT 56\n"
+         "SKP ST DA UEQ\n              ,0001=*\nJMP ,0002\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "IF A=100 OR A=56 GO L2\n"},
+        {"\n              EN=*\nSAT 15\nSKP ST DA UEQ\nJMP ,0001\nSAT 20\nSKP ST DA UEQ\nJMP ,0001\nSAT 25\n"
+         "SKP ST DA UEQ\n              ,0001=*\nJMP I ,0002\nEXIT\n              ,0002=*\n4004\n)FILL\n%\n)LINE\n%\n\f",
+         "IF A=15 OR A=20 OR A=25 GO L2\n"},
     };
     for (size_t i = 0; i < sizeof SA / sizeof SA[0]; i++)
     {

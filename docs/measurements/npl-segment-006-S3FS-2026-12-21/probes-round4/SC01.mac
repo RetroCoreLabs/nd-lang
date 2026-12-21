@@ -1,0 +1,14 @@
+
+IP=1
+LDA    I,B    IP
+STA    I,B    IP
+LDX    I,B    IP
+MIN    I,B    IP
+
+JPL    I,B    IP
+)FILL
+)KILL IP
+%
+)LINE
+%
+

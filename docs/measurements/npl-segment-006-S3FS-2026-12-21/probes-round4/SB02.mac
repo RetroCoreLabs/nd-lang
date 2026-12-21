@@ -1,0 +1,14 @@
+
+QQ=*;0
+SAT           73
+SKP   ST  DA  EQL
+JMP    I      QQ
+              ,0001=*
+SAA           1
+)FILL
+)KILL QQ
+)KILL ,0001
+%
+)LINE
+%
+

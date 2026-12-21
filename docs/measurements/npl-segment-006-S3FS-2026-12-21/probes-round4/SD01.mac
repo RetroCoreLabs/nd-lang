@@ -1,0 +1,13 @@
+
+,DA=5
+LDA ,X  ,B    ,DA
+STA ,X  ,B    ,DA
+MIN ,X  ,B    ,DA
+ADD ,X  ,B    ,DA
+LDT ,X  ,B    ,DA
+)FILL
+)KILL ,DA
+%
+)LINE
+%
+

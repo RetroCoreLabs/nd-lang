@@ -8,7 +8,7 @@
   "pieces": 821,
   "routines": 448,
   "routines proved": 448,
-  "routines all NPL": 67,
+  "routines all NPL": 77,
   "routines failing (written as words)": 0,
   "data pieces": 373,
   "data pieces named from the symbol list": 358,
@@ -17,13 +17,13 @@
   "gaps": 0,
   "overlaps": 0,
   "browser spans cut by the map": 111,
-  "star lines": 5832,
+  "star lines": 5659,
   "outside name clashes": 0
  },
  "star_lines_by_reason": {
   "word as number": 4123,
-  "no npl-rev statement yet": 664,
   "P-relative, no label": 613,
+  "no npl-rev statement yet": 491,
   "literal, no name": 205,
   "outside value": 103,
   "MON in no probe output": 46,
@@ -50,26 +50,23 @@
  },
  "probe_ops_measured": 54,
  "star_lines_by_kind": {
-  "JPL": 302,
+  "JPL": 296,
   "JMP": 288,
-  "LDA": 154,
   "STD": 153,
+  "LDA": 135,
   "40404": 84,
-  "SKP": 78,
   "SPOP=3776": 69,
-  "COPY": 63,
-  "STA": 62,
-  "LDX": 59,
-  "LDT": 58,
+  "LDX": 57,
+  "STA": 52,
   "146035": 52,
+  "LDT": 51,
+  "SKP": 47,
   "MON": 46,
   "146151": 40,
   "146157": 38,
   "124003": 37,
-  "MIN": 33,
   "50401": 33,
   "146037": 33,
-  "ADD": 28,
   "146156": 28,
   "147155": 28,
   "BSKP": 27,
@@ -79,6 +76,7 @@
   "54412": 24,
   "54406": 24,
   "AND": 23,
+  "ADD": 20,
   "124002": 20,
   "LDD": 19,
   "140065": 19,
@@ -88,15 +86,15 @@
   "4402": 18,
   "142065": 18,
   "124005": 17,
-  "STZ": 16,
-  "STT": 15,
-  "SUB": 15,
+  "STZ": 15,
   "124006": 15,
   "124007": 15,
+  "STT": 14,
   "3776": 14,
   "146105": 14,
   "44415": 14,
   "146115": 14,
+  "SUB": 13,
   "RADD": 13,
   "146661": 13,
   "44402": 13,
@@ -134,6 +132,7 @@
   "44400": 10,
   "RDIV": 9,
   "172401": 9,
+  "MIN": 9,
   "124035": 9,
   "135042": 9,
   "135027": 9,
@@ -203,7 +202,6 @@
   "141076": 7,
   "156770": 7,
   "44425": 7,
-  "MPY": 6,
   "44031": 6,
   "SAA": 6,
   "IOF": 6,
@@ -249,6 +247,7 @@
   "146107": 6,
   "22047": 6,
   "135033": 6,
+  "MPY": 5,
   "STX": 5,
   "10500": 5,
   "143056": 5,
@@ -615,6 +614,7 @@
   "170475": 2,
   "46051": 2,
   "124030": 2,
+  "COPY": 2,
   "125122": 2,
   "21412": 2,
   "125070": 2,
@@ -2930,7 +2930,7 @@
     "BABST"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "030346-030567",
    "data_words_around": 0
   },
@@ -3602,7 +3602,7 @@
     "RCBLO"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "035766-036220",
    "data_words_around": 0
   },
@@ -3797,7 +3797,7 @@
     "WDIRS"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "040221-040264",
    "data_words_around": 0
   },
@@ -4140,7 +4140,7 @@
     "SEPFS"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "042622-043077",
    "data_words_around": 0
   },
@@ -4153,7 +4153,7 @@
     "SEPUS"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "043100-043220",
    "data_words_around": 0
   },
@@ -4790,7 +4790,7 @@
     "GDIRI"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "047402-047535",
    "data_words_around": 0
   },
@@ -4803,7 +4803,7 @@
     "GNAMI"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "047536-047652",
    "data_words_around": 0
   },
@@ -5841,7 +5841,7 @@
     "COBJE"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "061502-061734",
    "data_words_around": 0
   },
@@ -5893,7 +5893,7 @@
     "INSUS"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "062314-062555",
    "data_words_around": 0
   },
@@ -10047,7 +10047,7 @@
     "DUBIT"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "154673-155060",
    "data_words_around": 0
   },

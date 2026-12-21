@@ -1,0 +1,8 @@
+SUBR AA
+AA: A:=1
+LL: A:=2
+RBUS
+SUBR CC
+CC: GO LL
+RBUS
+@EOF
