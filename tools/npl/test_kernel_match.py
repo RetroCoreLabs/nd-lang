@@ -118,6 +118,24 @@ sl = " TODF=000142\r\nMIFLA=177770\r\n  ,ST=000007\r\nDUPLI=000001\r\nDUPLI=0000
 check("symbol list: right-aligned names, one value each, duplicates and comma names left out",
       km.parse_symbol_list(sl) == {"TODF": 0o142, "MIFLA": 0o177770, "5PIT": 0o5})
 
+# The version's other symbol lists (parse_symbol_lists): they only add. The first list(s) (BASE, read as
+# parse_symbol_list reads them) keep every value they give, even when an extra list gives the name another value
+# (logged as a clash). A name with no value in the base lists, and not listed there at all, takes a value from the
+# extra lists only when it has exactly one value across them; the file it came from is kept.
+l1 = " TODF=000142\r\nXRTAC=013552\r\n DUP=000001\r\n DUP=000002\r\n  ,ST=000007\r\n"
+l2 = "   SLOCK=023706\r\n TODF=000143\r\n DUP=000003\r\n TWO=000005\r\n@\r\n"
+l3 = " SLOCK=023706\r\n TWO=000006\r\n"
+base, extra, src, clashes = km.parse_symbol_lists([("SYMBOL-1-LIST.SYMB.TXT", l1), ("SYMBOL-2-LIST.SYMB.TXT", l2),
+                                                   ("XMSG-SYMBOL-LIST.SYMB.TXT", l3)], 1)
+check("symbol lists: the base list's values are kept as they are (TODF keeps 142 though list 2 says 143)",
+      base == {"TODF": 0o142, "XRTAC": 0o13552})
+check("symbol lists: a name new in the extra lists with one value is added, with its first file",
+      extra == {"SLOCK": 0o23706} and src == {"SLOCK": "SYMBOL-2-LIST.SYMB.TXT"})
+check("symbol lists: clashes are logged, never taken away: TODF (base kept), TWO (two extra values, none), "
+      "DUP (two values in the base list, not filled from the extras)",
+      sorted(clashes) == ["DUP", "TODF", "TWO"]
+      and clashes["TODF"] == {"000142": ["SYMBOL-1-LIST.SYMB.TXT"], "000143": ["SYMBOL-2-LIST.SYMB.TXT"]})
+
 # Prelude rewriting: the leading "INTEGER NAME" lines are the stand-ins (add-prelude.py). The line
 # count never changes, so the unit's line map stays the same.
 UNIT = ["INTEGER TODF", "INTEGER 8SCSI", "INTEGER NOVAL", "  SUBR FOO", "  INTEGER LOCAL"]
@@ -377,6 +395,14 @@ check("mac defines: a name used in a literal (NAME stays undefined when another 
       and km.mac_defines(["S500S"], {"S500S": 0o13552}, "K=13552\nLDX  (S500S\nLDA  (K\n", set()) == [])
 check("mac defines: a literal name whose value no other literal has gets its value (JMP I (RET)",
       km.mac_defines(["RET"], {"RET": 0o10341}, "JMP    I     (RET\nLDA  (377\n", set()) == ["-d", "RET=10341"])
+# A name the unit's MAC text defines itself as a label ("NAME=*") gets no value from the other lists put on
+# top of it (K05 U26 XONRE=* with XONRE=043447 from SYMBOL-2-LIST: the label went to the value line and every
+# routine of U26 lost its label)
+check("mac defines: a name the MAC text defines as NAME=* gets no value from the other lists; a base-list "
+      "value is given as before",
+      km.mac_defines(["XONRE", "RET"], {"XONRE": 0o43447, "RET": 0o10341},
+                     "JPL    I     (XONRE\n              XONRE=*\nJMP RET\n", set(), {"XONRE"}) == ["-d", "RET=10341"]
+      and km.mac_defines(["ERR"], {"ERR": 0o44045}, "  ERR=*\nJMP ERR\n", set(), {"XONRE"}) == ["-d", "ERR=44045"])
 # The values mac_defines gives go into the prelude lines themselves, as MAC text "*NAME=octal" (npl copies a "*" line
 # to the MAC text unchanged, and declares no NPL name: a SYMBOL NAME changed the NPL code where the unit uses the name,
 # U27 T:=DRIVE was LDT (DRIVE with mac -d and SAT 177777 with SYMBOL DRIVE). A reader of prelude-<v>.json then

@@ -9,12 +9,7255 @@
  "prelude": {
   "mode": "uses",
   "open_as": "default",
-  "symbol_list": "SYMBOL-1-LIST.SYMB.TXT",
+  "symbol_lists": [
+   "SYMBOL-1-LIST.SYMB.TXT",
+   "FILSYS-SYMBOLS.SYMB.TXT",
+   "N500-SYMBOLS.SYMB.TXT",
+   "RTLO-SYMBOLS.SYMB.TXT",
+   "SYMBOL-2-LIST.SYMB.TXT"
+  ],
+  "names_with_several_values": {
+   "ZOARG": {
+    "000034": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000035": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ZOSRG": {
+    "000036": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000040": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SBHOL": {
+    "000040": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000043": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FERRO": {
+    "000013": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT",
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "041501": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER0": {
+    "000000": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000020": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER1": {
+    "000001": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000021": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER20": {
+    "000022": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000024": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER2": {
+    "000002": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000023": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER3": {
+    "000003": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000024": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER4": {
+    "000004": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000025": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER5": {
+    "000005": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000026": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER6": {
+    "000006": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000027": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER7": {
+    "000007": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000030": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER8": {
+    "000010": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000031": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER9": {
+    "000011": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000032": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER10": {
+    "000012": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000033": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER11": {
+    "000013": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000034": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER12": {
+    "000014": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000035": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER13": {
+    "000015": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000036": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER14": {
+    "000016": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000037": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER15": {
+    "000017": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000040": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER16": {
+    "000020": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000041": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER17": {
+    "000021": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000042": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER18": {
+    "000022": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000043": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER19": {
+    "000023": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000044": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ER21": {
+    "000025": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000045": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "READ": {
+    "000000": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000441": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "BACKS": {
+    "000015": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000375": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "NREAD": {
+    "000060": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000066": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OFPAG": {
+    "000023": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000024": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OFTYP": {
+    "000006": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "000044": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "FILSYS-SYMBOLS.SYMB.TXT",
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PITST": {
+    "026000": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "040000": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ERRFL": {
+    "030000": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176134": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SGMAX": {
+    "000037": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "004015": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "SIZF": {
+    "001144": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "004251": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "MASSN": {
+    "001164": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "004431": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "TSSIZ": {
+    "004473": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "043312": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SAVTA": {
+    "000074": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130025": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "CPNT": {
+    "000160": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130033": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "OPNT": {
+    "000264": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130034": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "CSTRI": {
+    "000164": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130035": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176232": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OSTRI": {
+    "000265": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130036": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "STPNT": {
+    "000340": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130062": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176131": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "NULL": {
+    "000262": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130101": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "COMTA": {
+    "002156": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130103": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "ENTER": {
+    "000405": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130141": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "146152": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146200": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LEAVE": {
+    "000423": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130142": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "146201": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146243": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OUTTE": {
+    "061413": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "130143": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "BPADR": {
+    "000010": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130170": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "GPADR": {
+    "070477": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "130200": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "MONBL": {
+    "000023": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "130346": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "STBEG": {
+    "025415": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130562": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176400": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "STEND": {
+    "026115": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130740": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "177145": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "COMST": {
+    "000530": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "130740": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "WORKA": {
+    "131112": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176333": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FLQER": {
+    "131444": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176266": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "HPAR": {
+    "007574": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "131716": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PARRT": {
+    "001200": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "132071": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "STACK": {
+    "000337": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "132436": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "FMCOM": {
+    "003176": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "003260": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "CLADB": {
+    "004335": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176357": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ESCON": {
+    "005234": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176324": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ESCOF": {
+    "005320": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176325": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TECHO": {
+    "006131": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "045443": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ENPCA": {
+    "011247": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176376": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DISPC": {
+    "011264": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176377": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LOGPH": {
+    "011577": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176321": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "XLOCK": {
+    "011701": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176363": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "XUNLO": {
+    "011707": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176364": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "9ERRA": {
+    "013253": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "013352": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "9ERR": {
+    "013261": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "013361": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "9FLEA": {
+    "013326": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "013404": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "9FLER": {
+    "013333": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "013412": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FYLLI": {
+    "013451": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "013673": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "NW9ER": {
+    "013555": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "013672": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "GBRKD": {
+    "015360": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "110330": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CHMEM": {
+    "016342": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "026472": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "ERMSG": {
+    "017341": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "111220": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "QERMS": {
+    "017343": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "111220": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RTWT": {
+    "026640": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "114544": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RTEXT": {
+    "026663": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "114535": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ABSTR": {
+    "027776": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "114476": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TRANS": {
+    "031176": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "045063": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FINBT": {
+    "026202": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "031377": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OUTBT": {
+    "026351": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106042": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "INBT": {
+    "026465": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "105750": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M8OUT": {
+    "027563": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106574": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "B8OUT": {
+    "027565": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106574": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M8INB": {
+    "027740": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106433": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "B8INB": {
+    "027742": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106433": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "B4INW": {
+    "027744": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "111112": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RT": {
+    "032624": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ABORT": {
+    "032665": [
+     "SYMBOL-1-LIST.SYMB.TXT",
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "112542": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PRSRV": {
+    "033014": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112614": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RESRV": {
+    "033021": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112614": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PRLS": {
+    "033065": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112560": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RELES": {
+    "033074": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112560": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WHERE": {
+    "033131": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112614": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RDSC": {
+    "033322": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106710": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSREC": {
+    "033663": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "130215": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MRSEG": {
+    "034150": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "110360": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "INTV": {
+    "034362": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DINTV": {
+    "034371": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112624": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SET": {
+    "034406": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DSET": {
+    "034415": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112624": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ABSET": {
+    "034445": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DABST": {
+    "034527": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112624": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "HOLD": {
+    "034563": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TMOUT": {
+    "034631": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "124314": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TIME": {
+    "034665": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106263": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CLOCK": {
+    "034674": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112641": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CLADJ": {
+    "034755": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "UPDAT": {
+    "035065": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TUSED": {
+    "035221": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112672": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GSGNO": {
+    "035342": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "126211": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GRTDA": {
+    "035344": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "117355": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GRTNA": {
+    "035663": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "117433": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WAITF": {
+    "036725": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "114347": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "IOSET": {
+    "037013": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112614": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CIBUF": {
+    "037112": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106340": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "COBUF": {
+    "037117": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106354": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ISIZE": {
+    "037175": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "111312": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OSIZE": {
+    "037223": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "111312": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "BRKM": {
+    "037417": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106176": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ECHOM": {
+    "037511": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106120": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MSTTY": {
+    "037572": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106410": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MGTTY": {
+    "037574": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106370": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TNOWA": {
+    "037711": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "107201": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "EXIOX": {
+    "040002": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "106760": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TDGET": {
+    "036666": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "040533": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "CONCT": {
+    "041133": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DSCNT": {
+    "041230": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MTERM": {
+    "041275": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "110333": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GTMOD": {
+    "041452": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "125252": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MSDAE": {
+    "041606": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "121601": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MGDAE": {
+    "041610": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "121641": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "USCNT": {
+    "041635": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "124200": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "IOMTY": {
+    "042702": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "127562": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DISPL": {
+    "013147": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "044547": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "TESTM": {
+    "045505": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "050171": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "NSTOP": {
+    "050412": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "114173": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "SPRIN": {
+    "050601": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "160212": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CRLF": {
+    "000400": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "026747": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "TCI": {
+    "027031": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "044127": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CREAD": {
+    "000377": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "027227": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "OREAD": {
+    "000434": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "027234": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "CWRIT": {
+    "000401": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "027252": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "OWRIT": {
+    "000435": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "027257": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "SCAB": {
+    "000444": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "027326": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "LEAVX": {
+    "000424": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "027411": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "FREES": {
+    "041617": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "071647": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5DFRE": {
+    "042050": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176360": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5DLRE": {
+    "042052": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "176361": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "COMSB": {
+    "044575": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "172066": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "UECOM": {
+    "044603": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "125712": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "UELOG": {
+    "044630": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "125774": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CR": {
+    "044275": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "045043": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "IOUT": {
+    "045270": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "107136": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSIO": {
+    "045321": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "114646": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MBECH": {
+    "045367": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "126355": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "UEADM": {
+    "061000": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "126047": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CONTI": {
+    "000000": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "063623": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "DUMP": {
+    "035455": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "063741": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PLACE": {
+    "064076": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "142164": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SETME": {
+    "064276": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "102540": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WHOIS": {
+    "066443": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "150756": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SETER": {
+    "066757": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "151147": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PASET": {
+    "073126": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "110542": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ABLOO": {
+    "060246": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "076024": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "ABL1": {
+    "043731": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "060407": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "076132": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "GCOM": {
+    "044037": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "076242": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "GPAR": {
+    "000416": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "076357": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PRIRT": {
+    "061650": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "077174": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "AOUTT": {
+    "061406": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "077265": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "DOCTU": {
+    "037513": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "061253": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "100035": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "4DECU": {
+    "060737": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "100133": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "SRCHI": {
+    "000453": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "100164": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "ACCOU": {
+    "100703": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "103602": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "BATCH": {
+    "000115": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "102667": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "CHFTR": {
+    "053316": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "103110": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "KGPAR": {
+    "000422": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "104773": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "OLDST": {
+    "105374": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "151732": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FDSTA": {
+    "124212": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "150000": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ODUMP": {
+    "057075": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "125105": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "DATIM": {
+    "141312": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "175337": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MLRUN": {
+    "000060": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "143410": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "COPTA": {
+    "145723": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "177776": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PAR1": {
+    "000100": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146276": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PAR2": {
+    "000102": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146277": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PAR3": {
+    "000104": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146300": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PAR4": {
+    "000106": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146301": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "PAR5": {
+    "000110": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "146302": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "CMCPU": {
+    "000071": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "171111": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "LDATE": {
+    "034110": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ],
+    "034770": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MDECI": {
+    "034132": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "034212": [
+     "SYMBOL-1-LIST.SYMB.TXT"
+    ]
+   },
+   "XREG": {
+    "000000": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "000102": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176103": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TREG": {
+    "000001": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "000077": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176100": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "AREG": {
+    "000002": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "000100": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176101": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DREG": {
+    "000003": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "000101": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176102": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LREG": {
+    "000004": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176104": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ADREG": {
+    "000002": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "000100": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176101": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TADRE": {
+    "000001": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "000077": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176100": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TDATA": {
+    "007611": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "043622": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RFILN": {
+    "000443": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "007721": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M1": {
+    "010470": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "177777": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M2": {
+    "010475": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "177776": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M3": {
+    "010502": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "177775": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M4": {
+    "010506": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "177774": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M5": {
+    "010512": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "177773": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "M6": {
+    "010515": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "177772": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "YES": {
+    "006512": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "010554": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "NO": {
+    "006514": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "010556": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPOOD": {
+    "146152": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "147104": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "VERSI": {
+    "040005": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "150466": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MAGTP": {
+    "026353": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "114676": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GPHPA": {
+    "027554": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "066526": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SETBL": {
+    "027706": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "112437": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OUTRC": {
+    "034464": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "061420": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OUTST": {
+    "034547": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "120007": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "INSTR": {
+    "035145": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "117633": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "COMPS": {
+    "035306": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "060155": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FBFBU": {
+    "043640": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "147034": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "RLPAG": {
+    "044121": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "051301": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RUSER": {
+    "046470": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "107507": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GUSEN": {
+    "050324": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176331": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ROBJE": {
+    "050763": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176311": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WOBJE": {
+    "051145": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176312": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GFILI": {
+    "052400": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176341": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DIRUN": {
+    "052712": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176343": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GVERS": {
+    "053034": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "155011": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "GFIAC": {
+    "053176": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176342": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "XDEAB": {
+    "054222": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176352": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DEABB": {
+    "054275": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176332": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CPUST": {
+    "057134": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124221": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FOPEN": {
+    "042332": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "063430": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124010": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPCLO": {
+    "063570": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "107342": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GPUPI": {
+    "070421": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176346": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WBACK": {
+    "071725": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "176370": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GPAGE": {
+    "072117": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "137022": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "RPAGE": {
+    "075044": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "143163": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RFILE": {
+    "075255": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "112676": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WFILE": {
+    "075257": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "112707": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DOPEN": {
+    "076117": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "110131": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SCROP": {
+    "076122": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "110131": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "BCLOS": {
+    "076431": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123500": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPERM": {
+    "076434": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122177": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CLOFI": {
+    "076436": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "107713": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "SMAX": {
+    "076764": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "112171": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RMAX": {
+    "077041": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "111056": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "REABT": {
+    "077056": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "112304": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MROBJ": {
+    "077104": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "107430": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DROBJ": {
+    "077106": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121160": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DWOBJ": {
+    "077455": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121266": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MUIDI": {
+    "100106": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "120747": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GUSNA": {
+    "100377": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121037": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GUIOI": {
+    "100520": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121371": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SFACC": {
+    "100636": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122213": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "EXPFI": {
+    "100641": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121670": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CRALN": {
+    "100644": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123526": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CRALF": {
+    "100646": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121520": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "STEFI": {
+    "101136": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122052": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPEFI": {
+    "101141": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122121": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MRNFI": {
+    "101144": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "121743": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MDLFI": {
+    "101147": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "110427": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSPQE": {
+    "101276": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "110502": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "APSPF": {
+    "101541": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122430": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SUSCN": {
+    "101617": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122604": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RUSCN": {
+    "101770": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122716": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FDFDI": {
+    "102140": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123202": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FDINA": {
+    "102142": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "122723": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WDIEN": {
+    "102305": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "125271": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GDIEN": {
+    "102310": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123003": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GNAEN": {
+    "102313": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123116": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RESDI": {
+    "000046": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "102572": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RDPAG": {
+    "102640": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124351": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WDPAG": {
+    "102642": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124353": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "COPAG": {
+    "103241": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123313": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DELPG": {
+    "104026": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124515": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MGFIL": {
+    "104206": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124547": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DEABF": {
+    "104210": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "123620": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FOBJN": {
+    "104365": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "124706": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "STERF": {
+    "110742": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "125040": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OPENF": {
+    "045145": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "111676": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CLOSF": {
+    "112112": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "146032": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LIOPF": {
+    "112151": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ],
+    "147525": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RELFI": {
+    "073116": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "113052": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CLRTF": {
+    "043467": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "114253": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RLDIR": {
+    "123167": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "130621": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LIMAS": {
+    "000003": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "132236": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RESFI": {
+    "073134": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "147026": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "STAPR": {
+    "114040": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "150152": [
+     "FILSYS-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FS4": {
+    "000004": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036252": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FS5": {
+    "000005": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036256": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FS6": {
+    "000006": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036262": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FS7": {
+    "000007": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036266": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FS20": {
+    "000020": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036272": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FS21": {
+    "000021": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036276": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FS27": {
+    "000027": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "036302": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "NREGS": {
+    "000054": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000065": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "PRSEL": {
+    "000024": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000142": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "PHSEL": {
+    "000017": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000061": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "SSTDO": {
+    "000001": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000145": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "DSIZE": {
+    "000011": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "000012": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5PRSE": {
+    "000200": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000227": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FIXCO": {
+    "000014": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "062776": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "E1000": {
+    "001000": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "054177": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "BINDX": {
+    "000016": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000056": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "NSWPA": {
+    "000044": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "032641": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "FREEP": {
+    "000053": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "000210": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "106702": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "BUFFR": {
+    "000127": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "166056": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FTMP0": {
+    "000055": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176000": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FTMP1": {
+    "000060": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176003": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FTMP2": {
+    "000063": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176006": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FTMP3": {
+    "000066": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176011": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SAVX": {
+    "000103": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176127": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PARAD": {
+    "010606": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "176166": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PWFAI": {
+    "030734": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176230": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5GNSE": {
+    "036310": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176306": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RESNA": {
+    "036426": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176307": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RELNA": {
+    "036523": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176310": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SETIO": {
+    "023565": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176314": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ACTDR": {
+    "036557": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176315": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5ATRA": {
+    "035761": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176322": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "F5DSG": {
+    "000426": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176330": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SEGMO": {
+    "036047": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176335": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5TTIF": {
+    "130032": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176336": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5BCHF": {
+    "130075": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176337": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5PASS": {
+    "130037": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176340": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CCTAB": {
+    "100412": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176344": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5GDSE": {
+    "036350": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176350": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5GSYD": {
+    "036257": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176351": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSGMO": {
+    "036064": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176353": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "1INSE": {
+    "121725": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176354": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "S3CPN": {
+    "000142": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176355": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TS3CO": {
+    "023665": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176356": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5S1TS": {
+    "037363": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176365": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "5R1TS": {
+    "037365": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176366": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "S5TSL": {
+    "037322": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176367": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSTAR": {
+    "023070": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "176371": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DECUT": {
+    "037647": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "060753": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "OCTUT": {
+    "037533": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "061146": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CHREE": {
+    "062705": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ],
+    "116347": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "SFREE": {
+    "000451": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "064653": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FSYSI": {
+    "023671": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "073043": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GETCA": {
+    "036207": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "103102": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MCALL": {
+    "052336": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "104164": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SERRO": {
+    "000450": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "104642": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MSG": {
+    "070160": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "107042": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MOFIX": {
+    "053076": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "UNFIX": {
+    "063027": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RTON": {
+    "056275": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ENTSG": {
+    "053732": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "FIXC": {
+    "064102": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WSEG": {
+    "055770": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "112517": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "IPRIV": {
+    "077667": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "117157": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GERDV": {
+    "070232": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "123602": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GDEVT": {
+    "074351": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "124257": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ELOFU": {
+    "075273": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125107": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DLOFU": {
+    "075275": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125122": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "EUSEL": {
+    "075344": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125130": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DUSEL": {
+    "075346": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125143": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ELON": {
+    "075155": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125151": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MAPSI": {
+    "071200": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125163": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "IBRSI": {
+    "075416": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "125411": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "UDMA": {
+    "075643": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "127012": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GETXM": {
+    "074515": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "127363": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WREG": {
+    "000001": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "135663": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PMREA": {
+    "000002": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "141531": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DMREA": {
+    "000003": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "141540": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PMWRI": {
+    "000004": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "141602": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DMWRI": {
+    "000005": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "141611": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PLSWA": {
+    "000007": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "143256": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ABLOG": {
+    "000135": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "146752": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "ABREL": {
+    "000042": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "147411": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PMEXA": {
+    "000030": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "152026": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DMEXA": {
+    "000026": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "152035": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PMDEP": {
+    "000031": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "152064": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DMDEP": {
+    "000027": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "152073": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "CSLOA": {
+    "000037": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "152422": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSTAT": {
+    "000041": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "155041": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TSTFU": {
+    "000050": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "155650": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RIREG": {
+    "000051": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "161502": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TAKPA": {
+    "000053": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "162266": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "STSWA": {
+    "000054": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "162501": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPLAC": {
+    "000055": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "163002": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "EPLAC": {
+    "000056": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "163247": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RMVER": {
+    "000057": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "163510": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LIMEM": {
+    "000060": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "163634": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPRTE": {
+    "000067": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "164350": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GPRTE": {
+    "000070": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "164630": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SSGTE": {
+    "000071": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "164744": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "GSGTE": {
+    "000072": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "165200": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RSEGT": {
+    "041526": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "165215": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "RPHSG": {
+    "000073": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "165356": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SPRNM": {
+    "000074": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "165464": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "TOSWP": {
+    "000076": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "165550": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WSYSP": {
+    "000104": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166110": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "S1PRI": {
+    "000105": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166135": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LINKT": {
+    "000106": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166331": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "WPHSG": {
+    "000110": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166355": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SOUTF": {
+    "000120": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166527": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "MRELS": {
+    "000123": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166534": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DFSYD": {
+    "000127": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "166556": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "SFSYD": {
+    "000130": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "167727": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "DLSYD": {
+    "000131": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "170622": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LISYD": {
+    "000132": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "171163": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "PLDEB": {
+    "000134": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "171450": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "INITR": {
+    "042526": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "173251": [
+     "N500-SYMBOLS.SYMB.TXT"
+    ]
+   },
+   "LEGSE": {
+    "000425": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "052663": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "THISS": {
+    "037366": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "075323": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "ZEROP": {
+    "044204": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "047620": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "EXCOM": {
+    "047023": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ],
+    "131027": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ]
+   },
+   "SCCOM": {
+    "024723": [
+     "SYMBOL-2-LIST.SYMB.TXT"
+    ],
+    "052550": [
+     "RTLO-SYMBOLS.SYMB.TXT"
+    ]
+   }
+  },
   "names_with_one_value": 5420,
+  "names_added_from_other_lists": 7836,
   "corpus_kinds": 1811,
-  "mac_undefined_given_values": 965,
+  "mac_undefined_given_values": 1419,
   "mac_given_values_not_in_prelude": 28
  },
+ "values_from_extra_lists": [
+  {
+   "name": "0DBNU",
+   "value": "000010",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "0INBL",
+   "value": "000002",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "0INDV",
+   "value": "000036",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "0LPTA",
+   "value": "033175",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "0SEFI",
+   "value": "035706",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "0SELA",
+   "value": "036216",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "0USSG",
+   "value": "001336",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "41ITA",
+   "value": "032154",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "41OTA",
+   "value": "032155",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "5BUFA",
+   "value": "000100",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5CCLR",
+   "value": "000005",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5CPUN",
+   "value": "177772",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04",
+    "U20",
+    "U21",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MMPER (102424)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "5DITN",
+   "value": "000014",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5DSEC",
+   "value": "000112",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5EMON",
+   "value": "120500",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5ERAC",
+   "value": "023105",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "5ESSZ",
+   "value": "000001",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5EXCL",
+   "value": "000016",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5FILN",
+   "value": "000103",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MAGN",
+   "value": "000104",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MDIS",
+   "value": "000111",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MEMA",
+   "value": "000106",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MHIO",
+   "value": "000102",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MHRE",
+   "value": "000104",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MLGN",
+   "value": "000110",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MNOS",
+   "value": "000115",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MNWA",
+   "value": "000100",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MONI",
+   "value": "120505",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MPRO",
+   "value": "000102",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5MREQ",
+   "value": "000105",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5NAMS",
+   "value": "054426",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5NPAR",
+   "value": "073172",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "5OMBR",
+   "value": "122564",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5PHYB",
+   "value": "000120",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5PRAC",
+   "value": "023107",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "5SCPU",
+   "value": "000012",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5TEND",
+   "value": "032152",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5TFST",
+   "value": "032076",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5TTST",
+   "value": "024346",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "5TTSZ",
+   "value": "000026",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "8IOXT",
+   "value": "000010",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J04"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "8SGN",
+   "value": "001024",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J04"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "9EDFD",
+   "value": "015735",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U23"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "9FBPR",
+   "value": "067751",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "9FDFD",
+   "value": "012601",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U23"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "9FPUD",
+   "value": "062761",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "9GTLO",
+   "value": "017755",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U14"
+   ],
+   "linked_routines": [
+    "COSPS (036667)",
+    "MUDMA (033777)",
+    "NACCO (035625)"
+   ]
+  },
+  {
+   "name": "9LPUD",
+   "value": "063165",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ACT12",
+   "value": "022223",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ACT13",
+   "value": "022234",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ACTRD",
+   "value": "023064",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ADR2B",
+   "value": "050760",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ATRNS",
+   "value": "054767",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "BASEG",
+   "value": "073237",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "BCCOM",
+   "value": "127075",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BDBRE",
+   "value": "104524",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BDECH",
+   "value": "104406",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BDGET",
+   "value": "106341",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J01"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BDISK",
+   "value": "141416",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BDLBU",
+   "value": "073235",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "BDPUT",
+   "value": "106236",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J01"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BIGD2",
+   "value": "013062",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U31",
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BIGDI",
+   "value": "012675",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30",
+    "U31",
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "BISTA",
+   "value": "020232",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U42"
+   ],
+   "linked_routines": [
+    "BB8OU (106473)",
+    "BDTCH (106451)",
+    "BM8OU (106471)",
+    "CBRER (102460)",
+    "CNVER (103567)",
+    "CRHEE (102770)",
+    "CRHEO (103036)",
+    "IEDCH (103537)",
+    "MOVIT (102407)",
+    "PUTPO (102330)",
+    "REDOM (103503)",
+    "SNDRE (106057)"
+   ]
+  },
+  {
+   "name": "BISWT",
+   "value": "020230",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U42"
+   ],
+   "linked_routines": [
+    "BB8OU (106473)",
+    "BDTCH (106451)",
+    "BM8OU (106471)",
+    "CBRER (102460)",
+    "CNVER (103567)",
+    "CRHEE (102770)",
+    "CRHEO (103036)",
+    "IEDCH (103537)",
+    "MOVIT (102407)",
+    "PUTPO (102330)",
+    "REDOM (103503)",
+    "SNDRE (106057)"
+   ]
+  },
+  {
+   "name": "BOSTA",
+   "value": "020257",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U42"
+   ],
+   "linked_routines": [
+    "BB8OU (106473)",
+    "BDTCH (106451)",
+    "BM8OU (106471)",
+    "CBRER (102460)",
+    "CNVER (103567)",
+    "CRHEE (102770)",
+    "CRHEO (103036)",
+    "IEDCH (103537)",
+    "MOVIT (102407)",
+    "PUTPO (102330)",
+    "REDOM (103503)",
+    "SNDRE (106057)"
+   ]
+  },
+  {
+   "name": "BOSWT",
+   "value": "020255",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U42"
+   ],
+   "linked_routines": [
+    "BB8OU (106473)",
+    "BDTCH (106451)",
+    "BM8OU (106471)",
+    "CBRER (102460)",
+    "CNVER (103567)",
+    "CRHEE (102770)",
+    "CRHEO (103036)",
+    "IEDCH (103537)",
+    "MOVIT (102407)",
+    "PUTPO (102330)",
+    "REDOM (103503)",
+    "SNDRE (106057)"
+   ]
+  },
+  {
+   "name": "BPAG1",
+   "value": "000017",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J24",
+    "U41"
+   ],
+   "linked_routines": [
+    "ATRNS (054767)",
+    "CLRBM (014433)",
+    "OVERL (055022)",
+    "SSSWP (055105)"
+   ]
+  },
+  {
+   "name": "BSCPC",
+   "value": "105442",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "BYADR",
+   "value": "146310",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04",
+    "U20",
+    "U23",
+    "U39",
+    "U44",
+    "U45"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MMPER (102424)",
+    "MNTH1 (014063)",
+    "MONIC (023620)",
+    "MONTH (014062)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "BYTPU",
+   "value": "103204",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "C5LFI",
+   "value": "024334",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "C5LPL",
+   "value": "024335",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "C5SEG",
+   "value": "073171",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "CABFU",
+   "value": "073164",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "CBERS",
+   "value": "020317",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U14"
+   ],
+   "linked_routines": [
+    "COSPS (036667)",
+    "MUDMA (033777)",
+    "NACCO (035625)"
+   ]
+  },
+  {
+   "name": "CBHOL",
+   "value": "024344",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CCDAD",
+   "value": "073166",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "CCESC",
+   "value": "105077",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "CCOPY",
+   "value": "127301",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CCSTA",
+   "value": "100411",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CCTAC",
+   "value": "073167",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "CDADR",
+   "value": "073227",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "CDRIV",
+   "value": "073165",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "CH5CP",
+   "value": "127360",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CHFIX",
+   "value": "120413",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CHNSW",
+   "value": "067414",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U41"
+   ],
+   "linked_routines": [
+    "ATRNS (054767)",
+    "CLRBM (014433)",
+    "OVERL (055022)",
+    "SSSWP (055105)"
+   ]
+  },
+  {
+   "name": "CLE5S",
+   "value": "023123",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CLFIE",
+   "value": "010655",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CLIDA",
+   "value": "104114",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CLNRE",
+   "value": "115775",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J14"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CLODA",
+   "value": "104245",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "COMPD",
+   "value": "125174",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U09"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CONOM",
+   "value": "154015",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CPF11",
+   "value": "057465",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CPF12",
+   "value": "057466",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CPF41",
+   "value": "057461",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CPF42",
+   "value": "057462",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CREME",
+   "value": "102630",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CSDAE",
+   "value": "105172",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "CSSEM",
+   "value": "054432",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CSTYP",
+   "value": "105034",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "CTIBA",
+   "value": "103601",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J01"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CTMOD",
+   "value": "104743",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "CTOBA",
+   "value": "103714",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J01"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "CTSEG",
+   "value": "176171",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "DF1",
+   "value": "011013",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DF2",
+   "value": "011061",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DIALO",
+   "value": "104414",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U08",
+    "U09",
+    "U12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DICHA",
+   "value": "022357",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U19",
+    "U27"
+   ],
+   "linked_routines": [
+    "ZXCHK (062246)"
+   ]
+  },
+  {
+   "name": "DILGU",
+   "value": "073223",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "DIS12",
+   "value": "062024",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DMMES",
+   "value": "032156",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DOCHA",
+   "value": "022372",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "DPAGE",
+   "value": "037222",
+   "list": "FILSYS-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "DSORT",
+   "value": "125045",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U09",
+    "U12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV000",
+   "value": "052167",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV200",
+   "value": "052370",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV300",
+   "value": "052571",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV400",
+   "value": "052772",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV500",
+   "value": "053173",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV600",
+   "value": "053374",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "DV700",
+   "value": "053575",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "E5FAT",
+   "value": "002177",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EBHO",
+   "value": "024343",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ECONI",
+   "value": "154422",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EDRSP",
+   "value": "032167",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EMONI",
+   "value": "023611",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U26",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN000",
+   "value": "052370",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN200",
+   "value": "052571",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN300",
+   "value": "052772",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN400",
+   "value": "053173",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN500",
+   "value": "053374",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN600",
+   "value": "053575",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "EN700",
+   "value": "053776",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ERESP",
+   "value": "032164",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "F5DBH",
+   "value": "024674",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "FDID1",
+   "value": "021604",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "FDID2",
+   "value": "022556",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "FDTYP",
+   "value": "102147",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "FESC1",
+   "value": "037150",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U04"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "FIRST",
+   "value": "000003",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "FIXSE",
+   "value": "054442",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "FPITS",
+   "value": "020130",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U14"
+   ],
+   "linked_routines": [
+    "COSPS (036667)",
+    "MUDMA (033777)",
+    "NACCO (035625)"
+   ]
+  },
+  {
+   "name": "FR5TM",
+   "value": "023514",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "FSEMA",
+   "value": "022525",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U23",
+    "U37",
+    "U44"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MMPER (102424)",
+    "MNTH1 (014063)",
+    "MONTH (014062)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "GBPIU",
+   "value": "017671",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "GCPUD",
+   "value": "024415",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U21",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "GDENS",
+   "value": "127504",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "GETC5",
+   "value": "024440",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U23"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "GETDA",
+   "value": "017635",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J24",
+    "U38",
+    "U41"
+   ],
+   "linked_routines": [
+    "ATRNS (054767)",
+    "CLRBM (014433)",
+    "OVERL (055022)",
+    "SSSWP (055105)"
+   ]
+  },
+  {
+   "name": "GETME",
+   "value": "102672",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "GETOU",
+   "value": "034653",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U08",
+    "U17",
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "GETPO",
+   "value": "102350",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDIF1",
+   "value": "045266",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDIF2",
+   "value": "045635",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDIF3",
+   "value": "046204",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDIF4",
+   "value": "046553",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDIF5",
+   "value": "047122",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDIF6",
+   "value": "047471",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDMID",
+   "value": "060660",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U14"
+   ],
+   "linked_routines": [
+    "COSPS (036667)",
+    "MUDMA (033777)",
+    "NACCO (035625)"
+   ]
+  },
+  {
+   "name": "HDOF1",
+   "value": "045124",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDOF2",
+   "value": "045473",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDOF3",
+   "value": "046042",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDOF4",
+   "value": "046411",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDOF5",
+   "value": "046760",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HDOF6",
+   "value": "047327",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HIGHT",
+   "value": "032176",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "HPAGE",
+   "value": "001000",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U15"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ICCOM",
+   "value": "126722",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ICHAI",
+   "value": "022303",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J12",
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "IDHM1",
+   "value": "051177",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IDHM2",
+   "value": "051303",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IDHM3",
+   "value": "051407",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IDHM4",
+   "value": "051513",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IDHM5",
+   "value": "051617",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IDHM6",
+   "value": "051723",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IEDCH",
+   "value": "103537",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IFM50",
+   "value": "023474",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U21",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "IOBUT",
+   "value": "051736",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IOREM",
+   "value": "031412",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J01",
+    "J02"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "IPTMA",
+   "value": "032556",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ITAD",
+   "value": "032152",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "ITO50",
+   "value": "023360",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "ITOFI",
+   "value": "023305",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "KLRC1",
+   "value": "051047",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "LAMAR",
+   "value": "032506",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "LOG1",
+   "value": "035707",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "LOWAC",
+   "value": "023553",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U21",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "M2DI1",
+   "value": "020222",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "M2DO1",
+   "value": "020264",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MBSEN",
+   "value": "153360",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MCCO",
+   "value": "023634",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MONIC",
+   "value": "023620",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MOVIT",
+   "value": "102407",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MPM3M",
+   "value": "113556",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MPM4M",
+   "value": "113562",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MTCHK",
+   "value": "141320",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MTDI1",
+   "value": "017546",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "MTDO1",
+   "value": "017610",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "N500D",
+   "value": "023172",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "N500S",
+   "value": "124336",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "NINIT",
+   "value": "032712",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "NRFSG",
+   "value": "103742",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "NU5PR",
+   "value": "000227",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "NW5ST",
+   "value": "024160",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "NXTMS",
+   "value": "111034",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U23",
+    "U26"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "OCHAI",
+   "value": "022312",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U19",
+    "U27"
+   ],
+   "linked_routines": [
+    "ZXCHK (062246)"
+   ]
+  },
+  {
+   "name": "OKMON",
+   "value": "023615",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U26",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "OMBRE",
+   "value": "153613",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "OTAD",
+   "value": "032153",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "P67L1",
+   "value": "106172",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "P67L2",
+   "value": "106343",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PAGE2",
+   "value": "114543",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PAGEF",
+   "value": "114547",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PILER",
+   "value": "061632",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PIORE",
+   "value": "062031",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J02",
+    "U24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PLINK",
+   "value": "000147",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04",
+    "U20"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "PLSSE",
+   "value": "054436",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PML50",
+   "value": "105500",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PNW5S",
+   "value": "024155",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25",
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PREAD",
+   "value": "101051",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PT5RS",
+   "value": "114740",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25",
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PUTIN",
+   "value": "034665",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U08",
+    "U17",
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PUTPO",
+   "value": "102330",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "PWRIT",
+   "value": "101061",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "R15ER",
+   "value": "052721",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "R5PIT",
+   "value": "022773",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RASK",
+   "value": "000012",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "RDATR",
+   "value": "032177",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "REDOM",
+   "value": "103503",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RFIMS",
+   "value": "032161",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RMPIT",
+   "value": "022777",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RN5ST",
+   "value": "024453",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "RRPIT",
+   "value": "023003",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RSOFP",
+   "value": "032172",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U25"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RTBES",
+   "value": "063165",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RWRT1",
+   "value": "061051",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "RWRT2",
+   "value": "061077",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "S13AR",
+   "value": "102457",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U21"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SASEG",
+   "value": "073240",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "SCDI1",
+   "value": "013245",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SCDTS",
+   "value": "127533",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SCGLN",
+   "value": "123575",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SCLLD",
+   "value": "134522",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U09"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SCSID",
+   "value": "127643",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11",
+    "U12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SCTIO",
+   "value": "135033",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U09"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SDLBU",
+   "value": "073236",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "SEGCH",
+   "value": "115671",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J14"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SEGIN",
+   "value": "116643",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J14"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SETRT",
+   "value": "115635",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J14"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SFDD1",
+   "value": "021370",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SFDD2",
+   "value": "022342",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SGAND",
+   "value": "054564",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "SGOR",
+   "value": "054566",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "SIBAP",
+   "value": "056360",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SIBBD",
+   "value": "056344",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U35"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SKICK",
+   "value": "153207",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SLAMU",
+   "value": "115075",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J14"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SLOCK",
+   "value": "024477",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U21",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "SM26A",
+   "value": "000074",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SM26N",
+   "value": "000135",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SMEMT",
+   "value": "113706",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SMLAR",
+   "value": "102520",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U21"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SNDBU",
+   "value": "102434",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SNDCP",
+   "value": "105543",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SNDRE",
+   "value": "106057",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SNWP1",
+   "value": "057467",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SNWP2",
+   "value": "057470",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP01J",
+   "value": "114617",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP02J",
+   "value": "115265",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP03J",
+   "value": "115357",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP04J",
+   "value": "115427",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP05J",
+   "value": "115524",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP06J",
+   "value": "115776",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP07J",
+   "value": "120152",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SP08J",
+   "value": "120332",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U32"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SPITM",
+   "value": "024111",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SRELE",
+   "value": "056147",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "SRESE",
+   "value": "056063",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "SSCPI",
+   "value": "000003",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U23"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "STL12",
+   "value": "022247",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "STL13",
+   "value": "022265",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U27",
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "STSEG",
+   "value": "115410",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J14"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "STYPE",
+   "value": "037713",
+   "list": "FILSYS-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "SUNLO",
+   "value": "024632",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U21",
+    "U23",
+    "U39"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "SWORK",
+   "value": "054452",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SWT11",
+   "value": "123535",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11",
+    "U12"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SYDSE",
+   "value": "054446",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U05"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "SYSRT",
+   "value": "007631",
+   "list": "FILSYS-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  },
+  {
+   "name": "SYSST",
+   "value": "000054",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TCCOM",
+   "value": "127455",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U11"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TER50",
+   "value": "023055",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U21",
+    "U23",
+    "U39",
+    "U45"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "TPF11",
+   "value": "057463",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TPF12",
+   "value": "057464",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TPF41",
+   "value": "057457",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TPF42",
+   "value": "057460",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U13"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TRMOD",
+   "value": "024345",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "TYPSW",
+   "value": "146152",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "UDHM1",
+   "value": "051242",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "UDHM2",
+   "value": "051346",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "UDHM3",
+   "value": "051452",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "UDHM4",
+   "value": "051556",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "UDHM5",
+   "value": "051662",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "UDHM6",
+   "value": "051766",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U28"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "URERT",
+   "value": "043017",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U31"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "VWADR",
+   "value": "146336",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04",
+    "U20",
+    "U39",
+    "U45"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "WIMAG",
+   "value": "042217",
+   "list": "RTLO-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U38"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "WN5ST",
+   "value": "024461",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20",
+    "U23",
+    "U39",
+    "U45"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "WORDP",
+   "value": "103261",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J06"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "WRCH",
+   "value": "024342",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U26"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "WRDIL",
+   "value": "044754",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U08"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "WSEGX",
+   "value": "056037",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X1STA",
+   "value": "000026",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X21F1",
+   "value": "050652",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "X21F2",
+   "value": "051021",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "X2E01",
+   "value": "070116",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "X2E02",
+   "value": "070316",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "X2S01",
+   "value": "067716",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "X2S02",
+   "value": "070116",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "X5ACC",
+   "value": "000020",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5ACT",
+   "value": "000005",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5BEX",
+   "value": "000000",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5BRK",
+   "value": "000016",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5BTI",
+   "value": "000020",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5CCL",
+   "value": "000011",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5CLR",
+   "value": "000010",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U31"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5CPU",
+   "value": "000004",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U21",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5FIF",
+   "value": "000006",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39",
+    "U45"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5FYL",
+   "value": "000004",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U45"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5HEN",
+   "value": "000003",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5HWB",
+   "value": "000024",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5MXF",
+   "value": "000005",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39",
+    "U45"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5NCP",
+   "value": "000001",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5NKS",
+   "value": "000054",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5OCT",
+   "value": "000022",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5PRO",
+   "value": "000006",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04",
+    "U39"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "X5RES",
+   "value": "000047",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U04"
+   ],
+   "linked_routines": [
+    "CALLR (022711)",
+    "FSEMA (022525)",
+    "GCPUD (024415)",
+    "GETC5 (024440)",
+    "LOWAC (023553)",
+    "MCCO (023634)",
+    "MONIC (023620)",
+    "OKMON (023615)",
+    "RN5ST (024453)",
+    "SETIO (023565)",
+    "SPITM (024111)",
+    "WN5ST (024461)",
+    "XLOWA (023554)"
+   ]
+  },
+  {
+   "name": "X5STA",
+   "value": "000007",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5SWB",
+   "value": "000052",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5SWF",
+   "value": "000051",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5SWH",
+   "value": "000050",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5SWM",
+   "value": "000014",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "X5SWO",
+   "value": "000012",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20",
+    "U23",
+    "U39",
+    "U44"
+   ],
+   "linked_routines": [
+    "MMPER (102424)",
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "XABLN",
+   "value": "054472",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XACTR",
+   "value": "121312",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U23"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "XCSGM",
+   "value": "101373",
+   "list": "FILSYS-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U03"
+   ],
+   "linked_routines": [
+    "CXCFR (021450)",
+    "ICHAI (022303)",
+    "OCHAI (022312)",
+    "ZDALT (022162)"
+   ]
+  },
+  {
+   "name": "XDLFL",
+   "value": "073170",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "XDLXD",
+   "value": "073233",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "XDLYD",
+   "value": "073234",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U44"
+   ],
+   "linked_routines": [
+    "MNTH1 (014063)",
+    "MONTH (014062)"
+   ]
+  },
+  {
+   "name": "XFFPA",
+   "value": "000002",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XFPHP",
+   "value": "000004",
+   "list": "N500-SYMBOLS.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XID10",
+   "value": "000012",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J21"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XID11",
+   "value": "000012",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J21"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XID13",
+   "value": "000004",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "J21"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XISWT",
+   "value": "020162",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U42"
+   ],
+   "linked_routines": [
+    "BB8OU (106473)",
+    "BDTCH (106451)",
+    "BM8OU (106471)",
+    "CBRER (102460)",
+    "CNVER (103567)",
+    "CRHEE (102770)",
+    "CRHEO (103036)",
+    "IEDCH (103537)",
+    "MOVIT (102407)",
+    "PUTPO (102330)",
+    "REDOM (103503)",
+    "SNDRE (106057)"
+   ]
+  },
+  {
+   "name": "XLOWA",
+   "value": "023554",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U39"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XNW5S",
+   "value": "024150",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U20"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XRTEN",
+   "value": "021612",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U24"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XSWTP",
+   "value": "050764",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U30"
+   ],
+   "linked_routines": []
+  },
+  {
+   "name": "XTER5",
+   "value": "121216",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U23"
+   ],
+   "linked_routines": [
+    "MMPER (102424)"
+   ]
+  },
+  {
+   "name": "ZDALT",
+   "value": "022162",
+   "list": "SYMBOL-2-LIST.SYMB.TXT",
+   "units": [
+    "U37"
+   ],
+   "linked_routines": [
+    "GERDV (070232)",
+    "MPAGE (070072)",
+    "MPASE (070070)",
+    "RERRP (070120)"
+   ]
+  }
+ ],
  "units_compiled": {
   "units": 70,
   "no_diagnostics": 0,
@@ -60,7 +7303,7 @@
  "units_with_words_overwritten": {
   "J02": [
    {
-    "mac_line": 293,
+    "mac_line": 295,
     "statement": "+$NOC /",
     "names": [
      "NOC"
@@ -69,7 +7312,7 @@
     "first": "000000"
    },
    {
-    "mac_line": 326,
+    "mac_line": 328,
     "statement": "+$NOADR /",
     "names": [
      "NOADR"
@@ -80,7 +7323,7 @@
   ],
   "J04": [
    {
-    "mac_line": 549,
+    "mac_line": 551,
     "statement": "+8RT2/",
     "names": [
      "8RT2"
@@ -165,13 +7408,13 @@
  ],
  "counts": {
   "routines": 1915,
-  "source": 45,
+  "source": 51,
   "none_no_label": 1476,
-  "none_words_differ": 321,
+  "none_words_differ": 315,
   "none_other": 73
  },
  "reasons_when_a_label_was_found": {
-  "a word differs": 346,
+  "a word differs": 337,
   "no RBUS after it, or its block emits no words in our assembly (with the library marks given)": 90
  },
  "routines": [

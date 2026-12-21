@@ -409,6 +409,44 @@ def parse_symbol_list(text):
     return {k: v for k, v in vals.items() if k not in dup}
 
 
+def parse_symbol_lists(files, nbase=1):
+    """The version's symbol lists. FILES: (file name, text) pairs; the first NBASE are the base lists (SYMBOL-1-LIST),
+    the rest the version's other lists (SYMBOL-2-LIST, FILSYS-SYMBOLS, RTLO-SYMBOLS, N500-SYMBOLS, XMSG-SYMBOL-LIST
+    ...). The other lists only ADD: a name the base lists give a value keeps that value, even when another list
+    gives it a different one (a segment-local name, a name of the ND-500 side); a name listed in the base lists with
+    two values keeps having none. A name not in the base lists at all takes a value from the other lists only when
+    it has exactly one value across them. Lines as in parse_symbol_list.
+    Returns (base {name: value}, extra {name: value}, source {extra name: the first other list that has it},
+    clashes {name: {"oct value": [files]}} for every name with more than one value across ALL the lists)."""
+    seen = {}
+    order = {}
+    for k, (fname, text) in enumerate(files):
+        for raw in text.split("\n"):
+            m = SYMLIST_LINE.match(raw.rstrip("\r"))
+            if not m:
+                continue
+            nm, v = m.group(1), int(m.group(2), 8)
+            fl = seen.setdefault(nm, {}).setdefault(v, [])
+            if fname not in fl:
+                fl.append(fname)
+            if k >= nbase:
+                order.setdefault(nm, fname)
+    basenames = {f for f, _t in files[:nbase]}
+    # the base lists read exactly as before: one list, or several joined (parse_symbol_list)
+    base = parse_symbol_list("\n".join(t for _f, t in files[:nbase]))
+    extra, source, clashes = {}, {}, {}
+    for nm, vs in seen.items():
+        if len(vs) > 1:
+            clashes[nm] = {"%06o" % v: fl for v, fl in sorted(vs.items())}
+        in_base = any(f in basenames for fl in vs.values() for f in fl)
+        if in_base:
+            continue
+        if len(vs) == 1:
+            extra[nm] = next(iter(vs))
+            source[nm] = order[nm]
+    return base, extra, source, clashes
+
+
 PRELUDE_LINE = re.compile(r"^INTEGER (\S+)$")
 
 
@@ -1002,7 +1040,7 @@ def rewrite_mac(text, standins, values):
     return "\n".join(out)
 
 
-def mac_defines(undefined, values, mac_text, marks):
+def mac_defines(undefined, values, mac_text, marks, added=()):
     """mac -d arguments for the names our mac leaves undefined at the end of a unit's assembly (mac -u):
     a name used only in a "*" MAC line, or only in a quote, gets no stand-in, and our mac assembles an
     undefined name as 0. In the real build the unit is assembled with the others, so the name has the
@@ -1026,6 +1064,11 @@ def mac_defines(undefined, values, mac_text, marks):
     up = mac_text.upper()
     local = {m.group(1): int(m.group(2), 8) for m in re.finditer(r"^\s*([A-Z0-9]{1,5})\s*=\s*([0-7]+)\s*$", up, re.M)}
     lits = set(re.findall(r"\(\s*([A-Z0-9]+)", up))
+    # a label of the unit itself ("NAME=*") gets no value from the other lists (ADDED: the names whose value came
+    # from them, parse_symbol_lists): K05 U26 XONRE=* and XONRE=043447 in SYMBOL-2-LIST; with the value given, the
+    # label was read at the value line and U26's routines lost their labels. Names of the base list keep the
+    # treatment they had before (K05 U20 NSTOP, U37 ERR, J16 MORET are given their value as in the thirteenth run).
+    cond.update(n for n in re.findall(r"^\s*([A-Z0-9]{1,5})\s*=\s*\*", up, re.M) if n in added)
 
     def lit_value(t):
         if re.match(r"^[0-7]+$", t):
@@ -1187,14 +1230,21 @@ def unit_uses(npl, unit):
 
 
 def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, open_as="default", corpus=None,
-                 define_undefined=False, corpus_q=None, corpus_e=None, macwords=None, defines_in_prelude=True):
+                 define_undefined=False, corpus_q=None, corpus_e=None, macwords=None, defines_in_prelude=True,
+                 extra_values=None):
     """Compile one unit with our npl and assemble it twice (origin 0 and SHIFT), with the version's
     library marks set and the stand-in prelude treated as MODE says (rewrite_prelude). The unit
-    file itself is never changed: the text compiled is written into WORK. Returns a dict."""
+    file itself is never changed: the text compiled is written into WORK. Returns a dict.
+    EXTRA_VALUES: values from the version's other symbol lists (parse_symbol_lists), for names VALUES does not have.
+    They are used only for the names our mac leaves undefined (mac_defines: pool cells and word values), never for
+    how the prelude declares a name (a name such as 41ITA, U42, stays the variable it was without a value)."""
     name = os.path.splitext(os.path.basename(unit))[0]
     d = os.path.join(work, name)
     os.makedirs(d, exist_ok=True)
     values = values or {}
+    def_values = dict(values)
+    for k, v in (extra_values or {}).items():
+        def_values.setdefault(k, v)
     ulines = open(unit, encoding="latin-1").read().split("\n")
     src = os.path.join(d, name + ".npl")
     decided, mac_value = {}, set()
@@ -1249,8 +1299,8 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
             break
         u = subprocess.run([mac] + mark_args(marks) + ["-u", "-o", os.devnull, macf], stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        given = mac_defines(re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M), values, text,
-                            set(marks))
+        given = mac_defines(re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M), def_values, text,
+                            set(marks), extra_values or {})
         if not given:
             break
         new_prelude, left = prelude_with_defines(text_lines[:npre], given)
@@ -1267,7 +1317,7 @@ def compile_unit(npl, mac, unit, work, marks=(), mode="integer", values=None, op
         u = subprocess.run([mac] + mark_args(marks) + ["-u", "-o", os.devnull, macf], stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         undef = re.findall(r"^UNDEFINED: (\S+)", u.stdout.decode("latin-1"), re.M)
-        defs = mac_defines(undef, values, text, set(marks))
+        defs = mac_defines(undef, def_values, text, set(marks), extra_values or {})
     for src, img, extra in ((macf, img0p, ["-L", lst]), (mac1, img1p, [])):
         subprocess.run([mac] + mark_args(marks) + defs + extra + ["-o", img, src], stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1393,8 +1443,10 @@ def main():
     ap.add_argument("--sample", nargs=2, metavar=("N", "FILE"))
     ap.add_argument("--marks", help="the version's LIBRARY-MARKS.SYMB.TXT (NDInsight SINTRAN/NPL-SOURCE/"
                     "SYMBOLS/<v>); every mark in it is set for every unit's assembly")
-    ap.add_argument("--symbols", help="the version's SYMBOL-1-LIST.SYMB.TXT (NDInsight SINTRAN/NPL-SOURCE/"
-                    "SYMBOLS/<v>): values for the stand-in names (--prelude symbol or value)")
+    ap.add_argument("--symbols", action="append", default=[],
+                    help="a symbol list of the version (NDInsight SINTRAN/NPL-SOURCE/SYMBOLS/<v>), given once per "
+                         "file, SYMBOL-1-LIST.SYMB.TXT first: values for the stand-in names; a name takes a value only "
+                         "when it has one value across all the lists given (parse_symbol_lists)")
     ap.add_argument("--prelude", choices=("integer", "symbol", "value", "uses"), default="integer",
                     help="what a stand-in name becomes (rewrite_prelude, uses_prelude); default integer")
     ap.add_argument("--open-as", choices=("default", "disp"), default="default",
@@ -1418,7 +1470,12 @@ def main():
             syms.setdefault(nm["name"], set()).add(int(s["addr"], 8))
     imgs = load_images(a.carve)
     marks = parse_marks(open(a.marks, encoding="latin-1").read()) if a.marks else []
-    values = parse_symbol_list(open(a.symbols, encoding="latin-1").read()) if a.symbols else {}
+    # the first --symbols list is the base (SYMBOL-1-LIST, as read before); the others only add values, for names
+    # the base list does not have, and only to mac_defines (compile_unit extra_values)
+    values, extra_values, value_source, several_values = parse_symbol_lists(
+        [(os.path.basename(f), open(f, encoding="latin-1").read()) for f in a.symbols], 1)
+    # names whose value comes from one of the other lists: name -> units our mac gave that value in
+    extra_used = {}
     compiled = {"units": 0, "no_diagnostics": 0}
 
     units = []
@@ -1493,7 +1550,7 @@ def main():
             idx = int(re.sub(r"\D", "", uf)) - 1
             cu = compile_unit(a.npl, a.mac, unit_src[ver + uf], os.path.join(a.work, ver), marks,
                               a.prelude, values, a.open_as, corpus, a.define_undefined, corpus_q, corpus_e,
-                              macwords)
+                              macwords, extra_values=extra_values)
             compiled["units"] += 1
             dg = os.path.join(a.work, ver, uf[:-4], uf[:-4] + ".diag")
             ndg = 0
@@ -1512,6 +1569,10 @@ def main():
             compiled["units_with_no_errors"] = compiled.get("units_with_no_errors", 0) + (errs == 0)
             compiled["routines"] = compiled.get("routines", 0) + cu["routines"]
             compiled["routines_clean"] = compiled.get("routines_clean", 0) + cu["routines_clean"]
+            for d in cu["mac_defines"]:
+                nm = d.split("=", 1)[0]
+                if nm in extra_values:
+                    extra_used.setdefault(nm, []).append(cu["name"])
             prel_out[cu["name"]] = {"lines": cu["prelude"],
                                     "kinds": {k: v[0] for k, v in cu["decided"].items()}}
             if unit_quotes.get(ver + uf):
@@ -1602,14 +1663,26 @@ def main():
             counts["none_no_label"] += 1
         out.append(entry)
 
+    # each name whose value came from a list other than the first, the units that used it, and the linked routines
+    # of those units
+    extra_doc = []
+    for nm in sorted(extra_used):
+        us = sorted(set(extra_used[nm]))
+        extra_doc.append({"name": nm, "value": "%06o" % extra_values[nm], "list": value_source[nm], "units": us,
+                          "linked_routines": sorted({"%s (%s)" % (e["check"]["label"], e["start"])
+                                                     for e in out if e["kind"] == "source"
+                                                     and e.get("unit") in us})})
     doc = {"version": kb.get("version"), "generator": "tools/npl/kernel-match.py",
            "rule": __doc__.split("The rule")[1].strip(),
            "library_marks": {"file": os.path.basename(a.marks) if a.marks else None, "count": len(marks)},
-           "prelude": {"mode": a.prelude, "open_as": a.open_as, "symbol_list": os.path.basename(a.symbols) if a.symbols else None,
+           "prelude": {"mode": a.prelude, "open_as": a.open_as, "symbol_lists": [os.path.basename(f) for f in a.symbols],
+                       "names_with_several_values": several_values,
                        "names_with_one_value": len(values),
+                       "names_added_from_other_lists": len(extra_values),
                        "corpus_kinds": len(corpus) if corpus is not None else None,
                        "mac_undefined_given_values": defined_names if a.define_undefined else None,
                        "mac_given_values_not_in_prelude": defined_not_in_prelude if a.define_undefined else None},
+           "values_from_extra_lists": extra_doc,
            "units_compiled": compiled,
            "listing_quotes_removed": {k[len(k) - len("Jnn.npl"):-4]: len(v) for k, v in sorted(unit_quotes.items())},
            "mac_ends_added": {k[len(k) - len("Jnn.npl"):-4]: v for k, v in sorted(unit_mac_ends.items())},
@@ -1624,6 +1697,7 @@ def main():
             json.dump({"version": kb.get("version"), "generator": "tools/npl/kernel-match.py --prelude " + a.prelude,
                        "format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, "
                                  "one for one (an empty string is an empty line); kinds: {name: kind}}}",
+                       "values_from_extra_lists": extra_doc,
                        "units": prel_out}, f, indent=0)
     print(json.dumps(counts), json.dumps(reasons), json.dumps(compiled), file=sys.stderr)
     if a.sample:

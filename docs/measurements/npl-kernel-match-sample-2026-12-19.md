@@ -987,9 +987,127 @@ before).
 Open: SLOCK, IFM50, SUNLO (SYMBOL-2-LIST) and XCSGM (FILSYS-SYMBOLS) have one value in the version's other symbol
 files, which `--symbols` does not read. Whether those files may give values is not decided here.
 
+## Fourteenth run: the version's other symbol lists fill values, and only add (2026-12-21)
+
+Same settings as the thirteenth run, plus every other symbol list of the version, given with `--symbols` once per
+file after SYMBOL-1-LIST (command under "Files"). The rule for the other lists (`parse_symbol_lists`,
+`compile_unit extra_values`, `mac_defines added`):
+
+1. a name SYMBOL-1-LIST gives a value keeps exactly that value and treatment, even when another list gives a
+   different one (the clash is listed in the match file, `prelude.names_with_several_values`, and takes nothing
+   away);
+2. a name not in SYMBOL-1-LIST at all takes a value from the other lists only when it has exactly one value across
+   them;
+3. such a value is used only for the names our mac leaves undefined (`mac_defines`: pool cells and word values). It
+   never changes how the prelude declares a name: 41ITA (U42) stays the variable it was;
+4. it is never put on a label of the unit itself (`NAME=*` in our MAC text). Found in this run: K05 U26 defines
+   `XONRE=*`, SYMBOL-2-LIST has XONRE=043447; with that value given, the label was read at the value line and the
+   U26 and U30 routines lost their labels (12 routines went to "no label"). SYMBOL-1-LIST names keep the old
+   treatment (K05 U20 NSTOP, U37/J24 ERR, J16 MORET are still given their value), so the run-13 prelude files are
+   reproduced byte for byte when only SYMBOL-1-LIST is given (checked, all three versions).
+
+A first try took a name's value only when it had one value across ALL the lists, the base list included. That lost
+links: LOGPH and 9ERR (SYMBOL-1-LIST) have a second value in XMSG-SYMBOL-LIST, PSTAT too, so their pool cells went
+to 000000 (U14 MUDMA, BUSCD, U37 GERDV, ZCRAS, U04 SETIO); and names given a first value (41ITA, S500S, S500E ...)
+became SYMBOL constants in the prelude instead of variables, which changed the code of U42 (MOVIT, SNDRE, GETPO,
+SNDBU, BMTMO, CMSTY, CMESC, CMSDA, NOWTS, SNDRF: ours `LDX 24`, image `LDX I 24`) and the pool layout of U04
+(MONIC, OKMON, MCCO, PNW5S, INW5S, EMONI). Rules 1 and 3 above remove all of those.
+
+**The lists read** (NDInsight `SINTRAN/NPL-SOURCE/SYMBOLS/<v>`). All are text, one `NAME=octal` per line, the name
+right-aligned (how many leading spaces differs by file). Lines with a comma name (`,ST=000007`), a
+longer name (`CNVBYADR=055034`, N500 lists) and `@`/`)LINE` lines are not read, as before. Names counted with that line
+form; "distinct" = different names in the file:
+
+| file | K05 lines / distinct | L07 lines / distinct | M06 lines / distinct |
+|---|---|---|---|
+| SYMBOL-1-LIST (base, read before) | 5420 / 5420 | 7309 / 7004 | 7486 / 7174 |
+| SYMBOL-2-LIST | 4268 / 4268 | 4905 / 4905 | 5044 / 5044 |
+| FILSYS-SYMBOLS | 2918 / 2918 | 3585 / 3585 | 3692 / 3692 |
+| RTLO-SYMBOLS | 3398 / 3398 | 3303 / 3303 | 3348 / 3348 |
+| N500-SYMBOLS | 5388 / 5388 | 7147 / 7147 | 7240 / 7240 |
+| N5000-SYMBOLS | - | - | 7303 / 7303 |
+| XMSG-SYMBOL-LIST | - | 2136 / 2136 | 2108 / 2108 |
+| not read: LIBRARY-MARKS (the marks, `--marks`) | 758 mark lines | 784 | 953 (and 5 `NAME=octal` lines) |
+| not read: `l07-kallsyms.txt` (L07 only) | - | 15799 lines `0xADDR T NAME`, hex; not a list of the build | - |
+
+No file lists one name with two values inside itself. Across the lists of a version:
+
+| | K05 | L07 | M06 |
+|---|---|---|---|
+| names in all lists read | 13474 | 16506 | 16857 |
+| names with more than one value | 413 | 400 | 898 |
+| of these, in SYMBOL-1-LIST (kept as before) | 195 | 191 | 233 |
+| names added from the other lists (one value there, not in SYMBOL-1-LIST) | 7836 | 9293 | 9018 |
+| added names our mac was given in some unit (`values_from_extra_lists`) | 362 | 365 | 337 |
+| values given to undefined names (13th run -> now) | 965 -> 1419 | 1083 -> 1532 | 1080 -> 1496 |
+
+Most clashes pair an ND-500 list with an ND-100 one (K05: 108 names N500 + SYMBOL-1, 101 N500 + SYMBOL-2; M06: 472
+N500 + N5000). Every clash, with each value and its files, is in `prelude.names_with_several_values` of the match
+file.
+
+**Results** ("13th" = the thirteenth-run files):
+
+| | K05 13th | K05 now | L07 13th | L07 now | M06 13th | M06 now |
+|---|---|---|---|---|---|---|
+| linked | 45 | 51 | 72 | 77 | 71 | 76 |
+| a label, but the words differ | 321 | 315 | 272 | 267 | 291 | 286 |
+| no label | 1476 | 1476 | 1404 | 1404 | 1461 | 1461 |
+| other (image not loaded) | 73 | 73 | 76 | 76 | 73 | 73 |
+| npl error records | 5010 | 5010 | 3779 | 3779 | 3782 | 3782 |
+
+No link of the thirteenth run is lost. Links gained (16), each with the cell that differed before and the added name
+whose value it now holds (image word = the list value, checked):
+
+| version | routine (start) | unit | words | the cell, before 000000 in ours |
+|---|---|---|---|---|
+| K05 | CXCFR (021450) | U03 | 33 | word 32, `(XCSGM` = 101373, FILSYS-SYMBOLS |
+| L07 | CXCFR (021216, also YNREM) | U03 | 33 | word 32, XCSGM = 101371, FILSYS-SYMBOLS |
+| M06 | CXCFR (022776) | U03 | 33 | word 32, XCSGM = 104672, FILSYS-SYMBOLS |
+| K05 | GCPUD (024415) | U04 | 19 | word 1: ours 173400, image 173772: the byte operand -6 = 5CPUN 177772, in K05 only in N500-SYMBOLS (in L07 and M06 SYMBOL-1-LIST has it) |
+| K05 | GETC5 (024440) | U04 | 11 | word 3: ours 173400, image 173406: byte operand 6; U04's added names with value 6: X5PRO (N500-SYMBOLS). Which name the word holds was not read from the source |
+| K05 | BDTCH (106451), BM8OU (106471), BB8OU (106473) | U42 | 115, 99, 97 | the pool cell at 106620: BOSWT = 020255, SYMBOL-2-LIST |
+| L07 | BDTCH (122245), BM8OU (122265), BB8OU (122267) | U42 | 115, 99, 97 | the cell at 122414: BOSWT = 017715, SYMBOL-2-LIST |
+| M06 | BDTCH (122763), BM8OU (123003), BB8OU (123005, also F2601) | U42 | 115, 99, 97 | the cell at 123132: BOSWT = 021457, SYMBOL-2-LIST |
+| L07 | DMCCU (150011) | U16 | 15 | word 11: DMWCP = 127431, SYMBOL-2-LIST |
+| M06 | DMCCU (152326) | U16 | 15 | word 11: DMWCP = 132125, SYMBOL-2-LIST |
+
+**Still not linked, from the thirteenth run's list:**
+
+- 5RRTW, 5XACT (U20, L07 and M06): the `(SLOCK`, `(IFM50`, `(SUNLO` cells now hold their SYMBOL-2-LIST values. The
+  first word that differs is now the `(RTACT` cell (L07 132443: ours 000000, image 013552). The equal-value rule,
+  below.
+- ICHAI, OCHAI (U03, L07 and M06): the `(RTACT` cell, the same rule.
+- DOTER (U21): the `"PMO61"` cell, unchanged; PMO61 is in no symbol list of any version (searched all files).
+
+**S500S's 000000 cell (U20, L07).** U20's prelude declares S500S as a stand-in variable (`INTEGER S500S`), so our
+MAC text has `S500S=*;0` at unit address 000000, and the `(S500S` cell holds 000000: the address of the unit's own
+word 0 (an address word, it moves with the unit). The image cell (132445) is 115542 = S500S in L07 SYMBOL-2-LIST.
+Rule 3 keeps the declaration as it is, so the cell stays an address word; whether the link rule then accepts it
+(an address to a label with one value) is not reached, because the `(RTACT` cell before it already differs.
+
+**The equal-value rule (RTACT, XRTAC), read again.** Added in the eighth run (fdb542bce; this page, "Fixes", and
+fix 4 of the ninth run): a name in a literal `(NAME` is left undefined when another literal of the unit has the same
+value, because our mac then puts both into one pool cell. Read in the L07 image, 5XACT's pool: 132440 023706
+(SLOCK), 132441 022704 (IFM50), 132442 024041 (SUNLO), **132443 013552, 132444 013552** (XRTAC and RTACT, two
+cells with the same value), 132445 115542 (S500S). So the real build keeps two cells for two names with equal
+values, and our mac, with both given, would keep one: the rule is right to refuse the value, and the links stay
+refused. Not changed. What would link them is our mac keeping one pool cell per name for a name not yet defined at
+the `)FILL`, as the real MAC evidently does here: a change in `src/mac`, not in this tool; not done here.
+One correction to the record: the eighth-run text and the `mac_defines` comment say "S500S=13552". In L07 S500S is
+115542 (SYMBOL-2-LIST) and SYMBOL-1-LIST does not have it; 013552 is XRTAC and RTACT. GUESS, NOT VALIDATED: the
+case behind the rule was the XRTAC/RTACT pair, and the name was written down wrong. The rule itself does not depend
+on which name it was.
+
+**Names filled from the other lists** (for the carving work): every added name our mac was given in some unit, with
+its value, the list it came from, the units, and the linked routines of those units, is
+`values_from_extra_lists` in `prelude-<v>.json` and in `match-<v>.json` (K05 362, L07 365, M06 337). By list: K05
+SYMBOL-2-LIST 301, N500-SYMBOLS 56, FILSYS-SYMBOLS 4, RTLO-SYMBOLS 1; L07 SYMBOL-2-LIST 357, N500-SYMBOLS 4,
+FILSYS-SYMBOLS 4; M06 SYMBOL-2-LIST 330, N500-SYMBOLS 4, FILSYS-SYMBOLS 3. A name from an ND-500 list (N500-SYMBOLS)
+is given only when no ND-100 list has it; 5CPUN (K05 GCPUD) is one such value that the image confirms.
+
 ## Files
 
-The match, sample and prelude files hold the thirteenth run (`--corpus --define-undefined --listings`); all mode `uses`, with marks;
+The match, sample and prelude files hold the fourteenth run (`--corpus --define-undefined --listings`, every symbol list); all mode `uses`, with marks;
 earlier runs' files are in git history.
 `prelude-<v>.json` is new (above). Since the tenth run its lines also hold the values given to names our mac
 leaves undefined, as MAC text `*NAME=octal` at the end of a line, every line 127 characters or fewer. `prelude_kinds` and `prelude_conflicts` in each match file give
@@ -1009,7 +1127,8 @@ Made with:
       --units J:<junits>:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL-CLEAN \
       --work <scratch> -o match-<v>.json --sample 10 sample-<v>.json \
       --marks <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/LIBRARY-MARKS.SYMB.TXT \
-      --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT --prelude uses \
+      --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/<v>/SYMBOL-1-LIST.SYMB.TXT \
+      --symbols <every other *.SYMB.TXT of <v> but LIBRARY-MARKS, one --symbols each> --prelude uses \
       --prelude-out prelude-<v>.json --corpus --define-undefined \
       --listings J:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL
 

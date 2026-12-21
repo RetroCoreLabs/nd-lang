@@ -2,6 +2,3819 @@
 "version": "K05",
 "generator": "tools/npl/kernel-match.py --prelude uses",
 "format": "units: {unit: {lines: the unit's first len(lines) lines replaced by these, one for one (an empty string is an empty line); kinds: {name: kind}}}",
+"values_from_extra_lists": [
+{
+"name": "0DBNU",
+"value": "000010",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "0INBL",
+"value": "000002",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "0INDV",
+"value": "000036",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "0LPTA",
+"value": "033175",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "0SEFI",
+"value": "035706",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "0SELA",
+"value": "036216",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "0USSG",
+"value": "001336",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "41ITA",
+"value": "032154",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "41OTA",
+"value": "032155",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "5BUFA",
+"value": "000100",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "5CCLR",
+"value": "000005",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5CPUN",
+"value": "177772",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04",
+"U20",
+"U21",
+"U23",
+"U39"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MMPER (102424)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "5DITN",
+"value": "000014",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5DSEC",
+"value": "000112",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5EMON",
+"value": "120500",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5ERAC",
+"value": "023105",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "5ESSZ",
+"value": "000001",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "5EXCL",
+"value": "000016",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5FILN",
+"value": "000103",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MAGN",
+"value": "000104",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MDIS",
+"value": "000111",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MEMA",
+"value": "000106",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MHIO",
+"value": "000102",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MHRE",
+"value": "000104",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MLGN",
+"value": "000110",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MNOS",
+"value": "000115",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MNWA",
+"value": "000100",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MONI",
+"value": "120505",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MPRO",
+"value": "000102",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5MREQ",
+"value": "000105",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5NAMS",
+"value": "054426",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "5NPAR",
+"value": "073172",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "5OMBR",
+"value": "122564",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "5PHYB",
+"value": "000120",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5PRAC",
+"value": "023107",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "5SCPU",
+"value": "000012",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "5TEND",
+"value": "032152",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "5TFST",
+"value": "032076",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "5TTST",
+"value": "024346",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "5TTSZ",
+"value": "000026",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "8IOXT",
+"value": "000010",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J04"
+],
+"linked_routines": []
+},
+{
+"name": "8SGN",
+"value": "001024",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J04"
+],
+"linked_routines": []
+},
+{
+"name": "9EDFD",
+"value": "015735",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U23"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "9FBPR",
+"value": "067751",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "9FDFD",
+"value": "012601",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U23"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "9FPUD",
+"value": "062761",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "9GTLO",
+"value": "017755",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U14"
+],
+"linked_routines": [
+"COSPS (036667)",
+"MUDMA (033777)",
+"NACCO (035625)"
+]
+},
+{
+"name": "9LPUD",
+"value": "063165",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "ACT12",
+"value": "022223",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J12"
+],
+"linked_routines": []
+},
+{
+"name": "ACT13",
+"value": "022234",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J12"
+],
+"linked_routines": []
+},
+{
+"name": "ACTRD",
+"value": "023064",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "ADR2B",
+"value": "050760",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "ATRNS",
+"value": "054767",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "BASEG",
+"value": "073237",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "BCCOM",
+"value": "127075",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "BDBRE",
+"value": "104524",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "BDECH",
+"value": "104406",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "BDGET",
+"value": "106341",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J01"
+],
+"linked_routines": []
+},
+{
+"name": "BDISK",
+"value": "141416",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "BDLBU",
+"value": "073235",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "BDPUT",
+"value": "106236",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J01"
+],
+"linked_routines": []
+},
+{
+"name": "BIGD2",
+"value": "013062",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U31",
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "BIGDI",
+"value": "012675",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30",
+"U31",
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "BISTA",
+"value": "020232",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U42"
+],
+"linked_routines": [
+"BB8OU (106473)",
+"BDTCH (106451)",
+"BM8OU (106471)",
+"CBRER (102460)",
+"CNVER (103567)",
+"CRHEE (102770)",
+"CRHEO (103036)",
+"IEDCH (103537)",
+"MOVIT (102407)",
+"PUTPO (102330)",
+"REDOM (103503)",
+"SNDRE (106057)"
+]
+},
+{
+"name": "BISWT",
+"value": "020230",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U42"
+],
+"linked_routines": [
+"BB8OU (106473)",
+"BDTCH (106451)",
+"BM8OU (106471)",
+"CBRER (102460)",
+"CNVER (103567)",
+"CRHEE (102770)",
+"CRHEO (103036)",
+"IEDCH (103537)",
+"MOVIT (102407)",
+"PUTPO (102330)",
+"REDOM (103503)",
+"SNDRE (106057)"
+]
+},
+{
+"name": "BOSTA",
+"value": "020257",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U42"
+],
+"linked_routines": [
+"BB8OU (106473)",
+"BDTCH (106451)",
+"BM8OU (106471)",
+"CBRER (102460)",
+"CNVER (103567)",
+"CRHEE (102770)",
+"CRHEO (103036)",
+"IEDCH (103537)",
+"MOVIT (102407)",
+"PUTPO (102330)",
+"REDOM (103503)",
+"SNDRE (106057)"
+]
+},
+{
+"name": "BOSWT",
+"value": "020255",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U42"
+],
+"linked_routines": [
+"BB8OU (106473)",
+"BDTCH (106451)",
+"BM8OU (106471)",
+"CBRER (102460)",
+"CNVER (103567)",
+"CRHEE (102770)",
+"CRHEO (103036)",
+"IEDCH (103537)",
+"MOVIT (102407)",
+"PUTPO (102330)",
+"REDOM (103503)",
+"SNDRE (106057)"
+]
+},
+{
+"name": "BPAG1",
+"value": "000017",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J24",
+"U41"
+],
+"linked_routines": [
+"ATRNS (054767)",
+"CLRBM (014433)",
+"OVERL (055022)",
+"SSSWP (055105)"
+]
+},
+{
+"name": "BSCPC",
+"value": "105442",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "BYADR",
+"value": "146310",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04",
+"U20",
+"U23",
+"U39",
+"U44",
+"U45"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MMPER (102424)",
+"MNTH1 (014063)",
+"MONIC (023620)",
+"MONTH (014062)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "BYTPU",
+"value": "103204",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "C5LFI",
+"value": "024334",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "C5LPL",
+"value": "024335",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "C5SEG",
+"value": "073171",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "CABFU",
+"value": "073164",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "CBERS",
+"value": "020317",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U14"
+],
+"linked_routines": [
+"COSPS (036667)",
+"MUDMA (033777)",
+"NACCO (035625)"
+]
+},
+{
+"name": "CBHOL",
+"value": "024344",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "CCDAD",
+"value": "073166",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "CCESC",
+"value": "105077",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "CCOPY",
+"value": "127301",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "CCSTA",
+"value": "100411",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J11"
+],
+"linked_routines": []
+},
+{
+"name": "CCTAC",
+"value": "073167",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "CDADR",
+"value": "073227",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "CDRIV",
+"value": "073165",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "CH5CP",
+"value": "127360",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "CHFIX",
+"value": "120413",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "CHNSW",
+"value": "067414",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U41"
+],
+"linked_routines": [
+"ATRNS (054767)",
+"CLRBM (014433)",
+"OVERL (055022)",
+"SSSWP (055105)"
+]
+},
+{
+"name": "CLE5S",
+"value": "023123",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "CLFIE",
+"value": "010655",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "CLIDA",
+"value": "104114",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "CLNRE",
+"value": "115775",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J14"
+],
+"linked_routines": []
+},
+{
+"name": "CLODA",
+"value": "104245",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "COMPD",
+"value": "125174",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U09"
+],
+"linked_routines": []
+},
+{
+"name": "CONOM",
+"value": "154015",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "CPF11",
+"value": "057465",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "CPF12",
+"value": "057466",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "CPF41",
+"value": "057461",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "CPF42",
+"value": "057462",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "CREME",
+"value": "102630",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "CSDAE",
+"value": "105172",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "CSSEM",
+"value": "054432",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "CSTYP",
+"value": "105034",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "CTIBA",
+"value": "103601",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J01"
+],
+"linked_routines": []
+},
+{
+"name": "CTMOD",
+"value": "104743",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "CTOBA",
+"value": "103714",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J01"
+],
+"linked_routines": []
+},
+{
+"name": "CTSEG",
+"value": "176171",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "DF1",
+"value": "011013",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J11"
+],
+"linked_routines": []
+},
+{
+"name": "DF2",
+"value": "011061",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J11"
+],
+"linked_routines": []
+},
+{
+"name": "DIALO",
+"value": "104414",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U08",
+"U09",
+"U12"
+],
+"linked_routines": []
+},
+{
+"name": "DICHA",
+"value": "022357",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U19",
+"U27"
+],
+"linked_routines": [
+"ZXCHK (062246)"
+]
+},
+{
+"name": "DILGU",
+"value": "073223",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "DIS12",
+"value": "062024",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U24"
+],
+"linked_routines": []
+},
+{
+"name": "DMMES",
+"value": "032156",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "DOCHA",
+"value": "022372",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "DPAGE",
+"value": "037222",
+"list": "FILSYS-SYMBOLS.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "DSORT",
+"value": "125045",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U09",
+"U12"
+],
+"linked_routines": []
+},
+{
+"name": "DV000",
+"value": "052167",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "DV200",
+"value": "052370",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "DV300",
+"value": "052571",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "DV400",
+"value": "052772",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "DV500",
+"value": "053173",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "DV600",
+"value": "053374",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "DV700",
+"value": "053575",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "E5FAT",
+"value": "002177",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "EBHO",
+"value": "024343",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "ECONI",
+"value": "154422",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "EDRSP",
+"value": "032167",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "EMONI",
+"value": "023611",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U26",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "EN000",
+"value": "052370",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "EN200",
+"value": "052571",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "EN300",
+"value": "052772",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "EN400",
+"value": "053173",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "EN500",
+"value": "053374",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "EN600",
+"value": "053575",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "EN700",
+"value": "053776",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "ERESP",
+"value": "032164",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "F5DBH",
+"value": "024674",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "FDID1",
+"value": "021604",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "FDID2",
+"value": "022556",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "FDTYP",
+"value": "102147",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "FESC1",
+"value": "037150",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U04"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "FIRST",
+"value": "000003",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U06"
+],
+"linked_routines": []
+},
+{
+"name": "FIXSE",
+"value": "054442",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "FPITS",
+"value": "020130",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U14"
+],
+"linked_routines": [
+"COSPS (036667)",
+"MUDMA (033777)",
+"NACCO (035625)"
+]
+},
+{
+"name": "FR5TM",
+"value": "023514",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "FSEMA",
+"value": "022525",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U23",
+"U37",
+"U44"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MMPER (102424)",
+"MNTH1 (014063)",
+"MONTH (014062)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "GBPIU",
+"value": "017671",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "GCPUD",
+"value": "024415",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U21",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "GDENS",
+"value": "127504",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "GETC5",
+"value": "024440",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U23"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "GETDA",
+"value": "017635",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J24",
+"U38",
+"U41"
+],
+"linked_routines": [
+"ATRNS (054767)",
+"CLRBM (014433)",
+"OVERL (055022)",
+"SSSWP (055105)"
+]
+},
+{
+"name": "GETME",
+"value": "102672",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "GETOU",
+"value": "034653",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U08",
+"U17",
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "GETPO",
+"value": "102350",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "HDIF1",
+"value": "045266",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDIF2",
+"value": "045635",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDIF3",
+"value": "046204",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDIF4",
+"value": "046553",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDIF5",
+"value": "047122",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDIF6",
+"value": "047471",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDMID",
+"value": "060660",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U14"
+],
+"linked_routines": [
+"COSPS (036667)",
+"MUDMA (033777)",
+"NACCO (035625)"
+]
+},
+{
+"name": "HDOF1",
+"value": "045124",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDOF2",
+"value": "045473",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDOF3",
+"value": "046042",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDOF4",
+"value": "046411",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDOF5",
+"value": "046760",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HDOF6",
+"value": "047327",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "HIGHT",
+"value": "032176",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "HPAGE",
+"value": "001000",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U15"
+],
+"linked_routines": []
+},
+{
+"name": "ICCOM",
+"value": "126722",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "ICHAI",
+"value": "022303",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J12",
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "IDHM1",
+"value": "051177",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "IDHM2",
+"value": "051303",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "IDHM3",
+"value": "051407",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "IDHM4",
+"value": "051513",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "IDHM5",
+"value": "051617",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "IDHM6",
+"value": "051723",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "IEDCH",
+"value": "103537",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J20"
+],
+"linked_routines": []
+},
+{
+"name": "IFM50",
+"value": "023474",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U21",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "IOBUT",
+"value": "051736",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "IOREM",
+"value": "031412",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J01",
+"J02"
+],
+"linked_routines": []
+},
+{
+"name": "IPTMA",
+"value": "032556",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "ITAD",
+"value": "032152",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "ITO50",
+"value": "023360",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "ITOFI",
+"value": "023305",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "KLRC1",
+"value": "051047",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "LAMAR",
+"value": "032506",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "LOG1",
+"value": "035707",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "LOWAC",
+"value": "023553",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U21",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "M2DI1",
+"value": "020222",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "M2DO1",
+"value": "020264",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "MBSEN",
+"value": "153360",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "MCCO",
+"value": "023634",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "MONIC",
+"value": "023620",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "MOVIT",
+"value": "102407",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "MPM3M",
+"value": "113556",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "MPM4M",
+"value": "113562",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "MTCHK",
+"value": "141320",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "MTDI1",
+"value": "017546",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "MTDO1",
+"value": "017610",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "N500D",
+"value": "023172",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "N500S",
+"value": "124336",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J24"
+],
+"linked_routines": []
+},
+{
+"name": "NINIT",
+"value": "032712",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "NRFSG",
+"value": "103742",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "NU5PR",
+"value": "000227",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "NW5ST",
+"value": "024160",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "NXTMS",
+"value": "111034",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U23",
+"U26"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "OCHAI",
+"value": "022312",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U19",
+"U27"
+],
+"linked_routines": [
+"ZXCHK (062246)"
+]
+},
+{
+"name": "OKMON",
+"value": "023615",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U26",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "OMBRE",
+"value": "153613",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "OTAD",
+"value": "032153",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "P67L1",
+"value": "106172",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "P67L2",
+"value": "106343",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "PAGE2",
+"value": "114543",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J12"
+],
+"linked_routines": []
+},
+{
+"name": "PAGEF",
+"value": "114547",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J12"
+],
+"linked_routines": []
+},
+{
+"name": "PILER",
+"value": "061632",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U24"
+],
+"linked_routines": []
+},
+{
+"name": "PIORE",
+"value": "062031",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J02",
+"U24"
+],
+"linked_routines": []
+},
+{
+"name": "PLINK",
+"value": "000147",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04",
+"U20"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "PLSSE",
+"value": "054436",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "PML50",
+"value": "105500",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "PNW5S",
+"value": "024155",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25",
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "PREAD",
+"value": "101051",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U24"
+],
+"linked_routines": []
+},
+{
+"name": "PT5RS",
+"value": "114740",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25",
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "PUTIN",
+"value": "034665",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U08",
+"U17",
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "PUTPO",
+"value": "102330",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "PWRIT",
+"value": "101061",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U24"
+],
+"linked_routines": []
+},
+{
+"name": "R15ER",
+"value": "052721",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J24"
+],
+"linked_routines": []
+},
+{
+"name": "R5PIT",
+"value": "022773",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "RASK",
+"value": "000012",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "RDATR",
+"value": "032177",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "REDOM",
+"value": "103503",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J20"
+],
+"linked_routines": []
+},
+{
+"name": "RFIMS",
+"value": "032161",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "RMPIT",
+"value": "022777",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "RN5ST",
+"value": "024453",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "RRPIT",
+"value": "023003",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "RSOFP",
+"value": "032172",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U25"
+],
+"linked_routines": []
+},
+{
+"name": "RTBES",
+"value": "063165",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "RWRT1",
+"value": "061051",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J11"
+],
+"linked_routines": []
+},
+{
+"name": "RWRT2",
+"value": "061077",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J11"
+],
+"linked_routines": []
+},
+{
+"name": "S13AR",
+"value": "102457",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U21"
+],
+"linked_routines": []
+},
+{
+"name": "SASEG",
+"value": "073240",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "SCDI1",
+"value": "013245",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "SCDTS",
+"value": "127533",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "SCGLN",
+"value": "123575",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "SCLLD",
+"value": "134522",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U09"
+],
+"linked_routines": []
+},
+{
+"name": "SCSID",
+"value": "127643",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11",
+"U12"
+],
+"linked_routines": []
+},
+{
+"name": "SCTIO",
+"value": "135033",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U09"
+],
+"linked_routines": []
+},
+{
+"name": "SDLBU",
+"value": "073236",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "SEGCH",
+"value": "115671",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J14"
+],
+"linked_routines": []
+},
+{
+"name": "SEGIN",
+"value": "116643",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J14"
+],
+"linked_routines": []
+},
+{
+"name": "SETRT",
+"value": "115635",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J14"
+],
+"linked_routines": []
+},
+{
+"name": "SFDD1",
+"value": "021370",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SFDD2",
+"value": "022342",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SGAND",
+"value": "054564",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "SGOR",
+"value": "054566",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "SIBAP",
+"value": "056360",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "SIBBD",
+"value": "056344",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U35"
+],
+"linked_routines": []
+},
+{
+"name": "SKICK",
+"value": "153207",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "SLAMU",
+"value": "115075",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J14"
+],
+"linked_routines": []
+},
+{
+"name": "SLOCK",
+"value": "024477",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U21",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "SM26A",
+"value": "000074",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "SM26N",
+"value": "000135",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "SMEMT",
+"value": "113706",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "SMLAR",
+"value": "102520",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U21"
+],
+"linked_routines": []
+},
+{
+"name": "SNDBU",
+"value": "102434",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "SNDCP",
+"value": "105543",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "SNDRE",
+"value": "106057",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "SNWP1",
+"value": "057467",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "SNWP2",
+"value": "057470",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "SP01J",
+"value": "114617",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP02J",
+"value": "115265",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP03J",
+"value": "115357",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP04J",
+"value": "115427",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP05J",
+"value": "115524",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP06J",
+"value": "115776",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP07J",
+"value": "120152",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SP08J",
+"value": "120332",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U32"
+],
+"linked_routines": []
+},
+{
+"name": "SPITM",
+"value": "024111",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "SRELE",
+"value": "056147",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "SRESE",
+"value": "056063",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "SSCPI",
+"value": "000003",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U23"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "STL12",
+"value": "022247",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "STL13",
+"value": "022265",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U27",
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "STSEG",
+"value": "115410",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J14"
+],
+"linked_routines": []
+},
+{
+"name": "STYPE",
+"value": "037713",
+"list": "FILSYS-SYMBOLS.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "SUNLO",
+"value": "024632",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U21",
+"U23",
+"U39"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "SWORK",
+"value": "054452",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "SWT11",
+"value": "123535",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11",
+"U12"
+],
+"linked_routines": []
+},
+{
+"name": "SYDSE",
+"value": "054446",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U05"
+],
+"linked_routines": []
+},
+{
+"name": "SYSRT",
+"value": "007631",
+"list": "FILSYS-SYMBOLS.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+},
+{
+"name": "SYSST",
+"value": "000054",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "TCCOM",
+"value": "127455",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U11"
+],
+"linked_routines": []
+},
+{
+"name": "TER50",
+"value": "023055",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U21",
+"U23",
+"U39",
+"U45"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "TPF11",
+"value": "057463",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "TPF12",
+"value": "057464",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "TPF41",
+"value": "057457",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "TPF42",
+"value": "057460",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U13"
+],
+"linked_routines": []
+},
+{
+"name": "TRMOD",
+"value": "024345",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "TYPSW",
+"value": "146152",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "UDHM1",
+"value": "051242",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "UDHM2",
+"value": "051346",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "UDHM3",
+"value": "051452",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "UDHM4",
+"value": "051556",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "UDHM5",
+"value": "051662",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "UDHM6",
+"value": "051766",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U28"
+],
+"linked_routines": []
+},
+{
+"name": "URERT",
+"value": "043017",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U31"
+],
+"linked_routines": []
+},
+{
+"name": "VWADR",
+"value": "146336",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04",
+"U20",
+"U39",
+"U45"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "WIMAG",
+"value": "042217",
+"list": "RTLO-SYMBOLS.SYMB.TXT",
+"units": [
+"U38"
+],
+"linked_routines": []
+},
+{
+"name": "WN5ST",
+"value": "024461",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20",
+"U23",
+"U39",
+"U45"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "WORDP",
+"value": "103261",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J06"
+],
+"linked_routines": []
+},
+{
+"name": "WRCH",
+"value": "024342",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U26"
+],
+"linked_routines": []
+},
+{
+"name": "WRDIL",
+"value": "044754",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U08"
+],
+"linked_routines": []
+},
+{
+"name": "WSEGX",
+"value": "056037",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J24"
+],
+"linked_routines": []
+},
+{
+"name": "X1STA",
+"value": "000026",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X21F1",
+"value": "050652",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "X21F2",
+"value": "051021",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "X2E01",
+"value": "070116",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "X2E02",
+"value": "070316",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "X2S01",
+"value": "067716",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "X2S02",
+"value": "070116",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "X5ACC",
+"value": "000020",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5ACT",
+"value": "000005",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5BEX",
+"value": "000000",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5BRK",
+"value": "000016",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5BTI",
+"value": "000020",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5CCL",
+"value": "000011",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "X5CLR",
+"value": "000010",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U31"
+],
+"linked_routines": []
+},
+{
+"name": "X5CPU",
+"value": "000004",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U21",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5FIF",
+"value": "000006",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39",
+"U45"
+],
+"linked_routines": []
+},
+{
+"name": "X5FYL",
+"value": "000004",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U45"
+],
+"linked_routines": []
+},
+{
+"name": "X5HEN",
+"value": "000003",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "X5HWB",
+"value": "000024",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5MXF",
+"value": "000005",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39",
+"U45"
+],
+"linked_routines": []
+},
+{
+"name": "X5NCP",
+"value": "000001",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5NKS",
+"value": "000054",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5OCT",
+"value": "000022",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5PRO",
+"value": "000006",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04",
+"U39"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "X5RES",
+"value": "000047",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U04"
+],
+"linked_routines": [
+"CALLR (022711)",
+"FSEMA (022525)",
+"GCPUD (024415)",
+"GETC5 (024440)",
+"LOWAC (023553)",
+"MCCO (023634)",
+"MONIC (023620)",
+"OKMON (023615)",
+"RN5ST (024453)",
+"SETIO (023565)",
+"SPITM (024111)",
+"WN5ST (024461)",
+"XLOWA (023554)"
+]
+},
+{
+"name": "X5STA",
+"value": "000007",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5SWB",
+"value": "000052",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5SWF",
+"value": "000051",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5SWH",
+"value": "000050",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5SWM",
+"value": "000014",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "X5SWO",
+"value": "000012",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20",
+"U23",
+"U39",
+"U44"
+],
+"linked_routines": [
+"MMPER (102424)",
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "XABLN",
+"value": "054472",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "XACTR",
+"value": "121312",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U23"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "XCSGM",
+"value": "101373",
+"list": "FILSYS-SYMBOLS.SYMB.TXT",
+"units": [
+"U03"
+],
+"linked_routines": [
+"CXCFR (021450)",
+"ICHAI (022303)",
+"OCHAI (022312)",
+"ZDALT (022162)"
+]
+},
+{
+"name": "XDLFL",
+"value": "073170",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "XDLXD",
+"value": "073233",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "XDLYD",
+"value": "073234",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U44"
+],
+"linked_routines": [
+"MNTH1 (014063)",
+"MONTH (014062)"
+]
+},
+{
+"name": "XFFPA",
+"value": "000002",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "XFPHP",
+"value": "000004",
+"list": "N500-SYMBOLS.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "XID10",
+"value": "000012",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J21"
+],
+"linked_routines": []
+},
+{
+"name": "XID11",
+"value": "000012",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J21"
+],
+"linked_routines": []
+},
+{
+"name": "XID13",
+"value": "000004",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"J21"
+],
+"linked_routines": []
+},
+{
+"name": "XISWT",
+"value": "020162",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U42"
+],
+"linked_routines": [
+"BB8OU (106473)",
+"BDTCH (106451)",
+"BM8OU (106471)",
+"CBRER (102460)",
+"CNVER (103567)",
+"CRHEE (102770)",
+"CRHEO (103036)",
+"IEDCH (103537)",
+"MOVIT (102407)",
+"PUTPO (102330)",
+"REDOM (103503)",
+"SNDRE (106057)"
+]
+},
+{
+"name": "XLOWA",
+"value": "023554",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U39"
+],
+"linked_routines": []
+},
+{
+"name": "XNW5S",
+"value": "024150",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U20"
+],
+"linked_routines": []
+},
+{
+"name": "XRTEN",
+"value": "021612",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U24"
+],
+"linked_routines": []
+},
+{
+"name": "XSWTP",
+"value": "050764",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U30"
+],
+"linked_routines": []
+},
+{
+"name": "XTER5",
+"value": "121216",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U23"
+],
+"linked_routines": [
+"MMPER (102424)"
+]
+},
+{
+"name": "ZDALT",
+"value": "022162",
+"list": "SYMBOL-2-LIST.SYMB.TXT",
+"units": [
+"U37"
+],
+"linked_routines": [
+"GERDV (070232)",
+"MPAGE (070072)",
+"MPASE (070070)",
+"RERRP (070120)"
+]
+}
+],
 "units": {
 "U01": {
 "lines": [
@@ -1645,42 +5458,42 @@
 },
 "U03": {
 "lines": [
-"INTEGER RTREF; *XCHAI=0",
-"INTEGER BAK01; *BBID=1",
-"INTEGER LGCOL; *BCHAI=4",
-"*LV13B=150",
-"SYMBOL 5RTSI=26; *LV12B=140",
-"*MOVPA=143107",
-"INTEGER ARRAY XBCKT; *MOVAP=143105",
-"INTEGER 9FBPR; *LDATX=143300",
-"INTEGER 9LBPR; *RTENT=13030",
-"INTEGER 9LTBP; *RTACT=14637",
-"INTEGER 2THSS; *IOXT=150415",
-"INTEGER MXTBP; *XRTAC=14653",
-"INTEGER ARRAY CNVRT; *MLEVB=20",
-"INTEGER LOGDB; *STUPR=26034",
-"INTEGER ARRAY BACKT; *STATX=143304",
-"INTEGER BPTMP; *2ERMS=64",
-"DISP 3; INTEGER TYPRI; PSID; *2LAMU=315",
-"SYMBOL 5BAD=4; *2ADP=342",
-"SYMBOL 5TERM=5; *XSTDF=5414",
-"INTEGER DT01R; *XSETB=4775",
-"INTEGER 5TTSZ; *LOGPH=11577",
-"INTEGER 5TEND; *P2CCC=17635",
-"INTEGER 5TTST",
-"INTEGER BD01R",
-"INTEGER 5BDSZ",
-"INTEGER DTSLP",
-"INTEGER GLTMB",
-"",
-"DISP 12; INTEGER DFOPP; PSID",
-"",
-"SYMBOL LV10B=120",
-"",
-"INTEGER BERES",
-"SYMBOL SLV10=27440",
-"SYMBOL LV10=2000",
-"",
+"INTEGER RTREF; *X2E02=70316",
+"INTEGER BAK01; *X2S02=70116",
+"INTEGER LGCOL; *X21F2=51021",
+"*X2E01=70116",
+"SYMBOL 5RTSI=26; *X2S01=67716",
+"*X21F1=50652",
+"INTEGER ARRAY XBCKT; *XCHAI=0",
+"INTEGER 9FBPR; *BBID=1",
+"INTEGER 9LBPR; *BCHAI=4",
+"INTEGER 9LTBP; *LV13B=150",
+"INTEGER 2THSS; *LV12B=140",
+"INTEGER MXTBP; *MOVPA=143107",
+"INTEGER ARRAY CNVRT; *MOVAP=143105",
+"INTEGER LOGDB; *LDATX=143300",
+"INTEGER ARRAY BACKT; *RTENT=13030",
+"INTEGER BPTMP; *RTACT=14637",
+"DISP 3; INTEGER TYPRI; PSID; *IOXT=150415",
+"SYMBOL 5BAD=4; *XRTAC=14653",
+"SYMBOL 5TERM=5; *XCSGM=101373",
+"INTEGER DT01R; *MLEVB=20",
+"INTEGER 5TTSZ; *STUPR=26034",
+"INTEGER 5TEND; *STATX=143304",
+"INTEGER 5TTST; *2ERMS=64",
+"INTEGER BD01R; *2LAMU=315",
+"INTEGER 5BDSZ; *2ADP=342",
+"INTEGER DTSLP; *BSCPC=105442",
+"INTEGER GLTMB; *CSTYP=105034",
+"*CCESC=105077",
+"DISP 12; INTEGER DFOPP; PSID; *CSDAE=105172",
+"*CTMOD=104743",
+"SYMBOL LV10B=120; *XSTDF=5414",
+"*41OTA=32155",
+"INTEGER BERES; *41ITA=32154",
+"SYMBOL SLV10=27440; *XSETB=4775",
+"SYMBOL LV10=2000; *LOGPH=11577",
+"*P2CCC=17635",
 "",
 "DISP 177773; INTEGER TMR; PSID",
 "",
@@ -1962,41 +5775,41 @@
 },
 "U04": {
 "lines": [
-"DISP 20; INTEGER BRESL; PSID; *N5STA=2",
-"DISP 0; INTEGER RESLI; PSID; *MICFU=6",
-"INTEGER S500S; *5ADP3=104",
-"SYMBOL 5PRDS=10; *XTBLK=177750",
-"INTEGER S500E; *XUNLO=11707",
-"DISP 1; INTEGER RTRES; PSID; *FSYSE=177756",
-"INTEGER 5MBBA; *M1MEX=5613",
-"DISP 7; INTEGER MESSB; PSID; *XLOCK=11701",
-"INTEGER 5IBRK; *H500A=7",
-"INTEGER ESC50; *XMICF=60",
-"SYMBOL MLEV=4; *STZTX=143305",
-"SYMBOL 5ESCO=1; *NUMPA=12",
-"INTEGER RTREF; *KFLIP=11",
-"SYMBOL N5PIT=24000; *FUNCV=13",
-"SYMBOL ADPIT=1600; *STDTX=143306",
-"SYMBOL ALEVB=10; *LDDTX=143302",
-"SYMBOL ERNG2=6; *LINK=0",
-"DISP 17; INTEGER ACTPR; PSID; *5PRIO=177773",
-"SYMBOL NSPIT=44000; *IOXT=150415",
-"SUBR MONEN; RBUS; *5IORE=27425",
-"INTEGER ARRAY GOVEC; *PGC=14",
-"INTEGER ARRAY RETVE; *MONEN=26000",
-"SYMBOL NMPIT=50000; *LDXTX=143301",
-"SYMBOL NRPIT=40000; *5BRG=177751",
-"INTEGER 0KICK; *STATX=143304",
-"SYMBOL 5CPUS=177763; *LDATX=143300",
-"INTEGER 0TER5; *5MSFL=177777",
-"INTEGER 0ACT5",
-"INTEGER 0ACTR",
-"INTEGER 0RSTA",
-"INTEGER 0IBMO",
-"INTEGER 0CLEA",
-"INTEGER 0MSIN",
-"INTEGER 05ERA",
-"INTEGER 05PRA",
+"DISP 20; INTEGER BRESL; PSID; *X5RES=47",
+"DISP 0; INTEGER RESLI; PSID; *RASK=12",
+"INTEGER S500S; *N5STA=2",
+"SYMBOL 5PRDS=10; *X5PRO=6",
+"INTEGER S500E; *5CPUN=177772",
+"DISP 1; INTEGER RTRES; PSID; *MICFU=6",
+"INTEGER 5MBBA; *5ADP3=104",
+"DISP 7; INTEGER MESSB; PSID; *XTBLK=177750",
+"INTEGER 5IBRK; *XUNLO=11707",
+"INTEGER ESC50; *FSYSE=177756",
+"SYMBOL MLEV=4; *M1MEX=5613",
+"SYMBOL 5ESCO=1; *XLOCK=11701",
+"INTEGER RTREF; *H500A=7",
+"SYMBOL N5PIT=24000; *XMICF=60",
+"SYMBOL ADPIT=1600; *STZTX=143305",
+"SYMBOL ALEVB=10; *NUMPA=12",
+"SYMBOL ERNG2=6; *KFLIP=11",
+"DISP 17; INTEGER ACTPR; PSID; *FUNCV=13",
+"SYMBOL NSPIT=44000; *VWADR=146336",
+"SUBR MONEN; RBUS; *PLINK=147",
+"INTEGER ARRAY GOVEC; *STDTX=143306",
+"INTEGER ARRAY RETVE; *BYADR=146310",
+"SYMBOL NMPIT=50000; *LDDTX=143302",
+"SYMBOL NRPIT=40000; *LINK=0",
+"INTEGER 0KICK; *5PRIO=177773",
+"SYMBOL 5CPUS=177763; *IOXT=150415",
+"INTEGER 0TER5; *5IORE=27425",
+"INTEGER 0ACT5; *PGC=14",
+"INTEGER 0ACTR; *MONEN=26000",
+"INTEGER 0RSTA; *FESC1=37150",
+"INTEGER 0IBMO; *LDXTX=143301",
+"INTEGER 0CLEA; *5BRG=177751",
+"INTEGER 0MSIN; *STATX=143304",
+"INTEGER 05ERA; *LDATX=143300",
+"INTEGER 05PRA; *5MSFL=177777",
 "INTEGER 05XGB",
 "INTEGER 05GBU",
 "INTEGER 05CON",
@@ -2221,17 +6034,17 @@
 },
 "U05": {
 "lines": [
-"SYMBOL NMPIT=50000",
-"INTEGER XKICK",
-"INTEGER XTER5",
-"INTEGER XACT5",
-"INTEGER XACTR",
-"INTEGER XRSTA",
-"SYMBOL NRPIT=40000",
-"INTEGER XIBMO",
-"INTEGER XCLEA",
-"INTEGER XMSIN",
-"INTEGER X5ERA",
+"SYMBOL NMPIT=50000; *5OMBR=122564",
+"INTEGER XKICK; *SWORK=54452",
+"INTEGER XTER5; *SYDSE=54446",
+"INTEGER XACT5; *FIXSE=54442",
+"INTEGER XACTR; *PLSSE=54436",
+"INTEGER XRSTA; *CSSEM=54432",
+"SYMBOL NRPIT=40000; *5NAMS=54426",
+"INTEGER XIBMO; *RMPIT=22777",
+"INTEGER XCLEA; *RRPIT=23003",
+"INTEGER XMSIN; *R5PIT=22773",
+"INTEGER X5ERA; *MTCHK=141320",
 "INTEGER X5PRA",
 "INTEGER X5XGB",
 "INTEGER X5GBU",
@@ -2495,29 +6308,29 @@
 "DISP 25; DOUBLE CMADR; PSID; *GPBFL=177765",
 "DISP 21; INTEGER ABP31; PSID; *GPRUN=177764",
 "DISP 177755; INTEGER CXRG; PSID; *2XMSG=200",
-"DISP 177736; INTEGER CERRC; PSID; *STDTX=143306",
-"DISP 10; INTEGER HSTAT; PSID; *WT11=27520",
-"DISP 177743; INTEGER BUSFL; PSID; *INDAT=177761",
-"DISP 177752; INTEGER CTRG; PSID; *ISTAT=4",
-"INTEGER ARRAY SHSTA; *DFOPP=12",
-"DISP 177774; INTEGER TTMR; PSID; *UCLIN=177762",
-"DISP 177773; INTEGER TMR; PSID; *ATTNI=177756",
-"*NOWH=177750",
-"SUBR ERROR; RBUS; *NOWL=177751",
-"SUBR BUSY; RBUS; *NOWFL=177744",
-"DISP 177770; INTEGER POINTER FINIS; PSID; *SOFTA=177764",
-"DISP 1; INTEGER RTRES; PSID; *ATINT=177763",
+"DISP 177736; INTEGER CERRC; PSID; *FIRST=3",
+"DISP 10; INTEGER HSTAT; PSID; *STDTX=143306",
+"DISP 177743; INTEGER BUSFL; PSID; *WT11=27520",
+"DISP 177752; INTEGER CTRG; PSID; *INDAT=177761",
+"INTEGER ARRAY SHSTA; *ISTAT=4",
+"DISP 177774; INTEGER TTMR; PSID; *DFOPP=12",
+"DISP 177773; INTEGER TMR; PSID; *UCLIN=177762",
+"*ATTNI=177756",
+"SUBR ERROR; RBUS; *NOWH=177750",
+"SUBR BUSY; RBUS; *NOWL=177751",
+"DISP 177770; INTEGER POINTER FINIS; PSID; *NOWFL=177744",
+"DISP 1; INTEGER RTRES; PSID; *SOFTA=177764",
+"*ATINT=177763",
 "*USTAT=177760",
-"*IOXT=150415",
-"SUBR ERR22; RBUS; *HDEV=177775",
-"DISP 177746; INTEGER TRG; PSID; *2BANK=174200",
-"INTEGER XCBUF; *1BANK=174000",
-"DISP 17; INTEGER ABP21; PSID; *XRTAC=14653",
-"INTEGER DRG; *ERR22=27674",
-"DISP 177751; INTEGER XRG; PSID; *ID11=27515",
-"INTEGER XCBHO; *RTACT=14637",
-"INTEGER XCHEN; *TRNSF=177766",
-"SYMBOL LP5MF=177766",
+"SUBR ERR22; RBUS; *IOXT=150415",
+"DISP 177746; INTEGER TRG; PSID; *HDEV=177775",
+"INTEGER XCBUF; *2BANK=174200",
+"DISP 17; INTEGER ABP21; PSID; *1BANK=174000",
+"INTEGER DRG; *XRTAC=14653",
+"DISP 177751; INTEGER XRG; PSID; *ERR22=27674",
+"INTEGER XCBHO; *ID11=27515",
+"INTEGER XCHEN; *RTACT=14637",
+"SYMBOL LP5MF=177766; *TRNSF=177766",
 "DISP 6; INTEGER MFUNC; PSID",
 "SYMBOL VEFLG=177737",
 "INTEGER VEMOD",
@@ -2840,29 +6653,29 @@
 "U08": {
 "lines": [
 "*WT11=27520",
-"*IOXT=150415",
-"INTEGER PARDF; *ERR22=27674",
-"DISP 1; INTEGER RTRES; PSID; *RTACT=14637",
-"DISP 66; INTEGER STPRW; PSID; *9ERR=13261",
-"DISP 14; INTEGER ABFUN; PSID; *2BANK=174200",
-"DISP 15; DOUBLE MEMAD; PSID; *1BANK=174000",
-"*DEPO=150417",
-"DISP 27; INTEGER M2UNT; PSID; *BUSY=177767",
-"DISP 177753; INTEGER CARG; PSID; *ERROR=177771",
-"DISP 17; DOUBLE ABPA2; PSID; *STDTX=143306",
-"DISP 177753; DOUBLE CADRG; PSID; *1XNWD=50",
-"DISP 17; INTEGER ABP21; PSID; *2XNWD=51",
-"DISP 21; INTEGER ABP31; PSID; *1XNDA=46",
-"DISP 177755; INTEGER CXRG; PSID; *2XNDA=47",
-"INTEGER TRGIN; *ID11=27515",
-"DISP 10; INTEGER HSTAT; PSID; *TRNSF=177766",
-"INTEGER ARRAY DISPE; *STATX=143304",
-"DISP 15; INTEGER MEMA1; PSID; *EXAM=150416",
-"DISP 16; INTEGER MEMA2; PSID; *ERRFA=2",
-"INTEGER DILEZ",
-"DISP 0; INTEGER S0; PSID",
-"",
-"INTEGER BDISK",
+"*PUTIN=34665",
+"INTEGER PARDF; *GETOU=34653",
+"DISP 1; INTEGER RTRES; PSID; *IOXT=150415",
+"DISP 66; INTEGER STPRW; PSID; *ERR22=27674",
+"DISP 14; INTEGER ABFUN; PSID; *RTACT=14637",
+"DISP 15; DOUBLE MEMAD; PSID; *9ERR=13261",
+"*2BANK=174200",
+"DISP 27; INTEGER M2UNT; PSID; *1BANK=174000",
+"DISP 177753; INTEGER CARG; PSID; *DEPO=150417",
+"DISP 17; DOUBLE ABPA2; PSID; *BUSY=177767",
+"DISP 177753; DOUBLE CADRG; PSID; *ERROR=177771",
+"DISP 17; INTEGER ABP21; PSID; *WRDIL=44754",
+"DISP 21; INTEGER ABP31; PSID; *STDTX=143306",
+"DISP 177755; INTEGER CXRG; PSID; *1XNWD=50",
+"INTEGER TRGIN; *2XNWD=51",
+"DISP 10; INTEGER HSTAT; PSID; *1XNDA=46",
+"INTEGER ARRAY DISPE; *2XNDA=47",
+"DISP 15; INTEGER MEMA1; PSID; *ID11=27515",
+"DISP 16; INTEGER MEMA2; PSID; *TRNSF=177766",
+"INTEGER DILEZ; *STATX=143304",
+"DISP 0; INTEGER S0; PSID; *EXAM=150416",
+"*ERRFA=2",
+"INTEGER BDISK; *DIALO=104414",
 "DISP 177773; INTEGER TMR; PSID",
 "",
 "INTEGER DFDIL",
@@ -3154,18 +6967,18 @@
 "DISP 177770; INTEGER POINTER FINIS; PSID; *MOVPP=143110",
 "INTEGER SCRSQ; *MOVAP=143105",
 "INTEGER SCRSL; *LDXTX=143301",
-"SUBR WT11; RBUS; *LDDTX=143302",
-"INTEGER NOLUN; *LDATX=143300",
-"INTEGER SDNLU; *RTACT=14637",
-"INTEGER SULEN; *2BANK=174200",
-"INTEGER SDLEN; *1BANK=174000",
-"INTEGER ILNOD; *ERRFA=2",
-"DISP 14; INTEGER ABFUN; PSID; *WT11=27520",
-"DISP 15; DOUBLE MEMAD; PSID",
-"DISP 17; DOUBLE ABPA2; PSID",
-"DISP 21; DOUBLE ABPA3; PSID",
-"",
-"",
+"SUBR WT11; RBUS; *DSORT=125045",
+"INTEGER NOLUN; *COMPD=125174",
+"INTEGER SDNLU; *LDDTX=143302",
+"INTEGER SULEN; *LDATX=143300",
+"INTEGER SDLEN; *DIALO=104414",
+"INTEGER ILNOD; *SCLLD=134522",
+"DISP 14; INTEGER ABFUN; PSID; *RTACT=14637",
+"DISP 15; DOUBLE MEMAD; PSID; *2BANK=174200",
+"DISP 17; DOUBLE ABPA2; PSID; *1BANK=174000",
+"DISP 21; DOUBLE ABPA3; PSID; *ERRFA=2",
+"*WT11=27520",
+"*SCTIO=135033",
 "INTEGER SCOSS",
 "INTEGER XSTAT",
 "DISP 177776; INTEGER DMTRG; PSID",
@@ -3651,23 +7464,23 @@
 },
 "U11": {
 "lines": [
-"DISP 14; INTEGER ABFUN; PSID; *RTACT=14637",
-"DISP 25; INTEGER CMAD1; PSID; *STATX=143304",
-"DISP 26; INTEGER CMAD2; PSID; *ERRFA=2",
-"DISP 25; INTEGER CMADR; PSID; *DEPO=150417",
-"SUBR SCSID; RBUS; *2BANK=174200",
-"DISP 15; INTEGER MEMAD; PSID; *1BANK=174000",
-"DISP 17; INTEGER ABPA2; PSID; *STDTX=143306",
-"DISP 21; DOUBLE ABPA3; PSID; *STZTX=143305",
-"DISP 23; INTEGER ABAD3; PSID",
-"DISP 17; INTEGER ABP21; PSID",
-"SUBR SWT11; RBUS",
-"DISP 177736; INTEGER CERRC; PSID",
-"INTEGER SCDFA",
-"",
-"INTEGER SCOCW",
-"INTEGER ILAOP",
-"",
+"DISP 14; INTEGER ABFUN; PSID; *SCDTS=127533",
+"DISP 25; INTEGER CMAD1; PSID; *TCCOM=127455",
+"DISP 26; INTEGER CMAD2; PSID; *RTACT=14637",
+"DISP 25; INTEGER CMADR; PSID; *CCOPY=127301",
+"SUBR SCSID; RBUS; *STATX=143304",
+"DISP 15; INTEGER MEMAD; PSID; *BCCOM=127075",
+"DISP 17; INTEGER ABPA2; PSID; *GDENS=127504",
+"DISP 21; DOUBLE ABPA3; PSID; *ERRFA=2",
+"DISP 23; INTEGER ABAD3; PSID; *DEPO=150417",
+"DISP 17; INTEGER ABP21; PSID; *ICCOM=126722",
+"SUBR SWT11; RBUS; *SCGLN=123575",
+"DISP 177736; INTEGER CERRC; PSID; *SWT11=123535",
+"INTEGER SCDFA; *2BANK=174200",
+"*1BANK=174000",
+"INTEGER SCOCW; *SCSID=127643",
+"INTEGER ILAOP; *STDTX=143306",
+"*STZTX=143305",
 "DISP 22; INTEGER ABP32; PSID",
 "INTEGER BADPA",
 "DISP 15; INTEGER MEMA1; PSID",
@@ -3782,14 +7595,14 @@
 "INTEGER XSTAT; *ERRFA=2",
 "DISP 177776; INTEGER DMTRG; PSID; *MOVAP=143105",
 "INTEGER DQOPC; *LDXTX=143301",
-"*STATX=143304",
-"DISP 15; INTEGER MEMAD; PSID; *STZTX=143305",
-"DISP 17; DOUBLE ABPA2; PSID; *2BANK=174200",
-"DISP 22; INTEGER ABP32; PSID; *1BANK=174000",
-"INTEGER SCOSS",
-"DISP 1; INTEGER RTRES; PSID",
-"",
-"",
+"*SWT11=123535",
+"DISP 15; INTEGER MEMAD; PSID; *DSORT=125045",
+"DISP 17; DOUBLE ABPA2; PSID; *DIALO=104414",
+"DISP 22; INTEGER ABP32; PSID; *SCSID=127643",
+"INTEGER SCOSS; *STATX=143304",
+"DISP 1; INTEGER RTRES; PSID; *STZTX=143305",
+"*2BANK=174200",
+"*1BANK=174000",
 "INTEGER SUTYP",
 "DISP 25; INTEGER CMAD1; PSID",
 "DISP 26; INTEGER CMAD2; PSID",
@@ -3928,43 +7741,43 @@
 },
 "U13": {
 "lines": [
-"SYMBOL MLEV=4; *MADR=4",
-"*TSEGA=4413",
+"SYMBOL MLEV=4; *SNWP1=57467",
+"*SNWP2=57470",
+"*MADR=4",
+"SYMBOL MLEVB=20; *TSEGA=4413",
 "*TSEGC=4415",
-"SYMBOL MLEVB=20; *TSEGB=4414",
-"*SEGLE=3",
-"INTEGER FIXCR; *CNREK=140504",
-"DISP 14; DOUBLE DACTS; PSID; *PROTE=2",
-"SYMBOL 5SEGS=10; *SGSTA=6",
-"INTEGER SEGST; *LMPR=20",
-"INTEGER NSEGB; *LMPP=0",
-"INTEGER NSEGA; *LMNP=10",
-"DISP 21; INTEGER RSEGM; PSID; *LDDTX=143302",
-"INTEGER NSEGC; *LBITP=140511",
-"INTEGER RTREF; *LDXTX=143301",
-"SYMBOL SPIT=11; *PRESE=1",
-"INTEGER S3SEG; *SEGLI=0",
-"INTEGER SEGMC; *STZTX=143305",
-"INTEGER MBSYS; *LOGPA=3",
-"INTEGER SEGMA; *PREVI=1",
-"INTEGER SEGMB; *PAGLI=0",
-"INTEGER SEGPR; *STATX=143304",
-"SYMBOL 5SYSE=2; *LDATX=143300",
-"*LOGAD=2",
-"INTEGER SEGTB; *2BANK=174200",
-"INTEGER CORMB; *1BANK=174000",
-"INTEGER BSEGL",
-"SYMBOL MLBLE=30477",
-"INTEGER PNUMB",
-"DISP 0; INTEGER S0; PSID",
-"SYMBOL 5DEMA=6",
-"DISP 25; INTEGER RTDLG; PSID",
-"SYMBOL 5BITM=10",
-"SYMBOL S14ER=31164",
-"SYMBOL S13ER=31160",
-"INTEGER CSWLG",
-"SYMBOL RTSTA=4020",
-"SYMBOL 5RTSI=26",
+"INTEGER FIXCR; *TSEGB=4414",
+"DISP 14; DOUBLE DACTS; PSID; *SEGLE=3",
+"SYMBOL 5SEGS=10; *CNREK=140504",
+"INTEGER SEGST; *5ESSZ=1",
+"INTEGER NSEGB; *SYSST=54",
+"INTEGER NSEGA; *PROTE=2",
+"DISP 21; INTEGER RSEGM; PSID; *SGSTA=6",
+"INTEGER NSEGC; *LMPR=20",
+"INTEGER RTREF; *LMPP=0",
+"SYMBOL SPIT=11; *LMNP=10",
+"INTEGER S3SEG; *CPF11=57465",
+"INTEGER SEGMC; *CPF12=57466",
+"INTEGER MBSYS; *TPF11=57463",
+"INTEGER SEGMA; *TPF12=57464",
+"INTEGER SEGMB; *CPF41=57461",
+"INTEGER SEGPR; *CPF42=57462",
+"SYMBOL 5SYSE=2; *TPF41=57457",
+"*TPF42=57460",
+"INTEGER SEGTB; *LDDTX=143302",
+"INTEGER CORMB; *LBITP=140511",
+"INTEGER BSEGL; *LDXTX=143301",
+"SYMBOL MLBLE=30477; *PRESE=1",
+"INTEGER PNUMB; *SEGLI=0",
+"DISP 0; INTEGER S0; PSID; *STZTX=143305",
+"SYMBOL 5DEMA=6; *LOGPA=3",
+"DISP 25; INTEGER RTDLG; PSID; *PREVI=1",
+"SYMBOL 5BITM=10; *PAGLI=0",
+"SYMBOL S14ER=31164; *STATX=143304",
+"SYMBOL S13ER=31160; *LDATX=143300",
+"INTEGER CSWLG; *LOGAD=2",
+"SYMBOL RTSTA=4020; *2BANK=174200",
+"SYMBOL 5RTSI=26; *1BANK=174000",
 "INTEGER LAMIH",
 "INTEGER LAMBA",
 "SYMBOL GNLPR=4250",
@@ -4199,51 +8012,51 @@
 "SYMBOL BPRTS=13; *ERR22=27674",
 "INTEGER MBSPR; *RTACT=14637",
 "DISP 1; INTEGER STATU; PSID; *ID12=27561",
-"SYMBOL 5RTOF=11; *ID13=27612",
-"SYMBOL BPNAV=6; *ERROR=177771",
-"SYMBOL BTYPR=60; *TRNSF=177766",
-"DISP 3; INTEGER TYPRI; PSID; *LV12B=140",
-"DISP 12; INTEGER DFOPP; PSID; *PION=150412",
-"*LV13B=150",
-"SYMBOL 5SPLI=13; *GAPFU=370",
-"INTEGER 9CXTI; *WT=26561",
-"DISP 13; INTEGER WLINK; PSID; *RDATA=3162",
-"SYMBOL 5WAIT=17; *RWAIT=26043",
-"SYMBOL 5REP=16; *WDATA=3154",
-"SYMBOL 9ENTO=35644; *LV11B=130",
-"DISP 10; INTEGER STADR; PSID; *GAPFD=27754",
-"DISP 25; INTEGER RTDLG; PSID; *XTDAR=30",
-"DISP 24; INTEGER DBPRO; PSID; *TOWQU=12143",
+"SYMBOL 5RTOF=11; *HDMID=60660",
+"SYMBOL BPNAV=6; *ID13=27612",
+"SYMBOL BTYPR=60; *ERROR=177771",
+"DISP 3; INTEGER TYPRI; PSID; *TRNSF=177766",
+"DISP 12; INTEGER DFOPP; PSID; *LV12B=140",
+"*PION=150412",
+"SYMBOL 5SPLI=13; *LV13B=150",
+"INTEGER 9CXTI; *GAPFU=370",
+"DISP 13; INTEGER WLINK; PSID; *WT=26561",
+"SYMBOL 5WAIT=17; *RDATA=3162",
+"SYMBOL 5REP=16; *RWAIT=26043",
+"SYMBOL 9ENTO=35644; *WDATA=3154",
+"DISP 10; INTEGER STADR; PSID; *LV11B=130",
+"DISP 25; INTEGER RTDLG; PSID; *GAPFD=27754",
+"DISP 24; INTEGER DBPRO; PSID; *XTDAR=30",
+"*TOWQU=12143",
 "*FREXQ=12201",
 "*BRESE=11764",
 "*LOGPH=11577",
-"*MERRC=10634",
-"SYMBOL 5PRVT=7; *XTDPR=0",
-"INTEGER APRVT; *BRELE=12011",
-"INTEGER MBPRV; *9ERR=13261",
-"SYMBOL BPSOK=3; *STZTX=143305",
-"INTEGER 9FBPR; *MOVPP=143110",
-"SYMBOL 5RTSI=26; *SVTSL=1",
-"INTEGER ARRAY XBCKT; *XSTDF=5414",
-"SYMBOL 5BAD=4; *XGTDF=5374",
-"DISP 177757; INTEGER TADTY; PSID; *STATX=143304",
-"*TSLST=0",
-"INTEGER GLTMB; *STDTX=143306",
-"SYMBOL RTSTA=4020; *LDDTX=143302",
-"SYMBOL TSLSI=5; *BPRFL=2",
-"INTEGER GTSLT; *LDXTX=143301",
-"SYMBOL 7CUTY=10; *BBPRO=0",
-"DISP 1; INTEGER XDFOP; PSID; *LDATX=143300",
-"DISP 22; INTEGER SVOTS; PSID; *CBPTE=1",
-"SYMBOL 5TSLI=2; *MONEN=26000",
-"SYMBOL 5ESCF=3; *FTIMQ=12327",
-"*RTENT=13030",
-"SYMBOL 5NOSL=7; *MTRAN=11",
-"SYMBOL BPCFI=1; *SLEVB=30",
-"DISP 0; INTEGER TLINK; PSID",
-"SYMBOL 5RWAI=15",
-"",
-"",
+"SYMBOL 5PRVT=7; *MERRC=10634",
+"INTEGER APRVT; *XTDPR=0",
+"INTEGER MBPRV; *BRELE=12011",
+"SYMBOL BPSOK=3; *CBERS=20317",
+"INTEGER 9FBPR; *9ERR=13261",
+"SYMBOL 5RTSI=26; *9GTLO=17755",
+"INTEGER ARRAY XBCKT; *STZTX=143305",
+"SYMBOL 5BAD=4; *MOVPP=143110",
+"DISP 177757; INTEGER TADTY; PSID; *SVTSL=1",
+"*FPITS=20130",
+"INTEGER GLTMB; *XSTDF=5414",
+"SYMBOL RTSTA=4020; *XGTDF=5374",
+"SYMBOL TSLSI=5; *STATX=143304",
+"INTEGER GTSLT; *TSLST=0",
+"SYMBOL 7CUTY=10; *STDTX=143306",
+"DISP 1; INTEGER XDFOP; PSID; *LDDTX=143302",
+"DISP 22; INTEGER SVOTS; PSID; *BPRFL=2",
+"SYMBOL 5TSLI=2; *LDXTX=143301",
+"SYMBOL 5ESCF=3; *BBPRO=0",
+"*LDATX=143300",
+"SYMBOL 5NOSL=7; *CBPTE=1",
+"SYMBOL BPCFI=1; *MONEN=26000",
+"DISP 0; INTEGER TLINK; PSID; *FTIMQ=12327",
+"SYMBOL 5RWAI=15; *RTENT=13030",
+"*MTRAN=11",
+"*SLEVB=30",
 "",
 "INTEGER DT01R",
 "DISP 177776; INTEGER PARTN; PSID",
@@ -5003,10 +8816,10 @@
 "*LV11B=130",
 "DISP 1; INTEGER STATU; PSID; *GAPFD=27754",
 "INTEGER 5NOAB; *GAPFU=370",
-"SUBR RWAIT; RBUS; *ERRFA=2",
-"SUBR MONEN; RBUS; *BRESE=11764",
-"",
-"SUBR WT; RBUS",
+"SUBR RWAIT; RBUS; *PUTIN=34665",
+"SUBR MONEN; RBUS; *ERRFA=2",
+"*GETOU=34653",
+"SUBR WT; RBUS; *BRESE=11764",
 "DISP 0; INTEGER S0; PSID",
 "",
 "",
@@ -5300,9 +9113,9 @@
 "DISP 115; INTEGER MAXR; PSID; *1BANK=174000",
 "SYMBOL EILSI=113; *LDATX=143300",
 "DISP 113; INTEGER DISP1; PSID; *XCFUN=0",
-"SYMBOL CHEAD=3; *WTADR=71",
-"DISP 3; INTEGER LMEM2; PSID",
-"DISP 2; INTEGER LMEM1; PSID",
+"SYMBOL CHEAD=3; *OCHAI=22312",
+"DISP 3; INTEGER LMEM2; PSID; *WTADR=71",
+"DISP 2; INTEGER LMEM1; PSID; *DICHA=22357",
 "SYMBOL FSERM=2003",
 "DISP 0; INTEGER LKEY; PSID",
 "SYMBOL DPITP=54000",
@@ -5482,165 +9295,165 @@
 "U20": {
 "lines": [
 "INTEGER 5MBBA; *2XMSG=200",
-"INTEGER 5SYSR; *OUTDF=177776",
-"SYMBOL EPFIN=2070; *DOUTD=100",
+"INTEGER 5SYSR; *NW5ST=24160",
+"SYMBOL EPFIN=2070; *XNW5S=24150",
+"*OUTDF=177776",
+"*DOUTD=100",
 "*SUSPC=145",
-"*ID12=27561",
-"*9ERR=13261",
-"DISP 4; INTEGER PSTAT; PSID; *LV14B=160",
-"SYMBOL F5BUF=7; *LINK2=1",
-"SYMBOL T5BUF=6; *N5STA=2",
-"*MAGNO=177775",
-"*5AP4=106",
-"INTEGER S500S; *5AP3=104",
-"DISP 24; INTEGER DBPRO; PSID; *5AP2=102",
-"*5AP1=100",
-"*5PPA2=42",
-"DISP 7; INTEGER MESSB; PSID; *NSTOP=50412",
-"SYMBOL 52ESC=11; *MOVPN=143106",
-"INTEGER 5IBRK; *XMICF=60",
-"SUBR MONEN; RBUS; *MCNO=13",
-"SYMBOL IORES=27424; *X5SND=30",
-"DISP 6; INTEGER MFUNC; PSID; *5DP2=103",
-"DISP 1; INTEGER RTRES; PSID; *MOVPP=143110",
-"*NRBYT=13",
-"DISP 0; INTEGER TLINK; PSID; *N100A=11",
-"*LOGPH=11577",
-"INTEGER CURPR; *MOVPA=143107",
-"INTEGER FROME; *26ADD=15",
-"SYMBOL N5PIT=24000; *26NRB=17",
-"SYMBOL ADPIT=1600; *STZTX=143305",
-"SYMBOL ALEVB=10; *SWPST=103",
-"SYMBOL ERNG2=6; *2BANK=174200",
-"DISP 17; INTEGER ACTPR; PSID; *9FLER=13333",
-"*1BANK=174000",
+"DISP 4; INTEGER PSTAT; PSID; *ECONI=154422",
+"SYMBOL F5BUF=7; *CONOM=154015",
+"SYMBOL T5BUF=6; *ID12=27561",
+"*OMBRE=153613",
+"*MBSEN=153360",
+"INTEGER S500S; *9ERR=13261",
+"DISP 24; INTEGER DBPRO; PSID; *LV14B=160",
+"*SKICK=153207",
+"*E5FAT=2177",
+"DISP 7; INTEGER MESSB; PSID; *LINK2=1",
+"SYMBOL 52ESC=11; *X5ACT=5",
+"INTEGER 5IBRK; *5CCLR=5",
+"SUBR MONEN; RBUS; *X5CCL=11",
+"SYMBOL IORES=27424; *5EXCL=16",
+"DISP 6; INTEGER MFUNC; PSID; *N5STA=2",
+"DISP 1; INTEGER RTRES; PSID; *X5SWF=51",
+"*PUTIN=34665",
+"DISP 0; INTEGER TLINK; PSID; *5MAGN=104",
+"*5FILN=103",
+"INTEGER CURPR; *MAGNO=177775",
+"INTEGER FROME; *5MPRO=102",
+"SYMBOL N5PIT=24000; *ITOFI=23305",
+"SYMBOL ADPIT=1600; *5MONI=120505",
+"SYMBOL ALEVB=10; *5EMON=120500",
+"SYMBOL ERNG2=6; *5MHIO=102",
+"DISP 17; INTEGER ACTPR; PSID; *5MHRE=104",
+"*CHFIX=120413",
+"*5MREQ=105",
+"*5MNOS=115",
+"DISP 1; INTEGER STATU; PSID; *5DSEC=112",
+"SYMBOL 5WAIT=17; *5MEMA=106",
+"DISP 25; INTEGER RTDLG; PSID; *5MDIS=111",
+"INTEGER MTOR; *GETOU=34653",
+"INTEGER RTREF; *5MLGN=110",
+"SYMBOL 5BACK=0; *5MNWA=100",
+"DISP 11; DOUBLE DSEGM; PSID; *XFPHP=4",
+"DISP 14; DOUBLE DACTS; PSID; *XFFPA=2",
+"INTEGER ERABO; *5AP4=106",
+"SYMBOL STUPR=26034; *5AP3=104",
+"DISP 13; INTEGER WLINK; PSID; *5AP2=102",
+"SYMBOL 5REWA=16; *5AP1=100",
+"INTEGER 5DVBF; *5PPA2=42",
+"DISP 0; INTEGER RESLI; PSID; *NSTOP=50412",
+"*MOVPN=143106",
+"*XMICF=60",
+"INTEGER N500D; *MONIC=23620",
+"DISP 60; INTEGER ADRZE; PSID; *PML50=105500",
+"DISP 10; DOUBLE DBPAG; PSID; *MCNO=13",
+"INTEGER 5DVBS; *X5SND=30",
+"INTEGER 5DVBE; *X5CLR=10",
+"SYMBOL DBLEN=25; *X5CPU=4",
+"INTEGER 5DVBW; *5DP2=103",
+"*MOVPP=143110",
+"*5DITN=14",
+"INTEGER 5MSIN; *NRBYT=13",
+"INTEGER 5INBU; *N100A=11",
+"DISP 177756; INTEGER SYSIN; PSID; *OKMON=23615",
+"INTEGER B5STO; *XABLN=54472",
+"INTEGER S5CPU; *LOGPH=11577",
+"INTEGER E5CPU; *MOVPA=143107",
+"DISP 15; INTEGER C5STA; PSID; *X5SWO=12",
+"SYMBOL 5CPUD=46; *X5SWB=52",
+"INTEGER C5PFM; *X5SWH=50",
+"DOUBLE ATIME; *PLINK=147",
+"DISP 177774; INTEGER 5ATIM; PSID; *26ADD=15",
+"INTEGER X500D; *SM26A=74",
+"DISP 177775; INTEGER 5ATM2; PSID; *26NRB=17",
+"DISP 177774; INTEGER 5ATM1; PSID; *SM26N=135",
+"*EMONI=23611",
+"*STZTX=143305",
+"*SWPST=103",
+"*2BANK=174200",
+"DISP 27; INTEGER CPUAV; PSID; *9FLER=13333",
+"INTEGER LV2AC; *1BANK=174000",
 "*TRAPN=16",
 "*N500A=7",
-"DISP 1; INTEGER STATU; PSID; *ACPRO=11",
-"SYMBOL 5WAIT=17; *WT12=27564",
-"DISP 25; INTEGER RTDLG; PSID; *CCLR=10",
-"INTEGER MTOR; *BRELE=12011",
-"INTEGER RTREF; *LINK=0",
-"SYMBOL 5BACK=0; *KFLIP=11",
-"DISP 11; DOUBLE DSEGM; PSID; *FUNCV=13",
-"DISP 14; DOUBLE DACTS; PSID; *SWRST=10",
-"INTEGER ERABO; *OLDMI=12",
-"SYMBOL STUPR=26034; *RETP6=112",
-"DISP 13; INTEGER WLINK; PSID; *PRET6=17",
-"SYMBOL 5REWA=16; *RETP5=110",
-"INTEGER 5DVBF; *PRET5=16",
-"DISP 0; INTEGER RESLI; PSID; *RETP4=106",
-"*PRET4=15",
-"*RETP2=102",
-"INTEGER N500D; *PRET2=13",
-"DISP 60; INTEGER ADRZE; PSID; *SKFLI=11",
-"DISP 10; DOUBLE DBPAG; PSID; *5PRIO=177773",
-"INTEGER 5DVBS; *SWPFU=101",
-"INTEGER 5DVBE; *5RECE=4",
-"SYMBOL DBLEN=25; *HSWPI=104",
-"INTEGER 5DVBW; *SWFUN=7",
-"*MICFU=6",
-"*WANTP=13",
-"INTEGER 5MSIN; *STDTX=143306",
-"INTEGER 5INBU; *500TU=177770",
-"DISP 177756; INTEGER SYSIN; PSID; *IOXT=150415",
-"INTEGER B5STO; *D5TIM=106",
-"INTEGER S5CPU; *TOWQU=12143",
-"INTEGER E5CPU; *FREXQ=12201",
-"DISP 15; INTEGER C5STA; PSID; *ERRFA=2",
-"SYMBOL 5CPUD=46; *BRESE=11764",
-"INTEGER C5PFM; *DBREG=7",
-"DOUBLE ATIME; *DPREG=0",
-"DISP 177774; INTEGER 5ATIM; PSID; *TOEXQ=12127",
-"INTEGER X500D; *FRWQU=12210",
-"DISP 177775; INTEGER 5ATM2; PSID; *MRLCL=31143",
-"DISP 177774; INTEGER 5ATM1; PSID; *FTIMQ=12327",
-"*S5ESC=6071",
-"*MONEN=26000",
+"INTEGER 5CPUT; *ACPRO=11",
+"INTEGER SAMSO; *P67L1=106172",
+"DISP 177775; INTEGER HDEV; PSID; *X5FIF=6",
+"INTEGER RSTA5; *X5HEN=3",
+"SYMBOL 5ILOC=5; *X5MXF=5",
+"SYMBOL 5POWO=10; *WT12=27564",
+"INTEGER 5ALIV; *CLE5S=23123",
+"DISP 22; INTEGER MAILI; PSID; *CCLR=10",
+"*BRELE=12011",
+"INTEGER 5SWPR; *F5DBH=24674",
+"SYMBOL 5PRDS=10; *LINK=0",
+"INTEGER 5HIFL; *MCCO=23634",
+"DOUBLE ARRAY 5HIDA; *KFLIP=11",
+"DISP 5; INTEGER S5; PSID; *FUNCV=13",
+"DISP 4; INTEGER S4; PSID; *SWRST=10",
+"INTEGER SWMSG; *OLDMI=12",
+"*RETP6=112",
+"SYMBOL PSWWA=7; *PRET6=17",
+"DISP 1; INTEGER S1; PSID; *RETP5=110",
+"DISP 0; INTEGER S0; PSID; *PRET5=16",
+"INTEGER 5HRTP; *RETP4=106",
+"INTEGER HIMES; *PRET4=15",
+"SYMBOL ANSWE=3; *RETP2=102",
+"SYMBOL 5RUNS=7; *PRET2=13",
+"SYMBOL 5ACTI=1; *SKFLI=11",
+"SYMBOL MSGN5=1; *5SCPU=12",
+"*5CPUN=177772",
+"INTEGER 5LOGP; *5PRIO=177773",
+"SYMBOL 5INMC=2; *SWPFU=101",
+"SYMBOL SWPWA=5; *5RECE=4",
+"SYMBOL SWPPI=6; *HSWPI=104",
+"INTEGER 5MMES; *VWADR=146336",
+"SYMBOL POWDE=15; *SWFUN=7",
+"SYMBOL BHPFA=0; *MICFU=6",
+"SYMBOL KPOWD=100000; *WN5ST=24461",
+"SYMBOL POWUP=16; *WANTP=13",
+"DISP 177774; INTEGER TTMR; PSID; *RN5ST=24453",
+"DISP 177773; INTEGER TMR; PSID; *STDTX=143306",
+"SYMBOL WAITI=2; *500TU=177770",
+"SYMBOL 5IEXQ=15; *GETC5=24440",
+"SYMBOL 3SWME=5; *IOXT=150415",
+"DISP 13; INTEGER FERRO; PSID; *P67L2=106343",
+"INTEGER N5STO; *LOWAC=23553",
+"INTEGER 5MFMA; *ITO50=23360",
+"DISP 10; INTEGER 5INIT; PSID; *SPITM=24111",
+"SYMBOL BRESP=10; *FR5TM=23514",
+"SYMBOL MSWST=7; *GCPUD=24415",
+"SYMBOL 3STAR=23; *D5TIM=106",
+"SYMBOL SWACT=0; *BYADR=146310",
+"DISP 177764; INTEGER CPUNO; PSID; *X5BTI=20",
+"SYMBOL SLICE=13; *TOWQU=12143",
+"INTEGER 5SWAP; *FREXQ=12201",
+"SYMBOL LTTMR=23; *5PHYB=120",
+"SYMBOL MSWSW=24; *ERRFA=2",
+"SYMBOL 3MONC=24; *BRESE=11764",
+"*DBREG=7",
+"SYMBOL 5LTSL=10; *DPREG=0",
+"*TOEXQ=12127",
+"SYMBOL N5TIM=2000; *FRWQU=12210",
+"SYMBOL EIRES=2140; *MRLCL=31143",
+"SYMBOL ILMIC=2001; *FTIMQ=12327",
+"SYMBOL ILN5S=2002; *S5ESC=6071",
+"INTEGER MX5PR; *MONEN=26000",
 "*STATX=143304",
-"*XGTDF=5374",
-"DISP 27; INTEGER CPUAV; PSID; *RTACT=14637",
-"INTEGER LV2AC; *XRTAC=14653",
+"DISP 177770; INTEGER MIFLA; PSID; *FSEMA=22525",
+"INTEGER MUDOM; *XGTDF=5374",
+"INTEGER DUMME; *CLFIE=10655",
+"SYMBOL WATCH=177765; *RTACT=14637",
+"*XRTAC=14653",
 "*LDXTX=143301",
-"*XADPR=144",
-"INTEGER 5CPUT; *LDDTX=143302",
-"INTEGER SAMSO; *SENDE=3",
-"DISP 177775; INTEGER HDEV; PSID; *LDATX=143300",
-"INTEGER RSTA5; *5MSFL=177777",
-"SYMBOL 5ILOC=5",
-"SYMBOL 5POWO=10",
-"INTEGER 5ALIV",
-"DISP 22; INTEGER MAILI; PSID",
-"",
-"INTEGER 5SWPR",
-"SYMBOL 5PRDS=10",
-"INTEGER 5HIFL",
-"DOUBLE ARRAY 5HIDA",
-"DISP 5; INTEGER S5; PSID",
-"DISP 4; INTEGER S4; PSID",
-"INTEGER SWMSG",
-"",
-"SYMBOL PSWWA=7",
-"DISP 1; INTEGER S1; PSID",
-"DISP 0; INTEGER S0; PSID",
-"INTEGER 5HRTP",
-"INTEGER HIMES",
-"SYMBOL ANSWE=3",
-"SYMBOL 5RUNS=7",
-"SYMBOL 5ACTI=1",
-"SYMBOL MSGN5=1",
-"",
-"INTEGER 5LOGP",
-"SYMBOL 5INMC=2",
-"SYMBOL SWPWA=5",
-"SYMBOL SWPPI=6",
-"INTEGER 5MMES",
-"SYMBOL POWDE=15",
-"SYMBOL BHPFA=0",
-"SYMBOL KPOWD=100000",
-"SYMBOL POWUP=16",
-"DISP 177774; INTEGER TTMR; PSID",
-"DISP 177773; INTEGER TMR; PSID",
-"SYMBOL WAITI=2",
-"SYMBOL 5IEXQ=15",
-"SYMBOL 3SWME=5",
-"DISP 13; INTEGER FERRO; PSID",
-"INTEGER N5STO",
-"INTEGER 5MFMA",
-"DISP 10; INTEGER 5INIT; PSID",
-"SYMBOL BRESP=10",
-"SYMBOL MSWST=7",
-"SYMBOL 3STAR=23",
-"SYMBOL SWACT=0",
-"DISP 177764; INTEGER CPUNO; PSID",
-"SYMBOL SLICE=13",
-"INTEGER 5SWAP",
-"SYMBOL LTTMR=23",
-"SYMBOL MSWSW=24",
-"SYMBOL 3MONC=24",
-"",
-"SYMBOL 5LTSL=10",
-"",
-"SYMBOL N5TIM=2000",
-"SYMBOL EIRES=2140",
-"SYMBOL ILMIC=2001",
-"SYMBOL ILN5S=2002",
-"INTEGER MX5PR",
-"",
-"DISP 177770; INTEGER MIFLA; PSID",
-"INTEGER MUDOM",
-"INTEGER DUMME",
-"SYMBOL WATCH=177765",
-"",
-"",
-"DISP 2; INTEGER BWLIN; PSID",
-"",
-"SYMBOL 5PFAI=7",
-"SYMBOL BCSLP=1",
-"SYMBOL 5DMAE=6",
-"SYMBOL N5DMA=2003",
-"SYMBOL N5IER=2060",
-"INTEGER N5MES",
+"DISP 2; INTEGER BWLIN; PSID; *XADPR=144",
+"*SUNLO=24632",
+"SYMBOL 5PFAI=7; *IFM50=23474",
+"SYMBOL BCSLP=1; *SLOCK=24477",
+"SYMBOL 5DMAE=6; *LDDTX=143302",
+"SYMBOL N5DMA=2003; *SENDE=3",
+"SYMBOL N5IER=2060; *LDATX=143300",
+"INTEGER N5MES; *5MSFL=177777",
 "SUBR WT12; RBUS",
 "",
 "INTEGER TMRXQ",
@@ -6370,39 +10183,39 @@
 },
 "U21": {
 "lines": [
-"INTEGER ENDPA; *DEPO=150417",
-"SYMBOL AMPIT=2400; *5MSFL=177777",
-"*STATX=143304",
+"INTEGER ENDPA; *X5CPU=4",
+"SYMBOL AMPIT=2400; *DEPO=150417",
+"*5MSFL=177777",
+"*5CPUN=177772",
+"INTEGER ENPHB; *STATX=143304",
 "*WANTP=13",
-"INTEGER ENPHB; *LOGAD=2",
-"*SGSTA=6",
-"SYMBOL MLEV=4; *MOVNN=143100",
-"INTEGER BACKG; *EXAM=150416",
-"SYMBOL BFIEL=130200; *M1MEX=5613",
-"DISP 130032; INTEGER TTIFI; PSID; *LOGPH=11577",
-"DISP 22; INTEGER BSTAT; PSID; *XSTDF=5414",
-"INTEGER M344B; *XGTDF=5374",
-"SYMBOL 5BCOM=1; *ERRFA=2",
-"DISP 42; INTEGER FLAGB; PSID; *LDATX=143300",
-"INTEGER M344F; *BPAGL=7",
-"*MOVPA=143107",
-"INTEGER MPRFU; *MOVNA=143101",
-"INTEGER EILLF; *MXRET=5661",
-"INTEGER S13IN; *RET=11542",
-"INTEGER MLVIN; *MOVAN=143103",
-"INTEGER NPRIA; *USALT=5037",
-"INTEGER MAXPR; *ESCOF=5320",
-"INTEGER ARRAY MPRPR; *STZTX=143305",
-"INTEGER MXACT; *DALTO=5140",
-"INTEGER EMXAC",
-"INTEGER ARRAY PRIMA",
-"DOUBLE ARRAY SAMPA",
-"INTEGER ENACT",
-"INTEGER MPRPA",
-"",
-"INTEGER PBLEN",
-"INTEGER MXTPB",
-"INTEGER EPBLE",
+"SYMBOL MLEV=4; *LOGAD=2",
+"INTEGER BACKG; *SGSTA=6",
+"SYMBOL BFIEL=130200; *MOVNN=143100",
+"DISP 130032; INTEGER TTIFI; PSID; *EXAM=150416",
+"DISP 22; INTEGER BSTAT; PSID; *M1MEX=5613",
+"INTEGER M344B; *LOGPH=11577",
+"SYMBOL 5BCOM=1; *XSTDF=5414",
+"DISP 42; INTEGER FLAGB; PSID; *XGTDF=5374",
+"INTEGER M344F; *LOWAC=23553",
+"*SUNLO=24632",
+"INTEGER MPRFU; *IFM50=23474",
+"INTEGER EILLF; *SLOCK=24477",
+"INTEGER S13IN; *TER50=23055",
+"INTEGER MLVIN; *GCPUD=24415",
+"INTEGER NPRIA; *LDATX=143300",
+"INTEGER MAXPR; *BPAGL=7",
+"INTEGER ARRAY MPRPR; *MOVPA=143107",
+"INTEGER MXACT; *MOVNA=143101",
+"INTEGER EMXAC; *MXRET=5661",
+"INTEGER ARRAY PRIMA; *RET=11542",
+"DOUBLE ARRAY SAMPA; *MOVAN=143103",
+"INTEGER ENACT; *USALT=5037",
+"INTEGER MPRPA; *SMLAR=102520",
+"*S13AR=102457",
+"INTEGER PBLEN; *ESCOF=5320",
+"INTEGER MXTPB; *STZTX=143305",
+"INTEGER EPBLE; *DALTO=5140",
 "INTEGER PARBU",
 "INTEGER XBUFR",
 "INTEGER ARRAY XBUSA",
@@ -7076,45 +10889,45 @@
 "INTEGER ACC1S; *XADPR=144",
 "DISP 17; INTEGER ACTPR; PSID; *TRAPN=16",
 "*STOPR=11",
-"INTEGER ACC1F; *5MSFL=177777",
-"INTEGER ACC5F; *N500A=7",
-"INTEGER 5SWAP; *ACPRO=11",
-"INTEGER 5MBBA; *PAGLI=0",
-"INTEGER SWMSG; *LDXTX=143301",
-"INTEGER C5SEG; *BPAGL=7",
-"INTEGER ACCFS; *MCNO=13",
-"INTEGER ACC5S; *SENDE=3",
-"INTEGER ACCXY; *LINK=0",
-"SYMBOL 1BANK=174000; *LDATX=143300",
-"INTEGER 9ESTR; *IOXT=150415",
-"DISP 70; INTEGER STREN; PSID; *STDTX=143306",
-"INTEGER ARRAY ADDU1; *MONEN=26000",
-"SYMBOL 2BANK=174200; *SWAPP=26141",
-"DISP 56; INTEGER PSTRA; PSID; *ALEVB=10",
-"DISP 0; INTEGER S0; PSID; *BRESE=11764",
-"DISP 4; INTEGER SLINK; PSID; *PUNDF=52",
-"DISP 14; INTEGER ABFUN; PSID; *LDDTX=143302",
-"DISP 177752; INTEGER CTRG; PSID; *PAR2=146277",
-"INTEGER RTREF",
-"INTEGER DFMPE",
-"",
-"",
-"SUBR MONEN; RBUS",
-"INTEGER ACTMP",
-"INTEGER M13FR",
-"INTEGER MPERF",
-"INTEGER M2FRE",
-"",
-"",
-"INTEGER 2D1CP",
-"INTEGER 1D1CP",
-"SYMBOL ALEVL=1",
-"INTEGER CURPR",
-"INTEGER 2U1CP",
-"INTEGER 1U1CP",
-"SYMBOL BLEVL=4",
-"INTEGER 2M1CP",
-"INTEGER 1M1CP",
+"INTEGER ACC1F; *LOWAC=23553",
+"INTEGER ACC5F; *XACTR=121312",
+"INTEGER 5SWAP; *ITO50=23360",
+"INTEGER 5MBBA; *5MSFL=177777",
+"INTEGER SWMSG; *TER50=23055",
+"INTEGER C5SEG; *GCPUD=24415",
+"INTEGER ACCFS; *NXTMS=111034",
+"INTEGER ACC5S; *N500A=7",
+"INTEGER ACCXY; *WN5ST=24461",
+"SYMBOL 1BANK=174000; *ACPRO=11",
+"INTEGER 9ESTR; *SUNLO=24632",
+"DISP 70; INTEGER STREN; PSID; *IFM50=23474",
+"INTEGER ARRAY ADDU1; *SLOCK=24477",
+"SYMBOL 2BANK=174200; *XTER5=121216",
+"DISP 56; INTEGER PSTRA; PSID; *SSCPI=3",
+"DISP 0; INTEGER S0; PSID; *PAGLI=0",
+"DISP 4; INTEGER SLINK; PSID; *LDXTX=143301",
+"DISP 14; INTEGER ABFUN; PSID; *BPAGL=7",
+"DISP 177752; INTEGER CTRG; PSID; *MCNO=13",
+"INTEGER RTREF; *SENDE=3",
+"INTEGER DFMPE; *RN5ST=24453",
+"*LINK=0",
+"*BYADR=146310",
+"SUBR MONEN; RBUS; *X5SWO=12",
+"INTEGER ACTMP; *LDATX=143300",
+"INTEGER M13FR; *5CPUN=177772",
+"INTEGER MPERF; *IOXT=150415",
+"INTEGER M2FRE; *GETC5=24440",
+"*STDTX=143306",
+"*MONEN=26000",
+"INTEGER 2D1CP; *SWAPP=26141",
+"INTEGER 1D1CP; *ALEVB=10",
+"SYMBOL ALEVL=1; *BRESE=11764",
+"INTEGER CURPR; *PUNDF=52",
+"INTEGER 2U1CP; *9EDFD=15735",
+"INTEGER 1U1CP; *9FDFD=12601",
+"SYMBOL BLEVL=4; *LDDTX=143302",
+"INTEGER 2M1CP; *PAR2=146277",
+"INTEGER 1M1CP; *FSEMA=22525",
 "INTEGER 2S1CP",
 "INTEGER 1S1CP",
 "INTEGER 1CPAR",
@@ -7616,39 +11429,39 @@
 "DISP 15; DOUBLE TDTAD; PSID; *DAREG=3",
 "DISP 14; INTEGER BUFFI; PSID; *XGTDF=5374",
 "SYMBOL BUDIS=4; *STUPR=26034",
-"DISP 17; INTEGER TDBTP; PSID; *MOVPP=143110",
-"DISP 177765; INTEGER FBSIZ; PSID; *LDXTX=143301",
-"DISP 46; INTEGER REMSI; PSID; *5HENT=142",
-"DISP 4; INTEGER CURME; PSID; *HBUFA=140",
-"DISP 23; INTEGER REMBY; PSID; *NOBYT=103",
-"SYMBOL TDTAF=15; *ALEVB=10",
-"SYMBOL TDTAL=16; *ESCAP=10114",
-"DISP 177766; INTEGER DFLAG; PSID; *CXRTA=13202",
-"SYMBOL 5CAPI=13; *TSTBA=6045",
-"DISP 177733; INTEGER TINFO; PSID; *ERRFA=2",
-"SYMBOL 5CRDL=7; *DRXMS=10526",
-"DISP 177770; INTEGER SCREE; PSID; *2BANK=174200",
-"DISP 42; INTEGER FLAGB; PSID; *1BANK=174000",
-"SYMBOL 5LBLO=5; *SET10=4730",
-"DISP 177761; INTEGER CTTYP; PSID; *WT10=27467",
-"SYMBOL 58BIT=5; *2XMSG=200",
-"DISP 5; INTEGER OSVTP; PSID; *LDATX=143300",
-"DISP 177762; INTEGER CESCP; PSID; *STZTX=143305",
-"DISP 2; INTEGER POINTER MXMRE; PSID; *LDDTX=143302",
-"DISP 0; INTEGER TDRAD; PSID; *STATX=143304",
-"INTEGER SOTAD; *STDTX=143306",
-"DISP 177777; INTEGER BXTAD; PSID",
-"",
-"",
-"SYMBOL XEIBP=177772",
-"DISP 12; INTEGER DFOPP; PSID",
-"",
-"DISP 177775; INTEGER PORTN; PSID",
-"SYMBOL XFOPN=12",
-"SYMBOL XENOT=177777",
-"SYMBOL XFALM=46",
-"DISP 177764; INTEGER NOBUF; PSID",
-"DISP 20; INTEGER XRSA; PSID",
+"DISP 17; INTEGER TDBTP; PSID; *PT5RS=114740",
+"DISP 177765; INTEGER FBSIZ; PSID; *MOVPP=143110",
+"DISP 46; INTEGER REMSI; PSID; *LDXTX=143301",
+"DISP 4; INTEGER CURME; PSID; *5HENT=142",
+"DISP 23; INTEGER REMBY; PSID; *HBUFA=140",
+"SYMBOL TDTAF=15; *NOBYT=103",
+"SYMBOL TDTAL=16; *ALEVB=10",
+"DISP 177766; INTEGER DFLAG; PSID; *RSOFP=32172",
+"SYMBOL 5CAPI=13; *GBPIU=17671",
+"DISP 177733; INTEGER TINFO; PSID; *EDRSP=32167",
+"SYMBOL 5CRDL=7; *ERESP=32164",
+"DISP 177770; INTEGER SCREE; PSID; *ESCAP=10114",
+"DISP 42; INTEGER FLAGB; PSID; *RFIMS=32161",
+"SYMBOL 5LBLO=5; *CXRTA=13202",
+"DISP 177761; INTEGER CTTYP; PSID; *PNW5S=24155",
+"SYMBOL 58BIT=5; *TSTBA=6045",
+"DISP 5; INTEGER OSVTP; PSID; *RDATR=32177",
+"DISP 177762; INTEGER CESCP; PSID; *HIGHT=32176",
+"DISP 2; INTEGER POINTER MXMRE; PSID; *DMMES=32156",
+"DISP 0; INTEGER TDRAD; PSID; *ERRFA=2",
+"INTEGER SOTAD; *DRXMS=10526",
+"DISP 177777; INTEGER BXTAD; PSID; *2BANK=174200",
+"*1BANK=174000",
+"*SET10=4730",
+"SYMBOL XEIBP=177772; *WT10=27467",
+"DISP 12; INTEGER DFOPP; PSID; *2XMSG=200",
+"*OTAD=32153",
+"DISP 177775; INTEGER PORTN; PSID; *ITAD=32152",
+"SYMBOL XFOPN=12; *LDATX=143300",
+"SYMBOL XENOT=177777; *STZTX=143305",
+"SYMBOL XFALM=46; *LDDTX=143302",
+"DISP 177764; INTEGER NOBUF; PSID; *STATX=143304",
+"DISP 20; INTEGER XRSA; PSID; *STDTX=143306",
 "SYMBOL XFGET=2",
 "SYMBOL XDINF=1",
 "SYMBOL XFSCM=10",
@@ -7891,45 +11704,45 @@
 "DISP 177773; INTEGER TMR; PSID; *STZTX=143305",
 "*MONEN=26000",
 "DISP 4; INTEGER ISTAT; PSID; *LDDTX=143302",
-"INTEGER IISTA; *RTACT=14637",
-"*STDTX=143306",
-"INTEGER BRKMO; *XADPR=144",
-"DISP 12; INTEGER DFOPP; PSID; *XGTDF=5374",
-"INTEGER 12DFO; *CXXRT=13222",
-"INTEGER BITFL; *WT10=27467",
-"INTEGER 5CLOU; *XRTAC=14653",
-"DISP 177757; INTEGER POINTER ROUSP; PSID; *CXRBG=6366",
-"DISP 177771; INTEGER LAST; PSID; *MOVPA=143107",
-"DISP 177756; INTEGER BRECH; PSID; *LDXTX=143301",
-"DISP 177766; INTEGER DFLAG; PSID; *5HENT=142",
-"SYMBOL 5CAPI=13; *ID10=27464",
-"DISP 177762; INTEGER CESCP; PSID; *SET10=4730",
-"DISP 177770; INTEGER SCREE; PSID; *CXRTA=13202",
-"DISP 42; INTEGER FLAGB; PSID; *STATX=143304",
-"SYMBOL 5LCHA=6; *MLFLA=115",
-"SYMBOL 5SPEC=2; *TSTBA=6045",
-"SYMBOL 5CTRL=5; *CXRBP=6337",
-"*TBREA=6206",
-"DISP 20; INTEGER CFREE; PSID; *TECHO=6131",
-"DISP 177733; INTEGER TINFO; PSID; *ESCAP=10114",
-"SYMBOL 5BFUL=17; *SET12=4750",
+"INTEGER IISTA; *EMONI=23611",
+"*NXTMS=111034",
+"INTEGER BRKMO; *ACTRD=23064",
+"DISP 12; INTEGER DFOPP; PSID; *OKMON=23615",
+"INTEGER 12DFO; *RTACT=14637",
+"INTEGER BITFL; *STDTX=143306",
+"INTEGER 5CLOU; *XADPR=144",
+"DISP 177757; INTEGER POINTER ROUSP; PSID; *XGTDF=5374",
+"DISP 177771; INTEGER LAST; PSID; *N500D=23172",
+"DISP 177756; INTEGER BRECH; PSID; *NW5ST=24160",
+"DISP 177766; INTEGER DFLAG; PSID; *TYPSW=146152",
+"SYMBOL 5CAPI=13; *CXXRT=13222",
+"DISP 177762; INTEGER CESCP; PSID; *WT10=27467",
+"DISP 177770; INTEGER SCREE; PSID; *XRTAC=14653",
+"DISP 42; INTEGER FLAGB; PSID; *CXRBG=6366",
+"SYMBOL 5LCHA=6; *C5LPL=24335",
+"SYMBOL 5SPEC=2; *MOVPA=143107",
+"SYMBOL 5CTRL=5; *C5LFI=24334",
+"*PT5RS=114740",
+"DISP 20; INTEGER CFREE; PSID; *LDXTX=143301",
+"DISP 177733; INTEGER TINFO; PSID; *5HENT=142",
+"SYMBOL 5BFUL=17; *CBHOL=24344",
+"*EBHO=24343",
+"SYMBOL 5ECHO=0; *WRCH=24342",
+"*ID10=27464",
+"*SET10=4730",
+"*TRMOD=24345",
+"SYMBOL 5BREA=1; *LOG1=35707",
+"DISP 21; INTEGER FYLLE; PSID; *PNW5S=24155",
+"DISP 17; INTEGER HENTE; PSID; *CXRTA=13202",
+"SYMBOL 5ALEC=6; *STATX=143304",
+"DISP 177755; INTEGER RSIST; PSID; *MLFLA=115",
+"SYMBOL 5XOFF=10; *TSTBA=6045",
+"*CXRBP=6337",
+"DISP 177754; INTEGER IN5MS; PSID; *TBREA=6206",
+"INTEGER 5MBBA; *TECHO=6131",
+"INTEGER IBMOV; *ESCAP=10114",
+"SUBR CXRTA; RBUS; *SET12=4750",
 "*ID12=27561",
-"SYMBOL 5ECHO=0",
-"",
-"",
-"",
-"SYMBOL 5BREA=1",
-"DISP 21; INTEGER FYLLE; PSID",
-"DISP 17; INTEGER HENTE; PSID",
-"SYMBOL 5ALEC=6",
-"DISP 177755; INTEGER RSIST; PSID",
-"SYMBOL 5XOFF=10",
-"",
-"DISP 177754; INTEGER IN5MS; PSID",
-"INTEGER 5MBBA",
-"INTEGER IBMOV",
-"SUBR CXRTA; RBUS",
-"",
 "SYMBOL IORES=27424",
 "",
 "DISP 22; INTEGER MINBH; PSID",
@@ -8475,14 +12288,14 @@
 },
 "U27": {
 "lines": [
-"INTEGER X2D00; *LV13B=150",
-"INTEGER X2D02; *WT12=27564",
-"INTEGER X2D05; *WT13=27615",
-"INTEGER X2D10; *LOGPH=11577",
-"INTEGER X2D11; *2BANK=174200",
-"INTEGER X2D12",
-"INTEGER X2DST",
-"INTEGER X2DMP",
+"INTEGER X2D00; *DICHA=22357",
+"INTEGER X2D02; *OCHAI=22312",
+"INTEGER X2D05; *STL13=22265",
+"INTEGER X2D10; *LV13B=150",
+"INTEGER X2D11; *WT12=27564",
+"INTEGER X2D12; *WT13=27615",
+"INTEGER X2DST; *LOGPH=11577",
+"INTEGER X2DMP; *2BANK=174200",
 "INTEGER ARRAY IDNTS",
 "INTEGER MAX12",
 "INTEGER ARRAY EXTDS",
@@ -8876,57 +12689,57 @@
 "U30": {
 "lines": [
 "INTEGER ARRAY TMMAP; *AMEMT=61",
-"INTEGER ITB10; *ECCR=15",
-"INTEGER PITEX; *DEPO=150417",
-"INTEGER MPIFP; *LOGPH=11577",
-"INTEGER MPIBA; *TSLCO=1",
-"INTEGER ITB11; *DISCA=11324",
-"INTEGER IPIFP; *FLAG=5",
-"INTEGER IPIBA; *MADR=4",
-"INTEGER ITB12; *LDDTX=143302",
-"INTEGER ARRAY CNVRT; *PRESE=1",
-"INTEGER LOGDB; *SEGLI=0",
-"INTEGER XA; *MOVNP=143102",
-"INTEGER TMRTA; *MOVAN=143103",
-"INTEGER RPIFP; *IOXT=150415",
-"INTEGER ETMRT; *PION=150412",
-"INTEGER RPIBA; *SEX=150406",
-"INTEGER CSAVX; *MOVPP=143110",
-"INTEGER 1CLTI; *1BANK=174000",
-"INTEGER 2CLTI; *PREVI=1",
-"DISP 0; INTEGER S0; PSID; *PAGLI=0",
-"DISP 1; INTEGER S1; PSID; *STDTX=143306",
-"DISP 177775; INTEGER HDEV; PSID; *PROTE=2",
-"DISP 2; INTEGER S2; PSID; *LDXTX=143301",
-"DISP 3; INTEGER S3; PSID; *SEGLE=3",
-"*SGSTA=6",
-"INTEGER CSGNO; *LOGAD=2",
-"INTEGER NPAGE; *BPAGL=7",
-"SYMBOL 5SEGS=10; *STATX=143304",
-"INTEGER SEGST; *LDATX=143300",
-"INTEGER SEGTB; *STZTX=143305",
-"INTEGER CORMS",
-"SYMBOL 5CMSY=4",
-"DOUBLE DPROL",
-"INTEGER CORMB",
-"INTEGER PROLO",
-"",
-"INTEGER E1000",
-"INTEGER E1100",
-"INTEGER E1200",
-"INTEGER E1300",
-"INTEGER E1400",
-"INTEGER E1500",
-"INTEGER E1600",
-"INTEGER E1700",
-"INTEGER E2000",
-"INTEGER E2100",
-"INTEGER E2200",
-"INTEGER E2300",
-"INTEGER E2400",
-"INTEGER E2500",
-"INTEGER E2600",
-"INTEGER E2700",
+"INTEGER ITB10; *MPM4M=113562",
+"INTEGER PITEX; *MPM3M=113556",
+"INTEGER MPIFP; *SMEMT=113706",
+"INTEGER MPIBA; *ECCR=15",
+"INTEGER ITB11; *DEPO=150417",
+"INTEGER IPIFP; *M2DO1=20264",
+"INTEGER IPIBA; *M2DI1=20222",
+"INTEGER ITB12; *MTDO1=17610",
+"INTEGER ARRAY CNVRT; *MTDI1=17546",
+"INTEGER LOGDB; *LOGPH=11577",
+"INTEGER XA; *TSLCO=1",
+"INTEGER TMRTA; *DISCA=11324",
+"INTEGER RPIFP; *CH5CP=127360",
+"INTEGER ETMRT; *FLAG=5",
+"INTEGER RPIBA; *MADR=4",
+"INTEGER CSAVX; *LDDTX=143302",
+"INTEGER 1CLTI; *PRESE=1",
+"INTEGER 2CLTI; *SEGLI=0",
+"DISP 0; INTEGER S0; PSID; *MOVNP=143102",
+"DISP 1; INTEGER S1; PSID; *ADR2B=50760",
+"DISP 177775; INTEGER HDEV; PSID; *KLRC1=51047",
+"DISP 2; INTEGER S2; PSID; *XSWTP=50764",
+"DISP 3; INTEGER S3; PSID; *MOVAN=143103",
+"*IOXT=150415",
+"INTEGER CSGNO; *PION=150412",
+"INTEGER NPAGE; *IPTMA=32556",
+"SYMBOL 5SEGS=10; *SEX=150406",
+"INTEGER SEGST; *MOVPP=143110",
+"INTEGER SEGTB; *1BANK=174000",
+"INTEGER CORMS; *EN700=53776",
+"SYMBOL 5CMSY=4; *EN600=53575",
+"DOUBLE DPROL; *EN500=53374",
+"INTEGER CORMB; *EN400=53173",
+"INTEGER PROLO; *EN300=52772",
+"*EN200=52571",
+"INTEGER E1000; *EN000=52370",
+"INTEGER E1100; *PREVI=1",
+"INTEGER E1200; *PAGLI=0",
+"INTEGER E1300; *STDTX=143306",
+"INTEGER E1400; *PROTE=2",
+"INTEGER E1500; *LDXTX=143301",
+"INTEGER E1600; *SEGLE=3",
+"INTEGER E1700; *SGSTA=6",
+"INTEGER E2000; *LOGAD=2",
+"INTEGER E2100; *BPAGL=7",
+"INTEGER E2200; *STATX=143304",
+"INTEGER E2300; *LDATX=143300",
+"INTEGER E2400; *STZTX=143305",
+"INTEGER E2500; *SCDI1=13245",
+"INTEGER E2600; *BDISK=141416",
+"INTEGER E2700; *BIGDI=12675",
 "INTEGER E3000",
 "INTEGER E3100",
 "INTEGER E3300",
@@ -10586,25 +14399,25 @@
 "INTEGER NIPIT; *RGLOB=140501",
 "SYMBOL ERNG3=7; *WGLOB=140500",
 "SYMBOL SLEVB=30; *DPREG=0",
-"SYMBOL NRPIT=40000; *DDW=1",
-"SYMBOL BLEVB=40; *2BANK=174200",
-"SYMBOL NXPIT=30000; *RTCLD=10",
-"SYMBOL LV10B=120; *LOGPH=11577",
-"SYMBOL LV11B=130; *IOXT=150415",
-"SYMBOL LV12B=140; *STATX=143304",
-"SYMBOL LV13B=150; *C5STA=15",
-"SYMBOL LV14B=160; *C5PWF=30",
-"INTEGER MBCAC; *STZTX=143305",
-"INTEGER CACHI; *LDDTX=143302",
-"INTEGER S5CPU; *MAIL1=21",
-"SYMBOL DPITP=54000; *CPUAV=27",
-"INTEGER E5CPU; *CCLR=10",
-"INTEGER DPITB; *CILP=13",
-"INTEGER 5CPUT; *LDATX=143300",
-"SYMBOL BHPFA=0",
-"INTEGER SAMSO",
-"INTEGER RSTA5",
-"SYMBOL 5ILOC=5",
+"SYMBOL NRPIT=40000; *URERT=43017",
+"SYMBOL BLEVB=40; *DDW=1",
+"SYMBOL NXPIT=30000; *2BANK=174200",
+"SYMBOL LV10B=120; *RTCLD=10",
+"SYMBOL LV11B=130; *LOGPH=11577",
+"SYMBOL LV12B=140; *IOXT=150415",
+"SYMBOL LV13B=150; *STATX=143304",
+"SYMBOL LV14B=160; *C5STA=15",
+"INTEGER MBCAC; *C5PWF=30",
+"INTEGER CACHI; *STZTX=143305",
+"INTEGER S5CPU; *X5CLR=10",
+"SYMBOL DPITP=54000; *LDDTX=143302",
+"INTEGER E5CPU; *MAIL1=21",
+"INTEGER DPITB; *CPUAV=27",
+"INTEGER 5CPUT; *CCLR=10",
+"SYMBOL BHPFA=0; *CILP=13",
+"INTEGER SAMSO; *LDATX=143300",
+"INTEGER RSTA5; *BIGD2=13062",
+"SYMBOL 5ILOC=5; *BIGDI=12675",
 "INTEGER TERM5",
 "INTEGER LCON5",
 "SYMBOL 5POWO=10",
@@ -11011,31 +14824,31 @@
 },
 "U32": {
 "lines": [
-"INTEGER D1000",
-"INTEGER D1100",
-"INTEGER D1200",
-"INTEGER D1300",
-"INTEGER D1400",
-"INTEGER D1500",
-"INTEGER D1600",
-"INTEGER D1700",
-"INTEGER D2000",
-"INTEGER D2100",
-"INTEGER D2200",
-"INTEGER D2300",
-"INTEGER D2400",
-"INTEGER D2500",
-"INTEGER D2600",
-"INTEGER D2700",
-"INTEGER D3000",
-"INTEGER D3100",
-"INTEGER D3300",
-"INTEGER D3400",
-"INTEGER D3500",
-"INTEGER D3600",
-"INTEGER D3700",
-"INTEGER SP09J",
-"INTEGER SP10J",
+"INTEGER D1000; *FDID2=22556",
+"INTEGER D1100; *SFDD2=22342",
+"INTEGER D1200; *FDID1=21604",
+"INTEGER D1300; *SFDD1=21370",
+"INTEGER D1400; *SP08J=120332",
+"INTEGER D1500; *SP07J=120152",
+"INTEGER D1600; *SP06J=115776",
+"INTEGER D1700; *SP05J=115524",
+"INTEGER D2000; *SP04J=115427",
+"INTEGER D2100; *SP03J=115357",
+"INTEGER D2200; *SP02J=115265",
+"INTEGER D2300; *SP01J=114617",
+"INTEGER D2400; *DV700=53575",
+"INTEGER D2500; *DV600=53374",
+"INTEGER D2600; *DV500=53173",
+"INTEGER D2700; *DV400=52772",
+"INTEGER D3000; *DV300=52571",
+"INTEGER D3100; *DV200=52370",
+"INTEGER D3300; *DV000=52167",
+"INTEGER D3400; *LAMAR=32506",
+"INTEGER D3500; *NINIT=32712",
+"INTEGER D3600; *5BUFA=100",
+"INTEGER D3700; *BIGD2=13062",
+"INTEGER SP09J; *BIGDI=12675",
+"INTEGER SP10J; *IOBUT=51736",
 "INTEGER SP11J",
 "INTEGER SP12J",
 "INTEGER SP13J",
@@ -11838,24 +15651,24 @@
 },
 "U35": {
 "lines": [
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
-"",
+"*9FPUD=62761",
+"*9LPUD=63165",
+"*SIBBD=56344",
+"*SIBAP=56360",
+"*0INBL=2",
+"*0INDV=36",
+"*0SEFI=35706",
+"*0SELA=36216",
+"*5TEND=32152",
+"*5TTSZ=26",
+"*5TTST=24346",
+"*5TFST=32076",
+"*0USSG=1336",
+"*RTBES=63165",
+"*9FBPR=67751",
+"*NRFSG=103742",
+"*NU5PR=227",
+"*0DBNU=10",
 "",
 "",
 "",
@@ -12263,79 +16076,79 @@
 },
 "U37": {
 "lines": [
-"*ALTON=5037",
-"DISP 20; INTEGER D0; PSID; *CLRBM=14433",
-"INTEGER SGMAX; *5BITM=10",
-"SYMBOL 5SEGS=10; *INDEX=130030",
-"INTEGER SEGST; *DRBIT=16",
-"INTEGER SEGTB; *ERR=44045",
-"SYMBOL 5INHB=1; *DAREG=3",
-"SYMBOL 5DEMA=6; *DPREG=0",
-"SYMBOL 5FIX=1; *MXRET=5661",
-"INTEGER CORMB; *DISPC=11264",
-"SYMBOL 5FIXC=5; *2BANK=174200",
-"INTEGER FIXPA; *1BANK=174000",
-"SYMBOL FIXMA=4430; *9ERR=13261",
-"SYMBOL MINSW=4326; *WDATA=3154",
-"*XCHAI=0",
-"SUBR RETXI; RBUS; *BBYTC=2",
-"DISP 12; INTEGER ZAREG; PSID; *BMBYT=3",
-"SUBR RETST; RBUS; *BBID=1",
-"*MOVPA=143107",
-"SYMBOL PN500=4227; *MOVAP=143105",
-"*BRELE=12011",
-"*MOVAA=143104",
-"DISP 22; INTEGER D2; PSID; *GETHD=64",
-"SYMBOL MLEV=4; *LOGPH=11577",
-"SUBR RET; RBUS; *M1MEX=5613",
-"INTEGER 1XCLS; *XBMRE=561",
-"SYMBOL SLEV=10; *DALTO=5140",
-"SYMBOL 5OK=0; *GET0=112",
-"INTEGER 1XCSE; *3FILE=16343",
-"INTEGER S3SEG; *2OUTB=2",
-"SYMBOL FILSE=4515; *GETP0=66",
-"SYMBOL 5NSEG=4516; *LOGPA=3",
-"SYMBOL FUSEG=4517; *MOVUS=610",
-"SYMBOL 5OPSE=3; *CHLIM=12725",
-"SYMBOL 5RTSG=4; *LDDTX=143302",
-"SYMBOL 5MACD=7; *ESCOF=5320",
-"SYMBOL ECODS=14; *ESCON=5234",
-"SYMBOL 5BADM=36; *STDTX=143306",
-"INTEGER 5SMSE; *LOGAD=2",
-"INTEGER 5NKSE; *SEGLI=0",
-"INTEGER 5PROM; *STZTX=143305",
-"INTEGER 5EVME; *PREVI=1",
-"INTEGER 5BOPC; *PROTE=2",
-"INTEGER 5MTSE; *SLEVB=30",
-"SYMBOL 5CMID=6; *RET=11542",
-"SYMBOL XSGRT=4520; *USALT=5037",
-"INTEGER 1INSE; *RETST=11532",
-"INTEGER BSEGL; *STATX=143304",
-"INTEGER CORMS; *RETXI=11526",
-"INTEGER ECORM; *9ERRA=13253",
-"INTEGER MBFXC; *PAGLI=0",
-"SYMBOL 5CMMA=76; *LDXTX=143301",
-"SYMBOL 5WIP=14; *SGSTA=6",
-"*FLAG=5",
-"INTEGER 1XSSE; *SEGLE=3",
-"*GET2=106",
-"INTEGER FIXCR",
-"INTEGER BACKG",
-"SYMBOL 5ESCO=1",
-"",
-"INTEGER 1OUTS",
-"DISP 42; INTEGER FLAGB; PSID",
-"",
-"",
-"INTEGER RTREF",
-"INTEGER PAGPN",
-"DISP 24; INTEGER D4; PSID",
-"INTEGER ENDPA",
-"",
-"DISP 11; INTEGER ZTREG; PSID",
-"DISP 7; INTEGER ZPREG; PSID",
-"DISP 25; INTEGER D5; PSID",
-"DISP 0; DOUBLE DS0; PSID",
+"*CTSEG=176171",
+"DISP 20; INTEGER D0; PSID; *ALTON=5037",
+"INTEGER SGMAX; *CLRBM=14433",
+"SYMBOL 5SEGS=10; *5BITM=10",
+"INTEGER SEGST; *INDEX=130030",
+"INTEGER SEGTB; *DRBIT=16",
+"SYMBOL 5INHB=1; *SGOR=54566",
+"SYMBOL 5DEMA=6; *SGAND=54564",
+"SYMBOL 5FIX=1; *SYSRT=7631",
+"INTEGER CORMB; *STYPE=37713",
+"SYMBOL 5FIXC=5; *ERR=44045",
+"INTEGER FIXPA; *DPAGE=37222",
+"SYMBOL FIXMA=4430; *5ERAC=23105",
+"SYMBOL MINSW=4326; *DAREG=3",
+"*DPREG=0",
+"SUBR RETXI; RBUS; *MXRET=5661",
+"DISP 12; INTEGER ZAREG; PSID; *5PRAC=23107",
+"SUBR RETST; RBUS; *FSEMA=22525",
+"*DISPC=11264",
+"SYMBOL PN500=4227; *2BANK=174200",
+"*1BANK=174000",
+"*STL13=22265",
+"DISP 22; INTEGER D2; PSID; *STL12=22247",
+"SYMBOL MLEV=4; *9ERR=13261",
+"SUBR RET; RBUS; *WDATA=3154",
+"INTEGER 1XCLS; *DOCHA=22372",
+"SYMBOL SLEV=10; *ICHAI=22303",
+"SYMBOL 5OK=0; *XCHAI=0",
+"INTEGER 1XCSE; *BBYTC=2",
+"INTEGER S3SEG; *BMBYT=3",
+"SYMBOL FILSE=4515; *BBID=1",
+"SYMBOL 5NSEG=4516; *MOVPA=143107",
+"SYMBOL FUSEG=4517; *MOVAP=143105",
+"SYMBOL 5OPSE=3; *ZDALT=22162",
+"SYMBOL 5RTSG=4; *BRELE=12011",
+"SYMBOL 5MACD=7; *MOVAA=143104",
+"SYMBOL ECODS=14; *GETHD=64",
+"SYMBOL 5BADM=36; *LOGPH=11577",
+"INTEGER 5SMSE; *M1MEX=5613",
+"INTEGER 5NKSE; *XBMRE=561",
+"INTEGER 5PROM; *DALTO=5140",
+"INTEGER 5EVME; *GET0=112",
+"INTEGER 5BOPC; *3FILE=16343",
+"INTEGER 5MTSE; *2OUTB=2",
+"SYMBOL 5CMID=6; *GETP0=66",
+"SYMBOL XSGRT=4520; *LOGPA=3",
+"INTEGER 1INSE; *MOVUS=610",
+"INTEGER BSEGL; *CHLIM=12725",
+"INTEGER CORMS; *LDDTX=143302",
+"INTEGER ECORM; *SRESE=56063",
+"INTEGER MBFXC; *ESCOF=5320",
+"SYMBOL 5CMMA=76; *ESCON=5234",
+"SYMBOL 5WIP=14; *SRELE=56147",
+"*STDTX=143306",
+"INTEGER 1XSSE; *LOGAD=2",
+"*ATRNS=54767",
+"INTEGER FIXCR; *SEGLI=0",
+"INTEGER BACKG; *STZTX=143305",
+"SYMBOL 5ESCO=1; *PREVI=1",
+"*PROTE=2",
+"INTEGER 1OUTS; *SLEVB=30",
+"DISP 42; INTEGER FLAGB; PSID; *RET=11542",
+"*USALT=5037",
+"*RETST=11532",
+"INTEGER RTREF; *STATX=143304",
+"INTEGER PAGPN; *RETXI=11526",
+"DISP 24; INTEGER D4; PSID; *9ERRA=13253",
+"INTEGER ENDPA; *PAGLI=0",
+"*LDXTX=143301",
+"DISP 11; INTEGER ZTREG; PSID; *SGSTA=6",
+"DISP 7; INTEGER ZPREG; PSID; *FLAG=5",
+"DISP 25; INTEGER D5; PSID; *SEGLE=3",
+"DISP 0; DOUBLE DS0; PSID; *GET2=106",
 "SYMBOL FXCTA=5156",
 "INTEGER EFXCT",
 "SYMBOL RTSTA=4020",
@@ -12701,13 +16514,13 @@
 "INTEGER NAUT; *FILSY=17206",
 "DISP 12; INTEGER ZAREG; PSID; *XLOCK=11701",
 "SUBR MXRET; RBUS; *LOGPH=11577",
-"*MLEVB=20",
-"DISP 42; INTEGER FLAGB; PSID; *ESCOF=5320",
-"*ESCON=5234",
-"SYMBOL 5ESCO=1; *XGTDF=5374",
-"DISP 20; INTEGER D0; PSID; *MXRET=5661",
-"INTEGER UKFNC",
-"DISP 7; INTEGER ZPREG; PSID",
+"*WIMAG=42217",
+"DISP 42; INTEGER FLAGB; PSID; *MLEVB=20",
+"*ESCOF=5320",
+"SYMBOL 5ESCO=1; *ESCON=5234",
+"DISP 20; INTEGER D0; PSID; *XGTDF=5374",
+"INTEGER UKFNC; *GETDA=17635",
+"DISP 7; INTEGER ZPREG; PSID; *MXRET=5661",
 "",
 "DISP 21; INTEGER D1; PSID",
 "INTEGER SYUWL",
@@ -12926,75 +16739,75 @@
 "INTEGER RTREF; *DISPC=11264",
 "*ALTOF=5057",
 "*DALTO=5140",
-"DISP 4; INTEGER PSTAT; PSID; *LINK2=1",
-"INTEGER SWMSG; *LINK1=0",
-"INTEGER 5MBBA; *SENDE=3",
-"SYMBOL SWPIN=105; *FLAGB=42",
-"DOUBLE DSWMS; *STZTX=143305",
+"DISP 4; INTEGER PSTAT; PSID; *X5NKS=54",
+"INTEGER SWMSG; *X1STA=26",
+"INTEGER 5MBBA; *X5NCP=1",
+"SYMBOL SWPIN=105; *X5SWM=14",
+"DOUBLE DSWMS; *X5BTI=20",
+"*X5MXF=5",
+"SYMBOL F5BUF=7; *X5FIF=6",
+"*X5SWF=51",
+"SYMBOL PSW1W=15; *X5SWH=50",
+"INTEGER XSDUN; *X5SWB=52",
+"INTEGER ABSLI; *LINK2=1",
+"INTEGER N500D; *LINK1=0",
+"DISP 177756; INTEGER SYSIN; PSID; *SENDE=3",
+"INTEGER B5STO; *X5HWB=24",
+"INTEGER SWEHS; *X5OCT=22",
+"INTEGER 5SWES; *X5ACC=20",
+"INTEGER X500D; *X5STA=7",
+"INTEGER 55MES; *X5PRO=6",
+"INTEGER 5SWEM; *X5ACT=5",
+"INTEGER 55MSN; *GETOU=34653",
+"INTEGER SWDER; *OKMON=23615",
+"*SPITM=24111",
+"*FR5TM=23514",
+"*VWADR=146336",
+"*MCCO=23634",
+"SYMBOL LTTMR=23; *FLAGB=42",
+"DISP 177773; INTEGER TMR; PSID; *STZTX=143305",
 "*500TU=177770",
-"SYMBOL F5BUF=7; *BRESL=20",
-"*PRET1=12",
-"SYMBOL PSW1W=15; *SWPFU=101",
-"INTEGER XSDUN; *LDXTX=143301",
-"INTEGER ABSLI; *5MSFL=177777",
-"INTEGER N500D; *SUSPC=145",
-"DISP 177756; INTEGER SYSIN; PSID; *LINK=0",
-"INTEGER B5STO; *STDTX=143306",
-"INTEGER SWEHS; *HTSLL=177774",
-"INTEGER 5SWES; *5PRIO=177773",
-"INTEGER X500D; *L500C=177771",
-"INTEGER 55MES; *LDATX=143300",
-"INTEGER 5SWEM; *5TSLS=177765",
-"INTEGER 55MSN; *5TSLC=177763",
-"INTEGER SWDER; *IOXT=150415",
-"*MOVPA=143107",
-"*LDDTX=143302",
-"*MOVAA=143104",
-"*STATX=143304",
-"SYMBOL LTTMR=23; *ERRFA=2",
-"DISP 177773; INTEGER TMR; PSID; *BRESE=11764",
-"",
-"INTEGER S5CPU",
-"INTEGER E5CPU",
-"DISP 27; INTEGER CPUAV; PSID",
-"INTEGER 5ALIV",
-"INTEGER 5CPUT",
-"INTEGER SAMSO",
-"DISP 22; INTEGER MAILI; PSID",
-"DISP 15; INTEGER C5STA; PSID",
-"SYMBOL 5CPUD=46",
-"INTEGER C5PFM",
-"DISP 177775; INTEGER HDEV; PSID",
-"INTEGER RSTA5",
-"SYMBOL 5ILOC=5",
-"SYMBOL BHPFA=0",
-"SYMBOL BRESP=10",
-"SYMBOL 5PRDS=10",
-"INTEGER MX5PR",
-"DISP 1; INTEGER RTRES; PSID",
-"SYMBOL SLICE=13",
-"SYMBOL 5RUNS=7",
-"SYMBOL 5INCO=4",
-"DISP 7; INTEGER MESSB; PSID",
-"SYMBOL 7CUTY=10",
-"SYMBOL TSLCM=17",
-"SYMBOL 55BRK=12",
-"SYMBOL TSLLO=6561",
-"INTEGER ARRAY TSLBR",
-"SYMBOL TSLTU=6557",
-"SYMBOL TSLEL=77",
-"INTEGER ARRAY TSLNE",
-"INTEGER ARRAY TSLTI",
-"SYMBOL TSLHT=6562",
-"SYMBOL TSLHA=6563",
-"INTEGER ARRAY TSLPR",
-"INTEGER ARRAY TSLLP",
-"SYMBOL 5LTSL=10",
-"",
-"SYMBOL ATIM2=4137",
-"INTEGER SUSPA",
-"INTEGER LV1AC",
-"",
+"INTEGER S5CPU; *BRESL=20",
+"INTEGER E5CPU; *EMONI=23611",
+"DISP 27; INTEGER CPUAV; PSID; *PRET1=12",
+"INTEGER 5ALIV; *SWPFU=101",
+"INTEGER 5CPUT; *X5BRK=16",
+"INTEGER SAMSO; *CLE5S=23123",
+"DISP 22; INTEGER MAILI; PSID; *5CPUN=177772",
+"DISP 15; INTEGER C5STA; PSID; *LDXTX=143301",
+"SYMBOL 5CPUD=46; *X5CPU=4",
+"INTEGER C5PFM; *ITO50=23360",
+"DISP 177775; INTEGER HDEV; PSID; *IFM50=23474",
+"INTEGER RSTA5; *5MSFL=177777",
+"SYMBOL 5ILOC=5; *SUNLO=24632",
+"SYMBOL BHPFA=0; *ITOFI=23305",
+"SYMBOL BRESP=10; *SLOCK=24477",
+"SYMBOL 5PRDS=10; *WN5ST=24461",
+"INTEGER MX5PR; *SUSPC=145",
+"DISP 1; INTEGER RTRES; PSID; *LINK=0",
+"SYMBOL SLICE=13; *X5BEX=0",
+"SYMBOL 5RUNS=7; *XLOWA=23554",
+"SYMBOL 5INCO=4; *STDTX=143306",
+"DISP 7; INTEGER MESSB; PSID; *HTSLL=177774",
+"SYMBOL 7CUTY=10; *5PRIO=177773",
+"SYMBOL TSLCM=17; *L500C=177771",
+"SYMBOL 55BRK=12; *LDATX=143300",
+"SYMBOL TSLLO=6561; *5TSLS=177765",
+"INTEGER ARRAY TSLBR; *5TSLC=177763",
+"SYMBOL TSLTU=6557; *IOXT=150415",
+"SYMBOL TSLEL=77; *LOWAC=23553",
+"INTEGER ARRAY TSLNE; *ACTRD=23064",
+"INTEGER ARRAY TSLTI; *TER50=23055",
+"SYMBOL TSLHT=6562; *GCPUD=24415",
+"SYMBOL TSLHA=6563; *MONIC=23620",
+"INTEGER ARRAY TSLPR; *MOVPA=143107",
+"INTEGER ARRAY TSLLP; *BYADR=146310",
+"SYMBOL 5LTSL=10; *LDDTX=143302",
+"*X5SWO=12",
+"SYMBOL ATIM2=4137; *MOVAA=143104",
+"INTEGER SUSPA; *RN5ST=24453",
+"INTEGER LV1AC; *STATX=143304",
+"*BRESE=11764",
 "",
 "INTEGER 5SUSP",
 "INTEGER DUMME",
@@ -13627,36 +17440,36 @@
 "*RET=11542",
 "DISP 7; INTEGER ZPREG; PSID; *SEGLI=0",
 "DISP 14; INTEGER ZLREG; PSID; *LOGPA=3",
-"INTEGER RTREF; *STDTX=143306",
-"DISP 14; DOUBLE DACTS; PSID; *GET6=76",
-"*XSTDF=5414",
-"DISP 10; INTEGER ZXREG; PSID; *XGTDF=5374",
-"DISP 14; INTEGER ACT1S; PSID; *LDDTX=143302",
-"DISP 15; INTEGER ACT2S; PSID; *LDXTX=143301",
-"DISP 13; INTEGER ZDREG; PSID; *PAGLI=0",
-"SUBR RETST; RBUS; *STATX=143304",
-"*PROTE=2",
-"SUBR RETXI; RBUS; *BPAGL=7",
-"DISP 21; INTEGER RSEGM; PSID; *SLEVB=30",
-"INTEGER SGMAX; *MLEVB=20",
-"SYMBOL 5SEGS=10; *GET1=110",
-"INTEGER SEGST; *FLAG=5",
-"INTEGER SEGTB; *LDATX=143300",
-"SYMBOL 5INHB=1; *SGSTA=6",
-"INTEGER BACKG; *LOGAD=2",
-"SYMBOL NACLE=177; *SEGLE=3",
-"*RETXI=11526",
-"SYMBOL 5DEMA=6; *9ERRA=13253",
-"SYMBOL 5FIXC=5; *RETST=11532",
-"SYMBOL 5FIX=1; *GET5=100",
-"SYMBOL 5SPTF=3; *SINAL=5057",
-"INTEGER FIXPA; *USALT=5037",
-"SYMBOL FIXMA=4430; *GET0=112",
-"SYMBOL MINSW=4326; *STZTX=143305",
-"*BITMA=10",
-"SYMBOL STUPR=26034",
-"INTEGER 1XCSE",
-"SYMBOL SLEV=10",
+"INTEGER RTREF; *BPAG1=17",
+"DISP 14; DOUBLE DACTS; PSID; *STDTX=143306",
+"*GET6=76",
+"DISP 10; INTEGER ZXREG; PSID; *XSTDF=5414",
+"DISP 14; INTEGER ACT1S; PSID; *XGTDF=5374",
+"DISP 15; INTEGER ACT2S; PSID; *GETDA=17635",
+"DISP 13; INTEGER ZDREG; PSID; *LDDTX=143302",
+"SUBR RETST; RBUS; *LDXTX=143301",
+"*PAGLI=0",
+"SUBR RETXI; RBUS; *STATX=143304",
+"DISP 21; INTEGER RSEGM; PSID; *PROTE=2",
+"INTEGER SGMAX; *BPAGL=7",
+"SYMBOL 5SEGS=10; *SLEVB=30",
+"INTEGER SEGST; *MLEVB=20",
+"INTEGER SEGTB; *CHNSW=67414",
+"SYMBOL 5INHB=1; *GET1=110",
+"INTEGER BACKG; *FLAG=5",
+"SYMBOL NACLE=177; *LDATX=143300",
+"*SGSTA=6",
+"SYMBOL 5DEMA=6; *LOGAD=2",
+"SYMBOL 5FIXC=5; *SEGLE=3",
+"SYMBOL 5FIX=1; *RETXI=11526",
+"SYMBOL 5SPTF=3; *9ERRA=13253",
+"INTEGER FIXPA; *RETST=11532",
+"SYMBOL FIXMA=4430; *GET5=100",
+"SYMBOL MINSW=4326; *SINAL=5057",
+"*USALT=5037",
+"SYMBOL STUPR=26034; *GET0=112",
+"INTEGER 1XCSE; *STZTX=143305",
+"SYMBOL SLEV=10; *BITMA=10",
 "",
 "INTEGER CORMB",
 "INTEGER 1OUTS",
@@ -13870,19 +17683,19 @@
 "DISP 5; DOUBLE POOLL; PSID; *TAD8R=30137",
 "*ALEVB=10",
 "DISP 14; INTEGER BUFFI; PSID; *MOURE=30144",
-"DISP 15; DOUBLE TDTAD; PSID; *GET1L=16033",
-"SYMBOL BUDIS=4; *RET=11542",
-"DISP 17; INTEGER TDBTP; PSID; *RETST=11532",
-"INTEGER 41ITA; *LDATX=143300",
-"DISP 177765; INTEGER FBSIZ; PSID; *STZTX=143305",
-"DISP 46; INTEGER REMSI; PSID; *LDDTX=143302",
-"DISP 4; INTEGER CURME; PSID; *STATX=143304",
-"DISP 23; INTEGER REMBY; PSID; *STDTX=143306",
-"DISP 31; INTEGER RSPNU; PSID",
-"INTEGER MTOR",
-"INTEGER RTREF",
-"DISP 1; INTEGER STATU; PSID",
-"SYMBOL 5WAIT=17",
+"DISP 15; DOUBLE TDTAD; PSID; *BISTA=20232",
+"SYMBOL BUDIS=4; *XISWT=20162",
+"DISP 17; INTEGER TDBTP; PSID; *GET1L=16033",
+"INTEGER 41ITA; *RET=11542",
+"DISP 177765; INTEGER FBSIZ; PSID; *BOSWT=20255",
+"DISP 46; INTEGER REMSI; PSID; *BISWT=20230",
+"DISP 4; INTEGER CURME; PSID; *RETST=11532",
+"DISP 23; INTEGER REMBY; PSID; *BOSTA=20257",
+"DISP 31; INTEGER RSPNU; PSID; *LDATX=143300",
+"INTEGER MTOR; *STZTX=143305",
+"INTEGER RTREF; *LDDTX=143302",
+"DISP 1; INTEGER STATU; PSID; *STATX=143304",
+"SYMBOL 5WAIT=17; *STDTX=143306",
 "DISP 0; INTEGER TDRAD; PSID",
 "INTEGER BDROU",
 "SYMBOL LV10=2000",
@@ -14351,29 +18164,29 @@
 "U44": {
 "lines": [
 "DOUBLE DTDFP; *SENDE=3",
-"DISP 21; INTEGER D1; PSID; *LDATX=143300",
-"DISP 20; INTEGER D0; PSID; *PGC=14",
-"SYMBOL ATIM2=4137; *ERRFA=2",
-"SYMBOL MTIM2=4141; *STDTX=143306",
-"DOUBLE MTIME; *LDDTX=143302",
-"INTEGER ARRAY STRT",
-"INTEGER MND",
-"SYMBOL 2BANK=174200",
-"SYMBOL RTSTA=4020",
-"DISP 1; INTEGER RTRES; PSID",
-"SYMBOL RTEND=4323",
-"",
-"INTEGER ACTMP",
-"SYMBOL LV11B=130",
-"DISP 14; INTEGER ABFUN; PSID",
-"DISP 0; DOUBLE DS0; PSID",
-"INTEGER NODTY",
-"INTEGER XFDA1",
-"DISP 4; DOUBLE DS2; PSID",
-"DISP 17; DOUBLE ABPA2; PSID",
-"DISP 17; INTEGER ABP21; PSID",
-"SYMBOL 1BANK=174000",
-"INTEGER 2TDAC",
+"DISP 21; INTEGER D1; PSID; *FSEMA=22525",
+"DISP 20; INTEGER D0; PSID; *SDLBU=73236",
+"SYMBOL ATIM2=4137; *BDLBU=73235",
+"SYMBOL MTIM2=4141; *5NPAR=73172",
+"DOUBLE MTIME; *BYADR=146310",
+"INTEGER ARRAY STRT; *X5SWO=12",
+"INTEGER MND; *C5SEG=73171",
+"SYMBOL 2BANK=174200; *XDLYD=73234",
+"SYMBOL RTSTA=4020; *LDATX=143300",
+"DISP 1; INTEGER RTRES; PSID; *SASEG=73240",
+"SYMBOL RTEND=4323; *BASEG=73237",
+"*XDLXD=73233",
+"INTEGER ACTMP; *XDLFL=73170",
+"SYMBOL LV11B=130; *FDTYP=102147",
+"DISP 14; INTEGER ABFUN; PSID; *CCDAD=73166",
+"DISP 0; DOUBLE DS0; PSID; *CDADR=73227",
+"INTEGER NODTY; *CCTAC=73167",
+"INTEGER XFDA1; *DILGU=73223",
+"DISP 4; DOUBLE DS2; PSID; *CDRIV=73165",
+"DISP 17; DOUBLE ABPA2; PSID; *CABFU=73164",
+"DISP 17; INTEGER ABP21; PSID; *PGC=14",
+"SYMBOL 1BANK=174000; *STDTX=143306",
+"INTEGER 2TDAC; *LDDTX=143302",
 "INTEGER 1TDAC",
 "",
 "INTEGER ACC1F",
@@ -14501,24 +18314,24 @@
 },
 "U45": {
 "lines": [
-"INTEGER 5MBBA; *LDDTX=143302",
-"SYMBOL 3MONC=24; *LDATX=143300",
-"SYMBOL MSGN5=1; *IOXT=150415",
-"*LDXTX=143301",
-"DISP 4; INTEGER PSTAT; PSID; *XADPR=144",
-"SYMBOL 5CLRU=177770; *H500A=7",
-"SYMBOL 5ACTI=1; DISP 7; INTEGER POINTER TRLRE; PSID; DISP 51; INTEGER POINTER XXHOM; PSID; *XMICF=60",
-"DISP 177775; INTEGER HDEV; PSID; DISP 177776; INTEGER POINTER STDRI; PSID; DISP 177772; INTEGER POINTER TMSUB; PSID; *NUMPA=12",
-"INTEGER RSTA5; DISP 11; INTEGER POINTER SETDV; PSID; DISP 10; INTEGER POINTER STDEV; PSID; *STATX=143304",
-"SYMBOL 5POWO=10; DISP 177757; INTEGER POINTER ROUSP; PSID; DISP 57; INTEGER POINTER RSRET; PSID; *KFLIP=11",
-"SYMBOL 5PFAI=7; DISP 23; INTEGER POINTER PNMAI; PSID; DISP 17; INTEGER POINTER PTN; PSID; *STDTX=143306",
-"DISP 15; INTEGER C5STA; PSID; DISP 20; INTEGER POINTER NTP; PSID; DISP 21; INTEGER POINTER PIPRO; PSID; *FUNCV=13",
-"SYMBOL BHPFA=0; DISP 22; INTEGER POINTER NDPRO; PSID; DISP 24; INTEGER POINTER NPMAI; PSID",
-"DISP 34; INTEGER POINTER MCLRG; PSID; DISP 177720; INTEGER POINTER MTLRG; PSID; DISP 2; INTEGER POINTER MXMRE; PSID",
-"INTEGER LCON5; DISP 177756; INTEGER POINTER LRET; PSID; DISP 21; INTEGER POINTER LRSA; PSID",
-"INTEGER LSTA5; DISP 177660; INTEGER POINTER FRETU; PSID; DISP 7; INTEGER POINTER IOTRA; PSID",
-"INTEGER N500D; DISP 177777; INTEGER POINTER DRIVE; PSID; DISP 177770; INTEGER POINTER FINIS; PSID",
-"INTEGER X500D; DISP 177745; INTEGER POINTER CFLRG; PSID; DISP 177745; INTEGER POINTER CLRG; PSID"
+"INTEGER 5MBBA; *VWADR=146336; FUNCV=13",
+"SYMBOL 3MONC=24; *BYADR=146310",
+"SYMBOL MSGN5=1; *LDDTX=143302",
+"*X5FIF=6",
+"DISP 4; INTEGER PSTAT; PSID; *X5FYL=4",
+"SYMBOL 5CLRU=177770; *LDATX=143300",
+"SYMBOL 5ACTI=1; DISP 7; INTEGER POINTER TRLRE; PSID; DISP 51; INTEGER POINTER XXHOM; PSID; *X5MXF=5",
+"DISP 177775; INTEGER HDEV; PSID; DISP 177776; INTEGER POINTER STDRI; PSID; DISP 177772; INTEGER POINTER TMSUB; PSID",
+"INTEGER RSTA5; DISP 11; INTEGER POINTER SETDV; PSID; DISP 10; INTEGER POINTER STDEV; PSID; *TER50=23055; IOXT=150415",
+"SYMBOL 5POWO=10; DISP 177757; INTEGER POINTER ROUSP; PSID; DISP 57; INTEGER POINTER RSRET; PSID; *LDXTX=143301",
+"SYMBOL 5PFAI=7; DISP 23; INTEGER POINTER PNMAI; PSID; DISP 17; INTEGER POINTER PTN; PSID; *XADPR=144",
+"DISP 15; INTEGER C5STA; PSID; DISP 20; INTEGER POINTER NTP; PSID; DISP 21; INTEGER POINTER PIPRO; PSID; *WN5ST=24461",
+"SYMBOL BHPFA=0; DISP 22; INTEGER POINTER NDPRO; PSID; DISP 24; INTEGER POINTER NPMAI; PSID; *H500A=7",
+"DISP 34; INTEGER POINTER MCLRG; PSID; DISP 177720; INTEGER POINTER MTLRG; PSID; DISP 2; INTEGER POINTER MXMRE; PSID; *XMICF=60",
+"INTEGER LCON5; DISP 177756; INTEGER POINTER LRET; PSID; DISP 21; INTEGER POINTER LRSA; PSID; *NUMPA=12",
+"INTEGER LSTA5; DISP 177660; INTEGER POINTER FRETU; PSID; DISP 7; INTEGER POINTER IOTRA; PSID; *STATX=143304",
+"INTEGER N500D; DISP 177777; INTEGER POINTER DRIVE; PSID; DISP 177770; INTEGER POINTER FINIS; PSID; *KFLIP=11",
+"INTEGER X500D; DISP 177745; INTEGER POINTER CFLRG; PSID; DISP 177745; INTEGER POINTER CLRG; PSID; *STDTX=143306"
 ],
 "kinds": {
 "5MBBA": "read",
@@ -14568,17 +18381,17 @@
 },
 "J01": {
 "lines": [
-"INTEGER MCDEF; *RETRA=30116",
-"INTEGER DFFLD; *ISTDV=40166",
-"INTEGER NUM; *GETW=40161",
-"INTEGER DF; *OSTDV=40200",
-"INTEGER RWRT; *PUTW=40137",
-"INTEGER TRT; *IORES=27424",
-"INTEGER LDA",
-"INTEGER JMP",
-"INTEGER I",
-"INTEGER COMMO",
-"",
+"INTEGER MCDEF; *IOREM=31412",
+"INTEGER DFFLD; *CTOBA=103714",
+"INTEGER NUM; *BDPUT=106236",
+"INTEGER DF; *CTIBA=103601",
+"INTEGER RWRT; *BDGET=106341",
+"INTEGER TRT; *RETRA=30116",
+"INTEGER LDA; *ISTDV=40166",
+"INTEGER JMP; *GETW=40161",
+"INTEGER I; *OSTDV=40200",
+"INTEGER COMMO; *PUTW=40137",
+"*IORES=27424",
 "INTEGER GTERM",
 "INTEGER NAM",
 "INTEGER HNO",
@@ -15725,10 +19538,10 @@
 },
 "J02": {
 "lines": [
-"INTEGER LINE; *INIOS=40231",
-"INTEGER KILL; *IORES=27424",
-"INTEGER DFFLD",
-"INTEGER GTERM",
+"INTEGER LINE; *IOREM=31412",
+"INTEGER KILL; *PIORE=62031",
+"INTEGER DFFLD; *INIOS=40231",
+"INTEGER GTERM; *IORES=27424",
 "INTEGER TELDF",
 "INTEGER HDDMA",
 "INTEGER HDIO",
@@ -16349,7 +20162,7 @@
 },
 "words_overwritten": [
 {
-"mac_line": 293,
+"mac_line": 295,
 "statement": "+$NOC /",
 "names": [
 "NOC"
@@ -16358,7 +20171,7 @@
 "first": "000000"
 },
 {
-"mac_line": 326,
+"mac_line": 328,
 "statement": "+$NOADR /",
 "names": [
 "NOADR"
@@ -16847,8 +20660,8 @@
 },
 "J04": {
 "lines": [
-"INTEGER ACRTP",
-"INTEGER NYRTP",
+"INTEGER ACRTP; *8IOXT=10",
+"INTEGER NYRTP; *8SGN=1024",
 "INTEGER NXRTP",
 "INTEGER RTBES",
 "INTEGER 8RT2",
@@ -17992,7 +21805,7 @@
 },
 "words_overwritten": [
 {
-"mac_line": 549,
+"mac_line": 551,
 "statement": "+8RT2/",
 "names": [
 "8RT2"
@@ -18105,33 +21918,33 @@
 },
 "J06": {
 "lines": [
-"*GET1L=16033",
-"SYMBOL MLEV=4; *RET=11542",
-"SYMBOL MLEVL=2; *PION=150412",
-"*LV10B=120",
-"INTEGER TSTAD; *CBRES=30426",
-"INTEGER TSBAN; *RETST=11532",
-"SYMBOL TSSIZ=4473; *WDATA=3154",
-"DISP 0; INTEGER S0; PSID; *STUPR=26034",
-"*LDDTX=143302",
-"DISP 1; INTEGER RTRES; PSID; *STDTX=143306",
-"DISP 1; INTEGER STATU; PSID; *LDATX=143300",
-"SYMBOL 5WAIT=17; *STATX=143304",
-"SUBR STUPR; RBUS; *ERRFA=2",
-"",
-"INTEGER RTREF",
-"",
-"DISP 7; INTEGER ZPREG; PSID",
-"SUBR RETST; RBUS",
-"DISP 42; INTEGER FLAGB; PSID",
-"SYMBOL 5ESCL=10",
-"DISP 3; INTEGER TYPRI; PSID",
-"SYMBOL 5BAD=4",
-"SYMBOL 5WESC=11",
-"",
-"SYMBOL TER00=314",
-"INTEGER ACTOU",
-"SYMBOL SLV10=27440",
+"*SNDCP=105543",
+"SYMBOL MLEV=4; *GET1L=16033",
+"SYMBOL MLEVL=2; *RET=11542",
+"*SNDRE=106057",
+"INTEGER TSTAD; *GETME=102672",
+"INTEGER TSBAN; *BYTPU=103204",
+"SYMBOL TSSIZ=4473; *BDECH=104406",
+"DISP 0; INTEGER S0; PSID; *BDBRE=104524",
+"*WORDP=103261",
+"DISP 1; INTEGER RTRES; PSID; *GETPO=102350",
+"DISP 1; INTEGER STATU; PSID; *PUTPO=102330",
+"SYMBOL 5WAIT=17; *CLODA=104245",
+"SUBR STUPR; RBUS; *MOVIT=102407",
+"*CREME=102630",
+"INTEGER RTREF; *CLIDA=104114",
+"*SNDBU=102434",
+"DISP 7; INTEGER ZPREG; PSID; *PION=150412",
+"SUBR RETST; RBUS; *LV10B=120",
+"DISP 42; INTEGER FLAGB; PSID; *CBRES=30426",
+"SYMBOL 5ESCL=10; *RETST=11532",
+"DISP 3; INTEGER TYPRI; PSID; *WDATA=3154",
+"SYMBOL 5BAD=4; *STUPR=26034",
+"SYMBOL 5WESC=11; *LDDTX=143302",
+"*STDTX=143306",
+"SYMBOL TER00=314; *LDATX=143300",
+"INTEGER ACTOU; *STATX=143304",
+"SYMBOL SLV10=27440; *ERRFA=2",
 "SYMBOL LV10=2000",
 "INTEGER BERES",
 "",
@@ -19034,13 +22847,13 @@
 "INTEGER CURPR; *RET=11542",
 "INTEGER RTBES; *ALTOF=5057",
 "DISP 31; INTEGER SSREF; PSID; *ALTON=5037",
-"SYMBOL 5RTSI=26; *CHLIM=12725",
-"INTEGER ACTAB; *GET1=110",
-"DISP 2; INTEGER S2; PSID",
-"DISP 1; INTEGER S1; PSID",
-"DISP 1; INTEGER P1; PSID",
-"",
-"DISP 20; INTEGER D0; PSID",
+"SYMBOL 5RTSI=26; *CCSTA=100411",
+"INTEGER ACTAB; *CHLIM=12725",
+"DISP 2; INTEGER S2; PSID; *GET1=110",
+"DISP 1; INTEGER S1; PSID; *DF2=11061",
+"DISP 1; INTEGER P1; PSID; *RWRT2=61077",
+"*DF1=11013",
+"DISP 20; INTEGER D0; PSID; *RWRT1=61051",
 "INTEGER SGMAX",
 "SYMBOL 5SEGS=10",
 "INTEGER SEGST",
@@ -19313,14 +23126,14 @@
 },
 "J12": {
 "lines": [
+"*PAGE2=114543",
+"*PAGEF=114547",
 "*MTRAN=11",
-"*XBMRE=561",
-"*D5=25",
-"SYMBOL PION=150412",
-"INTEGER 98END",
-"SYMBOL P5=5",
-"SYMBOL P4=4",
-"SYMBOL P3=3",
+"SYMBOL PION=150412; *XBMRE=561",
+"INTEGER 98END; *D5=25",
+"SYMBOL P5=5; *ACT13=22234",
+"SYMBOL P4=4; *ACT12=22223",
+"SYMBOL P3=3; *ICHAI=22303",
 "SYMBOL P2=2",
 "SYMBOL P0=0",
 "INTEGER BACKG",
@@ -20232,12 +24045,12 @@
 "J14": {
 "lines": [
 "SYMBOL 5SEGS=10; *BLEVS=31241",
-"INTEGER SEGST",
-"INTEGER NSEGA",
-"INTEGER NSEGB",
-"DISP 21; INTEGER RSEGM; PSID",
-"INTEGER NSEGC",
-"INTEGER SEGMC",
+"INTEGER SEGST; *SLAMU=115075",
+"INTEGER NSEGA; *SETRT=115635",
+"INTEGER NSEGB; *CLNRE=115775",
+"DISP 21; INTEGER RSEGM; PSID; *STSEG=115410",
+"INTEGER NSEGC; *SEGIN=116643",
+"INTEGER SEGMC; *SEGCH=115671",
 "INTEGER RTREF",
 "INTEGER SEGMA",
 "INTEGER SEGMB",
@@ -21338,16 +25151,16 @@
 "SYMBOL TDTAL=16; *ESCAP=10114",
 "DISP 17; INTEGER TDBTP; PSID; *RTACT=14637",
 "DISP 46; INTEGER REMSI; PSID; *STBAC=6043",
+"*REDOM=103503",
 "*LDDTX=143302",
 "*STDTX=143306",
-"*WDX=27267",
-"DISP 14; INTEGER BUFFI; PSID; *ALEVB=10",
-"*MOURE=30144",
-"SUBR T1BEX; RBUS; *STATX=143304",
-"*LDATX=143300",
-"DISP 2; INTEGER NOBDI; PSID; *DRXMS=10526",
-"DISP 4; INTEGER CURME; PSID",
-"SUBR T2BEX; RBUS",
+"DISP 14; INTEGER BUFFI; PSID; *WDX=27267",
+"*ALEVB=10",
+"SUBR T1BEX; RBUS; *MOURE=30144",
+"*IEDCH=103537",
+"DISP 2; INTEGER NOBDI; PSID; *STATX=143304",
+"DISP 4; INTEGER CURME; PSID; *LDATX=143300",
+"SUBR T2BEX; RBUS; *DRXMS=10526",
 "DISP 23; INTEGER REMBY; PSID",
 "",
 "DISP 177771; INTEGER LAST; PSID",
@@ -22403,9 +26216,9 @@
 "lines": [
 "*DEPO=150417",
 "INTEGER ITB12; *EXAM=150416",
-"INTEGER DT05R",
-"",
-"INTEGER DT06R",
+"INTEGER DT05R; *XID13=4",
+"*XID11=12",
+"INTEGER DT06R; *XID10=12",
 "",
 "INTEGER DT07R",
 "",
@@ -23276,31 +27089,31 @@
 "INTEGER 9SCLC; *ERR=44045",
 "INTEGER 8DB04; *XSETB=4775",
 "INTEGER 8DB05; *FREXQ=12201",
-"INTEGER 8DB06; *TOWQU=12143",
-"INTEGER 8DB07; *FRWQU=12210",
-"*LDXTX=143301",
-"INTEGER 8DB09; *LDDTX=143302",
-"INTEGER SGNUM; *STDTX=143306",
-"INTEGER KILL; *RETST=11532",
-"INTEGER TEMP; *LDATX=143300",
-"INTEGER 8DB03; *RALTO=5151",
-"INTEGER 8DB02; *CHLIM=12725",
-"INTEGER 8DB01; *MLEVB=20",
-"*RTENT=13030",
-"INTEGER 9RCLC; *XGTDF=5374",
-"INTEGER 9SLPL; *MOVB=140131",
-"INTEGER RTREF; *LOGPH=11577",
-"INTEGER CUIDX; *ALTON=5037",
-"DISP 21; INTEGER RSEGM; PSID; *RET=11542",
-"*BRELE=12011",
-"*2BDBR=14732",
-"DISP 17; INTEGER OLDPA; PSID; *XSTDF=5414",
-"INTEGER NMAXU; *DALTO=5140",
-"INTEGER ARRAY DBGPR",
-"SYMBOL 5SEGS=10",
-"INTEGER SEGST",
-"DISP 2; INTEGER LOGAD; PSID",
-"INTEGER BUFFR",
+"INTEGER 8DB06; *N500S=124336",
+"INTEGER 8DB07; *TOWQU=12143",
+"*FRWQU=12210",
+"INTEGER 8DB09; *LDXTX=143301",
+"INTEGER SGNUM; *BPAG1=17",
+"INTEGER KILL; *LDDTX=143302",
+"INTEGER TEMP; *STDTX=143306",
+"INTEGER 8DB03; *WSEGX=56037",
+"INTEGER 8DB02; *RETST=11532",
+"INTEGER 8DB01; *R15ER=52721",
+"*LDATX=143300",
+"INTEGER 9RCLC; *RALTO=5151",
+"INTEGER 9SLPL; *CHLIM=12725",
+"INTEGER RTREF; *MLEVB=20",
+"INTEGER CUIDX; *RTENT=13030",
+"DISP 21; INTEGER RSEGM; PSID; *XGTDF=5374",
+"*MOVB=140131",
+"*LOGPH=11577",
+"DISP 17; INTEGER OLDPA; PSID; *ALTON=5037",
+"INTEGER NMAXU; *RET=11542",
+"INTEGER ARRAY DBGPR; *BRELE=12011",
+"SYMBOL 5SEGS=10; *2BDBR=14732",
+"INTEGER SEGST; *XSTDF=5414",
+"DISP 2; INTEGER LOGAD; PSID; *GETDA=17635",
+"INTEGER BUFFR; *DALTO=5140",
 "",
 "SYMBOL 5BCOM=1",
 "DISP 22; INTEGER BSTAT; PSID",
