@@ -254,10 +254,13 @@ The guide's chapters 2 to 9 follow the manual and are usable as a reading aid; i
 2. When `)KILL` is written at RBUS, and with which names.
 3. The number format in the written text (the manual's examples are octal; `@DEC` input).
 4. `P+1` and other register-plus-constant forms the sources use against the manual's rule.
-5. (settled 2026-12-20, see section 8 and `docs/measurements/npl-lib-blocks-2026-12-20.md`) Still open: how the
-   SINTRAN build made the version J listings, where the regions after `@LIB CXCPU-,` AND after `@LIB CXCPU` both have
-   growing addresses; with the measured rules one compile cannot include both (CXCPU undefined gives END OF FILE,
-   CXCPU set gives only the `@LIB CXCPU` regions).
+5. (settled 2026-12-20, see section 8 and `docs/measurements/npl-lib-blocks-2026-12-20.md`) The version J
+   listings (2026-12-21, `docs/measurements/npl-j17-listing-build-2026-12-21.md`): the address column is MAC's
+   `)9SLPL` location counter, from ONE NPL compile. That compile included every `@LIB` region: `CXCPU` and
+   `CXCPU-,` both, and `@LIB FALSE` in s3vs-4. The 1985 build's symbol table holds labels from both kinds of
+   region, and labels jump across the region borders inside one SUBR. Pasted-together compiles, a change of
+   state, and a different source are all ruled out. Still open: which NPL version or setting ND used. Its
+   `@LIB` rule is not NPL-1896D's; finding that version and probing it would settle it.
 6. BASE without ESAB (40 BASE, 1 ESAB in set one).
 7. MODULE / IMPORT / EXPORT: syntax unknown, messages exist.
 8. The unary complement operators' written form (the OCR shows a dash for both).
