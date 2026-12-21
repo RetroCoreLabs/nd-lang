@@ -1,0 +1,15 @@
+# SDFA1 - SET-DEFAULT-FILE-ACCESS,N,RWAD,, as the work user (LANE2), then log out and in again: does the
+# new default stay (USER-STATISTICS) and which access does a new file get, before and after. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS LANE2,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	SET-DEFAULT-FILE-ACCESS,N,RWAD,,
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS LANE2,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE SDFA:DATA,0
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS SDFA:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LOGOUT
+SLEEP	5
+KEYS	15	\033
+KEYS	20	LANE2\r\r
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS LANE2,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE SDFB:DATA,0
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS SDFB:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON

@@ -1,0 +1,7 @@
+# MUE4T - what a program reads from device 0 (the command buffer) after "NAME ;TEXT", typed and in a MODE job.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES with PMUE4:PROG (probe MUE4) and MUE4:MODE on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	PMUE4 ;ABC,DEF
+(\*|:|[?]|@|>|/) *$	60	()PMUE4 ;(SYSTEM)X:DATA,Y
+(\*|:|[?]|@|>|/) *$	60	PMUE4
+(\*|:|[?]|@|>|/) *$	60	PMUE4 ABC
+(\*|:|[?]|@|>|/) *$	90	MODE MUE4:MODE,TERMINAL

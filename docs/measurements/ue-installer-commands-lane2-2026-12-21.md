@@ -228,7 +228,89 @@ run where it was typed about 60 s after log-in, it printed only two empty lines.
 while after the start and then closed by whatever had it open; the 70B and typed runs of section 1 and 2 simply
 asked at different moments. Which program holds PMA-ERS-BUFFER open, and for how long, is NOT measured.
 
-## 5. Not measured
+## 5. The three unknowns, carved and then measured
 
-- The monitor calls behind XCOM `^ENTER`, and why SINTRAN's ENTER SCRATCH did not change the user (4.4).
-- How a program reads the text after `;` on its command line (4.3).
+The carve is NDInsight's L07 carve (`tools/sintran-segment-carver/versions/L-VSX-500/re/` in that repository).
+
+### 5.1 The text after `;` is on logical device 0 (the command buffer)
+
+Carve: `mon-analysis/1B-InByte/DEVICE0-CR-TERMINATION.md`. A MON 1B read of logical device 0 reads the
+command buffer (byte pointer `CPNT` = 144033B, string `CSTRIN` = 144035B). The command processor writes CR
+(`SAA 15` at S3CP `050773`) where its source line ends. What a read returns past that CR is not carved.
+
+Lane 2, probe `tools/image/nd100-probes/MUE4.MAC`: MUE2 with MON 1 on T = 0. Commands:
+`tools/image/lane2-commands/MUE4T.cmds`, plus a mode file MUE4:MODE. These are the exact bytes between `<`
+and `>`:
+
+| Started as | Device 0 gave |
+|---|---|
+| typed `PMUE4 ;ABC,DEF` | ` ;ABC,DEF` CR |
+| typed `()PMUE4 ;(SYSTEM)X:DATA,Y` | ` ;(SYSTEM)X:DATA,Y` CR |
+| typed `PMUE4` | CR only |
+| typed `PMUE4 ABC` | ` ABC` CR |
+| MODE job `@PMUE4 ;ABC,DEF` | ` ;ABC,DEF` CR |
+| MODE job `@()PMUE4 ;(USER-ENVIRONMENT)UE-PMAN-EN-C,UE-PMAN-MAIN-C` | ` ;(USER-ENVIRONMENT)UE-PMAN-EN-C,UE-PMAN` (the probe stops after 40 characters) |
+
+So a program reads everything after its name from device 0: the space, the `;` and the rest, then one CR.
+The `()` in front of the name is not part of it. A typed line and a mode-file line give the same bytes. The
+ILLEGAL PARAMETER of 4.3 was the answer to DISABLE-E's question, not the program.
+
+The coordinator also named MON 3B and 161B. They were not needed: MON 1B with T = 0 alone gives the text.
+The MON index has no folder for 161B (worker `3INST` = 112430). Neither call was read.
+
+### 5.2 ENTER is an empty command in L07
+
+Carve: `command-processor/cmdtable-L07.generated.md`, record 67 at `052513`: name `ENTER`, routine
+`073527` (label CCDUM). `003-S3CP.dis` at `073527` holds `146142 EXIT`, so the routine returns at once.
+The same routine is used by record 57, `CC` (the comment command), and by record 255. SINTRAN's own ENTER
+command therefore does nothing in this SINTRAN, whatever the user and whoever types it. This matches 4.4: no
+question, no error, the user unchanged.
+
+XCOM's `^ENTER` is XCOM's own command, and in the full install it does change the user (4.4). How it does
+that, and with which monitor call, is in the program that carries out the :COM file. That program is not
+part of SINTRAN and is not carved; which file on the floppy it is (UE-INSTALL-C01:PROG is the one the
+operator starts) has not been checked.
+
+### 5.3 PMA-ERS-BUFFER is PROMAN's event log
+
+Nothing in the S3CP or log-in carve names the file. It is named in the ND-500 PROMAN segment:
+- `domino-nucleus-io/PROMAN-AUTORUN-RECON.md` lists the string `"(SYSTEM)PMA-ERS-BUFFER"` in segment 121
+  (S3IPRMA, PROMAN).
+- The DOMINO and NUCLEUS Software Guide (ND-820026, NDInsight `Reference-Manuals/500/`) calls
+  `PMA-ERS-BUFFER:DATA` on SYSTEM PROMAN's event log, a ring file. PROMAN creates it if it is missing, and it
+  is opened through user RT's rights (NDInsight `SINTRAN/ND5000/DOMINO-NUCLEUS-PROMAN-2026-11-04.md` 4.1).
+
+So the open file that LIST-RTOPEN-FILES shows early (4.5) is PROMAN's. It is opened by an RT program that
+starts with the system, not at log-in. When PROMAN closes it is NOT carved; on lane 2 it was closed about
+a minute after log-in.
+
+### 5.4 SET-DEFAULT-FILE-ACCESS across a log-out (asked by MON lane 2)
+
+Commands `tools/image/lane2-commands/SDFA1.cmds`, as the work user LANE2 (user 9), no floppy.
+USER-STATISTICS LANE2 showed these default access lines (14-space indent):
+
+| Moment | DEFAULT PUBLIC | DEFAULT FRIEND | DEFAULT OWN |
+|---|---|---|---|
+| before | `READ` | `READ, WRITE, APPEND` | `READ, WRITE, APPEND, COMMON, DIRECTORY` |
+| after `SET-DEFAULT-FILE-ACCESS,N,RWAD,,` | `NONE` | `READ, WRITE, APPEND, DIRECTORY` | unchanged |
+| after LOGOUT, ESCAPE, log-in as LANE2 again | `NONE` | `READ, WRITE, APPEND, DIRECTORY` | unchanged |
+
+- A new file before the log-out (`CREATE-FILE SDFA:DATA,0`) got PUBLIC `NONE`, FRIEND
+  `READ, WRITE, APPEND, DIRECTORY`, OWN `READ, WRITE, APPEND, COMMON, DIRECTORY`.
+- A new file after the log-in (SDFB:DATA) got the same.
+- So the first field is public, the second friend, and empty fields leave the value as it was. `D` is
+  printed as DIRECTORY.
+- The new default survives a log-out and a new log-in in the same running system.
+- Whether it is written to the user entry on disc was not read off the pack. A reboot between the two was not
+  tried either.
+
+The same run printed things that are not about this command:
+- The log-in line `LAST DATE ENTERED` changed to the new log-in time.
+- `0 PAGES USED` became `1 PAGES USED` once the first file had been made.
+- The user's `CREATED 00.00.00  ?0, 1950` comes from the work user being added with ndtool.
+
+## 6. Not measured
+
+- How XCOM's `^ENTER` changes the user (5.2).
+- What a device-0 read returns past the CR (5.1).
+- When PROMAN closes PMA-ERS-BUFFER (5.3).
