@@ -232,9 +232,16 @@ jobs:
           if-no-files-found: error
 
   # Switched off on 2026-11-30 (no macOS arm64 runner then), switched on again on 2026-12-12 by
-  # the owner's request: the compilers and the toolchain are built and released for macOS too.
+  # the owner's request, and switched off again by the owner on 2026-12-22: the job had been
+  # cancelled on most pushes before it ran a step, with "The job was not acquired by Runner of type hosted
+  # even after multiple attempts" (GitHub: "Due to capacity constraints, jobs targeting macOS
+  # arm64 runners may experience longer queue times"), so every push failed. To switch it on
+  # again: remove the `if: false`, put build-macos back into the `needs:` of vscode and
+  # release, and put back the macOS names in their Package steps (the chmod lines and the
+  # darwin-arm64 pack line).
   build-macos:
     name: Build macos-arm64
+    if: false
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -307,7 +314,7 @@ jobs:
   # runs a program of its own platform (linux-x64 here) to check it answers --grammar.
   vscode:
     name: VS Code extension
-    needs: [build-linux, build-windows, build-macos]
+    needs: [build-linux, build-windows]
     runs-on: ubuntu-22.04
     env:
       # The Marketplace login key (an Azure DevOps personal access token for the publisher
@@ -336,7 +343,7 @@ jobs:
         working-directory: vscode-npl
         run: |
           set -euo pipefail
-          chmod +x ../dist/nd-lang-linux-*/bin/* ../dist/nd-lang-macos-*/bin/*
+          chmod +x ../dist/nd-lang-linux-*/bin/*
           pack() {   # <VS Code target> <artifact folder> <.exe or empty>
             local d="../dist/$2/bin" e="$3"
             node scripts/package.js --target "$1" \
@@ -345,7 +352,6 @@ jobs:
           }
           pack linux-x64    nd-lang-linux-x64    ""
           pack win32-x64    nd-lang-windows-x64  ".exe"
-          pack darwin-arm64 nd-lang-macos-arm64  ""
           ls -la *.vsix
 
       - name: Upload
@@ -362,7 +368,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [build-linux, build-windows, build-macos, vscode]
+    needs: [build-linux, build-windows, vscode]
     runs-on: ubuntu-latest
     # Only a pushed v* tag makes a release; a branch push or a manual run never does.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -382,7 +388,7 @@ jobs:
           mkdir -p release
           cd dist
           # upload-artifact stores every file as 644; the programs need their x bit back.
-          for d in nd-lang-linux-* nd-lang-macos-*; do
+          for d in nd-lang-linux-*; do
             chmod +x "$d"/bin/*
             if [ -d "$d/libexec" ]; then chmod +x "$d"/libexec/*; fi
           done

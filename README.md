@@ -179,9 +179,11 @@ publishes a GitHub Release with these files:
 |---|---|---|
 | `nd-lang-linux-x64.tar.gz` | Linux x64, glibc 2.35 or newer | `ubuntu-22.04`, gcc, CMake Release |
 | `nd-lang-windows-x64.zip` | Windows x64 | `windows-latest`, MinGW-w64 gcc from MSYS2, CMake Release |
-| `nd-lang-macos-arm64.tar.gz` | macOS on Apple Silicon | `macos-latest`, CMake Release |
-| `nd-lang-<platform>-<version>.vsix` | the VS Code extension for linux-x64, win32-x64 and darwin-arm64, with that platform's programs inside | `vscode-npl/scripts/package.js` from the programs above |
+| `nd-lang-<platform>-<version>.vsix` | the VS Code extension for linux-x64 and win32-x64, with that platform's programs inside | `vscode-npl/scripts/package.js` from the programs above |
 | `SHA256SUMS.txt` | all of the above | `sha256sum` over every file |
+
+The macOS build is switched off in the workflow since 2026-12-22: GitHub had no free macOS arm64 runner, so the job
+was cancelled before it started. `build.yml` says how to switch it on again; macOS still builds by hand with CMake.
 
 Each archive holds `bin/` (planc, npl, mac, ndlink, planc-run, aout2brf, brfdump) and `runtime/` (`planc_rt.h`,
 `libplanc.a`). A `planc-run` from a release is given its tools on the command line: `--planc`, `--runtime`, `--lib`

@@ -37,7 +37,7 @@ Windows without WSL: `build.bat` (MinGW from w64devkit, CMake, Ninja), output in
 The same with `make`, on Ubuntu, macOS and Windows (the `make` of w64devkit or MSYS2): `make` builds in `build/`
 (it runs the CMake set-up first when the folder has none), `make test` runs the tests, `make release` builds in
 `build-release/`, `make install PREFIX=<folder>` installs, and `make help` lists every target and option
-([setup-new-machine.md](../setup-new-machine.md), "Building with make"). Release archives for Linux, Windows and macOS are made by GitHub on every pushed `v*` tag ("Making a release" on the same page).
+([setup-new-machine.md](../setup-new-machine.md), "Building with make"). Release archives for Linux and Windows are made by GitHub (macOS is switched off in the workflow since 2026-12-22, no free macOS runner) on every pushed `v*` tag ("Making a release" on the same page).
 
 ## 2. What you need beside this repository
 
