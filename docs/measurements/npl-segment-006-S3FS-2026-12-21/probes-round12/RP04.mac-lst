@@ -1,0 +1,42 @@
+
+P1=*
+4
+D0=0
+              S=*
+SAA           1
+JAZ           ,0001
+SAA           2
+JAZ           ,0002
+SAA           3
+JAZ           L6
+              ,0003=*
+SAA           4
+JAZ           L6
+              ,0004=*
+SAA           5
+JMP           L4
+              ,0002=*
+SAA           7
+JAZ           ,0005
+JAP           ,0006
+SAA           10
+JMP           ,0007
+              ,0006=*
+JAZ           L6
+              ,0010=*
+LDX     ,B    D0
+              L4=*
+MIN     ,B    D0
+              ,0007=*
+SAA           177772
+JMP    I      P1
+              ,0005=*
+              ,0001=*
+              L6=*
+LDX     ,B    D0
+JMP           L4
+)FILL
+)KILL P1 D0 L4 L6
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+%
+)LINE

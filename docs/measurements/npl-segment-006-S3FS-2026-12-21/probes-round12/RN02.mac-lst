@@ -1,0 +1,17 @@
+
+              S1=*
+SAA           1
+              E1=*
+SAA           2
+EXIT
+)FILL
+
+              S2=*
+MIN           L1
+LDX           L1
+STT           L1
+EXIT
+)FILL
+)KILL L1
+%
+)LINE

@@ -1,0 +1,32 @@
+
+G1=*
+5
+GA=*
+1
+2
+3
+GD=*;0;0
+L1=G1
+LA=GA
+LP=G1
+LD=GD
+              S=*
+LDA           L1
+STA           L1
+LDT ,X I     (LA
+STD           LD
+LDA    I      LP
+STA    I      LP
+MIN           L1
+JPL    I      LP
+EXIT
+)FILL
+)KILL LP L1 LA LD
+L2=G1
+              S2=*
+LDA           L2
+EXIT
+)FILL
+)KILL L2
+%
+)LINE

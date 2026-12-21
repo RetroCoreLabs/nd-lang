@@ -1,0 +1,17 @@
+
+G1=*
+5
+
+              S=*
+LDA    I     (G1
+STA    I     (G1
+EXIT
+)FILL
+              S2=*
+LDA    I     (G1
+EXIT
+)FILL
+%
+)LINE
+%
+

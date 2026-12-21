@@ -1,0 +1,27 @@
+
+GA=*
+1
+2
+G5=*
+3
+GB=*
+4
+5
+P5=G5
+L5=G5
+LB=GB
+              S2=*
+STZ    I      P5
+STZ           L5
+STT    I      P5
+STA    I      P5
+LDA    I      P5
+STA           L5
+STA           LB
+EXIT
+)FILL
+)KILL P5 LB L5
+%
+)LINE
+%
+

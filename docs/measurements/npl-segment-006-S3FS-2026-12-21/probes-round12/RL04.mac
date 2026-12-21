@@ -1,0 +1,22 @@
+
+              S=*
+LDA    I     (G4
+STA    I     (G4
+LDT ,X I     (GE
+
+
+MIN    I     (G4
+
+EXIT
+)FILL
+G4=*
+7
+GE=*
+1
+2
+GR=*
+6
+%
+)LINE
+%
+

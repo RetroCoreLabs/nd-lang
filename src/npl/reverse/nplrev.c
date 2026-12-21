@@ -2585,12 +2585,12 @@ static void block_in(R *r, size_t *i, const char *stop)
             /* ... nor to the end label of a block open around it: that IF consumes the label at its FI, so the GO would
              * name a label the text lacks (J17 ICHAI: IF A>>=44 GO L4 inside IF .. THEN whose end is ,0004). The test is
              * read again from its next line, as an IF of its own (T:=44, IF T>>A THEN) */
-            for (int k = 0; ng > 0 && k < r->nstops && k < MAXLOOP; k++)
+            /* Only the innermost open block counts: a test that jumps to the end of an OUTER block is IF .. GO, and the
+             * label is written after the FIs (real NPL-1896D, probe RP04 in the 006-S3FS measurement folder,
+             * probes-round12: IF A=0 GO L6 inside two IFs that end at L6's word gives JAZ L6). */
+            if (ng > 0 && r->nstops > 0 && r->nstops <= MAXLOOP && !strcmp(lab, r->stops[r->nstops - 1]))
             {
-                if (!strcmp(lab, r->stops[k]))
-                {
-                    ng = 0;
-                }
+                ng = 0;
             }
             if (ng > 0)
             {
@@ -2608,6 +2608,15 @@ static void block_in(R *r, size_t *i, const char *stop)
                 }
                 if (nm[0])
                 {
+                    /* the end label of an outer open block: its FI must write the label as NAME: (RP04 above) */
+                    for (int k = 0; k < r->nstops && k < MAXLOOP; k++)
+                    {
+                        if (!strcmp(lab, r->stops[k]) && r->nstar_labs < MAXDONE)
+                        {
+                            snprintf(r->star_labs[r->nstar_labs++], TOKCAP, "%s", lab);
+                            break;
+                        }
+                    }
                     snprintf(s, sizeof s, "IF %s GO %s", cond, nm);
                     stmt(r, s);
                     r->lines_npl += ng;

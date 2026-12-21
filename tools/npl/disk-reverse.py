@@ -34,6 +34,7 @@ Per routine, three steps:
 Nothing is guessed: what a step cannot do is a refusal with its reason.
 """
 import argparse
+import bisect
 import importlib.util
 import json
 import os
@@ -1258,6 +1259,15 @@ def probe_ops(folder):
 PREL_FORWARD_JMP = "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)"
 PREL_BACKWARD_JMP = "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)"
 PREL_OTHER = "P-relative to a word of another piece: no NPL form measured"
+# measured 2026-12-21 on the real NPL-1896D and MAC (probes-round12 of the 006-S3FS measurement folder): a name used
+# before its declaration is ILL. OPERATION (RL03); a name predeclared =? outside every SUBR is reached only through a
+# literal I (NAME (RL04); a local alias L=NAME of a later name is refused by the real MAC, ILL. USE OF COMMAND (RM02);
+# a local NAME=? is killed at RBUS and its newest reference is never filled (RL06, the MAC )KILL rule)
+PREL_FORWARD_OTHER = "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
+# an earlier word: only a declaration outside every SUBR can be named, through a local alias (RM01 RN03,
+# alias_earlier_words); a name of another SUBR is killed at its RBUS: ILL. OPERATION (RN04), an alias DOUBLE DEF (RM03)
+PREL_BACKWARD_OTHER = ("word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias "
+                       "probe holds: names of a SUBR are killed at RBUS (RN04 RM03)")
 
 
 # the reasons of an instruction the real NPL-1896D has no form for (measured 2026-12-21, probes RG01-RG07 in the
@@ -1270,11 +1280,12 @@ NOFORM_SKP_A = "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only bef
 NOFORM_OWN_ENTRY = "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)"
 NOFORM_ONE_SKIP = "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
 NOFORM_SKIPS_STAR = "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)"
+NOFORM_DOUBLE_ON_INTEGER = "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)"
 NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)"
 JUMPS_DIRECT = ("JMP", "JPL", "JAZ", "JAF", "JAN", "JAP", "JPC", "JNC", "JXZ", "JXN")
 
 
-def noform_reason(t, labels, nxt, subrs=None):
+def noform_reason(t, labels, nxt, subrs=None, ints=None):
     """the measured no-form reason of an instruction (t: its words), or None. labels: the code labels of the SUBR it
     stands in (a line NAME:); nxt: the next line of the text; subrs: (the SUBR names defined before this SUBR's end,
     every SUBR name of the text)"""
@@ -1284,6 +1295,9 @@ def noform_reason(t, labels, nxt, subrs=None):
     if subrs and t[0] == "JMP" and len(ops) == 1 and ops[0] in subrs[1] and not (labels and ops[0] in labels):
         # a direct GO to another SUBR's name: earlier gives JMP I (X (SF01), later is killed at RBUS (FE02, FE04)
         return PREL_BACKWARD_JMP if ops[0] in subrs[0] else PREL_FORWARD_JMP
+    # ints: the names the SUBR declares INTEGER (not DOUBLE); real NPL-1896D, RP01 in probes-round12
+    if ints and t[0] in ("LDD", "STD") and len(ops) == 1 and ops[0] in ints:
+        return NOFORM_DOUBLE_ON_INTEGER
     if "I" in ops and ",B" in ops and ",X" in ops:
         return NOFORM_INDEXED
     if "I" in ops and re.match(r"^-?[0-7]*,X$", ops[-1]):
@@ -1303,7 +1317,7 @@ def noform_reason(t, labels, nxt, subrs=None):
     return None
 
 
-def star_reason(line, ops, labels=None, nxt=None, subrs=None):
+def star_reason(line, ops, labels=None, nxt=None, subrs=None, ints=None):
     """Why a * line of the whole text is not NPL, by kind: an outside NAME=value line; a word written as a number; an
     instruction whose operand is a literal number with no name, or a P-relative *+d to a word with no label; an
     instruction no probe output of the real NPL holds (ops, probe_ops); else an instruction the real NPL writes for which
@@ -1321,10 +1335,10 @@ def star_reason(line, ops, labels=None, nxt=None, subrs=None):
         # routine reads are taken into it (post_targets), so a *+d left here names a word of another piece
         if t[0] == "JMP" and len(t) == 2:
             return PREL_FORWARD_JMP if t[1].startswith("*+") else PREL_BACKWARD_JMP
-        return PREL_OTHER
+        return PREL_FORWARD_OTHER if any(x.startswith("*+") for x in t[1:]) else PREL_BACKWARD_OTHER
     if t[0] not in ops:
         return "%s in no probe output" % t[0]
-    return noform_reason(t, labels, nxt, subrs) or "no npl-rev statement yet"
+    return noform_reason(t, labels, nxt, subrs, ints) or "no npl-rev statement yet"
 
 
 def segment_label(ln, segsym):
@@ -1417,6 +1431,109 @@ def declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made):
         if g is None or len(g) != 1 or g[0] != kimg.get(x):
             return text, 0
     return new, n
+
+
+# A P-relative instruction to a word of an EARLIER piece that is declared outside every SUBR: NPL writes it direct when
+# the SUBR declares a local alias of that name (measured 2026-12-21 on the real NPL-1896D, probes RM01 RM05 RN03 in
+# the 006-S3FS measurement folder, probes-round12; the real MAC assembles them with 0 diagnostics). "INTEGER L=G"
+# writes "L=G" in front of the SUBR, "A:=L" is "LDA L", and RBUS writes ")KILL L". A name declared outside every SUBR
+# without an alias is reached only through a literal ("LDA I (G", RL01 RL02 RL04). Only the statements seen in those
+# probes are used: opcode (with I or not) -> the statement, %s the alias name.
+ALIAS_INTEGER = {"LDA": "A:=%s", "STA": "A=:%s", "STZ": "0=:%s", "MIN": "MIN %s"}
+ALIAS_POINTER = {"LDA": "A:=%s", "STA": "A=:%s", "STZ": "0=:%s", "STT": "T=:%s", "LDX": "X:=%s", "ADD": "A+%s",
+                 "AND": "A/\\%s", "MPY": "A*%s", "JPL": "CALL %s"}
+DECL_RE = re.compile(r"^INTEGER (ARRAY )?([A-Z0-9]+):=\(?([0-7,-]+)\)?$")
+
+
+def alias_statement(line):
+    """(statement with %s for the alias, pointer?, distance back) of a "*OP *-d" or "*OP I *-d" line whose form a
+    probe measured, else None"""
+    m = re.match(r"^\*([A-Z]+)( I)? \*-([0-7]+)\s*(%.*)?$", line)
+    if not m:
+        return None
+    table = ALIAS_POINTER if m.group(2) else ALIAS_INTEGER
+    st = table.get(m.group(1))
+    if st is None:
+        return None
+    return st, bool(m.group(2)), int(m.group(3), 8)
+
+
+def alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made):
+    """Every "*OP *-d" line inside a SUBR whose target is a word of a declaration outside every SUBR (earlier in the
+    text) becomes a statement through a local alias (ALIAS_INTEGER, ALIAS_POINTER): the declaration is split so the
+    target word starts one of its own, and the SUBR gets "INTEGER L=NAME" or "INTEGER POINTER L=NAME" after its SUBR
+    line. Kept only when the whole text still gives every word of the segment and npl reports no error; else the text
+    is returned as it was. Returns (text, lines made statements)."""
+    d = os.path.join(a.work, "alias")
+    r = whole_line_addresses(a, text.rstrip("\n"), seg_lo, d)
+    if r is None:
+        return text, 0
+    l2a = r[0]
+    lines = text.split("\n")
+    subr_of, cur = [None] * len(lines), None
+    for i, ln in enumerate(lines):
+        if ln.startswith("SUBR "):
+            cur = i
+        subr_of[i] = cur
+        if ln == "RBUS":
+            cur = None
+    # the outside declarations by first address: (address, line index, name, words)
+    decls = []
+    for i, ln in enumerate(lines):
+        m = DECL_RE.match(ln)
+        if m and subr_of[i] is None and l2a.get(i + 1) is not None:
+            decls.append((l2a[i + 1], i, m.group(2), [int(v, 8) & 0xFFFF for v in m.group(3).split(",")]))
+    decls.sort()
+    starts = [x[0] for x in decls]
+    splits = {}          # declaration line -> {word index: name}
+    uses = []            # (line, SUBR line, statement, pointer?, decl line, word index)
+    for i, ln in enumerate(lines):
+        if subr_of[i] is None or not ln.startswith("*"):
+            continue
+        st = alias_statement(ln)
+        x = l2a.get(i + 1)
+        if st is None or x is None:
+            continue
+        t = x - st[2]
+        k = bisect.bisect_right(starts, t) - 1
+        if k < 0:
+            continue
+        ad, j, nm, ws = decls[k]
+        if not ad <= t < ad + len(ws) or j > i:
+            continue
+        idx = t - ad
+        sp = splits.setdefault(j, {0: nm})
+        if idx not in sp:
+            sp[idx] = made()
+        uses.append((i, subr_of[i], st[0], st[1], j, idx))
+    if not uses:
+        return text, 0
+    new = list(lines)
+    adds = {}
+    for i, s, stmt, ptr, j, idx in uses:
+        al = made()
+        new[i] = stmt % al
+        adds.setdefault(s, []).append("INTEGER %s%s=%s" % ("POINTER " if ptr else "", al, splits[j][idx]))
+    for j, sp in splits.items():
+        ws = decls[[x[1] for x in decls].index(j)][3]
+        cuts = sorted(sp)
+        out = []
+        for n, c in enumerate(cuts):
+            part = ws[c:cuts[n + 1] if n + 1 < len(cuts) else len(ws)]
+            out += data_lines(sp[c], part, made)
+        new[j] = "\n".join(out)
+    for s, al in adds.items():
+        new[s] = new[s] + "\n" + "\n".join(al)
+    res = "\n".join(new)
+    r2 = whole_line_addresses(a, res.rstrip("\n"), seg_lo, d)
+    if r2 is None or r2[2] != 0:
+        return text, 0
+    got = r2[1]
+    for x in range(seg_lo, seg_hi + 1):
+        g = got.get(x)
+        if g is None or len(g) != 1 or g[0] != kimg.get(x):
+            return text, 0
+    return res, len(uses)
 
 
 def post_targets(p, kimg, res, lines, piece_hi):
@@ -1727,6 +1844,7 @@ def whole_segment(a, p, kb):
     clashes = [c for c in clashes if c[2] is not None]
     text = "\n".join(ln for o, (_o, b) in zip(outs, blocks) for ln in o + b) + "\n"
     text, walk_data_decl = declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed_walk, made)
+    text, alias_lines = alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made)
     # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
     ops = probe_ops(a.probes)
     star_reasons = {}
@@ -1734,18 +1852,26 @@ def whole_segment(a, p, kb):
     # the code labels of each SUBR (a line NAME:), for noform_reason
     all_lines = text.split("\n")
     sub_labels, cur = [None] * len(all_lines), None
+    sub_ints, cur_ints = [set()] * len(all_lines), set()
     for i, ln in enumerate(all_lines):
         if ln.startswith("SUBR "):
             cur = set()
+            cur_ints = set()
             j = i + 1
             while j < len(all_lines) and all_lines[j] != "RBUS":
                 m = re.match(r"^([A-Z0-9]+):\s*$", all_lines[j])
                 if m:
                     cur.add(m.group(1))
+                mi = re.match(r"^INTEGER (?!ARRAY|POINTER)(.*)$", all_lines[j])
+                if mi:
+                    for x in mi.group(1).split(","):
+                        cur_ints.add(re.split(r"[:=]", x.strip())[0])
                 j += 1
         elif ln == "RBUS":
             cur = None
+            cur_ints = set()
         sub_labels[i] = cur
+        sub_ints[i] = cur_ints
     # the SUBR names: all of them, and those of the SUBRs up to the current one (a GO to an earlier SUBR, SF01)
     subr_all, subr_seen = set(), set()
     for ln in all_lines:
@@ -1757,7 +1883,7 @@ def whole_segment(a, p, kb):
             subr_seen |= {x.strip() for x in ln[5:].split(",")}
         if ln.startswith("*"):
             why = star_reason(ln, ops, sub_labels[i], all_lines[i + 1] if i + 1 < len(all_lines) else None,
-                              (subr_seen, subr_all))
+                              (subr_seen, subr_all), sub_ints[i])
             star_reasons[why] = star_reasons.get(why, 0) + 1
             ln = ln + (" " if "%" in ln else " % ") + why
         tl.append(ln)
@@ -1827,6 +1953,7 @@ def whole_segment(a, p, kb):
         "data pieces named from the symbol list": sum(1 for e in results if e.get("name_from") == "symbol list"),
         "words as declarations": data_decl_words + walk_data_decl,
         "words as declarations inside routines (browser walk: data)": walk_data_decl,
+        "lines reaching an earlier piece through a local alias": alias_lines,
         "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
         "gaps": 0, "overlaps": 0,
         "browser spans cut by the map": len(cut),

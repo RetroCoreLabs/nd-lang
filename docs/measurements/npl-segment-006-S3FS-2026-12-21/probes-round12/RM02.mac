@@ -1,0 +1,14 @@
+
+L4=G4
+              S=*
+LDA           L4
+STA           L4
+EXIT
+)FILL
+)KILL L4
+G4=*
+7
+%
+)LINE
+%
+

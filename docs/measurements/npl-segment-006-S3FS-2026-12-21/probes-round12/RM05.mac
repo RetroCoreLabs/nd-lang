@@ -1,0 +1,22 @@
+
+              S1=*
+SAA           1
+EXIT
+)FILL
+G5=*
+3
+P5=G5
+              S2=*
+LDA    I      P5
+ADD    I      P5
+AND    I      P5
+STT    I      P5
+LDX    I      P5
+MPY    I      P5
+EXIT
+)FILL
+)KILL P5
+%
+)LINE
+%
+

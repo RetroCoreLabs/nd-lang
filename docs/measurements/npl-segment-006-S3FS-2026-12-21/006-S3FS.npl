@@ -119,11 +119,11 @@ DISP 23; INTEGER D23; PSID
 MAGTP:
 0=:X.D27
 A:=X.D17=:X.D31
-*JPL I *+63 % (4141 P-relative to a word of another piece: no NPL form measured
+*JPL I *+63 % (4141 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D=:X.D17
-*JPL I *+61 % (354 P-relative to a word of another piece: no NPL form measured
+*JPL I *+61 % (354 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D31=:D17:=1=:D21:=D27 BONE 0=:D27:=-1=:D23
-*JMP I *+50 % (26446 P-relative to a word of another piece: no NPL form measured
+*JMP I *+50 % (26446 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR 500RF
 DISP 27; INTEGER D27; PSID
@@ -251,7 +251,7 @@ L17:
 L20:
 *FAD 132,X % no npl-rev statement yet
 L21:
-*MPY I *-126 % (374 P-relative to a word of another piece: no NPL form measured
+*MPY I *-126 % (374 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 L22:
 *BLDA 170 DX % BLDA in no probe output
 L23:
@@ -265,13 +265,13 @@ L26:
 L27:
 *LDD ,B ,X -125 % no npl-rev statement yet
 L30:
-*STZ *-177 % (4427 P-relative to a word of another piece: no NPL form measured
+*STZ *-177 % (4427 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 L31:
 *STT L10 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 RBUS
 SUBR XRPAG
 XRPAG:
-*LDT *+50 % (101707 P-relative to a word of another piece: no NPL form measured
+*LDT *+50 % (101707 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+6 % (12030 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
 *BACKG=4004 % outside value
@@ -369,7 +369,7 @@ ELSE
 IF A=0 THEN
 *LDX L24 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *JPL I L25 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
-*JAP L6 % no npl-rev statement yet
+IF A>=0 GO L6
 FI
 *LDA I L22 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STA I L26 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
@@ -469,7 +469,7 @@ L30:
 L31:
 *STA L35 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 L32:
-*STT I *+16 % (ETMSH P-relative to a word of another piece: no NPL form measured
+*STT I *+16 % (ETMSH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L33:
 T=:DM20
 L34:
@@ -1468,39 +1468,39 @@ INTEGER L54:=31307
 L26:
 A:=D6
 IF A=0 GO L30
-*JPL I *+132 % (40730 P-relative to a word of another piece: no NPL form measured
+*JPL I *+132 % (40730 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 AD=:X.DD44
 MIN E162(X)
-*AND I *+157 % (143056 P-relative to a word of another piece: no NPL form measured
+*AND I *+157 % (143056 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *AND I L27 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 A-D156
 *STD L44 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 A-D154+E40(X)
 T:=Q171
 A/\Q164+E155(X)
-*STD *+155 % (50127 P-relative to a word of another piece: no NPL form measured
+*STD *+155 % (50127 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SUB I ,B ,X 156 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 A-D164
 *SUB I ,B ,X 162 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
-*STD *+143 % (124003 P-relative to a word of another piece: no NPL form measured
+*STD *+143 % (124003 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+D154-X.D40
 *SUB I 157,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 *LDD I 40,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 A:=D11
-*JPL I *+104 % (40336 P-relative to a word of another piece: no NPL form measured
-*JPL I *+102 % (40730 P-relative to a word of another piece: no NPL form measured
+*JPL I *+104 % (40336 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+102 % (40730 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *MIN I L33 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
-*JPL I *+100 % (40730 P-relative to a word of another piece: no NPL form measured
+*JPL I *+100 % (40730 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 AD=:X.DD40
-*STD *+120 % (4423 P-relative to a word of another piece: no NPL form measured
+*STD *+120 % (4423 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STD L30 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L31 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L32 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *LDX L33 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L34 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L35 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
-*STD *+124 % (141065 P-relative to a word of another piece: no NPL form measured
+*STD *+124 % (141065 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L27:
 *STD L36 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L37 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
@@ -1508,24 +1508,24 @@ L27:
 MIN D40
 *STD L41 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L42 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
-*STD *+104 % (171100 P-relative to a word of another piece: no NPL form measured
+*STD *+104 % (171100 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STD L43 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L44 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L45 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 A:=X.D40
 *STD L46 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L47 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
-*STD *+123 % (146105 P-relative to a word of another piece: no NPL form measured
+*STD *+123 % (146105 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STD L50 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L51 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *STD L52 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
-*MIN I *+47 % (13 P-relative to a word of another piece: no NPL form measured
-*LDX *+46 % (13 P-relative to a word of another piece: no NPL form measured
+*MIN I *+47 % (13 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+46 % (13 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
 A:=10
-*JPL I *+44 % (41712 P-relative to a word of another piece: no NPL form measured
+*JPL I *+44 % (41712 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D2
-*JPL I *+43 % (EOPCA P-relative to a word of another piece: no NPL form measured
+*JPL I *+43 % (EOPCA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *ADD L53 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 L30:
 A:=D7
@@ -1536,25 +1536,25 @@ A:=D2
 L33:
 A=:D12
 L34:
-*LDA *+36 % (1645 P-relative to a word of another piece: no NPL form measured
+*LDA *+36 % (1645 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L35:
 A+D133=:D10
 L36:
-*LDA I *+34 % (BACKG P-relative to a word of another piece: no NPL form measured
+*LDA I *+34 % (BACKG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L37:
 IF A=0 GO L41
 L40:
-*LDA *+33 % (507 P-relative to a word of another piece: no NPL form measured
-*JPL I *+33 % (10500 P-relative to a word of another piece: no NPL form measured
+*LDA *+33 % (507 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+33 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L41:
-*LDX *+33 % (10 P-relative to a word of another piece: no NPL form measured
+*LDX *+33 % (10 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L42:
 X+B
-*LDA *+32 % (42607 P-relative to a word of another piece: no NPL form measured
+*LDA *+32 % (42607 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L43:
 T:=13
 L44:
-*JPL I *+31 % (COPYB P-relative to a word of another piece: no NPL form measured
+*JPL I *+31 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L45:
 X:=D133
 *BSET % no npl-rev statement yet
@@ -1566,13 +1566,13 @@ L47:
 L50:
 A:=D7
 L51:
-*JAZ *+5 % (170644 P-relative to a word of another piece: no NPL form measured
+*JAZ *+5 % (170644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L52:
-*LDA I *+14 % (BACKG P-relative to a word of another piece: no NPL form measured
-*JAZ *+3 % (170644 P-relative to a word of another piece: no NPL form measured
-*LDA *+13 % (507 P-relative to a word of another piece: no NPL form measured
+*LDA I *+14 % (BACKG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JAZ *+3 % (170644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDA *+13 % (507 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L53:
-*JPL I *+20 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+20 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV2
 INTEGER POINTER L1=?
@@ -1844,15 +1844,18 @@ INTEGER POINTER L20:=3776
 RBUS
 INTEGER ARRAY RESST:=(146141,144053,21027,144053,135026,144053,170404,150207,44401,131403,135021,124011)
 INTEGER ARRAY D0155:=(46013,131005,50016,173376,140065,124003,135013,135013,170404,150307,25003,146153)
-INTEGER ARRAY D0156:=(146112,147417,10376,10563,4013,11016,10760,7765)
+INTEGER ARRAY D0156:=(146112,147417,10376,10563,4013,11016,10760)
+INTEGER D3760:=7765
 SUBR CTOWQ
+INTEGER POINTER D3765=D3760
+INTEGER POINTER D3766=D3760
 INTEGER POINTER L1=?,L2=?,L3=?
 DISP 25; INTEGER D25; PSID
 CTOWQ:
 A:=4
 *MCL PIE % MCL in no probe output
 A:=L
-*STA I *-4 % (CCLRG P-relative to a word of another piece: no NPL form measured
+A=:D3765
 X:=L1
 CALL L2
 CALL L3
@@ -1861,7 +1864,7 @@ X:=L1:=X.D25
 *LDATX % LDATX in no probe output
 A-1
 *STATX % STATX in no probe output
-*LDA I *-16 % (CCLRG P-relative to a word of another piece: no NPL form measured
+A:=D3766
 A=:L:=4
 *MST PIE % MST in no probe output
 EXIT
@@ -2442,13 +2445,13 @@ L5:
 L6:
 *LDF ,B ,X -162 % no npl-rev statement yet
 *LDF L1 % no npl-rev statement yet
-*MPY *+31 % (172777 P-relative to a word of another piece: no NPL form measured
+*MPY *+31 % (172777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T=:D106
-*STA *+7 % (170014 P-relative to a word of another piece: no NPL form measured
-*STT I *-142 % (PUT1L P-relative to a word of another piece: no NPL form measured
+*STA *+7 % (170014 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STT I *-142 % (PUT1L word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 *STZ I ,B ,X -2 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L7:
-*STZ *-163 % (144057 P-relative to a word of another piece: no NPL form measured
+*STZ *-163 % (144057 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 RBUS
 INTEGER ARRAY G3IBU:=(21036,146145,146131,170014,135033,170402,4411,124010)
 SUBR G3BUF
@@ -2534,19 +2537,19 @@ A:=D7
 DO
 T:=D6-1
 WHILE T>=A
-*MPY *+77 % (25 P-relative to a word of another piece: no NPL form measured
+*MPY *+77 % (25 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+D13
 X:=A
-*LDA *+75 % (400 P-relative to a word of another piece: no NPL form measured
+*LDA *+75 % (400 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:X.D4:=D1=:X.D5
 X=:D
-*LDA I *+71 % (MRUBU P-relative to a word of another piece: no NPL form measured
+*LDA I *+71 % (MRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=X THEN
 A:=X.D22
-*STA I *+65 % (MRUBU P-relative to a word of another piece: no NPL form measured
+*STA I *+65 % (MRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=-1
 IF A=T THEN
-*JPL I *+62 % (215 P-relative to a word of another piece: no NPL form measured
+*JPL I *+62 % (215 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 X:=A
 T=:X.D23
@@ -2558,10 +2561,10 @@ T:=-1
 IF A><T THEN
 A:=:X=:X.D23
 ELSE
-*STX I *+46 % (LRUBU P-relative to a word of another piece: no NPL form measured
+*STX I *+46 % (LRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
-*LDA I *+46 % (GMBCH P-relative to a word of another piece: no NPL form measured
+*LDA I *+46 % (GMBCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D
 A=:X.D22
 T:=-1=:X.D23
@@ -2570,13 +2573,13 @@ X:=:A
 A=:X.D23
 FI
 X:=D
-*STX I *+34 % (GMBCH P-relative to a word of another piece: no NPL form measured
+*STX I *+34 % (GMBCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A:=D11><1 THEN
 A:=D7
 IF A=0 GO L36
 FI
 A:=X.D7
-*JPL I *+25 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+25 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L36:
 A:=D7+1=:D7
 OD
@@ -2759,57 +2762,57 @@ DISP 23; INTEGER D23; PSID
 CLRDP:
 A:=L=:D7
 IF A:=X.D1><0 THEN
-*SUB I *+125 % (RTREF P-relative to a word of another piece: no NPL form measured
+*SUB I *+125 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><0 THEN
-*LDA I *+124 % (BLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+124 % (10506 P-relative to a word of another piece: no NPL form measured
+*LDA I *+124 % (BLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+124 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D7
-*JPL I *+123 % (10500 P-relative to a word of another piece: no NPL form measured
-*LDA I *+120 % (BLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+121 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+123 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDA I *+120 % (BLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+121 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
 A:=-1=:X.D4=:X.D5=:X.D6:=X.D1
-*LDT I *+110 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDT I *+110 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=T THEN
 A:=X.D7
-*JPL I *+106 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+106 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
-*LDA I *+107 % (LRUBU P-relative to a word of another piece: no NPL form measured
+*LDA I *+107 % (LRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><X THEN
-*STX I *+104 % (LRUBU P-relative to a word of another piece: no NPL form measured
+*STX I *+104 % (LRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D:=:X=:X.D22
-*LDT I *+101 % (MRUBU P-relative to a word of another piece: no NPL form measured
+*LDT I *+101 % (MRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=T THEN
 X:=A:=X.D22
-*STX I *+74 % (MRUBU P-relative to a word of another piece: no NPL form measured
+*STX I *+74 % (MRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=-1=:X.D23
 ELSE
 A=:X:=X.D22
 X:=X.D23
 A=:X.D22:=:X=:X.D23
 FI
-*LDX I *+61 % (LRUBU P-relative to a word of another piece: no NPL form measured
+*LDX I *+61 % (LRUBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D=:X.D23:=-1=:X.D22
 FI
 A:=D7=:L
 EXIT
 RELRT:
-*STD I *+53 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+53 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=11
-*JPL I *+50 % (3752 P-relative to a word of another piece: no NPL form measured
-*LDA I *+41 % (BLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+42 % (10500 P-relative to a word of another piece: no NPL form measured
-*LDX *+46 % (120060 P-relative to a word of another piece: no NPL form measured
+*JPL I *+50 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDA I *+41 % (BLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+42 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+46 % (120060 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 DO
-*LDT I *+46 % (ENDBU P-relative to a word of another piece: no NPL form measured
+*LDT I *+46 % (ENDBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 WHILE X><T
 A:=X.D1
-*LDT I *+31 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDT I *+31 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=T THEN
 A:=X.D7
-*JPL I *+27 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+27 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 A:=25
 X+A
@@ -3006,12 +3009,12 @@ INTEGER L163:=44415
 INTEGER L164:=4400
 L12:
 A:=-16
-*JMP I *+23 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+23 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D2
 X:=D15
 AD:=X.DD5
 T:=X.D4
-*JPL I *+17 % (CL1DB P-relative to a word of another piece: no NPL form measured
+*JPL I *+17 % (CL1DB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L12
 RBUS
 SUBR RV4
@@ -3216,34 +3219,34 @@ DISP 10; INTEGER POINTER Q10; PSID
 DISP 5; INTEGER D5; PSID
 DISP 6; INTEGER D6; PSID
 WBLOC:
-*STD I *+116 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+116 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=12
-*JPL I *+113 % (3752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+113 % (37101 P-relative to a word of another piece: no NPL form measured
-*JMP I *+113 % (36335 P-relative to a word of another piece: no NPL form measured
+*JPL I *+113 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+113 % (37101 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+113 % (36335 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 AD=:DD6
-*LDX *+112 % (2 P-relative to a word of another piece: no NPL form measured
-*JPL I *+112 % (50124 P-relative to a word of another piece: no NPL form measured
-*JMP I *+112 % (36335 P-relative to a word of another piece: no NPL form measured
-*AND *+112 % (377 P-relative to a word of another piece: no NPL form measured
+*LDX *+112 % (2 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+112 % (50124 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+112 % (36335 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*AND *+112 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:T
-*JPL I *+111 % (GNAMA P-relative to a word of another piece: no NPL form measured
+*JPL I *+111 % (GNAMA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:D11
 A:=X.D14=:D10
 T:=D1
-*LDX *+105 % (0 P-relative to a word of another piece: no NPL form measured
-*JPL I *+100 % (50124 P-relative to a word of another piece: no NPL form measured
+*LDX *+105 % (0 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+100 % (50124 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+70 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A BIT 15 THEN
 X:=D0
 AD:=X.DD5
-*AND *+77 % (7777 P-relative to a word of another piece: no NPL form measured
+*AND *+77 % (7777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=X.D4
-*LDX *+76 % (1 P-relative to a word of another piece: no NPL form measured
-*JPL I *+67 % (50124 P-relative to a word of another piece: no NPL form measured
+*LDX *+76 % (1 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+67 % (50124 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+57 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*AND *+72 % (7777 P-relative to a word of another piece: no NPL form measured
+*AND *+72 % (7777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:T
 X:=D0
 A:=D11=:D:=1
@@ -3252,7 +3255,7 @@ CALL Q10
 ELSE
 X:=D0
 A:=X.D5
-*AND *+57 % (7777 P-relative to a word of another piece: no NPL form measured
+*AND *+57 % (7777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:L
 T:=X.D6
 AD:=DD6
@@ -3263,17 +3266,17 @@ A:=100
 *JMP *+31 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 T:=X.D4
-*LDX *+44 % (1 P-relative to a word of another piece: no NPL form measured
-*JPL I *+35 % (50124 P-relative to a word of another piece: no NPL form measured
+*LDX *+44 % (1 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+35 % (50124 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+25 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*AND *+40 % (7777 P-relative to a word of another piece: no NPL form measured
+*AND *+40 % (7777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D
-*LDX *+30 % (2 P-relative to a word of another piece: no NPL form measured
-*JPL I *+30 % (50124 P-relative to a word of another piece: no NPL form measured
+*LDX *+30 % (2 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+30 % (50124 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+20 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*MIN I *+35 % (NMWRI P-relative to a word of another piece: no NPL form measured
+*MIN I *+35 % (NMWRI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0/\0
-*AND *+34 % (7000 P-relative to a word of another piece: no NPL form measured
+*AND *+34 % (7000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+61
 T:=D
 X:=D11=:D:=D0
@@ -3282,9 +3285,9 @@ CALL Q10
 FI
 MIN D4
 X:=D0
-*JPL I *+23 % (RELBU P-relative to a word of another piece: no NPL form measured
+*JPL I *+23 % (RELBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=-12
-*JMP I *+22 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+22 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV5
 DISP 2; INTEGER D2; PSID
@@ -4187,25 +4190,25 @@ SUBR MOCTA
 DISP 6; INTEGER D6; PSID
 DISP 1; INTEGER D1; PSID
 MOCTA:
-*STD I *+42 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+42 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=7
-*JPL I *+37 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+37 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SWAP CLD SA DD % no npl-rev statement yet
 AD SHZ 1
 A+60
-*JPL I *+34 % (PUTCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+34 % (PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=-5=:D6
 L1:
 A:=0
 AD SHZ 3
 A+60
 T+1
-*JPL I *+25 % (PUTCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+25 % (PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D6; GO L1
 T+1=:D1
 A:=-7
-*JMP I *+20 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+20 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR OCTAL
 INTEGER L7=?,L4=?
@@ -4518,7 +4521,7 @@ CALL L15
 ELSE
 IF A BIT 0 THEN
 CALL L15
-*LDT I *+105 % (124002 P-relative to a word of another piece: no NPL form measured
+*LDT I *+105 % (124002 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D104
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 MIN D6
@@ -4543,7 +4546,7 @@ AD:=X.DD40
 FI
 CALL L15
 MIN D120
-*LDT *+105 % (124015 P-relative to a word of another piece: no NPL form measured
+*LDT *+105 % (124015 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *LDA I 104,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 MIN D6
@@ -4569,7 +4572,7 @@ AD:=X.DD40
 FI
 CALL L15
 MIN X.D111
-*LDT I *+105 % (173401 P-relative to a word of another piece: no NPL form measured
+*LDT I *+105 % (173401 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN Q124
 *LDA I ,B ,X 122 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 X:=D47
@@ -4735,14 +4738,14 @@ DO
 A:=D10
 CALL L7
 CALL L6
-*STD *+40 % (170010 P-relative to a word of another piece: no NPL form measured
-*STD *+47 % (406 P-relative to a word of another piece: no NPL form measured
+*STD *+40 % (170010 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+47 % (406 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=-10=:D7
 L2:
 A:=X.D0
 CALL L7
 CALL L6
-*STD *+47 % (124004 P-relative to a word of another piece: no NPL form measured
+*STD *+47 % (124004 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+1
 MIN D6
 A:=D6
@@ -4865,7 +4868,7 @@ T:=67
 IF T>=A GO L25
 FI
 CALL L40
-*STD *+77 % (171072 P-relative to a word of another piece: no NPL form measured
+*STD *+77 % (171072 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STD L40 % no npl-rev statement yet
 0=:D7; GO L26
 L25:
@@ -4986,20 +4989,20 @@ DO
 WHILE D>=A
 X:=D0
 T:=D10
-*JPL I *+46 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+46 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=72
 *SKP ST DA UEQ % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+36 % (170421 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A=47 GO L21
 X:=D2
 T:=D7
-*JPL I *+36 % (PUTCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+36 % (PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D10
 A:=D7+1=:D7
 OD
 X:=D0
 T:=D10
-*JPL I *+25 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+25 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=72
 *SKP ST DA UEQ % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+15 % (170421 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
@@ -5011,11 +5014,11 @@ L21:
 X:=D2
 T:=D7
 A:=47
-*JPL I *+12 % (PUTCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+12 % (PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L22:
 MIN D4
 A:=-11
-*JMP I *+10 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+10 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV6
 RV6:
@@ -5059,9 +5062,7 @@ X:=D0
 T:=D6
 CALL GETCH
 IF A=50 GO L15
-T:=47
-*SKP ST DA UEQ % no npl-rev statement yet
-GO L4
+IF A=47 GO L4
 IF A=51 THEN
 MIN D6; GO L4
 FI
@@ -5925,7 +5926,7 @@ A:=L
 B=:D:=6
 CALL L2
 CALL L3
-*ADD *+33 % (45041 P-relative to a word of another piece: no NPL form measured
+*ADD *+33 % (45041 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=-6; GO L4
 DOUBLE POINTER L1:=-30361
 INTEGER POINTER L2:=3752
@@ -6050,9 +6051,9 @@ IF A><0 THEN
 A:=L12
 IF A><0 THEN
 A:=L13
-*JAZ L6 % no npl-rev statement yet
+IF A=0 GO L6
 A:=L14
-*JAZ L6 % no npl-rev statement yet
+IF A=0 GO L6
 A=:X.D61
 X:=L15
 A:=D0+L16
@@ -6071,7 +6072,7 @@ A*L23+L24
 X:=A
 T:=L25
 *LDATX % LDATX in no probe output
-*JAZ L6 % no npl-rev statement yet
+IF A=0 GO L6
 X:=D0
 A=:X.D62:=L21=:X.D61
 L4:
@@ -6463,6 +6464,7 @@ INTEGER L7:=13
 INTEGER POINTER L10:=50223
 RBUS
 SUBR FBFBU
+INTEGER D3767=GNAMT
 DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
 FBFBU:
@@ -6490,13 +6492,13 @@ L4:
 L5:
 *STZ I ,B ,X -26 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L6:
-*JPC *-115 % (124003 P-relative to a word of another piece: no NPL form measured
+*JPC *-115 % (124003 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 L7:
 *STZ I ,B ,X -2 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L10:
-*JPL *+113 % (124025 P-relative to a word of another piece: no NPL form measured
+*JPL *+113 % (124025 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L11:
-*STZ *-163 % (174070 P-relative to a word of another piece: no NPL form measured
+0=:D3767
 RBUS
 *SPOP=3776 % outside value
 SUBR RBFBL
@@ -6656,10 +6658,10 @@ DISP 2; INTEGER D2; PSID
 RLPAG:
 K:=0
 M:=0
-*STD I *+143 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+143 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=12
-*JPL I *+140 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+140 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *BSTA 0 DX % BSTA in no probe output
 IF M THEN
 X BONE 1
@@ -6668,7 +6670,7 @@ X BZERO 1
 FI
 X=:D11
 T:=D1
-*JPL I *+130 % (GSIZE P-relative to a word of another piece: no NPL form measured
+*JPL I *+130 % (GSIZE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+123 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 D-1
 A:=A+C-1
@@ -6681,8 +6683,8 @@ DISP 2; INTEGER D2; PSID
 SETOL:
 IF A>=0 THEN
 A:=D2
-*AND *+115 % (140000 P-relative to a word of another piece: no NPL form measured
-*JAZ *+3 % (44411 P-relative to a word of another piece: no NPL form measured
+*AND *+115 % (140000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JAZ *+3 % (44411 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 A:=100
 RBUS
@@ -6693,7 +6695,7 @@ COMSB:
 A:=D11
 *BSKP ZRO 10 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+20 % (24402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*LDA I *+107 % (EXSEC P-relative to a word of another piece: no NPL form measured
+*LDA I *+107 % (EXSEC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *BSKP ONE 30 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
 RBUS
 SUBR UECOM
@@ -6707,24 +6709,24 @@ UECOM:
 GO L1
 T:=D1
 AD:=DD2
-*JPL I *+103 % (GDEVB P-relative to a word of another piece: no NPL form measured
+*JPL I *+103 % (GDEVB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:D6:=A
-*LDT *+101 % (2000 P-relative to a word of another piece: no NPL form measured
+*LDT *+101 % (2000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=0
-*JPL I *+100 % (SETBL P-relative to a word of another piece: no NPL form measured
+*JPL I *+100 % (SETBL word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
 X:=D6
-*JPL I *+76 % (WBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+76 % (WBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+63 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 L1:
 AD:=DD2
 AD SHZ 14
 A=:D7
 T:=D1
-*JPL I *+71 % (FBFBU P-relative to a word of another piece: no NPL form measured
+*JPL I *+71 % (FBFBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:D10
 A:=X.D2
-*JPL I *+67 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+67 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 *SPOP=3776 % outside value
 SUBR UELOG
@@ -7038,10 +7040,10 @@ X-1
 L1:
 T-1
 L2:
-*ADD *+42 % (175206 P-relative to a word of another piece: no NPL form measured
+*ADD *+42 % (175206 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *EXR SA % EXR in no probe output
 GO L4
-*AND *+40 % (170 P-relative to a word of another piece: no NPL form measured
+*AND *+40 % (170 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A-10
 IF A<0 THEN
 A:=170
@@ -7050,10 +7052,10 @@ X-1
 FI
 GO L2
 L4:
-*ADD *+32 % (177000 P-relative to a word of another piece: no NPL form measured
+*ADD *+32 % (177000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *EXR SA % EXR in no probe output
 T=:X.D0
-*AND *+26 % (170 P-relative to a word of another piece: no NPL form measured
+*AND *+26 % (170 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ -3=:T:=X-D10 SHZ 4+T
 RBUS
 SUBR RSIO
@@ -7098,10 +7100,10 @@ DISP 0; DOUBLE DD0; PSID
 DISP 7; DOUBLE DD7; PSID
 RINDX:
 K:=0
-*STD I *+155 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+155 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=21
-*JPL I *+152 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+152 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF K THEN
 A:=1=:D17
 0=:D16
@@ -7112,7 +7114,7 @@ FI
 AD:=X.DD0
 AD SHZ 1
 AD=:DD7
-*LDT *+137 % (1000 P-relative to a word of another piece: no NPL form measured
+*LDT *+137 % (1000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SKP ST DA GRE % no npl-rev statement yet
 RBUS
 SUBR MBECH
@@ -7130,18 +7132,18 @@ DISP 1; INTEGER D1; PSID
 MBECH:
 GO L1
 A:=22
-*JMP I *+134 % (52062 P-relative to a word of another piece: no NPL form measured
+*JMP I *+134 % (52062 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L1:
 X+2=:D13
 AD:=DD2
 *BSKP ZRO 170 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*JMP I *+130 % (51644 P-relative to a word of another piece: no NPL form measured
+*JMP I *+130 % (51644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *BSKP ZRO 160 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+45 % (50401 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A=0 AND D=0 THEN
 T:=20
 A:=0
-*JPL I *+121 % (SETBL P-relative to a word of another piece: no NPL form measured
+*JPL I *+121 % (SETBL word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 ELSE
 AD:=DD7
 AD SHZ -1
@@ -7165,7 +7167,7 @@ FI
 FI
 MIN D4
 A:=D17
-*JAZ *+3 % (170757 P-relative to a word of another piece: no NPL form measured
+*JAZ *+3 % (170757 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D16=:D1
 RBUS
 SUBR RV11
@@ -7230,9 +7232,9 @@ SUBR RV12
 DISP 1; INTEGER D1; PSID
 RV12:
 T:=D1
-*AND *+175 % (377 P-relative to a word of another piece: no NPL form measured
-*JPL I *+175 % (RBLOC P-relative to a word of another piece: no NPL form measured
-*JMP I *+175 % (52062 P-relative to a word of another piece: no NPL form measured
+*AND *+175 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+175 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+175 % (52062 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 INTEGER ARRAY D0340:=(14406,146156,24407,156607,70171,146065,146157,26000,54406,135165,50401,131462)
 INTEGER ARRAY D0341:=(140001,124060,44417,172777,131433,135156,124170,20414,40416,24402,70144,135144)
@@ -7264,10 +7266,10 @@ DISP 3; INTEGER D3; PSID
 DISP 2; INTEGER D2; PSID
 DISP 4; INTEGER D4; PSID
 FINDX:
-*STD I *+65 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+65 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=16
-*JPL I *+62 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+62 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0=:D15
 AD:=X.DD0
 AD SHZ 1
@@ -7275,11 +7277,11 @@ AD=:DD7
 X+2=:D13
 T:=20
 A:=0
-*JPL I *+52 % (SETBL P-relative to a word of another piece: no NPL form measured
+*JPL I *+52 % (SETBL word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
 AD:=DD2
 *BSKP ZRO 170 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*JMP I *+47 % (52306 P-relative to a word of another piece: no NPL form measured
+*JMP I *+47 % (52306 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *BSKP ZRO 160 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+47 % (44410 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A=0 AND D=0 THEN
@@ -7405,8 +7407,8 @@ RBUS
 INTEGER ARRAY D0354:=(177770,35476)
 SUBR RV14
 RV14:
-*AND *+160 % (377 P-relative to a word of another piece: no NPL form measured
-*JPL I *+160 % (RBLOC P-relative to a word of another piece: no NPL form measured
+*AND *+160 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+160 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+154 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
 INTEGER ARRAY D0355:=(14406,146156,60155,4412,24407,156607,70152,146065,146157,26000,131443,140001)
@@ -7445,10 +7447,10 @@ DISP 1; INTEGER D1; PSID
 DISP 15; DOUBLE DD15; PSID
 DISP 4; INTEGER D4; PSID
 WINDX:
-*STD I *+144 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+144 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=22
-*JPL I *+141 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+141 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0=:D10
 0=:D12
 AD:=X.DD0
@@ -7457,15 +7459,15 @@ AD=:DD20
 X+2=:D7
 AD:=DD2
 *BSKP ZRO 170 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*JMP I *+130 % (52663 P-relative to a word of another piece: no NPL form measured
+*JMP I *+130 % (52663 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A NBIT 16 THEN
 IF A=0 THEN
 *SKP DD EQL % no npl-rev statement yet
 FI
 GO L5
 T:=D1
-*JPL I *+122 % (RSPAG P-relative to a word of another piece: no NPL form measured
-*JMP I *+122 % (53030 P-relative to a word of another piece: no NPL form measured
+*JPL I *+122 % (RSPAG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+122 % (53030 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *40412 % word as number
 *20402 % word as number
 *70120 % word as number
@@ -7497,14 +7499,14 @@ T:=D1
 FI
 AD:=DD20
 IF A<=0 THEN
-*LDT *+70 % (1777 P-relative to a word of another piece: no NPL form measured
+*LDT *+70 % (1777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF T>>=D GO L4
 FI
 AD:=DD2
 AD=:DD15
 T:=D1
-*JPL I *+53 % (RSPAG P-relative to a word of another piece: no NPL form measured
-*JMP I *+53 % (53030 P-relative to a word of another piece: no NPL form measured
+*JPL I *+53 % (RSPAG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+53 % (53030 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *174375 % word as number
 *174165 % word as number
 *20402 % word as number
@@ -7526,10 +7528,10 @@ T:=D1
 *124042 % word as number
 L4:
 AD:=DD2
-*AND *+27 % (377 P-relative to a word of another piece: no NPL form measured
+*AND *+27 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
-*JPL I *+33 % (RBLOC P-relative to a word of another piece: no NPL form measured
-*JMP I *+23 % (53030 P-relative to a word of another piece: no NPL form measured
+*JPL I *+33 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+23 % (53030 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *14406 % word as number
 *60421 % word as number
 *54407 % word as number
@@ -7568,8 +7570,8 @@ DISP 2; DOUBLE DD2; PSID
 LPL3A:
 T:=D1
 AD:=DD2
-*AND *+145 % (377 P-relative to a word of another piece: no NPL form measured
-*JPL I *+145 % (RBLOC P-relative to a word of another piece: no NPL form measured
+*AND *+145 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+145 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+141 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
 INTEGER ARRAY D0366:=(14406,146156,24420,156607,70140,146065,146157,26000,54406,135134,50401,131441)
@@ -8087,7 +8089,7 @@ T SHZ -10=:D23
 A/\L20=:D24
 CALL L21
 X=:D17
-*JPL I *+162 % (GNFLA P-relative to a word of another piece: no NPL form measured
+*JPL I *+162 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L15
 IF A NBIT 10 THEN
 *BSKP ZRO 30 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
@@ -8100,10 +8102,10 @@ FI
 T:=D23
 A:=D24
 DO
-*JPL I *+143 % (RUSER P-relative to a word of another piece: no NPL form measured
+*JPL I *+143 % (RUSER word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L15
 T:=X.D52=:D21:=X.D53=:D22
-*JPL I *+136 % (RUSEB P-relative to a word of another piece: no NPL form measured
+*JPL I *+136 % (RUSEB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D21 SHZ -10
 A:=D23
 WHILE T<A
@@ -8123,10 +8125,10 @@ A:=D22=:D20
 ELSE
 A:=D22/\L20=:D24
 DO
-*JPL I *+73 % (RUSER P-relative to a word of another piece: no NPL form measured
+*JPL I *+73 % (RUSER word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L15
 T:=X.D53=:D22
-*JPL I *+70 % (RUSEB P-relative to a word of another piece: no NPL form measured
+*JPL I *+70 % (RUSEB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D22 SHZ -10
 WHILE A:=D23<T
 CALL L21
@@ -8139,23 +8141,23 @@ A/\L20=:D24
 OD
 A:=47; GO L15
 L12:
-*LDA *+41 % (23447 P-relative to a word of another piece: no NPL form measured
+*LDA *+41 % (23447 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D16
 T:=D23
 A:=D24
-*JPL I *+33 % (RUSER P-relative to a word of another piece: no NPL form measured
+*JPL I *+33 % (RUSER word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L15
 A:=X
-*ADD *+33 % (26 P-relative to a word of another piece: no NPL form measured
+*ADD *+33 % (26 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=A
-*LDA *+32 % (6 P-relative to a word of another piece: no NPL form measured
+*LDA *+32 % (6 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
 T:=10
-*JPL I *+30 % (COPYB P-relative to a word of another piece: no NPL form measured
-*JPL I *+23 % (RUSEB P-relative to a word of another piece: no NPL form measured
-*LDX *+25 % (6 P-relative to a word of another piece: no NPL form measured
+*JPL I *+30 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+23 % (RUSEB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+25 % (6 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+25 % (54527 P-relative to a word of another piece: no NPL form measured
+*JPL I *+25 % (54527 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L15
 T=:D20
 FI
@@ -8165,7 +8167,7 @@ A:=D20=:D1
 MIN D4
 L14:
 A:=-25
-*JMP I *+17 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+17 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L15:
 A=:D2; GO L14
 DOUBLE POINTER L16:=-30361
@@ -8195,47 +8197,47 @@ DISP 1; INTEGER D1; PSID
 DISP 4; INTEGER D4; PSID
 DISP 30; INTEGER D30; PSID
 GMUSI:
-*STD I *+130 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+130 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=32
-*JPL I *+125 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+125 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=20
 *SAX 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
 A=:E6(X)=:E16(X)
 X:=D0
-*LDT *+120 % (6 P-relative to a word of another piece: no NPL form measured
+*LDT *+120 % (6 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T+B
-*LDA *+117 % (16 P-relative to a word of another piece: no NPL form measured
+*LDA *+117 % (16 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
-*JPL I *+116 % (SEPST P-relative to a word of another piece: no NPL form measured
+*JPL I *+116 % (SEPST word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+144 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T=:X:=0
-*JPL I *+113 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+113 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><47 THEN
-*JPL I *+110 % (GDIRI P-relative to a word of another piece: no NPL form measured
+*JPL I *+110 % (GDIRI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+134 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T=:D27
-*LDX *+106 % (0 P-relative to a word of another piece: no NPL form measured
-*JPL I *+106 % (GDIRT P-relative to a word of another piece: no NPL form measured
+*LDX *+106 % (0 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+106 % (GDIRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+130 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A NBIT 16 THEN
-*LDA *+103 % (303 P-relative to a word of another piece: no NPL form measured
+*LDA *+103 % (303 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+124 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
-*LDX *+73 % (16 P-relative to a word of another piece: no NPL form measured
+*LDX *+73 % (16 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+100 % (53740 P-relative to a word of another piece: no NPL form measured
+*JPL I *+100 % (53740 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+120 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 ELSE
 A:=-1=:D27
 0=:D26
 T:=D27
-*JPL I *+72 % (50025 P-relative to a word of another piece: no NPL form measured
+*JPL I *+72 % (50025 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+113 % (54427 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T=:D27
-*LDX *+57 % (16 P-relative to a word of another piece: no NPL form measured
+*LDX *+57 % (16 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+64 % (53740 P-relative to a word of another piece: no NPL form measured
+*JPL I *+64 % (53740 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+73 % (171046 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A-1
 IF A><0 GO L4
@@ -8243,10 +8245,10 @@ FI
 A:=D27 SHZ 10+T=:D1
 MIN D4
 A:=-32
-*JMP I *+54 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+54 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L4:
 A:=D26
-*JAF *+13 % (44426 P-relative to a word of another piece: no NPL form measured
+*JAF *+13 % (44426 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T=:D30
 A:=D27
 RBUS
@@ -8323,7 +8325,7 @@ A:=D50=:D1
 MIN D4
 L4:
 A:=-51
-*JMP I *+36 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+36 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L5:
 A=:D2; GO L4
 L6:
@@ -8495,8 +8497,8 @@ IF X.D0 BIT 14 AND A NBIT 13 THEN
 IF T:=L21>>X THEN
 T:=D16
 CALL L22; GO L11
-*BSKP ONE 30 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
-ELSE
+IF A NBIT 3 GO L7
+FI
 T:=D16
 X:=L16+B
 CALL L23; GO L6
@@ -8519,7 +8521,7 @@ FI
 FI
 FI
 FI
-FI
+L7:
 MIN D16
 A:=D17+30=:D17:=D17
 IF A><L15 GO L2
@@ -9163,9 +9165,9 @@ L36:
 L37:
 MIN Q152
 L40:
-*STZ *+37 % (124002 P-relative to a word of another piece: no NPL form measured
+*STZ *+37 % (124002 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L41:
-*STF *+62 % (6406 P-relative to a word of another piece: no NPL form measured
+*STF *+62 % (6406 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L42:
 X:=EM157(X)
 L43:
@@ -9186,7 +9188,7 @@ MIN D4
 L50:
 A:=-44
 L51:
-*JMP I *+25 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+25 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
 A=:D2; GO L50
@@ -9370,13 +9372,13 @@ INTEGER POINTER L60:=3776
 L61:
 IF A><73 GO L62
 A:=D52
-*JPL I *+20 % (GDEFD P-relative to a word of another piece: no NPL form measured
+*JPL I *+20 % (GDEFD word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L62
 GO L23
 L62:
 A=:D2
-*LDA I *+15 % (GLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+15 % (10506 P-relative to a word of another piece: no NPL form measured
+*LDA I *+15 % (GLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+15 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L32
 RBUS
 SUBR RV20
@@ -9899,7 +9901,7 @@ D+1; GO L23
 ELSE
 IF D=0 THEN
 A:=D11
-*JAZ L26 % no npl-rev statement yet
+IF A=0 GO L26
 FI
 A:=D+60
 X=:D:=D0
@@ -10863,7 +10865,7 @@ A:=D2
 *SKP DA UEQ % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP I (63267 % literal, no name
 *LDA I (SYSNO % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
-*LDT I *-13 % (4414 P-relative to a word of another piece: no NPL form measured
+*LDT I *-13 % (4414 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 *SKP ST DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP I (63265 % literal, no name
 IF A:=D2>=23420 THEN
@@ -10935,10 +10937,10 @@ DISP 4; INTEGER D4; PSID
 DISP 11; INTEGER D11; PSID
 RV23:
 MIN D4
-*LDX *+16 % (4051 P-relative to a word of another piece: no NPL form measured
+*LDX *+16 % (4051 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D11
 T:=14
-*JPL I *+16 % (SUCPB P-relative to a word of another piece: no NPL form measured
+*JPL I *+16 % (SUCPB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+3 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A:=0
 *JMP *+2 % (170735 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
@@ -11577,12 +11579,12 @@ L22:
 IF A:=X.D50><0 THEN
 MIN D21
 A:=X.D46
-*SUB I *+175 % (146274 P-relative to a word of another piece: no NPL form measured
+*SUB I *+175 % (146274 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D15:=X.D26
-*AND *+173 % (3777 P-relative to a word of another piece: no NPL form measured
-*LDT I *+173 % (BACKG P-relative to a word of another piece: no NPL form measured
+*AND *+173 % (3777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDT I *+173 % (BACKG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF T><0 THEN
-*SUB I *+171 % (TTNO P-relative to a word of another piece: no NPL form measured
+*SUB I *+171 % (TTNO word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 A\/D15=:D15
 IF X.D26 BIT 16 THEN
@@ -11597,23 +11599,23 @@ A:=D27
 IF A BIT 1 GO L32
 FI
 IF X.D26 BIT 15 THEN
-*LDA I *+134 % (146274 P-relative to a word of another piece: no NPL form measured
+*LDA I *+134 % (146274 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=X.D46
 IF A><T GO L32
-*LDA I *+132 % (BACKG P-relative to a word of another piece: no NPL form measured
+*LDA I *+132 % (BACKG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><0 THEN
-*LDT I *+131 % (TTNO P-relative to a word of another piece: no NPL form measured
+*LDT I *+131 % (TTNO word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D26
-*AND *+125 % (3777 P-relative to a word of another piece: no NPL form measured
+*AND *+125 % (3777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><T GO L32
 ELSE
 IF X.D44 BIT 1 THEN
 IF D27 BIT 0 AND A:=D17><0 THEN
-*LDT I *+114 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDT I *+114 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><T GO L32
 FI
 IF D27 BIT 1 AND A:=D20><0 THEN
-*LDT I *+104 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDT I *+104 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><T GO L32
 FI
 FI
@@ -11628,20 +11630,20 @@ A:=D27 BZERO 0=:D27
 FI
 FI
 A:=X.D44
-*AND *+62 % (7777 P-relative to a word of another piece: no NPL form measured
+*AND *+62 % (7777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D31
 T:=D6
-*JPL I *+60 % (ROBJB P-relative to a word of another piece: no NPL form measured
+*JPL I *+60 % (ROBJB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D16
 AD:=DD7
-*JPL I *+56 % (57771 P-relative to a word of another piece: no NPL form measured
-*JMP I *+56 % (66036 P-relative to a word of another piece: no NPL form measured
+*JPL I *+56 % (57771 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+56 % (66036 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A/\D27
 T:=D27
 *SKP ST DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+21 % (44410 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A:=D26
-*JAF *+10 % (44410 P-relative to a word of another piece: no NPL form measured
+*JAF *+10 % (44410 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D10
 T:=D35
 *SKP ST DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
@@ -12048,10 +12050,10 @@ INTEGER POINTER L40:=33374
 INTEGER POINTER L41:=66531
 L42:
 A:=D3
-*AND *+143 % (3777 P-relative to a word of another piece: no NPL form measured
+*AND *+143 % (3777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=0 THEN
-*JPL I *+142 % (71423 P-relative to a word of another piece: no NPL form measured
-*JMP I *+142 % (66670 P-relative to a word of another piece: no NPL form measured
+*JPL I *+142 % (71423 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+142 % (66670 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:T:=D6
 T=:X.D10
 A=:X.D13:=X.D3 BONE 17=:X.D3:=-1
@@ -12060,22 +12062,22 @@ A=:D
 AD=:X.DD21
 ELSE
 IF A=1 THEN
-*JPL I *+121 % (71423 P-relative to a word of another piece: no NPL form measured
-*JMP I *+121 % (66670 P-relative to a word of another piece: no NPL form measured
+*JPL I *+121 % (71423 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+121 % (66670 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:T:=D6
 T=:X.D10
 A=:X.D13:=X.D3 BONE 17=:X.D3
 ELSE
 IF A=4 THEN
-*JPL I *+104 % (71423 P-relative to a word of another piece: no NPL form measured
-*JMP I *+104 % (66670 P-relative to a word of another piece: no NPL form measured
+*JPL I *+104 % (71423 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+104 % (66670 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:T:=D6
 T=:X.D10
 A=:X.D13:=X.D3 BONE 17=:X.D3
 ELSE
 IF A=5 THEN
-*JPL I *+67 % (71423 P-relative to a word of another piece: no NPL form measured
-*JMP I *+67 % (66670 P-relative to a word of another piece: no NPL form measured
+*JPL I *+67 % (71423 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+67 % (66670 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:T:=D6
 T=:X.D10
 A=:X.D13:=X.D3 BONE 17=:X.D3
@@ -12086,8 +12088,8 @@ AD=:X.DD17
 AD=:X.DD21
 T:=D1
 AD:=DD10
-*JPL I *+51 % (WOBJE P-relative to a word of another piece: no NPL form measured
-*JMP I *+51 % (66704 P-relative to a word of another piece: no NPL form measured
+*JPL I *+51 % (WOBJE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+51 % (66704 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *46013 % word as number
 *135050 % word as number
 *135050 % word as number
@@ -12534,14 +12536,14 @@ IF A><0 THEN
 A-1
 IF A><0 THEN
 A-7
-*JAF L61 % no npl-rev statement yet
+IF A><0 GO L61
 FI
 FI
 FI
-*LDA I *+37 % (146345 P-relative to a word of another piece: no NPL form measured
+*LDA I *+37 % (146345 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><0 THEN
 MIN D11
-*JMP I *+35 % (67050 P-relative to a word of another piece: no NPL form measured
+*JMP I *+35 % (67050 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
 L61:
@@ -12661,20 +12663,20 @@ RBUS
 SUBR SPCLO
 DISP 42; INTEGER D42; PSID
 SPCLO:
-*STD I *+131 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+131 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=164
-*JPL I *+126 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+126 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=2=:D42
 *JMP *+17 % (436 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
 SUBR XFCLO
 DISP 42; INTEGER D42; PSID
 XFCLO:
-*STD I *+121 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+121 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=164
-*JPL I *+116 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+116 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=1=:D42
 *JMP *+7 % (436 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
@@ -12684,10 +12686,10 @@ DISP 36; INTEGER D36; PSID
 DISP 4; INTEGER D4; PSID
 DISP 2; INTEGER D2; PSID
 FCLOS:
-*STD I *+111 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+111 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=164
-*JPL I *+106 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+106 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0=:D42
 0=:D36
 A:=-1
@@ -12700,46 +12702,46 @@ IF T><0 THEN
 IF T>0 THEN
 A:=100
 IF T<A GO L3
-*ADD I *+67 % (DV100 P-relative to a word of another piece: no NPL form measured
+*ADD I *+67 % (DV100 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SKP SA DT GRE % no npl-rev statement yet
 FI
 GO L7
 L3:
-*LDA *+65 % (3200 P-relative to a word of another piece: no NPL form measured
+*LDA *+65 % (3200 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF T>=A THEN
-*ADD I *+61 % (DV100 P-relative to a word of another piece: no NPL form measured
+*ADD I *+61 % (DV100 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF T<A THEN
 A:=T
-*SUB *+57 % (3100 P-relative to a word of another piece: no NPL form measured
+*SUB *+57 % (3100 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:T; GO L7
 FI
 FI
-*LDX *+55 % (147515 P-relative to a word of another piece: no NPL form measured
+*LDX *+55 % (147515 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=T
 L5:
-*JPL I *+54 % (67736 P-relative to a word of another piece: no NPL form measured
+*JPL I *+54 % (67736 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L6
-*JPL I *+53 % (67772 P-relative to a word of another piece: no NPL form measured
+*JPL I *+53 % (67772 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L12
 L6:
 X+2
-*LDT *+51 % (147715 P-relative to a word of another piece: no NPL form measured
+*LDT *+51 % (147715 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF X><T THEN
 GO L5
 L7:
 A:=T-100
 IF A>=0 THEN
-*LDT I *+34 % (DV100 P-relative to a word of another piece: no NPL form measured
+*LDT I *+34 % (DV100 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T-1
 IF T>=A GO L11
 FI
 A:=127
-*JMP I *+36 % (71376 P-relative to a word of another piece: no NPL form measured
+*JMP I *+36 % (71376 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L11:
 A SHZ 1
-*ADD *+30 % (147515 P-relative to a word of another piece: no NPL form measured
+*ADD *+30 % (147515 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=A
-*JPL I *+30 % (67772 P-relative to a word of another piece: no NPL form measured
+*JPL I *+30 % (67772 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
 L12:
@@ -13009,12 +13011,12 @@ A:=L36
 IF A><0 THEN
 A:=X.D45
 T:=L37
-*SKP ST DA UEQ % no npl-rev statement yet
-ELSE
+IF A=T GO L26
+FI
 A:=X.D45
 CALL L40
 FI
-FI
+L26:
 A:=X.D50-1
 IF A<0 THEN
 A:=0
@@ -13365,8 +13367,8 @@ INTEGER POINTER L205:=55566
 INTEGER POINTER L206:=55750
 L207:
 X:=D15
-*JPL I *+142 % (71413 P-relative to a word of another piece: no NPL form measured
-*JPL I *+142 % (ROBJE P-relative to a word of another piece: no NPL form measured
+*JPL I *+142 % (71413 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+142 % (ROBJE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L217
 X=:D43:=D15
 AD:=X.DD25
@@ -13414,22 +13416,20 @@ FI
 A=:X.D50
 IF A=0 THEN
 A:=X.D26
-*AND *+56 % (130000 P-relative to a word of another piece: no NPL form measured
+*AND *+56 % (130000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:X.D26
 IF A:=D7=0 THEN
 A:=D42
-T:=1
-*SKP ST DA EQL % no npl-rev statement yet
-GO L216
+IF A><1 GO L216
 A:=D2
-*JAZ L216 % no npl-rev statement yet
+IF A=0 GO L216
 FI
 A:=X.D26 BZERO 14=:X.D26
 FI
 L216:
 X:=D15
-*JPL I *+36 % (71413 P-relative to a word of another piece: no NPL form measured
-*JPL I *+40 % (WOBJE P-relative to a word of another piece: no NPL form measured
+*JPL I *+36 % (71413 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+40 % (WOBJE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L217
 *135037 % word as number
 *46000 % word as number
@@ -13449,15 +13449,15 @@ GO L217
 *146154 % word as number
 *146142 % word as number
 A=:D2
-*LDA *+22 % (527 P-relative to a word of another piece: no NPL form measured
-*JPL I *+17 % (10506 P-relative to a word of another piece: no NPL form measured
+*LDA *+22 % (527 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+17 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L220
 L217:
 A=:D2
 L220:
 A:=D11
-*JPL I *+13 % (10506 P-relative to a word of another piece: no NPL form measured
-*JMP I *+15 % (67711 P-relative to a word of another piece: no NPL form measured
+*JPL I *+13 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+15 % (67711 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV25
 DISP 2; INTEGER D2; PSID
@@ -13892,8 +13892,8 @@ T:=-1
 IF A=T THEN
 A:=X.D20
 T:=-1
-*SKP ST DA UEQ % no npl-rev statement yet
-ELSE
+IF A=T GO L25
+FI
 L:=0
 A:=D3-1
 L:=L+C
@@ -13915,7 +13915,7 @@ A:=X.D13 SHZ 7-1/\X.D20 SHZ -7+1
 CALL L27
 *JMP *+54 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
-FI
+L25:
 GO L30
 INTEGER POINTER L26:=73075
 INTEGER POINTER L27:=77230
@@ -13936,7 +13936,7 @@ A+1
 IF A=0 GO L36
 FI
 A:=X.D13
-*JPL I *+24 % (77000 P-relative to a word of another piece: no NPL form measured
+*JPL I *+24 % (77000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+21 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 L33:
 A:=X.D13 SHZ 7-1/\X.D20
@@ -13951,7 +13951,7 @@ A=:X.D12
 L36:
 MIN D4
 A:=-10
-*JMP I *+5 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+5 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR COMEC
 COMEC:
@@ -14383,7 +14383,7 @@ A:=D13
 *SKP ST DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+155 % (424 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 0=:D24
-*LDA *+120 % (172000 P-relative to a word of another piece: no NPL form measured
+*LDA *+120 % (172000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D25
 RBUS
 INTEGER ARRAY NDTPI:=(44117,4421,426,427,54416,26021,171377,140065,124005,140061,124003,170554)
@@ -14998,23 +14998,23 @@ X:=D0
 T:=X.D15
 A:=X.D16 SHZ -10
 A=:X:=0
-*JPL I *+107 % (CUSED P-relative to a word of another piece: no NPL form measured
+*JPL I *+107 % (CUSED word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+53 % (171075 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X:=D0
 IF X.D6 BIT 2 THEN
-*LDA I *+102 % (SLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+102 % (10500 P-relative to a word of another piece: no NPL form measured
-*LDD I *+102 % (FREEC P-relative to a word of another piece: no NPL form measured
+*LDA I *+102 % (SLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+102 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDD I *+102 % (FREEC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D17
 D-T
 A:=A+C-1
-*STD I *+75 % (FREEC P-relative to a word of another piece: no NPL form measured
-*LDA I *+72 % (SLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+74 % (10506 P-relative to a word of another piece: no NPL form measured
+*STD I *+75 % (FREEC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDA I *+72 % (SLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+74 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
 A:=D11
-*JAZ *+6 % (40404 P-relative to a word of another piece: no NPL form measured
+*JAZ *+6 % (40404 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D0
 AD:=X.DD25
 A=:D1:=D=:D0
@@ -15027,14 +15027,14 @@ RBUS
 SUBR RV32
 RV32:
 A:=-21
-*JMP I *+63 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+63 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV33
 DISP 2; INTEGER D2; PSID
 DISP 20; INTEGER D20; PSID
 RV33:
 A=:D2:=D20
-*JPL I *+57 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+57 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *-5 % (170757 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)
 RBUS
 SUBR RV34
@@ -15175,20 +15175,20 @@ L7:
 A:=D1=:D0
 0=:D1
 A:=22
-*JMP I *+37 % (75577 P-relative to a word of another piece: no NPL form measured
+*JMP I *+37 % (75577 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L10:
 T:=-1
 IF A=T AND D=T THEN
 L11:
 A=:D1=:D0:=22
-*JMP I *+26 % (75577 P-relative to a word of another piece: no NPL form measured
+*JMP I *+26 % (75577 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 A-5
 IF A><T GO L13
 IF D=0 GO L11
 L13:
 A+5:=:D+D1=:D0:=D:=A+C=:D1:=22
-*JMP I *+10 % (75577 P-relative to a word of another piece: no NPL form measured
+*JMP I *+10 % (75577 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 INTEGER D0613:=75577
 SUBR WBACK,MASKE
@@ -15527,25 +15527,25 @@ FI
 *LDA I (WFLDN % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 X:=12761
 *JPL I (33504 % literal, no name
-*LDX I *+45 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDX I *+45 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D1
 *BSKP ONE 0 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+50 % (45013 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*LDA I *+42 % (SLDN P-relative to a word of another piece: no NPL form measured
+*LDA I *+42 % (SLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 CALL L100
 X:=D0
 T:=X.D15
-*JPL I *+37 % (30225 P-relative to a word of another piece: no NPL form measured
+*JPL I *+37 % (30225 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D3
 CALL L100
-*JPL I *+35 % (30245 P-relative to a word of another piece: no NPL form measured
+*JPL I *+35 % (30245 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *LDA I (WFLDN % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 CALL L66
 *LDA I (WFLDN % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 CALL L100
 A:=X.D3
 CALL L66
-*JMP I *+27 % (HDOF3 P-relative to a word of another piece: no NPL form measured
+*JMP I *+27 % (HDOF3 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 INTEGER POINTER L64:=4174
 INTEGER L65:=527
 INTEGER POINTER L66:=10500
@@ -15583,16 +15583,16 @@ T:=X.D15
 A:=X.D16 SHZ -10
 A=:X:=0
 *COPY AD1 DD % no npl-rev statement yet
-*JPL I *+100 % (CUSED P-relative to a word of another piece: no NPL form measured
+*JPL I *+100 % (CUSED word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+50 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X:=D0
 T:=X.D15
-*JPL I *+75 % (RSPAG P-relative to a word of another piece: no NPL form measured
+*JPL I *+75 % (RSPAG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+44 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X:=D2
 AD=:X.DD0
 A:=X
-*SUB *+71 % (53 P-relative to a word of another piece: no NPL form measured
+*SUB *+71 % (53 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A-D0=:T
 IF T<0 THEN
 X:=D0
@@ -15612,10 +15612,10 @@ AD=:DD2
 MIN D4
 X:=D0
 IF X.D6 BIT 2 THEN
-*LDD I *+41 % (FREEC P-relative to a word of another piece: no NPL form measured
+*LDD I *+41 % (FREEC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 D-1
 A:=A+C-1
-*STD I *+35 % (FREEC P-relative to a word of another piece: no NPL form measured
+*STD I *+35 % (FREEC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 *JMP *+3 % (54400 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
@@ -15712,8 +15712,8 @@ INTEGER L10:=22
 INTEGER POINTER L11:=20274
 INTEGER POINTER L12:=77214
 L13:
-*LDT I *+121 % (DRFSG P-relative to a word of another piece: no NPL form measured
-*JPL I *+121 % (4735 P-relative to a word of another piece: no NPL form measured
+*LDT I *+121 % (DRFSG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+121 % (4735 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0=:D25
 X:=D0:=X.D10
 A:=D25
@@ -15721,17 +15721,17 @@ DO
 T:=D2-1
 WHILE T>=A
 IF X=0 THEN
-*JPL I *+107 % (215 P-relative to a word of another piece: no NPL form measured
+*JPL I *+107 % (215 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 A:=D25 SHZ 6
-*ADD *+105 % (172000 P-relative to a word of another piece: no NPL form measured
+*ADD *+105 % (172000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+D24
 X:=:A
-*JPL I *+103 % (FLYTT P-relative to a word of another piece: no NPL form measured
+*JPL I *+103 % (FLYTT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=:A:=X.DM1
 A:=D25+1=:D25
 OD
-*LDX I *+75 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDX I *+75 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0=:X.D14
 ELSE
 AD:=X.DD17
@@ -15742,11 +15742,11 @@ AD SHZ 13
 A:=X.D13 SHZ 7-1/\D12
 T:=D12-A-D SHZ -1=:D24
 AD:=DD7
-*JPL I *+54 % (GPADR P-relative to a word of another piece: no NPL form measured
+*JPL I *+54 % (GPADR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+43 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 AD=:DD13
 T:=X.D15
-*JPL I *+51 % (RBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+51 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+37 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 *14406 % word as number
 *4423 % word as number
@@ -15778,7 +15778,7 @@ T:=X.D15
 FI
 MIN D4
 A:=-26
-*JMP I *+14 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+14 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV41
 DISP 2; INTEGER D2; PSID
@@ -15893,7 +15893,7 @@ A:=A+C-1
 AD=:DD11
 AD SHZ -13
 AD=:DD7
-*JPL I *+134 % (GPADR P-relative to a word of another piece: no NPL form measured
+*JPL I *+134 % (GPADR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+131 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 AD=:DD13
 AD:=DD7
@@ -15901,7 +15901,7 @@ AD SHZ 13
 A:=D12-D SHZ -1=:D23
 IF A:=D2=20 AND A:=D23=0 THEN
 A:=D25
-*LDT *+115 % (1777 P-relative to a word of another piece: no NPL form measured
+*LDT *+115 % (1777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=T GO L27
 FI
 IF X.D6 BIT 6 THEN
@@ -15910,13 +15910,13 @@ IF A=0 GO L27
 FI
 T:=X.D15
 AD:=DD13
-*JPL I *+104 % (RBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+104 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+77 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X=:D6; GO L30
 L27:
 T:=X.D15
 AD:=DD13
-*JPL I *+77 % (GDEVB P-relative to a word of another piece: no NPL form measured
+*JPL I *+77 % (GDEVB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:D6
 L30:
 A=:D24
@@ -15927,10 +15927,10 @@ L31:
 T:=D2-1
 IF T>=A AND A:=D25>=177 THEN
 IF X=0 THEN
-*JPL I *+57 % (215 P-relative to a word of another piece: no NPL form measured
+*JPL I *+57 % (215 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 A:=D26 SHZ 6+D24+D23
-*JPL I *+53 % (FLYTT P-relative to a word of another piece: no NPL form measured
+*JPL I *+53 % (FLYTT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=X.DM1
 A:=D25-200=:D25:=D26+1=:D26; GO L31
 FI
@@ -15951,7 +15951,7 @@ FI
 X:=D0
 T:=X.D15
 X:=D6
-*JPL I *+15 % (WBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+15 % (WBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+4 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
 SUBR RV42
@@ -15959,7 +15959,7 @@ DISP 4; INTEGER D4; PSID
 RV42:
 MIN D4
 A:=-27
-*JMP I *+12 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+12 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV43
 DISP 2; INTEGER D2; PSID
@@ -15994,10 +15994,10 @@ DISP 21; INTEGER D21; PSID
 DISP 4; INTEGER D4; PSID
 DISP 1; INTEGER D1; PSID
 FREA:
-*STD I *+135 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+135 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=23
-*JPL I *+132 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+132 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T=:D12
 AD:=X.DD17
 D+1
@@ -16007,7 +16007,7 @@ AD=:DD14
 A:=D2=:D=:D22
 X:=D3:=X.D31
 A:=X.D17
-*AND *+116 % (3600 P-relative to a word of another piece: no NPL form measured
+*AND *+116 % (3600 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ -7
 AD SH 6
 A=:T
@@ -16021,7 +16021,7 @@ AD SH 6
 A=:D
 X:=D3
 A:=X.D31
-*JPL I *+100 % (CHLAM P-relative to a word of another piece: no NPL form measured
+*JPL I *+100 % (CHLAM word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L2
 T:=D12; GO L3
 L2:
@@ -16030,29 +16030,29 @@ A:=X.D17=:D
 T:=D12
 X:=X.D31
 A:=D2
-*JPL I *+67 % (CHLIM P-relative to a word of another piece: no NPL form measured
-*JMP I *+67 % (100115 P-relative to a word of another piece: no NPL form measured
+*JPL I *+67 % (CHLIM word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+67 % (100115 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L3:
 IF T><0 THEN
 A:=T+D22-1-D22
 *BSKP ONE 60 % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*JMP I *+57 % (100115 P-relative to a word of another piece: no NPL form measured
+*JMP I *+57 % (100115 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 X:=D0
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
 T:=X.D15
-*LDA *+47 % (2000 P-relative to a word of another piece: no NPL form measured
-*JPL I *+47 % (G3BUF P-relative to a word of another piece: no NPL form measured
-*JMP I *+47 % (100116 P-relative to a word of another piece: no NPL form measured
+*LDA *+47 % (2000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+47 % (G3BUF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+47 % (100116 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 AD=:DD16
 T=:D6
 0=:D20
-*LDA *+44 % (172000 P-relative to a word of another piece: no NPL form measured
+*LDA *+44 % (172000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D21
 FI
 X:=D0
 A:=D12
-*JAF *+45 % (46003 P-relative to a word of another piece: no NPL form measured
+*JAF *+45 % (46003 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D4
 AD:=X.DD17
 T:=D1 SHZ 1
@@ -16070,8 +16070,8 @@ A:=X.D7
 *JMP *+5 % (170755 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X:=D0
 T:=X.D15
-*JPL I *+16 % (R3BUF P-relative to a word of another piece: no NPL form measured
-*JPL I *+16 % (215 P-relative to a word of another piece: no NPL form measured
+*JPL I *+16 % (R3BUF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+16 % (215 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RNGCL,PCRMA
 INTEGER L13=?,L14=?,L15=?,L16=?,L17=?,L20=?,L21=?,L22=?
@@ -16218,7 +16218,7 @@ SUBR RV45
 DISP 2; INTEGER D2; PSID
 RV45:
 A=:D2
-*JMP I *+6 % (77675 P-relative to a word of another piece: no NPL form measured
+*JMP I *+6 % (77675 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV46
 DISP 0; INTEGER D0; PSID
@@ -16251,10 +16251,10 @@ DISP 4; INTEGER D4; PSID
 DISP 1; INTEGER D1; PSID
 DISP 21; DOUBLE DD21; PSID
 FWRT:
-*STD I *+162 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+162 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=25
-*JPL I *+157 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+157 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T=:D12
 AD:=X.DD17
 D+1
@@ -16264,7 +16264,7 @@ AD=:DD14
 A:=D2=:D=:D24
 X:=D3:=X.D31
 A:=X.D17
-*AND *+143 % (3600 P-relative to a word of another piece: no NPL form measured
+*AND *+143 % (3600 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ -7
 AD SH 6
 A=:T
@@ -16278,7 +16278,7 @@ AD SH 6
 A=:D
 X:=D3
 A:=X.D31
-*JPL I *+125 % (CHLAM P-relative to a word of another piece: no NPL form measured
+*JPL I *+125 % (CHLAM word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L2
 T:=D12; GO L3
 L2:
@@ -16287,29 +16287,29 @@ A:=X.D17=:D
 T:=D12
 X:=X.D31
 A:=D2
-*JPL I *+114 % (CHRLI P-relative to a word of another piece: no NPL form measured
-*JMP I *+114 % (100553 P-relative to a word of another piece: no NPL form measured
+*JPL I *+114 % (CHRLI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+114 % (100553 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L3:
 IF T><0 THEN
 A:=T+D24-1-D24
 *BSKP ONE 60 % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*JMP I *+104 % (100553 P-relative to a word of another piece: no NPL form measured
+*JMP I *+104 % (100553 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 X:=D0
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
 T:=X.D15
-*LDA *+74 % (2000 P-relative to a word of another piece: no NPL form measured
-*JPL I *+74 % (G3BUF P-relative to a word of another piece: no NPL form measured
-*JMP I *+74 % (100554 P-relative to a word of another piece: no NPL form measured
+*LDA *+74 % (2000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+74 % (G3BUF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+74 % (100554 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T=:D6
 AD=:DD16
 0=:D20
-*LDA *+71 % (172000 P-relative to a word of another piece: no NPL form measured
+*LDA *+71 % (172000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D21
 FI
 X:=D0
 A:=D12
-*JAF *+73 % (46003 P-relative to a word of another piece: no NPL form measured
+*JAF *+73 % (46003 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D4
 AD:=X.DD17
 T:=D1 SHZ 1
@@ -16333,15 +16333,15 @@ FI
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
 X:=D0
 T:=X.D15
-*JPL I *+24 % (R3BUF P-relative to a word of another piece: no NPL form measured
-*JPL I *+24 % (215 P-relative to a word of another piece: no NPL form measured
+*JPL I *+24 % (R3BUF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+24 % (215 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+6 % (170753 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 A:=X.D7
 *BSKP ONE 120 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+3 % (170753 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A:=1
-*STA I *+17 % (SCRWR P-relative to a word of another piece: no NPL form measured
+*STA I *+17 % (SCRWR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR GPRNA
 INTEGER L11=?,L21=?,L23=?,L24=?,L25=?,L30=?
@@ -17010,15 +17010,15 @@ T=:A:=L24
 IF T><0 THEN
 IF A><1 THEN
 T:=L25
-*SKP ST DA EQL % no npl-rev statement yet
-ELSE
+IF A><T GO L2
+FI
 A:=L25
 CALL L26
 X:=D
 T:=L27
 CALL L30
 FI
-FI
+L2:
 A=:L31
 CALL L26
 IF A=0 AND D=0 THEN
@@ -17052,15 +17052,15 @@ A:=X.D20/\L35
 IF A=L35 THEN
 IF X.D3 BIT 16 THEN
 A:=X.D7
-*BSKP ZRO 100 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
-ELSE
+IF A BIT 10 GO L12
+FI
 AD:=X.DD17
 D+1
 A:=A+C
 AD SHZ -13
 CALL L36; GO L21
 FI
-FI
+L12:
 MIN X.D20; GO L13
 MIN X.D17; GO L13
 L13:
@@ -17265,20 +17265,20 @@ INTEGER POINTER L47:=10506
 INTEGER POINTER L50:=-76651
 L51:
 A:=D147-2=:D
-*LDX *+43 % (6 P-relative to a word of another piece: no NPL form measured
+*LDX *+43 % (6 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
 T:=D1
 IF A:=D147<0 THEN
 T BONE 17
 FI
-*LDA *+36 % (115 P-relative to a word of another piece: no NPL form measured
+*LDA *+36 % (115 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
-*JPL I *+35 % (CPTYP P-relative to a word of another piece: no NPL form measured
+*JPL I *+35 % (CPTYP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF D=0 THEN
-*JPL I *+33 % (72163 P-relative to a word of another piece: no NPL form measured
+*JPL I *+33 % (72163 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+5 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 ELSE
-*JPL I *+31 % (FOPEN P-relative to a word of another piece: no NPL form measured
+*JPL I *+31 % (FOPEN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+2 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 MIN D4
@@ -17300,11 +17300,11 @@ A:=D146
 A:=-150; GO FAR SPOP
 A:=153
 *JMP RV50 % direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)
-*JAN *-37 % (44547 P-relative to a word of another piece: no NPL form measured
+*JAN *-37 % (44547 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 *JMP RV50 % direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)
 X:=A
-*LDA I *+15 % (GLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+15 % (10506 P-relative to a word of another piece: no NPL form measured
+*LDA I *+15 % (GLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+15 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X
 *JMP RV50 % direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)
 INTEGER D3613:=6
@@ -17527,12 +17527,12 @@ RBUS
 SUBR SMAX
 DISP 4; INTEGER D4; PSID
 SMAX:
-*STD I *+115 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+115 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=6
-*JPL I *+112 % (3752 P-relative to a word of another piece: no NPL form measured
-*STT I *+112 % (3FINR P-relative to a word of another piece: no NPL form measured
-*JPL I *+112 % (SMAXB P-relative to a word of another piece: no NPL form measured
+*JPL I *+112 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STT I *+112 % (3FINR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+112 % (SMAXB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+16 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 MIN D4
 *JMP *+12 % (170772 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
@@ -17541,17 +17541,17 @@ SUBR SETBY
 DISP 4; INTEGER D4; PSID
 DISP 2; INTEGER D2; PSID
 SETBY:
-*STD I *+103 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+103 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=6
-*JPL I *+100 % (3752 P-relative to a word of another piece: no NPL form measured
-*STT I *+100 % (3FINR P-relative to a word of another piece: no NPL form measured
-*JPL I *+101 % (SBYTE P-relative to a word of another piece: no NPL form measured
+*JPL I *+100 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STT I *+100 % (3FINR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+101 % (SBYTE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L2
 MIN D4
 L1:
 A:=-6
-*JMP I *+76 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+76 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L2:
 A=:D2; GO L1
 RBUS
@@ -17559,17 +17559,17 @@ SUBR SETBC
 DISP 4; INTEGER D4; PSID
 DISP 2; INTEGER D2; PSID
 SETBC:
-*STD I *+66 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+66 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=6
-*JPL I *+63 % (3752 P-relative to a word of another piece: no NPL form measured
-*STT I *+63 % (3FINR P-relative to a word of another piece: no NPL form measured
-*JPL I *+66 % (SBLOP P-relative to a word of another piece: no NPL form measured
+*JPL I *+63 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STT I *+63 % (3FINR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+66 % (SBLOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L2
 MIN D4
 L1:
 A:=-6
-*JMP I *+61 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+61 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L2:
 A=:D2; GO L1
 RBUS
@@ -17577,17 +17577,17 @@ SUBR SBSIZ
 DISP 4; INTEGER D4; PSID
 DISP 2; INTEGER D2; PSID
 SBSIZ:
-*STD I *+51 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+51 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=6
-*JPL I *+46 % (3752 P-relative to a word of another piece: no NPL form measured
-*STT I *+46 % (3FINR P-relative to a word of another piece: no NPL form measured
-*JPL I *+52 % (SBLSZ P-relative to a word of another piece: no NPL form measured
+*JPL I *+46 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STT I *+46 % (3FINR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+52 % (SBLSZ word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L2
 MIN D4
 L1:
 A:=-6
-*JMP I *+44 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+44 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L2:
 A=:D2; GO L1
 RBUS
@@ -17596,18 +17596,18 @@ DISP 2; DOUBLE DD2; PSID
 DISP 4; INTEGER D4; PSID
 DISP 2; INTEGER D2; PSID
 RMAX:
-*STD I *+34 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+34 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=6
-*JPL I *+31 % (3752 P-relative to a word of another piece: no NPL form measured
-*STT I *+31 % (3FINR P-relative to a word of another piece: no NPL form measured
-*JPL I *+36 % (RMAXB P-relative to a word of another piece: no NPL form measured
+*JPL I *+31 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STT I *+31 % (3FINR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+36 % (RMAXB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L2
 AD=:DD2
 MIN D4
 L1:
 A:=-6
-*JMP I *+26 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+26 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L2:
 A=:D2; GO L1
 RBUS
@@ -17769,39 +17769,39 @@ INTEGER POINTER L44:=56307
 INTEGER L45:=247
 INTEGER POINTER L46:=53114
 L47:
-*LDA I *+112 % (146274 P-relative to a word of another piece: no NPL form measured
+*LDA I *+112 % (146274 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
 IF A=T GO L54
-*LDA I *+107 % (USDI P-relative to a word of another piece: no NPL form measured
+*LDA I *+107 % (USDI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ 10
-*ADD I *+106 % (USNO P-relative to a word of another piece: no NPL form measured
+*ADD I *+106 % (USNO word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
 IF A=T GO L54
 T:=D123
-*JPL I *+102 % (GNFLA P-relative to a word of another piece: no NPL form measured
-*JMP I *+102 % (104362 P-relative to a word of another piece: no NPL form measured
+*JPL I *+102 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+102 % (104362 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A BIT 10 THEN
-*LDA *+100 % (23447 P-relative to a word of another piece: no NPL form measured
+*LDA *+100 % (23447 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D56
 T:=D123
 A:=D1
-*AND *+75 % (377 P-relative to a word of another piece: no NPL form measured
-*LDX *+75 % (46 P-relative to a word of another piece: no NPL form measured
+*AND *+75 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+75 % (46 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+74 % (GUSEN P-relative to a word of another piece: no NPL form measured
-*JMP I *+74 % (104362 P-relative to a word of another piece: no NPL form measured
-*JPL I *+74 % (GMUSI P-relative to a word of another piece: no NPL form measured
-*JMP I *+74 % (104362 P-relative to a word of another piece: no NPL form measured
+*JPL I *+74 % (GUSEN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+74 % (104362 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+74 % (GMUSI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+74 % (104362 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 ELSE
 T:=D1
-*JPL I *+72 % (54130 P-relative to a word of another piece: no NPL form measured
+*JPL I *+72 % (54130 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+53 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
-*LDA I *+54 % (146274 P-relative to a word of another piece: no NPL form measured
+*LDA I *+54 % (146274 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><T THEN
 T=:X:=D123
 AD:=DD125
-*JPL I *+63 % (57771 P-relative to a word of another piece: no NPL form measured
+*JPL I *+63 % (57771 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+43 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A NBIT 0 AND A NBIT 1 THEN
 A:=111
@@ -17811,9 +17811,9 @@ FI
 GO L54
 FI
 T:=D123
-*JPL I *+52 % (30225 P-relative to a word of another piece: no NPL form measured
+*JPL I *+52 % (30225 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=0=:D
-*JPL I *+50 % (COMPP P-relative to a word of another piece: no NPL form measured
+*JPL I *+50 % (COMPP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+26 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 *146156 % word as number
 *46001 % word as number
@@ -17831,11 +17831,11 @@ L54:
 A:=D2
 X:=D130
 T:=40
-*JPL I *+32 % (SUCPB P-relative to a word of another piece: no NPL form measured
+*JPL I *+32 % (SUCPB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+5 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 MIN D4
 A:=-131
-*JMP I *+27 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+27 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV51
 RV51:
@@ -17993,7 +17993,7 @@ INTEGER POINTER L37:=-30357
 INTEGER POINTER L40:=20274
 FI
 T:=D122
-*JPL I *+161 % (GNFLA P-relative to a word of another piece: no NPL form measured
+*JPL I *+161 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+154 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A BIT 3 THEN
 A:=70
@@ -18001,30 +18001,30 @@ A:=70
 FI
 T:=D122
 AD:=DD126
-*JPL I *+152 % (ROBJE P-relative to a word of another piece: no NPL form measured
+*JPL I *+152 % (ROBJE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+144 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X=:D124
 A:=D133
-*SUB *+147 % (26 P-relative to a word of another piece: no NPL form measured
+*SUB *+147 % (26 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D125
 IF X.D26 NBIT 17 THEN
-*LDA *+143 % (247 P-relative to a word of another piece: no NPL form measured
+*LDA *+143 % (247 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 ELSE
 IF A:=X.D50><0 THEN
 A:=105
 ELSE
-*LDA *+136 % (27 P-relative to a word of another piece: no NPL form measured
+*LDA *+136 % (27 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ 1=:D130
-*LDT *+134 % (37 P-relative to a word of another piece: no NPL form measured
+*LDT *+134 % (37 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T SHZ 1
 A-T=:D131
 DO
 T:=D130
 X:=D124
-*JPL I *+127 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+127 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D132
 X:=D125
-*JPL I *+124 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+124 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D132
 *SKP ST DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+111 % (170456 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
@@ -18032,18 +18032,18 @@ WHILE A><47
 MIN D130
 MIN D131
 OD
-*LDA *+111 % (37 P-relative to a word of another piece: no NPL form measured
+*LDA *+111 % (37 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ 1=:D130
-*LDT *+110 % (41 P-relative to a word of another piece: no NPL form measured
+*LDT *+110 % (41 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T SHZ 1
 A-T=:D131
 DO
 T:=D130
 X:=D124
-*JPL I *+101 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+101 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D132
 X:=D125
-*JPL I *+76 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+76 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D132
 *SKP ST DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+63 % (170456 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
@@ -18059,22 +18059,22 @@ X:=D125
 A:=X.D45
 X:=D124
 A=:X.D45:=D133
-*ADD *+55 % (23 P-relative to a word of another piece: no NPL form measured
+*ADD *+55 % (23 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:X:=D124
-*ADD *+53 % (51 P-relative to a word of another piece: no NPL form measured
+*ADD *+53 % (51 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=7
-*JPL I *+52 % (COPYB P-relative to a word of another piece: no NPL form measured
+*JPL I *+52 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D125
 AD:=X.DD62
 X:=D124
 AD=:X.DD62
 X:=D124
 A:=X.D26
-*AND *+44 % (157777 P-relative to a word of another piece: no NPL form measured
+*AND *+44 % (157777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:T
 X:=D125
 A:=X.D26
-*AND *+41 % (20000 P-relative to a word of another piece: no NPL form measured
+*AND *+41 % (20000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A\/T=:T
 IF X.D26 NBIT 14 THEN
 T BZERO 14
@@ -18082,15 +18082,15 @@ FI
 X:=D124
 T=:X.D26:=D122
 AD:=DD126
-*JPL I *+27 % (WOBJE P-relative to a word of another piece: no NPL form measured
+*JPL I *+27 % (WOBJE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+5 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 L52:
 MIN D4
 A:=-134
-*JMP I *+24 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+24 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
-*JPL I *+24 % (ROBJB P-relative to a word of another piece: no NPL form measured
+*JPL I *+24 % (ROBJB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RV53
 DISP 2; INTEGER D2; PSID
@@ -18184,94 +18184,94 @@ INTEGER POINTER L15:=20274
 INTEGER L31:=-72540
 L16:
 X:=D6=:D
-*LDA *+145 % (43334 P-relative to a word of another piece: no NPL form measured
+*LDA *+145 % (43334 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=44
-*JPL I *+144 % (46231 P-relative to a word of another piece: no NPL form measured
+*JPL I *+144 % (46231 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+136 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A:=20
 *SAX 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
 A=:E103(X)
 *SAX 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
 A=:E72(X)
-*LDA *+136 % (23447 P-relative to a word of another piece: no NPL form measured
+*LDA *+136 % (23447 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D102
 X:=D6
-*LDT *+134 % (103 P-relative to a word of another piece: no NPL form measured
+*LDT *+134 % (103 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T+B
-*LDA *+133 % (72 P-relative to a word of another piece: no NPL form measured
+*LDA *+133 % (72 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
-*JPL I *+132 % (SEPST P-relative to a word of another piece: no NPL form measured
+*JPL I *+132 % (SEPST word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+120 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*LDX *+126 % (103 P-relative to a word of another piece: no NPL form measured
+*LDX *+126 % (103 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
 T:=0
-*JPL I *+126 % (GETCH P-relative to a word of another piece: no NPL form measured
+*JPL I *+126 % (GETCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=47 THEN
-*LDX *+120 % (72 P-relative to a word of another piece: no NPL form measured
+*LDX *+120 % (72 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+121 % (GMUSI P-relative to a word of another piece: no NPL form measured
+*JPL I *+121 % (GMUSI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+105 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A:=T
-*AND *+117 % (377 P-relative to a word of another piece: no NPL form measured
+*AND *+117 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D154
 T SHZ -10=:D153
 ELSE
-*JPL I *+113 % (GDIRI P-relative to a word of another piece: no NPL form measured
+*JPL I *+113 % (GDIRI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+75 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T=:D153
-*LDX *+103 % (72 P-relative to a word of another piece: no NPL form measured
+*LDX *+103 % (72 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+107 % (53740 P-relative to a word of another piece: no NPL form measured
+*JPL I *+107 % (53740 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+70 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T=:D154
 FI
 IF A:=D156=0 THEN
 T:=D153
-*JPL I *+102 % (GNFLA P-relative to a word of another piece: no NPL form measured
-*JMP I *+102 % (105243 P-relative to a word of another piece: no NPL form measured
+*JPL I *+102 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+102 % (105243 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A BIT 10 THEN
 T:=D153
 A:=D154
-*AND *+71 % (377 P-relative to a word of another piece: no NPL form measured
-*LDX *+64 % (72 P-relative to a word of another piece: no NPL form measured
+*AND *+71 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+64 % (72 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+73 % (GUSEN P-relative to a word of another piece: no NPL form measured
-*JMP I *+73 % (105243 P-relative to a word of another piece: no NPL form measured
-*JPL I *+63 % (GMUSI P-relative to a word of another piece: no NPL form measured
-*JMP I *+72 % (105243 P-relative to a word of another piece: no NPL form measured
+*JPL I *+73 % (GUSEN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+73 % (105243 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+63 % (GMUSI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+72 % (105243 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 ELSE
 A:=D153 SHZ 10+D154=:T
-*JPL I *+65 % (54130 P-relative to a word of another piece: no NPL form measured
+*JPL I *+65 % (54130 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+40 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
-*LDA I *+64 % (146274 P-relative to a word of another piece: no NPL form measured
+*LDA I *+64 % (146274 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A><T THEN
-*JPL I *+62 % (TUSRT P-relative to a word of another piece: no NPL form measured
+*JPL I *+62 % (TUSRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+33 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 A:=D154
 T:=D153
-*JPL I *+57 % (RUSER P-relative to a word of another piece: no NPL form measured
+*JPL I *+57 % (RUSER word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+27 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*LDA *+56 % (25 P-relative to a word of another piece: no NPL form measured
+*LDA *+56 % (25 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+X
 X:=A
-*LDA *+54 % (113 P-relative to a word of another piece: no NPL form measured
+*LDA *+54 % (113 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B=:D155
 T:=40
-*JPL I *+51 % (COPYB P-relative to a word of another piece: no NPL form measured
-*JPL I *+51 % (RUSEB P-relative to a word of another piece: no NPL form measured
+*JPL I *+51 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+51 % (RUSEB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D2
 X:=D155
 T:=40
-*JPL I *+46 % (SUCPB P-relative to a word of another piece: no NPL form measured
+*JPL I *+46 % (SUCPB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+11 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 ELSE
 A:=D153 SHZ 10+D154=:D1
 FI
 MIN D4
 A:=-157
-*JMP I *+36 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+36 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 SUBR RRESA
 DISP 2; INTEGER D2; PSID
@@ -18624,10 +18624,10 @@ INTEGER POINTER L53:=-61645
 RBUS
 SUBR SETTF
 SETTF:
-*STD I *+133 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+133 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=125
-*JPL I *+130 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+130 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=4
 *JMP *+36 % (4523 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
@@ -19261,17 +19261,17 @@ INTEGER POINTER L26:=30235
 INTEGER L27:=-47640
 FI
 IF A:=D104=0 THEN
-*LDA *+114 % (51 P-relative to a word of another piece: no NPL form measured
+*LDA *+114 % (51 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
-*JPL I *+113 % (COPYB P-relative to a word of another piece: no NPL form measured
+*JPL I *+113 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D0
-*LDX *+110 % (51 P-relative to a word of another piece: no NPL form measured
+*LDX *+110 % (51 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
-*JPL I *+110 % (SUCPB P-relative to a word of another piece: no NPL form measured
+*JPL I *+110 % (SUCPB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+103 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A:=D105=0 THEN
 T:=D1
-*JPL I *+104 % (GNFLA P-relative to a word of another piece: no NPL form measured
+*JPL I *+104 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+76 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A BIT 12 OR A BIT 6 THEN
 A:=1=:D2
@@ -19281,19 +19281,19 @@ FI
 FI
 ELSE
 A:=X.D3=:D
-*JPL I *+67 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+67 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D0:=:D
-*JPL I *+65 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+65 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF D NBIT 17 THEN
 A:=26
 *JMP *+52 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 IF D NBIT 13 THEN
-*LDA *+57 % (251 P-relative to a word of another piece: no NPL form measured
+*LDA *+57 % (251 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+46 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 T=:D:=D1
-*JPL I *+50 % (GNFLA P-relative to a word of another piece: no NPL form measured
+*JPL I *+50 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+42 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T:=D
 IF A BIT 3 THEN
@@ -19301,30 +19301,30 @@ A:=70
 *JMP *+35 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 X:=D0
-*LDA *+35 % (51 P-relative to a word of another piece: no NPL form measured
+*LDA *+35 % (51 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
-*JPL I *+42 % (USCPB P-relative to a word of another piece: no NPL form measured
+*JPL I *+42 % (USCPB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+30 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 *SAX 0 % r:=0 is COPY Dr in NPL, not SAr 0 (RG01)
 A:=E51(X)
 IF A NBIT 17 AND A BIT 13 THEN
-*LDA *+33 % (317 P-relative to a word of another piece: no NPL form measured
+*LDA *+33 % (317 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 IF A NBIT 13 AND A NBIT 13 THEN
-*LDA *+26 % (317 P-relative to a word of another piece: no NPL form measured
+*LDA *+26 % (317 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
-*LDX *+15 % (51 P-relative to a word of another piece: no NPL form measured
+*LDX *+15 % (51 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
 A:=D102
-*JPL I *+13 % (COPYB P-relative to a word of another piece: no NPL form measured
+*JPL I *+13 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
-*JPL I *+21 % (47716 P-relative to a word of another piece: no NPL form measured
+*JPL I *+21 % (47716 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+5 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 FI
 MIN D4
 A:=-106
-*JMP I *+16 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+16 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *170553 % word as number
 RBUS
 SUBR RV54
@@ -19384,10 +19384,10 @@ SUBR 500WD
 DISP 21; INTEGER D21; PSID
 500WD:
 K:=1
-*STD I *+62 % (147417 P-relative to a word of another piece: no NPL form measured
+*STD I *+62 % (147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=L
 B=:D:=22
-*JPL I *+57 % (3752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+57 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=1=:D21
 *JMP *+12 % (175220 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 RBUS
@@ -19639,7 +19639,7 @@ CALL L11
 CALL L12
 T:=D1
 X:=D6
-*JPL I *+23 % (WBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+23 % (WBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP RV55 % direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)
 AD:=DD13
 D+1
@@ -19911,23 +19911,23 @@ AD=:DD2
 A:=-1
 IF A=T THEN
 X:=D6
-*JPL I *+22 % (RELBU P-relative to a word of another piece: no NPL form measured
-*JMP I *+22 % (110353 P-relative to a word of another piece: no NPL form measured
+*JPL I *+22 % (RELBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+22 % (110353 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 X:=D5
 A:=X.D17=:D
-*JPL I *+17 % (RSCAL P-relative to a word of another piece: no NPL form measured
+*JPL I *+17 % (RSCAL word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=T
 X:=D6
 T:=X.D10
 X:=X.D11
-*JPL I *+13 % (DBTRA P-relative to a word of another piece: no NPL form measured
+*JPL I *+13 % (DBTRA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D0
-*JPL I *+12 % (COPYB P-relative to a word of another piece: no NPL form measured
-*JPL I *+12 % (SVCAL P-relative to a word of another piece: no NPL form measured
+*JPL I *+12 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+12 % (SVCAL word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D6
-*JPL I *+3 % (RELBU P-relative to a word of another piece: no NPL form measured
-*JMP I *+3 % (110353 P-relative to a word of another piece: no NPL form measured
+*JPL I *+3 % (RELBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+3 % (110353 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 INTEGER ARRAY D0700:=(35476,110353,27542,11236,1224,27576)
 SUBR DELPG
@@ -20027,7 +20027,7 @@ INTEGER L24:=37777
 L25:
 X:=D6
 AD:=DD7
-*JPL I *+157 % (GPCOP P-relative to a word of another piece: no NPL form measured
+*JPL I *+157 % (GPCOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+140 % (172756 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 AD=:DD13
 AD:=DD7
@@ -20036,7 +20036,7 @@ A=:L
 AD:=X.DD27
 IF A=L AND D=T THEN
 A:=D10-T SHZ 1
-*ADD *+141 % (31 P-relative to a word of another piece: no NPL form measured
+*ADD *+141 % (31 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+A
 0=:X.D0
 0=:X.D1
@@ -20046,7 +20046,7 @@ ELSE
 AD:=X.DD51
 IF A=L AND D=T THEN
 A:=D10-T SHZ 1
-*ADD *+121 % (53 P-relative to a word of another piece: no NPL form measured
+*ADD *+121 % (53 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+A
 0=:X.D0
 0=:X.D1
@@ -20056,7 +20056,7 @@ FI
 FI
 AD:=DD13
 T:=X.D15
-*JPL I *+110 % (RLPAG P-relative to a word of another piece: no NPL form measured
+*JPL I *+110 % (RLPAG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+64 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 AD:=DD15
 D+1
@@ -20094,11 +20094,11 @@ A:=A+C-1-L
 T:=X.D16 SHZ -10
 X:=X.D15
 T:=:X
-*JPL I *+34 % (CUSED P-relative to a word of another piece: no NPL form measured
+*JPL I *+34 % (CUSED word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0/\0
 L31:
 A:=-17
-*JMP I *+32 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+32 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 MIN D4
 AD:=DD15
@@ -20318,27 +20318,27 @@ INTEGER L17:=114
 INTEGER POINTER L20:=20274
 L21:
 X:=D113
-*LDA *+145 % (110 P-relative to a word of another piece: no NPL form measured
+*LDA *+145 % (110 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+B
 T:=-1
-*JPL I *+143 % (57173 P-relative to a word of another piece: no NPL form measured
+*JPL I *+143 % (57173 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+137 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 T=:D114
 X:=A
 AD:=X.DD0
 AD=:DD117
 IF X:=D121=0 THEN
-*JPL I *+133 % (ROBJE P-relative to a word of another piece: no NPL form measured
+*JPL I *+133 % (ROBJE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L32
 IF X.D44 BIT 1 OR A BIT 0 THEN
 A:=X.D45=:D3
 ELSE
 0=:D3
 FI
-*JPL I *+121 % (ROBJB P-relative to a word of another piece: no NPL form measured
-*LDX *+121 % (147515 P-relative to a word of another piece: no NPL form measured
+*JPL I *+121 % (ROBJB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+121 % (147515 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 DO
-*LDT *+121 % (147715 P-relative to a word of another piece: no NPL form measured
+*LDT *+121 % (147715 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 WHILE X><T
 AD:=X.DD0
 IF A=0 THEN
@@ -20361,13 +20361,13 @@ X:=D
 FI
 X+2
 OD
-*LDA *+71 % (255 P-relative to a word of another piece: no NPL form measured
+*LDA *+71 % (255 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L32:
 A=:D2; GO L34
 FI
 T:=D114
 AD:=DD117
-*JPL I *+65 % (57567 P-relative to a word of another piece: no NPL form measured
+*JPL I *+65 % (57567 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L32
 D SHZ 10
 AD SHZ -10
@@ -20379,16 +20379,16 @@ A:=D=:D2
 MIN D4
 L34:
 T:=D114
-*LDX *+42 % (3 P-relative to a word of another piece: no NPL form measured
-*JPL I *+42 % (GDIRT P-relative to a word of another piece: no NPL form measured
+*LDX *+42 % (3 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+42 % (GDIRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+26 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*JPL I *+41 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+41 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L35:
 A:=-122
-*JMP I *+40 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+40 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L36:
 A:=D
-*SUB *+27 % (147515 P-relative to a word of another piece: no NPL form measured
+*SUB *+27 % (147515 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ -1+100=:D1
 X:=:D
 AD:=X.DD0
@@ -20612,7 +20612,7 @@ INTEGER L47:=10506
 INTEGER POINTER L42:=3776
 L43:
 A=:D2:=D136
-*JPL I *+72 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+72 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L17
 RBUS
 SUBR RV61
@@ -20829,11 +20829,11 @@ X=:D66
 IF X.D3 BIT 16 AND X.D7 BIT 10 THEN
 IF A:=X.D11>=100 THEN
 T:=L34
-*SKP SA DT LST % no npl-rev statement yet
-ELSE
+IF T>=A GO L20
+FI
 A=:D61:=D2+L27=:D63:=2=:D62; GO L40
 FI
-FI
+L20:
 IF X.D6 BIT 0 OR A BIT 1 THEN
 CALL L35
 CALL L36; GO L31
@@ -21066,8 +21066,8 @@ CALL L41
 A=:D7=:T
 IF A:=L43><0 THEN
 A:=X.D1
-*SKP ST DA EQL % no npl-rev statement yet
-ELSE
+IF A><T GO L33
+FI
 IF A:=D10><0 AND A><7 AND A:=D7><0 THEN
 X:=A
 T:=X.D12=:D14
@@ -21135,7 +21135,6 @@ L32:
 CALL L51
 X:=D11+2=:D11
 MIN D12; GO L23
-FI
 FI
 FI
 FI
@@ -21544,12 +21543,20 @@ INTEGER ARRAY D1366:=(4424,124004,54442,46012,4424,44427,175205,124012,146137,13
 INTEGER ARRAY D1367:=(50424,135014,12000,135013,135013,124013,11544,122055,122551,122712,4231,4141)
 INTEGER ARRAY D1370:=(123473,4177,4116,123510,50424,142006,124037,45111,135036,44425,171026,140065)
 INTEGER ARRAY D1371:=(124005,44424,172401,156577,4424,44417,146151,146137,135023,54441,51022,44422)
-INTEGER ARRAY D1372:=(135021,50424,135020,135020,54436,46007,175305,124004,46003,175165,124057,45055)
+INTEGER D1372:=135021
+INTEGER D3764:=50424
+INTEGER ARRAY D3763:=(135020,135020,54436)
+INTEGER ARRAY D3761:=(46007,175305,124004,46003,175165,124057)
+INTEGER D3762:=45055
 INTEGER ARRAY D1373:=(135010,124054,10500,27542,4231,11236,1224,27576,10506,45043,135124,44424)
 INTEGER ARRAY D1374:=(146151,44425,171027,140065,124004,146515,156577,146151,50417,144016,146137,135110)
 INTEGER ARRAY D1375:=(10440,51107,54441,44422,135105,50440,144075,135103,135103,54436,46007,175305)
 INTEGER ARRAY D1376:=(124004,46003)
 SUBR TRTER
+INTEGER D3770=D3761
+INTEGER POINTER D3771=D3762
+INTEGER POINTER D3772=D3763
+INTEGER D3773=D3764
 INTEGER POINTER L2=?
 DISP 36; INTEGER D36; PSID
 DISP 7; INTEGER D7; PSID
@@ -21601,12 +21608,12 @@ T:=D20
 X:=D36
 IF X.D7 BIT 10 THEN
 A:=X.D3
-*BSKP ZRO 160 DA % skip over one word that is no jump: NPL writes BSKP and JMP (RG06)
-ELSE
+IF A BIT 16 GO L12
+FI
 A:=L2
 *JPL I L15 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 FI
-FI
+L12:
 A:=D35
 FI
 X:=D13=:D:=D10
@@ -21615,9 +21622,9 @@ T:=D11
 L14:
 T=:D100
 *LDD I ,B ,X 142 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
-*STA *-147 % (46007 P-relative to a word of another piece: no NPL form measured
-*STT I *-142 % (45055 P-relative to a word of another piece: no NPL form measured
-*STZ I *-154 % (NNJ07 P-relative to a word of another piece: no NPL form measured
+A=:D3770
+T=:D3771
+0=:D3772
 *LDD I ,B ,X 176 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L15:
 T=:D106
@@ -21626,9 +21633,9 @@ A*EM66(X)
 L17:
 *STA I ,B ,X 170 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 L20:
-*LDF I *+112 % (44437 P-relative to a word of another piece: no NPL form measured
+*LDF I *+112 % (44437 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L21:
-*STZ *-163 % (50424 P-relative to a word of another piece: no NPL form measured
+0=:D3773
 *MPY I 142,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 RBUS
 SUBR CALAB
@@ -21649,7 +21656,7 @@ X:=D36
 IF X.D7 BIT 10 AND X.D3 BIT 16 THEN
 B=:D
 T:=D42
-*JMP I *-12 % (123142 P-relative to a word of another piece: no NPL form measured
+*JMP I *-12 % (123142 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 FI
 A:=D25
 X:=D42
@@ -21850,21 +21857,21 @@ INTEGER L55:=11236
 INTEGER L56:=1224
 INTEGER L57:=-55327
 FI
-*LDX I *+33 % (RTREF P-relative to a word of another piece: no NPL form measured
+*LDX I *+33 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D17=:D
 T:=D10
-*JPL I *+30 % (4735 P-relative to a word of another piece: no NPL form measured
+*JPL I *+30 % (4735 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D31
 T:=D30
-*LDA *+26 % (172000 P-relative to a word of another piece: no NPL form measured
-*JPL I *+26 % (DBTRA P-relative to a word of another piece: no NPL form measured
+*LDA *+26 % (172000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+26 % (DBTRA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D23
-*JPL I *+25 % (COPYB P-relative to a word of another piece: no NPL form measured
-*LDX I *+20 % (RTREF P-relative to a word of another piece: no NPL form measured
+*JPL I *+25 % (COPYB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX I *+20 % (RTREF word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 0=:X.D14
 A:=D27+1=:D27
-*JPL I *+20 % (123435 P-relative to a word of another piece: no NPL form measured
-*JPL I *+20 % (FILUS P-relative to a word of another piece: no NPL form measured
+*JPL I *+20 % (123435 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+20 % (FILUS word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+2 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 *44425 % word as number
 RBUS
@@ -21963,12 +21970,12 @@ A:=D
 CALL L23
 *MIN I 111,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 A:=X.D105
-*STD *+116 % (170667 P-relative to a word of another piece: no NPL form measured
+*STD *+116 % (170667 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=E115(X)
-*MIN I *+105 % (54020 P-relative to a word of another piece: no NPL form measured
-*LDT I *+40 % (146145 P-relative to a word of another piece: no NPL form measured
+*MIN I *+105 % (54020 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDT I *+40 % (146145 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D123
-*STD *+47 % (124044 P-relative to a word of another piece: no NPL form measured
+*STD *+47 % (124044 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 CALL L24
 CALL L23
 AD=:X.DD47
@@ -22312,8 +22319,8 @@ D:=0
 A:=L21
 IF A><0 THEN
 A:=L22/\L23=:D:=X.D45
-*SKP SD DA UEQ % no npl-rev statement yet
-ELSE
+IF A=D GO L4
+FI
 A:=L24
 T:=X.D46
 IF A=T THEN
@@ -22333,7 +22340,7 @@ FI
 CALL L31
 A:=140; GO L10
 FI
-FI
+L4:
 MIN D4
 CALL L31
 L5:
@@ -22520,7 +22527,7 @@ A:=X.D111
 A:=D114
 MIN E40(X)
 A:=D116
-*STD L55 % no npl-rev statement yet
+*STD L55 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 T:=Q105
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 GO L41
@@ -22528,7 +22535,7 @@ L40:
 CALL L46
 *MIN I 122,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 MIN E105(X)
-*STD L60 % no npl-rev statement yet
+*STD L60 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 *LDA I ,B ,X 40 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 T:=E123(X)
 MIN E47(X)
@@ -22539,7 +22546,7 @@ IF X><1 AND T:=X.D1 NBIT 0 THEN
 CALL L46
 T:=L56:=Q105:=L62
 MIN E104(X)
-*STD L57 % no npl-rev statement yet
+*STD L57 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 X:=D40
 T:=L63
 *LDD ,B ,X 120 % no npl-rev statement yet
@@ -22559,7 +22566,7 @@ IF A><X THEN
 CALL L46
 T:=L64:=Q105:=L70
 MIN E104(X)
-*STD L65 % no npl-rev statement yet
+*STD L65 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 *LDA I ,B ,X 122 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 *STD L70 % no npl-rev statement yet
 T:=X.D55
@@ -22731,7 +22738,7 @@ MIN E40(X)
 *LDA I 125,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 A:=E102(X)
 MIN E122(X)
-*STD *+111 % (170111 P-relative to a word of another piece: no NPL form measured
+*STD *+111 % (170111 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=Q40
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 CALL L33
@@ -23038,7 +23045,7 @@ MIN E40(X)
 *LDA I 125,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 A:=E102(X)
 MIN E122(X)
-*STD *+111 % (45113 P-relative to a word of another piece: no NPL form measured
+*STD *+111 % (45113 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=Q40
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 CALL L24
@@ -23622,24 +23629,24 @@ CALL L132
 CALL L133
 AD=:X.DD105
 *LDA I 104,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*STD *+117 % (140065 P-relative to a word of another piece: no NPL form measured
+*STD *+117 % (140065 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *MIN I 40,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 T:=X.D101
-*LDT *+105 % (135117 P-relative to a word of another piece: no NPL form measured
+*LDT *+105 % (135117 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *LDD ,B ,X 40 % no npl-rev statement yet
 A:=E117(X)
 L122:
 T:=E116(X):=X.D40
 *LDA I 105,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*LDX *+124 % (14513 P-relative to a word of another piece: no NPL form measured
+*LDX *+124 % (14513 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L123:
-*STD *+117 % (4442 P-relative to a word of another piece: no NPL form measured
+*STD *+117 % (4442 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *LDA I 105,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*LDD *+101 % (44440 P-relative to a word of another piece: no NPL form measured
+*LDD *+101 % (44440 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *LDA I 104,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*STD *+120 % (46003 P-relative to a word of another piece: no NPL form measured
+*STD *+120 % (46003 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=E123(X)
-*LDA *+40 % (124004 P-relative to a word of another piece: no NPL form measured
+*LDA *+40 % (124004 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN Q122
 AD:=DD47
 X:=L134
@@ -23883,7 +23890,7 @@ X:=D12
 0=:X.D26
 IF D15 BIT 16 THEN
 0=:D7
-*LDA I *+134 % (146274 P-relative to a word of another piece: no NPL form measured
+*LDA I *+134 % (146274 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A SHZ -10
 T:=D1
 IF A=T THEN
@@ -23897,7 +23904,7 @@ A:=D7=:X.D25
 FI
 IF D15 BIT 14 THEN
 0=:D7
-*LDA I *+114 % (USDI P-relative to a word of another piece: no NPL form measured
+*LDA I *+114 % (USDI word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D1
 IF A=T THEN
 MIN D7
@@ -23909,31 +23916,31 @@ A:=D7=:X.D26
 FI
 A:=X.D0 BZERO 13=:X.D0
 FI
-*JPL I *+77 % (FUSEB P-relative to a word of another piece: no NPL form measured
+*JPL I *+77 % (FUSEB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D0
-*JPL I *+76 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+76 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D1
 T:=D1
 IF A=T THEN
 A:=-1=:X.D1=:X.D2
 FI
 A:=X.D0
-*JPL I *+66 % (10506 P-relative to a word of another piece: no NPL form measured
-*JPL I *+66 % (FOBJB P-relative to a word of another piece: no NPL form measured
+*JPL I *+66 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+66 % (FOBJB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=X.D0
-*JPL I *+62 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+62 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A:=X.D1=T THEN
 A:=-1=:X.D1=:X.D2=:X.D3
 FI
 A:=X.D0
-*JPL I *+52 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+52 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A:=D16=0 THEN
-*JPL I *+51 % (WBFBU P-relative to a word of another piece: no NPL form measured
+*JPL I *+51 % (WBFBU word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L62
 ELSE
 A:=0
 D:=0
-*JPL I *+45 % (RBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+45 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L62
 *60044 % word as number
 *146151 % word as number
@@ -23947,18 +23954,18 @@ GO L62
 *50401 % word as number
 *135035 % word as number
 FI
-*LDA I *+35 % (GLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+24 % (10506 P-relative to a word of another piece: no NPL form measured
+*LDA I *+35 % (GLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+24 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D4
 L61:
 A:=D14
-*JPL I *+21 % (10506 P-relative to a word of another piece: no NPL form measured
+*JPL I *+21 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=-17
-*JMP I *+30 % (SPOP P-relative to a word of another piece: no NPL form measured
+*JMP I *+30 % (SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 L62:
 A=:D2
-*LDA I *+25 % (GLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+14 % (10506 P-relative to a word of another piece: no NPL form measured
+*LDA I *+25 % (GLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+14 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L61
 RBUS
 SUBR RV63
@@ -25057,25 +25064,25 @@ A:=L4
 IF A><0 THEN
 CALL L5
 AD=:X.DD127
-*AND I *+157 % (246 P-relative to a word of another piece: no NPL form measured
+*AND I *+157 % (246 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SUB I 147,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*STD *+162 % (135733 P-relative to a word of another piece: no NPL form measured
+*STD *+162 % (135733 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+E163(X)
-*AND *+157 % (330 P-relative to a word of another piece: no NPL form measured
+*AND *+157 % (330 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SUB I 163,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*STD *+151 % (246 P-relative to a word of another piece: no NPL form measured
+*STD *+151 % (246 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SUB I 40,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
-*AND I *+145 % (3752 P-relative to a word of another piece: no NPL form measured
+*AND I *+145 % (3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+Q145-D166+E144(X)
-*STD *+155 % (3776 P-relative to a word of another piece: no NPL form measured
+*STD *+155 % (3776 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+E163(X)/\Q141
 *ADD I ,B ,X 145 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
-*STD *+146 % (104172 P-relative to a word of another piece: no NPL form measured
-*AND I *+157 % (RLOCA P-relative to a word of another piece: no NPL form measured
+*STD *+146 % (104172 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*AND I *+157 % (RLOCA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A-E40(X)
-*MIN I *+104 % (142065 P-relative to a word of another piece: no NPL form measured
+*MIN I *+104 % (142065 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D117
-*STD *+141 % (104172 P-relative to a word of another piece: no NPL form measured
+*STD *+141 % (104172 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A/\X.D40+D144+X.D162+E163(X)/\Q40
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 A:=D4-1
@@ -25269,7 +25276,7 @@ B=:D:=6
 CALL L10
 CALL L11
 A:=171=:X.D12
-*LDD *-12 % (400 P-relative to a word of another piece: no NPL form measured
+*LDD *-12 % (400 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 AD=:X.DD20
 X:=64
 TAD:=TD1
@@ -25327,7 +25334,7 @@ B=:D:=6
 CALL L11
 CALL L12
 A:=165=:X.D12
-*LDD *-12 % (400 P-relative to a word of another piece: no NPL form measured
+*LDD *-12 % (400 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)
 AD=:X.DD20
 X:=50
 TAD:=TD1
@@ -26594,14 +26601,14 @@ INTEGER POINTER L23:=10500
 INTEGER POINTER L24:=47402
 INTEGER POINTER L25:=-46046
 L26:
-*LDX *+113 % (3 P-relative to a word of another piece: no NPL form measured
-*JPL I *+113 % (GDIRT P-relative to a word of another piece: no NPL form measured
+*LDX *+113 % (3 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+113 % (GDIRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+77 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
-*JPL I *+112 % (10500 P-relative to a word of another piece: no NPL form measured
-*LDA I *+112 % (GLDN P-relative to a word of another piece: no NPL form measured
-*JPL I *+112 % (10506 P-relative to a word of another piece: no NPL form measured
-*LDX *+112 % (4 P-relative to a word of another piece: no NPL form measured
-*JPL I *+105 % (GDIRT P-relative to a word of another piece: no NPL form measured
+*JPL I *+112 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDA I *+112 % (GLDN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+112 % (10506 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDX *+112 % (4 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+105 % (GDIRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+71 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A><0 THEN
 *MON 124 % MON in no probe output
@@ -26610,38 +26617,38 @@ A:=147
 *JMP *+64 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 FI
-*LDX *+103 % (0 P-relative to a word of another piece: no NPL form measured
-*JPL I *+75 % (GDIRT P-relative to a word of another piece: no NPL form measured
+*LDX *+103 % (0 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+75 % (GDIRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+61 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 IF A BIT 13 THEN
 A:=147
 *JMP *+55 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
 T=:D30
-*JPL I *+74 % (SSIZE P-relative to a word of another piece: no NPL form measured
+*JPL I *+74 % (SSIZE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+52 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 A:=0
 D:=0
 T:=D30
-*JPL I *+70 % (RBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+70 % (RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+45 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X=:D6
-*ADD *+66 % (2000 P-relative to a word of another piece: no NPL form measured
+*ADD *+66 % (2000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A-20
-*LDX *+65 % (7 P-relative to a word of another piece: no NPL form measured
+*LDX *+65 % (7 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
 T:=20
-*JPL I *+63 % (COMPS P-relative to a word of another piece: no NPL form measured
+*JPL I *+63 % (COMPS word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+32 % (54406 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 GO L31
 L31:
-*LDX *+61 % (17 P-relative to a word of another piece: no NPL form measured
+*LDX *+61 % (17 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X+B
 T:=20
-*JPL I *+57 % (COPYS P-relative to a word of another piece: no NPL form measured
+*JPL I *+57 % (COPYS word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D30
 X:=D6
-*JPL I *+55 % (WBLOC P-relative to a word of another piece: no NPL form measured
+*JPL I *+55 % (WBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP *+24 % (4402 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 *146105 % word as number
 *146101 % word as number
@@ -26697,34 +26704,34 @@ INTEGER POINTER L14:=-46046
 INTEGER POINTER L15:=-36760
 L16:
 T=:D26
-*JPL I *+141 % (30225 P-relative to a word of another piece: no NPL form measured
+*JPL I *+141 % (30225 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:D25
 A:=X.D3
-*JPL I *+137 % (10500 P-relative to a word of another piece: no NPL form measured
+*JPL I *+137 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A:=X.D4><0 THEN
 *MON 124 % MON in no probe output
 IF A<0 THEN
 A:=147
-*JMP I *+132 % (141024 P-relative to a word of another piece: no NPL form measured
+*JMP I *+132 % (141024 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 FI
 IF X.D0 BIT 15 THEN
 A:=145
-*JMP I *+126 % (141000 P-relative to a word of another piece: no NPL form measured
+*JMP I *+126 % (141000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
-*JPL I *+126 % (GNFLA P-relative to a word of another piece: no NPL form measured
-*JMP I *+124 % (141000 P-relative to a word of another piece: no NPL form measured
+*JPL I *+126 % (GNFLA word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+124 % (141000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A=:D24
 IF A NBIT 10 THEN
-*JPL I *+122 % (TUSSY P-relative to a word of another piece: no NPL form measured
-*JMP I *+117 % (141000 P-relative to a word of another piece: no NPL form measured
+*JPL I *+122 % (TUSSY word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+117 % (141000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 T:=D26
-*JPL I *+120 % (GSSIZ P-relative to a word of another piece: no NPL form measured
-*JMP I *+114 % (141000 P-relative to a word of another piece: no NPL form measured
+*JPL I *+120 % (GSSIZ word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+114 % (141000 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D20
-*LDX *+116 % (13 P-relative to a word of another piece: no NPL form measured
-*JPL I *+116 % (50223 P-relative to a word of another piece: no NPL form measured
+*LDX *+116 % (13 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+116 % (50223 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 RBUS
 INTEGER ISETP:=125116
 INTEGER ICLEP:=175235
@@ -26830,7 +26837,7 @@ IF D16 BIT 16 OR A BIT 14 THEN
 X:=D23
 IF A:=X.D25=0 THEN
 A:=X.D26
-*JAZ L21 % no npl-rev statement yet
+IF A=0 GO L21
 FI
 A:=53; GO L33
 FI
@@ -26975,9 +26982,9 @@ CLEAS:
 L=:D
 CALL L1
 AD=:X.DD40
-*STD *+40 % (40730 P-relative to a word of another piece: no NPL form measured
-*STD *+40 % (44407 P-relative to a word of another piece: no NPL form measured
-*STD *+47 % (46002 P-relative to a word of another piece: no NPL form measured
+*STD *+40 % (40730 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+40 % (44407 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+47 % (46002 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 D=:L
 EXIT
 *3 % word as number
@@ -27090,12 +27097,12 @@ T:=2
 ELSE
 CALL L31
 L13:
-*STD *+122 % (124005 P-relative to a word of another piece: no NPL form measured
+*STD *+122 % (124005 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN E115(X)
 *LDA I ,B ,X 126 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 MIN D102
 A:=X.D105
-*STD *+103 % (406 P-relative to a word of another piece: no NPL form measured
+*STD *+103 % (406 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN D122
 T:=X.D122
 A:=D104
@@ -27117,10 +27124,10 @@ IF A=0 GO L20
 IF T>=A GO L21
 L20:
 CALL L31
-*STD *+123 % (60041 P-relative to a word of another piece: no NPL form measured
+*STD *+123 % (60041 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=E102(X):=E116(X)
 A:=D124
-*STD *+47 % (124004 P-relative to a word of another piece: no NPL form measured
+*STD *+47 % (124004 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D7
 A:=X.D2 SHZ -11
 CALL L32
@@ -27683,16 +27690,16 @@ INTEGER POINTER L23:=-33205
 INTEGER POINTER L24:=53721
 FI
 T:=D6
-*LDX *+155 % (0 P-relative to a word of another piece: no NPL form measured
-*JPL I *+155 % (GDIRT P-relative to a word of another piece: no NPL form measured
-*JMP I *+155 % (144573 P-relative to a word of another piece: no NPL form measured
+*LDX *+155 % (0 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+155 % (GDIRT word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JMP I *+155 % (144573 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *BSKP ONE 160 DA % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
 *JMP *+10 % (135145 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 X:=D14
 A:=X.D25
-*AND *+151 % (377 P-relative to a word of another piece: no NPL form measured
-*JAZ *+4 % (135145 P-relative to a word of another piece: no NPL form measured
-*JPL I *+150 % (RUSEB P-relative to a word of another piece: no NPL form measured
+*AND *+151 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JAZ *+4 % (135145 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+150 % (RUSEB word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=53
 RBUS
 INTEGER ARRAY D0013:=(124173,135145,410,44410,50143,173377,141056,124047,50406,44410,135136,124160)
@@ -28756,31 +28763,31 @@ A:=X.D3
 CALL L37
 CALL L40
 AD=:X.DD106
-*LDT I *+111 % (LISEG P-relative to a word of another piece: no NPL form measured
+*LDT I *+111 % (LISEG word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN E116(X)
 MIN X.D40
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 A:=D51
 CALL L41
 CALL L40
-*STD *+72 % (146037 P-relative to a word of another piece: no NPL form measured
-*STD *+47 % (174020 P-relative to a word of another piece: no NPL form measured
+*STD *+72 % (146037 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+47 % (174020 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=L42+B
 T:=20
 CALL L43
 CALL L40
 AD=:X.DD40
-*STD *+40 % (174020 P-relative to a word of another piece: no NPL form measured
-*STD *+40 % (124002 P-relative to a word of another piece: no NPL form measured
-*STD *+40 % (174220 P-relative to a word of another piece: no NPL form measured
-*STD *+40 % (21134 P-relative to a word of another piece: no NPL form measured
-*STD *+40 % (146145 P-relative to a word of another piece: no NPL form measured
-*STD *+40 % (146131 P-relative to a word of another piece: no NPL form measured
-*STD *+101 % (54111 P-relative to a word of another piece: no NPL form measured
+*STD *+40 % (174020 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+40 % (124002 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+40 % (174220 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+40 % (21134 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+40 % (146145 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+40 % (146131 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STD *+101 % (54111 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN Q103
 MIN E123(X)
 T:=Q40
-*LDF I *+40 % (CFSYS P-relative to a word of another piece: no NPL form measured
+*LDF I *+40 % (CFSYS word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 X:=D51
 A:=E16(X) SH -10/\L44
@@ -29833,7 +29840,7 @@ MIN X.D131
 IF A:=D60=0 THEN
 CALL L54
 T:=L57:=Q105
-*LDT I *+126 % (135105 P-relative to a word of another piece: no NPL form measured
+*LDT I *+126 % (135105 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 MIN E104(X)
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 ELSE
@@ -29844,7 +29851,7 @@ MIN E104(X)
 *STD I ,B ,X 0 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 FI
 CALL L54
-*STD *+102 % (170021 P-relative to a word of another piece: no NPL form measured
+*STD *+102 % (170021 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=D40
 T:=E123(X)
 MIN E122(X)
@@ -29856,10 +29863,10 @@ CALL L57; GO L45
 T:=20
 CALL L60
 CALL L54
-*STD *+117 % (130003 P-relative to a word of another piece: no NPL form measured
+*STD *+117 % (130003 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *LDA I 40,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 T:=X.D105
-*LDT I *+115 % (170547 P-relative to a word of another piece: no NPL form measured
+*LDT I *+115 % (170547 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=D116
 MIN D114
 *STD L63 % no npl-rev statement yet
@@ -30300,7 +30307,7 @@ X:=D
 MIN D42
 OD
 CALL L21
-*LDD L27 % no npl-rev statement yet
+*LDD L27 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 X:=L25+B
 T:=20
 CALL L41
@@ -30315,7 +30322,7 @@ X:=L34+B
 T:=20
 CALL L41
 CALL L21
-*LDF I *+47 % (135065 P-relative to a word of another piece: no NPL form measured
+*LDF I *+47 % (135065 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X:=L36+B
 T:=4
 CALL L41
@@ -30564,7 +30571,7 @@ T:=Q40
 MIN E105(X)
 *STD L42 % reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)
 *LDA I ,B ,X 122 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
-*STD L44 % no npl-rev statement yet
+*STD L44 % LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)
 T:=L43
 *LDA I ,B ,X 114 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
 A:=D116
@@ -31644,9 +31651,9 @@ CALL L30; GO L27
 T=:D143
 X=:D136
 A=:D137
-*LDA *+76 % (527 P-relative to a word of another piece: no NPL form measured
-*JPL I *+76 % (10500 P-relative to a word of another piece: no NPL form measured
-*JPL I *+76 % (LOCKQ P-relative to a word of another piece: no NPL form measured
+*LDA *+76 % (527 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+76 % (10500 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+76 % (LOCKQ word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L6
 INTEGER L31:=50056
 INTEGER L32:=-31742
@@ -31963,7 +31970,7 @@ X:=X.D1
 IF X.D1 NBIT 15 THEN
 X:=D24
 A:=X.D14
-*JAZ L26 % no npl-rev statement yet
+IF A=0 GO L26
 FI
 X:=D24
 A:=X.D71 SHZ -10/\L37
@@ -32532,7 +32539,7 @@ INTEGER ARRAY XUTTE:=(142200,146161,70052,171047,142065,124007,51047,153002,1530
 INTEGER D3036:=146142
 SUBR XCRLF
 XCRLF:
-*LDT I *+40 % (XERDE P-relative to a word of another piece: no NPL form measured
+*LDT I *+40 % (XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=15
 *MON 2 % MON in no probe output
 *MON 65 % MON in no probe output
@@ -32559,13 +32566,13 @@ EXIT
 FI
 A:=D2
 X:=L
-*JPL I *+154 % (LOGPH P-relative to a word of another piece: no NPL form measured
+*JPL I *+154 % (LOGPH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 X=:L:=D
 IF X.D3 NBIT 12 THEN
 IF A BIT 5 OR A BIT 4 THEN
-*LDA *+143 % (112671 P-relative to a word of another piece: no NPL form measured
+*LDA *+143 % (112671 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *SKP DA EQL % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*JMP I *+142 % (171754 P-relative to a word of another piece: no NPL form measured
+*JMP I *+142 % (171754 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 FI
 *JMP *+151 % (44420 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)
 FI
@@ -32574,7 +32581,7 @@ IF M THEN
 T:=D22
 X:=D23+A
 *LDATX % LDATX in no probe output
-*AND *+130 % (177400 P-relative to a word of another piece: no NPL form measured
+*AND *+130 % (177400 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STATX % STATX in no probe output
 MIN D20
 FI
@@ -32584,7 +32591,7 @@ A=:X.D15:=D20=:X.D12
 X:=D
 T:=X.D22
 A:=D21
-*ADD *+116 % (16 P-relative to a word of another piece: no NPL form measured
+*ADD *+116 % (16 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *MON 131 % MON in no probe output
 IF A<0 THEN
 T:=D2
@@ -32693,7 +32700,7 @@ DISP 2; INTEGER D2; PSID
 PRIFF:
 X:=L
 A:=D2
-*JPL I *+55 % (LOGPH P-relative to a word of another piece: no NPL form measured
+*JPL I *+55 % (LOGPH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF A=0 OR D=0 THEN
 *JMP *-14 % (141050 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)
 FI
@@ -32770,38 +32777,38 @@ TRAPR:
 A:=L=:D61
 X:=D23
 T:=D22
-*LDA *+174 % (6015 P-relative to a word of another piece: no NPL form measured
+*LDA *+174 % (6015 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STATX % STATX in no probe output
 *RADD AD1 DX % no npl-rev statement yet
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
-*JPL I *+172 % (172752 P-relative to a word of another piece: no NPL form measured
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+172 % (172752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L1
 L1:
-*LDA *+171 % (25052 P-relative to a word of another piece: no NPL form measured
-*STA I *+171 % (164644 P-relative to a word of another piece: no NPL form measured
+*LDA *+171 % (25052 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*STA I *+171 % (164644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 GO L4
 T=:D
-*LDA I *+166 % (164644 P-relative to a word of another piece: no NPL form measured
-*AND *+166 % (377 P-relative to a word of another piece: no NPL form measured
+*LDA I *+166 % (164644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*AND *+166 % (377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+1
-*LDT *+165 % (55040 P-relative to a word of another piece: no NPL form measured
+*LDT *+165 % (55040 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 IF T<A THEN
 T:=172
 IF T<A THEN
-*LDA *+160 % (40415 P-relative to a word of another piece: no NPL form measured
+*LDA *+160 % (40415 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 ELSE
 IF A<141 THEN
 A:=141
@@ -32809,33 +32816,33 @@ FI
 FI
 FI
 A=:T SHZ 10\/T
-*STA I *+144 % (164644 P-relative to a word of another piece: no NPL form measured
+*STA I *+144 % (164644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 T:=D
 L4:
-*LDA *+121 % (6015 P-relative to a word of another piece: no NPL form measured
+*LDA *+121 % (6015 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STATX % STATX in no probe output
 *RADD AD1 DX % no npl-rev statement yet
 A:=X-D23 SHZ 1=:D20
 MIN D61
 A:=2+D23
-*LDX *+134 % (164466 P-relative to a word of another piece: no NPL form measured
-*JPL I *+134 % (173014 P-relative to a word of another piece: no NPL form measured
+*LDX *+134 % (164466 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+134 % (173014 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A:=122+D23
-*LDX *+132 % (164777 P-relative to a word of another piece: no NPL form measured
-*JPL I *+132 % (173014 P-relative to a word of another piece: no NPL form measured
-*LDA *+132 % (1472 P-relative to a word of another piece: no NPL form measured
+*LDX *+132 % (164777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+132 % (173014 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*LDA *+132 % (1472 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 A+D23
-*LDX *+126 % (164777 P-relative to a word of another piece: no NPL form measured
-*JPL I *+130 % (173014 P-relative to a word of another piece: no NPL form measured
+*LDX *+126 % (164777 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
+*JPL I *+130 % (173014 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *JMP I 61,B % no npl-rev statement yet
 A:=76-2+X=:D
-*LDA I *+111 % (164644 P-relative to a word of another piece: no NPL form measured
+*LDA I *+111 % (164644 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 DO
 WHILE D>=X
 *STATX % STATX in no probe output
 X+1
 OD
-*LDA *+115 % (6412 P-relative to a word of another piece: no NPL form measured
+*LDA *+115 % (6412 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)
 *STATX % STATX in no probe output
 *RADD AD1 DX % no npl-rev statement yet
 EXIT

@@ -1,0 +1,16 @@
+
+              S1=*
+
+EXIT
+)FILL
+              S2=*
+SAA           1
+G7=*
+3
+EXIT
+)FILL
+)KILL G7
+%
+)LINE
+%
+

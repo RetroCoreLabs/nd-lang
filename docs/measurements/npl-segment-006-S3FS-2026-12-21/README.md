@@ -740,13 +740,100 @@ Checks at the end:
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 / 545** (decompile-corpus.py run again on a fresh corpus from npl_rev_units_tests) |
 | walk (segment-walk.py) | browser check 0 differences | the same; walk.json byte-equal when run with this round's SEG.json as entries |
 
+## 12. Round 12: data in another piece, IF .. GO to an outer IF's end, STD on an INTEGER
+
+Every probe was compiled on the real NPL-1896D (tools/oracle/npl-oracle.sh). The ones marked "real MAC" were also
+assembled by the real MAC (`ORACLE_MAC=1`; the `.mac-lst` file is its listing with its diagnostics). Sources, the real
+compiler's MAC text and its messages are in `probes-round12/`. Our npl gives the same MAC text as the real compiler for
+RL06, RM01, RM02, RM03, RM05, RN03, RN04 and RP04 (checked).
+
+**The real sources first.** In the kernel sources (NDInsight SINTRAN NPL-SOURCE, NPL-SOURCE-2) shared data is declared
+between SUBRs, outside every SUBR. There are 202 such declarations, e.g. 08-CDR1 `INTEGER ADDYEAR,ADDMONTH,PERIOD`, used
+by name in 18-MRES-CDR3 (`ADDYEAR-1=:ADDYEAR`). Forward names are written `INTEGER NAME=?` (07-SINB-X `INTEGER ARRAY
+TSLCOUNTA=?`; 5P-P2-MON60 `INTEGER 9FLRMSG=?` inside SUBR 5TOERS, defined later in the same SUBR).
+
+**The measured form for data in another piece:**
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| RL01, RL02 | `INTEGER G1:=5`, `INTEGER ARRAY GA`, `DOUBLE GD` before the first SUBR or between SUBRs; `A:=G1`, `A=:G1`, `MIN G1`, `AD=:GD`, `T:=GA(X)` | `LDA I (G1`, `STA I (G1`, `MIN I (G1`, `STD I (GD`, `LDT ,X I (GA`: **through a literal, never P-relative** |
+| RL01, RL02 | `INTEGER POINTER GP` outside every SUBR; `A:=GP`, `A=:GP` | `ILL. OPERATION -GP-` |
+| RL03 | a name used in a SUBR, declared only after its RBUS | `ILL. OPERATION` |
+| RL04 | `INTEGER G4=?` before the SUBR, `INTEGER G4:=7` after RBUS | `LDA I (G4`: a literal again |
+| RL05 | `INTEGER G5=?` outside, defined inside a later SUBR | the definition is killed at that SUBR's RBUS (`)KILL GS G5`) |
+| RL06, RL07 | `INTEGER G6=?` inside SUBR S1, defined in S2 | `LDA G6` direct, `)KILL G6` at S1's RBUS: the real MAC then drops the newest reference (round 8 MAC rule), so one word stays unfilled; without `=?` ILL. OPERATION |
+| **RM01, RM05, RN03** (real MAC: 0 diagnostics) | outside: `INTEGER G1:=5`, `DOUBLE GD`; in the SUBR: `INTEGER L1=G1`, `INTEGER POINTER P5=G5`, `DOUBLE LD=GD` | `L1=G1` before the SUBR, then **`LDA L1`, `STA L1`, `MIN L1`, `STZ L1`, `STD LD`, `LDA I P5`, `STA I P5`, `STZ I P5`, `STT I P5`, `ADD I P5`, `AND I P5`, `LDX I P5`, `MPY I P5`, `JPL I P5` (CALL P5)**, `)KILL L1 ...` at RBUS |
+| RM02 (real MAC) | `INTEGER G4=?` outside, `INTEGER L4=G4` in the SUBR, G4 defined after RBUS | NPL 0 errors, but the real MAC: `ILL. USE OF COMMAND` at `L4=G4` (a forward equate) |
+| RM03 | an alias of a name declared inside an earlier SUBR | `DOUBLE DEF` |
+| RM04 | `INTEGER G1=?` inside a SUBR for an outside G1 | `ERROR IN DECL` |
+| RN01, RN02 | an alias with an offset, `INTEGER L1=S1+1`, `INTEGER L2=GA+2`, or of a SUBR entry | `ERROR IN DECL` |
+| RN04 | a name declared inside an earlier SUBR, used by its plain name | `ILL. OPERATION` (killed at RBUS) |
+
+So NPL reaches a word of another piece directly only through a **local alias `INTEGER L=NAME` of a name declared outside
+every SUBR, earlier in the text, at exactly that word** (no offset). A word of a later piece has no direct form, and
+neither does a word inside another SUBR.
+
+The 641 lines, by where the target word is (the text compiled with npl --map and mac -S -n):
+
+| target | lines |
+|---|---|
+| later piece: a declaration inside a later SUBR | 412 first word, plus 22 + 9 statement words and 20 number words |
+| later piece: a declaration outside every SUBR | 26 first word, 135 inside an array |
+| earlier piece: a declaration outside every SUBR | 8 (7 with a probed instruction, 1 `JPC`) |
+| earlier piece: inside a SUBR | 9 |
+
+**Step 1, `alias_earlier_words` (disk-reverse).** For every `*OP *-d` line in a SUBR whose target is a word of an
+earlier declaration outside every SUBR, the declaration is split so that the word starts a declaration of its own. The
+SUBR gets `INTEGER Dn=NAME` (or `INTEGER POINTER Dn=NAME` for an `I` form), and the line becomes the statement the probe
+gave. Only the instructions in the probes above are used. The change is kept only if the whole text still gives every
+word and npl reports no error. **7 lines became statements:** 033547 `STA I`, 033561 `LDA I` (into D0156), 122700 `STA`,
+122701 `STT I`, 122702 `STZ I`, 122710 `STZ` (into D1372), 050406 `STZ` (GNAMT). Left: 050403 `JPC` (a jump, no
+alias probe). The other lines now give their reason by direction: "word of a later piece: NPL has no direct form
+(RL03 RL04 RL06; MAC refuses a forward alias, RM02)" 624, "word of an earlier piece that is no declaration outside every
+SUBR, or an instruction no alias probe holds" 10. Test in test_disk_reverse.py, seen failing first.
+
+**Step 2, the no-statement lines.**
+1. SPACI's `JAZ L6` (the README's GUESS). Probe RP04, the same shape as SPACI: `IF A=0 GO L6` inside two IFs whose
+   ends are L6's word gives `JAZ L6`, with `,0005=*`, `,0001=*`, `L6=*` at one word. 0 errors, real MAC 0 diagnostics.
+   So the cause was in npl-rev, not in the routine's shape. npl-rev refused IF .. GO to the end label of ANY open block
+   (rule J17 ICHAI). Now only the innermost open block's end counts. For an outer block's end it writes IF .. GO, and
+   the label after the FIs (`star_labs`). Test in test_nplrev.c, seen failing first. The round-8 test for RV1 026706,
+   which expected `*JAP L2`, now gets `IF A>=0 GO L2` (JAP is `IF A>=0 GO`, RG07), and the label is still written; the
+   test was changed to that. **17 lines became statements, 4 more routines all NPL.**
+2. `STD Ln` on a local INTEGER. Probe RP01: `AD=:L1` and `AD:=L1` with L1 INTEGER are `ILL. OPERATION`; with L2 DOUBLE,
+   `STD L2`. The 6 such lines now carry that reason (`NOFORM_DOUBLE_ON_INTEGER`, test seen failing first). The other 8
+   `STD Ln` name a label the SUBR does not declare INTEGER. They were not probed.
+3. RG02's 140-word `JAZ`: the real MAC refuses it. Real NPL-1896D 0 errors, but the real MAC prints
+   `POSSIBLE FAULT 000001` to `000004` at 000221: 4 diagnostics (`probes-round12/RG02.mac-lst`). So NPL writes a JAZ
+   whose distance MAC cannot assemble. The real NPL is not checked for this.
+
+Not done this round: BSET / BSET ONE 0 (14; the real sources write these as MAC lines, e.g. 07-SINB-X
+`*BSET ZRO 0; STA D5,X; BSET ONE 0`, but no NPL form was probed), the SKP lines, RADD, and the 216 literals.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | P-relative other (forward / backward) | no npl-rev statement | literal | `*` lines |
+|---|---|---|---|---|---|---|---|---|
+| end of round 8 | 0 | 54,272 of 54,272 | 448 | 101 | 641 | 127 | 216 | 3,530 |
+| 1: local alias to an earlier outside declaration | 0 | 54,272 of 54,272 | 448 | 101 | 634 (624 / 10) | 127 | 216 | **3,523** |
+| 2.1: IF .. GO to an outer IF's end (RP04) | 0 | 54,272 of 54,272 | 448 | **105** | 634 | **110** | 216 | **3,503** |
+| 2.2: STD on an INTEGER, reason (RP01) | 0 | 54,272 of 54,272 | 448 | 105 | 634 | **104** | 216 | 3,503 |
+
+Words written as numbers stay 1,502; `walk-not-reached.txt` was not remade (no number word changed).
+
+Checks at the end:
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 694 tried, 244 all NPL, 161 with `*`, 289 refused | the same; 602 checks, 0 failed |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 / 545** (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
+| test_disk_reverse.py | | 0 failed |
+| fresh Release build, ctest -R 'npl\|mac' | | 14 of 14 passed |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | | clean |
+
 ## Next, in order
 
-1. The 127 `*` lines with no npl-rev statement left: `STD Ln` on an INTEGER local 13, `JAZ Ln` inside a THEN whose
-   FI is the label (SPACI 047262; a small case of the same shape gives `IF A=0 GO L2`, so the cause is in this routine's shape, GUESS, NOT VALIDATED: L6 also ends the outer IF) 7, `BSET` / `BSET ONE 0` 14,
-   `SKP ST DA EQL/UEQ` before a statement 10, `SKP DD EQL` 4, `RADD AD1 DX` 4.
-2. The 641 P-relative lines that are not jumps (LDA, STD, JPL I ... to a word of another piece): probe how NPL reaches
-   a word declared in an earlier or later SUBR or data piece. The 216 literal lines.
+1. The 104 `*` lines with no npl-rev statement left: `BSET` / `BSET ONE 0` 14 (probe an NPL form first), `STD Ln` to a
+   name not declared INTEGER 8, `SKP DD EQL` 4, `RADD AD1 DX` 4, `SKP ST DA EQL` 3, `SKP SA DT GRE` 3.
+2. The 216 literal lines.
 3. The 1,442 number words our walk does not reach (walk-not-reached.txt, made by segment-walk.py --not-reached): a
    trace on the emulator.
 4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

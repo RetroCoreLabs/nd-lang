@@ -1,0 +1,23 @@
+
+              S1=*
+EXIT
+)FILL
+G2=*
+7
+GB=*
+1
+2
+GQ=*
+4
+              S2=*
+LDA    I     (G2
+STA    I     (G2
+LDT ,X I     (GB
+
+
+EXIT
+)FILL
+%
+)LINE
+%
+

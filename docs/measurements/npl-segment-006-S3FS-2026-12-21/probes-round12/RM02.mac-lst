@@ -1,0 +1,14 @@
+
+L4=G4
+% **** ERROR AT: 000001 **** ILL. USE OF COMMAND
+
+              S=*
+LDA           L4
+STA           L4
+EXIT
+)FILL
+)KILL L4
+G4=*
+7
+%
+)LINE

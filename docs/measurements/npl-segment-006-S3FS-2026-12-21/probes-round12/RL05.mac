@@ -1,0 +1,20 @@
+
+              S1=*
+LDA    I     (G5
+STA    I     (G5
+
+EXIT
+)FILL
+              S2=*
+SAA           1
+G5=*
+3
+GS=*
+4
+EXIT
+)FILL
+)KILL GS G5
+%
+)LINE
+%
+

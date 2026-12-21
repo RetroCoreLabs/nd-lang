@@ -489,6 +489,15 @@ static void test_words(void)
         {"\n              EN=*\nSKP SA DT MLST\nJMP ,0004\nSAT 44\nSKP ST DA MLST\nJMP ,0004\nEXIT\n              ,0004=*\nION\n"
          "EXIT\n)FILL\n%\n)LINE\n%\n\f",
          0, "IF A>>T THEN\nT:=44\nIF T>>A THEN\nEXIT\nFI\nFI\n"},
+        /* a test that jumps to the end label of an OUTER block (not the innermost open one) is IF .. GO, the label written
+         * after the FIs: measured on the real NPL-1896D 2026-12-21 (006-S3FS probes-round12 RP04, the shape of SPACI
+         * 047262): IF A=0 GO L6 inside two IFs whose ends are the same word as L6 gives JAZ L6, and ,0005 ,0001 L6=* at
+         * one word, 0 errors, the real MAC 0 diagnostics */
+        {"\n              EN=*\nSAA 1\nJAZ ,0001\nSAA 2\nJAZ ,0002\nSAA 3\nJAZ ,0001\nSAA 4\nJAZ ,0001\nSAA 5\nJMP ,0003\n"
+         "              ,0002=*\nSAA 7\nJAZ ,0001\nJAP ,0004\nSAA 10\nJMP ,0005\n              ,0004=*\nJAZ ,0001\nSAX 1\n"
+         "              ,0003=*\nAAA 1\n              ,0005=*\nSAA 177772\nEXIT\n              ,0001=*\nSAX 2\nJMP ,0003\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "A:=3\nIF A=0 GO L1\nA:=4\nIF A=0 GO L1\n"},
         /* a label named by an IF .. GO earlier, outside the IF that ends there: no IF .. THEN for it, the label is
          * written (U42 SNDRF: IF A><0 GO L11 then an IF ending at ,0011 lost L11 and failed the proof) */
         {"\n              EN=*\nJAZ ,0001\nJAF ,0002\nSAA 1\n              ,0001=*\nJXZ ,0002\nSAA 2\n              ,0002=*\n"
@@ -561,7 +570,9 @@ static void test_words(void)
          * both labels at one word). Before, *JAP L2 named a label the text lacked and assembled as 130000 */
         {"\n              EN=*\nJAF ,0001\nSAA 1\nJMP ,0002\n              ,0001=*\nJAF ,0003\nSAA 3\nJAP ,0002\n"
          "              ,0003=*\nSAA 2\n              ,0002=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
-         0, "*JAP L2\nFI\nA:=2\nFI\nL2:\nEXIT\n"},
+         /* since round 12 (RP04: a test to an OUTER block's end is IF .. GO, JAP is IF A>=0 GO, RG07) the * line is
+          * IF A>=0 GO L2; the label is still written after FI */
+         0, "IF A>=0 GO L2\nFI\nA:=2\nFI\nL2:\nEXIT\n"},
         /* 006-S3FS SEPOB 056713 JMP to a word written as a number (171047): a label a jump names is no INTEGER (our
          * npl: GO to an INTEGER is "ILL. OPERATION"); the label stays a label and the word a * line */
         {"\n              EN=*\nJMP ,0001\n              ,0001=*\n171047\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,

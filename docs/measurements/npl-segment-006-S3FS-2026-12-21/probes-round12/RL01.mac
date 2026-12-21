@@ -1,0 +1,25 @@
+
+G1=*
+5
+GA=*
+1
+2
+3
+GP=*
+4
+GD=*;0;0
+              S=*
+LDA    I     (G1
+STA    I     (G1
+LDT ,X I     (GA
+STD    I     (GD
+
+
+MIN    I     (G1
+
+EXIT
+)FILL
+%
+)LINE
+%
+

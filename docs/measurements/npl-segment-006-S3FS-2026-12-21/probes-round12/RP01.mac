@@ -1,0 +1,16 @@
+
+L1=*
+5
+L2=*
+7
+              S=*
+
+
+STD           L2
+EXIT
+)FILL
+)KILL L1 L2
+%
+)LINE
+%
+

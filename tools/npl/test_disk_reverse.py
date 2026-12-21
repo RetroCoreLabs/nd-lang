@@ -186,7 +186,8 @@ def main():
               and rs("*LDA (11", gold) == "literal, no name"
               and rs("*JMP *+2 % (21062", gold) == dr.PREL_FORWARD_JMP
               and rs("*JMP *-45 % (4412", gold) == dr.PREL_BACKWARD_JMP
-              and rs("*LDA *+35 % (164635", gold) == dr.PREL_OTHER
+              and rs("*LDA *+35 % (164635", gold) == getattr(dr, "PREL_FORWARD_OTHER", None)
+              and rs("*LDA *-35 % (164635", gold) == getattr(dr, "PREL_BACKWARD_OTHER", None)
               and rs("*MON 140", gold) == "MON in no probe output"
               and rs("*STZ I L10", gold) == "no npl-rev statement yet")
         # the measured no-form reasons (real NPL-1896D, probes RG01-RG07 and SC01, SD02-SD05)
@@ -198,6 +199,9 @@ def main():
               and rs("*STD I ,B ,X 0", g2) == dr.NOFORM_INDEXED
               and rs("*LDA I 21,X", g2) == dr.NOFORM_X_POINTER
               and rs("*SAX 0", g2) == dr.NOFORM_ZERO
+              # LDD/STD on a local declared INTEGER: AD=:L1, AD:=L1 are ILL. OPERATION (RP01, probes-round12)
+              and rs("*STD L40", g2, set(), None, None, {"L40"}) == getattr(dr, "NOFORM_DOUBLE_ON_INTEGER", 0)
+              and rs("*STD L40", g2, set(), None, None, set()) == "no npl-rev statement yet"
               and rs("*SKP DA UEQ", g2, set(), "GO L4") == dr.NOFORM_SKP_A
               and rs("*BSKP ZRO 60 DA", g2, set(), "A BZERO 5") == dr.NOFORM_ONE_SKIP
               and rs("*BSKP ZRO 60 DA", g2, set(), "GO L4") == "no npl-rev statement yet"
@@ -483,6 +487,21 @@ def main():
             img2[0o1002] = 0o153123
             same, n2 = dr.declare_walk_data(na, src, 0o1000, 0o1003, img2, lst, made_wd)
             check("declare_walk_data: a word that differs from the image is not declared", n2 == 0 and same == src)
+            # alias_earlier_words: a P-relative word of an earlier declaration outside every SUBR is reached through a
+            # local alias (real NPL-1896D, probes RM01 RM05 RN03): the declaration is split at the word, the SUBR gets
+            # INTEGER [POINTER] L=NAME, the * line its statement. A forward one stays (the real MAC refuses a forward
+            # alias, RM02).
+            src3 = ("INTEGER ARRAY GA:=(1,2,3)\nSUBR S\nS:\n*STA *-2\n*LDA I *-2\n*LDA *+2\nEXIT\nRBUS\n"
+                    "INTEGER GB:=4\n")
+            r3 = dr.whole_line_addresses(na, src3, 0o1000, os.path.join(work, "al0"))
+            img3 = {x: v[0] for x, v in r3[1].items()}
+            cnt[0] = 0
+            al = getattr(dr, "alias_earlier_words", None)
+            new3, n3 = al(na, src3, 0o1000, 0o1007, img3, made_wd) if al else ("", 0)
+            check("alias_earlier_words: two earlier words through aliases, the forward one stays (%d)" % n3,
+                  n3 == 2 and "INTEGER GA:=1\nINTEGER D0001:=2\nINTEGER D0002:=3\n" in new3
+                  and "SUBR S\nINTEGER D0003=D0001\nINTEGER POINTER D0004=D0002\n" in new3
+                  and "\n".join(["S:", "A=:D0003", "A:=D0004", "*LDA *+2", ""]) in new3)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("%d failed" % len(FAILS))

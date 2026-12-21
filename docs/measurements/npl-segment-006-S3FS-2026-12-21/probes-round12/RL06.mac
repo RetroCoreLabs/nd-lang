@@ -1,0 +1,19 @@
+
+              S1=*
+LDA           G6
+STA           G6
+EXIT
+)FILL
+
+)KILL G6
+              S2=*
+SAA           1
+G6=*
+3
+EXIT
+)FILL
+)KILL G6
+%
+)LINE
+%
+
