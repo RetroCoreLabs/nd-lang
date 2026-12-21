@@ -1,0 +1,16 @@
+# MTS3T - the batch row MODE (70B TERMINAL-STATUS,,,, from probe MTS1) for two jobs on batch processor 1:
+# TSJ:BATC (@HOLD 120,2) then TSK:BATC (LIST-FILES 30 times). A debugger reads BCH01's RT description words 0 and 13B
+# during each. Run: ND_WORK_USER=SYSTEM, ND100X = a wrapper adding --debugger -p PORT, LANE2_FILES with PMTS1:PROG,
+# TSJ:BATC and TSK:BATC on SYSTEM (even parity). Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE TSJ:OUT,0
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE TSK:OUT,0
+(\*|:|[?]|@|>|/) *$	60	APPEND-BATCH 1,TSJ:BATC,TSJ:OUT
+(\*|:|[?]|@|>|/) *$	60	APPEND-BATCH 1,TSK:BATC,TSK:OUT
+SLEEP	40	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	150	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	10	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	40	
+(\*|:|[?]|@|>|/) *$	60	LIST-BATCH-PROCESS

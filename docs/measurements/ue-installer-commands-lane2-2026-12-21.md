@@ -864,6 +864,28 @@ sintranx the word at 606 held 73B; the cause is in an earlier call.
 After the call the program printed `SPRINT server error:  56  (octal)` and `timeout in ssyse_waitreq`, and
 waited. Which call gave the 56 was not read.
 
+### 5.21 105B from a background program, and the batch row's RT description words (nd100x debugger, lane 2)
+
+**105B (MSR2T).** The probe's MON 105 at program address 4 was hit on level 1 with A 000016B (the address of PAR),
+T 1, X 000024B, D 000124B. One instruction step did not follow the call into the monitor: nd100x ran on and the next
+stop was another program's address 4. The probe then printed `ERROR 00 AT 5; ILLEGAL MONITOR CALL 105`. A breakpoint
+at 036721B (MCTAB[105B]) is hit again and again on level 1, PCR 021606B, called from 036651B with A 0, T 0, X 1, so
+it is busy file-system code there and says nothing about the 105B worker. Not measured: the path from the level-14
+entry to the worker.
+
+**The batch row (MTS3T).** Batch processor 1 ran TSJ:BATC (`@HOLD 120,2`), then TSK:BATC (`@LIST-FILES ,,,` 30
+times). BCH01's RT description is at 30505B; read as data on the level-14 page table:
+
+| When | Word 0 | Word 13B | Words 0 to 15B |
+|---|---|---|---|
+| during `@HOLD 120,2`, 25 s before a TERMINAL-STATUS that showed `670 SYSTEM HOLD 0 0 HOLD 120,2` | 177777 | 000000 | 177777 020007 000100 000020 000000 017721 000000 000000 042105 000003 001454 000000 000003 001454 |
+| two later reads, while the job was in or near the end of the HOLD (time not tied to the job) | 014513, then 014465 | 000000 | the rest as above |
+| after both jobs had ended | 000000 | 000000 | 000000 100007 000100 000020 ... |
+
+The LIST-FILES job ran from 09.36.43 to 09.36.52 (its output file); the two TERMINAL-STATUS runs after it showed
+`670 SYSTEM COMMAND 0 1` with an empty LAST COMMAND, and were not proved to fall inside those 9 seconds. Not
+measured: the row and the words while a batch job runs a program that waits on nothing.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
