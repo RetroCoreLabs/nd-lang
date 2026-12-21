@@ -1173,12 +1173,20 @@ partly by the way of counting. Details: Round 12 below.
    costs work for each next function; (b) leave 60B stopped by name for ND-100 programs: those 6 stay red.
    Blocks: those 6 programs.
 
-9. **The user entries of the test root's users (44B GetUserEntry).** Still open: 12 users have only a name and
-   indexes, so 44B stops by name for them: ND-OPERATIONS, TCP-IP, X25-NETWORK, TPE-USER, NOTIS-DS, BACKUP-MANAGER,
-   EMULATOR, BPUN, NO-GA, ADV-ENG, KERMIT, MAG-TAPE. No real source has them: they are not on the lane-2 pack, and no
-   image in the floppy catalogue (norskdata-software-archive `catalog/floppies.json`, 1145 images, searched by user
-   name on 2026-12-21) lists them. Each stays bare until it is made with CREATE-USER on lane 2 and measured.
-   Filled on 2026-12-21 (core lane, round 37) in `~/sintranx-test/root/USERS.JSON`, sintranx not running, the root
+9. **The user entries of the test root's users (44B GetUserEntry).** Done 2026-12-21: all 31 users of
+   `~/sintranx-test/root/USERS.JSON` have the six keys (checked with a script: no user without
+   `ndfs.enter_count`). The last 12 - ND-OPERATIONS, TCP-IP, X25-NETWORK, TPE-USER, NOTIS-DS, BACKUP-MANAGER,
+   EMULATOR, BPUN, NO-GA, ADV-ENG, KERMIT, MAG-TAPE - are on no real disc (not on the lane-2 pack; no image in the
+   floppy catalogue, norskdata-software-archive `catalog/floppies.json`, 1145 images, lists them). Source:
+   **lane-2 CREATE-USER, 2026-12-21** (core lane, round 38). Run: `tools/image/lane2-commands.sh` as SYSTEM on a
+   private copy of the lane-2 pack, one `CREATE-USER <name>` each; every one came back to `@` with no error
+   (transcript read). Then `users_json_from_pack.py --write` from that copy: 72 keys (12 users x 6). Measured on
+   all 12: enter count 0, last entered 0, 0 pages reserved, 0 used, default access 1023; date created
+   ND-OPERATIONS 2602604721, TCP-IP ...723, X25-NETWORK ...725, TPE-USER ...727, NOTIS-DS ...729, BACKUP-MANAGER
+   ...731, EMULATOR ...737, BPUN ...739, NO-GA ...741, ADV-ENG ...743, KERMIT ...745, MAG-TAPE ...747 (read back
+   from the root after the write; one value for each user, in the order they were made). sintranx was not running
+   (`pgrep -x sintranx`); the root was backed up first as `~/sintranx-test/root-backup-20261221-r38-cu.tar`.
+   Earlier fill (round 37), filled on 2026-12-21 (core lane, round 37) in `~/sintranx-test/root/USERS.JSON`, sintranx not running, the root
    backed up first as `~/sintranx-test/root-backup-20261221-r37-users.tar`. Values copied byte for byte from the
    user's entry on the image by ndmonlib's `tools/users_json_from_pack.py --write` (a key already there is never
    changed), in this order:
