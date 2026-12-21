@@ -1,0 +1,138 @@
+% MUE2 - ND-100 probe: what a program started as "NAME ;TEXT" (typed, or in a MODE job as the UE installer does)
+% reads from its terminal. Prints "<", each character MON 1 gives (parity taken off) up to CR or 40 characters, ">".
+% If MON 1 returns at P+1 it prints " E" and A in octal and stops. Lane B 2026-12-21.
+START,  SAA     74
+        JPL I   (OUT
+RL,     SAT     1
+        MON     1
+        JMP     ERR
+        AND     (177
+        STA     CH
+        JPL I   (OUT
+        LDA     CH
+        AAA     -15
+        JAZ     DONE
+        MIN     CNT
+        JMP     RL
+DONE,   SAA     76
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+ERR,    STA     CH
+        JPL I   (SPC
+        SAA     105
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     CH
+        JPL I   (POCT
+        JMP     DONE
+CH,     0
+CNT,    -50
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

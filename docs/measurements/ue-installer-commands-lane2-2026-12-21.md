@@ -162,9 +162,73 @@ The commands this mode file needs, in lower case as written: `cc`, `datcl`, `unf
 declare-program, change-rt-descr, delete-segment-name, exit), `hold`, `delete-reentrant`, `dump-program-reent`
 (and the full `dump-program-reentrant`), `load-reentrant-segment`. Each one run on its own is NOT measured here.
 
-## 4. Not measured
+## 4. The open points, second runs
 
-- XCOM `^ENTER 'SCRATCH'` / `'USER-ENVIRONMENT'` (an XCOM command, section 1).
-- A program started in a MODE job with a `;` argument, as `()UE-PMAN-MAIN-C ;(USER-ENVIRONMENT)UE-PMAN-EN-C,UE-PMAN-MAIN-C`.
-- Which abbreviation table DISABLE-ESCAPE is looked up in: only the full name was given.
-- GIVE-USER-SPACE: the pages UETEST holds afterwards were not read off the pack.
+Same machine and floppy. Probes `tools/image/nd100-probes/MUE2.MAC` (prints `<`, every character MON 1 gives
+from the terminal up to CR, then `>`) and `MUE3.MAC` (70B, MONNC form as above), typed commands
+`tools/image/lane2-commands/MUE2T.cmds`, and a mode file MUE2:MODE on SYSTEM holding the three lines
+`@PMUE2 ;ABC,DEF`, `@()PMUE2 ;(SYSTEM)X:DATA,Y`, `@WHO-IS-ON` (CR LF, even parity).
+
+### 4.1 GIVE-USER-SPACE
+
+`USER-STATISTICS UETEST,TERMINAL` right after `CREATE-USER UETEST` printed `0 PAGES USED OUT OF 0 PAGES`;
+after `GIVE-USER-SPACE PACK-ONE:UETEST 5` it printed `0 PAGES USED OUT OF 5 PAGES`. So the number is the
+pages given, added to a new user's 0. LIST-USERS was the same before and after (it shows no pages).
+The full USER-STATISTICS block for a new user, as printed (14-space indent, CR LF line ends):
+
+```
+USER 9 : PACK-ONE:UETEST
+              CREATED 09.34.42  DECEMBER 16, 1988
+              DEFAULT PUBLIC ACCESS : NONE
+              DEFAULT FRIEND ACCESS : READ, WRITE, APPEND, COMMON, DIRECTORY
+              DEFAULT OWN ACCESS : READ, WRITE, APPEND, COMMON, DIRECTORY
+              0 PAGES USED OUT OF 5 PAGES
+              MAXIMUM NUMBER OF FILES : 256
+```
+
+### 4.2 DISABLE-ESCAPE short forms
+
+Typed, `DIS-ESC,,,,`, `DISA-ES,,,,` and `DI-E,,,,` were each taken: one empty line, then @, no error.
+`DISABLE-E` with no commas asked `TERMINAL NUMBER: `, so the command has a terminal-number parameter and the
+installer's four commas leave it (and the other three) empty. Through 70B `DIS-ESC,,,,` and `DISA-ES,,,,`
+printed nothing and returned at P+1. What the parameters after the terminal number are is not read.
+
+### 4.3 A program with a `;` argument
+
+| Form | What happened |
+|---|---|
+| typed `PMUE2 ;ABC,DEF` | the program started (`<`) and waited: the text after `;` was NOT given to it as terminal input. The next typed line `XYZ` was what it read (`XYZ>`) |
+| typed `()PMUE2 ;(SYSTEM)X:DATA,Y` | the same: `<`, then it read the next typed line |
+| in the MODE job, `@PMUE2 ;ABC,DEF` | the program started (`<`) and read the NEXT LINE OF THE MODE FILE as its input: `@()PMUE2 ;(SYSTEM)X:DATA,Y` then `>`. That line was therefore not run as a command. Then `@WHO-IS-ON` ran |
+
+(In the first typed run `PMUE2 ;ABC,DEF` came right after `DISABLE-E` and was taken as the answer to
+`TERMINAL NUMBER:`, which printed `ILLEGAL PARAMETER`; it was run again on its own for the row above.)
+
+So the text after `;` does not reach the program through MON 1. How a program reads it (the UE programs do)
+is NOT measured: some other monitor call. In a mode job the program's terminal input is the mode file.
+
+### 4.4 ENTER SCRATCH, as SYSTEM
+
+Typed and through 70B alike: `ENTER SCRATCH` printed one empty line (typed) or nothing (70B), no question and
+no error, and the next `WHO-IS-ON` still printed `===>      1  SYSTEM` (and `670  SYSTEM`). A CREATE-FILE after it
+made the file on SYSTEM. So in this state ENTER SCRATCH did not change the user. Why (a password on SCRATCH,
+or ENTER refusing without a message) is NOT measured.
+
+XCOM `^ENTER 'USER-ENVIRONMENT'` is an XCOM command (UE-INSTAL-EN-C02:COM lines 63, 541, 752 and others); its
+monitor calls cannot be seen with lane 2 here (the MON log of lane2-commands.sh covers ND-500 calls only).
+What is measured is its effect in the full install: the CE5_4 mode job that follows `^ENTER 'USER-ENVIRONMENT'`
+(`create-file ue-log-file:data 0` and the other profile files, no user in the name) left those files on
+USER-ENVIRONMENT in the result pack (section 3).
+
+### 4.5 LIST-RTOPEN-FILES
+
+Typed, right after log-in and again a few commands later, it printed CR LF `FILE NUMBER 000100 :
+(PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1` CR LF CR LF. Later in the same session (after the mode job) and in a
+run where it was typed about 60 s after log-in, it printed only two empty lines. So the file was open for a
+while after the start and then closed by whatever had it open; the 70B and typed runs of section 1 and 2 simply
+asked at different moments. Which program holds PMA-ERS-BUFFER open, and for how long, is NOT measured.
+
+## 5. Not measured
+
+- The monitor calls behind XCOM `^ENTER`, and why SINTRAN's ENTER SCRATCH did not change the user (4.4).
+- How a program reads the text after `;` on its command line (4.3).

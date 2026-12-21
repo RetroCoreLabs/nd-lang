@@ -1,0 +1,24 @@
+# MUE2T - the open points of docs/measurements/ue-installer-commands-lane2-2026-12-21.md, typed at @.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FLOPPY = 210518C02-EN-01D, LANE2_FILES with PMUE2:PROG (probe MUE2) and
+# MUE2:MODE on SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	LIST-RTOPEN-FILES TERMINAL
+(\*|:|[?]|@|>|/) *$	60	CREATE-USER UETEST
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS UETEST,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LIST-USERS ,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	GIVE-USER-SPACE PACK-ONE:UETEST 5
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS UETEST,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LIST-USERS ,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LIST-RTOPEN-FILES TERMINAL
+(\*|:|[?]|@|>|/) *$	60	DIS-ESC,,,,
+(\*|:|[?]|@|>|/) *$	60	DISA-ES,,,,
+(\*|:|[?]|@|>|/) *$	60	DI-E,,,,
+(\*|:|[?]|@|>|/) *$	60	DISABLE-E
+(\*|:|[?]|@|>|/) *$	60	PMUE2 ;ABC,DEF
+(\*|:|[?]|@|>|/) *$	60	()PMUE2 ;(SYSTEM)X:DATA,Y
+(\*|:|[?]|@|>|/) *$	60	PMUE2
+(\*|:|[?]|@|>|/) *$	30	HELLO
+(\*|:|[?]|@|>|/) *$	90	MODE MUE2:MODE,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	ENTER SCRATCH
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE MUE2S:DATA,0
+(\*|:|[?]|@|>|/) *$	60	LIST-RTOPEN-FILES TERMINAL
