@@ -1,0 +1,235 @@
+% MUE1 - ND-100 probe: the commands the UE C02 installer gives through 70B after its first USER-STATISTICS,
+% in the forms of UE-INSTAL-EN-C02:COM (nd-lang docs/entered-directories-2026-12-18.md section 6.1). Run as SYSTEM
+% with floppy 210518C02-EN-01D in FLOPPY-DISC-1 unit 0. MONNC call form as MSLT (A the text ending with an
+% apostrophe, D T X 1 2 3). Each case: CR LF, the case, ":", what SINTRAN printed, N or S, A D T X after the call.
+%   01 'CREATE-USER UETEST'
+%   02 'GIVE-USER-SPACE PACK-ONE:UETEST 5'
+%   03 'SET-DEFAULT-FILE-ACCESS,N,RWAD,,'
+%   04 'LIST-DIRECTORIES 210518C02-EN,TERMINAL'
+%   05 'ENTER-DIRECTORY 210518C02-EN,FLOPPY-DISC-1,0'
+%   06 'LIST-DIRECTORIES 210518C02-EN,TERMINAL'
+%   07 'LIST-DIRECTORIES 210518C02-EN,"MUE1L:DATA"'
+%   10 'FILE-STATISTICS (210518C02-EN:FLOPPY-USER)UE-RSTAT-EN-C02:TEXT,TERMINAL'
+%   11 'FILE-STATISTICS (210518C02-EN:FLOPPY-USER)UE-RSTAT-EN-C02:TEXT,"MUE1F:DATA"'
+%   12 'CREATE-FILE MUE1A:DATA,0'
+%   13 'RENAME-FILE MUE1A:DATA MUE1B:DATA'
+%   14 'LIST-USERS ,TERMINAL'
+%   15 'LIST-USERS ,"MUE1U:DATA"'
+%   16 'LIST-RTOPEN-FILES TERMINAL'
+%   17 'LIST-RTOPEN-FILES "MUE1R:DATA"'
+%   20 'RTCLOSE-FILE 100'
+%   21 'DISABLE-ESCAPE,,,,'
+%   22 'RELEASE-DIRECTORY 210518C02-EN'
+%   23 'ENTER SCRATCH'
+%   24 'CREATE-FILE MUE1S:DATA,0'
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (C70
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (C70
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (C70
+        SAA     6
+        STA I   (CN
+        LDA     (T6
+        JPL I   (C70
+        SAA     7
+        STA I   (CN
+        LDA     (T7
+        JPL I   (C70
+        SAA     10
+        STA I   (CN
+        LDA     (T8
+        JPL I   (C70
+        SAA     11
+        STA I   (CN
+        LDA     (T9
+        JPL I   (C70
+        SAA     12
+        STA I   (CN
+        LDA     (T10
+        JPL I   (C70
+        SAA     13
+        STA I   (CN
+        LDA     (T11
+        JPL I   (C70
+        SAA     14
+        STA I   (CN
+        LDA     (T12
+        JPL I   (C70
+        SAA     15
+        STA I   (CN
+        LDA     (T13
+        JPL I   (C70
+        SAA     16
+        STA I   (CN
+        LDA     (T14
+        JPL I   (C70
+        SAA     17
+        STA I   (CN
+        LDA     (T15
+        JPL I   (C70
+        SAA     20
+        STA I   (CN
+        LDA     (T16
+        JPL I   (C70
+        SAA     21
+        STA I   (CN
+        LDA     (T17
+        JPL I   (C70
+        SAA     22
+        STA I   (CN
+        LDA     (T18
+        JPL I   (C70
+        SAA     23
+        STA I   (CN
+        LDA     (T19
+        JPL I   (C70
+        SAA     24
+        STA I   (CN
+        LDA     (T20
+        JPL I   (C70
+        JPL I   (NL
+        MON     0
+)FILL
+T1,     'CREATE-USER UETEST'''
+T2,     'GIVE-USER-SPACE PACK-ONE:UETEST 5'''
+T3,     'SET-DEFAULT-FILE-ACCESS,N,RWAD,,'''
+T4,     'LIST-DIRECTORIES 210518C02-EN,TERMINAL'''
+T5,     'ENTER-DIRECTORY 210518C02-EN,FLOPPY-DISC-1,0'''
+T6,     'LIST-DIRECTORIES 210518C02-EN,TERMINAL'''
+T7,     'LIST-DIRECTORIES 210518C02-EN,"MUE1L:DATA"'''
+T8,     'FILE-STATISTICS (210518C02-EN:FLOPPY-USER)UE-RSTAT-EN-C02:TEXT,TERMINAL'''
+T9,     'FILE-STATISTICS (210518C02-EN:FLOPPY-USER)UE-RSTAT-EN-C02:TEXT,"MUE1F:DATA"'''
+T10,    'CREATE-FILE MUE1A:DATA,0'''
+T11,    'RENAME-FILE MUE1A:DATA MUE1B:DATA'''
+T12,    'LIST-USERS ,TERMINAL'''
+T13,    'LIST-USERS ,"MUE1U:DATA"'''
+T14,    'LIST-RTOPEN-FILES TERMINAL'''
+T15,    'LIST-RTOPEN-FILES "MUE1R:DATA"'''
+T16,    'RTCLOSE-FILE 100'''
+T17,    'DISABLE-ESCAPE,,,,'''
+T18,    'RELEASE-DIRECTORY 210518C02-EN'''
+T19,    'ENTER SCRATCH'''
+T20,    'CREATE-FILE MUE1S:DATA,0'''
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

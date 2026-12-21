@@ -1,0 +1,27 @@
+# MUE1T - the commands the UE C02 installer gives after its first USER-STATISTICS, typed at @ in the forms of
+# UE-INSTAL-EN-C02:COM (docs/entered-directories-2026-12-18.md section 6.1; the 70B half is nd100-probes/MUE1.MAC).
+# Run: ND_WORK_USER=SYSTEM, LANE2_FLOPPY = 210518C02-EN-01D (md5 c339bde88a55217fd71d5cf62e744eb5),
+# LANE2_FILES with PMUE1:PROG on SYSTEM (for PLACE-PROGRAM). Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	CREATE-USER UETEST
+(\*|:|[?]|@|>|/) *$	60	GIVE-USER-SPACE PACK-ONE:UETEST 5
+(\*|:|[?]|@|>|/) *$	60	SET-DEFAULT-FILE-ACCESS,N,RWAD,,
+(\*|:|[?]|@|>|/) *$	60	LIST-DIRECTORIES 210518C02-EN,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	ENTER-DIRECTORY 210518C02-EN,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>|/) *$	60	LIST-DIRECTORIES 210518C02-EN,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LIST-DIRECTORIES-ENTERED,,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (210518C02-EN:FLOPPY-USER)UE-RSTAT-EN-C02:TEXT,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE MUE1A:DATA,0
+(\*|:|[?]|@|>|/) *$	60	RENAME-FILE MUE1A:DATA MUE1B:DATA
+(\*|:|[?]|@|>|/) *$	60	LIST-USERS ,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LIST-RTOPEN-FILES TERMINAL
+(\*|:|[?]|@|>|/) *$	60	RTCLOSE-FILE 100
+(\*|:|[?]|@|>|/) *$	60	DISABLE-ESCAPE,,,,
+(\*|:|[?]|@|>|/) *$	60	PLACE-PROGRAM PMUE1:PROG
+(\*|:|[?]|@|>|/) *$	60	LOOK-AT ALT-MEMORY
+(\*|:|[?]|@|>|/) *$	30	1/
+(\*|:|[?]|@|>|/) *$	30	1/0
+(\*|:|[?]|@|>|/) *$	30	.
+(\*|:|[?]|@|>|/) *$	60	DUMP "MUE1X:PROG" 0 0
+(\*|:|[?]|@|>|/) *$	60	RELEASE-DIRECTORY 210518C02-EN
+(\*|:|[?]|@|>|/) *$	60	ENTER SCRATCH
+(\*|:|[?]|@|>|/) *$	60	ENTER SYSTEM
