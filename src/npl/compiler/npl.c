@@ -1435,7 +1435,8 @@ typedef struct
     int local;   /* dies at RBUS (and is listed in )KILL) */
     int defined; /* a label that has been printed */
     int quote_only; /* entered by a quoted name only: not listed in )KILL while it is never defined (Y174) */
-    int carried; /* a quote_only name that outlived the RBUS of its SUBR: a jump to it is no new local name (KP, J25) */
+    int carried; /* a quote_only name that outlived the RBUS of its SUBR (KP, J25); a GO to it in a later SUBR lists it in
+                  * that SUBR's )KILL (KL01..KL14), a CALL does not */
     int pending; /* declared with =? : the room comes with a later declaration */
     int novalue; /* SK_DISP: the name of a DISP whose value failed: known, but it has no value (Y641 Y645) */
     int dline, dcol,

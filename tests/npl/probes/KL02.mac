@@ -1,0 +1,17 @@
+
+SPOP=3776
+              RB=*
+JMP    I     (SPOP
+)FILL
+
+)KILL SPOP
+SPOP=3776
+              RC=*
+JMP    I     (SPOP
+)FILL
+
+)KILL SPOP
+%
+)LINE
+%
+

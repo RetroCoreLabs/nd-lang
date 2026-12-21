@@ -1,0 +1,16 @@
+
+QQ=*
+SPOP
+              RA=*
+JMP    I      QQ
+)FILL
+)KILL QQ
+              RB=*
+JMP           SPOP
+)FILL
+
+)KILL SPOP
+%
+)LINE
+%
+

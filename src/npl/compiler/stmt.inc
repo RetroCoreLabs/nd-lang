@@ -836,9 +836,10 @@ static void do_if_body(C *c)
             }
             {
                 int gv = find_sym(c, g->text);
-                if (c->decl_dead || (gv >= 0 && c->sym[gv].kind == SK_VAR && !c->sym[gv].isptr))
+                if (c->decl_dead || (gv >= 0 && c->sym[gv].kind == SK_VAR && (!c->sym[gv].isptr || gofar)))
                 {
-                    /* IF cond GO VARIABLE: nothing is written, ILL. OPERATION -GO- (measured: R15); GO FAR VARIABLE the same (Y200, Y202).
+                    /* IF cond GO VARIABLE: nothing is written, ILL. OPERATION -GO- (measured: R15); GO FAR VARIABLE the same (Y200, Y202),
+                     * and GO FAR POINTER too (measured: JI11).
                      * In the declaration mode 0 (after the PSID of a DISP that failed) every target is taken so (measured: Y657) */
                     int sv = c->pos;
                     int vg0 = c->ngen, vl0 = c->nlab;
@@ -943,9 +944,10 @@ static void do_if_body(C *c)
             }
             {
                 int gi3 = find_sym(c, g->text);
-                if (gi3 >= 0 && c->sym[gi3].kind == SK_LABEL && !c->sym[gi3].carried)
+                if (gi3 >= 0 && c->sym[gi3].kind == SK_LABEL)
                 {
-                    c->sym[gi3].quote_only = 0; /* the jump is written: the name is listed */
+                    /* the jump is written: the name is listed, also a name carried from an earlier SUBR (measured: KL11) */
+                    c->sym[gi3].quote_only = 0;
                 }
             }
             while (!is_word(c, W_GO))
@@ -1639,6 +1641,14 @@ static void do_go_call(C *c, int is_call)
             skip_stmt(c);
             return;
         }
+        if (far && si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isptr)
+        {
+            /* GO FAR / CALL FAR through a POINTER, local, DISP or DOUBLE: ILL. OPERATION, nothing written; the statement after a
+             * ; is kept (measured: JI06..JI09, JI12, JI13, JI15). Without FAR it is JMP I NAME (JI01, 006-S3FS round 20). */
+            error_at(c, E_OPERATION, NULL, t0);
+            skip_stmt(c);
+            return;
+        }
         if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isarr)
         {
             error_at(c, E_JUMP, NULL, t0); /* measured: R14 "IN JUMP" */
@@ -1694,7 +1704,10 @@ static void do_go_call(C *c, int is_call)
         }
         /* a jump to a name seen only in a quote so far: the jump is written, so the name is listed in )KILL like any jump
          * target, as IF ... GO does (measured: Y651, MIN "LBL" then GO LBL lists LBL; U38 HOME) */
-        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL && !c->sym[si].carried)
+        /* a name carried from an earlier SUBR (quoted, or the value of a declaration there, and never defined) is listed in the
+         * )KILL of each SUBR that jumps to it by GO or GO FAR; CALL does not list it (measured: KL01, KL04..KL07, KL09, KL12,
+         * KL14) */
+        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL)
         {
             c->sym[si].quote_only = 0;
         }

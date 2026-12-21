@@ -1941,3 +1941,32 @@ the ND-100 and the host refuse BIT by name.
   `A:=0+C+C`, `T:=A+C+C`, `A:=A-B+C`, `A:=A/\B+C`, `A:=A=:T+C`. So `A+C` alone cannot add the carry to A, while
   `A:=A+C` can (COPY SA DA ADC).
 - **Ours:** copied in src/npl/compiler/expr.inc (the `:=` case and the `+C` case of do_expr_stmt).
+
+## NPL: GO FAR through a POINTER is ILL. OPERATION; GO POINTER is not (JI06..JI15, 2026-12-21)
+
+- **Manual:** not checked for this case (NOT VALIDATED what the NPL manual says about GO FAR to a POINTER).
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/JI*.npl): `GO QQ` with QQ an INTEGER POINTER is
+  `JMP I QQ` (JI01, docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round20), but `GO FAR QQ` and `CALL FAR QQ` are `ILL. OPERATION` and write an empty line in place of the
+  jump: a local INTEGER POINTER, one declared `=?` and given room later, a DISP pointer, a DOUBLE POINTER alike
+  (JI06..JI09, JI13), each one again (JI15). The statement after a `;` on the same line is still compiled (JI12).
+  `IF A=0 GO FAR QQ` writes the compare (`SKP DA UEQ`), no jump, `ILL. OPERATION -GO-`, and its generated label
+  `,0001` is listed in `)KILL` but never written (JI11). `CALL QQ` without FAR is equal to ours (JI14); GO FAR to a
+  global POINTER is ILL. OPERATION as GO to it is (JI10).
+- **The odd part:** FAR asks for a jump through a pool word, `JMP I (NAME`; for a pointer the jump is already
+  indirect, and the compiler refuses the pair rather than writing either form.
+- **Ours:** copied in src/npl/compiler/stmt.inc (do_go_call, and the IF cond GO case).
+
+## NPL: a jump to a name carried from an earlier SUBR lists it in `)KILL`, in every SUBR that jumps (KL01..KL14, 2026-12-21)
+
+- **Manual:** not checked for this case.
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/KL*.npl): a name that a SUBR only quotes (`A:="SPOP"`)
+  or uses as the value of a declaration (`INTEGER POINTER QQ:=SPOP`, `INTEGER ARRAY AR:=(SPOP,XPOP)`) and never
+  defines is not in that SUBR's `)KILL`. When a later SUBR jumps to it, by `GO`, `GO FAR` or `IF cond GO FAR`, the name
+  is in that SUBR's `)KILL`, as an undefined name (on a line of its own, an empty line before it when it is the
+  first), and again in each later SUBR that jumps to it (KL01, KL04..KL06, KL09, KL11, KL14). `CALL SPOP` writes
+  `JPL I (SPOP` and does not list it (KL07); a quote in the later SUBR does not list it (KL08). Defined in the later
+  SUBR it is listed as any label (KL13); jumped to in one SUBR and defined in the next, it is listed in both (KL12).
+  A jump in the same SUBR as the declaration is listed there too (KL10).
+- **The odd part:** the name is entered once, in the first SUBR, but behaves as a new local label of each SUBR that
+  jumps to it, so the MAC text kills a symbol it never defined, once per SUBR.
+- **Ours:** copied in src/npl/compiler/stmt.inc (do_go_call, and the IF cond GO case).

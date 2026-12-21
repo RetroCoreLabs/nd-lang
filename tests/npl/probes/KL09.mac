@@ -1,0 +1,22 @@
+
+AR=*
+SPOP
+XPOP
+              RA=*
+SAA           1
+)FILL
+)KILL AR
+              RB=*
+JMP    I     (XPOP
+JMP           ZZQ
+JMP    I     (SPOP
+              ZZQ=*
+SAA           2
+)FILL
+)KILL ZZQ
+)KILL SPOP
+)KILL XPOP
+%
+)LINE
+%
+

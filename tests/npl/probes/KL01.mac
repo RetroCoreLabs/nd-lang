@@ -1,0 +1,23 @@
+
+SPOP=3776
+              RA=*
+SAA           1
+JMP    I      QQ
+QQ=*
+SPOP
+)FILL
+)KILL QQ
+              RB=*
+JMP    I     (SPOP
+)FILL
+
+)KILL SPOP
+              RC=*
+JMP    I     (SPOP
+)FILL
+
+)KILL SPOP
+%
+)LINE
+%
+

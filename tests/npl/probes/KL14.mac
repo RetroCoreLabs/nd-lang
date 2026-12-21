@@ -1,0 +1,18 @@
+
+              RA=*
+LDA          (SPOP
+)FILL
+              RB=*
+JMP    I     (SPOP
+)FILL
+
+)KILL SPOP
+              RC=*
+JMP    I     (SPOP
+)FILL
+
+)KILL SPOP
+%
+)LINE
+%
+

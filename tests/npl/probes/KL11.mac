@@ -1,0 +1,19 @@
+
+QQ=*
+SPOP
+              RA=*
+JMP    I      QQ
+)FILL
+)KILL QQ
+              RB=*
+SKP       DA  UEQ
+JMP    I     (SPOP
+              ,0001=*
+)FILL
+
+)KILL SPOP
+)KILL ,0001
+%
+)LINE
+%
+
