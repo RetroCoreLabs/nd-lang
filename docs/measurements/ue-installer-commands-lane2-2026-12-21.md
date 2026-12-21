@@ -510,6 +510,96 @@ log-in; neither is reset. ndmonlib's `set_user` with `enter` false (the 241B pat
 counters and restarts the clock (5.9): that is a difference. A MON 242 with no NewUser before it returned skip
 with A 0.
 
+### 5.11 A switch of user made with MON 241B stays after the program ends (lane 2)
+
+Probes `tools/image/nd100-probes/MUE7.MAC` and `MUE8.MAC`, commands `lane2-commands/MUE7T.cmds` and
+`MUE8T.cmds`, run as SYSTEM. The base pack has no user USER-ENVIRONMENT, so the probes switch to RONNY
+(a user with space). Case 01 is MON 241 with A = 0 and X = T = the name `RONNY'`, as XCOM does (5.7). The
+probe then ends with MON 0. It never calls MON 242.
+
+- MUE7: case 01 returned `S 000000 000001 000025 000025` (skip, A = 0). After the program ended, WHO-IS-ON
+  showed `===>      1  RONNY`, and `CREATE-FILE QQNU:DATA,0` made `(RONNY)QQNU:DATA` (seen with `ndtool -t`
+  on the pack after the run). In the lane2-nd100.sh build run, the command after PMUE7 (FMAC-1408D opening
+  SYSTEM's `M5MACIMG:DATA`) failed with `NOT READ AND WRITE ACCESS`.
+- MUE8: the same call, then case 02, 70B with `MODE (SYSTEM)MUE8:MODE,TERMINAL` (one line,
+  `@CREATE-FILE QQNM:DATA,0`, even parity). 70B returned `N 000040 000001 000002 000003`. The job ran after
+  the program ended, and the file it made is `(RONNY)QQNM:DATA`. WHO-IS-ON afterwards: RONNY. A typed
+  CREATE-FILE afterwards made `(RONNY)QQNV:DATA`.
+- A first try with the mode line written without `@` and without parity answered `ILLEGAL COMMAND` and
+  `*** BATCH JOB ABORTED ***`. That came from the mode file's form, not from the switch.
+
+So in SINTRAN, the user given to 241B stays in force on the terminal after MON 0, for typed commands and for a
+mode job the program started. It lasts until a log-out: the LOGOUT and new log-in in MUE7T gave SYSTEM back.
+
+### 5.12 FILE-STATISTICS ...,TERMINAL, six cases (lane 2)
+
+Commands `lane2-commands/FSTAT1.cmds` and `FSTAT2.cmds`, typed as SYSTEM. The bytes come from
+transcript.txt, which has the CR of each line taken out and the parity bit cleared, so a line end here is LF
+only. Every text line starts with 11 spaces. The line after the FILE line is always there: the 11 spaces, then
+the type texts, which are absent on a new file.
+
+1. A new file, `CREATE-FILE QQF1:DATA,0`. There is no type text, and CREATED is printed:
+   `FILE 92 : (PACK-ONE:SYSTEM)QQF1:DATA;1` / 11 spaces / `PUBLIC ACCESS : READ` /
+   `FRIEND ACCESS : READ, WRITE, APPEND` / `OWN ACCESS : READ, WRITE, APPEND, DIRECTORY` /
+   `OPENED 0 TIMES` / `CREATED 09.34.39  DECEMBER 16, 1988` (two spaces after the time) /
+   `0 PAGES , 0 BYTES IN FILE`.
+2. After `COPY-FILE TERMINAL,QQF1:DATA` (it answered `"TERMINAL"` / `NOT MASS STORAGE FILE`), the
+   second line reads `(INDEXED FILE)`, the count reads `OPENED 1 TIME` (no S), and a new line follows CREATED:
+   `OPENED FOR READ 09.34.43  DECEMBER 16, 1988`.
+3. `CREATE-FILE QQF2:DATA,5`: `(CONTIGUOUS FILE)`, `OPENED 0 TIMES`, `5 PAGES , 0 BYTES IN FILE`.
+4. Other users' files. `(RONNY)TEST:SYMB` and `(RONNY)TEST` print nothing, only `@`; the reason is not
+   known. `(UTILITY)LINKAGE-LOAD-H02:UTIL` prints the whole block: `FILE 2 : (PACK-ONE:UTILITY)...`,
+   `FRIEND ACCESS : READ, WRITE, APPEND, COMMON, DIRECTORY`, `OPENED 4 TIMES`, an OPENED FOR READ line and
+   an OPENED FOR WRITE line, and `2 PAGES , 2440 BYTES IN FILE`.
+5. `FILE-STATISTICS QQF,TERMINAL` prints both blocks, QQF1 then QQF2, with no blank line between them and no
+   question.
+6. `SET-TEMPORARY-FILE QQF1:DATA` on the file that had been opened answered `FILE TYPE ALREADY DEFINED`. On
+   a new file (QQF3) it was taken, and the second line reads `(INDEXED FILE)(TEMPORARY FILE)`, with no space
+   between the two texts.
+
+### 5.13 The installer's PATCH_SERVER lines in a mode job (lane 2)
+
+Lines 1267-1276 of `UE-INSTAL-EN-C02:COM` were run in a mode job, `PSRV:MODE`, with the test values
+1/2 2/10 3/30 4/5 5/3 6/0 in place of `<UEFIX>`..`<INTEGRATION>`. They patched SYSTEM's copy of
+`UE-PSERVER-C02:PROG`, named `UE-PSERVER-C:PROG` (md5 31526cc8788b97f8c887b18809bbaaa3). Command file:
+`lane2-commands/PSRV1.cmds`. Terminal bytes, written with LF for CR LF as in 5.12:
+
+```
+@PLACE-PROGRAM (SYSTEM)UE-PSERVER-C:PROG\n\n@LOOK-AT ALT-MEMORY\nREADY:\n
+1/ 000000 2\n 000007 2/ 000007 10\n 000024 3/ 000024 30\n 177777 4/ 177777 5\n
+ 000007 5/ 000007 3\n 000001 6/ 000001 0\n 041460 .\n-END\n\n
+@DUMP (SYSTEM)UE-PSERVER-C:PROG 0 0\n\n\n\n@
+```
+
+How LOOK-AT answers each line:
+- After `N/` it prints a space and the old word as six octal digits, then a space, then the echo of the typed value.
+- After the CR it prints a space and the word at the next address before it reads the next line.
+- That next line names its address again (`2/`), so the word is printed a second time.
+- `.` ends it after the word at 7 (041460), and `-END` follows.
+
+The word at address 1 was 000000, not the 1 that the installer's own `@CC Old contents` line gives.
+
+The PROG before and after (196608 bytes both), compared as 16-bit words, has 8 changes:
+
+| file word (octal) | before | after |
+|---|---|---|
+| 000000 | 076267 | 000000 |
+| 000001 | 076267 | 000000 |
+| 200401 | 000000 | 000002 |
+| 200402 | 000007 | 000010 |
+| 200403 | 000024 | 000030 |
+| 200404 | 177777 | 000005 |
+| 200405 | 000007 | 000003 |
+| 200406 | 000001 | 000000 |
+
+What the table shows:
+- Addresses 1..6 are file words 200401..200406 in this file.
+- The typed values are taken as octal: 10 became 000010.
+- The first two words of the file went from 076267 076267 to 0 0. What those words mean was not looked up.
+- No other word changed.
+
+Afterwards FILE-STATISTICS shows `OPENED 2 TIMES`, with OPENED FOR READ and OPENED FOR WRITE at the same second.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
