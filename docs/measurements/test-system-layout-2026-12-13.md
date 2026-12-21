@@ -392,6 +392,33 @@ Stops left, ranked (round 37): `NO SUCH FILE NAME` 13 (PICDISP-01/02/03/05/06/07
 `ERROR 14` 2; one each: DATABASE-GENERAT, DMAC-1915E, IDB-SIMULATOR, PED-ENG-J, PICASSO-LINKER, INSTALL-FH-C01
 (70B TERMINAL-STATUS with another terminal in the list), SSY-SERVER-A05 (232B, above).
 
+## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
+
+Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
+Release, built 19:51. Release ctest 121 of 122 (link_real_app needs SX_ND100X). Same 253 rows, runner and counting
+rule as round 37 (its scripts copied to `~/ts41-work/scripts`, `sum41.py`). Ports 5897 and 5898, checked free. Root:
+a copy of the owner's root taken 20:07:59 (1161 files, 110 570 694 bytes). Run 20:08 to 20:47. Results
+`~/ts41-work/res-r41-1.json`, `res-r41-2.json`, compared row by row with round 37's.
+
+| Phase | rows | starts (round 37 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 |
+| 2 compilers | 16 | 9 / 9 | 0 / 0 | 3 / 3 | 0 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 61 / 61 | 22 / 22 | 51 / 51 | 2 / 2 | 2 / 2 |
+| all | 253 | 120 / 120 | 23 / 23 | 86 / 86 | 2 / 2 | 22 / 22 |
+
+No row changed its count. One row got further inside the same count:
+
+- **SSY-SERVER-A05.** In round 37 it stopped at 232B RenameFile `(ND-OPERATIONS)SSY-SYSF-A04:DATA`, answer 73B not
+  measured. Now 232B passes back 73B (ndmonlib 849d13d). The program then prints `SPRINT server error: 73 (octal)`
+  three times and `SPRINT server error: 132 (octal)` four times, and stops at `[STOP] FileSystemFunction (327B) from
+  the ND-100: function 1B on 73B is not built` (P=147726, A=000073). So 327B function 1B is the next thing to measure
+  for it.
+
+The other stops are the same as round 37, with the same rows.
+
 ## Round 42: GIVE-USER-SPACE through 70B (2026-12-21)
 
 The UE installer's GIVE_USER_SPACE gives `GIVE-USER-SPACE <dir>:<user> <n>` through 70B. ndmonlib had only the
