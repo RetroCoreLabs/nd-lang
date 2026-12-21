@@ -886,6 +886,28 @@ The LIST-FILES job ran from 09.36.43 to 09.36.52 (its output file); the two TERM
 `670 SYSTEM COMMAND 0 1` with an empty LAST COMMAND, and were not proved to fall inside those 9 seconds. Not
 measured: the row and the words while a batch job runs a program that waits on nothing.
 
+### 5.22 How 105B reaches CALLP, 327B function 1 from a probe, and SSY-SERVER-A05 with ND-OPERATIONS at 0 pages (lane 2)
+
+**105B (MSR2T, debugger).** MON 105 at program address 4 (level 1, A 16B) reaches 072260B on level 14 with T 105B,
+X 072114B, EA 071340B (071233B + 105B). Stepped: 072114B (MFELL) writes level 2's X and P (P = MEM[072161B] =
+032201B), sets level 2 pending and leaves. On level 2 (PCR 051606B), 032201B (CALLP) loads A = 036721B (MCTAB[105B]),
+then steps 032202B to 032213B, where `LDT I ,X 70` / `RADD CLD ST DP` jump to 032247B; then 032250B, 032251B. A
+breakpoint at 036721B set from there was not hit on level 2; level 2 went back to 032032B and the program printed
+ILLEGAL MONITOR CALL. Words from 032247B: 055045 046017 175215 125036 044043 153442 170420 150306 125040 044040
+153442 170420 150306 125033 044034 153442 170420 150306 125026 135030. Not stepped: past 032251B.
+
+**327B function 1 (probe MF327, as SYSTEM, T 1, X 33B, D 22B loaded):**
+
+| A loaded | Return | A | D | T | X |
+|---|---|---|---|---|---|
+| 73B | P+1 | 133B | 22B | 1 | 33B |
+| 0 | P+1 | 132B | 22B | 1 | 33B |
+| 1 | P+1 | 133B | 22B | 1 | 33B |
+
+**SSY-SERVER-A05 with ND-OPERATIONS at 0 pages (SSY2T, the program on SYSTEM).** It printed `SPRINT server error:`
+73, 73, 73, 133, 174, 174, 174, 133, 0, 73 (octal), then `timeout in ssyse_waitreq` over and over, and went on
+running. Which call gave each code was not read.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

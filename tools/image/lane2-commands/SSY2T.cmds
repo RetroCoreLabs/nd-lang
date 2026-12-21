@@ -1,0 +1,8 @@
+# SSY2T - SSY-SERVER-A05 on SYSTEM with user ND-OPERATIONS present at 0 pages (as the sintranx test root has it).
+# breakpoint at its MON 327B (147726B). Run: ND_WORK_USER=SYSTEM, ND100X = a wrapper adding --debugger -p PORT,
+# ND_BASE_IMAGE = the base pack with ND-OPERATIONS added at 0 pages; LANE2_FILES with SSY-SERVER-A05:PROG on SYSTEM. Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	60	WHO-IS-ON
+SLEEP	40	
+(\*|:|[?]|@|>|/) *$	120	SSY-SERVER-A05
+SLEEP	240	
+(\*|:|[?]|@|>|/) *$	30	
