@@ -344,7 +344,9 @@ password word from the user entry and the project password, and it gives back th
 1 SYSTEM, 2 RT. ndmonlib already has `src/handlers/mon_241B_NewUser.c` (105 lines) and `mon_242B_OldUser.c`.
 
 What is proved is that XCOM contains these two calls, once each, and no other user-changing call in the MON
-index (also counted: 33, 43, 50, 65, 204, 312 and more; the full list is on file). That the `^ENTER` code
+index (the MON numbers found, octal: 0 1 2 3 4 7 10 12 13 16 33 34 41 43 44 50 53 54 57 62 64 65 66 70 71 72 73 74
+75 76 113 117 120 143 204 206 213 214 215 217 220 221 232 237 241 242 243 244 245 250 251 254 256 257 262 274
+312 317 321 322 325; a data word that happens to look like a MON instruction would be counted too). That the `^ENTER` code
 path is the one that reaches the MON 241 at word 074413 is NOT traced: the routine around it is not
 disassembled, and lane 2 here logs only ND-500 monitor calls. The way to prove it is a breakpoint on that
 instruction while XCOM runs `^ENTER`.
