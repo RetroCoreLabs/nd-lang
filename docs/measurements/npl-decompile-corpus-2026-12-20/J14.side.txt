@@ -6,8 +6,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | INTEGER POINTER L1=?,L25=?,L26=?,L27=?,L31=?
                                                                   | DISP 21; INTEGER D21; PSID
                                                                   | DISP 5; INTEGER D5; PSID
-000103 000000  INTEGER POINTER LREG; INTEGER BREG                 | INTEGER POINTER L1:=0
-000104 000000                                                     | INTEGER L2:=0
+000103 000000  INTEGER POINTER LREG; INTEGER BREG                 | INTEGER POINTER L1
+000104 000000                                                     | INTEGER L2
                INTEGER XREG=?                                     | SEGAD:
 000105 051110  SEGADM: IF X=FIXCRT GO XCSEGS                      | *LDT I L16
 000106 142067                                                     | *SKP ST DX UEQ
@@ -42,21 +42,18 @@ address word    the real source (no comments, one blank)          | decompiled f
 000137 045061  SLOWS: NSEGA=:B; CALL SEGCHECK; IF A<0 THEN CALL S | *LDA I L21
 000140 146153                                                     | A=:B
 000141 135063                                                     | CALL L25
-000142 130002                                                     | IF A<0 THEN
-000143 135062                                                     | CALL L26
-                                                                  | FI
+000142 130002                                                     | IF A<0 THEN CALL L26 FI
+000143 135062                                                     | 
 000144 045056  NSEGB=:B; CALL SEGCHECK; IF A<0 THEN CALL SEGIN FI | *LDA I L23
 000145 146153                                                     | A=:B
 000146 135056                                                     | CALL L25
-000147 130002                                                     | IF A<0 THEN
-000150 135055                                                     | CALL L26
-                                                                  | FI
+000147 130002                                                     | IF A<0 THEN CALL L26 FI
+000150 135055                                                     | 
 000151 045052  NSEGC=:B; CALL SEGCHECK; IF A<0 THEN CALL SEGIN FI | *LDA I L24
 000152 146153                                                     | A=:B
 000153 135051                                                     | CALL L25
-000154 130002                                                     | IF A<0 THEN
-000155 135050                                                     | CALL L26
-                                                                  | FI
+000154 130002                                                     | IF A<0 THEN CALL L26 FI
+000155 135050                                                     | 
 000156 135050  CALL XCSEGS                                        | CALL L27
 000157 045044  NSEGC=:SEGMC; CALL STSEG; NSEGC; X:=RTREF; CALL CL | *LDA I L24
 000160 005047                                                     | *STA I L30
@@ -78,9 +75,8 @@ address word    the real source (no comments, one blank)          | decompiled f
 000200 046005                                                     | A:=X.D5
                                                                   | FI
 000201 055033  IF X:=SEGMB><0 THEN A\/X.FLAG FI                   | *LDX I *+33
-000202 133002                                                     | IF X><0 THEN
-000203 076005                                                     | A\/X.D5
-                                                                  | FI
+000202 133002                                                     | IF X><0 THEN A\/X.D5 FI
+000203 076005                                                     | 
 000204 175025  IF A NBIT 5SYSEGM THEN CALL SETRT FI               | IF A NBIT 2 THEN
 000205 124002                                                     | 
 000206 135030                                                     | *JPL I *+30
@@ -91,10 +87,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 000211 146153                                                     | 
 000212 054002                                                     | X:=L15; GO L1
 000213 125270                                                     | 
-000214 000000  INTEGER XREG                                       | INTEGER L15:=0
+000214 000000  INTEGER XREG                                       | INTEGER L15
 000215 000102  *)FILL                                             | INTEGER L16:=102
 000216 000010                                                     | INTEGER L17:=10
-000217 000000                                                     | INTEGER L20:=0
+000217 000000                                                     | INTEGER L20
 000220 000001                                                     | INTEGER L21:=1
 000221 000377                                                     | INTEGER L22:=377
 000222 000002                                                     | INTEGER L23:=2

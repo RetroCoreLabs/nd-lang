@@ -196,10 +196,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | HOTRO:
 000234 050765  HOTRO: IF T:=HOWSTAT-2=0 THEN EXIT FI              | T:=DM13-2
 000235 173376                                                     | 
-000236 140006                                                     | IF T=0 THEN
+000236 140006                                                     | IF T=0 THEN EXIT FI
 000237 124002                                                     | 
-000240 146142                                                     | EXIT
-                                                                  | FI
+000240 146142                                                     | 
 000241 146404  L+1; T:=MBSYMOD; GO TDBPUT                         | L+1
 000242 051021                                                     | T:=G1; GO FAR R5357
 000243 125021                                                     | 
@@ -238,12 +237,11 @@ address word    the real source (no comments, one blank)          | decompiled f
 === READC  (source lines with no words: 2)
                SUBR READCLOCK                                     | SUBR READC
                                                                   | INTEGER POINTER L1=?
-000361 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1:=0
+000361 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1
                READCLOCK:                                         | READC:
 000362 045013  IF PWRFREST><0 THEN EXIT FI                        | A:=CPNUM
-000363 131002                                                     | IF A><0 THEN
-000364 146142                                                     | EXIT
-                                                                  | FI
+000363 131002                                                     | IF A><0 THEN EXIT FI
+000364 146142                                                     | 
 000365 146145  A:=L=:"LREG"                                       | A:=L=:"L1"
 000366 004373                                                     | 
 000367 150405  *PIOF                                              | *POF 1

@@ -1170,6 +1170,16 @@ static int one_line(R *r, size_t i)
     }
     /* a memory instruction on a local INTEGER, the plain operand form (the last row of OPND_FORM): MEM_MN backwards,
      * the register chosen by REG_WIDTH from the width of the variable (FAD V is AD+V for a DOUBLE, TAD+V for a TRIPLE) */
+    /* round 20, words only: CALL FAR / GO FAR to a label of this SUBR. Our npl writes JPL I (,BB and JMP I (,BB for
+     * "BB: ..." and "CALL FAR BB; GO FAR BB" (measured); U41 SPLRE "CALL FAR STPOTTABLE", "GO FAR ESPLRE" */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[1], "I") && l->tok[2][0] == '(' && is_genlab(l->tok[2] + 1) &&
+        (!strcmp(l->tok[0], "JPL") || !strcmp(l->tok[0], "JMP")))
+    {
+        user_label(l->tok[2] + 1, opn, sizeof opn);
+        snprintf(s, sizeof s, "%s FAR %s", l->tok[0][1] == 'P' ? "CALL" : "GO", opn);
+        stmt(r, s);
+        return 1;
+    }
     /* NAME through a literal, "I (NAME": CALL is JPL I (NAME, a far GO or a GO to an entry JMP I (NAME (stmt.inc, the
      * image of CALL/GO); a global variable used inside a SUBR is MN I (NAME (the MEM_MN mnemonic; unit U02 LDA I (A5PIT) */
     if (l->ntok == 3 && !strcmp(l->tok[1], "I") && l->tok[2][0] == '(' &&

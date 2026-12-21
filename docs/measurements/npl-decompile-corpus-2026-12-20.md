@@ -628,6 +628,98 @@ The side files and `result.json` hold the last row.
 
 Not done this round: step 2 (`*<number>` as declarations) and step 3 (layout).
 
+## Round 20: the words no flow reached, the source layout, `*2BANK`, the J06 `(0` reads (same split, words only)
+
+Every rule has a check that was seen failing with the rule switched off: `tools/npl/test_disk_reverse.py` "a call
+through a literal into the routine reaches its target", "the local call target gets a label the literal names", "the
+ELSE jump after a GO is code", "the ELSE jump after GO FAR is code", "statements after a GO are code", "the call table
+after P+X is code", "a data word beside a variable gets a label"; `tests/npl/test_nplrev.c` words case 48;
+`tools/npl/test_decompile_corpus.py` "a literal after CALL X; GO E is no skip return" and the "layout" checks. Every
+form was compiled with our npl first. Our npl and mac were not changed.
+
+**Step 0: the current tree.** U41-U45 638 / 3196 (20.0 %), names hidden 39.6 %, `*` 17.7 %, 80 / 83 proved: the same as
+round 19. J 464 / 3179 (14.6 %), 31.3 %, 21.2 %, 60 / 87: J09 now has one more routine with words (12 statements),
+nothing else moved. J17 and J25 still have no routine in the corpus. The measured `@LIB` rules (npl-lib-blocks-2026-12-20.md)
+did not bring them back: the real NPL-1896D itself runs J17 to END OF FILE with the quotes off, and ours is byte-equal.
+That loss comes from the corpus text, not from our npl, and it is not won back by changing the text.
+
+**Step 1: the 216 `*<number>` lines.** Read one by one; most were not data but code no flow reached:
+
+| what the words were | lines | rule | measured with our npl |
+|---|---|---|---|
+| code reached only through `CALL FAR LAB` / `GO FAR LAB` to a label of the same SUBR (U41 SPLRE: STPOTTABLE, MBCLBITS, ESPLRE) | 110 | the flow follows `JPL I` / `JMP I` through a literal whose value lies in the routine; the target gets a label and npl-rev reads `JPL I (,n` as `CALL FAR Ln`, `JMP I (,n` as `GO FAR Ln` | `BB: A:=1; EXIT` / `CALL FAR BB; GO FAR BB` gives `JPL I (,BB`, `JMP I (,BB` |
+| data words in a run of local variables that nothing reads (U43 `INTEGER SAVT, SAVA, SAVD`; J24 STSLI's literal pool with unread words; J20 `INTEGER TREG,AREG,DREG,XREG`) | 23 | a run of data words in which the routine reads or writes a word: every word of the run gets a label, so npl-rev declares each one | the 40 training units declare data among code with INTEGER 713 times (no value) and 49 times (with one), with DATA 46 times, as a `*` number line 8 times |
+| ELSE's jump after a GO (U43 `GO CLBF` / `ELSE`, `GO TO10Q` / `ELSE`) | 12 | a reached JMP, then a direct forward JMP nothing reaches, then a word the IF's false jump goes to | `IF A=0 THEN` / `GO CC` / `ELSE` / `A:=1` / `FI` gives `JAF ,1`, `JMP CC`, `JMP ,2`. With `GO CC ELSE` on one line the `JMP ,2` is left out: our npl drops ELSE's jump only when the GO is on the same line |
+| statements after a GO that nothing jumps to (dead code in the source: J20/U42 BYTGE `GO CONT` / `A:=0=:CURMES; EXIT`) | 24 | a reached JMP or EXIT, then at most 8 words nothing reads or jumps into, the last an EXIT or a direct JMP: code | the source's own lines |
+| the call table after `P+X` (U43 DDRIV `CALL RTACT; P+X` / `CALL ID10; GO DDRIVER` ...) | 13 | every JPL and JMP word right after `RADD SX DP` is reached, as the GOSW list was; the word after the last `CALL X; GO E` that the routine reads through I is the literal pool, not the skip return's code | `P+X` is `RADD SX DP`; each `CALL X; GO Y` is `JPL I (X`, `JMP I (Y` |
+
+`*<number>` lines left: 34. Each with its reason:
+
+| where | lines | reason |
+|---|---|---|
+| U41 SPLRE after `GO NOTSET`, after `GO NOVERLAP` | 4 + 8 | dead code that falls into the next label instead of ending in a jump; the same shape as a data run, so not taken. The second run holds `*2REMP`, `*2INSP`, `*LDASG`, `*STACM`: MAC names our corpus assembly gives 0 or a small number (not looked into further) |
+| J20 CHPAR after `CALL WT10; IF T<0 GO DRIVER` | 9 | not reached after the JPL; why was not found (GUESS, NOT VALIDATED: the word after the call is read through I somewhere, so the round 18 rule calls it the pool) |
+| J07 RTON | 4 | `JPL I *+0` words: literal holes, the call's literal is not in the words |
+| one lone data word nothing reads (U41 SSSWP `INTEGER XREGG`, J06 BDTOU `INTEGER POINTER LREG`) | 2 | data, but a run with no read is not taken as data: dead code has the same shape |
+| J11 NACCO after `GO SUITE` (`MIN X.S1; 0/\0`), J20 DRXAC after `GO RETU` (`MIN "LREG"`) | 2 + 1 | dead code that falls into a label |
+| U42 CLODA `RETU: GO LREG` after `GO L3` | 1 | a label no jump of the routine goes to; not read further |
+| U43 PHLOG `*2` after the last EXIT | 1 | a pool word nothing reads; not read further |
+| U44 DIALO `LV11B; *TRA PGC` | 1 | a table-path routine ("not one run"); not read further |
+| U45 ITOFI `P+1; EXIT` | 1 | the EXIT that `P+1` skips; the flow goes two words on, so nothing reaches it |
+
+**Step 2: layout.** Counted in the 40 training units:
+
+| form | in the training units | the other way |
+|---|---|---|
+| a label on the line of its statement (`NOTSET: MIN CCPOTADDR`) | 3846 | 273 on a line of their own |
+| an IF with one statement in its THEN part and no ELSE on one line (`IF X.NLINK >< 0 THEN CALL ERRFATAL FI`) | 629 | 77 on three lines |
+| `INTEGER V` with no value for a word 0 | 713 | 49 with `:=` |
+
+`layout` (decompile-corpus.py) rewrites npl-rev's text; the text is proved again, and npl-rev's own lines are used when
+that proof fails (none failed). Each form alone and together, same split:
+
+| forms | U statements equal | names hidden | J statements equal | names hidden | kept |
+|---|---|---|---|---|---|
+| none (end of step 1) | 688 | 41.6 % | 470 | 31.6 % | |
+| label | 682 | 42.4 % | 474 | 32.6 % | no: 6 fewer equal on U41-U45 (the made label `L5:` is not the source's name, so "L5: MIN X" no longer equals "NOTSET: MIN X" while "MIN X" did) |
+| if1 | 689 | 41.6 % | 471 | 31.7 % | yes |
+| int0 | 688 | 42.6 % | 470 | 31.8 % | yes |
+| label, if1, int0 | 683 | 43.6 % | 475 | 33.0 % | |
+| if1, int0 (default) | 689 | 42.6 % | 471 | 32.0 % | |
+
+`DC_LAYOUT=label,if1,int0` switches the label form on. Not done: column 8 with +3 indents (the score takes blanks away,
+so it cannot be measured here); `;` joins beyond what npl-rev already joins; `CALL X; GO ERR` was already one line
+(npl-rev joins a GO to the statement before it).
+
+**Step 3: `*2BANK`.** 2BANK is a name in SYMBOL-1 (L07 and J): `2BANK=174200`, `1BANK=174000`. 174200 is the word
+`BSET ONE 0` (our decoder, proved over all 65536 words with our mac). Our npl can write it: `0 BONE 0` gives
+`BSET ONE 0`, and `0 BZERO 0` gives `BSET ZRO 0` (= 1BANK), measured. The 40 training units write `*2BANK` 244 times and
+`0 BONE 0` never, so the name is the sources' form; npl-rev was not changed. Of the 126 `*2BANK` lines in the output only
+3 stand on a 174200 word. The other 123 are table-path guesses (J22 and J23 WIDIS, "no entry address", 94 of them): the
+table maps `BSET ONE $1` to `*2BANK` 80 times of 141, but also `MIN $1` (10 of 61), `STA I $1` (7 of 50), `STATX` (4 of
+14) and others. A training line `*2BANK` paired with a MIN or STA word is a fault in the training pairs (GUESS, NOT
+VALIDATED: the round 18 `NAME/` fault, later code assembled over earlier words). Not fixed this round.
+
+**Step 4: the J06 `(0` reads.** J06 SETST `*LDX I (0`, `*ADD I (0`, STOWF `*LDA I (0`: the literal is TSTADD. In
+our corpus assembly the prelude declares it `TSTAD=*;0` as the unit's first word (J06.mac line 8), so the literal holds
+0; the J symbol list has `TSTAD=000045`. `made_data_names` made `G1` for TSBANK (the next word) but not `G0`. Why was
+not found (GUESS, NOT VALIDATED: value 0 also falls in its "calls" set, perhaps through another literal hole holding 0).
+
+Measured after each step (same split):
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| step 0: round 19 code, today's tree | 638 / 3196 (20.0 %) | 39.6 % | 871 / 4921 (17.7 %) | 80 / 83 | 464 / 3179 (14.6 %) | 31.3 % | 911 / 4306 (21.2 %) | 60 / 87 |
+| + CALL FAR / GO FAR to a local label | 669 (20.9 %) | 40.8 % | 777 / 4913 (15.8 %) | 80 | 465 (14.6 %) | 31.3 % | 911 / 4306 (21.2 %) | 60 |
+| + data runs | 669 (20.9 %) | 40.8 % | 764 / 4914 (15.5 %) | 80 | 465 (14.6 %) | 31.3 % | 901 / 4307 (20.9 %) | 60 |
+| + ELSE after GO | 676 (21.2 %) | 41.2 % | 755 / 4915 (15.4 %) | 80 | 465 (14.6 %) | 31.3 % | 901 / 4307 (20.9 %) | 60 |
+| + P+X call table, literal after CALL; GO | 680 (21.3 %) | 41.3 % | 743 / 4908 (15.1 %) | 80 | 465 (14.6 %) | 31.4 % | 891 / 4297 (20.7 %) | 60 |
+| + dead statements after a GO, ELSE after GO FAR (end of step 1) | 688 (21.5 %) | 41.6 % | 737 / 4910 (15.0 %) | 80 | 470 (14.8 %) | 31.6 % | 879 / 4308 (20.4 %) | 60 |
+| + layout if1, int0 (step 2) | 689 / 3196 (21.6 %) | 42.6 % | 737 / 4846 (15.2 %) | 80 / 83 | 471 / 3179 (14.8 %) | 32.0 % | 879 / 4260 (20.6 %) | 60 / 87 |
+
+No routine fails its proof. The `*` share rises a little in the last row only because the one-line IFs make fewer
+statements; the `*` lines are the same 737 and 879. The side files and `result.json` hold the last row.
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
@@ -892,7 +984,9 @@ All written with out_line from col 0 unless said.
   (round 18); the fix is in the prelude.
 - Holes whose name is not in the symbol lists (537 reads in round 18).
 - The local words of the last table that are still `*`.
-- `*<number>` words no flow reaches as NPL declarations, and the layout toward the real sources (round 19 steps 2, 3).
+- The 34 `*<number>` lines left in round 20 (reasons in its table), the training pairs that give `*2BANK` for other
+  words, and why J06's value 0 gets no made data name (round 20 steps 3, 4).
+- Layout: column 8 with +3 indents; the label form waits for names that are the source's.
 - The J units lose routines with the listing quotes off until the @MAC / @LIB block ends are in the prelude (round 19).
 
 Files: `npl-decompile-corpus-2026-12-20/result.json` (per-unit numbers, the 300 most used table keys with their forms,

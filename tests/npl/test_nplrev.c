@@ -551,6 +551,10 @@ static void test_words(void)
          * 1670-1675; the name also goes into a )KILL line, which makes no word; J06 SETST "GO TSTOWFL", the made name
          * R36) */
         {"\nXY=123\n              EN=*\nSAA 1\nJMP I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "A:=1; GO FAR XY\n"},
+        /* round 20: CALL FAR / GO FAR to a label of this SUBR (our npl, measured: "BB: A:=1; EXIT" and "CALL FAR BB;
+         * GO FAR BB" give JPL I (,BB and JMP I (,BB; U41 SPLRE "CALL FAR STPOTTABLE", "GO FAR ESPLRE") */
+        {"\n              ,0001=*\nSAA 1\nEXIT\n              EN=*\nJPL I (,0001\nJMP I (,0001\n)FILL\n%\n)LINE\n%\n\f",
+         0, "CALL FAR L1; GO FAR L1\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

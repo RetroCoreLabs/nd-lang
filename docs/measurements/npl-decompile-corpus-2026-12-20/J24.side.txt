@@ -1,10 +1,12 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
 === STSLI  (source lines with no words: 6)
                SUBR STSLICE                                       | SUBR STSLI
-               INTEGER CINDEX=?,CTSLPROC=?,CTSLSTATUS=?           | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L22=?,L23=?,L24=?
-               STSLICE:                                           | INTEGER L25=?,L26=?,L27=?,L30=?,L31=?,L32=?
+               INTEGER CINDEX=?,CTSLPROC=?,CTSLSTATUS=?           | INTEGER L15=?,L16=?,L17=?,L20=?,L21=?,L33=?,L22=?,L34=?
+               STSLICE:                                           | INTEGER L23=?,L24=?,L35=?,L25=?,L36=?,L26=?,L37=?,L27=?
+                                                                  | INTEGER L40=?,L41=?,L30=?,L31=?,L32=?,L42=?
                                                                   | DISP 13; INTEGER D13; PSID
                                                                   | DISP 1; INTEGER D1; PSID
+                                                                  | DISP 7; INTEGER D7; PSID
                                                                   | STSLI:
 002236 170404  MLEV; *MCL PIE                                     | A:=4
 002237 150207                                                     | *MCL PIE
@@ -51,18 +53,18 @@ address word    the real source (no comments, one blank)          | decompiled f
 002306 146157  TSLBRKELEM(A)                                      | X:=A
 002307 047124                                                     | *LDA I 124,X
                                                                   | FI
-002310 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | A=:D:=L17/\L25\/D=:L17:=7
+002310 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | A=:D:=L17/\L25\/D=:L17:=D7
 002311 044112                                                     | 
 002312 070122                                                     | 
 002313 145415                                                     | 
 002314 004107                                                     | 
-002315 170407  DTIN2=:TSLNTIME(CINDEX)                            | 
+002315 044407  DTIN2=:TSLNTIME(CINDEX)                            | 
 002316 054103                                                     | X:=L15
 002317 007116                                                     | *STA I 116,X
 002320 124025  GO SETALL                                          | GO L5
                FI                                                 | L4:
                FI                                                 | 
-002321 170407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | A:=7
+002321 044407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | A:=D7
 002322 054077                                                     | X:=L15
 002323 067112                                                     | *SUB I 112,X
 002324 146151                                                     | A=:D:=0
@@ -71,7 +73,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 002327 141660                                                     | *RDIV 60
 002330 063107  IF A+TSLCOUNTA(X)<0 GO CONWAIT                     | *ADD I 107,X
 002331 130446                                                     | IF A>=0 THEN
-002332 170407  DTIN2=:TSLNTIME(X)                                 | A:=7
+002332 044407  DTIN2=:TSLNTIME(X)                                 | A:=D7
 002333 007102                                                     | *STA I 102,X
 002334 044067  FINNEW: CTSLSTATUS/\37=:X                          | A:=L17/\L27
 002335 070103                                                     | 
@@ -88,7 +90,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 002347 146156                                                     | A=:T-L30
 002350 064073                                                     | 
 002351 130405                                                     | IF A>=0 THEN
-002352 170407  DTIN2/\TSLHASHM+T                                  | A:=7/\L31+T
+002352 044407  DTIN2/\TSLHASHM+T                                  | A:=D7/\L31+T
 002353 070071                                                     | 
 002354 146065                                                     | 
 002355 124002  ELSE                                               | ELSE
@@ -133,28 +135,28 @@ address word    the real source (no comments, one blank)          | decompiled f
 002417 150402                                                     | *ION
                                                                   | L14:
 002420 124000                                                     | GO L14
-002421 000000  INTEGER CINDEX,CTSLPROC,CTSLSTATUS                 | INTEGER L15:=0
-002422 000000                                                     | INTEGER L16:=0
-002423 000000                                                     | INTEGER L17:=0
+002421 000000  INTEGER CINDEX,CTSLPROC,CTSLSTATUS                 | INTEGER L15
+002422 000000                                                     | INTEGER L16
+002423 000000                                                     | INTEGER L17
 002424 006642  RBUS                                               | INTEGER L20:=6642
 002425 006643                                                     | INTEGER L21:=6643
-002426 000042                                                     | *42
+002426 000042                                                     | INTEGER L33:=42
 002427 000007                                                     | INTEGER L22:=7
-002430 000043                                                     | *43
+002430 000043                                                     | INTEGER L34:=43
 002431 000377                                                     | INTEGER L23:=377
 002432 006637                                                     | INTEGER L24:=6637
-002433 000044                                                     | *44
+002433 000044                                                     | INTEGER L35:=44
 002434 177740                                                     | INTEGER L25:=-40
-002435 000045                                                     | *45
+002435 000045                                                     | INTEGER L36:=45
 002436 006635                                                     | INTEGER L26:=6635
-002437 000046                                                     | *46
+002437 000046                                                     | INTEGER L37:=46
 002440 000037                                                     | INTEGER L27:=37
-002441 000047                                                     | *47
-002442 000050                                                     | *50
+002441 000047                                                     | INTEGER L40:=47
+002442 000050                                                     | INTEGER L41:=50
 002443 006640                                                     | INTEGER L30:=6640
 002444 006641                                                     | INTEGER L31:=6641
 002445 177400                                                     | INTEGER L32:=-400
-002446 000051                                                     | *51
+002446 000051                                                     | INTEGER L42:=51
 002447 011025                                                     | RBUS
 002450 010760                                                     | 
 002451 000016                                                     | 

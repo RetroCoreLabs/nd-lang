@@ -158,6 +158,37 @@ check("pool word after a call", dc.code_kinds(StubPac, [1, 2, 0o215], 0, 2, [0])
 # the same word as a jump target stays code (a call that returns, then a loop back to it)
 check("pool word after a call, jumped to", dc.code_kinds(StubPac, [1, 2, 0o215, 4], 0, 3, [0, 3]),
       {0: "code", 1: "code", 2: "code", 3: "code"})
+
+
+# round 20: the word after CALL X; GO E that the routine reads through I is a literal, not the skip return's code (U43
+# DDRIV ends with a table "CALL ID13; GO DDRIVER", then its literal pool)
+class StubSkip(StubPac):
+    TEXT = {1: "COPY SL DD", 5: "JPL I *+2", 6: "JMP *-2"}
+    INFO = {5: ("prel", 2, True, "JPL"), 6: ("prel", -2, False, "JMP")}
+
+    @staticmethod
+    def decode(_p, w):
+        return StubSkip.TEXT.get(w, "%o" % w), StubSkip.INFO.get(w)
+
+    @staticmethod
+    def flow(_p, words, lo, hi, kinds):
+        seen, todo = set(), [a for a, k in kinds.items() if k == "code"]
+        while todo:
+            a = todo.pop()
+            if a in seen or not lo <= a <= hi or kinds.get(a) == "other":
+                continue
+            seen.add(a)
+            t, info = StubSkip.decode(None, words[a - lo])
+            if info and not info[2]:
+                todo.append(a + info[1])
+            if t.split(" ")[0] not in ("JMP", "EXIT"):
+                todo.append(a + 1)
+        return seen
+
+
+dc.DR = StubSkip
+check("a literal after CALL X; GO E is no skip return", dc.code_kinds(StubSkip, [1, 5, 6, 0o215], 0, 3, [0]),
+      {0: "code", 1: "code", 2: "code", 3: "data"})
 dc.DR = StubDR
 
 
@@ -323,6 +354,17 @@ check("made data names many", dc.made_data_names(None, {1: 2}, {4: 0o6}, {0o6: {
 check("made data names long", dc.made_data_names(None, {1: 2}, {4: 0o123456}, {}), {})
 check("made data names also called", dc.made_data_names(None, {0: 1, 1: 2}, {3: 0o6, 4: 0o6}, {}), {})
 dc.DR = _dr
+
+# round 20: the source layout (training units: a label with its statement 3846 to 273 alone; IF with one statement
+# on one line 629 to 77; INTEGER V with no value 713 to 49 with one)
+TXT = "SUBR ST10L\nST10L:\n*IOF\nIF A:=X.D5><0 THEN\nCALL ERRFA\nFI\nL3:\nFI\nINTEGER L1:=0\nRBUS"
+check("layout: label and statement", dc.layout(TXT, {"label"}).split("\n")[1], "ST10L: *IOF")
+check("layout: a label before FI stays alone", "\nL3:\nFI\n" in dc.layout(TXT, {"label"}), True)
+check("layout: IF with one statement on one line", dc.layout(TXT, {"if1"}).split("\n")[3],
+      "IF A:=X.D5><0 THEN CALL ERRFA FI")
+check("layout: INTEGER V:=0 is INTEGER V", "\nINTEGER L1\n" in dc.layout(TXT, {"int0"}), True)
+check("layout: a * line is never pulled into an IF", dc.layout("IF A=0 THEN\n*IOF\nFI", {"if1"}),
+      "IF A=0 THEN\n*IOF\nFI")
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

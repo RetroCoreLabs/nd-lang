@@ -248,6 +248,52 @@ def main():
         kinds14 = {lo: "code", lo + 1: "code", lo + 2: "data"}
         text14, _n, i14 = dr.words_to_mac(p, words14, lo, lo + 2, lo, kinds14, {}, {}, ["EN"], reach_only_code=True)
         check("the caller's data word after a call is the pool", "JPL I (215" in text14 and i14["pool"] == 1)
+        # round 20: CALL FAR to a local label (our npl: JPL I (LAB, the literal holds the label's address in the
+        # routine). The word the literal names is code (U41 SPLRE "CALL FAR STPOTTABLE": 122 words printed as numbers)
+        words15 = [0o135004, 0o146142, 0o170401, 0o146142, lo + 2]
+        reached15 = dr.flow(p, words15, lo, lo + 4, {lo: "code"})
+        check("a call through a literal into the routine reaches its target", {lo + 2, lo + 3} <= reached15
+              and lo + 4 not in reached15)
+        kinds15 = {lo: "code", lo + 1: "code", lo + 2: "data", lo + 3: "data", lo + 4: "data"}
+        text15, _n, _i = dr.words_to_mac(p, words15, lo, lo + 4, lo, kinds15, {}, {}, ["EN"])
+        # round 20: "IF A=0 THEN" / "GO CC" / "ELSE" / "A:=1" / "FI" (our npl: JAF ,1, JMP CC, JMP ,2, ,1=*, SAA 1,
+        # ,2=*): the ELSE jump after the GO is code, though no flow reaches it (U43 "GO CLBF" / "ELSE")
+        jaf = [w for w in range(0o130000, 0o140000) if dr.decode(p, w)[0] == "JAF *+3"]
+        words18 = [jaf[0] if jaf else 0, 0o124003, 0o124002, 0o170401, 0o146142]
+        reached18 = dr.flow(p, words18, lo, lo + 4, {lo: "code"})
+        check("the ELSE jump after a GO is code", bool(jaf) and reached18 == {lo, lo + 1, lo + 2, lo + 3, lo + 4})
+        # the same after GO FAR, when the flow ends on a word already seen (U43 ST10L "GO TO10Q" / "ELSE", its words)
+        words22 = [0o150401, 0o150006, 0o175325, 0o124003, 0o125016, 0o124014, 0o046005, 0o131002, 0o135013, 0o146135,
+                   0o153523, 0o146175, 0o153527, 0o046006, 0o153522, 0o044005, 0o150306, 0o146142, 0o641, 0o215, 0o2000]
+        reached22 = dr.flow(p, words22, lo, lo + 20, {lo: "code"})
+        check("the ELSE jump after GO FAR is code", lo + 5 in reached22)
+        # round 20: "GO CONT" / "A:=0=:CURMES; EXIT" / "CONT: ..." (J20 BYTGE): the statements after the GO are code
+        words20 = [0o124003, 0o170401, 0o146142, 0o146142]
+        reached20 = dr.flow(p, words20, lo, lo + 3, {lo: "code"})
+        check("statements after a GO are code", reached20 == {lo, lo + 1, lo + 2, lo + 3})
+        # ... but a word a reached instruction reads is not (a literal after the GO)
+        words21 = [0o004002, 0o124003, 0o000005, 0o146142, 0o146142]
+        reached21 = dr.flow(p, words21, lo, lo + 4, {lo: "code"})
+        check("a word read after a GO stays data", lo + 2 not in reached21)
+        # round 20: "P+X" then lines "CALL ID10; GO DDRIVER" (our npl: RADD SX DP, then JPL, JMP per line; U43 DDRIV)
+        padx = [w for w in range(0o146000, 0o147000) if dr.decode(p, w)[0] == "RADD SX DP"]
+        words19 = [padx[0] if padx else 0, 0o134004, 0o124003, 0o134002, 0o124001, 0o146142, 0o001000]
+        reached19 = dr.flow(p, words19, lo, lo + 6, {lo: "code"})
+        check("the call table after P+X is code", bool(padx) and {lo + 1, lo + 2, lo + 3, lo + 4, lo + 5} <= reached19)
+        # round 20: a data word nothing reads, in a run of data words the routine reads or writes, is a local variable
+        # too: it gets a label, so npl-rev declares it (the training units declare data among code with INTEGER 713
+        # times and as a * number line 8 times; U43 "INTEGER SAVT, SAVA, SAVD": SAVD is read by nothing)
+        words16 = [0o004002, 0o146142, 0o000000, 0o000000]
+        kinds16 = {lo: "code", lo + 1: "code", lo + 2: "data", lo + 3: "data"}
+        text16, _n, _i = dr.words_to_mac(p, words16, lo, lo + 3, lo, kinds16, {}, {}, ["EN"], use_pool=False)
+        check("a data word beside a variable gets a label", text16.count("=*\n0") == 2)
+        # a run of words nothing reads gets no data label (it is dead code after the jump, below: statements after a GO)
+        words17 = [0o124003, 0o170401, 0o000007, 0o146142]
+        text17, _n, _i = dr.words_to_mac(p, words17, lo, lo + 3, lo,
+                                       {lo: "code", lo + 1: "data", lo + 2: "data", lo + 3: "code"}, {}, {}, ["EN"])
+        check("a run nothing reads keeps no label", "\n7\n" in text17 and text17.count("=*") == 2)
+        check("the local call target gets a label the literal names", "JPL I (,0001" in text15
+              and ",0001=*\nSAA 1" in text15.replace("              ,0001", ",0001"))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("%d failed" % len(FAILS))

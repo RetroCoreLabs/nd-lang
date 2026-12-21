@@ -408,6 +408,8 @@ def flow(p, words, lo, hi, kinds, dp_jump=True):
         a = todo.pop()
         # a word of another routine is not followed: the flow leaves this routine there
         if a in seen or not lo <= a <= hi or kinds.get(a) == "other":
+            if not todo:
+                todo = more_code(p, words, lo, hi, kinds, seen, dp_jump)
             continue
         seen.add(a)
         text, info = decode(p, words[a - lo])
@@ -417,6 +419,13 @@ def flow(p, words, lo, hi, kinds, dp_jump=True):
             _k, d, ind, imn = info
             if not ind:
                 nxt.append(a + d)
+            elif imn in ("JPL", "JMP") and lo <= a + d <= hi and kinds.get(a + d) != "other":
+                # round 20: CALL FAR LAB / GO FAR LAB to a label of this routine (our npl: JPL I (LAB, JMP I (LAB; the
+                # literal holds LAB's address). The word the literal names is code (U41 SPLRE "CALL FAR STPOTTABLE"
+                # left STPOTTABLE, MBCLBITS and ESPLRE unreached: 122 words printed as numbers)
+                v = words[a + d - lo]
+                if lo <= v <= hi and kinds.get(v) != "other":
+                    nxt.append(v)
             if imn != "JMP":
                 nxt.append(a + 1)
         elif mn == "EXIT":
@@ -435,6 +444,17 @@ def flow(p, words, lo, hi, kinds, dp_jump=True):
                 nxt.append(a + 2)
             # RADD <S r> DP, a computed jump: r GOSW L1,L2,.. (our npl: RADD ST DP, then one JMP <label> per label,
             # expr.inc:888, stmt.inc:1753-1874). Every direct JMP word right after it is reached, not only the first.
+            # round 20: P+X with a table of calls after it (our npl writes "P+X" as RADD SX DP and each "CALL ID10; GO
+            # DDRIVER" of the lines after it as JPL, JMP; U43 DDRIV): every JPL and JMP word of the table is reached
+            _t1, inf1 = decode(p, words[a + 1 - lo]) if lo <= a + 1 <= hi else (None, None)
+            if mn == "RADD" and text.split()[-1] == "DP" and text != "RADD AD1 DP" and inf1 and inf1[3] == "JPL":
+                k = a + 1
+                while lo <= k <= hi:
+                    _t, inf = decode(p, words[k - lo])
+                    if not inf or inf[3] not in ("JPL", "JMP"):
+                        break
+                    nxt.append(k)
+                    k += 1
             if mn == "RADD" and text.split()[-1] == "DP":
                 k = a + 1
                 while lo <= k <= hi:
@@ -447,7 +467,68 @@ def flow(p, words, lo, hi, kinds, dp_jump=True):
         if info and info[3] not in ("JMP", "JPL") and info[3] not in p.jump8.values():
             nxt = [a + 1]
         todo += [t for t in nxt if lo <= t <= hi and t not in seen]
+        if not todo:
+            todo = more_code(p, words, lo, hi, kinds, seen, dp_jump)
     return seen
+
+
+def more_code(p, words, lo, hi, kinds, seen, dp_jump):
+    """round 20: when the flow has run out, the code words no flow reaches: ELSE's jump after a GO, then the
+    statements after a GO (the second only with dp_jump, the grammar path's flow)"""
+    found = else_after_go(p, words, lo, hi, kinds, seen)
+    if not found and dp_jump:
+        found = dead_after_go(p, words, lo, hi, kinds, seen)
+    return found
+
+
+def dead_after_go(p, words, lo, hi, kinds, seen):
+    """round 20: statements after a GO that nothing jumps to (dead code in the source, J20/U42 BYTGE "MIN REMBYT; GO
+    CONT" / "A:=0=:CURMES; EXIT"; J11 NACCO "GO SUITE; MIN X.S1; 0/\\0"). Our npl writes them as they stand, so they are
+    code, though no flow reaches them. The words: a reached JMP or EXIT, then at most 8 words that no reached
+    instruction reads or jumps into, the last an EXIT or a direct JMP. Returns the first word of each such run."""
+    touched = set()
+    for a in seen:
+        _t, info = decode(p, words[a - lo])
+        if info:
+            touched.add(a + info[1])
+    found = []
+    for a in sorted(seen):
+        t, info = decode(p, words[a - lo])
+        if not ((info and info[3] == "JMP") or t == "EXIT") or a + 1 in seen:
+            continue
+        k = a + 1
+        while k <= hi and k - a <= 8 and k not in seen and k not in touched and kinds.get(k) != "other":
+            tk, ik = decode(p, words[k - lo])
+            if tk == "EXIT" or (ik and ik[3] == "JMP" and not ik[2]):
+                found.append(a + 1)
+                break
+            k += 1
+    return found
+
+
+def else_after_go(p, words, lo, hi, kinds, seen):
+    """round 20: the ELSE jump after a GO. Our npl leaves out ELSE's JMP ,el only when the GO is on the same line as the
+    ELSE; with ELSE on the next line it is written (measured: "IF A=0 THEN" / "GO CC" / "ELSE" / "A:=1" / "FI" gives
+    JAF ,1, JMP CC, JMP ,2, ,1=*, SAA 1, ,2=*; U43 "GO CLBF" / "ELSE"). Nothing reaches that JMP. The words: an
+    unconditional jump that is reached, then a direct forward JMP that is not, and a reached word after it that a
+    reached jump goes to (the IF's false label). Returns the JMP words found."""
+    jumped_to = set()
+    for a in seen:
+        _t, info = decode(p, words[a - lo])
+        if info and not info[2] and (info[3] in ("JMP", "JPL") or info[3] in p.jump8.values()):
+            jumped_to.add(a + info[1])
+    found = []
+    for a in sorted(seen):
+        b = a + 1
+        if b in seen or not lo <= b <= hi or b + 1 not in seen or b + 1 not in jumped_to or kinds.get(b) == "other":
+            continue
+        _t, info = decode(p, words[a - lo])
+        if not info or info[3] != "JMP":
+            continue
+        _t, ib = decode(p, words[b - lo])
+        if ib and ib[3] == "JMP" and not ib[2] and ib[1] > 1:
+            found.append(b)
+    return found
 
 
 def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, use_pool=True, routine_names=None,
@@ -498,6 +579,12 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
         names.setdefault(start, nm)
     anon = 0
     targets = set(t for t in prel.values() if t not in skip) | set(v for v in through.values() if lo <= v <= hi)
+    # round 20: the code a CALL FAR / GO FAR through a pool literal goes to gets a label; the literal names it
+    # (operand: "lo <= v <= hi and v in names")
+    for a, t in prel.items():
+        _t, info = decode(p, words[a - lo])
+        if info[2] and info[3] in ("JPL", "JMP") and t in pool and lo <= words[t - lo] <= hi and words[t - lo] in reached:
+            targets.add(words[t - lo])
     for t in sorted(targets):
         if lo <= t <= hi and t not in pool and t not in names and kinds.get(t) != "other":
             nm = None
@@ -522,6 +609,33 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
                     names[t] = cand
                     used.add(cand)
                     break
+    # round 20: a run of data words (not code, not the pool) in which the routine reads or writes a word (a P-relative
+    # operand of an instruction that is not a jump) is the routine's local variables: every word of the run gets a
+    # label, so npl-rev declares each one (INTEGER; the training units declare data among code with INTEGER 713 times
+    # and as a * number line 8 times; U43 "INTEGER SAVT, SAVA, SAVD", SAVD read by nothing). A run nothing reads stays
+    # as numbers: dead code after a jump (J20 "GO CONT" then "A:=0=:CURMES; EXIT") is not data.
+    data_refs = set()
+    for a, t in prel.items():
+        _t, info = decode(p, words[a - lo])
+        if info[3] not in ("JMP", "JPL") and info[3] not in p.jump8.values():
+            data_refs.add(t)
+    a = lo
+    while a <= hi:
+        if is_code(a) or a in pool or a in skip or kinds.get(a) == "other":
+            a += 1
+            continue
+        run = []
+        while a <= hi and not (is_code(a) or a in pool or a in skip or kinds.get(a) == "other"):
+            run.append(a)
+            a += 1
+        if any(x in data_refs for x in run):
+            for x in run:
+                if x not in names:
+                    anon += 1
+                    if anon > 0o7777:
+                        return None, 0, "more than 7777B labels"
+                    names[x] = ",%04o" % anon
+                    used.add(names[x])
     outside = {}
     globs = {}
 

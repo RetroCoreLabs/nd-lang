@@ -1,4 +1,6 @@
 address word    the real source (no comments, one blank)          | decompiled from the words
+=== PT3MC  (source lines with no words: 0)
+000000 000000  SUBR PT3MC; RBUS; DISP 20; INTEGER CFREE; PSID; DI | INTEGER L0
 === MC144  (source lines with no words: 22)
                SUBR MC144                                         | SUBR MC144
                DISP 25; INTEGER CASUN; PSID                       | DISP 34; INTEGER D34; PSID
@@ -21,8 +23,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                DISP 13                                            | 
                INTEGER BREGC                                      | 
                PSID                                               | 
-000002 146145  MC144: A:=L=:"MCLRG"                               | A:=L=:D34
-000003 004434                                                     | 
-000004 135002  CALL SPT3PIT; GO PT3MC144                          | *JPL I *+2
-000005 125002                                                     | *JMP I *+2
+000005 146145  MC144: A:=L=:"MCLRG"                               | A:=L=:D34
+000006 004434                                                     | 
+000007 135002  CALL SPT3PIT; GO PT3MC144                          | *JPL I *+2
+000010 125002                                                     | *JMP I *+2
                RBUS                                               | RBUS

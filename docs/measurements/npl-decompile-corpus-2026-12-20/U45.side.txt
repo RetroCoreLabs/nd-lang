@@ -3,9 +3,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                SUBR 5MONICO,5EMONICO                              | SUBR 5MONI,5EMON
                                                                   | INTEGER L1=?,L2=?,L3=?
                                                                   | DISP 4; INTEGER D4; PSID
-000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | INTEGER L1:=0
-000003 000000                                                     | INTEGER L2:=0
-000004 000000                                                     | INTEGER L3:=0
+000002 000000  INTEGER KKFLIP,CLCACHE,WBMASK                      | INTEGER L1
+000003 000000                                                     | INTEGER L2
+000004 000000                                                     | INTEGER L3
                                                                   | 5EMON:
 000005 146116  5EMONICO:T:=D=:WBMASK; 0=:CLCACHE; T:=1; GO MOICO  | T:=D=:L3
 000006 010376                                                     | 
@@ -59,7 +59,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | INTEGER L1=?
                                                                   | DISP 177775; INTEGER DM3; PSID
                                                                   | DISP 15; INTEGER D15; PSID
-000063 000000  INTEGER POINTER LREG                               | INTEGER L1:=0
+000063 000000  INTEGER POINTER LREG                               | INTEGER L1
                CLE5STATUS:                                        | CLE5S:
 000064 146151  A=:D; T:=HDEV+RSTA5; *IOXT                         | A=:D
 000065 050775                                                     | T:=DM3+2
@@ -110,8 +110,8 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | INTEGER L1=?
                                                                   | INTEGER POINTER L2=?
                                                                   | DISP 177745; INTEGER DM33; PSID
-000133 000000  INTEGER XREG                                       | INTEGER L1:=0
-000134 000000  INTEGER POINTER LREG                               | INTEGER POINTER L2:=0
+000133 000000  INTEGER XREG                                       | INTEGER L1
+000134 000000  INTEGER POINTER LREG                               | INTEGER POINTER L2
                ITOFIFOQ:                                          | ITOFI:
                *NNJ02=*                                           | 
 000135 146402  P+1; EXIT                                          | *RADD AD1 DP

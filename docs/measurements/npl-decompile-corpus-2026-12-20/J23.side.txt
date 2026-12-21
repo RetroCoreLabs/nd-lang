@@ -192,7 +192,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000442 170401  A:=1=:SVLWC                                        | ELSE
 000443 005076                                                     | 
 000444 000000  *WORD4, IOXIN LWORD                                | INTEGER L444
-000445 050067  T:=100000                                          | ="CERNCODE"
+000445 050067  T:=100000                                          | =L534
 000446 125074  GO FAR WDACT                                       | GO LREG
 000447 045074  RETZ: IF A:=RTZFL><0 GO FAR HDERR                  | L447: *2BANK
 000450 140005                                                     | *SKP DA EQL
@@ -208,7 +208,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000462 003063  0=:LCYLI(X)                                        | 0=:PTBLE(X)
 000463 045050  A:=IRETR=:ERRC1                                    | MPERFREQUENCY=:M13FREQUENCY
 000464 005045                                                     | 
-000465 050061  T:=34000                                           | ="CERNCODE"
+000465 050061  T:=34000                                           | =L546
 000466 011055  T=:RTZFL=:TRTZ                                     | A=:XDLXD
 000467 011030                                                     | A=:XDLXD
 000470 125052  GO FAR WDACT                                       | GO LREG
@@ -302,7 +302,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000623 131005                                                     | 
                THEN                                               | 
 000624 005117  A=:SEEKF                                           | *2BANK
-000625 050117  T:=20000 ; * BSTA 160 DT                           | ="CERNCODE"
+000625 050117  T:=20000 ; * BSTA 160 DT                           | =L744
 000626 176366                                                     | *BSTA 160 DT
 000627 124053  GO WDACT                                           | ELSE
                FI                                                 | 
@@ -406,7 +406,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000771 124006                                                     | 
 000772 171100  DILLC: T:=100 ; GO DERR                            | =100; GO OUT
 000773 124004                                                     | 
-000774 050016  CNACT: T:=200 ; GO DERR                            | L774: ="CERNCODE"
+000774 050016  CNACT: T:=200 ; GO DERR                            | L774: =L1012
 000775 124002                                                     | ELSE T:=0 FI
 000776 146106  HDERR: T:=0                                        | 
 000777 146204  DERR: L-1                                          | L777: *RADD CM1 DL

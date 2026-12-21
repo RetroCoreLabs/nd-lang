@@ -2,7 +2,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 === ZXS12  (source lines with no words: 2)
                SUBR ZXS12,ZXS13                                   | SUBR ZXS12,ZXS13
                                                                   | INTEGER POINTER L1=?
-000135 000000  INTEGER POINTER HOME                               | INTEGER POINTER L1:=0
+000135 000000  INTEGER POINTER HOME                               | INTEGER POINTER L1
                                                                   | ZXS12:
 000136 146145  ZXS12: A:=L=:"HOME"; *PIOF                         | A:=L=:"L1"
 000137 004376                                                     | 
@@ -97,7 +97,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 === PMTRA  (source lines with no words: 1)
                SUBR PMTRANS                                       | SUBR PMTRA
                                                                   | INTEGER POINTER L1=?
-000257 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1:=0
+000257 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1
                                                                   | PMTRA:
 000260 146146  PMTRANS: T:=L=:"LREG"; CALL MTRANS; *POF           | T:=L=:"L1"
 000261 010376                                                     | 

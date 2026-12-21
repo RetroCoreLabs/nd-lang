@@ -141,3 +141,10 @@ These were in this page before 2026-12-12 and are not covered by an item above. 
 - Last of all, DO NOT START without the owner: a grammar table for the NPL parser. Counted 2026-10-31 in `src/npl/compiler`:
   `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; 601 `if`/`else if` branches; every branch must give
   byte-equal output again (1475 probes, 45 units). Count again before starting, and ask the owner.
+- ndchat PLANC sources on a real TDV 2200 (asked 2026-12-21, not high priority, must be fixed): the terminal uses the
+  Norwegian 7-bit set, so `|` (124) shows as a Norwegian letter, and `[ \ ] { }` become Norwegian letters the same way.
+  Seen in LED on an ND-5000 (SINTRAN L, terminal type 93): a comment `"LOBBY|B31-0731"` in CHAT.PLNC line 1032.
+  `|` is in CHAT (6 lines), CHATARR (1), CHATLIB (4), CHATMON (1), CHATSV (8) and CHATTST (2); the other four characters
+  are not counted yet. Rewrite those characters in comments, and check string literals, where it matters more. Also:
+  the ndchat `.PLNC` files have bare LF line ends, SINTRAN text needs CR LF (LED showed every line one character short;
+  the compiler answers LINE IS TOO LONG on LF). Store them CR LF, or make the deploy convert them.

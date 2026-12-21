@@ -23,10 +23,9 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
                                                                   | FI
 000054 050026  NN1: IF A<"RTBES" THEN EXIT;FI                     | *LDT (1
-000055 143065                                                     | IF A<T THEN
+000055 143065                                                     | IF A<T THEN EXIT FI
 000056 124002                                                     | 
-000057 146142                                                     | EXIT
-                                                                  | FI
+000057 146142                                                     | 
                                                                   | FI
 000060 064022  NN2: A-"RTBES"=:D:=0;T:=5RTSIZE;*RDIV ST           | *SUB (1
 000061 146151                                                     | A=:D:=0

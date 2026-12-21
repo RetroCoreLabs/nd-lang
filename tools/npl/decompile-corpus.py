@@ -744,7 +744,7 @@ def main():
     for k, c in sorted(table.t.items(), key=lambda kv: -sum(kv[1].values()))[:300]:
         top.append({"words": list(k), "forms": [[f, n] for f, n in c.most_common(5)], "total": sum(c.values())})
     json.dump({"input": "words only (assembled by our mac) + the version's symbol lists", "train": train,
-               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "disp_mode": DISP_MODE, "b_load_keys": dict(BKEY_STATS), "literal_holes": dict(HOLES), "literal_hole_reads": dict(HOLE_WHY), "literal_hole_names": HOLE_NAMES.most_common(40), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
+               "held_out": sorted(hold), "disp_names_mined": len([k for k in disp_names if k != "__fam__"]), "disp_names_used": dict(DISP_STATS), "disp_mode": DISP_MODE, "layout": dict(LAYOUT_STATS), "layout_forms": sorted(LAYOUT), "b_load_keys": dict(BKEY_STATS), "literal_holes": dict(HOLES), "literal_hole_reads": dict(HOLE_WHY), "literal_hole_names": HOLE_NAMES.most_common(40), "per_unit": rows, "keys": len(table.t), "star_kinds": stars.most_common(40), "grammar_refused": refusals.most_common(40),
                "grammar_refused_routines": refused_by_routine,
                "table_top": top}, open(os.path.join(a.outdir, "result.json"), "w"), indent=1)
     for r in rows:
@@ -803,7 +803,9 @@ def code_kinds(perm, words, lo, hi, starts, other=None, chain=True, pac_rule=Tru
             while k <= hi and k in reached and DR.decode(perm, words[k - lo])[0].split(" ")[0] == "JMP" and \
                     (chain or k == a + 1):
                 k += 1
-            if k > a + 1 and k <= hi and k not in reached and k not in other:
+            # round 20: not a word the routine reads through I: that is a literal (U43 DDRIV "CALL ID13; GO DDRIVER"
+            # and then its literal pool, which became code)
+            if k > a + 1 and k <= hi and k not in reached and k not in other and not (pac_rule and k in ind_reads):
                 more.append(k)
         if not more:
             break
@@ -863,6 +865,7 @@ def made_data_names(perm, wmap, pool, vnames):
 REACH_CODE = os.environ.get("DC_REACH_CODE", "1") == "1"  # round 19: words_to_mac takes code_kinds' code
 MADE_DATA = os.environ.get("DC_MADE_DATA", "1") == "1"  # round 19: made_data_names on (measured on the page)
 DISP_STATS = collections.Counter()  # made DISP names replaced by mined ones: "named" (lines), "proved", "fell back"
+LAYOUT_STATS = collections.Counter()  # round 20: texts proved in the source layout ("proved") or not ("fell back")
 BKEY_STATS = collections.Counter()  # round 18: size of BKEY_TABLE
 BKEY_TABLE = {}  # round 18: {(key, offset): Counter(name)} from the training routines (b_uses, bkey_fields)
 DISP_MODE = os.environ.get("DC_DISP_MODE", "fam")  # how DISP names are chosen (rev_routine); measured in round 18
@@ -1141,6 +1144,17 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     named, nch = name_disps(plain, names)
     # the text with mined DISP names first; its proof failing, the text with the made names
     for npl_text in ([named, plain] if named != plain else [plain]):
+        # round 20: the source layout first (layout); its proof failing, npl-rev's own lines
+        laid = layout(npl_text)
+        if laid != npl_text:
+            got = prove(tools, work, laid, org, info, wmap, lo, words, syms, kinds, hi)
+            if got[0] is not None:
+                LAYOUT_STATS["proved"] += 1
+                if npl_text is named and named != plain:
+                    DISP_STATS["named"] += nch
+                    DISP_STATS["proved"] += 1
+                return got
+            LAYOUT_STATS["fell back"] += 1
         got = prove(tools, work, npl_text, org, info, wmap, lo, words, syms, kinds, hi)
         if got[0] is not None:
             if npl_text is named and named != plain:
@@ -1150,6 +1164,43 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
         if npl_text is named and named != plain:
             DISP_STATS["fell back"] += 1
     return got
+
+
+LAYOUT = set(x for x in os.environ.get("DC_LAYOUT", "if1,int0").split(",") if x)  # round 20: "label" is a switch only (it lost 6 equal statements on U41-U45: made labels are not the source names)
+NOJOIN = re.compile(r"^(SUBR|RBUS|INTEGER|DOUBLE|TRIPLE|REAL|BYTES|DISP|PSID|FI|ELSE|OD|DO|WHILE)\b|^[0-9A-Z]+:")
+
+
+def layout(npl_text, forms=None):
+    """round 20: npl-rev's text laid out as the real sources write it. Counted in the 40 training units:
+    - "label": a label on the line of the statement after it, 3846 times, against 273 on a line of its own
+      (U41 "NOTSET: MIN CCPOTADDR; 0/\\0");
+    - "if1": an IF with one statement in its THEN part and no ELSE on one line, 629 times, against 77 on three lines
+      (U43 "IF X.NLINK >< 0 THEN CALL ERRFATAL FI");
+    - "int0": INTEGER V:=0 written INTEGER V (713 declarations with no value among code, 49 with one); the same word.
+    A label and a line break make no word, so the words stay the same; the caller proves the text again."""
+    forms = LAYOUT if forms is None else forms
+    lines = npl_text.split("\n")
+    if "int0" in forms:
+        lines = [re.sub(r"^(INTEGER (?:POINTER )?[0-9A-Z]+):=0$", r"\1", x) for x in lines]
+    out, i = [], 0
+    while i < len(lines):
+        x = lines[i]
+        if ("if1" in forms and re.match(r"^IF\b.*\bTHEN$", x) and i + 2 < len(lines) and lines[i + 2] == "FI"
+                and lines[i + 1] and not lines[i + 1].startswith("*") and not NOJOIN.match(lines[i + 1])
+                and not re.search(r"\b(IF|DO|GO)\b", lines[i + 1])):
+            x = "%s %s FI" % (x, lines[i + 1])
+            i += 2
+        out.append(x)
+        i += 1
+    if "label" in forms:
+        joined = []
+        for x in out:
+            if joined and re.match(r"^[0-9A-Z]+:$", joined[-1]) and x and not NOJOIN.match(x):
+                joined[-1] = joined[-1] + " " + x
+            else:
+                joined.append(x)
+        out = joined
+    return "\n".join(out)
 
 
 def prove(tools, work, npl_text, org, info, wmap, lo, words, syms, kinds, hi):
