@@ -422,6 +422,33 @@ background programs; 5 ILLEGAL MONITOR CALL ends after 142B, 125B or 105B from a
 ; 2 OUTSIDE SEGMENT BOUNDS (DEBUGGER, after 205B); and the programs' own messages (22 "What is
 your terminal type?", 16 END OF FILE, 14 NO SUCH FILE NAME).
 
+### Round 43 (MON lane 2): the other endings checked against lane 2
+
+Each row's ending in round 41, against lane-2 results already on these pages.
+
+**"What is your terminal type?" (22 rows): one cause, the same as lane 2.** The test root has no `DEVICES.JSON`, so
+16B GetTerminalType answers 0 on every terminal (21 ND-100 logs, and CONVERT-DOM-A03's ND-500 log, all read: 263B
+then 16B, A 0). STAR-TREK sets its own type with 17B first. Lane 2's console is type 0 too, and there the same
+programs print the same list and question: NOTIS-IR-SW-G byte for byte (lane-c-round9-2026-12-14.md section 2),
+PED-ENG-J (lane-c-round8 section 1), UE-RUN-C03 (monb6-2026-12-14.md, MB63), OEB-FIRE1 as FILE-RESTORE-A
+(reentrant-subsystem-start-2026-12-09.md). With `DEVICES.JSON` type 93 they go on (lane-c round 8). Not measured:
+the type of a lane-2 terminal other than the console (the rows run on terminals 37 to 53); asked of lane B.
+
+**END OF FILE (16 rows).** 14 are the same as lane 2: TCP-SER-B0..B3-D02, ENCOSE0-DUMP, ENCOS-SER-B0..B3-B01 (S98:
+their preambles have no start), DMAC-1915G, and CONFIGURATIO-C08, INSTRUCTION-B, MEMTOF-2326A, RONNY
+(bpun-short-block-2026-12-14.md). FS:BPUN and XDA0002:BPUN were never run on lane 2: asked of lane B.
+
+**NO SUCH FILE NAME (14 rows).** Each is a 50B open that gives 56B. PICDISP-07 is the same on lane 2 (round 31);
+ACC-S-32-203900A the same (P2-4); the TAG-NAMES files of the other PICDISPs are on no disc image or only in user
+RT's folder (round 27, stop 2), so 56B is right for the test root. Not on lane 2: ACC-S-48-203899B and
+DATABASE-GENERAT (PICASSO-DABAS:DATA): asked of lane B.
+
+**PRIVILEGED INSTRUCTION (12 rows).** 10 are the same on lane 2 at the same address: ACCOUN-SERV-PROG
+(214b-205b-lane2-2026-12-17.md), FILE-MAN-EN-C00, F32-MAC-1628C, COS-TADADM, FLOPP-TO-WIN-E00, FLOPPY-MON-H01,
+WINCH-TO-FLO-E00, FLOPPY-FU-1986F, MCOPY-HP-1650G (bpun-standalone-b3-2026-12-10.md), and COP-VERIFY-H00, where two
+notes disagree (blocker B2 says lane 2 printed CHECKSUM ERROR; the lane-B table says the same error): asked of lane
+B again. DS-BDSEG-D04 and DS-DDSEG-D04 were never run on lane 2: asked of lane B.
+
 ## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
 
 Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
