@@ -50,5 +50,5 @@ That message is a guard, `mac_check_undefined_opcodes` (`src/mac/src/mac_api.c`,
 It came in with two commits of the mac-c assembler (2026-07-21 "fail on undefined instructions" and 2026-07-23 "guard
 undefined operands"), made for the TSS/SINTRAN build: there a renamed symbol (`SAT STR1` after STR became XTR) and an
 undefined `RGDIV ST` assembled silently into a wrong word that the address dumps could not show, and the guard turned
-them into a failing build. It is not removed or changed here; whether mac keeps this extra message or matches the real
-MAC's silence is put to the owner.
+them into a failing build. Owner decision, 2026-12-21: mac keeps this message. It is a known, deliberate difference
+from the real MAC: the words and the BRF stay equal, only the message, the diagnostics count and the exit code differ.
