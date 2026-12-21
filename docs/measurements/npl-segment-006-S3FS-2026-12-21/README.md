@@ -1401,13 +1401,157 @@ Checks at the end:
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
 
+## 20. Round 20: IF .. GO through a pointer and GO FAR, FOR X DO, JMP I *1, A=:A, six forms for every no-form line
+
+Made with the command of round 19 (same walk: segment-walk.py with the round-14 JSON, e113e5f63, as entries, and
+`--executed trace-executed.txt`; walk counts code 29,142, not reached 17,518). Step 0 gave round 19's text again (the
+same text once the line ends are the same), 1,802. Probes in `probes-round20/` (real NPL-1896D, tools/oracle/npl-oracle.sh
+--batch, three boots; `.diag` is the console text of the compile).
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| PG01 | INTEGER POINTER QQ; IF A=0 / A><0 / A>=0 / A<0 GO QQ | SKP DA UEQ / EQL / LST / GRE, JMP I QQ |
+| PG02 | IF A>0 / A<=0 / D=0 GO QQ | SKP SA GRE / SKP SA LST / SKP DD UEQ, JMP I QQ |
+| FX01, FX02, FX03 | X:=-20; A:=0; FOR X DO A+1 OD; the same with an IF inside; FOR X DO WHILE A=0 .. OD | SAX, COPY DA, ,0001=*, body, JNC ,0001, ,0002=*; 0 errors each |
+| JI01 | INTEGER POINTER QQ=?; A:=1; GO QQ; INTEGER POINTER QQ:=173551 | SAA 1, JMP I QQ, QQ=*, 173551 |
+| JI04 | the same with QQ:=S (a label) | JMP I QQ, QQ=*, S |
+| JI02, JI06 | GO QQ / GO FAR QQ with QQ a plain INTEGER / an INTEGER POINTER | ILL. OPERATION (our npl gives 0 errors for GO FAR QQ: fault, below) |
+| JI03, JI05 | GO FAR 173551; GO I *1 | ERROR IN JUMP; ERROR IN EXPR. |
+| XA01, XA02, XA03, XA04 | A=:A; A:=A+0; A:=0+A; A:=A\/A | COPY DA SA (the word of COPY SA DA); RADD DA; COPY DA, RADD SA DA; RORA SA DA |
+| XC01, XC02, XC03 | CALL FAR X; CALL (X); CALL @X | ERROR IN JUMP each |
+| XS01, XS02, XS03 | A:=:D; D:=A; A:=:"0"; A=:D; A:=0 | SWAP SD DA; ILL. OPERATION -A-; two words |
+| XN01, XN02, XN03 | D:=-T-1; D:=0-T-1; D:=-T; D-1 | ILL. OPERATION -D-; COPY DD, RSUB ST DD, RADD DD CM1; ILL. OPERATION -D- |
+| XN04, XN05, XN06 | A:=-A-1+C; A:=0-A-1+C; A:=-A+C-1 | ILL. OPERATION -A-; ILL. OPERATION -C-; ILL. OPERATION -A- |
+| XM01, XM02, XM03 | A:=A-1, T:=T-1; A+-1, T+-1; A-"0"-1 | AAA/AAT 177777; the same; AAA 0, AAA 177777 |
+| XK01, XK02, XK03 | IF C THEN ELSE GO LB FI; IF C><1 GO LB; IF C NBIT 0 GO LB | BSKP ONE SSC and three jumps; ILL. ELEM -C-; ILL. ELEM -NBIT- |
+| NA01, NA02, NA03 | *SPUSH=3752; INTEGER POINTER QQ:=SPUSH / INTEGER QQ:=SPUSH; without the * line | the word SPUSH, 0 errors each |
+
+The real sources were searched first for each instruction (the 142 NPL files of NDInsight SINTRAN): they write
+`*JMP I *1; NAME` (24 lines in 3 files, MP-P2-TERM-DRIV "MTP03: *JMP I *1; MTP00"), `*JPL ,X` (IF X:=URESTART><0 THEN;
+*JPL ,X), `*COPY SA DA` (YWAIT), `*RADD ST CM1 ADC DA`, and `FOR X DO` (CRWTR, "FOR X DO T SHR -1; OD").
+
+**Step 1, the tests NPL has.** npl-rev (`ind_jump`, `go_far`): a test whose jump is JMP I through an INTEGER POINTER
+local is `IF cond GO Ln` (BIT/NBIT, A or D against 0, A against T); JMP I (NAME is `IF cond GO FAR NAME` (not in an
+OR chain: not measured). JNC back to a label is the OD of `FOR X DO` (the X:=-n stays a statement in front; with no
+label after the JNC the loop has no end label that anything names). Tests in test_nplrev.c, seen failing first. This
+took 18 lines: the 10 of round 19 and 8 more that round 19 had given the reason "SKP DA only before JMP I (entry"
+(RG02 RG07 RJ01): there the jump was through a pointer, and PG01/PG02 measure that form.
+
+**Step 2, `JMP I *1; 173551`.** disk-reverse.py: a JMP through the next word whose value lies outside the span keeps
+the word as a labelled data word, so npl-rev writes `GO L2` and `INTEGER POINTER L2:=-4227` (JI01; test in
+test_disk_reverse.py seen failing first). JPL I *1 keeps its * line (the sources' form). The text now reads, in TUSRT:
+`WHILE A><0`, `GO L2`, `INTEGER POINTER L2:=-4227`, `*124010`.
+- Checked for the hand check (C): no word of the segment jumps P-relative to 053134 (the `124010`) and no word of
+  006-S3FS holds the value 053134 (006-S3FS.dis, all 54,272 words). Other segments not searched. 173551 (FCCLD) decodes
+  as LDA I 11, AAA 1, JAZ 5, but the text declares FCCLD an INTEGER ARRAY: that FCCLD is code is GUESS, NOT VALIDATED.
+
+**Step 3, the 13 lines with no form.** `COPY SA DA` is `A=:A` (XA01; npl-rev, A only, test seen failing first). The
+other 12 now carry reasons with 6 forms tried each (disk-reverse NOFORM_R19, test in test_disk_reverse.py seen failing
+first): call through X 2, SWAP CLD 2, a jump when C is 0 2, RADD CM1 Dr 2, RADD CM1 CLD ST DD 1, RADD ADC CM1 CLD 3. No
+form found.
+
+**Hand check A (names of pointer words).** npl-rev reads a data word that is an outside name (`INTEGER POINTER
+L2:=SPUSH`, NA01; test seen failing first). disk-reverse was taught to write such a word by its name (RUSPW
+`INTEGER POINTER L4:=3752` -> `:=SPUSH`), but the whole text then failed in our mac with `ALREADY DEFINED SPOP` at 20
+places (a routine that uses SPOP both as a data word and in GO FAR leaves SPOP defined after its RBUS, and the next
+outside line defines it again), so that change was taken out. Open: merge_outside reads only the first name of each
+)KILL line (`ln.split()[1]`), which is a separate fault to look at first. B, D, E, F and step 4 were not reached.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | `*` lines |
+|---|---|---|---|---|---|
+| end of round 19 | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 1,802 |
+| 0: round 19's command again | 0 | the same text | | | 1,802 |
+| 1a: IF .. GO through a pointer / GO FAR | 0 | 54,272 of 54,272 | 336 of 336 | 122 | **1,785** |
+| 1b + 2: FOR X DO, and JMP I *1 as GO through a pointer (one run) | 0 | 54,272 of 54,272 | 336 of 336 | 122 | **1,783** |
+| 3: A=:A, reasons from probes-round20 | 0 | 54,272 of 54,272 | 336 of 336 | 122 | **1,782** |
+
+Pieces 700, joins 79, words as declarations 23,059, location lines 0, gaps 0, overlaps 0 did not change.
+
+`*` lines by reason, the ones that moved:
+
+| reason | round 19 | round 20 |
+|---|---|---|
+| a test of A against 0, SKP DA only before JMP I (entry (RG02 RG07 RJ01) | 12 | 4 |
+| IF r BIT n GO, npl-rev does not write it yet | 6 | 0 |
+| IF A=0 / A=T GO FAR, npl-rev does not write it yet | 2 | 0 |
+| IF D=0 GO, npl-rev does not write it yet | 1 | 0 |
+| JNC, npl-rev has no FOR | 1 | 0 |
+| `JMP I *1`, no probe | 1 | 0 |
+| COPY SA DA | 1 | 0 |
+| no form among the forms tried (now 6 each) | 12 | 12 |
+
+Fault found in our npl (src/npl/compiler), not fixed: `GO FAR QQ` with QQ an INTEGER POINTER gives 0 errors and JMP I
+QQ in our npl; the real NPL-1896D gives ILL. OPERATION (JI06).
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 830 tried, **245 all NPL**, 181 with `*`, 404 refused; 649 checks, 0 failed |
+| test_disk_reverse.py, test_segment_walk.py | 0 failed each |
+| decompiler corpus U41-U45 / J, statements equal | **743 of 3196** (757 before) / 545 of 3179 (the same). U fell by 14; the cause is not found |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |
+
+
 ## Next, in order
 
-1. Teach npl-rev the 10 tests NPL has (SN01 SN02 SN03 SN25: IF .. GO through a pointer or GO FAR, IF D=0 GO; JNC as
-   the end of FOR X).
-2. Probe `JMP I *1` + number (7344) and more forms for the 13 lines with no form found.
-3. The 32 forward lines in pieces with no join tried: the routine's words after its span (GPAGE, RV7, RV1, SAVDI, MFFSC).
-4. The 882 not-reached number words: more trace runs (commands that reach them), the only evidence that can make them
+1. merge_outside: read every name of a )KILL line, then write pointer words by their list name (hand check A:
+   RUSPW L4/L5/L6/L7 = SPUSH, RUSER, RUSEB, SPOP; probe NA01 says NPL takes it).
+2. Hand check B, D, E, F: STD I (147417 / LDA I (146274 by name in the * line (ASTCK, CUSER); labels for the FILSYS
+   names inside routines and data pieces named from their list name; each line's first address in the json; the layout
+   of the real sources (measure first).
+3. The 171 lines naming a word of another piece: the map cuts behind them, and joins where the sources show one routine.
+4. Why the corpus U count fell from 757 to 743 with this round's npl-rev.
+5. The 882 not-reached number words: more trace runs (commands that reach them), the only evidence that can make them
    code or data.
-5. The 2-word BSET entries in 131654-173565 that jump into the next piece.
-6. Make the walk from the current JSON (gives 2,552 at round 15's state).
+6. Our npl: GO FAR through an INTEGER POINTER is ILL. OPERATION on the real compiler (JI06).
+7. The 2-word BSET entries in 131654-173565 that jump into the next piece.
+8. Make the walk from the current JSON (gives 2,552 at round 15's state).
+
+## 21. Round 21: the corpus fall of round 20 fixed, )KILL read whole, list names for literals, labels and data pieces
+
+Same command and walk as round 20. Probes in `probes-round21/` (real NPL-1896D, one boot).
+
+**The corpus fall (U 757 -> 743).** Measured with HEAD's npl-rev (nplrev.c of the last commit, built beside ours) and
+ours on the same corpus: all 14 statements are in U41 SGMTY. With round 20's npl-rev that routine failed its proof
+(word 145 at 000272: ours 124145, image 124146), so the corpus took the table path for all of it. Cause: npl-rev wrote
+`A=:A` for COPY SA DA and then chained the next statement onto it as `A:=A=:T=:L`; A:=A writes no word (RJ05), so one
+word was lost. Fix: `A=:A` stands alone, nothing chains on it (stmt(); test in test_nplrev.c seen failing first).
+Corpus: U 757 of 3196, J 545 of 3179 again. In the segment text one line became three (`...:=-1=:A=:D` is now
+`...:=-1`, `A=:A`, `A=:D`), the same words.
+
+**Hand check A (pointer words by their list name).** The guess "merge_outside reads only the first name of each
+)KILL line" is true (`ln.split()[1]`; `)KILL D14 DD0` lines exist); `read_kills` now takes every name (test seen
+failing first; the text does not change). It was not the cause of `ALREADY DEFINED SPOP`. The cause is a fault in our
+npl (src/npl/compiler), not fixed: after a SUBR uses SPOP as a declaration's value (`INTEGER POINTER QQ:=SPOP`), our npl
+writes no `)KILL SPOP` for a later `GO FAR SPOP`; the real NPL-1896D does (KL01; KL02, KL03 the same on both). Writing
+pointer words by name stays out until our npl is fixed: fitting disk-reverse to the fault would copy it.
+
+**Hand check B.** A `*` line through a literal to a word inside another SUBR that is read or written (not JPL/JMP)
+takes the name the real sources write most for its value, with one outside line in front of the text
+(`name_inner_literals`, `source_use_counts`; test seen failing first): `*STD I (ASTCK` 33 times (ASTCK 6 uses in the
+sources, AASTC 0; "STD I (ASTCK; COPY SL DA; ..."), and CSTCK. `LDA I (146274` keeps the number: CUSER and XSTZ have no
+use in the sources. The lines stay `*` lines with their reason; the two new outside lines are 2 more `*NAME=value`
+lines (1,782 -> 1,784; outside-value lines 130 -> 132; instruction `*` lines unchanged).
+
+**Hand check D.** A word of a routine that the segment's own list names gets that name as its label (segment_label;
+test seen failing first): LEAVE, ISTCK, TER20, TST22, MOVB, MOVBF, VERSN, STAPR are labels now; ADDD (140120) is not
+(not a line of the routine's browser listing; not looked at further). A data piece whose address has several list
+names takes the one the sources use most (piece_name; test seen failing first): SDATA (9 uses, SPOOD 8), CURR (20,
+RESAR 0); data pieces named from the list 349 -> 352. ALPON/ALPOF, FDSTA/NNATA, SSPR1/SSPTA have no use in the sources
+(a tie): no name. DATA (054400) is an NPL word: no name.
+
+**Hand check E and F** (each line's first address in the json; the layout of the real sources) were not reached.
+
+| | round 20 | round 21 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | the same |
+| `*` lines | 1,782 | 1,784 (2 outside lines for ASTCK, CSTCK) |
+| routines all NPL / joins / words as declarations | 122 / 79 / 23,059 | the same |
+| data pieces named from the symbol list | 349 | 352 |
+| probe-set reverse | 245 all NPL | 245 all NPL |
+| corpus U41-U45 / J, statements equal | 743 / 545 | 757 / 545 |
+| MinGW -O3 -Werror, nplrev.c and test_nplrev.c | clean | clean |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+

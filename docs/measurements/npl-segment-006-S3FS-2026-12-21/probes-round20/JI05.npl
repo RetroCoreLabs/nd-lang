@@ -1,0 +1,4 @@
+SUBR S
+S: A:=1
+GO I *1
+RBUS

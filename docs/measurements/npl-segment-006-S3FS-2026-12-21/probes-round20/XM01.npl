@@ -1,0 +1,5 @@
+SUBR S
+S: A:=A-1
+T:=T-1
+EXIT
+RBUS

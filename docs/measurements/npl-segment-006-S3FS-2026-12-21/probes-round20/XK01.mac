@@ -1,0 +1,18 @@
+
+              S=*
+BSKP  ONE SSC
+JMP           ,0001
+JMP           ,0002
+              ,0001=*
+JMP           LB
+              ,0002=*
+EXIT
+              LB=*
+EXIT
+)FILL
+)KILL LB
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

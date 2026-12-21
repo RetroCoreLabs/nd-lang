@@ -1,0 +1,4 @@
+SUBR S
+S: CALL (X)
+EXIT
+RBUS

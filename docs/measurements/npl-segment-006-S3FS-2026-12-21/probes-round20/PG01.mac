@@ -1,0 +1,23 @@
+
+QQ=*;0
+              S=*
+SKP       DA  UEQ
+JMP    I      QQ
+              ,0001=*
+SKP       DA  EQL
+JMP    I      QQ
+              ,0002=*
+SKP       DA  LST
+JMP    I      QQ
+              ,0003=*
+SKP       DA  GRE
+JMP    I      QQ
+              ,0004=*
+EXIT
+)FILL
+)KILL QQ
+)KILL ,0001 ,0002 ,0003 ,0004
+%
+)LINE
+%
+

@@ -71,6 +71,18 @@ def main():
         res4 = dr.assemble(mac, text4.replace("\f", ""), os.path.join(work, "r4"), "t", lo)
         check("JPL I *1; XENDX assembles to the words",
               res4 is not None and [res4[0].get(lo + i) for i in range(3)] == words4)
+        # JMP I through the next word whose value has no name in the span: that word is a labelled data word, an
+        # INTEGER POINTER local, so npl-rev writes GO Ln (real NPL-1896D, probe JI01 in the 006-S3FS folder,
+        # probes-round20: INTEGER POINTER QQ=?; GO QQ; INTEGER POINTER QQ:=173551 is JMP I QQ, QQ=*, 173551; TUSRT
+        # 006-S3FS "JMP I *1; 173551")
+        words4b = [0o125001, 0o173551, 0o146142]
+        kinds4b = {lo: "code", lo + 1: "data", lo + 2: "code"}
+        text4b, _n, _i = dr.words_to_mac(p, words4b, lo, lo + 2, lo, kinds4b, {}, {}, ["EN"])
+        check("JMP I through the next word with no name is a labelled data word",
+              "I *1" not in text4b and "JMP I ,0001" in text4b and "              ,0001=*\n173551\n" in text4b)
+        res4b = dr.assemble(mac, text4b.replace("\f", ""), os.path.join(work, "r4b"), "t", lo)
+        check("JMP I ,0001 with its data word assembles to the words",
+              res4b is not None and [res4b[0].get(lo + i) for i in range(3)] == words4b)
         # a zero displacement as the sources write it: "*LDA ,X" (RP-P2-MSYSU.NPL), not LDA 0,X
         check("LDA ,X", dr.decode(p, 0o046000)[0] == "LDA ,X")
         check("STA ,B", dr.decode(p, 0o004400)[0] == "STA ,B")
@@ -123,6 +135,13 @@ def main():
         check("JPL ,X: no CALL form (SN07 SN21 SN34)", nf(["JPL", ",X"], set(), "GO L26") == r19.get("JPL ,X", "missing"))
         check("SWAP CLD SA DD (SN08 SN09 SN22)", nf(["SWAP", "CLD", "SA", "DD"], set(), "AD SHZ 1") ==
               r19.get("SWAP CLD", "missing"))
+        # round 20, probes-round20: at least 5 forms tried for each line with no form, the reason names them
+        for key, probes in (("JPL ,X", ("XC01", "XC02", "XC03")), ("SWAP CLD", ("XS01", "XS02", "XS03")),
+                            ("BSKP ONE C", ("XK01", "XK02", "XK03")), ("RADD CM1", ("XM01", "XM02", "XM03")),
+                            ("RADD CM1 CLD", ("XN01", "XN02", "XN03")),
+                            ("RADD ADC CM1 CLD", ("XN04", "XN05", "XN06"))):
+            check("round 20 reason of %s names %s" % (key, " ".join(probes)),
+                  all(pr in r19.get(key, "") for pr in probes))
         check("COPY SA DA: A:=A is no word (RJ05)", nf(["COPY", "SA", "DA"], set(), "A=:D") == r19.get("COPY SA DA", "missing"))
         check("RADD CM1 DA (SN16 SN28)", nf(["RADD", "CM1", "DA"], set(), "X:=6+B") == r19.get("RADD CM1", "missing"))
         check("RADD CM1 CLD ST DD (SN17 SN24 SN29)", nf(["RADD", "CM1", "CLD", "ST", "DD"], set(), "A:=D3") ==
@@ -184,6 +203,28 @@ def main():
         check("outside lines: a name defined later keeps its line when npl kills it (UNLQ 026102 was 000000)",
               ol3 == [["*UNLQ=26277"], []])
         check("outside lines: a name defined at another address is a clash", cl == [("FWRT", 0o100130, 0o100131)])
+        # a literal * line to a word inside another SUBR takes the name the real sources write for that value (hand
+        # check B: STD I (147417 is ASTCK; NPL-SOURCE-2 "STD I (ASTCK; COPY SL DA; ..."), with one outside line in
+        # front of the text; the reason stays
+        nil = getattr(dr, "name_inner_literals", None)
+        got = nil(["SUBR X", "*STD I (147417 % why", "*LDA I (146274 % why", "RBUS"], {0o147417: "ASTCK"}) if nil else None
+        check("inner literal named from the sources",
+              got == (["SUBR X", "*STD I (ASTCK % why", "*LDA I (146274 % why", "RBUS"], ["*ASTCK=147417 % outside value"]))
+        # hand check D: a word of a routine that the segment's own symbol list names, with no browser label, gets that
+        # name as its label (LEAVE 054624 inside a routine)
+        check("segment_label adds the list's name to an unlabelled word",
+              dr.segment_label({"addr": "054624", "kind": "code"}, {0o54624: ["LEAVE"]}).get("label") == "LEAVE")
+        # hand check D: a data piece whose address has several list names takes the one the real sources use most
+        # (054330 SDATA 9 uses, SPOOD 8); a tie keeps no name
+        check("piece_name: several names, the sources' most used",
+              dr.piece_name(["SDATA", "SPOOD"], set(), {"SDATA": 9, "SPOOD": 8}) == "SDATA"
+              and dr.piece_name(["ALPON", "ALPOF"], set(), {"ALPON": 0, "ALPOF": 0}) is None)
+        # every name of a )KILL line is killed, not only the first ()KILL D14 DD0)
+        kf = os.path.join(work, "kills.mac")
+        with open(kf, "w") as f:
+            f.write("EXIT\n)FILL\n)KILL D14 DD0 SPOP\n)KILL ,0001\n")
+        check("read_kills takes every name of a )KILL line",
+              getattr(dr, "read_kills", lambda _p: set())(kf) == {"D14", "DD0", "SPOP", ",0001"})
         # every browser label inside the span is printed, also one nothing in the span jumps to: a second entry point
         # (WDATA commoncode 003527 has QFIX at 003533), which needs its own line for a breakpoint; the words stay
         words7 = [0o170401, 0o170402, 0o146142]

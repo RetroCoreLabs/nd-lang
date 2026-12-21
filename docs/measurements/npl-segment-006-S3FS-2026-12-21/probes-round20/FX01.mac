@@ -1,0 +1,15 @@
+
+              S=*
+SAX           177760
+COPY      DA
+              ,0001=*
+AAA           1
+JNC           ,0001
+              ,0002=*
+EXIT
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

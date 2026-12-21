@@ -65,6 +65,7 @@ typedef struct
     char entries[MAXVARS][8]; /* entry names of other SUBRs (ctx.entries) */
     size_t nentries;
     int user_target; /* test_one takes a user label as the target (IF .. GO) */
+    int go_far;      /* ctx.words: the test test_one read jumps through a literal, JMP I (NAME: IF .. GO FAR NAME */
     const char *or_lab; /* ctx.words, or_go: the last test of IF a OR b GO L skips over this label line to the JMP */
     /* ctx.words: every anonymous label ,nnnn, the line where it stands and how many tokens name it */
     char lab_name[MAXLAB][TOKCAP];
@@ -210,6 +211,18 @@ static void stmt(R *r, const char *s)
      * one chain (A:=L then A=:V is A:=L=:V, the form of the sources: MP-P2-PERF-SAMP.NPL A:=L=:"LREG"); the compiler
      * writes one instruction per operation either way */
     char c = chain_reg(s);
+    /* ... but A=:A stands alone: its other way of writing, A:=A, writes no word (RJ05), so a chain on it (A:=A=:T)
+     * would lose the word (XA01; U41 SGMTY 000272) */
+    if (r->ctx.words && strlen(s) == 4 && s[0] == s[3] && !strncmp(s + 1, "=:", 2))
+    {
+        r->alt_reg = 0;
+        r->last_copy = 0;
+        put(r, s);
+        put(r, "\n");
+        r->chain = 0;
+        r->chain_end = r->out_len;
+        return;
+    }
     /* ... but not y:=x then +1: our npl compiles y:=x+1 to one word, COPY Sx Dy AD1 (measured for A:=L+1, X:=T+1,
      * B:=X+1, T:=A+1), the two statements to two (GETFU commoncode 020672 COPY ST DX, AAX 1) */
     int copy_then_1 = r->last_copy && s[0] && !strcmp(s + 1, "+1");
@@ -773,13 +786,36 @@ static int add_var(R *r, const char *nm, int words)
 /* ctx.words: line i is the label of a data word - a label line ("              ,0002=*", "              NAME=*" or
  * "NAME=*") and then one octal number on a line of its own, both before the part's limit. Returns 1 with the NPL name
  * (an anonymous label as its user label, ,0002 -> L2). */
+/* ctx.words: tok is a name an outside line NAME=octal defines (the lines before the SUBR, ctx.outside_lines) */
+static int outside_name(const R *r, const char *tok)
+{
+    char nm[8];
+    size_t tl = strlen(tok);
+    if (!mac_name(tok, nm, sizeof nm))
+    {
+        return 0;
+    }
+    for (size_t k = 1; k <= r->ctx.outside_lines && k < r->n; k++)
+    {
+        const Line *o = &r->lines[k];
+        if (o->ntok == 1 && !o->indented && !strncmp(o->tok[0], tok, tl) && o->tok[0][tl] == '=' &&
+            is_octal(o->tok[0] + tl + 1))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int data_label(const R *r, size_t i, char *nm, size_t cap)
 {
     const Line *l = &r->lines[i];
     char mnm[TOKCAP];
     size_t n;
+    /* the word may be an outside name (real NPL-1896D, probes NA01 NA02 in the 006-S3FS folder, probes-round20:
+     * *SPUSH=3752; INTEGER POINTER QQ:=SPUSH and INTEGER QQ:=SPUSH write the word SPUSH, 0 errors) */
     if (!r->ctx.words || i + 1 >= r->n || l->ntok != 1 || r->lines[i + 1].ntok != 1 || r->lines[i + 1].indented ||
-        !is_octal(r->lines[i + 1].tok[0]))
+        (!is_octal(r->lines[i + 1].tok[0]) && !outside_name(r, r->lines[i + 1].tok[0])))
     {
         return 0;
     }
@@ -1151,7 +1187,14 @@ static int declaration(R *r, size_t i)
     {
         static const char *const PLACE[] = {"INTEGER ", "INTEGER POINTER ", "DOUBLE POINTER ", "TRIPLE POINTER "};
         r->vfwd[fv] = 0;
-        number_text(num, sizeof num, r->lines[i + 1].tok[0]);
+        if (is_octal(r->lines[i + 1].tok[0]))
+        {
+            number_text(num, sizeof num, r->lines[i + 1].tok[0]);
+        }
+        else
+        {
+            snprintf(num, sizeof num, "%.7s", r->lines[i + 1].tok[0]);
+        }
         snprintf(s, sizeof s, "%s%s:=%s", PLACE[r->vptr[fv] > 0 && r->vptr[fv] < 4 ? r->vptr[fv] : 0], nm, num);
         stmt(r, s);
         return 2;
@@ -1828,6 +1871,13 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
+        /* ctx.words: COPY SA DA is A=:A (real NPL-1896D, probe XA01 in the 006-S3FS folder, probes-round20: A=:A is
+         * COPY DA SA, the same word; A:=A writes no word, RJ05). Other registers not measured: left to the * line */
+        if (r->ctx.words && l->ntok == 3 && !strcmp(a, "A") && !strcmp(b, "A"))
+        {
+            stmt(r, "A=:A");
+            return 1;
+        }
         if (l->ntok == 3 && strcmp(a, b))
         {
             snprintf(s, sizeof s, "%s:=%s", b, a);
@@ -1931,6 +1981,39 @@ static int is_target(const R *r, const char *t)
         return 1;
     }
     return is_genlab(t) || (r->user_target && mac_name(t, nm, sizeof nm) && !is_var(r, nm));
+}
+
+/* ctx.words, while an IF .. GO is read (r->user_target): the jump j of a test is JMP I through a local INTEGER POINTER
+ * (lab: its label; real NPL-1896D, probe SN01 in the 006-S3FS folder, probes-round19: IF A BIT 17 GO QQ with INTEGER
+ * POINTER QQ is BSKP ZRO DA 170, JMP I QQ) or JMP I (NAME, a GO FAR (lab: NAME, r->go_far set; probes SN02, SN03:
+ * IF A=0 GO FAR QQ is SKP DA UEQ, JMP I (QQ). 1 when it is one of them. */
+static int ind_jump(R *r, const Line *j, char *lab, size_t lcap)
+{
+    char nm[8];
+    int v;
+    if (!r->ctx.words || !r->user_target || j->ntok != 3 || j->indented || strcmp(j->tok[0], "JMP") ||
+        strcmp(j->tok[1], "I"))
+    {
+        return 0;
+    }
+    if (is_genlab(j->tok[2]))
+    {
+        user_label(j->tok[2], nm, sizeof nm);
+        v = var_index(r, nm);
+        if (v < 0 || r->vptr[v] != 1)
+        {
+            return 0;
+        }
+        snprintf(lab, lcap, "%s", j->tok[2]);
+        return 1;
+    }
+    if (j->tok[2][0] == '(' && (is_genlab(j->tok[2] + 1) || (mac_name(j->tok[2] + 1, nm, sizeof nm) && !is_var(r, nm))))
+    {
+        snprintf(lab, lcap, "%s", j->tok[2] + 1);
+        r->go_far = 1;
+        return 1;
+    }
+    return 0;
 }
 
 static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *lab, size_t lcap)
@@ -2047,13 +2130,18 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
         const char *b = reg16_field(l->tok[3], 'D');
         unsigned long bit = strtoul(l->tok[2], NULL, 8);
         int one = l->tok[1][0] == 'O';
-        if (!b || !strchr("ATXBLD", b[0]) || bit % 8 || bit / 8 > 15 || j->ntok != 2 || j->indented ||
-            strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))
+        int ind = 0;
+        if (!b || !strchr("ATXBLD", b[0]) || bit % 8 || bit / 8 > 15 ||
+            (!(ind = ind_jump(r, j, lab, lcap)) &&
+             (j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))))
         {
             return 0;
         }
         snprintf(cond, ccap, "%c %s %lo", b[0], (one != on_true) ? "BIT" : "NBIT", bit / 8);
-        snprintf(lab, lcap, "%s", j->tok[1]);
+        if (!ind)
+        {
+            snprintf(lab, lcap, "%s", j->tok[1]);
+        }
         return 2;
     }
     /* ctx.words: BSKP ONE SSK + JMP jumping on FALSE is IF K (stmt.inc:225-237; measured with our npl: IF K THEN is
@@ -2103,7 +2191,9 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
         {
             sw = 1;
         }
-        if (!b || j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))
+        int ind = 0;
+        if (!b || (!(ind = ind_jump(r, j, lab, lcap)) &&
+                   (j->ntok != 2 || j->indented || strcmp(j->tok[0], "JMP") || !is_target(r, j->tok[1]))))
         {
             return 0;
         }
@@ -2114,7 +2204,10 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
             if (!f.swap == !sw && !strcmp(on_true ? f.cc_true : f.cc_false, l->tok[2]))
             {
                 snprintf(cond, ccap, "%s%s0", b, f.rel);
-                snprintf(lab, lcap, "%s", j->tok[1]);
+                if (!ind)
+                {
+                    snprintf(lab, lcap, "%s", j->tok[1]);
+                }
                 return 2;
             }
         }
@@ -2135,15 +2228,11 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
             extra = 1;
         }
         /* ctx.words, a jump on TRUE through a local INTEGER POINTER: IF cond GO QQ (real NPL-1896D, probe SB01:
-         * INTEGER POINTER QQ, IF A=73 GO QQ is SAT 73, SKP ST DA UEQ, JMP I QQ; 006-S3FS SEPST 042237) */
-        if (a && b && r->ctx.words && on_true && r->user_target && j->ntok == 3 && !j->indented &&
-            !strcmp(j->tok[0], "JMP") && !strcmp(j->tok[1], "I") && is_genlab(j->tok[2]))
+         * INTEGER POINTER QQ, IF A=73 GO QQ is SAT 73, SKP ST DA UEQ, JMP I QQ; 006-S3FS SEPST 042237); through a
+         * literal it is GO FAR (ind_jump; probe SN03: IF A=T GO FAR QQ is SKP ST DA UEQ, JMP I (QQ) */
+        if (a && b && on_true && j->ntok == 3 && !strcmp(j->tok[0], "JMP") && !strcmp(j->tok[1], "I"))
         {
-            char nm[8];
-            int v;
-            user_label(j->tok[2], nm, sizeof nm);
-            v = var_index(r, nm);
-            if (v < 0 || r->vptr[v] != 1)
+            if (!ind_jump(r, j, lab, lcap))
             {
                 return 0;
             }
@@ -2154,7 +2243,6 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
                 if (!strcmp(f.cc_true, l->tok[3]))
                 {
                     snprintf(cond, ccap, "%s%s%s", f.swap ? a : b, f.rel, f.swap ? b : a);
-                    snprintf(lab, lcap, "%s", j->tok[2]);
                     return 2 + extra;
                 }
             }
@@ -2199,9 +2287,11 @@ static int or_go(R *r, size_t i, char *s, size_t cap)
     for (;;)
     {
         r->user_target = 1;
+        r->go_far = 0;
         ng = test_one(r, pos, 1, cond, sizeof cond, lab, sizeof lab);
         r->user_target = 0;
-        if (ng <= 0 || !is_genlab(lab) || (g[0] && strcmp(g, lab)) || len + strlen(cond) + 5 >= sizeof all)
+        /* a test through a literal (GO FAR) in an OR chain was not measured */
+        if (ng <= 0 || r->go_far || !is_genlab(lab) || (g[0] && strcmp(g, lab)) || len + strlen(cond) + 5 >= sizeof all)
         {
             break;
         }
@@ -2216,9 +2306,14 @@ static int or_go(R *r, size_t i, char *s, size_t cap)
     }
     r->or_lab = g;
     r->user_target = 1;
+    r->go_far = 0;
     ng = test_one(r, pos, 1, cond, sizeof cond, lab, sizeof lab);
     r->user_target = 0;
     r->or_lab = NULL;
+    if (r->go_far)
+    {
+        return 0;
+    }
     /* the last test must have taken the label line G=* (its lines end at the JMP after it) */
     if (ng < 3 || pos + (size_t)ng - 2 >= r->n || !r->lines[pos + (size_t)ng - 2].indented ||
         len + strlen(cond) + 5 >= sizeof all)
@@ -2589,7 +2684,7 @@ static void block_in(R *r, size_t *i, const char *stop)
                 char el[TOKCAP], sl[TOKCAP], s[64], vn[8];
                 unsigned long sn = strtoul(gl + 1, NULL, 8);
                 size_t j, od;
-                int top;
+                int top, fx = 0;
                 snprintf(sl, sizeof sl, "%s", gl); /* gl points into lb2, which the search below uses again */
                 gl = sl;
                 snprintf(el, sizeof el, ",%04lo", (sn + 1) & 0xFFFFu);
@@ -2598,6 +2693,40 @@ static void block_in(R *r, size_t *i, const char *stop)
                 {
                     const Line *m = &r->lines[j];
                     const char *nl = genlab_line(&r->lines[j + 1], lb2, sizeof lb2);
+                    /* ctx.words: JNC back to the label is the OD of FOR X DO (real NPL-1896D, probes FX01-FX03 in the
+                     * 006-S3FS folder, probes-round20: FOR X DO A+1 OD is ,0001=*, AAA 1, JNC ,0001, ,0002=*; X counts
+                     * up by JNC). The end label after it is written by OD; in words it is there only when a WHILE names
+                     * it, so with no label line after the JNC the loop has no end label that anything names */
+                    if (r->ctx.words && m->ntok == 2 && !m->indented && !strcmp(m->tok[0], "JNC") &&
+                        !strcmp(m->tok[1], gl))
+                    {
+                        int k = lab_index(r, gl);
+                        if (k < 0 || r->lab_refs[k] != 1 || j >= r->limit)
+                        {
+                            j = r->n;
+                            break;
+                        }
+                        if (nl)
+                        {
+                            int ke = lab_index(r, nl);
+                            if (j + 1 > r->limit || ke < 0 || r->lab_refs[ke] > 1 ||
+                                words_refs_in(r, nl, *i + 1, j) != r->lab_refs[ke] ||
+                                !words_refs_are_tests(r, nl, *i + 1, j, 0))
+                            {
+                                j = r->n;
+                                break;
+                            }
+                            snprintf(el, sizeof el, "%s", nl);
+                            fx = 1;
+                        }
+                        else
+                        {
+                            /* no label names the loop's end: a name no line holds */
+                            snprintf(el, sizeof el, ",FORX");
+                            fx = 2;
+                        }
+                        break;
+                    }
                     /* ctx.words: the labels are not numbered by a compiler, so the end label is the one that follows
                      * the jump back; the start label is named by that jump only, and the end lies inside the part */
                     if (m->ntok == 2 && !m->indented && !strcmp(m->tok[0], "JMP") && !strcmp(m->tok[1], gl) &&
@@ -2649,7 +2778,11 @@ static void block_in(R *r, size_t *i, const char *stop)
                 }
                 od = j;
                 /* FOR V DO (do_for, a variable and DO): the OD is MIN V, JMP ,s, ,s+1 (do_od) */
-                if (od > *i + 1 && r->lines[od - 1].ntok == 2 && !r->lines[od - 1].indented &&
+                if (fx)
+                {
+                    snprintf(s, sizeof s, "FOR X DO");
+                }
+                else if (od > *i + 1 && r->lines[od - 1].ntok == 2 && !r->lines[od - 1].indented &&
                     !strcmp(r->lines[od - 1].tok[0], "MIN") &&
                     mac_name(r->lines[od - 1].tok[1], vn, sizeof vn) && is_var(r, vn))
                 {
@@ -2677,8 +2810,8 @@ static void block_in(R *r, size_t *i, const char *stop)
                     refuse(r, "compiler label", "a loop whose body does not end at its OD", l);
                     return;
                 }
-                r->lines_npl += (int)(j + 2 - od);
-                *i = j + 2;
+                r->lines_npl += (int)(j + (fx == 2 ? 1 : 2) - od);
+                *i = j + (fx == 2 ? 1 : 2);
                 r->nloop--;
                 stmt(r, "OD");
                 continue;
@@ -2726,6 +2859,7 @@ static void block_in(R *r, size_t *i, const char *stop)
         {
             int ng;
             r->user_target = 1;
+            r->go_far = 0;
             ng = test_one(r, *i, 1, cond, sizeof cond, lab, sizeof lab);
             r->user_target = 0;
             /* the end label of an open loop is written by OD with no name of its own: IF .. GO to it would name a label
@@ -2754,6 +2888,14 @@ static void block_in(R *r, size_t *i, const char *stop)
                 {
                     user_label(lab, nm, sizeof nm);
                 }
+                else if (r->go_far)
+                {
+                    /* JMP I (NAME: GO FAR NAME gives that jump to any name (probes SN02, SN03) */
+                    if (!mac_name(lab, nm, sizeof nm))
+                    {
+                        nm[0] = 0;
+                    }
+                }
                 else if (!mac_name(lab, nm, sizeof nm) ||
                          (r->ctx.subr_names && name_in_list(r->ctx.subr_names, nm)))
                 {
@@ -2772,7 +2914,7 @@ static void block_in(R *r, size_t *i, const char *stop)
                             break;
                         }
                     }
-                    snprintf(s, sizeof s, "IF %s GO %s", cond, nm);
+                    snprintf(s, sizeof s, "IF %s GO %s%s", cond, r->go_far ? "FAR " : "", nm);
                     stmt(r, s);
                     r->lines_npl += ng;
                     *i += (size_t)ng;

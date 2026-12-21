@@ -597,6 +597,13 @@ def words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry_names, us
         if (info[2] and info[1] == 1 and info[3] in ("JPL", "JMP") and t <= hi and refs.get(t) == [a]
                 and kinds.get(t) not in ("code", "other") and t not in pool):
             through[a] = words[t - lo]
+    # ... but a JMP whose word holds a value with no name in the span stays JMP I to a labelled data word: an INTEGER
+    # POINTER local, GO Ln (real NPL-1896D, probe JI01 in the 006-S3FS folder, probes-round20: INTEGER POINTER QQ=?;
+    # GO QQ; INTEGER POINTER QQ:=173551 is JMP I QQ, QQ=*, 173551; TUSRT 006-S3FS)
+    for a in list(through):
+        v = through[a]
+        if decode(p, words[a - lo])[1][3] == "JMP" and not lo <= v <= hi:
+            del through[a]
     skip = {a + 1 for a in through}
     # names of the words that are jumped to or read inside the span (not the pool)
     names, used = {}, set(entry_names)
@@ -1193,6 +1200,15 @@ def merge_outside(texts, defined, kills=None, later=None):
     return out, clashes
 
 
+def read_kills(path):
+    """every name of the )KILL lines of an npl MAC text (one line may name several: ")KILL D14 DD0")"""
+    out = set()
+    for ln in open(path, encoding="latin-1"):
+        if ln.startswith(")KILL "):
+            out.update(ln.split()[1:])
+    return out
+
+
 def split_routine_text(npl_text):
     """(outside lines, SUBR..RBUS lines) of one routine's NPL text"""
     lines = npl_text.rstrip("\n").split("\n")
@@ -1210,7 +1226,7 @@ def read_symbols(path):
     return out
 
 
-def piece_name(names_here, used):
+def piece_name(names_here, used, counts=None):
     """The name of a data piece from the symbol list's names at its address: the one name there, if it is a NAME_RE
     name not used yet and not one of the TX instruction names. LDATX..STDTX (143300-143306) are instruction words
     (ND-06.014.2A section 3.3.10.1) that the L07 symbol list carries with those values; 143300 lies inside 006-S3FS,
@@ -1218,7 +1234,11 @@ def piece_name(names_here, used):
     defined at 143300: our mac then assembled 143312, the disk has 143330 (measured 2026-12-21). None: no name."""
     ns = [n for n in names_here if NAME_RE.match(n) and n not in used and n not in TX_VALUE
           and n[:5] not in NPL_WORDS]
-    return ns[0] if len(names_here) == 1 and ns else None
+    if len(names_here) == 1:
+        return ns[0] if ns else None
+    # several names (hand check D: 054330 SDATA / SPOOD): the one the real sources use most (counts:
+    # source_use_counts); a tie or no use keeps no name
+    return pick_by_count(ns, counts) if counts and len(ns) == len(names_here) else None
 
 
 def stdi_pool_value(words, lo):
@@ -1330,19 +1350,21 @@ NOFORM_RADD_NO_SOURCE = ("RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04
 # and tests that NPL does write as IF .. GO, which npl-rev does not write in these places yet.
 NOFORM_R19 = {
     "SKP": "bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)",
-    "JPL ,X": ("call through X: CALL X, CALL 0,X and CALL X.0 are ERROR IN JUMP (SN07 SN21 SN34); no other form "
-               "tried"),
-    "SWAP CLD": ("SWAP CLD SA DD: D:=:A is SWAP SA DD (SN08), AD:=A is ILL. OPERATION (SN09), D:=A; A:=0 is two "
-                 "words (SN22); no form found"),
-    "COPY SA DA": "COPY SA DA: A:=A gives no word in NPL (RJ05)",
-    "RADD CM1": ("RADD CM1 Dr: A-1 is AAA -1 (SN16), A+0-1 is RADD DA then AAA -1 (SN28); NPL writes r-1 as one "
-                 "RADD only for D and L (SN36); no form found"),
-    "RADD CM1 CLD": ("RADD CM1 CLD ST DD: D:=T-1 is two words (SN17), D:=T+0-1 and D:=0+T-1 three (SN29 SN24); no form "
-                     "found"),
-    "RADD ADC CM1 CLD": ("RADD ADC CM1 CLD SA DA: A:=A+C-1 and A:=A+0+C-1 are two words (SN18 SN30), A:=A-1+C is ILL. "
-                         "OPERATION -C- (SN31); no form found"),
-    "BSKP ONE C": ("a jump when C is 0: IF C GO is BSKP ZRO SSC (SN26), IF C=0 is ILL. ELEM -C- (SN27), IF NOT C "
-                   "is ERROR IN IF -NOT- (SN20); no form found"),
+    "JPL ,X": ("call through X: CALL X, CALL 0,X, CALL X.0, CALL FAR X, CALL (X), CALL @X are ERROR IN JUMP (SN07 "
+               "SN21 SN34 XC01 XC02 XC03); the real source writes *JPL ,X (IF X:=URESTART><0 THEN; *JPL ,X)"),
+    "SWAP CLD": ("SWAP CLD SA DD: D:=:A is SWAP SA DD (SN08), A:=:D SWAP SD DA (XS01), AD:=A and A:=:\"0\" ILL. "
+                 "OPERATION (SN09 XS02), D:=A; A:=0 and A=:D; A:=0 two words (SN22 XS03); no form found"),
+    "COPY SA DA": "COPY SA DA: A:=A gives no word in NPL (RJ05); A=:A gives it (XA01), npl-rev writes that",
+    "RADD CM1": ("RADD CM1 Dr: A-1, A:=A-1, A+-1 are AAA -1 (SN16 XM01 XM02), A+0-1 is RADD DA then AAA -1 (SN28), "
+                 "A-\"0\"-1 AAA 0 then AAA -1 (XM03); NPL writes r-1 as one RADD only for D and L (SN36); no form found"),
+    "RADD CM1 CLD": ("RADD CM1 CLD ST DD: D:=T-1 is two words (SN17), D:=T+0-1, D:=0+T-1, D:=0-T-1 three (SN29 SN24 "
+                     "XN02), D:=-T-1 and D:=-T; D-1 ILL. OPERATION -D- (XN01 XN03); no form found"),
+    "RADD ADC CM1 CLD": ("RADD ADC CM1 CLD SA DA: A:=A+C-1 and A:=A+0+C-1 are two words (SN18 SN30), A:=A-1+C and "
+                         "A:=0-A-1+C ILL. OPERATION -C- (SN31 XN05), A:=-A-1+C and A:=-A+C-1 ILL. OPERATION -A- "
+                         "(XN04 XN06); no form found"),
+    "BSKP ONE C": ("a jump when C is 0: IF C GO is BSKP ZRO SSC (SN26), IF C=0 and IF C><1 are ILL. ELEM -C- (SN27 "
+                   "XK02), IF NOT C ERROR IN IF -NOT- (SN20), IF C NBIT 0 ILL. ELEM -NBIT- (XK03), IF C THEN ELSE GO "
+                   "L FI writes three jumps (XK01); no form found"),
     "IF BIT GO": ("NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); "
                   "npl-rev does not write it here yet"),
     "IF GO FAR": "NPL writes this test and its jump as IF A=0 / A=T GO FAR (SN02 SN03); npl-rev does not write it yet",
@@ -1495,6 +1517,47 @@ def source_call_counts(root, names):
     return counts
 
 
+def source_use_counts(root, names):
+    """name -> how often the real sources under root write it at all (any use, a whole word), for the names given"""
+    counts = {n: 0 for n in names}
+    if not names:
+        return counts
+    alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
+    rx = re.compile(r"(?<![A-Z0-9])(%s)(?![A-Z0-9])" % alt)
+    for d, _sub, files in sorted(os.walk(root)):
+        for fn in sorted(files):
+            if not fn.upper().endswith(".NPL"):
+                continue
+            try:
+                txt = open(os.path.join(d, fn), encoding="latin-1").read()
+            except OSError:
+                continue
+            for m in rx.finditer(txt):
+                counts[m.group(1)] += 1
+    return counts
+
+
+INNER_LIT_RE = re.compile(r"^\*([A-Z]+) I \(([0-7]+)( .*)?$")
+
+
+def name_inner_literals(lines, picks):
+    """(lines, outside lines): every * line "*MN I (octal" whose value has a name in picks (a word inside another SUBR,
+    read or written through a literal, hand check B) names it, and one outside line per name goes in front of the text.
+    MAC folds an absolute name and the same number into one pool word, so the words stay (FMAC, see words_to_mac)."""
+    out, top, done = [], [], set()
+    for ln in lines:
+        m = INNER_LIT_RE.match(ln)
+        v = int(m.group(2), 8) if m else None
+        if m and m.group(1) not in ("JPL", "JMP") and v in picks:
+            nm = picks[v]
+            ln = "*%s I (%s%s" % (m.group(1), nm, m.group(3) or "")
+            if nm not in done:
+                done.add(nm)
+                top.append("*%s=%o %% outside value" % (nm, v))
+        out.append(ln)
+    return out, top
+
+
 def pick_by_count(names, counts):
     """the one name of names with the most uses in counts; None when the most is 0 or two names share it"""
     best = sorted(((counts.get(n, 0), n) for n in names), reverse=True)
@@ -1616,9 +1679,12 @@ def segment_label(ln, segsym):
     a word with a name of any symbol list whose value is that address: 006-S3FS 107442 carries RUSER (025-S3IRPIT's
     value), while 006-S3FS's own list has RUSER at 053246, a SUBR of the whole text; the label inside 500WD was a second
     definition ("DOUBLE DEF -RUSER-", whole text 2026-12-21)."""
-    if not ln.get("label"):
-        return ln
     here = segsym.get(int(ln["addr"], 8), [])
+    if not ln.get("label"):
+        # hand check D: a word the segment's own list names gets that name as its label (LEAVE 054624, ISTCK 054724
+        # inside routines); a label line adds no word
+        names = [n for n in here if NAME_RE.match(n)]
+        return dict(ln, label=" ".join(names)) if names else ln
     keep = [n for n in ln["label"].split() if n in here]
     out = dict(ln)
     if keep:
@@ -2071,8 +2137,11 @@ def whole_segment(a, p, kb):
 
     used = set()
 
+    many_names = {n for ns in segsym.values() if len(ns) > 1 for n in ns}
+    name_counts = source_use_counts(a.sources, many_names) if getattr(a, "sources", None) else None
+
     def one_name(x):
-        return piece_name(segsym.get(x, []), used)
+        return piece_name(segsym.get(x, []), used, name_counts)
 
     rnames_seg = {}
     for x in kb["routines"]:
@@ -2205,8 +2274,7 @@ def whole_segment(a, p, kb):
                           "data_words_around": len(pre) + len(post)})
                 # the names our npl kills at this routine's RBUS (its )KILL lines, from the routine's own proof)
                 kf = os.path.join(a.work, "w", r["start"] + "-" + re.sub(r"[^A-Za-z0-9]", "_", seg), "again.mac")
-                kills.append({ln.split()[1] for ln in open(kf, encoding="latin-1") if ln.startswith(")KILL ")}
-                             if os.path.exists(kf) else set())
+                kills.append(read_kills(kf) if os.path.exists(kf) else set())
                 blocks.append((outs, blk))
             elif lo in tried:
                 # a piece tried as a routine (code_candidate) that is not proved stays a data piece
@@ -2318,6 +2386,23 @@ def whole_segment(a, p, kb):
             star_reasons[why] = star_reasons.get(why, 0) + 1
             ln = ln + (" " if "%" in ln else " % ") + why
         tl.append(ln)
+    # hand check B: a * line through a literal to a word inside another SUBR (STD I (147417) takes the name the real
+    # sources write most for that value (ASTCK: NPL-SOURCE-2 "STD I (ASTCK; COPY SL DA; ..."); a tie or no use keeps
+    # the number. The line stays a * line with its reason (LQ02 LQ04)
+    if getattr(a, "sources", None):
+        toks = set(re.findall(r"[A-Z0-9]+", "\n".join(tl)))
+        cand = {}
+        for ln in tl:
+            m = INNER_LIT_RE.match(ln)
+            if m and m.group(1) not in ("JPL", "JMP") and LIT_OTHER_SUBR in ln:
+                v = int(m.group(2), 8)
+                cand[v] = {n for n in vnames.get(v, ()) if n not in toks and NAME_RE.match(n)}
+        counts = source_use_counts(a.sources, {n for ns in cand.values() for n in ns})
+        picks = {v: pk for v, ns in cand.items() for pk in [pick_by_count(ns, counts)] if pk}
+        tl, top = name_inner_literals(tl, picks)
+        tl = top + tl
+        if top:
+            star_reasons["outside value"] = star_reasons.get("outside value", 0) + len(top)
     text = "\n".join(tl)
     os.makedirs(a.out_dir, exist_ok=True)
     nplf = os.path.join(a.out_dir, seg + ".npl")

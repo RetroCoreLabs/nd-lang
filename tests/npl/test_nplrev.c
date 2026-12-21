@@ -377,6 +377,11 @@ static void test_words(void)
          "INTEGER L1=?,VV=?\nEN:\nA:=L1=:VV\nEXIT\nINTEGER L1:=5\nINTEGER VV:=0\n"},
         /* an outside line NAME=octal: the same as a * line before the SUBR */
         {"\nXY=123\n              EN=*\nJPL I (XY\n)FILL\n%\n)LINE\n%\n\f", 1, "*XY=123\nSUBR EN\nEN:\nCALL XY\n"},
+        /* a data word that is an outside name: INTEGER POINTER L2:=SPUSH (real NPL-1896D, probe NA01 in probes-round20:
+         * *SPUSH=3752; INTEGER POINTER QQ=?; CALL QQ; INTEGER POINTER QQ:=SPUSH is JPL I QQ, QQ=*, SPUSH; 006-S3FS
+         * RUSPW "INTEGER POINTER L4:=3752") */
+        {"\nSPUSH=3752\n              EN=*\nJPL I ,0002\nEXIT\n              ,0002=*\nSPUSH\n)FILL\n%\n)LINE\n%\n\f", 1,
+         "CALL L2\nEXIT\nINTEGER POINTER L2:=SPUSH\n"},
         /* statements on the same register one after the other are one chain, as the sources write them
          * (MP-P2-PERF-SAMP.NPL "A:=L=:\"LREG\"", RP-P2-MSYSU.NPL "A:=L=:\"HOME\""): A:=L then A+2 is A:=L+2 */
         {"\n              EN=*\nCOPY SL DA\nAAA 2\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA:=L+2\nEXIT\n"},
@@ -697,6 +702,35 @@ static void test_words(void)
         {"\n              EN=*\nSAT 15\nSKP ST DA UEQ\nJMP ,0001\nSAT 20\nSKP ST DA UEQ\nJMP ,0001\nSAT 25\n"
          "SKP ST DA UEQ\n              ,0001=*\nJMP I ,0002\nEXIT\n              ,0002=*\n4004\n)FILL\n%\n)LINE\n%\n\f",
          "IF A=15 OR A=20 OR A=25 GO L2\n"},
+        /* a test and a jump through an INTEGER POINTER local is IF .. GO with the pointer's name (real NPL-1896D, probe
+         * SN01 in probes-round19: IF A BIT 17 GO QQ is BSKP ZRO DA 170, JMP I QQ; IF A NBIT 16 GO QQ BSKP ONE DA 160;
+         * 006-S3FS 051451 "BSKP ZRO 170 DA, JMP I ,0022") */
+        {"\n              EN=*\nBSKP ZRO 170 DA\nJMP I ,0002\nBSKP ONE 160 DA\nJMP I ,0002\nEXIT\n              ,0002=*\n"
+         "4004\n)FILL\n%\n)LINE\n%\n\f",
+         "IF A BIT 17 GO L2\nIF A NBIT 16 GO L2\n"},
+        /* IF D=0 GO through a pointer (real NPL-1896D, probe SN25: IF D=0 GO LB is SKP DD UEQ, JMP LB; 006-S3FS 072620
+         * "SKP DD UEQ, JMP I ,0027") */
+        {"\n              EN=*\nSKP DD UEQ\nJMP I ,0002\nEXIT\n              ,0002=*\n4004\n)FILL\n%\n)LINE\n%\n\f",
+         "IF D=0 GO L2\n"},
+        /* IF A=0 / A=T GO FAR (real NPL-1896D, probes SN02, SN03: SKP DA UEQ / SKP ST DA UEQ, JMP I (QQ; 006-S3FS 026000
+         * "SKP DA UEQ, JMP I (UNLQ", 061044 "SKP ST DA UEQ, JMP I (,0003") */
+        {"\n              EN=*\nSKP DA UEQ\nJMP I (QQ\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "IF A=0 GO FAR QQ\n"},
+        {"\n              EN=*\n              ,0003=*\nSKP ST DA UEQ\nJMP I (,0003\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "IF A=T GO FAR L3\n"},
+        /* JNC back to a label is the OD of FOR X DO (real NPL-1896D, probes FX01-FX03 in probes-round20: X:=-20; A:=0;
+         * FOR X DO A+1 OD is SAX 177760, COPY DA, ,0001=*, AAA 1, JNC ,0001; an IF inside ends at the JNC (FX02);
+         * 006-S3FS MPYAT 033676 "JNC ,0004", with no label after it) */
+        {"\n              EN=*\nSAX -20\nCOPY DA\n              ,0004=*\nAAA 1\nJNC ,0004\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "FOR X DO\nA+1\nOD\nEXIT\n"},
+        {"\n              EN=*\nSAX -20\n              ,0001=*\nBSKP ONE 70 DA\nJMP ,0003\nAAA 1\n"
+         "              ,0003=*\nJNC ,0001\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "FOR X DO\nIF A BIT 7 THEN\nA+1\nFI\nOD\nEXIT\n"},
+        /* COPY SA DA is A=:A (real NPL-1896D, probe XA01 in probes-round20: A=:A is COPY DA SA, the same word; A:=A
+         * writes no word, RJ05; 006-S3FS 11664) */
+        {"\n              EN=*\nCOPY SA DA\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "\nA=:A\nEXIT\n"},
+        /* ... and nothing chains on it: A:=A=:T would lose the word, A:=A writes none (RJ05; U41 SGMTY 000272 failed
+         * its proof with "A:=A=:T=:L") */
+        {"\n              EN=*\nCOPY SA DA\nCOPY SA DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "\nA=:A\nA=:T\nEXIT\n"},
     };
     for (size_t i = 0; i < sizeof SA / sizeof SA[0]; i++)
     {

@@ -1,0 +1,17 @@
+
+              S=*
+SAX           177760
+              ,0001=*
+BSKP  ONE DA  70
+JMP           ,0003
+RADD      DD  AD1
+              ,0003=*
+JNC           ,0001
+              ,0002=*
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+%
+)LINE
+%
+
