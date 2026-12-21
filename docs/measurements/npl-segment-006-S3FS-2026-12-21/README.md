@@ -1140,12 +1140,81 @@ Checks at the end:
 | fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 
+## 17. Round 17: code labels that were data, the text after CALL OUTRC, the trace as entries, r:="0"
+
+Made with the command of round 16 (`--walk walk.json --walk-code code --join-forward --sources <NDInsight>/SINTRAN`); the
+walk from segment-walk.py with the round-14 JSON (e113e5f63) as entries, as in round 16. Step 0 gives round 16's text
+again, byte for byte (2,539). Probes in `probes-round17/` (real NPL-1896D, tools/oracle/npl-oracle.sh --batch).
+
+**Step 1, the 185 code-label lines.** Each line's address was found in our listing and compared with the walk:
+104 lines lie in code the walk reaches, 50 in words the walk does not reach, 27 in words reached only "if calls return".
+What the words are:
+- **The literal pool after CALL RET.** 006-S3FS 026556 is `JPL I (RET` (resident 010341, which sets level 20's P with
+  `IRW 20 DP` and does not come back to L). The browser goes on at P+1 after every call, so the pool 026557-026571 (read
+  by LDA/LDT/STZ/JPL I of 026446) was code with labels, and every read of it a code-label line. The real sources write
+  `CALL RET` as the last statement before RBUS (RP-P2-PIOC 114056, 25-PIT3-PIT0-CODE 131504). disk-reverse now makes a
+  word data when the browser lists it as code but our walk reads it as data and reaches it as code only by assuming
+  that a call returns (class "both if calls return") or never reaches it (class "data") (`WALK_DATA_OVER_CODE`). The
+  flow inside a routine does not go on after a JPL when the next word is listed data. A routine whose proof fails with
+  this falls back to its old lines. Test in test_disk_reverse.py.
+- **The text after CALL OUTRC.** OUTRC (040730) opens a frame. It reads the word at its return address (`LDX 4,B`,
+  `LDA ,X 0`) and prints its two bytes, counting `MIN 4,B` per word. When a byte equals 047 (`'`), it goes out through
+  `MIN 4,B` and SPOP. So the text after the call ends at the first word that holds `'`, and the call returns to the
+  word after that one. Examples: 7LOGG 031461 `$$Error in File System monitor call no. '`, 042101 ` ADDRESS OUT OF
+  RANGE$'`, WHEFI 125231 ` SPOOLING FILE IN USE'`. segment-walk.py `text_end` reads this shape from the called code
+  (frame entry, the read through word 4, SAT n before SKP DA UEQ ST, a JMP to MIN 4,B and a far jump to SPOP, two such
+  exits with the same n). Only OUTRC in 006-S3FS has the shape (TWODE 040704 ends in JMP I before OUTRC's words and is
+  not taken). The walk goes on past the text, and the text words are data ("inline text", 398 words). disk-reverse
+  makes them data also where the word was "not listed". Making every walk data word "not listed" as data was tried and
+  gave 3,015 `*` lines: it broke the pools, so it was taken out. Tests in test_segment_walk.py.
+- What is left (102 after step 3): code the walk reaches that reads or writes its own instruction words, and text
+  after OUTRC calls that no entry reaches (7LOGG 031456 is reached only through `JPL ,X` at 031440). Not changed.
+
+**Step 2, outside value (130) and outside variable (58).** The real sources use kernel-wide names such as RTREF as
+plain variables (`IF NSPREF=RTREF`, 05-SSCOM), declared in the same big compile as the resident data. A segment text
+compiled alone has no form for a word at a fixed address outside it (RK01, RK02, LQ02, LQ04). No new form was found,
+so none was probed. No change.
+
+**Step 3, the trace as entries** (from the coordinator; trace-L07.md and trace-executed.txt belong to the trace agent).
+segment-walk.py `--executed trace-executed.txt`: every word that ran on level 1 only is an entry, like a proved routine
+entry (evidence: it ran). The 5 words seen on other levels, and 056250, are GUESS, NOT VALIDATED and are left out
+(`read_executed`; test in test_segment_walk.py). A word that did not run stays as it was. Walk counts: code 26,165 ->
+29,142, not reached 21,607 -> 17,518.
+
+**Step 4, r:=0 (32 to 33 lines).** RZ01-RZ03: `T:="0"` gives `SAT 0`, `X:="0"` gives `SAX 0`, and `A:="0"` gives `SAA 0`
+(as E03). Our npl gives the same MAC text. npl-rev writes `SAx 0` as `x:="0"` for A, T, X (SAB 0 is not measured).
+Test in test_nplrev.c failed first.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | joins | `*` lines | word as number | code label | later piece | no npl-rev statement | r:=0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| end of round 16 (as committed) | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | 2,539 | 1,418 | 185 | 115 | 58 | 32 |
+| 0: round 16's command again | 0 | the same text, byte for byte | | | | 2,539 | | | | | |
+| 1a: pool after CALL RET | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | **2,516** | 1,440 | **159** | 112 | 49 | 32 |
+| 1b: text after CALL OUTRC (walk remade) | 0 | 54,272 of 54,272 | 336 of 336 | 106 | 80 | **2,293** | 1,393 | **120** | 73 | 41 | 32 |
+| 2: outside names | | no change | | | | | | | | | |
+| 3: trace words as entries | 0 | 54,272 of 54,272 | 336 of 336 | 114 | 79 | **1,853** | **961** | 102 | 73 | 52 | 33 |
+| 4: r:="0" | 0 | 54,272 of 54,272 | 336 of 336 | **120** | 79 | **1,820** | 961 | 102 | 73 | 52 | **0** |
+
+Outside value 130 to 131 and outside variable 58 stayed about the same in every step. In 1b two more symbol-list starts
+became routines (336). In step 3 the joins went from 80 to 79.
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 787 tried, **245 all NPL** (244 before), 181 with `*`, 361 refused; 636 checks, 0 failed |
+| test_disk_reverse.py, test_segment_walk.py | 0 failed each |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests) |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+
 ## Next, in order
 
 1. The no-statement lines left (58): `LDD/LDF ,B ,X`, `SWAP CLD`, `COPY AD1 DD`, `BSKP`, `RADD CM1`, `STA I (NAME`.
 2. The instructions still "in no probe output": RDIV, STATX, LDATX, BLDA, MST, EXR, RMPY, BSTA and smaller (probe each,
    as MO01).
 3. The 32 forward lines in pieces with no join tried: the routine's words after its span (GPAGE, RV7, RV1, SAVDI, MFFSC).
-4. The number words our walk does not reach (walk-not-reached.txt): a trace on the emulator.
+4. The 961 number words left after the trace entries (round 17 step 3); walk-not-reached.txt to be made again.
+4a. The 102 code-label lines: code that reads or writes its own words, and OUTRC text that no entry reaches.
 5. The 2-word BSET entries in 131654-173565 that jump into the next piece.
 6. Make the walk from the current JSON (gives 2,552 at round 15's state).

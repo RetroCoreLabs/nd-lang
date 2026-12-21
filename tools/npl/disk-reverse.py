@@ -438,7 +438,9 @@ def flow(p, words, lo, hi, kinds, dp_jump=True):
                 v = words[a + d - lo]
                 if lo <= v <= hi and kinds.get(v) != "other":
                     nxt.append(v)
-            if imn != "JMP":
+            # a call whose next word is listed data does not go on there: the called code does not return to L
+            # (CALL RET then the literal pool, 006-S3FS 026556; WALK_DATA_OVER_CODE)
+            if imn != "JMP" and not (imn == "JPL" and kinds.get(a + 1) == "data"):
                 nxt.append(a + 1)
         elif mn == "EXIT":
             pass
@@ -1845,6 +1847,17 @@ def post_targets(p, kimg, res, lines, piece_hi):
 
 LISTED_RANK = {"code": 2, "data": 1}
 
+# --walk: a word the browser lists as code that our walk reads as data and reaches as code only by assuming that a
+# called routine returns (class "both if calls return"), or never reaches as code (class "data"), is data in the
+# routine's lines. The browser goes on at P+1 after every call; the code after CALL RET (resident 010341, which sets
+# level 20's P with IRW 20 DP and never returns to L) is the routine's literal pool: 006-S3FS 026557-026571 after
+# JPL I (RET at 026556, read by LDA/LDT/STZ/JPL I of 026446; the real sources end a routine with CALL RET then RBUS,
+# RP-P2-PIOC 114056, 25-PIT3-PIT0-CODE 131504). The same for the text after CALL OUTRC, which the walk reads as data
+# (segment-walk.py text_end, data reason "inline text"; WHEFI 125231-125243 " SPOOLING FILE IN USE'"), also where the word was
+# "not listed" (only inline text there: every walk data word as data broke the pools of 3,015 * lines, measured).
+# A routine whose proof fails with these lines falls back to listed0.
+WALK_DATA_OVER_CODE = ("data", "both if calls return")
+
 
 def merge_listed(rs):
     """address -> one browser line, from every routine that lists the word. A routine whose walk reached the word as
@@ -1930,7 +1943,9 @@ def whole_segment(a, p, kb):
     listed0 = dict(listed)
     walk_cls = {}
     if getattr(a, "walk", None):
-        walk_cls = {int(k, 8): v for k, v in json.load(open(a.walk))["class"].items()}
+        wdoc = json.load(open(a.walk))
+        walk_cls = {int(k, 8): v for k, v in wdoc["class"].items()}
+        walk_text = {int(k, 8) for k, v in wdoc.get("data_reason", {}).items() if v.startswith("inline text")}
         code_cls = set(a.walk_code.split(","))
         for x, c in walk_cls.items():
             if not seg_lo <= x <= seg_hi:
@@ -1938,6 +1953,9 @@ def whole_segment(a, p, kb):
             if c in code_cls and (listed.get(x) or {}).get("kind") != "code":
                 old = listed.get(x) or {"addr": "%06o" % x, "label": ""}
                 listed[x] = dict(old, kind="code")
+            elif (c in WALK_DATA_OVER_CODE and (listed.get(x) or {}).get("kind") == "code") or (
+                    x in walk_text and (listed.get(x) or {}).get("kind") == "not listed"):
+                listed[x] = dict(listed[x], kind="data")
             if c == "data" and (listed_walk.get(x) or {}).get("kind") not in ("code", "data"):
                 old = listed_walk.get(x) or {"addr": "%06o" % x, "label": ""}
                 listed_walk[x] = dict(old, kind="data")

@@ -641,6 +641,9 @@ static void test_words(void)
         {"\n              EN=*\nSAA -6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=-6\n"},
         {"\n              EN=*\nSAB 6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "B:=6\n"},
         {"\n              EN=*\nSAT -200\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "T:=-200\n"},
+        /* SAx 0 is x:="0" (real NPL-1896D, probes E03, RZ01-RZ03 in probes-round17: A:="0", T:="0", X:="0" are SAA 0,
+         * SAT 0, SAX 0; x:=0 is COPY Dx, RG01) */
+        {"\n              EN=*\nSAA 0\nSAT 0\nSAX 0\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=\"0\"\nT:=\"0\"\nX:=\"0\"\n"},
         /* the carry added: A:=A+C is COPY SA DA ADC (real NPL-1896D, probe SA01: D+T; A:=A+C is RADD ST DD, COPY SA
          * DA ADC; a bare A+C is ILL. OPERATION -C-; probe Y56 T:=A+C is COPY SA DT ADC); the decoder writes ADC
          * first (006-S3FS, 57 lines after RADD .. DD) */

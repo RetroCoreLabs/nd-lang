@@ -148,6 +148,37 @@ def main():
     check("not_reached_runs: one line per run, with what stands in front",
           got == ["001001-001002     2 EN       after a direct jump (JMP); word before: 001000 JMP *+3",
                   "001004-001004     1 EN       after a data word; word before: 001003 STZ *+7"])
+    # text_end: the words of L07 006-S3FS OUTRC (040730-041012) moved to 026000, its print cell (041011, 031030)
+    # pointed at an EXIT at 026043. A caller at 026044: JPL I (026000), the text "AB" "C'" , then EXIT. The call
+    # returns past the word that holds the byte 047; the text words are data, not code
+    outrc = [0o021055, 0o146145, 0o146131, 0o170006, 0o135052, 0o171047, 0o054404, 0o174000, 0o046000, 0o156770,
+             0o174200, 0o142065, 0o124036, 0o171044, 0o140065, 0o124007, 0o051037, 0o044037, 0o135037, 0o170412,
+             0o135035, 0o124003, 0o051031, 0o135032, 0o146105, 0o156610, 0o171047, 0o142065, 0o124016, 0o171044,
+             0o140065, 0o124007, 0o051017, 0o044017, 0o135017, 0o170412, 0o135015, 0o124003, 0o051011, 0o135012,
+             0o040404, 0o124334, 0o040404, 0o170772, 0o125006, 0o147417, 0o003752, 0o146273, 0o000215, 0o026063,
+             0o003776]
+    # outrc is 51 words (026000-026062); behind it: 026063 EXIT (the print cell's target), 026064 JPL I *+1, cell
+    # 026065 = 026000, 026066 "AB", 026067 "C'", 026070 EXIT
+    tx = outrc + [0o146142, 0o135001, 0o026000, 0o040502, 0o041447, 0o146142]
+    wt = sw.Walk(p, memory(tx))
+    check("text_end: OUTRC's shape gives the end byte 047", wt.text_end(0o26000) == 0o47)
+    code, data, _o, _s = wt.closure([0o26064])
+    check("after a call of OUTRC's shape the walk goes on past the text", 0o26070 in code)
+    check("the text after the call is data, not code", 0o26066 not in code and 0o26067 not in code and
+          data.get(0o26066, "").startswith("inline text"))
+    tw = list(outrc)
+    tw[12] = 0o124001  # the high byte's exit no longer jumps to the MIN 4,B
+    tw[28] = 0o124001
+    check("text_end: no exit to MIN 4,B, no text end", sw.Walk(p, memory(tw)).text_end(0o26000) is None)
+    # read_executed: level-1 words only, 056250 left out
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+        f.write("# address count levels\n026331 12 1\n052142 1 0\n037005 2 1,3\n056250 1 1\n")
+    try:
+        got = sw.read_executed(f.name)
+    finally:
+        os.unlink(f.name)
+    check("read_executed: level 1 only, 056250 not taken", got == [0o26331])
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

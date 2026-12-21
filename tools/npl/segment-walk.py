@@ -421,7 +421,7 @@ class Walk:
                         res.add("open")
                         continue
                     r = self.returns(s["call"], stack + (entry,)) if s["call"] >= 0 else {"open"}
-                    if "open" in r:
+                    if "open" in r and self.text_end(s["call"]) is None:
                         res.add("open")
                     nxt += self.after_call(a, s, stack + (entry,))
                 todo += [(x, k) for x in nxt]
@@ -452,7 +452,7 @@ class Walk:
                 continue
             nxt = list(s["next"])
             if s["call"] is not None:
-                if s["call"] < 0 or "open" in self.returns(s["call"], stack + (entry,)):
+                if s["call"] < 0 or ("open" in self.returns(s["call"], stack + (entry,)) and self.text_end(s["call"]) is None):
                     res.add("open")
                 nxt += self.after_call(a, s, stack + (entry,))
                 v2 = self.l_after_call(s["call"], v)
@@ -656,9 +656,92 @@ class Walk:
         self.w4_memo[entry] = hit
         return hit
 
+    def text_end(self, entry):
+        """the end byte when the routine at entry reads a text that stands after its call and returns past it, else
+        None. Read from the code, the shape of 006-S3FS OUTRC (040730): it opens a frame (frame_entry), and from there
+        LDX 4,B (054404) then LDA ,X 0 (046000) read the word at the return word; SAT n (171000+n) then SKP DA UEQ ST
+        (142065) then JMP to MIN 4,B (040404) on to a far jump to SPOP (is_spop) is the exit when a byte equals n; every
+        other path also counts MIN 4,B and loops back. So the call returns to the word after the first word that holds
+        the byte n (high or low byte; OUTRC compares the high byte after SAD SHR 10, then the low byte).
+        Every SAT n before such an exit must give the same n, and the exit must exist for both bytes (two exits)."""
+        memo = self.__dict__.setdefault("text_memo", {})
+        if entry in memo:
+            return memo[entry]
+        memo[entry] = None
+        f0 = self.frame_entry(entry)
+        if f0 is None:
+            return None
+        ws = [self.mem.get(x) for x in range(f0, f0 + 64)]
+        if None in ws:
+            ws = ws[:ws.index(None)]  # the end of the image: the words up to it
+        # only the words the flow from f0 reaches inside the 64 (a call goes on at P+1 here, a far jump or a return
+        # ends the path): TWODE 040704 ends in JMP I before OUTRC's words and must not take OUTRC's shape
+        own, todo = set(), [f0]
+        while todo:
+            y = todo.pop()
+            if y in own or not f0 <= y < f0 + len(ws):
+                continue
+            own.add(y)
+            s = self.st(y)
+            if s["kind"] or s["tail"] is not None:
+                continue
+            todo += s["next"]
+            if s["call"] is not None:
+                todo.append(y + 1)
+        rd = any(ws[i] == 0o054404 and 0o046000 in ws[i + 1:i + 3] and f0 + i in own for i in range(len(ws) - 3))
+        ends, exits = set(), 0
+        for i in range(1, len(ws) - 1):
+            if f0 + i in own and ws[i] == 0o142065 and (ws[i + 1] & 0o177400) == 0o124000:
+                # T's value at the SKP: the nearest SAT n before it, no other write of T between (OUTRC: SAT 47 at
+                # 040735 for the high byte at 040743, SAT 47 at 040762 right before the low byte's SKP)
+                sat = None
+                for j in range(i - 1, max(-1, i - 10), -1):
+                    if (ws[j] & 0o177400) == 0o171000:
+                        sat = ws[j] & 0o377
+                        break
+                    if self.writes_reg(f0 + j, "T"):
+                        break
+                if sat is None:
+                    continue
+                d = ws[i + 1] & 0o377
+                t = f0 + i + 1 + (d - 256 if d > 127 else d)
+                if self.mem.get(t) != 0o040404:
+                    continue
+                # the path after the MIN 4,B: straight words to a far jump to SPOP
+                ok = False
+                for y in range(t + 1, t + 4):
+                    s = self.st(y)
+                    if s["tail"] is not None:
+                        ok = s["tail"] >= 0 and s["cell"] not in self.written and is_spop(self.p, self.mem, s["tail"])
+                        break
+                    if s["kind"] or s["call"] is not None:
+                        break
+                if ok:
+                    ends.add(sat)
+                    exits += 1
+        if rd and len(ends) == 1 and exits >= 2:
+            memo[entry] = ends.pop()
+        return memo[entry]
+
+    def text_after(self, a, n):
+        """the words of the text after the call at a that ends at the first word holding byte n, or None (none in
+        256 words)"""
+        for k in range(1, 257):
+            w = self.mem.get(a + k)
+            if w is None:
+                return None
+            if (w >> 8) == n or (w & 0o377) == n:
+                return list(range(a + 1, a + k + 1))
+        return None
+
     def after_call(self, a, s, stack=()):
         if s["call"] < 0 or (s["cell"] is not None and s["cell"] in self.written):
             return [a + 1] if self.assume_return else []
+        n = self.text_end(s["call"])
+        if n is not None:
+            tx = self.text_after(a, n)
+            if tx is not None:
+                return [tx[-1] + 1]
         r = self.returns(s["call"], stack)
         # an offset L+n that some path of the called code returns to is proved reachable, also when other paths are
         # not known ('open'); only with no proved offset does the strict walk stop here
@@ -699,6 +782,9 @@ class Walk:
                 if s["call"] >= 0 and (s["cell"] is None or s["cell"] not in self.written):
                     todo.append(s["call"])
                     nx = self.after_call(a, s)
+                    tn = self.text_end(s["call"])
+                    for x in (self.text_after(a, tn) or []) if tn is not None else []:
+                        data.setdefault(x, "inline text read by the called code (text_end)")
                     if "open" in self.returns(s["call"]):
                         opens.append((a, ASSUMED if self.assume_return else
                                       "the called code's returns are not known"))
@@ -898,6 +984,25 @@ def write_not_reached(a, p, mem, cls):
     return 0
 
 
+# the emulator trace (006-S3FS measurement folder, trace-L07.md): a fetch is counted only where the fetched word equals
+# the segment's word, but the trace line has no page table. A word that ran on level 1 only is code (it ran); the 5
+# words seen on other levels and 056250 (one fetch, the weakest hit) are GUESS, NOT VALIDATED and are not taken.
+EXECUTED_NOT_PROVED = (0o056250,)
+
+
+def read_executed(path):
+    """the addresses of trace-executed.txt ("address count levels", octal) that ran on level 1 only"""
+    out = []
+    for ln in open(path):
+        t = ln.split()
+        if len(t) < 3 or ln.startswith("#"):
+            continue
+        x = int(t[0], 8)
+        if t[2] == "1" and x not in EXECUTED_NOT_PROVED:
+            out.append(x)
+    return out
+
+
 def read_entries(path):
     doc = json.load(open(path))
     return sorted(int(e["first"], 8) for e in doc["pieces"]
@@ -908,7 +1013,9 @@ def main():
     ap = argparse.ArgumentParser()
     for opt in ("--mac", "--kb", "--carve", "--segment", "--symbols", "-o"):
         ap.add_argument(opt, required=True)
-    ap.add_argument("--entries", help="disk-reverse's SEG.json: the proved routine entries")
+    ap.add_argument("--executed", help="trace-executed.txt of the emulator trace: every word that ran on level 1 is an "
+                    "entry like a proved one (read_executed)")
+    ap.add_argument("--entries",help="disk-reverse's SEG.json: the proved routine entries")
     ap.add_argument("--not-reached", help="disk-reverse's SEG.npl: list its number words the walk does not reach "
                     "(needs --npl and --not-reached-out)")
     ap.add_argument("--npl", help="with --not-reached: our npl")
@@ -923,6 +1030,8 @@ def main():
     mem = Memory(seg_img, res)
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
+    executed = read_executed(a.executed) if a.executed else []
+    proved = sorted(set(proved) | {x for x in executed if mem.lo <= x <= mem.hi})
     syms = dr.read_symbols(a.symbols)
     starts = [x for x in syms if mem.lo <= x <= mem.hi]
     n, diff = browser_check(p, mem, kb, a.segment)

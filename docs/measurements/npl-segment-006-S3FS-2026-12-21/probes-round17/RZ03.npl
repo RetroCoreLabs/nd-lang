@@ -1,0 +1,4 @@
+SUBR S
+S: A:="0"; T:="0"; X:="0"
+EXIT
+RBUS

@@ -1668,7 +1668,7 @@ static int one_line(R *r, size_t i)
         return 0;
     }
     /* SAx n : x:=n, a small number into A, T, X (CONST_LOAD H_SET; measured A01, R11). Not for 0: SAA 0 and AAT 0 come
-     * from other source forms (E03, K29, NQ05: the round trip refused x:=0 and x+0), so they stay * lines.
+     * from other source forms (E03, K29, NQ05: the round trip refused x:=0 and x+0); SAx 0 is x:="0", below.
      * Also B, and a negative number as disk-reverse.py's decoder writes it ("SAA -6"): real NPL-1896D, probe RA01 and
      * L13, L21: T:=-3, X:=-3, B:=-3 are SAT/SAX/SAB 177775, B:=5 SAB 5, B:=177 SAB 177, B:=-200 SAB 177600. */
     if (l->ntok == 2 && strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "SA", 2) &&
@@ -1684,6 +1684,15 @@ static int one_line(R *r, size_t i)
             number_text(num, sizeof num, l->tok[1]);
         }
         snprintf(s, sizeof s, "%c:=%s", l->tok[0][2], num);
+        stmt(r, s);
+        return 1;
+    }
+    /* SAx 0 : x:="0" for A, T, X (real NPL-1896D, probes E03 and RZ01-RZ03 of the 006-S3FS measurement folder,
+     * probes-round17: A:="0", T:="0", X:="0" are SAA 0, SAT 0, SAX 0; x:=0 is COPY Dx, RG01). SAB 0 is not measured. */
+    if (l->ntok == 2 && strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "SA", 2) && strchr("ATX", l->tok[0][2]) &&
+        !strcmp(l->tok[1], "0"))
+    {
+        snprintf(s, sizeof s, "%c:=\"0\"", l->tok[0][2]);
         stmt(r, s);
         return 1;
     }

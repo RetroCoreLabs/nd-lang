@@ -353,6 +353,13 @@ def main():
         # round 18: EXIT AD1 (EXITA, 146542) goes back to the caller: the word after it is not reached (U41 CBERS)
         reached12 = dr.flow(p, [0o146542, 0o000055, 0o146142], lo, lo + 2, {lo: "code"})
         check("nothing falls through EXIT AD1", reached12 == {lo})
+        # round 17 (006-S3FS): a call whose next word is listed data does not go on there (CALL RET then the literal
+        # pool, 026556; the text after CALL OUTRC). JPL I *+2, then a data word, then the cell
+        words17 = [0o135002, 0o064556, 0o026000]
+        check("no flow into a data word after a call",
+              dr.flow(p, words17, lo, lo + 2, {lo: "code", lo + 1: "data", lo + 2: "data"}) == {lo})
+        check("a call goes on at P+1 when that word is not listed data",
+              lo + 1 in dr.flow(p, words17, lo, lo + 2, {lo: "code", lo + 2: "data"}))
         # P+1 (RADD AD1 DP) skips one word: the flow goes on two words further (U45 ITOFI "P+1; EXIT")
         reached13 = dr.flow(p, [0o146402, 0o146142, 0o170401, 0o146142], lo, lo + 3, {lo: "code"})
         check("P+1 skips the next word", dr.decode(p, 0o146402)[0] == "RADD AD1 DP" and reached13 == {lo, lo + 2, lo + 3})
