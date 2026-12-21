@@ -5,7 +5,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 11; INTEGER D11; PSID
                                                                   | ERRMO:
 000045 135027  ERRMON: CALL GET0                                  | CALL R374
-000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | IF A:=D12><31465 AND A><34460 AND A><34461 THEN
+000046 044412  IF ZAREG><#35 AND ><#90 AND ><#91 AND <#50 OR >#69 | IF D12><31465 AND A><34460 AND A><34461 THEN
 000047 050026                                                     | 
 000050 142065                                                     | 
 000051 124016                                                     | 
@@ -25,7 +25,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | FI
                                                                   | FI
 000067 004003  A=:MERRNO; ZTREG; CALL 9ERRA                       | *STA L3
-000070 044411                                                     | A:=D11
+000070 044411                                                     | D11
 000071 135012                                                     | *JPL I (12201
                                                                   | L3:
 000072 000000  INTEGER MERRNO                                     | *STZ L3
@@ -44,7 +44,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 12; INTEGER D12; PSID
                                                                   | GTRT:
 000105 135004  GTRT: CALL GET0; CURPROG=:ZAREG; GO RET            | CALL R374
-000106 045004                                                     | A:=G1=:D12
+000106 045004                                                     | G1=:D12
 000107 004412                                                     | 
 000110 125003                                                     | *JMP I (10341
 000111 000374  RBUS                                               | RBUS

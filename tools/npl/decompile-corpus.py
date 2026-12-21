@@ -479,6 +479,10 @@ def literal_holes(perm, wmap, lo, hi, line_of, name_values):
         if lo <= t <= hi and t not in wmap:
             m = re.search(r"\s\(([0-9A-Z]+)" if not info[2] else r"I\s+\(([0-9A-Z]+)", line_of.get(a, ""))
             vs = name_values.get(m.group(1), set()) if m else set()
+            if m and re.fullmatch(r"[0-7]+", m.group(1)):
+                # round 21: a literal written as an octal number holds that number (U41 SGMTY (377, (17, (7400: the
+                # )FILL pool has no words in our mac's listing because a name in the same pool is not defined)
+                vs = {int(m.group(1), 8) & 0o177777}
             if not info[2] and len(vs) != 1:
                 # a direct read with no literal name of one value says nothing about the word (a local name the unit
                 # does not define, LDA OUT); it does not stop an indirect read from filling it
@@ -698,6 +702,10 @@ def main():
         src_w = [norm(r["src"]) for r in recs if norm(r["src"]) and rec_words(u, r)]
         gl = [g for _a, g in gen]
         s = score(src, gl)
+        if DUMP:
+            # DC_DUMP=FILE: one record per scored routine (source and output lines, which path), to sort what differs
+            with open(DUMP, "a", encoding="latin-1") as f_d:
+                f_d.write(json.dumps({"unit": u, "routine": rn, "path": pu_path, "src": src, "gen": gl}) + "\n")
         sm = score([mask_names(x) for x in src], [mask_names(x) for x in gl])
         pu = per_unit.setdefault(u, collections.Counter())
         pu.update(s)
@@ -1166,7 +1174,28 @@ def rev_routine(perm, tools, wmap, entries, vnames, syms, work, disp_names=None)
     return got
 
 
-LAYOUT = set(x for x in os.environ.get("DC_LAYOUT", "if1,int0").split(",") if x)  # round 20: "label" is a switch only (it lost 6 equal statements on U41-U45: made labels are not the source names)
+DUMP = os.environ.get("DC_DUMP", "")  # round 21: a file to write every scored routine to (analysis only)
+LAYOUT = set(x for x in os.environ.get("DC_LAYOUT", "if1,int0,aload,rstore").split(",") if x)  # round 20: "label" is a switch only (it lost 6 equal statements on U41-U45: made labels are not the source names)
+REGS = {"A", "B", "D", "L", "P", "T", "X", "AD", "TAD", "K", "Z", "Q", "O", "C", "M", "S"}
+# A:=NAME at the start of a statement, after THEN / ELSE, or as the start of a condition; NAME not a number, not quoted,
+# not a chain from a register (X.D7); the round 21 "aload" layout
+ALOAD = re.compile(r"(^|\bTHEN |\bELSE |\bIF |\bAND |\bOR |\bWHILE )A:=([0-9]*[A-Z][0-9A-Z]*)(?![0-9A-Z.(])")
+# R1:=R2 as a whole statement (two 16-bit registers); the round 21 "rstore" layout
+RCOPY = re.compile(r"(^|\bTHEN |\bELSE )([ABDLPTX]):=([ABDLPTX])(?=$| FI\b| ELSE\b)")
+# a * line that is one instruction: not a number (data), not )FILL or another MAC command, not a quoted text
+STARINS = re.compile(r"^\*(?![0-7]+$)(?![)\"])[A-Z]")
+# mnemonics our npl's code generator writes (the inventory on the measurements page): a * line with one of them is a
+# word npl-rev could not read as NPL yet, and the sources write NPL there, so it is not joined into a run of
+# machine-only * lines (measured round 21: joining them lost 17 equal statements on the J units)
+NPL_WRITES = {"LDA", "STA", "ADD", "SUB", "AND", "ORA", "MPY", "MIN", "JMP", "JPL", "STZ", "LDX", "STX", "LDT", "STT",
+              "LDD", "STD", "LDF", "STF", "FAD", "FSB", "FMU", "FDV", "SKP", "JAZ", "JAF", "JAP", "JAN", "JXZ", "JXN",
+              "JNC", "SAA", "SAX", "SAT", "SAB", "AAA", "AAX", "AAT", "AAB", "COPY", "RADD", "RSUB", "RAND", "RORA",
+              "SWAP", "REXO", "SHA", "SHT", "SHD", "SAD", "BSET", "BSKP", "EXIT"}
+
+
+def star_joinable(x):
+    """a * line that is one machine-only instruction (round 21 "star4")"""
+    return bool(STARINS.match(x)) and x[1:].split()[0] not in NPL_WRITES
 NOJOIN = re.compile(r"^(SUBR|RBUS|INTEGER|DOUBLE|TRIPLE|REAL|BYTES|DISP|PSID|FI|ELSE|OD|DO|WHILE)\b|^[0-9A-Z]+:")
 
 
@@ -1192,6 +1221,42 @@ def layout(npl_text, forms=None):
             i += 2
         out.append(x)
         i += 1
+    if "dowhile" in forms:
+        # round 21: DO WHILE on one line, 152 times in the training units, against DO and WHILE on two lines 9 times;
+        # DO makes no word (its start label), so the words are the same (our npl, probe: both give the same MAC)
+        joined = []
+        for x in out:
+            if joined and joined[-1] == "DO" and x.startswith("WHILE "):
+                joined[-1] = "DO " + x
+            else:
+                joined.append(x)
+        out = joined
+    if "aload" in forms:
+        # round 21: a statement or a condition that loads a name starts with the name: training units 1295 statements
+        # and 918 conditions, against 37 and 3 with "A:=" written. A variable starting a statement or a condition is
+        # loaded into its primary register (inventory section 2); npl-rev writes A:= only for a one-word variable
+        out = [ALOAD.sub(lambda m: m.group(1) + m.group(2) if m.group(2) not in REGS else m.group(0), x)
+               if not x.startswith("*") else x for x in out]
+    if "rstore" in forms:
+        # round 21: a register copy written R2=:R1, 398 times in the training units, against R1:=R2 8 times (the same
+        # COPY word: our npl writes COPY SD DX and COPY DX SD, one word)
+        out = [RCOPY.sub(r"\1\3=:\2", x) if not x.startswith("*") else x for x in out]
+    if "star4" in forms:
+        # round 21: a run of 2 to 4 * instructions on one line, joined with "; " (training units: 190 runs on one line,
+        # 41 on more lines); a run of 5 or more is on two or more lines 18 times of 21, where to break is not counted
+        joined, run = [], []
+        for x in out + [None]:
+            if x is not None and star_joinable(x):
+                run.append(x)
+                continue
+            if 2 <= len(run) <= 4:
+                joined.append("*" + "; ".join(r[1:] for r in run))
+            else:
+                joined.extend(run)
+            run = []
+            if x is not None:
+                joined.append(x)
+        out = joined
     if "label" in forms:
         joined = []
         for x in out:

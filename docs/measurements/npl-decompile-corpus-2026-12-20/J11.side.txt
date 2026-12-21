@@ -5,7 +5,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | DISP 0; INTEGER D0; PSID
                                                                   | DISP 2; INTEGER D2; PSID
                                                                   | NACCO:
-000035 045044  NACCOUNT: IF A:=CURPROG>"RTBES" GO NN2             | A:=G0
+000035 045044  NACCOUNT: IF A:=CURPROG>"RTBES" GO NN2             | G0
 000036 050044                                                     | *LDT (1
 000037 141056                                                     | IF T>=A THEN
 000040 124020                                                     | 
@@ -64,7 +64,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000115 050072  MRSEGM: T:="P1"; CALL GET1; T=:D1                  | T:=L4
 000116 135072                                                     | CALL L5
 000117 010421                                                     | T=:D21
-000120 044420  IF D0<0 OR A>SGMAX GO ILLPA                        | A:=D20
+000120 044420  IF D0<0 OR A>SGMAX GO ILLPA                        | D20
 000121 130720                                                     | *JAN *-60
 000122 051067                                                     | *LDT I L6
 000123 141056                                                     | IF T>=A THEN
@@ -83,7 +83,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000140 170404                                                     | A:=4
 000141 150307                                                     | *MST PIE
                FI                                                 | 
-000142 044420  IF D0=0 THEN                                       | A:=D20
+000142 044420  IF D0=0 THEN                                       | D20
 000143 131715                                                     | *JAF *-63
 000144 170500  100-CCFPAGE SH 10+CCFPAGE=:SCCOM(2)                | A:=100-L14 SH 10+L14
 000145 064052                                                     | 
@@ -94,10 +94,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 000152 045047  CCSTART=:SCCOM(3)                                  | *LDA I L16
 000153 171403                                                     | X:=3
 000154 007044                                                     | *STA I 44,X
-000155 044045  161000=:SCCOM(4); "SCCOM"=:D2                      | A:=L17
+000155 044045  161000=:SCCOM(4); "SCCOM"=:D2                      | L17
 000156 171404                                                     | X:=4
 000157 007041                                                     | *STA I 41,X
-000160 044040                                                     | A:=L15=:D22
+000160 044040                                                     | L15=:D22
 000161 004422                                                     | 
                FI                                                 | 
 000162 054422  D2.FS0; X:=D1; CALL ALTON; TAD=:X.FS0; CALL ALTOF  | X:=D22

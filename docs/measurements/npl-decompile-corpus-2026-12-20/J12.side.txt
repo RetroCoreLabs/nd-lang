@@ -57,7 +57,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000201 006022                                                     | A=:X.D22
 000202 174200                                                     | *BSET ONE 0
                                                                   | GET2:
-000203 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | A:=D1
+000203 044401  GET2: P1; *BSET ZRO 0; STA D1,X; BSET ONE 0        | D1
 000204 174000                                                     | *BSET
 000205 006021                                                     | A=:X.D21
 000206 174200                                                     | *BSET ONE 0
@@ -69,7 +69,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | GET0:
 000213 146173  GET0: X=:B; *PIOF                                  | X=:B
 000214 150405                                                     | *POF 1
-000215 045023  IF BACKGROUND><0 THEN L=:D;*PION                   | A:=G1
+000215 045023  IF BACKGROUND><0 THEN L=:D;*PION                   | G1
 000216 131006                                                     | IF A><0 THEN
 000217 146141                                                     | L=:D
 000220 150412                                                     | *PON 2
@@ -82,7 +82,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000226 070015                                                     | 
 000227 006017                                                     | 
 000230 070014                                                     | 
-000231 146137                                                     | X:=B
+000231 146137                                                     | B=:X
 000232 150103                                                     | *TRR PCR
 000233 170404  MLEV; *MCL PIE; TRA PGS; PION                      | A:=4
 000234 150207                                                     | *MCL PIE

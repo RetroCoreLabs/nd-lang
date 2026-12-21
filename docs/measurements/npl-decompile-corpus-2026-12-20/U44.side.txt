@@ -10,7 +10,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000014 000000  INTEGER 10FL:=0,12FL:=0                            | INTEGER L3
 000015 000000                                                     | INTEGER L4
                SET10WINDOW:                                       | SET10:
-000016 044376  IF 10FL=0 THEN                                     | IF A:=L3=0 THEN
+000016 044376  IF 10FL=0 THEN                                     | IF L3=0 THEN
 000017 131407                                                     | 
 000020 170401  1=:10FL; X:=W10; T:=0; *LDDTX; STD SV10            | A:=1=:L3
 000021 004373                                                     | 
@@ -30,7 +30,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000036 143306                                                     | *STDTX
 000037 146142  EXIT                                               | EXIT
                SET12WINDOW:                                       | SET12:
-000040 044355  IF 12FL=0 THEN                                     | IF A:=L4=0 THEN
+000040 044355  IF 12FL=0 THEN                                     | IF L4=0 THEN
 000041 131407                                                     | 
 000042 170401  1=:12FL; X:=W12; T:=0; *LDDTX; STD SV12            | A:=1=:L4
 000043 004352                                                     | 
@@ -50,7 +50,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000060 143306                                                     | *STDTX
 000061 146142  EXIT                                               | EXIT
                RES10WINDOW:                                       | RES10:
-000062 044332  IF 10FL=0 THEN EXIT FI                             | IF A:=L3=0 THEN EXIT FI
+000062 044332  IF 10FL=0 THEN EXIT FI                             | IF L3=0 THEN EXIT FI
 000063 131402                                                     | 
 000064 146142                                                     | 
 000065 000327  0=:10FL; AD:=SV10; X:=W10; T:=0; *STDTX            | 0=:L3
@@ -60,7 +60,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000071 143306                                                     | *STDTX
 000072 146142  EXIT                                               | EXIT
                RES12WINDOW:                                       | RES12:
-000073 044322  IF 12FL=0 THEN EXIT FI                             | IF A:=L4=0 THEN EXIT FI
+000073 044322  IF 12FL=0 THEN EXIT FI                             | IF L4=0 THEN EXIT FI
 000074 131402                                                     | 
 000075 146142                                                     | 
 000076 000317  0=:12FL; AD:=SV12; X:=W12; T:=0; *STDTX            | 0=:L4
@@ -139,7 +139,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000164 010376                                                     | 
 000165 054421  X:=D1-1; A:=D0                                     | X:=D21-1
 000166 173777                                                     | 
-000167 044420                                                     | A:=D20
+000167 044420                                                     | D20
 000170 063044  A+9CLOC(X)=:9CLOC(X); GO KALN                      | *ADD I 44,X
 000171 007043                                                     | *STA I 43,X
 000172 124015                                                     | GO L3
@@ -147,7 +147,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000173 146145  KALDR: A:=L=:"LREG"                                | A:=L=:"L1"
 000174 004366                                                     | 
                                                                   | L2:
-000175 044040  LOOP: IF ATIM2-MTIM2<=0 GO LREG                    | A:=L7-L10
+000175 044040  LOOP: IF ATIM2-MTIM2<=0 GO LREG                    | L7-L10
 000176 064040                                                     | 
 000177 143050                                                     | *SKP SA LST
 000200 125362                                                     | GO L1

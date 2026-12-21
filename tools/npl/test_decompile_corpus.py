@@ -284,6 +284,11 @@ dc.DR = StubDirect
 check("literal holes, direct read", dc.literal_holes(None, {0o105: 0o40004, 0o106: 1}, 0o105, 0o111,
                                                      {0o105: "LDA           (MILLF"}, {"MILLF": {0o3412}}),
       {0o111: 0o3412})
+# round 21: a literal written as an octal number holds that number (U41 SGMTY LDT (377, AND (17 in a )FILL pool our mac
+# lists without words because a name in the same pool is not defined)
+check("literal holes, a number", dc.literal_holes(None, {0o105: 0o40004, 0o106: 1}, 0o105, 0o111,
+                                                  {0o105: "LDT           (377"}, {}),
+      {0o111: 0o377})
 dc.DR = StubPrel
 
 # round 16: one datafield kind per routine. The training routines whose B fields cover all of a routine's B offsets
@@ -365,6 +370,28 @@ check("layout: IF with one statement on one line", dc.layout(TXT, {"if1"}).split
 check("layout: INTEGER V:=0 is INTEGER V", "\nINTEGER L1\n" in dc.layout(TXT, {"int0"}), True)
 check("layout: a * line is never pulled into an IF", dc.layout("IF A=0 THEN\n*IOF\nFI", {"if1"}),
       "IF A=0 THEN\n*IOF\nFI")
+
+# round 21: four more layout forms, counted in the 40 training units: DO WHILE on one line 152 to 9; a statement or a
+# condition that starts with the name it loads 1295 and 918 to 37 and 3 with A:= written; R2=:R1 398 to R1:=R2 8;
+# a run of 2 to 4 * instructions on one line 190 to 41
+check("layout: DO and WHILE on one line", dc.layout("DO\nWHILE A><0\nA-1\nOD", {"dowhile"}),
+      "DO WHILE A><0\nA-1\nOD")
+check("layout: a load starts with the name", dc.layout("A:=D20\nA:=X.D7=:L\nA:=T\nA:=5\nA:=\"L2\"", {"aload"}),
+      "D20\nA:=X.D7=:L\nA:=T\nA:=5\nA:=\"L2\"")
+check("layout: a condition starts with the name", dc.layout("IF A:=D14=0 AND A:=L1><3 THEN", {"aload"}),
+      "IF D14=0 AND L1><3 THEN")
+check("layout: a load after THEN starts with the name", dc.layout("IF K THEN A:=G0 FI", {"aload"}),
+      "IF K THEN G0 FI")
+check("layout: a register copy is a store", dc.layout("X:=D\nA:=T+1\nIF K THEN X:=B FI", {"rstore"}),
+      "D=:X\nA:=T+1\nIF K THEN B=:X FI")
+check("layout: 2 to 4 * instructions on one line",
+      dc.layout("*MST PID\n*MST PIE\nA:=1\n*IOF\nL3:\n*ION\n*A1\n*A2\n*A3\n*A4\n*A5", {"star4"}),
+      "*MST PID; MST PIE\nA:=1\n*IOF\nL3:\n*ION\n*A1\n*A2\n*A3\n*A4\n*A5")
+check("layout: a * data or )FILL line is not joined", dc.layout("*)FILL\n*IOF\n*\"X\"\n*ION", {"star4"}),
+      "*)FILL\n*IOF\n*\"X\"\n*ION")
+check("layout: a * word our npl writes is not joined", dc.layout("*IOF\n*STF L1\n*LDATX\n*ION", {"star4"}),
+      "*IOF\n*STF L1\n*LDATX; ION")
+check("layout: a * number line is data, not joined", dc.layout("*44432\n*50100", {"star4"}), "*44432\n*50100")
 if fails:
     print("%d failed" % fails)
     sys.exit(1)

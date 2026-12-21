@@ -34,7 +34,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 002264 004137                                                     | 
 002265 156570  A SHZ -7CUTY/\7                                    | 
 002266 070141                                                     | 
-002267 146157  TSLESCELEM(A); GO INBRKTEST                        | X:=A
+002267 146157  TSLESCELEM(A); GO INBRKTEST                        | A=:X
 002270 047140                                                     | *LDA I 140,X
 002271 124017                                                     | ELSE
                FI                                                 | 
@@ -47,10 +47,10 @@ address word    the real source (no comments, one blank)          | decompiled f
 002300 050132                                                     | T:=L24
 002301 141056                                                     | IF T<A GO L4
 002302 124017                                                     | 
-002303 044120  CTSLSTATUS SHZ -7CUTY/\7                           | A:=L17 SHZ -10/\L22
+002303 044120  CTSLSTATUS SHZ -7CUTY/\7                           | L17 SHZ -10/\L22
 002304 156570                                                     | 
 002305 070122                                                     | 
-002306 146157  TSLBRKELEM(A)                                      | X:=A
+002306 146157  TSLBRKELEM(A)                                      | A=:X
 002307 047124                                                     | *LDA I 124,X
                                                                   | FI
 002310 146151  INBRKTEST: A=:D:=CTSLSTATUS/\177740\/D=:CTSLSTATUS | A=:D:=L17/\L25\/D=:L17:=D7
@@ -64,7 +64,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 002320 124025  GO SETALL                                          | GO L5
                FI                                                 | L4:
                FI                                                 | 
-002321 044407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | A:=D7
+002321 044407  A:=DTIN2-TSLNTIME(CINDEX)=:D:=0                    | D7
 002322 054077                                                     | X:=L15
 002323 067112                                                     | *SUB I 112,X
 002324 146151                                                     | A=:D:=0
@@ -73,9 +73,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 002327 141660                                                     | *RDIV 60
 002330 063107  IF A+TSLCOUNTA(X)<0 GO CONWAIT                     | *ADD I 107,X
 002331 130446                                                     | IF A>=0 THEN
-002332 044407  DTIN2=:TSLNTIME(X)                                 | A:=D7
+002332 044407  DTIN2=:TSLNTIME(X)                                 | D7
 002333 007102                                                     | *STA I 102,X
-002334 044067  FINNEW: CTSLSTATUS/\37=:X                          | A:=L17/\L27
+002334 044067  FINNEW: CTSLSTATUS/\37=:X                          | L17/\L27
 002335 070103                                                     | 
 002336 146157                                                     | A=:X:=L17/\L25
 002337 044064  A:=CTSLSTATUS/\177740\/TSLNEXTAB(X)                | 
@@ -85,32 +85,32 @@ address word    the real source (no comments, one blank)          | decompiled f
 002343 070075                                                     | 
 002344 146151                                                     | 
                                                                   | L5:
-002345 146117  SETALL: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN        | X:=D
+002345 146117  SETALL: IF TSLTIMTAB(D)=:T-TSLHTIME>=0 THEN        | D=:X
 002346 047074                                                     | *LDA I 74,X
 002347 146156                                                     | A=:T-L30
 002350 064073                                                     | 
 002351 130405                                                     | IF A>=0 THEN
-002352 044407  DTIN2/\TSLHASHM+T                                  | A:=D7/\L31+T
+002352 044407  DTIN2/\TSLHASHM+T                                  | D7/\L31+T
 002353 070071                                                     | 
 002354 146065                                                     | 
 002355 124002  ELSE                                               | ELSE
-002356 146165  A:=T                                               | A:=T
+002356 146165  A:=T                                               | T=:A
                                                                   | FI
 002357 146755  FI; A-=:TSLCOUNTA(CINDEX)                          | A-
 002360 054041                                                     | X:=L15
 002361 007056                                                     | *STA I 56,X
-002362 044401  STATUS/\177400\/TSLPRITAB(D)=:STATUS               | A:=D1/\L32
+002362 044401  STATUS/\177400\/TSLPRITAB(D)=:STATUS               | D1/\L32
 002363 070062                                                     | 
-002364 146117                                                     | X:=D
+002364 146117                                                     | D=:X
 002365 077061                                                     | *ORA I 61,X
 002366 004401                                                     | A=:D1
-002367 146137  X:=B; CALL FRWQU                                   | X:=B
+002367 146137  X:=B; CALL FRWQU                                   | B=:X
 002370 135057                                                     | CALL TIME
 002371 131003  IF A><0 THEN B:=A; CALL TOWQU FI                   | IF A><0 THEN
 002372 146153                                                     | A=:B
 002373 135055                                                     | *JPL I (10760
                                                                   | FI
-002374 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | A:=L17
+002374 044027  CTSLSTATUS=:TSLSTATUS(CINDEX)                      | L17
 002375 054024                                                     | X:=L15
 002376 007030                                                     | *STA I 30,X
                                                                   | FI

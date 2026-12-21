@@ -24,16 +24,16 @@ address word    the real source (no comments, one blank)          | decompiled f
 000021 146105                                                     | 
 000022 173413                                                     | X+13
 000023 143306                                                     | *STDTX
-000024 044356  A:=KKFLIP; *AAX KFLIP-FUNCV; STATX                 | A:=L1
+000024 044356  A:=KKFLIP; *AAX KFLIP-FUNCV; STATX                 | L1
 000025 173776                                                     | X-2
 000026 143304                                                     | *STATX
-000027 044355  A:=WBMASK; *AAX NUMPA-KFLIP; STATX                 | A:=L3
+000027 044355  A:=WBMASK; *AAX NUMPA-KFLIP; STATX                 | L3
 000030 173401                                                     | X+1
 000031 143304                                                     | *STATX
 000032 170424  3MONCO; *AAX -NUMPA; STATX XMICF                   | A:=24
 000033 173766                                                     | X-12
 000034 143364                                                     | *STATX 60
-000035 044346  CLCACHE\/140300; *AAX H500A; STATX; AAX -H500A     | A:=L2\/140300
+000035 044346  CLCACHE\/140300; *AAX H500A; STATX; AAX -H500A     | L2\/140300
 000036 074022                                                     | 
 000037 173407                                                     | X+7
 000040 143304                                                     | *STATX
@@ -49,7 +49,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000052 070010                                                     | *AND *+10
 000053 172401                                                     | A+1=:X.D4
 000054 006004                                                     | 
-000055 146117  D=:X; EXIT                                         | X:=D
+000055 146117  D=:X; EXIT                                         | D=:X
 000056 146142                                                     | EXIT
 000057 000000  RBUS                                               | RBUS
 000060 140300                                                     | 
@@ -71,7 +71,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000073 124036                                                     | 
 000074 175075  IF A BIT 5PFAIL OR C5STAT BIT BHPFAIL THEN         | IF A NBIT 7 THEN
 000075 124004                                                     | 
-000076 044415                                                     | A:=D15
+000076 044415                                                     | D15
 000077 175205                                                     | IF A NBIT 0 GO L5
 000100 124027                                                     | 
                                                                   | FI
@@ -92,7 +92,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000117 173002                                                     | T+2
 000120 150415                                                     | *PON 5
                                                                   | L4:
-000121 044342  CLABORT: "LREG"=:L; T:=HDEV+RSTA5; *IOXT           | A:=L1=:L
+000121 044342  CLABORT: "LREG"=:L; T:=HDEV+RSTA5; *IOXT           | L1=:L
 000122 146154                                                     | 
 000123 050775                                                     | T:=DM3+2
 000124 173002                                                     | 
@@ -143,7 +143,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000165 146117  X:=D+L; T:=A+C; XREG=:D; A:=5MBBANK                | X:=D+L
 000166 146047                                                     | 
 000167 147156                                                     | *COPY ADC SA DT
-000170 044343                                                     | A:=L1=:D:=G0
+000170 044343                                                     | L1=:D:=G0
 000171 146151                                                     | 
 000172 045005                                                     | 
                                                                   | L5:

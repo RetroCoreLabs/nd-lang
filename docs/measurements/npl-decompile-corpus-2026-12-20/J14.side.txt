@@ -25,7 +25,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000121 061076                                                     | *ADD I L20
                                                                   | FI
 000122 005076                                                     | *STA I L21
-000123 044076  377/\D; IF ><0 THEN A*5SEGSIZE+SEGSTART FI; A=:NSE | A:=L22/\D
+000123 044076  377/\D; IF ><0 THEN A*5SEGSIZE+SEGSTART FI; A=:NSE | L22/\D
 000124 144415                                                     | 
 000125 131003                                                     | IF A><0 THEN
 000126 120070                                                     | A*L17
@@ -67,7 +67,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000170 045032                                                     | *LDA I L23
 000171 005043                                                     | *STA I *+43
 000172 135036                                                     | CALL L31
-000173 044021  FELLS: XREG=:SEGPROG                               | A:=L15
+000173 044021  FELLS: XREG=:SEGPROG                               | L15
 000174 005041                                                     | *STA I *+41
 000175 146105  A:=0; IF X:=SEGMA><0 THEN X.FLAG FI                | A:=0
 000176 055035                                                     | *LDX I *+35
@@ -83,7 +83,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                *"8LAMU                                            | FI
 000207 135030  CALL SLAMU                                         | *JPL I *+30
                *"                                                 | 
-000210 044274  OUT: BREG=:B; X:=XREG; GO LREG                     | A:=L2=:B
+000210 044274  OUT: BREG=:B; X:=XREG; GO LREG                     | L2=:B
 000211 146153                                                     | 
 000212 054002                                                     | X:=L15; GO L1
 000213 125270                                                     | 

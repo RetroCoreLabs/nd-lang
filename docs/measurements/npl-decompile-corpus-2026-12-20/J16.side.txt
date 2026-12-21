@@ -95,9 +95,9 @@ address word    the real source (no comments, one blank)          | decompiled f
 000126 171014                                                     | 
 000127 142065                                                     | 
 000130 124012                                                     | 
-000131 050775  T:=HDEV+BWRTC                                      | =177775+11
+000131 050775  T:=HDEV+BWRTC                                      | =177775+11; ER177; *EXR ST
 000132 173011                                                     | 
-000133 044041  300; *EXR ST                                       | ER177; *EXR ST
+000133 044041  300; *EXR ST                                       | 
 000134 140660                                                     | 
 000135 000773  0=:TMR=:HOWSTAT; 4=:MOSW                           | 0=:177773=:177765; 4=:177770
 000136 000765                                                     | 

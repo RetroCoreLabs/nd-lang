@@ -720,6 +720,125 @@ Measured after each step (same split):
 No routine fails its proof. The `*` share rises a little in the last row only because the one-line IFs make fewer
 statements; the `*` lines are the same 737 and 879. The side files and `result.json` hold the last row.
 
+## Round 21: what differs in proved routines, four layout forms, the `*2BANK` pairs, the routines not proved (same split, words only)
+
+Every rule has a check that was seen failing first (`tools/npl/test_decompile_corpus.py`: the "layout" checks of round
+21 and "literal holes, a number"). Our npl, our mac and `nplrev.c` were not changed. `DC_DUMP=FILE` writes every scored
+routine (source lines, output lines, which path) to FILE; it changes no output.
+
+**Step 0.** The current tree gives round 20's numbers exactly: U41-U45 689 / 3196, J 471 / 3179.
+
+**Step 1: the source statements of proved routines that are not equal.** Per routine, the source statements and ours are
+lined up (longest common subsequence); in each gap they are lined up again with names hidden and blanks taken away.
+A pair equal then is "name only"; a gap equal once joined is "joined/split"; every other source statement is counted by
+its kind. After the step's rules (the default of the last row below):
+
+| kind | U41-U45 | J |
+|---|---|---|
+| name only: our name is not the source's | 673 | 245 |
+| differs: a plain statement | 614 | 329 |
+| differs: an IF line | 245 | 104 |
+| differs: a `*` line | 200 | 72 |
+| differs: a GO | 98 | 46 |
+| differs: a CALL | 84 | 66 |
+| differs: a declaration | 65 | 52 |
+| joined or split differently, same text | 37 | 8 |
+| differs: a quoted word | 31 | 10 |
+| differs: FI, OD, ELSE | 25 | 12 |
+| differs: DO, WHILE | 15 | 1 |
+
+"Name only" by the name we wrote:
+
+| our name | U41-U45 | J |
+|---|---|---|
+| a made label `L<n>` | 365 | 105 |
+| a made DISP name `D<n>` | 110 | 45 |
+| the source name is longer than 5 characters (the words keep 5) | 84 | 43 |
+| a made call name `R<n>` | 76 | 24 |
+| another name chosen | 22 | 16 |
+| a made data name `G<n>` | 14 | 12 |
+
+None of these names is carried by a word, so counts in the training units cannot decide them. Among the "differs"
+rows the most frequent shapes that the words do decide were counted in the 40 training units:
+
+| form | in the training units | the other way | layout name |
+|---|---|---|---|
+| a statement starts with the name it loads (`TDBTPT=:D SHZ -1`) | 1295 | 37 with `A:=` written | `aload` |
+| a condition starts with the name it loads (`IF BUFFID=0`) | 918 | 3 with `A:=` written | `aload` |
+| a register copy written `D=:X` | 398 | 8 written `X:=D` | `rstore` |
+| `DO WHILE c` on one line | 152 | 9 on two lines | `dowhile` |
+| a run of 2 to 4 `*` instructions on one line (`*MST PID; MST PIE`) | 190 | 41 on more lines | `star4` |
+| `IF c THEN x ELSE y FI` on one line | 49 | 64 on five lines | not decided |
+
+Measured with our npl first: `A:=V` and `V` give the same `LDA V`; `X:=D` and `D=:X` give `COPY SD DX` and `COPY DX SD`,
+one word; `DO` / `WHILE A><0` and `DO WHILE A><0` the same text; `*MST PID; MST PIE` is one MAC line our mac reads as two
+words. Every laid-out routine is proved again, and npl-rev's own lines are used when that proof fails (none failed).
+
+`star4` first joined every `*` line and lost 17 equal statements on the J units: it joined words our npl writes but
+npl-rev could not read yet (`*STF L1`, `*LDX I (0`, `*JPL I *+13`), where the sources write NPL. It now joins only
+words our npl's code generator never writes (not in the inventory below).
+
+| layout forms | U statements equal | names hidden | J statements equal | names hidden | kept |
+|---|---|---|---|---|---|
+| if1, int0 (round 20) | 689 | 42.6 % | 471 | 32.0 % | |
+| + dowhile | 693 | 42.8 % | 471 | 32.0 % | switch only: J does not move (one DO WHILE in the J output, its WHILE condition differs anyway) |
+| + aload | 705 | 45.2 % | 479 | 32.7 % | yes |
+| + rstore | 691 | 42.7 % | 485 | 32.4 % | yes |
+| + star4 (machine-only words) | 710 | 43.3 % | 471 | 32.0 % | switch only: J does not move (one routine +1, one -1) |
+| all six | 732 | 46.1 % | 493 | 33.2 % | |
+| if1, int0, aload, rstore (default) | 707 | 45.3 % | 493 | 33.2 % | |
+
+`DC_LAYOUT=if1,int0,aload,rstore,dowhile,star4` switches the two others on.
+
+**Step 2: the `*2BANK` table pairs.** The round 20 guess (the `NAME/` overwrite fault) was checked and is wrong. Of the
+118 training records whose source line is `*2BANK`, 71 have the word `BSET ONE 0`; 47 do not, and 44 of these are in U21
+(also 3 in U20, U26, U35). Their MAC lines are not `2BANK` at all: U21 PRIMH line 1199 `*2BANK` carries
+`JPL I (SUSPR`, and its `2BANK` MAC line is given to line 1200. From U21 line 1180 on, every line of the unit carries
+the MAC lines of the line before it.
+
+The cause, measured with our npl: U21 line 1179 is 128 characters long. The real compiler reads at most 127 characters
+of a line and counts the rest as a line of its own (`npl.c` 637-660 and 1361-1365, `ts->extra_lines`; measured on
+U02, U06, U21). Our npl's diagnostics take that extra line off again (`npl.c` 2495, `at->line - at->extra`), but its
+line map does not: `stmt.inc` 3552 sets `c->curline = t->line`. Probes: a 126 or 127 character line leaves the next
+statement on its own number; a 128 character line moves every later number up by one. So the map gives the compiler's
+line count, not the text line. Lines of 128 or more characters are in U02, U06, U21 and J03 (one each); 1485 of the
+26,914 corpus records (37 routines, all training units) are shifted. No held-out routine is touched.
+
+Not fixed: the fix belongs in our npl's line map (`src/npl/compiler`, outside this round's scope). Taking the
+extra lines off in the corpus harness instead would hide the compiler's fault. The proposed fix (GUESS, NOT VALIDATED:
+not compiled or run) is `c->curline = t->line - t->extra` at `stmt.inc` 3552, as the diagnostics do.
+
+**Step 3: the routines not proved.** One rule: a literal written as an octal number holds that number
+(`literal_holes`). U41 SGMTY's `)FILL` pools hold `(377`, `(17`, `(7400`, `(10` beside `(RTREF` and `(DECO`, which the
+unit does not define; our mac lists no word for the whole pool (round 19), so the routine was no run. Holes filled
+624 -> 714 (all units, training included), left 474 -> 384. SGMTY is now proved: U statements equal 707 -> 715. The J
+statements stay at 493; three J table-path routines guess a little differently with the new words (J06 BISIZ loses one
+names-hidden statement).
+
+The reason for every routine still not proved:
+
+| routine | reason |
+|---|---|
+| U41 SGAND | 4 literal cells with no word; the one read found comes from a word that is itself in a `)FILL` pool; not read further |
+| U44 DIALO | 33 literal cells with no word: names the unit does not define (CCTAC, CABFU, CCDAD, XDLXD ...) |
+| J06 CTIBA, CTOBA, BISIZ | literal cells of routines in other units (SNDBU, CREME, PUTPO, GETPO, LDAB, MLVUL ...) |
+| J16 HODIN | 38 literal cells: MODPI and the driver tables (IBM1, HASP3 ... UTS0) |
+| J20 (19 routines: CREME .. CTRME) | 1 to 7 literal cells each: SETST, STAB, STTB, LDTB, LDAB, T1BEX, MLVLO, BRSTA, IEDCH, CNVER, WORDP, GETPO, SNDRF, SNDRE |
+| J22 WIDIS, J23 WIDIS | no entry address: the entry is the MAC line `WIDIS, JMP WISTA` before the SUBR (J22.mac line 82), outside the routine's own words |
+| J09 PT3MC | one word, no entry address inside it; not read further |
+
+The names of the literal cells are in neither of the version's symbol lists (`literal_hole_reads`: 596 reads of a name not
+in the lists). On a disk those cells hold the linked value; in the corpus our mac assembles one unit and has none. None
+of these is a form our npl's grammar cannot express. J17 and J25 are not counted (round 20).
+
+| step | U41-U45 statements equal | names hidden | `*` share | proved | J statements equal | names hidden | `*` share | proved |
+|---|---|---|---|---|---|---|---|---|
+| step 0: round 20 code | 689 / 3196 (21.6 %) | 42.6 % | 737 / 4846 (15.2 %) | 80 / 83 | 471 / 3179 (14.8 %) | 32.0 % | 879 / 4260 (20.6 %) | 60 / 87 |
+| step 1: aload, rstore | 707 (22.1 %) | 45.3 % | 737 / 4846 (15.2 %) | 80 | 493 (15.5 %) | 33.2 % | 879 / 4260 (20.6 %) | 60 |
+| step 3: number literals | 715 / 3196 (22.4 %) | 46.2 % | 740 / 4944 (15.0 %) | 81 / 83 | 493 / 3179 (15.5 %) | 33.1 % | 881 / 4262 (20.7 %) | 60 / 87 |
+
+No routine fails its proof. The side files and `result.json` hold the last row.
+
 ## Inventory: what our npl's code generator emits
 
 Read from the code generator for round 13, and spot-checked against the code: the line numbers of REL_FORM, MEM_MN, small() and the RAND row were checked. The templates used by the round 13 rules were also measured with our npl (the table above). Rows marked GUESS were not validated.
@@ -984,8 +1103,11 @@ All written with out_line from col 0 unless said.
   (round 18); the fix is in the prelude.
 - Holes whose name is not in the symbol lists (537 reads in round 18).
 - The local words of the last table that are still `*`.
-- The 34 `*<number>` lines left in round 20 (reasons in its table), the training pairs that give `*2BANK` for other
-  words, and why J06's value 0 gets no made data name (round 20 steps 3, 4).
+- The 34 `*<number>` lines left in round 20 (reasons in its table), and why J06's value 0 gets no made data name
+  (round 20 step 4).
+- Our npl's line map counts the rest of a line of 128 or more characters as a line (round 21 step 2): U02, U06 and U21
+  give shifted training pairs (the bad `*2BANK` pairs) until it is fixed in the compiler.
+- `IF c THEN x ELSE y FI` on one line: 49 against 64 in the training units, not decided.
 - Layout: column 8 with +3 indents; the label form waits for names that are the source's.
 - The J units lose routines with the listing quotes off until the @MAC / @LIB block ends are in the prelude (round 19).
 

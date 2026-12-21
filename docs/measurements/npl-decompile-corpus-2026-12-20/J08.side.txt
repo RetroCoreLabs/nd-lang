@@ -25,7 +25,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000013 004413                                                     | 
 000014 146142                                                     | EXIT
                                                                   | FI
-000015 146115  D=:A                                               | A:=D
+000015 146115  D=:A                                               | D=:A
 000016 130406  IF A<0 GO MOSI5                                    | IF A>=0 THEN
 000017 171014  IF A>14 GO MOSI6                                   | T:=14
 000020 141056                                                     | IF T<A GO L10
@@ -89,7 +89,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000102 125012  GO FAR RTACT                                       | GO L13
                                                                   | HOTRI:
 000103 146404  HOTRI: L+1                                         | L+1
-000104 044416  IF BHOLD>0 THEN T:=MBSYMOD; GO TDBGET FI           | IF A:=D16>0 THEN
+000104 044416  IF BHOLD>0 THEN T:=MBSYMOD; GO TDBGET FI           | IF D16>0 THEN
 000105 143050                                                     | 
 000106 124003                                                     | 
 000107 051006                                                     | *LDT I L14
@@ -111,7 +111,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000125 004413                                                     | 
 000126 146142                                                     | EXIT
                                                                   | FI
-000127 146115  D=:A                                               | A:=D
+000127 146115  D=:A                                               | D=:A
 000130 172401  IF A+1<0 OR >10 THEN EXIT FI                       | A+1
 000131 130404                                                     | IF A>=0 THEN
 000132 171010                                                     | T:=10
@@ -161,7 +161,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000174 050775  MOS11: T:=HDEV+BWSAR; *EXR ST;                     | T:=DM3+3
 000175 173003                                                     | 
 000176 140660                                                     | *EXR ST
-000177 044764  IF HTFIL=377 THEN 117 ELSE 107 FI                  | IF A:=DM14=377 THEN
+000177 044764  IF HTFIL=377 THEN 117 ELSE 107 FI                  | IF DM14=377 THEN
 000200 050057                                                     | 
 000201 140065                                                     | 
 000202 124003                                                     | 
@@ -188,7 +188,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000224 170505  105; T+"BWTTC-BWTCR"; *EXR ST                      | A:=105
 000225 173004                                                     | T+4
 000226 140660                                                     | *EXR ST
-000227 044774  TTMR=:TMR;2=:HOWSTAT;EXIT                          | A:=DM4=:DM5:=2=:DM13
+000227 044774  TTMR=:TMR;2=:HOWSTAT;EXIT                          | DM4=:DM5:=2=:DM13
 000230 004773                                                     | 
 000231 170402                                                     | 
 000232 004765                                                     | 
@@ -209,7 +209,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000247 050775                                                     | T:=DM3+13
 000250 173013                                                     | 
 000251 140660                                                     | *EXR ST
-000252 044404  IF ISTATE>0 GO FAR RTACT                           | A:=D4
+000252 044404  IF ISTATE>0 GO FAR RTACT                           | D4
 000253 141050                                                     | *SKP SA GRE
 000254 125011                                                     | *JMP I (13552
 000255 000765  0=:HOWSTAT                                         | 0=:DM13
@@ -239,7 +239,7 @@ address word    the real source (no comments, one blank)          | decompiled f
                                                                   | INTEGER POINTER L1=?
 000361 000000  INTEGER POINTER LREG                               | INTEGER POINTER L1
                READCLOCK:                                         | READC:
-000362 045013  IF PWRFREST><0 THEN EXIT FI                        | A:=CPNUM
+000362 045013  IF PWRFREST><0 THEN EXIT FI                        | CPNUM
 000363 131002                                                     | IF A><0 THEN EXIT FI
 000364 146142                                                     | 
 000365 146145  A:=L=:"LREG"                                       | A:=L=:"L1"
@@ -281,7 +281,7 @@ address word    the real source (no comments, one blank)          | decompiled f
 000416 135010                                                     | *JPL I (10376
 000417 004412                                                     | A=:D12
 000420 135007  CALL LOGPH; A:=D.RTRES=:ZDREG; GO RET              | *JPL I (10341
-000421 146117                                                     | X:=D
+000421 146117                                                     | D=:X
 000422 046001                                                     | A:=X.D1=:D13
 000423 004413                                                     | 
 000424 125004                                                     | *JMP I *+4
