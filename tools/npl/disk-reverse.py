@@ -1252,7 +1252,58 @@ def probe_ops(folder):
     return ops
 
 
-def star_reason(line, ops):
+# the reasons of a P-relative *+d line to a word of another piece, measured on the real NPL-1896D and MAC (round 5,
+# probes SF01, SF02, FE01-FE11): a GO to a later SUBR alone ends in )KILL and the real MAC leaves the word unfilled; a
+# CALL keeping it alive adds words; a GO to an earlier SUBR is JMP I (X, a pool word, not a P-relative word
+PREL_FORWARD_JMP = "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)"
+PREL_BACKWARD_JMP = "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)"
+PREL_OTHER = "P-relative to a word of another piece: no NPL form measured"
+
+
+# the reasons of an instruction the real NPL-1896D has no form for (measured 2026-12-21, probes RG01-RG07 in the
+# 006-S3FS measurement folder, probes-round11; SC01, SD02-SD05 in probes-round4)
+NOFORM_LABEL = "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)"
+NOFORM_INDEXED = "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)"
+NOFORM_X_POINTER = "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+NOFORM_ZERO = "r:=0 is COPY Dr in NPL, not SAr 0 (RG01)"
+NOFORM_SKP_A = "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)"
+NOFORM_OWN_ENTRY = "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)"
+NOFORM_ONE_SKIP = "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
+NOFORM_SKIPS_STAR = "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)"
+NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)"
+JUMPS_DIRECT = ("JMP", "JPL", "JAZ", "JAF", "JAN", "JAP", "JPC", "JNC", "JXZ", "JXN")
+
+
+def noform_reason(t, labels, nxt, subrs=None):
+    """the measured no-form reason of an instruction (t: its words), or None. labels: the code labels of the SUBR it
+    stands in (a line NAME:); nxt: the next line of the text; subrs: (the SUBR names defined before this SUBR's end,
+    every SUBR name of the text)"""
+    ops = t[1:]
+    if subrs and t[0] == "JMP" and len(ops) == 1 and ops[0] in subrs[1] and labels and ops[0] in labels:
+        return NOFORM_OWN_ENTRY
+    if subrs and t[0] == "JMP" and len(ops) == 1 and ops[0] in subrs[1] and not (labels and ops[0] in labels):
+        # a direct GO to another SUBR's name: earlier gives JMP I (X (SF01), later is killed at RBUS (FE02, FE04)
+        return PREL_BACKWARD_JMP if ops[0] in subrs[0] else PREL_FORWARD_JMP
+    if "I" in ops and ",B" in ops and ",X" in ops:
+        return NOFORM_INDEXED
+    if "I" in ops and re.match(r"^-?[0-7]*,X$", ops[-1]):
+        return NOFORM_X_POINTER
+    if labels and ops and ops[-1] in labels and (t[0] not in JUMPS_DIRECT or "I" in ops):
+        return NOFORM_LABEL
+    if "I" in ops and re.match(r"^\([A-Z][A-Z0-9]*$", ops[-1]) and t[0] not in ("JPL", "JMP"):
+        return NOFORM_OUTSIDE_VAR
+    if t[0] in ("SAA", "SAT", "SAX") and ops == ["0"]:
+        return NOFORM_ZERO
+    if t[0] == "SKP" and len(ops) == 2 and ops[0] == "DA" and nxt is not None and not nxt.startswith("*") and             not nxt.startswith("GO FAR"):
+        return NOFORM_SKP_A
+    if t[0] in ("SKP", "BSKP") and nxt is not None and nxt.startswith("*"):
+        return NOFORM_SKIPS_STAR
+    if t[0] == "BSKP" and nxt is not None and not re.match(r"^(\*?JMP|GO) ", nxt.strip()):
+        return NOFORM_ONE_SKIP
+    return None
+
+
+def star_reason(line, ops, labels=None, nxt=None, subrs=None):
     """Why a * line of the whole text is not NPL, by kind: an outside NAME=value line; a word written as a number; an
     instruction whose operand is a literal number with no name, or a P-relative *+d to a word with no label; an
     instruction no probe output of the real NPL holds (ops, probe_ops); else an instruction the real NPL writes for which
@@ -1266,10 +1317,14 @@ def star_reason(line, ops):
     if any(re.match(r"^\([0-7]+$", x) for x in t[1:]):
         return "literal, no name"
     if any(re.match(r"^\*[+-][0-7]+$", x) for x in t[1:]):
-        return "P-relative, no label"
+        # a word inside the routine's own span always gets a label (words_to_mac), and words after the span that the
+        # routine reads are taken into it (post_targets), so a *+d left here names a word of another piece
+        if t[0] == "JMP" and len(t) == 2:
+            return PREL_FORWARD_JMP if t[1].startswith("*+") else PREL_BACKWARD_JMP
+        return PREL_OTHER
     if t[0] not in ops:
         return "%s in no probe output" % t[0]
-    return "no npl-rev statement yet"
+    return noform_reason(t, labels, nxt, subrs) or "no npl-rev statement yet"
 
 
 def segment_label(ln, segsym):
@@ -1362,6 +1417,28 @@ def declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made):
         if g is None or len(g) != 1 or g[0] != kimg.get(x):
             return text, 0
     return new, n
+
+
+def post_targets(p, kimg, res, lines, piece_hi):
+    """The last word after a proved routine's span, inside its own piece (up to piece_hi), that a P-relative operand of
+    one of the routine's code lines reads, writes or jumps to; None when there is none. A target in another piece is
+    another SUBR's word and is not counted (round 5: such a word has no NPL name in this SUBR)."""
+    slo, shi = int(res["span_first"], 8), int(res["span_last"], 8)
+    best = None
+    for ln in lines:
+        x = int(ln["addr"], 8)
+        if ln.get("kind") != "code" or not slo <= x <= shi:
+            continue
+        w = kimg.get(x)
+        if w is None:
+            continue
+        info = decode(p, w)[1]
+        if not info:
+            continue
+        t = x + info[1]
+        if shi < t <= piece_hi and (best is None or t > best):
+            best = t
+    return best
 
 
 LISTED_RANK = {"code": 2, "data": 1}
@@ -1556,6 +1633,30 @@ def whole_segment(a, p, kb):
                                  globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
             elif walk_here:
                 e["walk_code_words"] = walk_here
+            if "npl" in res:
+                # the routine's own words after its span, up to the last one a P-relative operand of the routine reads
+                # or jumps to (the pool and local words the browser did not list: UNLQ's LDA *+35, SUB I *+34, JMP I
+                # *+23 read 026103-026105, which were INTEGER ARRAY D0020 after RBUS, so each read was a * line). Taken
+                # into the routine's lines (kind data where our walk reads them as data, else not listed: the flow
+                # decides), so that words_to_mac names them inside the SUBR; kept only when the routine is still proved
+                ext = post_targets(p, kimg, res, lines, hi)
+                if ext:
+                    shi = int(res["span_last"], 8)
+                    more = [{"addr": "%06o" % x, "label": "",
+                             "kind": "data" if walk_cls.get(x) in ("data", "both") else "not listed"}
+                            for x in range(shi + 1, ext + 1) if x not in listed]
+                    res2 = do_routine(a, p, dict(r2, lines=lines + more), kimg, vnames, os.path.join(a.work, "w"),
+                                      rnames_seg, syms, None, globals_ok=False, entries=entries,
+                                      forbid=after[k + 1] | as_data)
+                    # kept only with fewer * lines: words after the span that nothing reads stay numbers inside the
+                    # SUBR (* lines), where outside it they were a declaration (RV12 051644: 125 words, 122 more *
+                    # lines, measured 2026-12-21)
+                    if "npl" in res2 and res2["star_lines"] < res["star_lines"]:
+                        res = res2
+                        e["words_after_span_taken"] = ext - shi
+                    else:
+                        e["words_after_span_not_taken"] = res2.get("reason") or "%d * lines, %d before" % (
+                            res2.get("star_lines", 0), res.get("star_lines", 0))
             e["names"] = entries
             if lo in tried:
                 e["found_by"] = "code_candidate (no browser routine)"
@@ -1630,9 +1731,33 @@ def whole_segment(a, p, kb):
     ops = probe_ops(a.probes)
     star_reasons = {}
     tl = []
-    for ln in text.split("\n"):
+    # the code labels of each SUBR (a line NAME:), for noform_reason
+    all_lines = text.split("\n")
+    sub_labels, cur = [None] * len(all_lines), None
+    for i, ln in enumerate(all_lines):
+        if ln.startswith("SUBR "):
+            cur = set()
+            j = i + 1
+            while j < len(all_lines) and all_lines[j] != "RBUS":
+                m = re.match(r"^([A-Z0-9]+):\s*$", all_lines[j])
+                if m:
+                    cur.add(m.group(1))
+                j += 1
+        elif ln == "RBUS":
+            cur = None
+        sub_labels[i] = cur
+    # the SUBR names: all of them, and those of the SUBRs up to the current one (a GO to an earlier SUBR, SF01)
+    subr_all, subr_seen = set(), set()
+    for ln in all_lines:
+        if ln.startswith("SUBR "):
+            subr_all |= {x.strip() for x in ln[5:].split(",")}
+    for i, ln in enumerate(all_lines):
+        if ln.startswith("SUBR "):
+            # the current SUBR's own names are no other SUBR's: they stay out of both sets' use (labels below)
+            subr_seen |= {x.strip() for x in ln[5:].split(",")}
         if ln.startswith("*"):
-            why = star_reason(ln, ops)
+            why = star_reason(ln, ops, sub_labels[i], all_lines[i + 1] if i + 1 < len(all_lines) else None,
+                              (subr_seen, subr_all))
             star_reasons[why] = star_reasons.get(why, 0) + 1
             ln = ln + (" " if "%" in ln else " % ") + why
         tl.append(ln)

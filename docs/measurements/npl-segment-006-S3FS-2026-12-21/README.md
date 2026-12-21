@@ -635,12 +635,118 @@ made again this round. `walk-summary.json` is this round's walk.
 the ,X/,B jumps. A run of L07 SINTRAN on nd100x with a trace of segment 006 has not been checked for this machine
 this round.
 
+## 11. Round 8: labels for `*+d`, measured reasons for every no-form line, the not-reached list from the tool
+
+Same text and same proof after each step: the whole text compiled by our npl and assembled by our mac at 026000,
+every word compared. The probe sources, the real NPL-1896D's MAC text and its messages are in `probes-round11/`
+(RG01-RG07, RH01-RH02, RJ01-RJ02, RK01-RK02; each compiled on the real NPL-1896D with tools/oracle/npl-oracle.sh).
+
+**Step 1, the `*+d` lines.** The 1,007 lines of the start, by where the target word is (the text compiled with npl
+--map and mac -S -n, each line's address and target):
+
+| target | lines |
+|---|---|
+| inside the same SUBR (between SUBR and RBUS) | **0**: a word inside the routine's span always gets a label (words_to_mac) |
+| the routine's own piece, after RBUS (its pool and local words, written as `INTEGER ARRAY D....` after the SUBR) | 109 |
+| inside another routine's span | 721 |
+| a data piece, or the words after another routine's span | 177 |
+
+So no target of the same SUBR was left without a label. The 109 words after RBUS belong to the routine's own piece:
+UNLQ's `LDA *+35`, `SUB I *+34`, `JMP I *+23` read 026103-026105, which stood as `INTEGER ARRAY D0020` after its RBUS.
+disk-reverse (`post_targets`) now takes those words into the routine (up to the last word a P-relative operand of the
+routine reads or jumps to; kind data where the walk reads them, else left to the flow) and proves the routine again.
+The change is kept only when the routine is still proved and has fewer `*` lines: in 16 routines there was such a
+word, 13 kept it. Not kept: RV12 051644 (the 125 words after its span gave 123 `*` number lines, 3 before), RV37 075643
+and RV50 103313 (as many `*` lines as before). The words become pool literals (`A:=164635`) or local declarations
+(`INTEGER L1:=-13146`) inside the SUBR.
+
+The `*+d` lines left all name a word of another piece. Their reason is now written on the line (star_reason), from
+the probes of round 5: a direct `JMP *+d` forward is "GO alone is killed at RBUS, word unfilled" (FE02, FE04); backward
+"NPL writes JMP I (X" (SF01, FE06); every other instruction "no NPL form measured" (not probed: an instruction that is
+not a jump into another SUBR's word).
+
+**Step 2, the forms with no statement.** Measured on the real NPL-1896D:
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| RG01 | `X:=0`, `T:=0`, `A:=0`, also inside `IF .. THEN` | `COPY DX`, `COPY DT`, `COPY DA`; no `SAx 0` |
+| RG02, RG07 | `IF A=0 GO L1`, `IF A<0 GO L1`, `IF A>=0 GO L1`, `IF A><0 GO L1` | `JAZ L1`, `JAN L1`, `JAP L1`, `JAF L1`; no `SKP DA` (RG02 has 140 words before L1: still JAZ; whether MAC takes that distance was not checked) |
+| RG03, RG04 | `L1: A:=2`, then `A:=L1` / `AD=:L1` | `ILL. OPERATION -L1-`: a code label is no variable |
+| RG06 | `IF A NBIT 6 THEN A BZERO 5 FI`; `IF A><0 THEN A+1 FI` | `BSKP ZRO DA 60`, `JMP ,0001`, `BSET ZRO DA 50`; `JAZ` |
+| RH01, RH02 | `DISP 171; INTEGER POINTER IP; PSID`: `T:=IP`, `A-IP`, `A+IP`, `0=:IP`, `T=:IP`, `A/\IP`, `X:=IP` | `LDT I,B IP`, `SUB I,B`, `ADD I,B`, `STZ I,B`, `STT I,B`, `AND I,B`, `LDX I,B`; 0 errors |
+| RJ01, RJ02 | `SUBR AA,BB`: `GO AA`, `GO BB`, `IF A=0 GO AA` | `JMP I (AA`, `JMP I (,BB`, `SKP DA UEQ` + `JMP I (AA`: a GO to an entry of the own SUBR is never a direct JMP |
+| RK01, RK02 | `*BLDN=12345` (or nothing), then `A:=BLDN`, `A=:BLDN` | `ILL. OPERATION -BLDN-`: a name given only as a MAC value cannot be read |
+
+What changed:
+1. npl-rev: `LDT/SUB/ADD/STZ/STT/AND I n,B` through a DISP INTEGER POINTER (RH01, RH02). Test in test_nplrev.c, seen
+   failing first. 22 lines became statements.
+2. npl-rev fault, found here: the SUBR line was cut at 63 characters (`char s[64]`), so MDLFI 106063 lost 9 of its 19
+   names from the SUBR line, while npl-rev still treated them as names of the SUBR. Now the whole list is written; a
+   list longer than a line (126 characters) is refused by name. Test seen failing first. With the full list, MDLFI's
+   direct `JMP ILDWD`, `JMP NOVAL` are jumps to entries (RJ01: no NPL form).
+3. Every `*` line the real compiler has no form for gets that reason, in disk-reverse (`noform_reason`, tests in
+   test_disk_reverse.py, seen failing first):
+
+| reason (as written on the line) | lines |
+|---|---|
+| reads or writes a code label: ILL. OPERATION (RG03 RG04) | 179 |
+| indexed pointer: ILL. STATEMENT (SD02-SD05) | 77 |
+| DISP pointer through X: ILL. OPERATION (SC01) | 57 |
+| variable outside the segment: needs a declaration (a word); `*NAME=v` is ILL. OPERATION (RK01 RK02) | 56 |
+| skips a `*` line: NPL writes a test only with the jump it skips (SB01 SE01) | 41 |
+| `r:=0` is `COPY Dr`, not `SAr 0` (RG01) | 32 |
+| direct jump to an entry of its own SUBR: NPL writes `JMP I (entry` (RJ01 RJ02) | 26 |
+| a test of A against 0 before a direct jump is JAZ/JAN/JAP/JAF (RG02 RG07; `SKP DA` only before `JMP I (`, RJ01) | 10 |
+| skip over one word that is no jump: NPL writes BSKP and JMP (RG06) | 12 |
+
+"skips a `*` line" is read from the text, not probed: the word after the skip is itself a `*` line, and every NPL
+test form measured writes the jump with the test (SB01, SE01). The 56 outside names: none of them is defined anywhere
+in the text (checked).
+
+| after step | npl errors | words equal | routines proved | routines all NPL | words as declarations | word as number | P-relative | no npl-rev statement | literal | outside value | `*` lines |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| end of round 7 | 0 | 54,272 of 54,272 | 448 | 99 | 23,311 | 1,502 | 1,007 | 624 | 197 | 100 | 3,597 |
+| 1: words after RBUS into the routine | 0 | 54,272 of 54,272 | 448 | **101** | 23,194 | 1,502 | **922** | 639 | 216 | 106 | **3,552** |
+| 2.1: LDT .. AND I,B | 0 | 54,272 of 54,272 | 448 | 101 | 23,194 | 1,502 | 922 | 617 (639 - 22, not a run of its own) | 216 | 106 | **3,530** |
+| 2.2-2.3: reasons, SUBR line | 0 | 54,272 of 54,272 | 448 | 101 | 23,194 | 1,502 | 922 | **127** | 216 | 106 | 3,530 |
+
+Step 1 moves 117 words from declarations after RBUS into the SUBRs. Literal (+19) and outside value (+6) go up there:
+a pointer cell taken in becomes a pool literal (`JMP I (26301`) where it was a `*+d`. In step 2.2-2.3 the 490 lines
+that leave "no npl-rev statement" keep their `*`; they now say why NPL cannot write them. The P-relative 922 by reason:
+641 not a jump, 225 forward jumps, 56 backward jumps. Instructions in no probe output: 167 (unchanged).
+
+**Step 3, walk-not-reached.txt is made by the tool.** `segment-walk.py --not-reached SEG.npl --npl NPL
+--not-reached-out FILE` compiles the text (npl --map, mac -S -n), takes every line that is a number, and lists the runs
+the walk does not reach, with the piece's name and the word in front (test in test_segment_walk.py, seen failing
+first). Remade from this round's text: **1,442 words in 135 runs** (round 6's hand-made list: 3,317 in 230; the other
+60 number words of the text are "code only if calls return" or data by the walk, so they are not in the list).
+
+| word before the run | runs | words |
+|---|---|---|
+| a direct JMP in code | 41 | 515 |
+| a far jump JMP I in code | 24 | 484 |
+| a word not reached (a statement or declaration of the text) | 36 | 172 |
+| a direct JMP, in code reached only if calls return | 6 | 135 |
+| a data word | 23 | 102 |
+| EXIT | 2 | 26 |
+| a far jump JMP I, in code reached only if calls return | 2 | 7 |
+| other code reached only if calls return | 1 | 1 |
+
+Checks at the end:
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 694 tried, 244 all NPL, 161 with `*`, 289 refused | the same; 600 checks, 0 failed |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 / 545** (decompile-corpus.py run again on a fresh corpus from npl_rev_units_tests) |
+| walk (segment-walk.py) | browser check 0 differences | the same; walk.json byte-equal when run with this round's SEG.json as entries |
+
 ## Next, in order
 
-1. The 518 `*` lines with no npl-rev statement (491 before round 6): `STD Ln` 43 (6 are code by the walk, see round 5), `JPL I Ln`
-   through a local of two widths 33, `STD I ,B ,X` 26 and `LDA I ,B ,X` 9 (no NPL form, probes SD02, SD03: give them
-   that reason), `LDA I n,X` 20, `JMP I Ln` 12.
-2. The 780 P-relative lines (613 before round 6): no measured NPL form fits the 613 (round 5); the new ones are not split yet. Give each its measured reason (forward: `)KILL`
-   leaves the word unfilled, FE04; backward: `JMP I (`, SF01) in star_reason. The 199 literal lines.
-3. The 3,317 number words our walk does not reach (section 9, walk-not-reached.txt): a trace on the emulator, and the frame-word-4 writers 003533, 010653, 027075 checked.
+1. The 127 `*` lines with no npl-rev statement left: `STD Ln` on an INTEGER local 13, `JAZ Ln` inside a THEN whose
+   FI is the label (SPACI 047262; a small case of the same shape gives `IF A=0 GO L2`, so the cause is in this routine's shape, GUESS, NOT VALIDATED: L6 also ends the outer IF) 7, `BSET` / `BSET ONE 0` 14,
+   `SKP ST DA EQL/UEQ` before a statement 10, `SKP DD EQL` 4, `RADD AD1 DX` 4.
+2. The 641 P-relative lines that are not jumps (LDA, STD, JPL I ... to a word of another piece): probe how NPL reaches
+   a word declared in an earlier or later SUBR or data piece. The 216 literal lines.
+3. The 1,442 number words our walk does not reach (walk-not-reached.txt, made by segment-walk.py --not-reached): a
+   trace on the emulator.
 4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

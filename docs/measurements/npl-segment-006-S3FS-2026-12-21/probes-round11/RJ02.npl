@@ -1,0 +1,6 @@
+SUBR AA
+AA: A:=1
+IF A=0 GO AA
+GO AA
+RBUS
+@EOF

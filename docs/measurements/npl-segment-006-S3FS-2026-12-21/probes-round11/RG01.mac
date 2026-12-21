@@ -1,0 +1,22 @@
+
+              S=*
+COPY      DX
+COPY      DT
+COPY      DA
+SAT           1
+SKP   ST  DA  EQL
+JMP           ,0001
+COPY      DX
+              ,0001=*
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0002
+COPY      DT
+              ,0002=*
+EXIT
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

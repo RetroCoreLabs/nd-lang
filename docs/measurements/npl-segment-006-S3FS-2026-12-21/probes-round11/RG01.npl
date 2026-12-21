@@ -1,0 +1,9 @@
+SUBR S
+S: X:=0
+T:=0
+A:=0
+IF A=1 THEN X:=0 FI
+IF A=2 THEN T:=0 FI
+EXIT
+RBUS
+@EOF

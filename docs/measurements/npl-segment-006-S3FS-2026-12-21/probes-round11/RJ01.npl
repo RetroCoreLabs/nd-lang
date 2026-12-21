@@ -1,0 +1,9 @@
+SUBR AA,BB
+AA: A:=1
+GO AA
+GO BB
+IF A=0 GO AA
+A:=2
+BB: EXIT
+RBUS
+@EOF

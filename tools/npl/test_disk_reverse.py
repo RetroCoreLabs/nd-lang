@@ -184,9 +184,39 @@ def main():
               rs is not None and rs("*SPOP=3776", gold) == "outside value"
               and rs("*40404", gold) == "word as number"
               and rs("*LDA (11", gold) == "literal, no name"
-              and rs("*JMP *+2 % (21062", gold) == "P-relative, no label"
+              and rs("*JMP *+2 % (21062", gold) == dr.PREL_FORWARD_JMP
+              and rs("*JMP *-45 % (4412", gold) == dr.PREL_BACKWARD_JMP
+              and rs("*LDA *+35 % (164635", gold) == dr.PREL_OTHER
               and rs("*MON 140", gold) == "MON in no probe output"
               and rs("*STZ I L10", gold) == "no npl-rev statement yet")
+        # the measured no-form reasons (real NPL-1896D, probes RG01-RG07 and SC01, SD02-SD05)
+        g2 = {"STD", "LDA", "SAX", "SKP", "BSKP", "JPL"}
+        check("a * line with no NPL form gets its measured reason",
+              rs("*STD L44", g2, {"L44"}) == dr.NOFORM_LABEL
+              and rs("*JPL I L26", g2, {"L26"}) == dr.NOFORM_LABEL
+              and rs("*STD L44", g2, set()) == "no npl-rev statement yet"
+              and rs("*STD I ,B ,X 0", g2) == dr.NOFORM_INDEXED
+              and rs("*LDA I 21,X", g2) == dr.NOFORM_X_POINTER
+              and rs("*SAX 0", g2) == dr.NOFORM_ZERO
+              and rs("*SKP DA UEQ", g2, set(), "GO L4") == dr.NOFORM_SKP_A
+              and rs("*BSKP ZRO 60 DA", g2, set(), "A BZERO 5") == dr.NOFORM_ONE_SKIP
+              and rs("*BSKP ZRO 60 DA", g2, set(), "GO L4") == "no npl-rev statement yet"
+              and rs("*SKP ST DA UEQ", g2, set(), "*JMP I L52 % x") == dr.NOFORM_SKIPS_STAR
+              and rs("*SKP ST DA UEQ", g2, set(), "GO L4") == "no npl-rev statement yet"
+              # a direct JMP to a SUBR name of the text: earlier (SF01) or later (FE02, FE04) than this SUBR
+              and rs("*JMP RV36", {"JMP"}, set(), None, ({"RV36"}, {"RV36", "RV55"})) == dr.PREL_BACKWARD_JMP
+              and rs("*JMP RV55", {"JMP"}, set(), None, ({"RV36"}, {"RV36", "RV55"})) == dr.PREL_FORWARD_JMP
+              and rs("*JMP QQ", {"JMP"}, set(), None, ({"RV36"}, {"RV36", "RV55"})) == "no npl-rev statement yet"
+              # IF A=0 GO entry is SKP DA UEQ + JMP I (entry (RJ01, RJ02): that SKP has an NPL form; in front of a
+              # * jump it is left with the jump's line, in front of a statement it is not counted as no-form
+              and rs("*SKP DA UEQ", g2, set(), "*JMP I (AA % x") == dr.NOFORM_SKIPS_STAR
+              and rs("*SKP DA UEQ", g2, set(), "GO FAR AA") == "no npl-rev statement yet"
+              # a direct JMP to an entry of its own SUBR: GO entry is JMP I (entry (RJ01, RJ02)
+              and rs("*JMP RV36", {"JMP"}, {"RV36", "L4"}, None, ({"RV36"}, {"RV36"})) == dr.NOFORM_OWN_ENTRY
+              and rs("*JMP L4", {"JMP"}, {"RV36", "L4"}, None, ({"RV36"}, {"RV36"})) == "no npl-rev statement yet"
+              # a variable of another segment through a literal: *NAME=value is ILL. OPERATION in NPL (RK01, RK02)
+              and rs("*LDA I (BLDN", g2) == dr.NOFORM_OUTSIDE_VAR
+              and rs("*JPL I (BLDN", g2) == "no npl-rev statement yet")
         sl = getattr(dr, "segment_label", None)
         segsym = {0o53246: ["RUSER"], 0o107436: ["500WD"]}
         check("a browser label is kept only where the segment's own symbol list has it",
@@ -421,6 +451,16 @@ def main():
         check("merge_listed: data wins over not reached", mg[0o1000]["kind"] == "data")
         check("merge_listed: code wins over data", mg[0o1001]["kind"] == "code")
         check("merge_listed: a label of another routine is kept", mg[0o1000].get("label") == "XX")
+        # post_targets: a proved routine 001000-001001 (LDA *+3, EXIT) in a piece that runs to 001005: the LDA reads
+        # 001003, after the span and inside the piece (006-S3FS UNLQ: LDA *+35 read D0020 after RBUS). A target past
+        # the piece's end is another piece's word and does not count
+        imgp = {0o1000: 0o044003, 0o1001: 0o146142, 0o1002: 0, 0o1003: 0o5, 0o1004: 0, 0o1005: 0}
+        resp = {"span_first": "001000", "span_last": "001001"}
+        lnp = [{"addr": "001000", "kind": "code"}, {"addr": "001001", "kind": "code"}]
+        check("post_targets: the last word after the span the routine reads",
+              dr.post_targets(p, imgp, resp, lnp, 0o1005) == 0o1003)
+        check("post_targets: a target past the piece is not counted",
+              dr.post_targets(p, imgp, resp, lnp, 0o1002) is None)
         if npl:
             # declare_walk_data: the text below compiled at 001000 gives SAA 1, EXIT, 153122, 5. The browser lists
             # 001002 as data (it becomes INTEGER Dn, as the real NPL-1896D writes it, probe DW02) and 001003 as not

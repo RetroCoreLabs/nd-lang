@@ -3,6 +3,11 @@
 
     python3 -I tools/npl/segment-walk.py --mac MAC --kb KB.json --carve VERSION_DIR --segment SEG
             --symbols SEG.symbols.txt [--entries SEG.json] -o WALK.json
+            [--not-reached SEG.npl --npl NPL --not-reached-out walk-not-reached.txt]
+
+--not-reached: the whole text disk-reverse made (SEG.npl), compiled by our npl and assembled by our mac at the
+segment's start; every word it writes as a number that the walk does not reach (class not reached) goes into the list,
+one line per run of such words, with the piece's name (from --entries) and what stands in front of the run.
 
 Every word of the segment is put in one class:
   code        reached as an instruction from an entry;
@@ -817,6 +822,82 @@ def browser_check(p, mem, kb, seg):
     return n, diff
 
 
+def before_kind(p, word, cls_before, is_number):
+    """what stands in front of a run of number words the walk does not reach: (text, the word decoded)"""
+    t = dr.decode(p, word)[0] if word is not None else ""
+    head = "(code only if calls return) " if cls_before in ("code if calls return", "both if calls return") else ""
+    if cls_before == "not reached":
+        if is_number:
+            return "after a word not reached", t
+        return "after a word not reached (not a number line: a statement or declaration of the text)", t
+    if cls_before == "data":
+        return "after a data word", t
+    mn = t.split()
+    if word == RET_L:
+        return head + "after EXIT", t
+    if mn and mn[0] == "JMP" and "I" in mn[1:]:
+        return head + "after a far jump (JMP I)", t
+    if mn and mn[0] == "JMP":
+        return head + "after a direct jump (JMP)", t
+    return head + "after code", t
+
+
+def not_reached_runs(p, number_addrs, cls, word_at, piece_of):
+    """walk-not-reached.txt: the runs of words the whole text writes as numbers (number_addrs) that the walk does not
+    reach (class not reached), one line each: first-last, words, the piece's name, what stands in front of the run"""
+    out = []
+    xs = sorted(x for x in number_addrs if cls.get(x, "not reached") == "not reached")
+    k = 0
+    while k < len(xs):
+        j = k
+        while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1:
+            j += 1
+        lo, hi = xs[k], xs[j]
+        b = lo - 1
+        why, t = before_kind(p, word_at(b), cls.get(b, "not reached"), b in number_addrs)
+        out.append("%06o-%06o %5d %-8s %s; word before: %06o %s" % (lo, hi, hi - lo + 1, piece_of(lo), why, b, t))
+        k = j + 1
+    return out
+
+
+def write_not_reached(a, p, mem, cls):
+    """--not-reached TEXT: the whole text compiled by our npl and assembled by our mac at the segment's start
+    (disk-reverse whole_line_addresses); every line that is a number ("*153122") gives its word's address"""
+    text = open(a.not_reached, encoding="latin-1").read()
+    # the reason comments disk-reverse writes after a * line are no part of the words
+    text = "\n".join(ln.split(" % ")[0] if ln.startswith("*") else ln for ln in text.split("\n"))
+    work = a.o + ".lines"
+    r = dr.whole_line_addresses(a, text, mem.lo, work)
+    if r is None or r[2] != 0:
+        print("--not-reached: the text did not compile", file=sys.stderr)
+        return 1
+    l2a = r[0]
+    nums = set()
+    for i, ln in enumerate(text.split("\n")):
+        x = l2a.get(i + 1)
+        if x is not None and re.match(r"^\*[0-7]+\s*$", ln) and mem.get(x) == int(ln[1:].strip(), 8):
+            nums.add(x)
+    names = []
+    if a.entries:
+        for e in json.load(open(a.entries))["pieces"]:
+            names.append((int(e["first"], 8), int(e["last"], 8), (e.get("names") or [""])[0] or ""))
+
+    def piece_of(x):
+        for lo, hi, nm in names:
+            if lo <= x <= hi:
+                return nm
+        return ""
+    lines = not_reached_runs(p, nums, cls, mem.get, piece_of)
+    with open(a.not_reached_out, "w", encoding="latin-1", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    for fn in os.listdir(work):
+        os.remove(os.path.join(work, fn))
+    os.rmdir(work)
+    print(json.dumps({"number words not reached": sum(int(ln.split()[1]) for ln in lines), "runs": len(lines)}),
+          file=sys.stderr)
+    return 0
+
+
 def read_entries(path):
     doc = json.load(open(path))
     return sorted(int(e["first"], 8) for e in doc["pieces"]
@@ -828,7 +909,13 @@ def main():
     for opt in ("--mac", "--kb", "--carve", "--segment", "--symbols", "-o"):
         ap.add_argument(opt, required=True)
     ap.add_argument("--entries", help="disk-reverse's SEG.json: the proved routine entries")
+    ap.add_argument("--not-reached", help="disk-reverse's SEG.npl: list its number words the walk does not reach "
+                    "(needs --npl and --not-reached-out)")
+    ap.add_argument("--npl", help="with --not-reached: our npl")
+    ap.add_argument("--not-reached-out", help="with --not-reached: the list to write (walk-not-reached.txt)")
     a = ap.parse_args()
+    if a.not_reached and not (a.npl and a.not_reached_out):
+        ap.error("--not-reached needs --npl and --not-reached-out")
     p = dr.load_perm(a.mac)
     imgs = dr.km.load_images(a.carve)
     seg_img = imgs[a.segment]
@@ -895,6 +982,8 @@ def main():
                       "resident differences": len(diffr), "counts": counts, "accepted": len(accepted), "accepted if calls return": len(acc_l),
                       "refused": len(refused), "open": len(doc["open"]), "stops": len(doc["stops"])}),
           file=sys.stderr)
+    if a.not_reached:
+        return write_not_reached(a, p, mem, cls)
     return 0
 
 

@@ -1,0 +1,13 @@
+
+              S=*
+SAA           1
+              L1=*
+SAA           2
+
+EXIT
+)FILL
+)KILL L1
+%
+)LINE
+%
+

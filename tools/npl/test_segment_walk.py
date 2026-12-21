@@ -139,6 +139,15 @@ def main():
     sb = [0o146145, 0o004407, 0o134005, 0o044407, 0o146154, 0o146142, 0o0, 0o146142]
     wk = sw.run(p, memory(sb), [0o26000], [])[0]
     check("L kept in 7,B across a call that leaves 7,B and B alone: L+0", wk.returns(0o26000) == {"L+0"})
+    # walk-not-reached.txt made by the tool (not_reached_runs): number words 001001-001002 behind a JMP the walk
+    # reaches as code, 001004 behind a data word; 001006 is reached as code and is no run
+    nw = {0o1000: 0o124003, 0o1001: 5, 0o1002: 6, 0o1003: 7, 0o1004: 8, 0o1006: 9}
+    nr = getattr(sw, "not_reached_runs", None)
+    got = nr(p, {0o1001, 0o1002, 0o1004, 0o1006}, {0o1000: "code", 0o1003: "data", 0o1006: "code"}, nw.get,
+             lambda x: "EN") if nr else []
+    check("not_reached_runs: one line per run, with what stands in front",
+          got == ["001001-001002     2 EN       after a direct jump (JMP); word before: 001000 JMP *+3",
+                  "001004-001004     1 EN       after a data word; word before: 001003 STZ *+7"])
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

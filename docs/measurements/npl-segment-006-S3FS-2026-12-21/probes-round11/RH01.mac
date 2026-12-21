@@ -1,0 +1,17 @@
+
+IP=171
+              S=*
+LDT    I,B    IP
+SUB    I,B    IP
+ADD    I,B    IP
+STZ    I,B    IP
+STT    I,B    IP
+AND    I,B    IP
+LDX    I,B    IP
+EXIT
+)FILL
+)KILL IP
+%
+)LINE
+%
+

@@ -8,29 +8,40 @@
   "pieces": 821,
   "routines": 448,
   "routines proved": 448,
-  "routines all NPL": 99,
+  "routines all NPL": 101,
   "routines failing (written as words)": 0,
   "data pieces": 373,
   "data pieces named from the symbol list": 358,
-  "words as declarations": 23311,
+  "words as declarations": 23194,
   "words as declarations inside routines (browser walk: data)": 224,
   "location lines": 0,
   "gaps": 0,
   "overlaps": 0,
   "browser spans cut by the map": 111,
-  "star lines": 3597,
+  "star lines": 3530,
   "outside name clashes": 0
  },
  "star_lines_by_reason": {
   "word as number": 1502,
-  "P-relative, no label": 1007,
-  "no npl-rev statement yet": 624,
-  "literal, no name": 197,
-  "outside value": 100,
+  "P-relative to a word of another piece: no NPL form measured": 641,
+  "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)": 225,
+  "literal, no name": 216,
+  "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)": 179,
+  "no npl-rev statement yet": 127,
+  "outside value": 106,
+  "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)": 77,
   "MON in no probe output": 70,
+  "DISP pointer through X: NPL ILL. OPERATION (SC01)": 57,
+  "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)": 56,
+  "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)": 56,
+  "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)": 41,
+  "r:=0 is COPY Dr in NPL, not SAr 0 (RG01)": 32,
+  "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)": 26,
   "SBYT in no probe output": 17,
   "LBYT in no probe output": 13,
+  "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 12,
   "RDIV in no probe output": 10,
+  "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)": 10,
   "LDATX in no probe output": 8,
   "STATX in no probe output": 8,
   "IOF in no probe output": 6,
@@ -52,26 +63,26 @@
  },
  "probe_ops_measured": 54,
  "star_lines_by_kind": {
-  "JPL": 433,
-  "JMP": 420,
-  "STD": 189,
-  "LDA": 180,
-  "LDX": 81,
-  "LDT": 78,
+  "JMP": 416,
+  "JPL": 400,
+  "STD": 188,
+  "LDA": 175,
+  "LDX": 76,
   "MON": 70,
-  "SPOP=3776": 67,
+  "SPOP=3776": 68,
   "SKP": 64,
+  "LDT": 61,
   "STA": 59,
-  "AND": 40,
+  "AND": 37,
   "40404": 35,
-  "BSKP": 32,
-  "ADD": 30,
+  "BSKP": 33,
+  "ADD": 28,
   "50401": 27,
   "SAX": 25,
-  "SUB": 22,
   "LDD": 22,
-  "STZ": 21,
   "54406": 21,
+  "STZ": 20,
+  "SUB": 20,
   "BSET": 19,
   "MIN": 18,
   "146157": 18,
@@ -80,8 +91,8 @@
   "14406": 16,
   "54412": 15,
   "172777": 15,
-  "STT": 14,
   "146035": 14,
+  "STT": 13,
   "LBYT": 13,
   "JAZ": 13,
   "LDF": 13,
@@ -592,6 +603,7 @@
   "44116": 1,
   "427": 1,
   "170403": 1,
+  "FILUS=20274": 1,
   "SYSNO=4051": 1,
   "1234": 1,
   "123456": 1,
@@ -619,7 +631,6 @@
   "55566": 1,
   "70055": 1,
   "70053": 1,
-  "FILUS=20274": 1,
   "41027": 1,
   "70036": 1,
   "70034": 1,
@@ -648,6 +659,7 @@
   "135156": 1,
   "135005": 1,
   "120022": 1,
+  "WFLDN=120025": 1,
   "4417": 1,
   "44034": 1,
   "44032": 1,
@@ -700,6 +712,10 @@
   "46044": 1,
   "175015": 1,
   "12045": 1,
+  "CURUS=144111": 1,
+  "EXSEC=4266": 1,
+  "SCUSE=146277": 1,
+  "SUSDN=146300": 1,
   "170553": 1,
   "54055": 1,
   "6010": 1,
@@ -1726,14 +1742,15 @@
    "words": 70,
    "kind": "routine",
    "walk_code_words": 15,
+   "words_after_span_taken": 3,
    "names": [
     "FCSTA",
     "INIQ",
     "RELQ"
    ],
    "status": "npl with * lines",
-   "span": "026000-026102",
-   "data_words_around": 3
+   "span": "026000-026105",
+   "data_words_around": 0
   },
   {
    "first": "026106",
@@ -1797,13 +1814,14 @@
    "words": 26,
    "kind": "routine",
    "walk_code_words": 2,
+   "words_after_span_taken": 20,
    "names": [
     "UNLQ",
     "XUNLQ"
    ],
    "status": "npl with * lines",
-   "span": "026277-026304",
-   "data_words_around": 20
+   "span": "026277-026330",
+   "data_words_around": 0
   },
   {
    "first": "026331",
@@ -4509,6 +4527,7 @@
    "words": 142,
    "kind": "routine",
    "name_made_up": "RV12",
+   "words_after_span_not_taken": "123 * lines, 3 before",
    "names": [
     "RV12"
    ],
@@ -5012,12 +5031,13 @@
    "kind": "routine",
    "name_made_up": "RV20",
    "walk_code_words": 7,
+   "words_after_span_taken": 5,
    "names": [
     "RV20"
    ],
    "status": "npl with * lines",
-   "span": "057155-057165",
-   "data_words_around": 5
+   "span": "057155-057172",
+   "data_words_around": 0
   },
   {
    "first": "057173",
@@ -5190,12 +5210,13 @@
    "kind": "routine",
    "name_made_up": "RV21",
    "walk_code_words": 35,
+   "words_after_span_taken": 6,
    "names": [
     "RV21"
    ],
    "status": "npl with * lines",
-   "span": "061367-061442",
-   "data_words_around": 6
+   "span": "061367-061450",
+   "data_words_around": 0
   },
   {
    "first": "061451",
@@ -5313,12 +5334,13 @@
    "words": 163,
    "kind": "routine",
    "walk_code_words": 35,
+   "words_after_span_taken": 5,
    "names": [
     "CPUST"
    ],
    "status": "npl with * lines",
-   "span": "063022-063152",
-   "data_words_around": 74
+   "span": "063022-063157",
+   "data_words_around": 69
   },
   {
    "first": "063265",
@@ -6047,6 +6069,7 @@
    "kind": "routine",
    "name_made_up": "RV37",
    "walk_code_words": 52,
+   "words_after_span_not_taken": "15 * lines, 15 before",
    "names": [
     "RV37"
    ],
@@ -6060,13 +6083,14 @@
    "words": 122,
    "kind": "routine",
    "walk_code_words": 78,
+   "words_after_span_taken": 4,
    "names": [
     "WBACK",
     "MASKE"
    ],
-   "status": "npl with * lines",
-   "span": "076013-076200",
-   "data_words_around": 4
+   "status": "npl",
+   "span": "076013-076204",
+   "data_words_around": 0
   },
   {
    "first": "076205",
@@ -6074,12 +6098,13 @@
    "words": 292,
    "kind": "routine",
    "walk_code_words": 126,
+   "words_after_span_taken": 37,
    "names": [
     "GPAGE"
    ],
    "status": "npl with * lines",
-   "span": "076205-076554",
-   "data_words_around": 60
+   "span": "076205-076621",
+   "data_words_around": 23
   },
   {
    "first": "076651",
@@ -6100,12 +6125,13 @@
    "words": 31,
    "kind": "routine",
    "walk_code_words": 14,
+   "words_after_span_taken": 1,
    "names": [
     "BDDSC"
    ],
    "status": "npl with * lines",
-   "span": "076741-076776",
-   "data_words_around": 1
+   "span": "076741-076777",
+   "data_words_around": 0
   },
   {
    "first": "077000",
@@ -6191,13 +6217,14 @@
    "words": 144,
    "kind": "routine",
    "walk_code_words": 4,
+   "words_after_span_taken": 1,
    "names": [
     "RNGCL",
     "PCRMA"
    ],
    "status": "npl with * lines",
-   "span": "077675-100103",
-   "data_words_around": 9
+   "span": "077675-100104",
+   "data_words_around": 8
   },
   {
    "first": "100115",
@@ -6548,6 +6575,7 @@
    "kind": "routine",
    "name_made_up": "RV50",
    "walk_code_words": 7,
+   "words_after_span_not_taken": "14 * lines, 14 before",
    "names": [
     "RV50"
    ],
@@ -6610,12 +6638,13 @@
    "words": 79,
    "kind": "routine",
    "walk_code_words": 56,
+   "words_after_span_taken": 2,
    "names": [
     "WCI"
    ],
    "status": "npl with * lines",
-   "span": "103463-103577",
-   "data_words_around": 2
+   "span": "103463-103601",
+   "data_words_around": 0
   },
   {
    "first": "103602",
@@ -7016,12 +7045,13 @@
    "words": 115,
    "kind": "routine",
    "walk_code_words": 78,
+   "words_after_span_taken": 24,
    "names": [
     "SUSCN"
    ],
    "status": "npl with * lines",
-   "span": "106377-106531",
-   "data_words_around": 24
+   "span": "106377-106561",
+   "data_words_around": 0
   },
   {
    "first": "106562",
@@ -7054,12 +7084,13 @@
    "words": 106,
    "kind": "routine",
    "walk_code_words": 58,
+   "words_after_span_taken": 1,
    "names": [
     "FDINA"
    ],
-   "status": "npl with * lines",
-   "span": "106734-107104",
-   "data_words_around": 1
+   "status": "npl",
+   "span": "106734-107105",
+   "data_words_around": 0
   },
   {
    "first": "107106",
@@ -7192,12 +7223,13 @@
    "kind": "routine",
    "name_made_up": "RV55",
    "walk_code_words": 20,
+   "words_after_span_taken": 8,
    "names": [
     "RV55"
    ],
    "status": "npl with * lines",
-   "span": "107725-110036",
-   "data_words_around": 9
+   "span": "107725-110046",
+   "data_words_around": 1
   },
   {
    "first": "110050",

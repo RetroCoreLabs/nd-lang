@@ -1,0 +1,17 @@
+
+              AA=*
+SAA           1
+JMP    I     (AA
+JMP    I     (,BB
+SKP       DA  UEQ
+JMP    I     (AA
+              ,0001=*
+SAA           2
+              ,BB=*
+EXIT
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

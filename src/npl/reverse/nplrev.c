@@ -260,6 +260,12 @@ static void stmt(R *r, const char *s)
     r->chain = c;
     r->chain_end = r->out_len;
 }
+/* the longest line our npl and the real NPL-1896D read: 126 characters ("***** TOO LONG INPUT LINE" from 127, npl.c) */
+enum
+{
+    SUBR_LINE_MAX = 126
+};
+
 static void refuse(R *r, const char *kind, const char *detail, const Line *l)
 {
     if (r->refused)
@@ -986,7 +992,10 @@ static int disp_index(const R *r, int off)
 static const char *disp_ptr_mn(const char *mn)
 {
     static const char *const MN[][2] = {
-        {"LDA", "A:=%s"}, {"STA", "A=:%s"}, {"LDX", "X:=%s"}, {"MIN", "MIN %s"}, {"JPL", "CALL %s"}};
+        {"LDA", "A:=%s"}, {"STA", "A=:%s"}, {"LDX", "X:=%s"}, {"MIN", "MIN %s"}, {"JPL", "CALL %s"},
+        /* real NPL-1896D, probes RH01, RH02: T:=IP LDT I,B; A-IP SUB I,B; A+IP ADD I,B; 0=:IP STZ I,B; T=:IP STT I,B;
+         * A/\IP AND I,B */
+        {"LDT", "T:=%s"}, {"SUB", "A-%s"}, {"ADD", "A+%s"}, {"STZ", "0=:%s"}, {"STT", "T=:%s"}, {"AND", "A/\\%s"}};
     for (size_t k = 0; k < sizeof MN / sizeof MN[0]; k++)
     {
         if (!strcmp(mn, MN[k][0]))
@@ -2863,13 +2872,22 @@ static void unit(R *r)
     /* then the SUBRs one after the other, each up to its )FILL and )KILL lines */
     while (i < r->n && !r->refused)
     {
-        char s[64];
+        char s[SUBR_LINE_MAX + 1];
         r->nvars = r->nglobal;
         r->nloop = 0;
         r->nsubr++;
         /* the routine's name is not in the MAC text: the caller's, else one is made up (reverse-npl.md section 3) */
         if (r->nsubr == 1 && r->ctx.subr_names)
         {
+            /* the whole name list, never cut: s holds 63 characters, and a cut list loses entries the rest of
+             * npl-rev still treats as names of this SUBR (006-S3FS MDLFI: 19 names, 9 lost). The line our npl and
+             * the real NPL-1896D read is at most 126 characters ("TOO LONG INPUT LINE", npl.c); a longer list is
+             * refused by name */
+            if (strlen(r->ctx.subr_names) + 5 > SUBR_LINE_MAX)
+            {
+                refuse(r, "names", "SUBR line longer than 126 characters", NULL);
+                break;
+            }
             snprintf(s, sizeof s, "SUBR %s", r->ctx.subr_names);
         }
         else

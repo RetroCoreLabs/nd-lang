@@ -1,0 +1,14 @@
+
+              S=*
+JAZ           L1
+              ,0001=*
+AAA           1
+              L1=*
+EXIT
+)FILL
+)KILL L1
+)KILL ,0001
+%
+)LINE
+%
+

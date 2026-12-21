@@ -1,0 +1,13 @@
+
+              AA=*
+SAA           1
+SKP       DA  UEQ
+JMP    I     (AA
+              ,0001=*
+JMP    I     (AA
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

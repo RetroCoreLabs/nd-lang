@@ -610,6 +610,12 @@ static void test_words(void)
          * OPERATION, so only B; 006-S3FS LDA I 1,B) */
         {"\n              EN=*\nLDA I 1,B\nSTA I 1,B\nLDX I 1,B\nMIN I 1,B\nJPL I 1,B\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
          "DISP 1; INTEGER POINTER Q1; PSID\nEN:\nA:=Q1=:Q1\nX:=Q1\nMIN Q1\nCALL Q1\n"},
+        /* the other one-word instructions through the same DISP pointer (real NPL-1896D, probes RH01, RH02: DISP 171;
+         * INTEGER POINTER IP; PSID, T:=IP is LDT I,B IP, A-IP SUB I,B, A+IP ADD I,B, 0=:IP STZ I,B, T=:IP STT I,B,
+         * A/\IP AND I,B; 0 errors; 006-S3FS LDT I 171,B 14 lines) */
+        {"\n              EN=*\nLDT I 171,B\nSUB I 171,B\nADD I 171,B\nSTZ I 171,B\nSTT I 171,B\nAND I 171,B\n"
+         "EXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "DISP 171; INTEGER POINTER Q171; PSID\nEN:\nT:=Q171\nA-Q171+Q171\n0=:Q171\nT=:Q171\nA/\\Q171\n"},
         /* through B and X: an INTEGER ARRAY DISP field indexed by X (real NPL-1896D, probe SD01: DISP 5; INTEGER ARRAY
          * DA(3); PSID, A:=DA(X) is LDA ,X ,B ,DA, MIN DA(X) MIN ,X ,B; 006-S3FS MIN ,B ,X 104) */
         {"\n              EN=*\nMIN ,B ,X 104\nLDT ,B ,X -10\nADD ,B ,X 104\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
@@ -654,6 +660,23 @@ static void test_words(void)
         rc = npl_reverse_ctx(T[i].mac, strlen(T[i].mac), &ctx, &rv);
         CHECK(rc == 0 && rv.npl && strstr(rv.npl, T[i].want) != NULL, "words %zu: want \"%s\", got %s", i,
               T[i].want, rc == 0 && rv.npl ? rv.npl : rv.reason);
+        npl_rev_free(&rv);
+    }
+    /* a SUBR line with many names is written whole: 006-S3FS MDLFI has 19 names (106063); the line was cut at 63
+     * characters (char s[64]), so 9 names were lost from the SUBR line while npl-rev still took them as entries */
+    {
+        static const char NAMES[] = "MDLFI,UKPAR,UDDEV,USUNI,EWLIM,EDIER,CLTHI,DFCEN,UKFNC,UKTAB,NOVAL,MBDCN,ILADR,"
+                                    "ILDWD,DTRER,AAAAA,BBBBB,CCCCC,DDDDD";
+        static const char MAC[] = "\n              MDLFI=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f";
+        npl_rev_ctx ctx;
+        npl_rev_result rv;
+        int rc;
+        memset(&ctx, 0, sizeof ctx);
+        ctx.subr_names = NAMES;
+        ctx.words = 1;
+        rc = npl_reverse_ctx(MAC, strlen(MAC), &ctx, &rv);
+        CHECK(rc == 0 && rv.npl && strstr(rv.npl, "SUBR MDLFI,UKPAR,") && strstr(rv.npl, ",DDDDD\n"),
+              "a SUBR line of 19 names is written whole, got %s", rc == 0 && rv.npl ? rv.npl : rv.reason);
         npl_rev_free(&rv);
     }
 }

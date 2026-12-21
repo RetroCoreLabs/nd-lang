@@ -1,0 +1,19 @@
+
+              S=*
+BSKP  ZRO DA  60
+JMP           ,0001
+BSET  ZRO DA  50
+              ,0001=*
+JAZ           ,0002
+AAA           1
+              ,0002=*
+JAF           ,0003
+AAA           1
+              ,0003=*
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+%
+)LINE
+%
+
