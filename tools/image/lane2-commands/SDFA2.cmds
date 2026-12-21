@@ -1,0 +1,5 @@
+# SDFA2 - part 1 of 2: SET-DEFAULT-FILE-ACCESS,N,RWAD,, as SYSTEM; part 2 (SDFA3.cmds) boots the pack this run
+# leaves and reads it back. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS SYSTEM,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	SET-DEFAULT-FILE-ACCESS,N,RWAD,,
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS SYSTEM,TERMINAL

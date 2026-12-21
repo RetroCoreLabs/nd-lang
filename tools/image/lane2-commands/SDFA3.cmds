@@ -1,0 +1,5 @@
+# SDFA3 - part 2 of 2: after a fresh boot of the pack SDFA2.cmds left, read SYSTEM's default access back and make a
+# file. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS SYSTEM,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE SDFC:DATA,0
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS SDFC:DATA,TERMINAL

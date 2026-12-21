@@ -309,8 +309,48 @@ The same run printed things that are not about this command:
 - `0 PAGES USED` became `1 PAGES USED` once the first file had been made.
 - The user's `CREATED 00.00.00  ?0, 1950` comes from the work user being added with ndtool.
 
+### 5.5 SET-DEFAULT-FILE-ACCESS survives a reboot: it is on disc
+
+The runs used `tools/image/lane2-commands/SDFA2.cmds` and `SDFA3.cmds`, logged in as SYSTEM.
+- Run 1 gave `SET-DEFAULT-FILE-ACCESS,N,RWAD,,`. The defaults went from public READ, friend
+  READ WRITE APPEND, own READ WRITE APPEND DIRECTORY to public `NONE`, friend `READ, WRITE, APPEND, DIRECTORY`,
+  own unchanged.
+- The pack run 1 left was then booted again from cold as run 2 (a new emulator, `SINTRAN III RUNNING`).
+- In run 2, USER-STATISTICS SYSTEM printed the new defaults, public `NONE` and friend
+  `READ, WRITE, APPEND, DIRECTORY`.
+- A file made in run 2 (SDFC:DATA) got public NONE, friend RWAD, own RWAD.
+
+So the default access is written to the pack, and a cold boot reads it back. Where in the user entry it sits
+is not read here. The carve says the SDFIA routine does not write the user entry itself (MON lane 2,
+ndmonlib BUGS M176), so some other routine writes it.
+
+### 5.6 XCOM's ^ENTER: MON 241B and 242B in XCOM
+
+The program the operator starts, `(210518C02-EN-01D:FLOPPY-USER)UE-INSTALL-C01:PROG` (151062 bytes), is XCOM
+itself. Its strings include `XCOM-A05`, `#XCOM Extended command processor`, `Command file (default extension
+:XCOM)?` and `Illegal user name`.
+
+All MON instruction words (153000B + n) in the file were counted. MON 241B (NewUser, short name SUSCN:
+"switches the user name you are logged in under ... your program continues under this user name") and MON
+242B (OldUser) each appear once:
+
+| Call | File word (octal) | The 10 words before, the call, the 3 after |
+|---|---|---|
+| MON 241 | `074413` | `050613 030634 170421 004637 034606 030640 135012 135012 054613 044611` **153241** `135007 004614 044614` |
+| MON 242 | `074430` | `044614 135005 104130 074607 104157 104157 104165 146547 135005 000000` **153242** `135003 135003 104130` |
+
+Call descriptions: NDInsight `Developer/MON/calls/241B_NewUser.yaml`. Its parameters are the user name, the
+password word from the user entry and the project password, and it gives back the user type: 0 public,
+1 SYSTEM, 2 RT. ndmonlib already has `src/handlers/mon_241B_NewUser.c` (105 lines) and `mon_242B_OldUser.c`.
+
+What is proved is that XCOM contains these two calls, once each, and no other user-changing call in the MON
+index (also counted: 33, 43, 50, 65, 204, 312 and more; the full list is on file). That the `^ENTER` code
+path is the one that reaches the MON 241 at word 074413 is NOT traced: the routine around it is not
+disassembled, and lane 2 here logs only ND-500 monitor calls. The way to prove it is a breakpoint on that
+instruction while XCOM runs `^ENTER`.
+
 ## 6. Not measured
 
-- How XCOM's `^ENTER` changes the user (5.2).
+- That XCOM's `^ENTER` reaches the MON 241 at word 074413 (5.6).
 - What a device-0 read returns past the CR (5.1).
 - When PROMAN closes PMA-ERS-BUFFER (5.3).
