@@ -1,0 +1,39 @@
+# M2END: round 41 endings that were never run on lane 2, and the terminal types of 1 and 37-53. Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES FS:BPUN, XDA0002:BPUN, ACC-S-48-203899B:PROG, DATABASE-GENERAT:PROG, DS-BDSEG-D04:BPUN, DS-DDSEG-D04:BPUN from the sintranx
+# test root, all put on SYSTEM. docs/measurements/test-system-layout-2026-12-13.md round 43
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 1
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 37
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 38
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 39
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 40
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 41
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 42
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 43
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 44
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 45
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 46
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 47
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 48
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 49
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 50
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 51
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 52
+(\*|:|[?]|@) *$	20	GET-TERMINAL-TYPE 53
+(type?|\*|:|[?]|@) *$	60	LOAD-BINARY FS
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	LOAD-BINARY XDA0002
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	ACC-S-48-203899B
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	DATABASE-GENERAT
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	LOAD-BINARY DS-BDSEG-D04
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	LOAD-BINARY DS-DDSEG-D04
+ESC	20	
+ESC	20	

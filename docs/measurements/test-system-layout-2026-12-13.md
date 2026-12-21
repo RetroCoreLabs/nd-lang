@@ -449,6 +449,25 @@ WINCH-TO-FLO-E00, FLOPPY-FU-1986F, MCOPY-HP-1650G (bpun-standalone-b3-2026-12-10
 notes disagree (blocker B2 says lane 2 printed CHECKSUM ERROR; the lane-B table says the same error): asked of lane
 B again. DS-BDSEG-D04 and DS-DDSEG-D04 were never run on lane 2: asked of lane B.
 
+**Run on lane 2 for the rows above that had no lane-2 run** (`tools/image/lane2-commands/M2END.cmds`, a private copy of
+ND5000.IMG, all six files put on SYSTEM from the sintranx test root, typed as SYSTEM, 2026-12-22):
+
+| Typed | Lane 2 | sintranx round 41 |
+|---|---|---|
+| `GET-TERMINAL-TYPE` 1, 37, 38, 39, 42 to 53 | `TERMINAL TYPE:       0` each | 0 (no DEVICES.JSON) |
+| `GET-TERMINAL-TYPE` 40, 41 | `ILLEGAL PARAMETER` | - |
+| `LOAD-BINARY FS` | `END OF FILE` | the same |
+| `LOAD-BINARY XDA0002` | `END OF FILE` | the same |
+| `ACC-S-48-203899B` | `NO SUCH FILE NAME`; error device `BAK01.66164B`, File-system error, No such file name | `NO SUCH FILE NAME` |
+| `DATABASE-GENERAT` | the PICASSO banner, `***** Error when opening the data-base file *****`, `PICASSO-DABAS:DATA`, `File system error is:`, `NO SUCH FILE NAME` | the same lines |
+| `LOAD-BINARY DS-BDSEG-D04` | `ERROR 24 AT  17505; PRIVILEGED INSTRUCTION` | the same address |
+| `LOAD-BINARY DS-DDSEG-D04` | `ERROR 24 AT  72235; PRIVILEGED INSTRUCTION` | the same address |
+
+So every terminal of lane 2's pack the rows could use has type 0, as the test root gives without a DEVICES.JSON:
+the 22 terminal-type rows ask on a real machine too, and the test root needs no DEVICES.JSON to match lane 2. The six
+rows end as on lane 2. Left: COP-VERIFY-H00 (lane B). In sintranx FS, XDA0002 and the DS files ran as their own users
+(RONNY, UTILITY, NOTIS), on lane 2 as SYSTEM; the endings do not name the user.
+
 ## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
 
 Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
