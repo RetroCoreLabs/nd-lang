@@ -1,0 +1,18 @@
+source           addr    emitted words (octal)                     ascii          symbol   statement
+---------------- ------  ----------------------------------------- -------------- -------- ---------
+FD01.MAC:2       000000  000000                                                   LREG     =*;0
+FD01.MAC:3       000001                                                           5TOER    =*
+FD01.MAC:4       000001  150401                                                            IOF
+FD01.MAC:5       000002  004006                                                            STA    9FLRS
+FD01.MAC:6       000003  014004                                                            STX    9FLRM
+FD01.MAC:7       000004  146145                                                            COPY   SL  DA
+FD01.MAC:8       000005  004373                                                            STA    LREG
+FD01.MAC:9       000006  135005                                                            JPL    I     (9FLER
+FD01.MAC:10      000007  000000                                                   9FLRM    =*;0
+FD01.MAC:11      000010  000000                                                   9FLRS    =*;0
+FD01.MAC:12      000011  150402                                                            ION
+FD01.MAC:13      000012  125366                                                            JMP    I      LREG
+FD01.MAC:14      000013  012325                                                            )FILL
+FD01.MAC:15      000014                                                                    )KILL 9FLRS 9FLRM LREG
+FD01.MAC:16      000014                                                                    %
+FD01.MAC:17      000014                                                                    )LINE

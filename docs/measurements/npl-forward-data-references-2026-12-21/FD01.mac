@@ -1,0 +1,19 @@
+
+LREG=*;0
+              5TOER=*
+IOF
+STA           9FLRS
+STX           9FLRM
+COPY  SL  DA
+STA           LREG
+JPL    I     (9FLER
+9FLRM=*;0
+9FLRS=*;0
+ION
+JMP    I      LREG
+)FILL
+)KILL 9FLRS 9FLRM LREG
+%
+)LINE
+%
+

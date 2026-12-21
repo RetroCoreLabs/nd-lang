@@ -1,0 +1,18 @@
+
+G1=*
+5
+G2=*
+6
+              S1=*
+LDA    I     (G1
+JPL    I     (X1
+EXIT
+              S2=*
+LDT    I     (G2
+JPL    I     (X2
+EXIT
+)FILL
+%
+)LINE
+%
+

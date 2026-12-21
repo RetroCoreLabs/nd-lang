@@ -1,0 +1,11 @@
+
+              S1=*
+LDA GX; STA GX
+EXIT
+)FILL
+GX=*
+5
+%
+)LINE
+%
+

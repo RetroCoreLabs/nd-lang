@@ -1,0 +1,10 @@
+source           addr    emitted words (octal)                     ascii          symbol   statement
+---------------- ------  ----------------------------------------- -------------- -------- ---------
+FD05.MAC:2       000000                                                           S1       =*
+FD05.MAC:3       000000  044003 004002                                                     LDA    GX; STA GX
+FD05.MAC:4       000002  146142                                                            EXIT
+FD05.MAC:5       000003                                                                    )FILL
+FD05.MAC:6       000003                                                           GX       =*
+FD05.MAC:7       000003  000005                                                            5
+FD05.MAC:8       000004                                                                    %
+FD05.MAC:9       000004                                                                    )LINE

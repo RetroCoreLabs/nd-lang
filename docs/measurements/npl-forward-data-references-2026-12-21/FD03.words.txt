@@ -1,0 +1,13 @@
+source           addr    emitted words (octal)                     ascii          symbol   statement
+---------------- ------  ----------------------------------------- -------------- -------- ---------
+FD03.MAC:2       000000                                                           S1       =*
+FD03.MAC:3       000000  135002                                                            JPL    I     (X1
+FD03.MAC:4       000001  146142                                                            EXIT
+FD03.MAC:5       000002  001111                                                            )FILL
+FD03.MAC:6       000003                                                           S2       =*
+FD03.MAC:7       000003  135003                                                            JPL    I     (X2
+FD03.MAC:8       000004  135003                                                            JPL    I     (X1
+FD03.MAC:9       000005  146142                                                            EXIT
+FD03.MAC:10      000006  002222 001111                                                     )FILL
+FD03.MAC:11      000010                                                                    %
+FD03.MAC:12      000010                                                                    )LINE

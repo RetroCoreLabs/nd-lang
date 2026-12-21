@@ -1,0 +1,15 @@
+
+              S1=*
+STA           V
+STD           DV
+EXIT
+              S2=*
+LDA           V
+MIN           V
+EXIT
+V=*;0
+DV=*;0;0
+)FILL
+)KILL V DV
+%
+)LINE
