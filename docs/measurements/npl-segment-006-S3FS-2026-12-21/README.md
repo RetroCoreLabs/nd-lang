@@ -135,9 +135,104 @@ The 10 failing routines (reason from the per-routine path):
 | 110472-110764 | 187 | DELPG | npl-rev: the NPL text has compile errors |
 | 111212-111462 | 169 | FOPFN | npl-rev: the NPL text has compile errors |
 
+## 5. Round 2 (same day): the whole text is word-equal
+
+Each step was run on the whole text again. The earlier counts above stay as they were measured.
+
+| after step | npl errors | words equal | routines proved | routines failing | words as declarations | `*` lines |
+|---|---|---|---|---|---|---|
+| start of round 2 (commit a52bd2946) | 17 | 14,008 of 54,272 | 230 of 240 | 10 | 44,212 | 3,002 |
+| 1+2: reserved word DATA, browser labels from other segments | 0 | **54,272 of 54,272** | 230 of 240 | 10 | 44,212 | 2,948 |
+| 3: named pieces the browser never walked, tried as routines | 0 | 54,272 of 54,272 | 435 of 445 | 10 | 26,476 | 6,486 |
+| 4: npl-rev, two rules | 0 | 54,272 of 54,272 | **448 of 448** | **0** | 24,159 | 7,059 |
+| 5: a reason on every `*` line | 0 | 54,272 of 54,272 | 448 of 448 | 0 | 24,159 | 7,059, all with a reason |
+
+### Step 1: the first difference at 054400 (disk 124005, ours 046000)
+
+The L07 symbol list names 054400 `DATA`, so the text had `INTEGER ARRAY DATA:=(...)`. DATA is an NPL reserved word.
+Measured on the real NPL-1896D (probe `INTEGER ARRAY DATA:=(1,2)`): `ERROR IN DECL -DATA-`, and the declaration writes
+no word. Our npl also writes no word (its message is `DOUBLE DEF`; error texts are not matched, owner 2026-12-14). So
+every later word was 52 addresses too low. Fix: `piece_name` never takes an NPL reserved word (`NPL_WORDS`, the five
+character words of src/npl `WORDS`). With step 2 this made the whole text equal, so no other first difference was left.
+
+### Step 2: the 17 DOUBLE DEF errors
+
+These were not names used before their SUBR. The real NPL-1896D accepts that: the probe `SUBR S / RUSER: / RBUS /
+SUBR RUSER / RUSER: / RBUS` compiles with 0 errors and `)KILL RUSER` at the first RBUS. The cause: the browser puts a
+label on a word for a name from ANY symbol list whose value is that address. 107442 in 006-S3FS carries RUSER from
+025-S3IRPIT's list, but 006-S3FS's own list has RUSER at 053246, which is a SUBR of the whole text. The label inside
+500WD was therefore a second definition after the SUBR. Fix: `segment_label` keeps a browser label only where the
+segment's own symbol list has that name at that address. The same check now applies to the extra SUBR names of a
+routine. Result: 0 errors.
+
+### Step 3: is 131654-173565 code?
+
+Evidence, measured on the image (first word of each piece):
+
+| | browser routines of 006-S3FS | symbol-list addresses in 131654-173565 |
+|---|---|---|
+| count | 240 | 253 |
+| first word STD / BSET | 83 / 54 | 96 / 37 |
+| STD I entries: value of the pool word they store through | 147417 in all 83 | 147417 in all 93 |
+| EXIT words per 1,000 | 1.07 (026000-131653) | 0.98 |
+
+No proved routine calls or jumps into the range: no browser call or jump target, and no `JPL I`/`JMP I` literal points
+there. So the evidence is the shape (the same push pool word as every STD I routine, which returns through
+`GO FAR SPOP`), not a reference. Rule `code_candidate`: a data piece with a symbol-list name is tried as a routine when
+its first instruction is one a browser routine of the segment starts with, and either the flow from it reaches an EXIT
+or it is an STD I entry through a pool word that the browser routines' entries use. It is written as code only when its
+own proof passes (recompiled to its words); otherwise it stays data. Tried: 210. After step 3, 205 were proved (89 in 131654-173565 with 7,807 words, 116 below 131654) and 5 stayed
+data. After the npl-rev rules of step 4, 208 are proved (89 in the range, 119 below) and 2 stay data (proof
+differences at 047274 and 173030). What stays not
+validated: the 2-word BSET entries (CREDI, DCOLD, GNNAD ...) that jump into the next piece are still data. Also, a
+proof that passes with many `*` lines shows only that the words come back the same, not that the piece is code; the
+evidence for that is the table above.
+
+### Step 4: the 10 failing routines (all fixed)
+
+- RV1 026706 (`*JAP L6`, 130000): a `*` line inside the ELSE part named the label that ends the IF, and FI wrote no
+  label. npl-rev now writes the label after FI when a `*` line has named it (as it already did for a GO). Test
+  `words 49` in tests/npl/test_nplrev.c, seen failing first.
+- SEPOB, UEADM, GPRNA, DELPG, FOPFN ("compile errors") and RBLOC, RSPAG, MDEAB, DROBJ ("IF whose end label is missing"):
+  one cause for all nine. A jump went to a word written as a number, npl-rev declared that label as an INTEGER, and
+  GO to an INTEGER is `ILL. OPERATION` (SEPOB 056713 `JMP` to 171047). A label that a jump names is now a label, and
+  its word a `*` line. Test `words 50`, seen failing first. npl-rev now also puts the first compile message and its
+  line into the refusal reason. The probe reverse counts are unchanged (680 tried, 242 all NPL, 163 with `*` lines, 275
+  refused).
+
+### Step 5: the `*` lines by reason
+
+Each `*` line ends with its reason as a comment (`star_reason`). The text still compiles to all 54,272 words.
+"In no probe output" means the instruction does not appear in the 1,553 probe outputs of the real NPL
+(tests/npl/probes/*.mac, 54 instruction names measured). It is not proved that NPL can never write it.
+
+| reason | `*` lines |
+|---|---|
+| an instruction the real NPL writes, but npl-rev has no statement for this form yet (STD 523, SAA 332, SAB 307, LDA 280, LDD 266, JPL 205, LDX 110, LDT 109, STA 88, COPY 88, SKP 84, STZ 75, JMP 58, LDF 57 ...) | 2,935 |
+| a word written as a number (no instruction, or a word the code does not reach) | 2,696 |
+| a P-relative operand `*+d` to a word with no label | 949 |
+| a literal number with no name, `(n` | 211 |
+| an outside `NAME=value` line | 103 |
+| an instruction in no probe output: MON 51, SBYT 13, RDIV 9, LBYT 9, STATX 8, FMU 8, LDATX 7, FDV 7, IOF 6, ION 6, BLDA 5, AAB 5, MST 4, BSTA 4, EXR 4, BORC 3, BORA 2, IRW 2, RMPY 2, BSTC 2, FSB 2, LRB 1, SRB 1, LDDTX 1, STDTX 1, MCL 1, BLDC 1 | 165 |
+| total | 7,059 |
+
+### Against the bar, now
+
+| | now | bar |
+|---|---|---|
+| routines, each its own SUBR..RBUS | 448 of 448 (240 from the browser, 208 from code_candidate) | all |
+| routines all NPL | 12 | all |
+| `*` lines | 7,059, all with a reason (table above) | only where NPL cannot |
+| words as declarations | 24,159 | data only |
+| location lines, gaps, overlaps | 0, 0, 0 | 0 |
+| whole text word-equal | **yes, 54,272 of 54,272, npl 0 errors, mac 0** | yes |
+
+The furthest from the bar: 2,935 `*` lines are instructions NPL does write (npl-rev work), and 2,696 words are
+written as numbers.
+
 ## Next, in order
 
-1. The difference at 054400.
-2. The 17 npl errors (DOUBLE DEF of names reached before their SUBR).
-3. 131654-173565: is it code? (the browser's walk, or entry tables that point into it).
-4. The 10 failing routines; then a reason on every `*` line.
+1. The 2,935 `*` lines that NPL can write: npl-rev statements, biggest first (STD 523, SAA 332, SAB 307).
+2. The 949 P-relative and 211 literal `*` lines: give the target words labels or names.
+3. The 2,696 words written as numbers: read which of them are code.
+4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

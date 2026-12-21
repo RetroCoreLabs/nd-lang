@@ -555,6 +555,16 @@ static void test_words(void)
          * GO FAR BB" give JPL I (,BB and JMP I (,BB; U41 SPLRE "CALL FAR STPOTTABLE", "GO FAR ESPLRE") */
         {"\n              ,0001=*\nSAA 1\nEXIT\n              EN=*\nJPL I (,0001\nJMP I (,0001\n)FILL\n%\n)LINE\n%\n\f",
          0, "CALL FAR L1; GO FAR L1\n"},
+        /* 006-S3FS RV1 026706: a * line inside the ELSE part names the label that ends the IF (JAP ,0002 inside an IF
+         * of the ELSE part); the label is written after FI, at the same word, as for GO (our npl: "FI" then "L2:" puts
+         * both labels at one word). Before, *JAP L2 named a label the text lacked and assembled as 130000 */
+        {"\n              EN=*\nJAF ,0001\nSAA 1\nJMP ,0002\n              ,0001=*\nJAF ,0003\nSAA 3\nJAP ,0002\n"
+         "              ,0003=*\nSAA 2\n              ,0002=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         0, "*JAP L2\nFI\nA:=2\nFI\nL2:\nEXIT\n"},
+        /* 006-S3FS SEPOB 056713 JMP to a word written as a number (171047): a label a jump names is no INTEGER (our
+         * npl: GO to an INTEGER is "ILL. OPERATION"); the label stays a label and the word a * line */
+        {"\n              EN=*\nJMP ,0001\n              ,0001=*\n171047\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "GO L1\nL1:\n*171047\n"},
     };
     for (size_t i = 0; i < sizeof T / sizeof T[0]; i++)
     {

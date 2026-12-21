@@ -150,6 +150,46 @@ def main():
         check("a data piece never takes a TX instruction name (LDATX at 143300)",
               pn is not None and pn(["LDATX"], set()) is None and pn(["FCSTA"], set()) == "FCSTA"
               and pn(["FCSTA"], {"FCSTA"}) is None and pn(["A", "B"], set()) is None)
+        # 006-S3FS 054400: the L07 symbol list names it DATA, an NPL reserved word (src/npl WORDS). "INTEGER ARRAY
+        # DATA:=(...)" gave no word at all from our npl, so every later word was 52 addresses too low (measured
+        # 2026-12-21, whole text: first difference 054400)
+        check("a data piece never takes an NPL reserved word as its name (DATA at 054400)",
+              pn is not None and pn(["DATA"], set()) is None and pn(["IF"], set()) is None
+              and pn(["DATAX"], set()) == "DATAX")
+        # the browser labels a word with a name of ANY symbol list whose value is that address: 107442 in 006-S3FS
+        # carries RUSER (025-S3IRPIT's value), but 006-S3FS's own list has RUSER at 053246, a SUBR of the whole text,
+        # so the label inside 500WD was a second definition ("DOUBLE DEF -RUSER-", measured 2026-12-21)
+        # a symbol-list piece the browser never walked (006-S3FS 131654-173565) is tried as a routine only when its first
+        # word is one a browser routine of the segment starts with and the flow from it reaches an EXIT
+        cc = getattr(dr, "code_candidate", None)
+        check("a named piece is tried as code: routine-start word and an EXIT reached",
+              cc is not None and cc(p, [0o021002, 0o146142, 0o000000], lo, {"STD"})
+              and not cc(p, [0o000005, 0o000006], lo, {"STD"})
+              and not cc(p, [0o021002, 0o124000], lo, {"STD"})
+              and not cc(p, [0o021002, 0o146142], lo, {"BSET"}))
+        # or its first word is STD I through a pool word whose value the browser routines' STD I entries use (the 83
+        # STD I routines of 006-S3FS all store through a pool word 147417; the 93 STD I entries of 131654-173565 too;
+        # they return through GO FAR SPOP, not EXIT)
+        check("an STD I entry through the segment's push word is tried as code",
+              cc is not None and cc(p, [0o021002, 0o124000, 0o147417], lo, {"STD"}, {0o147417})
+              and not cc(p, [0o021002, 0o124000, 0o147416], lo, {"STD"}, {0o147417}))
+        # every * line of the whole text gets its reason, by kind (the owner's bar: a * line only where NPL cannot, with
+        # a reason); the instructions the real NPL writes are measured from the probe goldens (tests/npl/probes/*.mac)
+        rs = getattr(dr, "star_reason", None)
+        gold = {"JMP", "LDA", "STZ"}
+        check("a * line's reason by kind",
+              rs is not None and rs("*SPOP=3776", gold) == "outside value"
+              and rs("*40404", gold) == "word as number"
+              and rs("*LDA (11", gold) == "literal, no name"
+              and rs("*JMP *+2 % (21062", gold) == "P-relative, no label"
+              and rs("*MON 140", gold) == "MON in no probe output"
+              and rs("*STZ I L10", gold) == "no npl-rev statement yet")
+        sl = getattr(dr, "segment_label", None)
+        segsym = {0o53246: ["RUSER"], 0o107436: ["500WD"]}
+        check("a browser label is kept only where the segment's own symbol list has it",
+              sl is not None and sl({"addr": "107442", "label": "RUSER", "kind": "code"}, segsym).get("label") is None
+              and sl({"addr": "053246", "label": "RUSER", "kind": "code"}, segsym)["label"] == "RUSER"
+              and sl({"addr": "107436", "label": "500WD X", "kind": "code"}, segsym)["label"] == "500WD")
         res7 = dr.assemble(mac, text7.replace("\f", ""), os.path.join(work, "r7"), "t", lo)
         check("the extra label does not change the words",
               res7 is not None and [res7[0].get(lo + i) for i in range(3)] == words7)

@@ -87,6 +87,9 @@ typedef struct
     int nelse;
     size_t else_done[MAXDONE]; /* ctx.words: the lines of the ELSE jumps read in this text */
     int ndone;
+    /* ctx.words: the anonymous labels a * line has named so far; such a label that ends an IF is written after FI */
+    char star_labs[MAXDONE][TOKCAP];
+    int nstar_labs;
 } R;
 
 /* ---------------------------------------------------------------- output */
@@ -779,6 +782,23 @@ static int data_label(const R *r, size_t i, char *nm, size_t cap)
     mnm[n - 2] = 0;
     if (is_genlab(mnm))
     {
+        /* a label a jump goes to is no data word: GO to an INTEGER is "ILL. OPERATION" in our npl (006-S3FS SEPOB
+         * 056713 JMP to 171047); the label stays a label, the number a * line */
+        static const char *const JUMPS[] = {"JMP", "JAZ", "JAF", "JAP", "JAN", "JXZ", "JXN", "JPC", "JNC", "JPL", NULL};
+        for (size_t q = 0; q < r->n; q++)
+        {
+            const Line *jl = &r->lines[q];
+            if (jl->ntok == 2 && !jl->indented && !strcmp(jl->tok[1], mnm))
+            {
+                for (int j = 0; JUMPS[j]; j++)
+                {
+                    if (!strcmp(jl->tok[0], JUMPS[j]))
+                    {
+                        return 0;
+                    }
+                }
+            }
+        }
         user_label(mnm, nm, cap);
         return 1;
     }
@@ -1492,6 +1512,10 @@ static void star_line(R *r, const Line *l)
             if (is_genlab(lit ? t + 1 : t))
             {
                 char ul[TOKCAP];
+                if (r->nstar_labs < MAXDONE)
+                {
+                    snprintf(r->star_labs[r->nstar_labs++], TOKCAP, "%s", lit ? t + 1 : t);
+                }
                 user_label(lit ? t + 1 : t, ul, sizeof ul);
                 snprintf(nm, sizeof nm, "%s%s", lit ? "(" : "", ul);
                 t = nm;
@@ -2328,6 +2352,12 @@ static void block_in(R *r, size_t *i, const char *stop)
                         }
                     }
                 }
+                /* ... and so is a label a * line inside the IF names (006-S3FS RV1 026706: *JAP L6 inside an IF of the
+                 * ELSE part; without the label line the jump assembled as 130000) */
+                for (int e = 0; r->ctx.words && !go && e < r->nstar_labs && e < MAXDONE; e++)
+                {
+                    go = !strcmp(r->star_labs[e], lb2);
+                }
                 stmt(r, "FI");
                 if (go)
                 {
@@ -2593,7 +2623,20 @@ int npl_reverse_ctx(const char *mac, size_t len, const npl_rev_ctx *ctx, npl_rev
         }
         else if (crc != 0)
         {
-            refuse(r, "round trip", "the NPL text has compile errors", NULL);
+            /* the first message and the NPL line it is on, so that the reason says what to fix */
+            char why[128];
+            const char *src = r->out ? r->out : "";
+            int ln = b.ndiags > 0 ? b.diags[0].line : 0;
+            const char *at = src;
+            for (int q = 1; q < ln && at; q++)
+            {
+                at = strchr(at, '\n');
+                at = at ? at + 1 : NULL;
+            }
+            size_t ll = at ? strcspn(at, "\n") : 0;
+            snprintf(why, sizeof why, "the NPL text has compile errors (%.30s, line \"%.*s\")",
+                     b.ndiags > 0 ? b.diags[0].classic : "?", (int)(ll > 40 ? 40 : ll), at ? at : "");
+            refuse(r, "round trip", why, NULL);
         }
         else if (r->ctx.words)
         {

@@ -123,6 +123,13 @@ def regs_text(p, w):
 # only name of 143303). The field is written as its octal value, as the sources do ("*STZTX 10", "*STDTX 20").
 TX_NAMES = {0: "LDATX", 1: "LDXTX", 2: "LDDTX", 3: "LDBTX", 4: "STATX", 5: "STZTX", 6: "STDTX"}
 TX_VALUE = {nm: 0o143300 + t for t, nm in TX_NAMES.items()}
+# the reserved words of our npl (src/npl/compiler/npl.c WORDS, five characters each, a name is compared on its first five).
+# A name that is one of them cannot name a declaration: "INTEGER ARRAY DATA:=(...)" gave no word from our npl (006-S3FS
+# 054400, whole text 2026-12-21)
+NPL_WORDS = {"INTEG", "DOUBL", "TRIPL", "REAL", "ARRAY", "POINT", "SYMBO", "DATA", "BASE", "ESAB", "DISP", "PSID",
+             "SUBR", "RBUS", "GO", "CALL", "IF", "THEN", "ELSE", "FI", "WHILE", "AND", "OR", "FOR", "STEP", "TO", "DO",
+             "OD", "EXIT", "EXITA", "FAR", "XOR", "MIN", "BONE", "BZERO", "SHZ", "SH", "SHR", "SHL", "GOSW", "BIT",
+             "NBIT"}
 
 
 def decode(p, w, prel=None):
@@ -1191,8 +1198,91 @@ def piece_name(names_here, used):
     (ND-06.014.2A section 3.3.10.1) that the L07 symbol list carries with those values; 143300 lies inside 006-S3FS,
     so the map cut a piece there. Naming that piece LDATX made `*LDATX 30` at 026017 (FCSTA) a forward use of a label
     defined at 143300: our mac then assembled 143312, the disk has 143330 (measured 2026-12-21). None: no name."""
-    ns = [n for n in names_here if NAME_RE.match(n) and n not in used and n not in TX_VALUE]
+    ns = [n for n in names_here if NAME_RE.match(n) and n not in used and n not in TX_VALUE
+          and n[:5] not in NPL_WORDS]
     return ns[0] if len(names_here) == 1 and ns else None
+
+
+def stdi_pool_value(words, lo):
+    """The value of the pool word an STD I *+d first word stores through (None when the first word is not STD I *+d,
+    021000-021377, or the pool word is outside the words)"""
+    w = words[0] if words else None
+    if w is None or (w & 0o177400) != 0o021000:
+        return None
+    d = w & 0o377
+    d = d - 256 if d > 127 else d
+    return words[d] if 0 <= d < len(words) else None
+
+
+def code_candidate(p, words, lo, start_ops, push_values=frozenset()):
+    """A piece the browser never walked is tried as a routine when its first word's instruction is one that a browser
+    routine of the segment starts with (start_ops, measured on the image) and the flow from that word reaches an EXIT
+    (146142). 006-S3FS 131654-173565: no browser routine lists it, but its 253 symbol-list addresses start with STD 96,
+    BSET 37 ... as the segment's browser routines do (STD 83, BSET 54); measured 2026-12-21. The proof of the routine
+    (recompiled to its words) still decides; a piece that fails it stays data."""
+    if not words or words[0] is None:
+        return False
+    first = decode(p, words[0])[0].split()
+    if not first or first[0] not in start_ops:
+        return False
+    # the routines that start with STD I store through the segment's push word and return through GO FAR SPOP, not
+    # EXIT (RUSER 053246): an STD I entry through a pool word of the value the browser routines' entries use
+    if stdi_pool_value(words, lo) in push_values:
+        return True
+    hi = lo + len(words) - 1
+    reached = flow(p, words, lo, hi, {lo: "code"})
+    return any(words[x - lo] == 0o146142 for x in reached if lo <= x <= hi)
+
+
+def probe_ops(folder):
+    """The instructions the real NPL writes, measured: the first word of every line of the probe goldens (the MAC text
+    the real NPL-1896D wrote for tests/npl/probes, which our npl matches)"""
+    ops = set()
+    if folder and os.path.isdir(folder):
+        for fn in sorted(os.listdir(folder)):
+            if fn.endswith(".mac"):
+                for ln in open(os.path.join(folder, fn), encoding="latin-1"):
+                    t = ln.split()
+                    if t and re.match(r"^[A-Z]{2,5}$", t[0]):
+                        ops.add(t[0])
+    return ops
+
+
+def star_reason(line, ops):
+    """Why a * line of the whole text is not NPL, by kind: an outside NAME=value line; a word written as a number; an
+    instruction whose operand is a literal number with no name, or a P-relative *+d to a word with no label; an
+    instruction no probe output of the real NPL holds (ops, probe_ops); else an instruction the real NPL writes for which
+    npl-rev has no statement yet."""
+    body = line[1:].split("%")[0].strip()
+    if OUTSIDE_RE.match(line):
+        return "outside value"
+    t = body.split()
+    if not t or re.match(r"^[0-7]+$", t[0]):
+        return "word as number"
+    if any(re.match(r"^\([0-7]+$", x) for x in t[1:]):
+        return "literal, no name"
+    if any(re.match(r"^\*[+-][0-7]+$", x) for x in t[1:]):
+        return "P-relative, no label"
+    if t[0] not in ops:
+        return "%s in no probe output" % t[0]
+    return "no npl-rev statement yet"
+
+
+def segment_label(ln, segsym):
+    """A browser line with only the label names the segment's own symbol list has at that address. The browser labels
+    a word with a name of any symbol list whose value is that address: 006-S3FS 107442 carries RUSER (025-S3IRPIT's
+    value), while 006-S3FS's own list has RUSER at 053246, a SUBR of the whole text; the label inside 500WD was a second
+    definition ("DOUBLE DEF -RUSER-", whole text 2026-12-21)."""
+    if not ln.get("label"):
+        return ln
+    here = segsym.get(int(ln["addr"], 8), [])
+    keep = [n for n in ln["label"].split() if n in here]
+    out = dict(ln)
+    if keep:
+        out["label"] = " ".join(keep)
+    else:
+        out.pop("label")
+    return out
 
 
 def whole_segment(a, p, kb):
@@ -1222,6 +1312,32 @@ def whole_segment(a, p, kb):
             elif ln.get("label") and not old.get("label"):
                 listed[x] = dict(old, label=ln["label"])
     pieces = segment_map(seg_lo, seg_hi, content_end, set(by_start), set(listed), set(segsym))
+    # data pieces with a symbol-list name that look like routines (code_candidate) are tried as routines: the browser's
+    # walk did not reach them. Their lines: the entry as code, every other word "not listed" (flow decides)
+    start_ops = set()
+    for x in by_start:
+        w = kimg.get(x)
+        if w is not None and decode(p, w)[0]:
+            start_ops.add(decode(p, w)[0].split()[0])
+    push_values = set()
+    for x in by_start:
+        ws0 = [kimg.get(y) for y in range(x, x + 256)]
+        v = stdi_pool_value(ws0, x)
+        if v is not None:
+            push_values.add(v)
+    tried = set()
+    for k, (lo, hi, kind) in enumerate(pieces):
+        if kind == "routine" or lo not in segsym:
+            continue
+        nm = piece_name(segsym[lo], set())
+        ws = [kimg.get(x) for x in range(lo, hi + 1)]
+        if nm and code_candidate(p, ws, lo, start_ops, push_values):
+            by_start[lo] = {"start": "%06o" % lo, "names": [{"name": nm}], "segment": seg, "decoded": True,
+                            "lines": []}
+            for x in range(lo, hi + 1):
+                listed.setdefault(x, {"addr": "%06o" % x, "kind": "code" if x == lo else "not listed", "label": ""})
+            pieces[k] = (lo, hi, "routine")
+            tried.add(lo)
     # the browser's spans that the map cuts (the browser listed words past the next piece's start)
     cut = []
     for r in rs:
@@ -1266,7 +1382,7 @@ def whole_segment(a, p, kb):
             # so another routine reaches it only as a SUBR name
             for x in range(lo + 1, hi + 1):
                 for nm in (listed.get(x, {}).get("label") or "").split():
-                    if NAME_RE.match(nm) and nm not in used and nm not in entries and x in segsym:
+                    if NAME_RE.match(nm) and nm not in used and nm not in entries and nm in segsym.get(x, []):
                         entries.append(nm)
                         break
             made_up = None
@@ -1299,7 +1415,7 @@ def whole_segment(a, p, kb):
         e = {"first": "%06o" % lo, "last": "%06o" % hi, "words": hi - lo + 1, "kind": kind}
         if kind == "routine":
             r = by_start[lo]
-            lines = [listed[x] for x in range(lo, hi + 1) if x in listed]
+            lines = [segment_label(listed[x], segsym) for x in range(lo, hi + 1) if x in listed]
             r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
             entries, made_up = piece_names[k]
             if made_up:
@@ -1307,6 +1423,8 @@ def whole_segment(a, p, kb):
             res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                              globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
             e["names"] = entries
+            if lo in tried:
+                e["found_by"] = "code_candidate (no browser routine)"
             if "npl" in res:
                 outs, body = split_routine_text(res["npl"])
                 slo, shi = int(res["span_first"], 8), int(res["span_last"], 8)
@@ -1326,6 +1444,15 @@ def whole_segment(a, p, kb):
                 kills.append({ln.split()[1] for ln in open(kf, encoding="latin-1") if ln.startswith(")KILL ")}
                              if os.path.exists(kf) else set())
                 blocks.append((outs, blk))
+            elif lo in tried:
+                # a piece tried as a routine (code_candidate) that is not proved stays a data piece
+                nm = entries[0]
+                e.update({"kind": "data", "name_from": "symbol list", "status": "data",
+                          "tried_as_code": res.get("reason")})
+                defined[nm] = lo
+                as_data.update(entries)
+                kills.append(set())
+                blocks.append(([], data_lines(nm, words, made)))
             else:
                 # not proved: not hidden, written as its words with the reason, and counted as failing
                 nm = entries[0]
@@ -1364,6 +1491,17 @@ def whole_segment(a, p, kb):
     outs, clashes = merge_outside([o for o, _b in blocks], {k: v for k, v in defined.items()}, kills, later)
     clashes = [c for c in clashes if c[2] is not None]
     text = "\n".join(ln for o, (_o, b) in zip(outs, blocks) for ln in o + b) + "\n"
+    # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
+    ops = probe_ops(a.probes)
+    star_reasons = {}
+    tl = []
+    for ln in text.split("\n"):
+        if ln.startswith("*"):
+            why = star_reason(ln, ops)
+            star_reasons[why] = star_reasons.get(why, 0) + 1
+            ln = ln + (" " if "%" in ln else " % ") + why
+        tl.append(ln)
+    text = "\n".join(tl)
     os.makedirs(a.out_dir, exist_ok=True)
     nplf = os.path.join(a.out_dir, seg + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
@@ -1435,7 +1573,8 @@ def whole_segment(a, p, kb):
         "outside name clashes": len(clashes),
     }
     doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,
-           "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_kind": dict(
+           "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_reason": dict(sorted(star_reasons.items(), key=lambda kv: -kv[1])),
+           "probe_ops_measured": len(ops), "star_lines_by_kind": dict(
                sorted(star.items(), key=lambda kv: -kv[1])), "proof": proof, "clashes": clashes,
            "browser_spans_cut": cut, "pieces": results}
     with open(os.path.join(a.out_dir, seg + ".json"), "w") as f:
@@ -1453,6 +1592,9 @@ def main():
     ap.add_argument("-o", help="the output JSON (not with --segment)")
     ap.add_argument("--segment", help="one NPL text for the whole segment SEG (e.g. 006-S3FS), in address order")
     ap.add_argument("--symbols", help="with --segment: the segment's symbol list (<seg>.symbols.txt)")
+    ap.add_argument("--probes", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests",
+                                                     "npl", "probes"),
+                    help="with --segment: the real NPL's probe outputs (*.mac), for the * line reasons")
     ap.add_argument("--out-dir", help="with --segment: where SEG.npl, SEG.json and SEG-map.txt are written")
     ap.add_argument("--pick", type=int, default=50)
     ap.add_argument("--all", action="store_true", help="every routine of the browser file that is not linked to source "
