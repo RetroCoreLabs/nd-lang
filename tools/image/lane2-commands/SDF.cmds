@@ -1,0 +1,17 @@
+# SDF: SET-DEFAULT-FILE-ACCESS typed (the UE installer's ,N,RWAD,, and ,,RWACD,, forms, and others) and through 70B
+# (probe SDFA, tools/image/nd100-probes/SDFA.MAC, text ,R,RW,,), USER-STATISTICS after each. Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES PSDFA:PROG on SYSTEM. Round 42 of docs/measurements/test-system-layout-2026-12-13.md.
+@ *$|[:?] *$	20	USER-STATISTICS SYSTEM,TERMINAL
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS,N,RWAD,,
+@ *$|[:?] *$	20	USER-STATISTICS SYSTEM,TERMINAL
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS,,RWACD,,
+@ *$|[:?] *$	20	USER-STATISTICS SYSTEM,TERMINAL
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS W,,,
+@ *$|[:?] *$	20	USER-STATISTICS SYSTEM,TERMINAL
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS N,N,RWACD,UTILITY
+@ *$|[:?] *$	20	USER-STATISTICS UTILITY,TERMINAL
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS X,,,
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS,,,NOSUCHU
+@ *$|[:?] *$	40	PSDFA
+@ *$|[:?] *$	20	USER-STATISTICS SYSTEM,TERMINAL
+@ *$|[:?] *$	20	SET-DEFAULT-FILE-ACCESS

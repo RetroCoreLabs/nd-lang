@@ -373,6 +373,23 @@ Lane B's probe MUE1 gave the same result for `PACK-ONE:U 5` (`ue-installer-comma
 **Built** in ndmonlib as a 70B door that runs the @ prompt's code. It stops by name in two cases, which
 were not measured from a program: a user other than SYSTEM, and no page count.
 
+### SET-DEFAULT-FILE-ACCESS: measured, not built (ndmonlib BUGS M176)
+
+Measured on lane 2 as SYSTEM, typed and through 70B, with `tools/image/lane2-commands/SDF.cmds` and the probe
+`tools/image/nd100-probes/SDFA.MAC`. USER-STATISTICS SYSTEM was read after each command.
+
+- **The fields:** public, friend and own. An empty field leaves that one as it was; N is none.
+- **The installer's two forms:** `,N,RWAD,,` gave PUBLIC NONE and FRIEND READ, WRITE, APPEND, DIRECTORY.
+  `,,RWACD,,` set FRIEND to all five.
+- **A fourth field:** `UTILITY` did not change UTILITY.
+- **Bad letters:** `X,,,` and `,,,NOSUCHU` gave ILLEGAL CHARACTER IN PARAMETER.
+- **Through 70B:** nothing printed, back at P+1.
+- **No parameters:** it asks `PUBLIC ACCESS (R,W,A,C,D IN COMBINATIONS OR N):`.
+
+**The carve.** SDFIA (006-S3FS 157247B) touches the user entry (RUSER, WUSER) only on the
+SET-INITIAL-FILE-ACCESS path (SIFIA 157245B). For SET-DEFAULT-FILE-ACCESS it writes a word through a pointer
+and PUT1L. Whether that word lasts for this log-in only is NOT VALIDATED, so the command is not built.
+
 ## Round 41: the float programs at 48 bits, lane 2 against sintranx; second-directory user entries put to Ronny (2026-12-21)
 
 - **LB6F at 48** (FMAC-1920C first in the log-in): prints nothing, HELP not echoed, ESCAPE `USER BREAK AT 12027B`. As
