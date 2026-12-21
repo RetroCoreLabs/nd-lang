@@ -1,0 +1,9 @@
+# MB73: probe MB73 (232B of a file not there of a user with no pages) after CREATE-USER ND-OPERATIONS (0 pages out of 0).
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES PMB73:PROG (lane2-nd100.sh built it from tools/image/nd100-probes/MB73.MAC) on
+# SYSTEM. Round 40 of docs/measurements/test-system-layout-2026-12-13.md.
+@ *$|[:?] *$	20	CREATE-USER ND-OPERATIONS
+@ *$|[:?] *$	20	USER-STATISTICS ND-OPERATIONS,TERMINAL
+KEYS	40	PMB73\r
+KEYS	10	\033
+ESC	20	
+@ *$|[:?] *$	20	RENAME-FILE SSY-SYSF-A04:DATA,ZZE:DATA

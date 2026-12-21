@@ -1,0 +1,160 @@
+% MB73 - ND-100 probe: MON 232B RenameFile (X the old name, A the new one, D T loaded 22B 33B) of a file not there of
+% a user with no pages (ND-OPERATIONS after CREATE-USER, 0 pages out of 0), as SSY-SERVER-A05 gives it. Made from
+% MBC1. Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call. Strings kept as short as MBC1's: the literals must stay in reach.
+%   01 X (ND-OPERATIONS)SSY-SYSF-A04:DATA  A ZZA:DATA            user with no pages, file not there
+%   02 X (UTILITY)NOSUCH:DATA             A ZZB:DATA            user with pages, file not there (056B before)
+%   03 X ZZQ:DATA                         A ZZC:DATA            own user (SYSTEM), not there
+%   04 X MB73:MAC                         A ZZD:MAC             own file, there
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        LDX     (T1
+        LDA     (U1
+        MON     232
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        LDX     (T2
+        LDA     (U2
+        MON     232
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        LDX     (T3
+        LDA     (U3
+        MON     232
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     22
+        COPY    SA DD
+        SAT     33
+        LDX     (T4
+        LDA     (U4
+        MON     232
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+T1,     '(ND-OPERATIONS)S'
+        'SY-SYSF-A04:DATA'''
+U1,     'ZZA:DATA'''
+T2,     '(UTILITY)NOSUCH:DATA'''
+U2,     'R7B:DATA'''
+T3,     'ZZQ:DATA'''
+U3,     'ZZC:DATA'''
+T4,     'MB73:MAC'''
+U4,     'ZZD:MAC'''
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

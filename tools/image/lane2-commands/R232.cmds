@@ -1,0 +1,13 @@
+# R232 - 232B RenameFile and RENAME-FILE of a file not there of a user with no pages (ND-OPERATIONS after CREATE-USER,
+# 0 pages out of 0), as the core lane filled it in the test root. Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES=<test root>/ND-OPERATIONS/SSY-SERVER-A05.PROG=SYSTEM/SSY-SERVER-A05:PROG. Round 40 of
+# docs/measurements/test-system-layout-2026-12-13.md.
+@ *$|[:?] *$	20	USER-STATISTICS ND-OPERATIONS,TERMINAL
+@ *$|[:?] *$	20	RENAME-FILE (ND-OPERATIONS)SSY-SYSF-A04:DATA,X:DATA
+@ *$|[:?] *$	20	CREATE-USER ND-OPERATIONS
+@ *$|[:?] *$	20	USER-STATISTICS ND-OPERATIONS,TERMINAL
+@ *$|[:?] *$	20	RENAME-FILE (ND-OPERATIONS)SSY-SYSF-A04:DATA,X:DATA
+@ *$|[:?] *$	40	(SYSTEM)SSY-SERVER-A05
+SLEEP	40	
+ESC	10	
+ESC	10	

@@ -329,6 +329,68 @@ Stops left, ranked (round 37): `NO SUCH FILE NAME` 13 (PICDISP-01/02/03/05/06/07
 `ERROR 14` 2; one each: DATABASE-GENERAT, DMAC-1915E, IDB-SIMULATOR, PED-ENG-J, PICASSO-LINKER, INSTALL-FH-C01
 (70B TERMINAL-STATUS with another terminal in the list), SSY-SERVER-A05 (232B, above).
 
+## Round 40: 232B and 220B 073B for a user with no pages; the float check run again one program at a time; USER-STATISTICS with two directories (2026-12-21)
+
+### 232B and SSY-SERVER-A05 with ND-OPERATIONS at 0 pages
+
+- **Lane 2 (48 bits, as SYSTEM, `tools/image/lane2-commands/R232.cmds`):** before ND-OPERATIONS exists, `RENAME-FILE
+  (ND-OPERATIONS)SSY-SYSF-A04:DATA,X:DATA` prints NO SUCH USER NAME IN MAIN DIRECTORY. After `CREATE-USER
+  ND-OPERATIONS` (USER-STATISTICS: 0 PAGES USED OUT OF 0 PAGES, as the test root's entry) it prints NO SPACE IN
+  DEFAULT DIRECTORIES, and SSY-SERVER-A05 prints `SPRINT server error:  73  (octal)` first.
+- **The trace (R232 run with nd100x's `ND100X_GUEST_MON_TRACE`):** SSY-SERVER-A05 never gives 232B on lane 2. Its
+  274B GetFileIndexes answers 073B (sintranx the same), then its 220B DirectOpen of (ND-OPERATIONS)SSY-SYSF-A05:DATA,
+  D 6 T 2, answers 073B at P+1. sintranx answered that 220B with 056B (core lane's MON log
+  `~/ts37-work/mon-logs/g5897-07/SSY-SERVER-A05-...LOG`, call 137), so the program went on to the 232B it then
+  stopped at. The cause was the open, not 232B.
+- **232B itself, from a program:** probe `tools/image/nd100-probes/MB73.MAC` (`MB73.cmds`): X
+  (ND-OPERATIONS)SSY-SYSF-A04:DATA gave `N 000073 000022 000033`, X as loaded; (UTILITY)NOSUCH:DATA 056B.
+- **Carve:** GDEFD (055263B, 006-S3FS), asked by the name lookup (GFILI, SEPOB), walks the entered directories,
+  reads the user's entry in each (RUSER), takes the first whose double word at `LDD ,X 43` is not zero, and gives
+  `SAA 73` at 055372B when none is. That the double word is the pages reserved is read from lane 2
+  (GIVE-USER-SPACE turns 073B into 056B, BUGS M170), not from the code.
+- **Built:** ndmonlib 4f6b381 and 47126c3 (232B; the open used by 50B and 220B gives 073B for a file not there of a
+  user with no pages, no directory in the name), 849d13d and 7f2b55f the catalogue; NDInsight 068e5320 and e42db5a1.
+  CI green. Tests failed first.
+
+### Float check, run again one program at a time (rounds 38 and 39 corrected)
+
+Round 38 ran four machines at once with fixed 25 s waits, and names were typed into earlier programs (round 39).
+Run again: each program alone on its own lane-2 machine at 48 bits (three machines at a time), put on SYSTEM from
+the test root as NAME:PROG, typed at `@`, then a wait of up to 120 s for `@`, then ESCAPE twice, with nd100x's
+float log in that machine's own folder. The list was rebuilt from the command files of 2026-12-01 to 2026-12-21
+(260 files): the typed names, also those typed with KEYS and those in brackets, matched to the root's :PROG files,
+101 programs. The 91 of round 38 could not be rebuilt exactly (a first parse gave 82). Every count holds the one
+NLZ of SINTRAN's start-up (SYSEVAL).
+
+- **Four programs ran float arithmetic**, not one as round 38 said:
+  - BACKGAMMON: FAD 201, FSB 494, FMU 69, NLZ 142, DNZ 627 (at the 120 s limit);
+  - FMAC-1920C: FMU 59956, FDV 6 (at the 120 s limit, nothing printed);
+  - INST-BG-500-C02: FAD 806589 (at the 120 s limit, nothing printed);
+  - IDB-XREF: FAD 1, NLZ 1 besides SYSEVAL's, DNZ 1 (ended on its own).
+- The other 97 ran none: 41 ended on their own within 120 s, the rest waited (at the limit). 9 printed NO SUCH FILE
+  NAME when started, for their own files (ACC-S-32/48, DATABASE-GENERAT, MELD-LINKER, NORA-LINKER, PICDISP-07/08/09,
+  UE-MENU-C00): they ran no float before that.
+- **So earlier 32-bit lane-2 results with FMAC-1920C or INST-BG-500-C02 are NOT VALIDATED at 48 bits:**
+  `lane2-commands/LANEB-P2-45.cmds`, `LB6F.cmds` and `LB6R.cmds` (lane-b-round6-2026-12-14.md). Not rerun this round.
+- Limit, as before: float that comes only after input the run did not give is not covered.
+
+### USER-STATISTICS and DIRECTORY-STATISTICS with two directories entered
+
+- **Lane 2 (`UST2.cmds`, `UST3.cmds`, the UE floppy 210518C03-SW-01D entered as index 40):** SYSTEM, PACK-ONE:SYSTEM,
+  FLOPPY-USER, :FLOPPY-USER and the empty name read PACK-ONE's users only; 210518C03-SW-01D:FLOPPY-USER,
+  2105:FLOPPY-USER and 210518C03-SW-01D: gave `USER 0 : 210518C03-SW-01D:FLOPPY-USER` with no DEFAULT ... ACCESS
+  lines; 210518C03-SW-01D:SYSTEM and NOSUCHDIR:SYSTEM printed nothing. With the floppy made a default directory,
+  FLOPPY-USER gave both users, PACK-ONE's first. DIRECTORY-STATISTICS PACK-ONE gave PACK-ONE's block; no name gave
+  both. SET-MAIN-DIRECTORY of the floppy: ILLEGAL DEVICE TYPE.
+- **Carve:** USEST (145376B, 006-S3FS) prints the three access lines only when word 0 bit 14 of the user's
+  directory entry is set (GDIRT at 145746B, `BSKP ONE 160 DA` at 145751B). That bit 14 means "main directory" is a
+  GUESS, NOT VALIDATED (the floppy could not be made main).
+- **Built (ndmonlib ea1648b, 0580aa8; NDInsight d08bbe07; CI green; tests failed first):** the main directory's users
+  and block with a second directory entered; a directory not entered prints nothing. Still stop by name: another
+  directory's users or counts (only the main directory's entries are in USERS.JSON), a bare name while another
+  directory is a default one, DIRECTORY-STATISTICS with no name. Lane B was told to rerun the UE installer once the
+  sintranx pin holds 0580aa8.
+
 ## Round 39: USER-STATISTICS built for the UE installer; round 26's stops 7 and 8 at 48 bits; the silent IN-CONV (2026-12-21)
 
 **USER-STATISTICS through 70B** (the UE installer stopped at `USER-STATISTICS ...,(SYSTEM)TEMP-FILE-36D:TEMP`).
@@ -391,7 +453,7 @@ NOT VALIDATED which ones.
   command files added or changed from 2026-12-01 to 2026-12-21 matched against the root's :PROG files: 91 programs;
   the :BPUN files RONNY, DMAC-1915G and FMAC-1408D's :BPUN left out) run on lane 2 at 48 bits as SYSTEM, each typed at
   `@`, 25 s, then ESCAPE, with the float log, the float lines counted per program. All 91 started (the only `NO SUCH
-  FILE NAME` is ACC-S-32/48's own file, as P2-4). **Only BACKGAMMON ran float arithmetic** (FAD 201, FSB 494, FMU 69,
+  FILE NAME` is ACC-S-32/48's own file, as P2-4). **Only BACKGAMMON ran float arithmetic** (WRONG, corrected in round 40: four programs did; this sweep got out of step, round 39) (FAD 201, FSB 494, FMU 69,
   NLZ 141, DNZ 629); the other 90 ran none in their first 25 s. Limit: a program that runs float only after input
   it did not get here (a reply, a menu choice) is not covered; the earlier runs that typed such input into
   NOTIS-CALC, NOTIS-BG or TCCOM, for example, are NOT VALIDATED by this.
@@ -405,7 +467,7 @@ NOT VALIDATED which ones.
 | ND-100 probe pages (`moncall-*-nd100-*`, `mon3x-lane2`, `monb*`, lane B/C probe rounds) | no (sources) | not affected |
 | ND-500 probe pages (PLANC-500, FORTRAN-500) | nd500x ignores the setting | not affected |
 | SINTRAN-command pages (escape, terminal mode, batch, files, friends, users, RT, XMSG, COSMOS commands) | no (F48C) | not affected |
-| the other 90 test-root programs' first 25 s (lane B/C rounds, P2 sweeps, `LANEB-P2-45.cmds`) | none measured | not affected up to their first input |
+| the other 90 test-root programs' first 25 s (lane B/C rounds, P2 sweeps, `LANEB-P2-45.cmds`) | round 40, one at a time: FMAC-1920C and INST-BG-500-C02 run float too | NOT VALIDATED for `LANEB-P2-45`, `LB6F`, `LB6R` (round 40); the others not affected up to their first input |
 
 ### Round 26's stops 3, 5 and 6
 
