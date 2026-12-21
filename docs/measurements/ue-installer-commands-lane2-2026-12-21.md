@@ -488,6 +488,28 @@ One more thing seen in `set_user`. With `enter` false (the 241B path) it also:
 
 Whether SINTRAN's NewUser resets TIME-USED was NOT measured.
 
+### 5.10 NewUser does not reset TIME-USED (lane 2)
+
+Probe `tools/image/nd100-probes/MUE6.MAC`, run with `tools/image/lane2-nd100.sh` as SYSTEM. It does what XCOM
+does for `^ENTER`: MON 242, then MON 241 to `SYSTEM'''` with A = 0 and X = T = the name. Around the calls it
+gives `TIME-USED` through 70B, with a CPU loop between some of them. Printed:
+
+| Case | What | Printed |
+|---|---|---|
+| 01 | TIME-USED | `ND-100 CPU TIME USED IS    0 SECS`, `TIME LOGGED ON IS   12 SECS` |
+| (loop) | | |
+| 02 | TIME-USED | CPU `3`, logged on `16` |
+| 03 | MON 242 | skip, A 000000, D T X 1 2 3 unchanged |
+| 04 | MON 241 to SYSTEM | skip, A 000002 (SYSTEM), D 1, T and X 000114 (the name's address) |
+| 05 | TIME-USED | CPU `3`, logged on `17` |
+| (loop) | | |
+| 06 | TIME-USED | CPU `8`, logged on `21` |
+
+So on SINTRAN, OldUser followed by NewUser leaves both the CPU time and the time logged on running from the
+log-in; neither is reset. ndmonlib's `set_user` with `enter` false (the 241B path) zeroes the CPU-used
+counters and restarts the clock (5.9): that is a difference. A MON 242 with no NewUser before it returned skip
+with A 0.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
