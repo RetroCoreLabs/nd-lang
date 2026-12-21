@@ -85,7 +85,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [ABORT-JOB](#abort-job) | not built | 4 |
 | [LIST-BATCH-PROCESS](#list-batch-process) | partly done | 2 |
 | [MODE](#mode) | partly done | 1 |
-| [TERMINAL-STATUS](#terminal-status) | not built | 4 |
+| [TERMINAL-STATUS](#terminal-status) | partly built | 4 |
 | [STOP-TERMINAL](#stop-terminal) | partly done | 2 |
 | [DMAC](#dmac) | not built | 4 |
 | [SCHEDULE](#schedule) | partly done | 6 |
@@ -1073,14 +1073,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## TERMINAL-STATUS
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** built in part. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `TERMINAL-STATUS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@TERMINAL-STATUS" terminal-number "," interval` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
+- Built through 70B only (INSTALL-FH-C01's `TERM-STAT,,,,`): the own row, another terminal at @, a terminal nobody uses (ndmonlib 14ce3eb), and an idle batch process's row (ndmonlib 32e70aa, round 35 of [test-system-layout-2026-12-13.md](measurements/test-system-layout-2026-12-13.md)).
+- Open (stopped by name, ndmonlib BUGS M155): the @ prompt (answers `TERMINAL-STATUS: not in sintranx yet`); another terminal running a program or whose last line answered a question; a batch process running a job; a minute or more of CPU time, and of time logged on for a terminal; an interval.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**

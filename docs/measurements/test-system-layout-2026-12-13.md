@@ -288,6 +288,33 @@ DisableEscape).
 | P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
 | P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
 
+## Round 35: TERMINAL-STATUS's batch row from the carve
+
+Built in ndmonlib 32e70aa (BUGS M155), through 70B. The carve is in NDInsight
+`tools/sintran-segment-carver/versions/L-VSX-500/re/command-processor/TERMINAL-STATUS-ROW.md`.
+
+- **The two number columns** (TERMS, L07 S3CP):
+  - CPU-MIN is a double word from a table indexed by the RT-description number, divided by the word at 004122B (9TIM2).
+  - OUT OF is now - TIMON (144115B, the time taken with MON 11 at 120743B, stored at B-61), divided by 9TIM2.
+  - Both use `RDIV`, which drops the remainder. 9TIM2's value was not read; on lane 2 OUT OF counted one a minute.
+- **The INLOG test:** when the word is 0, DTDEC prints A = 0 and the row ends, as lane 2 printed for 672.
+- **Which process has INLOG set:** the stores into INLOG were read (1 at 047652B and 065302B, 0 at 065357B and 067375B,
+  -1 at 102740B). Their callers were not, and no segment carve writes TIMON. So which code sets the two words for the
+  boot's batch process is NOT READ. The earlier "nearest symbol" names (RBACK, UEPRE and the rest) come from a
+  resident list whose addresses overlap S3CP; they are not routine names.
+- **Built from lane 2:**
+  - a process the initial commands start has INLOG set (TSB4, also with its job file missing): OUT OF in whole
+    minutes since it started, two blanks, an empty last command;
+  - one a typed BATCH starts does not (TSB5 to TSB8): OUT OF 0, nothing after;
+  - ABORT-BATCH and BATCH keep both (TSB2).
+  - The host says when it runs the initial commands: `mon_initial_commands_set_running(true/false)`.
+- **Still stopped by name:** a batch process running a job (lane 2 showed `HOLD` and `(SYSTEM)ND-500-MON-J`), and
+  a minute or more of CPU time.
+- **For the core lane:**
+  - sintranx calls `mon_initial_commands_set_running(true)` before the first initial command and `false` after the
+    last, in `src/services/initial_commands.c` `sx_initial_commands_run`;
+  - move the ndmonlib pin to 32e70aa.
+
 ## Round 34: DIRECTORY-STATISTICS built for a folder root (question 29 answered)
 
 Ronny answered question 29: no page store. Built in ndmonlib 2bd26fb (BUGS M174), through 70B only (the form
