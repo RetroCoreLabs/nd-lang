@@ -116,6 +116,33 @@ def main():
         check("BSET BCM", dr.noform_reason(["BSET", "BCM", "170", "DT"], set(), "EXIT") == dr.NOFORM_BSET_BAC)
         check("RADD AD1 DX", dr.noform_reason(["RADD", "AD1", "DX"], set(), "EXIT") == dr.NOFORM_RADD_NO_SOURCE)
         check("RADD AD1 SA DX is NPL", dr.noform_reason(["RADD", "AD1", "SA", "DX"], set(), "EXIT") is None)
+        # round 19, probes-round19 (real NPL-1896D): forms not found, and tests NPL has that npl-rev does not write yet
+        r19 = getattr(dr, "NOFORM_R19", {})
+        nf = dr.noform_reason
+        check("bare SKP: ILL. ELEM (SN19)", nf(["SKP"], set(), "MIN D26") == r19.get("SKP", "missing"))
+        check("JPL ,X: no CALL form (SN07 SN21 SN34)", nf(["JPL", ",X"], set(), "GO L26") == r19.get("JPL ,X", "missing"))
+        check("SWAP CLD SA DD (SN08 SN09 SN22)", nf(["SWAP", "CLD", "SA", "DD"], set(), "AD SHZ 1") ==
+              r19.get("SWAP CLD", "missing"))
+        check("COPY SA DA: A:=A is no word (RJ05)", nf(["COPY", "SA", "DA"], set(), "A=:D") == r19.get("COPY SA DA", "missing"))
+        check("RADD CM1 DA (SN16 SN28)", nf(["RADD", "CM1", "DA"], set(), "X:=6+B") == r19.get("RADD CM1", "missing"))
+        check("RADD CM1 CLD ST DD (SN17 SN24 SN29)", nf(["RADD", "CM1", "CLD", "ST", "DD"], set(), "A:=D3") ==
+              r19.get("RADD CM1 CLD", "missing"))
+        check("RADD ADC CM1 CLD SA DA (SN18 SN30 SN31)",
+              nf(["RADD", "ADC", "CM1", "CLD", "SA", "DA"], set(), "AD=:DD62") == r19.get("RADD ADC CM1 CLD", "missing"))
+        check("BSKP ONE 60: jump on C=0 (SN20 SN26 SN27)", nf(["BSKP", "ONE", "60"], set(), "GO L15") ==
+              r19.get("BSKP ONE C", "missing"))
+        check("BSKP BAC", nf(["BSKP", "BAC", "30", "DT"], set(), "GO L3") == dr.NOFORM_BSET_BAC)
+        check("BSKP ZRO 170 DA + GO: IF A BIT 17 GO (SN01)", nf(["BSKP", "ZRO", "170", "DA"], set(), "GO L10") ==
+              r19.get("IF BIT GO", "missing"))
+        check("SKP DA UEQ + GO FAR: IF A=0 GO FAR (SN02)", nf(["SKP", "DA", "UEQ"], set(), "GO FAR UNLQ") ==
+              r19.get("IF GO FAR", "missing"))
+        check("SKP ST DA UEQ + GO FAR: IF A=T GO FAR (SN03)", nf(["SKP", "ST", "DA", "UEQ"], set(), "GO FAR L3") ==
+              r19.get("IF GO FAR", "missing"))
+        check("SKP DD UEQ + GO: IF D=0 GO (SN25)", nf(["SKP", "DD", "UEQ"], set(), "GO L27") == r19.get("IF D GO", "missing"))
+        check("JNC: only the end of FOR X (Y121 Y125)", nf(["JNC", "L4"], set(), "AD=:DD2") == r19.get("JNC", "missing"))
+        check("outside name starting with a digit (SN14)", nf(["STA", "I", "(3FINR"], set(), "A:=1") ==
+              dr.NOFORM_OUTSIDE_VAR)
+        check("r19 reasons are not empty", len(r19) == 12 and all(r19.values()))
         # a variable read through a literal (LDA I (ACTMP, MP-P2-PERF-SAMP.NPL "IF ACTMPERFORM=0"): an outside variable
         # declaration ACTMP=*;0, so that npl-rev reads A:=ACTMP; the literal is then an address word of our assembly
         words6 = [0o045002, 0o146142, 0o011072]
@@ -257,7 +284,7 @@ def main():
               and rs("*LDA L41", g2, set(), None, None, set(), {"L41"}) == "no npl-rev statement yet"
               and rs("*SKP DA UEQ", g2, set(), "GO L4") == dr.NOFORM_SKP_A
               and rs("*BSKP ZRO 60 DA", g2, set(), "A BZERO 5") == dr.NOFORM_ONE_SKIP
-              and rs("*BSKP ZRO 60 DA", g2, set(), "GO L4") == "no npl-rev statement yet"
+              and rs("*BSKP ZRO 60 DA", g2, set(), "GO L4") == dr.NOFORM_R19["IF BIT GO"]
               and rs("*SKP ST DA UEQ", g2, set(), "*JMP I L52 % x") == dr.NOFORM_SKIPS_STAR
               and rs("*SKP ST DA UEQ", g2, set(), "GO L4") == "no npl-rev statement yet"
               # a direct JMP to a SUBR name of the text: earlier (SF01) or later (FE02, FE04) than this SUBR
@@ -267,7 +294,7 @@ def main():
               # IF A=0 GO entry is SKP DA UEQ + JMP I (entry (RJ01, RJ02): that SKP has an NPL form; in front of a
               # * jump it is left with the jump's line, in front of a statement it is not counted as no-form
               and rs("*SKP DA UEQ", g2, set(), "*JMP I (AA % x") == dr.NOFORM_SKIPS_STAR
-              and rs("*SKP DA UEQ", g2, set(), "GO FAR AA") == "no npl-rev statement yet"
+              and rs("*SKP DA UEQ", g2, set(), "GO FAR AA") == dr.NOFORM_R19["IF GO FAR"]
               # a direct JMP to an entry of its own SUBR: GO entry is JMP I (entry (RJ01, RJ02)
               and rs("*JMP RV36", {"JMP"}, {"RV36", "L4"}, None, ({"RV36"}, {"RV36"})) == dr.NOFORM_OWN_ENTRY
               and rs("*JMP L4", {"JMP"}, {"RV36", "L4"}, None, ({"RV36"}, {"RV36"})) == "no npl-rev statement yet"

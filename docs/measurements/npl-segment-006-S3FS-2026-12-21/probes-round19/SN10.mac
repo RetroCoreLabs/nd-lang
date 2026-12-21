@@ -1,0 +1,12 @@
+
+,DP=11
+              S=*
+LDD    I,B    ,DP
+STD    I,B    ,DP
+EXIT
+)FILL
+)KILL ,DP
+%
+)LINE
+%
+

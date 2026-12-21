@@ -649,9 +649,24 @@ static void test_words(void)
          * first (006-S3FS, 57 lines after RADD .. DD) */
         {"\n              EN=*\nRADD ST DD\nCOPY ADC SA DA\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "D+T\nA:=A+C\n"},
         /* no source register: D:=1 and D:=0+1 are COPY DD AD1 (real NPL-1896D, probes RJ03-RJ04 in the 006-S3FS
-         * measurement folder, probes-round18). COPY ADC DA stays a * line: real A:=0+C is COPY DA ADC (RJ02), our
-         * npl writes COPY DA, COPY SA DA ADC for it */
+         * measurement folder, probes-round18) */
         {"\n              EN=*\nCOPY AD1 DD\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "D:=1\n"},
+        /* no source register, the carry or 1 alone: r:=0+C is COPY Dr ADC and r:=0+1 is COPY Dr AD1 for A, D, T, L, X,
+         * B (real NPL-1896D, probes RK01-RK14 in tests/npl/probes; our npl writes the same since it was fixed) */
+        {"\n              EN=*\nCOPY ADC DA\nCOPY ADC DT\nCOPY AD1 DA\nCOPY AD1 DX\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
+         "A:=0+C\nT:=0+C\nA:=0+1\nX:=0+1\n"},
+        /* a DOUBLE / TRIPLE POINTER DISP field through B, and a DOUBLE / TRIPLE ARRAY DISP field indexed by X (real
+         * NPL-1896D, probes SN10, SN12, SN32, SN33 in the 006-S3FS measurement folder, probes-round19: DISP 11; DOUBLE
+         * POINTER DP; PSID, AD:=DP is LDD I,B and AD=:DP STD I,B; TAD:=FP of a DISP 167 pointer LDF I,B; AD:=DR(X) of a
+         * DISP 12 DOUBLE ARRAY is LDD ,X ,B; TAD:=FR(X) LDF ,X ,B) */
+        {"\n              EN=*\nLDD I 11,B\nSTD I 11,B\nLDF I 167,B\nLDD ,B ,X 12\nLDF ,B ,X 75\nEXIT\n)FILL\n%\n)LINE\n%"
+         "\n\f",
+         "DISP 11; DOUBLE POINTER QD11; PSID\nDISP 167; TRIPLE POINTER QT167; PSID\nDISP 12; DOUBLE ARRAY ED12(3); "
+         "PSID\nDISP 75; TRIPLE ARRAY ET75(3); PSID\nEN:\nAD:=QD11\nAD=:QD11\nTAD:=QT167\nAD:=ED12(X)\nTAD:=ET75(X)\n"},
+        /* GO through an INTEGER POINTER DISP field (real NPL-1896D, probe SN15, probes-round19: DISP 34; INTEGER POINTER
+         * IP; PSID, GO IP is JMP I,B IP) */
+        {"\n              EN=*\nLDA I 34,B\nJMP I 34,B\n)FILL\n%\n)LINE\n%\n\f",
+         "DISP 34; INTEGER POINTER Q34; PSID\nEN:\nA:=Q34; GO Q34\n"},
         /* IF .. GO to an INTEGER POINTER: the jump on TRUE is JMP I (real NPL-1896D, probe SB01: INTEGER POINTER QQ,
          * IF A=73 GO QQ is SAT 73, SKP ST DA UEQ, JMP I QQ; 006-S3FS SEPST 042237) */
         {"\n              EN=*\nSAT 73\nSKP ST DA UEQ\nJMP I ,0001\nEXIT\n              ,0001=*\n4004\n"

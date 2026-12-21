@@ -826,7 +826,7 @@ Checks at the end:
 | probe-set reverse (npl_rev_unit_tests) | 694 tried, 244 all NPL, 161 with `*`, 289 refused | the same; 602 checks, 0 failed |
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 / 545** (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
 | test_disk_reverse.py | | 0 failed |
-| fresh Release build, ctest -R 'npl\|mac' | | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | | clean |
 
 ## 13. Round 13: bit 0 of the zero register, literals measured, pieces joined into one SUBR
@@ -898,7 +898,7 @@ Checks at the end:
 | probe-set reverse (npl_rev_unit_tests) | 694 tried, 244 all NPL, 161 with `*`, 289 refused | 727 tried, **244 all NPL**, 182 with `*`, 301 refused; 625 checks, 0 failed. More probes are tried than in round 12 because of new BZ probes and a MANIFEST change in the checkout. They are not part of this round, and they are not committed |
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 / 545** (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
 | test_disk_reverse.py | | 0 failed |
-| fresh Release build, ctest -R 'npl\|mac' | | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | | clean |
 
 ## 14. Round 14: bit 0 written "0", the literals named or given their reason, SUBR line measured
@@ -973,7 +973,7 @@ Checks at the end:
 |---|---|
 | probe-set reverse (npl_rev_unit_tests) | 727 tried, **244 all NPL**, 182 with `*`, 301 refused; 627 checks, 0 failed |
 | test_disk_reverse.py | 0 failed |
-| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 | decompiler corpus U41-U45 / J | **not run this round** (time cap) |
 
@@ -1060,7 +1060,7 @@ Checks at the end:
 | probe-set reverse (npl_rev_unit_tests) | 735 tried, **244 all NPL**, 182 with `*`, 309 refused (727 tried / 301 refused at the start of the round: the probe folder holds 8 more probes now, not from this round); 635 checks, 0 failed |
 | test_disk_reverse.py | 0 failed |
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
-| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 
 ## 16. Round 16: forward literals named, STD on a POINTER local, RADD with no source, instructions with no element
@@ -1137,7 +1137,7 @@ Checks at the end:
 | probe-set reverse (npl_rev_unit_tests) | 787 tried, **244 all NPL**, 182 with `*`, 361 refused (52 more tried and refused than round 15: the RQ probes of c506e8f6f); 635 checks, 0 failed |
 | test_disk_reverse.py | 0 failed |
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
-| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 
 ## 17. Round 17: code labels that were data, the text after CALL OUTRC, the trace as entries, r:="0"
@@ -1206,7 +1206,7 @@ Checks at the end:
 | test_disk_reverse.py, test_segment_walk.py | 0 failed each |
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests) |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
-| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
 
 ## 18. Round 18: the tests of round 17 checked, the number words split, instructions probed, D:=1
 
@@ -1293,13 +1293,119 @@ Checks at the end:
 | test_disk_reverse.py, test_segment_walk.py | 0 failed each |
 | decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests) |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
-| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
+
+## 19. Round 19: r:=0+C, DISP pointers and arrays of two and three words, every no-statement line probed
+
+Made with the command of round 18 (same walk.json: segment-walk.py with the round-14 JSON, e113e5f63, as entries, and
+`--executed trace-executed.txt`). Step 0 gave round 18's text again, byte for byte (1,818). Probes in `probes-round19/`
+(SN01-SN37, real NPL-1896D, tools/oracle/npl-oracle.sh --batch, two boots; `.diag` is the console text of the compile).
+
+**Step 1, r:=0+C and r:=0+1.** Our npl now writes `A:=0+C` as one word, COPY DA ADC (d20e3a8e8, probes RK01-RK65).
+npl-rev writes `COPY ADC Dr` as `r:=0+C` and `COPY AD1 Dr` as `r:=0+1` for A, D, T, L, X, B (RK01-RK12; `COPY AD1 DD`
+keeps `D:=1`). The test in test_nplrev.c was seen failing first. The 5 `COPY ADC DA` lines are now NPL; the text still
+compiles back to the words, and the map did not move (700 pieces, 79 joins): the two-word fault of last round is gone.
+
+**Step 2, the no-statement lines.** Each kind was written as NPL and compiled on the real NPL-1896D:
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| SN10 | DISP 11; DOUBLE POINTER DP; PSID; AD:=DP; AD=:DP | LDD I,B DP; STD I,B DP |
+| SN12 | DISP 167; REAL POINTER FP; PSID; TAD:=FP | LDF I,B FP |
+| SN32, SN33 | DISP 12; DOUBLE ARRAY DR(3); AD:=DR(X) / TRIPLE (REAL) ARRAY, TAD:=FR(X) | LDD ,X ,B DR / LDF ,X ,B FR |
+| SN11, SN13 | AD:=X.DQ, TAD:=X.FQ (plain DISP name) | LDD ,X DQ / LDF ,X FQ (no B) |
+| SN15 | DISP 34; INTEGER POINTER IP; PSID; GO IP | JMP I,B IP |
+| SN14 | INTEGER 3FINR; A=:3FINR | STA I (3FINR (a name may start with a digit) |
+| SN01 | INTEGER POINTER QQ; IF A BIT 17 GO QQ; IF A NBIT 16 GO QQ | BSKP ZRO DA 170, JMP I QQ; BSKP ONE DA 160, JMP I QQ |
+| SN02, SN03 | IF A=0 GO FAR QQ; IF A=T GO FAR QQ | SKP DA UEQ / SKP ST DA UEQ, JMP I (QQ |
+| SN25 | IF D=0 GO LB | SKP DD UEQ, JMP LB |
+| SN26, SN35 | IF C GO LB / GO FAR QQ | BSKP ZRO SSC, JMP |
+| SN06 | IF C THEN A:=1 FI | BSKP ONE SSC, JMP ,0001 |
+| SN27, SN20 | IF C=0 GO LB; IF NOT C GO L | ILL. ELEM -C-; ERROR IN IF -NOT- |
+| SN07, SN21, SN34 | CALL X; CALL 0,X; CALL X.0 | ERROR IN JUMP |
+| SN08, SN09, SN22 | D:=:A; AD:=A; D:=A; A:=0 | SWAP SA DD (no CLD); ILL. OPERATION -A-; COPY SA DD, COPY DA |
+| SN16, SN28, SN36 | A-1, T-1; A+0-1, T+0-1; D-1 | AAA 177777; RADD DA then AAA 177777; RADD DD CM1 |
+| SN17, SN24, SN29 | D:=T-1; D:=0+T-1; D:=T+0-1 | two or three words |
+| SN18, SN30, SN31 | A:=A+C-1; A:=A+0+C-1; A:=A-1+C | two words; two words; ILL. OPERATION -C- |
+| SN23, SN37 | A:=0+C-1; A:=A+C+D | COPY DA ADC, AAA -1; COPY SA DA ADC, RADD SD DA |
+| SN19 | SKP | ILL. ELEM -,SKP- |
+| SN04, SN05 | IF D=0 GO L, IF C GO L | ERROR IN JUMP: L is a register name; made again with LB as SN25, SN26 |
+
+What changed from these:
+- npl-rev: `LDD/STD I n,B` is `AD:=QDn` / `AD=:QDn` with `DISP n; DOUBLE POINTER QDn; PSID`; `LDF I n,B` is `TAD:=QTn`
+  (TRIPLE POINTER); `LDD ,B ,X n` is `AD:=EDn(X)` with `DOUBLE ARRAY EDn(3)`; `LDF ,B ,X n` is `TAD:=ETn(X)`
+  (TRIPLE ARRAY); `JMP I n,B` is `GO Qn` (INTEGER POINTER). Tests in test_nplrev.c, seen failing first. STF through I,B
+  and STD through ,X ,B are not measured and not taught.
+- disk-reverse.py (`NOFORM_R19`, `noform_r19`; tests in test_disk_reverse.py seen failing first): each line the probes
+  give no form for carries the probes as its reason; the tests NPL does have (SN01, SN02, SN03, SN25) carry the probe and
+  "npl-rev does not write it here yet"; `BSKP BAC` takes the BSET BAC reason (BS02, mnemonic table); `STA I (3FINR` and
+  `STT I (3FINR` take the outside-variable reason (SN14: the name is NPL).
+
+| after step | npl errors | words equal | routines proved | routines all NPL | joins | `*` lines | no npl-rev statement |
+|---|---|---|---|---|---|---|---|
+| end of round 18 | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 79 | 1,818 | 49 |
+| 0: round 18's command again | 0 | the same text, byte for byte | | | | 1,818 | 49 |
+| 1: r:=0+C, r:=0+1 | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 79 | **1,813** | 44 |
+| 2a: DISP POINTER / ARRAY of 2 and 3 words, GO through a DISP pointer | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 79 | **1,802** | 33 |
+| 2b: reasons from probes-round19 | 0 | 54,272 of 54,272 | 336 of 336 | 120 | 79 | 1,802 | **1** |
+
+Pieces 700, words as declarations 23,059, location lines 0, gaps 0, overlaps 0 did not change.
+
+**Step 3, against the bar.** The bar: every word of the segment as real NPL; data as declarations; routines as
+SUBR..RBUS; a `*` line only where NPL cannot express the instruction, each with a measured reason.
+
+| | count | evidence |
+|---|---|---|
+| whole text compiled by our npl and mac | 54,272 of 54,272 words equal, 0 npl errors, 0 mac diagnostics | 006-S3FS.json `proof` |
+| routines as SUBR..RBUS | 336, all 336 proved (each compiles back to its own words) | |
+| ... with no `*` line | 120 | |
+| words as declarations | 23,059 | |
+| location lines / gaps / overlaps | 0 / 0 / 0 | |
+| `*` lines | **1,802** | by reason below |
+| ... a word written as a number | 961 | none proved data or code: 882 not reached by the walk and not run in the trace, 62 code only if calls return, 17 both (section 18 step 2; walk-not-reached.txt) |
+| ... an outside `NAME=value` line | 130 | `*NAME=v` is the only way to name another segment's value; NPL's form is ILL. OPERATION (LQ02 LQ04) |
+| ... an instruction with no NPL element (MON, ION, IOF, SBYT, LBYT, RDIV ... SRB, REXO, BSET/BSKP BAC, bare SKP) | 185 | ILL. ELEM as a statement (MO01 IO01 IO02 BY01 BY02 RI01-RI18 BS02 SN19) |
+| ... reads or writes a code label | 102 | ILL. OPERATION (RG03 RG04); the real source MP-P2-DISK-START writes such a store as a MAC line |
+| ... names a word of another piece (later word 73, inside another SUBR 70, jump into a later piece 17, earlier 7+4) | 171 | RL03 RL04 RL06 RM02 RN04 RM03 LQ02 LQ04 FE02 FE04 SF01 FE06 |
+| ... a variable outside the segment through a literal | 62 | RK01 RK02 LQ02 LQ04; SN14 for a name that starts with a digit |
+| ... DISP pointer through X / indexed pointer | 33 / 21 | SC01 / SD02-SD05 |
+| ... a skip NPL cannot write here (before a label or FI 17, skips a `*` line 13, SKP DA 12, skip over a non-jump 9) | 51 | SK01-SK08, SB01 SE01, RG02 RG07 RJ01, RG06 |
+| ... a direct literal (a number that may be a name) | 31 | LQ01 LQ05 |
+| ... direct jump to its own entry | 14 | RJ01 RJ02 |
+| ... call / far jump to a data word; a value with several names | 6 / 6 | LC01 LC02; the real sources do not decide the name |
+| ... LDD/STD on a local INTEGER / INTEGER POINTER | 4 / 1 | RP01 / ST05-ST07 |
+| ... the forms tried give other words or errors (RADD ADC CM1 CLD 3, call through X 2, jump on C=0 2, SWAP CLD 2, RADD CM1 Dr 2, RADD CM1 CLD 1, COPY SA DA 1) | 13 | SN07-SN37, RJ05 |
+| ... **NPL has the form, npl-rev does not write it there yet** (IF r BIT n GO 6, IF .. GO FAR 2, IF D=0 GO 1, JNC as FOR 1) | 10 | SN01 SN02 SN03 SN25, Y121 Y125 |
+| ... **not probed** (`JMP I *1; 173551`, a far jump through the next word) | 1 | none |
+
+**Where the text still differs from the bar, in plain words:**
+1. 961 words are written as numbers. Nothing shows whether they are code or data: the walk does not reach them as code
+   without assuming that a call returns, and none ran in the emulator trace. Only more trace runs can settle them.
+2. 10 tests are `*` lines although NPL can write them (`IF A BIT 17 GO QQ`, `IF A=0 GO FAR X`, `IF D=0 GO L`, and a
+   `JNC` that may be the end of a `FOR X` loop). npl-rev has not learned them in these places.
+3. 1 line (`JMP I *1` with the number after it) has no probe and no reason.
+4. 13 lines have no form among the forms tried; that is not proof that NPL has none (one to three forms each).
+5. 171 lines name a word of another piece. NPL cannot write a forward or cross-SUBR name, so these come from where the
+   map cuts the segment into routines; a different cut (more joins) could make some of them plain NPL.
+6. 216 routines of 336 still hold at least one `*` line, so they are not "all NPL".
+7. 130 outside values and 62 outside variables are written as `*NAME=value` lines and indirect loads: correct for NPL,
+   but the names come from symbol lists, and 6 values have more than one candidate name.
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 830 tried (787 before: the RK probes are new), **245 all NPL**, 181 with `*`, 404 refused; 640 checks, 0 failed |
+| test_disk_reverse.py, test_segment_walk.py | 0 failed each |
+| decompiler corpus U41-U45 / J, statements equal | **757 of 3196 / 545 of 3179** (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 passed |\|mac' | 14 of 14 passed |
 
 ## Next, in order
 
-1. The no-statement lines left (49): `SKP` before a jump target, `BSKP ZRO/ONE n DA`, `RADD ADC CM1 CLD SA DA`, `SWAP
-   CLD SA DD`, `LDD/STD I n,B`, `LDD/LDF ,B ,X`, `STA I (NAME`, `JPL ,X`, `JMP I n,B`.
-2. `COPY ADC DA` (5 lines): after our npl writes A:=0+C as one word (fault above).
+1. Teach npl-rev the 10 tests NPL has (SN01 SN02 SN03 SN25: IF .. GO through a pointer or GO FAR, IF D=0 GO; JNC as
+   the end of FOR X).
+2. Probe `JMP I *1` + number (7344) and more forms for the 13 lines with no form found.
 3. The 32 forward lines in pieces with no join tried: the routine's words after its span (GPAGE, RV7, RV1, SAVDI, MFFSC).
 4. The 882 not-reached number words: more trace runs (commands that reach them), the only evidence that can make them
    code or data.

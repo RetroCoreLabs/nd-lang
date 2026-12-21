@@ -1,0 +1,15 @@
+
+              S=*
+SKP       DD  UEQ
+JMP           LB
+              ,0001=*
+EXIT
+              LB=*
+EXIT
+)FILL
+)KILL LB
+)KILL ,0001
+%
+)LINE
+%
+

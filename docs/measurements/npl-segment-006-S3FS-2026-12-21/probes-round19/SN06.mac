@@ -1,0 +1,13 @@
+
+              S=*
+BSKP  ONE SSC
+JMP           ,0001
+SAA           1
+              ,0001=*
+EXIT
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

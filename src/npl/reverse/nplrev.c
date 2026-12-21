@@ -995,7 +995,9 @@ static const char *disp_ptr_mn(const char *mn)
         {"LDA", "A:=%s"}, {"STA", "A=:%s"}, {"LDX", "X:=%s"}, {"MIN", "MIN %s"}, {"JPL", "CALL %s"},
         /* real NPL-1896D, probes RH01, RH02: T:=IP LDT I,B; A-IP SUB I,B; A+IP ADD I,B; 0=:IP STZ I,B; T=:IP STT I,B;
          * A/\IP AND I,B */
-        {"LDT", "T:=%s"}, {"SUB", "A-%s"}, {"ADD", "A+%s"}, {"STZ", "0=:%s"}, {"STT", "T=:%s"}, {"AND", "A/\\%s"}};
+        {"LDT", "T:=%s"}, {"SUB", "A-%s"}, {"ADD", "A+%s"}, {"STZ", "0=:%s"}, {"STT", "T=:%s"}, {"AND", "A/\\%s"},
+        /* real NPL-1896D, probe SN15 (006-S3FS probes-round19): GO IP is JMP I,B IP */
+        {"JMP", "GO %s"}};
     for (size_t k = 0; k < sizeof MN / sizeof MN[0]; k++)
     {
         if (!strcmp(mn, MN[k][0]))
@@ -1004,6 +1006,30 @@ static const char *disp_ptr_mn(const char *mn)
         }
     }
     return NULL;
+}
+/* a two- or three-word register through a DISP POINTER (I,B) or a DISP ARRAY (,X ,B): the made name's width code
+ * (6 DOUBLE POINTER, 7 TRIPLE POINTER, 8 DOUBLE ARRAY, 9 TRIPLE ARRAY) and its NPL text with "%s" the name, or 0.
+ * Real NPL-1896D, probes SN10, SN12, SN32, SN33 (006-S3FS probes-round19): DISP 11; DOUBLE POINTER DP; PSID, AD:=DP is
+ * LDD I,B and AD=:DP STD I,B; a DISP TRIPLE POINTER, TAD:=FP is LDF I,B; DISP 12; DOUBLE ARRAY DR(3); PSID, AD:=DR(X) is
+ * LDD ,X ,B; TAD:=FR(X) of a TRIPLE ARRAY LDF ,X ,B. STF through either and STD through ,X ,B are not measured. */
+static int disp_wide_mn(const char *mn, int arr, const char **txt)
+{
+    static const struct
+    {
+        const char *mn;
+        int arr, w;
+        const char *txt;
+    } MN[] = {{"LDD", 0, 6, "AD:=%s"},    {"STD", 0, 6, "AD=:%s"},     {"LDF", 0, 7, "TAD:=%s"},
+              {"LDD", 1, 8, "AD:=%s(X)"}, {"LDF", 1, 9, "TAD:=%s(X)"}};
+    for (size_t k = 0; k < sizeof MN / sizeof MN[0]; k++)
+    {
+        if (MN[k].arr == arr && !strcmp(mn, MN[k].mn))
+        {
+            *txt = MN[k].txt;
+            return MN[k].w;
+        }
+    }
+    return 0;
 }
 /* ctx.words, at the start of a SUBR: every displacement of an operand through B or X with no name gets a made DISP name,
  * declared in the head (our npl: "DISP 177756; INTEGER DM22; PSID" adds no word; A:=DM22 is LDA ,B DM22 and T:=X.D5 is
@@ -1037,6 +1063,34 @@ static void disp_scan(R *r, size_t i, size_t f)
             r->ndisp++;
             stmt(r, s);
             continue;
+        }
+        /* through I and B, or through B and X, a two- or three-word register: a DOUBLE / TRIPLE POINTER name QD<off> /
+         * QT<off>, or a DOUBLE / TRIPLE ARRAY name ED<off> / ET<off> (disp_wide_mn) */
+        {
+            const char *wt;
+            int arr = l->ntok == 4 && !strcmp(l->tok[1], ",B") && !strcmp(l->tok[2], ",X");
+            int ww = (!l->indented && ((l->ntok == 3 && !strcmp(l->tok[1], "I")) || arr))
+                         ? disp_wide_mn(l->tok[0], arr, &wt)
+                         : 0;
+            if (ww && (arr ? (signed_octal(l->tok[3], &off) && off >= -128 && off <= 127)
+                           : (rel_operand(l->tok[2], &base, &off) && base == 'B')))
+            {
+                static const char *const WIDE[] = {"DOUBLE POINTER QD", "TRIPLE POINTER QT", "DOUBLE ARRAY ED",
+                                                   "TRIPLE ARRAY ET"};
+                if (disp_index_w(r, off, ww) < 0 && r->ndisp < MAXDISP)
+                {
+                    r->disp_off[r->ndisp] = off;
+                    r->disp_w[r->ndisp] = ww;
+                    disp_name(off, nm, sizeof nm);
+                    snprintf(r->disp_nm[r->ndisp], sizeof r->disp_nm[0], "%c%c%.5s", ww < 8 ? 'Q' : 'E',
+                             (ww & 1) ? 'T' : 'D', nm + 1);
+                    snprintf(s, sizeof s, "DISP %o; %s%s%s; PSID", (unsigned)off & 0xFFFFu, WIDE[ww - 6], nm + 1,
+                             ww < 8 ? "" : "(3)");
+                    r->ndisp++;
+                    stmt(r, s);
+                }
+                continue;
+            }
         }
         /* through B and X (no I), a one-word register: an INTEGER ARRAY DISP name E<off> indexed by X (kept as width 5;
          * real NPL-1896D, probe SD01: DISP 5; INTEGER ARRAY DA(3); PSID, A:=DA(X) is LDA ,X ,B ,DA; STA, MIN, ADD,
@@ -1416,6 +1470,22 @@ static int one_line(R *r, size_t i)
             return 1;
         }
     }
+    /* ctx.words: a two- or three-word register through a DISP POINTER or DISP ARRAY name of disp_scan (disp_wide_mn) */
+    if (r->ctx.words && ((l->ntok == 3 && !strcmp(l->tok[1], "I")) ||
+                         (l->ntok == 4 && !strcmp(l->tok[1], ",B") && !strcmp(l->tok[2], ",X"))))
+    {
+        const char *wt;
+        char base;
+        int off, k, arr = l->ntok == 4;
+        int ww = disp_wide_mn(l->tok[0], arr, &wt);
+        if (ww && (arr ? signed_octal(l->tok[3], &off) : (rel_operand(l->tok[2], &base, &off) && base == 'B')) &&
+            (k = disp_index_w(r, off, ww)) >= 0)
+        {
+            snprintf(s, sizeof s, wt, r->disp_nm[k]);
+            stmt(r, s);
+            return 1;
+        }
+    }
     /* ctx.words: through B and X, the INTEGER ARRAY DISP name of disp_scan indexed by X (probe SD01) */
     if (r->ctx.words && l->ntok == 4 && !strcmp(l->tok[1], ",B") && !strcmp(l->tok[2], ",X") &&
         rel_mnemonic(l->tok[0]))
@@ -1541,13 +1611,24 @@ static int one_line(R *r, size_t i)
         return 1;
     }
     /* COPY AD1 DD with no source: D:=1 (real NPL-1896D, probes RJ03-RJ04 in the 006-S3FS measurement folder,
-     * probes-round18: D:=1 and D:=0+1 are COPY DD AD1; our npl writes the same for D:=1). Not taught: A:=0+C is COPY
-     * DA ADC on the real NPL (RJ02) but COPY DA, COPY SA DA ADC from our npl, so it would not compile back to the
-     * word; A:=C is ILL. OPERATION -C- (RJ01). Other registers are not measured. */
+     * probes-round18: D:=1 and D:=0+1 are COPY DD AD1; our npl writes the same for D:=1). A:=C is ILL. OPERATION -C-
+     * (RJ01); the other registers and +C follow below. */
     if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "COPY") && !strcmp(l->tok[1], "AD1") &&
         !strcmp(l->tok[2], "DD"))
     {
         stmt(r, "D:=1");
+        return 1;
+    }
+    /* COPY AD1 / ADC Dr with no source: r:=0+1, r:=0+C (real NPL-1896D, probes RK01-RK12 in tests/npl/probes: one
+     * word COPY Dr AD1 / COPY Dr ADC for A, D, T, L, X, B; our npl writes the same since d20e3a8e8). P is left out:
+     * not in the text, and a P destination is a jump */
+    if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "COPY") &&
+        (!strcmp(l->tok[1], "AD1") || !strcmp(l->tok[1], "ADC")) && (b = reg16_field(l->tok[2], 'D')) &&
+        b[0] != 'P')
+    {
+        snprintf(s, sizeof s, "%c:=0+%c", b[0], l->tok[1][2] == 'C' ? 'C' : '1');
+        stmt(r, s);
+        r->chain = 0;
         return 1;
     }
     /* RADD with the flags first, as the words' decoder writes them (COPY is RADD CLD): round 15, our npl:

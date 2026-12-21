@@ -55,7 +55,7 @@ IF A=0 THEN
 A:=164635
 *MON 125 % MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON
 A+1
-*SKP DA UEQ % no npl-rev statement yet
+*SKP DA UEQ % NPL writes this test and its jump as IF A=0 / A=T GO FAR (SN02 SN03); npl-rev does not write it yet
 GO FAR UNLQ
 FI
 A:=164632
@@ -502,7 +502,7 @@ FI
 CALL PMRST
 ELSE
 A:=-1
-*STA I (3FINR % no npl-rev statement yet
+*STA I (3FINR % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 A:=23447
 *STA I (147425 % word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)
 *STA I (147506 % word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)
@@ -1423,7 +1423,7 @@ X=:D132
 0 BZERO "0"
 *LDX I 17,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 0 BONE "0"
-*JPL ,X % no npl-rev statement yet
+*JPL ,X % call through X: CALL X, CALL 0,X and CALL X.0 are ERROR IN JUMP (SN07 SN21 SN34); no other form tried
 GO L26
 INTEGER L13:=213
 DOUBLE POINTER L14:=-30361
@@ -1533,7 +1533,7 @@ L46:
 *LDX I 27,X % DISP pointer through X: NPL ILL. OPERATION (SC01)
 L47:
 0 BONE "0"
-*JPL ,X % no npl-rev statement yet
+*JPL ,X % call through X: CALL X, CALL 0,X and CALL X.0 are ERROR IN JUMP (SN07 SN21 SN34); no other form tried
 L50:
 A:=D7
 L51:
@@ -1946,7 +1946,7 @@ IF M THEN
 D+L
 A:=A+C
 FI
-*JNC L4 % no npl-rev statement yet
+*JNC L4 % JNC: NPL writes it only as the end of FOR X:=-n DO .. OD (our npl stmt.inc, measured Y121 Y125); npl-rev has no FOR
 AD=:DD2
 A:=-6; GO FAR SPOP
 RBUS
@@ -4072,7 +4072,7 @@ AD=:L2
 A:=L
 B=:D:=7
 CALL L3
-*SWAP CLD SA DD % no npl-rev statement yet
+*SWAP CLD SA DD % SWAP CLD SA DD: D:=:A is SWAP SA DD (SN08), AD:=A is ILL. OPERATION (SN09), D:=A; A:=0 is two words (SN22); no form found
 AD SHZ 1
 A+60
 CALL L4
@@ -5296,6 +5296,7 @@ DISP 15; INTEGER D15; PSID
 DISP 4; INTEGER D4; PSID
 DISP 2; DOUBLE DD2; PSID
 DISP 42; INTEGER D42; PSID
+DISP 167; TRIPLE POINTER QT167; PSID
 CLPAR:
 AD=:L10
 A:=L
@@ -5729,7 +5730,7 @@ ELSE
 X:=L154
 A:=X.D42 BONE 14=:X.D42
 CALL L153
-*LDF I 167,B % no npl-rev statement yet
+TAD:=QT167
 A:=X.D42 BZERO 14=:X.D42
 FI
 X:=L155
@@ -6889,7 +6890,7 @@ A:=22; GO L21
 FI
 X+2=:D13
 AD:=DD2
-*BSKP ZRO 170 DA % no npl-rev statement yet
+*BSKP ZRO 170 DA % NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); npl-rev does not write it here yet
 GO L22
 IF A NBIT 16 THEN
 IF A=0 AND D=0 THEN
@@ -6927,8 +6928,7 @@ A/\377
 CALL RBLOC; GO L21
 X=:D6
 T:=2000+A=:D12
-A+D10=:D10
-*COPY ADC DA % no npl-rev statement yet
+A+D10=:D10:=0+C
 A+D7=:D7:=D20
 DO
 T:=7
@@ -6943,8 +6943,7 @@ D:=0
 FI
 X:=D13
 AD=:X.DD0
-A:=D10+2=:D10
-*COPY ADC DA % no npl-rev statement yet
+A:=D10+2=:D10:=0+C
 A+D7=:D7:=D13+2=:D13:=D20+1=:D20
 OD
 X:=D6
@@ -7017,7 +7016,7 @@ A:=0
 CALL L7
 T:=D1
 AD:=DD2
-*BSKP ZRO 170 DA % no npl-rev statement yet
+*BSKP ZRO 170 DA % NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); npl-rev does not write it here yet
 GO L10
 IF A NBIT 16 THEN
 IF A=0 AND D=0 THEN
@@ -7064,8 +7063,7 @@ A/\377
 CALL RBLOC; GO FAR RV4
 X=:D6
 T:=2000+A=:D12
-A+D10=:D10
-*COPY ADC DA % no npl-rev statement yet
+A+D10=:D10:=0+C
 A+D7=:D7
 0=:D14
 A:=D15
@@ -7079,8 +7077,7 @@ AD=:X.DD0
 IF A><0 OR D><0 THEN
 MIN D14
 FI
-A:=D10+2=:D10
-*COPY ADC DA % no npl-rev statement yet
+A:=D10+2=:D10:=0+C
 A+D7=:D7:=D13+2=:D13:=D15+1=:D15
 OD
 IF A:=D14=0 THEN
@@ -7096,8 +7093,7 @@ GO L24
 ELSE
 A:=-1=:D2=:D3; GO L26
 FI
-A:=D10+2=:D10
-*COPY ADC DA % no npl-rev statement yet
+A:=D10+2=:D10:=0+C
 A+D7=:D7
 MIN D15; GO L20
 L24:
@@ -7169,7 +7165,7 @@ AD SHZ 1
 AD=:DD20
 X+2=:D7
 AD:=DD2
-*BSKP ZRO 170 DA % no npl-rev statement yet
+*BSKP ZRO 170 DA % NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); npl-rev does not write it here yet
 GO L12
 IF A NBIT 16 THEN
 IF A=0 THEN
@@ -7524,6 +7520,7 @@ DISP 0; DOUBLE DD0; PSID
 DISP 10; INTEGER D10; PSID
 DISP 6; INTEGER D6; PSID
 DISP 0; INTEGER D0; PSID
+DISP 11; DOUBLE POINTER QD11; PSID
 DISP 4; INTEGER D4; PSID
 WUSER:
 AD=:L10
@@ -7650,9 +7647,9 @@ INTEGER L24:=1740
 INTEGER POINTER L25:=53655
 INTEGER POINTER L26:=53622
 T:=D1
-*LDD I 11,B % no npl-rev statement yet
+AD:=QD11
 CALL L31
-*LDD I 11,B % no npl-rev statement yet
+AD:=QD11
 CALL L32; GO L30
 CALL L33; GO L30
 X:=L34
@@ -7662,7 +7659,7 @@ A:=A+C
 CALL L36; GO L30
 A:=0
 D:=0
-*STD I 11,B % no npl-rev statement yet
+AD=:QD11
 X:=L37
 CALL L35; GO L30
 T:=L40
@@ -8485,6 +8482,7 @@ DISP 3; INTEGER D3; PSID
 DISP 2; DOUBLE DD2; PSID
 DISP 0; INTEGER D0; PSID
 DISP 12; INTEGER D12; PSID
+DISP 12; DOUBLE POINTER QD12; PSID
 DISP 10; INTEGER D10; PSID
 DISP 6; INTEGER D6; PSID
 DISP 4; INTEGER D4; PSID
@@ -8523,8 +8521,7 @@ FI
 CALL L11
 L5:
 A:=D3 SHZ -5/\L13 SHZ 1+L14+D11=:D12
-*LDD I 12,B % no npl-rev statement yet
-GO L15
+AD:=QD12; GO L15
 DOUBLE POINTER L6:=-30361
 INTEGER POINTER L7:=3752
 INTEGER POINTER L10:=55563
@@ -8636,7 +8633,7 @@ INTEGER L31:=1740
 INTEGER POINTER L32:=56250
 L33:
 T:=D1
-*LDD I 12,B % no npl-rev statement yet
+AD:=QD12
 CALL L36
 CALL L37; GO L35
 CALL L40; GO L35
@@ -8645,7 +8642,7 @@ A=:X:=-1=:D
 CALL L41; GO L34
 A:=0
 D:=0
-*STD I 12,B % no npl-rev statement yet
+AD=:QD12
 T:=D1
 X:=L42
 CALL L43; GO L35
@@ -8718,6 +8715,7 @@ DISP 10; DOUBLE DD10; PSID
 DISP 1; INTEGER D1; PSID
 DISP 32; INTEGER D32; PSID
 DISP 36; INTEGER D36; PSID
+DISP 12; DOUBLE ARRAY ED12(3); PSID
 DISP 6; INTEGER D6; PSID
 DISP 33; INTEGER D33; PSID
 DISP 34; INTEGER D34; PSID
@@ -8778,7 +8776,7 @@ DO
 T:=16
 WHILE T>=A
 X:=D32
-*LDD ,B ,X 12 % no npl-rev statement yet
+AD:=ED12(X)
 IF A=0 AND D=0 THEN
 A:=D36+40=:D36; GO L30
 FI
@@ -9788,7 +9786,7 @@ FI
 GO L37
 L60:
 T:=-1
-*SKP ST DA UEQ % no npl-rev statement yet
+*SKP ST DA UEQ % NPL writes this test and its jump as IF A=0 / A=T GO FAR (SN02 SN03); npl-rev does not write it yet
 GO FAR L3
 IF A=264 THEN
 T:=D7-4
@@ -11663,7 +11661,7 @@ CALL L52; GO L53
 X=:T:=D6
 T=:X.D10
 A=:X.D13:=X.D3 BONE 17=:X.D3:=-1
-*COPY SA DA % no npl-rev statement yet
+*COPY SA DA % COPY SA DA: A:=A gives no word in NPL (RJ05)
 A=:D
 AD=:X.DD21
 ELSE
@@ -12488,7 +12486,7 @@ CALL L5; GO L6
 A=:D11
 X:=D15
 IF X.D6 NBIT 0 THEN
-*BSKP ONE 10 DA % no npl-rev statement yet
+*BSKP ONE 10 DA % NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); npl-rev does not write it here yet
 GO L7
 FI
 CALL L10
@@ -12672,7 +12670,7 @@ FI
 FI
 X:=D15
 A:=X.D6
-*BSKP ONE 20 DA % no npl-rev statement yet
+*BSKP ONE 20 DA % NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); npl-rev does not write it here yet
 GO L100
 A:=L101
 T:=L102
@@ -13393,7 +13391,7 @@ A:=A+C-1-D2
 *SKP DA GRE % a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)
 GO L27
 IF A=0 THEN
-*SKP DD UEQ % no npl-rev statement yet
+*SKP DD UEQ % NPL writes this test and its jump as IF D=0 GO (SN25); npl-rev does not write it here yet
 GO L27
 FI
 FI
@@ -13413,7 +13411,7 @@ L:=0
 A:=D3-1
 L:=L+C
 T:=X.D13 SHZ -1
-*RADD CM1 CLD ST DD % no npl-rev statement yet
+*RADD CM1 CLD ST DD % RADD CM1 CLD ST DD: D:=T-1 is two words (SN17), D:=T+0-1 and D:=0+T-1 three (SN29 SN24); no form found
 A:=D3-1/\D
 T:=X.D20/\D
 IF A=T THEN
@@ -13616,7 +13614,7 @@ A:=154; GO L50
 L40:
 AD:=DD62
 D-
-*RADD ADC CM1 CLD SA DA % no npl-rev statement yet
+*RADD ADC CM1 CLD SA DA % RADD ADC CM1 CLD SA DA: A:=A+C-1 and A:=A+0+C-1 are two words (SN18 SN30), A:=A-1+C is ILL. OPERATION -C- (SN31); no form found
 AD=:DD62
 L41:
 X:=D16
@@ -13653,10 +13651,10 @@ X:=D12
 CALL L61; GO L46
 CALL L62
 MIN D27
-*SKP % no npl-rev statement yet
+*SKP % bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)
 MIN D26
 MIN D63
-*SKP % no npl-rev statement yet
+*SKP % bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)
 MIN D62; GO L41
 X:=D16
 AD:=X.DD21
@@ -13666,7 +13664,7 @@ L42:
 IF A><22 GO L46
 CALL L62
 MIN D27
-*SKP % no npl-rev statement yet
+*SKP % bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)
 MIN D26; GO L41
 FI
 GO L64
@@ -13784,7 +13782,7 @@ A:=154; GO L124
 L112:
 AD:=DD62
 D-
-*RADD ADC CM1 CLD SA DA % no npl-rev statement yet
+*RADD ADC CM1 CLD SA DA % RADD ADC CM1 CLD SA DA: A:=A+C-1 and A:=A+0+C-1 are two words (SN18 SN30), A:=A-1+C is ILL. OPERATION -C- (SN31); no form found
 AD=:DD62
 L113:
 X:=D16
@@ -13848,7 +13846,7 @@ L114:
 IF A><22 GO L122
 CALL L127
 MIN D27
-*SKP % no npl-rev statement yet
+*SKP % bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)
 MIN D26; GO L113
 FI
 GO L130
@@ -15459,7 +15457,7 @@ CALL L14; GO L15
 L3:
 IF T><0 THEN
 A:=T+D22-1-D22
-*BSKP ONE 60 % no npl-rev statement yet
+*BSKP ONE 60 % a jump when C is 0: IF C GO is BSKP ZRO SSC (SN26), IF C=0 is ILL. ELEM -C- (SN27), IF NOT C is ERROR IN IF -NOT- (SN20); no form found
 GO L15
 FI
 X:=D0
@@ -15699,7 +15697,7 @@ CALL L20; GO L21
 L3:
 IF T><0 THEN
 A:=T+D24-1-D24
-*BSKP ONE 60 % no npl-rev statement yet
+*BSKP ONE 60 % a jump when C is 0: IF C GO is BSKP ZRO SSC (SN26), IF C=0 is ILL. ELEM -C- (SN27), IF NOT C is ERROR IN IF -NOT- (SN20); no form found
 GO L21
 FI
 X:=D0
@@ -16226,7 +16224,7 @@ FI
 X:=D+2
 OD
 A:=D-147515 SHZ -1+100
-*STA I (3FINR % no npl-rev statement yet
+*STA I (3FINR % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 T:=X.D14
 A:=D1+1
 IF A><0 THEN
@@ -16671,7 +16669,7 @@ L1:
 A:=L
 B=:D:=6
 CALL SPUSH
-*STT I (3FINR % no npl-rev statement yet
+*STT I (3FINR % variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)
 IF M THEN
 A:=T
 CALL SETPO; GO L6
@@ -16707,10 +16705,10 @@ A+T
 *BLDC 70 % BLDC: no NPL element (BLDC as a statement is ILL. ELEM, RI12); the real sources write *BLDC
 *BSET BAC 30 DD % BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)
 *BSKP ZRO 30 DD % skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)
-*RADD CM1 DA % no npl-rev statement yet
+*RADD CM1 DA % RADD CM1 Dr: A-1 is AAA -1 (SN16), A+0-1 is RADD DA then AAA -1 (SN28); NPL writes r-1 as one RADD only for D and L (SN36); no form found
 X:=6+B
 A=:X.D3
-*RADD CM1 DT % no npl-rev statement yet
+*RADD CM1 DT % RADD CM1 Dr: A-1 is AAA -1 (SN16), A+0-1 is RADD DA then AAA -1 (SN28); NPL writes r-1 as one RADD only for D and L (SN36); no form found
 T=:X.D0=:X.D1=:X.D2
 A:=7+D=:X.D4
 *LDX (6 % direct literal: A:="n" is SAA n (LQ01); the pool form A:="NAME" needs a name, and the words do not say the number is one (166 names in the symbol lists) (LQ01 LQ05)
@@ -16768,7 +16766,7 @@ A\/D=:D14; GO L10
 L5:
 T:=X.D4
 *BLDA 20 DT % BLDA: no NPL element (BLDA as a statement is ILL. ELEM, RI11); the real sources write *BLDA
-*BSKP BAC 30 DT % no npl-rev statement yet
+*BSKP BAC 30 DT % BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)
 GO L3
 A:=44=:D2
 L6:
@@ -18894,7 +18892,7 @@ IF A<0 THEN
 A:=3; GO L15
 FI
 D-
-*RADD ADC CM1 CLD SA DA % no npl-rev statement yet
+*RADD ADC CM1 CLD SA DA % RADD ADC CM1 CLD SA DA: A:=A+C-1 and A:=A+0+C-1 are two words (SN18 SN30), A:=A-1+C is ILL. OPERATION -C- (SN31); no form found
 AD=:DD20
 L4:
 IF A:=D14=0 THEN
@@ -18999,7 +18997,7 @@ IF A><0 THEN
 CALL L47
 FI
 MIN D17
-*SKP % no npl-rev statement yet
+*SKP % bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)
 MIN D16; GO L4
 GO L4
 L31:
@@ -20689,6 +20687,7 @@ DISP 20; INTEGER D20; PSID
 DISP 13; INTEGER D13; PSID
 DISP 10; INTEGER D10; PSID
 DISP 11; INTEGER D11; PSID
+DISP 34; INTEGER POINTER Q34; PSID
 DISP 100; INTEGER D100; PSID
 DISP 106; INTEGER D106; PSID
 DISP 177712; INTEGER ARRAY EM66(3); PSID
@@ -20738,8 +20737,7 @@ L12:
 A:=D35
 FI
 X:=D13=:D:=D10
-T:=D11
-*JMP I 34,B % no npl-rev statement yet
+T:=D11; GO Q34
 L14:
 T=:D100
 *LDD I ,B ,X 142 % indexed pointer: NPL ILL. STATEMENT (SD02-SD05)
@@ -21507,6 +21505,7 @@ DISP 66; INTEGER D66; PSID
 DISP 64; INTEGER D64; PSID
 DISP 65; INTEGER D65; PSID
 DISP 1; INTEGER D1; PSID
+DISP 75; TRIPLE ARRAY ET75(3); PSID
 DISP 60; INTEGER D60; PSID
 DISP 4; INTEGER D4; PSID
 DISP 2; INTEGER D2; PSID
@@ -21636,7 +21635,7 @@ INTEGER D3525:=43522
 INTEGER D3526:=40515
 INTEGER D3527:=20047
 CALL L44
-*LDF ,B ,X 75 % no npl-rev statement yet
+TAD:=ET75(X)
 ELSE
 IF D BIT 1 OR D BIT 0 THEN
 A:=D67/\L45=:D63:=L46+B=:D66
@@ -23614,7 +23613,7 @@ X:=L12
 IF A:=X.D15=0 THEN
 T:=X
 A:=1
-*SWAP CLD SA DD % no npl-rev statement yet
+*SWAP CLD SA DD % SWAP CLD SA DD: D:=:A is SWAP SA DD (SN08), AD:=A is ILL. OPERATION (SN09), D:=A; A:=0 is two words (SN22); no form found
 CALL L13; GO L5
 A=:D6=:X.D17:=1=:X.D20:=30=:X.D21
 IF A:=L14><0 THEN
@@ -26423,7 +26422,7 @@ T:=0
 L57:
 X:=L110
 CALL L104; GO L60
-*BSKP ZRO 160 DA % no npl-rev statement yet
+*BSKP ZRO 160 DA % NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); npl-rev does not write it here yet
 GO L111
 T+1
 A:=30+X
@@ -31703,6 +31702,7 @@ DISP 61; INTEGER D61; PSID
 DISP 23; INTEGER D23; PSID
 DISP 22; INTEGER D22; PSID
 DISP 20; INTEGER D20; PSID
+DISP 61; INTEGER POINTER Q61; PSID
 DISP 0; INTEGER D0; PSID
 TRAPR:
 A:=L=:D61
@@ -31756,8 +31756,7 @@ X:=L42
 CALL L43
 A:=L44+D23
 X:=L42
-CALL L45
-*JMP I 61,B % no npl-rev statement yet
+CALL L45; GO Q61
 A:=76-2+X=:D:=L34
 DO
 WHILE D>=X

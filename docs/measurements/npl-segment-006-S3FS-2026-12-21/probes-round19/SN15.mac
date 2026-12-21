@@ -1,0 +1,10 @@
+
+IP=34
+              S=*
+JMP    I,B    IP
+)FILL
+)KILL IP
+%
+)LINE
+%
+

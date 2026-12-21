@@ -1,0 +1,14 @@
+
+              S=*
+SKP       DA  UEQ
+JMP    I     (QQ
+              ,0001=*
+EXIT
+)FILL
+
+)KILL QQ
+)KILL ,0001
+%
+)LINE
+%
+

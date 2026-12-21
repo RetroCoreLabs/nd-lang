@@ -1,0 +1,11 @@
+
+DQ=12
+              S=*
+LDD ,X        DQ
+EXIT
+)FILL
+)KILL DQ
+%
+)LINE
+%
+

@@ -1,0 +1,4 @@
+SUBR S
+S: IF C THEN A:=1 FI
+EXIT
+RBUS

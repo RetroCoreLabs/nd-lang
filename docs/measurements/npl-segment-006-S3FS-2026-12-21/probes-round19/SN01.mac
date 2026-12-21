@@ -1,0 +1,17 @@
+
+QQ=*;0
+              S=*
+BSKP  ZRO DA  170
+JMP    I      QQ
+              ,0001=*
+BSKP  ONE DA  160
+JMP    I      QQ
+              ,0002=*
+EXIT
+)FILL
+)KILL QQ
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

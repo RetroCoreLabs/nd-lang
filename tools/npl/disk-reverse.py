@@ -1325,6 +1325,64 @@ NOFORM_BSET_BAC = ("BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BC
                    "its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)")
 NOFORM_RADD_NO_SOURCE = ("RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, "
                          "AAr 1 for it")
+# round 19, probes SN01-SN37 in probes-round19 of the 006-S3FS measurement folder (real NPL-1896D). Two kinds: the NPL
+# forms tried for the instruction give other words or are errors (no form found, which is not proof that none exists),
+# and tests that NPL does write as IF .. GO, which npl-rev does not write in these places yet.
+NOFORM_R19 = {
+    "SKP": "bare SKP: no NPL element (SKP as a statement is ILL. ELEM -,SKP-, SN19)",
+    "JPL ,X": ("call through X: CALL X, CALL 0,X and CALL X.0 are ERROR IN JUMP (SN07 SN21 SN34); no other form "
+               "tried"),
+    "SWAP CLD": ("SWAP CLD SA DD: D:=:A is SWAP SA DD (SN08), AD:=A is ILL. OPERATION (SN09), D:=A; A:=0 is two "
+                 "words (SN22); no form found"),
+    "COPY SA DA": "COPY SA DA: A:=A gives no word in NPL (RJ05)",
+    "RADD CM1": ("RADD CM1 Dr: A-1 is AAA -1 (SN16), A+0-1 is RADD DA then AAA -1 (SN28); NPL writes r-1 as one "
+                 "RADD only for D and L (SN36); no form found"),
+    "RADD CM1 CLD": ("RADD CM1 CLD ST DD: D:=T-1 is two words (SN17), D:=T+0-1 and D:=0+T-1 three (SN29 SN24); no form "
+                     "found"),
+    "RADD ADC CM1 CLD": ("RADD ADC CM1 CLD SA DA: A:=A+C-1 and A:=A+0+C-1 are two words (SN18 SN30), A:=A-1+C is ILL. "
+                         "OPERATION -C- (SN31); no form found"),
+    "BSKP ONE C": ("a jump when C is 0: IF C GO is BSKP ZRO SSC (SN26), IF C=0 is ILL. ELEM -C- (SN27), IF NOT C "
+                   "is ERROR IN IF -NOT- (SN20); no form found"),
+    "IF BIT GO": ("NPL writes this test and its jump as IF r BIT n GO / NBIT (SN01, also through an INTEGER POINTER); "
+                  "npl-rev does not write it here yet"),
+    "IF GO FAR": "NPL writes this test and its jump as IF A=0 / A=T GO FAR (SN02 SN03); npl-rev does not write it yet",
+    "IF D GO": "NPL writes this test and its jump as IF D=0 GO (SN25); npl-rev does not write it here yet",
+    "JNC": ("JNC: NPL writes it only as the end of FOR X:=-n DO .. OD (our npl stmt.inc, measured Y121 Y125); "
+            "npl-rev has no FOR"),
+}
+
+
+def noform_r19(t, nxt):
+    """the round-19 reason of instruction t (its words) before the line nxt, or None (NOFORM_R19)"""
+    ops = t[1:]
+    n = (nxt or "").strip()
+    if t == ["SKP"]:
+        return NOFORM_R19["SKP"]
+    if t == ["JPL", ",X"]:
+        return NOFORM_R19["JPL ,X"]
+    if t[0] == "SWAP" and ops[:1] == ["CLD"]:
+        return NOFORM_R19["SWAP CLD"]
+    if t == ["COPY", "SA", "DA"]:
+        return NOFORM_R19["COPY SA DA"]
+    if t[0] == "RADD" and len(ops) == 2 and ops[0] == "CM1" and ops[1] in ("DA", "DT", "DX", "DB"):
+        return NOFORM_R19["RADD CM1"]
+    if t[0] == "RADD" and ops[:2] == ["CM1", "CLD"]:
+        return NOFORM_R19["RADD CM1 CLD"]
+    if t[0] == "RADD" and ops[:3] == ["ADC", "CM1", "CLD"]:
+        return NOFORM_R19["RADD ADC CM1 CLD"]
+    if t == ["BSKP", "ONE", "60"] and n.startswith("GO "):
+        return NOFORM_R19["BSKP ONE C"]
+    if t[0] == "BSKP" and len(ops) == 3 and ops[0] in ("ONE", "ZRO") and n.startswith("GO "):
+        return NOFORM_R19["IF BIT GO"]
+    if t[0] == "SKP" and ops[-1:] == ["UEQ"] and ops[:-1] in (["DA"], ["ST", "DA"]) and n.startswith("GO FAR "):
+        return NOFORM_R19["IF GO FAR"]
+    if t == ["SKP", "DD", "UEQ"] and n.startswith("GO "):
+        return NOFORM_R19["IF D GO"]
+    if t[0] == "JNC":
+        return NOFORM_R19["JNC"]
+    return None
+
+
 JUMPS_DIRECT = ("JMP", "JPL", "JAZ", "JAF", "JAN", "JAP", "JPC", "JNC", "JXZ", "JXN")
 
 
@@ -1504,10 +1562,14 @@ def noform_reason(t, labels, nxt, subrs=None, ints=None, iptrs=None):
         return NOFORM_X_POINTER
     if labels and ops and ops[-1] in labels and (t[0] not in JUMPS_DIRECT or "I" in ops):
         return NOFORM_LABEL
-    if "I" in ops and re.match(r"^\([A-Z][A-Z0-9]*$", ops[-1]) and t[0] not in ("JPL", "JMP"):
+    # a name may start with a digit (3FINR): INTEGER 3FINR, A=:3FINR is STA I (3FINR on the real NPL (SN14)
+    if "I" in ops and re.match(r"^\((?![0-7]+$)[A-Z0-9]+$", ops[-1]) and t[0] not in ("JPL", "JMP"):
         return NOFORM_OUTSIDE_VAR
-    if t[0] == "BSET" and ops and ops[0] in ("BAC", "BCM"):
+    if t[0] in ("BSET", "BSKP") and ops and ops[0] in ("BAC", "BCM"):
         return NOFORM_BSET_BAC
+    r19 = noform_r19(t, nxt)
+    if r19:
+        return r19
     if t[0] == "RADD" and ops[:1] == ["AD1"] and len(ops) == 2 and ops[1] in ("DA", "DT", "DX"):
         return NOFORM_RADD_NO_SOURCE
     if t[0] in ("SAA", "SAT", "SAX") and ops == ["0"]:

@@ -1,0 +1,15 @@
+
+              S=*
+BSKP  ZRO SSC
+JMP           LB
+              ,0001=*
+EXIT
+              LB=*
+EXIT
+)FILL
+)KILL LB
+)KILL ,0001
+%
+)LINE
+%
+
