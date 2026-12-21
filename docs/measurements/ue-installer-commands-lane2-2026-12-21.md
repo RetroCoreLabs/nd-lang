@@ -451,6 +451,43 @@ No difference was found in what the two handlers do with the measured arguments.
   stops);
 - whether sintranx's 70B command path and its mode job follow the switched user.
 
+### 5.9 The two open points of 5.8, read in ndmonlib and the sintranx test root
+
+Read only: ndmonlib 429bdbd, and the sintranx test root's `USERS.JSON`.
+
+**(1) The password of a new user.**
+- `mon_config_create_user` (`src/support/mon_config.c` about line 582) writes these keys for a new user:
+  - name, directory index, user index;
+  - pages reserved and pages used, both 0;
+  - default access `MON_RIGHTS_WORD(0, 0x1F, 0x1F)`;
+  - date created, enter count 0, last entered 0.
+- It writes no password key at all.
+- In the test root, `USER-ENVIRONMENT` has no password or hash key either. Its keys: directory_index,
+  user_index 18, friends `SYSTEM=RWAD,RT=RWAD`, enter_count, user_date_created, last_entered, pages, default
+  access 1023.
+- So the password word read is 0, which matches XCOM's A = 0, and 241B does not stop there. The same holds for
+  SYSTEM in that root: it has no password key either.
+
+**(2) Whether later commands follow the switched user.**
+- 241B calls `mon_session_switch_user` (`set_user(s, user, false)` in `src/support/mon_password.c`). That writes
+  `s->user`.
+- A file name with no user, `mon_path.c` line 279, takes the user from `mon_config_get_current_user()`. That
+  function returns `mon_session()->user`.
+- The command checks in `mon_command_line.c` (SYSTEM-only commands, friends, `(%s)name` shown) read
+  `mon_session()->user` too.
+- So within the same session, 70B commands and file names after a 241B use the new user.
+
+Not read:
+- whether a MODE job started from the program (XCOM's `^CALL EXECUTE`) runs in the same `MonSession` as the
+  program that started it. The mode state lives in `src/support/mon_mode.c`, which was not read.
+
+One more thing seen in `set_user`. With `enter` false (the 241B path) it also:
+- zeroes the session's CPU-used counters;
+- restarts its clock, which TIME-USED counts from;
+- clears `log_in_failures`.
+
+Whether SINTRAN's NewUser resets TIME-USED was NOT measured.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
