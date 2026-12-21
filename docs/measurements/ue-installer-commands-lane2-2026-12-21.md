@@ -600,6 +600,32 @@ What the table shows:
 
 Afterwards FILE-STATISTICS shows `OPENED 2 TIMES`, with OPENED FOR READ and OPENED FOR WRITE at the same second.
 
+### 5.14 The two loose ends of 5.12 and 5.13
+
+**Why FILE-STATISTICS printed nothing for (RONNY)TEST:SYMB** (`lane2-commands/FSTAT3.cmds`).
+
+As SYSTEM, each of these forms printed nothing, only `@`:
+- `(RONNY)TEST:SYMB`
+- `(RONNY)TEST:SYMB;1`
+- `(PACK-ONE:RONNY)TEST:SYMB`
+- `TEST:SYMB`
+
+There was no error text either. As RONNY, both `TEST:SYMB` and `(RONNY)TEST:SYMB` print the full block, and
+that block shows `PUBLIC ACCESS : NONE`. Every other user's file that printed for SYSTEM has public READ. That
+covers `(UTILITY)LINKAGE-LOAD-H02:UTIL` and `(UTILITY)BACKUP-SERV-I05:PROG`; the second also has friend READ.
+
+So a file the caller has no access to is left out with no message, even when the caller is SYSTEM. One more
+fact: a new RONNY file, QQR1, also gets public NONE. That is RONNY's default access.
+
+**The first two :PROG words.** In NDInsight `SINTRAN/File-Formats/prog-fileformat.md` section 2, header word 0
+is the start address and word 1 is the restart address. That page established it from the NPL source of
+RECOVER and from real files. The installer's `@DUMP ... 0 0` gives start 0 and restart 0, so 076267 076267
+became 0 0.
+
+The same page puts bank 2 (the alternate bank) at file byte 0x20200, after a 0x200-byte header block and the
+64K-word bank 1. ALT-MEMORY address 1 = byte 0x20200 + 2 = 131586 = file word 200401 octal, which is what
+5.13 measured. So LOOK-AT ALT-MEMORY patches the data bank, and DUMP writes both banks back.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
