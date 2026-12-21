@@ -557,6 +557,10 @@ static void test_words(void)
         {"\n              EN=*\nBSET ONE 20\nBSET ZRO 20\nBSKP ONE 20\nJMP ,0001\nSAA 1\n              ,0001=*\nEXIT\n"
          ")FILL\n%\n)LINE\n%\n\f",
          0, "K:=1\nK:=0\nIF K THEN\nA:=1\nFI\n"},
+        /* 006-S3FS round 13: BSET ZRO 0 (written BSET) and BSET ONE 0 with no D field are 0 BZERO "0" and
+         * 0 BONE "0" (real NPL-1896D, probe BS01 in probes-round13; 0 BZERO 0 with an unquoted 0 is ILL. OPERATION
+         * there). The real sources write the same (0 BZERO "0", 0 BONE "0") */
+        {"\n              EN=*\nBSET\nBSET ONE 0\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "0 BZERO \"0\"\n0 BONE \"0\"\n"},
         /* round 19: JMP I (NAME to an outside name that is not an entry: GO FAR NAME (our npl: JMP I (NAME, stmt.inc
          * 1670-1675; the name also goes into a )KILL line, which makes no word; J06 SETST "GO TSTOWFL", the made name
          * R36) */

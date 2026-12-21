@@ -5,50 +5,52 @@
  "content_end": "173565",
  "generator": "tools/npl/disk-reverse.py --segment",
  "counts": {
-  "pieces": 821,
-  "routines": 448,
-  "routines proved": 448,
-  "routines all NPL": 105,
+  "pieces": 699,
+  "routines": 335,
+  "routines proved": 335,
+  "routines all NPL": 104,
   "routines failing (written as words)": 0,
-  "data pieces": 373,
-  "data pieces named from the symbol list": 358,
-  "words as declarations": 23194,
-  "words as declarations inside routines (browser walk: data)": 224,
+  "data pieces": 364,
+  "data pieces named from the symbol list": 349,
+  "words as declarations": 22742,
+  "words as declarations inside routines (browser walk: data)": 5,
   "lines reaching an earlier piece through a local alias": 7,
+  "pieces joined into one SUBR (--join-forward)": 202,
+  "joins": 80,
   "location lines": 0,
   "gaps": 0,
   "overlaps": 0,
   "browser spans cut by the map": 111,
-  "star lines": 3503,
+  "star lines": 2673,
   "outside name clashes": 0
  },
  "star_lines_by_reason": {
-  "word as number": 1502,
-  "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 624,
-  "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)": 225,
-  "literal, no name": 216,
-  "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)": 179,
-  "outside value": 106,
-  "no npl-rev statement yet": 104,
+  "word as number": 1412,
+  "literal, no name": 220,
+  "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)": 184,
+  "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 159,
+  "outside value": 120,
+  "no npl-rev statement yet": 94,
   "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)": 77,
-  "MON in no probe output": 70,
+  "MON in no probe output": 71,
+  "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)": 57,
   "DISP pointer through X: NPL ILL. OPERATION (SC01)": 57,
-  "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)": 56,
-  "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)": 56,
-  "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)": 41,
   "r:=0 is COPY Dr in NPL, not SAr 0 (RG01)": 32,
-  "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)": 26,
   "SBYT in no probe output": 17,
+  "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)": 17,
+  "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)": 16,
+  "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)": 14,
   "LBYT in no probe output": 13,
+  "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)": 12,
   "RDIV in no probe output": 10,
-  "word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)": 10,
-  "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)": 10,
-  "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 9,
+  "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)": 10,
+  "word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)": 9,
   "LDATX in no probe output": 8,
   "STATX in no probe output": 8,
+  "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 8,
+  "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)": 7,
   "IOF in no probe output": 6,
   "ION in no probe output": 6,
-  "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)": 6,
   "BLDA in no probe output": 5,
   "MST in no probe output": 4,
   "EXR in no probe output": 4,
@@ -66,49 +68,44 @@
  },
  "probe_ops_measured": 54,
  "star_lines_by_kind": {
-  "JMP": 416,
-  "JPL": 400,
-  "STD": 188,
-  "LDA": 174,
-  "LDX": 76,
-  "MON": 70,
-  "SPOP=3776": 68,
-  "LDT": 61,
-  "STA": 57,
-  "SKP": 56,
-  "AND": 37,
-  "40404": 35,
-  "BSKP": 30,
-  "ADD": 28,
+  "JPL": 201,
+  "STD": 168,
+  "LDA": 118,
+  "JMP": 90,
+  "SPOP=3776": 80,
+  "MON": 71,
+  "STA": 55,
+  "LDX": 48,
+  "SKP": 44,
+  "LDT": 38,
+  "40404": 36,
   "50401": 27,
   "SAX": 25,
-  "LDD": 22,
-  "54406": 21,
-  "SUB": 20,
-  "BSET": 19,
-  "MIN": 18,
+  "BSKP": 22,
+  "LDD": 20,
+  "54406": 20,
   "146157": 18,
-  "STZ": 17,
+  "ADD": 17,
   "SBYT": 17,
+  "STZ": 16,
+  "MIN": 16,
   "RADD": 16,
-  "14406": 16,
   "54412": 15,
   "172777": 15,
+  "14406": 15,
   "146035": 14,
+  "SUB": 13,
+  "AND": 13,
   "LBYT": 13,
   "LDF": 13,
   "146151": 13,
-  "STT": 12,
   "146156": 12,
-  "146105": 11,
   "RDIV": 10,
+  "146105": 10,
   "4402": 9,
   "135026": 9,
-  "4407": 9,
   "LDATX": 8,
   "STATX": 8,
-  "124004": 8,
-  "4410": 8,
   "54410": 8,
   "44402": 8,
   "124002": 8,
@@ -116,28 +113,25 @@
   "46000": 8,
   "54415": 8,
   "SAA": 7,
+  "STT": 7,
+  "4407": 7,
   "44415": 7,
   "135035": 7,
   "IOF": 6,
   "ION": 6,
-  "JAZ": 6,
+  "4410": 6,
   "24413": 6,
+  "124004": 6,
   "135047": 6,
-  "146101": 6,
   "171020": 6,
   "54411": 6,
-  "60407": 6,
-  "172402": 6,
-  "172401": 6,
-  "35476": 6,
   "135044": 6,
   "44406": 6,
-  "MPY": 5,
   "BLDA": 5,
-  "STX": 5,
   "44411": 5,
-  "44420": 5,
-  "147105": 5,
+  "146101": 5,
+  "BSET": 5,
+  "172401": 5,
   "146057": 5,
   "171040": 5,
   "147155": 5,
@@ -146,9 +140,10 @@
   "135054": 5,
   "44412": 5,
   "135030": 5,
+  "135052": 5,
   "173401": 5,
+  "MPY": 4,
   "MST": 4,
-  "146145": 4,
   "46017": 4,
   "135032": 4,
   "54416": 4,
@@ -156,25 +151,19 @@
   "52010": 4,
   "14412": 4,
   "56011": 4,
-  "4413": 4,
-  "124003": 4,
   "6012": 4,
   "135027": 4,
   "EXR": 4,
   "44414": 4,
-  "141056": 4,
-  "22000": 4,
-  "44410": 4,
+  "35476": 4,
+  "60407": 4,
+  "172402": 4,
   "124007": 4,
   "170777": 4,
   "4403": 4,
-  "2000": 4,
-  "1777": 4,
-  "36221": 4,
   "124010": 4,
   "135041": 4,
   "50407": 4,
-  "JAF": 4,
   "135046": 4,
   "146115": 4,
   "124011": 4,
@@ -185,28 +174,27 @@
   "44425": 4,
   "135036": 4,
   "135053": 4,
-  "135052": 4,
   "34406": 4,
   "146037": 4,
   "143304": 4,
   "144400": 3,
   "174375": 3,
-  "171100": 3,
-  "141065": 3,
-  "124035": 3,
   "RMPY": 3,
+  "146145": 3,
   "146131": 3,
   "10506": 3,
   "4406": 3,
   "135056": 3,
-  "135014": 3,
   "20402": 3,
   "135024": 3,
   "135020": 3,
   "143312": 3,
   "20417": 3,
   "171010": 3,
+  "4413": 3,
+  "44420": 3,
   "140001": 3,
+  "124003": 3,
   "124052": 3,
   "54400": 3,
   "135016": 3,
@@ -215,19 +203,17 @@
   "60411": 3,
   "46001": 3,
   "BSTA": 3,
-  "60410": 3,
-  "146117": 3,
-  "26000": 3,
-  "44413": 3,
+  "147105": 3,
+  "141056": 3,
   "124026": 3,
+  "22000": 3,
+  "44410": 3,
   "124005": 3,
-  "1776": 3,
+  "2000": 3,
   "40412": 3,
   "124006": 3,
   "54407": 3,
-  "34557": 3,
-  "30164": 3,
-  "51120": 3,
+  "36221": 3,
   "156405": 3,
   "135042": 3,
   "125101": 3,
@@ -267,8 +253,7 @@
   "135102": 2,
   "120031": 2,
   "50124": 2,
-  "7777": 2,
-  "4007": 2,
+  "135014": 2,
   "26010": 2,
   "50415": 2,
   "44015": 2,
@@ -290,23 +275,23 @@
   "44027": 2,
   "144075": 2,
   "135022": 2,
-  "146056": 2,
-  "10412": 2,
-  "171007": 2,
-  "24407": 2,
-  "50412": 2,
-  "143461": 2,
-  "54413": 2,
+  "60410": 2,
+  "26000": 2,
+  "44413": 2,
   "4415": 2,
   "124351": 2,
   "131412": 2,
+  "146117": 2,
   "124016": 2,
   "124017": 2,
+  "1776": 2,
+  "1777": 2,
   "135113": 2,
   "50107": 2,
   "125012": 2,
-  "1224": 2,
-  "176000": 2,
+  "51120": 2,
+  "34557": 2,
+  "30164": 2,
   "70046": 2,
   "60043": 2,
   "20413": 2,
@@ -331,7 +316,7 @@
   "50121": 2,
   "4": 2,
   "52501": 2,
-  "26": 2,
+  "124035": 2,
   "156570": 2,
   "156410": 2,
   "35240": 2,
@@ -370,7 +355,6 @@
   "55065": 2,
   "44064": 2,
   "6025": 2,
-  "4172": 2,
   "60413": 2,
   "46025": 2,
   "46003": 2,
@@ -385,6 +369,7 @@
   "46007": 2,
   "6007": 2,
   "171001": 2,
+  "141065": 2,
   "170410": 2,
   "124366": 2,
   "22017": 2,
@@ -413,22 +398,22 @@
   "RTREF=4007": 1,
   "SEGST=4321": 1,
   "BORA": 1,
+  "STATX=143304": 1,
   "RAND": 1,
   "RORA": 1,
-  "BACKG=4004": 1,
-  "LOGPH=10376": 1,
-  "MOFTY=145460": 1,
-  "STATX=143304": 1,
   "3FINR=147505": 1,
   "CMDFF=144326": 1,
   "COBST=144324": 1,
   "CRTRE=146301": 1,
   "FMORE=5027": 1,
+  "MOFTY=145460": 1,
   "PMRST=17145": 1,
   "LRB": 1,
   "SRB": 1,
+  "STX": 1,
   "40407": 1,
   "RET=10341": 1,
+  "BACKG=4004": 1,
   "M2MEX=4762": 1,
   "SETPA=13605": 1,
   "5011": 1,
@@ -442,28 +427,19 @@
   "STDTX=143306": 1,
   "LDDTX": 1,
   "STDTX": 1,
-  "13": 1,
-  "41712": 1,
-  "16306": 1,
-  "31322": 1,
-  "4527": 1,
-  "45144": 1,
-  "533": 1,
-  "50137": 1,
-  "135135": 1,
-  "125527": 1,
   "MCL": 1,
   "JNC": 1,
   "BLDN=120031": 1,
   "GMBCH=7726": 1,
   "LRUBU=7725": 1,
-  "ENDBU=120032": 1,
   "170011": 1,
   "170402": 1,
   "0": 1,
   "1": 1,
+  "7777": 1,
   "2": 1,
   "7000": 1,
+  "4007": 1,
   "11236": 1,
   "46012": 1,
   "14400": 1,
@@ -504,18 +480,19 @@
   "70031": 1,
   "135012": 1,
   "170437": 1,
-  "50061": 1,
-  "124032": 1,
-  "131407": 1,
-  "4420": 1,
-  "124345": 1,
-  "124315": 1,
   "50104": 1,
+  "146056": 1,
+  "10412": 1,
   "414": 1,
+  "171007": 1,
+  "54413": 1,
   "131403": 1,
   "142001": 1,
   "40414": 1,
   "131435": 1,
+  "24407": 1,
+  "50412": 1,
+  "143461": 1,
   "40415": 1,
   "124352": 1,
   "70014": 1,
@@ -546,6 +523,7 @@
   "24402": 1,
   "124042": 1,
   "60421": 1,
+  "176000": 1,
   "52640": 1,
   "135123": 1,
   "125121": 1,
@@ -586,6 +564,8 @@
   "23": 1,
   "47716": 1,
   "37": 1,
+  "26": 1,
+  "1224": 1,
   "1740": 1,
   "56250": 1,
   "25412": 1,
@@ -597,19 +577,16 @@
   "124357": 1,
   "50635": 1,
   "55206": 1,
+  "GLDN=120027": 1,
   "60436": 1,
   "44435": 1,
+  "FILUS=20274": 1,
   "135121": 1,
   "4427": 1,
   "407": 1,
   "44116": 1,
   "427": 1,
   "170403": 1,
-  "FILUS=20274": 1,
-  "SYSNO=4051": 1,
-  "1234": 1,
-  "123456": 1,
-  "23420": 1,
   "156170": 1,
   "146167": 1,
   "146114": 1,
@@ -628,17 +605,14 @@
   "172600": 1,
   "130403": 1,
   "124375": 1,
-  "77000": 1,
-  "66514": 1,
-  "55566": 1,
   "70055": 1,
   "70053": 1,
+  "DV100=147514": 1,
+  "LOGPH=10376": 1,
   "41027": 1,
   "70036": 1,
   "70034": 1,
   "70032": 1,
-  "30225": 1,
-  "71771": 1,
   "125053": 1,
   "45061": 1,
   "124321": 1,
@@ -660,7 +634,6 @@
   "125041": 1,
   "135156": 1,
   "135005": 1,
-  "120022": 1,
   "WFLDN=120025": 1,
   "4417": 1,
   "44034": 1,
@@ -673,7 +646,6 @@
   "45045": 1,
   "5045": 1,
   "SLDN=120022": 1,
-  "53": 1,
   "4423": 1,
   "425": 1,
   "50402": 1,
@@ -683,12 +655,6 @@
   "60423": 1,
   "60424": 1,
   "4425": 1,
-  "146347": 1,
-  "4735": 1,
-  "215": 1,
-  "172000": 1,
-  "1536": 1,
-  "124167": 1,
   "50051": 1,
   "146656": 1,
   "130404": 1,
@@ -699,13 +665,11 @@
   "50413": 1,
   "64413": 1,
   "4422": 1,
-  "124177": 1,
   "USDI=146275": 1,
   "70043": 1,
   "70041": 1,
   "BORC": 1,
   "USNO=146276": 1,
-  "JAN": 1,
   "BLDC": 1,
   "125050": 1,
   "70045": 1,
@@ -744,6 +708,8 @@
   "174145": 1,
   "174135": 1,
   "101303": 1,
+  "COPYB=1224": 1,
+  "DBTRA=11236": 1,
   "44055": 1,
   "44126": 1,
   "135126": 1,
@@ -805,6 +771,7 @@
   "175235": 1,
   "175335": 1,
   "170547": 1,
+  "JAZ": 1,
   "26043": 1,
   "146061": 1,
   "22043": 1,
@@ -817,7 +784,6 @@
   "44457": 1,
   "172440": 1,
   "4457": 1,
-  "135105": 1,
   "44421": 1,
   "70077": 1,
   "54076": 1,
@@ -830,6 +796,7 @@
   "44416": 1,
   "124360": 1,
   "171377": 1,
+  "171100": 1,
   "141061": 1,
   "22047": 1,
   "36": 1,
@@ -1737,6 +1704,702 @@
    "words_listed_outside": 6
   }
  ],
+ "joins": [
+  {
+   "first": "026351",
+   "last": "026374",
+   "pieces": 2,
+   "star_lines_alone": 4,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "026375",
+   "last": "026445",
+   "pieces": 4,
+   "star_lines_alone": 5,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "026446",
+   "last": "027055",
+   "pieces": 4,
+   "star_lines_alone": 84,
+   "star_lines_joined": 73
+  },
+  {
+   "first": "031064",
+   "last": "031221",
+   "pieces": 3,
+   "star_lines_alone": 7,
+   "star_lines_joined": 4
+  },
+  {
+   "first": "031336",
+   "last": "032424",
+   "pieces": 2,
+   "star_lines_alone": 92,
+   "star_lines_joined": 40
+  },
+  {
+   "first": "034643",
+   "last": "035101",
+   "pieces": 2,
+   "star_lines_alone": 11,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "035240",
+   "last": "035530",
+   "pieces": 3,
+   "star_lines_alone": 37,
+   "star_lines_joined": 6
+  },
+  {
+   "first": "035531",
+   "last": "035765",
+   "pieces": 2,
+   "star_lines_alone": 14,
+   "star_lines_joined": 11
+  },
+  {
+   "first": "036221",
+   "last": "036356",
+   "pieces": 2,
+   "star_lines_alone": 49,
+   "star_lines_joined": 0
+  },
+  {
+   "first": "040310",
+   "last": "040360",
+   "pieces": 2,
+   "star_lines_alone": 6,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "042237",
+   "last": "042437",
+   "pieces": 3,
+   "star_lines_alone": 16,
+   "star_lines_joined": 0
+  },
+  {
+   "first": "050121",
+   "last": "050217",
+   "pieces": 2,
+   "star_lines_alone": 4,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "050635",
+   "last": "051024",
+   "pieces": 5,
+   "star_lines_alone": 21,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "051120",
+   "last": "051450",
+   "pieces": 4,
+   "star_lines_alone": 20,
+   "star_lines_joined": 7
+  },
+  {
+   "first": "051451",
+   "last": "051475",
+   "pieces": 2,
+   "star_lines_alone": 5,
+   "star_lines_joined": 4
+  },
+  {
+   "first": "051476",
+   "last": "051643",
+   "pieces": 2,
+   "star_lines_alone": 53,
+   "star_lines_joined": 45
+  },
+  {
+   "first": "052066",
+   "last": "052305",
+   "pieces": 2,
+   "star_lines_alone": 82,
+   "star_lines_joined": 71
+  },
+  {
+   "first": "052501",
+   "last": "052662",
+   "pieces": 2,
+   "star_lines_alone": 82,
+   "star_lines_joined": 58
+  },
+  {
+   "first": "054527",
+   "last": "054723",
+   "pieces": 2,
+   "star_lines_alone": 25,
+   "star_lines_joined": 5
+  },
+  {
+   "first": "056326",
+   "last": "057154",
+   "pieces": 3,
+   "star_lines_alone": 50,
+   "star_lines_joined": 49
+  },
+  {
+   "first": "057173",
+   "last": "057504",
+   "pieces": 2,
+   "star_lines_alone": 10,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "061044",
+   "last": "061450",
+   "pieces": 2,
+   "star_lines_alone": 29,
+   "star_lines_joined": 22
+  },
+  {
+   "first": "063022",
+   "last": "063312",
+   "pieces": 4,
+   "star_lines_alone": 37,
+   "star_lines_joined": 5
+  },
+  {
+   "first": "065144",
+   "last": "066035",
+   "pieces": 2,
+   "star_lines_alone": 36,
+   "star_lines_joined": 9
+  },
+  {
+   "first": "066123",
+   "last": "066734",
+   "pieces": 2,
+   "star_lines_alone": 54,
+   "star_lines_joined": 35
+  },
+  {
+   "first": "067002",
+   "last": "067431",
+   "pieces": 2,
+   "star_lines_alone": 7,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "067572",
+   "last": "067735",
+   "pieces": 4,
+   "star_lines_alone": 26,
+   "star_lines_joined": 12
+  },
+  {
+   "first": "070132",
+   "last": "071412",
+   "pieces": 2,
+   "star_lines_alone": 45,
+   "star_lines_joined": 27
+  },
+  {
+   "first": "072014",
+   "last": "072071",
+   "pieces": 2,
+   "star_lines_alone": 3,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "072620",
+   "last": "073074",
+   "pieces": 2,
+   "star_lines_alone": 10,
+   "star_lines_joined": 9
+  },
+  {
+   "first": "074443",
+   "last": "075114",
+   "pieces": 4,
+   "star_lines_alone": 22,
+   "star_lines_joined": 18
+  },
+  {
+   "first": "075115",
+   "last": "075553",
+   "pieces": 2,
+   "star_lines_alone": 23,
+   "star_lines_joined": 22
+  },
+  {
+   "first": "075555",
+   "last": "075642",
+   "pieces": 5,
+   "star_lines_alone": 12,
+   "star_lines_joined": 4
+  },
+  {
+   "first": "076651",
+   "last": "076777",
+   "pieces": 2,
+   "star_lines_alone": 17,
+   "star_lines_joined": 5
+  },
+  {
+   "first": "077000",
+   "last": "077227",
+   "pieces": 2,
+   "star_lines_alone": 50,
+   "star_lines_joined": 28
+  },
+  {
+   "first": "077230",
+   "last": "077541",
+   "pieces": 3,
+   "star_lines_alone": 22,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "077542",
+   "last": "100114",
+   "pieces": 2,
+   "star_lines_alone": 78,
+   "star_lines_joined": 47
+  },
+  {
+   "first": "100116",
+   "last": "100127",
+   "pieces": 2,
+   "star_lines_alone": 4,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "100130",
+   "last": "100552",
+   "pieces": 2,
+   "star_lines_alone": 37,
+   "star_lines_joined": 5
+  },
+  {
+   "first": "102021",
+   "last": "102127",
+   "pieces": 2,
+   "star_lines_alone": 5,
+   "star_lines_joined": 4
+  },
+  {
+   "first": "103026",
+   "last": "103312",
+   "pieces": 4,
+   "star_lines_alone": 17,
+   "star_lines_joined": 14
+  },
+  {
+   "first": "103350",
+   "last": "103416",
+   "pieces": 3,
+   "star_lines_alone": 5,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "103706",
+   "last": "104034",
+   "pieces": 6,
+   "star_lines_alone": 27,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "104035",
+   "last": "104360",
+   "pieces": 2,
+   "star_lines_alone": 38,
+   "star_lines_joined": 37
+  },
+  {
+   "first": "104410",
+   "last": "105007",
+   "pieces": 2,
+   "star_lines_alone": 46,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "105010",
+   "last": "105242",
+   "pieces": 2,
+   "star_lines_alone": 44,
+   "star_lines_joined": 43
+  },
+  {
+   "first": "105552",
+   "last": "106042",
+   "pieces": 4,
+   "star_lines_alone": 8,
+   "star_lines_joined": 5
+  },
+  {
+   "first": "106060",
+   "last": "106211",
+   "pieces": 2,
+   "star_lines_alone": 16,
+   "star_lines_joined": 15
+  },
+  {
+   "first": "106732",
+   "last": "107105",
+   "pieces": 2,
+   "star_lines_alone": 2,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "107106",
+   "last": "107363",
+   "pieces": 3,
+   "star_lines_alone": 31,
+   "star_lines_joined": 29
+  },
+  {
+   "first": "107401",
+   "last": "107433",
+   "pieces": 2,
+   "star_lines_alone": 3,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "107434",
+   "last": "107446",
+   "pieces": 2,
+   "star_lines_alone": 4,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "107447",
+   "last": "107724",
+   "pieces": 2,
+   "star_lines_alone": 39,
+   "star_lines_joined": 38
+  },
+  {
+   "first": "110050",
+   "last": "110471",
+   "pieces": 2,
+   "star_lines_alone": 38,
+   "star_lines_joined": 28
+  },
+  {
+   "first": "110472",
+   "last": "111012",
+   "pieces": 2,
+   "star_lines_alone": 22,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "111013",
+   "last": "111207",
+   "pieces": 2,
+   "star_lines_alone": 1,
+   "star_lines_joined": 0
+  },
+  {
+   "first": "111210",
+   "last": "111462",
+   "pieces": 2,
+   "star_lines_alone": 16,
+   "star_lines_joined": 15
+  },
+  {
+   "first": "123142",
+   "last": "123434",
+   "pieces": 2,
+   "star_lines_alone": 20,
+   "star_lines_joined": 4
+  },
+  {
+   "first": "131256",
+   "last": "131627",
+   "pieces": 2,
+   "star_lines_alone": 28,
+   "star_lines_joined": 27
+  },
+  {
+   "first": "137731",
+   "last": "140175",
+   "pieces": 5,
+   "star_lines_alone": 33,
+   "star_lines_joined": 32
+  },
+  {
+   "first": "157415",
+   "last": "160067",
+   "pieces": 2,
+   "star_lines_alone": 15,
+   "star_lines_joined": 13
+  },
+  {
+   "first": "161610",
+   "last": "162121",
+   "pieces": 2,
+   "star_lines_alone": 3,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "171675",
+   "last": "172134",
+   "pieces": 3,
+   "star_lines_alone": 24,
+   "star_lines_joined": 17
+  },
+  {
+   "first": "172244",
+   "last": "172327",
+   "pieces": 3,
+   "star_lines_alone": 4,
+   "star_lines_joined": 3
+  },
+  {
+   "first": "026351",
+   "last": "026445",
+   "pieces": 2,
+   "star_lines_alone": 5,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "051451",
+   "last": "051643",
+   "pieces": 2,
+   "star_lines_alone": 49,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "054527",
+   "last": "054740",
+   "pieces": 2,
+   "star_lines_alone": 5,
+   "star_lines_joined": 1
+  },
+  {
+   "first": "056326",
+   "last": "057172",
+   "pieces": 2,
+   "star_lines_alone": 55,
+   "star_lines_joined": 40
+  },
+  {
+   "first": "065144",
+   "last": "066071",
+   "pieces": 2,
+   "star_lines_alone": 13,
+   "star_lines_joined": 8
+  },
+  {
+   "first": "072620",
+   "last": "073101",
+   "pieces": 3,
+   "star_lines_alone": 12,
+   "star_lines_joined": 4
+  },
+  {
+   "first": "075115",
+   "last": "075642",
+   "pieces": 3,
+   "star_lines_alone": 26,
+   "star_lines_joined": 10
+  },
+  {
+   "first": "100130",
+   "last": "100565",
+   "pieces": 3,
+   "star_lines_alone": 7,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "103026",
+   "last": "103347",
+   "pieces": 2,
+   "star_lines_alone": 28,
+   "star_lines_joined": 6
+  },
+  {
+   "first": "104035",
+   "last": "104407",
+   "pieces": 3,
+   "star_lines_alone": 58,
+   "star_lines_joined": 13
+  },
+  {
+   "first": "105010",
+   "last": "105300",
+   "pieces": 2,
+   "star_lines_alone": 71,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "107106",
+   "last": "107400",
+   "pieces": 2,
+   "star_lines_alone": 41,
+   "star_lines_joined": 2
+  },
+  {
+   "first": "107434",
+   "last": "107724",
+   "pieces": 2,
+   "star_lines_alone": 41,
+   "star_lines_joined": 38
+  },
+  {
+   "first": "111210",
+   "last": "111500",
+   "pieces": 2,
+   "star_lines_alone": 28,
+   "star_lines_joined": 0
+  },
+  {
+   "first": "131256",
+   "last": "131653",
+   "pieces": 2,
+   "star_lines_alone": 29,
+   "star_lines_joined": 11
+  },
+  {
+   "first": "107434",
+   "last": "110047",
+   "pieces": 2,
+   "star_lines_alone": 73,
+   "star_lines_joined": 61
+  }
+ ],
+ "joins_refused": [
+  {
+   "first": "041266",
+   "last": "041520",
+   "pieces": 3,
+   "why": "17 * lines joined, 17 alone"
+  },
+  {
+   "first": "041732",
+   "last": "042236",
+   "pieces": 2,
+   "why": "24 * lines joined, 23 alone"
+  },
+  {
+   "first": "052306",
+   "last": "052500",
+   "pieces": 2,
+   "why": "108 * lines joined, 14 alone"
+  },
+  {
+   "first": "052663",
+   "last": "053046",
+   "pieces": 2,
+   "why": "97 * lines joined, 16 alone"
+  },
+  {
+   "first": "054130",
+   "last": "054340",
+   "pieces": 2,
+   "why": "15 * lines joined, 15 alone"
+  },
+  {
+   "first": "054741",
+   "last": "055110",
+   "pieces": 2,
+   "why": "3 * lines joined, 3 alone"
+  },
+  {
+   "first": "073102",
+   "last": "074176",
+   "pieces": 2,
+   "why": "114 * lines joined, 109 alone"
+  },
+  {
+   "first": "077542",
+   "last": "100127",
+   "pieces": 3,
+   "why": "53 * lines joined, 49 alone"
+  },
+  {
+   "first": "106043",
+   "last": "106211",
+   "pieces": 4,
+   "why": "joined not proved: npl-rev: names: SUBR line longer than 126 characters"
+  },
+  {
+   "first": "106052",
+   "last": "106211",
+   "pieces": 3,
+   "why": "joined not proved: npl-rev: names: SUBR line longer than 126 characters"
+  },
+  {
+   "first": "106055",
+   "last": "106211",
+   "pieces": 2,
+   "why": "joined not proved: npl-rev: names: SUBR line longer than 126 characters"
+  },
+  {
+   "first": "123525",
+   "last": "123740",
+   "pieces": 2,
+   "why": "8 * lines joined, 8 alone"
+  },
+  {
+   "first": "125510",
+   "last": "126047",
+   "pieces": 3,
+   "why": "5 * lines joined, 5 alone"
+  },
+  {
+   "first": "126176",
+   "last": "126513",
+   "pieces": 2,
+   "why": "8 * lines joined, 8 alone"
+  },
+  {
+   "first": "135075",
+   "last": "135301",
+   "pieces": 2,
+   "why": "joined not proved: proof: word 86 at 135223: ours 051042, image 050042"
+  },
+  {
+   "first": "140176",
+   "last": "140477",
+   "pieces": 5,
+   "why": "22 * lines joined, 13 alone"
+  },
+  {
+   "first": "142574",
+   "last": "143032",
+   "pieces": 2,
+   "why": "30 * lines joined, 30 alone"
+  },
+  {
+   "first": "144265",
+   "last": "144611",
+   "pieces": 2,
+   "why": "11 * lines joined, 11 alone"
+  },
+  {
+   "first": "147516",
+   "last": "150400",
+   "pieces": 3,
+   "why": "13 * lines joined, 13 alone"
+  },
+  {
+   "first": "165567",
+   "last": "166242",
+   "pieces": 2,
+   "why": "3 * lines joined, 3 alone"
+  },
+  {
+   "first": "171627",
+   "last": "171674",
+   "pieces": 2,
+   "why": "5 * lines joined, 5 alone"
+  },
+  {
+   "first": "172646",
+   "last": "173103",
+   "pieces": 2,
+   "why": "joined not proved: proof: word 114 at 173030: ours 124007, image 124010"
+  }
+ ],
  "pieces": [
   {
    "first": "026000",
@@ -1843,125 +2506,35 @@
   },
   {
    "first": "026351",
-   "last": "026353",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "500MT"
-   ],
-   "status": "npl with * lines",
-   "span": "026351-026353",
-   "data_words_around": 0
-  },
-  {
-   "first": "026354",
-   "last": "026374",
-   "words": 17,
-   "kind": "routine",
-   "names": [
-    "MAGTP"
-   ],
-   "status": "npl with * lines",
-   "span": "026354-026374",
-   "data_words_around": 0
-  },
-  {
-   "first": "026375",
-   "last": "026400",
-   "words": 4,
-   "kind": "routine",
-   "names": [
-    "500RF"
-   ],
-   "status": "npl with * lines",
-   "span": "026375-026400",
-   "data_words_around": 0
-  },
-  {
-   "first": "026401",
-   "last": "026404",
-   "words": 4,
-   "kind": "routine",
-   "names": [
-    "500WF"
-   ],
-   "status": "npl with * lines",
-   "span": "026401-026404",
-   "data_words_around": 0
-  },
-  {
-   "first": "026405",
-   "last": "026406",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "XRFIL"
-   ],
-   "status": "npl with * lines",
-   "span": "026405-026406",
-   "data_words_around": 0
-  },
-  {
-   "first": "026407",
    "last": "026445",
-   "words": 31,
+   "words": 61,
    "kind": "routine",
    "names": [
+    "500MT",
+    "MAGTP",
+    "500RF",
+    "500WF",
+    "XRFIL",
     "XWFIL"
    ],
    "status": "npl with * lines",
-   "span": "026407-026445",
+   "span": "026351-026445",
    "data_words_around": 0
   },
   {
    "first": "026446",
-   "last": "026571",
-   "words": 84,
+   "last": "027055",
+   "words": 264,
    "kind": "routine",
    "names": [
-    "XMRW"
-   ],
-   "status": "npl with * lines",
-   "span": "026446-026571",
-   "data_words_around": 0
-  },
-  {
-   "first": "026572",
-   "last": "026573",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "XRPAG"
-   ],
-   "status": "npl with * lines",
-   "span": "026572-026573",
-   "data_words_around": 0
-  },
-  {
-   "first": "026574",
-   "last": "026652",
-   "words": 47,
-   "kind": "routine",
-   "names": [
+    "XMRW",
+    "XRPAG",
     "XWPAG",
     "YFGET",
     "YFPUT"
    ],
    "status": "npl with * lines",
-   "span": "026574-026652",
-   "data_words_around": 0
-  },
-  {
-   "first": "026653",
-   "last": "027055",
-   "words": 131,
-   "kind": "routine",
-   "name_made_up": "RV1",
-   "names": [
-    "RV1"
-   ],
-   "status": "npl with * lines",
-   "span": "026653-027055",
+   "span": "026446-027055",
    "data_words_around": 0
   },
   {
@@ -2304,40 +2877,18 @@
   },
   {
    "first": "031064",
-   "last": "031066",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "SUCPB"
-   ],
-   "status": "npl with * lines",
-   "span": "031064-031066",
-   "data_words_around": 0
-  },
-  {
-   "first": "031067",
-   "last": "031074",
-   "words": 6,
+   "last": "031221",
+   "words": 94,
    "kind": "routine",
    "walk_code_words": 3,
    "names": [
+    "SUCPB",
     "USCPB",
-    "SUCPS"
-   ],
-   "status": "npl with * lines",
-   "span": "031067-031074",
-   "data_words_around": 0
-  },
-  {
-   "first": "031075",
-   "last": "031221",
-   "words": 85,
-   "kind": "routine",
-   "names": [
+    "SUCPS",
     "USCPS"
    ],
    "status": "npl with * lines",
-   "span": "031075-031221",
+   "span": "031064-031221",
    "data_words_around": 0
   },
   {
@@ -2356,27 +2907,14 @@
   },
   {
    "first": "031336",
-   "last": "031607",
-   "words": 170,
+   "last": "032424",
+   "words": 567,
    "kind": "routine",
    "names": [
     "7LOGG"
    ],
    "status": "npl with * lines",
-   "span": "031336-031607",
-   "data_words_around": 0
-  },
-  {
-   "first": "031610",
-   "last": "032424",
-   "words": 397,
-   "kind": "routine",
-   "name_made_up": "RV2",
-   "names": [
-    "RV2"
-   ],
-   "status": "npl with * lines",
-   "span": "031610-031651",
+   "span": "031336-031651",
    "data_words_around": 363
   },
   {
@@ -2800,27 +3338,14 @@
   },
   {
    "first": "034643",
-   "last": "035063",
-   "words": 145,
+   "last": "035101",
+   "words": 159,
    "kind": "routine",
    "names": [
     "G3BUF"
    ],
    "status": "npl with * lines",
-   "span": "034643-035063",
-   "data_words_around": 0
-  },
-  {
-   "first": "035064",
-   "last": "035101",
-   "words": 14,
-   "kind": "routine",
-   "name_made_up": "RV3",
-   "names": [
-    "RV3"
-   ],
-   "status": "npl with * lines",
-   "span": "035064-035101",
+   "span": "034643-035101",
    "data_words_around": 0
   },
   {
@@ -2853,67 +3378,32 @@
   },
   {
    "first": "035240",
-   "last": "035364",
-   "words": 85,
-   "kind": "routine",
-   "names": [
-    "CL1DB",
-    "CLRDB"
-   ],
-   "status": "npl with * lines",
-   "span": "035240-035364",
-   "data_words_around": 0
-  },
-  {
-   "first": "035365",
-   "last": "035475",
-   "words": 73,
+   "last": "035530",
+   "words": 185,
    "kind": "routine",
    "walk_code_words": 21,
    "names": [
+    "CL1DB",
+    "CLRDB",
     "CLRDP",
-    "RELRT"
-   ],
-   "status": "npl with * lines",
-   "span": "035365-035475",
-   "data_words_around": 0
-  },
-  {
-   "first": "035476",
-   "last": "035530",
-   "words": 27,
-   "kind": "routine",
-   "names": [
+    "RELRT",
     "RELBU"
    ],
-   "status": "npl",
-   "span": "035476-035530",
+   "status": "npl with * lines",
+   "span": "035240-035530",
    "data_words_around": 0
   },
   {
    "first": "035531",
-   "last": "035747",
-   "words": 143,
+   "last": "035765",
+   "words": 157,
    "kind": "routine",
    "walk_code_words": 12,
    "names": [
     "RBLOC"
    ],
    "status": "npl with * lines",
-   "span": "035531-035747",
-   "data_words_around": 0
-  },
-  {
-   "first": "035750",
-   "last": "035765",
-   "words": 14,
-   "kind": "routine",
-   "name_made_up": "RV4",
-   "names": [
-    "RV4"
-   ],
-   "status": "npl with * lines",
-   "span": "035750-035764",
+   "span": "035531-035764",
    "data_words_around": 1
   },
   {
@@ -2932,28 +3422,15 @@
   },
   {
    "first": "036221",
-   "last": "036334",
-   "words": 76,
+   "last": "036356",
+   "words": 94,
    "kind": "routine",
    "walk_code_words": 61,
    "names": [
     "WBLOC"
    ],
-   "status": "npl with * lines",
-   "span": "036221-036334",
-   "data_words_around": 0
-  },
-  {
-   "first": "036335",
-   "last": "036356",
-   "words": 18,
-   "kind": "routine",
-   "name_made_up": "RV5",
-   "names": [
-    "RV5"
-   ],
-   "status": "npl with * lines",
-   "span": "036335-036356",
+   "status": "npl",
+   "span": "036221-036356",
    "data_words_around": 0
   },
   {
@@ -3154,26 +3631,15 @@
   },
   {
    "first": "040310",
-   "last": "040335",
-   "words": 22,
-   "kind": "routine",
-   "names": [
-    "MOCTA"
-   ],
-   "status": "npl with * lines",
-   "span": "040310-040335",
-   "data_words_around": 0
-  },
-  {
-   "first": "040336",
    "last": "040360",
-   "words": 19,
+   "words": 41,
    "kind": "routine",
    "names": [
+    "MOCTA",
     "OCTAL"
    ],
-   "status": "npl",
-   "span": "040336-040360",
+   "status": "npl with * lines",
+   "span": "040310-040360",
    "data_words_around": 0
   },
   {
@@ -3432,40 +3898,14 @@
   },
   {
    "first": "042237",
-   "last": "042427",
-   "words": 121,
+   "last": "042437",
+   "words": 129,
    "kind": "routine",
    "names": [
     "SEPST"
    ],
-   "status": "npl with * lines",
-   "span": "042237-042427",
-   "data_words_around": 0
-  },
-  {
-   "first": "042430",
-   "last": "042431",
-   "words": 2,
-   "kind": "routine",
-   "name_made_up": "RV6",
-   "names": [
-    "RV6"
-   ],
-   "status": "npl with * lines",
-   "span": "042430-042431",
-   "data_words_around": 0
-  },
-  {
-   "first": "042432",
-   "last": "042437",
-   "words": 6,
-   "kind": "routine",
-   "name_made_up": "RV7",
-   "names": [
-    "RV7"
-   ],
-   "status": "npl with * lines",
-   "span": "042432-042437",
+   "status": "npl",
+   "span": "042237-042437",
    "data_words_around": 0
   },
   {
@@ -4210,29 +4650,18 @@
   },
   {
    "first": "050121",
-   "last": "050123",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "GDDRT"
-   ],
-   "status": "npl with * lines",
-   "span": "050121-050123",
-   "data_words_around": 0
-  },
-  {
-   "first": "050124",
    "last": "050217",
-   "words": 60,
+   "words": 63,
    "kind": "routine",
    "walk_code_words": 5,
    "names": [
+    "GDDRT",
     "GDIRT",
     "PDDRT",
     "PDIRT"
    ],
    "status": "npl with * lines",
-   "span": "050124-050217",
+   "span": "050121-050217",
    "data_words_around": 0
   },
   {
@@ -4348,63 +4777,15 @@
   },
   {
    "first": "050635",
-   "last": "050665",
-   "words": 25,
+   "last": "051024",
+   "words": 120,
    "kind": "routine",
    "walk_code_words": 8,
    "names": [
     "RLPAG"
    ],
    "status": "npl with * lines",
-   "span": "050635-050665",
-   "data_words_around": 0
-  },
-  {
-   "first": "050666",
-   "last": "050672",
-   "words": 5,
-   "kind": "routine",
-   "names": [
-    "SETOL"
-   ],
-   "status": "npl with * lines",
-   "span": "050666-050672",
-   "data_words_around": 0
-  },
-  {
-   "first": "050673",
-   "last": "050700",
-   "words": 6,
-   "kind": "routine",
-   "names": [
-    "COMSB"
-   ],
-   "status": "npl with * lines",
-   "span": "050673-050700",
-   "data_words_around": 0
-  },
-  {
-   "first": "050701",
-   "last": "050725",
-   "words": 21,
-   "kind": "routine",
-   "names": [
-    "UECOM"
-   ],
-   "status": "npl with * lines",
-   "span": "050701-050725",
-   "data_words_around": 0
-  },
-  {
-   "first": "050726",
-   "last": "051024",
-   "words": 63,
-   "kind": "routine",
-   "names": [
-    "UELOG"
-   ],
-   "status": "npl with * lines",
-   "span": "050726-051024",
+   "span": "050635-051024",
    "data_words_around": 0
   },
   {
@@ -4423,104 +4804,30 @@
   },
   {
    "first": "051120",
-   "last": "051376",
-   "words": 175,
+   "last": "051450",
+   "words": 217,
    "kind": "routine",
-   "walk_code_words": 111,
+   "walk_code_words": 114,
    "names": [
     "RSPAG",
     "TESTB",
     "TESTP"
    ],
    "status": "npl with * lines",
-   "span": "051120-051376",
-   "data_words_around": 0
-  },
-  {
-   "first": "051377",
-   "last": "051427",
-   "words": 25,
-   "kind": "routine",
-   "walk_code_words": 3,
-   "names": [
-    "IOUT"
-   ],
-   "status": "npl with * lines",
-   "span": "051377-051427",
-   "data_words_around": 0
-  },
-  {
-   "first": "051430",
-   "last": "051443",
-   "words": 12,
-   "kind": "routine",
-   "names": [
-    "RSIO"
-   ],
-   "status": "npl with * lines",
-   "span": "051430-051443",
-   "data_words_around": 0
-  },
-  {
-   "first": "051444",
-   "last": "051450",
-   "words": 5,
-   "kind": "routine",
-   "name_made_up": "RV10",
-   "names": [
-    "RV10"
-   ],
-   "status": "npl with * lines",
-   "span": "051444-051450",
+   "span": "051120-051450",
    "data_words_around": 0
   },
   {
    "first": "051451",
-   "last": "051452",
-   "words": 2,
+   "last": "051643",
+   "words": 123,
    "kind": "routine",
    "names": [
-    "GP5IX"
-   ],
-   "status": "npl with * lines",
-   "span": "051451-051452",
-   "data_words_around": 0
-  },
-  {
-   "first": "051453",
-   "last": "051475",
-   "words": 19,
-   "kind": "routine",
-   "names": [
+    "GP5IX",
     "RINDX"
    ],
    "status": "npl with * lines",
-   "span": "051453-051475",
-   "data_words_around": 0
-  },
-  {
-   "first": "051476",
-   "last": "051551",
-   "words": 44,
-   "kind": "routine",
-   "names": [
-    "MBECH"
-   ],
-   "status": "npl with * lines",
-   "span": "051476-051551",
-   "data_words_around": 0
-  },
-  {
-   "first": "051552",
-   "last": "051643",
-   "words": 58,
-   "kind": "routine",
-   "name_made_up": "RV11",
-   "names": [
-    "RV11"
-   ],
-   "status": "npl with * lines",
-   "span": "051552-051641",
+   "span": "051451-051641",
    "data_words_around": 2
   },
   {
@@ -4528,10 +4835,10 @@
    "last": "052061",
    "words": 142,
    "kind": "routine",
-   "name_made_up": "RV12",
+   "name_made_up": "RV1",
    "words_after_span_not_taken": "123 * lines, 3 before",
    "names": [
-    "RV12"
+    "RV1"
    ],
    "status": "npl with * lines",
    "span": "051644-051647",
@@ -4542,9 +4849,9 @@
    "last": "052065",
    "words": 4,
    "kind": "routine",
-   "name_made_up": "RV13",
+   "name_made_up": "RV2",
    "names": [
-    "RV13"
+    "RV2"
    ],
    "status": "npl with * lines",
    "span": "052062-052065",
@@ -4552,26 +4859,15 @@
   },
   {
    "first": "052066",
-   "last": "052150",
-   "words": 51,
-   "kind": "routine",
-   "names": [
-    "FINDX"
-   ],
-   "status": "npl with * lines",
-   "span": "052066-052150",
-   "data_words_around": 0
-  },
-  {
-   "first": "052151",
    "last": "052305",
-   "words": 93,
+   "words": 144,
    "kind": "routine",
    "names": [
+    "FINDX",
     "PRKEY"
    ],
    "status": "npl with * lines",
-   "span": "052151-052303",
+   "span": "052066-052303",
    "data_words_around": 2
   },
   {
@@ -4579,9 +4875,9 @@
    "last": "052463",
    "words": 110,
    "kind": "routine",
-   "name_made_up": "RV14",
+   "name_made_up": "RV3",
    "names": [
-    "RV14"
+    "RV3"
    ],
    "status": "npl with * lines",
    "span": "052306-052310",
@@ -4592,9 +4888,9 @@
    "last": "052500",
    "words": 13,
    "kind": "routine",
-   "name_made_up": "RV15",
+   "name_made_up": "RV4",
    "names": [
-    "RV15"
+    "RV4"
    ],
    "status": "npl with * lines",
    "span": "052464-052500",
@@ -4602,27 +4898,14 @@
   },
   {
    "first": "052501",
-   "last": "052640",
-   "words": 96,
+   "last": "052662",
+   "words": 114,
    "kind": "routine",
    "names": [
     "WINDX"
    ],
    "status": "npl with * lines",
-   "span": "052501-052640",
-   "data_words_around": 0
-  },
-  {
-   "first": "052641",
-   "last": "052662",
-   "words": 18,
-   "kind": "routine",
-   "name_made_up": "RV16",
-   "names": [
-    "RV16"
-   ],
-   "status": "npl with * lines",
-   "span": "052641-052662",
+   "span": "052501-052662",
    "data_words_around": 0
   },
   {
@@ -4642,9 +4925,9 @@
    "last": "053046",
    "words": 15,
    "kind": "routine",
-   "name_made_up": "RV17",
+   "name_made_up": "RV5",
    "names": [
-    "RV17"
+    "RV5"
    ],
    "status": "npl with * lines",
    "span": "053030-053046",
@@ -4820,32 +5103,16 @@
   },
   {
    "first": "054527",
-   "last": "054623",
-   "words": 61,
+   "last": "054740",
+   "words": 138,
    "kind": "routine",
-   "walk_code_words": 43,
+   "walk_code_words": 100,
    "names": [
     "GMUSI"
    ],
    "status": "npl with * lines",
-   "span": "054527-054623",
+   "span": "054527-054740",
    "data_words_around": 0
-  },
-  {
-   "first": "054624",
-   "last": "054723",
-   "words": 64,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "054724",
-   "last": "054740",
-   "words": 13,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
   },
   {
    "first": "054741",
@@ -4993,78 +5260,31 @@
   },
   {
    "first": "056326",
-   "last": "056620",
-   "words": 187,
+   "last": "057172",
+   "words": 421,
    "kind": "routine",
-   "walk_code_words": 86,
+   "walk_code_words": 241,
+   "words_after_span_taken": 5,
    "names": [
-    "GOBJI"
+    "GOBJI",
+    "SEPOB"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "056326-056620",
-   "data_words_around": 0
-  },
-  {
-   "first": "056621",
-   "last": "056644",
-   "words": 20,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "056645",
-   "last": "057154",
-   "words": 200,
-   "kind": "routine",
-   "walk_code_words": 148,
-   "names": [
-    "SEPOB"
-   ],
-   "status": "npl with * lines",
-   "span": "056645-057154",
-   "data_words_around": 0
-  },
-  {
-   "first": "057155",
-   "last": "057172",
-   "words": 14,
-   "kind": "routine",
-   "name_made_up": "RV20",
-   "walk_code_words": 7,
-   "words_after_span_taken": 5,
-   "names": [
-    "RV20"
-   ],
-   "status": "npl with * lines",
-   "span": "057155-057172",
+   "span": "056326-057172",
    "data_words_around": 0
   },
   {
    "first": "057173",
-   "last": "057373",
-   "words": 129,
+   "last": "057504",
+   "words": 202,
    "kind": "routine",
-   "walk_code_words": 99,
+   "walk_code_words": 161,
    "names": [
     "GFILI"
    ],
    "status": "npl with * lines",
-   "span": "057173-057373",
-   "data_words_around": 0
-  },
-  {
-   "first": "057374",
-   "last": "057504",
-   "words": 73,
-   "kind": "routine",
-   "walk_code_words": 62,
-   "names": [
-    "PACK"
-   ],
-   "status": "npl with * lines",
-   "span": "057374-057504",
+   "span": "057173-057504",
    "data_words_around": 0
   },
   {
@@ -5191,10 +5411,11 @@
   },
   {
    "first": "061044",
-   "last": "061366",
-   "words": 211,
+   "last": "061450",
+   "words": 261,
    "kind": "routine",
-   "walk_code_words": 147,
+   "walk_code_words": 182,
+   "words_after_span_taken": 6,
    "names": [
     "MDEAB",
     "IDEAB",
@@ -5202,22 +5423,7 @@
     "DEABB"
    ],
    "status": "npl with * lines",
-   "span": "061044-061366",
-   "data_words_around": 0
-  },
-  {
-   "first": "061367",
-   "last": "061450",
-   "words": 50,
-   "kind": "routine",
-   "name_made_up": "RV21",
-   "walk_code_words": 35,
-   "words_after_span_taken": 6,
-   "names": [
-    "RV21"
-   ],
-   "status": "npl with * lines",
-   "span": "061367-061450",
+   "span": "061044-061450",
    "data_words_around": 0
   },
   {
@@ -5332,56 +5538,15 @@
   },
   {
    "first": "063022",
-   "last": "063264",
-   "words": 163,
+   "last": "063312",
+   "words": 185,
    "kind": "routine",
-   "walk_code_words": 35,
-   "words_after_span_taken": 5,
+   "walk_code_words": 37,
    "names": [
     "CPUST"
    ],
    "status": "npl with * lines",
-   "span": "063022-063157",
-   "data_words_around": 69
-  },
-  {
-   "first": "063265",
-   "last": "063266",
-   "words": 2,
-   "kind": "routine",
-   "name_made_up": "RV22",
-   "names": [
-    "RV22"
-   ],
-   "status": "npl with * lines",
-   "span": "063265-063266",
-   "data_words_around": 0
-  },
-  {
-   "first": "063267",
-   "last": "063276",
-   "words": 8,
-   "kind": "routine",
-   "name_made_up": "RV23",
-   "walk_code_words": 2,
-   "names": [
-    "RV23"
-   ],
-   "status": "npl with * lines",
-   "span": "063267-063276",
-   "data_words_around": 0
-  },
-  {
-   "first": "063277",
-   "last": "063312",
-   "words": 12,
-   "kind": "routine",
-   "name_made_up": "RV24",
-   "names": [
-    "RV24"
-   ],
-   "status": "npl with * lines",
-   "span": "063277-063312",
+   "span": "063022-063312",
    "data_words_around": 0
   },
   {
@@ -5460,41 +5625,16 @@
   },
   {
    "first": "065144",
-   "last": "065452",
-   "words": 199,
+   "last": "066071",
+   "words": 470,
    "kind": "routine",
-   "walk_code_words": 185,
+   "walk_code_words": 329,
    "names": [
     "FFILE"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "065144-065452",
-   "data_words_around": 0
-  },
-  {
-   "first": "065453",
-   "last": "066035",
-   "words": 243,
-   "kind": "routine",
-   "walk_code_words": 144,
-   "names": [
-    "UEADM"
-   ],
-   "status": "npl with * lines",
-   "span": "065453-066035",
-   "data_words_around": 0
-  },
-  {
-   "first": "066036",
-   "last": "066071",
-   "words": 28,
-   "kind": "routine",
-   "names": [
-    "FS537"
-   ],
-   "status": "npl with * lines",
-   "span": "066036-066071",
+   "span": "065144-066071",
    "data_words_around": 0
   },
   {
@@ -5513,30 +5653,16 @@
   },
   {
    "first": "066123",
-   "last": "066513",
-   "words": 249,
+   "last": "066734",
+   "words": 394,
    "kind": "routine",
-   "walk_code_words": 200,
+   "walk_code_words": 311,
    "names": [
     "SOFT"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "066123-066513",
-   "data_words_around": 0
-  },
-  {
-   "first": "066514",
-   "last": "066734",
-   "words": 145,
-   "kind": "routine",
-   "walk_code_words": 111,
-   "names": [
-    "TER20"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "066514-066734",
+   "span": "066123-066734",
    "data_words_around": 0
   },
   {
@@ -5555,30 +5681,16 @@
   },
   {
    "first": "067002",
-   "last": "067415",
-   "words": 268,
+   "last": "067431",
+   "words": 280,
    "kind": "routine",
-   "walk_code_words": 167,
+   "walk_code_words": 175,
    "names": [
     "FCON"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "067002-067415",
-   "data_words_around": 0
-  },
-  {
-   "first": "067416",
-   "last": "067431",
-   "words": 12,
-   "kind": "routine",
-   "walk_code_words": 8,
-   "names": [
-    "TST22"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "067416-067431",
+   "span": "067002-067431",
    "data_words_around": 0
   },
   {
@@ -5597,50 +5709,16 @@
   },
   {
    "first": "067572",
-   "last": "067601",
-   "words": 8,
+   "last": "067735",
+   "words": 100,
    "kind": "routine",
    "names": [
-    "SPCLO"
-   ],
-   "status": "npl with * lines",
-   "span": "067572-067601",
-   "data_words_around": 0
-  },
-  {
-   "first": "067602",
-   "last": "067611",
-   "words": 8,
-   "kind": "routine",
-   "names": [
-    "XFCLO"
-   ],
-   "status": "npl with * lines",
-   "span": "067602-067611",
-   "data_words_around": 0
-  },
-  {
-   "first": "067612",
-   "last": "067710",
-   "words": 63,
-   "kind": "routine",
-   "names": [
+    "SPCLO",
+    "XFCLO",
     "FCLOS"
    ],
    "status": "npl with * lines",
-   "span": "067612-067710",
-   "data_words_around": 0
-  },
-  {
-   "first": "067711",
-   "last": "067735",
-   "words": 21,
-   "kind": "routine",
-   "names": [
-    "RLPRS"
-   ],
-   "status": "npl with * lines",
-   "span": "067711-067735",
+   "span": "067572-067735",
    "data_words_around": 0
   },
   {
@@ -5669,28 +5747,15 @@
   },
   {
    "first": "070132",
-   "last": "071375",
-   "words": 676,
+   "last": "071412",
+   "words": 689,
    "kind": "routine",
    "walk_code_words": 505,
    "names": [
     "FCL2"
    ],
    "status": "npl with * lines",
-   "span": "070132-071375",
-   "data_words_around": 0
-  },
-  {
-   "first": "071376",
-   "last": "071412",
-   "words": 13,
-   "kind": "routine",
-   "name_made_up": "RV25",
-   "names": [
-    "RV25"
-   ],
-   "status": "npl with * lines",
-   "span": "071376-071412",
+   "span": "070132-071412",
    "data_words_around": 0
   },
   {
@@ -5735,26 +5800,15 @@
   },
   {
    "first": "072014",
-   "last": "072015",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "RBYTE"
-   ],
-   "status": "npl with * lines",
-   "span": "072014-072015",
-   "data_words_around": 0
-  },
-  {
-   "first": "072016",
    "last": "072071",
-   "words": 44,
+   "words": 46,
    "kind": "routine",
    "names": [
+    "RBYTE",
     "RMAXB"
    ],
    "status": "npl with * lines",
-   "span": "072016-072071",
+   "span": "072014-072071",
    "data_words_around": 0
   },
   {
@@ -5814,51 +5868,15 @@
   },
   {
    "first": "072620",
-   "last": "072621",
-   "words": 2,
+   "last": "073101",
+   "words": 178,
    "kind": "routine",
    "names": [
-    "SMAXB"
-   ],
-   "status": "npl with * lines",
-   "span": "072620-072621",
-   "data_words_around": 0
-  },
-  {
-   "first": "072622",
-   "last": "073074",
-   "words": 171,
-   "kind": "routine",
-   "names": [
+    "SMAXB",
     "SBYTE"
    ],
    "status": "npl with * lines",
-   "span": "072622-073074",
-   "data_words_around": 0
-  },
-  {
-   "first": "073075",
-   "last": "073075",
-   "words": 1,
-   "kind": "routine",
-   "names": [
-    "COMEC"
-   ],
-   "status": "npl",
-   "span": "073075-073075",
-   "data_words_around": 0
-  },
-  {
-   "first": "073076",
-   "last": "073101",
-   "words": 4,
-   "kind": "routine",
-   "name_made_up": "RV26",
-   "names": [
-    "RV26"
-   ],
-   "status": "npl with * lines",
-   "span": "073076-073101",
+   "span": "072620-073101",
    "data_words_around": 0
   },
   {
@@ -5907,161 +5925,34 @@
   },
   {
    "first": "074443",
-   "last": "074507",
-   "words": 37,
+   "last": "075114",
+   "words": 298,
    "kind": "routine",
-   "walk_code_words": 31,
+   "walk_code_words": 42,
    "names": [
-    "GPUPI"
+    "GPUPI",
+    "DFPAG",
+    "GPCOP",
+    "GPREA",
+    "GPADR"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "074443-074507",
-   "data_words_around": 0
-  },
-  {
-   "first": "074510",
-   "last": "074515",
-   "words": 6,
-   "kind": "routine",
-   "walk_code_words": 3,
-   "names": [
-    "DFPAG",
-    "GPCOP"
-   ],
-   "status": "npl with * lines",
-   "span": "074510-074515",
-   "data_words_around": 0
-  },
-  {
-   "first": "074516",
-   "last": "074520",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "GPREA"
-   ],
-   "status": "npl with * lines",
-   "span": "074516-074520",
-   "data_words_around": 0
-  },
-  {
-   "first": "074521",
-   "last": "075114",
-   "words": 252,
-   "kind": "routine",
-   "walk_code_words": 8,
-   "names": [
-    "GPADR"
-   ],
-   "status": "npl with * lines",
-   "span": "074521-075114",
+   "span": "074443-075114",
    "data_words_around": 0
   },
   {
    "first": "075115",
-   "last": "075132",
-   "words": 14,
-   "kind": "routine",
-   "name_made_up": "RV27",
-   "names": [
-    "RV27"
-   ],
-   "status": "npl with * lines",
-   "span": "075115-075132",
-   "data_words_around": 0
-  },
-  {
-   "first": "075133",
-   "last": "075553",
-   "words": 273,
-   "kind": "routine",
-   "name_made_up": "RV30",
-   "walk_code_words": 57,
-   "names": [
-    "RV30"
-   ],
-   "status": "npl with * lines",
-   "span": "075133-075553",
-   "data_words_around": 0
-  },
-  {
-   "first": "075554",
-   "last": "075554",
-   "words": 1,
-   "kind": "routine",
-   "name_made_up": "RV31",
-   "names": [
-    "RV31"
-   ],
-   "status": "npl",
-   "span": "075554-075554",
-   "data_words_around": 0
-  },
-  {
-   "first": "075555",
-   "last": "075556",
-   "words": 2,
-   "kind": "routine",
-   "name_made_up": "RV32",
-   "names": [
-    "RV32"
-   ],
-   "status": "npl with * lines",
-   "span": "075555-075556",
-   "data_words_around": 0
-  },
-  {
-   "first": "075557",
-   "last": "075562",
-   "words": 4,
-   "kind": "routine",
-   "name_made_up": "RV33",
-   "names": [
-    "RV33"
-   ],
-   "status": "npl with * lines",
-   "span": "075557-075562",
-   "data_words_around": 0
-  },
-  {
-   "first": "075563",
-   "last": "075570",
-   "words": 6,
-   "kind": "routine",
-   "name_made_up": "RV34",
-   "names": [
-    "RV34"
-   ],
-   "status": "npl with * lines",
-   "span": "075563-075570",
-   "data_words_around": 0
-  },
-  {
-   "first": "075571",
-   "last": "075576",
-   "words": 6,
-   "kind": "routine",
-   "name_made_up": "RV35",
-   "names": [
-    "RV35"
-   ],
-   "status": "npl with * lines",
-   "span": "075571-075576",
-   "data_words_around": 0
-  },
-  {
-   "first": "075577",
    "last": "075642",
-   "words": 36,
+   "words": 342,
    "kind": "routine",
-   "name_made_up": "RV36",
-   "walk_code_words": 10,
+   "name_made_up": "RV6",
+   "walk_code_words": 67,
    "names": [
-    "RV36"
+    "RV6"
    ],
    "status": "npl with * lines",
-   "span": "075577-075642",
+   "span": "075115-075642",
    "data_words_around": 0
   },
   {
@@ -6069,11 +5960,11 @@
    "last": "076012",
    "words": 104,
    "kind": "routine",
-   "name_made_up": "RV37",
+   "name_made_up": "RV7",
    "walk_code_words": 52,
    "words_after_span_not_taken": "15 * lines, 15 before",
    "names": [
-    "RV37"
+    "RV7"
    ],
    "status": "npl with * lines",
    "span": "075643-076011",
@@ -6110,122 +6001,59 @@
   },
   {
    "first": "076651",
-   "last": "076740",
-   "words": 56,
-   "kind": "routine",
-   "name_made_up": "RV40",
-   "names": [
-    "RV40"
-   ],
-   "status": "npl with * lines",
-   "span": "076651-076740",
-   "data_words_around": 0
-  },
-  {
-   "first": "076741",
    "last": "076777",
-   "words": 31,
+   "words": 87,
    "kind": "routine",
+   "name_made_up": "RV10",
    "walk_code_words": 14,
    "words_after_span_taken": 1,
    "names": [
-    "BDDSC"
+    "RV10"
    ],
    "status": "npl with * lines",
-   "span": "076741-076777",
+   "span": "076651-076777",
    "data_words_around": 0
   },
   {
    "first": "077000",
-   "last": "077213",
-   "words": 140,
+   "last": "077227",
+   "words": 152,
    "kind": "routine",
    "walk_code_words": 4,
    "names": [
     "REBUF"
    ],
    "status": "npl with * lines",
-   "span": "077000-077213",
-   "data_words_around": 0
-  },
-  {
-   "first": "077214",
-   "last": "077227",
-   "words": 12,
-   "kind": "routine",
-   "name_made_up": "RV41",
-   "names": [
-    "RV41"
-   ],
-   "status": "npl with * lines",
-   "span": "077214-077227",
+   "span": "077000-077227",
    "data_words_around": 0
   },
   {
    "first": "077230",
-   "last": "077524",
-   "words": 189,
+   "last": "077541",
+   "words": 202,
    "kind": "routine",
    "walk_code_words": 29,
    "names": [
     "WRBUF"
    ],
    "status": "npl with * lines",
-   "span": "077230-077524",
-   "data_words_around": 0
-  },
-  {
-   "first": "077525",
-   "last": "077527",
-   "words": 3,
-   "kind": "routine",
-   "name_made_up": "RV42",
-   "names": [
-    "RV42"
-   ],
-   "status": "npl with * lines",
-   "span": "077525-077527",
-   "data_words_around": 0
-  },
-  {
-   "first": "077530",
-   "last": "077541",
-   "words": 10,
-   "kind": "routine",
-   "name_made_up": "RV43",
-   "names": [
-    "RV43"
-   ],
-   "status": "npl with * lines",
-   "span": "077530-077541",
+   "span": "077230-077541",
    "data_words_around": 0
   },
   {
    "first": "077542",
-   "last": "077674",
-   "words": 91,
-   "kind": "routine",
-   "walk_code_words": 5,
-   "names": [
-    "FREA"
-   ],
-   "status": "npl with * lines",
-   "span": "077542-077674",
-   "data_words_around": 0
-  },
-  {
-   "first": "077675",
    "last": "100114",
-   "words": 144,
+   "words": 235,
    "kind": "routine",
-   "walk_code_words": 4,
+   "walk_code_words": 9,
    "words_after_span_taken": 1,
    "names": [
+    "FREA",
     "RNGCL",
     "PCRMA"
    ],
    "status": "npl with * lines",
-   "span": "077675-100104",
+   "span": "077542-100104",
    "data_words_around": 8
   },
   {
@@ -6233,9 +6061,9 @@
    "last": "100115",
    "words": 1,
    "kind": "routine",
-   "name_made_up": "RV44",
+   "name_made_up": "RV11",
    "names": [
-    "RV44"
+    "RV11"
    ],
    "status": "npl",
    "span": "100115-100115",
@@ -6243,79 +6071,28 @@
   },
   {
    "first": "100116",
-   "last": "100117",
-   "words": 2,
-   "kind": "routine",
-   "name_made_up": "RV45",
-   "names": [
-    "RV45"
-   ],
-   "status": "npl with * lines",
-   "span": "100116-100117",
-   "data_words_around": 0
-  },
-  {
-   "first": "100120",
    "last": "100127",
-   "words": 8,
+   "words": 10,
    "kind": "routine",
-   "name_made_up": "RV46",
+   "name_made_up": "RV12",
    "names": [
-    "RV46"
+    "RV12"
    ],
    "status": "npl with * lines",
-   "span": "100120-100127",
+   "span": "100116-100127",
    "data_words_around": 0
   },
   {
    "first": "100130",
-   "last": "100307",
-   "words": 112,
+   "last": "100565",
+   "words": 286,
    "kind": "routine",
-   "walk_code_words": 5,
+   "walk_code_words": 35,
    "names": [
     "FWRT"
    ],
    "status": "npl with * lines",
-   "span": "100130-100307",
-   "data_words_around": 0
-  },
-  {
-   "first": "100310",
-   "last": "100552",
-   "words": 163,
-   "kind": "routine",
-   "walk_code_words": 30,
-   "names": [
-    "GPRNA"
-   ],
-   "status": "npl with * lines",
-   "span": "100310-100552",
-   "data_words_around": 0
-  },
-  {
-   "first": "100553",
-   "last": "100553",
-   "words": 1,
-   "kind": "routine",
-   "name_made_up": "RV47",
-   "names": [
-    "RV47"
-   ],
-   "status": "npl",
-   "span": "100553-100553",
-   "data_words_around": 0
-  },
-  {
-   "first": "100554",
-   "last": "100565",
-   "words": 10,
-   "kind": "routine",
-   "names": [
-    "CPFTS"
-   ],
-   "status": "npl with * lines",
-   "span": "100554-100565",
+   "span": "100130-100565",
    "data_words_around": 0
   },
   {
@@ -6454,27 +6231,16 @@
   },
   {
    "first": "102021",
-   "last": "102022",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "RDISK"
-   ],
-   "status": "npl with * lines",
-   "span": "102021-102022",
-   "data_words_around": 0
-  },
-  {
-   "first": "102023",
    "last": "102127",
-   "words": 69,
+   "words": 71,
    "kind": "routine",
    "walk_code_words": 2,
    "names": [
+    "RDISK",
     "WDISK"
    ],
    "status": "npl with * lines",
-   "span": "102023-102127",
+   "span": "102021-102127",
    "data_words_around": 0
   },
   {
@@ -6523,103 +6289,34 @@
   },
   {
    "first": "103026",
-   "last": "103030",
-   "words": 3,
+   "last": "103347",
+   "words": 210,
    "kind": "routine",
+   "walk_code_words": 99,
+   "words_after_span_not_taken": "6 * lines, 6 before",
    "names": [
-    "DOPEN"
-   ],
-   "status": "npl with * lines",
-   "span": "103026-103030",
-   "data_words_around": 0
-  },
-  {
-   "first": "103031",
-   "last": "103033",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "SCROP"
-   ],
-   "status": "npl with * lines",
-   "span": "103031-103033",
-   "data_words_around": 0
-  },
-  {
-   "first": "103034",
-   "last": "103036",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "OPFIL"
-   ],
-   "status": "npl with * lines",
-   "span": "103034-103036",
-   "data_words_around": 0
-  },
-  {
-   "first": "103037",
-   "last": "103312",
-   "words": 172,
-   "kind": "routine",
-   "walk_code_words": 92,
-   "names": [
+    "DOPEN",
+    "SCROP",
+    "OPFIL",
     "OLDOP"
    ],
    "status": "npl with * lines",
-   "span": "103037-103312",
-   "data_words_around": 0
-  },
-  {
-   "first": "103313",
-   "last": "103347",
-   "words": 29,
-   "kind": "routine",
-   "name_made_up": "RV50",
-   "walk_code_words": 7,
-   "words_after_span_not_taken": "14 * lines, 14 before",
-   "names": [
-    "RV50"
-   ],
-   "status": "npl with * lines",
-   "span": "103313-103345",
+   "span": "103026-103345",
    "data_words_around": 2
   },
   {
    "first": "103350",
-   "last": "103352",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "BCLOS"
-   ],
-   "status": "npl with * lines",
-   "span": "103350-103352",
-   "data_words_around": 0
-  },
-  {
-   "first": "103353",
-   "last": "103354",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "SPERM"
-   ],
-   "status": "npl with * lines",
-   "span": "103353-103354",
-   "data_words_around": 0
-  },
-  {
-   "first": "103355",
    "last": "103416",
-   "words": 34,
+   "words": 39,
    "kind": "routine",
    "walk_code_words": 3,
    "names": [
+    "BCLOS",
+    "SPERM",
     "CLOFI"
    ],
    "status": "npl with * lines",
-   "span": "103355-103416",
+   "span": "103350-103416",
    "data_words_around": 0
   },
   {
@@ -6663,195 +6360,62 @@
   },
   {
    "first": "103706",
-   "last": "103717",
-   "words": 10,
-   "kind": "routine",
-   "walk_code_words": 2,
-   "names": [
-    "SMAX"
-   ],
-   "status": "npl with * lines",
-   "span": "103706-103717",
-   "data_words_around": 0
-  },
-  {
-   "first": "103720",
-   "last": "103734",
-   "words": 13,
-   "kind": "routine",
-   "walk_code_words": 1,
-   "names": [
-    "SETBY"
-   ],
-   "status": "npl with * lines",
-   "span": "103720-103734",
-   "data_words_around": 0
-  },
-  {
-   "first": "103735",
-   "last": "103751",
-   "words": 13,
-   "kind": "routine",
-   "walk_code_words": 1,
-   "names": [
-    "SETBC"
-   ],
-   "status": "npl with * lines",
-   "span": "103735-103751",
-   "data_words_around": 0
-  },
-  {
-   "first": "103752",
-   "last": "103766",
-   "words": 13,
-   "kind": "routine",
-   "walk_code_words": 1,
-   "names": [
-    "SBSIZ"
-   ],
-   "status": "npl with * lines",
-   "span": "103752-103766",
-   "data_words_around": 0
-  },
-  {
-   "first": "103767",
-   "last": "104004",
-   "words": 14,
-   "kind": "routine",
-   "walk_code_words": 2,
-   "names": [
-    "RMAX"
-   ],
-   "status": "npl with * lines",
-   "span": "103767-104004",
-   "data_words_around": 0
-  },
-  {
-   "first": "104005",
    "last": "104034",
-   "words": 24,
+   "words": 87,
    "kind": "routine",
-   "walk_code_words": 2,
+   "walk_code_words": 9,
    "names": [
+    "SMAX",
+    "SETBY",
+    "SETBC",
+    "SBSIZ",
+    "RMAX",
     "REABT"
    ],
    "status": "npl with * lines",
-   "span": "104005-104034",
+   "span": "103706-104034",
    "data_words_around": 0
   },
   {
    "first": "104035",
-   "last": "104036",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "MROBJ"
-   ],
-   "status": "npl with * lines",
-   "span": "104035-104036",
-   "data_words_around": 0
-  },
-  {
-   "first": "104037",
-   "last": "104360",
-   "words": 210,
+   "last": "104407",
+   "words": 235,
    "kind": "routine",
    "walk_code_words": 104,
    "names": [
+    "MROBJ",
     "DROBJ"
    ],
    "status": "npl with * lines",
-   "span": "104037-104360",
-   "data_words_around": 0
-  },
-  {
-   "first": "104361",
-   "last": "104361",
-   "words": 1,
-   "kind": "routine",
-   "name_made_up": "RV51",
-   "names": [
-    "RV51"
-   ],
-   "status": "npl",
-   "span": "104361-104361",
-   "data_words_around": 0
-  },
-  {
-   "first": "104362",
-   "last": "104407",
-   "words": 22,
-   "kind": "routine",
-   "name_made_up": "RV52",
-   "names": [
-    "RV52"
-   ],
-   "status": "npl with * lines",
-   "span": "104362-104407",
+   "span": "104035-104407",
    "data_words_around": 0
   },
   {
    "first": "104410",
-   "last": "104763",
-   "words": 236,
+   "last": "105007",
+   "words": 256,
    "kind": "routine",
-   "walk_code_words": 191,
+   "walk_code_words": 193,
+   "words_after_span_taken": 1,
    "names": [
     "DWOBJ"
    ],
-   "status": "npl with * lines",
-   "span": "104410-104763",
+   "status": "npl",
+   "span": "104410-105007",
    "data_words_around": 0
-  },
-  {
-   "first": "104764",
-   "last": "105007",
-   "words": 20,
-   "kind": "routine",
-   "name_made_up": "RV53",
-   "walk_code_words": 2,
-   "names": [
-    "RV53"
-   ],
-   "status": "npl with * lines",
-   "span": "104764-105006",
-   "data_words_around": 1
   },
   {
    "first": "105010",
-   "last": "105011",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "MRUSE"
-   ],
-   "status": "npl with * lines",
-   "span": "105010-105011",
-   "data_words_around": 0
-  },
-  {
-   "first": "105012",
-   "last": "105242",
-   "words": 153,
+   "last": "105300",
+   "words": 185,
    "kind": "routine",
    "walk_code_words": 117,
    "names": [
+    "MRUSE",
     "MUIDI"
    ],
    "status": "npl with * lines",
-   "span": "105012-105242",
-   "data_words_around": 0
-  },
-  {
-   "first": "105243",
-   "last": "105300",
-   "words": 30,
-   "kind": "routine",
-   "names": [
-    "RRESA"
-   ],
-   "status": "npl with * lines",
-   "span": "105243-105300",
+   "span": "105010-105300",
    "data_words_around": 0
   },
   {
@@ -6881,51 +6445,18 @@
   },
   {
    "first": "105552",
-   "last": "105554",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "SFACC"
-   ],
-   "status": "npl with * lines",
-   "span": "105552-105554",
-   "data_words_around": 0
-  },
-  {
-   "first": "105555",
-   "last": "105557",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "EXPFI"
-   ],
-   "status": "npl with * lines",
-   "span": "105555-105557",
-   "data_words_around": 0
-  },
-  {
-   "first": "105560",
-   "last": "105561",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "CRALN"
-   ],
-   "status": "npl with * lines",
-   "span": "105560-105561",
-   "data_words_around": 0
-  },
-  {
-   "first": "105562",
    "last": "106042",
-   "words": 177,
+   "words": 185,
    "kind": "routine",
    "walk_code_words": 94,
    "names": [
+    "SFACC",
+    "EXPFI",
+    "CRALN",
     "CRALF"
    ],
    "status": "npl with * lines",
-   "span": "105562-106042",
+   "span": "105552-106042",
    "data_words_around": 0
   },
   {
@@ -6966,23 +6497,12 @@
   },
   {
    "first": "106060",
-   "last": "106062",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "MRNFI"
-   ],
-   "status": "npl with * lines",
-   "span": "106060-106062",
-   "data_words_around": 0
-  },
-  {
-   "first": "106063",
    "last": "106211",
-   "words": 87,
+   "words": 90,
    "kind": "routine",
    "walk_code_words": 41,
    "names": [
+    "MRNFI",
     "MDLFI",
     "UKPAR",
     "UDDEV",
@@ -7004,7 +6524,7 @@
     "NOMIR"
    ],
    "status": "npl with * lines",
-   "span": "106063-106211",
+   "span": "106060-106211",
    "data_words_around": 0
   },
   {
@@ -7070,284 +6590,117 @@
   },
   {
    "first": "106732",
-   "last": "106733",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "FDFDI"
-   ],
-   "status": "npl with * lines",
-   "span": "106732-106733",
-   "data_words_around": 0
-  },
-  {
-   "first": "106734",
    "last": "107105",
-   "words": 106,
+   "words": 108,
    "kind": "routine",
    "walk_code_words": 58,
    "words_after_span_taken": 1,
    "names": [
+    "FDFDI",
     "FDINA"
    ],
    "status": "npl",
-   "span": "106734-107105",
+   "span": "106732-107105",
    "data_words_around": 0
   },
   {
    "first": "107106",
-   "last": "107110",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "WDIEN"
-   ],
-   "status": "npl with * lines",
-   "span": "107106-107110",
-   "data_words_around": 0
-  },
-  {
-   "first": "107111",
-   "last": "107113",
-   "words": 3,
-   "kind": "routine",
-   "names": [
-    "GDIEN"
-   ],
-   "status": "npl with * lines",
-   "span": "107111-107113",
-   "data_words_around": 0
-  },
-  {
-   "first": "107114",
-   "last": "107363",
-   "words": 168,
+   "last": "107400",
+   "words": 187,
    "kind": "routine",
    "walk_code_words": 66,
    "names": [
+    "WDIEN",
+    "GDIEN",
     "GNAEN"
    ],
    "status": "npl with * lines",
-   "span": "107114-107363",
-   "data_words_around": 0
-  },
-  {
-   "first": "107364",
-   "last": "107400",
-   "words": 13,
-   "kind": "routine",
-   "name_made_up": "RV54",
-   "names": [
-    "RV54"
-   ],
-   "status": "npl with * lines",
-   "span": "107364-107400",
+   "span": "107106-107400",
    "data_words_around": 0
   },
   {
    "first": "107401",
-   "last": "107402",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "RESDI"
-   ],
-   "status": "npl with * lines",
-   "span": "107401-107402",
-   "data_words_around": 0
-  },
-  {
-   "first": "107403",
    "last": "107433",
-   "words": 25,
+   "words": 27,
    "kind": "routine",
    "walk_code_words": 2,
    "names": [
+    "RESDI",
     "RELDI"
    ],
    "status": "npl with * lines",
-   "span": "107403-107433",
+   "span": "107401-107433",
    "data_words_around": 0
   },
   {
    "first": "107434",
-   "last": "107435",
-   "words": 2,
+   "last": "110047",
+   "words": 268,
    "kind": "routine",
+   "walk_code_words": 57,
+   "words_after_span_taken": 8,
    "names": [
-    "500RD"
-   ],
-   "status": "npl with * lines",
-   "span": "107434-107435",
-   "data_words_around": 0
-  },
-  {
-   "first": "107436",
-   "last": "107446",
-   "words": 9,
-   "kind": "routine",
-   "names": [
-    "500WD"
-   ],
-   "status": "npl with * lines",
-   "span": "107436-107446",
-   "data_words_around": 0
-  },
-  {
-   "first": "107447",
-   "last": "107450",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "RDPAG"
-   ],
-   "status": "npl with * lines",
-   "span": "107447-107450",
-   "data_words_around": 0
-  },
-  {
-   "first": "107451",
-   "last": "107724",
-   "words": 172,
-   "kind": "routine",
-   "walk_code_words": 37,
-   "names": [
+    "500RD",
+    "500WD",
+    "RDPAG",
     "WDPAG"
    ],
    "status": "npl with * lines",
-   "span": "107451-107724",
-   "data_words_around": 0
-  },
-  {
-   "first": "107725",
-   "last": "110047",
-   "words": 83,
-   "kind": "routine",
-   "name_made_up": "RV55",
-   "walk_code_words": 20,
-   "words_after_span_taken": 8,
-   "names": [
-    "RV55"
-   ],
-   "status": "npl with * lines",
-   "span": "107725-110046",
+   "span": "107434-110046",
    "data_words_around": 1
   },
   {
    "first": "110050",
-   "last": "110375",
-   "words": 214,
+   "last": "110471",
+   "words": 274,
    "kind": "routine",
-   "walk_code_words": 116,
+   "walk_code_words": 122,
    "names": [
     "COPAG"
    ],
    "status": "npl with * lines",
-   "span": "110050-110375",
-   "data_words_around": 0
-  },
-  {
-   "first": "110376",
-   "last": "110471",
-   "words": 60,
-   "kind": "routine",
-   "name_made_up": "RV56",
-   "walk_code_words": 6,
-   "names": [
-    "RV56"
-   ],
-   "status": "npl with * lines",
-   "span": "110376-110463",
+   "span": "110050-110463",
    "data_words_around": 6
   },
   {
    "first": "110472",
-   "last": "110764",
-   "words": 187,
+   "last": "111012",
+   "words": 209,
    "kind": "routine",
-   "walk_code_words": 136,
+   "walk_code_words": 150,
    "names": [
     "DELPG"
    ],
    "status": "npl with * lines",
-   "span": "110472-110764",
-   "data_words_around": 0
-  },
-  {
-   "first": "110765",
-   "last": "111012",
-   "words": 22,
-   "kind": "routine",
-   "name_made_up": "RV57",
-   "walk_code_words": 14,
-   "names": [
-    "RV57"
-   ],
-   "status": "npl with * lines",
-   "span": "110765-111012",
+   "span": "110472-111012",
    "data_words_around": 0
   },
   {
    "first": "111013",
-   "last": "111014",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "MGFIL"
-   ],
-   "status": "npl with * lines",
-   "span": "111013-111014",
-   "data_words_around": 0
-  },
-  {
-   "first": "111015",
    "last": "111207",
-   "words": 123,
+   "words": 125,
    "kind": "routine",
    "walk_code_words": 48,
    "names": [
+    "MGFIL",
     "DEABF"
    ],
    "status": "npl",
-   "span": "111015-111207",
+   "span": "111013-111207",
    "data_words_around": 0
   },
   {
    "first": "111210",
-   "last": "111211",
-   "words": 2,
-   "kind": "routine",
-   "names": [
-    "FOBJN"
-   ],
-   "status": "npl with * lines",
-   "span": "111210-111211",
-   "data_words_around": 0
-  },
-  {
-   "first": "111212",
-   "last": "111462",
-   "words": 169,
+   "last": "111500",
+   "words": 185,
    "kind": "routine",
    "walk_code_words": 127,
    "names": [
+    "FOBJN",
     "FOPFN"
    ],
-   "status": "npl with * lines",
-   "span": "111212-111462",
-   "data_words_around": 0
-  },
-  {
-   "first": "111463",
-   "last": "111500",
-   "words": 14,
-   "kind": "routine",
-   "name_made_up": "RV60",
-   "names": [
-    "RV60"
-   ],
-   "status": "npl with * lines",
-   "span": "111463-111500",
+   "status": "npl",
+   "span": "111210-111500",
    "data_words_around": 0
   },
   {
@@ -7380,9 +6733,9 @@
    "last": "112214",
    "words": 136,
    "kind": "routine",
-   "name_made_up": "RV61",
+   "name_made_up": "RV13",
    "names": [
-    "RV61"
+    "RV13"
    ],
    "status": "npl with * lines",
    "span": "112005-112006",
@@ -7393,9 +6746,9 @@
    "last": "112465",
    "words": 169,
    "kind": "routine",
-   "name_made_up": "RV62",
+   "name_made_up": "RV14",
    "names": [
-    "RV62"
+    "RV14"
    ],
    "status": "npl with * lines",
    "span": "112215-112222",
@@ -7769,26 +7122,14 @@
   },
   {
    "first": "123142",
-   "last": "123414",
-   "words": 171,
+   "last": "123434",
+   "words": 187,
    "kind": "routine",
    "names": [
     "RMAGT"
    ],
    "status": "npl with * lines",
-   "span": "123142-123414",
-   "data_words_around": 0
-  },
-  {
-   "first": "123415",
-   "last": "123434",
-   "words": 16,
-   "kind": "routine",
-   "names": [
-    "P77R4"
-   ],
-   "status": "npl with * lines",
-   "span": "123415-123434",
+   "span": "123142-123434",
    "data_words_around": 0
   },
   {
@@ -8115,41 +7456,16 @@
   },
   {
    "first": "131256",
-   "last": "131257",
-   "words": 2,
+   "last": "131653",
+   "words": 254,
    "kind": "routine",
+   "walk_code_words": 189,
    "names": [
-    "SRESD"
-   ],
-   "status": "npl with * lines",
-   "span": "131256-131257",
-   "data_words_around": 0
-  },
-  {
-   "first": "131260",
-   "last": "131627",
-   "words": 232,
-   "kind": "routine",
-   "walk_code_words": 185,
-   "names": [
+    "SRESD",
     "SRELD"
    ],
    "status": "npl with * lines",
-   "span": "131260-131627",
-   "data_words_around": 0
-  },
-  {
-   "first": "131630",
-   "last": "131653",
-   "words": 20,
-   "kind": "routine",
-   "name_made_up": "RV63",
-   "walk_code_words": 4,
-   "names": [
-    "RV63"
-   ],
-   "status": "npl with * lines",
-   "span": "131630-131653",
+   "span": "131256-131653",
    "data_words_around": 0
   },
   {
@@ -8460,7 +7776,7 @@
     "CPOOL"
    ],
    "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "135307-135413",
    "data_words_around": 0
   },
@@ -8756,49 +8072,18 @@
   },
   {
    "first": "137731",
-   "last": "140117",
-   "words": 119,
+   "last": "140175",
+   "words": 165,
    "kind": "routine",
-   "walk_code_words": 76,
+   "walk_code_words": 96,
+   "words_after_span_taken": 19,
    "names": [
     "RNDIR"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "137731-140117",
-   "data_words_around": 0
-  },
-  {
-   "first": "140120",
-   "last": "140130",
-   "words": 9,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "140131",
-   "last": "140131",
-   "words": 1,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "140132",
-   "last": "140132",
-   "words": 1,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "140133",
-   "last": "140175",
-   "words": 35,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
+   "span": "137731-140173",
+   "data_words_around": 2
   },
   {
    "first": "140176",
@@ -9718,30 +9003,16 @@
   },
   {
    "first": "157415",
-   "last": "157727",
-   "words": 203,
+   "last": "160067",
+   "words": 299,
    "kind": "routine",
-   "walk_code_words": 153,
+   "walk_code_words": 225,
    "names": [
     "RESFI"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "157415-157727",
-   "data_words_around": 0
-  },
-  {
-   "first": "157730",
-   "last": "160067",
-   "words": 96,
-   "kind": "routine",
-   "walk_code_words": 72,
-   "names": [
-    "UNDIR"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "157730-160067",
+   "span": "157415-160067",
    "data_words_around": 0
   },
   {
@@ -9878,30 +9149,16 @@
   },
   {
    "first": "161610",
-   "last": "161621",
-   "words": 10,
+   "last": "162121",
+   "words": 202,
    "kind": "routine",
-   "walk_code_words": 7,
+   "walk_code_words": 50,
    "names": [
     "STPRI"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "161610-161621",
-   "data_words_around": 0
-  },
-  {
-   "first": "161622",
-   "last": "162121",
-   "words": 192,
-   "kind": "routine",
-   "walk_code_words": 43,
-   "names": [
-    "STAPR"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "161622-162121",
+   "span": "161610-162121",
    "data_words_around": 0
   },
   {
@@ -10578,38 +9835,16 @@
   },
   {
    "first": "171675",
-   "last": "171753",
-   "words": 47,
+   "last": "172134",
+   "words": 160,
    "kind": "routine",
-   "walk_code_words": 46,
+   "walk_code_words": 134,
    "names": [
     "SPRIN"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "171675-171753",
-   "data_words_around": 0
-  },
-  {
-   "first": "171754",
-   "last": "171777",
-   "words": 20,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "172000",
-   "last": "172134",
-   "words": 93,
-   "kind": "routine",
-   "walk_code_words": 68,
-   "names": [
-    "TLBUF"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "172000-172134",
+   "span": "171675-172134",
    "data_words_around": 0
   },
   {
@@ -10622,38 +9857,16 @@
   },
   {
    "first": "172244",
-   "last": "172256",
-   "words": 11,
+   "last": "172327",
+   "words": 52,
    "kind": "routine",
-   "walk_code_words": 10,
+   "walk_code_words": 34,
    "names": [
     "PRIFF"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "172244-172256",
-   "data_words_around": 0
-  },
-  {
-   "first": "172257",
-   "last": "172260",
-   "words": 2,
-   "kind": "data",
-   "name_from": "symbol list",
-   "status": "data"
-  },
-  {
-   "first": "172261",
-   "last": "172327",
-   "words": 39,
-   "kind": "routine",
-   "walk_code_words": 24,
-   "names": [
-    "FDREL"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "172261-172327",
+   "span": "172244-172327",
    "data_words_around": 0
   },
   {

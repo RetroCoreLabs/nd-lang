@@ -1,0 +1,12 @@
+
+              S=*
+SWAP  ST  DX
+
+COPY  SX  DA
+
+EXIT
+)FILL
+%
+)LINE
+%
+

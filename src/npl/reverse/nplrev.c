@@ -1199,6 +1199,16 @@ static int one_line(R *r, size_t i)
     /* ctx.words: BSET ONE/ZRO with no D field and the field 20..70 is a one-bit register set to 1 or 0 (CONST_LOAD
      * expr.inc:169-170; measured with our npl: K:=1 is BSET ONE SSK, K:="0" and K:=0 are BSET ZRO SSK; SSK..SSM are 20,
      * 30, .. 70: K Z Q O C M). "0 BZERO 2" gives the same word; the sources write K:="0" (J06 T1XEXI) */
+    /* ctx.words: BSET ZRO 0 (the words' decoder writes BSET alone) and BSET ONE 0, no D field: bit 0 of the zero
+     * register is 0 BZERO "0" / 0 BONE "0" (real NPL-1896D, probe BS01 of the 006-S3FS round 13; the unquoted
+     * 0 BZERO 0 is ILL. OPERATION there; 0 BONE 1 is BSET ONE 10). The sources write 0 BZERO "0" (MP-P2-DISK-START) */
+    if (r->ctx.words && ((l->ntok == 1 && !strcmp(l->tok[0], "BSET")) ||
+                         (l->ntok == 3 && !strcmp(l->tok[0], "BSET") && !strcmp(l->tok[1], "ONE") &&
+                          !strcmp(l->tok[2], "0"))))
+    {
+        stmt(r, l->ntok == 1 ? "0 BZERO \"0\"" : "0 BONE \"0\"");
+        return 1;
+    }
     if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "BSET") &&
         (!strcmp(l->tok[1], "ONE") || !strcmp(l->tok[1], "ZRO")) && onebit_reg(l->tok[2]))
     {

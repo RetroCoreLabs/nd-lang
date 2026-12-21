@@ -1285,6 +1285,90 @@ NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *N
 JUMPS_DIRECT = ("JMP", "JPL", "JAZ", "JAF", "JAN", "JAP", "JPC", "JNC", "JXZ", "JXN")
 
 
+# --join-forward: a routine piece is joined with at most this many later pieces
+JOIN_MAX = 8
+
+
+def forward_join_end(p, kimg, pieces, k, listed):
+    """The index of the last piece that a code word of routine piece k reaches P-relative past its own end (pieces:
+    (lo, hi, kind) in address order; listed: the words' lines, kind "code" is code), or None. In the real kernel
+    sources such a word is always inside the same SUBR..RBUS: a pool at RBUS or at a *)FILL line, or a local declared
+    =? at the top and defined at its word (npl-forward-data-references-2026-12-21, FD01-FD04; 5TOERS 026100-026113).
+    A piece that reaches more than JOIN_MAX pieces on gives None."""
+    lo, hi, kind = pieces[k]
+    if kind != "routine":
+        return None
+    far = None
+    for x in range(lo, hi + 1):
+        if (listed.get(x) or {}).get("kind") != "code" or kimg.get(x) is None:
+            continue
+        info = decode(p, kimg.get(x))[1]
+        if info and x + info[1] > hi:
+            far = max(far or 0, x + info[1])
+    if far is None:
+        return None
+    for m in range(k + 1, min(len(pieces), k + 1 + JOIN_MAX)):
+        if pieces[m][0] <= far <= pieces[m][1]:
+            return m
+    return None
+
+
+def join_forward_pieces(a, p, kimg, seg, pieces, by_start, listed, segsym, vnames, syms):
+    """--join-forward: each routine piece whose code reaches a later piece (forward_join_end) is tried as ONE routine
+    with the pieces up to that one: their words in one SUBR, the other routine pieces' names as more entry points
+    (their labels), the data pieces' words not listed (the flow decides; a run the code reads becomes local
+    declarations, npl-rev writes a forward one NAME=? at the top as the real 5TOERS does, FD01). Kept only when the
+    joined routine is proved and has fewer * lines than its parts proved alone. Returns (pieces, joins)."""
+    work = os.path.join(a.work, "j")
+
+    def try_routine(lo, hi):
+        r = by_start[lo]
+        lines = [segment_label(listed[x], segsym) for x in range(lo, hi + 1) if x in listed]
+        r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
+        # the entries as the segment loop makes them: the routine's own name, then every symbol-list label inside
+        # (106043 SETTF joined had 23 and npl-rev refused its SUBR line, over 126 characters: measured 2026-12-21)
+        # a routine with no name gets a made-up one in the segment loop (RVn); RV1 here, only for this proof
+        ents = [n["name"] for n in r.get("names", []) if NAME_RE.match(n["name"])][:1] or ["RV1"]
+        for x in range(lo + 1, hi + 1):
+            for nm in (listed.get(x, {}).get("label") or "").split():
+                if NAME_RE.match(nm) and nm not in ents and nm in segsym.get(x, []):
+                    ents.append(nm)
+                    break
+        res = do_routine(a, p, r2, kimg, vnames, work, None, syms, None, globals_ok=False, entries=ents)
+        if "npl" not in res:
+            why[0] = res.get("reason")
+            return None
+        return res
+
+    out, joins, refused, k = [], [], [], 0
+    why = [None]
+    while k < len(pieces):
+        m = forward_join_end(p, kimg, pieces, k, listed)
+        if m is not None and all(pieces[j][2] in ("routine", "data") for j in range(k, m + 1)):
+            lo, hi = pieces[k][0], pieces[m][1]
+            why[0] = None
+            joined = try_routine(lo, hi)
+            jwhy = why[0]
+            alone = 0
+            for j in range(k, m + 1):
+                if pieces[j][2] == "routine":
+                    rj = try_routine(pieces[j][0], pieces[j][1])
+                    alone = None if rj is None or alone is None else alone + rj["star_lines"]
+            if joined is not None and alone is not None and joined["star_lines"] < alone:
+                joins.append({"first": "%06o" % lo, "last": "%06o" % hi, "pieces": m - k + 1,
+                              "star_lines_alone": alone, "star_lines_joined": joined["star_lines"]})
+                out.append((lo, hi, "routine"))
+                k = m + 1
+                continue
+            refused.append({"first": "%06o" % lo, "last": "%06o" % hi, "pieces": m - k + 1,
+                            "why": "joined not proved: %s" % (jwhy or "no name") if joined is None else "a part alone not proved"
+                            if alone is None else "%d * lines joined, %d alone" % (joined["star_lines"], alone)})
+        out.append(pieces[k])
+        k += 1
+    join_forward_pieces.refused = refused
+    return out, joins
+
+
 def noform_reason(t, labels, nxt, subrs=None, ints=None):
     """the measured no-form reason of an instruction (t: its words), or None. labels: the code labels of the SUBR it
     stands in (a line NAME:); nxt: the next line of the text; subrs: (the SUBR names defined before this SUBR's end,
@@ -1665,6 +1749,15 @@ def whole_segment(a, p, kb):
         if out_of:
             cut.append({"start": r["start"], "names": [n["name"] for n in r.get("names", [])],
                         "piece": "%06o-%06o" % (pc[0], pc[1]), "words_listed_outside": len(out_of)})
+    joins, join_refused = [], []
+    if getattr(a, "join_forward", False):
+        # again until no join is added: a joined piece can reach further pieces with the code of its later parts
+        while True:
+            pieces, more = join_forward_pieces(a, p, kimg, seg, pieces, by_start, listed, segsym, vnames, syms)
+            joins += more
+            join_refused = getattr(join_forward_pieces, "refused", [])
+            if not more:
+                break
     all_names = set(syms)
     counter = [0]
 
@@ -1954,6 +2047,7 @@ def whole_segment(a, p, kb):
         "words as declarations": data_decl_words + walk_data_decl,
         "words as declarations inside routines (browser walk: data)": walk_data_decl,
         "lines reaching an earlier piece through a local alias": alias_lines,
+        "pieces joined into one SUBR (--join-forward)": sum(j["pieces"] for j in joins), "joins": len(joins),
         "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
         "gaps": 0, "overlaps": 0,
         "browser spans cut by the map": len(cut),
@@ -1964,7 +2058,7 @@ def whole_segment(a, p, kb):
            "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_reason": dict(sorted(star_reasons.items(), key=lambda kv: -kv[1])),
            "probe_ops_measured": len(ops), "star_lines_by_kind": dict(
                sorted(star.items(), key=lambda kv: -kv[1])), "proof": proof, "clashes": clashes,
-           "browser_spans_cut": cut, "pieces": results}
+           "browser_spans_cut": cut, "joins": joins, "joins_refused": join_refused, "pieces": results}
     with open(os.path.join(a.out_dir, seg + ".json"), "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps(counts), json.dumps({k: v for k, v in proof.items() if k != "first_differences"}),
@@ -1985,6 +2079,8 @@ def main():
                     help="with --segment: the real NPL's probe outputs (*.mac), for the * line reasons")
     ap.add_argument("--walk", help="with --segment: tools/npl/segment-walk.py's file of the segment")
     ap.add_argument("--walk-code", default="code", help="with --walk: the walk classes taken as code (comma list)")
+    ap.add_argument("--join-forward", action="store_true", help="with --segment: join a routine piece with the later "
+                    "pieces its code reaches into one SUBR (join_forward_pieces)")
     ap.add_argument("--out-dir", help="with --segment: where SEG.npl, SEG.json and SEG-map.txt are written")
     ap.add_argument("--pick", type=int, default=50)
     ap.add_argument("--all", action="store_true", help="every routine of the browser file that is not linked to source "

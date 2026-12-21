@@ -1,0 +1,21 @@
+
+              AA=*
+EXIT
+              AB=*
+EXIT
+)FILL
+              S=*
+JPL    I     (AA
+JPL    I     (AB
+JMP    I     (AA
+EXIT
+)FILL
+              R=*
+JPL    I     (AA
+JPL    I     (AB
+EXIT
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,16 @@
+
+SPUSH=3752
+              S=*
+JMP           SPUSH
+)FILL
+
+)KILL SPUSH
+              R=*
+JMP    I     (SPUSH
+)FILL
+
+)KILL SPUSH
+%
+)LINE
+%
+

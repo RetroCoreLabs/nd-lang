@@ -1,0 +1,14 @@
+
+              S=*
+
+
+BSET  ZRO     0
+BSET  ONE     0
+BSET  ONE     10
+BSET  ZRO     10
+EXIT
+)FILL
+%
+)LINE
+%
+

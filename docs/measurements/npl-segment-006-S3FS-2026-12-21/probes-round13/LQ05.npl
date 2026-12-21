@@ -1,0 +1,9 @@
+*RTRE=27
+SUBR S
+S: A:="0+27"
+A:="27+0"
+X:="RTRE+0"
+A:="RTRE"+A
+A:="RTRE-1"
+EXIT
+RBUS

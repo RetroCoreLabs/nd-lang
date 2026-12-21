@@ -1,0 +1,20 @@
+
+SPUSH=3752
+RTRE=27
+BIGV=177662
+              S=*
+LDA          (RTRE
+LDX          (RTRE
+LDT          (RTRE
+ADD          (RTRE
+SUB          (RTRE
+SAA           27
+SAA           177662
+LDA          (BIGV
+JPL    I     (SPUSH
+EXIT
+)FILL
+%
+)LINE
+%
+

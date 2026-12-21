@@ -1,0 +1,12 @@
+
+ASTCK=147417
+              S=*
+
+LDA          (ASTCK
+
+EXIT
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,15 @@
+
+RTRE=27
+              S=*
+SAA           27
+SAA           27
+LDX          (RTRE+0
+LDA          (RTRE
+RADD  SA  DA
+LDA          (RTRE-1
+EXIT
+)FILL
+%
+)LINE
+%
+

@@ -829,11 +829,86 @@ Checks at the end:
 | fresh Release build, ctest -R 'npl\|mac' | | 14 of 14 passed |
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | | clean |
 
+## 13. Round 13: bit 0 of the zero register, literals measured, pieces joined into one SUBR
+
+Every probe was compiled on the real NPL-1896D (tools/oracle/npl-oracle.sh, one boot per probe set). The sources, the
+real compiler's MAC text and its messages are in `probes-round13/`. Our npl gives the same MAC text for LQ01-LQ07. It
+differs on BS01 and BS02 (below).
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| BS01, BS02 | `0 BZERO "0"`, `0 BONE "0"`, `0 BONE 1`, `0 BZERO 1` | `BSET ZRO 0`, `BSET ONE 0`, `BSET ONE 10`, `BSET ZRO 10` |
+| BS01, BS02 | `0 BZERO 0`, `0 BONE 0` (the 0 not quoted) | `ILL. OPERATION -BZERO-` / `-BONE-`. **Our npl accepts them and writes BSET ZRO 0 / BSET ONE 0: a fault in our compiler** (src/npl/compiler/expr.inc, "0 BZERO 0" with zero_primary), not fixed in this round |
+| LQ01 | `*RTRE=27`: `A:="RTRE"`, `X:=`, `T:=`, `A+"RTRE"`, `A-"RTRE"` | `LDA (RTRE`, `LDX (RTRE`, `LDT (RTRE`, `ADD (RTRE`, `SUB (RTRE`: a pool literal of the name's value |
+| LQ01 | `A:="27"`, `A:="177662"` | `SAA 27`, `SAA 177662`: a quoted number is never a pool literal (the second is a value SAA cannot hold; our npl writes the same) |
+| LQ01 | `*SPUSH=3752`, `CALL SPUSH` | `JPL I (SPUSH`, no `)KILL` |
+| LQ02, LQ04 | `*ASTCK=147417`: `AD=:ASTCK`, `AD:=ASTCK`, `A:=ASTCK`, `X:=ASTCK`, `AD=:"ASTCK"`, `A=:"ASTCK"` | `ILL. OPERATION -ASTCK-` each; `A:="ASTCK"` is `LDA (ASTCK` (no I) |
+| LQ03 | `*SPUSH=3752`: `GO SPUSH` / `GO FAR SPUSH` | `JMP SPUSH` (direct) / `JMP I (SPUSH`; both then `)KILL SPUSH` at RBUS |
+| LQ05 | `A:="0+27"`, `A:="27+0"`; `X:="RTRE+0"`, `A:="RTRE-1"` | `SAA 27` both; `LDX (RTRE+0`, `LDA (RTRE-1` |
+| LQ06, LQ07 | `CALL AA`, `CALL AB`, `GO FAR AA` to the entries of a SUBR AA,AB that comes earlier (LQ06) or LATER (LQ07) | `JPL I (AA`, `JPL I (AB`, `JMP I (AA` in both, no `)KILL`, 0 errors |
+
+**Step 1, BSET with no D field (npl-rev).** `BSET` (our decoder's text for BSET ZRO 0) is now `0 BZERO "0"`, and
+`BSET ONE 0` is now `0 BONE "0"`, as BS01 gives. The real sources write the same (NDInsight NPL-SOURCE
+MP-P2-DISK-START `0 BZERO "0"` ... `0 BONE "0"`). Test in test_nplrev.c, seen failing first. **14 lines became
+statements, 1 more routine all NPL.** `BSET BAC` / `BSET BCM` (5 lines) were not probed: the manual has no form for
+them, and the real sources write them only as MAC lines (`*BSET BCM SSK`).
+
+**Step 2, the literals: measured, not coded yet.** The 216 lines by what the literal holds:
+
+| kind | lines | measured form | what is open |
+|---|---|---|---|
+| `JPL I` / `JMP I` to a SUBR entry of this text | about 45 | `CALL NAME` / `GO FAR NAME`, earlier or later in the text (LQ06, LQ07; SF01) | disk-reverse names the value only when the browser gives the routine exactly one name; the text's own piece name is not used for it yet |
+| `JPL I` to a resident routine with 2 or more names in the symbol lists (SPUSH 003752: EMCOM / SPUSH) | about 67 | `CALL NAME` with `*NAME=v` (LQ01) | which name: the words are the same for each. The count of uses in the real sources is a possible rule (SPUSH 1, EMCOM 0; ESCOF 2, FCPUN 2 is a tie) |
+| `STD I (147417` (the frame entry), `STA/LDA/LDX/LDT I` to a word with no declared variable | 32 + about 20 | none: `AD=:NAME`, `A:=NAME`, `AD=:"NAME"` are `ILL. OPERATION` (LQ02, LQ04; RK01). The real source writes the frame entry as the MAC macro FENTR, `STD I (ASTCK; ... JPL I (SPUSH` (NPL-SOURCE-2 05-SSCOM) | this is the reason to give these lines |
+| `LDA/LDX/LDT/ADD (n` with no I, n a small resident value with 27-250 names | about 20 | `A:="NAME"` with `*NAME=n` (LQ01, LQ05); `A:="n"` is SAA (LQ01) | the words do not say which name |
+| an indirect literal to a word inside a data piece | about 12 | RL01 (earlier, through the declared name) and RL04 (later, `INTEGER G=?` before the SUBR) | the declaration must be split at the word |
+
+**Step 3, pieces joined into one SUBR (`--join-forward`, disk-reverse `join_forward_pieces`).** The reason is in
+`npl-forward-data-references-2026-12-21.md`: in the real kernel sources a forward P-relative word always lies inside
+its own SUBR. Each routine piece whose code reaches a later piece (`forward_join_end`, at most 8 pieces on) is tried
+as ONE routine through that piece. The other routine pieces become entry points (their symbol-list labels). The data
+pieces' words are left to the flow: a run the code reads or writes becomes local declarations. npl-rev already writes
+a forward local as `INTEGER Dn=?` at the top, defined at its word, as the real 5TOERS does (FD01). A join is kept only
+when the joined routine is proved and has fewer `*` lines than its parts proved alone. Joins run again until none is
+added. The first test, FD01 (5TOERS 026100-026113: the stores reach the data piece, the `JPL I` reaches the pool word
+026113, so the join runs through the last piece), failed first. The entries are made as the segment loop makes them:
+SETTF 106043 joined with 23 labels, and npl-rev refused its SUBR line (over 126 characters), so that join is not kept.
+
+Result: **80 joins of 202 pieces into one SUBR each**. Of the 624 forward data lines, **465 are gone** (159 left).
+Forward jumps went from 225 to 17. 22 joins were refused (`joins_refused` in 006-S3FS.json): 17 with as many or more
+`*` lines joined, 3 because the SUBR line was too long, 2 because the joined proof differed in one word.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | `*` lines | forward data / forward jump | literal | no npl-rev statement |
+|---|---|---|---|---|---|---|---|---|
+| end of round 12 | 0 | 54,272 of 54,272 | 448 of 448 | 105 | 3,503 | 624 / 225 | 216 | 104 |
+| 1: `0 BZERO "0"`, `0 BONE "0"` (BS01) | 0 | 54,272 of 54,272 | 448 of 448 | **106** | **3,489** | 624 / 225 | 216 | **90** |
+| 3: `--join-forward` | 0 | 54,272 of 54,272 | **335 of 335** | 104 | **2,673** | **159 / 17** | 220 | 94 |
+
+Words written as numbers 1,502 -> 1,412. Jumps into an earlier piece 56 -> 7. `*` lines that skip a `*` line 41 -> 16.
+Outside value lines 106 -> 120. Code-label lines 179 -> 184. The routine count falls because joined pieces are one
+routine now. 104 routines are all NPL, against 106 before the join: some joins put an all-NPL piece into a SUBR with
+`*` lines. `walk-not-reached.txt` was not made again.
+
+Command: as in the header, with `--join-forward` added.
+
+Checks at the end:
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 694 tried, 244 all NPL, 161 with `*`, 289 refused | 727 tried, **244 all NPL**, 182 with `*`, 301 refused; 625 checks, 0 failed. More probes are tried than in round 12 because of new BZ probes and a MANIFEST change in the checkout. They are not part of this round, and they are not committed |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 / 545** (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
+| test_disk_reverse.py | | 0 failed |
+| fresh Release build, ctest -R 'npl\|mac' | | 14 of 14 passed |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | | clean |
+
 ## Next, in order
 
-1. The 104 `*` lines with no npl-rev statement left: `BSET` / `BSET ONE 0` 14 (probe an NPL form first), `STD Ln` to a
-   name not declared INTEGER 8, `SKP DD EQL` 4, `RADD AD1 DX` 4, `SKP ST DA EQL` 3, `SKP SA DT GRE` 3.
-2. The 216 literal lines.
-3. The 1,442 number words our walk does not reach (walk-not-reached.txt, made by segment-walk.py --not-reached): a
-   trace on the emulator.
-4. The 2-word BSET entries in 131654-173565 that jump into the next piece.
+1. The literals (step 2 above): name a SUBR entry by the text's own piece name (LQ06, LQ07), choose a name for a
+   value with several names, and give the measured reason (LQ02, LQ04) to the absolute-address lines.
+2. The 159 forward data lines left, and the 22 refused joins (`joins_refused`).
+3. Our npl accepts `0 BZERO 0`; the real one refuses it (BS01). The fix belongs in src/npl/compiler.
+4. The no-statement lines: `STD Ln` to a name not declared INTEGER, `SKP DD EQL` 4, `RADD AD1 DX` 4,
+   `SKP ST DA EQL` 3, `SKP SA DT GRE` 3, `BSET BAC` / `BSET BCM` 5.
+5. The number words our walk does not reach (walk-not-reached.txt, made by segment-walk.py --not-reached): a trace on
+   the emulator.
+6. The 2-word BSET entries in 131654-173565 that jump into the next piece.

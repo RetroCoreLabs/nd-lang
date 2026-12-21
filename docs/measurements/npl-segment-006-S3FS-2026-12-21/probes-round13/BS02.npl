@@ -1,0 +1,7 @@
+SUBR S
+S: X:=:T
+0 BZERO 0
+A:=X
+0 BONE 0
+EXIT
+RBUS

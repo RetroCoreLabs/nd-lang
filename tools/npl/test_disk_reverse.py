@@ -465,6 +465,20 @@ def main():
               dr.post_targets(p, imgp, resp, lnp, 0o1005) == 0o1003)
         check("post_targets: a target past the piece is not counted",
               dr.post_targets(p, imgp, resp, lnp, 0o1002) is None)
+        # forward_join_end: FD01, the real 5TOERS (5P-P2-MON60, L07 026100-026113, npl-forward-data-references
+        # 2026-12-21): STA 026102 and STX 026103 reach 026110 and 026107, data between two code runs of ONE SUBR. Cut
+        # into pieces (routine 026100-026106, data 026107-026110, routine 026111-026113) the stores reach a later piece;
+        # JPL I *+5 at 026106 reads the pool word 026113 (9FLER): the join runs through the last piece (index 2), the
+        # whole real SUBR 026100-026113
+        fdw = [0, 0o150401, 0o004006, 0o014004, 0o146145, 0o004373, 0o135005, 0, 0, 0o150402, 0o125366, 0o012325]
+        fdimg = {0o26100 + i: w for i, w in enumerate(fdw)}
+        fdpieces = [(0o26100, 0o26106, "routine"), (0o26107, 0o26110, "data"), (0o26111, 0o26113, "routine")]
+        fdlisted = {x: {"addr": "%06o" % x, "kind": "code"} for x in range(0o26101, 0o26107)}
+        fj = getattr(dr, "forward_join_end", None)
+        check("forward_join_end: FD01 5TOERS joins through the data piece of its stores",
+              fj is not None and fj(p, fdimg, fdpieces, 0, fdlisted) == 2)
+        check("forward_join_end: a piece with no forward word joins nothing",
+              fj is not None and fj(p, fdimg, fdpieces, 2, fdlisted) is None)
         if npl:
             # declare_walk_data: the text below compiled at 001000 gives SAA 1, EXIT, 153122, 5. The browser lists
             # 001002 as data (it becomes INTEGER Dn, as the real NPL-1896D writes it, probe DW02) and 001003 as not
