@@ -1,0 +1,14 @@
+# VERS1 - file versions: CREATE-FILE with ;2, ;3, a gap (;5), and a plain CREATE-FILE on a name that exists;
+# then LIST-FILES and FILE-STATISTICS. The pack is read afterwards for the object entries' version links.
+# Run: ND_WORK_USER=SYSTEM. Lane B 2026-12-21.
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE VERF:DATA,0
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE VERF:DATA;2,0
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE VERF:DATA;3,0
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE VERF:DATA;5,0
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE VERF:DATA,0
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE VERG:DATA;3,0
+(\*|:|[?]|@|>|/) *$	60	LIST-FILES VERF,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	LIST-FILES VERG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS VERF:DATA,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS VERF:DATA;2,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS VERG:DATA,TERMINAL

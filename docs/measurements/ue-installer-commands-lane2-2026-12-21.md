@@ -674,6 +674,42 @@ loads `SAA 73` at 055372 and stores it into the frame's A word at 055373. 055372
 The meanings of those tests are not decoded here: which entry the loop walks, and why a user with pages gets
 056 and not 073.
 
+### 5.16 File versions: CREATE-FILE NAME;N, LIST-FILES, FILE-STATISTICS and the disc entries (lane 2)
+
+Commands `lane2-commands/VERS1.cmds`, typed as SYSTEM on a fresh copy of the base pack.
+
+What CREATE-FILE did:
+- `CREATE-FILE VERF:DATA,0` makes `VERF:DATA;1`.
+- After that, `VERF:DATA;2,0`, `;3,0`, `;5,0` and a plain `VERF:DATA,0` each answer `FILE ALREADY EXISTS`. No
+  version is added to a name that already exists.
+- `CREATE-FILE VERG:DATA;3,0` on a new name makes three files at once: `;3`, `;2` and `;1`.
+- `LIST-FILES VERG,TERMINAL` prints them highest first: `FILE 96 : (PACK-ONE:SYSTEM)VERG:DATA;3`, then
+  `FILE 97 ...;2` and `FILE 98 ...;1`.
+
+What FILE-STATISTICS did:
+- `FILE-STATISTICS VERG:DATA,TERMINAL` (no version given) prints all three blocks, in the same order.
+- `FILE-STATISTICS VERF:DATA;2,TERMINAL` (a version that does not exist) prints nothing, only `@`.
+- The three VERG files have the same creation time to within a second (09.34.48, 09.34.48, 09.34.49).
+
+The object entries, read from the pack after the run (64-byte entries, offsets as in norskdata-ndfs
+docs/NDFS-FORMAT.md; object index in octal, the same numbers `ndtool -t` shows):
+
+| file | object index (34) | next version (22) | prev version (24) |
+|---|---|---|---|
+| VERF:DATA;1 | 000134 | 000134 | 000134 |
+| VERG:DATA;3 | 000140 | 000140 | 000141 |
+| VERG:DATA;2 | 000141 | 000140 | 000142 |
+| VERG:DATA;1 | 000142 | 000141 | 000142 |
+
+What the table shows:
+- "Next" points to the next higher version, and "prev" to the next lower one.
+- The highest version's next, and the lowest version's prev, point to the entry itself. A single version
+  points to itself both ways.
+- The highest version has the lowest object index.
+- No other word of the three VERG entries differs, apart from the object index, the two links and the
+  creation time (words 40-43). So the entry holds no version number: the number has to come from the
+  entry's place in the chain, counted from the lowest (;1, prev = self).
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
