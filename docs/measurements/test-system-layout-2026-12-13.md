@@ -165,6 +165,30 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (c) Leave it stopped by name until the installer is seen to need it. Cost: the UE installer stays blocked if it
       does.
 
+- **Where the list of files held open by RT programs should live (ndmonlib BUGS M179, 2026-12-21).**
+  - **What it is.** SINTRAN keeps one list of the files that RT programs hold open. RT programs are the
+    background programs that run on their own, with no terminal, such as PROMAN. The command
+    LIST-RTOPEN-FILES prints that list, and RTCLOSE-FILE <number> closes one file on it.
+  - **Why it matters.** The UE installer uses both commands before it replaces programs (its RTCLOSE_DB step,
+    UE-INSTAL-EN-C02:COM line 1497 on). It lists the open files, then closes each one, so that the files it
+    is about to replace are not held open.
+  - **What lane 2 showed.** With one file held open, the list printed
+    `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1`. That file is PROMAN's event log, and it
+    was closed about a minute after log-in. With no file held open, it printed two empty lines.
+  - **How ndmonlib differs.** ndmonlib has no such list. A file an RT program opens is kept in that program's
+    own file list, the same as a terminal user's. So today both commands stop by name.
+  - **Options:**
+    - (a) (recommended) Add one list to ndmonlib's machine-wide state, as SINTRAN has it (the carve: LIRTO,
+      006-S3FS 124002B, walks it in resident memory).
+      - Every open made by an RT program goes on it.
+      - LIST-RTOPEN-FILES prints it, and RTCLOSE-FILE closes from it.
+      - sintranx's RT programs fill it with no change of their own, because their opens already go through
+        ndmonlib.
+      - Cost: a new piece in ndmonlib's machine state. It must be carved first: which opens SINTRAN puts on
+        the list (every RT open, or only some), and the line format for each kind of file.
+    - (b) Leave both commands stopped by name. Cost: the UE installer stops at its RTCLOSE_DB step.
+  - **What it blocks:** the UE installer's RTCLOSE_DB step, and nothing else measured so far.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
