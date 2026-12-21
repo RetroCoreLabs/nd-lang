@@ -123,10 +123,14 @@ if(ORACLE_PYTHON3)
   # tools/npl/unit-map.py: where each NPL unit sits in the carved SINTRAN images.
   add_test(NAME npl_unit_map_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_unit_map.py)
-  # tools/npl/disk-reverse.py: NPL from the words of a carved routine; the decoder over all 65536 words with our mac.
+  # tools/npl/disk-reverse.py: NPL from the words of a carved routine; the decoder over all 65536 words with our mac;
+  # declare_walk_data compiles with our npl.
   add_test(NAME npl_disk_reverse_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_disk_reverse.py
-                   $<TARGET_FILE:mac> ${CMAKE_CURRENT_BINARY_DIR}/npl_disk_reverse_unit)
+                   $<TARGET_FILE:mac> ${CMAKE_CURRENT_BINARY_DIR}/npl_disk_reverse_unit $<TARGET_FILE:npl>)
+  # tools/npl/segment-walk.py: our control-flow walk of a carved segment (calls, frame returns, pointer cells).
+  add_test(NAME npl_segment_walk_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_segment_walk.py $<TARGET_FILE:mac>)
   # tools/npl/decompile-corpus.py: the words-to-NPL table mined from the SINTRAN units.
   add_test(NAME npl_decompile_corpus_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_decompile_corpus.py)

@@ -1364,6 +1364,29 @@ def declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made):
     return new, n
 
 
+LISTED_RANK = {"code": 2, "data": 1}
+
+
+def merge_listed(rs):
+    """address -> one browser line, from every routine that lists the word. A routine whose walk reached the word as
+    code wins; else one whose walk read it as data; else the first that lists it. A label from any of them is kept.
+    Before, only code won and the first routine decided otherwise: 006-S3FS 075634, 075641, 076770 and 100125 are
+    listed "not reached" by the first routine and "data" by another (075133, 075115, 075555, 076651, 100116), so
+    declare_walk_data left them numbers (4 of the 106 data words, round 5)."""
+    listed = {}
+    for r in rs:
+        for ln in r["lines"]:
+            x = int(ln["addr"], 8)
+            old = listed.get(x)
+            if old is None or LISTED_RANK.get(ln["kind"], 0) > LISTED_RANK.get(old["kind"], 0):
+                if old is not None and old.get("label") and not ln.get("label"):
+                    ln = dict(ln, label=old["label"])
+                listed[x] = ln
+            elif ln.get("label") and not old.get("label"):
+                listed[x] = dict(old, label=ln["label"])
+    return listed
+
+
 def whole_segment(a, p, kb):
     seg = a.segment
     imgs = km.load_images(a.carve)
@@ -1390,6 +1413,10 @@ def whole_segment(a, p, kb):
                 listed[x] = ln
             elif ln.get("label") and not old.get("label"):
                 listed[x] = dict(old, label=ln["label"])
+    # for declare_walk_data only (merge_listed): the routines' own lines stay as above. Used for the routine texts too,
+    # the data-wins rule turned local variables of other routines into pool literals (BLDN's L1-L10, 3 more * lines,
+    # measured 2026-12-21)
+    listed_walk = merge_listed(rs)
     pieces = segment_map(seg_lo, seg_hi, content_end, set(by_start), set(listed), set(segsym))
     # data pieces with a symbol-list name that look like routines (code_candidate) are tried as routines: the browser's
     # walk did not reach them. Their lines: the entry as code, every other word "not listed" (flow decides)
@@ -1417,6 +1444,24 @@ def whole_segment(a, p, kb):
                 listed.setdefault(x, {"addr": "%06o" % x, "kind": "code" if x == lo else "not listed", "label": ""})
             pieces[k] = (lo, hi, "routine")
             tried.add(lo)
+    # our own walk (tools/npl/segment-walk.py, --walk): a word it reaches as code is code in the routine's lines; a
+    # word it reads or writes as data is data for declare_walk_data. The routine lines keep their data words as the
+    # browser has them (a data kind there changes how words_to_mac reads pools and locals, see listed_walk above).
+    # listed0: the lines without the walk, used again for a routine whose proof fails with the walk's code
+    listed0 = dict(listed)
+    walk_cls = {}
+    if getattr(a, "walk", None):
+        walk_cls = {int(k, 8): v for k, v in json.load(open(a.walk))["class"].items()}
+        code_cls = set(a.walk_code.split(","))
+        for x, c in walk_cls.items():
+            if not seg_lo <= x <= seg_hi:
+                continue
+            if c in code_cls and (listed.get(x) or {}).get("kind") != "code":
+                old = listed.get(x) or {"addr": "%06o" % x, "label": ""}
+                listed[x] = dict(old, kind="code")
+            if c == "data" and (listed_walk.get(x) or {}).get("kind") not in ("code", "data"):
+                old = listed_walk.get(x) or {"addr": "%06o" % x, "label": ""}
+                listed_walk[x] = dict(old, kind="data")
     # the browser's spans that the map cuts (the browser listed words past the next piece's start)
     cut = []
     for r in rs:
@@ -1501,6 +1546,16 @@ def whole_segment(a, p, kb):
                 e["name_made_up"] = made_up
             res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                              globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
+            walk_here = sum(1 for x in range(lo, hi + 1) if x in listed and listed[x] is not listed0.get(x))
+            if walk_here and "npl" not in res:
+                # the walk's code words do not give a proved routine: the routine as it was, and the reason kept
+                e["walk_not_used"] = res.get("reason")
+                lines = [segment_label(listed0[x], segsym) for x in range(lo, hi + 1) if x in listed0]
+                r2 = dict(r2, lines=lines)
+                res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
+                                 globals_ok=False, entries=entries, forbid=after[k + 1] | as_data)
+            elif walk_here:
+                e["walk_code_words"] = walk_here
             e["names"] = entries
             if lo in tried:
                 e["found_by"] = "code_candidate (no browser routine)"
@@ -1570,7 +1625,7 @@ def whole_segment(a, p, kb):
     outs, clashes = merge_outside([o for o, _b in blocks], {k: v for k, v in defined.items()}, kills, later)
     clashes = [c for c in clashes if c[2] is not None]
     text = "\n".join(ln for o, (_o, b) in zip(outs, blocks) for ln in o + b) + "\n"
-    text, walk_data_decl = declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed, made)
+    text, walk_data_decl = declare_walk_data(a, text, seg_lo, seg_hi, kimg, listed_walk, made)
     # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
     ops = probe_ops(a.probes)
     star_reasons = {}
@@ -1676,6 +1731,8 @@ def main():
     ap.add_argument("--probes", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests",
                                                      "npl", "probes"),
                     help="with --segment: the real NPL's probe outputs (*.mac), for the * line reasons")
+    ap.add_argument("--walk", help="with --segment: tools/npl/segment-walk.py's file of the segment")
+    ap.add_argument("--walk-code", default="code", help="with --walk: the walk classes taken as code (comma list)")
     ap.add_argument("--out-dir", help="with --segment: where SEG.npl, SEG.json and SEG-map.txt are written")
     ap.add_argument("--pick", type=int, default=50)
     ap.add_argument("--all", action="store_true", help="every routine of the browser file that is not linked to source "

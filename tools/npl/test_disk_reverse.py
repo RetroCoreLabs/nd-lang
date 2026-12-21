@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Unit tests for tools/npl/disk-reverse.py (NPL from the words of a carved routine).
 
-    python3 -I tools/npl/test_disk_reverse.py MAC WORK_DIR
+    python3 -I tools/npl/test_disk_reverse.py MAC WORK_DIR [NPL]
 
-MAC is our MAC assembler (src/mac). The decoder is checked over the whole word space: every one of the 65536 words is
+MAC is our MAC assembler (src/mac), NPL our NPL compiler (src/npl; without it the declare_walk_data cases are left
+out). The decoder is checked over the whole word space: every one of the 65536 words is
 written as MAC text and assembled by our mac, and every word must come back the same. Then small made-up routines: the
 literal pool, labels, and the closeness measure. WORK_DIR is made and its files are removed at the end.
 Exit 0 when every case passes.
@@ -31,6 +32,8 @@ def check(name, cond):
 
 def main():
     mac, work = sys.argv[1], sys.argv[2]
+    # our npl (optional third argument): the declare_walk_data cases compile with it
+    npl = sys.argv[3] if len(sys.argv) > 3 else None
     os.makedirs(work, exist_ok=True)
     try:
         p = dr.load_perm(mac)
@@ -407,6 +410,39 @@ def main():
         check("a run nothing reads keeps no label", "\n7\n" in text17 and text17.count("=*") == 2)
         check("the local call target gets a label the literal names", "JPL I (,0001" in text15
               and ",0001=*\nSAA 1" in text15.replace("              ,0001", ",0001"))
+        # merge_listed: one word listed by several browser routines. A routine whose walk read the word ("data") wins
+        # over one whose walk did not reach it; a routine that reached it as code wins over both (006-S3FS 075634: five
+        # routines list it "not reached", 075133 and 075115 list it "data"; the first one listed decided before, and
+        # the word stayed a number)
+        rsm = [{"lines": [{"addr": "001000", "kind": "not reached"}, {"addr": "001001", "kind": "data"}]},
+               {"lines": [{"addr": "001000", "kind": "data"}, {"addr": "001001", "kind": "code"}]},
+               {"lines": [{"addr": "001000", "kind": "not reached", "label": "XX"}]}]
+        mg = dr.merge_listed(rsm)
+        check("merge_listed: data wins over not reached", mg[0o1000]["kind"] == "data")
+        check("merge_listed: code wins over data", mg[0o1001]["kind"] == "code")
+        check("merge_listed: a label of another routine is kept", mg[0o1000].get("label") == "XX")
+        if npl:
+            # declare_walk_data: the text below compiled at 001000 gives SAA 1, EXIT, 153122, 5. The browser lists
+            # 001002 as data (it becomes INTEGER Dn, as the real NPL-1896D writes it, probe DW02) and 001003 as not
+            # reached (it stays a number: code or data is not known)
+            import types
+            na = types.SimpleNamespace(npl=npl, mac=mac, work=os.path.join(work, "wd"))
+            src = "SUBR S\nS: A:=1\nEXIT\n*153122\n*5\nRBUS\n"
+            img = {0o1000: 0o170401, 0o1001: 0o146142, 0o1002: 0o153122, 0o1003: 0o000005}
+            lst = {0o1002: {"kind": "data"}, 0o1003: {"kind": "not reached"}}
+            cnt = [0]
+
+            def made_wd():
+                cnt[0] += 1
+                return "D%04o" % cnt[0]
+            new, n = dr.declare_walk_data(na, src, 0o1000, 0o1003, img, lst, made_wd)
+            check("declare_walk_data: the walk's data word becomes INTEGER, the other stays a number (%d)" % n,
+                  n == 1 and "INTEGER D0001:=153122\n*5\n" in new)
+            # a change that does not give the same words is not kept: the image says 001002 is 153123
+            img2 = dict(img)
+            img2[0o1002] = 0o153123
+            same, n2 = dr.declare_walk_data(na, src, 0o1000, 0o1003, img2, lst, made_wd)
+            check("declare_walk_data: a word that differs from the image is not declared", n2 == 0 and same == src)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("%d failed" % len(FAILS))

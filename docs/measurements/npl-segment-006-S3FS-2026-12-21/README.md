@@ -441,13 +441,118 @@ not known whether they are code or data.
 | probe-set reverse (npl_rev_unit_tests) | 680 tried, 244 all NPL, 161 with `*`, 275 refused | 694 tried, **244** all NPL, 161 with `*`, 289 refused (the 14 new FE/DW probes are all refused) |
 | decompiler corpus U41-U45 / J | 757 of 3196 / 545 of 3179 | the same. Not rerun: npl-rev and decompile-corpus.py did not change. The old and new npl give the same MAC text for every unit in npl-work (units, junits) and every probe except FE01, FE05 and FE11 |
 
+## 9. Round 6: our own walk of the words
+
+Same text, same proof after each step (the whole text compiled by our npl and assembled by our mac at 026000, every
+word compared). The earlier counts above stay as they were measured.
+
+**Step 0, small items.**
+- `declare_walk_data` has unit tests in tools/npl/test_disk_reverse.py (ctest `npl_disk_reverse_unit`, which now gets
+  our npl as a third argument): a word the browser lists as data becomes `INTEGER Dn:=w`, a word it does not reach
+  stays a number, and a change whose words differ from the image is not kept.
+- FE08: the real MAC's BRF (`probes-round5/FE08.real-mac.brf`) is now `tests/npl/probes/FE08.brf`. `mac_brf` passes,
+  630 pairs, 0 failed.
+- The 4 data words that stayed numbers (075634, 075641, 076770, 100125): several browser routines list each one. The
+  first lists it "not reached", and another lists it "data" (075133, 075115, 075555, 076651, 100116). The merge kept
+  the first routine's line. `merge_listed` now prefers code, then data, then the first line. It is used for
+  `declare_walk_data` only: used for the routine texts too, it turned BLDN's local variables into pool literals (3 more
+  `*` lines, measured). Now 106 of 106 are declared. The test failed first.
+
+**Step 1, the walk: `tools/npl/segment-walk.py`** (tests: tools/npl/test_segment_walk.py, ctest `npl_segment_walk_unit`).
+The instruction set is our mac's table (disk-reverse.py `decode`), and the rules are in the tool's header. It starts
+from the 448 proved routine entries and from the 894 symbol-list addresses. A symbol-list start is kept only when its
+walk meets no 000000 word and no word with no instruction, has no path that cannot be followed, and reaches no word
+that is read as data without being reached as code. In `walk-summary.json`, 487 starts were kept and 407 refused,
+each with its reason.
+
+Check against the browser: on every code line the browser lists, the walk's target was compared with the browser's
+(`-> N` a jump, `(N) = V` a pointer cell and its value, `= N` an operand). 8,455 lines in 006-S3FS and 5,420 in the
+resident common code (below 026000): **0 differences**.
+
+Returns, read from the words:
+- Without a frame, EXIT returns to L+0 and 146542 to L+1, but only while L is still the caller's L. After a call, or a
+  write of L on the path, the return is not known.
+- With a frame (COPY SL DA, then a call of the push routine): the resident words show that the push routine keeps
+  the caller's L in word 4 of the new frame (003754 `STD 4,X`) and returns with B = that frame (003764 `SWAP SX DB`).
+  SPOP returns to word 4 (004001 `LDD 4,B`, 004002 `COPY SA DL`, 004006 EXIT). So a far jump to SPOP returns to L + the
+  number of `MIN 4,B` on the path. Any other write of B or of word 4 makes the return not known. The push and SPOP
+  routines are found by these words (`is_push`, `is_spop`), not by their address.
+- After a call, the walk goes on at every L+n that some path of the called code returns to. Where no return is
+  shown, it stops there.
+- ASSUMPTION, NOT SHOWN: a routine called from a framed routine does not change the caller's frame word 4. Words in
+  the reached code that write word 4 of a B frame, other than the 135 `MIN 4,B`: 003533 `STA 4,B`, 010653 `STZ 4,B`,
+  016212 `STX 4,B` (after `SWAP SB DX` at 016211, so B there is not the caller's), 027075 `STA 4,B` and 123421
+  `STA 4,B` (its own frame, followed by a far jump). Which frame B points to at 003533, 010653 and 027075 has not been
+  checked.
+
+A second run uses the browser's rule (a call always goes on at P+1, kb_flow.c). The words it adds are their own
+class, "code if calls return", and are not used.
+
+| class (006-S3FS, 026000-177777) | words |
+|---|---|
+| code | 16,970 |
+| data (read or written) | 3,744 |
+| both code and data | 51 |
+| code only if every call returns (browser's rule) | 1,635 (+69 both) |
+| not reached | 31,803 |
+
+The 4,017 number words of the text (after step 0), by the walk:
+
+| | after step 0 | the walk says |
+|---|---|---|
+| code | 0 | 654 (331 in browser routines, 323 in pieces the browser never walked) |
+| data | 0 | 77 (52 and 25) |
+| code only if calls return | 0 | 19 |
+| not reached | 4,017 | 3,267 |
+
+**Step 2, into disk-reverse** (`--walk walk.json --walk-code code`, strict class only). A word the walk reaches as
+code is code in its routine's lines. A word it reads or writes is data for `declare_walk_data`. If a routine's proof
+fails with the walk's code words, the routine is made again without them, and the reason is kept in `006-S3FS.json`
+(`walk_not_used`). That happened for 2 routines: 057627, word 58 at 057721 (ours 124000, image 124037), and 173014, word 12 at
+173030 (ours 124007, image 124010). 260 routines use walk words.
+
+| after step | npl errors | words equal | routines proved | routines all NPL | words as declarations (in routines) | word as number | P-relative | no npl-rev statement | literal | `*` lines |
+|---|---|---|---|---|---|---|---|---|---|---|
+| start (end of round 5) | 0 | 54,272 of 54,272 | 448 | 77 | 24,261 (102) | 4,021 | 613 | 491 | 205 | 5,557 |
+| 0: merge_listed | 0 | 54,272 of 54,272 | 448 | 77 | 24,265 (106) | 4,017 | 613 | 491 | 205 | 5,553 |
+| 2: the walk's code and data | 0 | 54,272 of 54,272 | 448 | **88** | 24,076 (140) | **3,331** | 780 | 518 | 199 | **5,065** |
+
+Words as declarations fell (24,265 to 24,076) because code words the walk reached are now inside routine spans,
+not data around them. P-relative went up (613 to 780): the new code has `*+d` operands to words with no label.
+
+**Step 3, what is not reached** (3,317 number words in 230 runs, one line per run in `walk-not-reached.txt`, with the
+piece and the word before the run). No reached instruction jumps into these words or falls through into them. What
+stands in front of each run:
+
+| word before the run | runs | words |
+|---|---|---|
+| a word that is not reached either (a statement or declaration of the text) | 97 | 1,003 |
+| a direct JMP, in code reached only if calls return | 42 | 872 |
+| a far jump JMP I, in code reached only if calls return | 22 | 513 |
+| a direct JMP in code | 23 | 386 |
+| a data word | 31 | 269 |
+| a far jump JMP I in code | 13 | 248 |
+| EXIT | 2 | 26 |
+
+None of these words is written as code or data. Nothing in the words says which they are. The open paths (764 in
+`walk-summary.json`) are where the walk cannot follow the code: a jump through X or B, P set from a register (for
+example the page-table call at resident 000374, `RADD ST DP`), EXR, and calls whose returns are not shown. Words reached only through
+those paths can only be found by running the code (a trace on the emulator).
+
+Checks:
+
+| check | before | now |
+|---|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 694 tried, 244 all NPL, 289 refused | 694 tried, **244** all NPL, 161 with `*`, **289** refused (the same) |
+| decompiler corpus U41-U45 / J | 757 of 3196 / 545 of 3179 | not run again: npl-rev, decompile-corpus.py and the disk-reverse functions it uses (decode, flow, words_to_mac) did not change |
+| ctest -R 'npl\|mac', fresh Release build | | 13 of 13 passed; npl_segment_walk_unit and npl_disk_reverse_unit passed after a reconfigure of the same folder |
+
 ## Next, in order
 
-1. The 491 `*` lines with no npl-rev statement: `STD Ln` 43 (6 are code by the walk, see round 5), `JPL I Ln`
+1. The 518 `*` lines with no npl-rev statement (491 before round 6): `STD Ln` 43 (6 are code by the walk, see round 5), `JPL I Ln`
    through a local of two widths 33, `STD I ,B ,X` 26 and `LDA I ,B ,X` 9 (no NPL form, probes SD02, SD03: give them
    that reason), `LDA I n,X` 20, `JMP I Ln` 12.
-2. The 613 P-relative lines: no measured NPL form fits them (round 5). Give each its measured reason (forward: `)KILL`
-   leaves the word unfilled, FE04; backward: `JMP I (`, SF01) in star_reason. The 205 literal lines.
-3. Our mac's missing AFR group for two forward references to a killed name (FE08): a src/mac defect.
-4. The 4,017 number words the walk did not reach (and the 4 walk-data words not declared): walk them (the browser) before deciding code or data.
+2. The 780 P-relative lines (613 before round 6): no measured NPL form fits the 613 (round 5); the new ones are not split yet. Give each its measured reason (forward: `)KILL`
+   leaves the word unfilled, FE04; backward: `JMP I (`, SF01) in star_reason. The 199 literal lines.
+3. The 3,317 number words our walk does not reach (section 9, walk-not-reached.txt): a trace on the emulator, and the frame-word-4 writers 003533, 010653, 027075 checked.
 4. The 2-word BSET entries in 131654-173565 that jump into the next piece.

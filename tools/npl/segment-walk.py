@@ -1,0 +1,561 @@
+#!/usr/bin/env python3
+"""segment-walk.py - our own control-flow walk of one carved SINTRAN segment's words.
+
+    python3 -I tools/npl/segment-walk.py --mac MAC --kb KB.json --carve VERSION_DIR --segment SEG
+            --symbols SEG.symbols.txt [--entries SEG.json] -o WALK.json
+
+Every word of the segment is put in one class:
+  code        reached as an instruction from an entry;
+  data        read or written by a reached instruction (an operand, a pointer cell, the word a pointer cell names);
+  both        reached as code AND read or written as data;
+  not reached neither.
+
+The instruction set is our mac's permanent symbol table (disk-reverse.py decode, which reads `mac --grammar`); no
+opcode is typed here. What the walk does with each instruction (the same rules as the browser, src/sintran-browser
+kb_flow.c, which are from nd100-dis decode.c and ND-06.014):
+  JMP P-relative            the target only.
+  JMP I P-relative          the word at P+d is a pointer cell (data); its value is the target when the cell holds a
+                            value known from the words: it is inside the segment or the resident common code, it is
+                            not 0, and no reached instruction writes the cell (a cell that is written is not followed).
+  JPL (same addressing)     a call: the target is walked as an entry. The flow goes on at P+1 when the called code
+                            can return to L (EXIT 146142, LEAVE, ELEAV, or a far jump to code that returns), at P+2
+                            when it can return to L+1 (146542). When its returns are not known (a jump computed at
+                            run time on its way), the flow does NOT go on: the words after the call stay not reached
+                            and the call is listed under "open".
+  JAP JAN JAZ JAF JPC JNC JXZ JXN (the jump8 class of the table)  P+d and P+1.
+  SKP, BSKP, MIN            P+1 and P+2.
+  EXIT, 146542, LEAVE, ELEAV a return.
+  any other register operation into P, JMP/JPL with ,X or ,B, EXR: not followed, listed under "open".
+  any other memory reference P-relative: the word at P+d is data (two words for LDD/STD, three for LDF/STF and the
+                            floating instructions); with I, P+d is a pointer cell and the word(s) it names are data.
+  a word decode cannot write as an instruction, or the word 000000: the path stops, listed under "stops".
+Entries: every proved routine entry (--entries, disk-reverse's SEG.json: pieces of kind routine) and every address of
+the segment's symbol list. A symbol-list address is a GUESS as an entry (it may be a data label): its walk is kept only
+when it meets no stop, has no open path (every path ends in a return or in code already walked), and reaches no word
+that the proved code or its own code reads or writes as data without reaching it as code; else the start is refused
+by name with the reason.
+"""
+import argparse
+import importlib.util
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("disk_reverse", os.path.join(HERE, "disk-reverse.py"))
+dr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(dr)
+
+RET_L = 0o146142  # EXIT, COPY SL DP
+RET_L1 = 0o146542  # RADD AD1 CLD SL DP: P := L + 1
+RET_OTHER = (0o140136, 0o140137)  # LEAVE, ELEAV (kb_flow.c kb_classify)
+WIDTH = {"LDD": 2, "STD": 2, "LDF": 3, "STF": 3, "FAD": 3, "FSB": 3, "FMU": 3, "FDV": 3}
+ASSUMED = "call: its return is not shown; the flow goes on at P+1 (the browser's rule)"
+STORES = ("STZ", "STA", "STT", "STX", "STD", "STF", "MIN")
+
+
+class Memory:
+    """the words a segment's page table maps: the segment from its load address, the resident common code below"""
+
+    def __init__(self, seg_img, res_img):
+        self.seg, self.res = seg_img, res_img
+        self.lo = seg_img.base
+        self.hi = seg_img.base + len(seg_img.words) - 1
+
+    def get(self, x):
+        if self.lo <= x <= self.hi:
+            return self.seg.get(x)
+        if self.res is not None and x < self.lo:
+            return self.res.get(x)
+        return None
+
+
+def step(p, mem, a):
+    """One instruction at a: dict with keys
+       next (words the flow goes on to, not counting a call's return), call (target or None), tail (a far jump's
+       target), cell (pointer cell), reads ([(address, width)]), writes ([(address, width)]), kind ('ret', 'ret1',
+       'open', 'stop' or None), why (text for open/stop)."""
+    w = mem.get(a)
+    out = {"next": [], "call": None, "tail": None, "cell": None, "reads": [], "writes": [], "kind": None, "why": ""}
+    if w is None:
+        out.update(kind="stop", why="no word at this address")
+        return out
+    if w == 0:
+        out.update(kind="stop", why="the word 000000")
+        return out
+    text, info = dr.decode(p, w)
+    if re.match(r"^[0-7]+$", text):
+        out.update(kind="stop", why="no instruction for this word")
+        return out
+    mn = text.split()[0]
+    if w == RET_L or w in RET_OTHER:
+        out["kind"] = "ret"
+        return out
+    if w == RET_L1:
+        out["kind"] = "ret1"
+        return out
+    hi5 = w & 0o174000
+    if hi5 in p.mri and not (w & 0o177700 == 0o143300):
+        mmn = p.mri[hi5]
+        x, ind, b = w & 0o2000, w & 0o1000, w & 0o400
+        d = dr.signed8(w & 0o377)
+        if x or b:
+            if mmn in ("JMP", "JPL"):
+                out.update(kind="open", why="%s target computed at run time (,X or ,B)" % mmn)
+                if mmn == "JPL":
+                    out["kind"] = "open"
+                return out
+            # a read or write through B or X: not known here; the flow goes on
+            out["next"] = [a + 1] if mmn != "MIN" else [a + 1, a + 2]
+            return out
+        t = (a + d) & 0xFFFF
+        width = WIDTH.get(mmn, 1)
+        if ind:
+            out["cell"] = t
+            v = mem.get(t)
+            if mmn in ("JMP", "JPL"):
+                out["reads"].append((t, 1))
+                target = v if v else None
+                if mmn == "JMP":
+                    out["tail"] = target if target is not None else -1
+                else:
+                    out["call"] = target if target is not None else -1
+                return out
+            out["reads"].append((t, 1))
+            if v:
+                (out["writes"] if mmn in STORES else out["reads"]).append((v, width))
+                out["through"] = v
+        else:
+            if mmn == "JMP":
+                out["next"] = [t]
+                return out
+            if mmn == "JPL":
+                out["call"] = t
+                return out
+            (out["writes"] if mmn in STORES else out["reads"]).append((t, width))
+        out["next"] = [a + 1, a + 2] if mmn == "MIN" else [a + 1]
+        return out
+    h8 = w & 0o177400
+    if h8 in p.jump8:
+        out["next"] = [(a + dr.signed8(w & 0o377)) & 0xFFFF, a + 1]
+        return out
+    if mn in ("SKP", "BSKP"):
+        out["next"] = [a + 1, a + 2]
+        return out
+    if mn == "EXR":
+        out.update(kind="open", why="EXR runs an instruction held in a register")
+        return out
+    if 0o144000 <= w <= 0o147377 and w & 7 == 2:
+        out.update(kind="open", why="P is set from a register (%s)" % text)
+        return out
+    out["next"] = [a + 1]
+    return out
+
+
+def straight(p, mem, a, n=24):
+    """the words of a resident routine from a up to its first EXIT, when no word before it can jump: None else"""
+    out = []
+    for _k in range(n):
+        w = mem.get(a)
+        if w is None:
+            return None
+        out.append(w)
+        if w == RET_L:
+            return out
+        s = step(p, mem, a)
+        if s["kind"] or s["tail"] is not None or s["call"] is not None:
+            return None
+        if s["next"] != [a + 1]:
+            # the push routine's stack check: SKP, then JMP *+0 (a halt loop) that the skip jumps over
+            if not (len(s["next"]) == 2 and mem.get(a + 1) == 0o124000):
+                return None
+            out.append(mem.get(a + 1))
+            a += 2
+            continue
+        a += 1
+    return None
+
+
+def is_push(p, mem, a):
+    """the routine at a opens a frame: from a to its EXIT, read in the resident words (003752 in L07): it stores A
+    and D into words 4, 5 of the new frame (STD 4,X, 022004) and returns with B = that frame (SWAP SX DB, 144073,
+    with X the frame)"""
+    ws = straight(p, mem, a)
+    return bool(ws) and 0o022004 in ws and 0o144073 in ws
+
+
+def is_spop(p, mem, a):
+    """the routine at a returns through the frame (003776 SPOP in L07): LDD 4,B (024404), COPY SA DL (146154), COPY
+    SD DB (146113), then EXIT: P := word 4 of the frame, B := word 5"""
+    ws = straight(p, mem, a)
+    if not ws:
+        return False
+    try:
+        i = ws.index(0o024404)
+    except ValueError:
+        return False
+    return 0o146154 in ws[i:] and 0o146113 in ws[i:]
+
+
+class Walk:
+    def __init__(self, p, mem, assume_return=False):
+        # assume_return: a call whose returns are not shown goes on at P+1 all the same, as the browser's walk does
+        # (kb_flow.c: "A call that never returns is not detected"). Words reached only that way are counted apart.
+        self.p, self.mem, self.assume_return = p, mem, assume_return
+        self.cache = {}
+        self.written = set()
+        self.ret_memo = {}
+
+    def st(self, a):
+        if a not in self.cache:
+            self.cache[a] = step(self.p, self.mem, a)
+        return self.cache[a]
+
+    def writes_reg(self, a, reg):
+        """does the instruction at a change register reg ('B' or 'L')? by its text: a register operation, SAB,
+        LDBTX, a SWAP with that register on either side; JPL changes L"""
+        t = dr.decode(self.p, self.mem.get(a))[0].split()
+        if not t:
+            return False
+        if reg == "L" and t[0] == "JPL":
+            return True
+        if t[0] == "SWAP" and ("S" + reg in t or "D" + reg in t):
+            return True
+        if t[-1] == "D" + reg and t[0] in ("RADD", "COPY", "RSUB", "RAND", "REXO", "RORA"):
+            return True
+        return (reg == "B" and (t[0] in ("SAB", "AAB", "LDBTX"))) or (reg == "L" and t[0] == "LDLTX")
+
+    def frame_entry(self, entry):
+        """the word after the call of the push routine when the routine at entry opens a frame: COPY SL DA (the
+        caller's L into A), then a JPL to a push routine, with no jump before; else None"""
+        seen_l = False
+        a = entry
+        for _k in range(8):
+            w = self.mem.get(a)
+            if w == 0o146145:  # COPY SL DA
+                seen_l = True
+            s = self.st(a)
+            if s["call"] is not None:
+                if seen_l and s["call"] >= 0 and is_push(self.p, self.mem, s["call"]):
+                    return a + 1
+                return None
+            if s["kind"] or s["tail"] is not None or s["next"] != [a + 1]:
+                return None
+            a += 1
+        return None
+
+    def returns(self, entry, stack=()):
+        """how code entered at entry returns: a set of 'L+n' (n = 0, 1, ...: to the caller's L + n) and 'open' (not
+        known). Without a frame: EXIT returns to L+0 and 146542 to L+1 only while L is still the caller's (no call and
+        no write of L on the path before; else 'open'). With a frame (frame_entry): the push routine keeps the caller's
+        L in word 4 of the frame and SPOP returns to that word (is_push, is_spop), so a far jump to SPOP returns to
+        L + the number of MIN 4,B on the path; a write of B or of 4,B other than MIN makes it 'open'. ASSUMPTION, not
+        shown: a routine called from the framed routine does not change the caller's frame word 4,B."""
+        if entry in self.ret_memo:
+            return self.ret_memo[entry]
+        if entry in stack or len(stack) > 50:
+            return {"open"}
+        res = set()
+        f0 = self.frame_entry(entry)
+        if f0 is not None:
+            todo, seen = [(f0, 0)], set()
+        else:
+            todo, seen = [(entry, True)], set()
+        while todo:
+            st0 = todo.pop()
+            if st0 in seen:
+                continue
+            seen.add(st0)
+            a, v = st0
+            s = self.st(a)
+            if f0 is not None:
+                k = v
+                w = self.mem.get(a)
+                if s["kind"] in ("open", "stop", "ret", "ret1"):
+                    res.add("open")  # EXIT after the push: L is not the caller's any more
+                    continue
+                if s["tail"] is not None:
+                    if s["tail"] >= 0 and s["cell"] not in self.written and is_spop(self.p, self.mem, s["tail"]):
+                        res.add("L+%d" % k)
+                    else:
+                        res.add("open")
+                    continue
+                if w == 0o040404:  # MIN 4,B: the return word + 1
+                    todo += [(x, min(k + 1, 3)) for x in s["next"]]
+                    continue
+                t = dr.decode(self.p, w)[0].split()
+                if self.writes_reg(a, "B") or (t and t[0] in STORES and t[-1] in ("4,B", "3,B") and
+                                                not (t[0] in ("STA", "STZ", "STT", "STX", "MIN") and t[-1] == "3,B")):
+                    res.add("open")
+                    continue
+                nxt = list(s["next"])
+                if s["call"] is not None:
+                    r = self.returns(s["call"], stack + (entry,)) if s["call"] >= 0 else {"open"}
+                    if "open" in r:
+                        res.add("open")
+                    nxt += self.after_call(a, s, stack + (entry,))
+                todo += [(x, k) for x in nxt]
+                continue
+            lok = v
+            if s["kind"] == "ret":
+                res.add("L+0" if lok else "open")
+                continue
+            if s["kind"] == "ret1":
+                res.add("L+1" if lok else "open")
+                continue
+            if s["kind"] in ("open", "stop"):
+                res.add("open")
+                continue
+            if s["tail"] is not None:
+                if s["tail"] < 0 or s["cell"] in self.written or not lok:
+                    res.add("open")
+                else:
+                    res |= self.returns(s["tail"], stack + (entry,))
+                continue
+            nxt = list(s["next"])
+            if s["call"] is not None:
+                if s["call"] < 0 or "open" in self.returns(s["call"], stack + (entry,)):
+                    res.add("open")
+                nxt += self.after_call(a, s, stack + (entry,))
+            lok2 = lok and not self.writes_reg(a, "L")
+            todo += [(x, lok2) for x in nxt]
+        self.ret_memo[entry] = res
+        return res
+
+    def after_call(self, a, s, stack=()):
+        if s["call"] < 0 or (s["cell"] is not None and s["cell"] in self.written):
+            return [a + 1] if self.assume_return else []
+        r = self.returns(s["call"], stack)
+        # an offset L+n that some path of the called code returns to is proved reachable, also when other paths are
+        # not known ('open'); only with no proved offset does the strict walk stop here
+        out = []
+        if "open" in r and self.assume_return:
+            out.append(a + 1)
+        for x in r:
+            if x.startswith("L+"):
+                out.append(a + 1 + int(x[2:]))
+        return sorted(set(out))
+
+    def closure(self, entries):
+        """(code words, data words {addr: reason}, open [(addr, why)], stops [(addr, why)]) reached from entries"""
+        code, data, opens, stops = set(), {}, [], []
+        todo = list(entries)
+        while todo:
+            a = todo.pop()
+            if a in code:
+                continue
+            s = self.st(a)
+            if s["kind"] == "stop":
+                stops.append((a, s["why"]))
+                continue
+            code.add(a)
+            for (t, n) in s["reads"] + s["writes"]:
+                for k in range(n):
+                    data.setdefault((t + k) & 0xFFFF, "pointer cell" if t == s["cell"] else "operand")
+            if s["kind"] == "open":
+                opens.append((a, s["why"]))
+                continue
+            todo += s["next"]
+            if s["tail"] is not None:
+                if s["tail"] >= 0 and s["cell"] not in self.written:
+                    todo.append(s["tail"])
+                else:
+                    opens.append((a, "far jump through a cell whose value is not known"))
+            if s["call"] is not None:
+                if s["call"] >= 0 and (s["cell"] is None or s["cell"] not in self.written):
+                    todo.append(s["call"])
+                    nx = self.after_call(a, s)
+                    if "open" in self.returns(s["call"]):
+                        opens.append((a, ASSUMED if self.assume_return else
+                                      "the called code's returns are not known"))
+                    elif not nx:
+                        opens.append((a, "the called code does not return"))
+                    todo += nx
+                else:
+                    opens.append((a, ASSUMED if self.assume_return else "call through a cell whose value is not known"))
+                    todo += self.after_call(a, s)
+        return code, data, opens, stops
+
+
+def run(p, mem, proved, starts, assume_return=False):
+    """the walk with the written cells settled: walk, collect the cells reached code writes, walk again until the set
+    no longer grows. Returns the final state."""
+    wk = Walk(p, mem, assume_return)
+    while True:
+        code, data, opens, stops = wk.closure(proved)
+        from_proved = set(code)
+        accepted, refused = [], {}
+        for s0 in sorted(starts):
+            if s0 in code:
+                accepted.append(s0)
+                continue
+            c2, d2, o2, st2 = wk.closure([s0])
+            why = None
+            if st2:
+                why = "the walk meets %06o: %s" % st2[0]
+            elif [o for o in o2 if o[1] != ASSUMED]:
+                # a path whose end is not known (a computed jump, a call whose returns are not known): the start is not
+                # shown to be a routine that ends
+                why = "the walk has an open path at %06o: %s" % [o for o in o2 if o[1] != ASSUMED][0]
+            elif any(x in data and x not in code for x in c2):
+                # a word the proved code reads as data AND reaches as code (a call target whose address a literal
+                # holds, 003752) is no conflict: only a word read as data and never reached as code
+                why = "the walk reaches %06o, which the proved code reads or writes as data" % min(
+                    x for x in c2 if x in data and x not in code)
+            elif any(x in d2 and x not in code for x in c2):
+                why = "the walk reaches %06o, which its own code reads or writes as data" % min(
+                    x for x in c2 if x in d2 and x not in code)
+            elif s0 in data and s0 not in code:
+                why = "the proved code reads or writes it as data"
+            if why:
+                refused[s0] = why
+                continue
+            accepted.append(s0)
+            code |= c2
+            for k, v in d2.items():
+                data.setdefault(k, v)
+            opens += o2
+        written = set()
+        for a in code:
+            s = wk.st(a)
+            for (t, n) in s["writes"]:
+                for k in range(n):
+                    written.add((t + k) & 0xFFFF)
+        if written <= wk.written:
+            return wk, code, data, opens, stops, accepted, refused, from_proved
+        wk.written |= written
+        wk.cache.clear()
+        wk.ret_memo.clear()
+
+
+def browser_check(p, mem, kb, seg):
+    """Our decoder and step against the browser's own lines of the segment's routines and of the resident common
+    code: every code line's target ('-> N' a jump, '(N) = V' a pointer cell and its value, '= N' an operand). Returns
+    (lines compared, differences)."""
+    n, diff = 0, []
+    for r in kb["routines"]:
+        sg = r.get("segment") or ""
+        if sg != seg:
+            continue
+        lo_only = sg.startswith("resident")
+        for ln in r.get("lines", []):
+            if ln["kind"] != "code":
+                continue
+            a = int(ln["addr"], 8)
+            if lo_only and a >= mem.lo:
+                # a resident word at or above the segment's load address is not mapped in this segment's page table
+                continue
+            if int(ln["word"], 8) != mem.get(a):
+                diff.append("%06o: word %s, ours %s" % (a, ln["word"], mem.get(a)))
+                continue
+            n += 1
+            t = ln.get("target") or ""
+            s = step(p, mem, a)
+            m = re.match(r"^-> ([0-7]+)$", t)
+            if m:
+                want = int(m.group(1), 8)
+                got = s["next"][:1] if (mem.get(a) & 0o174000) == 0o124000 else s["next"][:1]
+                ok = want in s["next"] or s["call"] == want
+                if not ok:
+                    diff.append("%06o %s: browser -> %06o, ours next %s call %s" % (
+                        a, ln["text"], want, ["%06o" % x for x in s["next"]], s["call"]))
+                continue
+            m = re.match(r"^\(([0-7]+)\) = ([0-7]+)$", t)
+            if m:
+                cell, val = int(m.group(1), 8), int(m.group(2), 8)
+                if s["cell"] != cell or mem.get(cell) != val:
+                    diff.append("%06o %s: browser (%06o) = %06o, ours cell %s" % (a, ln["text"], cell, val, s["cell"]))
+                continue
+            m = re.match(r"^= ([0-7]+)$", t)
+            if m:
+                want = int(m.group(1), 8)
+                if not any(x == want for x, _n in s["reads"] + s["writes"]):
+                    diff.append("%06o %s: browser = %06o, ours %s" % (a, ln["text"], want, s["reads"] + s["writes"]))
+                continue
+    return n, diff
+
+
+def read_entries(path):
+    doc = json.load(open(path))
+    return sorted(int(e["first"], 8) for e in doc["pieces"]
+                  if e["kind"] == "routine" and e.get("status") in ("npl", "npl with * lines"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    for opt in ("--mac", "--kb", "--carve", "--segment", "--symbols", "-o"):
+        ap.add_argument(opt, required=True)
+    ap.add_argument("--entries", help="disk-reverse's SEG.json: the proved routine entries")
+    a = ap.parse_args()
+    p = dr.load_perm(a.mac)
+    imgs = dr.km.load_images(a.carve)
+    seg_img = imgs[a.segment]
+    res = next((v for k, v in imgs.items() if k.startswith("resident ")), None)
+    mem = Memory(seg_img, res)
+    kb = json.load(open(a.kb))
+    proved = read_entries(a.entries) if a.entries else []
+    syms = dr.read_symbols(a.symbols)
+    starts = [x for x in syms if mem.lo <= x <= mem.hi]
+    n, diff = browser_check(p, mem, kb, a.segment)
+    nr, diffr = browser_check(p, mem, kb, "resident SINTRAN-DATA_commoncode")
+    wk, code, data, opens, stops, accepted, refused, from_proved = run(p, mem, proved, starts)
+    wl, code_l, data_l, opens_l, stops_l, acc_l, ref_l, from_l = run(p, mem, proved, starts, assume_return=True)
+    # the frame-word-4 assumption checked: every reached word that writes word 4 of the B frame (STZ/STA/STT/STX/MIN 4,B,
+    # STD 3,B or 4,B, STF 2,B to 4,B). MIN 4,B is the return-offset count itself; the others would change a return word
+    w4 = {"MIN 4,B": [], "other": []}
+    for x in sorted(code_l | code):
+        t = dr.decode(p, mem.get(x))[0].split()
+        if len(t) == 2 and ((t[0] in STORES and t[1] == "4,B") or (t[0] == "STD" and t[1] == "3,B") or
+                            (t[0] == "STF" and t[1] in ("2,B", "3,B"))):
+            w4["MIN 4,B" if t == ["MIN", "4,B"] else "other"].append("%06o %s" % (x, " ".join(t)))
+    cls = {}
+    for x in range(mem.lo, mem.hi + 1):
+        c, cl, d = x in code, x in code_l, x in data or x in data_l
+        if c and d:
+            cls[x] = "both"
+        elif c:
+            cls[x] = "code"
+        elif cl and d:
+            cls[x] = "both if calls return"
+        elif cl:
+            cls[x] = "code if calls return"
+        elif d:
+            cls[x] = "data"
+        else:
+            cls[x] = "not reached"
+    counts = {}
+    for v in cls.values():
+        counts[v] = counts.get(v, 0) + 1
+    data_all = dict(data_l)
+    data_all.update(data)
+    doc = {"segment": a.segment, "generator": "tools/npl/segment-walk.py", "how": __doc__.strip(),
+           "browser_check": {"segment lines compared": n, "segment differences": diff,
+                             "resident lines compared": nr, "resident differences": diffr},
+           "entries": {"proved": len(proved), "symbol-list starts": len(starts), "accepted": len(accepted),
+                       "accepted if calls return": len(acc_l),
+                       "refused": {"%06o" % k: v for k, v in sorted(refused.items())},
+                       "refused if calls return": {"%06o" % k: v for k, v in sorted(ref_l.items())}},
+           "counts": counts,
+           "resident code reached": len([x for x in code if x < mem.lo]),
+           "code words reached only from symbol-list starts": len([x for x in code if x >= mem.lo
+                                                                     and x not in from_proved]),
+           "written cells": len(wk.written),
+           "frame word 4 written": w4,
+           "open": sorted({"%06o %s" % (x, w) for x, w in opens if mem.lo <= x <= mem.hi}),
+           "open if calls return": sorted({"%06o %s" % (x, w) for x, w in opens_l if mem.lo <= x <= mem.hi}),
+           "stops": sorted({"%06o %s" % (x, w) for x, w in stops + stops_l}),
+           "class": {"%06o" % x: v for x, v in cls.items() if v != "not reached"},
+           "from_proved_entries": sorted("%06o" % x for x in from_proved if x >= mem.lo),
+           "data_reason": {"%06o" % x: data_all[x] for x in sorted(data_all) if mem.lo <= x <= mem.hi}}
+    with open(a.o, "w") as f:
+        json.dump(doc, f, indent=1)
+    print(json.dumps({"browser lines": n, "browser differences": len(diff), "resident lines": nr,
+                      "resident differences": len(diffr), "counts": counts, "accepted": len(accepted), "accepted if calls return": len(acc_l),
+                      "refused": len(refused), "open": len(doc["open"]), "stops": len(doc["stops"])}),
+          file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
