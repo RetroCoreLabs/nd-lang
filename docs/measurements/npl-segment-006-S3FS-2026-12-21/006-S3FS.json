@@ -5,34 +5,34 @@
  "content_end": "173565",
  "generator": "tools/npl/disk-reverse.py --segment",
  "counts": {
-  "pieces": 700,
-  "routines": 336,
-  "routines proved": 336,
+  "pieces": 697,
+  "routines": 334,
+  "routines proved": 334,
   "routines all NPL": 104,
   "routines failing (written as words)": 0,
-  "data pieces": 364,
-  "data pieces named from the symbol list": 349,
-  "words as declarations": 22740,
+  "data pieces": 363,
+  "data pieces named from the symbol list": 348,
+  "words as declarations": 22684,
   "words as declarations inside routines (browser walk: data)": 5,
   "lines reaching an earlier piece through a local alias": 7,
-  "pieces joined into one SUBR (--join-forward)": 200,
-  "joins": 79,
+  "pieces joined into one SUBR (--join-forward)": 206,
+  "joins": 82,
   "location lines": 0,
   "gaps": 0,
   "overlaps": 0,
   "browser spans cut by the map": 111,
-  "star lines": 2590,
+  "star lines": 2554,
   "outside name clashes": 0
  },
  "star_lines_by_reason": {
-  "word as number": 1419,
-  "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)": 181,
-  "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 161,
+  "word as number": 1418,
+  "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)": 185,
   "outside value": 130,
-  "no npl-rev statement yet": 79,
+  "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 115,
   "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)": 77,
   "MON in no probe output": 71,
   "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)": 70,
+  "no npl-rev statement yet": 69,
   "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)": 58,
   "DISP pointer through X: NPL ILL. OPERATION (SC01)": 57,
   "r:=0 is COPY Dr in NPL, not SAr 0 (RG01)": 32,
@@ -43,18 +43,20 @@
   "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)": 14,
   "LBYT in no probe output": 13,
   "a test of A against 0 is JAZ JAN JAP JAF in NPL; SKP DA only before JMP I (entry (RG02 RG07 RJ01)": 12,
+  "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)": 12,
   "RDIV in no probe output": 10,
-  "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)": 10,
+  "STATX in no probe output": 10,
   "word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)": 9,
   "LDATX in no probe output": 8,
-  "STATX in no probe output": 8,
   "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 8,
+  "RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, AAr 1 for it": 8,
   "word inside a data declaration: the declared form (RL01 RL04) needs the declaration cut at the word; open": 7,
   "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)": 7,
   "IOF in no probe output": 6,
   "ION in no probe output": 6,
   "call or far jump to a word the text declares as data: CALL / GO FAR of a data name (LC01 LC02)": 6,
   "BLDA in no probe output": 5,
+  "BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)": 5,
   "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (51 names in the symbol lists) (LQ01 LQ05)": 5,
   "MST in no probe output": 4,
   "value with several names, the real sources call none of them more than the others: which name is not known": 4,
@@ -95,16 +97,16 @@
  "probe_ops_measured": 54,
  "star_lines_by_kind": {
   "STD": 168,
-  "LDA": 118,
-  "JPL": 105,
+  "LDA": 110,
+  "JPL": 87,
   "JMP": 85,
   "SPOP=3776": 80,
   "MON": 71,
-  "STA": 55,
-  "LDX": 48,
+  "STA": 53,
+  "LDX": 45,
   "SKP": 44,
-  "40404": 41,
-  "LDT": 39,
+  "40404": 40,
+  "LDT": 37,
   "50401": 27,
   "SAX": 25,
   "BSKP": 22,
@@ -121,17 +123,17 @@
   "14406": 15,
   "146035": 14,
   "SUB": 13,
-  "AND": 13,
   "LBYT": 13,
   "LDF": 13,
   "146151": 13,
   "146156": 12,
   "RDIV": 10,
+  "STATX": 10,
   "146105": 10,
+  "AND": 9,
   "4402": 9,
   "135026": 9,
   "LDATX": 8,
-  "STATX": 8,
   "54410": 8,
   "44402": 8,
   "124002": 8,
@@ -2116,15 +2118,15 @@
    "first": "110050",
    "last": "110471",
    "pieces": 2,
-   "star_lines_alone": 38,
-   "star_lines_joined": 28
+   "star_lines_alone": 37,
+   "star_lines_joined": 27
   },
   {
    "first": "110472",
    "last": "111012",
    "pieces": 2,
-   "star_lines_alone": 22,
-   "star_lines_joined": 1
+   "star_lines_alone": 21,
+   "star_lines_joined": 0
   },
   {
    "first": "111013",
@@ -2155,11 +2157,25 @@
    "star_lines_joined": 27
   },
   {
+   "first": "135075",
+   "last": "135301",
+   "pieces": 2,
+   "star_lines_alone": 16,
+   "star_lines_joined": 13
+  },
+  {
    "first": "137731",
    "last": "140175",
    "pieces": 5,
    "star_lines_alone": 33,
    "star_lines_joined": 32
+  },
+  {
+   "first": "157415",
+   "last": "160067",
+   "pieces": 2,
+   "star_lines_alone": 15,
+   "star_lines_joined": 13
   },
   {
    "first": "161610",
@@ -2181,6 +2197,13 @@
    "pieces": 3,
    "star_lines_alone": 4,
    "star_lines_joined": 3
+  },
+  {
+   "first": "172646",
+   "last": "173103",
+   "pieces": 2,
+   "star_lines_alone": 65,
+   "star_lines_joined": 32
   },
   {
    "first": "026351",
@@ -2381,12 +2404,6 @@
    "why": "8 * lines joined, 8 alone"
   },
   {
-   "first": "135075",
-   "last": "135301",
-   "pieces": 2,
-   "why": "joined not proved: proof: word 86 at 135223: ours 051042, image 050042"
-  },
-  {
    "first": "140176",
    "last": "140477",
    "pieces": 5,
@@ -2411,12 +2428,6 @@
    "why": "13 * lines joined, 13 alone"
   },
   {
-   "first": "157415",
-   "last": "160067",
-   "pieces": 2,
-   "why": "joined not proved: proof: word 215 at 157744: ours 124000, image 124060"
-  },
-  {
    "first": "165567",
    "last": "166242",
    "pieces": 2,
@@ -2427,12 +2438,6 @@
    "last": "171674",
    "pieces": 2,
    "why": "5 * lines joined, 5 alone"
-  },
-  {
-   "first": "172646",
-   "last": "173103",
-   "pieces": 2,
-   "why": "joined not proved: proof: word 114 at 173030: ours 124007, image 124010"
   }
  ],
  "pieces": [
@@ -6706,7 +6711,7 @@
    "names": [
     "DELPG"
    ],
-   "status": "npl with * lines",
+   "status": "npl",
    "span": "110472-111012",
    "data_words_around": 0
   },
@@ -7759,30 +7764,16 @@
   },
   {
    "first": "135075",
-   "last": "135154",
-   "words": 48,
+   "last": "135301",
+   "words": 133,
    "kind": "routine",
-   "walk_code_words": 37,
+   "walk_code_words": 71,
    "names": [
     "WERRE"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "135075-135154",
-   "data_words_around": 0
-  },
-  {
-   "first": "135155",
-   "last": "135301",
-   "words": 85,
-   "kind": "routine",
-   "walk_code_words": 34,
-   "names": [
-    "FPOOL"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl",
-   "span": "135155-135301",
+   "span": "135075-135301",
    "data_words_around": 0
   },
   {
@@ -9038,29 +9029,16 @@
   },
   {
    "first": "157415",
-   "last": "157727",
-   "words": 203,
+   "last": "160067",
+   "words": 299,
    "kind": "routine",
-   "walk_code_words": 153,
+   "walk_code_words": 225,
    "names": [
     "RESFI"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "157415-157727",
-   "data_words_around": 0
-  },
-  {
-   "first": "157730",
-   "last": "160067",
-   "words": 96,
-   "kind": "routine",
-   "names": [
-    "UNDIR"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "status": "npl with * lines",
-   "span": "157730-160067",
+   "span": "157415-160067",
    "data_words_around": 0
   },
   {
@@ -9927,31 +9905,17 @@
   },
   {
    "first": "172646",
-   "last": "173013",
-   "words": 102,
+   "last": "173103",
+   "words": 158,
    "kind": "routine",
-   "walk_code_words": 60,
+   "walk_code_words": 85,
    "names": [
     "TRAPR"
    ],
    "found_by": "code_candidate (no browser routine)",
    "status": "npl with * lines",
-   "span": "172646-173013",
+   "span": "172646-173103",
    "data_words_around": 0
-  },
-  {
-   "first": "173014",
-   "last": "173103",
-   "words": 56,
-   "kind": "data",
-   "walk_not_used": "proof: word 12 at 173030: ours 124007, image 124010",
-   "names": [
-    "APTXT"
-   ],
-   "found_by": "code_candidate (no browser routine)",
-   "name_from": "symbol list",
-   "status": "data",
-   "tried_as_code": "proof: word 12 at 173030: ours 124007, image 124010"
   },
   {
    "first": "173104",

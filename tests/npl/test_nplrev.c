@@ -586,6 +586,31 @@ static void test_words(void)
          * npl: GO to an INTEGER is "ILL. OPERATION"); the label stays a label and the word a * line */
         {"\n              EN=*\nJMP ,0001\n              ,0001=*\n171047\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
          "GO L1\nL1:\n*171047\n"},
+        /* 006-S3FS join 157415-160067 (round 14): a JMP to the word after the jump back that is no test but a plain
+         * GO (here behind A+3) is no WHILE of a DO; before, the jump back was read as OD, which writes the end label
+         * with no name, and GO L76 named a label the text lacked (our mac gave JMP 0, word 124000 against 124060). The
+         * label a jump names is written */
+        {"\n              EN=*\n              ,0066=*\nLDA ,0001\nJAZ ,0077\nAAA 2\nJMP ,0077\nAAA 3\nJMP ,0076\n"
+         "              ,0077=*\nAAA 1\nJMP ,0066\n              ,0076=*\nEXIT\n              ,0001=*\n5\n"
+         ")FILL\n%\n)LINE\n%\n\f",
+         0, "GO L76\nL77:\nA+1; GO L66\nL76:\nEXIT\n"},
+        /* the same jump as the jump of an ELSE (right before the label of an IF): NPL's ELSE jumps to its FI, which
+         * inside a DO is the word of the jump back, never the word after it; read as DO .. IF .. ELSE .. FI .. OD the
+         * jump landed one word early (our npl and mac, the words differ by 1) */
+        {"\n              EN=*\n              ,0066=*\nLDA ,0001\nJAZ ,0077\nJMP ,0076\n              ,0077=*\nAAA 1\n"
+         "JMP ,0066\n              ,0076=*\nEXIT\n              ,0001=*\n5\n)FILL\n%\n)LINE\n%\n\f",
+         /* now L66 and an IF .. ELSE whose FI is the word after the jump back (our npl and mac: words equal) */
+         0, "L66:\nIF A:=L1><0 THEN\nELSE\nA+1; GO L66\nFI\nEXIT\n"},
+        /* 006-S3FS join 135075-135301: a POINTER local (AND I) loaded plain in a test is "NAME"; IF A=L1 was LDT I L1
+         * (word 051042 against 050042). Our npl and real NPL-1896D (PT01, probes-round15): IF A="L1" is LDT L1 */
+        {"\n              EN=*\nAND I ,0001\nLDT ,0001\nSKP ST DA EQL\nJMP ,0002\nSAA 1\n              ,0002=*\nEXIT\n"
+         "              ,0001=*\n246\n)FILL\n%\n)LINE\n%\n\f",
+         0, "A/\\L1\nIF A=\"L1\" THEN\n"},
+        /* RADD with AD1 or ADC (real NPL-1896D, probes-round15: RA01 X+A+1 RADD SA DX AD1, RA07 X+D+1 RADD SD DX AD1,
+         * RA02 T+A+C RADD SA DT ADC, RA03 A+T+C RADD ST DA ADC). RADD DX AD1 (RA04 X+0+1) stays a * line: our npl
+         * writes X+0+1 as RADD DX, AAX 1 */
+        {"\n              EN=*\nRADD AD1 SA DX\nRADD ADC ST DA\nRADD AD1 DX\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0,
+         "X+A+1\nA+T+C\n*RADD AD1 DX\n"},
         /* any instruction through I makes the local a pointer of that register's width (real NPL-1896D, probes RB01,
          * RC01, RC03: A:=QQ is LDA I QQ with INTEGER POINTER QQ, AD=:PP STD I PP with DOUBLE POINTER PP, TAD:=TP
          * LDF I TP with TRIPLE POINTER TP, 0=:QQ STZ I QQ; 006-S3FS XWFIL LDA I, ACOPY STD I) */

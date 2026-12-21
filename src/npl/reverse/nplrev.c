@@ -603,7 +603,7 @@ static void scan_labels(R *r)
 /* ctx.words: an anonymous label can end a structure started at line `from` only when one token names it (the jump of
  * that structure) and its line lies after `from` and not past the end of the part being read */
 static int words_refs_in(const R *r, const char *lab, size_t from, size_t to);
-static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to);
+static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to, int else_ok);
 static int words_struct_label(R *r, const char *lab, size_t from)
 {
     int k = lab_index(r, lab);
@@ -633,7 +633,7 @@ static int words_struct_label(R *r, const char *lab, size_t from)
         }
     }
     return words_refs_in(r, lab, 0, r->lab_line[k]) == r->lab_refs[k] &&
-           words_refs_are_tests(r, lab, 0, r->lab_line[k]);
+           words_refs_are_tests(r, lab, 0, r->lab_line[k], 1);
 }
 
 /* ctx.words: the number of tokens on lines from..to (both included) that name the anonymous label lab, as
@@ -1561,6 +1561,19 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
+        /* RADD AD1 Dr with no source (X, A, T) stays a * line: the real NPL-1896D writes X+0+1 as RADD DX AD1
+         * (probes-round15 RA04, A+0+1 RA05), our npl as RADD DX then AAX 1, so the text would not prove */
+    }
+    /* RADD AD1/ADC Sx Dy: y+x+1, y+x+C (real NPL-1896D, probes-round15 RA01 X+A+1 RADD SA DX AD1, RA07 X+D+1, RA02
+     * T+A+C RADD SA DT ADC, RA03 A+T+C RADD ST DA ADC) */
+    if (r->ctx.words && l->ntok == 4 && !strcmp(l->tok[0], "RADD") &&
+        (!strcmp(l->tok[1], "AD1") || !strcmp(l->tok[1], "ADC")) && (a = reg16_field(l->tok[2], 'S')) &&
+        (b = reg16_field(l->tok[3], 'D')) && strcmp(a, b))
+    {
+        snprintf(s, sizeof s, "%c+%c+%c", b[0], a[0], l->tok[1][2] == 'C' ? 'C' : '1');
+        stmt(r, s);
+        r->chain = 0;
+        return 1;
     }
     /* SWAP Sx Dy: y:=:x (our npl: A:=:X is SWAP SX DA, T:=:A is SWAP SA DT) */
     if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "SWAP") && (a = reg16_field(l->tok[1], 'S')) &&
@@ -1893,6 +1906,18 @@ static int test_one(R *r, size_t i, int on_true, char *cond, size_t ccap, char *
         if (!opnd[0])
         {
             return 0;
+        }
+        /* a POINTER local loaded plain: the bare name would be LDT I; "NAME" is LDT NAME (our npl: IF A="L1" THEN with
+         * INTEGER POINTER L1 gives LDT L1; real NPL-1896D probe PT01, probes-round15; 006-S3FS join 135075-135301,
+         * where IF A=L27 assembled as LDT I L27) */
+        {
+            int pv = tok_var(r, opnd);
+            if (pv >= 0 && r->vptr[pv] > 0)
+            {
+                char q[16];
+                snprintf(q, sizeof q, "\"%.7s\"", opnd);
+                snprintf(opnd, sizeof opnd, "%s", q);
+            }
         }
         /* only the form "r rel T", T on the right and r not T */
         n = test_one(r, i + 1, on_true, cond, ccap, lab, lcap);
@@ -2340,7 +2365,7 @@ static void block_in(R *r, size_t *i, const char *stop);
 /* ctx.words: whether every line from..to that names the anonymous label lab is the jump of a test that if_head reads
  * with that label (a WHILE when lab ends a loop), read from that line or at most three lines before it (a SKP test);
  * a JMP behind a BSKP is no such test (RDISK 006-S3FS 102054), and OD writes no label for it */
-static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to)
+static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to, int else_ok)
 {
     for (size_t q = from; q <= to && q < r->n; q++)
     {
@@ -2355,7 +2380,10 @@ static int words_refs_are_tests(R *r, const char *lab, size_t from, size_t to)
         {
             names = r->else_jmp[e] != q; /* the jump of an ELSE being read ends that ELSE part, no test */
         }
-        if (names && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "JMP") && q + 1 < r->n)
+        /* else_ok 0 (the end label of a DO): NPL's ELSE jumps to its FI, which inside a DO is the word of the jump
+         * back, never the word after it, so a JMP to the end label is never the jump of an ELSE (006-S3FS join
+         * 157415-160067, test_nplrev.c words: read so, the jump landed one word early) */
+        if (else_ok && names && l->ntok == 2 && !l->indented && !strcmp(l->tok[0], "JMP") && q + 1 < r->n)
         {
             /* the jump of an ELSE: JMP lab right before the label of an IF named only before it (IF .. THEN .. ELSE
              * .. FI, do_if_body: JMP ,m then ,n=*; U43 TECHO 000102 ends the THEN part so) */
@@ -2483,7 +2511,7 @@ static void block_in(R *r, size_t *i, const char *stop)
                              * after its jump back with LDT I before the loop) */
                             if (k < 0 || r->lab_refs[k] != 1 || j + 1 > r->limit || ke < 0 ||
                                 r->lab_refs[ke] > 1 || words_refs_in(r, nl, *i + 1, j) != r->lab_refs[ke] ||
-                                !words_refs_are_tests(r, nl, *i + 1, j))
+                                !words_refs_are_tests(r, nl, *i + 1, j, 0))
                             {
                                 j = r->n;
                             }
@@ -2761,7 +2789,7 @@ static void block_in(R *r, size_t *i, const char *stop)
                 if (ok)
                 {
                     r->else_jmp[r->nelse++] = at;
-                    ok = words_refs_are_tests(r, l->tok[1], 0, r->lab_line[k]);
+                    ok = words_refs_are_tests(r, l->tok[1], 0, r->lab_line[k], 1);
                     r->nelse--;
                 }
             }

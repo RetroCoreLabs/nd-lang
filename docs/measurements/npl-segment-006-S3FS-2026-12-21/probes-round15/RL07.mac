@@ -1,0 +1,16 @@
+
+              S=*
+MPY    I     (G7
+SUB    I     (G7
+STA    I     (G7
+EXIT
+)FILL
+GA7=*
+1
+2
+G7=*
+5
+%
+)LINE
+%
+

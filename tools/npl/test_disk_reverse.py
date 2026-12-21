@@ -111,6 +111,11 @@ def main():
         # a SKP followed by a label or FI: the test and its jump cannot be one statement (SK01-SK08)
         check("SKP before a label", dr.noform_reason(["SKP", "DD", "EQL"], set(), "L32:") == dr.NOFORM_SKP_TARGET)
         check("SKP before FI", dr.noform_reason(["SKP", "SA", "DT", "GRE"], set(), "FI") == dr.NOFORM_SKP_TARGET)
+        # round 15: BSET BAC / BSET BCM (BS02 ILL. ELEM -,BCM-), RADD AD1 Dr with no source (RA04 RA05)
+        check("BSET BAC", dr.noform_reason(["BSET", "BAC", "40", "DA"], set(), "EXIT") == dr.NOFORM_BSET_BAC)
+        check("BSET BCM", dr.noform_reason(["BSET", "BCM", "170", "DT"], set(), "EXIT") == dr.NOFORM_BSET_BAC)
+        check("RADD AD1 DX", dr.noform_reason(["RADD", "AD1", "DX"], set(), "EXIT") == dr.NOFORM_RADD_NO_SOURCE)
+        check("RADD AD1 SA DX is NPL", dr.noform_reason(["RADD", "AD1", "SA", "DX"], set(), "EXIT") is None)
         # a variable read through a literal (LDA I (ACTMP, MP-P2-PERF-SAMP.NPL "IF ACTMPERFORM=0"): an outside variable
         # declaration ACTMP=*;0, so that npl-rev reads A:=ACTMP; the literal is then an address word of our assembly
         words6 = [0o045002, 0o146142, 0o011072]

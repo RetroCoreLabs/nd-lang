@@ -1,0 +1,5 @@
+SUBR S
+S: T BCM 3
+EXIT
+RBUS
+@EOF

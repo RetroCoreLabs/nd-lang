@@ -1,0 +1,6 @@
+SUBR S
+S: AD=:L1
+EXIT
+L1: A:=1
+RBUS
+@EOF

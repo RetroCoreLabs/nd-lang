@@ -1295,6 +1295,10 @@ NOFORM_SKP_TARGET = ("the word after the skip is also a jump target (a label or 
 NOFORM_SKIPS_STAR = "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)"
 NOFORM_DOUBLE_ON_INTEGER = "LDD/STD on a local INTEGER: AD=:L, AD:=L are NPL ILL. OPERATION (RP01)"
 NOFORM_OUTSIDE_VAR = "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)"
+NOFORM_BSET_BAC = ("BSET BAC / BCM: no NPL element (BS02 T BCM 3: ILL. ELEM -,BCM-); the real NPL-1896D writes BCM only in "
+                   "its fixed text BSET BCM 170 DT, BAC never (mnemonic table, docs/npl/language.md)")
+NOFORM_RADD_NO_SOURCE = ("RADD AD1 Dr with no source: real NPL-1896D X+0+1 (RA04, RA05), but our npl writes RADD Dr, "
+                         "AAr 1 for it")
 JUMPS_DIRECT = ("JMP", "JPL", "JAZ", "JAF", "JAN", "JAP", "JPC", "JNC", "JXZ", "JXN")
 
 
@@ -1473,6 +1477,10 @@ def noform_reason(t, labels, nxt, subrs=None, ints=None):
         return NOFORM_LABEL
     if "I" in ops and re.match(r"^\([A-Z][A-Z0-9]*$", ops[-1]) and t[0] not in ("JPL", "JMP"):
         return NOFORM_OUTSIDE_VAR
+    if t[0] == "BSET" and ops and ops[0] in ("BAC", "BCM"):
+        return NOFORM_BSET_BAC
+    if t[0] == "RADD" and ops[:1] == ["AD1"] and len(ops) == 2 and ops[1] in ("DA", "DT", "DX"):
+        return NOFORM_RADD_NO_SOURCE
     if t[0] in ("SAA", "SAT", "SAX") and ops == ["0"]:
         return NOFORM_ZERO
     if t[0] == "SKP" and len(ops) == 2 and ops[0] == "DA" and nxt is not None and not nxt.startswith("*") and             not nxt.startswith("GO FAR"):
@@ -2196,12 +2204,15 @@ def main():
     ap.add_argument("--walk-code", default="code", help="with --walk: the walk classes taken as code (comma list)")
     ap.add_argument("--join-forward", action="store_true", help="with --segment: join a routine piece with the later "
                     "pieces its code reaches into one SUBR (join_forward_pieces)")
+    ap.add_argument("--join-max", type=int, default=JOIN_MAX, help="with --join-forward: the most later pieces one "
+                    "routine piece is joined with (default %d)" % JOIN_MAX)
     ap.add_argument("--out-dir", help="with --segment: where SEG.npl, SEG.json and SEG-map.txt are written")
     ap.add_argument("--pick", type=int, default=50)
     ap.add_argument("--all", action="store_true", help="every routine of the browser file that is not linked to source "
                     "(instead of --pick); a routine whose image is not loaded is refused by name")
     ap.add_argument("--check-table", action="store_true", help="assemble all 65536 words first; stop if one differs")
     a = ap.parse_args()
+    globals()["JOIN_MAX"] = a.join_max
     p = load_perm(a.mac)
     if a.check_table:
         bad = check_table(p, a.mac, os.path.join(a.work, "table"))

@@ -977,14 +977,100 @@ Checks at the end:
 | nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
 | decompiler corpus U41-U45 / J | **not run this round** (time cap) |
 
+## 15. Round 15: the end label of a DO, a POINTER in a test, RADD with a carry, the refused joins explained
+
+Probes compiled on the real NPL-1896D (tools/oracle/npl-oracle.sh --batch, one boot); sources, MAC text and console
+text in `probes-round15/`.
+
+| probe | NPL | real NPL-1896D |
+|---|---|---|
+| PT01 | `INTEGER POINTER L1`, `IF A="L1" THEN` | `LDT L1`, `SKP ST DA EQL` (the quoted name is the plain load) |
+| RA01, RA07 | `X+A+1`, `X+D+1` | `RADD SA DX AD1`, `RADD SD DX AD1` |
+| RA02, RA03 | `T+A+C`, `A+T+C` | `RADD SA DT ADC`, `RADD ST DA ADC` |
+| RA04, RA05 | `X+0+1`, `A+0+1` | `RADD DX AD1`, `RADD DA AD1`. **Our npl differs**: `RADD DX` then `AAX 1` (src/npl/compiler not touched this round) |
+| RA06 | `T+0-1` | `RADD DT`, `AAT 177777` |
+| RA08 | `A+C` | `ILL. OPERATION -C-` |
+| BS01 | `TAD:=-TAD` | `ILL. OPERATION -TAD-` |
+| BS02 | `T BCM 3` | `ILL. ELEM -,BCM-` |
+| ST01 | `DOUBLE DV=?` local, `AD=:DV` | `STD DV` |
+| ST02 | `AD=:L1`, L1 a code label | `ILL. OPERATION -L1-` (as RG03) |
+| ST03, ST04 | `INTEGER POINTER P`, `AD=:"P"` / `AD:="P"` | `DOUBLE DEF`, `ERROR IN DATA EXPR -P-`. **Not a valid probe**: P is a register name in NPL. To probe again with another name |
+| RL07 | `INTEGER G7=?` before the SUBR, `A*G7`, `A-G7`, `A=:G7`; `INTEGER G7:=5` after RBUS behind an `INTEGER ARRAY` | `MPY I (G7`, `SUB I (G7`, `STA I (G7` |
+
+**Step 0, the start of this round.** Made again with the command of round 14 (`--walk walk.json --walk-code code
+--join-forward --sources`); walk.json from segment-walk.py with the round-14 JSON as entries. This gives 2,588 `*`
+lines, not 2,590: join 157415-160067 now proves (the walk changed the layout and the OD case below no longer arises
+there).
+
+**Step 1, npl-rev: the end label of a DO.** A jump to the word after the jump back was taken as the jump of an ELSE
+(`JMP` right before the label of an IF named earlier), so the jump back was read as OD. OD writes the end label with no
+name, and the jump inside was written `GO L76` (a label the text lacks; our mac gave JMP 0 and no diagnostic) or as an
+ELSE whose FI sits one word too early. NPL's ELSE jumps to its FI, which inside a DO is the word of the jump back,
+never the word after it. So the end label of a DO now takes only tests (`words_refs_are_tests`, `else_ok` 0); else the
+labels are user labels and are written. Two tests in test_nplrev.c, both failed first (cut down from the shape of the
+157415 join: `GO L76` with no `L76:`, and the ELSE one word early). Note: npl-rev's own round trip said "the same MAC
+text" for the faulty text; only the words show it.
+
+**Step 1b, a POINTER local in a test.** Join 135075-135301 differed in word 86: `IF A=L27` with `INTEGER POINTER L27`
+is `LDT I L27`, the words have `LDT L27`. npl-rev now writes the plain load of a POINTER in a test as `"L27"` (PT01).
+Test in test_nplrev.c (the old text was seen to give different words). Join 172646-173103 proved after step 1 with no
+change of its own.
+
+**Step 2, the 17 joins refused for "no fewer `*` lines".** Looked at each joined text:
+
+| joins | `*` joined / alone | why |
+|---|---|---|
+| 041266, 054130, 054741, 123525, 125510, 126176, 142574, 144265, 147516, 165567, 171627 | equal (3 to 30) | the `*` lines of the joined text have other reasons (indexed pointers `STD I ,B ,X`, `LDA I n,X`, literals to outside values, MON, STD on a local); the forward words the join was for were already no `*` line alone. The join gains nothing |
+| 041732 | 24 / 23 | as above, one more literal line inside the join |
+| 052306, 052663, 073102, 077542 | 108/14, 97/16, 114/109, 53/49 | the words between the routine's jump and its forward target are data or not reached: alone they are declarations of a data piece (no `*`), inside one SUBR they are `*n` number lines |
+| 140176 | 22 / 13 | as above, plus `JMP (141000` literal jumps into a word the joined text declares as data |
+
+So the rule (keep a join only with fewer `*` lines) stays; nothing measured says these pieces were one SUBR.
+`--join-max N` (new option, default 8) with 64 gives the same text, word for word: no routine piece reaches a piece
+9 to 64 pieces on. The 115 forward data lines and 17 forward jumps left are not in a join that is tried; not analysed
+one by one.
+
+**Step 3, the 7 literals inside a data declaration: not done.** All 7 are in FCSTA/INIQ/RELQ (026000), to 165111,
+165116, 165117 (twice), 165120, 165121, 164643. RL07 measured the form: `INTEGER G=?` before the SUBR and `A=:G`,
+`A*G`, `A-G` give `STA I (G`, `MPY I (G`, `SUB I (G`. An ARRAY name cannot stand for a word (`A:=GA` is ILL. ELEM, RL01),
+so the declaration must be cut before AND after the word (a one-word `INTEGER G:=v`). disk-reverse has no forward
+outside declaration yet; open.
+
+**Step 4, no-statement lines.** npl-rev writes `y+x+1` / `y+x+C` for `RADD AD1/ADC Sx Dy` (RA01-RA03, RA07; test
+failed first). `RADD AD1 Dr` with no source stays a `*` line: our npl compiles `X+0+1` differently from the real
+compiler (RA04 RA05). New measured reasons in disk-reverse (test_disk_reverse.py, failed first): BSET BAC / BCM (BS02),
+RADD with no source (RA04 RA05). `STD Ln` on an INTEGER POINTER local: the probe was not valid (ST03 ST04), stays "no
+statement".
+
+| after step | npl errors | words equal | routines proved | routines all NPL | joins | `*` lines | later piece (data / jump) | no npl-rev statement |
+|---|---|---|---|---|---|---|---|---|
+| end of round 14 (as committed) | 0 | 54,272 of 54,272 | 336 of 336 | 104 | 80 | 2,590 | 161 / 17 | 79 |
+| 0: today's walk | 0 | 54,272 of 54,272 | 335 of 335 | 104 | 80 | 2,588 | 157 / 17 | 79 |
+| 1: end label of a DO | 0 | 54,272 of 54,272 | 335 of 335 | 104 | 81 (+172646) | 2,559 | 124 / 17 | 81 |
+| 1b: POINTER in a test | 0 | 54,272 of 54,272 | 334 of 334 | 103 | 82 (+135075) | 2,556 | 115 / 17 | 84 |
+| 2: `--join-max 64` | 0 | the same text as 1b | | | | | | |
+| 4: RADD forms, BSET/RADD reasons | 0 | 54,272 of 54,272 | 334 of 334 | 104 | 82 | **2,554** | 115 / 17 | **69** (+5 BSET BAC/BCM, +8 RADD no source) |
+
+Routines fall by one with each join (two pieces become one SUBR).
+
+Checks at the end:
+
+| check | result |
+|---|---|
+| probe-set reverse (npl_rev_unit_tests) | 735 tried, **244 all NPL**, 182 with `*`, 309 refused (727 tried / 301 refused at the start of the round: the probe folder holds 8 more probes now, not from this round); 635 checks, 0 failed |
+| test_disk_reverse.py | 0 failed |
+| decompiler corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, decompile-corpus.py) |
+| fresh Release build, ctest -R 'npl\|mac' | 14 of 14 passed |
+| nplrev.c, test_nplrev.c with MinGW -O3 -Werror | clean |
+
 ## Next, in order
 
-1. npl-rev: the label after OD that a jump inside the loop names (157415 join); a small failing test first. Check
-   whether our mac refuses `JMP L76` with L76 undefined.
-2. The 7 literals inside a data declaration: cut the declaration at the word (RL01 RL04).
-3. The 2 other one-word joins (135075, 172646), the 17 joins with no fewer `*` lines, joins over more than 8 pieces.
-4. The 161 forward data lines left.
-5. The no-statement lines: `RADD` forms, `STD Ln`, `BSET BAC` / `BSET BCM`.
-6. The number words our walk does not reach (walk-not-reached.txt): a trace on the emulator.
+1. The 7 literals inside a data declaration: a forward `INTEGER G=?` outside the SUBR and the declaration cut before and
+   after the word (RL07, RL01).
+2. Our npl compiles `X+0+1` / `A+0+1` as `RADD Dr`, `AAr 1`; the real NPL writes `RADD Dr AD1` (RA04 RA05). For the
+   compiler (src/npl/compiler); then npl-rev can write it (8 lines).
+3. `STD Ln` / `LDD Ln` on an INTEGER POINTER local: probe again with a name that is no register (ST03/ST04 used P).
+4. The 115 forward data lines and 17 forward jumps that no join tries.
+5. The no-statement lines left (69): `LDD/LDF ,B ,X`, `SWAP CLD`, `COPY AD1 DD`, `BSKP`, `RADD CM1`.
+6. The number words our walk does not reach (walk-not-reached.txt, not made again this round): a trace on the emulator.
 7. The 2-word BSET entries in 131654-173565 that jump into the next piece.
-8. The decompiler corpus check (U 757, J 545), not run in round 14.
