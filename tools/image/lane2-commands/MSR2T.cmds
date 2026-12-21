@@ -1,0 +1,8 @@
+# MSR2T - as MSR1T, with 40 s of waiting before PMSR1 so a debugger breakpoint can be set at 036721B
+# (MCTAB[105B]) first. Run: ND_WORK_USER=SYSTEM, ND100X = a wrapper adding --debugger -p PORT, LANE2_FILES with
+# PMSR1:PROG on SYSTEM. Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	90	LIST-RT-PROGRAMS TERMINAL
+SLEEP	40	
+(\*|:|[?]|@|>|/) *$	60	PMSR1
+SLEEP	60	
+(\*|:|[?]|@|>|/) *$	90	LIST-RT-PROGRAMS TERMINAL
