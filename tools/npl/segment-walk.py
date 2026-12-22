@@ -99,6 +99,9 @@ class Memory:
         self.phys = phys or {}  # physical address -> word, read on the running machine (--physical)
         self.lo = seg_img.base
         self.hi = seg_img.base + len(seg_img.words) - 1
+        # --enter-leave-outte (b_call_rule): displacement d -> the target of JPL I d,B. Empty = the rule is off and
+        # every JPL with ,B stays open (the default)
+        self.b_calls = {}
 
     def get(self, x):
         if x >= PHYS:
@@ -108,6 +111,31 @@ class Memory:
         if self.res is not None and x < self.lo:
             return self.res.get(x)
         return None
+
+
+# The ENTER/LEAVE/OUTTE rule (switch --enter-leave-outte SEG, off by default). S3CP calls ENTER, LEAVE and OUTTE as
+# JPL I -37,B / -36,B / -35,B with B = 144200 (B is loaded from pool words holding 144200), so the pointer cells are
+# 144141 / 144142 / 144143. The JPL reads them as data, through the alternative page table (page table 7 in S3CP's
+# run), and the S3CP carve holds 000000 there. The carved segments that start at 144000 (005-S3ERRS, 045-S3ISYS,
+# 054-S3SSYS) hold 027346 / 027430 / 036561 there (3ENTE, 3LEAV in the L07 symbol list), and one run of our nd100x
+# read the same three values live (docs/measurements/npl-segment-003-S3CP-2026-12-22/live-entry-2026-12-22.md).
+# The rule takes the three words from the named carved segment and walks each such JPL as a call to them.
+# It rests on two things NOT PROVED from the words: that B = 144200 at every JPL I -37,B / -36,B / -35,B (B is also
+# set from registers in more than 100 places in S3CP), and that page table 7's page at 144000 is that segment's
+# page whenever S3CP runs (seen in one run only). Hence a switch, off by default; texts are made with it off.
+B_CALL_CELLS = {-0o37: 0o144141, -0o36: 0o144142, -0o35: 0o144143}  # JPL I d,B displacement -> cell at B = 144200
+
+
+def b_call_rule(seg_img):
+    """the b_calls map of the ENTER/LEAVE/OUTTE rule from a carved segment's words at 144141-144143; ValueError when
+    the segment does not hold all three words or one of them is 0"""
+    out = {}
+    for d, cell in B_CALL_CELLS.items():
+        v = seg_img.get(cell) if seg_img.base <= cell < seg_img.base + len(seg_img.words) else None
+        if not v:
+            raise ValueError("--enter-leave-outte: the segment holds no pointer at %06o" % cell)
+        out[d] = v
+    return out
 
 
 def step(p, mem, a):
@@ -140,6 +168,11 @@ def step(p, mem, a):
         x, ind, b = w & 0o2000, w & 0o1000, w & 0o400
         d = dr.signed8(w & 0o377)
         if x or b:
+            if mmn == "JPL" and b and ind and not x and d in getattr(mem, "b_calls", {}):
+                # the ENTER/LEAVE/OUTTE rule (b_call_rule; on only with --enter-leave-outte): NOT PROVED, see there
+                out["call"] = mem.b_calls[d]
+                out["b_rule"] = True
+                return out
             if mmn in ("JMP", "JPL"):
                 out.update(kind="open", why="%s target computed at run time (,X or ,B)" % mmn)
                 if mmn == "JPL":
@@ -1428,6 +1461,10 @@ def main():
                     "(needs --npl and --not-reached-out)")
     ap.add_argument("--npl", help="with --not-reached: our npl")
     ap.add_argument("--not-reached-out", help="with --not-reached: the list to write (walk-not-reached.txt)")
+    ap.add_argument("--enter-leave-outte", metavar="SEG", help="the ENTER/LEAVE/OUTTE rule (b_call_rule), off by "
+                    "default: JPL I -37,B / -36,B / -35,B are walked as calls to the words SEG (a carved segment, e.g. "
+                    "045-S3ISYS) holds at 144141 / 144142 / 144143. NOT PROVED: it takes B = 144200 at every such JPL "
+                    "and SEG's page as page table 7's page at 144000 (seen in one run of nd100x only)")
     a = ap.parse_args()
     if a.not_reached and not (a.npl and a.not_reached_out):
         ap.error("--not-reached needs --npl and --not-reached-out")
@@ -1436,6 +1473,8 @@ def main():
     seg_img = imgs[a.segment]
     res = next((v for k, v in imgs.items() if k.startswith("resident ")), None)
     mem = Memory(seg_img, res, read_physical(a.physical) if a.physical else None)
+    if a.enter_leave_outte:
+        mem.b_calls = b_call_rule(imgs[a.enter_leave_outte])
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
     executed = sorted({x for f in (a.executed or []) for x in read_executed(f)})
@@ -1498,6 +1537,14 @@ def main():
            "class": {"%06o" % x: v for x, v in cls.items() if v != "not reached"},
            "from_proved_entries": sorted("%06o" % x for x in from_proved if x >= mem.lo),
            "data_reason": {"%06o" % x: data_all[x] for x in sorted(data_all) if mem.lo <= x <= mem.hi}}
+    if a.enter_leave_outte:
+        # only with the rule on, so that a walk with it off writes the same file as before the rule existed
+        doc["rule enter-leave-outte"] = {
+            "from": a.enter_leave_outte, "NOT PROVED": "B = 144200 at every JPL I -37,B / -36,B / -35,B, and the "
+            "segment's page is page table 7's page at 144000 while this segment runs (seen in one run only)",
+            "targets": {"-%o,B" % -d: "%06o" % v for d, v in sorted(mem.b_calls.items())},
+            "JPL words walked by the rule": len([x for x in code | code_l if wk.st(x).get("b_rule")
+                                                 or wl.st(x).get("b_rule")])}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps({"browser lines": n, "browser differences": len(diff), "resident lines": nr,

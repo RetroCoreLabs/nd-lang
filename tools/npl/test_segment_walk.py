@@ -279,6 +279,32 @@ def main():
     pc = [0o135002, 0o146142, 0o026004, 0o0, 0o146404, 0o146142]
     c = sw.run(p, memory(pc), [0o26000], [])[1]
     check("a pointer cell of a reached JPL I is not walked as code", 0o26002 not in c and 0o26004 in c)
+    # the ENTER/LEAVE/OUTTE rule (--enter-leave-outte, off by default; NOT PROVED, see b_call_rule). 026000 JPL I -37,B
+    # (135741, as S3CP 026751 has it); 026001 EXIT; 026002 a word 0; 026003 EXIT (the called code)
+    ec = [0o135741, 0o146142, 0o000000, 0o146142]
+    me = memory(ec)
+    check("rule off: JPL I -37,B stays open", sw.step(p, me, 0o26000)["kind"] == "open")
+    rule = getattr(sw, "b_call_rule", None)
+    sysw = [0] * 0o140 + [0o015436, 0o027346, 0o027430, 0o036561] + [0] * 0o34
+    try:
+        got = rule(Img(0o144000, sysw)) if rule else None
+    except ValueError:
+        got = None
+    check("b_call_rule: the three words at 144141-144143",
+          got == {-0o37: 0o027346, -0o36: 0o027430, -0o35: 0o036561})
+    try:
+        rule(Img(0o144000, [0] * 0o200)) if rule else None
+        zero_refused = False
+    except ValueError:
+        zero_refused = True
+    check("b_call_rule: a segment holding 0 there is refused", zero_refused)
+    me.b_calls = {-0o37: 0o26003}
+    s = sw.step(p, me, 0o26000)
+    check("rule on: JPL I -37,B is a call to the cell's word", s["kind"] is None and s["call"] == 0o26003)
+    c = sw.run(p, me, [0o26000], [])[1]
+    check("rule on: the walk goes on after the call and walks the called code", 0o26001 in c and 0o26003 in c)
+    me.b_calls = {-0o35: 0o26003}
+    check("rule on: only the displacements of the rule", sw.step(p, me, 0o26000)["kind"] == "open")
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

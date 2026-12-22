@@ -180,3 +180,77 @@ symbol-list starts the walk accepts; ENTER/OUTTE and 026000-027777 stay open as 
 Files changed: tools/npl/disk-reverse.py, tools/npl/test_disk_reverse.py; in this folder 003-S3CP.npl, 003-S3CP.json,
 walk-not-reached.txt and this section; in the 006-S3FS folder 006-S3FS.npl, 006-S3FS.json, walk-not-reached.txt and
 its section 32.
+
+## Round 3 (same day): ENTER/LEAVE/OUTTE as a walk rule, off by default
+
+**1. Which carved segments hold 144141-144143** (every L07 `.meta.json` of the carve, read only):
+
+| | segments | words at 144141 / 144142 / 144143 |
+|---|---|---|
+| start at 144000 | 005-S3ERRS (page table 7 in segment-facts), 045-S3ISYS, 054-S3SSYS (both page table 1) | 027346 / 027430 / 036561 in all three |
+| cover it from a lower start, words not 0 | 006-S3FS, 012-S3SFS | 060066 / 054050 / 146037 |
+| | 007-S3DMAC | 134032 / 170401 / 171000 |
+| | 017-S3SMPIT, 026-S3IMPIT | 000426 / 000427 / 051114 |
+| | 022-S3RFAC | 135127 / 135124 / 044315 |
+| | 030-S3SM5, 062-S3SSM5 | 012355 / 044640 / 060773 |
+| | 074-S3SXMK, 076-S3XMK | 006023 / 045067 / 131007 |
+| | 120-S3SPRMA, 121-S3IPRMA | 135165 / 000012 / 124013 |
+| cover it, all three 000000 | 003-S3CP, 010, 013, 016, 020, 021, 025, 037, 065, 066, 075, 102, 103, 104, 105, 106, 107, 116, 117, 122, 123, 124, 125 | 000000 |
+| no load address (`load_address.oct` null, none in segment-facts either) | 130-CFT, 131, 132-CCT, 133, 134-SNA3270, 135-XFTRAD, 136-FSASG, 137-COSPOOL, 140, 141 | not placeable |
+
+**2. Stores to 144141-144143.** Every word of every carved segment, the resident common code and the rtloader image
+was decoded (whether it is code or data is not known for most words, so these are words that DECODE as stores):
+
+- **Direct stores (fixed address): 0.** No `ST* I d` (P-relative indirect, read through the alternative page table)
+  has a pointer cell holding 144141-144143 (STD/STF counted over their 2/3 words), and no P-relative store reaches
+  them (only a word 000000 at 144141-144143 itself decodes as `STZ *+0`; those are zeros, not code, and are left out).
+- **Indexed stores whose base is only known at run time:** 327 words of the form `ST* d,B` (STZ STA STT STX STD STF
+  MIN) whose words would reach 144141-144143 if B = 144200. In S3CP itself one: **077725 `STF -35,B`** (would write
+  144143-144145; 013-S3SCP has the same word). Others by segment: resident common code 37, 065/066-S3SIPIT/IIPIT 56
+  each, 022-S3RFAC 35, 007-S3DMAC 31, 130-CFT 13, rtloader 11, 004-S3RTL 10, 114/115 8 each, 112/113 7 each, 141 7,
+  006/012 4 each, 030/062/044/053/110/111/132 3 each, 134 2, the rest 1. That B = 144200 at any of them is **not
+  known**. `ST* I d,B` (writes through the cell, not to it: S3CP 062015 `STX I -35,B`) and the ,X forms (mode ,X
+  61,676, ,B,X 17,550, I,X 12,219, I,B,X 24,509 words; STATX 1,757, STDTX 713, STZTX 527, SBYT 3,528) cannot be
+  placed from the words. The live write watch (live-entry-2026-12-22.md) saw no CPU write in one run.
+
+**3. The rule** (segment-walk.py `b_call_rule`, switch `--enter-leave-outte SEG`, off by default): `JPL I -37,B`,
+`-36,B`, `-35,B` are walked as calls to the words SEG holds at 144141 / 144142 / 144143 (with 045-S3ISYS: 027346,
+027430, 036561). Reason: B = 144200 from pool words, and the three system segments at 144000 hold those words.
+**It rests on two things NOT PROVED**: that B = 144200 at every such JPL, and that page table 7's page at 144000 is
+that segment's page while S3CP runs (seen in one run only). With the switch on, the walk JSON says so under
+`rule enter-leave-outte`; with it off the walk writes the same file as before. Test in test_segment_walk.py (six
+checks: off stays open, the three words read, a 0 word refused, on = call, the walk goes on after it, only those
+displacements), seen failing first (4 failed on the old segment-walk.py, 0 on the new).
+
+**4. 003-S3CP with the rule off and on** (this README's three steps; on = the walk with `--enter-leave-outte 045-S3ISYS`).
+The committed text is the one with the rule OFF (byte-equal to round 2's .npl, .json, walk JSON, not-reached list).
+
+| | rule off (committed) | rule on (measured effect) |
+|---|---|---|
+| words equal / errors / line check | 53,248 / 0 / 0 mismatches | the same (the .npl is byte-equal to the off text) |
+| routines / proved / all NPL / `*` lines | 19 / 19 / 6 / 77 | 19 / 19 / 6 / 77 |
+| walk code / data / not reached | 356 / 56 / 52,818 | 356 / 56 / 52,818 |
+| symbol-list starts accepted / refused | 39 / 1,832 | 39 / 1,832 |
+| refused: meets a word 000000 | 871 (98 of them in 026000-027777) | **1,646 (800 at 027346, 75 more in 026000-027777)** |
+| refused: JPL target computed at run time | 650 | **0** |
+| refused: called code's returns not known | 231 | 111 |
+| refused: JMP target computed at run time | 52 | 50 |
+| refused: P from a register / does not return / other | 23 / 3 / 2 | 23 / 2 / 2 |
+| number words not reached | 19 in 2 runs | 19 in 2 runs |
+
+So the rule alone gains nothing: the calls to ENTER now reach 027346, and the walk's words there are 000000 (the
+resident image is 0 at 024130-027777; S3IMED, which the live run saw at 026000-027777, is not modelled, point 4 of
+"Why there are no routines"). The rule can only help once that page is modelled. For the owner to decide.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | result |
+|---|---|
+| 003-S3CP rule off: words equal / errors / proved / line check | 53,248 / 0 / 19 of 19 / 0 mismatches; .npl, .json, walk JSON, not-reached list byte-equal to round 2 |
+| 006-S3FS rule off (round-32 walk command) | walk JSON and walk-not-reached.txt byte-equal to the committed files (disk-reverse.py not changed) |
+| test_segment_walk.py / test_disk_reverse.py (through ctest) | passed / passed |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (round-27 arguments, fresh corpus) |
+| ctest -R 'npl\|mac' | 14 of 14 |
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, this section.
