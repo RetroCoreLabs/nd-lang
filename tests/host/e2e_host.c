@@ -586,6 +586,17 @@ static const program programs[] = {
     P("be/PKU07"),
     P("be/PKU08"),
     P("be/PKU09"),
+    /* an element of a row of bits inside a packed record (2026-12-22; also in e2e_nd500) */
+    P("be/PKU10"),
+    /* BYTES over a row of bits, longer, shorter, lowest index 1 (2026-12-22) */
+    P("be/PKU11"),
+    P("be/PKU28"),
+    P("be/PKU29"),
+    P("be/PKU30"),
+    P("be/PKU31"),
+    /* a row of bits in a record: lowest index 1, of the frame, behind a pointer (2026-12-22) */
+    P("be/PKU32"),
+    P("be/PKU33"),
     /* ADDR of a component of some bits, a BYTES component of a record as an array
      * parameter, TRUE kept in a register for PUTBI (2026-12-22; also in e2e_nd500) */
     P("be/PKU03"),

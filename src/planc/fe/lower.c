@@ -4480,9 +4480,10 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
  * Evidence: tests/oracle/be PKU10 (docs/measurements/bit-rows-2026-12-10.md section 2),
  *   i2(0:9) at byte 1 of v: "TRUE =: v.i2(3)": R := address of v; W1 LADDR R.1B;
  *   W1 =: B.24B:S; W2 := 3B; BI SET1 IND(B.24B)(W2).
- * Limit: a record that is a data-element of the module, not a component of another
- *   record, not in an array of records, not behind an address; one dimension. Everything
- *   else, and the ND-100 layout, is refused by name.
+ * Limit: a record that is a data-element of the module, and on the ND-500 layout also one
+ *   of the frame or behind an address (PKU33), not a component of another record, not in an
+ *   array of records; one dimension. Everything else is refused by name; on the ND-100
+ *   layout the frame and the address were not measured.
  */
 static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
 {
@@ -4517,18 +4518,41 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
         return NULL;
     }
     if (!fld || !fld->placed || fld->nbounds != 1 || !fn->nkids ||
-        !record_where(lw, fn->kids[0], &loc) || !loc.var || loc.addr || loc.comp ||
-        loc.off != 0 || loc.var->is_array)
+        !record_where(lw, fn->kids[0], &loc) || loc.comp ||
+        (loc.var ? loc.off != 0 || loc.var->is_array || loc.addr
+                 : lw->res->opt.data_layout == 100))
     {
         refuse(lw, n,
                "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record that is not a "
-               "record data-element of the module (BUGS.md A2)");
+               "record data-element of the module, of the frame or behind a pointer "
+               "(BUGS.md A2)");
         return NULL;
     }
     index = fit(lw, lower_expr(lw, n->kids[1]), 4);
     if (!index)
     {
         return NULL;
+    }
+    /* ND-500 layout, a record of the frame or behind an address (PLANC-500 G, tests/oracle/be
+     * PKU33): the same LADDR into a word of the frame from the record's own place - "w.i2(2)"
+     * of a record at B.24B: W1 LADDR B.25B; W1 =: B.34B:S; W2 := 2B; BI SET1 IND(B.34B)(W2);
+     * "pv.i2(3)" with pv just stored from W1: W2 LADDR W1.1B; after a call R := pv;
+     * W2 LADDR R.1B. The array is IRX_LOCAL or IRX_AT, shape 1, as elem_base_in_record and
+     * elem_through_address say an array in such a record. */
+    if (!loc.var)
+    {
+        base = new_expr(lw, loc.addr ? IRX_AT : IRX_LOCAL, 1);
+        base->a = loc.addr;
+        base->value = (int32_t)(loc.off + fld->offset) - packed_byte_of(fld->bound_lo[0]);
+        base->shape = 1;
+        /* ir.h, hi on this array: the bytes from `value` to the row's last byte - all a
+         * store into an element can change (regs.inc, bit_store_note) */
+        base->hi = packed_byte_of(fld->bound_hi[0]) + 1;
+        e = new_expr(lw, IRX_BITELEM, 4);
+        e->a = base;
+        e->b = index;
+        e->is_bool = 1;
+        return e;
     }
     base = new_expr(lw, IRX_VAR, 1);
     base->var = loc.var;
@@ -15735,14 +15759,25 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      *   reads k's top byte as wc(2) and 3 =: wc(2) gives k = 773; PKQY: wm(0:5) over the
      *   row of two dimensions pm(0:2,0:9) reads 16 32 0 4 and then j = 1029 as 4 5). The
      *   same over a row of two dimensions with both lowest indexes 0 (PKQY). Not measured,
-     *   refused: a longer BYTES with an unused byte in front; any longer BYTES on the ND-500.
+     *   refused: a longer BYTES with an unused byte in front.
+     *   On the ND-500 a BYTES of any length is built over a row of one dimension or of two
+     *   with both lowest indexes 0: it takes no place of its own, byte n of it (counted from
+     *   its lowest index, whatever that is) is byte n from the row's first byte, past the
+     *   row the bytes of what the data area holds next (PLANC-500 G, tests/oracle/be: PKU11
+     *   wm(0:5) over the 4 bytes of pm(0:2,0:9) reads 73 54, the text 'I6' that follows in
+     *   the listing at 3120B; PKU28 wa(0:5) over pa(0:15) reads 16 1 0 0 0 0, and 9 =: wa(5)
+     *   sets the second byte of the INTEGER k behind the row, 258 -> 590082; PKU29, PKU30;
+     *   PKU31: wa(0:1) shorter than pa(0:31) reads its first two bytes, wb(1:6) over pb(0:15)
+     *   reads pb's first byte as wb(1)). No byte of a BYTES is unused in front on the
+     *   ND-500 (fe_bytes_pad gives 0 there).
      */
     int bytes_over_bits =
         gv && g->kind == SY_VAR && gv->elem_size == 0 && ye && ye->kind == TY_BYTE &&
         array_dims(y->type) == 1 &&
         (L->machine != 100
-             ? packed_is_bit_array(g->type) && array_dims(g->type) == 1 &&
-                   y->count == gv->size
+             ? ((packed_is_bit_array(g->type) && array_dims(g->type) == 1) ||
+                (packed_is_bit_row2(g->type) && g->nbounds == 2 && g->bound_lo[0] == 0 &&
+                 g->bound_lo[1] == 0))
              : ((packed_is_bit_array(g->type) && array_dims(g->type) == 1 &&
                  g->bound_lo[0] >= 0) ||
                 (packed_is_bit_row2(g->type) && g->nbounds == 2 && g->bound_lo[0] == 0 &&

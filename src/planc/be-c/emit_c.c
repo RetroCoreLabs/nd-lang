@@ -579,6 +579,12 @@ static txt array_base(cg *g, const ir_expr *a)
     {
         return mk("planc_ld4%s", var_addr(g, a->var, a->value).s);
     }
+    if (a->kind == IRX_AT && a->shape == 1 && a->a)
+    {
+        /* a row of bits in a record behind an address (lower.c, packed_field_bit_elem;
+         * probe tests/oracle/be PKU33): the address read, then `value` bytes on */
+        return mk("(%s + 0x%" PRIx64 "u)", gen(g, a->a).s, (uint64_t)(uint32_t)a->value);
+    }
     refuse(g, "this kind of array");
     return mk("0u");
 }

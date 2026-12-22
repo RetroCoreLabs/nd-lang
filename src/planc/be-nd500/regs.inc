@@ -2547,9 +2547,24 @@ static void bit_store_note(emitter *em, const ir_expr *set)
                 forget(rm, i);
             }
         }
-        else if (!w->var && w->at < (int64_t)set->value + 4 &&
+        else if (set->kind == IRX_AT)
+        {
+            /* a row of bits in a record behind an address (lower.c, packed_field_bit_elem)
+             * is a store through a pointer: nothing is forgotten, every entry is marked
+             * for the host (through_pointer_note, store_note's rule) - PLANC-500 G keeps
+             * pv in W1 and n's register keeps its stamp (tests/oracle/be PKU33 lines 28 to
+             * 31: W4 LADDR W1.1B, then W3 is given out, not W2) */
+            through_pointer_note(em);
+            return;
+        }
+        else if (!w->var &&
+                 w->at < (int64_t)set->value + (set->shape == 1 && set->hi > 0 ? set->hi : 4) &&
                  (int64_t)set->value < w->at + w->size)
         {
+            /* a row in a record of the frame (shape 1, lower.c packed_field_bit_elem)
+             * changes only its own bytes, `hi` of them from `value`: PLANC-500 G keeps the
+             * INTEGER m behind the record in W4 (tests/oracle/be PKU33 lines 19, 20: the next
+             * value gets W1, the register given out longest ago) */
             forget(rm, i);
         }
     }

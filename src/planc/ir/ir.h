@@ -431,7 +431,11 @@ typedef enum
     IRX_BITELEM,  /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
                        IRX_LOCAL of size 1 - the BYTE the element with index 0 would
                        lie in - or IRX_DESC, the descriptor of such an array that is a
-                       parameter (its first word is that address); b = the index, a
+                       parameter (its first word is that address). A row that is a
+                       component of a record (ND-500 layout) has `a` with shape 1: IRX_VAR
+                       (record of the module), IRX_LOCAL (of the frame; its `hi` = the
+                       bytes from `value` to the row's last byte) or IRX_AT (behind an
+                       address); lower.c packed_field_bit_elem. b = the index, a
                        4-byte value. Element i is bit i from that byte on, the TOP bit
                        of a byte first (the ND-500 data type BI). A BOOLEAN of 4 bytes.
                        Read as a value and as the place of IRX_STORE - of any BOOLEAN

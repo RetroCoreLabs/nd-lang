@@ -957,6 +957,16 @@ static const program programs[] = {
     P("be/PKA01"), /* BYTES over a row of bits, D8 */
     P("be/PKU10"), /* a row of bits inside a record, D8 */
     P("be/PKU25"), /* a row of bits of two dimensions, D8 */
+    /* BYTES over a row of bits, longer or shorter than the row, of one or two dimensions,
+     * lowest index 1: past the row the bytes of what follows in the data area (2026-12-22) */
+    P("be/PKU11"),
+    P("be/PKU28"),
+    P("be/PKU29"),
+    P("be/PKU30"),
+    P("be/PKU31"),
+    /* a row of bits in a record: lowest index 1, of the frame, behind a pointer (2026-12-22) */
+    P("be/PKU32"),
+    P("be/PKU33"),
     P("be/PKA02"),
     P("be/PKA03"),
     /* more of the same: ranges with a negative lowest value and a sign bit (PKW03), OR

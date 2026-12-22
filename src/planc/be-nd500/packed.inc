@@ -91,6 +91,16 @@ static void packed_value(emitter *em, const ir_expr *e, value *res)
     res->bi = 1; /* packed_elem_read */
 }
 
+/* Is this array of an IRX_BITELEM a row of bits that is a component of a record (ir.h
+ * shape 1; lower.c, packed_field_bit_elem) - of the module (IRX_VAR), of the frame
+ * (IRX_LOCAL) or behind an address (IRX_AT)? Its address then goes into a word of the
+ * frame (packed_elem_operand; probes tests/oracle/be PKU10, PKU33). */
+static int row_in_record(const ir_expr *a)
+{
+    return a->shape == 1 &&
+           (a->kind == IRX_VAR || a->kind == IRX_LOCAL || a->kind == IRX_AT);
+}
+
 /*
  * THE OPERAND OF ONE ELEMENT OF A ROW OF BITS: array(Wn)
  *
@@ -118,7 +128,7 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     int r;
     int t = -1;
 
-    if (p->a->kind == IRX_VAR && p->a->shape == 1)
+    if (row_in_record(p->a))
     {
         /* A row of bits that is a component of a record of the module (ir.h shape 1,
          * lower.c packed_field_bit_elem): its address with Wm LADDR into the register
@@ -752,7 +762,7 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
             goto written;
         }
     }
-    if (dst->a->kind == IRX_VAR && dst->a->shape == 1)
+    if (row_in_record(dst->a))
     {
         /* A row of bits inside a record (lower.c, packed_field_bit_elem), any other
          * value: the value into a register first, then the address of the row into a

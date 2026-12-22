@@ -136,6 +136,16 @@ Sections:
   `src/planc/fe/packed.inc`); the three probes equal G's objects and are on `tests/bytes/MATCH`. The ND-100 refuses it
   (PLANC-100 F not measured).
 
+### 1.15a A BYTES declared `= a row of bits` longer than the row reads what follows (ND-500)
+- **Real (PLANC-500 G):** `BYTES : wm(0:5) = pm` over the 4 bytes of `pm(0:2,0:9)` is taken with no message and takes
+  no place of its own; `wm(4)`, `wm(5)` read the next bytes of the data area (73 54, the text `'I6'` of the routine
+  behind it in the listing at 3120B). A store through it writes there too: `9 =: wa(5)` over `pa(0:15)` (2 bytes, 2
+  bytes of fill) sets the second byte of the INTEGER behind, 258 -> 590082. A lowest index of 1 counts from the row's
+  first byte (`wb(1)` is byte 0). PLANC-100 F does the same with its own layout (205 103 for PKU11).
+- **Probes:** `be/PKU11`, `PKU28` to `PKU31`. **Recorded:** `BUGS.md` A2.
+- **Ours (2026-12-22):** COPIED on the ND-500 layout (`lower_equivalence`, `src/planc/fe/lower.c`); the five probes
+  equal G's objects (`tests/bytes/MATCH`).
+
 ### 1.16 A name declared twice with another type (ND-500)
 - **Real:** `INTEGER : x := 1`, `INTEGER2 : x := 2`: the name uses the FIRST place with the SECOND type - `OUTPUT(1,'I8',x)` is `H WCONV` on the first two bytes of the word, `7 =: x` is `H MOVE` into them. The probe has warnings, so it has no output to compare.
 - **Probes:** `dcl/RD01`, `DCL11`. **Recorded:** `BUGS.md` C14 ("a fault of the real compiler that is not copied").

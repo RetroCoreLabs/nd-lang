@@ -1767,6 +1767,13 @@ host back end). Measurements with every probe line: `docs/measurements/packed-20
   `BIn := array(Wn)`, `BIn AND / OR / XOR array(Wn)` (OR and XOR measured with `PKU06`);
 - the start value of a row of bits of the module and of a record with components of some
   bits (`PKU09`);
+- a range with a negative lowest value whose highest value has more binary digits than the
+  size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
+  the rule and the ranges that stay refused);
+- 8, 16 or 32 bits `=` a component that starts on a byte: A18.
+- a REAL (a whole pack word from the next byte) and a REAL8 (placed as an array) in a packed record
+  (probes `real/RD91`, `RD92`, 2026-11-29; BUGS.md B3). Not on the ND-100: refused, not measured.
+
 **Built, ND-100, 2026-12-10** (`docs/measurements/bit-rows-2026-12-10.md` section 4): an element of a
 row of bits with lowest index 0 in a packed record of the module (`tests/oracle100` PKQ1), an element
 of a row of two dimensions with lowest indexes 0 (PKQ2) and BYTES `= other` over a row of as many bytes
@@ -1779,13 +1786,6 @@ row in a packed record with lowest index 0 to 31 (PKQG, PKQF), at the start of t
 imported record (PKQ8 with PKQ9); BYTES `= other` over a row with lowest index 0 or more, as long as the
 row or shorter (PKQE). Still refused: a row in a record with lowest index below 0 or above 31, BYTES with
 an unused byte in front over a row (PKQA `wh(1:2)`), BYTES over a packed record, BYTES longer than the row.
-
-- a range with a negative lowest value whose highest value has more binary digits than the
-  size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
-  the rule and the ranges that stay refused);
-- 8, 16 or 32 bits `=` a component that starts on a byte: A18.
-- a REAL (a whole pack word from the next byte) and a REAL8 (placed as an array) in a packed record
-  (probes `real/RD91`, `RD92`, 2026-11-29; BUGS.md B3). Not on the ND-100: refused, not measured.
 
 **Built, the native program** (`src/planc/be-c/packed.inc`, included by `emit_c.c`): the same two
 places, each as the same step on the byte array - the pack word read and written as four
@@ -1863,27 +1863,35 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
   objects; docs/real-compiler-faults.md 1.15). The ND-100 still refuses it (not measured);
 - a component of some bits in `MONITOR_CALL`: built for the ND-500 as a parameter (round D9, below); as the NUMBER of the call and an element of a `BOOLEAN ARRAY PACKED` refused (PD5);
 - a row of bits inside a record (`PKU10`: the address of the row into a word of the frame,
-  `BI SET1 IND(B.24B)(Wn)`) and one of two dimensions (`PKU11`: one row of bits, the index
-  is first * length of the second + second). Measured, not built;
+  `BI SET1 IND(B.24B)(Wn)`) and one of two dimensions (`PKU11`, `PKU25`: one row of bits, the
+  index is first * length of the second + second): BUILT on the ND-500 layout and the host,
+  2026-12-22 also a row with lowest index 1 (`PKU32`) and a record of the frame or behind a
+  pointer (`PKU33`: `W1 LADDR B.25B`, `W2 LADDR W1.1B`; a store into it forgets nothing through
+  a pointer and only the row's own bytes in the frame, regs.inc bit_store_note). All equal G's
+  objects. A record of the frame or behind a pointer on the ND-100: refused, not measured;
 - a row of bits declared in a routine as a whole argument, and a start value of one
   declared in a routine: **not measured**;
 - a data-element of the module declared `= other` over a row of bits (`BYTES : wa(0:1) =
   pa`, probe `PKA01`): BUILT 2026-12-10 for the ND-500 layout and the host, a row of one
   dimension and a BYTES of the same number of bytes (docs/measurements/bit-rows-2026-12-10.md);
-  a BYTES longer than the row (PKU11 `wm`, it reads what follows) and the ND-100 (not
-  measured: PKA01 stops at NEGATIVE BOUND there) stay refused;
+  2026-12-22 on the ND-500 layout also a BYTES longer or shorter than the row, with lowest index
+  1, over a row of two dimensions with lowest indexes 0: it takes no place, past the row it reads
+  and writes what follows in the data area (PKU11 `wm` reads 73 54, the text 'I6'; PKU28 to
+  PKU31; docs/real-compiler-faults.md 1.15a). All equal G's objects. The ND-100 rules are in
+  A21 / bit-rows-2026-12-10.md (PKA01 there stops at NEGATIVE BOUND);
 - `BOOLEAN ARRAY ARRAY PACKED` (PKU11): until 2026-12-10 the ND-500 layout gave it the size of
-  an unpacked array of BOOLEAN and compiled a wrong program; now refused (no place), measured on
-  both machines (4 bytes for pm(0:2,0:9), same bit order), code not built;
+  an unpacked array of BOOLEAN and compiled a wrong program; since then 4 bytes for pm(0:2,0:9),
+  built with both lowest indexes 0 (PKU25, PKU11); another lowest index is refused (not measured);
 - the ND-100: measured and built for a read, a plain store and a BOOLEAN condition since
   2026-10-13 - what is built and what is refused there is A21, `INTEGER1 ARRAY PACKED` A20;
 - a packed record with a range the real compiler gives too few bits: A19;
 - a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
   one value or of more than 128, a pointer in a packed record on the ND-100.
 
-**`PKR02`, `PKU10`, `PKU11`** stay out of the run
+`PKU10`, `PKU11`, `PKU28` to `PKU33` are in the run lists of `e2e_nd500` and `e2e_host` since
+2026-12-22 (PKU10 was in `e2e_nd500` already). **`PKR02`** stays out of the run
 lists (`PKU01`, `PKU02`, `PKU04`, `PKU05` are in the list of `e2e_nd500` since round fifteen),
-each refused by name for one of the reasons above (PKR02 has the ranges of A19). `PKR04`,
+refused by name (PKR02 has the ranges of A19). `PKR04`,
 `PKU03` (with PKU26, PKU27, PKR12, PKR13, PKR14) are in the ND-500 run list since 2026-12-22;
 PKU27, PKR04 and PKR12 are not in the host run list (reason in tests/host/e2e_host.c).
 `PKR05` and `PKU08` compile and are kept out because the real program's output is

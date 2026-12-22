@@ -1,0 +1,36 @@
+MODULE pku33
+TYPE rb = RECORD PACKED
+  BOOLEAN : i1
+  BOOLEAN ARRAY PACKED : i2(0:9)
+  BOOLEAN : i3
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+rb : v
+rb POINTER : pv
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID : q
+  rb : w
+  INTEGER : m
+  TRUE =: w.i2(2)
+  6 =: m
+  TRUE =: w.i2(m)
+  FALSE =: w.i2(5)
+  IF w.i2(2) THEN p(1) ELSE p(0) ENDIF
+  IF w.i2(m) THEN p(1) ELSE p(0) ENDIF
+  IF w.i2(5) THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ADDR v =: pv
+  TRUE =: pv.i2(3)
+  7 =: n
+  TRUE =: pv.i2(n)
+  IF v.i2(3) THEN p(1) ELSE p(0) ENDIF
+  IF pv.i2(n) THEN p(1) ELSE p(0) ENDIF
+  IF pv.i2(4) THEN p(1) ELSE p(0) ENDIF
+  q
+ENDROUTINE
+ENDMODULE
