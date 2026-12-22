@@ -2806,6 +2806,31 @@ made by the MON lanes as far as known; left alone.
        and red.
 
 
+## Round 47b: the 22 SINTRAN-error rows, the last call before the error (MON lane high, 2026-12-22)
+
+From each row's own round 47b call log (`~/ts47b-work/mon-logs/*/<program>-20261222-*.LOG`, the last `#` line) and
+its start text (`res-r47b-1.json`, `res-r47b-2.json`). "Lane 2" says where an earlier run already showed the same
+ending. 0 calls: the error comes before the first call.
+
+| Program | Calls | Last call | Error on sintranx | Lane 2 | Owner |
+|---|---|---|---|---|---|
+| ACCOUN-SERV-PROG | 3 | 214B | ERROR 24 AT 67402 PRIVILEGED INSTRUCTION | the same (214b-205b-lane2-2026-12-17.md) | - |
+| DEBUGGER | 1 | 205B | ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS | the same (core round 32) | - |
+| DEBUGGER-F01 | 1 | 205B | ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS | the same (core round 32) | - |
+| COS-COSP-VSX-E02 | 5 | 142B | ERROR 00 AT 10261 ILLEGAL MONITOR CALL | XMSG 200B XFPRV row above | XMSG lane |
+| COS-FSART-E02 | 5 | 142B | ERROR 00 AT 20474 ILLEGAL MONITOR CALL | not shown | MON lane low (142B; COSMOS) |
+| XMSG-XROUT-L03 | 2 | 142B | ERROR 00 AT 21661 ILLEGAL MONITOR CALL | not shown | MON lane low (142B; XMSG) |
+| UE-PSERVER-C03 | 162 | 105B | ERROR 00 AT 146252 ILLEGAL MONITOR CALL | not shown | MON lane low (105B) |
+| TCPP-D02 | 92 | 125B | ERROR 00 AT 102321 ILLEGAL MONITOR CALL | the same | - |
+| DMAC-1915E | 28 | 1B | ERROR 24 AT 126311 ILLEGAL INSTRUCTION | - | question 32 |
+| COP-VERIFY-H00 | 0 | - | ERROR 24 AT 11512 PRIVILEGED INSTRUCTION | two notes disagree | lane B |
+| FILE-MAN-EN-C00, F32-MAC-1628C, COS-TADADM, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00, DS-BDSEG-D04, DS-DDSEG-D04 | 0 | - | ERROR 24 PRIVILEGED INSTRUCTION, each at its own address | the same address | - |
+| BM-FILERE-B02, TEST-REAL | 0 | - | FREE SEGMENT NOT FOUND | the same | - |
+
+So none of the 22 ends at a call of 200B or above that differs from lane 2: the three with a 200B+ last call
+(214B, 205B twice) end the same on lane 2. The open ones are 142B and 105B (sent to MON lane low) and COP-VERIFY-H00
+(lane B).
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
