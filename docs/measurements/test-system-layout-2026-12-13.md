@@ -909,6 +909,12 @@ Source APPC5:C, 6 lines with no #include (`int main()` ... `printf("h=%d\n", h);
 
 So the ND-500 C chain compiles, links and runs on sintranx by the LINKER-B01 path. The one stop is NC's own `link` command, at 317B MODE.
 
+MON lane high: 317B MODE is not in ndmonlib dd52ac7 either (its 317B handler has no MODE case); queued there.
+
+Include files for NC: the floppy catalogue holds no NC-A06 floppy and no header for it; the only `:H` files are CC-100's (floppy 10760A00-1, ND-10760 A00: 100-STDIO:H, 100-CTYPE:H and five more). On sintranx NC's only open before "can't find include file" is NC-A:INIT (56B, no such file). Where lane 2's NC looks: asked (recipe 25).
+
+PASCAL, COBOL, SIMULA in the catalogue: no PASCAL or SIMULA compiler. COBOL: COBOL-100-H00:PROG (floppy 10176H00-D, ND-10176 H00), COBOL-500-H00/J02 and COBOL-85-K01 (:PSEG, ND-10177/210177), COB-GEN-C00. COBOL-100-H00 was tried on a private root copy only (log `~/app-ue/logs-61`; md5 COBOL-100-H00:PROG bf078c01af1dca5f422848b9b508d2c2, COBOL-ERRORS-H00:DATA 5495521b6a5960af7bfe388b88cebfed): it starts ("ND-100 COBOL Compiler - ND-10176H"), HELP lists its commands, and `COMPILE APPCB:SYMB,"APPCB:LIST","APPCB:BRF"` on an 8-line program writes the listing and the BRF, then opens "(SYS)COBOL-100-H00:PROG" (50B) and gets 56B NO SUCH FILE NAME, and ends at 65B. NOT VALIDATED: whether real SINTRAN takes "(SYS)" as SYSTEM; lane 2 asked (recipe 26). Adding COBOL to the test root is the core lane's call.
+
 ### Evidence check of the lane-2 comparisons in rounds 8-11 (2026-12-22)
 
 Why: lane B's transcript tool drops `ESC [` sequences and CR, and this lane's runner (app-batch.py) judged a program by the last 6 screen lines and the ESC check by the last 3. So each comparison is marked by what it rests on. sintranx side: the text each program printed was rebuilt from the raw MON-LOG (every 2B OutByte, in order; the logs in `~/app-ue/logs-*`), not from the screen. Lane-2 side: "trace" is a guest MON trace kept in `~/laneB-keep`; "transcript" is lane B's cleaned transcript or its message.
