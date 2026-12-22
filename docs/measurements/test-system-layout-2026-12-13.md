@@ -307,6 +307,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Write the block to the host log only. Cheap, but nobody sees it unless they read the log.
     - (c) Show the block in the user's own window. Easy to see, but SINTRAN never puts it there.
   - **What it blocks:** nothing. The programs behave the same either way; only the block is not visible.
+  - **ZSB0001 and TCCOM belong here too (MON lane low, 2026-12-22).** Their 2B to device 2 (ZSB0001's
+    ` ZSB0001> Error in read`) is not an ndmonlib difference. ndmonlib sends device 2 from a session on a terminal
+    above 1 to terminal 1 (ndmonlib src/support/mon_terminal_state.c, mon_terminal_put_other:
+    `error_device = device_no == 2u && mon_session()->terminal_no > 1u`, then `no = 1u`), through the host's
+    terminal-output hook, and answers ok. Lane 2 puts it on terminal 1 too (NFS-PLACE-PC-A00 above). A sintranx run
+    with no terminal-1 window shows nothing, so the application table should not count these two as ndmonlib
+    differences.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
