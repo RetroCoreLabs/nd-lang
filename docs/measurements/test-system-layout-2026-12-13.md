@@ -4011,7 +4011,7 @@ Made VALIDATED (ndmonlib e2a63d5, 0bf16b8, 2416b62; the second batch c0b19a1, 68
 | 213B ND-100 | 4 | PACK-ONE:USER, USER | MONFH |
 | 243B ND-100 | 1 | ND-10624A (026B) | MONFI |
 | 255B ND-100 | 1 (PO-STOP-D02) | T 7 and T 5 on 2240B | MPIO |
-| 257B ND-100 | 20 | no file 056B, not open 255B; a type, the own user or a shortened part in the name; SYSTEM's file asked by another user | MONQA (test added); M2QT, M2QU (ndmonlib 77c8f65, BUGS M185) |
+| 257B ND-100 | 20 | no file 056B, not open 255B; a type, the own user or a shortened part in the name; SYSTEM's file asked by another user | MONQA (test added); M2QT, M2QU (ndmonlib 77c8f65, BUGS M185); round 52's XIN0001U-A00 on UE-ERMSG--C:ERR, two of SYSTEM's files none open: 057B AMBIGUOUS FILE NAME (probe M2QV as LANE2; ndmonlib 34025a6) |
 | 242B ND-100 | 14 | A 47B: skip, A 0 | MONUS (test added) |
 | 230B ND-100 | 9 | T 1 and 60000B | ELOCA; new probe M2EU: T 60000B gives P+1, A 33B |
 | 504B ND-500 | 8 | device 1 (own terminal), device 0 | the lane-2 compiler check (NC-A06 output the same line by line), DEV505 (test added) |

@@ -1,0 +1,4 @@
+# M2QV: 257B as LANE2 on a name that shortens two of SYSTEM's files, none open (probe nd100-probes/M2QV.MAC).
+# LANE2_FILES with PM2QV:PROG for user LANE2 and SYSTEM's UE-ERMSG-EN-C09:ERR and UE-ERMSG-SW-C09:ERR.
+@|[:?] *$	60	PM2QV
+@ *$	20	
