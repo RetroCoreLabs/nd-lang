@@ -1449,6 +1449,25 @@ All from the raw `session.log` of fresh boots, typed by SYSTEM (the program, 15 
 - **IN-NLL-XX-H02** (60 s): `SINTRAN file-error when calling file!`, `^callfile (210319:f)in-:init`, `DIRECTORY NOT
   ENTERED`, then `@` - the same end as sintranx.
 
+### 5.37 Linking APPC2 by hand: Nll and the ND-500 linker, and NC's short library names (2026-12-22)
+
+Fresh lane-2 boots, APPC2:C (the six-line `int main` returning 3) compiled with NC-A06, then the linkers typed by
+hand. Raw `session.log` kept for every run.
+
+- **Nll (LINKAGE-LOAD-H02), by name forms.** `SET-DOMAIN,"APPC2:PROG",` and `SET-DOMAIN,APPC2:PROG,` give `Illegal
+  character in parameter`; `SET-DOMAIN,APPC2,` gives `No such (ambiguous) domain on the specified user`, and
+  `OPEN-SEGMENT,APPC2,,` `No such (ambiguous) segment in this domain`; the LOAD-SEGMENT lines that follow give
+  `Segment not available or ambiguous (open-file failed)`. No domain is made by these lines.
+- **ND-500 linker (LINKER-B01).** It first asks for the terminal type and reads the next typed line as the answer.
+  Answered 2, then `OPEN-DOMAIN "XA5"`, `LOAD APPC2` (Program 153B, Data 200B), `LOAD (SYSTEM)NC-LIB`
+  (`NC-LIB-A06.FROM.890116`), `LOAD (SYSTEM)CAT-LIB` (`F64CAT-LIB-B06.FROM.890117`), `CLOSE`, `EXIT`. It then runs
+  "C Auto Job - Link/load part." (loads NC-LIB and CAT-LIB again, DEFINE-ENTRY stack-space and heap-space 400000,
+  REFER rts_stack_size and rts_heap_size). `XA5:DOM` is made and `ND XA5` prints `program APPC2 terminated`.
+- **NC's short names.** With user CAT-NC-500 holding NC-LIB-A06:NRF and SYSTEM holding CAT-LIB-B06:NRF,
+  `(CAT-NC-500)NC-LIB-A` and `(SYSTEM)CAT-LIB-B` find those files in LIST-FILES, in the linker's LOAD and in Nll's
+  LOAD-SEGMENT; a domain linked with them runs. Without the user CAT-NC-500 the line gives `NO SUCH USER NAME IN
+  MAIN DIRECTORY`.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
