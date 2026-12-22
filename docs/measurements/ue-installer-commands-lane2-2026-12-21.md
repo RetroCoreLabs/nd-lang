@@ -1571,6 +1571,20 @@ earlier draft said there was no fourth open; the application lane found it at tr
   `X:LIST`, `X:C`, `(CAT-NC-500)STDIO:H`, `X:LIST`, `X:C`, then MON 0. So `#include <stdio.h>` is looked for as
   `(CAT-NC-500)STDIO:H` only; the answers are not in the log line.
 
+### 5.43 321B after a faulted program, short user names, GIVE-USER-SPACE, NC's calls before the include open (2026-12-22)
+
+- **INSTALL-FH-C01 then PLANC-100-A-I01 on terminal 1.** INSTALL-FH ends with `ERROR 24 AT  24373; PRIVILEGED
+  INSTRUCTION`; PLANC-100 then prints its banner, takes EXIT and ends normally. Its 321B calls (P=177227): functions
+  1, 2 (X=010063, D=27), 7 (X=010036, D=11), and after EXIT 1, 2 again, then MON 0. A dump at the next call (12B at
+  P=175261) shows function 7's 11-word buffer as 031064, 2, 024373, 0...: 024373 is where INSTALL-FH faulted.
+- **Short user names** (`COPY-FILE "Qn:SYMB",(short)F:SYMB`, each F:SYMB naming its owner, read back):
+  with SYSTEM and SYS-TEST but no SYS, `(SYS)` gives `AMBIGUOUS USER NAME`; with a user SYS as well, `(SYS)`
+  reaches SYS. `(AB-CD)`, `(A-C-E)`, `(AB)` and `(A-C)` all reach AB-CD-EF; `(S)` is ambiguous on both packs.
+- **GIVE-USER-SPACE** `SYS-TEST 9999999`: `NOT SO MUCH SPACE UNRESERVED IN DIRECTORY`.
+- **NC-A06 between opening X:C and `(CAT-NC-500)STDIO:H`**: 76B, 41B, 76B, 62B, 120B (`#   1 X:C`), 73B, 73B,
+  117B of file 0x41, then the include open. The answers cannot be paired with the calls in the log; the last one
+  before the open is 22B (K=1), all others 0B.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
