@@ -1,0 +1,120 @@
+# 026-S3IMPIT as one NPL text (L07), 2026-12-22
+
+Goal: the L07 segment 026-S3IMPIT ("Image of MPIT") as ONE NPL text in address order, made the way 017-S3SMPIT was
+made (`docs/measurements/npl-segment-017-S3SMPIT-2026-12-22/README.md`, round 1) with the rules of 006-S3FS rounds
+37-40: proved starts only; code only where the proved walk reaches it; no pointer-cell values; every constant as its
+full 16-bit word; data as the real source writes it. No rule was added for this segment and no tool was changed (see
+"Tool change": a fix was tried and taken back).
+
+Files: `026-S3IMPIT.npl` (the text), `026-S3IMPIT.json` (pieces, counts, proof, line check), `walk-summary.json` (our
+walk, segment-walk.py), `walk-not-reached.txt` (number words the walk does not reach).
+
+## What the tools take from the L07 data, and where it comes from
+
+| fact | value | source |
+|---|---|---|
+| base (load address) | 032000 | carve `segments/026-S3IMPIT.meta.json` `load_address`; NDInsight `SINTRAN/kernel-browser/sintran-L07-system.json` segment 026 `carved_load` and `disk_base` 032000 |
+| length | 063 pages = 51 = 52,224 words, 032000-177777 | the same meta.json `size`; system json `disk_pages` 51; segment table record below |
+| segment table record (027-S3ISGT, segment 026 at word 8 x 026) | `0 0 000115 000063 002140 000111 162000 0` | carved `segments/027-S3ISGT.bin`, read word for word |
+| page table / first page | LOGADR 000115: page table 1, first page 015 (= 032000) | the split of 006-S3FS round 38 (bits 6-11, bits 0-5) |
+| MADR / SGSTA | 002140 (= 1120, system json `disk_madr` 1120) / 162000 (write permit set) | the record; system json `disk_sgsta` 162000, `write_permit: true`, flags 5OK |
+| symbol list | `re/segments-ref/026-S3IMPIT/026-S3IMPIT.symbols.txt` (1,782 lines), SYMBOL-1-LIST | meta.json `symbol_file` |
+
+Page table 1 is shared by 016, 017, 025, 026, 065 and 066 over 032000-177777 (017 README).
+
+## 026 against 017 (measured)
+
+- The carved 026-S3IMPIT.bin and 017-S3SMPIT.bin are equal word for word (017 README); same base 032000. Two disk
+  copies: MADR 1120 (026) and 166 (017).
+- **The texts are NOT equal.** With the segment name made the same, `diff` of 017-S3SMPIT.npl (8,114 lines) and
+  026-S3IMPIT.npl (9,897 lines) gives 9,537 changed lines; walk-summary.json differs too.
+- **Cause (read in the code and the JSON):** `whole_segment` in tools/npl/disk-reverse.py takes browser routines only
+  of the segment named (`r.get("segment") != seg`, the `for r in kb["routines"]` loop). The fresh L07 browser file
+  files 231 routines under 026-S3IMPIT and none under 017-S3SMPIT. So for 026 the walk gets 71 proved entries (017: 0),
+  its proved walk accepts 268 symbol-list starts (017: 181) and reaches 2,347 code words (017: 1,626), and the text has
+  122 routines (017: 90). Same words, same rules, different input from the browser file.
+- Not done: a rule that gives a segment with equal words the other segment's routines. None was written (task rule: no
+  rule keyed to a segment).
+
+## The browser's 231 routines of 026
+
+| | routines |
+|---|---|
+| taken (`start_proof` proves the start) | **65**: 62 by "segment symbol list", 3 by "proved walk" |
+| of them written as NPL and proved | 64 |
+| of them refused by npl-rev | 1: PARRT 146100 (below) |
+| not taken: no list name, not reached by the proved walk | 163 |
+| not taken: MCTAB entry, page table not proved | 2 |
+| left out before any test: the browser routine has no lines | 1 (137666, no name) |
+
+(The json count "browser starts not taken (no list name, not reached by the proved walk)" is 165: it holds the 2
+MCTAB starts too.)
+
+## Command
+
+Browser file made fresh (`sintran-browser --ndinsight <NDInsight> --version L07 -o kb-L07.json`). Carve:
+`<NDInsight>/tools/sintran-segment-carver/versions/L-VSX-500` (read only). Exactly as 017-S3SMPIT round 1, with
+`--segment 026-S3IMPIT` and its own symbol list: pass A, the walk with pass A's JSON as entries, pass B with
+`--walk walk-summary.json --walk-code code`, then the not-reached run. The not-reached run wrote its walk JSON again;
+it is byte-equal to walk-summary.json.
+
+## The counts
+
+| | 026-S3IMPIT |
+|---|---|
+| words equal (our npl + our mac at 032000) | **52,224 of 52,224** |
+| npl errors / mac diagnostics | **0 / 0** |
+| line check (each line's words) | 8,997 lines, 0 segment words in no line, **0 mismatches** |
+| routines / proved / failing / all NPL | **122 / 121 / 1** / 16 |
+| pieces / data pieces (named from the symbol list) / joins | 1,499 / 1,377 (1,192) / 36 (122 pieces joined) |
+| joins refused, "SUBR line longer than 126 characters" | 5 |
+| words as declarations | 46,216 |
+| `*` statements (json `star lines`) | 2,508 (2,021 of them a word written as a number) |
+| text lines / lines with `=?` | 9,897 / 75 |
+| gaps / overlaps / location lines | 0 / 0 / 0 |
+| proved walk: code words / entries / symbol-list starts accepted / refused | 2,347 / 71 / 268 / 1,514 |
+| full walk: code / data / not reached (code if calls return) | 3,517 / 905 / 46,023 (1,763) |
+| number words not reached | 1,431 in 78 runs (walk-not-reached.txt) |
+
+Full walk, the 1,426 refused symbol-list starts by reason: meets a word 676; the called code's returns are not known
+379; P set from a register 156; far jump through a cell whose value is not known 114; EXR 57; pointer cell of a reached
+JPL I / JMP I 20; JMP target computed 7; reaches a word the proved code reads or writes as data 6; call through a cell
+whose value is not known 5; reaches a word its own code reads or writes 3; JPL target computed 3.
+
+## What is not proved
+
+1. **PARRT 146100-147407 (712 words, 65 symbol-list names) is written as words.** npl-rev refuses it: "names: SUBR
+   line longer than 126 characters" (src/npl/reverse/nplrev.c: the routine's SUBR line holds all its names, never cut,
+   and npl reads at most 126 characters). Open, see "Tool change".
+2. Which of 016/017/025/026/065/066 is on page table 1 at a given time is not in the words.
+3. Source links: not tried this round.
+
+## Tool change
+
+None kept. Tried and taken back (measured):
+
+- The real sources write a long SUBR name list over several lines, each but the last ended by a comma:
+  NDInsight `SINTRAN/NPL-SOURCE-2/NPL/09-CDR2.NPL` line 497 (a listing with addresses, 066720
+  `SUBR M8INTERM,...,B4INTERM,` then `B4IINDV,...,BB8INP;`), also 07-SINB-X.NPL 182 and 20-COS-TAD-POF-CODE.NPL 1164.
+- A change to npl-rev writing that form was made, with a unit test seen failing first. **Our npl refuses the form**:
+  `SUBR AA,BB,` / `CC,DD` gives "ERROR, ILL. ELEM -CC-" (measured on our npl, with and without the `;`). Whether the
+  real NPL-1896D takes it is not measured. A fix lies in src/npl/compiler (not in this task's files) or needs a probe
+  on the real compiler first, so the change was taken back and the refusal stays.
+
+## Checks at the end
+
+| check | result |
+|---|---|
+| 026-S3IMPIT: words equal / errors / proved / line check | 52,224 of 52,224 / 0 / 121 of 122 routines / 0 mismatches |
+| 006-S3FS, 003-S3CP, 017-S3SMPIT, 044-S3IDPIT (their commands, committed walk JSON) | .npl and .json byte-equal to HEAD, all four |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 1,967 MAC lines as NPL, 355 as `*`; 659 checks, 0 failed |
+| corpus U41-U45 / J, statements equal (fresh corpus from npl_rev_units_tests, round-27 arguments) | 737 of 3196 / 530 of 3179 |
+| fresh Release build, ctest -R 'npl\|mac' </dev/null | see 025-S3IRPIT README (same run) |
+
+## Next (in order)
+
+1. A probe on the real NPL-1896D: does it take a SUBR name list over two lines (the 09-CDR2.NPL form)? If yes, our
+   npl gets the form (src/npl/compiler) and npl-rev writes it; PARRT and the 5 refused joins are then tried again.
+2. Owner question: should a segment whose words and base equal another's (026 = 017) get that segment's browser
+   routines? Today 017 has none.
+3. The 1,431 number words not reached (78 runs).
