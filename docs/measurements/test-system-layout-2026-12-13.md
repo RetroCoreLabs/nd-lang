@@ -425,7 +425,7 @@ compare row for row.
 | 1 | 70B | CallCommand of a command not built here: RELEASE-DIRECTORY without one directory name (not measured); TERMINAL-STATUS with another terminal or batch process in the list | UE-INST-C07, INSTALL-FH-C01 |
 | 2 | 122B | ReserveResource: this device, part or wait flag was not measured | SERVER-ADM |
 | 3 | 245B | GetNameEntry name index 23B not measured | INST-BASY-I05 |
-| 4 | 321B | UEAdministrator function 7 after a program that ended neither by 0B, 65B nor a user break | ADA-INST-DD-A00 |
+| 4 | 321B | UEAdministrator function 7 after a program that ended neither by 0B, 65B nor a user break (2026-12-22: a 317B chain now keeps the last error, measured by M2BK; ndmonlib 56be30e; rerun to see which end is left) | ADA-INST-DD-A00 |
 | 5 | loader | "Cannot open the program file: the file is empty, or the host gave no size" | INSTALL-DS-D |
 | 6 | loader | AIM:PROG: Bank1 needs words to 025260B, the file ends at 011400B (6065 words short) | AIM |
 | 7 | - | DEBUGGER: ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS (not compared with lane 2) | DEBUGGER |
