@@ -1,0 +1,92 @@
+MODULE mM2G43
+% M2G43: 413B FileNotAsSegment after 412B, as CAT-CAT5-B06 calls it (file 101B on segment 3 type 0, file 100B on
+% segment 4 type 1, each given back to 413B with the file and the segment 412B answered). Each case opens a new
+% file "M2G43-n":DATA with 50B access 2, 412B with segment 0 (the system picks) and the access type, then 413B
+% with the file number and the segment the 412B gave. Each line: the case, the 412B answer (R error return or N,
+% the error code, the segment), then the 413B answer (R or N, the error code). Cases: 1 type 0, 2 type 1.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, sg, fno, mr2, mec2
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (BYTES) : op(nm)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  2 =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(50B, v0, v1, nm, 'DATA''')
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : c412(acc)
+  INTEGER : v0, v1, v2, v3
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  0 =: v1
+  acc =: v2
+  -1 =: v3
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(412B, v0, v1, v2, v3)
+  v3 =: sg
+ENDROUTINE
+ROUTINE VOID,VOID : c413
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr2
+    ERRCODE =: mec2
+  ENDON
+  fno =: v0
+  sg =: v1
+  0 =: mr2
+  0 =: mec2
+  MONITOR_CALL(413B, v0, v1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I3',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',sg)
+  IF mr2 = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec2)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER, BYTES) : one(c, acc, nm)
+  -1 =: mr2
+  0 =: mec2
+  op(nm)
+  IF mr = 1 THEN
+    rep(c + 70)
+  ELSE
+    c412(acc)
+    IF mr = 0 THEN
+      c413
+    ENDIF
+    rep(c)
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+one(1, 0, '"M2G43-1"''')
+one(2, 1, '"M2G43-2"''')
+ENDROUTINE
+ENDMODULE
