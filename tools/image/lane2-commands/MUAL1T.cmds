@@ -1,0 +1,28 @@
+# MUAL1T - UE-AUTOMATIC-LOGIN: the installer's line through 70B (probe MUAL), then typed with its questions
+# (1, N, 39), then terminal 2 (39) logs in, then typed again with 0 and all terminals, terminal 39 again.
+# Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, LANE2_FILES with PMUAL:PROG on SYSTEM. Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	60	PMUAL
+(\*|:|[?]|@|>|/) *$	60	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	1
+(\*|:|[?]|@|>|/) *$	30	N
+(\*|:|[?]|@|>|/) *$	30	39
+(\*|:|[?]|@|>|/) *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	20	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	20	LOGOUT\r
+(\*|:|[?]|@|>|/) *$	30	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	0
+(\*|:|[?]|@|>|/) *$	30	Y
+SLEEP	5	
+2:KEYS	20	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	20	LOGOUT\r
+(\*|:|[?]|@|>|/) *$	30	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	1
+(\*|:|[?]|@|>|/) *$	30	Y
+SLEEP	5	
+2:KEYS	20	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	20	LOGOUT\r

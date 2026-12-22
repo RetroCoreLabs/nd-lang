@@ -939,6 +939,30 @@ stops:
 
 Which command gave `FILE ALREADY EXISTS` was not read. The same steps on lane 2 are in sections 1 to 4.
 
+### 5.25 UE-AUTOMATIC-LOGIN (lane 2, as SYSTEM, base pack without user USER-ENVIRONMENT)
+
+Runs MUAL1T, MUAL2T, MUAL3T (probe MUAL). The questions, in this order:
+
+    ALL TERMINALS ?            Y or N; 1 or 0 here gives ILLEGAL PARAMETER
+    ENABLE=1/DISABLE=0:        a number; 39 here gives ILLEGAL PARAMETER
+    TERMINAL NUMBER:           asked only after N
+
+As parameters: `UE-AUTO-LOGIN Y 1` and `UE-AUTO-LOGIN Y 0` print nothing and give the @ back; `UE-AUTO-LOGIN N 39 1`
+gives ILLEGAL PARAMETER (the order is N, the 0/1, then the terminal: `N 1 39`). Through 70B from a program
+(MUAL, D T X loaded 1 2 3), the installer's line `UE-AUTO-LOGIN Y 0` takes the P+1 return with A 000012B, D 1, T 2,
+X 3 (the same as TERMINAL-STATUS through 70B, MTS1) and prints nothing.
+
+What it does at terminal 39 (ESCAPE after each setting):
+
+| Setting | ESCAPE on terminal 39 |
+|---|---|
+| Y 1 (all on), or N 1 39 | `USER USER-ENVIRONMENT DOES NOT EXIST`, the time, `--EXIT--`; no ENTER prompt |
+| Y 0 (all off), or N 0 39 | the normal greeting and `ENTER` |
+
+So the installer's `Y 0` turns automatic log-in off on all terminals. Not measured: the terminal datafield words (the
+carve names word 25B and word 2 of another entry), a log-in with user USER-ENVIRONMENT present, and whether the
+setting stays after a restart.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

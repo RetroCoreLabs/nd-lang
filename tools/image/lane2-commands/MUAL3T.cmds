@@ -1,0 +1,27 @@
+# MUAL3T - UE-AUTOMATIC-LOGIN: Y 1 (all on), then the installer's line UE-AUTO-LOGIN Y 0 (all off), then N 1 39
+# (one terminal on), then N 0 39; terminal 39 gets ESCAPE after each. Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT.
+# Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+(\*|:|[?]|@|>|/) *$	60	UE-AUTO-LOGIN Y 1
+SLEEP	2	
+2:KEYS	20	\033
+(\*|:|[?]|@|>|/) *$	60	UE-AUTO-LOGIN Y 0
+SLEEP	2	
+2:KEYS	20	\033
+2:KEYS	20	\033
+(\*|:|[?]|@|>|/) *$	60	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	N
+(\*|:|[?]|@|>|/) *$	30	1
+(\*|:|[?]|@|>|/) *$	30	39
+SLEEP	2	
+2:KEYS	20	\033
+(\*|:|[?]|@|>|/) *$	60	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	N
+(\*|:|[?]|@|>|/) *$	30	0
+(\*|:|[?]|@|>|/) *$	30	39
+SLEEP	2	
+2:KEYS	20	\033
+2:KEYS	20	\033
+(\*|:|[?]|@|>|/) *$	30	

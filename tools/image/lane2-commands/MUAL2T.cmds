@@ -1,0 +1,27 @@
+# MUAL2T - UE-AUTOMATIC-LOGIN typed with Y/N to ALL TERMINALS ? (MUAL1T showed 1 and 0 give ILLEGAL PARAMETER
+# there): Y then 1, terminal 39 logs in; N, 39, 0; terminal 39 again; then the installer's line typed.
+# Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT. Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+(\*|:|[?]|@|>|/) *$	60	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	Y
+(\*|:|[?]|@|>|/) *$	30	1
+(\*|:|[?]|@|>|/) *$	30	
+SLEEP	3	
+2:KEYS	20	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	20	LOGOUT\r
+(\*|:|[?]|@|>|/) *$	30	UE-AUTOMATIC-LOGIN
+(\*|:|[?]|@|>|/) *$	30	N
+(\*|:|[?]|@|>|/) *$	30	39
+(\*|:|[?]|@|>|/) *$	30	0
+(\*|:|[?]|@|>|/) *$	30	
+SLEEP	3	
+2:KEYS	20	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	20	LOGOUT\r
+(\*|:|[?]|@|>|/) *$	30	UE-AUTO-LOGIN Y 0
+(\*|:|[?]|@|>|/) *$	30	
+(\*|:|[?]|@|>|/) *$	30	UE-AUTO-LOGIN N 39 1
+(\*|:|[?]|@|>|/) *$	30	
