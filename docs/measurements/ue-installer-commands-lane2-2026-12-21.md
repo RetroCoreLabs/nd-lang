@@ -1560,6 +1560,17 @@ earlier draft said there was no fourth open; the application lane found it at tr
   and PCKMW prints `M`; FORTRAN-100-F02 `- NO MESSAGES`, PCKF1 prints `  3`, `STOP 0`; FTN-2090I `5 LINES COMPILED`,
   PCKF5 prints `  3`, `000025 STOP    0`; NC-A06 all four passes `ok`, LINKER-B01 builds XCK5 and it prints `h=3`.
 
+### 5.42 CC-100, PLANC-100 and PLANC-500 whole output, NC's include-file name (2026-12-22)
+
+- **Recipe 28** (the application lane's app-check chains; sources from `tools/image/nd500-probes/HW.C` and
+  `tests/oracle100/HELLO.PLNC`, CR LF, even parity): PCKC1 prints `HELLO WORLD` (CC-100-A `Errors:   none`,
+  Code 14w, Data 13w); PCKP1 prints `HELLO, WORLD` (PLANC-100-A-I01 `8 Lines compiled.  No diagnostics.`);
+  `ND CKP5` prints `HELLO, WORLD` (PLANC-500-G00 `9 LINES COMPILED.       0 DIAGNOSTICS.`, LINKER-B01's auto job
+  loads `(SYSTEM)PLANC-LIB`, PLANC-LIB-F00).
+- **NC-A06's seven opens** (nd100x with the 128-character 50B name log, nd100x 3088a3a): `NC-A:INIT`, `X:NRF`,
+  `X:LIST`, `X:C`, `(CAT-NC-500)STDIO:H`, `X:LIST`, `X:C`, then MON 0. So `#include <stdio.h>` is looked for as
+  `(CAT-NC-500)STDIO:H` only; the answers are not in the log line.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
