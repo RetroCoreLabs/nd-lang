@@ -1,0 +1,5 @@
+# CFS1 - LOAD-BINARY COS-FSART-E02:BPUN (the sintranx test root's copy, UTILITY) (run as UTILITY, as round 47b did): does it end with
+# ILLEGAL MONITOR CALL at 142B as on sintranx (round 47b)? Run with ND100X_GUEST_MON_TRACE=1. MON lane low 2026-12-22.
+(\*|:|[?]|@|>|/) *$	60	LOAD-BINARY COS-FSART-E02:BPUN
+SLEEP	90	
+ESC	30	
