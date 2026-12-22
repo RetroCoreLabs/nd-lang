@@ -1,0 +1,161 @@
+% M2TS - ND-100 probe: after MON 33B (A 240B), 330B for a terminal with nobody logged in (39, 47B; probe MONUS
+% measured that only word 9 is written then) with different words in the two copies of the buffer. As M2SGX: words
+% behind page table 2 are written and read with status bit PTM set and cleared around the access (174200B,
+% 174000B). B3 is words 2200B-2225B: 1000B in the own pages, 1010B behind page table 2.
+% Case 5: 330B, T 47B, A B3: N or S, A; then words 0 and 11B (word 9) of B3 in the own pages, then behind page table 2.
+START,  LDA     K240
+        MON     33
+        JMP     *+1
+        LDX     KCP
+        LDA     KCN
+        STA     CN
+CL,     LDA     0,X
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     CN
+        JMP     CL
+% B3: own 1000B, page table 2 1010B
+        LDX     KB3
+        LDA     V1
+        STA     FA
+        LDA     V2
+        STA     FB
+        LDA     KM26
+        STA     FC
+        JPL I   KFIL
+% case 5: 330B
+        SAA     65
+        JPL I   KOUT
+        SAT     47
+        LDA     KB3
+        MON     330
+        JMP     E5
+        JPL I   KSS
+        JMP     C5
+E5,     JPL I   KSN
+C5,     JPL I   KSP
+        LDX     KB3
+        LDA     0,X
+        JPL I   KPO
+        JPL I   KSP
+        LDX     KB3
+        LDA     11,X
+        JPL I   KPO
+        JPL I   KSP
+        LDX     KB3
+        174200
+        LDA     0,X
+        174000
+        JPL I   KPO
+        JPL I   KSP
+        LDX     KB3
+        174200
+        LDA     11,X
+        174000
+        JPL I   KPO
+        JPL I   KNL
+        MON     0
+K240,   240
+KCP,    CPS
+KCN,    CPS-CPE
+CN,     0
+KTAB,   2000
+KB5,    2100
+KB3,    2200
+KALL,   177777
+KM10,   -10
+KM26,   -26
+KM5,    -5
+K62,    62
+V1,     1000
+V2,     1010
+V3,     5000
+V4,     5010
+KOUT,   OUT
+KNL,    NL
+KSS,    SS
+KSN,    SN
+KSP,    SPC
+KPO,    POCT
+KFIL,   FIL
+CPS,    0
+FA,     0
+FB,     0
+FC,     0
+CPE,    0
+)FILL
+% FIL: X the address; FA to the own pages, FB behind page table 2, -FC words
+FIL,    COPY    SL DA
+        STA     FRT
+FL1,    LDA     FA
+        STA     0,X
+        LDA     FB
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     FC
+        JMP     FL1
+        JMP I   FRT
+FRT,    0
+% SS, SN: print S or N, a space, A in octal
+SS,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+        JMP     SC
+SN,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+SC,     JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   SRT
+RA,     0
+SRT,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

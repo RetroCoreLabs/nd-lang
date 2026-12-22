@@ -1,0 +1,243 @@
+% M2WB - ND-100 probe: after MON 33B (A 240B), where SINTRAN writes an area at a register address (7B), an area
+% at an address in a list (117B) and an output text (256B). As M2SGX: words behind page table 2 are written and
+% read with status bit PTM set and cleared around the access (174200B, 174000B). RB is words 2000B-2377B, RB2 words
+% 3000B-3017B, TB words 3100B-3137B. The file M2W1 is made with 221B (one page) and block 0 written with 10B from
+% page table 2 (2222B, as M2SGX case 2 measured; 1111B in the own pages).
+% Cases, each printing the number, then N (P+1) or S (skip) and A:
+%  1: 221B M2W1, 50B type DATA access 2, 10B block 0 from RB.
+%  2: 7B block 0 into RB, after RB is set to 0 in both tables: then RB word 0 in the own pages and behind page
+%     table 2.
+%  3: 117B, A the list (file, wait flag 0, RB2, block 0, count 20B): then RB2 word 0 own and page table 2.
+%  4: 256B, X the name M2W1, T the type DATA, A TB: then TB word 0 own and page table 2.
+%  5: 43B closes the file.
+START,  LDA     K240
+        MON     33
+        JMP     *+1
+        LDX     KCP
+        LDA     KCN
+        STA     CN
+CL,     LDA     0,X
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     CN
+        JMP     CL
+        SAA     61
+        JPL I   KOUT
+        LDX     KNM
+        LDT     KPC
+        LDD     KAD
+        MON     221
+        JMP     *+1
+        LDX     KNM
+        LDA     KTY
+        SAT     2
+        MON     50
+        JMP     E1
+        STA     FN
+        174200
+        STA     FN
+        174000
+        LDX     KRB
+        LDA     V1
+        STA     FA
+        LDA     V2
+        STA     FB
+        LDA     KM1
+        STA     FC
+        JPL I   KFIL
+        LDT     FN
+        SAA     0
+        LDX     KRB
+        MON     10
+        JMP     E1
+        JPL I   KSS
+        JMP     C2
+E1,     JPL I   KSN
+C2,     JPL I   KNL
+        SAA     62
+        JPL I   KOUT
+        LDX     KRB
+        SAA     0
+        STA     FA
+        STA     FB
+        LDA     KM1
+        STA     FC
+        JPL I   KFIL
+        LDT     FN
+        SAA     0
+        LDX     KRB
+        MON     7
+        JMP     E2
+        JPL I   KSS
+        JMP     C3
+E2,     JPL I   KSN
+C3,     LDX     KRB
+        JPL I   KBO
+        JPL I   KNL
+        SAA     63
+        JPL I   KOUT
+        LDA     KLSA
+        MON     117
+        JMP     E3
+        JPL I   KSS
+        JMP     C4
+E3,     JPL I   KSN
+C4,     LDX     KRB2
+        JPL I   KBO
+        JPL I   KNL
+        SAA     64
+        JPL I   KOUT
+        LDX     KNM
+        LDT     KTY
+        LDA     KTB
+        MON     256
+        JMP     E4
+        JPL I   KSS
+        JMP     C5
+E4,     JPL I   KSN
+C5,     LDX     KTB
+        JPL I   KBO
+        JPL I   KNL
+        SAA     65
+        JPL I   KOUT
+        LDT     FN
+        MON     43
+        JMP     E5
+        JPL I   KSS
+        JMP     C6
+E5,     JPL I   KSN
+C6,     JPL I   KNL
+        MON     0
+K240,   240
+KCP,    CPS
+KCN,    CPS-CPE
+CN,     0
+KPC,    PC
+KNM,    NM
+KTY,    TY
+KAD,    0
+        0
+KRB,    2000
+KRB2,   3000
+KTB,    3100
+KM1,    -400
+V1,     1111
+V2,     2222
+KLSA,   LSA
+KOUT,   OUT
+KNL,    NL
+KSS,    SS
+KSN,    SN
+KFIL,   FIL
+KBO,    BO
+CPS,    0
+FN,     0
+FA,     0
+FB,     0
+FC,     0
+PC,     0
+        1
+NM,     'M2W1'''
+TY,     'DATA'''
+LSA,    FN
+        WFL
+        3000
+        BLK
+        CNT
+WFL,    0
+BLK,    0
+CNT,    20
+CPE,    0
+)FILL
+% FIL: X the address; FA to the own pages, FB behind page table 2, -FC words
+FIL,    COPY    SL DA
+        STA     FRT
+FL1,    LDA     FA
+        STA     0,X
+        LDA     FB
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     FC
+        JMP     FL1
+        JMP I   FRT
+FRT,    0
+% BO: X the address; prints a space, the word in the own pages, a space, the word behind page table 2
+BO,     COPY    SL DA
+        STA     BRT
+        STX     BX
+        JPL     SPC
+        LDX     BX
+        LDA     0,X
+        JPL     POCT
+        JPL     SPC
+        LDX     BX
+        174200
+        LDA     0,X
+        174000
+        JPL     POCT
+        JMP I   BRT
+BRT,    0
+BX,     0
+% SS, SN: print S or N, a space, A in octal
+SS,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+        JMP     SC
+SN,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+SC,     JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   SRT
+RA,     0
+SRT,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
