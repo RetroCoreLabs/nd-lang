@@ -1,0 +1,28 @@
+MODULE il16
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE VOID,INTEGER (INTEGER) : lim(a)
+  IF a > 9 THEN
+    9 RETURN
+  ENDIF
+  IF a < 2 THEN
+    2 RETURN
+  ENDIF
+  a RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : f(m)
+  INTEGER : z
+  lim(3) =: z
+  OUTPUT(1,'I6',z)
+  lim(m + 20) =: z
+  OUTPUT(1,'I6',z)
+  lim(m - 5) =: z
+  OUTPUT(1,'I6',z)
+  z RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(4) =: w
+OUTPUT(1,'I6',w)
+ENDROUTINE
+ENDMODULE

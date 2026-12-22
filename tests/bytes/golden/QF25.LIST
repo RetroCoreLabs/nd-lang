@@ -1,0 +1,54 @@
+     1          MODULE qf25
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          BYTES READ : d := $DATE
+                   3    2264B: (LDI,4) DATA 11220247125B JANU
+                   3    2270B: (LDI,4) DATA 10124454440B ARY 
+                   3    2274B: (LDI,4) DATA 6213020062B 2, 2
+                   3    2300B: (LDI,1) DATA 60B 0
+                   3    2301B: (LDI,1) DATA 62B 2
+                   3    2302B: (LDI,1) DATA 66B 6
+     4          PROGRAM : main
+     5          INISTACK stack
+     6          OUTPUT(1,'I8',MAXINDEX(d,1))
+     7          ENDROUTINE
+                   7    2303B: (PMO,0)
+                   7    0B: (MSA,0)
+                   7    0B: (LDI,1) INIT 
+                   7    1B: (ADA,4) #DCLC+37'777775475B,
+                   7    5B: (LDI,1) 
+                   7    6B: (LDI,4) +0B,
+                   7    12B: (LDI,3) 2264B
+                   6    15B: (LDI,2) R := B.10B:S
+                   6    17B: (LDI,2) W SET1 R.24B:S
+                   6    21B: (LDI,3) BY BMOVE 
+                   6    24B: (ADA,4) #DCLC+37777775475B,
+                   6    30B: (LDI,2) R.30B:S,14B
+                   6    32B: (LDI,2) W MOVE 16B,
+                   6    34B: (LDI,1) R.44B:S
+                   6    35B: (LDI,1) CALL 
+                   6    36B: (REF,0) #UTI4,
+                   6    42B: (LDI,1) 0B
+                   6    43B: (LDI,1) IF K  RET
+                   7    44B: (LDI,6) CALL 37'0B,0B
+                   7    52B: (DMO,0)
+                   7    2303B: (LDI,1) DATA 111B I
+                   7    2304B: (LDI,1) DATA 70B 8
+                   7    2305B: (LDI,3) DATA 0B    
+                   7    2310B: (PMO,0)
+                   7    52B: (FMO,4 #PCLC-26B)
+                   7    24B: (ADI,4) DATA (#DCLC)+2310B
+                   7    30B: (DMO,0)
+                   7    2310B: (ADA,4) DATA #DCLC+37777777773B
+                   7    2314B: (LDI,4) DATA 0B     
+                   7    2320B: (LDI,4) DATA 1B     
+                   7    2324B: (PMO,0)
+                   7    52B: (FMO,4 #PCLC-44B)
+                   7    6B: (ADI,4) DATA (#DCLC)+24B
+                   7    12B: (DMO,0)
+     8          ENDMODULE
+                   8    2324B: (END,0)
+     9          

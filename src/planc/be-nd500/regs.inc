@@ -1544,7 +1544,8 @@ static void label_scan(emitter *em, const ir_routine *rt)
         {
             seen[s->label] = 1;
         }
-        else if ((s->kind == IRS_JUMP || s->kind == IRS_JUMP_IF || s->kind == IRS_JUMP_UNLESS ||
+        else if ((s->kind == IRS_JUMP || s->kind == IRS_INLINE_RETURN ||
+                  s->kind == IRS_JUMP_IF || s->kind == IRS_JUMP_UNLESS ||
                   s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN || s->kind == IRS_ASM) &&
                  seen[s->label])
         {
@@ -6594,6 +6595,24 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
             next = own_label(em);
             out(em, "        go M%d\n", next);
             out(em, "M%d:\n", next);
+            if (e->inline_end)
+            {
+                /*
+                 * THE END OF THE INLINE CODE THE EARLY RETURNS JUMP TO (ir.h inline_end,
+                 * IRS_INLINE_RETURN; lower.c, RETURN BEFORE THE END OF AN INLINE BODY)
+                 *
+                 * Rule: the label stands behind the GO 2B; at it the registers hold what
+                 *   every way into it agrees on (label_define), and W1 holds the value of
+                 *   the invocation on every way: it is the part result the statement goes
+                 *   on with.
+                 * Evidence: PLANC-500 G, be/IL14 "W1 := 11B; GO 6B; W1 + 1B; GO 2B; W1 =:
+                 *   B.34B", IL20 "GO 6B; W1 := B.24B; GO 2B; W1 + 1B".
+                 */
+                int size = res->size;
+                out(em, "L%d:\n", em->label_base + e->inline_end - 1);
+                label_define(em, label_of(em, e->inline_end - 1));
+                take(em, res, E_W1, size);
+            }
         }
         return;
     }
@@ -11682,6 +11701,21 @@ static int val_case_stmt(emitter *em, const ir_stmt *s)
     return 1;
 }
 
+static int val_label_stmt(emitter *em, const ir_stmt *s);
+
+/* A label marked slot = 1 whose code in front ends in a GO (val_label_stmt): the label is
+ * defined as any other, then the label behind it is told what the registers hold at it, as
+ * code that falls into that label from this one alone. */
+static int val_label_stmt_after_go(emitter *em, const ir_stmt *s)
+{
+    ir_stmt plain = *s;
+    int done;
+    plain.slot = 0;
+    done = val_label_stmt(em, &plain);
+    jump_note(em, label_of(em, s->next->label));
+    return done;
+}
+
 static int val_label_stmt(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
@@ -11702,9 +11736,23 @@ static int val_label_stmt(emitter *em, const ir_stmt *s)
      * Evidence: the bytes of 26 probes that matched before the front end changed (GEN14,
      *   RM09, SC01, ..., CHATSV), 2026-10-12, round thirteen.
      */
+    /* Code that ends in a GO falls into nothing: then there is nothing to tell the label
+     * behind (be/IL14 call 1 on PLANC-500 G: "IF t > 9 THEN 9 RETURN ENDIF" in an INLINE
+     * body, the THEN ends in "W1 := 11B; GO 6B", and behind the ENDIF W1 still holds t:
+     * "W1 + 1B"). A GO that is written tells its label what the registers hold all the
+     * same (val_jump_stmt; IL17: "GO 22B; GO 10B", and t is read again behind the ENDIF).
+     * The label behind is then reached only from this one, and gets what this one has
+     * (at the end, label_define_after). */
     if (s->slot == 1 && s->next && s->next->kind == IRS_LABEL)
     {
-        jump_note(em, label_of(em, s->next->label));
+        if (rm->go_pos != em->pos)
+        {
+            jump_note(em, label_of(em, s->next->label));
+        }
+        else
+        {
+            return val_label_stmt_after_go(em, s);
+        }
     }
     out(em, "L%d:\n", em->label_base + s->label);
     /* the label that ends a CASE: its limit byte and table go into the data here
@@ -11797,6 +11845,43 @@ static int val_jump_stmt(emitter *em, const ir_stmt *s)
     }
     out(em, "        go L%d\n", em->label_base + s->label); /* CP 6.2 */
     jump_note(em, label_of(em, s->label));
+    rm->go_pos = em->pos;
+    return 1;
+}
+
+/*
+ * A RETURN BEFORE THE END OF AN INLINE BODY (ir.h IRS_INLINE_RETURN; lower.c, RETURN BEFORE
+ * THE END OF AN INLINE BODY)
+ *
+ * Rule: the value is worked out and brought into W1, as the RETURN that ends the body does
+ *   (eval_node, inline_go), then GO to the end of the inline code; the label is told what
+ *   the registers hold here, as at any GO. No value (no out-value): the GO alone.
+ * Evidence: PLANC-500 G, be/IL14 "W1 := 11B; GO 6B", IL17 call 2 "W2 - 5B; W1 := W2; GO 20B",
+ *   IL18 "W1 := B.44B; W1 - 1B; GO 12B", IL19 "GO 42B".
+ */
+static int val_inline_return_stmt(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+    value v;
+    if (s->e)
+    {
+        eval(em, s->e, &v);
+        if (v.kind != V_REG || v.reg != E_W1)
+        {
+            int r = load_value(em, &v, E_W1);
+            take(em, &v, r, v.size);
+        }
+    }
+    out(em, "        go L%d\n", em->label_base + s->label);
+    jump_note(em, label_of(em, s->label)); /* a part result is not carried (jump_note) */
+    if (s->e && rm->ent[E_W1].kind == WH_VALUE && rm->ent[E_W1].val == &v)
+    {
+        /* the value is used up by the jump: the entry is cleared, the stamp stays, as for
+         * any source operand (ASSM). G gives the next value W2, not W1: be/IL17 call 1
+         * behind the ELSE "W2 := B.24B; W2 + 1B" */
+        rm->ent[E_W1].kind = WH_NONE;
+        rm->ent[E_W1].val = NULL;
+    }
     rm->go_pos = em->pos;
     return 1;
 }
@@ -11915,6 +12000,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
         return val_label_stmt(em, s);
     case IRS_JUMP:
         return val_jump_stmt(em, s);
+    case IRS_INLINE_RETURN:
+        return val_inline_return_stmt(em, s);
     case IRS_JUMP_UNLESS:
     case IRS_JUMP_IF:
         snprintf(a, sizeof a, "L%d", em->label_base + s->label);

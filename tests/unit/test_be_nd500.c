@@ -4203,6 +4203,53 @@ static void t_inline_standard(void)
     free(si);
 }
 
+/* RETURN before the end of an INLINE body (BUGS.md B40; probes be/IL14, IL16 to IL20 on
+ * PLANC-500 G). Every RETURN puts its value into W1 and jumps to the end of the inline code;
+ * the RETURN that ends the body writes GO 2B, and the early ones jump to the instruction
+ * behind that GO: IL14 line 14 "W1 := 11B; GO 6B; W1 + 1B; GO 2B; W1 =: B.34B". */
+static void t_inline_early_return(void)
+{
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : w\n"
+                              "ROUTINE INLINE VOID,INTEGER (INTEGER) : lim(a)\n"
+                              "  INTEGER : t\n"
+                              "  a * 2 =: t\n"
+                              "  IF t > 9 THEN\n"
+                              "    9 RETURN\n"
+                              "  ENDIF\n"
+                              "  t + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : f(m)\n"
+                              "  INTEGER : z\n"
+                              "  lim(3) =: z\n"
+                              "  z RETURN\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "f(4) =: w\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char go_early[] = "        w1 := $9\n        go L";
+    char *as = compile("INLINE early RETURN", src, strlen(src), 1);
+    const char *early = as ? strstr(as, go_early) : NULL;
+    const char *last = as ? strstr(as, "        w1 + $1\n        go M") : NULL;
+    char want_label[40];
+    int n = -1;
+    if (early)
+    {
+        (void)sscanf(early + strlen(go_early), "%d", &n);
+    }
+    snprintf(want_label, sizeof want_label, "\nL%d:\n        w1 =: b.", n);
+    if (!early || !last || last < early || n < 0 || !strstr(last, want_label))
+    {
+        printf("    an early RETURN must be W1 := 9; GO to behind the last GO 2B; got:\n%s\n",
+               as ? as : "(refused)");
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
 /* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
  * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
  * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
@@ -5234,6 +5281,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.domain_and_standard_reference", t_domain_and_standard_reference},
     {"be_nd500.import_system_common_real", t_import_system_common_real},
     {"be_nd500.inline_standard", t_inline_standard},
+    {"be_nd500.inline_early_return", t_inline_early_return},
     {"be_nd500.index_on_row", t_index_on_row},
     {"be_nd500.real_index", t_real_index},
     {"be_nd500.inline_plain_words", t_inline_plain_words},

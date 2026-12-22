@@ -408,6 +408,7 @@ QR24       planc
 QE30       planc
 QF05       planc
 QF20       planc
+QF25       planc
 QM15       planc
 QO05       planc
 K4P128     planc
@@ -490,4 +491,10 @@ IL10       planc
 IL11       planc
 IL12       planc
 IL13       planc
+IL14       planc
 IL15       planc
+IL16       planc
+IL17       planc
+IL18       planc
+IL19       planc
+IL20       planc

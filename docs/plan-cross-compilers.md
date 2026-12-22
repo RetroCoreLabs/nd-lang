@@ -47,14 +47,14 @@ pie showData
     "Open" : 0
 ```
 
-**Next:** step 3 - what is left of rows 31 (QK16: nd500-as takes no name like "+!") and 33 (QF25; IL14: RETURN before the end of an INLINE body); then what is left of the part-done rows 16 and 23. The small rows are all done (owner 2026-12-19: small rows first).
+**Next:** step 3 - what is left of row 31 (QK16: nd500-as takes no name like "+!"); then what is left of the part-done rows 16 and 23. The small rows are all done (owner 2026-12-19: small rows first).
 
-**Where it stands (2026-12-22), ND-500 list of 33 rows:** 29 done, 4 part done, 0 open.
+**Where it stands (2026-12-22), ND-500 list of 33 rows:** 30 done, 3 part done, 0 open.
 
 | State | Rows | What is left in them |
 |---|---|---|
-| Done [X] | 1-15, 17-30, 32 | nothing |
-| Part done [_] | 16, 31, 33 | CMD11, CMD07, QG15 (B32); 1 of the 22 of row 33 (QF25), with IL14; row 31: QK16 |
+| Done [X] | 1-15, 17-30, 32, 33 | nothing |
+| Part done [_] | 16, 31 | CMD11, CMD07, QG15 (B32); row 31: QK16 |
 | Open [ ] | - | - |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
@@ -220,7 +220,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 30 | Error-recovery forms G compiles | ADP09 (`ADDR ia(2`), K4P268 (`ADDR(stack)`), QF09 (`ADDR (a + 1)`: value into a frame w... |
 | [_] 31 | Our back end stops | GEN28 done 2026-12-22 (equal to G, on MATCH): BYTES compared as a whole in an IF, measured on G (W1 CLR; W2 CLR; BY SCOPA; IF >< GO), built for = with the jump on false, the other forms refused by name. Open: QK16 - G writes the exported routines under their own names "+!" and "*!" (DEF and REF), and nd500-as takes no such name (`.globl +!` is a syntax error), so the root is the assembler (BUGS.md QK16). A name change in our text that ndlink turned back was built and taken out again: it hid the name from every other reader of our object |
 | [X] 32 | nd500-as fails on our text | QH13, QP01 done 2026-12-20; EXS05, QR01 done 2026-12-20: one object per module (owner decision), a further PROGRAM of a module is its own start name, ndlink keeps the first with the real linker's text. The nd500-as "redefined" crash itself stays open (BUGS.md B35) |
-| [_] 33 | Differs (22) | Measured again 2026-12-22, two rounds. 19 of the 22 equal G now (on tests/bytes/MATCH): FWD07, IND03, QD23, QD25, QF02, QG04, QM11, QE21, QN10, and in round two K4P257, K4P401, QD34, NIC03, QE45, QH09, QH16, QK18, QM19, GEN23; QV01 too. QJ12 done in round three (with QV08, QV09 from G): every register is forgotten at a label of the source, also one no GO names (regs.inc, val_label_stmt). Open 1. IL06 done 2026-12-22 with IL07-IL15 measured on G (THE WORDS OF AN INLINE INVOCATION, lower.c): on the ND-500 an actual that is not used in place gets a word at the point the invocations before it left, and that word is kept; then the out-value word, which nothing writes, and the body's locals, both given back when the invocation ends; the RETURN that ends the body leaves its value in W1, then GO 2B (IRX inline_go). IL06-IL13 and IL15 equal G (on MATCH), domain files of IL06-IL13 and IL15 from the real linker with the clock pinned. Open: IL14 (kept in MANIFEST with its .diag/.out from G), RETURN before the end of the body - measured on G, every RETURN puts its value into W1 and jumps to the end of the inline code (W1 := 11B; GO 6B in call 1, GO 10B in call 2; the last one GO 2B); not built because ours makes the inline value one expression worked out after the body, and an early RETURN needs a value in W1 at a jump with a label at the end of the body (BUGS.md B40). The ND-100 keeps its own way (PLANC-100 F not measured). QF25: $DATE in a start value is the date of the compile, not a gap (left as it was) |
+| [X] 33 | Differs (22) | Done 2026-12-22: all 22 equal G (on tests/bytes/MATCH). Rounds one to three: FWD07, IND03, QD23, QD25, QF02, QG04, QM11, QE21, QN10, K4P257, K4P401, QD34, NIC03, QE45, QH09, QH16, QK18, QM19, GEN23, QJ12, with QV01 to QV09. IL06 with IL07-IL15 (THE WORDS OF AN INLINE INVOCATION, lower.c). IL14 (RETURN BEFORE THE END OF AN INLINE BODY, lower.c; BUGS.md B40 closed): measured on G with IL16 to IL21 - every RETURN before the end puts its value into W1 and jumps to the instruction behind the GO 2B of the last RETURN (no value: the jump alone, behind the body); new IR form IRS_INLINE_RETURN and ir_expr.inline_end (docs/ir.md section 4); IL14, IL16-IL20 equal G, domain files from the real linker with the clock pinned; IL21 (OUTPUT in an INLINE body in the main program, its error exit as IL03) in MANIFEST only. The ND-100 refuses it by name (PLANC-100 F not measured). QF25 ($DATE as a start value): G run with the clock pinned to the day the bytes tests compile ours (2026-01-02) gives "JANUARY 2, 2026", the same bytes as ours: no code change, golden and domain from that run, .out remade (14) |
 
 Also open in step 3: the 7 probes with a monitor call whose domains need MON-CALL-LIB in link-nrf.sh (QL06, QM23, QO13, QP24, STJ29,
 STK29, STL29, not on MATCH); the ND-100 rows of the measurement page; ND-100 inline assembly, 10 of 196 left.

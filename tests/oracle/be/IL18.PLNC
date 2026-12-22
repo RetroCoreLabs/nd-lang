@@ -1,0 +1,26 @@
+MODULE il18
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE VOID,INTEGER (INTEGER) : root(a)
+  INTEGER : i
+  FOR i IN 1:a DO
+    IF i * i > a THEN
+      i - 1 RETURN
+    ENDIF
+  ENDFOR
+  0 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : f(m)
+  INTEGER : z
+  root(m) =: z
+  OUTPUT(1,'I6',z)
+  root(m * 9) =: z
+  OUTPUT(1,'I6',z)
+  z RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(4) =: w
+OUTPUT(1,'I6',w)
+ENDROUTINE
+ENDMODULE

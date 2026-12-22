@@ -9320,7 +9320,7 @@ and the real ND Linker inside nd500x.
 nd100x and sintranx): a temporary name of its own per writer, or a lock. Not worked around
 here. Stays open.
 
-## B40 - ND-500: RETURN before the end of an INLINE body is refused (OPEN, found 2026-12-22)
+## B40 - ND-500: RETURN before the end of an INLINE body is refused (CLOSED 2026-12-22, found 2026-12-22)
 
 **What fails.** `tests/oracle/be/IL14` (an INLINE routine with `IF t > 9 THEN 9 RETURN ENDIF`
 before its last `t + 1 RETURN`) compiles, links and runs on PLANC-500 G (output `7 9 9`). Ours
@@ -9339,3 +9339,50 @@ all the body's statements. An early RETURN needs a value in W1 at a jump inside 
 label at the end of the body that every RETURN jumps to, with W1 known to hold the value there.
 The IR has no form for "a value that is in W1 at a label" for an expression, so this needs a new
 IR shape (or a statement form of the inline value), not a change to the existing one.
+
+**Closed 2026-12-22.** Built as a general rule (RETURN BEFORE THE END OF AN INLINE BODY,
+`lower_inline_early_return` in `src/planc/fe/lower.c`; `val_inline_return_stmt` and the
+`inline_end` part of `eval_node` in `src/planc/be-nd500/regs.inc`). New IR form, described in
+`docs/ir.md` section 4: the statement `IRS_INLINE_RETURN` (value into W1, GO to the end label)
+and `ir_expr.inline_end` (the end label, defined behind the GO 2B of the last RETURN, W1 holding
+the value). Measured on PLANC-500 G with new probes: IL16 (two early RETURNs), IL17 (in a THEN
+with ELSE, of an expression), IL18 (in a FOR), IL19 (no out-value, invoked in a routine), IL20
+(the value used inside an expression), IL21 (as IL19 but invoked in the main program: kept in
+MANIFEST only, because of the error exit of an OUTPUT in an INLINE body in the main program,
+the same open difference as IL03). Two register rules came with it, both read on G: the value
+an early RETURN jumps with is used up, its register keeps its stamp (IL17: W2 is the next
+register behind the ELSE); a label marked slot 1 whose code in front ends in a GO tells the
+label behind it nothing, and that label gets what the first one has (IL14 call 1: W1 still
+holds t behind the ENDIF). IL14, IL16 to IL20 equal G byte for byte (tests/bytes/MATCH), their
+domain files from the real linker with the clock pinned (tests/ndlink/whole). The ND-100 still
+refuses it by name (PLANC-100 F not measured); the host refuses it by name
+(`ir_unit.inline_return`).
+
+## B41 - planc_run_100 and planc_run_terminal_100 fail: the nd100x shell stops at 120B, and the SINTRAN fallback of planc100-oracle.sh stops on OUTROOT (OPEN, found 2026-12-22)
+
+**What fails.** `planc_run_100` (HELLO, N100A) and `planc_run_terminal_100` (LIVE1 with --input 21):
+"planc-run ended with 6". They fail in the full ctest and again when run alone. Exit 6 is
+`planc_run.c`: "the program did not run to its end on the ND-100" (status 1 from the oracle script).
+
+**Measured 2026-12-22 (HELLO by hand, `planc-run --on 100`).** Two causes, one after the other:
+
+1. Outside this repository: the nd100x the gate settings name (`~/repos/nd100x/build/bin/nd100x`,
+   built 2026-12-22 17:59; nd100x commit d9bcd24 17:56 moved ndmonlib to 8381046, "the page-table
+   switch for the host, 120B after MON 33B stops by name") now stops in `--shell` while PLANC-100
+   compiles HELLO: "[STOP] WriteToFile (120B) from an ND-100 program on its alternative page table"
+   (`planc100-oracle.sh --batch`, shell-fallback.tsv). So the item falls back to the SINTRAN lane.
+   The SINTRAN lane itself is right: compile, load, run ok, output "HELLO, WORLD".
+2. In this repository: `tools/oracle/planc100-oracle.sh` line 345 reads `$OUTROOT`, which is set
+   only in the --batch form. In the single form (the one planc-run uses) a fallback ends the script
+   with "OUTROOT: unbound variable" (set -u) before the status is written, so planc-run sees status
+   1. The line is unchanged since 2026-12-14; it was only reached now because of cause 1.
+
+**Not the cause:** the RETURN BEFORE THE END OF AN INLINE BODY work of the same day (B40). It changes
+nothing for the ND-100 but the text of one refusal, and HELLO has no INLINE routine.
+
+**Cause 2 FIXED 2026-12-22.** `planc100-oracle.sh` reads OUTROOT only in the --batch form now; the
+single form writes shell-fallback.tsv beside its own output. Fresh Release build: `planc_run_100` and
+`planc_run_terminal_100` pass (they run through the SINTRAN lane).
+
+**Still OPEN: cause 1.** 120B on the alternative page table in ndmonlib (its own session). Until then
+HELLO and LIVE1 run on SINTRAN, not in `--shell`.

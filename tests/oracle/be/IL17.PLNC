@@ -1,0 +1,26 @@
+MODULE il17
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE VOID,INTEGER (INTEGER) : g(a)
+  INTEGER : t
+  IF a > 5 THEN
+    a - 5 RETURN
+  ELSE
+    a + 1 =: t
+  ENDIF
+  t * 2 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : f(m)
+  INTEGER : z
+  g(m) =: z
+  OUTPUT(1,'I6',z)
+  g(m + 4) =: z
+  OUTPUT(1,'I6',z)
+  z RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(4) =: w
+OUTPUT(1,'I6',w)
+ENDROUTINE
+ENDMODULE

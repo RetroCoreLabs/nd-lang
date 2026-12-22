@@ -51,7 +51,7 @@ the citations. Not built yet: REAL, sets, array pointers, the textual form of se
   carry a mode: value, WRITE, READ WRITE, descriptor.
 - **Statements:** `IRS_EVAL`, `IRS_OUTPUT_INT` / `_BOOL` / `_TEXT`, `IRS_LABEL`, `IRS_JUMP`,
   `IRS_JUMP_IF`, `IRS_JUMP_UNLESS`, `IRS_LOOP_UP`, `IRS_LOOP_DOWN`, `IRS_RETURN`,
-  `IRS_ERRETURN`, `IRS_FATAL`, and the local subroutine: `IRS_SUB_ENTRY`, `IRS_SUB_CALL`,
+  `IRS_ERRETURN`, `IRS_FATAL`, `IRS_INLINE_RETURN` (section 4), and the local subroutine: `IRS_SUB_ENTRY`, `IRS_SUB_CALL`,
   `IRS_SUB_RETURN`, `IRS_SUB_END` - used for the body of a FOR over a list, a routine inside a
   routine, and a handler.
 - **Control structures** (IF, DO, WHILE, FOR, CASE, GO) are lowered to labels and jumps by the
@@ -224,6 +224,22 @@ that was stored (the relation is made with it). A limit that is a data-element i
 at every round by these forms only when the statements of the loop plainly cannot change
 it (`for_keeps`); the manual has the limit worked out once (RM 7146, 7148; `BUGS.md`
 C15). For the ND-100 layout the lowering is as before.
+
+**A RETURN before the end of an INLINE body, for the ND-500 layout** (2026-12-22, BUGS.md B40;
+`lower_inline_early_return` in `src/planc/fe/lower.c` has the rule and the probes). An INLINE
+body is expanded in place; the RETURN that ends it is the value of the invocation with
+`inline_go` set (worked out into W1, then GO 2B). A RETURN anywhere else in the body is the
+statement `IRS_INLINE_RETURN`: `e` the value (NULL in a body without out-value), `label` the
+label at the end of the inline code. The back end works `e` out into W1 and jumps to the
+label. That label is not an `IRS_LABEL` when the routine has an out-value: it stands inside
+the expression that uses the value, as `inline_end` (1 + the label) on the `inline_go`
+expression, and the back end defines it right behind the GO 2B. W1 holds the value at the
+label on every way into it, and the statement goes on from there. In a body without
+out-value the label is an ordinary `IRS_LABEL` behind the body. PLANC-500 G, tests/oracle/be
+IL14, IL16 to IL20: `W1 := 11B; GO 6B; W1 + 1B; GO 2B; W1 =: B.34B`. Only the ND-500 back end
+writes it; the module has `ir_unit.inline_return` set and the host back end refuses it by
+name; the ND-100 layout never gets it (the front end refuses it there: PLANC-100 F not
+measured).
 
 **Parameter passing** (UG 6194-6205, RM 7953-7983): scalars by value; `WRITE` scalars by address
 (the callee stores through it on return); ARRAYs as a descriptor (origo, lower, upper per

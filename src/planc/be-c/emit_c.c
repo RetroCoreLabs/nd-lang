@@ -4135,6 +4135,10 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
             refuse(g, "an INLINE routine with STANDARD in its heading (built for the ND-500 "
                       "only)");
         }
+        if (u->inline_return)
+        {
+            refuse(g, "RETURN before the end of an INLINE body (built for the ND-500 only)");
+        }
         if (u->force_record)
         {
             refuse(g, "FORCE of a record (built for the ND-500 only)");

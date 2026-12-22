@@ -1,0 +1,17 @@
+MODULE il21
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE VOID,VOID (INTEGER) : show(v)
+  IF v > 5 THEN
+    RETURN
+  ENDIF
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+show(3)
+9 =: w
+show(w)
+show(w - 7)
+ENDROUTINE
+ENDMODULE

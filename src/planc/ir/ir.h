@@ -701,6 +701,12 @@ struct ir_expr
                                    W3 + W2; W1 := W3; GO 2B).
                                    Only the ND-500 back end builds it; the module has
                                    ir_unit.inline_standard set */
+    int inline_end;        /* On an expression with inline_go: 0, or 1 + the label at the end
+                                   of the inline code that the RETURNs before the end of the
+                                   body jump to (IRS_INLINE_RETURN). The back end defines the
+                                   label right behind the GO 2B, with the value in W1 on
+                                   every way into it (be/IL14: W1 := 11B; GO 6B; W1 + 1B;
+                                   GO 2B; W1 =: B.34B - the GO 6B lands on the store) */
     uint8_t holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a
                                    POINTER type, so what is stored is an address. Only
                                    the ND-500 back end reads it, and only for a store
@@ -1017,6 +1023,21 @@ typedef enum
                         PLANC-500 G writes W1 LIND W1,1B,0B there (tests/oracle dcl K4P197,
                         pre OPT1); what it does when run was not measured.
                         ND-500 only; the host and the ND-100 back ends refuse it by name. */
+    ,
+    IRS_INLINE_RETURN /* A RETURN before the end of an INLINE body that is expanded in place
+                        (BUGS.md B40). e = the value before the RETURN, or NULL in a body
+                        without out-value; label = the label at the end of the inline code.
+                        The back end works e out into W1 and jumps to the label. The label
+                        is NOT an IRS_LABEL: it stands in the expression that uses the
+                        value of the invocation, right behind the GO 2B of the RETURN that
+                        ends the body (ir_expr.inline_end); in a body without out-value it
+                        is an ordinary IRS_LABEL behind the body. W1 holds the value at that
+                        label on every way into it. PLANC-500 G, tests/oracle/be IL14,
+                        IL16 to IL20: "W1 := 11B; GO 6B" (IL14), "W1 := W2; GO 20B" (IL17
+                        call 2), "GO 42B" with no value (IL19). ND-500 only (the front end
+                        makes it for the ND-500 layout, data_layout 500); the host back end
+                        refuses it by name (ir_unit.inline_return); the ND-100 layout
+                        never gets it (PLANC-100 F not measured).                        */
 } ir_stmt_kind;
 
 /* The most data-elements of one IRS_ASM beyond e to e4 ("%5" to "%40", in `more`): PLANC-500 G
@@ -1331,7 +1352,11 @@ struct ir_unit
                                    heading (IRX inline_go): built from PLANC-500 G's objects
                                    only (probes QH05, QH06). The host back end refuses it by
                                    name: not measured there */
-    int force_record;    /* the module has "p FORCE INTEGER" with p a record of one INTEGER:
+    int inline_return;   /* the module has a RETURN before the end of an INLINE body
+                                   (IRS_INLINE_RETURN): built from PLANC-500 G's objects only
+                                   (probes be/IL14, IL16 to IL20). The host back end refuses
+                                   it by name: not measured there */
+    int force_record;   /* the module has "p FORCE INTEGER" with p a record of one INTEGER:
                                    built from PLANC-500 G's object only (probe QG26). The host
                                    back end refuses it by name: not measured there */
     const ir_unit *next; /* the next module of the same source file, or NULL */

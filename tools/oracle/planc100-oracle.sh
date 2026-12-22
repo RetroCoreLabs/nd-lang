@@ -342,7 +342,8 @@ if [ "$ORACLE_SHELL" = "1" ] || [ "$RECHECK" = "1" ]; then
                 ORACLE_SHELL=0 bash "$HERE/planc100-oracle.sh" "${SRCS[0]}" "${OUTS[0]}" > /dev/null
             fi
             [ $? -eq 2 ] && die "the SINTRAN lane for the ${#FB[@]} fallback items could not be run"
-            TSV="$OUTROOT/shell-fallback.tsv"; [ "$BATCH" -eq 1 ] || TSV="${OUTS[0]}/shell-fallback.tsv"
+            # OUTROOT is set only by --batch; the single form keeps the list beside its own output
+            if [ "$BATCH" -eq 1 ]; then TSV="$OUTROOT/shell-fallback.tsv"; else TSV="${OUTS[0]}/shell-fallback.tsv"; fi
             MON_CATALOGUE="${MON_CATALOGUE:-$HOME/repos/ndmonlib/metadata/mon_catalogue.json}" \
                 python3 "$HERE/shell100.py" report "$SW/fallback.txt" "$TSV"
             echo "planc100-oracle: ${#FB[@]} fallback items to SINTRAN, listed in $TSV"

@@ -270,6 +270,11 @@ struct inl_state
     ir_expr *value;          /* ND-500: the value before the RETURN that ends the body, kept
                                 in a register and not stored (lower_return_statement) */
     uint32_t line;           /* the line of the invocation: the line of all its code */
+    int early_ok;            /* ND-500: a RETURN may stand before the end of the body
+                                (RETURN BEFORE THE END OF AN INLINE BODY) */
+    const fe_node *last_ret; /* the RETURN that is the last statement of the body, or NULL */
+    int end_label;           /* the label at the end of the inline code that the RETURNs
+                                before the end jump to, or -1: none was needed yet */
 };
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -8348,7 +8353,8 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
  *   routine, a FOR over a list or ON; a routine with another word besides INLINE; a type
  *   that is no integer, BOOLEAN or the like (scalar_of; no REAL, record, array); an actual
  *   that is an array element, a field or a call; a body that writes a formal or @, that has
- *   RETURN anywhere but as its last statement, or ERRETURN, ON, a label, GO, a routine.
+ *   RETURN anywhere but as its last statement on the ND-100 (the ND-500 builds it: RETURN
+ *   BEFORE THE END OF AN INLINE BODY), or ERRETURN, ON, a label, GO, a routine.
  *   On the ND-500 the words and the end of the body are those of G (THE WORDS OF AN INLINE
  *   INVOCATION, below: argument words kept, the out-value word and the locals given back,
  *   the value in W1 and GO 2B); the ND-100 keeps new words at every invocation and stores
@@ -8376,9 +8382,11 @@ static const char *inl_body_refusal(const fe_node *n, const struct inl_state *st
     case N_ERRCODE:
         return "an INLINE body with ERRETURN, ON, GO, a label or a routine (not measured)";
     case N_RETURN:
-        if (!last)
+        if (!last && !st->early_ok)
         {
-            return "RETURN in an INLINE body other than as its last statement (BUGS.md B40)";
+            /* the ND-500 builds it (RETURN BEFORE THE END OF AN INLINE BODY) */
+            return "RETURN in an INLINE body other than as its last statement, on the ND-100 "
+                   "(PLANC-100 F not measured)";
         }
         break;
     case N_STORE:
@@ -8588,8 +8596,8 @@ static ir_expr *lower_inline_call_words(lowerer *lw, const fe_node *n, uint32_t 
  * Limit: the ND-100 keeps its own way (PLANC-100 F not measured for this): every word new
  *   at every invocation, the value stored into the out-value word. A word for anything else
  *   made after an invocation lies above all words of the invocations, and the next
- *   invocation starts above it (not measured). RETURN anywhere but at the end of the body
- *   (IL14: W1 := 11B; GO 6B) stays refused.
+ *   invocation starts above it (not measured). A RETURN before the end of the body: RETURN
+ *   BEFORE THE END OF AN INLINE BODY (IL14: W1 := 11B; GO 6B).
  */
 static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
 {
@@ -8668,6 +8676,13 @@ static ir_expr *lower_inline_call_words(lowerer *lw, const fe_node *n, uint32_t 
     }
     memset(&st, 0, sizeof st);
     st.nformals = rt->nparams;
+    st.early_ok = lw->res->opt.data_layout != 100;
+    st.end_label = -1;
+    if (r->kids[0]->nkids && r->kids[0]->kids[r->kids[0]->nkids - 1] &&
+        r->kids[0]->kids[r->kids[0]->nkids - 1]->kind == N_RETURN)
+    {
+        st.last_ret = r->kids[0]->kids[r->kids[0]->nkids - 1];
+    }
     for (i = 0; i < rt->nparams; i++)
     {
         st.formal[i] = r->formals[i];
@@ -8803,6 +8818,26 @@ static ir_expr *lower_inline_call_words(lowerer *lw, const fe_node *n, uint32_t 
     if (lw->failed)
     {
         return NULL;
+    }
+    if (st.end_label >= 0)
+    {
+        /* RETURN BEFORE THE END OF AN INLINE BODY: the label they jump to */
+        if (st.result && !st.value)
+        {
+            refuse(lw, n,
+                   "an INLINE body with RETURN before its end whose last statement is not a "
+                   "RETURN with a value (not measured)");
+            return NULL;
+        }
+        if (st.value)
+        {
+            st.value->inline_end = st.end_label + 1;
+        }
+        else
+        {
+            ir_stmt *l = emit(lw, IRS_LABEL, n);
+            l->label = st.end_label;
+        }
     }
     if (st.value)
     {
@@ -13701,6 +13736,67 @@ static void lower_if_statement(lowerer *lw, const fe_node *n)
     return;
 }
 
+/*
+ * RETURN BEFORE THE END OF AN INLINE BODY (ND-500; plan-cross-compilers.md row 33, BUGS.md B40)
+ *
+ * Rule: every RETURN of an INLINE body that is not its last statement - in an IF, in an ELSE,
+ *   in a FOR over a range, one or more of them - works its value out into W1 and jumps to
+ *   the end of the inline code: the instruction behind the GO 2B of the RETURN that ends the
+ *   body, where the statement that invoked the routine goes on with the value in W1. A
+ *   RETURN without a value (no out-value) is the jump alone, to the instruction behind the
+ *   body. Nothing is stored into the out-value word. The code around it is the code of the
+ *   statements as anywhere else: the jump over an ELSE behind the THEN part that ended in
+ *   the RETURN is still written (IL17 "GO 22B; GO 10B").
+ * Evidence: PLANC-500 G, tests/oracle/be (octal, from B): IL14 call 1 "W1 := 11B; GO 6B;
+ *   W1 + 1B; GO 2B; W1 =: B.34B", call 2 "W1 := 11B; GO 10B; W2 + 1B; W1 := W2; GO 2B";
+ *   IL16 two early RETURNs "W1 := 11B; GO 17B ... W1 := 2B; GO 6B; W1 := B.40B; GO 2B"; IL17
+ *   in a THEN with ELSE, of an expression "W2 - 5B; W1 := W2; GO 20B; GO 6B"; IL18 in a FOR
+ *   "W1 := B.44B; W1 - 1B; GO 12B; W LOOPI ...; W1 := 0B; GO 2B"; IL19 no out-value "IF <= GO
+ *   4B; GO 42B" to behind the OUTPUT; IL20 the value used in an expression "GO 6B; W1 := B.24B;
+ *   GO 2B; W1 + 1B".
+ * Limit: the ND-100 refuses it (inl_body_refusal; PLANC-100 F not measured), the host too
+ *   (ir_unit.inline_return). A RETURN inside a FOR over a list (a local subroutine) is refused,
+ *   as is a body with an out-value whose last statement is not a RETURN with a value (not
+ *   measured).
+ */
+static void lower_inline_early_return(lowerer *lw, const fe_node *n)
+{
+    ir_expr *v = NULL;
+    ir_stmt *s;
+    if (lw->sub_depth)
+    {
+        refuse(lw, n, "RETURN in an INLINE body inside a FOR over a list (not measured)");
+        return;
+    }
+    if (n->nkids)
+    {
+        if (!lw->inl->result)
+        {
+            refuse(lw, n, "a value before RETURN in an INLINE routine without out-value");
+            return;
+        }
+        v = lower_expr(lw, n->kids[0]);
+        if (!v)
+        {
+            return;
+        }
+        v = fit(lw, v, lw->inl->result->size);
+    }
+    else if (lw->inl->result)
+    {
+        refuse(lw, n, "RETURN without a value in an INLINE routine with an out-value");
+        return;
+    }
+    if (lw->inl->end_label < 0)
+    {
+        lw->inl->end_label = new_label(lw);
+    }
+    s = emit(lw, IRS_INLINE_RETURN, n);
+    s->e = v;
+    s->label = lw->inl->end_label;
+    lw->unit->inline_return = 1; /* the host back end refuses it (ir.h) */
+}
+
 /* Refused in RETURN, ERRETURN and ON below, each because it was not measured
      * (backend-2026-10-11.md section 5; CP 13): RETURN inside the body of a FOR over a
      * list or inside ON ... ENDON (both are local subroutines: a return address would
@@ -13719,6 +13815,11 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
         /* the RETURN that ends an INLINE body (lower_inline_call allows it as the last
          * statement only): the value goes to the slot of the invocation, and the code runs
          * on behind the body (G: "GO 2B", F: "JMP * 1", a jump to the next instruction) */
+        if (n != lw->inl->last_ret)
+        {
+            lower_inline_early_return(lw, n);
+            return;
+        }
         if (n->nkids)
         {
             v = lower_expr(lw, n->kids[0]);
