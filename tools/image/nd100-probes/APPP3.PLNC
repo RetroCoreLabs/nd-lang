@@ -1,0 +1,8 @@
+MODULE appp3
+% APPP3 - application lane, 2026-12-22: the smallest compile for PLANC-100-C (version E).
+INTEGER ARRAY : stack(0:100)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','HELLO, WORLD$')
+ENDROUTINE
+ENDMODULE
