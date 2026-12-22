@@ -1124,6 +1124,48 @@ EXIT
 No APPC2:PROG, no SCRATCH-00001:NRF and no :CAT file were left. `ND APPC2` gave NO SUCH DOMAIN. `LINKAGE-LOADER`
 typed at @ gave NO SUCH FILE NAME. The base pack has `(UTILITY)LINKAGE-LOAD-H02:UTIL` and no :DOM of it.
 
+### 5.30 NC-A06 monitor-call order, NOTIS-IR terminal codes, FORTRAN float libraries, FMAC after the linker (lane 2, SYSTEM)
+
+All on private copies of the base pack, as SYSTEM on terminal 1. Files taken from the sintranx test root
+or the application-lane folders were only read.
+
+**NC-A06 link, ND-500 monitor-call log** (`LANE2_MON_LOG=30000`; the log holds each call's number and
+argument cells, not its answer). The order of calls in the link, without the 377B swapper calls:
+41B, 76B, 120B (file 40B, 800B bytes), 73B, 73B, 317B (cell 0x140 = 0x80); the same block again
+ending in 317B (cell 0x174 = 0x80); then NC prints `NC: ` with 504B and reads one byte per MON 1B
+on device 1. The bytes read are `@LINKAGE-LOADER`; it echoes CR LF with 2B and passes that line
+to 317B (cell 0x24C = 0x80), which answers `'""' AMBIGUOUS FILE NAME`. Each later line of the MODE
+file is read the same way and answered by NC's own reader, with no 317B. At the end: 1B ×5 (EXIT),
+2B ×2, 54B ×3, 0B. The 317B return value is not in this log.
+
+**NOTIS (recipe 3).** `@MODE (NOTIS)IR-100-DUMP-G:MODE,,,` and `@MODE (NOTIS)NCALC-DMP-SW-D03:MODE,,,`
+run to the end on a fresh pack (`NO SUCH NAME`, `SEGMENT NAME NOT DEFINED`, the loads silent).
+`NOTIS-CALC-SW-D03` prints its terminal-type table; after `53` it prints `NCALC-xx-D:NDPF  ERRCODE = 56B`
+and ends. 16B: T 1 skip A 166065B; T 47B skip A 0. `NOTIS-IR-SW-G` draws its first screen with TDV
+2200 codes (ESC Q, 0x16, 0x10 xx), no `ESC [`: title `NOTIS-IR-100 - Ver. G03 - 1987-11-01`, a ruler
+line, `Formul{rsdatabasen finns inte`, then waits at `IR:`. The pack's `(SYSTEM)DDBTABLES-E11:VTM`
+(30610 bytes) has the same md5 as the test root's `DDBTABLES-E.VTM` (67bd2e8c...).
+
+**263B on lane 2** (probe M2DU): T 1 IOFlag 0 → skip A 0 D 5; IOFlag 1 → skip A 0 D 45B. T 44B-47B and
+60B-62B → D 5 both ways; T 7, 17B, 52B-57B, 63B-77B, 1040B-1052B → D 1005B. 262B (probe MONP7, A 0) →
+skip, words 000144 003010 100014 000156 002514 000000 000000 000042 000011 000020 000014 003704.
+
+**FORTRAN floats** (machine at fpp 48; program APPF2, `X = REAL(K*K) / 2.0`, F8.2):
+
+| Library linked | Its name line | HALF for 1..5 |
+|---|---|---|
+| FORT32-2BANK-G02 | `FORTRAN-2BANK-G02 32-BIT FLOATING`, `PLANC-2BANK-H00` | .50 .52 .53 .54 .54 |
+| FORT48-2BANK-F02 | `FORTRAN-2BANK-F02 48-BIT FLOATING`, `PLANC-2BANK-F00` | .50 2.00 4.50 8.00 12.50 |
+
+The file APPFO:DATA holds the same lines as the screen in both runs. So the wrong values sintranx shows
+with the 32-bit library are also what real SINTRAN gives on a 48-bit machine.
+
+**FMAC-1920C after the BRF linker.** BRF-LINKER-C01, `PROGRAM-FILE "PAPPM1"`, `LOAD APPM1`
+(`NO SUCH FILE NAME`), `EXIT` (`No main entry`), then `FMAC-1920C`: it prints ` - STACK OVERFLOW AT
+000002B` and ends at @ at once - the same as sintranx.
+
+**Segment 7.** RT-LOADER `LIST-SEGMENT 7,,` lists the whole segment-name table; 7 is `S3DMAC`.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
