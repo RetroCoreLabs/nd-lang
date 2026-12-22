@@ -1222,6 +1222,68 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 48 (core lane): all 253 rows on sintranx d078182, ndmonlib 1920920 (2026-12-22)
+
+- **Build** `~/m2-sxpin`, Release, rebuilt just before the round (121/122 tests, only link_real_app): sintranx d078182 (recorded: ndmonlib 1920920, nd100x f192d4a,
+  nd500x 063f847). **The nd100x and ND-500 code in it is NOT the recorded one**: the build compiles nd100x from
+  the shared checkout's `src/external/nd100x`, which is at 2b37564 with nd500x 790cec7 (question 36). ndmonlib is
+  1920920. Round 47b's binary was built from the same checkout; whether its nd100x folder was at 2b37564 then
+  too was not recorded, so the two rounds are compared as rounds, not as "the pin batch".
+- **Root:** the copy of `~/sintranx-test/root` as round 47b had it. The NC files added earlier today were taken
+  out of this round's copy, so they come in from round 49 on.
+- **Runner:** as 47b, plus one fix: the MON logs already in the root's MON-LOG folder (17 old runs from
+  2026-12-09 and 12-13: CONNECT-TO, COS-LIB-IN-B02, COS-TADADM, SKATTEJAKT) are no longer copied out with a
+  round's logs. Round 47b's mon-logs folders hold those 17 old logs too; they are not runs of 47b. Checked:
+  round 48's mon-logs hold no 12-09 or 12-13 file.
+- **CI on the way:** two macOS jobs were cancelled by a runner shortage, not by a timeout or a failure: sintranx
+  263391b (run 51000152753) and nd100x 1010381 (run 51015696469, job 157502807132): "The job was not acquired by
+  Runner of type hosted even after multiple attempts", no runner and no step ran. Only those jobs were rerun;
+  the next nd100x commit, 3088a3a, was green on macOS.
+- **Load:** the application lane's checks ran on the machine during this round, and the round ran slower than
+  47b (09:46 to 11:11). Rows that depend on timing (the ESC loops) may move because of that.
+- **Result** (`~/ts48-work/res-r48-*.json`, `cmp-r48.txt`): 120 start, 24 stop on a file, 86 print nothing,
+  1 part not built, 22 SINTRAN error (round 47b: 118 / 23 / 86 / 4 / 22). Four rows moved:
+  - BG-UI0-EN-C04 and DS-SUPPORT-D04 (NOTIS): part not built -> start. In 47b both stopped on "OpenFileInfo
+    (257B) from an ND-100 program on a file opened with an access other than 0 was not measured"; in 48 neither
+    stops there. ndmonlib e34c24f (in 1920920: 257B on a file opened with access 1 to 5, as lane 2) is the change
+    by its name; that it is what moved these two rows was not traced. BG-UI0 now asks for the terminal type;
+    DS-SUPPORT shows its menu.
+  - SPILL-48 (GAMES): part not built -> start. TERMINAL-MODE Y N N N through 70B is built (ndmonlib 1920920).
+  - INSTALL-DS-D (SYSTEM): start -> stop on a file. Before, sintranx said "Cannot open the program file: the
+    file is empty" and the row ended; now the empty program file gives NO SUCH PAGE (ndmonlib dd52ac7, BUGS
+    M42), and the installer prints its own "Error When Starting the Installation Procedure" and NO SUCH FILE
+    NAME twice. Both versions say DIRECTORY NOT ENTERED for its floppy copies `(210691D:F-U)...`. What lane 2
+    prints for this row was not checked in this round.
+
+## C-INCLUDE, UE-ERMSG-EN-D00 and USER-ENVIRONMENT's pages (core lane, 2026-12-22, from round 49)
+
+Same terms as the NC libraries below: no sintranx running (`pgrep -x sintranx`), USERS.JSON backed up first to
+`~/core-root-backup-20261222b/USERS.JSON`, files byte for byte under their floppy names. The coordinator allowed
+each item.
+
+| What | Value | Source |
+|---|---|---|
+| user C-INCLUDE | slot 32 (lowest free), 7 pages reserved and used (its files), default access 1023, created date 0 | CC-100-A opens `(C-INCLUDE)100-STDIO:H` (application lane); the floppy's `INSTALL-1:MODE` copies every :H to user C-INCLUDE with BACKUP-SYSTEM; field set as for CAT-NC-500 |
+| `C-INCLUDE/100-STDIO.H` | 1076 bytes, f1b5caaeeadd2cd94869db96aee2ca18 | floppy 10760A00-1 (ND-10760 A00, archive image 6265fdd3...), `(FLOPPY-USER)` |
+| `C-INCLUDE/100-CTYPE.H` | 817 bytes, b7ac7a7db6e489b13384828541e4ffb9 | the same floppy |
+| `C-INCLUDE/100-ERRNO.H` | 721 bytes, 238bfc3b16df9c0c3b4efac4817b844f | the same floppy |
+| `C-INCLUDE/100-FCNTL.H` | 1009 bytes, 766bcb481dae5f3c856bb0927477103b | the same floppy |
+| `C-INCLUDE/100-MATH.H` | 386 bytes, 7c3b5b0f75d22fcbb4b069b0437f3dac (the only one with parity in bit 7, kept as it is) | the same floppy |
+| `C-INCLUDE/100-SETJMP.H` | 80 bytes, 90191e5479c1f2357feb0ab6c21de5c6 | the same floppy |
+| `C-INCLUDE/100-VARARGS.H` | 248 bytes, 9f9bef021ae90e5ab3a567e448bde38c | the same floppy |
+| `SYSTEM/UE-ERMSG-EN-D00.ERR` | 260096 bytes, 127 pages, ad15fc0abd83f517f1c8b96f03892db4, access 1087 | floppy 210518C03-SW-01D (ND-210518 C03 disk 1; both archive images a1fe302f and a218277b give the same bytes). UE-PSERVER-C03 is on disk 2 of that set (210518C03-XX-02D). The set's `UE-INSTAL-SW-C03:COM` copies it into SYSTEM (line 1018 `ENTER 'SYSTEM'`, then `COPY_V_FILE 'UE-ERMSG-EN-D:ERR'`) under the floppy's full name. It is the only EN-D version in the root, so the short name `UE-ERMSG-EN-D:ERR` fits one file. |
+| the `.xat` of each file | access bits, pages and the three dates of the floppy's object entry | the floppies |
+| SYSTEM pages used | 11251 -> 11378 (+127) | UE-ERMSG-EN-D00's pages |
+| USER-ENVIRONMENT pages used | 0 -> 2043 | its 19 files: none has `ndfs.pages_in_file` in its .xat, so each file's host size rounded up to 2048-byte pages. ndmonlib reads a user's pages only from USERS.JSON (`mon_config_get_user_pages`, mon_config.c), never from the folder |
+| USER-ENVIRONMENT pages reserved | 0 -> 2933 (2043 + 890) | `UE-INSTAL-SW-C03:COM` lines 677-681: NEEDED=890 for a complete install (150 when COMPLETE=0, +240 with UE-ME, +100 with the library); below that it stops and asks for `@GIVE-USER-SPACE`. Before: UE-PSERVER-C03's create of `(USER-ENVIRONMENT)UE-LOG-FILE:DATA` got 073B NO SPACE IN DEFAULT DIRECTORIES, what SINTRAN answers for a user with no pages (ndmonlib BUGS M170) |
+| NOTIS | left at 0 / 0 | no installer figure for it was found; not changed |
+
+GIVE-USER-SPACE still stops by name in the root ("USERS.JSON has no ndfs.directory_pages_unreserved"): it
+needs the directory's stored unreserved count, which a folder root does not have. The directory size
+(`SINTRANX/settings/PACK.json` size_pages, 36945 by default, the lane-2 reference pack DISC-75MB-1) is used
+only by DIRECTORY-STATISTICS and 245B, not by GIVE-USER-SPACE. Not built: GIVE-USER-SPACE working from that size
+(ndmonlib, MON lane low's area). See question 37 for the quota that grows on its own.
+
 ## NC's two libraries under their floppy names (core lane, 2026-12-22)
 
 NC's mode file asks for `(CAT-NC-500)NC-LIB-A` and `(SYSTEM)CAT-LIB-B`. The test root had the bytes only as
