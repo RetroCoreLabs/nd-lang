@@ -400,9 +400,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     files, DDB093-7B-G02 and DDB093-7S-G02; G03, G04 and G06 have DDB093-7B, -7S, -N and -O. Those floppies install
     with a program (INST-TABLES-G02:PROG, INSTALL-TABLES:PROG), not a readable install file, and no file in the root
     names DDB093. So nothing decides which one, nor under which name it should go in. Not added.
+  - **Lane B ran both installers on lane 2 (2026-12-22; Lane B's measurement, not re-run by the core lane;
+    transcripts in WSL `~/laneB-keep/qddb`):** INSTALL-TABLES (G04) and INST-TABLES-G02 ask nothing and copy only
+    DDBTABLES-<version>:VTM onto SYSTEM. Neither writes a DDB093 or DDB999 file under any name. On lane 2, STAR-TREK
+    with terminal type 93 opens `DDB093:VTM`, then `DDB999:VTM`; both gave 56B, the same as in sintranx.
+    GUESS, NOT VALIDATED: a site copied one DDB093-<variant> file to `DDB093:VTM` by hand.
   - **Options:** (a) Ronny picks the floppy and the variant (7B, 7S, N or O), and the core lane copies it in byte for
-    byte as `DDB093:VTM`; (b) the core lane carves INST-TABLES-G02 to see what name and variant it writes, then
-    copies that; (c) leave it out: STAR-TREK keeps the plain list.
+    byte as `DDB093:VTM` in GAMES; (b) leave it out: STAR-TREK keeps the plain list.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
