@@ -1426,6 +1426,29 @@ server or system)` and `Type one character to continue:`, the same as sintranx (
 WP-MAIN-N09 and WP-PRINT-N09 still give `NO SUCH SEGMENT NAME` (WPMAINN failed to load; WPPRINN did load);
 IR-MAIN-SW-G03 goes back to `@` (its segments failed to load); WP-SPOL-N09 waits, as before.
 
+### 5.36 Recipe 19 redone, WP-PRINT's segment, INSTALL-FH-C01, NC's linker lines typed into Nll, IN-NLL (2026-12-22)
+
+All from the raw `session.log` of fresh boots, typed by SYSTEM (the program, 15 s or 60 s, HELP, ESC).
+
+- **Recipe 19 with the right :PROG files.** MACMAN-48-NO: `ERROR 24 AT 162606; PRIVILEGED INSTRUCTION`.
+  MASTERMIND-48-NO: `ERROR 24 AT  64104; ILLEGAL INSTRUCTION`. DIGGER-48-NO: straight back to `@`. KALENDER:
+  `ERROR 24 AT 140351; PRIVILEGED INSTRUCTION`. The application lane checked: the same as sintranx.
+- **WP-PRINT-N09** asks 322B at P=377 (D=047047), answered P+1 A=5, then `NO SUCH SEGMENT NAME`. The only
+  SEGMENTS.JSON name inside its file is `WPMAINN'` (file words 1053 and 2355 octal); that the 322B asks for it is
+  NOT VALIDATED (memory at D not read). WPMAINN is the one that did not fit on the segment files in recipe 21.
+- **INSTALL-FH-C01:** lane 2 prints the TERMINAL-STATUS listing (from its 317B), the "If anyone is using ... File
+  Handling system" banner, then `ERROR 24 AT  24373; PRIVILEGED INSTRUCTION`, the same stop as sintranx. Its 321B
+  function 7 calls (D=13) answer skip with the registers unchanged.
+- **Recipe 22.** NC-A06's link writes SCRATCH-00001:MODE (201 bytes): `@LINKAGE-LOADER`, `SET-DOMAIN,"APPC2:PROG",`,
+  `OPEN-SEGMENT,"APPC2:PROG",,`, `LOCAL-TRAP-DISABLE,ALL`, `LOAD-SEGMENT,SCRATCH-00001:NRF`,
+  `LOAD-SEGMENT,(CAT-NC-500)NC-LIB-A`, `LOAD-SEGMENT,(SYSTEM)CAT-LIB-B`, `EXIT`; no SCRATCH-00001:NRF is left after
+  NC's exit. Typed into LINKAGE-LOAD-H02 (H.02): both `SET-DOMAIN,"APPC2:PROG",` and `SET-DOMAIN,APPC2:PROG,` give
+  `Illegal character in parameter`; OPEN-SEGMENT gives `FILE ALREADY OPEN`, `FILE ALREADY EXISTS`, `Segment not
+  available or ambiguous (open-file failed)`; the LOAD-SEGMENT lines fail; `ND APPC2` gives `NO SUCH DOMAIN`. The
+  test root has no user CAT-NC-500 and no CAT-LIB-B (SYSTEM has CAT-LIB:NRF, NC-LIB:NRF, PLANC-LIB:NRF).
+- **IN-NLL-XX-H02** (60 s): `SINTRAN file-error when calling file!`, `^callfile (210319:f)in-:init`, `DIRECTORY NOT
+  ENTERED`, then `@` - the same end as sintranx.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
