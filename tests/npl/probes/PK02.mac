@@ -1,0 +1,16 @@
+
+FLAGB=*;0
+SVFLA=*;0
+TTIFI=*;0
+PPTTI=*
+TTIFI
+              TST=*
+LDX    I      PPTTI
+
+EXIT
+)FILL
+)KILL PPTTI
+%
+)LINE
+%
+

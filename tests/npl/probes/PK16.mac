@@ -1,0 +1,15 @@
+
+TTIFI=*;0
+,ACT=3
+RT=*
+TTIFI
+              TST=*
+LDX    I      RT
+LDX ,X        ,ACT
+LDA ,X        ,ACT
+)FILL
+)KILL RT
+%
+)LINE
+%
+

@@ -2134,3 +2134,19 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
 - **Ours:** copied in src/npl/compiler/npl.c (skip_stmt: a `,` then the line end loses the next statement;
   lex_source_from: `cmd_wait`) and stmt.inc (do_subr: ILL. ELEM after a `,` that ends the list). The `)KILL` of
   SL28 is not copied: SL28 is in tests/npl/probes/OPEN.
+
+## NPL: a POINTER at the head of a period chain is ILL. OPERATION outside a SUBR, LDX I NAME inside one (PK01..PK16, 2026-12-22)
+
+- **Manual:** not checked for this case.
+- **Real sources:** SINTRAN units U37 (`INTEGER POINTER PPTTIF:=TTIFIELD` in a SUBR, then `PPTTIF.FLAGB=:SVFLAGB`) and
+  U42 (`INTEGER POINTER TTIF:=TTIFIELD` in SUBR BSCPC, then `A:=L=:TTIF."LRSA"`).
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/PK*.npl): an INTEGER POINTER declared inside the SUBR heads a
+  chain as an INTEGER does: `LDX I NAME`, then the chain goes on, with or without a value in the declaration
+  (`A:=RT.ACT` is `LDX I RT` `LDA ,X ,ACT`, PK04, PK05; `A:=L=:RT.ACT` stores, PK10; `RT.ACT.ACT`, PK16). When the name
+  after the period is a quote or a plain INTEGER the `LDX I` stays and the error is `ERROR IN EXPR. -NAME-` (PK01..PK03,
+  PK14, PK15). The same chain through a POINTER declared outside every SUBR is `ILL. OPERATION -RT-` with nothing
+  written (PK06..PK08, PK13, and KB06 KB07), and so is a DOUBLE POINTER inside the SUBR (PK11).
+- **The odd part:** where the pointer was declared decides whether the chain compiles. And `L=:RT.ACT` alone (PK09) is
+  `LDX I RT` and then `ILL. OPERATION -,ACT-`, while `A:=L=:RT.ACT` (PK10) compiles the store.
+- **Ours:** copied in src/npl/compiler/npl.c (parse_operand, the VAR.D1 chain head: a pointer is refused only when it
+  is not local).

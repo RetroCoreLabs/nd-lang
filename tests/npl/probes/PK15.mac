@@ -1,0 +1,21 @@
+
+LRSA=*;0
+TTIFI=*;0
+PORTN=3
+TTIF=*
+TTIFI
+              TST=*
+COPY  SL  DA
+LDX    I      TTIF
+
+LDA ,X        PORTN
+JAF           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL TTIF
+)KILL ,0001
+%
+)LINE
+%
+

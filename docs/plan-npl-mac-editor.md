@@ -13,7 +13,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 |---|---|---|
 | NPL probes (`tests/npl/probes`) | 1475 equal, 0 open (2026-12-05) | `npl_unit_tests`, which compares every probe with the real compiler's golden text |
 | NPL listings (`NAME.list` beside the probes) | 516 checked, all equal (2026-10-31) | `tools/npl/compare.sh` with `npl --list=FILE` |
-| SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | all 45 equal (U38 joined 2026-10-31). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
+| SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | all 45 equal (measured again 2026-12-22; from 2026-12-20, commit a5dbb4cde, to 2026-12-22 only 43 were: U37 and U42 lost the `LDX I` of a chain headed by a pointer declared in the SUBR, and no gate runs this check, so it was not seen; the two lines are now probes PK02 and PK15). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | all 25 equal in text and console (J15 and J19 have an empty text on both sides), 2026-10-18 | `compj.sh` of the handoff (real texts from boots of their own) |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug | 67 of 67 ctest groups pass (2026-12-05, without `--nd100`) | `tools/run-gates.sh` |

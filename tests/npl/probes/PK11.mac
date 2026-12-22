@@ -1,0 +1,13 @@
+
+TTIFI=*;0
+,ACT=3
+RT=*
+TTIFI
+              TST=*
+
+)FILL
+)KILL RT
+%
+)LINE
+%
+

@@ -1,0 +1,12 @@
+
+,ACT=3
+RT=*;0
+              TST=*
+LDX    I      RT
+LDA ,X        ,ACT
+)FILL
+)KILL RT
+%
+)LINE
+%
+

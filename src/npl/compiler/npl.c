@@ -3967,11 +3967,13 @@ static int parse_operand(C *c, Opnd *o)
             (peek_at(c, 1)->type == TK_ID || peek_at(c, 1)->type == TK_QUOTE))
         {
             /* VAR.D1 : the variable goes to X first, then the names after the periods (measured: U02) */
-            if (s->words != 1 || s->isptr)
+            if (s->words != 1 || (s->isptr && !s->local))
             {
-                /* only a one-word variable that is no pointer heads a chain: a DOUBLE, TRIPLE or REAL, global, local or
-                 * DISP, and an INTEGER or DOUBLE POINTER is ILL. OPERATION -NAME- (measured: probes KB01, KB03..KB09,
-                 * KB11; an INTEGER compiles, KB10) */
+                /* only a one-word variable heads a chain: a DOUBLE, TRIPLE or REAL, global, local or DISP, and an INTEGER
+                 * or DOUBLE POINTER declared outside a SUBR is ILL. OPERATION -NAME- (measured: probes KB01, KB03..KB09,
+                 * KB11, PK06..PK08, PK13; an INTEGER compiles, KB10). An INTEGER POINTER declared in the SUBR heads it as
+                 * an INTEGER does, LDX I NAME, with or without a value (PK01..PK05, PK09, PK10, PK15, PK16; units U37
+                 * PPTTIF.FLAGB, U42 TTIF."LRSA"); a DOUBLE POINTER there is ILL. OPERATION (PK11) */
                 c->force_op = 1;
                 return -2;
             }

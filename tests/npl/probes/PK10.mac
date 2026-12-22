@@ -1,0 +1,15 @@
+
+TTIFI=*;0
+,ACT=3
+RT=*
+TTIFI
+              TST=*
+COPY  SL  DA
+LDX    I      RT
+STA ,X        ,ACT
+)FILL
+)KILL RT
+%
+)LINE
+%
+

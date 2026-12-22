@@ -1,0 +1,14 @@
+
+TTIFI=*;0
+RT=*
+TTIFI
+              TST=*
+LDX    I      RT
+COPY  SL  DA
+STA    I      RT
+)FILL
+)KILL RT
+%
+)LINE
+%
+

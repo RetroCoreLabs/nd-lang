@@ -1,0 +1,16 @@
+
+LRSA=*;0
+TTIFI=*;0
+TTIF=*
+TTIFI
+              TST=*
+COPY  SL  DA
+LDX    I      TTIF
+
+
+)FILL
+)KILL TTIF
+%
+)LINE
+%
+

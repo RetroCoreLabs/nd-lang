@@ -1,0 +1,12 @@
+
+LRSA=*;0
+RT=*;0
+              TST=*
+LDX    I      RT
+
+)FILL
+)KILL RT
+%
+)LINE
+%
+
