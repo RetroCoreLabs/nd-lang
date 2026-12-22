@@ -2108,3 +2108,139 @@ written to; one `git diff --stat` was run to count the change (it may refresh th
 | corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | the same (fresh corpus) |
 | test_disk_reverse.py / test_segment_walk.py | 0 failed | 0 failed / 0 failed |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+
+## 28. Round 28: what ERRFATAL does, POF in the walk, EXR through a loop, the runs left by reason
+
+Same command and walk as round 27 (`--executed` twice), plus the new `--physical physical-L07.txt`. **Step 0:** with
+this round's build of HEAD 6afe474d7 and the walk run without `--physical` (before the framed-MIN rule of step 3b was written) gives the counts of
+round 27 (code 30,658, not reached 15,996), and the text is round 27's text byte for byte (line ends aside).
+
+**Step 1, ERRFATAL (resident 000215, ERRFA), read word by word.** Two sources: the carve (resident
+SINTRAN-DATA_commoncode.bin) and the memory of a running L07: a copy of nd100x's SMD0.IMG booted with `--debugger` on
+a port of its own, physical memory read through the debugger (`phys:`). The words read are in `physical-L07.txt`
+(physical 000000-000333 and 031300-031477). Physical 000000-000333 equals the carve in 219 of 220 words; the one
+difference is the data word 000071 (carve 000000, running 000001), which ERRFATAL does not use.
+
+| words | what they do |
+|---|---|
+| 000215-000221 | IOF; STX I (000317 = 000206); STF I (000320 = 000207); COPY SL DA; STA I (000321 = 000212): X, T, A, D and L saved |
+| 000222-000225 | SAX 0; LDA I ,X (000322 = 000205, which holds 150000); COPY SA DD; COPY DX: D = 150000, X = 0 |
+| 000226-000240 | SAT 17; SKP SX DT GRE (on while 17 >= X); the loop: T = D OR X, EXR ST, STA I ,X (000323 = 000165), AAX 1. X counts 0..17, so EXR runs TRA 0 .. TRA 17: the internal registers go to 000165-000204. TRA only loads A |
+| 000241-000243 | POF; LDA (000324 = 000074); JPL I (000325 = 031346): paging off, then a call into PHYSICAL memory |
+| physical 031346-031372 | prints the text at A (here 000074, `System malfunction. Sintran halt in ERRFATAL. L-reg: '`), one byte at a time, up to the `'`; the caller's L is kept in 031345 and the routine returns through it (031360 JMP I *-13) |
+| physical 031377-031417 | prints A as an octal number; returns through 031376, where it kept L |
+| physical 031441-031447 | writes one character to the console (IOX 306/305) and EXITs |
+| 000244-000307 | prints the saved L, the page tables (PGS), the level and the rest of the halt text through the same two routines |
+| 000310-000313 | LDA I (000321 = 000212): A = the saved L; COPY SA DL; LDX I; LDF I: L, X, T, A and D put back |
+| 000314-000316 | PON; WAIT; JMP *-2 |
+
+So no word of ERRFATAL returns to its caller: after the halt text it puts the registers back, gives up its level
+(WAIT) and, if the level is ever started again, runs PON and WAIT again, for ever. This is from the words. One way out
+is NOT read from words: another level writing this level's P register (IRW). Nothing in the walk models that, for
+any code, so it is not taken as a way out here either; that no SINTRAN level does so for an ERRFATAL level is GUESS,
+NOT VALIDATED.
+
+**Step 2, the three others.** Read from the S3FS words; none can be settled from the words.
+
+- `JPL I 10,B` at 035664 (RBUF): 035642-035644 `LDX 11,B; LDA 14,X; STA 10,B`: word 10 of the frame is word 14 of the
+  record that frame word 11 points to. A routine address taken from a record at run time; the words do not say which.
+- `JPL ,X` at 031440: 031434-031440 `STX 132,B; BSET; LDX I 17,X; BSET ONE 0; JPL ,X`: X is read through word 17 of
+  a record; a run-time value.
+- `EXR SA` at 051405: 051374-051404 `LDT ,X; AAT 1; SKP DT EQL; ...; AAT -1; ADD *+42`: A = a word from a table at X,
+  plus a constant; the table's words are data read at run time, so the values are not proved.
+
+No emulator stop was made at these three: one run shows the values of one run, and the walk needs every value.
+
+**Step 3, into segment-walk.py** (tests in test_segment_walk.py, 6 new checks; the POF, PON and EXR-loop checks were
+seen failing first; the other 3 passed with the old code too, as they should):
+
+- POF and PON. Physical memory is its own address space in the walk (`PHYS` + address). After POF the next word is
+  fetched from physical memory at the same address; PON goes back to the paged words. `--physical FILE` gives the
+  physical words (`read_physical`). Before this, the walk read the S3FS word at 031346 as ERRFATAL's callee: S3FS
+  words were walked as code that never runs there.
+- EXR through a loop (`exr_flow`): when the old rule (one straight run of words) does not prove the register, the
+  values of A, D, T and X are carried forward from the first word nothing above falls into, every way round the
+  loop, until they stop growing. `SKP Ss Dd GRE/LST/EQL/UEQ` narrows them on each way (GRE skips when d >= s, LST
+  when d < s, from the real NPL-1896D probes of round 14). It is used only when every value is a bit operation, a
+  skip or TRA, and it is dropped when a reached word outside those words jumps into them (not to the first one).
+  ERRFATAL's EXR is the case: TRA 0 .. TRA 17.
+
+With both, the walk reads ERRFATAL to its end: 000215-000241, physical 000242-000314 and 031346-031447, then
+000314-000316. **It returns nowhere** (`returns(000215)` is empty, was open). The text made with this walk was round
+27's text byte for byte, and the not-reached list did not change (753 words in 70 runs): showing that ERRFATAL does not
+return takes one unknown path away from X, but adds no return to L+1.
+
+**Step 3b, why X did not come back past the GO (asked by the coordinator).** Four of the X's were followed down, path
+by path, with ERRFATAL closed: 053410, 035531, 036511, 055750. In each, the path that would come back to L+1 goes
+through a call of 036616 (directly, or through 051120, 034557, 035531), and 036616 returned "open" only. 036616 is a
+framed routine whose two ends are `JMP I *+21` at 036730 through the SPOP cell 036751 (holds 003776), one with one
+`MIN 4,B` before it (L+1), one without (L+0). The walk did not follow that cell, because it counted 036751 as written,
+and the only word that writes it is 037075 (000254, read as `STZ *-124`). 037075 is inside a pool of pointer words
+(037062-037077: 003752, 050124, 036511, 034557, 035476, ..., 003776). The walk reached it, in its first pass, as the
+SKIP of `MIN 4,B` at 037060: the walk took every MIN as a possible skip.
+
+`MIN 4,B` in a framed routine adds 1 to word 4 of the frame, the caller's L (the push routine keeps it there, 003754
+`STD 4,X`; any other write of 4,B or of B already makes the path open). It skips only when the word becomes 0, that is
+for a caller at 177774-177777 (L + up to 3). The routine runs on page table 4, where those addresses are words of the
+zero tail of 006-S3FS (173566-177777, all 000000), so no JPL stands there. So this MIN never skips. segment-walk.py
+`framed_min`: every `MIN 4,B` that returns() meets on a framed path (B still the frame) goes on at P+1 only, in
+returns() and in the walk; run() reads the returns of every entry first, so entries nobody calls are covered too, and
+walks again until the set stops growing. Tests (2 checks) seen failing first.
+
+| walk | round 27 | POF, EXR loop | + framed MIN |
+|---|---|---|---|
+| code / both | 30,658 / 179 | 30,669 / 168 | **30,874 / 89** |
+| data / not reached | 6,601 / 15,996 | 6,622 / 15,997 | **6,869 / 14,129** |
+| code if calls return / both if calls return | 776 / 62 | 776 / 40 | 2,271 / 40 |
+| open paths in the segment / stops | 1,355 / 4 | 1,226 / 2 | 1,227 / 2 |
+| starts accepted / refused | 541 / 353 | 541 / 353 | **542 / 352** |
+
+From the POF step alone (34 words): the browser's rule (a call always goes on at P+1) went on after `CALL ERRFATAL`
+at 034617, 046337 and 050400 into words that other code reads as data (034557 `STD I *+41` names 034620, 046234
+`STD I *+104` names 046340, 050354 `STD I *+25` names 050401). With ERRFATAL shown not to return, those words are
+data only (21), the words they wrote are code only (11), 065640 after the call at 065637 is no longer reached, and
+034617 stays code only if calls return. The "code if calls return" class grew in the last step because the
+browser-rule walk shares the framed-MIN rule; it is not used for the text.
+
+**The text made with the last walk:** 54,272 of 54,272 words equal, 0 npl errors, 334 of 334 routines proved, line
+check 23,334 lines and 0 mismatches, routines all NPL 129, `*` lines 2,446 -> **2,404**. walk-not-reached.txt from this
+walk and text: **507 number words in 52 runs** (753 in 70).
+
+**Step 4, the runs left, by reason** (each run once, by the first call in the three words in front of it):
+
+| why the run is not reached | words | runs |
+|---|---|---|
+| CALL X; GO: every path of X ends in calls whose returns are not known, with no computed jump, EXR or unknown cell under them (the walk's own limits: a call cycle, 50 calls deep or 20,000 states; which one is not checked) | 162 | 5 |
+| the CALL in front of the run is not reached itself | 118 | 20 |
+| CALL X; GO: X has the EXR at 051405 and a JPL target computed at run time | 64 | 2 |
+| CALL X; GO: **every path of X is known and none returns past the GO** (X returns to L+0 only: the push routine 003752 twice, 013605, 004735) | 62 | 4 |
+| CALL X; GO: X has a JPL target computed at run time (JPL ,X 031440, JPL I 10,B 035664 and others) only | 47 | 6 |
+| CALL X; GO: X has an EXR, a JPL ,X, P set from a register and a far jump through a cell not known | 20 | 4 |
+| no call in front: EXIT | 20 | 1 |
+| no call in front: a data word | 5 | 4 |
+| no call in front: a direct jump | 4 | 3 |
+| no call in front: a word not reached | 3 | 1 |
+| no call in front: a far jump | 2 | 2 |
+| all | 507 | 52 |
+
+In the row "every path of X is known" the call is proved to come back to the GO only, so those 62 words are reached
+only if a word jumps into them; the walk found none. The physical return jumps at 031360 and 031417 are listed as
+open by the walk (their cells are written), but returns() reads them as returns to the saved L, so they are not
+counted as reasons.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | round 27 | round 28 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 / 0 / 334 of 334 | the same |
+| line_check | 23,352 lines, 0 mismatches | 23,334 lines, **0 mismatches** |
+| `*` lines / routines all NPL | 2,446 / 129 | **2,404** / 129 |
+| number words not reached | 753 in 70 runs | **507 in 52 runs** |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863 | the same; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | the same (fresh corpus) |
+| test_segment_walk.py / test_disk_reverse.py | 0 failed | 0 failed (8 new checks) / 0 failed |
+| ctest -R 'npl\|mac' | 14 of 14 | 14 of 14 |
+
+**Not in this round:** no change to src/mac, src/npl or disk-reverse.py; no new fault of the real compilers. The git
+index was not written to, but one `git diff --stat` was run from Windows git by mistake (read only; it may refresh the
+index's file times).

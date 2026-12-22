@@ -214,6 +214,49 @@ def main():
     check("prologue_starts: another SPUSH cell value is not", 0o26020 not in got)
     check("prologue_starts: words that are no prologue are not", 0o26030 not in got)
     check("prologue_starts: a start outside the routine is not", 0o26046 not in got)
+    # round 28: POF turns paging off, so the next word is fetched from physical memory, not from the page table's
+    # word at the same address (ND-06.014; resident ERRFATAL 000241 POF, then JPL I to physical 031346, read on a
+    # running L07). Physical words are their own space (PHYS + address); PON goes back to the paged words.
+    phys = getattr(sw, "PHYS", 0o200000)
+
+    def pmem(seg_words, phys_words):
+        res = [0] * 0o3752 + PUSH + SPOP + [0o100] * 8
+        try:
+            return sw.Memory(Img(0o26000, seg_words), Img(0, res), phys_words)
+        except TypeError:
+            return sw.Memory(Img(0o26000, seg_words), Img(0, res))
+
+    # 026000 POF; logical 026001 is the word 000000, physical 026001 is EXIT
+    m1 = pmem([0o150404, 0o0], {0o26001: 0o146142})
+    check("POF: the next word is the physical word (EXIT there: L+0)", sw.Walk(p, m1).returns(0o26000) == {"L+0"})
+    # physical 026001 PON: back to the paged word 026002, EXIT
+    m2 = pmem([0o150404, 0o0, 0o146142], {0o26001: 0o150410, 0o26002: 0o0})
+    check("PON in physical memory: the next word is the paged one", sw.Walk(p, m2).returns(0o26000) == {"L+0"})
+    # EXR ST whose T is proved by a small loop (the shape of ERRFATAL 000222-000240): X counts 0..17, T = 150000
+    # OR X, so EXR runs TRA 0 .. TRA 17 (A := an internal register; P not written). 026000 000000 (no way in from
+    # above); 026001 SAX 0; LDA I ,X (026022 -> 026023 = 150000); COPY SA DD; COPY 0 DX; 026005 SAT 17;
+    # SKP IF DT GRE SX; JMP 026016; COPY SX DA; COPY SD DT; RORA SX DT; EXR ST; AAX 1; JMP 026005; 026016 EXIT
+    lp = [0o0, 0o171400, 0o047020, 0o146151, 0o146107, 0o171017, 0o141076, 0o124007, 0o146175, 0o146116, 0o145476,
+          0o140660, 0o173401, 0o124370, 0o146142, 0o0, 0o0, 0o0, 0o026023, 0o150000]
+    lp = lp[:0o16] + [0o146142] + [0o0] * (0o22 - 0o17) + [0o026023, 0o150000]
+    c = sw.run(p, pmem(lp, {}), [0o26001], [])[1]
+    check("EXR of TRA values proved through a loop: the walk goes on at P+1", 0o26014 in c)
+    lq = list(lp)
+    lq[0o23] = 0o146142  # T = EXIT OR X: not an instruction that leaves P alone
+    c = sw.run(p, pmem(lq, {}), [0o26001], [])[1]
+    check("EXR of values that are no TRA stays open", 0o26014 not in c)
+    lj = lp + [0o124000 | ((0o26010 - 0o26024) & 0o377)]  # 026024 JMP 026010: a way into the loop from outside
+    c = sw.run(p, pmem(lj, {}), [0o26001, 0o26024], [])[1]
+    check("EXR loop values not used when a jump from outside lands inside", 0o26014 not in c)
+    # MIN 4,B in a framed routine adds 1 to the caller's return word (the caller's L, kept by the push routine). It
+    # skips only when the word becomes 0, which needs a caller at 177774-177777: in 006-S3FS those are words of the
+    # zero tail (173566-177777), so the skip is not a way on. 026000 COPY SL DA, JPL I (push), MIN 4,B, JMP I (SPOP),
+    # 026004 EXIT (only the skip reaches it)
+    fm = [0o146145, 0o135004, 0o040404, 0o125003, 0o146142, 0o003752, 0o003776]
+    wm = sw.Walk(p, memory(fm))
+    check("MIN 4,B on the frame's return word does not skip: L+1 only", wm.returns(0o26000) == {"L+1"})
+    check("MIN 4,B on the frame's return word: the word after the skip is not code",
+          0o26004 not in sw.run(p, memory(fm), [0o26000], [])[1])
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

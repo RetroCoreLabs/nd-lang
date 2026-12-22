@@ -2,7 +2,7 @@
 """segment-walk.py - our own control-flow walk of one carved SINTRAN segment's words.
 
     python3 -I tools/npl/segment-walk.py --mac MAC --kb KB.json --carve VERSION_DIR --segment SEG
-            --symbols SEG.symbols.txt [--entries SEG.json] -o WALK.json
+            --symbols SEG.symbols.txt [--entries SEG.json] [--physical physical-L07.txt] -o WALK.json
             [--not-reached SEG.npl --npl NPL --not-reached-out walk-not-reached.txt]
 
 --not-reached: the whole text disk-reverse made (SEG.npl), compiled by our npl and assembled by our mac at the
@@ -32,6 +32,10 @@ kb_flow.c, which are from nd100-dis decode.c and ND-06.014):
   EXIT, 146542, LEAVE, ELEAV a return.
   EXR                       P+1 (and P+2 when a value is a skip) when every value of the register is proved from
                             the words before it and is a bit operation or a skip (Walk.exr_next); else open.
+  EXR (exr_flow)            also P+1 when the register's values are carried through a loop from the first word nothing
+                            above falls into, and every value is a bit operation, a skip or TRA (resident ERRFATAL).
+  POF, PON                  POF: the next word is fetched from physical memory at the same address (a space of its
+                            own, PHYS + address, words from --physical); PON: back to the paged words.
   any other register operation into P, JMP/JPL with ,X or ,B: not followed, listed under "open".
   any other memory reference P-relative: the word at P+d is data (two words for LDD/STD, three for LDF/STF and the
                             floating instructions); with I, P+d is a pointer cell and the word(s) it names are data.
@@ -61,17 +65,29 @@ RET_OTHER = (0o140136, 0o140137)  # LEAVE, ELEAV (kb_flow.c kb_classify)
 WIDTH = {"LDD": 2, "STD": 2, "LDF": 3, "STF": 3, "FAD": 3, "FSB": 3, "FMU": 3, "FDV": 3}
 ASSUMED = "call: its return is not shown; the flow goes on at P+1 (the browser's rule)"
 STORES = ("STZ", "STA", "STT", "STX", "STD", "STF", "MIN")
+# Physical memory is its own address space in the walk: PHYS + address. POF turns paging off, so the word after it is
+# fetched from physical memory at the same address; PON turns it on again (ND-06.014, POF/PON). The L07 resident
+# ERRFATAL (000241 POF, 000243 JPL I to physical 031346) is the case; the physical words come from --physical.
+PHYS = 0o200000
+
+
+def wrap(a, x):
+    """address x in the same space (paged or physical) as a"""
+    return (a & ~0xFFFF) | (x & 0xFFFF)
 
 
 class Memory:
     """the words a segment's page table maps: the segment from its load address, the resident common code below"""
 
-    def __init__(self, seg_img, res_img):
+    def __init__(self, seg_img, res_img, phys=None):
         self.seg, self.res = seg_img, res_img
+        self.phys = phys or {}  # physical address -> word, read on the running machine (--physical)
         self.lo = seg_img.base
         self.hi = seg_img.base + len(seg_img.words) - 1
 
     def get(self, x):
+        if x >= PHYS:
+            return self.phys.get(x - PHYS)
         if self.lo <= x <= self.hi:
             return self.seg.get(x)
         if self.res is not None and x < self.lo:
@@ -117,14 +133,14 @@ def step(p, mem, a):
             # a read or write through B or X: not known here; the flow goes on
             out["next"] = [a + 1] if mmn != "MIN" else [a + 1, a + 2]
             return out
-        t = (a + d) & 0xFFFF
+        t = wrap(a, a + d)
         width = WIDTH.get(mmn, 1)
         if ind:
             out["cell"] = t
             v = mem.get(t)
             if mmn in ("JMP", "JPL"):
                 out["reads"].append((t, 1))
-                target = v if v else None
+                target = wrap(a, v) if v else None
                 if mmn == "JMP":
                     out["tail"] = target if target is not None else -1
                 else:
@@ -132,6 +148,7 @@ def step(p, mem, a):
                 return out
             out["reads"].append((t, 1))
             if v:
+                v = wrap(a, v)
                 (out["writes"] if mmn in STORES else out["reads"]).append((v, width))
                 out["through"] = v
         else:
@@ -146,13 +163,19 @@ def step(p, mem, a):
         return out
     h8 = w & 0o177400
     if h8 in p.jump8:
-        out["next"] = [(a + dr.signed8(w & 0o377)) & 0xFFFF, a + 1]
+        out["next"] = [wrap(a, a + dr.signed8(w & 0o377)), a + 1]
         return out
     if mn in ("SKP", "BSKP"):
         out["next"] = [a + 1, a + 2]
         return out
     if mn == "EXR":
         out.update(kind="open", why="EXR runs an instruction held in a register")
+        return out
+    if w == 0o150404 and a < PHYS:  # POF: the next word is fetched with paging off
+        out["next"] = [PHYS + a + 1]
+        return out
+    if w == 0o150410 and a >= PHYS:  # PON: the next word is fetched through the page table again
+        out["next"] = [(a + 1) & 0xFFFF]
         return out
     if 0o144000 <= w <= 0o147377 and w & 7 == 2:
         out.update(kind="open", why="P is set from a register (%s)" % text)
@@ -218,12 +241,17 @@ class Walk:
         self.eff_memo = {}
         self.exr_win = {}  # EXR address: first word of the run its value is read from
         self.exr_bad = set()  # EXRs whose run a reached jump lands inside
+        self.exr_region = {}  # EXR address: (first word, the words exr_flow read its values over)
+        # MIN 4,B words met by returns() on a framed path (B the frame, word 4 the caller's L + n): no skip. The word
+        # becomes 0 only for a caller at 177774-177777, and in 006-S3FS (L07) those are words of the zero tail
+        # 173566-177777, so no JPL stands there
+        self.framed_min = set()
 
     def st(self, a):
         if a not in self.cache:
             s = step(self.p, self.mem, a)
             if s["kind"] == "open" and s["why"].startswith("EXR") and a not in self.exr_bad:
-                nx = self.exr_next(a)
+                nx = self.exr_next(a) or self.exr_flow(a)
                 if nx:
                     s = dict(s, kind=None, why="", next=nx)
             self.cache[a] = s
@@ -268,6 +296,211 @@ class Walk:
         self.exr_win[a] = lo
         return [a + 1, a + 2] if skip else [a + 1]
 
+    def exr_flow(self, a):
+        """EXR sr whose values come through a loop (resident ERRFATAL 000222-000240, L07: X counts 0..17, T = 150000
+        OR X, EXR ST runs TRA 0 .. TRA 17, which read an internal register into A and leave P alone): the values of
+        A, D, T and X are carried forward over the words from the first word that nothing above falls into (a word
+        that cannot go on to the next one stands before it) to the EXR, every way round the loop, until they no
+        longer grow. Kept only when the words reached from there hold no call, far jump, other EXR or open word
+        before the EXR's values are settled, and every value is a bit operation, a skip or TRA. A word outside those
+        words that jumps into them (not to the first word) makes the rule unused (run(), exr_bad)."""
+        w = self.mem.get(a)
+        t = dr.decode(self.p, w)[0].split()
+        if len(t) != 2 or not t[1].startswith("S") or t[1][1:] not in "ADTX":
+            return None
+        r = t[1][1:]
+        lo = a
+        for _k in range(40):
+            b = lo - 1
+            if self.mem.get(b) is None:
+                break
+            sb = step(self.p, self.mem, b)
+            if sb["kind"] or sb["tail"] is not None or (lo not in sb["next"] and sb["call"] is None):
+                # the word before cannot go on to lo; a skip two words up still can (SKP; JMP out; lo)
+                s2 = step(self.p, self.mem, b - 1) if self.mem.get(b - 1) is not None else None
+                if s2 is None or s2["kind"] or lo not in s2["next"]:
+                    break
+            lo = b
+        else:
+            return None
+        if lo == a:
+            return None
+        hi = a + 40
+        state = {lo: {"A": None, "D": None, "T": None, "X": None}}
+        todo, region = [lo], set()
+        for _n in range(4000):
+            if not todo:
+                break
+            b = todo.pop()
+            if not lo <= b <= hi:
+                continue
+            region.add(b)
+            sb = step(self.p, self.mem, b)
+            if b != a and (sb["kind"] or sb["call"] is not None or sb["tail"] is not None):
+                if b < a:
+                    return None
+                continue  # a word after the EXR that leaves: its values do not come back into the words
+            outs = self.exr_regs(b, state[b], a, r)
+            if outs is None:
+                return None
+            for nx, st2 in outs:
+                if nx not in state:
+                    state[nx] = st2
+                    todo.append(nx)
+                    continue
+                old, new = state[nx], {}
+                for k in "ADTX":
+                    if old[k] is None or st2[k] is None:
+                        new[k] = None
+                    else:
+                        u = old[k] | st2[k]
+                        new[k] = u if len(u) <= 512 else None
+                if new != old:
+                    state[nx] = new
+                    todo.append(nx)
+        else:
+            return None
+        vals = state.get(a, {}).get(r)
+        if not vals:
+            return None
+        skip = False
+        for v in vals:
+            mn = dr.decode(self.p, v)[0].split()[0]
+            if mn in ("SKP", "BSKP"):
+                skip = True
+            elif mn not in ("BSET", "BSTA", "BSTC", "BLDA", "BLDC", "BANC", "BAND", "BORA", "BORC", "TRA"):
+                return None
+        self.exr_region[a] = (lo, region)
+        return [a + 1, a + 2] if skip else [a + 1]
+
+    def exr_regs(self, b, st, exr, r):
+        """the words after b and the values of A, D, T, X on each way (None: not known), for exr_flow"""
+        w = self.mem.get(b)
+        text = dr.decode(self.p, w)[0]
+        t = text.split()
+        mn = t[0]
+        s = step(self.p, self.mem, b)
+        out = dict(st)
+        nxt = list(s["next"])
+        if b == exr:
+            vals = st[r]
+            if vals is None:
+                return None
+            mns = {dr.decode(self.p, v)[0].split()[0] for v in vals}
+            if "TRA" in mns:
+                out["A"] = None  # TRA writes A
+            nxt = [b + 1, b + 2] if mns & {"SKP", "BSKP"} else [b + 1]
+            return [(x, out) for x in nxt]
+        if (w & 0o174000) in self.p.mri and not w & 0o177700 == 0o143300:
+            reg = {"LDA": "A", "LDT": "T", "LDX": "X"}.get(mn)
+            x, ind, bb = w & 0o2000, w & 0o1000, w & 0o400
+            if mn in ("LDD", "LDF"):
+                out["A"] = out["D"] = None
+                if mn == "LDF":
+                    out["T"] = None
+            elif reg:
+                val = None
+                cell = wrap(b, b + dr.signed8(w & 0o377))
+                if not bb and (not x or (ind and st["X"] == {0})):
+                    # ,X with I: the cell's word is the address, X is added to it (0 here)
+                    v = self.mem.get(cell) if cell not in self.written else None
+                    if ind and v is not None:
+                        v = wrap(b, v)
+                        v = self.mem.get(v) if v not in self.written else None
+                    if v is not None:
+                        val = {v}
+                out[reg] = val
+            elif mn not in STORES + ("JMP",) and mn in ("ADD", "SUB", "AND", "ORA", "MPY"):
+                out["A"] = None
+                if mn == "MPY":
+                    out["D"] = None
+            return [(x2, out) for x2 in nxt]
+        if len(t) == 2 and mn[:2] in ("SA", "AA") and mn[2:] in ("A", "T", "X", "B"):
+            g = mn[2]
+            n = int(t[1], 8) if re.match(r"^-?[0-7]+$", t[1]) else None
+            if g in "ATX":
+                if n is None:
+                    out[g] = None
+                elif mn.startswith("SA"):
+                    out[g] = {n & 0xFFFF}
+                else:
+                    out[g] = None if st[g] is None else {(v + n) & 0xFFFF for v in st[g]}
+            return [(x2, out) for x2 in nxt]
+        if mn in ("RADD", "RSUB", "RAND", "REXO", "RORA", "SWAP", "COPY"):
+            src = [k for k in t[1:] if k.startswith("S") and len(k) == 2]
+            dst = [k for k in t[1:] if k.startswith("D") and len(k) == 2]
+            # our mac writes COPY for RADD CLD and leaves out a source of 0 (COPY DX: X := 0)
+            sv = (st.get(src[0][1]) if src[0][1] in "ADTX" else None) if src else {0}
+            other = [k for k in t[1:] if k not in ["CLD"] + src + dst]
+            if mn == "SWAP" or not dst:
+                for k in dst + src:
+                    if k[1] in "ADTX":
+                        out[k[1]] = None
+                return [(x2, out) for x2 in nxt]
+            g = dst[0][1]
+            if g not in "ADTX":
+                return [(x2, out) for x2 in nxt]
+            dv = {0} if ("CLD" in t or mn == "COPY") else st[g]
+            if other or sv is None or dv is None:
+                out[g] = None
+            elif mn in ("RADD", "COPY"):
+                out[g] = {(x2 + y) & 0xFFFF for x2 in dv for y in sv}
+            elif mn == "RORA":
+                out[g] = {x2 | y for x2 in dv for y in sv}
+            elif mn == "RAND":
+                out[g] = {x2 & y for x2 in dv for y in sv}
+            elif mn == "REXO":
+                out[g] = {x2 ^ y for x2 in dv for y in sv}
+            else:
+                out[g] = None
+            if out[g] is not None and len(out[g]) > 512:
+                out[g] = None
+            return [(x2, out) for x2 in nxt]
+        if mn == "SHA" and "SHA" == t[0]:
+            if "ZIN" in t and st["A"] is not None and re.match(r"^[0-7]+$", t[-1]):
+                n = int(t[-1], 8)
+                out["A"] = {v >> n for v in st["A"]} if "SHR" in t else {(v << n) & 0xFFFF for v in st["A"]}
+            else:
+                out["A"] = None
+            return [(x2, out) for x2 in nxt]
+        if mn == "SKP" and len(t) == 4 and t[1][0] == "S" and t[2][0] == "D":
+            # SKP Ss Dd cond (our mac's text): d - s compared signed; GRE skips when d >= s, LST when d < s (the
+            # probes of the real NPL-1896D: IF A<T GO gives SKP ST DA GRE, IF T>=A GO gives SKP SA DT LST), EQL
+            # when equal, UEQ when not
+            d, cond, sr = t[2][1:], t[3], t[1][1:]
+            tests = {"GRE": lambda x, y: x >= y, "LST": lambda x, y: x < y,
+                     "EQL": lambda x, y: x == y, "UEQ": lambda x, y: x != y}
+            sg = lambda v: v - 0x10000 if v & 0x8000 else v
+            if cond in tests and d in "ADTX" and sr in "ADTX" and st[d] is not None and st[sr] is not None \
+                    and (len(st[d]) == 1 or len(st[sr]) == 1):
+                f = tests[cond]
+                res = []
+                for skip, nx in ((True, b + 2), (False, b + 1)):
+                    o = dict(st)
+                    if len(st[d]) == 1:
+                        dv = next(iter(st[d]))
+                        o[sr] = {y for y in st[sr] if f(sg(dv), sg(y)) == skip}
+                    else:
+                        sv = next(iter(st[sr]))
+                        o[d] = {x2 for x2 in st[d] if f(sg(x2), sg(sv)) == skip}
+                    if all(o[k] != set() for k in "ADTX" if o[k] is not None):
+                        res.append((nx, o))
+                return res
+            return [(x2, out) for x2 in nxt]
+        if mn in ("SKP", "BSKP", "JMP", "IOF", "ION", "POF", "PON", "WAIT", "BSET", "BSTA", "BSTC") or \
+                (w & 0o177400) in self.p.jump8:
+            if mn in ("BSET", "BSTA", "BSTC"):
+                for k in "ADTX":
+                    if "D" + k in t:
+                        out[k] = None
+            return [(x2, out) for x2 in nxt]
+        if mn == "TRA":
+            out["A"] = None
+            return [(x2, out) for x2 in nxt]
+        for k in "ADTX":
+            out[k] = None  # any other word: no register value is kept
+        return [(x2, out) for x2 in nxt]
+
     def exr_eval(self, b, r, vals):
         """the values register r can hold after the word at b, from vals before it (None: not known)"""
         w = self.mem.get(b)
@@ -277,7 +510,7 @@ class Walk:
         s = step(self.p, self.mem, b)
         cell = None
         if (w & 0o174000) in self.p.mri and not (w & 0o3400):
-            cell = (b + dr.signed8(w & 0o377)) & 0xFFFF
+            cell = wrap(b, b + dr.signed8(w & 0o377))
         if mn in ("AND", "ADD", "ORA", "LDA") and r == "A":
             if cell is None or cell in self.written or self.mem.get(cell) is None:
                 return None
@@ -407,8 +640,9 @@ class Walk:
                     else:
                         res.add("open")
                     continue
-                if w == 0o040404:  # MIN 4,B: the return word + 1
-                    todo += [(x, min(k + 1, 3)) for x in s["next"]]
+                if w == 0o040404:  # MIN 4,B: the return word + 1; it does not skip (framed_min)
+                    self.framed_min.add(a)
+                    todo.append((a + 1, min(k + 1, 3)))
                     continue
                 t = dr.decode(self.p, w)[0].split()
                 if self.writes_reg(a, "B") or (t and t[0] in STORES and t[-1] in ("4,B", "3,B") and
@@ -475,7 +709,7 @@ class Walk:
             return None
         if b:
             return None if ind else ("b", d)
-        t = (a + d) & 0xFFFF
+        t = wrap(a, a + d)
         if not ind:
             return ("m", t)
         if t in self.written or not self.mem.get(t):
@@ -769,11 +1003,11 @@ class Walk:
             code.add(a)
             for (t, n) in s["reads"] + s["writes"]:
                 for k in range(n):
-                    data.setdefault((t + k) & 0xFFFF, "pointer cell" if t == s["cell"] else "operand")
+                    data.setdefault(wrap(t, t + k), "pointer cell" if t == s["cell"] else "operand")
             if s["kind"] == "open":
                 opens.append((a, s["why"]))
                 continue
-            todo += s["next"]
+            todo += [a + 1] if a in self.framed_min else s["next"]
             if s["tail"] is not None:
                 if s["tail"] >= 0 and s["cell"] not in self.written:
                     todo.append(s["tail"])
@@ -803,6 +1037,9 @@ def run(p, mem, proved, starts, assume_return=False):
     no longer grows. Returns the final state."""
     wk = Walk(p, mem, assume_return)
     while True:
+        nmin = len(wk.framed_min)
+        for e in proved:
+            wk.returns(e)  # finds the framed MIN 4,B words of entries no reached code calls
         code, data, opens, stops = wk.closure(proved)
         from_proved = set(code)
         accepted, refused = [], {}
@@ -841,7 +1078,7 @@ def run(p, mem, proved, starts, assume_return=False):
             s = wk.st(a)
             for (t, n) in s["writes"]:
                 for k in range(n):
-                    written.add((t + k) & 0xFFFF)
+                    written.add(wrap(t, t + k))
         bad = set()
         for a in code:
             s = wk.st(a)
@@ -851,7 +1088,10 @@ def run(p, mem, proved, starts, assume_return=False):
             for e, lo in wk.exr_win.items():
                 if e in code and any(lo < x <= e and not (x == a + 1 and lo <= a < e) for x in succ):
                     bad.add(e)
-        if written <= wk.written and bad <= wk.exr_bad:
+            for e, (lo, region) in wk.exr_region.items():
+                if e in code and a not in region and any(x in region and x != lo for x in succ):
+                    bad.add(e)
+        if written <= wk.written and bad <= wk.exr_bad and len(wk.framed_min) == nmin:
             return wk, code, data, opens, stops, accepted, refused, from_proved
         wk.written |= written
         wk.exr_bad |= bad
@@ -860,6 +1100,7 @@ def run(p, mem, proved, starts, assume_return=False):
         wk.w4_memo.clear()
         wk.eff_memo.clear()
         wk.exr_win.clear()
+        wk.exr_region.clear()
 
 
 def browser_check(p, mem, kb, seg):
@@ -991,6 +1232,16 @@ def write_not_reached(a, p, mem, cls):
 EXECUTED_NOT_PROVED = (0o056250,)
 
 
+def read_physical(path):
+    """physical-L07.txt: '# ' comment lines, then one 'address word' pair (octal) per line"""
+    out = {}
+    for ln in open(path):
+        t = ln.split()
+        if t and not t[0].startswith("#"):
+            out[int(t[0], 8)] = int(t[1], 8)
+    return out
+
+
 def read_executed(path):
     """the addresses of trace-executed.txt ("address count levels", octal) that ran on level 1 only"""
     out = []
@@ -1078,6 +1329,8 @@ def main():
     ap.add_argument("--executed", action="append", help="trace-executed.txt of the emulator trace: every word that ran "
                     "on level 1 is an entry like a proved one (read_executed); may be given more than once, one file "
                     "per trace")
+    ap.add_argument("--physical", help="words of physical memory read on the running machine (read_physical): "
+                    "the words fetched after a POF")
     ap.add_argument("--entries",help="disk-reverse's SEG.json: the proved routine entries")
     ap.add_argument("--not-reached", help="disk-reverse's SEG.npl: list its number words the walk does not reach "
                     "(needs --npl and --not-reached-out)")
@@ -1090,7 +1343,7 @@ def main():
     imgs = dr.km.load_images(a.carve)
     seg_img = imgs[a.segment]
     res = next((v for k, v in imgs.items() if k.startswith("resident ")), None)
-    mem = Memory(seg_img, res)
+    mem = Memory(seg_img, res, read_physical(a.physical) if a.physical else None)
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
     executed = sorted({x for f in (a.executed or []) for x in read_executed(f)})
