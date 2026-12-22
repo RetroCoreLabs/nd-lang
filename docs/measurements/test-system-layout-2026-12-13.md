@@ -3612,6 +3612,10 @@ partly by the way of counting. Details: Round 12 below.
    search finds all 12 PICDISP programs, so the search works. Options: (a) (recommended) leave the 8 programs
    stopped on their missing file until Ronny finds a floppy or disc that has them; (b) Ronny names another
    place to search; (c) take the 8 programs out of the test system. Blocks: PICDISP-01/02/03/05/06/11/12/22.
+   Also `PICASSO-DABAS:DATA` (the PICASSO database file): no record in the floppy catalogue names it (text search for
+   PICASSO and DABAS, 0 hits, 2026-12-23), and it is not in the test root. It also blocks NORA-FRANZ-LINK (round 52:
+   "Error when opening the data base file PICASSO-DABAS:DATA ... NO SUCH FILE NAME"), MELD-LINKER, NORA-LINKER,
+   DATABASE-GENERAT and PICASSO-LINKER.
 
 16. **ND-500 fixes do not reach sintranx (lane C round 9).** nd100x carries nd500x as `external/nd500x`, and
    its reference there is still nd500x b63cc2a. nd500x has 5 commits after it. They cannot be taken in, because
