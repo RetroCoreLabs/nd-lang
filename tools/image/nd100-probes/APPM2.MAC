@@ -1,0 +1,322 @@
+% APPM2 - application lane, 2026-12-22: MAC-1628C with BRF-LINKER-C01. Writes "12 34" to APPM2D:DATA
+% (OPEN 50B access 0, OUTBT 2B, CLOSE 43B), reads it back (access 1, INBT 1B) and works out the two
+% numbers, asks NAME? and reads a line from the terminal, then prints A, B, the sum, C = A*B+7 (MPY),
+% C/3 and its remainder (by repeated subtraction) in decimal, and the line. A monitor call error prints ERR and A in octal.
+% Compared whole on lane 2 and sintranx (test-system-layout plan page). Numbers here are octal.
+START,  LDX     (FNAM
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP I   (ERR
+        STA     FNO
+        STA I   (TD
+        LDA     (WTX
+        JPL I   (PSTR
+        SAA     15
+        JPL I   (DOUT
+        SAA     12
+        JPL I   (DOUT
+        LDT     FNO
+        MON     43
+        JMP I   (ERR
+        LDX     (FNAM
+        LDA     (FTYP
+        SAT     1
+        MON     50
+        JMP I   (ERR
+        STA     FNO
+        SAA     0
+        STA     VA
+        STA     VB
+        LDA     (VA
+        STA     PV
+RL,     LDT     FNO
+        MON     1
+        JMP I   (ERR
+        AND     (177
+        STA     CH
+        AAA     -15
+        JAZ     RD
+        LDA     CH
+        AAA     -12
+        JAZ     RL
+        LDA     CH
+        AAA     -40
+        JAZ     SPA
+        LDA I   PV
+        SHA     2
+        ADD I   PV
+        SHA     1
+        ADD     CH
+        AAA     -60
+        STA I   PV
+        JMP     RL
+SPA,    LDA     (VB
+        STA     PV
+        JMP     RL
+RD,     LDT     FNO
+        MON     43
+        JMP I   (ERR
+        JPL I   (TERM
+        MON     0
+FNO,    0
+VA,     0
+VB,     0
+PV,     0
+CH,     0
+FNAM,   'APPM2D:DATA'''
+FTYP,   'DATA'''
+WTX,    '12 34'''
+)FILL
+% TERM: NAME?, the line, then the numbers
+TERM,   COPY    SL DA
+        STA     MRET
+        SAA     1
+        STA I   (TD
+        LDA     (QTX
+        JPL I   (PSTR
+        JPL I   (NL
+        LDA     (LBUF
+        STA     LP
+        SAA     -40
+        STA     LCN
+LR,     SAT     1
+        MON     1
+        JMP I   (ERR
+        AND     (177
+        STA     LC
+        AAA     -15
+        JAZ     LD
+        LDA     LC
+        STA I   LP
+        MIN     LP
+        MIN     LCN
+        JMP     LR
+LD,     SAA     0
+        STA I   LP
+        JPL I   (NUMS
+        JMP I   MRET
+MRET,   0
+LP,     0
+LCN,    0
+LC,     0
+QTX,    'NAME?'''
+)FILL
+% NUMS: the numbers and the line
+NUMS,   COPY    SL DA
+        STA     NURT
+        LDA     (ATX
+        JPL I   (PSTR
+        LDA I   (VA
+        JPL I   (PDEC
+        LDA     (BTX
+        JPL I   (PSTR
+        LDA I   (VB
+        JPL I   (PDEC
+        LDA     (SUX
+        JPL I   (PSTR
+        LDA I   (VA
+        ADD I   (VB
+        JPL I   (PDEC
+        LDA I   (VA
+        MPY I   (VB
+        AAA     7
+        STA     CC
+        LDA     (CTX
+        JPL I   (PSTR
+        LDA     CC
+        JPL I   (PDEC
+        LDA     CC
+        SAT     3
+        JPL I   (DVSB
+        STA     QQ
+        COPY    SD DA
+        STA     QR
+        LDA     (QTX2
+        JPL I   (PSTR
+        LDA     QQ
+        JPL I   (PDEC
+        LDA     (RTX
+        JPL I   (PSTR
+        LDA     QR
+        JPL I   (PDEC
+        JPL I   (NL
+        LDA     (NTX
+        JPL I   (PSTR
+        LDA     (LBUF
+        JPL I   (PWRD
+        SAA     135
+        JPL I   (OUT
+        JPL I   (NL
+        JMP I   NURT
+NURT,   0
+CC,     0
+QQ,     0
+QR,     0
+ATX,    'A='''
+BTX,    ' B='''
+SUX,    ' S='''
+CTX,    ' C='''
+QTX2,   ' Q='''
+RTX,    ' R='''
+NTX,    'N=['''
+)FILL
+% PDEC: A in decimal, no leading zeros
+PDEC,   STA     DV
+        COPY    SL DA
+        STA     DRET
+        LDA     (DBUF
+        STA     DPT
+        SAA     0
+        STA     DN
+DLP,    LDA     DV
+        SAT     12
+        JPL I   (DVSB
+        STA     DV
+        COPY    SD DA
+        AAA     60
+        STA I   DPT
+        MIN     DPT
+        MIN     DN
+        LDA     DV
+        JAZ     PO
+        JMP     DLP
+PO,     LDA     DPT
+        AAA     -1
+        STA     DPT
+        LDA I   DPT
+        JPL I   (OUT
+        LDA     DN
+        AAA     -1
+        STA     DN
+        JAZ     PE
+        JMP     PO
+PE,     JMP I   DRET
+DV,     0
+DRET,   0
+DPT,     0
+DN,     0
+DBUF,   0
+        *+10/
+)FILL
+% DVSB: A divided by T by repeated subtraction (A >= 0, T > 0): A the quotient, D the remainder
+DVSB,   STA     XR
+        STT     XD
+        SAA     0
+        STA     XQ
+XL,     LDA     XR
+        SUB     XD
+        JAN     XE
+        STA     XR
+        MIN     XQ
+        JMP     XL
+XE,     LDA     XR
+        COPY    SA DD
+        LDA     XQ
+        EXIT
+XR,     0
+XD,     0
+XQ,     0
+% PWRD: the words at A as bytes, one a word, up to a zero word
+PWRD,   STA     WP
+        COPY    SL DA
+        STA     WRET
+WL,     LDA I   WP
+        JAZ     WE
+        JPL I   (OUT
+        MIN     WP
+        JMP     WL
+WE,     JMP I   WRET
+WP,     0
+WRET,   0
+% PSTR: the bytes at A, high byte first, up to the first apostrophe, to device TD
+PSTR,   STA     QP
+        COPY    SL DA
+        STA     QRET
+        SAA     -40
+        STA     QCN
+QL,     LDA I   QP
+        SHA     SHR 10
+        AND     (377
+        STA     QB
+        AAA     -47
+        JAZ     QE
+        LDA     QB
+        JPL I   (DOUT
+        LDA I   QP
+        AND     (377
+        STA     QB
+        AAA     -47
+        JAZ     QE
+        LDA     QB
+        JPL I   (DOUT
+        MIN     QP
+        MIN     QCN
+        JMP     QL
+QE,     JMP I   QRET
+QP,     0
+QRET,   0
+QCN,    0
+QB,     0
+)FILL
+% ERR: ERR and A in octal, then stop
+ERR,    STA     EA
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        SAA     122
+        JPL I   (OUT
+        SAA     122
+        JPL I   (OUT
+        SAA     40
+        JPL I   (OUT
+        LDA     EA
+        JPL I   (POCT
+        JPL I   (NL
+        MON     0
+EA,     0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV2
+        COPY    SL DA
+        STA     PRET
+        LDA     PV2
+        SHA     ROT 1
+        STA     PV2
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV2
+        SHA     ROT 3
+        STA     PV2
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the terminal; DOUT: A to device TD (stops with ERR on an error return)
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+DOUT,   LDT     TD
+        MON     2
+        JMP I   (ERR
+        EXIT
+TD,     1
+NRET,   0
+PV2,    0
+PRET,   0
+PCN,    0
+)FILL
+LBUF,   0
+        *+50/
+)FILL

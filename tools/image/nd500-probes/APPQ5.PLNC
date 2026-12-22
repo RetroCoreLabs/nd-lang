@@ -1,0 +1,30 @@
+MODULE appq5
+% APPQ5 - application lane, 2026-12-22: PLANC-500-G00 with LINKER-B01 (ND-500). Writes two numbers to
+% APPQ5D:DATA, reads them back, asks for a line on the terminal, then prints a sum, a product and a
+% quotient with formats. Compared whole on lane 2 and sintranx (test-system-layout plan page).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, g, a, b, c
+BYTES : name(1:20)
+PROGRAM : main
+  INISTACK stack
+  OPEN(f,'W','APPQ5D','DATA')         % the file is made before the run (CREATE-FILE APPQ5D:DATA,0)
+  OUTPUT(f,'I6',12)
+  OUTPUT(f,'I6',34)
+  OUTPUT(f,'A','$')
+  CLOSE(f)
+  OPEN(g,'R','APPQ5D','DATA')
+  INPUT(g,'I6',a)
+  INPUT(g,'I6',b)
+  CLOSE(g)
+  OUTPUT(1,'A','NAME?$')
+  INPUT(1,'A20',name)
+  a*b+7 =: c
+  OUTPUT(1,'A','A=') ; OUTPUT(1,'I4',a)
+  OUTPUT(1,'A',' B=') ; OUTPUT(1,'I4',b)
+  OUTPUT(1,'A',' S=') ; OUTPUT(1,'I5',a+b)
+  OUTPUT(1,'A',' C=') ; OUTPUT(1,'I6',c)
+  OUTPUT(1,'A',' Q=') ; OUTPUT(1,'I6',c/3)
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'A','N=[') ; OUTPUT(1,'A',name) ; OUTPUT(1,'A',']$')
+ENDROUTINE
+ENDMODULE

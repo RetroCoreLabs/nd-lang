@@ -1434,6 +1434,44 @@ with FORT48; the bytes going in are the same, and the run with FORT32 was the sa
 Lane B also reports COS-FSART-E02 (no output, USER BREAK AT 77444B on ESC) and COS-COSP-VSX-E02 (ERROR 24 AT 67,
 PRIVILEGED INSTRUCTION) the same on lane 2 as on sintranx (`~/laneB-keep/err47b-*-session.log`); not rerun by me.
 
+## Phase 3: the other six compilers, a file, a terminal line and arithmetic (application lane, 2026-12-22)
+
+Each program writes 12 and 34 to a file, reads them back, asks NAME?, reads a line from the terminal (answer
+`RONNY HELLO`), and prints A, B, the sum, C = A*B+7, C/3 and the line. Lane 2: a copy of ND-PLANC.IMG with
+the compilers put on from the test root (`~/app-l2/run12`, `run14`, `run15`). sintranx: ~/m2-sxpin (ae252fb),
+private root copy (`~/app-ue/sx102`, `sx104`..`sx108`, call logs in `logs-102`, `logs-sx104`). Same source bytes
+on both lanes. The probes are in `tools/image/nd100-probes/` (APPC2.C, APPF5.FTN, APPB2.BAS, APPM2.MAC) and
+`tools/image/nd500-probes/` (APPN2.C, APPQ5.PLNC).
+
+| Compiler | What it printed (both lanes unless said) | Verdict |
+|---|---|---|
+| CC-100-A + CC-2BANK-A | `A=  12 B=  34 S=   46 C=   415 Q=  138.3333`, `N=[RONNY HELLO]` | SAME |
+| NC-A06 + LINKER-B01 | the same two lines, then `program APPN2 terminated` and the two time lines | SAME (elapsed 0:00:03 against 0:00:04) |
+| PLANC-500-G00 + LINKER-B01 | `A=  12 B=  34 S=   46 C=   415 Q=   138`, `N=[RONNY HELLO         ]` | values SAME; the typed line is **not echoed** on sintranx (difference 2 below) |
+| MAC-1628C + BRF-LINKER-C01 | `A=12 B=34 S=46 C=415 Q=138 R=1`, `N=[RONNY HELLO]` (sintranx); lane 2 ran an earlier copy with my STD mistake and printed R=138 on both lanes | SAME on the earlier copy; the fixed copy was run on sintranx only |
+| FTN-2090I + FTNLIBR-2091F | `FORTRAN RUN-TIME ERROR 000123 AT ADDRESS 000025`, `NOT OPEN FOR SEQUENTIAL WRITE` | SAME; the program's OPEN is not one FTN-2090I takes (my program, not looked into further) |
+| BASIC (JANUARY 85) | `BASIC RUN ERROR IN LINE 60: END OF FILE` | SAME; my file statements do not work as written (not looked into further) |
+
+Two differences, both sent to MON lane low:
+
+1. **BASIC: a typed line of 72 characters or more stops all input on sintranx.** Lines of 36 to 71
+   characters are taken and listed (`sx107`). The 72-character line stops it (`sx105`), and so does a
+   101-character line, whose echo stopped at 72 characters (`sx102`). From then on every InByte waits.
+   The call log shows SetEcho and SetBreak with T=47B, then InByte on device 1, again and again. Lane 2
+   takes the 72-, 73- and 101-character lines and lists them. NOT VALIDATED whether the cut is in ndmonlib
+   or in sintranx's terminal line.
+2. **PLANC-500 program: no echo of the typed line on sintranx.** The program reads through ND-500 1B InByte
+   on device 1 (`logs-sx104/APPQ5-*`, #38 and #39), the bytes arrive and are printed back. Only the echo is
+   missing. Lane 2 echoes the line, and on sintranx the MAC and NC programs are echoed.
+
+Also measured by lane B and not rerun by me:
+- **F32-MAC-1628C on lane 2:** `ERROR 24 AT 145622`, against `145316` on sintranx (round above). The program
+  runs from P=0 through zero words up to 145000B, and no MON call is made before the error on lane 2.
+  The two lanes stop at different addresses; the cause was not read.
+- **COBOL-100-H00 on lane 2:** the compile is one loop at 131504B-131522B, walking a list whose pointer
+  (data word 002075) is 0, and word 0 points to itself (`~/laneB-keep/cobol5-session.log`).
+  GUESS, NOT VALIDATED (lane B): the list head should have been filled earlier.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
@@ -3495,7 +3533,7 @@ XMSG 200B left out). A program is counted once per stop text.
 
 From the call logs of the 9 compiler chains and the application table (~/app-ue/logs-*): every call of 200B and up that a program makes, counted by programs, with its status in ndmonlib's registry. ndmonlib's rule for VALIDATED (docs/mon-catalogue.md): a test names the call, no open M heading in BUGS.md names it, and no variant row is neither built nor stopping. On top of that rule, each call was checked case by case: do lane-2 measurements back every case that the logs show the programs hitting? 9 of the 61 call and CPU pairs were VALIDATED before.
 
-Made VALIDATED this round (ndmonlib e2a63d5, 0bf16b8, 2416b62):
+Made VALIDATED (ndmonlib e2a63d5, 0bf16b8, 2416b62; the second batch c0b19a1, 689aa6a, 95cbb76):
 
 | Call | Programs | Cases the programs hit | Lane-2 evidence |
 |---|---|---|---|
@@ -3508,6 +3546,14 @@ Made VALIDATED this round (ndmonlib e2a63d5, 0bf16b8, 2416b62):
 | 213B ND-100 | 4 | PACK-ONE:USER, USER | MONFH |
 | 243B ND-100 | 1 | ND-10624A (026B) | MONFI |
 | 255B ND-100 | 1 (PO-STOP-D02) | T 7 and T 5 on 2240B | MPIO |
+| 257B ND-100 | 20 | no file 056B, not open 255B | MONQA (test added) |
+| 242B ND-100 | 14 | A 47B: skip, A 0 | MONUS (test added) |
+| 230B ND-100 | 9 | T 1 and 60000B | ELOCA; new probe M2EU: T 60000B gives P+1, A 33B |
+| 504B ND-500 | 8 | device 1 (own terminal), device 0 | the lane-2 compiler check (NC-A06 output the same line by line), DEV505 (test added) |
+| 332B ND-100 | 6 | functions 1 and 2, T 1 | TLINA (test added) |
+| 277B ND-100 | 3 | T 1 | LOCFA (test added) |
+| 260B ND-100 | 2 | A 100B, T 1 | USCNA; new probe M2EU: P+1, 240B |
+| 413B ND-500 | 1 (CAT-CAT5-B06) | the file and the segment 412B gave | new probe M2G43: normal return, error 0, the segment free again. Cases not measured now stop by name instead of made-up error numbers |
 
 Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so the rule itself fails; nothing was measured for these this round:
 
@@ -3517,16 +3563,11 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 323B ND-100 | 80 | open M184, M139, M129, M121, M45 |
 | 263B ND-100 | 53 | open M157 |
 | 214B ND-100 | 45 | open M62, M3 |
-| 257B ND-100 | 20 | no test |
 | 241B ND-100 | 16 | no test, open M105 |
 | 221B ND-100 | 14 | open M23, M118 |
-| 242B ND-100 | 14 | no test |
 | 336B ND-100 | 10 | open M66 |
-| 230B ND-100 | 9 | no test |
-| 504B ND-500 | 8 | no test |
 | 347B ND-100 | 8 | no test, open M148, M104 |
 | 220B ND-100 | 8 | open M156, M95 (lane B: DS-BSSEG-D04 loops on lane 2 too) |
-| 332B ND-100 | 6 | no test |
 | 307B ND-100 | 6 | open M17 |
 | 327B ND-100 | 6 | open M103 |
 | 302B, 303B ND-100 | 5 | no test, open M83 (303B also M66) |
@@ -3539,14 +3580,11 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 274B ND-100 | 4 | no test, open M105 |
 | 227B ND-100 | 3 | no test, open M87 |
 | 300B ND-100 | 3 | no test, open M133, M84 |
-| 277B ND-100 | 3 | no test |
 | 334B ND-100 | 2 | open M30, M47 |
-| 260B ND-100 | 2 | no test |
 | 315B ND-100 | 2 | open M135, M116 (network, parked) |
 | 325B ND-100 | 2 | open M115 |
 | 254B ND-100 | 2 | open M104, M103 |
 | 237B ND-100 | 2 | no test, open M105 |
-| 413B ND-500 | 1 | no test |
 | 205B, 331B, 342B ND-100 | 2, 1, 1 | not registered (ND-100 only); 205B and 331B open M113 |
 
 Not counted: 200B (XMSG). The ND-500 rows of 221B, 263B, 321B, 327B and 336B are the same calls as the ND-100 rows above, with the same open headings.
