@@ -1225,8 +1225,11 @@ then three DUMP-PROGRAM-REENTRANT lines). Then `NOTIS-IR-SW-G` was typed, then 5
 
 - It asks the terminal type: "Available terminal types are:", the 20-entry list (2, 3, 6, 53 ... 135), then
   "What is your terminal type?".
-- After 53 it sends no `ESC [` at all. The only ESC is `ESC Q` at the start; the rest is DLE (10h) sequences. These
-  are the bytes after the echo, with the text shown as text:
+- CORRECTED 2026-12-22: the bytes below are NOT what the program sent. They were read from the transcript, and
+  `nd-session.sh` clean() deletes every `ESC [ digits ; letter` sequence and every CR before the transcript is
+  written. MON lane high's guest MON trace of the same program with 5, 3, CR shows `ESC Q ESC [ 3 0 ; 7 ...` on
+  lane 2, as on sintranx. So NOTIS-IR does send `ESC [` sequences on lane 2; the earlier line "it sends no `ESC [`"
+  was wrong. What is left below is the transcript with those sequences removed:
 
   `1b 51 16 10 10 10 10 01` "NOTIS-IR-100 - Ver. G03 - 1987-11-01" `10 10 02` "(...:....1....:....2....:....3....:....4....:....5....:....6....:....7....:....)"
   `10 18` "16" and 76 spaces `10 02 10 01` "Formul{rsdatabasen finns inte" `10 01 1d 10 01 1d 10 01 1e 10 02 10 02 10 02 10 02 10` "IR:" `10 03 10 03 10 03 0a`
