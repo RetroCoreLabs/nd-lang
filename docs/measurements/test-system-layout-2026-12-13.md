@@ -692,7 +692,7 @@ build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to
 | FIND-FILE with a name | given "GREP" at Filename:, it makes a 70B "LIST-FILE ()GREP,," call | LIST-FILES from an ND-100 program with no output file is not built | MON lane low |
 | FILE-MAN-EN-C00 | "ERROR 24 AT 1404; PRIVILEGED INSTRUCTION", no MON call before it | not compared with lane 2 | lane B |
 | DEBUGGER | one 205B Debug call, then "ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS" | not compared with lane 2 | lane B |
-| FINGER | "SLinit not ready, retrying in 10 s, status 20229" forever, and ESC does not stop it | NOT VALIDATED what it waits for | core lane |
+| FINGER | "SLinit not ready, retrying in 10 s, status 20229", the same as lane 2; ESC breaks it (corrected in round 8) | no network service (network is parked) | - |
 | CLEAR-DEVICE | asks for the logical unit number | my answer was not a unit; sintranx said that form is not built | core lane, rerun needed |
 
 Not run: NEW-USER-F05 and the other SYSTEM :PROG files (148 in all). Logs: `~/app-ue/logs-12` to `logs-14`.
@@ -717,8 +717,8 @@ question and waits in 1B.
 | INSTALL-DS-D | floppy copy fails (no floppy) and leaves an empty DS-XCOM-A06:PROG, then starts it: "Cannot open the program file: the file is empty" | follows from the missing floppy | - |
 | NMN-INSTALL | "Klarte ikke } }pne DINDX:DAT" (as shown; 7-bit Norwegian), ends | the file is not in the root (NOT VALIDATED on lane 2) | - |
 | INSTALL-FH-C01 | 10 calls, then 321B UEAdministrator function 7 | "after a program that ended neither by 0B, 65B nor a user break: not measured" | MON lane high |
-| INSTALL-TLX-B01 | 34B, 312B, 33B in a loop (835 534 calls in 2 min), ESC does not stop it | loop; first 312B gets A=000322B and the skip | MON lane high |
-| INST-BG-500-C02 | 33B in a loop (49 305 calls), ESC stops it (USER BREAK AT 5401B) | loop | MON lane high (with the TLX row) |
+| INSTALL-TLX-B01 | 34B, 312B, 33B in a loop (835 534 calls in 2 min); prints nothing, the same as lane 2; ESC breaks it (corrected in round 8) | none: real behaviour | - |
+| INST-BG-500-C02 | 33B in a loop (49 305 calls), ESC stops it (USER BREAK AT 5401B) | none: lane 2 also prints nothing and breaks on ESC | - |
 | FM-SIN-EN-C01 | "PROGRAM STARTS AS 1-BANK", then 34B, 33B, 27B, 323B SegmentOverlay ok, and back to the start, forever | 323B does not change what runs | MON lane high |
 | INST-ENCRYPT-A01, K2, SNPCAL | "WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK", then no MON call (K2: one 33B); ESC gives USER BREAK (K2 at 303B, SNPCAL at 134204B) | the same shape as BACKUP-SYSTEM-B:BPUN; NOT VALIDATED on lane 2 | lane B, core lane |
 | SERVER-ADM | 5 calls, then 122B ReserveResource | "this device, part or wait flag was not measured" | MON lane low |
@@ -744,9 +744,10 @@ already ranked above). Logs: `~/app-ue/logs-16` to `logs-22` (the loop logs are 
 - FM-SIN-EN-C01: the same warning, then nothing, and ESC brings neither a USER BREAK nor @ on lane 2 either.
 - DESCRIBE-PG-K03, REGISTER-PG-K01 ("Missing text 2177D in NORTX-SEM") and PG-MAIN-NO-K66 ("NO SUCH SEGMENT NAME")
   are the same on lane 2. The pack has no NORTX* file.
-- **INSTALL-TLX-B01 differs.** It prints nothing on both sides, but on lane 2 the first ESC gives USER BREAK AT
-  1130B, while on sintranx ESC never stops it. FINGER is the same: lane 2 breaks at 72607B, sintranx does not
-  break. Both are with the core lane, as one item: a break to a program that never reads its terminal.
+- **Corrected (round 8): INSTALL-TLX-B01 and FINGER do break on sintranx.** My earlier "ESC never stops it" came
+  from waiting only about 2 s after ESC. With a 20 s wait, ESC gives USER BREAK within 1 s on sintranx too
+  (INSTALL-TLX-B01 at 2025B, FINGER at 72606B, INST-BG-500-C02 at 104057B), as on lane 2. The core lane found the
+  same with its own runner. The addresses differ from run to run.
 - FINGER's and ECHOMA's SLinit -20229 is the same on lane 2 (no network service on the bare pack).
 
 ### Round 7: OR-, PG-, TLX-, TELEFIX- and IN- programs (same build, 2026-12-22)
@@ -755,7 +756,7 @@ already ranked above). Logs: `~/app-ue/logs-16` to `logs-22` (the loop logs are 
 |---|---|---|---|
 | OR-MAIN-EN-C00 | terminal type question | none | - |
 | OR-MAIN-C00 | 50B AD-SETUP:DATA gives 56B, "NO ROUTINEERROR HANDLER, ERRETURN=000056B" | the file is not in the test root | root item |
-| OR-ADUTILITY, -COMMAND, -DISPLAY, -EDITOR, -INVEDIT, -JULIE (-C00) | 34B, 33B, 27B, 323B in a loop, the same shape as FM-SIN-EN-C01 | parts of OR-MAIN, not meant to be typed at @ (NOT VALIDATED); ESC stops four, not ADUTILITY and JULIE | core lane (the break) |
+| OR-ADUTILITY, -COMMAND, -DISPLAY, -EDITOR, -INVEDIT, -JULIE (-C00) | 34B, 33B, 27B, 323B in a loop, the same shape as FM-SIN-EN-C01 | parts of OR-MAIN; they hang on lane 2 too. ADUTILITY and JULIE do not break in 20 s on either side; the other four break on sintranx | - |
 | PG-MAIN-NO-K66, PG-BATCH-1-K66 | 322B asks for segment PGPAGIN, gets "not found": "NO SUCH SEGMENT NAME" | the same on lane 2 | - |
 | TLX-SERVICE-B01 | "TELEX INITFILE DOES NOT EXIST, CREATING INITFILE", asks for the line device number | none | - |
 | TELEX-EN-LOC-B01 | terminal type question | none | - |
@@ -786,8 +787,49 @@ on lane 2. The program goes on further than before:
 - then it waits in a SuspendProgram loop (104B, D=030155B), with no key typed;
 - after about ten rounds it prints "Exit from NOTIS-DRAW" and ends with 0B.
 
-It made nine XMSG calls (200B) early on. NOT VALIDATED whether it waits for an XMSG answer or for a key. Lane B
-has recipe 12 (the same with no input for 60 s on lane 2). Log: `~/app-ue/logs-26`.
+It made nine XMSG calls (200B) early on; these are recorded only, since XMSG work is parked.
+**Lane B, recipe 12:** on lane 2 it also exits by itself about 10 s after the answer 53. Before that it draws
+"SORRY! THIS IS NOT A TERMINAL WITH A GRAPHIC OPTION". sintranx's call log carries the same SORRY box text
+(OutString calls #180-#203). So NOTIS-DRAW-B now behaves as on lane 2. The only difference left is the screen codes
+(ANSI on sintranx, TDV on lane 2), the open NOTIS item. Log: `~/app-ue/logs-26`.
+
+### Round 8: the rest of the SYSTEM :PROG files (sintranx 7dce522, ndmonlib af4c373, 2026-12-22)
+
+| Program | sintranx | Lane 2 (lane B) | Result |
+|---|---|---|---|
+| OR-UTILITY-C00, PG-BATCH-2/-3, PG-EDITOR, PG-JULIE, PG-PAGINATE, PG-UTILITY (-K66), TLX-RP1-B00 | print nothing, loop on 34B/33B/27B/323B; PG-UTILITY breaks on ESC within 1 s | print nothing, HELP not echoed, no @ within 10 s | same (part programs) |
+| TELEFIX-A-TRAN-C, TELEFIX-A-RECE-C | 71B DisableEscape, then read keys; my ESC presses were taken as input, and the program then ran a 70B LOGOUT ("--EXIT--") | nothing printed, no @ within 10 s | same start; what the keys do was not compared |
+| IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02 | "^callfile (21xxxx:f)in-:init", DIRECTORY NOT ENTERED, @ | the same | same |
+| IN-HUFFMAN-D00 | "Usage: HUFFMAN <PACK/UNPACK> ..." | the same | same |
+| 210636C00-IN-EN | AD ORDER install banner, waits in 317B | not run | works up to its question |
+| 210733C00-IN | 321B UEAdministrator function 7 not measured | not run | stop, MON lane high (with INSTALL-FH-C01) |
+| ADA-INST-DD-A00 | "Initialising.....", then sintranx: "program name: not done: a program name with a user that is not there (not measured)" | not run | stop, core lane |
+| ACC-S-32/48 | NO SUCH FILE NAME (65B) | not run | NOT VALIDATED |
+| AD-PROD-C00 | NO ROUTINEERROR HANDLER, ERRETURN=000056B | not run | NOT VALIDATED (likely the missing AD setup file, as OR-MAIN-C00) |
+| MELD-LINKER, NORA-LINKER, DATABASE-GENERAT, PICASSO-LINKER | PICASSO-DABAS:DATA: NO SUCH FILE NAME | the same (lane B, round 46 rows) | same |
+| P-BACKUP-SERV-I | "(050011) Illegal execution mode", "Stopping", @ | not run | NOT VALIDATED |
+| SIMPLE-MAIN | NO SUCH SEGMENT NAME | not run | the PG segment kind, NOT VALIDATED |
+| BEREGNING | "=== TERMINAL TYPE UNKNOWN ===" | not run | NOT VALIDATED |
+| ER-S3WD-MANA-D01 | banner, then 65B ends it | not run | NOT VALIDATED |
+| UTBILDNING, STOP-OSEBERG | COSMOS CONNECT-TO (X704 unknown; script question) | - | network, recorded only |
+| ECHOPL, ECHOUD | SLinit status 20229 | the same as FINGER/ECHOMA | same |
+| ACC-CONV, ASSEMBLER-500, COB-GEN-C00, DRAW-PDRIVER-B04, E-FORTRAN-100, ER-S3WD-LOG-D01, FILE-TEST-48, FILE-TEST-H, FONTLOAD, INIT-DATA, MAC-1415C, MAC-1628C, ND-500-MON-J, NORA-FRANZ-LINK, NPL-1896D, NRL-1935L, P-BACKUP-25I, PICASSO-COMPILER, PLANC-GEN-A00, S3CFG-COPY, SERVICE-PICDISP, NEW-SYSTEM, UE-RENAME-A01, UEER-RENAME-D00 | banner and first question, or run to the end with 0B | not run | works |
+
+Not run: XMSG-COMMAND (XMSG is parked). Logs: `~/app-ue/logs-27` to `logs-31`.
+
+### Summary: SYSTEM :PROG files on sintranx (all rounds of this lane, 2026-12-22)
+
+| Result | Programs | Owner |
+|---|---|---|
+| Works (prompt or normal end) | the rest; not counted exactly (editors, BACKUP, COPY-FILE, compilers, FORTRAN with the 48-bit library, NEW-USER, the installers up to their floppy, the tools in rounds 5-8) | - |
+| Same as lane 2 (real stop or real hang) | CPU-TYPE, FILE-MAN-EN-C00, DEBUGGER, PED's table message, the 1-BANK programs (INST-ENCRYPT-A01, K2, SNPCAL, BACKUP-SYSTEM-B:BPUN, FM-SIN-EN-C01), the OR-/PG-/TLX-RP1/TELEFIX part programs, INSTALL-TLX-B01, INST-BG-500-C02, DESCRIBE-PG/REGISTER-PG, PG-MAIN-NO/PG-BATCH-1, the IN- rows, the PICASSO-DABAS rows, FMAC-1920C, NC-A06's link, the SLinit rows | - |
+| Differs from lane 2 | NOTIS screen codes (ANSI against TDV) | MON lane high (NOTIS-IR item) |
+| | :BPUN files typed at @ are run (lane 2: NO SUCH FILE NAME); MON lane low reports no change needed, NOT VALIDATED by this lane | core lane, MON lane low |
+| | OR-MAIN-EN-C00 asks for the terminal type (lane 2: back at @ at once) | not routed yet, NOT VALIDATED |
+| | INSTALL-FH-C01 and 210733C00-IN stop at 321B function 7 (lane 2: INSTALL-FH-C01 prints a TERMINAL-STATUS listing) | MON lane high |
+| Stop, not compared with lane 2 | SERVER-ADM 122B (MON lane low reports fixed in e09aebf), FIND-FILE 70B LIST-FILES (the same), ADA-INST-DD-A00 program name with a missing user (core lane), SINTRAN-SERVICE-PROGRAM and CLEAR-DEVICE (core lane), the single NOT VALIDATED rows of round 8 | as named |
+| Root items | AIM:PROG short, AD-SETUP:DATA, DINDX:DAT, DDBTABLES-C only under GAMES | test root |
+| Network, recorded only | NFS-*, TCCOM, IDB-XREF, UTBILDNING, STOP-OSEBERG, NOTIS-DRAW-B's XMSG calls | parked |
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
@@ -2531,6 +2573,26 @@ made by the MON lanes as far as known; left alone.
    sintranx a real S3DMAC segment (DMAC loaded and saved as SINTRAN does): the behaviour of a real machine;
    cost: a new kind of segment store in sintranx and ndmonlib, a larger piece of work; (c) leave it stopping
    by name; DMAC-1915E stays red.
+
+33. **A page no one in the run wrote reads the terminal's background segment (core lane, 2026-12-22; ndmonlib
+   BUGS M45 and M139).** When MON 323B takes a reentrant segment off a page that this program never wrote, SINTRAN
+   III gives the program back the words of the terminal's background segment on the disc: the swap copy that the
+   last program on that terminal wrote, whichever program it was. On a fresh pack those words are 0 (measured by
+   MON lane high, nd-lang probes MONFW and MONSW, `docs/measurements/reentrant-unwritten-page-2026-12-22.md`;
+   ndmonlib 0d51b4b). Today nd100x fills such a page with 0 (read in the code: nd100x `src/ndmon/nd100x_ndmon.c`,
+   ndmon_page_unwritten). nd100x does keep a swap copy (ndmon_swap_write), but it lives with the CPU, and
+   sintranx gives every program run a CPU of its own and frees it when the program ends (read in the code:
+   sintranx `src/subsys/nd100/nd100.c`, cpu_new and cpu_free per run). So nothing on sintranx keeps a terminal's
+   background segment from one program to the next; doing so is new state, and it is not built. Options:
+   (a) (recommended) sintranx keeps one background segment per terminal (128 pages of 1024 words, 256 KB), which
+   lasts as long as the terminal's session. nd100x gets two calls: one that hands the CPU's swap copy out when a
+   program ends, and one that hands it in when the next program starts. ndmon_page_unwritten then reads that copy
+   instead of 0, and 0 for a page no program has written. Cost: new state in sintranx, two new nd100x functions,
+   and a test for each. Not measured: whether SINTRAN III also writes the background segment at other times (each
+   swap-out, a program's end) or only at 323B with segment 0, as MONFW did. Lane 2 has to show that first, or the
+   copy would be written at the wrong times;
+   (b) keep 0 for every such page. This is right on a fresh pack and wrong after any program on the terminal
+   wrote its swap copy. Which test rows depend on it was not counted.
 
 
 ## What the manuals say
