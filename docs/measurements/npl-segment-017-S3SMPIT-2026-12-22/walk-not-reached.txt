@@ -1,0 +1,37 @@
+034025-034025     1          after EXIT; word before: 034024 EXIT
+037077-037102     4          after EXIT; word before: 037076 EXIT
+040233-040274    34          after a direct jump (JMP); word before: 040232 JMP *+43
+040443-040443     1          after a direct jump (JMP); word before: 040442 JMP *+4
+040756-040756     1          after EXIT; word before: 040755 EXIT
+043040-043040     1          after a direct jump (JMP); word before: 043037 JMP *+2
+044022-044025     4          after a direct jump (JMP); word before: 044021 JMP *+113
+044027-044030     2          after a data word; word before: 044026 LDA *+170
+044032-044117    54          after a data word; word before: 044031 FAD I *+2
+044123-044124     2          after a direct jump (JMP); word before: 044122 JMP *+45
+044145-044166    18          after a direct jump (JMP); word before: 044144 JMP *+23
+044605-044617    11          after a direct jump (JMP); word before: 044604 JMP *+0
+045420-045420     1          after EXIT; word before: 045417 EXIT
+050350-050352     3          after EXIT; word before: 050347 EXIT
+051033-051033     1          after EXIT; word before: 051032 EXIT
+051037-051037     1          after a data word; word before: 051036 STZ *+60
+051477-051610    74          after code; word before: 051476 COPY AD1 SL DP
+053247-053247     1          after a direct jump (JMP); word before: 053246 JMP *-13
+055556-055573    14          after EXIT; word before: 055555 EXIT
+055602-055617    14          after EXIT; word before: 055601 EXIT
+055625-056575   489          after code; word before: 055624 COPY AD1 SL DP
+060725-060726     2          after a direct jump (JMP); word before: 060724 JMP *+3
+060755-060755     1          after code; word before: 060754 COPY AD1 SL DP
+061364-061414    25          after EXIT; word before: 061363 EXIT
+061421-061422     2          after a data word; word before: 061420 STZ *+0
+061453-061471    15          after code; word before: 061452 COPY AD1 SL DP
+064461-064536    46          after EXIT; word before: 064460 EXIT
+070003-070065    51          after EXIT; word before: 070002 EXIT
+070631-070645    13          after EXIT; word before: 070630 EXIT
+073776-073777     2          after code; word before: 073775 COPY AD1 SL DP
+074126-074176    41          after a direct jump (JMP); word before: 074125 JMP *-42
+074507-074516     8          after EXIT; word before: 074506 EXIT
+074572-074642    41          after EXIT; word before: 074571 EXIT
+075071-075157    55          after code; word before: 075070 COPY AD1 SL DP
+075161-075235    45          after code; word before: 075160 COPY AD1 SL DP
+140134-140177    36          after a direct jump (JMP); word before: 140133 JMP *+45
+140201-140277    63          after EXIT; word before: 140200 EXIT
