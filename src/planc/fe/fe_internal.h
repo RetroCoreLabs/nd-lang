@@ -706,6 +706,8 @@ typedef enum
     LK_REAL8,
     LK_POINTER,       /* to anything but an array */
     LK_ARRAY_POINTER, /* to an array or to BYTES: an array descriptor */
+    LK_RANGE_EMPTY,   /* INTEGER RANGE whose lowest bound is above its highest: (5:1) */
+    LK_VOID,          /* VOID as a data-element: "VOID : v" */
     LK_COUNT
 } layout_kind;
 

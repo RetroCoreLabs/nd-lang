@@ -515,6 +515,39 @@ static void t_packed_equivalence_nd500(void)
     check_components("oracle", "dcl/PKR11", 500, w11, sizeof w11 / sizeof w11[0], NULL, 0);
 }
 
+/* A variant of a record that is not packed, "base RECORD PACKED ...": the base part keeps
+ * the base record's layout and the variant's own components follow behind it (layout_record,
+ * the comment at the variant). PLANC-500 G, tests/oracle/dcl QM11: vb (REP,1 20B) at 2264B,
+ * v (REP,1 21B) at 2304B, p (REP,1 1B) at 2325B, n at 2330B - bytes 1204, 1220 (17), 1237,
+ * 1240. PLANC-100 F, tests/oracle100-fe QM11 (the same source): SIZE prints 8 10 2; the
+ * places are the words one after the other behind stack's 602 bytes. */
+static void t_variant_of_record_keeps_base_layout(void)
+{
+    static const want w500[] = {{"VB", 1204, 16}, {"V", 1220, 17}, {"P", 1237, 1}, {"N", 1240, 4}};
+    static const want w100[] = {{"VB", 602, 8}, {"V", 610, 10}, {"P", 620, 2}, {"N", 622, 2}};
+    check_layout_on("oracle", "dcl/QM11", 500, w500, sizeof w500 / sizeof w500[0]);
+    check_layout_on("oracle100-fe", "QM11", 100, w100, sizeof w100 / sizeof w100[0]);
+}
+
+/* ND-500: an empty INTEGER RANGE (lowest bound above the highest) and a VOID data-element
+ * are one word of 4 bytes (layout.inc, the columns EMPTY and VOID). The places are the
+ * (REP,1 ..) lines of the real PLANC-500 G listings, as bytes of the data area: QD23 VOID
+ * at 2264B; QG04 VOID READ at 2264B; QD25 (5:1) at 2264B; QV02 (5:1), (300:1), (-1 : -5),
+ * (200:100) at 2264B, 2270B, 2274B, 2300B, a record of (5:1) and INTEGER1 (REP,1 5B) at
+ * 2304B, the INTEGER behind it at 2314B. */
+static void t_empty_range_and_void_nd500(void)
+{
+    static const want qd23[] = {{"V1", 1204, 4}};
+    static const want qg04[] = {{"V", 1204, 4}};
+    static const want qd25[] = {{"R1", 1204, 4}};
+    static const want qv02[] = {{"A", 1204, 4}, {"B", 1208, 4}, {"C", 1212, 4},
+                                {"D", 1216, 4}, {"E", 1220, 5}, {"N", 1228, 4}};
+    check_layout_on("oracle", "dcl/QD23", 500, qd23, 1);
+    check_layout_on("oracle", "dcl/QG04", 500, qg04, 1);
+    check_layout_on("oracle", "dcl/QD25", 500, qd25, 1);
+    check_layout_on("oracle", "dcl/QV02", 500, qv02, sizeof qv02 / sizeof qv02[0]);
+}
+
 static void t_packed_elements_nd100(void)
 {
     static const want_element e[] = {{"PD", 8, 1, 0},  {"PD", 15, 1, 7}, {"PE", 5, 0, 5},
@@ -618,4 +651,6 @@ const ptest_case layout_cases[] = {
     {"layout.packed_components_and_elements_nd100", t_packed_components_nd100},
     {"layout.packed_elements_nd100_lowest_index_inside_a_word", t_packed_elements_nd100},
     {"layout.bytes_with_an_odd_lowest_index_nd100", t_bytes_odd_lowest_index_nd100},
+    {"layout.variant_of_record_keeps_base_layout", t_variant_of_record_keeps_base_layout},
+    {"layout.empty_range_and_void_nd500", t_empty_range_and_void_nd500},
     {NULL, NULL}};

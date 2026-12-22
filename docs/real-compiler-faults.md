@@ -2029,3 +2029,18 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   Round 25: mac_stmt.c (ARG8 forward: LR + AFR; ILL. EXPRESSION word: INHB), mac_symtab.c (MAC_FIX_ARG8 writes the
   AFR), mac_brf.c (brf_write stops after an INHB word); test [35] in test_mac.c. All 23 round-24 probes now give the
   real MAC's BRF.
+
+## PLANC-500 G: an empty RANGE, a VOID data-element and a LABEL READ take a word; a store chain reads its index again (row 33, 2026-12-22)
+
+- **Real:** `INTEGER RANGE (5:1)` (lowest bound above the highest), also (300:1), (-1 : -5), (200:100), is one
+  word of 4 bytes with 0 diagnostics; `7 =: c` of (-1 : -5) reads back 7 and `3 =: y` of (5:1) prints 3 - a value
+  outside the range is stored and read as a whole word (tests/oracle/dcl QD25, QF02, QV02). The manual says nothing
+  of an empty range. **Ours:** the same (layout.inc, the column EMPTY); refused on the ND-100, not measured there.
+- **Real:** `VOID : v` and `VOID READ : v` of the module take 4 bytes of data (QD23, QG04, QV01); a `VOID : v`
+  in a routine takes a frame word (QV01: the INTEGER behind it is B.30B). **Ours:** the module data the same; the
+  routine local is refused by name.
+- **Real:** `LABEL READ : l1` inside a routine takes 4 bytes in the MODULE's data area (QD34, QV01); at the
+  module level it is MISPLACED STATEMENT "LABEL" (QD30). **Ours:** a label without room: QD34 still differs.
+- **Real:** `2 =: b =: c(b)` loads b from memory again for the index (W4 =: b; W1 := b; W4 =: c(W1)) although W4
+  holds it; `0 =: c(1) =: c(2)` writes the second store as W STZ, while `0 =: b =: k` stores the register twice
+  (QE21, QN10, QV03). **Ours:** the same (regs.inc, val_store).

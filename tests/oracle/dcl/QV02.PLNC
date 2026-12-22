@@ -1,0 +1,28 @@
+MODULE qv02
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (5:1) : a
+INTEGER RANGE (300:1) : b
+INTEGER RANGE (-1 : -5) : c
+INTEGER RANGE (200:100) : d
+TYPE rr = RECORD
+  INTEGER RANGE (5:1) : x
+  INTEGER1 : y
+ENDRECORD
+rr : e
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+SIZE a =: n
+OUTPUT(1,'I4',n)
+SIZE b =: n
+OUTPUT(1,'I4',n)
+SIZE c =: n
+OUTPUT(1,'I4',n)
+SIZE d =: n
+OUTPUT(1,'I4',n)
+SIZE e =: n
+OUTPUT(1,'I4',n)
+7 =: c
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

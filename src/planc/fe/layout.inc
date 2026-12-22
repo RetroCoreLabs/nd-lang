@@ -65,6 +65,20 @@
  *   REAL, REAL8 as an element                  6, 8 (probe LY3)
  *   NOT MEASURED, so 0 in the table and refused: an array of array pointers.
  *
+ * THE COLUMNS EMPTY AND VOID. EMPTY is an INTEGER RANGE whose lowest bound is above its
+ * highest ("INTEGER RANGE (5:1)"), VOID a data-element of type VOID ("VOID : v", also
+ * with READ). On the ND-500 both are one whole word of 4 bytes.
+ * Why: that is the room PLANC-500 G gives them; the manual says nothing of either.
+ * Evidence: PLANC-500 G, 0 diagnostics each. tests/oracle/dcl QD23 (VOID : v1, (REP,1 4B)
+ *   at 2264B), QG04 (VOID READ), QV01 (VOID of the module (REP,1 4B); VOID in a routine
+ *   takes the frame word B.24B, the INTEGER behind it is B.30B); QD25 and QF02 ((5:1) is
+ *   (REP,1 4B) and "3 =: y" is W MOVE 3B), QV02 (SIZE of (5:1), (300:1), (-1 : -5) and
+ *   (200:100) prints 4; a record of (5:1) and INTEGER1 is 5; "7 =: c" of (-1 : -5) reads
+ *   back 7).
+ * Limit: 0 (refused) on the ND-100, not measured there; 0 as an element of an array,
+ *   not measured on either machine. A VOID declared in a routine is still refused by
+ *   name (lower_local in lower.c), although QV01 measured its frame word.
+ *
  * THE FRAME COLUMNS (head, errcode, descriptor, address) say how the stack element of a
  * routine is made on each machine. They are used by lower.c, which has the rule, the
  * evidence and the limits in its comment "THE FRAME PER MACHINE".
@@ -72,9 +86,9 @@
 
 static const target_layout layouts[] = {
     {500,
-     /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
-     /* simple  */ {4, 1, 2, 4, 1, 2, 4, 1, 4, 4, 4, 8, 4, 12},
-     /* element */ {4, 1, 2, 4, 1, 2, 4, 1, 4, 4, 4, 8, 4, 12},
+     /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR EMPTY VOID */
+     /* simple  */ {4, 1, 2, 4, 1, 2, 4, 1, 4, 4, 4, 8, 4, 12, 4, 4},
+     /* element */ {4, 1, 2, 4, 1, 2, 4, 1, 4, 4, 4, 8, 4, 12, 0, 0},
      /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
      /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
      /* for_start_first: 1. PLANC-500 G stores the start value FIRST too and works the
@@ -85,7 +99,7 @@ static const target_layout layouts[] = {
        * order of the object (docs/be-nd500/code-patterns.md 6.5). */
      /* for_start_first */ 1},
     {100,
-     /* simple  */ {2, 2, 2, 4, 2, 2, 4, 2, 2, 2, 6, 8, 2, 6},
+     /* simple  */ {2, 2, 2, 4, 2, 2, 4, 2, 2, 2, 6, 8, 2, 6, 0, 0},
      /* element: every element but a BYTE is as big as the data-element of its type -
        * INTEGER1, INTEGER2, BOOLEAN and a pointer one word, INTEGER4 two. Measured on
        * PLANC-100 F, tests/oracle100 DM1 (load addresses of its listing): INTEGER1 ARRAY
@@ -98,7 +112,7 @@ static const target_layout layouts[] = {
        * of its own and as a component of a record (LY2, LY4: INTEGER ARRAY POINTER, BYTES
        * POINTER, INTEGER4 ARRAY POINTER and INTEGER2 ARRAY POINTER alike); an ARRAY of array
        * pointers is not measured: 0. */
-     /* element */ {2, 2, 2, 4, 2, 2, 4, 1, 2, 2, 6, 8, 2, 0},
+     /* element */ {2, 2, 2, 4, 2, 2, 4, 1, 2, 2, 6, 8, 2, 0, 0, 0},
      /* records 1: a component is laid out like a data-element of its own - a whole
        * word for INTEGER1, BOOLEAN and BYTE too, nothing between the components.
        * Measured, tests/oracle100 DR1: r2 := (5, -3, TRUE, 65, 300) with the components
@@ -127,9 +141,9 @@ static const target_layout layouts[] = {
      * variables". The enumeration's 2 is that text only: no enumeration was measured, and
      * the parser refuses every enumeration under the option (declare_how in parse.c). */
     {500,
-     /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
-     /* simple  */ {4, 1, 2, 4, 1, 2, 4, 1, 2, 2, 4, 8, 4, 12},
-     /* element */ {4, 1, 2, 4, 1, 2, 4, 1, 2, 2, 4, 8, 4, 12},
+     /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR EMPTY VOID */
+     /* simple  */ {4, 1, 2, 4, 1, 2, 4, 1, 2, 2, 4, 8, 4, 12, 4, 4},
+     /* element */ {4, 1, 2, 4, 1, 2, 4, 1, 2, 2, 4, 8, 4, 12, 0, 0},
      /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
      /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
      /* for_start_first */ 1}};
@@ -168,6 +182,12 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
                 *k = LK_RANGE32;
                 return 1;
             }
+            /* lowest bound above the highest: the column EMPTY (the head of this file) */
+            if (t->lo > t->hi)
+            {
+                *k = LK_RANGE_EMPTY;
+                return 1;
+            }
             if ((t->lo >= 0 && t->hi <= 255) || (t->lo >= -128 && t->hi <= 127))
             {
                 *k = LK_RANGE8;
@@ -203,6 +223,9 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
         return 1;
     case TY_POINTER:
         *k = (t->base && t->base->kind == TY_ARRAY) ? LK_ARRAY_POINTER : LK_POINTER;
+        return 1;
+    case TY_VOID:
+        *k = LK_VOID; /* the column VOID (the head of this file) */
         return 1;
     default:
         return 0;
@@ -1127,8 +1150,43 @@ static void layout_record(const target_layout *L, fe_type *rec)
     cur.used = 0; /* packed: bits of that word taken, from the top */
     cur.wbytes = pack_word_bytes(L);
     cur.wbits = 8u * cur.wbytes;
+    f = rec->fields;
 
-    for (f = rec->fields; f; f = f->next)
+    /*
+     * A VARIANT ("TYPE v = base RECORD [PACKED] ... ENDRECORD", RM 5272)
+     *
+     * Rule: the components of the base record keep the places the base record gave them,
+     *   and the variant's own components are laid out behind the whole base record, from
+     *   the byte (ND-100: the word) where the base record ends, by the variant's own PACKED
+     *   or not. PACKED on the variant does not pack the base part.
+     * Why: those are the sizes PLANC-500 G and PLANC-100 F give.
+     * Evidence: tests/oracle/dcl QM11 (PLANC-500 G): base of four BOOLEANs, not packed, is
+     *   (REP,1 20B) = 16 bytes; "base RECORD PACKED BOOLEAN : b1" is (REP,1 21B) = 17 bytes
+     *   and SIZE prints 17; the same five BOOLEANs in one RECORD PACKED are 1 byte.
+     *   tests/oracle100-fe QM11 (PLANC-100 F): the same source prints 8 10 2.
+     * Limit: a variant of a PACKED base record is not measured (whether its own bits go on
+     *   in the base's last pack word): such a record gets no size and is refused (BUGS.md
+     *   A2). A variant of a base without components, and one of a not packed base that
+     *   is not packed itself, give the places they gave before this rule.
+     */
+    if (rec->base && rec->base->kind == TY_RECORD)
+    {
+        const fe_sym *b;
+        /* a base record without components ("TYPE SLiocArg = RECORD ENDRECORD" of ND's SLIB
+         * definitions) has size 0 and adds nothing */
+        if (rec->base->fields && (rec->base->rec_size == 0u || rec->base->packed))
+        {
+            rec->rec_size = 0;
+            return;
+        }
+        for (b = rec->base->fields; b && f; b = b->next)
+        {
+            f = f->next; /* the copy of b: its place is the base record's */
+        }
+        cur.pos = rec->base->rec_size;
+    }
+
+    for (; f; f = f->next)
     {
         uint32_t size;
         uint32_t align;

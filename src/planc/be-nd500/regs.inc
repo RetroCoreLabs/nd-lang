@@ -1921,6 +1921,25 @@ static const char *asm_at_pointer(emitter *em, const ir_expr *p, value *inner, c
         snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
         return buf;
     }
+    /*
+     * A POINTER THAT IS A COMPONENT OF A RECORD OF THE MODULE: R := RECORD AGAIN
+     *
+     * Rule: when the pointer of "rec.p.x" or "IND(rec.p)" is a component of a record of
+     *   the module, the address of the record is loaded into R anew, even when R still
+     *   holds it from an earlier statement; then R := R.offset of the pointer.
+     * Why: that is the code PLANC-500 G writes; the routine that decides it was not read.
+     * Evidence: tests/oracle/dcl FWD07 line 17 "xa.pb.vb + 1 =: n" behind line 16
+     *   "ADDR(xb) =: xa.pb" (R := xa; W1 =: R.0B): R := xa; R := R.0B; W2 := R.0B.
+     *   IND03 line 21 "IND(r.pc).v =: x" behind line 19, which stored through R = r:
+     *   R := r; R := R.0B; W MOVE R.0B,x. In the same probe line 19 "IND(rp).pc =: r.pc"
+     *   stores into r.pc with the R of line 17 kept: the component as a TARGET reuses R.
+     * Limit: only the pointer of a component or of IND; a component that is not a
+     *   pointer keeps using R as before (base_record).
+     */
+    if (!inner && p->a->kind == IRX_VAR && p->a->shape == 1)
+    {
+        forget(rm, E_R);
+    }
     /* the pointer is worked out: R := value, nothing is remembered */
     if (!inner)
     {
@@ -3342,6 +3361,61 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     eval_src(em, e->a, &st.v); /* an address waits for its load: addr_load */
     rm->conv_node = NULL;
     rm->conv_pre_node = NULL;
+    /*
+     * "0 =: a(i) =: a(j)": THE SECOND STORE IS W STZ
+     *
+     * Rule: when the source of a store into an element is itself a store of the constant
+     *   0 into an element, and the value of the outer store is not used, the outer store
+     *   takes the constant 0 as its source: W STZ a(j) (rule c of GSTOR below), not the
+     *   register the inner store wrote from.
+     * Why: that is the code PLANC-500 G writes; the value of a store into a place that is
+     *   no data-element is its source, not the place (the block "Into a place that is no
+     *   data-element the entry keeps the source" in store_stz_set1).
+     * Evidence: tests/oracle/exp QN10 line 15 "0 =: c(1) =: c(2)": W2 := 0B; W3 := 1B;
+     *   W2 =: c(W3); W4 := 2B; W STZ c(W4). QV03 line 7 the same (W1 =: c(W2); W3 := 2B;
+     *   W STZ c(W3)); line 8 "7 =: c(1) =: c(2)" stores the register both times (W4 =:),
+     *   and line 9 "0 =: b =: k" (two data-elements) is W3 =: b; W3 =: k.
+     * Limit: a word-sized INTEGER element as both targets and the constant 0 only; the
+     *   constant 1 (SET1?) and an inner element under an outer data-element are not
+     *   measured and keep the register.
+     */
+    if (!res && !st.leaf && st.size == 4 && !st.real && e->a->kind == IRX_STORE &&
+        !is_place(elem_form(e->a->b)) && elem_form(e->a->b)->size == 4 &&
+        e->a->a->kind == IRX_CONST && e->a->a->value == 0 && !e->a->a->real)
+    {
+        consume(em, &st.v);
+        val_const(&st.v, 0);
+    }
+    /*
+     * "2 =: b =: c(b)": THE INDEX IS READ AGAIN, NOT TAKEN FROM THE REGISTER STORED INTO b
+     *
+     * Rule: when the source of a store into an element is a store into a data-element, the
+     *   register that holds the value does not count as holding that data-element while
+     *   the place of the outer store is worked out: an index that names the data-element
+     *   is loaded from memory into a register of its own.
+     * Why: that is the code PLANC-500 G writes; the routine that decides it was not read.
+     * Evidence: tests/oracle/exp QE21 line 8 "2 =: b =: c(b)": W4 := 2B; W4 =: b;
+     *   W1 := b; W4 =: c(W1). QV03 line 11 "1 =: b =: c(b)" (W3 =: b; W4 := b; W3 =:
+     *   c(W4)) and line 14 "3 =: k =: b =: c(b)" (W4 =: k; W4 =: b; W1 := b; W4 =: c(W1)).
+     * Limit: only the register of the store's own value; what the register is taken to
+     *   hold after the statement is then nothing of b (a reload, never a wrong value).
+     */
+    if (!res && !st.leaf && e->a->kind == IRX_STORE && is_place(elem_form(e->a->b)) &&
+        st.v.kind == V_MEM && st.v.leaf && st.v.temp < 0 && find_elem(rm, st.v.leaf))
+    {
+        /* the value of the inner store is its destination, which a register holds: that
+         * register becomes the value itself (a part result), and names nothing */
+        int h = find_elem(rm, st.v.leaf);
+        int sz = st.v.size;
+        memset(&st.v, 0, sizeof st.v);
+        st.v.kind = V_REG;
+        st.v.reg = h;
+        st.v.size = sz;
+        st.v.temp = -1;
+        rm->ent[h].kind = WH_VALUE;
+        rm->ent[h].var = NULL;
+        rm->ent[h].val = &st.v;
+    }
     store_cut_wide(em, &st);
     if (!din_early && !rm->conv_pre_done)
     {
