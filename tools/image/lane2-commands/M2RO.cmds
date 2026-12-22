@@ -1,0 +1,7 @@
+# M2RO: LIST-RTOPEN-FILES through 317B from an ND-100 program and typed, right after log-in and 70 s later
+# (ndmonlib BUGS M179). ND_WORK_USER=SYSTEM, LANE2_FILES with PM2RO:PROG (lane2-nd100.sh nd100-probes/M2RO.MAC).
+@ *$	60	PM2RO
+@ *$	30	LIST-RTOPEN-FILES TERMINAL
+SLEEP	70	
+@ *$	60	PM2RO
+@ *$	30	LIST-RTOPEN-FILES TERMINAL

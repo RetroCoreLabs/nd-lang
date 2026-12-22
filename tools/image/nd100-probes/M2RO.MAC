@@ -1,0 +1,22 @@
+% M2RO - ND-100 probe (ndmonlib BUGS M179, the UE installer's RTCLOSE_DB): MON 317B with the text
+% LIST-RTOPEN-FILES TERMINAL from an ND-100 program. Prints what the command prints, then R and S (skip) or N (P+1), then MON 0.
+START,  LDA     (T1
+        MON     317
+        JMP     RN
+        SAA     123
+        JMP     RQ
+RN,     SAA     116
+RQ,     STA     KB
+        SAA     122
+        JPL I   (OUT
+        LDA     KB
+        JPL I   (OUT
+        MON     0
+KB,     0
+T1,     'LIST-RTOPEN-FILES TERMINAL'''
+)FILL
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+)FILL
