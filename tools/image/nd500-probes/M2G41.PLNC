@@ -1,0 +1,74 @@
+MODULE mM2G41
+% M2G41: 412B FileAsSegment (BUGS M182). Each case opens a new file "M2G41-n":DATA with 50B access 2, then 412B
+% with the file number, a logical segment and an access type: 1 segment 400B type 1; 2 segment 40B type 1;
+% 3 segment 37B type 1; 4 segment 0 type 0; 5 segment 0 type 2; 6 segment 0 type 3 (LED-NEW's call); 7 segment 0
+% type 1. Each line: the case, R (error return) or N, the error code, the segment cell after the call (filled
+% with -1 before). Not measured here: what a program reads through the segment (PLANC-500 has no checked way to
+% read at a computed address).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, sg, fno
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (BYTES) : op(nm)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  2 =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(50B, v0, v1, nm, 'DATA''')
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : c412(seg, acc)
+  INTEGER : v0, v1, v2, v3
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  seg =: v1
+  acc =: v2
+  -1 =: v3
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(412B, v0, v1, v2, v3)
+  v3 =: sg
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I3',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',sg)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, BYTES) : one(c, seg, acc, nm)
+  op(nm)
+  IF mr = 1 THEN
+    rep(c + 70)
+  ELSE
+    c412(seg, acc)
+    rep(c)
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+one(1, 400B, 1, '"M2G41-1"''')
+one(2, 40B, 1, '"M2G41-2"''')
+one(3, 37B, 1, '"M2G41-3"''')
+one(4, 0, 0, '"M2G41-4"''')
+one(5, 0, 2, '"M2G41-5"''')
+one(6, 0, 3, '"M2G41-6"''')
+one(7, 0, 1, '"M2G41-7"''')
+ENDROUTINE
+ENDMODULE
