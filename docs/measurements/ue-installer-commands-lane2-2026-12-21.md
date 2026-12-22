@@ -1487,6 +1487,22 @@ WP-SPOL-N09 alone on the same set-up: after 50B, 113B, 167B, 315B, 117B, 43B, 4B
 33B (A=240), 27B (A=3) and 323B (A=3), 10081 rounds in about 40 s, prints nothing, makes no 1B call, and the ESC
 gives no answer. sintranx breaks this loop at ESC.
 
+### 5.39 The segment name 322B is given, read from memory (2026-12-22)
+
+`ND100X_GUEST_MON_DUMP=322@377:<file>` writes the program's memory (the normal page table view, then the data view)
+at its first 322B with P=377. Fresh boots as SYSTEM, only the program's files put, no segments loaded. 322B takes
+the address of its list in A (ndmonlib 322B YAML); both programs give A=3.
+
+| Program | 322B | Data words 3-6 | Data words at 60 | Name |
+|---|---|---|---|---|
+| OR-MAIN-EN-C00 | P=377 A=3 D=047447, answer P+1 A=5 | 60, 21, 22, 23 | 047522 042504 044524 047447 | `OREDITO'` |
+| WP-PRINT-N09 | P=377 A=3 D=047047, answer P+1 A=5 | 60, 21, 22, 23 | 053520 046501 044516 047047 | `WPMAINN'` |
+
+D holds the name's last word, not an address. So OR-MAIN asks for the OR-EDITOR segment (OREDITO), not its own
+ORMAIEN, and WP-PRINT asks for WPMAINN (measured now). On a fresh pack neither segment exists, which fits A=5. In
+the earlier run with `LOAD-REENTRANT-SEGMENT (SYSTEM)OR-EDITOR-C OREDITO` typed first (no message), 322B still gave
+A=5; why is not checked.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
