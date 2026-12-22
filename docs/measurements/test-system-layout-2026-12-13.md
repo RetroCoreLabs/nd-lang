@@ -244,6 +244,19 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       from real SINTRAN when a quota is too small.
   - **What it blocks:** nothing today.
 
+- **Question 38: should nd100x and sintranx tell ndmonlib when a program switches page tables? (MON lane high, 2026-12-22)**
+  - **What it is.** A program can switch to a second page table with MON 33B. ndmonlib can't tell that this has
+    happened: nd100x keeps the page tables, and ndmonlib's own 33B and 34B are empty. Real SINTRAN refuses some
+    calls after the switch. Measured on lane 2: 120B (write to a file) gives 174B ILLEGAL PARAMETER after 33B, and
+    the same program without 33B writes the data (nd-lang probes M2SGY and M2SGZ; ndmonlib BUGS M183). ndmonlib
+    carries the call out instead.
+  - **Options:**
+    - (a) (recommended) Add the signal: nd100x and sintranx tell ndmonlib when a program switches, so calls that
+      lane 2 refuses after the switch can stop by name until each is measured. This is needed to match lane 2
+      without guessing. Cost: one new field or call between the hosts and ndmonlib.
+    - (b) Leave it open: such a 120B goes ahead in ndmonlib, while real SINTRAN refuses it.
+  - **What it blocks:** only 120B after MON 33B.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
