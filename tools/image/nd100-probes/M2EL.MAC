@@ -1,0 +1,58 @@
+% M2EL - ND-100 probe: an ESCAPE typed while 303B (ELOFF) has escape and local off, then 302B (ELON) (ndmonlib
+% BUGS M83). Prints A, 303B (N or S; the A byte after it is not printed right), a busy loop (512 x 65536 turns), B, 302B (N or S and A),
+% C, a second busy loop (50 x 65536 turns), D, then MON 0. lane2-commands/M2EL.cmds types ESCAPE during the first loop: where
+% the USER BREAK comes (inside L1, at the 302B, inside L2, or none) is the answer.
+START,  SAA     101
+        JPL     OUT
+        MON     303
+        JMP     N1
+        SAA     123
+        JMP     R1
+N1,     STA     RA
+        SAA     116
+        JMP     R1B
+R1,     STA     RB
+        LDA     RA
+R1B,    JPL     OUT
+        LDA     (-1000
+        JPL     LOOP
+        SAA     102
+        JPL     OUT
+        MON     302
+        JMP     N2
+        SAA     123
+        JMP     R2
+N2,     SAA     116
+R2,     JPL     OUT
+        SAA     103
+        JPL     OUT
+        SAA     -62
+        JPL     LOOP
+        SAA     104
+        JPL     OUT
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        MON     0
+RA,     0
+RB,     0
+% LOOP: -A x 65536 turns of a busy loop
+LOOP,   STA     LC1
+        COPY    SL DA
+        STA     LRET
+L1,     SAA     0
+        STA     LC2
+L2,     MIN     LC2
+        JMP     L2
+        MIN     LC1
+        JMP     L1
+        JMP I   LRET
+LRET,   0
+LC1,    0
+LC2,    0
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+)FILL

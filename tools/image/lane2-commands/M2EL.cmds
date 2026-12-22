@@ -1,0 +1,6 @@
+# M2EL: ESCAPE typed while 303B has escape and local off, then 302B (ndmonlib BUGS M83). ND_WORK_USER=SYSTEM,
+# LANE2_FILES with PM2EL:PROG (lane2-nd100.sh nd100-probes/M2EL.MAC). ESCAPE 2 s after the start.
+KEYS	2	PM2EL\r
+KEYS	3	\033
+SLEEP	60	
+@ *$	5	
