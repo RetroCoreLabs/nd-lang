@@ -559,6 +559,39 @@ The same run then printed `"(210518:FL-US)UE-INSTALL:PROG" DIRECTORY NOT ENTERED
 - MON 164B (save segment) follows at 115376B and 115452B, so the setting goes back to the image and
   survives a restart. Lane B is measuring it (section 5.25 of ue-installer-commands-lane2-2026-12-21.md).
 
+## Round 44 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 699838d (2026-12-22)
+
+Build `~/m2-sxpin`, sintranx 270b2ed (ndmonlib 699838d, nd100x 6b6b5d7, nd500x 5dfb9a1, norskdata-ndfs 5d8a195),
+Release, built 01:20. Release ctest 121 of 122 (link_real_app fails: it needs SX_ND100X). Same 253 rows, runner and
+counting rule as round 41 (scripts copied to `~/ts44-work/scripts`). Ports 5897 and 5898, checked free, and
+`pgrep -x sintranx` showed none. Root: a copy of the owner's root taken just before the run (1161 files, 110 570 694
+bytes, the same size as round 41's). Run 01:44 to 02:23. Results `~/ts44-work/res-r44-1.json` and `res-r44-2.json`,
+compared row by row with round 41's using `compare.py` (output `~/ts44-work/cmp-r44.txt`).
+
+| Phase | rows | starts (round 41 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 |
+| 2 compilers | 16 | 9 / 9 | 0 / 0 | 3 / 3 | 0 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 61 / 62 | 22 / 22 | 51 / 51 | 2 / 1 | 2 / 2 |
+| all | 253 | 120 / 121 | 23 / 23 | 86 / 86 | 2 / 1 | 22 / 22 |
+
+The two rows that changed (read from the two result sets):
+
+| Row | Phase | Was (round 41) | Now | Read from the new text |
+|---|---|---|---|---|
+| SSY-SERVER-A05 (ND-OPERATIONS) | 5 | part not built: 327B function 1B on 73B (P=147726) | starts | 327B passes (ndmonlib 699838d). It prints ten `SPRINT server error` lines, in octal 73, 73, 73, 132, 132, 132, 132, 133, 0, 73, then waits in 267B TimeOut |
+| INSTALL-FH-C01 (SYSTEM) | 5 | part not built: 70B TERMINAL-STATUS with another terminal | part not built, same call, a longer reason | `[STOP] CallCommand (70B) ... TERMINAL-STATUS (line TERM-STAT,,,,) is not built here: TERMINAL-STATUS through 70B with another terminal running a program that does not wait for its terminal's input`, at P=064675 (the stop text is cut off after `its mo`). ndmonlib 9062c13 (HOLD inside 104B) is not in this build |
+
+**SSY-SERVER-A05 alone for 300 s** (same build, a fresh root copy, port 5899, as ND-OPERATIONS, run at the same time
+as the round; script `~/ts44-work/scripts/ssy300.py`, result `~/ts44-work/ssy300.json`). Measured: after the ten
+error lines, `timeout in ssyse_waitreq` first appears 20.1 s after the program name, then about every 20 s: 14 times
+in 300 s. The program was still running at 300 s (no @ prompt). The same thing lane 2 prints. In the round itself
+the runner reads each step for at most 15 s, which is why the line does not show there.
+
+The other stops are the same as round 41, with the same rows.
+
 ## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
 
 Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
