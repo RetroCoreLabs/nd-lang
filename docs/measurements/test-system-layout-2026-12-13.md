@@ -831,6 +831,37 @@ Not run: XMSG-COMMAND (XMSG is parked). Logs: `~/app-ue/logs-27` to `logs-31`.
 | Root items | AIM:PROG short, AD-SETUP:DATA, DINDX:DAT, DDBTABLES-C only under GAMES | test root |
 | Network, recorded only | NFS-*, TCCOM, IDB-XREF, UTBILDNING, STOP-OSEBERG, NOTIS-DRAW-B's XMSG calls | parked |
 
+Round 8 NOT VALIDATED rows, now run on lane 2 by lane B (recipe 13):
+
+- Same as on sintranx: ACC-S-32-203900A, ACC-S-48-203899B, AD-PROD-C00, P-BACKUP-SERV-I, BEREGNING.
+- SIMPLE-MAIN: also the same. sintranx makes 26 2B calls before the NO SUCH SEGMENT NAME, which is the length of lane 2's "This is the main program" plus CR LF. The calls were counted; the bytes were not read one by one.
+- ER-S3WD-MANA-D01 differs. On sintranx, 331B (A=66B, T=117000B) returns error 106160B and a 65B ends the program. Lane 2 prints "WD-MAN: " and a warning naming SEC 117000B, then waits for input. Sent to MON lane high.
+
+### Round 9: the programs of the other users in the test root (2026-12-22, af4c373)
+
+How these were run:
+
+- The build was ndmonlib af4c373 / sintranx 7dce522.
+- Each program was typed as `(USER)NAME` by SYSTEM, on a fresh root copy.
+- Each was given 5 s, then ESC, then up to 20 s for USER BREAK or @.
+- When a program did not come back to @, sintranx was restarted for the next one.
+- Logs: `~/app-ue/logs-32` (UTILITY), `logs-33`/`logs-34` (ND-OPERATIONS), and `logs-35` to `logs-41` (USER-ENVIRONMENT, CVS, ADV-ENG, OTS-CRS-SOURC-1, TCP-IP, X25-NETWORK, and the users with one or two programs).
+- Not run: COS-* and XMSG-* of UTILITY (network, parked), BACKUP-H06, BACKUP-SYS-I05, PC-FT-B00, OEC-EDIT/OEC-SERVER/SSY-PSHA/SSY-SERVER/VISI-SERVER, FM-SIN-NO-C00, and GAMES, NO-GA and NOTIS (not reached in this round).
+
+| Result | Programs | Owner |
+|---|---|---|
+| Asks for its first input, ESC gives USER BREAK | the terminal type menu (FILE-MAN-NO-C00, OEA-, OEC-MAIN, OEF-, OEP-, OES-MAIN, OEV-, SSY-MAIN, NDP-COMPILER-E, UE-FUNC-C03, UE-MEMAIN-C03, UE-RUN-C03), REMOTE2-B02, SNA-3270-SW-C032, TO-B06, XIN0001U-A00, ZST0001B, ZX-ALL, ENCOS-MON-II-B01, OE-REGIST-A00, DACBM, PREP2B, ADVENTURE, SKATTEJAKT, CODPRO, RSH-CLIEN-D01, X25-PRINTLOG-C00, COS-BAS-IN-E04, MINTAN, X-TEST, START-OSEBERG | none compared with lane 2 |
+| Ends by itself with a message, not compared | BACKUP-SERV-I05 (Illegal execution mode, as P-BACKUP-SERV-I), MELD-CONF-BITMSK, PICDISP-01..22 (TAG-NAMES files not in the root), PO-PWRFAIL/PO-STOP, FTP-CLIEN, TELNET-CLIEN, X25-DIAG, X25P-DEMO-I/L, STIN-CONFIG, CAT, UE-MENU-C00 | - |
+| Same as lane 2 (lane B, recipe 14) | OEB-FIRE1-A00 (NO SUCH SEGMENT NAME), ZSB0001 (USER BREAK AT 3616B), ERFAR-S (Unknown remote system name), and OWS-MAIN-B00, OEB-FIRE2-EN-A00, SSY-SECO-A05 (no text, ESC does not break). On sintranx these three repeat 34B, 33B, 27B, 323B from P=13B; lane 2's calls were not logged | - |
+| Differs from lane 2 | OWS-UTIL-B00, OES-NEXT-A00: sintranx breaks at ESC (22B, 23B), lane 2 does not | MON lane low (M129) |
+| | XCL001FD: sintranx "424B ERROR CODE OUTSIDE RANGE", lane 2 "132B NO FILE OPEN WITH THIS NUMBER"; both then 1757B | MON lane low |
+| | XBU0001R: sintranx stops at 315B function 12 (not built), lane 2 prints SYSTEM UNAVAILABLE and waits | MON lane high |
+| | OEB-BCKUP-A00: at ESC lane 2 prints three more lines (NO SUCH FILE NAME, NO FILE OPEN WITH THIS NUMBER, "UE functions. Error in: DisableTrmh:UeIedtr") before the same status lines | not routed yet |
+| Stop, lane 2 asked (recipe 15) | UE-PSERVER-C03 ILLEGAL MONITOR CALL at 105B, TCPP-D02 ILLEGAL MONITOR CALL at 125B | MON lane low |
+| | UE-ST-LAMU-C01 ILLEGAL MONITOR CALL at 342B, TELNET-SERV-B05 315B function 12 | MON lane high |
+| | WERRA-TEXT-PROC PRIVILEGED INSTRUCTION after one call, ADVENTURE-RAW waits in 50B, KERMIT and TPE-MON-100-B00 not broken by ESC | lane B first |
+| Not clear from the screen | UE-LOGIN-C03, UE-LOGIN-NO-B00 (15595 16B calls), FILE-MAN-PRI-B00 and UE-PMAN-EXT-C03 (the 27B/323B loop), UE-MEUTIL-C03/-NO-B01 (NO SUCH FILE NAME, then the loop), UE-PMAN-MAIN-C03, UE-PMAN-NO-B00 | NOT VALIDATED |
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
@@ -2583,14 +2614,26 @@ made by the MON lanes as far as known; left alone.
    ndmon_page_unwritten). nd100x does keep a swap copy (ndmon_swap_write), but it lives with the CPU, and
    sintranx gives every program run a CPU of its own and frees it when the program ends (read in the code:
    sintranx `src/subsys/nd100/nd100.c`, cpu_new and cpu_free per run). So nothing on sintranx keeps a terminal's
-   background segment from one program to the next; doing so is new state, and it is not built. Options:
-   (a) (recommended) sintranx keeps one background segment per terminal (128 pages of 1024 words, 256 KB), which
-   lasts as long as the terminal's session. nd100x gets two calls: one that hands the CPU's swap copy out when a
-   program ends, and one that hands it in when the next program starts. ndmon_page_unwritten then reads that copy
-   instead of 0, and 0 for a page no program has written. Cost: new state in sintranx, two new nd100x functions,
-   and a test for each. Not measured: whether SINTRAN III also writes the background segment at other times (each
-   swap-out, a program's end) or only at 323B with segment 0, as MONFW did. Lane 2 has to show that first, or the
-   copy would be written at the wrong times;
+   background segment from one program to the next; doing so is new state, and it is not built.
+   When SINTRAN III writes it was measured by lane B on lane 2, terminal 1, SYSTEM, with private pack copies
+   (`ue-installer-commands-lane2-2026-12-21.md` section 5.33; probes `tools/image/nd100-probes/MWA.MAC` and
+   `MWB.MAC`, case list `tools/image/lane2-commands/BGW.cmds`).
+   MON lane high's MONSWSUB read the segment, and two writer probes were added: MWA ends with MON 0, and MWB waits
+   in MON 1. Neither calls 323B.
+   - On a fresh disc, after MWA's end, MWB broken with ESC, MWB's normal end, and MWA followed by LOGOUT and log
+     in: the segment still read 000000.
+   - After PMONFW's 323B wrote 062002/062004, those words were still there after each of the same four cases. The
+     writers' own words never showed.
+   - So ending a program, an ESC break and LOGOUT do not write the segment. Only 323B with segment 0 does (WSEGX).
+     What it wrote lasts through later programs and through a log out and log in.
+   - The next boot of the same pack read 000000 again. Not measured: a swap-out while memory is short.
+   Options:
+   (a) (recommended) sintranx keeps one background segment per terminal (128 pages of 1024 words, 256 KB). It
+   is written only where nd100x writes its swap copy today (323B with segment 0, ndmon_swap_write). It lasts
+   while sintranx runs, through program ends and log outs, and starts at 0 when sintranx starts, as at a boot.
+   nd100x gets two calls: one that hands the CPU's swap copy out when a program ends, and one that hands it in
+   when the next program starts. ndmon_page_unwritten then reads that copy, and 0 for a page no program has
+   written. Cost: new state in sintranx, two new nd100x functions, and a test for each;
    (b) keep 0 for every such page. This is right on a fresh pack and wrong after any program on the terminal
    wrote its swap copy. Which test rows depend on it was not counted.
 
