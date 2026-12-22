@@ -102,10 +102,16 @@ class Memory:
         # --enter-leave-outte (b_call_rule): displacement d -> the target of JPL I d,B. Empty = the rule is off and
         # every JPL with ,B stays open (the default)
         self.b_calls = {}
+        # --window (window_rule): [(lo, hi, image)], words of another carved segment the walk reads at lo..hi. Empty =
+        # the rule is off (the default)
+        self.windows = []
 
     def get(self, x):
         if x >= PHYS:
             return self.phys.get(x - PHYS)
+        for (wlo, whi, wimg) in self.windows:
+            if wlo <= x <= whi:
+                return wimg.get(x)
         if self.lo <= x <= self.hi:
             return self.seg.get(x)
         if self.res is not None and x < self.lo:
@@ -136,6 +142,36 @@ def b_call_rule(seg_img):
             raise ValueError("--enter-leave-outte: the segment holds no pointer at %06o" % cell)
         out[d] = v
     return out
+
+
+# The window rule (switch --window LO-HI=SEG, off by default). S3CP calls 026000-027777 often (CREAD 027222, TCO
+# 026777, ENTER's target 027346 ...), and the resident common-code image is 000000 there, so the walk stops. One run
+# of our nd100x read S3CP's page table 11 at 026000-027777 (physical page 163) and found all 1,024 words equal to
+# 041-S3IMED (docs/measurements/npl-segment-003-S3CP-2026-12-22/live-entry-2026-12-22.md); segment-facts names
+# 042-S3ED (not carved) for that place. The rule reads the named carved segment's words in the window while walking,
+# so calls and jumps into it are walked in those words. The window lies outside the walked segment (checked), so
+# code found there is never a class of the segment's words (the walk JSON's "class" covers only the segment) and is
+# never written into its text. NOT PROVED: that those words are mapped there whenever the segment runs (seen in one
+# run only), and that S3ED's words equal S3IMED's. Hence a switch, off by default; texts are made with it off.
+def window_rule(spec, imgs, seg_img):
+    """(lo, hi, image) from 'LO-HI=SEG' (octal addresses, a carved segment's name); ValueError when the spec is not of
+    that form, the segment is not carved, its words do not cover the whole window, or the window meets the walked
+    segment's own words (those decide themselves)"""
+    m = re.match(r"^([0-7]+)-([0-7]+)=(.+)$", spec or "")
+    if not m:
+        raise ValueError("--window: not of the form LO-HI=SEG: %r" % spec)
+    lo, hi, name = int(m.group(1), 8), int(m.group(2), 8), m.group(3)
+    if lo > hi:
+        raise ValueError("--window: %06o is above %06o" % (lo, hi))
+    img = imgs.get(name)
+    if img is None:
+        raise ValueError("--window: no carved segment %s with a load address" % name)
+    if lo < img.base or hi > img.base + len(img.words) - 1:
+        raise ValueError("--window: %s holds %06o-%06o, not all of %06o-%06o" % (
+            name, img.base, img.base + len(img.words) - 1, lo, hi))
+    if lo <= seg_img.base + len(seg_img.words) - 1 and hi >= seg_img.base:
+        raise ValueError("--window: %06o-%06o meets the walked segment's own words" % (lo, hi))
+    return (lo, hi, img)
 
 
 def step(p, mem, a):
@@ -1465,6 +1501,11 @@ def main():
                     "default: JPL I -37,B / -36,B / -35,B are walked as calls to the words SEG (a carved segment, e.g. "
                     "045-S3ISYS) holds at 144141 / 144142 / 144143. NOT PROVED: it takes B = 144200 at every such JPL "
                     "and SEG's page as page table 7's page at 144000 (seen in one run of nd100x only)")
+    ap.add_argument("--window", action="append", metavar="LO-HI=SEG", help="the window rule (window_rule), off by "
+                    "default: while walking, the words at LO-HI (octal) are SEG's (a carved segment, e.g. "
+                    "026000-027777=041-S3IMED), so calls and jumps there are walked in them; code found there is not "
+                    "a class of this segment's words. NOT PROVED: SEG's words mapped there whenever this segment runs "
+                    "(seen in one run of nd100x only); may be given more than once")
     a = ap.parse_args()
     if a.not_reached and not (a.npl and a.not_reached_out):
         ap.error("--not-reached needs --npl and --not-reached-out")
@@ -1475,6 +1516,8 @@ def main():
     mem = Memory(seg_img, res, read_physical(a.physical) if a.physical else None)
     if a.enter_leave_outte:
         mem.b_calls = b_call_rule(imgs[a.enter_leave_outte])
+    for spec in a.window or []:
+        mem.windows.append(window_rule(spec, imgs, seg_img))
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
     executed = sorted({x for f in (a.executed or []) for x in read_executed(f)})
@@ -1524,7 +1567,8 @@ def main():
                        "refused": {"%06o" % k: v for k, v in sorted(refused.items())},
                        "refused if calls return": {"%06o" % k: v for k, v in sorted(ref_l.items())}},
            "counts": counts,
-           "resident code reached": len([x for x in code if x < mem.lo]),
+           "resident code reached": len([x for x in code if x < mem.lo
+                                         and not any(wlo <= x <= whi for (wlo, whi, _i) in mem.windows)]),
            "code words reached only from symbol-list starts": len([x for x in code if x >= mem.lo
                                                                      and x not in from_proved]),
            "written cells": len(wk.written),
@@ -1545,6 +1589,17 @@ def main():
             "targets": {"-%o,B" % -d: "%06o" % v for d, v in sorted(mem.b_calls.items())},
             "JPL words walked by the rule": len([x for x in code | code_l if wk.st(x).get("b_rule")
                                                  or wl.st(x).get("b_rule")])}
+    if a.window:
+        # only with the rule on, so that a walk with it off writes the same file as before the rule existed
+        doc["rule window"] = {
+            "windows": list(a.window), "NOT PROVED": "the named segment's words are mapped at the window whenever this "
+            "segment runs (seen in one run only); they are not this segment's words and are never written into its text",
+            "window words reached as code": {sp: len([x for x in code if lo <= x <= hi])
+                                             for sp, (lo, hi, _i) in zip(a.window, mem.windows)},
+            "window words reached as code if calls return": {sp: len([x for x in code_l if lo <= x <= hi])
+                                                             for sp, (lo, hi, _i) in zip(a.window, mem.windows)},
+            "window code words": {sp: sorted("%06o" % x for x in code if lo <= x <= hi)
+                                  for sp, (lo, hi, _i) in zip(a.window, mem.windows)}}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps({"browser lines": n, "browser differences": len(diff), "resident lines": nr,

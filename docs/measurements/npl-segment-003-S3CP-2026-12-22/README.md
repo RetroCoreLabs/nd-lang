@@ -254,3 +254,81 @@ resident image is 0 at 024130-027777; S3IMED, which the live run saw at 026000-0
 | ctest -R 'npl\|mac' | 14 of 14 |
 
 Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, this section.
+
+## Round 4 (same day): 026000-027777 as a walk window, off by default
+
+**1. The switch** (segment-walk.py `window_rule`, `--window LO-HI=SEG`, off by default, may be given more than once).
+While walking, the words at LO-HI are read from the carved segment SEG, so calls and jumps there are walked in those
+words. The window must lie outside the walked segment, and SEG's words must cover all of it (else the walk stops with
+an error). The walk JSON's `class` covers only the segment's own words, so code found in the window is never a class of
+003's words and never written into its text; S3CP's own words still decide everything written. With the switch on the
+walk JSON says so under `rule window` (with the window's code words); with it off the walk writes the same file as
+before. **It rests on two things NOT PROVED:** that 041-S3IMED's words are mapped at 026000-027777 whenever S3CP runs
+(one run of our nd100x: page table 11, physical page 163, all 1,024 words equal to 041-S3IMED;
+live-entry-2026-12-22.md, section 1), and that 042-S3ED, which segment-facts names for that place and which is not
+carved, holds the same words (GUESS, NOT VALIDATED). Test in test_segment_walk.py (five checks: off meets the word 0,
+LO-HI=SEG read, five bad forms refused, on = the call walked in the other words and returning, the segment's own words
+read from the segment), seen failing first (3 failed on the old segment-walk.py, 0 on the new).
+
+**2. 003-S3CP three ways** (this README's three steps; "window" = the walk with `--window 026000-027777=041-S3IMED`,
+"both" = also `--enter-leave-outte 045-S3ISYS`):
+
+| | both off (committed) | window | window + enter-leave-outte |
+|---|---|---|---|
+| words equal / errors / line check | 53,248 / 0 / 0 mismatches | the same (.npl and .json byte-equal to the off text) | the same (byte-equal) |
+| routines / proved / all NPL / `*` lines | 19 / 19 / 6 / 77 | 19 / 19 / 6 / 77 | 19 / 19 / 6 / 77 |
+| walk code / data / not reached (code if calls return) | 356 / 56 / 52,818 (18) | 356 / 56 / 52,818 (18) | 356 / 56 / 52,818 (18) |
+| window words reached as code | - | 0 | 0 |
+| symbol-list starts accepted / refused | 39 / 1,832 | 39 / 1,832 | 39 / 1,832 |
+| refused: meets a word 000000 in 026000-027777 | 98 | **0** | 0 |
+| refused: meets a word 000000 elsewhere | 773 | 773 | 837 (64 more; at 144163: 68 against 14) |
+| refused: JPL target computed at run time | 650 | 655 | **0** |
+| refused: the called code's returns are not known | 231 | **318** | **909** (362 of them at 035345 alone) |
+| refused: JMP target computed at run time | 52 | 57 | 57 |
+| refused: P from a register / does not return / own data / EXR | 23 / 3 / 1 / 1 | 24 / 3 / 1 / 1 | 24 / 3 / 1 / 1 |
+| number words not reached | 19 in 2 runs | 19 in 2 runs (same list) | 19 in 2 runs (same list) |
+
+So the window turns the 98 starts that met 000000 in 026000-027777 into starts with an open path inside the S3IMED
+words, and no start more is accepted. With both switches the 650 open `JPL I -37,B` become calls to 027346, and the
+walk cannot show that ENTER returns: `returns(027346)` gives L+0 and an open path (027346 starts `STF -153,B`,
+`STX -150,B`, `LDA -116,B`, then works through X; the open path itself was not traced in this round). The same for
+027430 (LEAVE), 027222 (CREAD), 026777 (TCO) and 026750 (CRLF): each has an open path. So neither switch gains a
+routine yet; the next step is to read why ENTER's and CREAD's returns are open in the S3IMED words. For the owner to
+decide whether either switch is kept.
+
+**3. The 327 `ST* d,B` words that would reach 144141-144143 if B = 144200** (round 3, point 2), counted again per
+carved image (every word of every `.bin` of the carve's segments and resident folders, decoded; whether a word is code
+is not known except where the walk says): 327 in all, the same as round 3.
+
+| image | words | image | words |
+|---|---|---|---|
+| 065-S3SIPIT | 56 | 044-S3IDPIT, 053-S3SDPIT, 030-S3SM5, 062-S3SSM5, 110-S3SU110, 111-S3IU110, 132-CCT | 3 each |
+| 066-S3IIPIT | 56 | 134-SNA3270 | 2 |
+| resident common code | 37 | **003-S3CP** | **1** |
+| 022-S3RFAC | 35 | 013-S3SCP, 024-S3SSGT, 027-S3ISGT, 037-S3RTD, 122-S3SEVMS, 123-S3IEVMS | 1 each |
+| 007-S3DMAC | 31 | 131-SEG131, 135-XFTRAD, 140-SEG140 | 1 each |
+| 130-CFT | 13 | **041-S3IMED** | **0** |
+| rtloader | 11 | | |
+| 004-S3RTL | 10 | | |
+| 114-S3SERWC, 115-S3IERWC | 8 each | | |
+| 112-S3SU120, 113-S3IU120, 141-SEG141 | 7 each | | |
+| 006-S3FS, 012-S3SFS | 4 each | | |
+
+In the code that runs with B = 144200 (S3CP and S3IMED) there is one such word: **077725 030743 `STF -35,B`** (S3CP;
+would write 144143-144145). The walk does not reach it as code in any of the three runs (class "not reached" with both
+off, with the window, and with both on). So no word the walk reaches in S3CP or S3IMED stores to 144141-144143, and
+nothing found here contradicts the evidence the ENTER/LEAVE/OUTTE switch rests on. That 077725 is never run with
+B = 144200 is not shown either: the walk reaches only 356 of S3CP's words.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | result |
+|---|---|
+| 003-S3CP both off: words equal / errors / proved / line check | 53,248 / 0 / 19 of 19 / 0 mismatches; .npl, .json, walk JSON, not-reached list byte-equal to the committed files |
+| 006-S3FS both off (round-32 walk command) | walk JSON and walk-not-reached.txt byte-equal to the committed files (disk-reverse.py not changed) |
+| test_segment_walk.py / test_disk_reverse.py (through ctest) | passed / passed |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (round-27 arguments, fresh corpus) |
+| ctest -R 'npl\|mac' | 14 of 14 |
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, this section.

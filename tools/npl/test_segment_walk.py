@@ -305,6 +305,36 @@ def main():
     check("rule on: the walk goes on after the call and walks the called code", 0o26001 in c and 0o26003 in c)
     me.b_calls = {-0o35: 0o26003}
     check("rule on: only the displacements of the rule", sw.step(p, me, 0o26000)["kind"] == "open")
+    # the window rule (--window LO-HI=SEG, off by default; NOT PROVED, see window_rule). The segment at 030000:
+    # 030000 JPL I *+2 (cell 030002 -> 026000); 030001 EXIT; 030002 the cell. The resident is 0 at 026000 (as the L07
+    # common code is at 024130-027777); the other segment at 026000 holds EXIT there
+    wseg = Img(0o30000, [0o135002, 0o146142, 0o026000])
+    wres = Img(0, [0] * 0o30000)
+    wimg = Img(0o26000, [0o146142] + [0] * 0o1777)
+    mw = sw.Memory(wseg, wres)
+    r = sw.run(p, mw, [0o30000], [])
+    check("window off: the call into 026000 meets the word 0", any(x == 0o26000 for x, _w in r[4]))
+    wr = getattr(sw, "window_rule", None)
+    try:
+        got = wr("026000-027777=S", {"S": wimg}, wseg) if wr else None
+    except ValueError:
+        got = None
+    check("window_rule: LO-HI=SEG gives the window and the segment's words", got == (0o26000, 0o27777, wimg))
+    bad = 0
+    for spec, imgs in (("026000=S", {"S": wimg}), ("026000-027777=T", {"S": wimg}),
+                       ("026000-030000=S", {"S": wimg}), ("026000-027777=S", {"S": Img(0o26000, [1] * 10)}),
+                       ("030000-030001=S", {"S": Img(0o30000, [1] * 2)})):
+        try:
+            wr(spec, imgs, wseg) if wr else None
+        except ValueError:
+            bad += 1
+    check("window_rule: a bad form, no such segment, a window it does not cover, the segment's own words refused",
+          bad == 5)
+    mw.windows = [(0o26000, 0o27777, wimg)]
+    r = sw.run(p, mw, [0o30000], [])
+    check("window on: the call is walked in the other segment's words and returns",
+          0o26000 in r[1] and 0o30001 in r[1] and not r[4])
+    check("window on: the segment's own words are read from the segment", mw.get(0o30000) == 0o135002)
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 
