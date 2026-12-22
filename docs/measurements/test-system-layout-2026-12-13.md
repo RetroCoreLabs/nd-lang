@@ -1634,6 +1634,28 @@ reports a fix in nd100x af6d5df (NOT VALIDATED by me; queued by the core lane fo
 head. The walk starts from B-135, which held 061436, so the list is not empty. The list has no end marker, so
 the walk never ends. The same on both lanes; not a sintranx difference.
 
+## Phase 2: SYSTEM tools not green, on the new build (application lane, 2026-12-22)
+
+Build `~/m2-sxpin` (sintranx 3349b0a, ndmonlib 8381046), each program in a fresh copy of today's root (no XMSG link
+entry: SINTRANX/settings/XMSG.json holds only system number 900 and the name). Lane 2: ND-PLANC.IMG copy, the program
+put into work user LANE2, `SET-TERMINAL-TYPE ,93` first, one boot each. Both sides: started, 20 to 40 s, then ESC twice.
+Row list from round 50's Phase 1 rows (`~/ts50-work/res-r50-1.json`). Logs: `~/app-ue/logs-bas72-sys-*`, `~/app-l2/sys-*`, `~/app-l2/fm1`.
+
+| Program | sintranx | lane 2 | Result |
+|---|---|---|---|
+| FM-SIN-EN-C01 | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then the 34B/33B/27B/323B loop, ESC not taken | the same warning, the same loop (34B 3243 times, 323B 3229), ESC not taken | SAME |
+| FILE-MAN-EN-C00 | `ERROR 24 AT 1404; PRIVILEGED INSTRUCTION`, `@` | the same, then on the console `ERROR * 15B:44B * <date> * BAK01.1404B` / `SINTRAN III Runtime System` / `Privileged inst...` | the block is the error-device report; lane 2 runs on terminal 1 (the console), sintranx on terminal 36. To be checked against the core lane's question-41 build when pushed |
+| (USER-ENVIRONMENT)FILE-MAN-PRI-B00 | nothing printed, ESC not taken | nothing printed, ESC not taken | SAME |
+| (BPUN-FILES)ACCRT-F00 | `USER BREAK AT 110150B` on ESC | `USER BREAK AT 110150B` | SAME |
+
+Network programs (Phase 4, parked; compared only, nothing routed):
+
+| Program | sintranx | lane 2 |
+|---|---|---|
+| (UTILITY)COS-FA-SERV-E04 | `USER BREAK AT 124032B` on ESC | `USER BREAK AT 123630B` on ESC |
+| (UTILITY)COS-XFTRA-E02 | `USER BREAK AT 57162B` | `USER BREAK AT 57163B` |
+| (UTILITY)XMSG-FIDO-L03 | runs until ESC, `USER BREAK AT 114426B` | `XMFIDO: Set_Privileged, position: 2, error # 16920` / `XMFIDO: ABORTS, cannot initialize.` NOT VALIDATED whether this is because lane 2 ran it as user LANE2 and sintranx as SYSTEM |
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
