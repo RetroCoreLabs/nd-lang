@@ -3554,6 +3554,7 @@ Made VALIDATED (ndmonlib e2a63d5, 0bf16b8, 2416b62; the second batch c0b19a1, 68
 | 277B ND-100 | 3 | T 1 | LOCFA (test added) |
 | 260B ND-100 | 2 | A 100B, T 1 | USCNA; new probe M2EU: P+1, 240B |
 | 413B ND-500 | 1 (CAT-CAT5-B06) | the file and the segment 412B gave | new probe M2G43: normal return, error 0, the segment free again. Cases not measured now stop by name instead of made-up error numbers |
+| 307B ND-100 | 6 | own terminal by number (44B), IOFlag 0, flag 0 and 1 | MC27, MONTW; BUGS M17 closed by new probes M2NW, M2NX, M2NV: IOFlag 1 and 2 keep nothing for output and leave input as it was (ndmonlib 3637184) |
 
 Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so the rule itself fails; nothing was measured for these this round:
 
@@ -3568,7 +3569,6 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 336B ND-100 | 10 | open M66 |
 | 347B ND-100 | 8 | no test, open M148, M104 |
 | 220B ND-100 | 8 | open M156, M95 (lane B: DS-BSSEG-D04 loops on lane 2 too) |
-| 307B ND-100 | 6 | open M17 |
 | 327B ND-100 | 6 | open M103 |
 | 302B, 303B ND-100 | 5 | no test, open M83 (303B also M66) |
 | 250B ND-100 | 5 | open M104, M103 |
