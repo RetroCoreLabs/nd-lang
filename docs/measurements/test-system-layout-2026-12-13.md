@@ -1066,6 +1066,16 @@ The run was `(SYSTEM)UE-INSTALL-C01`, terminal type 53, the defaults taken, and 
 
 Lane 2's answer is already measured (ue-installer-commands-lane2-2026-12-21.md section 1 rows 16-17 and section 4.5): to a file it writes the terminal text, `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1` with its CR LF lines, or only two empty lines once PROMAN has closed that file. Sent to MON lane high. **Blocked by question 31** (whether real-time programs have an open-files list), which is Ronny's to answer, so nothing is built until he does.
 
+### NOTIS-IR past the terminal-type question (sintranx d078182, ndmonlib 1920920)
+
+Run: `(NOTIS)IR-MAIN-SW-G03`, then terminal type 53, then `LOGOUT` at its `IR:` prompt. Fresh session; raw logs `~/app-ue/logs-77-notisir`. Lane 2 is lane B's `~/laneB-keep/notis-ir-lane2-transcript.txt` (IR segments loaded with IR-100-DUMP-G:MODE, then NOTIS-IR-SW-G, 53, LOGOUT).
+
+The two lanes print the same, byte for byte in the visible text:
+- after 53: the screen set-up codes `ESC Q`, `ESC [30;7;80l` and so on, then `NOTIS-IR-100 - Ver. G03 - 1987-11-01`, the column ruler, `16`, the Swedish `Formulärsdatabasen finns inte` (the form database does not exist) and the prompt `IR:`;
+- after LOGOUT: `Okänt kommando` (unknown command), with LOGOUT shown in the command field.
+
+So NOTIS-IR is the SAME as lane 2 as far as lane 2 was run. Going further needs NOTIS-IR's own commands, first making a form database. The local mirror lists the NOTIS-IR manual (ND-63.005.3, Norwegian, 1987), but only as an outside PDF, not a local copy. No lane-2 run goes past this point, so nothing beyond it can be compared yet.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
