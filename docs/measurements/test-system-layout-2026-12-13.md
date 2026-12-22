@@ -2831,6 +2831,27 @@ So none of the 22 ends at a call of 200B or above that differs from lane 2: the 
 (214B, 205B twice) end the same on lane 2. The open ones are 142B and 105B (sent to MON lane low) and COP-VERIFY-H00
 (lane B).
 
+## Round 47b: the 86 "prints nothing" rows by their last calls (MON lane high, 2026-12-22)
+
+From each row's round 47b call log (`~/ts47b-work/mon-logs/*/<program>-20261222-*.LOG`, the last three `#` lines).
+
+| Group (last calls) | Rows | Programs | Lane 2 | Owner |
+|---|---|---|---|---|
+| The 34B/33B/27B/323B loop (about 190 calls, broken by the 60 s wait) | 51 | BA-SEG1-D04, the BG-PR/BG-UI, DRAW, DS-SEG, IR, OR (7), PG (6), WP (5), UE-MEUTIL and UE-PMAN-EXT sets, FILE-MAN-PRI-B00, FM-SIN-NO-C00, ID-UTIL-B04N, NCALC-S2-SW-D03, OEB-FIRE2-EN-A00, OEC-EDIT-A00, OES-NEXT-A00, OWS-MAIN/UTIL-B00, PLANC-100-B-I01, SSY-PSHA/SECO-A05, TF-UTIL-N09, TLX-RP1-B00, DB-SEGMENT-D | most already measured silent on lane 2 (the M129 row above) | M129, question 12 |
+| 322B not found, then 0B | 1 | UE-MEMAIN-NO-B01 (322B 'UEMUNO'': P+1 177777B, then exit) | asked of lane B | MON lane high |
+| 215B many times, then 0B | 2 | UE-RENAME-A01, UEER-RENAME-D00 (299 calls) | asked of lane B | MON lane high |
+| 220B then 262B, ESC | 2 | DS-BSSEG-D04, DS-DSSEG-D04 | asked of lane B | MON lane high |
+| 312B and 317B, then 0B | 1 | UE-RUN-NO-B02 | asked of lane B | MON lane high |
+| 34B 312B 33B, then 0B | 1 | PICDISP-04 (4 calls) | asked of lane B | MON lane high |
+| 34B/312B/33B loop (151 000 calls) | 3 | COS-FA-SERV-E04, INST-BG-500-C02, INSTALL-TLX-B01 | asked of lane B | MON lane high |
+| 267B waits | 1 | VISI-SERVER-A05 | in the waits row above | - |
+| 263B 16B, then 65B ends | 2 | UE-FUNC-NO-B01, UE-PMAN-NO-B00 | not shown | MON lane low (65B) |
+| 143B 43B 0B | 3 | BG-RAST-C04, MAKEDRL-F02, Z | not shown | MON lane low |
+| 2B/1B at the end, or waiting in 1B | 9 | DS-SUBSTITUTE, TELEFIX-A-TRAN-C, TELEFIX-A-RECE-C, TCCOM, CC-COM-100, NFS-FSTAD-A00, XBU0001R, XMSG-FIDO-L03, TELNET-SERV-B05 | not shown | MON lane low (XMSG and network ones skipped) |
+| 104B at the end | 2 | COS-XFTRA-E02, FTP-SERVER-C07 | not shown | network / XMSG |
+| one call or none | 7 | ACCRT-F00 (134B), WERRA-TEXT-PROC (34B), X25-CLEAR-C00 (151B), DB-GRAFS, FILE-EXTRACT, FMAC-1920C, XMSG-KERNEL-L03 | not shown | MON lane low; X25 and XMSG skipped |
+| 13B 263B 16B | 1 | UE-LOGIN-NO-B00 | parts on the terminal (row above) | - |
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
