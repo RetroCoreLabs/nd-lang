@@ -9286,3 +9286,36 @@ test in `a5_word_form` (valgrind).
 "Map file still exists after assembly error" and "Map file format is invalid". They failed the same way before and
 after the fix for the redefined-symbol crash (errors.c), so that fix did not cause them. Cause not measured yet.
 These scripts are run by hand: `make test` runs only `tests/tools`, so nothing gates on them.
+
+## B39 - Oracle gates: two real-compiler runs at once stop with "cannot write ... .xat" (OPEN, found 2026-12-22)
+
+**What fails.** `moncall_nd500` failed on M71, M72 and M76 ("did not compile, link and run
+under nd500x") in a full ctest with the gate settings. Run one at a time, all 18 probes compile,
+link and run and are equal; with three copies of the test at once, one copy fails on M72 and
+another on M71. M76's error text was not seen again; that it is the same cause is a GUESS.
+
+**Error text, measured:**
+- M72: `[STOP] MON halt: OpenFile (50B): .../SYSTEM/LINKER-B01.INIT: cannot write .../SYSTEM/LINKER-B01.INIT.xat`
+- M71: the linker stopped on `.../SYSTEM/PLANC-LIB.NRF: cannot write .../SYSTEM/PLANC-LIB.NRF.xat`,
+  wrote an empty domain, and the run then stopped with `Invalid instruction 0x00 at PC=0x00000000`.
+
+**Cause, read in the code.**
+1. `tools/oracle/planc500-oracle.sh` gives every run a private root, but its `SYSTEM` links to
+   the one shared `SYSTEM` folder (near line 118).
+2. ndmonlib rewrites a file's side file (`.xat`) on every open: it adds to the open count and
+   stamps the date (`file_dates_opened`, `src/support/mon_file_table.c`).
+3. The rewrite goes through a temporary file whose name never changes, `<file>.xat.tmp`, which
+   is then renamed into place (`set_item` / `save_json`, `src/support/mon_xat.c`). Two processes
+   opening the same file at once take each other's temporary file, and one open stops.
+
+`tools/run-gates.sh` runs three tests at once (`ctest -j3`), and several of them share that
+`SYSTEM` folder (moncall_nd500, e2e_nd500, realnrf_nd500, planc_run_500). That is also a
+likely cause of the earlier "realnrf_nd500 fails only in the parallel run" seen 2026-12-22; GUESS,
+not measured.
+
+**Not caused by** our compiler or today's commits: this test runs only the real PLANC-500 G
+and the real ND Linker inside nd500x.
+
+**Where the fix belongs.** In ndmonlib (its own repository, then the references in nd500x,
+nd100x and sintranx): a temporary name of its own per writer, or a lock. Not worked around
+here. Stays open.
