@@ -76,6 +76,21 @@ def wrap(a, x):
     return (a & ~0xFFFF) | (x & 0xFFFF)
 
 
+# the most the walk adds to the caller's L in a register or word (AAA k, RADD AD1): the return offsets used are L+0 to
+# L+3 (MIN 4,B is capped at 3 too)
+L_OFF_MAX = 3
+
+
+def l_pack(pairs):
+    """(holder, n) pairs back to the set returns() keeps: a holder of L itself, ("+", n, holder) for L + n"""
+    return frozenset(h if n == 0 else ("+", n, h) for (h, n) in pairs)
+
+
+def l_offsets(v, h):
+    """the n for which holder h holds the caller's L + n"""
+    return {0 for k in v if k == h} | {k[1] for k in v if isinstance(k, tuple) and k[0] == "+" and k[2] == h}
+
+
 class Memory:
     """the words a segment's page table maps: the segment from its load address, the resident common code below"""
 
@@ -246,6 +261,14 @@ class Walk:
         # becomes 0 only for a caller at 177774-177777, and in 006-S3FS (L07) those are words of the zero tail
         # 173566-177777, so no JPL stands there
         self.framed_min = set()
+        # the pointer cells of reached JPL I / JMP I (P-relative): words the reached code reads as an address to call
+        # or jump to. Such a word is not walked as an instruction: a path onto one (a return offset or a skip that
+        # lands on the routine's literal pool) is listed in cell_hits and goes no further. In L07 006-S3FS 22 such
+        # words were reached as code before this rule (056561-056575 through the skip of 056557 MIN 35,B,
+        # 167321-167346 through 167317 CALL 034062, which returns to L+1 only); none of them ran in the five traced
+        # boots (trace-executed.txt, trace-executed-r27.txt). That no such word is ever run is the rule's assumption.
+        self.cell_words = set()
+        self.cell_hits = set()
 
     def st(self, a):
         if a not in self.cache:
@@ -623,6 +646,8 @@ class Walk:
                 continue
             seen.add(st0)
             a, v = st0
+            if a in self.cell_words and a != entry:
+                continue  # a pointer cell of a reached JPL I / JMP I: not run as an instruction (cell_words)
             s = self.st(a)
             if f0 is not None:
                 k = v
@@ -664,14 +689,15 @@ class Walk:
             # v: where the caller's L is held now: registers ('L', 'A', ...), words ('m', address) and words of the
             # B block ('b', displacement), kept by l_flow
             lok = "L" in v
+            loff = l_offsets(v, "L")  # L holds the caller's L + n for each n here (l_flow)
             if len(seen) > 20000:
                 res.add("open")
                 break
             if s["kind"] == "ret":
-                res.add("L+0" if lok else "open")
+                res |= {"L+%d" % n for n in loff} if loff else {"open"}
                 continue
             if s["kind"] == "ret1":
-                res.add("L+1" if lok else "open")
+                res |= {"L+%d" % (n + 1) for n in loff} if loff else {"open"}
                 continue
             if s["kind"] in ("open", "stop"):
                 res.add("open")
@@ -679,9 +705,10 @@ class Walk:
             if s["tail"] is not None:
                 if s["tail"] >= 0 and s["cell"] not in self.written and lok:
                     res |= self.returns(s["tail"], stack + (entry,))
-                elif s["cell"] is not None and ("m", s["cell"]) in v and not (self.mem.get(a) & 0o3400 & ~0o1000):
-                    # JMP I through the word that holds the caller's L: a return to L+0
-                    res.add("L+0")
+                elif s["cell"] is not None and l_offsets(v, ("m", s["cell"])) and \
+                        not (self.mem.get(a) & 0o3400 & ~0o1000):
+                    # JMP I through the word that holds the caller's L + n: a return to L+n
+                    res |= {"L+%d" % n for n in l_offsets(v, ("m", s["cell"]))}
                 else:
                     res.add("open")
                 continue
@@ -720,49 +747,74 @@ class Walk:
         """where the caller's L is held after the word at a (not a call), from v before it. A copy of a register that
         holds it (COPY SL DA, SWAP) or a store of it (STA, STT, STX) or a load back (LDA, LDT, LDX of a word that
         holds it) carries it; any other write of a register or of a word drops that register or word; a store to an
-        address that is not known drops every word; a write of B drops the words of the B block."""
+        address that is not known drops every word; a write of B drops the words of the B block.
+        A holder may hold the caller's L + n (n = 1 .. L_OFF_MAX), kept as ("+", n, holder): AAA/AAT/AAX k add k to
+        it, RADD AD1 Dr (dr := dr + 0 + 1, ND-06.014 RINC) adds 1 (006-S3FS 027642 RADD AD1 DL, 026273 AAA 1)."""
+        pairs = set()
+        for k in v:
+            if isinstance(k, tuple) and k[0] == "+":
+                pairs.add((k[2], k[1]))
+            else:
+                pairs.add((k, 0))
+        return l_pack(self.l_flow_pairs(a, pairs))
+
+    def l_flow_pairs(self, a, v):
+        """l_flow on (holder, n) pairs: the holder holds the caller's L + n"""
         w = self.mem.get(a)
         t = dr.decode(self.p, w)[0].split()
         if not t:
-            return frozenset()
+            return set()
         mn = t[0]
         out = set(v)
         regs = ("A", "T", "D", "X", "L", "B")
+
+        def drop(pred):
+            return {(h, n) for (h, n) in out if not pred(h)}
+
+        def of(h):
+            return {n for (g, n) in v if g == h}
         if mn in ("COPY", "SWAP") and len(t) >= 3 and t[-2][0] == "S" and t[-1][0] == "D" and len(t) == 3 \
                 and t[-2][1:] in regs and t[-1][1:] in regs:
             sr, dd = t[1][1:], t[2][1:]
-            hs, hd = sr in v, dd in v
-            out.discard(dd)
-            if hs:
-                out.add(dd)
+            out = drop(lambda h: h == dd or (mn == "SWAP" and h == sr))
+            out |= {(dd, n) for n in of(sr)}
             if mn == "SWAP":
-                out.discard(sr)
-                if hd:
-                    out.add(sr)
+                out |= {(sr, n) for n in of(dd)}
             if dd == "B" or (mn == "SWAP" and sr == "B"):
-                out = {k for k in out if not (isinstance(k, tuple) and k[0] == "b")}
-            return frozenset(out)
+                out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
+            return out
+        if mn in ("AAA", "AAT", "AAX") and len(t) == 2 and (w & 0o177400) in (0o172400, 0o173000, 0o173400):
+            r, k = mn[2], dr.signed8(w & 0o377)
+            out = drop(lambda h: h == r)
+            out |= {(r, n + k) for n in of(r) if 0 <= n + k <= L_OFF_MAX}
+            return out
+        if t == ["RADD", "AD1", t[-1]] and t[-1][0] == "D" and t[-1][1:] in regs:
+            r = t[-1][1:]
+            out = drop(lambda h: h == r)
+            out |= {(r, n + 1) for n in of(r) if n + 1 <= L_OFF_MAX}
+            if r == "B":
+                out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
+            return out
         if (w & 0o174000) in self.p.mri and w & 0o177700 != 0o143300:
             key = self.l_key(a)
             src = {"STA": "A", "STT": "T", "STX": "X"}.get(mn)
             if mn in STORES:
                 if key is None:
-                    out = {k for k in out if not isinstance(k, tuple)}
-                    return frozenset(out)
+                    return drop(lambda h: isinstance(h, tuple))
                 width = WIDTH.get(mn, 1)
-                for k in range(width):
-                    out.discard((key[0], key[1] + k))
-                if src is not None and src in v:
-                    out.add(key)
-                return frozenset(out)
+                gone = {(key[0], key[1] + k) for k in range(width)}
+                out = drop(lambda h: h in gone)
+                if src is not None:
+                    out |= {(key, n) for n in of(src)}
+                return out
             dst = {"LDA": "A", "LDT": "T", "LDX": "X"}.get(mn)
             if dst is not None:
-                out.discard(dst)
-                if key is not None and key in v:
-                    out.add(dst)
-                return frozenset(out)
+                out = drop(lambda h: h == dst)
+                if key is not None:
+                    out |= {(dst, n) for n in of(key)}
+                return out
             if mn in ("JMP", "SKP", "BSKP"):
-                return frozenset(out)
+                return out
         # any other word: the registers it may write lose L
         for r in regs:
             if self.writes_reg(a, r) or (r == "A" and mn in ("LDD", "LDF", "ADD", "SUB", "AND", "ORA", "MPY", "SAA",
@@ -771,10 +823,10 @@ class Walk:
                     or (r == "T" and mn in ("LDF", "SAT", "AAT", "SHT", "LDT")) \
                     or (r == "D" and mn in ("LDD", "LDF", "SHD", "RMPY", "RDIV", "LDDTX")) \
                     or (r == "X" and mn in ("SAX", "AAX", "MIX3", "LDXTX")):
-                out.discard(r)
+                out = drop(lambda h, r=r: h == r)
         if self.writes_reg(a, "B"):
-            out = {k for k in out if not (isinstance(k, tuple) and k[0] == "b")}
-        return frozenset(out)
+            out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
+        return out
 
     def callee_effects(self, entry):
         """what code entered at entry can write, walked through its calls too: (words by address, B-block
@@ -845,11 +897,12 @@ class Walk:
         mw, bw, wb, unk = self.callee_effects(callee)
         out = set()
         for k in v:
-            if not isinstance(k, tuple) or unk:
+            h = k[2] if isinstance(k, tuple) and k[0] == "+" else k
+            if not isinstance(h, tuple) or unk:
                 continue
-            if k[0] == "m" and k[1] not in mw:
+            if h[0] == "m" and h[1] not in mw:
                 out.add(k)
-            if k[0] == "b" and not wb and k[1] not in bw:
+            if h[0] == "b" and not wb and h[1] not in bw:
                 out.add(k)
         return frozenset(out)
 
@@ -992,9 +1045,13 @@ class Walk:
         """(code words, data words {addr: reason}, open [(addr, why)], stops [(addr, why)]) reached from entries"""
         code, data, opens, stops = set(), {}, [], []
         todo = list(entries)
+        first = set(entries)
         while todo:
             a = todo.pop()
             if a in code:
+                continue
+            if a in self.cell_words and a not in first:
+                self.cell_hits.add(a)  # a pointer cell of a reached JPL I / JMP I (cell_words): not walked
                 continue
             s = self.st(a)
             if s["kind"] == "stop":
@@ -1036,6 +1093,7 @@ def run(p, mem, proved, starts, assume_return=False):
     """the walk with the written cells settled: walk, collect the cells reached code writes, walk again until the set
     no longer grows. Returns the final state."""
     wk = Walk(p, mem, assume_return)
+    cell_sets = {frozenset()}
     while True:
         nmin = len(wk.framed_min)
         for e in proved:
@@ -1073,6 +1131,29 @@ def run(p, mem, proved, starts, assume_return=False):
             for k, v in d2.items():
                 data.setdefault(k, v)
             opens += o2
+        cells = set()
+        for a in code:
+            s = wk.st(a)
+            if s["cell"] is not None and (s["call"] is not None or s["tail"] is not None):
+                cells.add(s["cell"])
+        if cells != wk.cell_words:
+            # the pointer cells changed: walk again before any write of this pass is kept, so that no word walked
+            # past a cell (006-S3FS 167327 STZ *-143, after the cell 167322) counts as writing a cell. The cells are
+            # those of this pass's code (not a union: a cell read only by words an earlier pass walked past a cell
+            # is no cell); a set of cells met twice is a loop the walk cannot settle, and it stops loudly
+            key = frozenset(cells)
+            if key in cell_sets:
+                raise RuntimeError("segment-walk: the pointer cells do not settle (%d sets)" % len(cell_sets))
+            cell_sets.add(key)
+            wk.cell_words = set(cells)
+            wk.cell_hits.clear()
+            wk.cache.clear()
+            wk.ret_memo.clear()
+            wk.w4_memo.clear()
+            wk.eff_memo.clear()
+            wk.exr_win.clear()
+            wk.exr_region.clear()
+            continue
         written = set()
         for a in code:
             s = wk.st(a)
@@ -1095,12 +1176,23 @@ def run(p, mem, proved, starts, assume_return=False):
             return wk, code, data, opens, stops, accepted, refused, from_proved
         wk.written |= written
         wk.exr_bad |= bad
+        wk.cell_hits.clear()
         wk.cache.clear()
         wk.ret_memo.clear()
         wk.w4_memo.clear()
         wk.eff_memo.clear()
         wk.exr_win.clear()
         wk.exr_region.clear()
+
+
+def final_cells(wk, code):
+    """the pointer cells of the JPL I / JMP I words in code (run's cells, read again from the final code)"""
+    out = set()
+    for a in code:
+        s = wk.st(a)
+        if s["cell"] is not None and (s["call"] is not None or s["tail"] is not None):
+            out.add(s["cell"])
+    return out
 
 
 def browser_check(p, mem, kb, seg):
@@ -1401,6 +1493,8 @@ def main():
            "open": sorted({"%06o %s" % (x, w) for x, w in opens if mem.lo <= x <= mem.hi}),
            "open if calls return": sorted({"%06o %s" % (x, w) for x, w in opens_l if mem.lo <= x <= mem.hi}),
            "stops": sorted({"%06o %s" % (x, w) for x, w in stops + stops_l}),
+           "pointer cells not walked as code (cell_words)": sorted("%06o" % x for x in wk.cell_hits | wl.cell_hits),
+           "pointer cells not read by the final code": sorted("%06o" % x for x in wk.cell_words - final_cells(wk, code)),
            "class": {"%06o" % x: v for x, v in cls.items() if v != "not reached"},
            "from_proved_entries": sorted("%06o" % x for x in from_proved if x >= mem.lo),
            "data_reason": {"%06o" % x: data_all[x] for x in sorted(data_all) if mem.lo <= x <= mem.hi}}

@@ -2244,3 +2244,135 @@ counted as reasons.
 **Not in this round:** no change to src/mac, src/npl or disk-reverse.py; no new fault of the real compilers. The git
 index was not written to, but one `git diff --stat` was run from Windows git by mistake (read only; it may refresh the
 index's file times).
+
+## 29. Round 29: L + n in the walk, pointer cells are not code, the runs left by reason
+
+Same command and walk as round 28 (`--executed` twice, `--physical physical-L07.txt`, the round-14 JSON e113e5f63 as
+entries). **Step 0:** with this round's build of HEAD ce219ec04 the text is round 28's text byte for byte, and the walk
+gives round 28's counts (code 30,874, not reached 14,129) and 507 number words in 52 runs. One name in
+walk-not-reached.txt differs (112221: RV14 here, RV12 in the committed list): the names come from the `--entries` JSON.
+
+**Step 1, group 1 (162 words, 5 runs: FFILI 86, SSFOR 41, 500RD 32, LOCKQ 2, READQ 1).** No walk limit (depth,
+cycle, 20,000 states) stops them. Each X ends in code that returns to the caller's L + 1 in a way the walk did not
+follow, because it kept only "this register or word holds the caller's L", never "holds L + n":
+
+- 027622 (called by 101451, under 500RD's 101373): `IOF ... ION; RADD AD1 DL; EXIT`. ND-06.014: `RADD AD1 <sr><dr>`
+  is dr := dr + sr + 1, and RINC 146400 is RADD AD1, so 146404 is L := L + 1: a return to L+1.
+- 026116 / 026125 (called by 034032 SSFOR and LOCKQ, 034147 FFILI and READQ): 026255 `COPY SL DA`; 026256 `STA I *+46`
+  (cell 026324 -> word 165112) keeps the caller's L; L is then used for other values (026260 `COPY SA DL`); 026272
+  `LDA I *+32` reads the same word back, 026273 `AAA 1`, 026274 `COPY SA DL`, 026301 `EXIT`: a return to L+1.
+
+segment-walk.py `l_flow`: a holder may hold the caller's L + n (n up to 3), kept as `("+", n, holder)`; `AAA/AAT/AAX k`
+add k, `RADD AD1 Dr` adds 1, copies, stores and loads carry the n; EXIT returns to L+n, 146542 to L+n+1, a `JMP I`
+through the word that holds L + n to L+n. Tests (3 checks) seen failing first.
+
+**Step 1b, the 88 DSCON words this lost (asked by the coordinator).** With step 1, 034032 returns to L+1 too, so the
+walk reached SSFOR 167232 on, and from there `167267 CALL 034147` (L+0 is real by the words: 026203 `JMP I` -> 026277
+`LDA *+5; MON 123; EXIT`), `167270 JMP *+25`, `167317 CALL 034062`. 034062 returns to L+1 only by its words: push,
+`CALL 004735` (resident: saves registers, `IRW 22` writes level 2's P, `MST PID`, EXIT to L+0), `CALL 026277` (L+0),
+`MIN 4,B`, SPOP. L+1 of 167317 is 167321, the routine's literal pool (147417, 003752, 053047, 165171, ...). The walk
+went on through the pool; 167327 (000235, read as `STZ *-143`) counted as writing 167164, the cell of `167021 CALL
+165171`, and that call was no longer followed: 167023-167156 lost "code". Which of the two returns never happens on that
+path is a run-time question; the five traced boots ran 167012-167022 and none of 167232-167340. The same kind was
+older: `056557 MIN 35,B` skips onto the pool 056561-056575.
+
+segment-walk.py `cell_words`: a word that a reached `JPL I` or `JMP I` (P-relative) uses as its pointer cell is not
+walked as an instruction; a path onto one stops and is listed in the walk's JSON ("pointer cells not walked as code").
+The cells are a fixed point of the final code (not a union; a set met twice stops the walk loudly), and a pass that
+finds new cells walks again before any of its writes is kept. Assumption, stated in the tool: no such word is ever run.
+Evidence for it, not proof: before the rule 22 such words were reached as code, and none of them ran in the five traced
+boots. Test (1 check) seen failing first. Result: all 88 DSCON words are code again; the only words that were code in
+round 28's walk and are not now are the pool 056561-056575 (13, now data). 13 paths stop at a cell (005035, 026566,
+027042, 054331, 056561, 102617, 106177, 127110, 164734, 164737, 165030, 166001, 167322).
+
+| walk | round 28 | + L + n | + pointer cells |
+|---|---|---|---|
+| code / both | 30,874 / 89 | 31,742 / 120 | **31,905 / 68** |
+| data / not reached | 6,869 / 14,129 | 7,143 / 12,938 | **7,204 / 12,846** |
+| code if calls return / both if calls return | 2,271 / 40 | 2,289 / 40 | 2,234 / 15 |
+| open paths in the segment / stops | 1,227 / 2 | 1,251 / 2 | 1,256 / 1 |
+| starts accepted / refused | 542 / 352 | 544 / 350 | 544 / 350 |
+| number words not reached | 507 in 52 runs | 378 in 44 | **341 in 43** |
+
+The text after each step: 54,272 of 54,272 words equal, 0 npl errors, 334 of 334 routines proved, line check 0
+mismatches (23,334 lines after step 1, 23,322 after step 1b); `*` lines 2,404 -> 2,280 -> **2,242**; routines all NPL
+129 -> 133 -> **134**.
+
+**Step 2, group 2 (the CALL in front is not reached itself; now 114 words in 16 runs).** What stands in front of each:
+
+| in front of the call that is not reached | words | runs |
+|---|---|---|
+| a call of 034557, whose returns are open: 034613 calls 011236. 011236 keeps the caller's L in word 011234 (`COPY SL DX; STX *-7`), calls 011175, reads it back and EXITs; but 011175 stores `STA 22,X` with X read from the resident word 004007 at run time, and `STDTX`, so the words do not show that 011234 survives (SSIZE 3 + 1, GSSIZ 69, COPAG 1, CRDIR 2) | 76 | 5 |
+| a call of 011236 itself (RMAGT) | 1 | 1 |
+| a far jump `JMP I` to other code (RV2 051647, CPFIL 073643) | 16 | 2 |
+| P set from a register, `RADD ST DP` at 111577 (MFFSC, twice) | 10 | 2 |
+| a direct `JMP` over the words (CRDIR 137361, RNDIR 140074, CHPAG 154622) | 5 | 3 |
+| a call of 042003, which returns nowhere by the walk (no path of it returns; CHUSE 1, CHBIT 4, CHOBJ 1) | 6 | 3 |
+| all | 114 | 16 |
+
+**Step 3, group 3 (62 words, 4 runs: WNKER 134727-134765 31, WBDIO 135016-135052 29, SOUTB 031051 1, WRITQ 034125 1).**
+X is known: the push routine 003752 (twice), 013605, 004735, each returning to L+0 only, so the GO after the call is
+always taken. Searched over S3FS and the resident words: no direct jump, skip or call lands in those words (the only
+hits, 135554 and 135633, are pool words holding 135010, read as JPL only by the search). Measured: none of the 62
+words was fetched, on any level, in the five traced boots (trace-executed.txt: three boots, round 17;
+trace-executed-r27.txt: two boots, round 27; boot, log-in and the file commands listed in trace-L07.md). The words of
+WNKER and WBDIO read as an error-report tail: `LDA I; JAZ; CALL` an inline-text routine, the texts
+`Nucleus error no (oct.): '` and `$BDIO error no (oct.): '` and `: at address '`, then `LDA 2,B; CALL; CALL`,
+`LDA 4,B; AAA -1; CALL; JMP`. That they look like code is not taken as proof (the coordinator's and the carving
+session's rule): no word of them ran and nothing reaches them, so all 62 stay number words with their reason. No
+breakpoint run on a new copy of SMD0.IMG was made this round (time); it would cover boot and the same commands only.
+
+**Step 4, group 4 (behind run-time jumps; now 131 words in 12 runs: 84 with the EXR 051405, 47 with run-time JPLs
+only).** Read in S3FS's own words, nothing modelled:
+
+- `EXR SA` at 051405: A = a word of the table at X (`LDT ,X; AAT 1; SKP DT EQL`) and a counter, plus 175206
+  (`BSKP ONE 0 DT`, the word at 051446): the values are BSKP on one bit of T, the bit from A. A comes through a loop
+  from `10,B` and `COPY SL DD` / `SHT` arithmetic, so the words do not prove the set of values.
+- `JPL I 10,B` at 035664 (and 035723, 036135): word 10 of the frame is word 14 of the record that frame word 11
+  points to; who wrote that record word is not in these words.
+- `JPL ,X` at 031440: X is word 17 of a record; the same.
+- `JPL I 11,B` at 034123 (behind 070762 FCL2 1 and 076545 GPAGE 5): 034120 `LDA *+22; STA 11,B` puts the word at
+  034142 into frame word 11, then `034122 CALL 004735` (which writes no `,B` word), then `JPL I 11,B`. This one may be
+  provable from the words; it is NOT modelled yet (no time this round), GUESS, NOT VALIDATED until a rule and its test
+  exist.
+- 036556 (behind SAVDI 19 + 18 + 3): a run-time JPL, not read further this round.
+
+The carving session confirms the three words 035664 = 135410, 031440 = 136000, 051405 = 140650 in its carve and knows
+no table for their targets.
+
+**Step 5, every group of the number words not reached** (walk-not-reached.txt of this round; each run once, by the
+first call in the three words in front of it):
+
+| why the run is not reached | words | runs |
+|---|---|---|
+| the CALL in front is not reached itself (table of step 2) | 114 | 16 |
+| CALL X; GO: X has the EXR at 051405 (and run-time JPLs) | 84 | 6 |
+| CALL X; GO: X is known and returns to L+0 only; no word reaches the run and none of it ran in the traces (step 3) | 62 | 4 |
+| CALL X; GO: X has a JPL target computed at run time only (034123, 036135, 036556) | 47 | 6 |
+| no call in front: EXIT (TRAPR 172770) | 20 | 1 |
+| no call in front: a data word (RV5 three runs, TUSRT) | 5 | 4 |
+| no call in front: a direct jump (COMEN, SINBT, CRDIR 137456) | 4 | 3 |
+| no call in front: a word not reached (MFFSC 111610) | 3 | 1 |
+| no call in front: a far jump (WDIEN 107363, RV14 112221) | 2 | 2 |
+| **all** | **341** | **43** |
+
+Group 1 of round 28 (calls whose returns were not known, 162 words) is empty now. Some X of the EXR rows also meet a
+call cycle (020274 -> ... -> 077230 -> 020274: `returns` counts a call back into a routine on its own stack as open);
+they have an EXR or a run-time JPL as well, so that limit alone decides no run.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | round 28 | round 29 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 / 0 / 334 of 334 | the same |
+| line_check | 23,334 lines, 0 mismatches | 23,322 lines, **0 mismatches** |
+| `*` lines / routines all NPL | 2,404 / 129 | **2,242 / 134** |
+| number words not reached | 507 in 52 runs | **341 in 43 runs** |
+| probe-set reverse (npl_rev_unit_tests) | 650 checks, 0 failed; 437 refused | 650 checks, 0 failed; refused 326 round trip + 41 compiler label + 70 structure = 437 (the all-NPL count was not read from this run) |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **not run**: decompile-corpus.py was started with too few arguments and stopped. npl-rev, decompile-corpus.py and disk-reverse.py did not change this round |
+| test_segment_walk.py / test_disk_reverse.py | 0 failed | 0 failed (4 new checks) / 0 failed |
+| ctest -R 'npl\|mac' | 14 of 14 | 14 of 14 |
+
+**Not in this round:** no change to src/mac, src/npl or disk-reverse.py; no new fault of the real compilers. Files
+changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, and in this folder 006-S3FS.npl, 006-S3FS.json,
+walk-not-reached.txt, walk-summary.json and this section.

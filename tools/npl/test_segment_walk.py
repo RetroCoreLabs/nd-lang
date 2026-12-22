@@ -257,6 +257,28 @@ def main():
     check("MIN 4,B on the frame's return word does not skip: L+1 only", wm.returns(0o26000) == {"L+1"})
     check("MIN 4,B on the frame's return word: the word after the skip is not code",
           0o26004 not in sw.run(p, memory(fm), [0o26000], [])[1])
+    # round 29: the caller's L + n in a register or word. RADD AD1 DL (146404) is L := L + 0 + 1 (ND-06.014, RADD AD1:
+    # dr := dr + sr + 1; RINC 146400 is RADD AD1), so EXIT after it returns to L+1 (L07 006-S3FS 027642)
+    ri = [0o146404, 0o146142]
+    check("RADD AD1 DL then EXIT: a return to L+1", sw.Walk(p, memory(ri)).returns(0o26000) == {"L+1"})
+    # the caller's L kept in a word through a pointer cell, L used for other values, the word read back, AAA 1,
+    # COPY SA DL, EXIT: a return to L+1 (the shape of 006-S3FS 026255-026301). 026000 COPY SL DA; STA I *+10 (cell
+    # 026011 -> 026012); SAA 0; COPY SA DL; LDA I *+5; AAA 1; COPY SA DL; EXIT
+    kp = [0o146145, 0o005010, 0o170400, 0o146154, 0o045005, 0o172401, 0o146154, 0o146142, 0o0, 0o026012, 0o0]
+    kp = kp[:0o10] + [0o0, 0o026012, 0o0]
+    check("L kept in a word, read back, AAA 1, COPY SA DL, EXIT: a return to L+1",
+          sw.Walk(p, memory(kp)).returns(0o26000) == {"L+1"})
+    # a caller of that routine goes on at P+2: 026013 JPL I *+3 (026016 -> 026000); 026014 JMP *+0 (L+0, not
+    # reached); 026015 EXIT (L+1)
+    kc = kp + [0o135003, 0o124000, 0o146142, 0o026000]
+    c = sw.run(p, memory(kc), [0o26013], [])[1]
+    check("a call of code that returns to L+1 only goes on at P+2", 0o26015 in c and 0o26014 not in c)
+    # a word that reached code uses as a pointer cell is not walked as an instruction (006-S3FS 167317 CALL 034062,
+    # which returns to L+1 only, onto the pool 167321; 056557 MIN 35,B skipping onto the pool 056561). 026000 JPL I *+2
+    # (cell 026002 -> 026004); 026001 EXIT; 026002 the cell; 026004 RADD AD1 DL; EXIT (returns to L+1 = 026002)
+    pc = [0o135002, 0o146142, 0o026004, 0o0, 0o146404, 0o146142]
+    c = sw.run(p, memory(pc), [0o26000], [])[1]
+    check("a pointer cell of a reached JPL I is not walked as code", 0o26002 not in c and 0o26004 in c)
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 
