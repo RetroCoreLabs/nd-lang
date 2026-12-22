@@ -1,0 +1,130 @@
+% M2QU - ND-100 probe, run as LANE2: 257B OpenFileInfo on files only user SYSTEM has, not open, as UE-RUN-C03
+% (user USER-ENVIRONMENT) asks for UE-ERMSG-SW-D:ERR, the file being (SYSTEM)UE-ERMSG-SW-D00:ERR (round 51).
+% Made from M2QT. X the name, A the default type PROG. Each case: CR LF, the case, ":", " N" or " S", A D T X:
+%   01 FMAC-1408D (SYSTEM's, whole name)   02 FMAC-14 (shortened)   03 ZZNOFIL (no file anywhere)
+START,  SAA     1
+        STA     CN
+        LDX     (T1
+        JPL I   (C257
+        SAA     2
+        STA     CN
+        LDX     (T2
+        JPL I   (C257
+        SAA     3
+        STA     CN
+        LDX     (T3
+        JPL I   (C257
+        MON     0
+CN,     0
+T1,     'FMAC-1408D'''
+T2,     'FMAC-14'''
+T3,     'ZZNOFIL'''
+TPR,    'PROG'''
+)FILL
+% C257: 257B with X as given and A the type ERR
+C257,   LDA     (TPR
+        STX     KX
+        STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDX     KX
+        LDA     KA
+        MON     257
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KX,     0
+KA,     0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

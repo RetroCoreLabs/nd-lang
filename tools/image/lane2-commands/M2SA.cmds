@@ -1,0 +1,4 @@
+# M2SA: 237B SetFileAccess on a missing file of a user with no pages (probe nd100-probes/M2SA.MAC).
+# ND_WORK_USER=SYSTEM, LANE2_FILES with PM2SA:PROG.
+KEYS	2	PM2SA\r
+@ *$	30	

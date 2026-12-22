@@ -1,0 +1,8 @@
+# EUW2: EUSLA (300B, ESCAPE into the handler) and MONWD (254B, 250B, 152B, 30B) run as LANE2, as ERFAR-S, COS-COSP-VSX-E02
+# and XMSG-XROUT-L03 run once as UTILITY (ndmonlib 300B and 254B rows). LANE2_FILES with PEUSLA:PROG and PMONWD:PROG
+# for user LANE2 (lane2-nd100.sh on each).
+@|[:?] *$	60	PEUSLA
+^W$	30	
+KEYS	3	\033
+@ *$	20	PMONWD
+@ *$	60	

@@ -1676,7 +1676,7 @@ go further and reach a file. Read from `~/ts51-work/mon-logs` and one sintranx r
 |---|---|---|---|
 | STAR-TREK (GAMES) | 50B OpenFile "DDB093:VTM" gives 56B, then 64B prints NO SUCH FILE NAME; it falls back to DDB999 (GAMES has DDB999-G02:VTM) and shows the generic terminal list | the root has no DDB093*; the floppy catalogue has DDB093-7S-G02, -7S, -7B-G02, -7B, -N and -O (:VTM). Root change | core lane |
 | UE-MEMAIN-C03 (USER-ENVIRONMENT) | 50B OpenFile "(USER-ENVIRONMENT)UE-ME-SW-C:NDPF" gives 56B ("UE Menu Editor. Error in: Open NDPF file") | installer data: UE-ME-SW-C03:NDPF is on floppy 210518C03-SW-01D. Waits for the UE installer | core lane |
-| UE-RUN-C03 (USER-ENVIRONMENT) | #68 257B OpenFileInfo "UE-ERMSG-SW-D:ERR" gives 56B; #69, 50B OpenFile on the same name, succeeds (file 101B) | the file exists only as (SYSTEM)UE-ERMSG-SW-D00:ERR: 50B finds it, 257B does not. NOT VALIDATED what SINTRAN's 257B does here. It then stops at "Profile server not available" (installer data) | MON lane high |
+| UE-RUN-C03 (USER-ENVIRONMENT) | #68 257B OpenFileInfo "UE-ERMSG-SW-D:ERR" gives 56B; #69, 50B OpenFile on the same name, succeeds (file 101B) | the file exists only as (SYSTEM)UE-ERMSG-SW-D00:ERR: 50B finds it, 257B does not. Measured on lane 2 (probe M2QU, as LANE2): SYSTEM's FMAC-1408D and the shortened FMAC-14, not open, give 255B, so 257B looks in SYSTEM and takes a shortened name as 50B does. Built in ndmonlib 77c8f65 (BUGS M185). It then stops at "Profile server not available" (installer data) | MON lane high |
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
@@ -1777,6 +1777,8 @@ here: which of the 52 were traced on lane 2.
     refuses these programs' 120B was NOT VALIDATED. Sent to MON lane high.
   - SNA-3270-SW-C032: start -> part not built, 332B TerminalLineInfo of a device other than 1 (not measured);
     XIN0001U-A00: start -> part not built, 257B OpenFileInfo with a type, user or quotes in the name (not measured).
+    MON lane high, 2026-12-22: SNA-3270 is network, so skipped. 257B measured (probe M2QT): the type in the name is
+    the one used, (own user) and a shortened part are taken; built in ndmonlib 77c8f65 (BUGS M185).
     Both to MON lane high. Why these two reach those calls now was not traced (type 93 is the likely change, NOT
     VALIDATED).
   - BM-FILERE-B02:DOM (BACKUP-MANAGER): SINTRAN error -> start. With the XX segments it now prints "You have to be
@@ -1867,7 +1869,9 @@ Ronny's answers through the coordinator. Done with no sintranx running (`pgrep -
   reentrant program NOTIS-ID (LIST-REENTRANT: 0B 1B, segment 210B) and the segment names ID1B (136) and ID2B (137),
   files `SEGMENTS/210.SEG` and `211.SEG`. Twice `@CLEAR-REENTRANT ...` printed `CLEAR-REENTRANT-SEGMENT: not in
   sintranx yet` (a command sintranx does not carry out); here it would have cleared segments that did not exist yet,
-  so nothing was lost by it, but the command is missing. `DELETE-REENTRANT NOTIS-ID-SW` and `NOTIS-ID` gave NO SUCH
+  so nothing was lost by it, but the command is missing. Built in ndmonlib f5c2362 (MON lane high, 2026-12-22, measured
+  with lane2-commands/CRS1.cmds): a named segment is cleared and its number free; a name no segment has gives ILLEGAL
+  SEGMENT NAME, a number no segment has NO SUCH REENTRANT SEGMENT. `DELETE-REENTRANT NOTIS-ID-SW` and `NOTIS-ID` gave NO SUCH
   NAME (none were there).
 - **What sintranx itself wrote while it ran on the root** (not part of the three answers, recorded so the next
   round's diff is explained): `SINTRANX/settings/ND100.json`, `ND500.json` and `PACK.json` (its default settings,
@@ -3868,7 +3872,7 @@ Made VALIDATED (ndmonlib e2a63d5, 0bf16b8, 2416b62; the second batch c0b19a1, 68
 | 213B ND-100 | 4 | PACK-ONE:USER, USER | MONFH |
 | 243B ND-100 | 1 | ND-10624A (026B) | MONFI |
 | 255B ND-100 | 1 (PO-STOP-D02) | T 7 and T 5 on 2240B | MPIO |
-| 257B ND-100 | 20 | no file 056B, not open 255B | MONQA (test added) |
+| 257B ND-100 | 20 | no file 056B, not open 255B; a type, the own user or a shortened part in the name; SYSTEM's file asked by another user | MONQA (test added); M2QT, M2QU (ndmonlib 77c8f65, BUGS M185) |
 | 242B ND-100 | 14 | A 47B: skip, A 0 | MONUS (test added) |
 | 230B ND-100 | 9 | T 1 and 60000B | ELOCA; new probe M2EU: T 60000B gives P+1, A 33B |
 | 504B ND-500 | 8 | device 1 (own terminal), device 0 | the lane-2 compiler check (NC-A06 output the same line by line), DEV505 (test added) |
@@ -3901,12 +3905,12 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 244B ND-100 | 4 | used forms proven and built: DS-SERVICE-D04, INST-BASY-I05, UE-INSTALL-C, UE-INSTALL-C01, all as SYSTEM (the logs say so), directory 0, skip with the entry (MONWE e, f; MONRH, MONRI). Tests in test_mon_handlers |
 | 274B ND-100 | 4 | used forms proven and built (2026-12-22): (SYSTEM)FLOPPY-4, MAG-TAPE-0, MAG-TAPE-4 056B; SSY-SERVER-A05 (ND-OPERATIONS)SSY-SYSF-A05:DATA 073B, a user with no pages, as (RT) on lane 2 (M2FI); MFIX for the other user forms. Tests in test_mon_handlers |
 | 227B ND-100 | 3 | used forms proven and built (2026-12-22): A 33B (ELOCB) and A 66433B, local character 155B, P+1 with A T kept, also as a user other than SYSTEM (M2EC as LANE2; ERFAR-S runs once as UTILITY). Tests in test_sessions |
-| 300B ND-100 | 3 | no test, open M133, M84 |
+| 300B ND-100 | 3 | no test, open M133, M84. Measured as LANE2 (probe EUSLA, run EUW2): skip, A 0; an ESCAPE goes to the handler with A 4, T 4214, X 44, L 177777B and D the program's own, as SYSTEM |
 | 334B ND-100 | 2 | open M30, M47 |
 | 315B ND-100 | 2 | open M135, M116 (network, parked) |
 | 325B ND-100 | 2 | open M115 |
-| 254B ND-100 | 2 | open M104, M103 |
-| 237B ND-100 | 2 | no test, open M105 |
+| 254B ND-100 | 2 | open M104, M103. Measured as LANE2 (probe MONWD, run EUW2): A 1, D 23337B, the same as SYSTEM |
+| 237B ND-100 | 2 | open M105. (NOPG)SSY-SYSF-A05:DATA, a user with no pages, gives 073B and (RONNY)ZZNOFIL 056B (probe M2SA); test in test_mon_handlers (ndmonlib 334abbb) |
 | 205B, 331B, 342B ND-100 | 2, 1, 1 | not registered (ND-100 only); 205B and 331B open M113 |
 
 Not counted: 200B (XMSG). The ND-500 rows of 221B, 263B, 321B, 327B and 336B are the same calls as the ND-100 rows above, with the same open headings.
