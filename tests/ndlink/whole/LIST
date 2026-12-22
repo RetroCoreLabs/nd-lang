@@ -29,6 +29,9 @@
 # CMD06 to STM10 at the end (2026-12-19): the same way, tools/oracle/link-nrf.sh with
 # ND500X_PIN_CLOCK=1 on tests/bytes/golden/NAME.NRF (docs/measurements/domain-header-byte-2026-12-19.md).
 # K4P162 to QO05 at the end (2026-12-19): the same way.
+# QL06 to STL29 at the end (2026-12-22, mon+planc): tools/oracle/link-nrf.sh with LINK_LIBS=mon+planc
+# (the job of the oracle user folder: MON-CALL-LIB-A00, then PLANC-LIB) and ND500X_PIN_CLOCK=1;
+# the same way gives the kept ASP11 and BE29 files byte for byte.
 #
 # probe     libraries
 AL01       planc
@@ -498,3 +501,10 @@ IL17       planc
 IL18       planc
 IL19       planc
 IL20       planc
+QL06       mon+planc
+QM23       mon+planc
+QO13       mon+planc
+QP24       mon+planc
+STJ29      mon+planc
+STK29      mon+planc
+STL29      mon+planc

@@ -1591,8 +1591,8 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   (`monitor_call =: n`: `W1 =: n`; `monitor_call + 1 =: n`: `W1 + 1B; W1 =: n`). `1 =: monitor_call` (STH12)
   is the same call; the 1 is not stored anywhere. PLANC-100 F was not measured.
 - **Ours:** on the ND-500 the bare name and the value of any MONITOR_CALL are G's code (`monitor_call_expr`
-  in lower.c); STJ29 and STK29 give G's object byte for byte (not yet on tests/bytes/MATCH: their real domain
-  file is not kept, see cross-compiler-gaps-2026-12-17.md). The store into the name (STH12) stays refused
+  in lower.c); STJ29 and STK29 give G's object byte for byte (on tests/bytes/MATCH since 2026-12-22, each with
+  its real domain linked with MON-CALL-LIB-A00 and PLANC-LIB). The store into the name (STH12) stays refused
   ("a store into this kind of data-element"); the host and the ND-100 refuse the bare name.
 
 ## ARRAY-INDEX-CHECK: a constant outside its bounds beside a data-element index is no warning but code that always fails (K4P227, K4P228, 2026-12-18)
