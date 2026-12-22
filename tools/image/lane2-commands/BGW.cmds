@@ -1,0 +1,25 @@
+# BGW: when does SINTRAN III write a terminal's background segment? (ndmonlib BUGS M45). ND_WORK_USER=SYSTEM,
+# ND_BASE_IMAGE the pack lane2-nd100.sh left after MONSW.MAC, MWA.MAC, MWB.MAC and MONFW.MAC (MONFW last).
+# PMONFW puts 62002B/62004B there with 323B; MONSWSUB columns P2 and P4 (case 4) show the background segment.
+# Measured 2026-12-22: 062002/062004 every time; MWA's 63xxx and MWB's 64xxx never show (5.33).
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSWSUB (SYSTEM)PMONSW SWG
+(\*|:|[?]|@) *$	30	PMONFW
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+(\*|:|[?]|@) *$	30	PMWA
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+ZQZQNEVER	5	PMWB
+ESC	20	
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+ZQZQNEVER	5	PMWB
+KEYS	5	X
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+ZQZQNEVER	10	LOGOUT
+ESC	10	
+ZQZQNEVER	8	SYSTEM
+ZQZQNEVER	8	
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	

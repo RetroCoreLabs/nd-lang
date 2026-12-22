@@ -1,0 +1,79 @@
+% MWB - ND-100 probe: writes 64001B-64004B at the start of pages 1-4 and never calls 323B (ndmonlib BUGS M45).
+% Prints W, then waits for one character (MON 1; ESC breaks it here), then MON 0. MONSWSUB run after it on the same terminal shows whether that program's end wrote these words to the
+% terminal's background segment (lane 2, 2026-12-22: it does not; see ue-installer-commands-lane2-2026-12-21.md 5.33).
+START,  LDA     K1A
+        STA I   K1
+        LDA     K2A
+        STA I   K2
+        LDA     K3A
+        STA I   K3
+        LDA     K4A
+        STA I   K4
+        SAA     127
+        JPL I   KOUT
+        JPL I   KNL
+        SAT     1
+        MON     1
+        JMP     *+1
+        MON     0
+K1,     P1
+K2,     P2
+K3,     P3
+K4,     P4
+K1A,    64001
+K2A,    64002
+K3A,    64003
+K4A,    64004
+KOUT,   OUT
+KNL,    NL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SPRT
+        SAA     40
+        JPL     OUT
+        JMP I   SPRT
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SPRT,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+START+2000/
+P1,     51001
+START+4000/
+P2,     51002
+START+6000/
+P3,     51003
+START+10000/
+P4,     51004
+)FILL
