@@ -1597,7 +1597,28 @@ BG-PR2, BG-PR3, BG-UI1 (on lane 2 it did not break on ESC), BG-UI2, DS-SEG1, DS-
   (as SINTRAN gives on the ND-100, 2B_OutByte.yaml), and prints `NO ROUTINEERROR HANDLER, ERRETURN=000123B`.
 - DS-SERVICE-D04: lane 2 "Missing mandatory parameter", sintranx a `DS(ds) :` prompt. NOT VALIDATED whether
   this is the same missing set-up.
-- DS-BSSEG-D04 and DS-DSSEG-D04: both run until ESC, but break at different addresses. Not read.
+- DS-BSSEG-D04 and DS-DSSEG-D04: NOT a difference. On both lanes they repeat the same loop with the same registers
+  going into every call: 262B, 34B, 33B, then 220B on an empty file name (a quote, NUL bytes, a quote), which gives
+  21B. The break address is only where ESC lands in that loop. Lane B's lane-2 run of DS-BSSEG broke at 2176B, a third place.
+
+**Follow-up, both sides after the terminal-type-93 change (2026-12-22).** sintranx ran on a fresh copy of today's root
+(DEVICES.JSON, type 93). Lane 2: my pack copy with the NOTIS files put in user NOTIS, lane B's segment-load commands typed
+as SYSTEM (all came back to @), then one boot per program, with `SET-TERMINAL-TYPE ,93` typed first. MON 16B gives 135B
+(93) on both lanes.
+- SAME: BG-UI0-EN-C04 ("Cannot find the BG-PRINTERS file", then the Chart-description menu), BG-PR0-EN-C04,
+  NOTIS-DS-SW-D04 ("Error occured when trying to communicate with UE server: 16962"), NOTIS-BG-SW-B02 (its banner,
+  then `DIAGRAM FILE NAME :`).
+- DRAW0-B04: sintranx draws the NOTIS-DRAW menu, lane 2 prints "SORRY! THIS IS NOT A TERMINAL WITH A GRAPHIC OPTION".
+  This is a difference of the TERMINAL, not of sintranx. The program asks the terminal a question and reads the answer:
+  on sintranx, 66B InBufferSpace gives 76B bytes waiting, from sintranx's own TDV terminal, and 1B reads them; on lane 2
+  the same 66B (P=170304B) gives 0 every time (25 calls), because the lane-2 console does not answer. Not routed.
+- NCALC-S1-SW-D03: lane 2 "NCALC-xx-D:NDPF ERRCODE = 56B", sintranx "UE-ERRORMESSAGES not available ... ERRCODE = 56B".
+  sintranx opens (SYSTEM)NCALC-SW-D03:NDPF, which the test root has and my lane-2 pack does not. It then fails on
+  UE-ERMSG-SW-B:ERR, which neither side has. A set-up gap, not routed.
+- ID-USSERVER-B03, ID-TSSERVER-B03, DS-SERVICE-D04: still NOT COMPARED. They need the user-environment installer's data
+  files, which neither the test root nor my pack has; that waits for the installer rerun.
+- DRAW0, NOTIS-BG and BG-UI0 were the three that printed the terminal-type list before; with type 93 they get past it on
+  both lanes.
 
 **Empty-BRF program file (section above):** the cause is nd100x's :PROG loader starting a file whose bank 1
 ends before it begins (2048-byte file, md5 a19bf5ab...). SINTRAN refuses such a file with 325B. MON lane low
