@@ -2776,6 +2776,26 @@ made by the MON lanes as far as known; left alone.
    (b) keep 0 for every such page. This is right on a fresh pack and wrong after any program on the terminal
    wrote its swap copy. Which test rows depend on it was not counted.
 
+35. **After call 33B, results go to the program's second page table, and sintranx cannot put them there (MON lane
+   high, 2026-12-22; ndmonlib BUGS M183).** A program can switch SINTRAN III to its second page table with
+   call 33B. From then on SINTRAN reads the call's inputs from that table and also writes the call's results
+   there, not into the program's own memory. Measured on lane 2 with nd-lang probe M2SGU: 57B's five words and 262B's
+   buffer were written into the second page table only, and the program's own memory at the same addresses
+   stayed 0. Reading inputs from there is already built (ndmonlib 0804819 and 5ce8ec0, through the read hook the
+   hosts already give). Writing results there needs a matching write hook, which does not exist.
+   - **Blocks:** not known for certain. In round 47b's call logs (`~/ts47b-work/mon-logs`), 87 programs get
+     a result from 56B, 57B, 262B, 113B, 215B, 244B, 245B, 330B, 41B, 44B, 15B, 25B, 343B, 27B, 117B, 7B, 5B, 144B or 336B between a
+     33B and the next 34B. They include the OR, PG, WP, IR, DS, BG and PICDISP programs, UE-LOGIN-NO-B00,
+     FTP and TELNET. Whether each one then reads that result through the second page table, and so goes
+     wrong, was not checked.
+   - **Options:**
+     - (a) (recommended) Add a write hook next to the read hook that is already there. nd100x and sintranx
+       supply it, as they supply the read hook, and the library sends every result through it. It is the
+       mirror of the reader that already exists. Cost: one new function each in nd100x and sintranx, a test
+       that fails first (M2SGU), and new pins.
+     - (b) Leave it as it is: results keep going into the program's own memory, and BUGS M183 stays open
+       and red.
+
 
 ## What the manuals say
 
