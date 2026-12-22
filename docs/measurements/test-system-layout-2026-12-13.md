@@ -2156,6 +2156,27 @@ partly by the way of counting. Details: Round 12 below.
 Note (MON lane low, 2026-12-22): the ndmonlib checkout in WSL has an untracked file named `;` in its root. Not
 made by the MON lanes as far as known; left alone.
 
+31. **LIST-RTOPEN-FILES: ndmonlib cannot see the files that RT programs hold open (MON lane high, 2026-12-22;
+   blocks UE-INSTALL-C01).** The UE installer's command file runs `LIST-RTOPEN-FILES (SYSTEM)TEMP-FILE-36D:TEMP`
+   through 317B, reads the file back, and runs RTCLOSE-FILE for every file in it. This command lists the files that
+   RT programs (programs that run with no terminal, such as servers) hold open. What it prints is carved
+   (NDInsight L07 carve, routine LIRTO at S3FS 124002B) and agrees with lane 2
+   (`ue-installer-commands-lane2-2026-12-21.md` cases 16 and 17): CR LF, then one line per file
+   `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)NAME:TYPE;1`, then CR LF CR LF. With nothing open it prints CR LF CR LF.
+   The gap (read in the code): sintranx gives each RT program its own session record, but does not put it on
+   ndmonlib's list of sessions (sintranx `src/subsys/nd100/nd100.c`, `j->mon.rt_program = p`, with no
+   `mon_session_add`). So ndmonlib cannot tell whether an RT program has a file open, and answering "nothing open"
+   would be a guess. Today the command stops by name. Options:
+   (a) (recommended) ndmonlib keeps one list of the RT programs' session records. sintranx adds each RT session
+   when it starts the program and takes it off when the program ends. LIST-RTOPEN-FILES and RTCLOSE-FILE walk
+   that list. Cost: a small addition to ndmonlib's system record, two calls in sintranx, and RTCLOSE-FILE must
+   close a file in another program's record. Lane 2 must also show how the file numbers are given when two RT
+   programs each have a file open (one number series for all RT programs, or one per program; not measured);
+   (b) sintranx puts its RT sessions on the same list as the terminal sessions. Cost: all code that walks
+   that list (STOP-TERMINAL is one place, read in `mon_command_line.c`; the others were not counted) would
+   then also meet RT sessions, and each place would have to be checked;
+   (c) leave it stopping by name; UE-INSTALL-C01 stays red at RTCLOSE_DB.
+
 
 ## What the manuals say
 
