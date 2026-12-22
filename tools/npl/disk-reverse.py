@@ -2251,14 +2251,19 @@ def open_loops(text, skip=()):
     return "\n".join(out), n, heads
 
 
-def name_pointer_words(text, line_addr, vnames):
+def name_pointer_words(text, line_addr, vnames, counts=None):
     """Round 26, item O: each INTEGER POINTER Lx:=number of a SUBR that the SUBR reads only by CALL Lx / GO Lx (the
     word holds the address of code, as for code_pointer_name), whose value has exactly one list name (vnames, NAME_RE)
     that the text defines where every SUBR sees it, at that value: an entry on a SUBR line whose label line takes that
     address (line_addr: text line, 1 based -> first address), or an outside line *NAME=value. Such a word is written
     INTEGER POINTER Lx:=NAME. A name only a label inside some SUBR is killed at its RBUS, and an entry its own SUBR
     declares as data assembled to 000000 (MDEAB IDEAB, round 22), so those are not taken. The words are proved by the
-    caller. Returns (text, {reason: count})."""
+    caller. Returns (text, {reason: count}).
+    Round 27 (with counts, source_use_counts of the names): a value with several list names takes the one the real
+    sources use most (pick_by_count, the rule of the literals, hand check B); when the text does not define that name
+    where every SUBR sees it and does not use it otherwise, it is returned in outside {name: value} for one outside
+    line *NAME=value (add_outside_lines). A tie or no use keeps the number with all the names in the comment
+    ("% CUSER or XSTZ", as note_literal_names). Then the result is (text, reasons, outside)."""
     ls = text.split("\n")
     where = {}
     entries = set()
@@ -2275,6 +2280,7 @@ def name_pointer_words(text, line_addr, vnames):
         if ml and ml.group(1) in entries and (k + 1) in line_addr:
             where.setdefault(ml.group(1), set()).add(line_addr[k + 1])
     reasons = {}
+    outside = {}
 
     def count(r):
         reasons[r] = reasons.get(r, 0) + 1
@@ -2306,7 +2312,23 @@ def name_pointer_words(text, line_addr, vnames):
                 count("no list name")
                 continue
             if len(ns) > 1:
-                count("several list names")
+                if counts is None:
+                    count("several list names")
+                    continue
+                pk = pick_by_count(ns, counts)
+                if pk is None:
+                    code, sep, why = ls[k].partition(" % ")
+                    ls[k] = code.rstrip().ljust(49) + "% " + " or ".join(ns) + (", " + why if sep else "")
+                    count("several list names, a tie or no use (names in the comment)")
+                    continue
+                if where.get(pk) != {v}:
+                    if where.get(pk) or pk in outside or re.search(r"(?<![A-Z0-9])%s(?![A-Z0-9])" % pk, text):
+                        if outside.get(pk) != v:
+                            count("several list names, the name used is taken otherwise in the text")
+                            continue
+                    outside[pk] = v
+                ls[k] = ls[k].replace(":=" + m.group(2), ":=" + pk, 1)
+                count("several list names, named by use in the real sources")
                 continue
             if where.get(ns[0]) != {v}:
                 count("list name not defined where the SUBR sees it")
@@ -2314,35 +2336,78 @@ def name_pointer_words(text, line_addr, vnames):
             ls[k] = ls[k].replace(":=" + m.group(2), ":=" + ns[0], 1)
             count("named")
         i = j + 1
-    return "\n".join(ls), reasons
+    if counts is None:
+        return "\n".join(ls), reasons
+    return "\n".join(ls), reasons, outside
 
 
-def name_pointer_words_proved(a, text, seg_lo, kimg, vnames):
+def outside_line_index(ls):
+    """the index after the last outside line "*NAME=v % outside value" of the head (the lines before the first SUBR
+    or declaration), else after the macro lines of the head"""
+    at = 0
+    for k, ln in enumerate(ls):
+        if LAYOUT_COL0.match(ln):
+            break
+        if ln.startswith("*"):
+            at = k + 1
+    return at
+
+
+def add_outside_lines(text, outside):
+    """text with one line *NAME=value (column 49: % outside value) for each name of outside, in name order, after
+    the outside lines of the head (outside_line_index)"""
+    if not outside:
+        return text
+    ls = text.split("\n")
+    at = outside_line_index(ls)
+    new = [("*%s=%o" % (n, outside[n])).ljust(49) + "% outside value" for n in sorted(outside)]
+    return "\n".join(ls[:at] + new + ls[at:])
+
+
+def name_pointer_words_proved(a, text, seg_lo, kimg, vnames, counts=None):
     """name_pointer_words, proved: line addresses from a compile of text, then the named text compiled; a SUBR with a
-    line whose words differ gets its numbers back (at most 8 rounds). Returns (text, reasons)."""
+    line whose words differ gets its numbers back (at most 8 rounds). Returns (text, reasons). With counts (round
+    27) the names picked for values with several list names are taken too, and their outside lines
+    (add_outside_lines) go in front; the comparison of lines is made on the text without those lines."""
     d = os.path.join(a.work, "ptrnames")
     rl = whole_line_addresses(a, text, seg_lo, d)
     if rl is None:
         return text, {}
     la = rl[0]
-    new, reasons = name_pointer_words(text, la, vnames)
+    if counts is None:
+        new, reasons = name_pointer_words(text, la, vnames)
+        outside = {}
+    else:
+        new, reasons, outside = name_pointer_words(text, la, vnames, counts)
+    several = "several list names, named by use in the real sources"
     for _round in range(8):
         if new == text:
             return text, reasons
-        r2 = whole_line_addresses(a, new, seg_lo, d)
+        nl, ol = new.split("\n"), text.split("\n")
+        if len(nl) != len(ol):
+            return text, {}
+        # the outside lines only for names some line still uses
+        used = {n: v for n, v in outside.items() if any(nl[k] != ol[k] and re.search(r":=%s\b" % n, nl[k])
+                                                        for k in range(len(nl)))}
+        full = add_outside_lines(new, used)
+        shift = len(used)
+        at = outside_line_index(nl)
+        r2 = whole_line_addresses(a, full, seg_lo, d)
         if r2 is None:
             return text, {}
         got = r2[1]
         lp = listing_line_pairs(os.path.join(d, "lines.lst"), os.path.join(d, "lines.o.map"))
         bad = {ln for ln, x in lp if got.get(x) != [kimg.get(x)]}
         if not bad and r2[2] == 0:
-            return new, reasons
-        nl, ol = new.split("\n"), text.split("\n")
-        if len(nl) != len(ol):
-            return text, {}
+            return full, reasons
         heads = set()
         for ln in bad:
-            k = min(ln - 1, len(nl) - 1)
+            k = ln - 1
+            if k >= at + shift:
+                k -= shift
+            elif k >= at:
+                return text, {}  # an outside line's own word: not expected
+            k = min(k, len(nl) - 1)
             while k >= 0 and not nl[k].startswith("SUBR "):
                 k -= 1
             heads.add(k)
@@ -2353,10 +2418,16 @@ def name_pointer_words_proved(a, text, seg_lo, kimg, vnames):
             j = k
             while j < len(nl) and nl[j] != "RBUS":
                 if nl[j] != ol[j]:
+                    m = re.match(r"^INTEGER POINTER L[0-7]+:=(-?[0-7]+)$", _code(ol[j]))
+                    nm = len([n for n in vnames.get(int(m.group(1), 8) & 0xFFFF, ()) if NAME_RE.match(n)]) if m else 0
+                    key = several if nm > 1 and reasons.get(several) else "named"
+                    if " or " in nl[j] and _code(nl[j]) == _code(ol[j]):
+                        key = None  # a comment only: no word changes
+                    if key:
+                        reasons[key] -= 1
+                        reasons[key + ", words differ in the whole text"] = reasons.get(
+                            key + ", words differ in the whole text", 0) + 1
                     nl[j] = ol[j]
-                    reasons["named"] -= 1
-                    reasons["named, words differ in the whole text"] = reasons.get(
-                        "named, words differ in the whole text", 0) + 1
                 j += 1
         new = "\n".join(nl)
     return text, {}
@@ -3443,7 +3514,10 @@ def whole_segment(a, p, kb):
     # round 24: the prologues as the real sources' macro *FENTR (macro_prologues); the proof below compiles this text
     text, fentr_lines, fentr_refused, fentr_far = macro_prologues_proved(a, text, seg_lo, kimg)
     # round 26, item O: pool pointer words read only by CALL / GO by their one list name (name_pointer_words)
-    text, ptr_reasons = name_pointer_words_proved(a, text, seg_lo, kimg, vnames)
+    # round 27: a value with several list names by the name the real sources use most (the counts of the literals)
+    many = {n for v, ns in vnames.items() for n in ns if len([x for x in ns if NAME_RE.match(x)]) > 1}
+    ptr_counts = source_use_counts(a.sources, many) if getattr(a, "sources", None) else None
+    text, ptr_reasons = name_pointer_words_proved(a, text, seg_lo, kimg, vnames, ptr_counts)
     nplf =os.path.join(a.out_dir, seg + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)

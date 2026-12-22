@@ -221,6 +221,26 @@ def main():
               t12.replace("L1:=50124", "L1:=GDIRT").replace("L4:=4004", "L4:=BACKG") and r12 == {
                   "named": 2, "read as data": 1, "several list names": 1, "no list name": 1,
                   "list name not defined where the SUBR sees it": 1})
+        # round 27: a value with several list names takes the name the real sources use most (counts, as the
+        # literals); a name the text does not define gets one outside *NAME=v line (returned, the caller puts it in
+        # front); a tie or no use keeps the number with every name in the comment (as CUSER or XSTZ)
+        t13 = ("SUBR S\nS:     CALL L6; GO L2\n       CALL L7\nINTEGER POINTER L6:=215\nINTEGER POINTER L7:=146274\n"
+               "INTEGER POINTER L2:=3\nRBUS")
+        vn13 = {0o215: {"ER126", "ERRFA", "GSGFP"}, 0o146274: {"CUSER", "XSTZ"}}
+        try:
+            n13, r13, o13 = npw(t13, {}, vn13, {"ERRFA": 24, "ER126": 0, "GSGFP": 0, "CUSER": 0, "XSTZ": 0})
+        except TypeError:
+            n13, r13, o13 = "", {}, {}
+        check("name_pointer_words: several list names, the one the real sources use most (%s)" % sorted(r13.items()),
+              n13 == t13.replace("L6:=215", "L6:=ERRFA").replace(
+                  "INTEGER POINTER L7:=146274", "INTEGER POINTER L7:=146274".ljust(49) + "% CUSER or XSTZ")
+              and o13 == {"ERRFA": 0o215} and r13 == {"several list names, named by use in the real sources": 1,
+                                                      "several list names, a tie or no use (names in the comment)": 1,
+                                                      "no list name": 1})
+        check("add_outside_lines: after the last outside line of the head",
+              getattr(dr, "add_outside_lines", lambda t, o: t)("*)MCDEF X\n*ASTCK=147417 % outside value\nSUBR S\nRBUS",
+                                                               {"ERRFA": 0o215})
+              == "*)MCDEF X\n*ASTCK=147417 % outside value\n" + "*ERRFA=215".ljust(49) + "% outside value\nSUBR S\nRBUS")
         check("pool_far_literals: measured number literals through pool words", n9 ==
               "SUBR S\nINTEGER L1=?,L2=?\nS:     A/\\L1\n       IF X><L2 GO S\n       A:=377\n"
               "INTEGER L1:=377\nINTEGER L2:=-30063\n       *)FILL\nRBUS")

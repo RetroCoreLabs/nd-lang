@@ -2013,3 +2013,98 @@ JPL 71 -> 65, LDX 42 -> 40, ADD 13 -> 12, DATA and FENTR 283 -> 302, )FILL 244 -
 | corpus U41-U45 / J, statements equal (fresh corpus from npl_rev_units_tests, decompile-corpus.py) | 757 of 3196 / 545 of 3179 | the same |
 | test_disk_reverse.py | 0 failed | 0 failed (6 new checks, each seen failing first) |
 | fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |
+
+## 27. Round 27: who reaches the runs not reached, two more traces, pointer words with several list names
+
+Same command and walk as round 26, with `--executed` given twice (segment-walk.py now takes it more than once: the
+round-17 file `trace-executed.txt` and this round's `trace-executed-r27.txt`). **Step 0:** with this round's build of
+HEAD e66102dee, the text, the json and walk-not-reached.txt are equal to round 26's (line ends aside).
+
+**Step 1, who reaches the 78 runs, searched over the whole of L07.** Measured, with the evidence:
+
+- Which code can jump into 006-S3FS at all: segment-facts.json gives S3FS page table 4, 026000-177777, and no other
+  segment on page table 4 (S3SFS, the saved copy, is on page table 1). So only S3FS itself and the resident part
+  below 026000 can reach a run; a word of another segment holding a run address names that segment's own code.
+- Symbol lists: no name of 006-S3FS.symbols.txt (FILSYS-SYMBOLS) lies at or inside a run. The 646 names of other
+  lists (SYMBOL-1-LIST, SYMBOL-2-LIST, RTLO, N500, XMSG) at run addresses belong to other segments: BOBOR 066765
+  (OFRND run) is, in the kernel browser (sintran-L07.json), the word 032062 `STF ,X 62`, which only S3SRPIT and
+  S3IRPIT hold there; S3FS holds 040404.
+- The resident: one indirect jump through a cell holding a run address, 014156 `JPL I *+5` (cell 014163 = 066765),
+  in BABOR, which calls BOBOR of S3SRPIT (above): not S3FS. The other resident cells with run values are read as data
+  (AND, STX, MPY) or are the instruction words 135016-135052 / 172770-173013 that the WBDIO and TRAPR runs' addresses
+  happen to equal.
+- S3FS itself: every word that holds a run address and that the walk reads as data is an operand of an LDF/LDA of a
+  pool or code word (055203 holds 037447, read as part of an LDF triple), or text (043401 `WO`, 053517); no table of
+  addresses was found. The indirect jumps into runs (037354, 100000, 172342-172352) stand in words the walk does not
+  reach.
+- The kernel browser: MON 33B and 341B have handlers at run addresses (037246, 066463), on page table 10 (RPIT); the
+  3 interrupt entries at run addresses are on page tables 12 and 15. No routine of segment 006-S3FS in the kernel
+  browser starts at, calls or jumps into a run.
+- NDInsight carvings: the mon-analysis and file-system-s3fs notes that name run addresses describe the code there
+  (WOBJE 056046-056054, SOFT 066464-066501), but none names a caller; 321B's `066455B` is in S3CP.
+
+Result: **no run is reached from outside**, and no run starts at a list name. What stops the walk, read for every run:
+69 of the 78 runs stand after `CALL X; GO error`, where X's return to L+1 is not shown. The calls that make X "open"
+were followed down: ERRFATAL (000215, ERRFA: IOF, the registers saved through an EXR, then POF and an indirect jump
+with paging off, so its next word is physical memory the walk does not hold), `JPL I 10,B` (a routine called through
+a frame word, 035664 in RBUF), `JPL ,X` (031440) and EXR (051405). That ERRFATAL never returns is GUESS, NOT
+VALIDATED (the sources only say `% SHOULD NOT CONTINUE HERE ON LEVEL 1`, 5P-P2-MON60.NPL line 1043), so it was not
+taken as a rule.
+
+**Step 2:** with no outside entry found, no run was written as statements from step 1.
+
+**Item X (from the carving session), pointer words with several list names.** name_pointer_words takes the rule of
+the literals (hand check B): the name the real sources under NDInsight SINTRAN write most (`source_use_counts`,
+`pick_by_count`). A name the text does not define gets one outside line `*NAME=v % outside value` after the outside
+lines of the head (`add_outside_lines`); a tie or no use keeps the number with every name in the comment, as for
+`CUSER or XSTZ`. Tests in test_disk_reverse.py (2 checks) seen failing first. Of the 28: **20 named** (ERRFA 15 times
+for 000215 = ER126 / ERRFA / GSGFP, 24 uses against 0; SP03J, MFINI, FDID2 twice, 5TFST), 5 outside lines (5TFST, ERRFA, FDID2, MFINI, SP03J); **8 ties or no use**, the
+names in the comment (`ER221 or GETMT or UCOBC`, `ER219 or GETRW or S2MAD`, `GBGSZ or RINDX` 3 times, `F1262 or RFORT`,
+`IDEAB or T140R`, `DALTO or UCACH`). The whole text: 54,272 of 54,272, 0 errors, line_check 0; no SUBR
+got its numbers back. DISP field names stay D-numbers (the file system's source is not there, confirmed).
+
+**Step 3, two more traces** (trace-L07.md, round 27): a copy of nd100x's SMD0.IMG, booted with `--trace`, each fetch
+counted by (P, word, level). Programs that do their own file calls: MAC-1628C assembling a file of the pack
+(`)9ASSM T1:SYMB,"T1:LIST","T1:BRF"`, 0 diagnostics: it reads one file and writes two), BRF-LINKER-C01 (PROGRAM-FILE,
+LOAD of that BRF, "No main entry"), FIND-FILE, and commands: COPY-FILE, EXPAND-FILE, SET-PERIPHERAL-FILE, OPEN-FILE /
+CLOSE-FILE, SET-TEMPORARY-FILE, SET-FILE-ACCESS, RENAME-FILE, DELETE-FILE, CREATE-USER, GIVE-USER-SPACE,
+CREATE-FRIEND, SET-FRIEND-ACCESS, DELETE-FRIEND, RENAME-USER, TAKE-USER-SPACE, SET-DEFAULT-FILE-ACCESS,
+SET-USER-PARAMETERS, DELETE-USER, LIST-USERS, LIST-SPOOLING-QUEUE, SAVE-DIRECTORY (left at its first question).
+2,289 addresses of S3FS ran (10,264 in all) that the round-17 trace had not seen, all on level 1. **82 words of 8 runs ran**: FREA
+100031-100102 42 of 42, WOBJE 056046-056127 25 of 50, GIUSE 144715-144727 10 of 11, CRUSE 143702, RNUSE 144162, TAUSE
+145333, CRFRI 147101, DLFRI 147250 (1 of 1 each). With them as entries (read_executed, level 1 only) the walk reads:
+code 29,227 -> 30,658, not reached 17,434 -> 15,996. These 8 runs are code now, and the text made from this walk has
+them as statements: routines all NPL 124 -> 129, `*` lines 2,560 -> 2,446, 334 SUBRs (81 joins, was 79), all proved.
+
+**Step 4, the runs left: 753 number words in 70 runs** (861 in 78), by the word in front:
+
+| in front of the run | words | runs |
+|---|---|---|
+| a direct jump (JMP) | 325 | 26 |
+| a far jump (JMP I) | 209 | 14 |
+| a direct jump, code only if calls return | 98 | 5 |
+| a word not reached that is a statement or declaration of the text | 74 | 18 |
+| a data word | 20 | 4 |
+| EXIT | 20 | 1 |
+| a far jump, code only if calls return | 7 | 2 |
+
+The walk made with this round's json as entries gives the same walk (the only difference in walk-not-reached.txt is
+the piece name of 112221, RV12 for RV14, from the new json).
+
+**Not in this round:** no change to src/mac or src/npl, no new fault of the real compilers. The git index was not
+written to; one `git diff --stat` was run to count the change (it may refresh the index's file times only).
+
+| | round 26 | round 27 |
+|---|---|---|
+| words equal / npl errors / routines proved | 54,272 of 54,272 / 0 / 336 of 336 | 54,272 of 54,272 / 0 / **334 of 334** (81 joins) |
+| routines all NPL | 124 | **129** |
+| text lines / `*` lines / longest line | 29,369 / 2,555 / 123 | 29,442 / **2,446** / 123 |
+| line_check (each line's words) | 23,305 lines, 0 mismatches | 23,352 lines, 54,272 words, **0 mismatches** |
+| pool pointer words with several list names | 28 kept | **20 named, 8 with the names in the comment** |
+| runs reached from outside (step 1) | - | 0 |
+| walk: code / not reached | 29,227 / 17,434 | **30,658 / 15,996** |
+| number words not reached | 861 in 78 runs | **753 in 70 runs** |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863 | the same; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | the same (fresh corpus) |
+| test_disk_reverse.py / test_segment_walk.py | 0 failed | 0 failed / 0 failed |
+| fresh Release build, ctest -R 'npl|mac' | 14 of 14 | 14 of 14 |

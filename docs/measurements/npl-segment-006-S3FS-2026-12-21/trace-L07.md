@@ -168,3 +168,27 @@ were executed in this run**. The other 1,060 words in 97 runs were not executed 
 | 166410-166410 | 1 | SNSPC | 0 | 0 |  |
 | 167232-167302 | 41 | SSFOR | 0 | 0 |  |
 | 172770-173013 | 20 | TRAPR | 0 | 0 |  |
+
+## Round 27: two more runs, programs doing their own file calls (2026-12-22)
+
+- Disc: a fresh copy of the nd100x repository's `SMD0.IMG` for each run (checked equal to the original with cmp
+  before use; the copies were deleted afterwards). One file put in with `ndtool --put`: `(SYSTEM)T1:SYMB`, the MAC text
+  of probes-round25/MN02.mac between `)9BEG` and `)9END )9EOF`, CR LF, even parity (as npl-oracle.sh ORACLE_MAC=2).
+- Emulator: nd100x 1.0.22 (git dfbd886-dirty, built 2026-12-19), `--pipe --boot=smd --trace`, driven by
+  `tools/nd100x_expect.py`; each command waited on 4 s of silence; its stderr went straight into an awk counter of
+  (P, fetched word, level) for P 026000-177777. Word check as above: a fetch counts only when the word equals
+  006-S3FS.bin at that address.
+- Run 1: MAC-1628C `)9ASSM T1:SYMB,"T1:LIST","T1:BRF"` (0 diagnostics), then file and user commands; several commands
+  answered an earlier question (LIST-FILES asked OUTPUT FILE:), so BRF-LINKER did not run in this run.
+- Run 2: the same with every command brought back to the @ prompt: MAC-1628C, BRF-LINKER-C01 (PROGRAM-FILE "T1P",
+  LOAD T1, LIST-ENTRIES-UNDEFINED, EXIT: "No main entry", so no program to run), FIND-FILE, COPY-FILE,
+  APPEND-SPOOLING-FILE, EXPAND-FILE, CREATE-FILE, SET-PERIPHERAL-FILE, OPEN-FILE / CLOSE-FILE, SET-TEMPORARY-FILE,
+  SET-PERMANENT-OPENED, SET-FILE-ACCESS, RENAME-FILE, DELETE-FILE, CREATE-USER, GIVE-USER-SPACE, CREATE-FRIEND,
+  SET-FRIEND-ACCESS, LIST-FRIENDS, DELETE-FRIEND, RENAME-USER, TAKE-USER-SPACE, SET-DEFAULT-FILE-ACCESS,
+  SET-USER-PARAMETERS, LIST-USERS, DELETE-USER, LIST-DIRECTORIES-ENTERED, LIST-SPOOLING-QUEUE,
+  DEFINE-SPOOLING-CONDITIONS, SAVE-DIRECTORY (each left at its first question), LIST-RT-OPENED-FILES.
+- Result, both runs together: 10,264 matching addresses, 2,289 of them not in `trace-executed.txt`, every one of those
+  on level 1 only. File: `trace-executed-r27.txt` (same format; counts summed over the two runs).
+- Not-reached runs of round 26 (walk-not-reached.txt, 861 words in 78 runs): 82 words of 8 runs ran: FREA
+  100031-100102 42 of 42, WOBJE 056046-056127 25 of 50, GIUSE 144715-144727 10 of 11, CRUSE 143702, RNUSE 144162,
+  TAUSE 145333, CRFRI 147101, DLFRI 147250 (1 of 1 each). A word not executed here is still NOT proved to be data.

@@ -1075,8 +1075,9 @@ def main():
     ap = argparse.ArgumentParser()
     for opt in ("--mac", "--kb", "--carve", "--segment", "--symbols", "-o"):
         ap.add_argument(opt, required=True)
-    ap.add_argument("--executed", help="trace-executed.txt of the emulator trace: every word that ran on level 1 is an "
-                    "entry like a proved one (read_executed)")
+    ap.add_argument("--executed", action="append", help="trace-executed.txt of the emulator trace: every word that ran "
+                    "on level 1 is an entry like a proved one (read_executed); may be given more than once, one file "
+                    "per trace")
     ap.add_argument("--entries",help="disk-reverse's SEG.json: the proved routine entries")
     ap.add_argument("--not-reached", help="disk-reverse's SEG.npl: list its number words the walk does not reach "
                     "(needs --npl and --not-reached-out)")
@@ -1092,7 +1093,7 @@ def main():
     mem = Memory(seg_img, res)
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
-    executed = read_executed(a.executed) if a.executed else []
+    executed = sorted({x for f in (a.executed or []) for x in read_executed(f)})
     proved = sorted(set(proved) | {x for x in executed if mem.lo <= x <= mem.hi})
     syms = dr.read_symbols(a.symbols)
     starts = [x for x in syms if mem.lo <= x <= mem.hi]
