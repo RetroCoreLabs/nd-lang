@@ -343,6 +343,32 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       command files that use `ND name` stop.
   - **Recommendation:** (a), built only once Ronny says yes. Nothing is built for it now.
   - **What it blocks:** TEST-REAL, BM-FILERE-B02 and `ND NC-A06` when started with `ND`.
+  - **Built so far (MON lane low, ndmonlib e293d95):** 130B, 142B and 55B answer as lane 2 did. With 15B and 16B,
+    that is every 60B call TEST-REAL and BM-FILERE-B02 make. Lane B's table of ND-500-MON-J's calls on lane 2 is
+    the source (WSL ~/laneB-keep/nd60dbg2, nd60dbg3, q676).
+  - **Design for `ND NC-A06`, the program that really runs (MON lane low, 2026-12-22; the coordinator: Ronny's
+    answer covers the new host call).** On lane 2, after 55B, ND-500-MON-J calls 160B twice (place a segment),
+    56B (end the place), 10B (read the register block), 1B (write a register), 142B, then 12B RUNN; the
+    program runs until it stops, RUNN comes back, and 10B reads the stopped program's registers.
+    - **What the new call carries.** ndmonlib asks the host: "start the domain NAME for this ND-100 program's
+      session", and later "has it stopped, and with what registers". NAME is the name 130B was given (the
+      domain file, as sintranx finds it for a bare name). The answer to the second question is: still running,
+      or stopped, with P, the other registers and how it ended.
+    - **Which side does what.** ndmonlib (MON lane low) keeps, per session, what ND-500-MON-J has asked for
+      (the name, the place steps, the register writes) and answers each 60B call as lane 2 did. sintranx (the
+      core lane) does the placing and the running, with the path it already uses for a bare name
+      (`nd500_run_program`, src/subsys/nd500/nd500.c): no second placing is added. The place steps 160B and
+      56B do not place anything themselves; the whole domain is placed when RUNN asks for the start.
+    - **How the ND-100 program waits.** RUNN asks the host to start the domain, then waits the way a 1B waits
+      for a key: the call is not finished, the ND-100 program is held, and the call is made again when the
+      host wakes it (`mon_wait_wake`). When the host says the domain has stopped, RUNN takes the skip return,
+      A 0, and the next 10B gives the stopped program's registers.
+    - **Not yet known, measured or carved before it is built:** the layout of the 10B register block (which
+      word is P, which are the other registers), what the 1B register write does to the start, and what the
+      160B words mean. Until then those calls stop by name. ESCAPE while the domain runs is the same path as
+      for a bare name.
+    - **Split:** MON lane low builds the ndmonlib side (the host call and a test with a pretend host); the
+      sintranx side goes to the core lane as a written request.
 - **Question 43: how should nd100x and sintranx keep emulated time for SINTRAN's timing? (MON lane high, 2026-12-22, from Ronny's answer to question 24)**
   - **What it is.** Ronny asked for emulated time: SINTRAN's timing (a HOLD, the 323B window where ESCAPE is off)
     should follow the time the emulated machine spends, not the time the host PC spends.
