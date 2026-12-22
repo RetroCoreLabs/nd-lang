@@ -1468,6 +1468,25 @@ hand. Raw `session.log` kept for every run.
   LOAD-SEGMENT; a domain linked with them runs. Without the user CAT-NC-500 the line gives `NO SUCH USER NAME IN
   MAIN DIRECTORY`.
 
+### 5.38 A second segment file, all 36 NOTIS segments, and the five NOTIS programs again (2026-12-22)
+
+Fresh lane-2 pack copy, NOTIS user with all its test-root files, typed by SYSTEM. The commands are those of the
+System Supervisor manual (ND-30.003.7, 3.3.3, "B: Create a new, additional segment file"):
+
+- `CREATE-FILE SEGFIL1:DATA,3000` (the quoted form `"SEGFIL1:DATA"` gives `ILLEGAL CHARACTER IN PARAMETER`);
+- `SINTRAN-SERVICE-PROGRAM`, `DEFINE-SEGMENT-FILE Y Y`, number `1`, name `SEGFIL1:DATA`, `EXIT`;
+- the first 24 NOTIS lines of SEGMENTS.JSON; then `RT-LOADER`, `SET-SEGMENT-FILE 1`, `EXIT` (without the DEFINE step
+  this gives `SEGMENT FILE NO: 1 NOT DEFINED`); then the other 12. All 36 load with no message.
+
+Then: DS-BACKUP-SW-D04 `041102B: Unknown name (of server or system)` / `Type one character to continue:` (ESC:
+USER BREAK AT 171665B); WP-MAIN-N09 `You must log in via USER-ENVIRONMENT`; WP-PRINT-N09 `SPRINT not started.`;
+IR-MAIN-SW-G03 the terminal-type menu - all four as on sintranx. WP-PRINT's 322B now succeeds, so the segment it
+lacked before was one of the 12 that had not fitted (WPMAINN by the name in its file; memory not read).
+
+WP-SPOL-N09 alone on the same set-up: after 50B, 113B, 167B, 315B, 117B, 43B, 4B and 3B it loops on 34B (A=0),
+33B (A=240), 27B (A=3) and 323B (A=3), 10081 rounds in about 40 s, prints nothing, makes no 1B call, and the ESC
+gives no answer. sintranx breaks this loop at ESC.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
