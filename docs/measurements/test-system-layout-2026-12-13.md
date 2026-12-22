@@ -1682,6 +1682,24 @@ go further and reach a file. Read from `~/ts51-work/mon-logs` and one sintranx r
 | UE-MEMAIN-C03 (USER-ENVIRONMENT) | 50B OpenFile "(USER-ENVIRONMENT)UE-ME-SW-C:NDPF" gives 56B ("UE Menu Editor. Error in: Open NDPF file") | installer data: UE-ME-SW-C03:NDPF is on floppy 210518C03-SW-01D. Waits for the UE installer | core lane |
 | UE-RUN-C03 (USER-ENVIRONMENT) | #68 257B OpenFileInfo "UE-ERMSG-SW-D:ERR" gives 56B; #69, 50B OpenFile on the same name, succeeds (file 101B) | the file exists only as (SYSTEM)UE-ERMSG-SW-D00:ERR: 50B finds it, 257B does not. Measured on lane 2 (probe M2QU, as LANE2): SYSTEM's FMAC-1408D and the shortened FMAC-14, not open, give 255B, so 257B looks in SYSTEM and takes a shortened name as 50B does. Built in ndmonlib 77c8f65 (BUGS M185). It then stops at "Profile server not available" (installer data) | MON lane high |
 
+## Round 50's "prints nothing" rows on lane 2 (application lane, 2026-12-22)
+
+Round 50 has 86 rows that print nothing on sintranx (`~/ts50-work/res-r50-1.json` and `-2.json`). Left out: 10 network
+or XMSG rows (COS-FA-SERV, COS-XFTRA, XMSG-FIDO, NFS-FSTAD, TCCOM, FTP-SERVER, TELNET-SERV, X25-CLEAR, XMSG-KERNEL) and the
+27 NOTIS rows (compared in the NOTIS sections above). ACCRT-F00 and FILE-MAN-PRI-B00 were compared in the Phase 2 section.
+The other 48 ran on lane 2: a copy of ND-PLANC.IMG, the program put into user LANE2, `SET-TERMINAL-TYPE ,93` first,
+then the program, 20 s, ESC twice. First four to a boot; the 26 whose result could not be trusted because an earlier
+program in the same boot never came back to @ were run again, one to a boot. Transcripts: `~/app-l2/pn-<n>`.
+
+**Tally: 47 of 48 print nothing on lane 2 either. 1 prints something: XBU0001R.**
+- XBU0001R (UTILITY): lane 2 prints `XBU0001R, Text=Rutinfel, status=21`. The calls are the same on both lanes:
+  315B LAMUFunction gives 25B (= 21 decimal), then the text goes out by 2B OutByte with T=2, the error device
+  (round 51's log `XBU0001R-20261222-204721-T43-15.LOG`; lane 2's `GMON 2B P=040462 T=000002`). Lane 2 runs on terminal 1,
+  so the error device is its own screen; sintranx runs it on terminal 43 and the text does not show. The known P2-3/P2-6
+  item (text by 2B to device 2 lost); the core lane has a test planned for this path.
+- Not taken as differences: where ESC breaks a program (USER BREAK at 2176B, 116101B, 131005B and others on lane 2) and
+  whether ESC is taken at all; these vary from run to run on lane 2 too (P2-2).
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
