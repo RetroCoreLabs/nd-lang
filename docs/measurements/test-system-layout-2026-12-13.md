@@ -911,7 +911,7 @@ Why: lane B's transcript tool drops `ESC [` sequences and CR, and this lane's ru
 | ACC-S-32/48, BEREGNING, UE-ST-LAMU-C01, TELNET-SERV-B05, XBU0001R, INSTALL-FH-C01 | raw MON-LOG: no 2B output; the text comes from the 65B/0B end or a stop, seen on the screen only | transcript | recheck the message text against the 65B error number in the log |
 | KALENDER, MACMAN-48-NO, MASTERMIND-48-NO, DIGGER-48-NO | fault address from the dump/screen, 0-3 calls | transcript (fault line) | keep: a fault line holds no screen codes |
 | WERRA-TEXT-PROC after PICDISP | screen (fault at 120312, measured twice) | transcript + `~/laneB-keep/werra-dump` | keep |
-| Recipe 20/21 NOTIS rows | screen + MON-LOG | session.log kept (`r21-*-session.log`) | keep; recipe 21 to be read from those logs |
+| Recipe 20/21 NOTIS rows | screen + MON-LOG | raw session.log (`~/laneB-keep/r21-*-session.log`) | keep. Recipe 21 (lane B): the first 24 of the 36 SEGMENTS.JSON lines load; from WPMAINN on, all 12 give "NO FREE SPACE ON THE SEGMENT FILES" (12 times in each raw log, read here). DS-BACKUP-SW-D04 now gives "041102B: Unknown name (of server or system)" on lane 2 too (in the raw log, read here): the SAME as sintranx, so its BA1D segment is the cause. WP-MAIN-N09 and IR-MAIN-SW-G03 are not tested (their segments did not load). WP-PRINT-N09 NO SUCH SEGMENT NAME although WPPRINN loaded, which name NOT checked. WP-SPOL-N09 waits, the same as before. A run with larger segment files is lane B's next step |
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
