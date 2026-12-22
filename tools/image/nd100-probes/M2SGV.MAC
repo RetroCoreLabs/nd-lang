@@ -1,0 +1,138 @@
+% M2SGV - ND-100 probe: OR-MAIN-EN-C00's calls before its 322B, one at a time. MON 33B (A 240B), then the
+% words from DAT to DEND copied behind page table 2 (status bit PTM set around each store, as ESPLG), so
+% the lists read the same in both tables. Case 1: 323B with OR-MAIN's list (0, 0, 76B, 102B, 2, 1; its
+% 323B at P=304 in the lane-2 trace); case 2: 322B 'OREDITO''; case 3: 322B 'S3CP''. Each prints the case
+% number, N (P+1) or S (skip), then A. Run after LOAD-REENTRANT-SEGMENT OREDITO.
+START,  LDA     K240
+        MON     33
+        JMP     *+1
+        LDX     KDAT
+        LDA     KCNT
+        STA     CN
+CL,     LDA     0,X
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     CN
+        JMP     CL
+        SAA     61
+        JPL I   KOUT
+        LDA     KL3
+        MON     323
+        JMP     E1
+        JPL I   KSHS
+        JMP     C2
+E1,     JPL I   KSHN
+C2,     JPL I   KNL
+        SAA     62
+        JPL I   KOUT
+        LDA     KLS
+        MON     322
+        JMP     E2
+        JPL I   KSHS
+        JMP     C3
+E2,     JPL I   KSHN
+C3,     JPL I   KNL
+        SAA     63
+        JPL I   KOUT
+        LDA     KLS2
+        MON     322
+        JMP     E3
+        JPL I   KSHS
+        JMP     C4
+E3,     JPL I   KSHN
+C4,     JPL I   KNL
+        MON     0
+K240,   240
+KDAT,   DAT
+KCNT,   DAT-DEND
+KL3,    L3
+KLS,    LS
+KLS2,   LS2
+KOUT,   OUT
+KNL,    NL
+KSHN,   SHN
+KSHS,   SHS
+CN,     0
+DAT,    0
+L3,     V0
+        V1
+        V2
+        V3
+        V4
+        V5
+V0,     0
+V1,     0
+V2,     76
+V3,     102
+V4,     2
+V5,     1
+LS,     NM
+LS2,    NM2
+NM,     'OREDITO'''
+NM2,    'S3CP'''
+DEND,   0
+)FILL
+% SHN, SHS: print N or S and A
+SHN,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+        JMP     SHC
+SHS,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+SHC,    JPL I   QOUT
+        JPL I   QSPC
+        LDA     RA
+        JPL I   QPOCT
+        JMP I   SRT
+RA,     0
+SRT,    0
+QOUT,   OUT
+QSPC,   SPC
+QPOCT,  POCT
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

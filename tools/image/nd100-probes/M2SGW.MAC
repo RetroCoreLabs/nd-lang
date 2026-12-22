@@ -1,0 +1,114 @@
+% M2SGW - ND-100 probe: OR-MAIN-EN-C00's 322B at its own addresses. MON 33B (A 240B); behind page table 2
+% only (PTM set around each store): word 3 = 60B and words 60B-63B = 'OREDITO'' (as lane B's dump of
+% OR-MAIN shows); then 322B with A 3, D 47447B, T 0, X 2. Prints N (P+1) or S (skip), then A.
+% Run after LOAD-REENTRANT-SEGMENT OREDITO.
+START,  LDA     K240
+        MON     33
+        JMP     *+1
+        SAX     0
+        LDA     K60
+        174200
+        STA     3,X
+        174000
+        LDX     K60
+        LDA     W0
+        174200
+        STA     0,X
+        174000
+        LDA     W1
+        174200
+        STA     1,X
+        174000
+        LDA     W2
+        174200
+        STA     2,X
+        174000
+        LDA     W3
+        174200
+        STA     3,X
+        174000
+        LDA     KD
+        COPY    SA DD
+        SAT     0
+        SAX     2
+        SAA     3
+        MON     322
+        JMP     E1
+        JPL I   KSHS
+        JMP     C2
+E1,     JPL I   KSHN
+C2,     JPL I   KNL
+        MON     0
+K240,   240
+K60,    60
+KD,     47447
+W0,     047522
+W1,     042504
+W2,     044524
+W3,     047447
+KNL,    NL
+KSHN,   SHN
+KSHS,   SHS
+)FILL
+% SHN, SHS: print N or S and A
+SHN,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+        JMP     SHC
+SHS,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+SHC,    JPL I   QOUT
+        JPL I   QSPC
+        LDA     RA
+        JPL I   QPOCT
+        JMP I   SRT
+RA,     0
+SRT,    0
+QOUT,   OUT
+QSPC,   SPC
+QPOCT,  POCT
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
