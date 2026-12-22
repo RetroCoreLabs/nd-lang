@@ -3892,12 +3892,12 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 |---|---|---|
 | 321B ND-100 | 115 | open M42 |
 | 323B ND-100 | 80 | open M184, M139, M129, M121, M45 |
-| 263B ND-100 | 53 | open M157 |
-| 214B ND-100 | 45 | open M62, M3 |
-| 241B ND-100 | 16 | no test, open M105 |
-| 221B ND-100 | 14 | open M23, M118 |
-| 336B ND-100 | 10 | open M66 |
-| 347B ND-100 | 8 | no test, open M148, M104 |
+| 263B ND-100 | 53 | ND-100 forms proven and tested (2026-12-22): device 1, own terminal 44B, 60B, open files 100B and 102B (MONQK, M2DT, M2DU). ND-500 files 101B-103B (G263). NOT VALIDATED: device 44B from an ND-500 program (LINKER-B01, LED-NEW, LED-FORTRAN, PLANC-500), only ND-100 measured. M157 open for device 1 on an MTAD line, not used (the programs run on 44B) |
+| 214B ND-100 | 45 | used forms proven and tested (2026-12-22): 100 of 101 calls X 0, one X 20B, a user there: skip with the name (MONUX). M62 open for a remote user, M3 for PLANC-500 forms, neither used |
+| 241B ND-100 | 16 | used form proven and tested (2026-12-22): every call is SYSTEM to SYSTEM, the project password at the name's own text (T = X): skip, A 2 (MONUS, MONNP; test_sessions "T the name's own text"). M105 open for accounting started, not used |
+| 221B ND-100 | 14 | used forms proven and tested (2026-12-22): (SYSTEM)name:TYPE with start word 0 and 0 to 107B pages, indexed or contiguous (ALC1, ALC2, MONPW, QC4-QC8; M221 03); ND-500 NC-A06, XAPN2 the same. No call gives a start page (M118). M23's open points are 50B's |
+| 336B ND-100 | 10 | used forms proven and tested (2026-12-22): function 12B on a 7-bit line 356B, also from the ND-500 (LINKER-B01; G336P, MONIF, MONIG); S3-CONFIG devices 2206B, 2207B (MONNA); RSH-CLIEN, TCPIP-MONITOR function 2B device 0 (MONNB, network programs). M66 open for functions no program uses |
+| 347B ND-100 | 8 | used form proven and tested: T 1 with no NUCLEUS server, A 101025B at P+1 (R21B; test_mon_handlers). All 8 programs are TCP-IP (FINGER, ECHO*, TCCOM, FTP, TELNET, TCPIP-MONITOR): with the server running is network, parked |
 | 220B ND-100 | 8 | used forms proven and built: names of 0 words give 021B (M156, probes MDSB, M2ZN); (NOTIS)NOTIS-DS:INIT opens (M95, MONDA, MONDB); the owner on its own files answers as 50B (MONDA as LANE2, DOP2, 2026-12-22). Open in M156: the DS-BSSEG-D04 loop run as NOTIS |
 | 327B ND-100 | 6 | used forms proven and built (2026-12-22): function 1 on an open file (skip), on 0 (132B), on 1 and 73B (133B, lane B MF327); function 2 on 1 and 2 (133B, MONWA, MONWB); ND-500 function 3 on an open file (the full name, MC23). M103 stays open for 152B, 250B and 254B only |
 | 302B, 303B ND-100 | 5 | used forms proven and built (2026-12-22): from a background program on its terminal, skip with A 0 for any A D T X (ELOFA, lane 2, terminal 1; the programs run on terminals 1, 36, 42 and 51, and NPL ELON and ELOFF work on the own terminal with no terminal number in them); an ESCAPE typed in between ends the program at 302B (M2EL). Tests in test_sessions. M83 open for the kept LOCAL and the unmeasured cases; M66 is 336B function 303B, not this call |
