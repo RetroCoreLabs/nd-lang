@@ -724,9 +724,53 @@ def main():
               n_kp == 1 and lk[1]["kind"] == "code" and lk[2]["kind"] == "code" and lk[3]["kind"] == "data"
               and lk[4]["kind"] == "data")
         sp = getattr(dr, "start_proof", None)
-        check("start_proof: own list, SYMBOL-1-LIST, proved walk; else None",
-              sp is not None and sp(1, {1: ["A"]}, {}, set()) and sp(2, {}, {2: ["B"]}, set()) and sp(3, {}, {}, {3})
-              and sp(4, {}, {}, {3}) is None)
+        check("start_proof: own list, entry table, proved walk; else None",
+              sp is not None and sp(1, {1: ["A"]}, {}, set()) and sp(2, {}, {2: "MCTAB slot 012"}, set())
+              == "MCTAB slot 012" and sp(3, {}, {}, {3}) and sp(4, {}, {}, {3}) is None)
+        # round 38 (006-S3FS): a SYMBOL-1-LIST name alone proves no start (that list also holds numbers, SGSTA=000006);
+        # an entry-address table the lists name (MCTAB, one word per MON call) does, read word for word in its carve
+        class _Img:
+            def __init__(self, base, words):
+                self.base, self.words = base, words
+
+            def get(self, x):
+                i = x - self.base
+                return self.words[i] if 0 <= i < len(self.words) else None
+        ets = getattr(dr, "entry_table_starts", None)
+        # round 38b: a slot is a start of SEG only when its page-table byte (MPPTA, 1 byte per slot, left byte first)
+        # names a page table on which the segment table image has SEG and no other segment over the address
+        kbt = {"symbols": [{"addr": "000010", "names": [{"name": "MCTAB", "file": "SYMBOL-1-LIST"}]},
+                           {"addr": "000020", "names": [{"name": "MPPTA", "file": "SYMBOL-1-LIST"}]},
+                           {"addr": "000006", "names": [{"name": "SGSTA", "file": "SYMBOL-1-LIST"}]}]}
+        sgt = [0] * 0o100
+        sgt[6 * 8 + 2], sgt[6 * 8 + 3] = 0o413, 0o65        # segment 6: PIT 4, first page 013 (026000), 065 pages
+        imt = {"044-S3IDPIT": _Img(0o10, [0o50666, 0o100, 0o51000, 0o51377, 0, 0, 0, 0, 0o2004, 0o1404]),
+               "027-S3ISGT": _Img(0, sgt)}
+        tb = (("MCTAB", "044-S3IDPIT", 4, "MPPTA"),)
+        et = ets(imt, kbt, "006-S3FS", tb, "027-S3ISGT") if ets else None
+        check("entry_table_starts: a slot whose page table holds only this segment over the address is a start",
+              et is not None and sorted(et[0]) == [0o50666, 0o51377] and et[0][0o50666].startswith("MCTAB slot 000")
+              and "PIT 4" in et[0][0o50666])
+        check("entry_table_starts: below the segment, or on another page table, is not proved",
+              et is not None and sorted(et[1]) == [0o100, 0o51000])
+        et2 = ets(imt, kbt, "003-S3CP", tb, "027-S3ISGT") if ets else None
+        check("entry_table_starts: another segment's slots are not its starts", et2 is not None and not et2[0])
+        try:
+            if ets:
+                ets(imt, kbt, "006-S3FS", (("NOTAB", "044-S3IDPIT", 4, "MPPTA"),), "027-S3ISGT")
+            loud = False
+        except SystemExit:
+            loud = True
+        check("entry_table_starts: a table no list names stops loudly", loud)
+        check("start_proof: a SYMBOL-1-LIST name alone is no proof",
+              sp is not None and sp(0o6, {}, et[0] if et else {}, set()) is None)
+        ntn = getattr(dr, "not_taken_note", None)
+        check("not_taken_note: MCTAB page table not proved, SYMBOL-1-LIST name only, else in no list",
+              ntn is not None and ntn(0o50666, {0o50666}, {0o50666: "x"}) ==
+              "% BROWSER START 050666: MCTAB entry, page table not proved, NOT TAKEN %"
+              and ntn(0o100554, {0o100554}, {}) == "% BROWSER START 100554: SYMBOL-1-LIST name only, NOT TAKEN %"
+              and ntn(0o60000, set(), {}) == "% BROWSER START 060000 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE "
+              "PROVED WALK %")
         check("walk_entry_candidate: only a word the proved walk reaches",
               dr.walk_entry_candidate({lo: "code"}, lo, set()) is False if
               "proved" in dr.walk_entry_candidate.__code__.co_varnames else False)

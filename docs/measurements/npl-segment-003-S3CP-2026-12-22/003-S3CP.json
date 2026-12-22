@@ -36,6 +36,9 @@
   },
   "outside name clashes": 0,
   "browser starts not taken (no list name, not reached by the proved walk)": 0,
+  "browser starts not taken resting on a SYMBOL-1-LIST name only": 0,
+  "browser starts not taken: MCTAB entry, page table not proved": 0,
+  "browser starts taken, by rule": {},
   "browser code words written as data (not reached by the proved walk)": 0,
   "proved walk code words": 311
  },
@@ -141,6 +144,7 @@
  },
  "clashes": [],
  "browser_spans_cut": [],
+ "start_proofs": {},
  "joins": [
   {
    "first": "030020",

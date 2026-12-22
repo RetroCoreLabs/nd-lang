@@ -13,11 +13,6 @@
 050702-050725    20 RLPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 050701 JMP *+15
 051400-051427    24 RSPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 051377 JMP *+4
 051431-051443    11 RSPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 051430 COPY SA DT
-060037-060047     9 ERLIS    (code only if calls return) after a direct jump (JMP); word before: 060036 JMP *+62
-060052-060117    38 ERLIS    (code only if calls return) after a direct jump (JMP); word before: 060051 JMP *+47
-060123-060124     2 ERLIS    (code only if calls return) after a far jump (JMP I); word before: 060122 JMP I *+24
-060131-060136     6 ERLIS    after a data word; word before: 060130 LDX I 166,B
-060140-060145     6 ERLIS    after a data word; word before: 060137 LDT I 174,X
 065454-065514    33 FFILE    after a word not reached (not a number line: a statement or declaration of the text); word before: 065453 STA 24,B
 065517-065622    68 FFILE    after a word not reached (not a number line: a statement or declaration of the text); word before: 065516 LDX I ,B ,X 167
 066521-066524     4 SOFT     (code only if calls return) after a far jump (JMP I); word before: 066520 JMP I *+5

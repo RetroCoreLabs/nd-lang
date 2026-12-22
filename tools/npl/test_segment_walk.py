@@ -284,8 +284,13 @@ def main():
         c = {0o26004}
     check("proved walk: EXR whose value comes from a word is open", 0o26004 not in c and 0o26005 not in c)
     pe = getattr(sw, "proved_entries", None)
-    check("proved entries: only starts named in the segment's list or SYMBOL-1-LIST",
-          pe is not None and pe([0o26000, 0o26010, 0o26020], {0o26000}, {0o26020}) == [0o26000, 0o26020])
+    check("proved entries: only starts named in the segment's list or an entry table (MCTAB)",
+          pe is not None and pe([0o26000, 0o26010, 0o26020], {0o26000}, {0o26020: "MCTAB slot 012"}) ==
+          [0o26000, 0o26020])
+    # round 38: segment-walk.py takes its table starts from disk-reverse's entry_table_starts, not from SYMBOL-1-LIST
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "segment-walk.py"), encoding="utf-8").read()
+    check("proved walk entries: from entry_table_starts, no SYMBOL-1-LIST set", "entry_table_starts(" in src and
+          'n.get("file") == "SYMBOL-1-LIST"' not in src)
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

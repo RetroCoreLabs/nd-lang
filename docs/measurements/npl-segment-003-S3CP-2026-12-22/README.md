@@ -617,3 +617,23 @@ routines of their own (list-named, reached by the proved walk).
 
 Commands as round 8 (pass A, the walk, pass B, not reached). Checks: as 006 round 37. Files changed: 003-S3CP.npl,
 003-S3CP.json, walk-summary.json, walk-not-reached.txt and this section.
+
+## Round 11 (2026-12-22): a SYMBOL-1-LIST name alone proves no start
+
+The rule of 006-S3FS round 38: a start is taken only when the segment's own list names it, MCTAB holds it (read word
+for word in the carved 044-S3IDPIT), or the proved walk reaches it. S3CP has no browser routine and no `--entries`
+start that rested on a SYMBOL-1-LIST name alone, so nothing changes in the text.
+
+Regenerated with a fresh kb-L07.json (pass A, the walk, pass B, not reached): 003-S3CP.npl, walk-summary.json and
+walk-not-reached.txt are byte-equal to round 10. 003-S3CP.json gets the three new counts (0 starts on a SYMBOL-1-LIST
+name only; 0 MCTAB starts with the page table not proved; no browser starts taken) and an empty `start_proofs`.
+
+| | round 10 | round 11 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / **0** / **0** |
+| routines / proved / all NPL / `*` lines | 18 / 18 / 7 / 82 | **18 / 18** / 7 / 82 |
+| line check | 5,912 lines, 0 mismatches | the same (**0 mismatches**, 0 words in no line) |
+| proved walk code words / symbol-list starts accepted | 311 / 35 | the same |
+
+Checks: as 006 round 38. Fresh Release builds /tmp/nmo-build-r38a (first step) and /tmp/nmo-build-r38b (page-table step), each ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14"); both folders were deleted afterwards.
+Files changed: 003-S3CP.json and this section.

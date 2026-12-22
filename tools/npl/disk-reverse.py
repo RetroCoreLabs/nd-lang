@@ -1303,17 +1303,101 @@ def code_candidate(p, words, lo, start_ops, push_values=frozenset()):
     return any(words[x - lo] == 0o146142 for x in reached if lo <= x <= hi)
 
 
-def start_proof(x, segsym, sym1, proved):
-    """why x is a proved routine start (round 37 of the 006-S3FS README), or None: the segment's own symbol list names
-    it, SYMBOL-1-LIST names it, or the proved walk (segment-walk.py proved_code: no cell value, no open path) reaches
-    it as code. A browser start reached only through a pointer cell's carved value (point A) is none of these."""
+# Tables of entry addresses (round 38 of the 006-S3FS README): (name in the symbol lists, carved image that holds it,
+# words). MCTAB: "Address of routine containing the actual monitor call code. 1 word per monitor call entry. MCTAB
+# resides on DPIT. The monitor call number is index in the table." (ND-820023-1 SINTRAN III-VSX System Documentation,
+# table line 2219; ND-60.128.5 section DEFINE-USER-MONITOR-CALL, "MCTAB (address of monitor call code, 1 word per
+# entry)"). L07 SYMBOL-1-LIST: MCTAB=005620 (line 3780), MPPTA=006220 (line 3756), the next table, 0400 words on; the
+# MON number is the 8-bit operand of MON, so 0400 slots. 044-S3IDPIT is the carved DPIT image (its meta.json:
+# "Image of DPIT", load address 4000).
+# The page table of a slot (round 38b): MPPTA, "PIT where the routine found in MCTAB is located. 1 byte per monitor
+# call entry" (ND-820023-1 line 2220); byte s is in word MPPTA + s/2, the left byte for an even s. Which segment is on
+# that page table: the segment table image 027-S3ISGT ("Image of segment table", load address 0), 8 words per segment,
+# segment n at 8n; word 2 LOGADR is "Page table No | First Logical Page", word 3 SEGLENGTH in pages (ND-820023-1
+# section "segment table entry", lines 2729-2750). The split, page table in bits 6-11 and first page in bits 0-5, is
+# checked on the carve: it gives the PIT column of ND-820023-1 section 2.5 for segments 3, 4, 5, 6, 7, 22, 23, 35,
+# 42, 47, 51 (S3FS: LOGADR 000413, PIT 4, page 013 = 026000, as its load address). A slot is a start of SEG only when
+# exactly one segment of the image with pages lies on that page table over the address, and that segment is SEG.
+# What the RT loader or SEGADM put on the page table later is not in the image; this rule reads the image only.
+ENTRY_TABLES = (("MCTAB", "044-S3IDPIT", 0o400, "MPPTA"),)
+SEGMENT_TABLE_IMAGE = "027-S3ISGT"
+
+
+def entry_table_starts(imgs, kb, seg, tables=ENTRY_TABLES, segtable=SEGMENT_TABLE_IMAGE):
+    """(taken, refused): address -> "TAB slot nnn, PIT p, segment sss alone there" for each slot whose page table
+    holds segment SEG (seg is "006-S3FS", its number the first three octal digits) and no other segment over the
+    address; refused: address -> why, for the other slots. A table the symbol lists do not name, or words not in the
+    carve, stop the tool: no start is taken from a table that is not there."""
+    where = {}
+    for s in kb["symbols"]:
+        for n in s["names"]:
+            where.setdefault(n["name"], set()).add(int(s["addr"], 8))
+
+    def one(name):
+        addrs = where.get(name)
+        if not addrs or len(addrs) != 1:
+            raise SystemExit("entry table %s: the symbol lists give %s, not one address" % (name, sorted(addrs or [])))
+        return next(iter(addrs))
+
+    def word(img, x, what):
+        w = img.get(x)
+        if w is None:
+            raise SystemExit("%s: word %06o is not in the carve" % (what, x))
+        return w
+    st = imgs.get(segtable)
+    if st is None:
+        raise SystemExit("no carved segment table image %s" % segtable)
+    on_pit = {}
+    for n in range(len(st.words) // 8):
+        logadr, length = st.words[8 * n + 2], st.words[8 * n + 3]
+        if length:
+            lo = (logadr & 0o77) << 10
+            on_pit.setdefault((logadr >> 6) & 0o77, []).append((n, lo, lo + (length << 10) - 1))
+    me = int(seg[:3], 8)
+    taken, refused = {}, {}
+    for name, iname, nwords, pname in tables:
+        base, pbase = one(name), one(pname)
+        img = imgs.get(iname)
+        if img is None:
+            raise SystemExit("entry table %s: no carved image %s" % (name, iname))
+        for i in range(nwords):
+            x = word(img, base + i, name)
+            pw = word(img, pbase + i // 2, pname)
+            pit = (pw >> 8) if i % 2 == 0 else pw & 0o377
+            segs = [n for n, lo, hi in on_pit.get(pit, []) if lo <= x <= hi]
+            if segs == [me]:
+                why = "%s slot %03o, PIT %o (%s), segment %03o alone there" % (name, i, pit, pname, me)
+                taken[x] = taken[x] + "; " + why if x in taken else why
+            else:
+                refused[x] = "%s slot %03o, PIT %o (%s): segments over %06o there %s" % (
+                    name, i, pit, pname, x, ",".join("%03o" % n for n in segs) or "none")
+    for x in taken:
+        refused.pop(x, None)
+    return taken, refused
+
+
+def start_proof(x, segsym, tables, proved):
+    """why x is a proved routine start (rounds 37 and 38 of the 006-S3FS README), or None: (a) the segment's own symbol
+    list names it; (b) a word of an entry-address table holds it (TABLES from entry_table_starts: MCTAB); (c) the
+    proved walk (segment-walk.py proved_code: no cell value, no open path) reaches it as code. A SYMBOL-1-LIST name
+    alone is none of these: that list also holds plain numbers (SGSTA=000006, 2IOUT=000035)."""
     if x in segsym:
         return "segment symbol list"
-    if x in sym1:
-        return "SYMBOL-1-LIST"
+    if x in tables:
+        return tables[x]
     if proved is not None and x in proved:
         return "proved walk"
     return None
+
+
+def not_taken_note(x, sym1, refused):
+    """the line at the head of the piece that holds a browser start not taken (rounds 37 and 38). REFUSED: the
+    entry-table slots whose page table does not prove this segment (entry_table_starts)"""
+    if x in refused:
+        return "%% BROWSER START %06o: MCTAB entry, page table not proved, NOT TAKEN %%" % x
+    if x in sym1:
+        return "%% BROWSER START %06o: SYMBOL-1-LIST name only, NOT TAKEN %%" % x
+    return "%% BROWSER START %06o NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %%" % x
 
 
 def keep_proved_code(listed, proved, starts):
@@ -3210,7 +3294,9 @@ def whole_segment(a, p, kb):
     # round 37 of the 006-S3FS README: only proved starts, and only the proved walk's words as code. proved: the code
     # words of segment-walk.py's proved walk (proved_code: no pointer cell's carved value, no EXR value, entries a list
     # names); without --walk nothing is proved code but a taken start itself
+    # sym1: only to say why a start is not taken (round 38: a SYMBOL-1-LIST name alone proves no start)
     sym1 = {int(s["addr"], 8) for s in kb["symbols"] if any(n.get("file") == "SYMBOL-1-LIST" for n in s["names"])}
+    tables, tables_refused = entry_table_starts(imgs, kb, seg)
     proved = set()
     if getattr(a, "walk", None):
         pc = json.load(open(a.walk)).get("proved_code")
@@ -3218,12 +3304,14 @@ def whole_segment(a, p, kb):
             print("--walk %s has no proved_code: make it again with segment-walk.py" % a.walk, file=sys.stderr)
             return 1
         proved = {int(x, 8) for x in pc}
-    rs, not_taken = [], {}
+    rs, not_taken, start_proofs = [], {}, {}
     for r in kb["routines"]:
         if r.get("segment") != seg or not r.get("lines"):
             continue
-        if start_proof(int(r["start"], 8), segsym, sym1, proved):
+        why = start_proof(int(r["start"], 8), segsym, tables, proved)
+        if why:
             rs.append(r)
+            start_proofs["%06o" % int(r["start"], 8)] = why
         else:
             not_taken[int(r["start"], 8)] = r.get("page_table_source") or "browser routine"
     by_start = {int(r["start"], 8): r for r in rs}
@@ -3488,8 +3576,7 @@ def whole_segment(a, p, kb):
             note = []
             if nt:
                 e["starts_not_taken"] = {"%06o" % x: not_taken[x] for x in nt}
-                note = ["%% BROWSER START %06o NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %%" % x
-                        for x in nt]
+                note = [not_taken_note(x, sym1, tables_refused) for x in nt]
             blocks.append(([], note + data_lines(nm, words, made)))
         if kind == "routine" and e.get("status") in ("npl", "npl with * lines"):
             nd = sum(1 for x in range(lo, hi + 1) if browser_lines.get(x) == "code" and x not in proved
@@ -3507,8 +3594,7 @@ def whole_segment(a, p, kb):
                 if nt:
                     e["starts_not_taken"] = {"%06o" % x: not_taken[x] for x in nt}
                     # one line per start: our npl reads at most 126 characters of a line (DATA_PER_LINE)
-                    note += ["%% BROWSER START %06o NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %%" % x
-                             for x in nt]
+                    note += [not_taken_note(x, sym1, tables_refused) for x in nt]
                 blocks[-1] = (outs_b, note + blk_b)
         results.append(e)
     # every SUBR name is defined at its own label: its address from the routine texts is not known here, so a name a
@@ -3720,6 +3806,14 @@ def whole_segment(a, p, kb):
         "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": dict(sorted(ptr_reasons.items())),
         "outside name clashes": len(clashes),
         "browser starts not taken (no list name, not reached by the proved walk)": len(not_taken),
+        "browser starts not taken resting on a SYMBOL-1-LIST name only": sum(1 for x in not_taken if x in sym1
+                                                                              and x not in tables_refused),
+        "browser starts not taken: MCTAB entry, page table not proved": sum(1 for x in not_taken
+                                                                            if x in tables_refused),
+        "browser starts taken, by rule": {k: sum(1 for v in start_proofs.values()
+                                                 if (v.split(" slot")[0] if " slot" in v else v) == k)
+                                          for k in sorted({v.split(" slot")[0] if " slot" in v else v
+                                                           for v in start_proofs.values()})},
         "browser code words written as data (not reached by the proved walk)": demoted,
         "proved walk code words": len(proved),
     }
@@ -3727,7 +3821,7 @@ def whole_segment(a, p, kb):
            "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_reason": dict(sorted(star_reasons.items(), key=lambda kv: -kv[1])),
            "probe_ops_measured": len(ops), "star_lines_by_kind": dict(
                sorted(star.items(), key=lambda kv: -kv[1])), "proof": proof, "clashes": clashes,
-           "browser_spans_cut": cut, "joins": joins, "joins_refused": join_refused, "pieces": results}
+           "browser_spans_cut": cut, "start_proofs": dict(sorted(start_proofs.items())), "joins": joins, "joins_refused": join_refused, "pieces": results}
     # hand check E: each line's first address (json_lines), from the whole text's line map
     rl = whole_line_addresses(a, text.rstrip("\n"), seg_lo, os.path.join(a.work, "jsonlines"))
     doc["lines"] = json_lines(text.rstrip("\n").split("\n"), rl[0]) if rl is not None else None

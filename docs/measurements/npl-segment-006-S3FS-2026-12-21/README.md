@@ -2959,3 +2959,101 @@ Files changed: tools/npl/segment-walk.py, tools/npl/disk-reverse.py, tools/npl/t
 tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-summary.json (new `proved_walk`,
 `proved_code`), walk-not-reached.txt and this section. Command: as round 34 (the walk and disk-reverse commands do not
 change; the walk JSON now carries `proved_code`).
+
+## 38. Round 38: a SYMBOL-1-LIST name alone proves no start; MCTAB does
+
+**The rule (disk-reverse.py `start_proof`, every segment).** A browser routine start is taken only when:
+
+- (a) the segment's own symbol list names it; or
+- (b) a word of a table of entry addresses that the symbol lists name holds it (`ENTRY_TABLES`, `entry_table_starts`).
+  The one table now is MCTAB: L07 SYMBOL-1-LIST line 3780 `MCTAB=005620`, in the carved 044-S3IDPIT (its meta.json:
+  "Image of DPIT", load address 4000). ND-820023-1 SINTRAN III-VSX System Documentation, line 2219: "Address of
+  routine containing the actual monitor call code. 1 word per monitor call entry. MCTAB resides on DPIT. The monitor
+  call number is index in the table." 0400 slots: the next table, MPPTA=006220 (line 3756), starts 0400 words on.
+  Each slot is read word for word from the carve. A table the lists do not name, or words not in the carve, stop the
+  tool; or
+- (c) the proved walk reaches it.
+
+A start that rests only on a SYMBOL-1-LIST name is not taken: SYMBOL-1-LIST also holds plain numbers (SGSTA=000006,
+2IOUT=000035). Its words stay as data or `*` lines, under the line `% BROWSER START nnnnnn: SYMBOL-1-LIST name only,
+NOT TAKEN %`. segment-walk.py `proved_entries` takes the same rule: an `--entries` start is a proved-walk entry only
+when the segment's list names it or MCTAB holds it. Before this round, a SYMBOL-1-LIST name was enough there too.
+006-S3FS.json now has `start_proofs` (each taken start and the rule that proves it), plus two new counts.
+
+**Which rule proves each of round 37's 11 starts:**
+
+| start | name | rule |
+|---|---|---|
+| 050666 | SETOL | (b) MCTAB slot 012 |
+| 050673 | COMSB | (b) MCTAB slot 070 |
+| 050701 | UECOM | (b) MCTAB slot 317 |
+| 050726 | UELOG | (b) MCTAB slot 320 |
+| 051377 | IOUT | (b) MCTAB slot 035 |
+| 051430 | RSIO | (b) MCTAB slot 143 |
+| 051476 | MBECH | (b) MCTAB slot 325 |
+| 065453 | UEADM | (b) MCTAB slot 321 |
+| 122606 | TRTER | (b) MCTAB slot 330 |
+| 100554 | CPFTS | none: SYMBOL-1-LIST name only, **not taken** |
+| 060033 | ERLIS | none: SYMBOL-1-LIST name only, **not taken** (it is also no proved-walk entry now) |
+
+The other 167 taken starts are (a). No start is taken by (c) alone.
+
+**(b) also needs the page table (second step of this round).** An MCTAB word only says that the address is a MON
+call's entry. A slot is a start of THIS segment only when both of these hold:
+
+1. **The slot's page table.** MPPTA (L07 SYMBOL-1-LIST line 3756, 006220) is "PIT where the routine found in MCTAB is
+   located. 1 byte per monitor call entry" (ND-820023-1 line 2220). Byte s is in word 006220 + s/2, the left byte
+   for an even s. So it is not the word 006220 + s: those words are 004004, 004010, 000001, 177777, ... and they
+   differ from slot to slot. All 9 slots give byte **4**. L07 SYMBOL-1-LIST line 1469: `FPIT=000004`. ND-820023-1's
+   PIT map (line 672 on) has FUPIT=3 and DPIT=7, which agree with the same list (lines 1468, 764).
+2. **Which segment is on page table 4.** The carved segment table image 027-S3ISGT ("Image of segment table", load
+   address 0; 024-S3SSGT, the save copy, has the same record) has 8 words per segment, with segment n at word 8n.
+   Word 2 is LOGADR, "Page table No | First Logical Page", and word 3 is SEGLENGTH in pages (ND-820023-1, segment
+   table entry, lines 2729-2750). Segment 6's record is `0 0 000413 000065 002513 000111 062001 0`. That is page
+   table 4, first page 013 (026000, its load address), 065 (53) pages, so 026000-177777. MADR 002513 = 1355 and
+   SGSTA 062001 are the values in sintran-L07-system.json. The split (page table in bits 6-11, first page in bits
+   0-5) is checked on the carve itself: it gives the PIT column of ND-820023-1 section 2.5 for segments 3, 4, 5, 6,
+   7, 22, 23, 35, 42, 47 and 51. **In the whole image, segment 6 is the only segment with pages on page table 4.** So
+   for each of the 9 addresses, segment 006 is alone there.
+
+`entry_table_starts` now reads both, for every slot and every segment. A slot whose page table has no segment over
+the address, or another one, or more than one, is refused. Its start gets `% BROWSER START nnnnnn: MCTAB entry, page
+table not proved, NOT TAKEN %`. In 006 no slot is refused (count "MCTAB entry, page table not proved": 0). The 9
+starts stay taken, and each one's `start_proofs` text says so, for example `MCTAB slot 012, PIT 4 (MPPTA), segment
+006 alone there`.
+
+**What this does not prove:** the image is the segment table as carved. A segment that the RT loader or SEGADM puts
+on page table 4 later while the system runs is not in it. The rule reads the image only.
+
+**Tests first** (seen failing on the round-37 tools: 4 of test_disk_reverse.py, 1 of test_segment_walk.py; the
+page-table step was seen failing as well: test_disk_reverse.py stopped with a TypeError on the old function; now 0
+fail): `entry_table_starts` (slots read word for word; a slot taken only when its MPPTA byte's page table holds this
+segment alone over the address; one below the segment or on another page table refused; another segment gets none;
+a table no list names stops loudly); `start_proof` with tables, and with a SYMBOL-1-LIST name alone; `not_taken_note`
+(the MCTAB, SYMBOL-1-LIST and no-list lines); `proved_entries` with tables; and segment-walk.py uses
+`entry_table_starts` and no SYMBOL-1-LIST set.
+
+| | round 37 | round 38 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / **0** / **0** |
+| browser starts taken / not taken | 178 / 62 | 176 / **64** (2 on a SYMBOL-1-LIST name only) |
+| taken by rule | (not counted) | (a) 167, (b) MCTAB with page table 4 proved 9, (c) 0; MCTAB page table not proved 0 |
+| routines / proved / failing | 338 / 338 / 0 | **336 / 336 / 0** |
+| routines all NPL / `*` lines | 280 / 1,373 | 280 / 1,301 |
+| browser code words written as data | 4,181 | 4,175 |
+| proved walk: code words / entries / open | 2,375 / 340 / 335 | 2,371 / 339 (14 `--entries` starts not taken; 060033 is the new one) / 333 |
+| line check | 29,884 lines, 0 mismatches | 29,815 lines, **0 mismatches**, 0 words in no line |
+| pieces / data pieces / joins | 802 / 464 / 34 | 800 / 464 / 34 |
+| number words not reached | 481 in 44 runs | 420 in 39 runs (the 5 ERLIS runs 060037-060145 left the list: ERLIS is no routine now) |
+
+The 4 code words the proved walk lost are 060033-060035 and 060050 (ERLIS).
+
+**Checks.** test_segment_walk.py 0 failed; test_disk_reverse.py 0 failed. Probe set (npl_rev_unit_tests): 245 all
+NPL, 181 with `*`, 437 refused of 863, 650 checks 0 failed. Corpus (fresh from npl_rev_units_tests, round-27
+arguments): U41-U45 757 of 3196, J 545 of 3179. 003-S3CP: its round 11. Fresh Release builds /tmp/nmo-build-r38a (first step) and /tmp/nmo-build-r38b (page-table step), each ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out
+of 14"); both folders were deleted afterwards.
+
+Files changed: tools/npl/disk-reverse.py, tools/npl/segment-walk.py, tools/npl/test_disk_reverse.py,
+tools/npl/test_segment_walk.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-summary.json, walk-not-reached.txt
+and this section. Commands: as round 37 (fresh kb-L07.json; walk with the round-14 JSON e113e5f63 as entries; then
+disk-reverse with `--walk --walk-code code --join-forward --sources`; then the not-reached run).

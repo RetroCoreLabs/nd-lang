@@ -1220,11 +1220,12 @@ def read_routine_spans(path):
                   if e["kind"] == "routine" and e.get("status") in ("npl", "npl with * lines"))
 
 
-def proved_entries(entries, own, sym1):
-    """the entries whose address the segment's own symbol list or SYMBOL-1-LIST names (round 37 of the 006-S3FS
-    README). A routine start of disk-reverse's SEG.json that rests only on the browser's walk (reached through a
-    cell's carved value, point A) is no entry of the proved walk."""
-    return sorted(x for x in entries if x in own or x in sym1)
+def proved_entries(entries, own, tables):
+    """the entries whose address the segment's own symbol list names, or a word of an entry-address table holds
+    (TABLES: disk-reverse's entry_table_starts, MCTAB; rounds 37 and 38 of the 006-S3FS README). A routine start of
+    disk-reverse's SEG.json that rests only on the browser's walk (reached through a cell's carved value, point A) or
+    only on a SYMBOL-1-LIST name (that list also holds plain numbers, SGSTA=000006) is no entry of the proved walk."""
+    return sorted(x for x in entries if x in own or x in tables)
 
 
 def read_entries(path):
@@ -1263,11 +1264,8 @@ def main():
     wl, code_l, data_l, opens_l, stops_l, acc_l, ref_l, from_l = run(p, mem, proved, starts, assume_return=True)
     # the proved walk: entries a list names only, no cell value, no EXR value (round 37 of the 006-S3FS README). Its
     # code words are the only ones disk-reverse writes as code (proved_code)
-    sym1 = set()
-    for s in kb["symbols"]:
-        if any(n.get("file") == "SYMBOL-1-LIST" for n in s["names"]):
-            sym1.add(int(s["addr"], 8))
-    proved_p = sorted(set(proved_entries(proved, set(syms), sym1)) | set(pro))
+    tables = dr.entry_table_starts(imgs, kb, a.segment)[0]
+    proved_p = sorted(set(proved_entries(proved, set(syms), tables)) | set(pro))
     _wp, code_p, _dp, opens_p, _sp, acc_p, ref_p, _fp = run(p, mem, proved_p, starts, cell_values=False)
     cls = {}
     for x in range(mem.lo, mem.hi + 1):
