@@ -1298,6 +1298,97 @@ What this shows:
 | SIMPLE-MAIN | `This is the main program` then `NO SUCH SEGMENT NAME` on the same line, `@` |
 | ER-S3WD-MANA-D01 | its banner, then the prompt `WD-MAN: ` and a WARNING (1170B:1B ERS3WD, "SEC number has been reported for which no SSI is defined", SEC 117000B). It waits there; ESC gives `@` |
 
+### 5.34 The UTILITY user's programs, recipes 14 to 20, and guest MON traces (lane 2, 2026-12-22)
+
+**Repository probes rerun.** MWA.MAC, MWB.MAC and `lane2-commands/BGW.cmds` were run again exactly as committed
+(the pack built with MONSW, MWA, MWB, MONFW in that order). The rows are those of 5.33: 062002 / 062004 after PMONFW
+in every case; MWA's and MWB's words never show.
+
+**The UTILITY user's 40 programs** (29 :PROG, 11 :BPUN), each on a fresh boot as SYSTEM, typed as `(UTILITY)NAME` or
+`LOAD-BINARY (UTILITY)NAME`, with only the program's own file put. The name, 15 s, HELP, 4 s, ESC, 20 s. A first batch
+ran while the WSL disc was full (06:50) and was thrown away; this is the rerun.
+
+| Program | First screen | What HELP got | How it ends |
+|---|---|---|---|
+| BACKUP-H06:PROG | NO SUCH FILE NAME | (nothing) | ESC: USER BREAK AT    2176B / @ |
+| BACKUP-SERV-I05:PROG | *E* 1988-12-16 09:34:45 DMA-SERVER / (050011) Illegal execution mode / *I* 1988-12-16 09:34:45 DMA-SERVER / (050102) Stopping, Version : C01 November  | HELP / COMMAND: | ends at @ by itself |
+| BACKUP-SYS-I05:PROG | BACKUP-SYSTEM ver I05 881107 / Ba-sy: | HELP / Command name: | ESC: _ / * Last command ignored / Ba-sy: |
+| COS-CONN-TO-E02:PROG | COSMOS CONNECT-TO PROGRAM VERSION - E02 , September 25, 1987 / C-T: | HELP / COMMAND: | ESC: @ |
+| COS-COSP-VSX-E02:BPUN | ERROR 24 AT     67; PRIVILEGED INSTRUCTION / @ / ERROR   * 15B:44B * 1988-12-16 09:34:55 * BAK01.67B / SINTRAN III Runtime System / Privileged instruc | HELP / COMMAND: | ESC: @ |
+| COS-FA-SERV-E04:PROG | (nothing) | (nothing) | ESC: USER BREAK AT      37B / @ |
+| COS-FAU-VSX-E03:BPUN | - STACK OVERFLOW AT 027111B / @ | HELP / COMMAND: | ends at @ by itself |
+| COS-FILE-TRA-E02:PROG | Error: No local system name defined. / @ | HELP / COMMAND: | ends at @ by itself |
+| COS-FS-ADMIN-E02:PROG | COSMOS File Server Administrator - Version: E02 - OCTOBER 7, 1987 / FSA: | HELP / COMMAND: | ESC: USER BREAK AT    2176B / @ |
+| COS-FSART-E02:BPUN | (nothing) | (nothing) | ESC: USER BREAK AT   77444B / @ |
+| COS-SPOO-SER-E02:PROG | COSMOS Spooling Service program - Version E02 - 1987.10.07 09:34 / C-S-S: | HELP / Command-name? | ESC: USER BREAK AT    2176B / @ |
+| COS-XFTRA-E02:PROG | (nothing) | (nothing) | ESC: USER BREAK AT   57163B / @ |
+| ENCOS-MON-II-B01:PROG | ------------------------------------------------------------------------------ / COSMOS ETHERNET MONITOR / VERSION B01 / FOR ND-110063 ETHERNET II (NE | HELP / list available commands / NOTE: all commands are 4 letters and cannot be abbreviated / COMMANDS AVAILABLE ARE / stat  get statistics / trac  ma | ESC: USER BREAK AT   45166B / @ |
+| ENCOS-SER-B0-B01:BPUN | END OF FILE / @ | HELP / COMMAND: | ends at @ by itself |
+| ENCOS-SER-B1-B01:BPUN | END OF FILE / @ | HELP / COMMAND: | ends at @ by itself |
+| ENCOS-SER-B2-B01:BPUN | END OF FILE / @ | HELP / COMMAND: | ends at @ by itself |
+| ENCOS-SER-B3-B01:BPUN | END OF FILE / @ | HELP / COMMAND: | ends at @ by itself |
+| ENCOSE0-DUMP:BPUN | END OF FILE / @ | HELP / COMMAND: | ends at @ by itself |
+| ERFAR-S:PROG | COSMOS CONNECT-TO PROGRAM VERSION - F03 , July 9, 1988 / UNSUCCESSFUL CONNECT: / Unknown remote system name X6XX / @ | HELP / COMMAND: | ends at @ by itself |
+| KBS-PAD-GATE-A00:PROG | COSMOS BYGG-PAD Program Version B02Prel June 27, 1990 / Special issue to test FUNCTION-KEY Filter. / X29-PAD: | HELP / Command name: | no @ after ESC (stuck) |
+| OEB-FIRE1-A00:PROG | NO SUCH SEGMENT NAME / @ | HELP / COMMAND: | ends at @ by itself |
+| OEB-FIRE2-EN-A00:PROG | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OWS-MAIN-B00:PROG | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OWS-UTIL-B00:PROG | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PC-FT-B00:PROG | NO ROUTINEERROR HANDLER, ERRETURN=041677B / @ | HELP / COMMAND: | ends at @ by itself |
+| REMOTE2-B02:PROG | Vilken maskin ska du till ? | HELP / Ange sintran anv{ndare | ESC: USER BREAK AT    2176B / @ |
+| SNA-3270-SW-C032:PROG | TERMINAL TYPES ARE: / 2:Teletype ASR 33                  3:TANDBERG-TDV2115 / 11:DEC LA36 (Decwriter II)         36:TANDBERG-TDV2215-EXTENDED / 52:TAN | TERMINAL TYPES ARE: / 2:Teletype ASR 33                  3:TANDBERG-TDV2115 / 11:DEC LA36 (Decwriter II)         36:TANDBERG-TDV2215-EXTENDED / 52:TAN | no @ after ESC (stuck) |
+| TO-B06:PROG | COSMOS CONNECT-TO PROGRAM VERSION - F03 , July 9, 1988 / SPECIFY DESIRED SCRIPT PLEASE: | HELP / NAME NOT FOUND, AVAILABLE NAMES ARE: / X1XX / X2XX / X6XX / X701 / X702 / X703 / X704 / X705 / A103 / B104 / C103 / D1XX / D103 / E101 / X1XXOW | no @ after ESC (stuck) |
+| XBU0001R:PROG | SYSTEM UNAVAILABLE | (nothing) | ESC: USER BREAK AT   33247B / @ |
+| XCL001FD:PROG | 1988-12-16 09:34:54  132B / NO FILE OPEN WITH THIS NUMBER / 1757B / @ | HELP / COMMAND: | ends at @ by itself |
+| XDA0002:BPUN | END OF FILE / @ | HELP / COMMAND: | ends at @ by itself |
+| XIN0001U-A00:PROG | Available terminal types are: / 2: Teletype ASR 33                     3: Tandberg TDV 2115 / 6: DEC VT100 (80 columns)             53: Tandberg TDV 2 | Available terminal types are: / 2: Teletype ASR 33                     3: Tandberg TDV 2115 / 6: DEC VT100 (80 columns)             53: Tandberg TDV 2 | ESC: USER BREAK AT   72477B / @ |
+| XMSG-FIDO-L03:PROG | 1988.12.16 09:34:45 XMFIDO: / Open_Ports, position: 2, error # 16963 / XMFIDO:  ABORTS, cannot initialize. / @ | HELP / COMMAND: | ends at @ by itself |
+| XMSG-HDLC-TEST-L:PROG | HDLC / MEGALINK Test Program (1.13) **  (When in doubt type: x) / Sintran Log.Unit No for HDLC/MEGALINK input (oct.) (def=1360): | HELP / Sintran Logical Unit No (LUN) for HDLC-DMA or MEGALINK are : / 1360  for link 0   (octal) / 1362  for link 1 / 1364  for link 2 / etc. / Sintra | ESC: USER BREAK AT    2176B / @ |
+| XMSG-IN-L03:PROG | ^Y / (Checking system information.)         ^\ / ^\**** ERROR DETECTED: Unrecoverable error. / You have a SINTRAN III VSX version, but this is NOT a C | HELP / COMMAND: | ends at @ by itself |
+| XMSG-KERNEL-L03:BPUN | (nothing) | (nothing) | ESC: USER BREAK AT   61504B / @ |
+| XMSG-XROUT-L03:BPUN | ERROR 00 AT  21661; ILLEGAL MONITOR CALL / 142 / @ / ERROR   * 15B:0B * 1988-12-16 09:34:57 * BAK01.21661B / SINTRAN III Runtime System / Illegal moni | HELP / COMMAND: | ESC: @ |
+| ZSB0001:PROG | ZSB0001> Error in read / END OF FILE / USER BREAK AT    3616B / @ | HELP / COMMAND: | ends at @ by itself |
+| ZST0001B:PROG | (nothing) | HELP | ESC: USER BREAK AT    2176B / @ |
+| ZX-ALL:PROG | (nothing) | HELP | ESC: USER BREAK AT    2176B / @ |
+
+**Recipes 14 to 20** (each on a fresh boot as SYSTEM, typed as `(USER)NAME`: the name, 15 s, ESC, 20 s):
+
+| Program | Lane 2 |
+|---|---|
+| OWS-UTIL-B00, OES-NEXT-A00 | nothing printed; ESC gives no `USER BREAK` and no `@` (sintranx breaks at 22B and 23B) |
+| OWS-MAIN-B00, OEB-FIRE2-EN-A00, SSY-SECO-A05 | nothing printed; ESC gives no `@` |
+| OEB-BCKUP-A00 | the terminal-type menu; at ESC: NO SUCH FILE NAME, NO FILE OPEN WITH THIS NUMBER, "UE functions. Error in: DisableTrmh:UeIedtr", `Status: SSI-code: D  Status code: 202D`, NO TERMINATION HANDLING DEFINED, `@` |
+| UE-ST-LAMU-C01 | `ERROR 00 AT 15; ILLEGAL MONITOR CALL` 342, `@` |
+| TCPP-D02 (TCP-IP) | the gateway banner and "No Eth. controller found in AIP-CONFIG file", repeated; ESC: `USER BREAK AT 102321B` |
+| TELNET-SERV-B05 | "TN: SLinit : Error when establishing contact with the protocol", "--- TELNET SERVER ABORTED ---", `USER BREAK AT 3201B`, `@` |
+| WERRA-TEXT-PROC, run alone | nothing printed; ESC: `USER BREAK AT 120152B` |
+| PICDISP-22, then WERRA-TEXT-PROC on the same terminal | PICDISP-22's open error, then WERRA: `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION`, `@` |
+| KALENDER (NO-GA) | `ERROR 24 AT 140351; PRIVILEGED INSTRUCTION`, `@` |
+| MACMAN-48-NO, MASTERMIND-48-NO, DIGGER-48-NO (NO-GA) | `ERROR 24 AT 162606; PRIVILEGED INSTRUCTION`; `ERROR 24 AT 64104; ILLEGAL INSTRUCTION`; back to `@` with no text |
+| ADVENTURE-RAW | `?`; ESC echoes and gives no `@` |
+| KERMIT | "NTH Kermit for ND-10/100 Version 3.1e", `Kermit-ND>`; ESC gives no `@` |
+| TPE-MON-100-B00 | "TPE Monitor, ND-100 series - Version: B00 - 1988-02-18", `TPE>`; ESC prints `TPE>` again |
+| WP-MAIN-N09, WP-PRINT-N09, DS-BACKUP-SW-D04 (NOTIS, only the program's file put) | `NO SUCH SEGMENT NAME`, `@` |
+| IR-MAIN-SW-G03 | back to `@` with no text |
+| WP-SPOL-N09 | nothing printed; ESC gives no `@` |
+
+**What the guest MON traces showed** (`ND100X_GUEST_MON_TRACE=1`; each trace holds the whole machine, and the
+program's own calls start after the 1B that reads the CR of its name):
+
+- WERRA-TEXT-PROC: read with LOOK-AT MEMORY after the break, all 103 words at 120140B-120320B, 072770B-073000B and
+  100000B equal the file word at index (address - 026231B). Bank 1's first address in the header is 026231B, so
+  SINTRAN puts the file's first word there, not at address 0. The file is not short. Lane 2's pack has no copy of
+  its own (the one put: 60928 bytes, md5 fea745ab20012bddb3b248ad8786f437). DUMP after the break wrote only a
+  60492-byte file, so it does not show that range.
+- XCL001FD: two 50B calls (P=105635) with no answer line; 117B gives 126B; 1B gives 124B (P+1); 74B gives 132B,
+  which is the 132B printed.
+- OEB-BCKUP-A00 and UE-LOGIN-C03: ESC does not break them. The waiting 1B returns with a skip and A=000033, so the
+  program reads ESC as a character. Both then try 257B/50B opens that give 56B, and print 56B and 132B with 64B.
+- TCPP-D02: no 125B call at all, the system's own included. The program sends XMSG (200B) messages to `*TCPDSERVER`,
+  and at the ESC it is waiting inside a 200B call.
+- UE-LOGIN-NO-B00: it loops (34B, 312B, 33B, 71B, 312B, 321B, 341B, 143B, 312B, 262B, 143B, 13B), about 15200
+  rounds, with no 16B call. sintranx's loop is 16B.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
