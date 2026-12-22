@@ -1,0 +1,37 @@
+MODULE mG317M
+% 317B 'MODE,G317MD:MODE,,' from an ND-500 program (the line NC-A06 gives with its own scratch file),
+% then text: where it came back, whether ON ROUTINEERROR ran and ERRCODE. The mode file G317MD:MODE
+% (put on the pack by the run) holds "@CC G317M JOB LINE" and "@CREATE-FILE G317MX:DATA,0", so the
+% run shows whether the job's lines ran and when (before or after the program's end).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (BYTES) : ucom(p0)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(317B, p0)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+OUTPUT(1,'A6','BEFORE')
+OUTPUT(1,'A2',crlf)
+ucom('MODE,G317MD:MODE,,''')
+OUTPUT(1,'A5','AFTER')
+IF mr = 1 THEN
+  OUTPUT(1,'A2',' R')
+ELSE
+  OUTPUT(1,'A2',' N')
+ENDIF
+OUTPUT(1,'A1',' ')
+OUTPUT(1,'O6',mec)
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
