@@ -1609,6 +1609,50 @@ earlier draft said there was no fourth open; the application lane found it at tr
   061246, 0, 004623. U18 = 010000B, but U16 to U21 match the program's own B, X and L, so they may be words 27B did not
   write (NOT VALIDATED).
 
+## 5.46 F32-MAC at P=0, COBOL's loop, the NFS-PLACE 27B buffer, GIVE-USER-SPACE edge, :PROG header and 325
+
+Measured 2026-12-22 on lane 2, with nd100x's debugger where a stop is named.
+
+**GIVE-USER-SPACE edge** (SYSTEM, 4486 pages unreserved on a fresh pack):
+- asking for 4486 or 4485 answers "TWO PAGES MUST BE LEFT UNRESERVED", and the count stays at 4486;
+- asking for 4484 prints nothing, and the count goes to "2 PAGES UNRESERVED".
+
+**F32-MAC-1628C** (LANE2, `LOAD-BINARY F32-MAC-1628C`, answer "ERROR 24 AT 145622; PRIVILEGED INSTRUCTION"):
+- At the stop at P=0 (PIL 1): A=0, B=000201, D=000124, T=1, X=000024, L=001027, STS=170444, PCR=004204.
+- Page 0 is not mapped at that moment. After one step it is, and words 0-177B are all 0.
+- The next stop at 145000B has the same registers, and EA=144777B. So there is no jump: the program runs the zero words up to 145000B.
+- The program makes no MON call before 145622B.
+
+**COBOL-100-H00 loop:** 131504B-131511B plus 131522B are one loop. P runs 131504, 131505, 131506, 131507, 131510, 131511, 131522, then back to 131504, the same on two turns.
+- Each turn does p := word at p (B-137), then tests bit 14 of word p+7.
+- At the stop, B=002234, so B-137 is data address 002075. Its word is 0, and data words 0-7 are 0, so p stays 0 for ever.
+- Who should have filled the list head: not found.
+
+**NFS-PLACE-PC-A00 27B** (terminal 39, the stop at the MON 27 instruction 044410B):
+- A=004626 points at the list 004624, 004633, 0, 000032, 004626.
+- The buffer at 004633 was filled with markers before the call.
+- The call writes exactly 23 words, 004633-004661 (octal): 0, 001055, 0, 035745, 0, 0, 042105, 000403, 062443, 005177, 4, 005174, 4, 010000, 000140, 005364, 014567, 000401, 100016, 042312, 0, 0, 050300.
+- The markers from 004662 on are untouched. So word 13 (010000) is written by 27B.
+
+**:PROG header and WRONG FORMAT IN FILE:**
+- The carve (L07 resident 013667B):
+  - bank 1's last < first (header words 3 < 2, unsigned) loads 000325 (014027B) and stops with the error;
+  - bank 2's last < first (words 4/5), or word 6 not 0, gives no bank 2 and no error.
+- Lane 2 (words: start, restart, bank 1 first/last, bank 2 first/last):
+
+| Header | Answer |
+|---|---|
+| all 0, no data | WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK, then it runs |
+| 0,0,0,1,177777,0 | runs |
+| 0,0,177777,0,0,1 | WRONG FORMAT IN FILE |
+| 077777,0,0,1,177777,0 | no message, back to @ |
+| 0,0,0,1,0,1 | prints "COMMAND: " |
+| 0,0,5,4,177777,0 | WRONG FORMAT IN FILE |
+| PAPPF5 (0,0,0,014413,177777,0) | starts, "NAME?" |
+
+- The start address is not checked.
+- Raw logs: in the lane-B keep folder (space-*, f32-*, cobol5-*, u18c-*, hdr-*).
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
