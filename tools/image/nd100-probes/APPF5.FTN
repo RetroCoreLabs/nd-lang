@@ -1,15 +1,16 @@
 C APPF5 - application lane, 2026-12-22: FTN-2090I with FTNLIBR-2091F. Writes two numbers to
 C APPF5D:DATA, reads them back, asks for a line on the terminal, then prints a sum, a product and a
-C real quotient with formats. Compared whole on lane 2 and sintranx (test-system-layout plan page).
+C real quotient with formats. FTN-2090I needs ACCESS= on OPEN (ND-60.074.01 section 7.4).
+C Compared whole on lane 2 and sintranx (test-system-layout plan page).
       PROGRAM APPF5
       INTEGER I,J,K
       REAL X
       CHARACTER*20 LINE
-      OPEN(UNIT=10,FILE='APPF5D:DATA',STATUS='UNKNOWN')
+      OPEN(UNIT=10,FILE='APPF5D:DATA',STATUS='UNKNOWN',ACCESS='W')
       WRITE(10,100) 12,34
   100 FORMAT(2I6)
       CLOSE(10)
-      OPEN(UNIT=10,FILE='APPF5D:DATA',STATUS='OLD')
+      OPEN(UNIT=10,FILE='APPF5D:DATA',STATUS='OLD',ACCESS='R')
       READ(10,100) I,J
       CLOSE(10)
       WRITE(1,110)

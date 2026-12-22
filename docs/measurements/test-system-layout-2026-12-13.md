@@ -1472,6 +1472,29 @@ Also measured by lane B and not rerun by me:
   (data word 002075) is 0, and word 0 points to itself (`~/laneB-keep/cobol5-session.log`).
   GUESS, NOT VALIDATED (lane B): the list head should have been filled earlier.
 
+## Phase 3: FTN-2090I and BASIC fixed, MAC on lane 2, and NOTIS TF-LIB-COMPRESS (application lane, 2026-12-22)
+
+- **FTN-2090I (APPF5.FTN):** ND-60.074.01 section 7.4 says ACCESS= cannot be left out of OPEN. The program now
+  opens with `ACCESS='W'` and `ACCESS='R'`. A 159-character comment line gave `FATAL COMPILER SYSTEM ERROR 21120
+  LINE 0` on both lanes; split into two lines it compiles. Both lanes print `I=  12 J=  34 S=   46 K=   415
+  X=  138.3333`, `L=[RONNY HELLO         ]`, `000261 STOP    0` (lane 2 `~/app-l2/run18`, sintranx `sx110`).
+  SAME.
+- **BASIC (APPB2.BAS):** the manual's file statements use a colon (`PRINT # 2: ...`, section 5.2.2). Now one value
+  a line: `PRINT # 1: 12`, `PRINT # 1: 34`, `INPUT # 1: A`, `INPUT # 1: B`. Both lanes print `A= 12  B= 34
+  S= 46  C= 415  Q= 138.333`, `N=[RONNY HELLO]` (lane 2 `run16`, sintranx `sx109`). SAME.
+- **MAC (APPM2.MAC) fixed copy on lane 2 (`run16`):** `A=12 B=34 S=46 C=415 Q=138 R=1`, `N=[RONNY HELLO]`, as on
+  sintranx. SAME.
+- **New difference, sent to MON lane low, not traced:** running a program file whose BRF was empty (`No main
+  entry` from BRF-LINKER-C01 on both lanes) prints `WRONG FORMAT IN FILE` on lane 2 and ` - STACK OVERFLOW AT
+  000002B` on sintranx (`run16`, `sx109`).
+- **NOTIS, smallest program: (NOTIS)TF-LIB-COMPRESS.PROG** (26624 bytes, the smallest NOTIS :PROG in the test root).
+  It was put on lane 2 as SYSTEM's, and NOTIS-TF-SW-N05:LIB was copied into SYSTEM on both lanes. Steps:
+  `CREATE-FILE APPTF:LIB,0`, run, input file `NOTIS-TF-SW-N05`, output file `APPTF`, `Suppress IR-directives`
+  `Y`. Both lanes print the same text and prompts. The output file must exist on both lanes: without the
+  CREATE-FILE both say NO SUCH FILE NAME. Both end normally at @. APPTF:LIB is 52944 bytes and byte-identical on
+  both lanes (md5 71ff636f6cef06d868f785bf12443e17; lane 2 `~/app-l2/run21/back`, sintranx
+  `~/app-ue/back-sx113`). The first stop is the normal end; SAME, nothing to route.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
