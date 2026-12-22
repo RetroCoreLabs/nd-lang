@@ -1510,6 +1510,45 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 49 (core lane): all 253 rows on sintranx ae252fb, ndmonlib 5f106b1 (2026-12-22)
+
+- **Build** `~/m2-sxpin`, Release, rebuilt at 12:05: sintranx ae252fb (recorded: ndmonlib 5f106b1). ndmonlib is
+  compiled from the shared checkout's `src/external/ndmonlib`, which was at 5f106b1, the recorded one. nd100x and
+  ND-500 code: the checkout's `src/external/nd100x` at 2b37564 with nd500x 790cec7, NOT the recorded ones (question 36).
+- **Root:** the copy of `~/sintranx-test/root` as at 12:20, with the NC libraries, C-INCLUDE, UE-ERMSG-EN-D00,
+  USER-ENVIRONMENT's pages and DDBTABLES-C11/D11/E11 (tables on this page). No COBOL or FORT48 files yet.
+- **Runner:** as round 48. Checked: round 49's mon-logs hold no 12-09 or 12-13 file.
+- **Time:** 12:20 to 13:49.
+- **Result** (`~/ts49-work/res-r49-*.json`, `cmp-r49.txt`): 121 start, 23 stop on a file, 86 print nothing,
+  1 part not built, 22 SINTRAN error (round 48: 120 / 24 / 86 / 1 / 22). One row moved:
+  - PED-ENG-J:BPUN (BPUN-FILES): stop on a file -> start. It now lists the terminal types ("Available terminal
+    types are: 2: Teletype ASR 33 ..."). What moved it was not traced.
+- **[STOP] lines:** only INSTALL-FH-C01's 70B TERMINAL-STATUS, as in round 48. No stop at a call of 200B or above.
+
+## DDBTABLES, COBOL and FORT48 files (core lane, 2026-12-22)
+
+Same terms as the tables below: no sintranx running (`pgrep -x sintranx`), USERS.JSON backed up first
+(`~/core-root-backup-20261222c` for DDBTABLES, `~/core-root-backup-20261222d` for COBOL and FORT48), files byte for
+byte under their floppy names, each `.xat` with the floppy's access bits, pages and dates. The coordinator allowed
+each item. All go into user SYSTEM.
+
+| What | Value | Source |
+|---|---|---|
+| `SYSTEM/DDBTABLES-C11.VTM` | 28562 bytes, 14 pages, 12b4da75896d027466989627e1cb9a60, access 2047 | floppy 210455G06-XX-01D (ND-210455 G06, image md5 8bfacec43c6a11c6686a4a83299381b4), as on lane 2's pack |
+| `SYSTEM/DDBTABLES-D11.VTM` | 28562 bytes, 14 pages, the same md5 as C11, access 2047 | the same floppy |
+| `SYSTEM/DDBTABLES-E11.VTM` | 30610 bytes, 15 pages, 67bd2e8c6401ab1b538803e752b3b324, access 2047 | the same floppy |
+| `SYSTEM/COBOL-100-H00.PROG` | 593920 bytes, 105 pages (185 holes, kept in the .xat), bf078c01af1dca5f422848b9b508d2c2, access 1057 | floppy 10176H00-D (archive image 58a521d4...). The floppy has no install mode file; its ISAMRT note puts the files in user SYSTEM |
+| `SYSTEM/COBOL-ERRORS-H00.DATA` | 9864 bytes, 5 pages, 5495521b6a5960af7bfe388b88cebfed, access 1279 | the same floppy |
+| `SYSTEM/FORT48-2BANK-F02.BRF` | 114142 bytes, 56 pages, dee3a47221d748ed9712077e4d0142df, access 32767 | floppy 210191F02-XX-01D (ND-210191 F02, image md5 5b6a3ad3e72571540755b93d1607ff09). The floppy has no install file: the user SYSTEM is CHOSEN, not read, because the root's `SYSTEM/FORTRAN-100-F02.PROG` is byte for byte the compiler on this floppy (md5 4004c2ba5d0c22964a0072cf503885c3) and the FORT32 libraries are in SYSTEM too. Which user the compiler looks in was not checked |
+| SYSTEM pages used | 11378 -> 11421 (DDBTABLES, +43) -> 11587 (COBOL and FORT48, +166) | the files' pages |
+
+- **DDBTABLES:** FILE-PATCHER opens `DDBTABLES-C:VTM` with access 3 (application lane log `~/app-ue/logs-83`, call
+  #7, 50B). On a copy of the root, sintranx gives only C11 for that name; `DDBTABLES-E` gives E11 and the existing
+  DDBTABLES-E. Lane 2's result with all three present is the application lane's, not rechecked by the core lane.
+  In the rounds from 49 on.
+- **COBOL and FORT48:** in the rounds from 50 on. No row was added: the 253 rows stay fixed so rounds compare with
+  round 44. COBOL is covered by the application lane's compiler check.
+
 ## Round 48 (core lane): all 253 rows on sintranx d078182, ndmonlib 1920920 (2026-12-22)
 
 - **Build** `~/m2-sxpin`, Release, rebuilt just before the round (121/122 tests, only link_real_app): sintranx d078182 (recorded: ndmonlib 1920920, nd100x f192d4a,
