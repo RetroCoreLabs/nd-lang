@@ -1372,6 +1372,21 @@ ndmonlib 5f106b1 (`~/app-ue/sx96.txt`, `logs-96`).
 - The call logs were compared only by outcome (the same files, opens and output). A call-by-call comparison was
   not made: lane 2's guest trace holds every program on the machine together.
 
+## NC-A06 on the same file, and COBOL-100's listing against lane B's 600 s run (application lane, 2026-12-22)
+
+- **NC-A06, same file both lanes** (MON lane low's request: the earlier pair compiled APPC5:C against X:C).
+  APPC5:C 75 bytes, CR LF, no parity bit (lane2-commands.sh refuses a :C whose CR has bit 7 set), `compile
+  APPC5:C,"APPC5:LIST","APPC5:NRF"`, `exit`. Lane 2 (`~/app-l2/run10`, copy of ND-PLANC.IMG, `ND NC-A06`): the four
+  `ok` lines, APPC5:NRF 1100 bytes, APPC5:LIST 116 bytes. sintranx (ae252fb, bare `NC-A06`, `~/app-ue/logs-98`): the
+  same four lines, LIST 116 bytes, the same bytes apart from the clock (`date: 1996-12-22  time: 13:21:16` against
+  `date: 1988-12-16  time:  9:35: 9`). SAME; the NRF on sintranx was not kept, so it is not compared.
+- **`ND NC-A06` on sintranx** stops: `[STOP] N500M (60B) function 130B from an ND-100 program: not measured`
+  (`~/app-ue/logs-99`). The same ND-command family as TEST-REAL (55B) and BM-FILERE-B02 (142B) above. Sent to
+  MON lane low.
+- **COBOL-100-H00:** lane B's lane-2 run with the compile left 600 s (`~/laneB-keep/cobol4-session.log`) never
+  ends either; its APPCB:LIST (435 bytes) is byte for byte sintranx's (`~/app-ue/cob-list.txt`) once parity and
+  the TIME/DATE fields are masked. Lane 2's APPCB:BRF is 0 bytes; sintranx's BRF size was not kept.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
