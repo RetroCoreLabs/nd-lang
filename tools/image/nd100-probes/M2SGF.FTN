@@ -1,0 +1,14 @@
+C M2SGF - two-bank FORTRAN (F02, FORT32-2BANK-G02) with the MAC routine M2SGN: MON 322B
+C 'OREDITO' and 'S3CP' from a program with separate code and data banks. Lane 2, 2026-12-22,
+C after LOAD-REENTRANT-SEGMENT OREDITO: 132B S, 3 S (prints A, then 116B P+1 or 123B skip).
+      PROGRAM SGF
+      ASSEMBLY SGN
+      INTEGER LST(5), NAM(4), NAM2(3)
+      DATA NAM /2HOR,2HED,2HIT,2HO'/
+      DATA NAM2 /2HS3,2HCP,2H' /
+      CALL SGN(LST, NAM)
+      WRITE(1,10) LST(2),LST(3)
+      CALL SGN(LST, NAM2)
+      WRITE(1,10) LST(2),LST(3)
+   10 FORMAT(1X,2O8)
+      END
