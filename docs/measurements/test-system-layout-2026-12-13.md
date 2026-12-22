@@ -392,6 +392,17 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Options:** (a) (recommended) the core lane builds points 1, 2 and 4 in nd100x and sintranx, and point 3 waits
     for a measurement of the real disc time; (b) all four, with lane 2's 13.7 ms as the disc time until measured
     (copies lane 2's emulator, not the hardware); (c) keep the PC's clock: only the ndmonlib hook exists.
+- **Question 44: which DDB093 terminal file should STAR-TREK get in GAMES? (core lane, 2026-12-22)**
+  - **What it is.** With terminal type 93 (DEVICES.JSON), STAR-TREK opens `DDB093:VTM` (50B), gets 56B "NO SUCH FILE
+    NAME", falls back to DDB999 and shows the plain terminal list. The owner's root has no DDB093 file anywhere.
+  - **Read on disk and in the floppy catalogue:** GAMES holds DDB999-G02 (from floppy 210455G02-XX-01D) but also
+    DDBTABLES-G04, -C09, -D09, -E09 (from 210455G04-XX-01D), so the root is a mix of two versions. G02 has two DDB093
+    files, DDB093-7B-G02 and DDB093-7S-G02; G03, G04 and G06 have DDB093-7B, -7S, -N and -O. Those floppies install
+    with a program (INST-TABLES-G02:PROG, INSTALL-TABLES:PROG), not a readable install file, and no file in the root
+    names DDB093. So nothing decides which one, nor under which name it should go in. Not added.
+  - **Options:** (a) Ronny picks the floppy and the variant (7B, 7S, N or O), and the core lane copies it in byte for
+    byte as `DDB093:VTM`; (b) the core lane carves INST-TABLES-G02 to see what name and variant it writes, then
+    copies that; (c) leave it out: STAR-TREK keeps the plain list.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
