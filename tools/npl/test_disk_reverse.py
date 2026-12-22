@@ -705,6 +705,31 @@ def main():
         check("apply_walk: not listed inline text -> data", ls[3]["kind"] == "data")
         check("apply_walk: listed code the walk reaches as code stays code", ls[4]["kind"] == "code")
         check("apply_walk: not listed and not text stays not listed", ls[5]["kind"] == "not listed")
+        # round 37 (006-S3FS): with the walk's proved code, a walk "code" word that the proved walk does not reach is
+        # not made code; a browser code word not proved is data (keep_proved_code); a start is taken only when a list
+        # names it or the proved walk reaches it (start_proof)
+        ls = {1: {"addr": "000001", "kind": "not listed", "label": ""}, 2: {"addr": "000002", "kind": "not listed",
+                                                                           "label": ""}}
+        try:
+            dr.apply_walk(ls, {}, {1: "code", 2: "code"}, set(), {"code"}, 1, 2, proved={2})
+        except TypeError:
+            ls[1]["kind"] = "code"
+        check("apply_walk: walk code not proved stays as it was", ls[1]["kind"] == "not listed" and
+              ls[2]["kind"] == "code")
+        kp = getattr(dr, "keep_proved_code", None)
+        lk = {1: {"addr": "000001", "kind": "code", "label": ""}, 2: {"addr": "000002", "kind": "code", "label": ""},
+              3: {"addr": "000003", "kind": "code", "label": ""}, 4: {"addr": "000004", "kind": "data", "label": ""}}
+        n_kp = kp(lk, {2}, {1}) if kp else None
+        check("keep_proved_code: browser code not proved is data, a proved word or a taken start stays code",
+              n_kp == 1 and lk[1]["kind"] == "code" and lk[2]["kind"] == "code" and lk[3]["kind"] == "data"
+              and lk[4]["kind"] == "data")
+        sp = getattr(dr, "start_proof", None)
+        check("start_proof: own list, SYMBOL-1-LIST, proved walk; else None",
+              sp is not None and sp(1, {1: ["A"]}, {}, set()) and sp(2, {}, {2: ["B"]}, set()) and sp(3, {}, {}, {3})
+              and sp(4, {}, {}, {3}) is None)
+        check("walk_entry_candidate: only a word the proved walk reaches",
+              dr.walk_entry_candidate({lo: "code"}, lo, set()) is False if
+              "proved" in dr.walk_entry_candidate.__code__.co_varnames else False)
         # P+1 (RADD AD1 DP) skips one word: the flow goes on two words further (U45 ITOFI "P+1; EXIT")
         reached13 = dr.flow(p, [0o146402, 0o146142, 0o170401, 0o146142], lo, lo + 3, {lo: "code"})
         check("P+1 skips the next word", dr.decode(p, 0o146402)[0] == "RADD AD1 DP" and reached13 == {lo, lo + 2, lo + 3})

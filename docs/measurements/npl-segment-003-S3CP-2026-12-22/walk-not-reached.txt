@@ -1,2 +1,5 @@
+041250-041252     3          after EXIT; word before: 041247 EXIT
+041254-041257     4          after a data word; word before: 041253 SAB 76
+047667-047712    20          after a direct jump (JMP); word before: 047666 JMP *+0
 061030-061037     8          after EXIT; word before: 061027 EXIT
 121073-121105    11          after a direct jump (JMP); word before: 121072 JMP *+25

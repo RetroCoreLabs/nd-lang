@@ -593,3 +593,27 @@ NPL / 77 `*` lines; line check 5,938 lines, 0 mismatches; walk code 356 / data 5
 not reached 19 in 2 runs.
 
 Checks: as 006 round 35 (ctest -R 'npl|mac' 14 of 14). Files changed: walk-summary.json and this section.
+
+## Round 10 (2026-12-22): only the proved walk's words as code
+
+The rule of 006-S3FS round 37 (proved starts only; code only where segment-walk.py's proved walk reaches it, with no
+pointer cell's carved value and no EXR value from the words). S3CP has no browser routine, so no browser start is
+dropped. Its routines all come from `walk_entry_candidate`, which now needs a word of the proved walk.
+
+The full walk reaches 356 code words. The proved walk reaches 311. The 45 left out are 030031-030053, 041206,
+041227-041244 and 042243-042255: they are reached only through a cell value or an EXR value. So XEFOV 041206, MBI50
+042243 and the routine CLCON/C9GTL/CCNN at 041235 are no longer routines. C9GTL 041245 and CCNN 041246 become
+routines of their own (list-named, reached by the proved walk).
+
+| | round 9 | round 10 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / **0** / **0** |
+| routines / proved / all NPL | 19 / 19 / 6 | **18 / 18** / 7 |
+| `*` lines | 77 | 82 |
+| line check | 5,938 lines, 0 mismatches | 5,912 lines, **0 mismatches**, 0 words in no line |
+| proved walk code words / symbol-list starts accepted | (none) | 311 / 35 |
+| full walk code / data / not reached | 356 / 56 / 52,818 | the same |
+| number words not reached | 19 in 2 runs | 46 in 5 runs (listed in walk-not-reached.txt; which of them are the 45 words above was not checked) |
+
+Commands as round 8 (pass A, the walk, pass B, not reached). Checks: as 006 round 37. Files changed: 003-S3CP.npl,
+003-S3CP.json, walk-summary.json, walk-not-reached.txt and this section.

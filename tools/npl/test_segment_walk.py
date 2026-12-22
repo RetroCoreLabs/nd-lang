@@ -259,6 +259,33 @@ def main():
     check("no --executed, --physical, read_executed, read_physical in the tool",
           "--executed" not in src and "--physical" not in src and not hasattr(sw, "read_executed")
           and not hasattr(sw, "read_physical"))
+    # round 37 of the 006-S3FS README: the proved walk (cell_values=False) takes no pointer cell's carved value (point
+    # A, not proved). 026000 JPL I *+2 (cell 026002 = 026003), EXIT, the cell, 026003 EXIT
+    cv = [0o135002, 0o146142, 0o026003, 0o146142]
+    s = sw.step(p, memory(cv), 0o26000, cell_values=False) if "cell_values" in sw.step.__code__.co_varnames else {}
+    check("proved walk: JPL I through a cell has no known target", s.get("call") == -1)
+    wk0 = sw.Walk(p, memory(cv))
+    check("full walk: JPL I through a cell reaches the cell's value", 0o26003 in wk0.closure([0o26000])[0])
+    try:
+        c, _d, o, _s = sw.Walk(p, memory(cv), cell_values=False).closure([0o26000])
+    except TypeError:
+        c, o = {0o26003}, []
+    check("proved walk: the cell's value is not reached, the call is open", 0o26003 not in c and 0o26001 not in c
+          and any(x == 0o26000 for x, _w in o))
+    jv = [0o125002, 0o146142, 0o026003, 0o146142]  # JMP I *+2
+    try:
+        c = sw.Walk(p, memory(jv), cell_values=False).closure([0o26000])[0]
+    except TypeError:
+        c = {0o26003}
+    check("proved walk: JMP I through a cell is open", 0o26003 not in c)
+    try:
+        c = sw.run(p, memory(ex), [0o26000], [], cell_values=False)[1]
+    except TypeError:
+        c = {0o26004}
+    check("proved walk: EXR whose value comes from a word is open", 0o26004 not in c and 0o26005 not in c)
+    pe = getattr(sw, "proved_entries", None)
+    check("proved entries: only starts named in the segment's list or SYMBOL-1-LIST",
+          pe is not None and pe([0o26000, 0o26010, 0o26020], {0o26000}, {0o26020}) == [0o26000, 0o26020])
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

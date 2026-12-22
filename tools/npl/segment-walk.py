@@ -125,7 +125,7 @@ class Memory:
         return None
 
 
-def step(p, mem, a):
+def step(p, mem, a, cell_values=True):
     """One instruction at a: dict with keys
        next (words the flow goes on to, not counting a call's return), call (target or None), tail (a far jump's
        target), cell (pointer cell), reads ([(address, width)]), writes ([(address, width)]), kind ('ret', 'ret1',
@@ -173,7 +173,9 @@ def step(p, mem, a):
             v = mem.get(t)
             if mmn in ("JMP", "JPL"):
                 out["reads"].append((t, 1))
-                target = wrap(a, v) if v else None
+                # cell_values=False (the proved walk, round 37 of the 006-S3FS README): the cell's carved value is
+                # not the target, because no word shows that nothing writes the cell at run time (point A)
+                target = wrap(a, v) if v and cell_values else None
                 if mmn == "JMP":
                     out["tail"] = target if target is not None else -1
                 else:
@@ -215,10 +217,13 @@ def step(p, mem, a):
 
 
 class Walk:
-    def __init__(self, p, mem, assume_return=False):
+    def __init__(self, p, mem, assume_return=False, cell_values=True):
         # assume_return: a call whose returns are not shown goes on at P+1 all the same, as the browser's walk does
         # (kb_flow.c: "A call that never returns is not detected"). Words reached only that way are counted apart.
         self.p, self.mem, self.assume_return = p, mem, assume_return
+        # cell_values=False: the proved walk. No JMP I / JPL I follows a cell's carved value, and no EXR value is
+        # taken from the words (exr_next / exr_flow read register values loaded from words: the same point A)
+        self.cell_values = cell_values
         self.cache = {}
         self.written = set()
         self.ret_memo = {}
@@ -237,8 +242,8 @@ class Walk:
 
     def st(self, a):
         if a not in self.cache:
-            s = step(self.p, self.mem, a)
-            if s["kind"] == "open" and s["why"].startswith("EXR") and a not in self.exr_bad:
+            s = step(self.p, self.mem, a, self.cell_values)
+            if s["kind"] == "open" and s["why"].startswith("EXR") and a not in self.exr_bad and self.cell_values:
                 nx = self.exr_next(a) or self.exr_flow(a)
                 if nx:
                     s = dict(s, kind=None, why="", next=nx)
@@ -930,10 +935,10 @@ class Walk:
         return code, data, opens, stops
 
 
-def run(p, mem, proved, starts, assume_return=False):
+def run(p, mem, proved, starts, assume_return=False, cell_values=True):
     """the walk with the written cells settled: walk, collect the cells reached code writes, walk again until the set
     no longer grows. Returns the final state."""
-    wk = Walk(p, mem, assume_return)
+    wk = Walk(p, mem, assume_return, cell_values)
     cell_sets = {frozenset()}
     while True:
         code, data, opens, stops = wk.closure(proved)
@@ -1215,6 +1220,13 @@ def read_routine_spans(path):
                   if e["kind"] == "routine" and e.get("status") in ("npl", "npl with * lines"))
 
 
+def proved_entries(entries, own, sym1):
+    """the entries whose address the segment's own symbol list or SYMBOL-1-LIST names (round 37 of the 006-S3FS
+    README). A routine start of disk-reverse's SEG.json that rests only on the browser's walk (reached through a
+    cell's carved value, point A) is no entry of the proved walk."""
+    return sorted(x for x in entries if x in own or x in sym1)
+
+
 def read_entries(path):
     doc = json.load(open(path))
     return sorted(int(e["first"], 8) for e in doc["pieces"]
@@ -1249,6 +1261,14 @@ def main():
     nr, diffr = browser_check(p, mem, kb, "resident SINTRAN-DATA_commoncode")
     wk, code, data, opens, stops, accepted, refused, from_proved = run(p, mem, proved, starts)
     wl, code_l, data_l, opens_l, stops_l, acc_l, ref_l, from_l = run(p, mem, proved, starts, assume_return=True)
+    # the proved walk: entries a list names only, no cell value, no EXR value (round 37 of the 006-S3FS README). Its
+    # code words are the only ones disk-reverse writes as code (proved_code)
+    sym1 = set()
+    for s in kb["symbols"]:
+        if any(n.get("file") == "SYMBOL-1-LIST" for n in s["names"]):
+            sym1.add(int(s["addr"], 8))
+    proved_p = sorted(set(proved_entries(proved, set(syms), sym1)) | set(pro))
+    _wp, code_p, _dp, opens_p, _sp, acc_p, ref_p, _fp = run(p, mem, proved_p, starts, cell_values=False)
     cls = {}
     for x in range(mem.lo, mem.hi + 1):
         c, cl, d = x in code, x in code_l, x in data or x in data_l
@@ -1287,7 +1307,12 @@ def main():
            "pointer cells not walked as code (cell_words)": sorted("%06o" % x for x in wk.cell_hits | wl.cell_hits),
            "pointer cells not read by the final code": sorted("%06o" % x for x in wk.cell_words - final_cells(wk, code)),
            "class": {"%06o" % x: v for x, v in cls.items() if v != "not reached"},
-           "from_proved_entries": sorted("%06o" % x for x in from_proved if x >= mem.lo),
+           "proved_walk": {"entries": len(proved_p),
+                           "entries not taken": ["%06o" % x for x in proved if x not in proved_p],
+                           "symbol-list starts accepted": len(acc_p), "refused": len(ref_p),
+                           "open": len({x for x, _w in opens_p if mem.lo <= x <= mem.hi})},
+           "proved_code": sorted("%06o" % x for x in code_p if mem.lo <= x <= mem.hi),
+           "from_proved_entries":sorted("%06o" % x for x in from_proved if x >= mem.lo),
            "data_reason": {"%06o" % x: data_all[x] for x in sorted(data_all) if mem.lo <= x <= mem.hi}}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)

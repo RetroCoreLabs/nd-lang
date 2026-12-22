@@ -2868,3 +2868,94 @@ So the committed file was one run short of what the round-34 tools make. It is n
 
 Files changed: tools/npl/segment-walk.py (comment), walk-summary.json (the comment is in its `how`),
 walk-not-reached.txt, and this section.
+
+## 37. Round 37: only proved starts, only the proved walk's words as code
+
+**The rule (disk-reverse.py whole-segment mode, every segment).**
+
+- A browser routine start is taken only when it is proved (`start_proof`): its address is in the segment's own symbol
+  list, or SYMBOL-1-LIST names it, or the proved walk reaches it as code. Any other browser start is not taken: its
+  words stay in the one address-order text as data or `*` lines, and a line `% BROWSER START nnnnnn NOT TAKEN: IN NO
+  SYMBOL LIST, NOT REACHED BY THE PROVED WALK %` stands at the head of the piece that holds it. The JSON piece lists it
+  under `starts_not_taken` with the browser's own reason (`page_table_source`).
+- **The proved walk** (segment-walk.py, new): a second walk with `cell_values=False`. A JMP I / JPL I P-relative
+  through a pointer cell does not follow the cell's carved value. The call or jump is open, because point A is not
+  proved (rounds 34 and 35). No EXR value is taken from the words, for the same reason (`exr_next` / `exr_flow` read
+  register values loaded from words). Its entries are only the `--entries` starts that a list names (`proved_entries`),
+  plus the FENTR prologue starts. Symbol-list candidates are accepted as before, only when their own walk is clean.
+  Its code words are written to the walk JSON as `proved_code`. The old full walk and its classes are unchanged. They
+  still decide only data and declarations, never code.
+- A word may show as code only when it is in `proved_code`, or it is a taken start. `keep_proved_code` turns every
+  other word the browser lists as code into data in the routine lines. `apply_walk` makes a walk "code" word code only
+  when it is proved. `walk_entry_candidate` needs a proved word. Every whole-segment `do_routine` call (and each join
+  proof) runs `words_to_mac` with `reach_only_code=True`, so `flow`, `dead_after_go`, `else_after_go` and the
+  P+1-after-JPL step can no longer make a word code that the lines do not call code. A routine with such words gets the
+  line `% n WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %`, and the JSON has
+  `browser_code_not_proved`.
+- Without `--walk` (003 pass A) nothing is proved code except a taken start itself. A `--walk` file without
+  `proved_code` stops the tool loudly.
+
+**MPPTA: not a table of entry addresses, so it proves no start.** MPPTA=006220 is in L07 SYMBOL-1-LIST.SYMB.TXT line
+3756. No file of SINTRAN/NPL-SOURCE or NPL-SOURCE-2 names MPPTA or MCTAB (searched by name, 0 hits outside the
+symbol lists). The words used are a byte table of page-table numbers, read by `kb_build.c` `mfell_class` with
+`table_byte(..., v->mppta, ...)`. The manual says the same, but it is outside the owner's list of sources:
+ND-60.128.5 line 11678, "MPPTAB (PIT where the code is placed, 1 byte per entry"; line 11677 says the addresses are in
+MCTAB. So MPPTA is not taken as a proof. All 9 starts that round 35 put down to MPPTA are taken anyway, **by their
+SYMBOL-1-LIST names**: SETOL 050666 (line 6559), COMSB 050673 (6519), UECOM 050701 (6378), UELOG 050726 (6370), IOUT
+051377 (6676), RSIO 051430 (6504), MBECH 051476 (6612), UEADM 065453 (6376), TRTER 122606 (6349). Each one is also the
+word of MCTAB (005620, SYMBOL-1-LIST line 3780) at slot 12, 70, 317, 320, 35, 143, 325, 321, 330 in the carved
+044-S3IDPIT. 2IOUT=000035 (line 3121) and 2RSIO=000143 (line 2824) are those slot numbers. The other 2 of round 35's 11
+are CPFTS 100554 (line 5296) and ERLIS 060033 (line 5696). They are SYMBOL-1-LIST names but not MCTAB words.
+
+**For the owner: a SYMBOL-1-LIST name alone.** SYMBOL-1-LIST also holds numbers that are not addresses (SGSTA=000006,
+2IOUT=000035). So a name there proves the value, not that the value is a code address of this segment. The brief
+counted a SYMBOL-1-LIST name as proof, and that is how it is coded (`start_proof`). For the 9 MCTAB starts the carved
+MCTAB word supports it. CPFTS and ERLIS rest on the name alone.
+
+**The heuristics that decided code versus data, after this round:**
+
+| rule (file:line now) | before | now |
+|---|---|---|
+| browser routine lines (disk-reverse.py `whole_segment`, `keep_proved_code` 1319) | browser code was code | code only where the proved walk reaches it, or at a taken start |
+| `code_candidate` (1286) | made a list-named data piece a routine, and its words code by `flow` | still makes the routine (the start is list-named, so proved), but its words are code only where proved |
+| `walk_entry_candidate` (1331) | the full walk's "code" (subject to point A) | the proved walk only |
+| `flow` going on after JPL (412, lines 444/455), `dead_after_go` (498), `else_after_go` | made words code inside a routine | cannot make code in whole-segment mode (`reach_only_code`, 567). **Still active in the per-routine mode and in decompile-corpus.py** (the probe set and the corpus, where the real source is the answer) |
+| `apply_walk` (3147) | the full walk's code was code | proved code only |
+| a list-named start itself | code | still code: it is a proved start by the rule, even where the proved walk refuses its own walk. **For the owner**: the start word is the one word shown as code that the walk does not prove |
+| `JOIN_MAX`, `post_targets`, `listed0` | extent and text choice | unchanged; `listed0` now holds the proved lines too, so the fallback no longer brings browser code back |
+
+**Tests first** (all seen failing on the round-35 tools: 5 of test_segment_walk.py, 4 of test_disk_reverse.py; now 0
+fail): proved walk, JPL I through a cell has no target; the call is open and the cell's value is not reached; JMP I
+through a cell is open; EXR with a value from a word is open; `proved_entries`; `apply_walk` with `proved`;
+`keep_proved_code`; `start_proof`; `walk_entry_candidate` with `proved`.
+
+**Step 0:** the round-35 command with a fresh Release build of HEAD and a fresh kb-L07.json gave 006-S3FS.npl,
+006-S3FS.json, walk-summary.json and walk-not-reached.txt byte-equal to the committed files, before the change.
+
+| | round 35 | round 37 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / **0** / **0** |
+| browser starts taken / not taken | 240 / 0 | 178 / **62** (all 62 of round 35's list) |
+| routines / proved / failing | 363 / 363 / 0 | **338 / 338 / 0** |
+| routines all NPL / `*` lines | 83 / 5,715 | 280 / 1,373 |
+| browser code words written as data | 0 | 4,181 |
+| proved walk: code words / entries / symbol-list starts accepted | (none) | 2,375 / 340 (13 `--entries` starts not taken: no list name) / 347 |
+| full walk: code / data / not reached | 11,318 / 2,889 / 36,743 | the same (unchanged, decides data only) |
+| line check | 26,019 lines, 0 mismatches | 29,884 lines, **0 mismatches**, 0 words in no line |
+| pieces / data pieces / joins | 790 / 427 / 88 | 802 / 464 / 34 |
+| number words not reached | 3,827 in 237 runs | 481 in 44 runs (the cause of the drop was not checked one run at a time) |
+
+So the routines have fewer guessed code statements, and more of their words are data. Every word is still in the one
+text, in address order.
+
+**Checks.** test_segment_walk.py 0 failed; test_disk_reverse.py 0 failed. Probe set (npl_rev_unit_tests): 245 all
+NPL, 181 with `*`, 437 refused of 863, 650 checks 0 failed (unchanged). Corpus (fresh from npl_rev_units_tests,
+`decompile-corpus.py ... --hold U41,U42,U43,U44,U45`): U41-U45 757 of 3196, J 545 of 3179 (unchanged: the per-routine
+path keeps its defaults). 003-S3CP: its round 10; it was made again after the last tool change and is byte-equal.
+Fresh Release build /tmp/prs-build-r37a, ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of
+14"); the folder was deleted afterwards.
+
+Files changed: tools/npl/segment-walk.py, tools/npl/disk-reverse.py, tools/npl/test_segment_walk.py,
+tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-summary.json (new `proved_walk`,
+`proved_code`), walk-not-reached.txt and this section. Command: as round 34 (the walk and disk-reverse commands do not
+change; the walk JSON now carries `proved_code`).

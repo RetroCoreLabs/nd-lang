@@ -965,7 +965,7 @@ def own_words_only(rows, lo, hi, kinds):
 
 
 def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, foreign=None, globals_ok=True, entries=None,
-               made_name="RV1", forbid=None, text_entries=None, pointer_entries=None):
+               made_name="RV1", forbid=None, text_entries=None, pointer_entries=None, reach_only_code=False):
     """entries: the SUBR names (the first is the routine's own); made_name: the name of a routine with none;
     forbid: names not to use for a value (words_to_mac)"""
     start = int(r["start"], 8)
@@ -1002,7 +1002,8 @@ def do_routine(a, p, r, kimg, vnames, work, routine_names=None, syms=None, forei
     for use_pool in (True, False):
         text, nout, info = words_to_mac(p, words, lo, hi, start, kinds, labels, vnames, entry[:1], use_pool,
                                         routine_names, kimg, globals_ok=globals_ok, forbid=forbid,
-                                        text_entries=text_entries, pointer_entries=pointer_entries)
+                                        text_entries=text_entries, pointer_entries=pointer_entries,
+                                        reach_only_code=reach_only_code)
         if text is None:
             why = "words to MAC: " + info
             continue
@@ -1302,10 +1303,38 @@ def code_candidate(p, words, lo, start_ops, push_values=frozenset()):
     return any(words[x - lo] == 0o146142 for x in reached if lo <= x <= hi)
 
 
-def walk_entry_candidate(walk_cls, lo):
+def start_proof(x, segsym, sym1, proved):
+    """why x is a proved routine start (round 37 of the 006-S3FS README), or None: the segment's own symbol list names
+    it, SYMBOL-1-LIST names it, or the proved walk (segment-walk.py proved_code: no cell value, no open path) reaches
+    it as code. A browser start reached only through a pointer cell's carved value (point A) is none of these."""
+    if x in segsym:
+        return "segment symbol list"
+    if x in sym1:
+        return "SYMBOL-1-LIST"
+    if proved is not None and x in proved:
+        return "proved walk"
+    return None
+
+
+def keep_proved_code(listed, proved, starts):
+    """in place: a word listed as code that the proved walk does not reach and that is no taken start becomes data
+    (round 37 of the 006-S3FS README: the browser's code, P+1 after every call and the cells' carved values, is a
+    guess). Returns how many words changed."""
+    n = 0
+    for x, ln in listed.items():
+        if ln.get("kind") == "code" and x not in proved and x not in starts:
+            listed[x] = dict(ln, kind="data")
+            n += 1
+    return n
+
+
+def walk_entry_candidate(walk_cls, lo, proved=None):
     """A symbol-list piece is tried as a routine also when our walk (segment-walk.py, --walk) reaches its first word
     as code. 003-S3CP has no browser routine, so code_candidate's start_ops is empty there and only the walk finds
     routines (19, all proved, 2026-12-22). The proof of the routine still decides; a piece that fails stays data."""
+    if proved is not None:
+        # round 37: only the proved walk's code (no cell value) makes a candidate
+        return lo in proved and walk_cls.get(lo) == "code"
     return walk_cls.get(lo) == "code"
 
 
@@ -1497,7 +1526,7 @@ def join_forward_pieces(a, p, kimg, seg, pieces, by_start, listed, segsym, vname
         # one work folder per span: the joined proof and the proofs of its parts alone start at the same address,
         # and each keeps its own files for reading afterwards
         res = do_routine(a, p, r2, kimg, vnames, os.path.join(work, "%06o-%06o" % (lo, hi)), None, syms, None,
-                         globals_ok=False, entries=ents)
+                         globals_ok=False, entries=ents, reach_only_code=True)
         if "npl" not in res:
             why[0] = res.get("reason")
             return None
@@ -3115,14 +3144,14 @@ LISTED_RANK = {"code": 2, "data": 1}
 WALK_DATA_OVER_CODE = ("data", "both if calls return")
 
 
-def apply_walk(listed, listed_walk, walk_cls, walk_text, code_cls, seg_lo, seg_hi):
+def apply_walk(listed, listed_walk, walk_cls, walk_text, code_cls, seg_lo, seg_hi, proved=None):
     """the walk's classes into the routine lines (listed) and the data lines (listed_walk), in place: a walk code word
     is code; a word listed code that the walk classes WALK_DATA_OVER_CODE, or a "not listed" word of inline text
     (walk_text), is data; a walk data word not listed code or data is data in listed_walk"""
     for x, c in walk_cls.items():
         if not seg_lo <= x <= seg_hi:
             continue
-        if c in code_cls and (listed.get(x) or {}).get("kind") != "code":
+        if c in code_cls and (proved is None or x in proved) and (listed.get(x) or {}).get("kind") != "code":
             old = listed.get(x) or {"addr": "%06o" % x, "label": ""}
             listed[x] = dict(old, kind="code")
         elif (c in WALK_DATA_OVER_CODE and (listed.get(x) or {}).get("kind") == "code") or (
@@ -3178,7 +3207,25 @@ def whole_segment(a, p, kb):
         for nm in ns:
             syms.setdefault(nm, set()).add(v)
     segsym = read_symbols(a.symbols)
-    rs = [r for r in kb["routines"] if r.get("segment") == seg and r.get("lines")]
+    # round 37 of the 006-S3FS README: only proved starts, and only the proved walk's words as code. proved: the code
+    # words of segment-walk.py's proved walk (proved_code: no pointer cell's carved value, no EXR value, entries a list
+    # names); without --walk nothing is proved code but a taken start itself
+    sym1 = {int(s["addr"], 8) for s in kb["symbols"] if any(n.get("file") == "SYMBOL-1-LIST" for n in s["names"])}
+    proved = set()
+    if getattr(a, "walk", None):
+        pc = json.load(open(a.walk)).get("proved_code")
+        if pc is None:
+            print("--walk %s has no proved_code: make it again with segment-walk.py" % a.walk, file=sys.stderr)
+            return 1
+        proved = {int(x, 8) for x in pc}
+    rs, not_taken = [], {}
+    for r in kb["routines"]:
+        if r.get("segment") != seg or not r.get("lines"):
+            continue
+        if start_proof(int(r["start"], 8), segsym, sym1, proved):
+            rs.append(r)
+        else:
+            not_taken[int(r["start"], 8)] = r.get("page_table_source") or "browser routine"
     by_start = {int(r["start"], 8): r for r in rs}
     listed = {}
     for r in rs:
@@ -3193,7 +3240,10 @@ def whole_segment(a, p, kb):
     # the data-wins rule turned local variables of other routines into pool literals (BLDN's L1-L10, 3 more * lines,
     # measured 2026-12-21)
     listed_walk = merge_listed(rs)
-    pieces = segment_map(seg_lo, seg_hi, content_end, set(by_start), set(listed), set(segsym))
+    # browser code the proved walk does not reach is data in the routine lines (keep_proved_code)
+    browser_lines = {x: ln.get("kind") for x, ln in listed.items()}
+    demoted = keep_proved_code(listed, proved, set(by_start))
+    pieces =segment_map(seg_lo, seg_hi, content_end, set(by_start), set(listed), set(segsym))
     # data pieces with a symbol-list name that look like routines (code_candidate) are tried as routines: the browser's
     # walk did not reach them. Their lines: the entry as code, every other word "not listed" (flow decides)
     start_ops = set()
@@ -3217,7 +3267,7 @@ def whole_segment(a, p, kb):
         nm = piece_name(segsym[lo], set())
         ws = [kimg.get(x) for x in range(lo, hi + 1)]
         by_cc = nm and code_candidate(p, ws, lo, start_ops, push_values)
-        if not by_cc and nm and walk_entry_candidate(walk_first, lo):
+        if not by_cc and nm and walk_entry_candidate(walk_first, lo, proved):
             by_walk.add(lo)
         if by_cc or lo in by_walk:
             by_start[lo] = {"start": "%06o" % lo, "names": [{"name": nm}], "segment": seg, "decoded": True,
@@ -3236,7 +3286,7 @@ def whole_segment(a, p, kb):
         wdoc = json.load(open(a.walk))
         walk_cls = {int(k, 8): v for k, v in wdoc["class"].items()}
         walk_text = {int(k, 8) for k, v in wdoc.get("data_reason", {}).items() if v.startswith("inline text")}
-        apply_walk(listed, listed_walk, walk_cls, walk_text, set(a.walk_code.split(",")), seg_lo, seg_hi)
+        apply_walk(listed, listed_walk, walk_cls, walk_text, set(a.walk_code.split(",")), seg_lo, seg_hi, proved)
     # the browser's spans that the map cuts (the browser listed words past the next piece's start)
     cut = []
     for r in rs:
@@ -3347,7 +3397,7 @@ def whole_segment(a, p, kb):
             res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                              globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
                              text_entries={x: n for x, n in entry_at.items() if n not in as_data},
-                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)})
+                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
             walk_here = sum(1 for x in range(lo, hi + 1) if x in listed and listed[x] is not listed0.get(x))
             if walk_here and "npl" not in res:
                 # the walk's code words do not give a proved routine: the routine as it was, and the reason kept
@@ -3357,7 +3407,7 @@ def whole_segment(a, p, kb):
                 res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                                  globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
                              text_entries={x: n for x, n in entry_at.items() if n not in as_data},
-                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)})
+                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
             elif walk_here:
                 e["walk_code_words"] = walk_here
             if "npl" in res:
@@ -3376,7 +3426,7 @@ def whole_segment(a, p, kb):
                                       rnames_seg, syms, None, globals_ok=False, entries=entries,
                                       forbid=after[k + 1] | as_data,
                                       text_entries={x: n for x, n in entry_at.items() if n not in as_data},
-                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)})
+                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
                     # kept only with fewer * lines: words after the span that nothing reads stay numbers inside the
                     # SUBR (* lines), where outside it they were a declaration (RV12 051644: 125 words, 122 more *
                     # lines, measured 2026-12-21)
@@ -3433,7 +3483,33 @@ def whole_segment(a, p, kb):
             defined[nm] = lo
             e["status"] = "data"
             kills.append(set())
-            blocks.append(([], data_lines(nm, words, made)))
+            # browser starts inside this piece that are not taken (round 37): the reason stays next to the words
+            nt = [x for x in sorted(not_taken) if lo <= x <= hi]
+            note = []
+            if nt:
+                e["starts_not_taken"] = {"%06o" % x: not_taken[x] for x in nt}
+                note = ["%% BROWSER START %06o NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %%" % x
+                        for x in nt]
+            blocks.append(([], note + data_lines(nm, words, made)))
+        if kind == "routine" and e.get("status") in ("npl", "npl with * lines"):
+            nd = sum(1 for x in range(lo, hi + 1) if browser_lines.get(x) == "code" and x not in proved
+                     and x not in by_start)
+            nt = [x for x in sorted(not_taken) if lo <= x <= hi]
+            if nd or nt:
+                # browser code words the proved walk does not reach: data or * lines in this SUBR (round 37); browser
+                # starts inside the piece that are not taken are among them
+                outs_b, blk_b = blocks[-1]
+                note = []
+                if nd:
+                    e["browser_code_not_proved"] = nd
+                    note.append("%% %d WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT "
+                                "REACH THEM %%" % nd)
+                if nt:
+                    e["starts_not_taken"] = {"%06o" % x: not_taken[x] for x in nt}
+                    # one line per start: our npl reads at most 126 characters of a line (DATA_PER_LINE)
+                    note += ["%% BROWSER START %06o NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %%" % x
+                             for x in nt]
+                blocks[-1] = (outs_b, note + blk_b)
         results.append(e)
     # every SUBR name is defined at its own label: its address from the routine texts is not known here, so a name a
     # routine text lists as an outside line and the whole text declares is dropped (checked by the word comparison)
@@ -3643,6 +3719,9 @@ def whole_segment(a, p, kb):
         "DO..OD loops still entered from outside their body": loops_entered_after,
         "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": dict(sorted(ptr_reasons.items())),
         "outside name clashes": len(clashes),
+        "browser starts not taken (no list name, not reached by the proved walk)": len(not_taken),
+        "browser code words written as data (not reached by the proved walk)": demoted,
+        "proved walk code words": len(proved),
     }
     doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,
            "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_reason": dict(sorted(star_reasons.items(), key=lambda kv: -kv[1])),
