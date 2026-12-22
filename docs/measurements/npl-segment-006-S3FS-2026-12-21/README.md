@@ -2480,3 +2480,94 @@ stands: 341 number words in 43 runs, by the same reasons.
 | ctest -R 'npl\|mac' | 14 of 14 | 14 of 14 |
 
 **Not in this round:** no change to tools/npl, src/mac or src/npl; only this section was written.
+
+## 31. Round 31: group 4, the run-time jumps, read to their writers
+
+Same command and walk as round 30. **Step 0:** with this round's build of HEAD de9926dfd the walk JSON and
+walk-not-reached.txt are the committed ones, byte for byte (341 number words in 43 runs); test_segment_walk.py 0 failed.
+
+**Step 1, EXR SA at 051405 (read from the words; not modelled).** The words 051353-051445 are a bit search entered
+at two places, both through cells of the same routine only (051227 and 051347 hold 051355; 051230 and 051350 hold
+051353; no other word of S3FS or the resident words holds either address):
+
+- 051353 `SAA 20; COPY DT` (T := 0), 051355 `ADD 10,B; COPY SA DX; COPY SL DD; SHT ZIN 3; AAT -10; COPY ST DA`: A = 8 T - 8.
+- 051363-051402: while X < word 10 of the frame, a negative A becomes 170 with `AAX -1`; a word `LDT ,X` equal to
+  177777 is passed over. 051403 `AAT -1`, 051404 `ADD *+42` (051446 = 175206), 051405 `EXR SA`.
+- 051407-051415: `AND *+40` (051447 = 000170), `AAA -10`, `JAP` back to 051404. So every value that comes round the
+  loop is 175206 + 8 m, m = 0..17 (BSKP ONE m DT), and no store is on the loop or on the EXIT path (051366-051367).
+- Entered at 051353 (calls 051206, 051256, 051300, 051313): A = 177770, so the first EXR value also comes from the
+  loop (`SAA 170`): the values are the 16 BSKP ONE m DT. Proved for this entry.
+- Entered at 051355 (calls 051204, 051254, 051335): T = word 15 of the frame (`LDT 15,B` just before each call). The
+  only word of the routine that writes 15,B is 051170. From 051161 (the L+1 return of the call 051157): `SAD ZIN 10;
+  STA 12,B; COPY DA; SAD ZIN 4; STA 14,B; COPY DA; SAD ZIN 4; STA 15,B`. With SAD shifting A and D as one 32-bit
+  register, zero in from the right (ND-06.014, SAD), word 15 = D AND 17, so m = word 15 - 1 is in -1..16 and the
+  values would again be the 16 BSKP. For 051204 that is proved: 051170-051203 holds no call, and its only store is
+  STA 16,B. **For 051254 and 051335 it is not:** each is reached after a call of 050407 (051245 returns to L+1 =
+  051247; 051331 returns to L+1 = 051333; and the loop 051262-051317 calls 050407 at 051275 and 051310). 050407 opens
+  its own frame, but it stores `STA 1,X` at 050451 and 050461 with X = word 11 of its own frame (from the call at
+  050420), and the words do not show that this X is never the caller's B + 14 (the address of word 15). This is the
+  same assumption as writes_w4 (round 30 step 3c), and that assumption is not proved.
+
+So the set of values of the EXR is not proved from the words. Nothing was modelled, so no test was written for
+this one. The trace values (175316-175366, round 30) stay evidence only.
+
+**Step 2, JPL I 10,B (035664, 035723, 036135) and JPL I 6,B (036556): the word they jump through.** Before each one,
+the word comes from word 14 of a record: 035642 `LDX 11,B; LDA 14,X; STA 10,B`; 036100 the same; 036540 `STX 10,B;
+LDA 14,X; STA 6,B`. Every store in S3FS and the resident words whose address is X + d and covers word 14 (`STA/STT/
+STZ 14,X`, `STD 13,X` or `14,X`, `STF 12..14,X`): 45, of which 41 are in reached code or the resident words. Most
+of them store values worked out at run time (030276-030312: `LDA 6,X; SHA ZIN 3; STA 14,X; ... ADD 14,X; STA
+14,X; ... BSET ONE 170 DA; STA 14,X`), not routine addresses. The words do not tell which kind of record each of
+those X points at. They also do not exclude stores to the word through ,B ,X, I ,B, through a TX store, or by a
+transfer from disc. **The set of targets is not closed. Not modelled.** (All the traced calls went to 030346, round 30;
+evidence only.)
+
+**Step 3, JPL ,X at 031440.** Read from the words:
+
+- 031433 `JPL I *+21` calls 032741 (cell 031454). 032741 opens a frame and returns through SPOP with no MIN 4,B, so
+  it returns to L+0: 031434 `STX 132,B`, 031435 `BSET ZRO 0` (PTM off), 031436 `LDX I 17,X`, 031437 `BSET ONE 0`,
+  031440 `JPL ,X`. No other word jumps into 031434-031440 (searched).
+- With I and ,X the address is ((P) + disp.) + (X) (ND-06.014, the addressing table), and with PTM off both reads go
+  through the normal page table. The cell 031455 holds 031307, so X := the word at 031307 + X.
+- X after the call is word 0 of 032741's frame (SPOP 004000-004005: `COPY SB DX; ... LDX ,X`). 032777 `STA ,B` puts D
+  there. D is 0 (032746 `COPY DD`), or 11 octal (032756 `SAA 11; COPY SA DD`), or the number of 177777 words that
+  the loop 032761-032774 passes in the table at 032633 (cell 033005) before the word equal to T or the 0 word at
+  032740. That table holds 12 octal (ten) words equal to 177777 before the 0. So X is 0..12 octal, and the targets would
+  be the table words 031307-031321: 031631, 031706, 031722, 031731, 031752, 032015, 032017, 031724, 032046 (8
+  different addresses). No reached word writes 031307-031335 or 032633-032740 (walk class not reached).
+- **Why it is not modelled:** between 032777 and the `LDX ,X` in SPOP, the store 003777 `STA I *+10` writes the
+  word whose address is in 004007 (RTREF). The words do not bound RTREF (round 30 step 2), so they do not show that
+  this store misses word 0 of the frame. This is the reason round 30 took frame_jpl out. **Found here:** the walk's
+  framed return (is_spop: L and B from frame words 4 and 5, read by `LDD 4,B` at 004001) comes after the same store,
+  so every framed return in the walk rests on the same unproved point. That is for the owner to decide, together with
+  writes_w4 (round 30).
+
+**Step 4, the runs left.** No rule was kept or added (tools/npl unchanged), so the walk and the text are round 30's:
+
+| why the run is not reached | words | runs |
+|---|---|---|
+| the CALL in front is not reached itself (round 29 step 2) | 114 | 16 |
+| CALL X; GO: X has the EXR at 051405 (values not proved: step 1) and run-time JPLs | 84 | 6 |
+| CALL X; GO: X is known and returns to L+0 only; no word reaches the run, none of it ran (WNKER, WBDIO, SOUTB, WRITQ) | 62 | 4 |
+| CALL X; GO: X has a JPL target computed at run time only (record word 14: step 2; 034123: round 30) | 47 | 6 |
+| no call in front: EXIT (TRAPR 172770) | 20 | 1 |
+| no call in front: a data word (RV5 three runs, TUSRT) | 5 | 4 |
+| no call in front: a direct jump (COMEN, SINBT, CRDIR 137456) | 4 | 3 |
+| no call in front: a word not reached (MFFSC 111610) | 3 | 1 |
+| no call in front: a far jump (WDIEN 107363, RV14 112221) | 2 | 2 |
+| **all** | **341** | **43** |
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | round 30 | round 31 |
+|---|---|---|
+| words equal / npl errors / routines proved / line check | 54,272 / 0 / 334 of 334 / 0 | the same (text unchanged: no rule added) |
+| walk JSON / walk-not-reached.txt | - | byte-equal to the committed files |
+| number words not reached | 341 in 43 runs | the same |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed | the same |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 | **757 of 3196 / 545 of 3179** (fresh corpus from npl_rev_units_tests, `decompile-corpus.py CORPUS MAC OUT --hold U41,U42,U43,U44,U45 --units-mac --symbols --work --npl --npl-rev`) |
+| test_segment_walk.py | 0 failed | 0 failed (no new checks) |
+| ctest -R 'npl\|mac' | 14 of 14 | 14 of 14 |
+
+**Not in this round:** no change to tools/npl, src/mac or src/npl; only this section was written. For the owner:
+the frame-store question of round 30 (writes_w4) now has two more places that depend on it: the EXR at 051405
+(step 1) and SPOP's store through RTREF, which every framed return of the walk passes (step 3).
