@@ -1,0 +1,5 @@
+# M2U6: 214B from an ND-500 program for user names of 15 and 16 characters (ndmonlib BUGS M3, M62). ND_WORK_USER=SYSTEM,
+# LANE2_FILES with M2U6:DOM (lane2-probes.sh M2U6.PLNC, LANE2_LINK_PRE as for M2U5).
+@|[:?] *$	20	CREATE-USER ABCDEFGHIJKLMNO
+@|[:?] *$	20	CREATE-USER ABCDEFGHIJKLMNOP
+@ *$	120	ND M2U6

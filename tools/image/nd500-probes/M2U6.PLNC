@@ -1,0 +1,71 @@
+MODULE mM2U6
+% M2U6: MON 214B GetUserName from an ND-500 program, direct (as M2U5: gu linked with DEFINE-ENTRY GU 37000000214B P),
+% for users with names of 15 and 16 characters (ndmonlib BUGS M3, M62). Run by lane2-commands/M2U6.cmds after
+% CREATE-USER ABCDEFGHIJKLMNO (user 9) and ABCDEFGHIJKLMNOP (user 10). The 16-byte area is followed by more
+% words; all 8 words (32 bytes) are filled with 043B bytes and printed. Cases: 1 (0,9); 2 (0,10); 3 (0,11), no such user.
+% Printed per case: the case, N or R, ERRCODE, the routine value, then the 8 words (all octal).
+TYPE desc = RECORD
+  INTEGER : dlen
+  INTEGER POINTER : dadr
+ENDRECORD
+IMPORT (ROUTINE STANDARD VOID,INTEGER (desc READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : gu)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (desc READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, desc READ WRITE) : gv)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : buf(0:7)
+INTEGER ARRAY : rbuf(0:15)
+INTEGER : mr, mec
+desc : d, rd
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, di, ui)
+  INTEGER : p1, p2, p3, fv, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  FOR i IN 0:7 DO
+    21610421443B =: buf(i)
+  ENDFOR
+  FOR i IN 0:15 DO
+    21610421443B =: rbuf(i)
+  ENDFOR
+  16 =: d.dlen
+  ADDR(buf(0)) =: d.dadr
+  64 =: rd.dlen
+  ADDR(rbuf(0)) =: rd.dadr
+  di =: p1
+  ui =: p2
+  0 =: p3
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF n = 3 THEN
+    gu(d, p1, p2) =: fv
+  ELSE
+    gv(d, p1, p2, p3, rd) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  FOR i IN 0:7 DO
+    OUTPUT(1,'O12',buf(i))
+  ENDFOR
+  OUTPUT(1,'O12',rbuf(0))
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 3, 0, 9)
+t(2, 3, 0, 10)
+t(3, 3, 0, 11)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
