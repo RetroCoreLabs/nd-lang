@@ -1,0 +1,91 @@
+MODULE mM70SF
+% 70B CallCommand SET-FILE-ACCESS from an ND-500 program, as the work user LANE2 (for MON lane low; LINKAGE-LOAD-H02's 45th call).
+% Case b first, with DESCRIPTION-FILE:DESC not there; then 70B CREATE-FILE makes it; then a, c, d.
+% After each case 70B FILE-STATISTICS shows the access line. One line per case: case, N or R, ERRCODE.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I4',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID : cb
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(70B, 'SET-FI-ACC,DESCRIPTION-FILE:DESC,R,R,RWACD''')
+ENDROUTINE
+ROUTINE VOID,VOID : cmk
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(70B, 'CREATE-FILE DESCRIPTION-FILE:DESC,0''')
+ENDROUTINE
+ROUTINE VOID,VOID : cc
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(70B, 'SET-FILE-ACCESS,DESCRIPTION-FILE:DESC,R,R,RWACD''')
+ENDROUTINE
+ROUTINE VOID,VOID : cd
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(70B, 'SET-FI-ACC,DESCRIPTION-FILE:DESC,R,R''')
+ENDROUTINE
+ROUTINE VOID,VOID : cst
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(70B, 'FILE-STATISTICS DESCRIPTION-FILE:DESC,TERMINAL''')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+cb
+rep(2)
+cst
+rep(9)
+cmk
+rep(5)
+cst
+rep(9)
+cb
+rep(1)
+cst
+rep(9)
+cc
+rep(3)
+cst
+rep(9)
+cd
+rep(4)
+cst
+rep(9)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
