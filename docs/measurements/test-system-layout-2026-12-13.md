@@ -1009,6 +1009,38 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 47b (core lane): all 253 rows with the new runner, binary unchanged (2026-12-22)
+
+Build `~/m2-sxpin`, sintranx 7dce522 (ndmonlib af4c373, nd100x 81a65ce, nd500x 6fdb385), Release, built 05:41.
+Release ctest 121 of 122 (link_real_app needs SX_ND100X). The runner is the new one described under round 46
+(`~/ts47b-work/scripts/runner.py`): each step waits for a named state. Ports 5897 and 5898. Root: a copy of the
+owner's root taken 06:51:48 (1161 files, 110 570 694 bytes). Run 06:51 to 08:15. Results
+`~/ts47b-work/res-r47b-1.json` and `res-r47b-2.json`, compared with round 46 (`~/ts47b-work/cmp-r47b.txt`).
+
+Round 47 itself (`~/ts47-work`) stopped after 135 of 253 rows: the WSL disc was full (353 MB free at 06:50,
+"No space left on device" while the runner copied MON logs). The MON log copies of rounds 26, 37, 41, 44, 45 and 47
+and their root copies were deleted (their result files and compares are kept); 25 GB is free now. From round 47b on
+the runner keeps only the last 64 KB of each MON log, with a `[cut: ...]` first line (19 MB for the whole round).
+
+| Phase | rows | starts (round 46 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 to 4 | 115 | 59 / 57 | 1 / 1 | 35 / 35 | 0 / 2 | 20 / 20 |
+| 5 the rest | 138 | 63 / 61 | 21 / 22 | 51 / 51 | 1 / 2 | 2 / 2 |
+| all | 253 | 122 / 118 | 22 / 23 | 86 / 86 | 1 / 4 | 22 / 22 |
+
+Round 46 read by hand was 121 / 23 / 86 / 1 / 22. Four rows left "starts", all on the same binary, so it is the
+runner that changed: a program now gets up to 60 s to reach a state before HELP, and these got further.
+- BG-UI0-EN-C04 and DS-SUPPORT-D04 (NOTIS): a part not built, 257B OpenFileInfo on a file opened with an access
+  other than 0 (not measured).
+- SPILL-48 (GAMES): a part not built, 70B TERMINAL-MODE with the answer Y to CAPITAL LETTERS? (not built).
+- IN-NLL-XX-H02: stops on a file, DIRECTORY NOT ENTERED (rounds 45 and 46 counted it "starts" by timing).
+
+The states after ESCAPE (read in the result files): 220 rows ended or are at @. 26 were still running after 20 s,
+and 7 still waited in 1B InByte. Among the running ones: OR-COMMAND, OR-EDITOR and OR-JULIE (no break on lane 2
+either), PG-UTILITY-K66 (no break in 20 s here, where the application lane saw a break at 271B; ndmonlib BUGS M129
+covers the 323B loop), SSY-SERVER-A05 and SSY-SECO-A05, WP-CMD-N09, WP-SPOL-N09 and DRAW3-B04. These counts are the
+first with states, so round 48 is the first that can be compared state by state.
+
 ## Round 46 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 31b1902; the runner's timing fixed (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 45bf843 (ndmonlib 31b1902, nd100x 47fc500, nd500x a2aeb5a; it holds sintranx 08a2395,
