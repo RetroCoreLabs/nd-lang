@@ -1392,6 +1392,40 @@ program's own calls start after the 1B that reads the CR of its name):
 - UE-LOGIN-NO-B00: it loops (34B, 312B, 33B, 71B, 312B, 321B, 341B, 143B, 312B, 262B, 143B, 13B), about 15200
   rounds, with no 16B call. sintranx's loop is 16B.
 
+### 5.35 Raw-byte recheck, OR-MAIN with a trace, loaded NOTIS and OR segments (2026-12-22)
+
+**The transcripts drop `ESC [` sequences.** `tools/image/nd-session.sh` clean() deletes every `ESC [ digits ;
+letter` sequence, every CR, NUL and BEL before the transcript is written (a note now says so at clean()). The
+NOTIS-IR bytes in 5.32 were wrong for that reason and are corrected there. Every row on this page that says a
+program printed nothing, or quotes its screen, was checked against the raw `session.log` in fresh runs (one boot
+per program, typed by SYSTEM, the program name, 15 s, HELP, 4 s, ESC, 20 s):
+
+- None of the 21 audit rows and none of the 32 rows that were silent in 5.31 and 5.34 has any ESC byte after the
+  echo. So no screen on this page lost a sequence, and "prints nothing" stands: OWS-MAIN-B00, OEB-FIRE2-EN-A00,
+  SSY-SECO-A05, OWS-UTIL-B00, OES-NEXT-A00, the OR- and PG- programs and WP-SPOL-N09 send no byte at all, not even
+  an `@`, until the run is stopped.
+- ZSB0001 prints ` ZSB0001> Error in read`, then `END OF FILE`, then `USER BREAK AT    3616B`.
+- ACC-S-32 and ACC-S-48 print `NO SUCH FILE NAME`, then error-device text `File-system error / No such file name`
+  at BAK01.66154B and BAK01.66164B.
+- MACMAN-48-NO gives `ERROR 24 AT 162606; PRIVILEGED INSTRUCTION`, MASTERMIND-48-NO `ERROR 24 AT  64104; ILLEGAL
+  INSTRUCTION`, DIGGER-48-NO goes straight back to `@`. Recipe 19's "the same as sintranx" has no raw log left
+  behind it; the application lane rechecks its side.
+- TELEFIX-A-RECE-C and TELEFIX-A-TRAN-C send the control bytes 03, 06 and 15 (hex) and no ESC.
+
+**OR-MAIN-EN-C00, guest MON trace.** With nothing loaded: 34B, 33B, 27B, 323B once, 1B (gets the CR), 262B, then
+322B answers P+1 with A=5 and the program ends with MON 0. With the seven OR segment lines that 210636C00-IN-EN
+writes typed first (DUMP-PROGRAM-REENTRANT ORDER (SYSTEM)OR-MAIN-EN-C ORMAIEN and six LOAD-REENTRANT-SEGMENT
+lines; no error message): 322B still answers P+1 with A=5. Then 263B, 76B and 50B; it prints
+`UE-ERMSG-EN-B:ERR missing, NTX-EDITOR terminated`, `NO SUCH FILE NAME`, `No scratch file opened, NTX-EDITOR
+terminated` and `NO ROUTINEERROR HANDLER, ERRETURN=011035B`. Which name the 322B asks for: not read.
+
+**Recipe 21, the NOTIS segments of SEGMENTS.JSON loaded first.** The first 24 of 36 lines load; from WPMAINN on
+every line gives `NO FREE SPACE ON THE SEGMENT FILES` and `ERROR DETECTED BY RT-LOADER IN BUILDING SEGMENT`, so the
+base pack's segment files are too small for all of NOTIS. DS-BACKUP-SW-D04 then prints `041102B: Unknown name (of
+server or system)` and `Type one character to continue:`, the same as sintranx (ESC: USER BREAK AT 171665B).
+WP-MAIN-N09 and WP-PRINT-N09 still give `NO SUCH SEGMENT NAME` (WPMAINN failed to load; WPPRINN did load);
+IR-MAIN-SW-G03 goes back to `@` (its segments failed to load); WP-SPOL-N09 waits, as before.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
