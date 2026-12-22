@@ -1,0 +1,168 @@
+% MXCA - ND-100 probe: MON 1B on a file opened with access 3 (append). Run as SYSTEM.
+%   01 50B '"MXA-N:CONF"' access 0 (a new file)   02 2B the byte 101B to it   03 43B
+%   04 50B 'MXA-N:CONF' access 3   05 1B on it   06 43B
+% Each: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call (octal).
+START,  LDX     (NAM2
+        SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NAM2
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     N1
+        JPL I   (SKPR
+        JMP     E1
+N1,     JPL I   (NRMR
+E1,     LDA I   (RA
+        STA     FNO
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        LDA     (101
+        MON     2
+        JMP     N2
+        JPL I   (SKPR
+        JMP     E2
+N2,     JPL I   (NRMR
+E2,     SAA     0
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        MON     43
+        JMP     N3
+        JPL I   (SKPR
+        JMP     E3
+N3,     JPL I   (NRMR
+E3,     SAA     0
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NAM1
+        LDA     (FTYP
+        SAT     3
+        MON     50
+        JMP     N4
+        JPL I   (SKPR
+        JMP     E4
+N4,     JPL I   (NRMR
+E4,     LDA I   (RA
+        STA     FNO
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        MON     1
+        JMP     N5
+        JPL I   (SKPR
+        JMP     E5
+N5,     JPL I   (NRMR
+E5,     SAA     0
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        MON     43
+        JMP     N6
+        JPL I   (SKPR
+        JMP     E6
+N6,     JPL I   (NRMR
+E6,     JPL I   (NL
+        MON     0
+FNO,    0
+FTYP,   0
+        0
+NAM1,   'MXA-N:CONF'''
+NAM2,   '"MXA-N:CONF"'''
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
