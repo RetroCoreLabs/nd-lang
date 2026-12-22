@@ -1233,6 +1233,25 @@ USER-ENVIRONMENT's pages and DDBTABLES-C11/D11/E11. Logs `~/app-ue/logs-86` (com
   Database" names was not read.
 - Not in this build, so not rerun: ndmonlib 2669437 (321B fn 7), 1495fd0 (331B), f6946d9 (323B ERROR 16).
 
+## COBOL-100-H00 on ndmonlib 5f106b1 (application lane, 2026-12-22)
+
+Private root copy only (COBOL is not in the test root): COBOL-100-H00:PROG (md5 bf078c01af1dca5f422848b9b508d2c2)
+and COBOL-ERRORS-H00:DATA (5495521b6a5960af7bfe388b88cebfed) from floppy 58a521d4453be26fbc367d46c63d7264 into
+SYSTEM, and the 8-line APPCB:SYMB. Typed: `COBOL-100-H00`, `COMPILE APPCB:SYMB,"APPCB:LIST","APPCB:BRF"`, ESC,
+`LIST-FILES APPCB,,` (`~/app-ue/logs-90`).
+
+| | sintranx ae252fb | lane 2 (`~/laneB-keep/cobol3-session.log`) |
+|---|---|---|
+| start | `ND-100 COBOL Compiler  -  ND-10176H`, `*` | the same |
+| COMPILE | no output, runs until ESC | the same |
+| ESC | `USER BREAK AT  131511B` | `USER BREAK AT  131504B` |
+| LIST-FILES | APPCB:SYMB, :LIST, :BRF | the same three |
+
+Before 5f106b1 sintranx ended at 65B after 56B on `(SYS)COBOL-100-H00:PROG`; now it no longer ends there. The
+call log is cut in the middle (first 1500 and last 600 lines kept), so the (SYS) open's own lines were not
+read in this run. The ESC addresses differ by 5 words inside the same running part; whether both are in
+the same loop was not read.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
