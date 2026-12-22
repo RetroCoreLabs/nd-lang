@@ -1146,6 +1146,29 @@ Every group in the table "Round 47b: the 86 prints nothing rows by their last ca
 
 Whether lane 2 also prints nothing and waits in 1B is not measured. Lane B has the same steps as a recipe, on a terminal, not in batch.
 
+## F32-MAC-1628C: no monitor call before the stop; the program starts at 0 (application lane, 2026-12-22)
+
+Order: find the last monitor call that is the same on both lanes and the first that differs. Lane C held
+this row (lane table above); it is not in the lanes working now, so the application lane took it.
+
+- **The start address** (read from `BPUN-FILES/F32-MAC-1628C.BPUN`, bit 7 taken off the preamble): the
+  preamble is the paper-tape bootstrap, 38 numbers ending `... 146142 000000 125001 000000 164316`. The
+  number after the first 125001B is 0, so LOAD-BINARY starts the program at **0**. The block after `!` is at
+  145000B, 33000B words (to 177777B), checksum 170676B, action word 0. Lane 2's copy
+  (`~/lc10-work/f32-dap2/back/F32-MAC-1628C.BPUN`) gives the same numbers. So this is the MAC-1415C case
+  (`bpun-start-s98-2026-12-13.md` section 3): both lanes run whatever the terminal's memory holds at 0 to
+  144777B, then reach the program's block somewhere.
+- **sintranx makes no monitor call before the stop** (run, d078182 / ndmonlib 1920920, fresh root copy, SYSTEM,
+  `LOAD-BINARY (BPUN-FILES)F32-MAC-1628C` first after start, `--mon-log`): the log
+  (`~/app-ue/logs-82/LOAD-BINARY-...-T36-1.LOG`) holds the header and `ERROR 24 AT 145316; PRIVILEGED
+  INSTRUCTION`, and no call line at all.
+- So **there is no monitor call to name**: the two lanes part before the first one, in the words below
+  145000B (or the registers) the program finds at 0. Lane 2's raw logs (`~/lc10-work/f32-dap2..4`) hold no
+  call trace, so whether lane 2 makes a call before 145622B is NOT VALIDATED.
+- **What is needed:** a lane-2 dump of the program's memory 0..200B and the registers at its first
+  instruction (P=0, the program's page table), and the jump that enters 145000B..177777B. Asked of lane B.
+  Nothing goes to the MON lanes from this row.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
