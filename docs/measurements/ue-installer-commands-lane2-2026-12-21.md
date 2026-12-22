@@ -1253,6 +1253,51 @@ typed as `LOAD-BINARY NAME`, a `:DOM` as `ND NAME`.
 UE-PSERVER-C03 is not a fair comparison yet: the lane-2 pack did not hold the ERR file. So TCPP-D02 is the one real
 difference.
 
+### 5.33 When SINTRAN writes a terminal's background segment (ndmonlib M45), PG-UTILITY-K66, recipe 13 (lane 2, 2026-12-22)
+
+**Background segment.** All runs were on terminal 1, as SYSTEM, on private pack copies. The reader is MONSWSUB from
+`reentrant-unwritten-page-2026-12-22.md`. Its column P2 (cases 2 to 6) and column P4 (case 4) show what is on the
+background segment. There were two writer probes, built with `lane2-nd100.sh` and kept outside the repository.
+Neither calls 323B:
+
+- MWA writes 63001B-63004B at the start of pages 1-4 and ends with MON 0;
+- MWB writes 64001B-64004B, prints W and waits in MON 1.
+
+| Before the writer | Writer and how it ends | MONSWSUB P2 / P4 (case 4) after |
+|---|---|---|
+| disc at 0, fresh boot | MWA, normal end | 000000 / 000000 |
+| disc at 0, fresh boot | MWB, ESC (`USER BREAK AT 14B`) | 000000 / 000000 |
+| disc at 0, fresh boot | MWB, a key typed, normal end | 000000 / 000000 |
+| disc at 0, fresh boot | MWA, then LOGOUT and log in | 000000 / 000000 |
+| PMONFW in the same session | none | 062002 / 062004 |
+| PMONFW in the same session | MWA, normal end | 062002 / 062004 |
+| PMONFW in the same session | MWB, ESC | 062002 / 062004 |
+| PMONFW in the same session | MWB, a key typed, normal end | 062002 / 062004 |
+| PMONFW in the same session | none, then LOGOUT and log in | 062002 / 062004 |
+| PMONFW in an earlier boot of the same pack (that session ended with LOGOUT) | none | 000000 / 000000 |
+
+What this shows:
+
+- A program's end does not write its pages to the background segment: not a normal end, not ESC, not LOGOUT. Only
+  323B does.
+- What 323B wrote stays through later programs and through log out and log in again.
+- It does not survive a new boot. Why is not checked.
+- Not measured: a swap-out while memory is short. No way to force one was found.
+
+**PG-UTILITY-K66** (as SYSTEM, a fresh boot): it printed nothing. ESC, with a 20 s wait after it, gave no
+`USER BREAK` and no `@`. sintranx breaks it at 271B.
+
+**Recipe 13** (as SYSTEM, one fresh boot each: the name, 15 s, ESC, 20 s):
+
+| Program | Lane 2 |
+|---|---|
+| ACC-S-32-203900A, ACC-S-48-203899B | `NO SUCH FILE NAME`, `@` (BAK01.66154B, 66164B) |
+| AD-PROD-C00 | `NO ROUTINEERROR HANDLER, ERRETURN=000056B`, `@` |
+| P-BACKUP-SERV-I | `(050011) Illegal execution mode`, `(050103) Stopping, Prerelease : 08C JUNE 9, 1987`, `@` |
+| BEREGNING | `=== TERMINAL TYPE UNKNOWN ===`, `@` |
+| SIMPLE-MAIN | `This is the main program` then `NO SUCH SEGMENT NAME` on the same line, `@` |
+| ER-S3WD-MANA-D01 | its banner, then the prompt `WD-MAN: ` and a WARNING (1170B:1B ERS3WD, "SEC number has been reported for which no SSI is defined", SEC 117000B). It waits there; ESC gives `@` |
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
