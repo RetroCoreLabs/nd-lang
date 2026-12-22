@@ -1,0 +1,14 @@
+# UEFN3 - UE-FUNC-NO-B01:PROG run by USER-ENVIRONMENT on the second terminal (terminal 39), HELP typed into its
+# first input, as round 47b ran it on terminal 49: does it call 263B and 16B, what do they answer, and does it end
+# with 65B (A 010066B on sintranx)? Run with ND_WORK_USER=USER-ENVIRONMENT, LANE2_TELNET_PORT=auto,
+# ND100X_GUEST_MON_TRACE=1, LANE2_FILES with UE-FUNC-NO-B01:PROG on USER-ENVIRONMENT. MON lane low 2026-12-22.
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	30	UE-FUNC-NO-B01\r
+SLEEP	15	
+2:KEYS	30	HELP\r
+SLEEP	30	
+2:KEYS	10	\033
+SLEEP	10	
