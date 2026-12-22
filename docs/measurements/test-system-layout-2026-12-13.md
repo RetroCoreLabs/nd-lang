@@ -283,6 +283,31 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       puts them in the other one.
   - **What it blocks:** only the writes back in ndmonlib BUGS M183.
 
+- **Question 41: where should sintranx show what SINTRAN writes to the error device (the console)? (application lane, 2026-12-22)**
+  - **What it is.** When a program fails in some ways, SINTRAN writes a short report block ("ERROR * ... *
+    BAK01.<address>B", "SINTRAN III Runtime System", the reason) to the error device. On a real machine that is
+    terminal 1, the console, and not the user's own terminal. The user's terminal shows only the program's own
+    error line. sintranx's desktop window is not terminal 1 (it is terminal 36 today), and sintranx throws the
+    block away for any session that is not terminal 1 (src/run/run.c, sx_session_take_mon_report: "printed
+    nowhere (BUGS S75)"). So the block is never seen. It shows in two programs so far: CPU-TYPE (65B after
+    "NOT OPEN FOR SEQUENTIAL WRITE") and UE-PSERVER-C03 (105B ILLEGAL MONITOR CALL).
+  - **What real SINTRAN does, and where each measurement comes from** (lane 2, not rerun for this question):
+    - a program on terminal 1: the block on terminal 1 after the next `@` (error-device-report-terminal1-lane2-2026-12-11.md;
+      CPU-TYPE and ACC-S in p2-3-to-p2-7-lane2-2026-12-20.md; UE-PSERVER-C03 in this page's lane-2 runs of 2026-12-22);
+    - 65B from a program on terminal 39: terminal 39 shows only the text, the console gets the block with BAK02.10B
+      (probe QERB, `tools/image/lane2-commands/Q65T.cmds`, this page "Round 26's stops 3, 5 and 6");
+    - ERROR 24 from a program on terminal 39: no block on terminal 39 and none on the console (sintranx BUGS S75,
+      measured 2026-12-11);
+    - a 2B to device 2 (the error device) from a program on terminal 39 came out on terminal 1 (NFS-PLACE-PC-A00's
+      `Error 39D`, p2-3-to-p2-7-lane2-2026-12-20.md).
+  - **Options:**
+    - (a) (recommended) A console window in sintranx that shows terminal 1's output. It keeps SINTRAN's split: the
+      user's terminal shows the text, the console shows the block. Nobody has to read a host log. Cost: a new window
+      (or panel) and the code that sends the console's output there.
+    - (b) Write the block to the host log only. Cheap, but nobody sees it unless they read the log.
+    - (c) Show the block in the user's own window. Easy to see, but SINTRAN never puts it there.
+  - **What it blocks:** nothing. The programs behave the same either way; only the block is not visible.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
