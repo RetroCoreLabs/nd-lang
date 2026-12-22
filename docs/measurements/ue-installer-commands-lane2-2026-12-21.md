@@ -1626,7 +1626,7 @@ Measured 2026-12-22 on lane 2, with nd100x's debugger where a stop is named.
 **COBOL-100-H00 loop:** 131504B-131511B plus 131522B are one loop. P runs 131504, 131505, 131506, 131507, 131510, 131511, 131522, then back to 131504, the same on two turns.
 - Each turn does p := word at p (B-137), then tests bit 14 of word p+7.
 - At the stop, B=002234, so B-137 is data address 002075. Its word is 0, and data words 0-7 are 0, so p stays 0 for ever.
-- Who should have filled the list head: not found.
+- Correction (second run, the same day): B-137 is a local slot of the stack frame, not a list head. Other COBOL routines write 002075 as well (write watch: P=002164 and P=114236, same PCR 004404). The loop is entered at 131476B with p := B-135 (002077), which held 061436, so the list is not empty. The walk follows the next words to 0 without finding the end item (bit 14 of word 7, or the B-131 test), and word 0 then points to itself. The list items were not read (the debugger cannot read 061436 under PIL 1).
 
 **NFS-PLACE-PC-A00 27B** (terminal 39, the stop at the MON 27 instruction 044410B):
 - A=004626 points at the list 004624, 004633, 0, 000032, 004626.
@@ -1648,7 +1648,8 @@ Measured 2026-12-22 on lane 2, with nd100x's debugger where a stop is named.
 | 077777,0,0,1,177777,0 | no message, back to @ |
 | 0,0,0,1,0,1 | prints "COMMAND: " |
 | 0,0,5,4,177777,0 | WRONG FORMAT IN FILE |
-| PAPPF5 (0,0,0,014413,177777,0) | starts, "NAME?" |
+| PAPPF5 run18 copy (0,0,0,005431,177777,0) | starts, "NAME?" |
+| PAPPF5 run16 copy (0,0,177777,0,177777,0), read by the application lane | WRONG FORMAT IN FILE |
 
 - The start address is not checked.
 - Raw logs: in the lane-B keep folder (space-*, f32-*, cobol5-*, u18c-*, hdr-*).
