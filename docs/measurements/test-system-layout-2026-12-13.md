@@ -314,6 +314,28 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     terminal-output hook, and answers ok. Lane 2 puts it on terminal 1 too (NFS-PLACE-PC-A00 above). A sintranx run
     with no terminal-1 window shows nothing, so the application table should not count these two as ndmonlib
     differences.
+- **Question 42: should `ND name` start an ND-500 program in sintranx the way SINTRAN does? (MON lane low, 2026-12-22)**
+  - **What it is.** On SINTRAN, typing `ND name` starts an ND-500 program through the program ND-500-MON. That
+    program asks the ND-500's own operating system (the "ND-500 monitor", a separate program on the ND-500 CPU)
+    to place and start the program, using monitor call 60B. sintranx does not run the ND-500 monitor. When a
+    program is typed by its bare name (`TEST-REAL` instead of `ND TEST-REAL`), sintranx places and starts it
+    itself, and that already works.
+  - **Why it stops today.** Under `ND name`, ND-500-MON's 60B calls stop by name in ndmonlib: function 55B for
+    TEST-REAL, 142B for BM-FILERE-B02, and 130B for `ND NC-A06` (application lane, sintranx ae252fb). On lane 2 all
+    three go on and print what the program prints (for TEST-REAL: FREE SEGMENT NOT FOUND).
+  - **What the source shows** (NDInsight SINTRAN/NPL-SOURCE/NPL/5P-P2-MON60.NPL, the ND-100 half of 60B). 55B is
+    START-PLACE (line 1402) and 130B is START STANDARD DOMAIN (line 1362, it copies the file name). 142B copies
+    nothing (5NOPAR in the table at lines 1319-1335). All three hand the request on to the ND-500 monitor
+    (5NOPAR, line 1889). The ND-100 half only carries the parameters in and the answers back; the placing and
+    starting is done on the ND-500 side.
+  - **Options:**
+    - (a) (recommended) Claude reads (carves) what the ND-500 monitor does for these functions, and ndmonlib
+      answers them by using the placing sintranx already has for bare names. `ND name` then works as on lane 2.
+      Cost: a carve of the ND-500 monitor first, then a new path from ndmonlib's 60B to sintranx's domain start.
+    - (b) Leave `ND name` stopping with a message naming the function. Bare names keep working. Cost: programs and
+      command files that use `ND name` stop.
+  - **Recommendation:** (a), built only once Ronny says yes. Nothing is built for it now.
+  - **What it blocks:** TEST-REAL, BM-FILERE-B02 and `ND NC-A06` when started with `ND`.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
