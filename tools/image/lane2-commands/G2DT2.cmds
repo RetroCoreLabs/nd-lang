@@ -1,0 +1,13 @@
+# G2DT2: probe G2DT (ND-500, 263B on terminals 44B and 47B, device 1) run on the telnet terminal (39 = 47B), so
+# 47B is its own terminal by number (ndmonlib BUGS M157 note). ND_BASE_IMAGE: the pack of a lane2-probes.sh run
+# of G2DT (G2DT:DOM on LANE2); ND_WORK_USER=SYSTEM (SET-AVAILABLE first, or terminal 39 answers SYSTEM UNAVAILABLE);
+# LANE2_TELNET_PORT=auto.
+@|[:?] *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	20	LANE2\r\r
+2:@ *$	30	WHO-IS-ON
+2:@ *$	120	ND G2DT
+2:END|@ *$	60	LOGOUT
+@|[:?] *$	30	WHO-IS-ON
