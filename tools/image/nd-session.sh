@@ -56,6 +56,11 @@ LOG="$DIR/session.log"; FIFO="$DIR/keys.fifo"; PIDS="$DIR/pids"; MARKF="$DIR/mar
 # expression is GNU only, so the ESC byte is put in by printf; "stat -c" is GNU only, so the size
 # comes from wc -c.
 ESC="$(printf '\033')"
+# NOTE (2026-12-22): clean() is for reading text only. It deletes every ESC [ digits ; letter sequence, every CR,
+# every NUL and every BEL. So the transcripts built from it (show, from, all, and lane2-commands' transcript.txt)
+# must NOT be used for claims about the bytes a program sent: a program that drew only ESC [ sequences looks as if
+# it printed nothing, and one that sends ESC Q ESC [ 3 0 ; 7 looks as if it sent ESC Q alone (NOTIS-IR, measured
+# 2026-12-22 against the guest MON trace). For bytes, read session.log itself or ND100X_GUEST_MON_TRACE.
 clean() { tr -d '\000\007' | sed "s/${ESC}\[[0-9;]*[A-Za-z]//g" | tr -d '\r'; }
 logsize() { if [ -f "$LOG" ]; then wc -c < "$LOG" | tr -d ' '; else echo 0; fi; }
 mark() { cat "$MARKF" 2>/dev/null || echo 0; }
