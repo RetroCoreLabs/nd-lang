@@ -813,6 +813,45 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 46 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 31b1902; the runner's timing fixed (2026-12-22)
+
+Build `~/m2-sxpin`, sintranx 45bf843 (ndmonlib 31b1902, nd100x 47fc500, nd500x a2aeb5a; it holds sintranx 08a2395,
+the ND-500 70B runner), Release, built 04:43. Release and Debug ctest 121 of 122 (link_real_app needs SX_ND100X).
+Same rows, runner and counting rule as round 45 (`~/ts46-work/scripts`). Ports 5897 and 5898. Root: a copy of the
+owner's root taken 05:00:18 (1161 files, 110 570 694 bytes). Run 05:00 to 05:40. Results `~/ts46-work/res-r46-1.json`
+and `res-r46-2.json`, compared with round 45's (`~/ts46-work/cmp-r46.txt`).
+
+| Phase | rows | starts (round 45 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 to 4 | 115 | 59 / 59 | 1 / 1 | 35 / 35 | 0 / 0 | 20 / 20 |
+| 5 the rest | 138 | 65 / 63 | 19 / 21 | 51 / 51 | 1 / 1 | 2 / 2 |
+| all | 253 | 124 / 122 | 20 / 22 | 86 / 86 | 1 / 1 | 22 / 22 |
+
+Only two rows changed, and only by timing: IN-CONV-XX-A03 and IN-LINK-XX-B01 went back to "stops on a file" (their
+text came inside the first wait this time). IN-NLL-XX-H02 is still "starts" for the same reason as in round 45 (its
+`SINTRAN file-error` text came after HELP). With the text read, the counts are the same as rounds 44 and 45:
+121 / 23 / 86 / 1 / 22. SSY-SERVER-A05 and INSTALL-FH-C01 are as in round 45.
+
+**The runner's timing, fixed for round 47 on** (coordinator's order). Rounds 45 and 46 show the old runner sorts some
+rows by when their text arrives: it waited for 2.5 s of quiet after each step. The new runner
+(`~/ts47-prep/runner.py`, made from round 46's by `mk47.py`) waits for a named state after the program name, HELP and
+ESCAPE. The first one that holds is used:
+- **ended**: the screen shows the @ prompt at the cursor;
+- **waits in CALL**: the last record of the terminal's monitor-call log is newer than at the start of the step, ends
+  `return waits`, and is still the last one 1 s later;
+- **running**: neither, after 60 s (the program name) or 20 s (HELP, ESCAPE).
+A program that has ended gets HELP and ESCAPE at the @ prompt with the old short wait, since the counting rule reads
+only its start text. Each row now keeps its three states (`state` in the result file). The log-in steps keep the old
+wait (no program runs there). The counting rule itself is unchanged.
+
+Checked (run): nine rows (the three IN-* rows, SSY-SERVER-A05, GPM-2365B, FMAC-1920C, CLEAR-DEVICE, ACC-S-32-203900A,
+ACCOUN-SERV-PROG) run twice with the new runner gave the same kind and the same states both times. The three IN-*
+rows are "stops on a file" (state ended). GPM-2365B: waits in 1B InByte. SSY-SERVER-A05: running (a new 267B TimeOut
+record keeps coming). FMAC-1920C: running until ESCAPE. The probe that showed what the log says while a program waits
+for input: GPM-2365B's last record is `#34 ND-100 MON 1B InByte ... return waits, the call is made again after the
+wait`; after ESCAPE it is `return stopped: User break (ESCAPE)` and the screen is at @. The Inspector's program list
+showed "(none)" while GPM waited, so it could not be used.
+
 ## Round 45 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib aed5e22 (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 9ba2336 (ndmonlib aed5e22, nd100x f0dc7f2, nd500x 993b5e8), Release, built 03:24.
