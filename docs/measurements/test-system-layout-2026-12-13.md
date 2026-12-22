@@ -3318,6 +3318,20 @@ From each row's round 47b call log (`~/ts47b-work/mon-logs/*/<program>-20261222-
 | one call or none | 7 | ACCRT-F00 (134B), WERRA-TEXT-PROC (34B), X25-CLEAR-C00 (151B), DB-GRAFS, FILE-EXTRACT, FMAC-1920C, XMSG-KERNEL-L03 | not shown | MON lane low; X25 and XMSG skipped |
 | 13B 263B 16B | 1 | UE-LOGIN-NO-B00 | parts on the terminal (row above) | - |
 
+## Stops by name at calls of 200B and up, ranked by programs (MON lane high, 2026-12-22)
+
+From round 48 (`~/ts48-work/res-r48-*.json`, every `[STOP]` line, read by the core lane: none at 200B or above) and
+every call log of the application table (`~/app-ue/logs-*`, the `[STOP]` lines joined, the first call number taken,
+XMSG 200B left out). A program is counted once per stop text.
+
+| Call | Programs | Status now |
+|---|---|---|
+| 321B function 7 after a program that ended neither by 0B, 65B nor a user break | 7 (210733C00-IN, CONNECT-TO and others; last in logs-67) | built, ndmonlib 2669437 (BUGS M42) |
+| 315B function 12B (create a temporary LAMU), with 0 6 272B and 0 1 100B | 2: TELNET-SERV-B05, XBU0001R (logs-55, both network) | open. Carved (BUGS M135): it needs physical pages handed out and the program's page table filled for the LAMU. What MON 61B function 5 answers (500B on lane 2) is not read. Next: carve FIXC5 |
+| 257B on a file opened with an access other than 0 | 2: BG-UI0-EN-C04, DS-SUPPORT-D04 (logs-44) | gone in round 48 (core lane) |
+| 317B MODE | 1: CAT-CAT5-B06 (logs-59) | gone: on logs-86 its 317B goes on (ndmonlib da7ae35) |
+| 412B on a file flagged ndfs.parity | 1: LINKER-B01 (logs-58) | gone: on logs-86 it runs to its 0B with no stop |
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
