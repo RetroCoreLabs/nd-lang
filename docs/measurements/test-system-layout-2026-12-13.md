@@ -748,7 +748,7 @@ compiles a program on sintranx is NOT VALIDATED; that is this lane's next run af
 | 1 | ND-500-MON-J:PROG (SYSTEM) | `ND-5000:` prompt | #89 1B InByte; the program ends at ESCAPE | several (60b-lane2, lane-b-round6/12, ...) |
 | 1 | CONVERT-DOM-A03:DOM (DOMAIN-USER) | asks for a terminal type; ESCAPE gives the N500 user break | an ND-500 1B input wait | lane-b-round8, lane-c-round10/12, short-names-lane2 |
 | 2 | INSTALL-ADA-A00, ADA-INST-DD-A00 (SYSTEM) | text, then ends; ADA-INST-DD stops at `a program name with a user that is not there (not measured)` | 0B ExitFromProgram | lane-b-round7/10/11, lane-c-round4/5 |
-| 3 | PLANC-100-B-I01:PROG (SYSTEM) | prints only its name; 39915 calls, the last ones 27B GetRTDescr | #39915 27B | lane-b-round6, lane-c-round13 |
+| 3 | PLANC-100-B-I01:PROG (SYSTEM) | second segment of PLANC-100-I01, not run by name (its word 2, the main program address, is 0; its 323B asks for segment 0); prints only its name; 39915 calls, the last ones 27B GetRTDescr | #39915 27B | lane-b-round6, lane-c-round13 |
 | 3 | DEBUGGER-F01:BPUN, DEBUGGER:PROG | `ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS`, PAGE NO. 100 | the log ends at the error | 214b-205b-lane2, lane-b-round6 |
 | 3 | F32-MAC-1628C:BPUN | `ERROR 24 AT 145316; PRIVILEGED INSTRUCTION` | the log ends at the error | dmac-f32-error24-lane2 and others |
 | 3 | DMAC-1915G:BPUN | `END OF FILE` | no log file was made | mon36-lane2 |
@@ -1699,6 +1699,27 @@ program in the same boot never came back to @ were run again, one to a boot. Tra
   item (text by 2B to device 2 lost); the core lane has a test planned for this path.
 - Not taken as differences: where ESC breaks a program (USER BREAK at 2176B, 116101B, 131005B and others on lane 2) and
   whether ESC is taken at all; these vary from run to run on lane 2 too (P2-2).
+
+## Lane-2 references for PLANC-100-C and PLANC-100-I01 with APPP3 (2026-12-22)
+
+Lane 2 is SINTRAN III VSX/500 L on nd100x, the pack ND-PLANC.IMG (private copy), terminal type 93 set first. Source:
+tools/image/nd100-probes/APPP3.PLNC. Each run: compile, BRF-LINKER-C01 with `PROGRAM-FILE "PAPPP3"`, `LOAD APPP3:BRF`,
+`LOAD PLANC-1BANK-I01`, `EXIT`, then `PAPPP3`. Both programs print `HELLO, WORLD`. Linker answers in both: `FREE: P 000220-177777`,
+then `FREE: P 001562-177777`.
+
+| Compiler | Banner | Compile answer | APPP3:BRF | APPP3:LIST | PAPPP3:PROG |
+|---|---|---|---|---|---|
+| PLANC-100-C (put on the pack from the test root, as LANE2) | `VERSION E` | `9 LINES COMPILED. 0 DIAGNOSTICS.` | 9e4010e8757840cafd685780c0481fe7 | f74d2bf2549d1c18b6bd735a8bb65750 | 0bbd0416310a28ab8c9855ff0b98f82d |
+| PLANC-100-I01 (the pack's own reentrant install, segment 132B, as SYSTEM) | `- ND-100 Planc Compiler - July 22, 1988   Version I` | `8 Lines compiled.  No diagnostics.` | 9e4010e8757840cafd685780c0481fe7 | 9775525913525b459fc19baa32c4766e | 15965049790833621273510e7e438937 |
+
+- The pack already holds PLANC-100-I01: `DUMP-PROGRAM-REENTRANT` answered `NAME ALREADY USED ON REENTRANT SUBSYSTEM` and
+  `LOAD-REENTRANT-SEGMENT` answered `SEGMENT NAME ALREADY DEFINED`, so the run used the pack's install (LIST-REENTRANT:
+  `0B 1B 132B PLANC-100-I01`), not the test root's A and B files.
+- The two BRF files are the same byte for byte. The two PAPPP3:PROG files differ; why was not looked at.
+- PLANC-100-B-I01 is the second segment of PLANC-100-I01 and is not run by name. Read from the file (MD5 b5cd8969...): its
+  word 2, the main program address, is 0. Its 323B (at 303B) asks for segment 0: RSEGM is 0 in all 9284 27B calls of
+  a sintranx run (MON log level 5). The list words themselves (0, 0, 100B, 104B, 23B, 1) come from the lane-2 debugger run in
+  nd100-compilers-shell-2026-11-30.md sections 22 and 26; they were not read again.
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
@@ -5522,7 +5543,7 @@ Test: start by name; works = compiles/assembles/links a small known source to th
 | NPL-1896D:PROG | D | 62236 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - || round 7: GREEN, real test: @DEV T0101:NPL,"T0101:LIST","T0101X:MAC": END OF COMPILATION, 0 ERRORS; T0101X:MAC equal byte for byte (CR and parity taken off) to tests/npl/tutorial/ch01/T0101.mac from the real compiler |
 | NRL-1935L:PROG | L | 21812 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: GREEN: LDR-1935J banner, HELP lists the commands |
 | PLANC-100-A-I01:PROG | I01 | 399360 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: GREEN, real test: COMPILE HELLO:PLNC (tests/oracle100/HELLO.PLNC): 8 Lines compiled, No diagnostics; linked and ran, see BRF-LINKER-C01; round 8: GREEN: linked with PLANC-1BANK-I01 from the test root, runs |
-| PLANC-100-B-I01:PROG | I01 | 395264 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || round 7: prints nothing (once an H); ESCAPE: USER BREAK AT 22B. Lane 2: prints nothing, ESCAPE not taken (terminal silent): both print nothing; ESCAPE differs |
+| PLANC-100-B-I01:PROG | I01 | 395264 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - || second segment of PLANC-100-I01, not run by name (see the PLANC-100 references section). round 7: prints nothing (once an H); ESCAPE: USER BREAK AT 22B. Lane 2: prints nothing, ESCAPE not taken (terminal silent): both print nothing; ESCAPE differs |
 | PLANC-100-C:PROG | C | 169984 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - || round 7: RED: AMBIGUOUS FILE NAME at start, back to @. Lane 2: banner ND-100 PLANC COMPILER JANUARY 20, 1984 VERSION E, * prompt, HELP lists the commands: differs |
 | PLANC-500-G00:DOM | G00 | 1050031 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - || round 7: GREEN compile, real test: COMPILE HELLO:PLNC: 9 LINES COMPILED, 0 DIAGNOSTICS, HELLO5:NRF written. Not linked or run: LINKER-B01 stops (P2); round 8: GREEN: compiled, linked with LINKER-B01 and run: HELLO, WORLD |
 | PLANC-GEN-A00:PROG | A00 | 155648 | root copy of 2026-12-09 (archived) | SYSTEM | - || round 7: RED: 'Error in accessing UE-ERMSG-EN-B:ERR / NO SUCH FILE NAME' (P8); round 8: GREEN start: form ND-100/500 PLANC GENerator Version A00 |
