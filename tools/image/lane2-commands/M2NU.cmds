@@ -1,0 +1,27 @@
+# M2NU: 241B NewUser with names that are not a whole user name, and RT asking for SYSTEM (ndmonlib BUGS M105).
+# ND_WORK_USER=SYSTEM, LANE2_FILES with PM2NU:PROG (lane2-nd100.sh nd100-probes/M2NU.MAC). Each KEYS line is one
+# character the probe reads; the order: A U O B U O C U O G U O D U O E U F U O N.
+@ *$	5	PM2NU
+SLEEP	5	
+KEYS	10	A
+KEYS	10	U
+KEYS	10	O
+KEYS	10	B
+KEYS	10	U
+KEYS	10	O
+KEYS	10	C
+KEYS	10	U
+KEYS	10	O
+KEYS	10	G
+KEYS	10	U
+KEYS	10	O
+KEYS	10	D
+KEYS	10	U
+KEYS	10	O
+KEYS	10	E
+KEYS	10	U
+KEYS	10	F
+KEYS	10	U
+KEYS	10	O
+KEYS	10	N
+SLEEP	3	
