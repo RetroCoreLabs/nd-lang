@@ -593,6 +593,52 @@ The same run then printed `"(210518:FL-US)UE-INSTALL:PROG" DIRECTORY NOT ENTERED
 - MON 164B (save segment) follows at 115376B and 115452B, so the setting goes back to the image and
   survives a restart. Lane B is measuring it (section 5.25 of ue-installer-commands-lane2-2026-12-21.md).
 
+## MON lane high: reentrant segments, what is missing (2026-12-22)
+
+Asked: which programs need a segment that LOAD-REENTRANT-SEGMENT installs, how many round-44 rows that is,
+and what sintranx and ndmonlib would need for it.
+
+**Short answer: no new structure is needed.** ndmonlib already carries LOAD-REENTRANT-SEGMENT,
+DUMP-PROGRAM-REENTRANT, DEFINE-REENTRANT-PROGRAM, DELETE-REENTRANT, LIST-REENTRANT and the RT-LOADER segment
+commands, in its existing segment and reentrant lists (`mon_segments.c`, `mon_command_line.c`,
+`mon_rt_loader.c`). The Round 4 note above ("the :PROG file was not found", "the reentrant list is full")
+is out of date. Five of the six NOTIS install files now run to the end. One stops in RT-LOADER.
+
+**1. The install files**, each run with the `~/m2-sxpin` build on a fresh copy of the test root, as SYSTEM, with `@MODE (NOTIS)<file>:MODE,,,`.
+
+| Mode file | Result |
+|---|---|
+| NCALC-DMP-SW-D03 | runs to the end. LIST-REENTRANT then lists NOTIS-CALC-SW-D03 on segment 176B. `@NOTIS-CALC-SW-D03` then starts and asks `What is your terminal type?` with its list of terminals |
+| WP-100-DUMP-N | runs to the end (WP-PRINT, NOTIS-WP, NOTIS-TF and their segments) |
+| DS-LOAD-SW-D04 | runs to the end (NOTIS-DS, DS-BACKUP). It prints `NO SUCH RT-PROGRAM NAME` for DSDS and DSBS, which the file itself says to ignore |
+| IR-100-DUMP-G | runs to the end (NOTIS-IR-SW-G, IR-SERVICE-SW-G, IR-UPDATE-SW-G, IR-SPADOK-SW-G) |
+| BG-100-DUMP-C | runs to the end (NOTIS-BG, BG-PROD-EN-C, BG-RAST-C) |
+| DUMP-DRAW-B-100 | runs to the end (NOTIS-DRAW-B) |
+| ID-LOAD-SW-B06 | RED. RT-LOADER stops at `DELETE-SEGMENT-NAME IDMS1SG,,,,` with `DELETE-SEGMENT-NAME without exactly one parameter (not measured)`. The empty fields after the name were never measured. The file then uses `WRITE-SEG X,,,,,,,`, `DECLARE-PROGRAM X,,,,,`, `CHANGE-RT-DESCRIPTION IDMS,45,IDMS1SG,,0,0,1,2,,,,,`, `DELETE-SEGMENT X` next to `DELETE-SEGMENT-NAME X`, and `@CLEAR-REENTRANT`. Lane B has been asked to run these lines on lane 2 |
+
+**2. The round-44 rows that loop on segment calls.** In `~/ts44-work`, 52 of the 236 logs end in the same
+four calls, over and over: 34B (from 13B), 33B (from 15B), 27B GetRTDescr (from 46B, answer A=0, writes 0 0
+at 52B-53B), and 323B SegmentOverlay (from 304B, P+1). Examples: NCALC-S2-SW-D03, DS-SEG1-D04, BG-UI1-EN-C04,
+DRAW1-B04, IR-DB-SW-G03, WP-IO-N09, PG-EDITOR-K66, OR-JULIE-C00, OEC-EDIT-A00, PLANC-100-B-I01. One more
+row, BG-UI0-EN-C04, is different: it shows its screen and then swaps its own segments 140B, 142B, 77B and 100B
+95 000 times until the runner stops it. Its segments are there, so that row does not lack a segment.
+
+These 52 files are the PARTS that an install file loads as segments (NCALC-S2 is the second segment of
+NOTIS-CALC-SW-D03, DS-SEG1 of NOTIS-DS, and so on). The round runs each one on its own with `@`. Lane 2 does
+the same thing with them: lane C rounds 13 to 15 traced this loop there (`lane-c-round13-2026-12-14.md`,
+`lane-c-round15-2026-12-14.md`), and core round 31 compared IR-EDIT-SW-G03 on both lanes. So these rows
+print nothing on both lanes. They do not fail because sintranx lacks a reentrant segment. Not checked
+here: which of the 52 were traced on lane 2.
+
+**3. What that means for the test.**
+- A row for a segment part should run the part's install file, then start the subsystem by its reentrant
+  name (`@NOTIS-CALC-SW-D03`), as NCALC above. Starting the part file with `@` says nothing about it.
+  That is a change to the runner's rows, for the application lane.
+- The only thing left in sintranx and ndmonlib is the RT-LOADER line forms of ID-LOAD-SW-B06 (table above).
+  They fit in ndmonlib's existing RT-LOADER records. The plan: lane B measures, then a test that fails
+  first, then the build.
+- Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
+
 ## Round 44 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 699838d (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 270b2ed (ndmonlib 699838d, nd100x 6b6b5d7, nd500x 5dfb9a1, norskdata-ndfs 5d8a195),
