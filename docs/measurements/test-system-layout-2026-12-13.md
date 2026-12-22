@@ -1169,6 +1169,19 @@ this row (lane table above); it is not in the lanes working now, so the applicat
   instruction (P=0, the program's page table), and the jump that enters 145000B..177777B. Asked of lane B.
   Nothing goes to the MON lanes from this row.
 
+## P2-7 FILE-PATCHER with DDBTABLES-C11:VTM in SYSTEM (application lane, 2026-12-22)
+
+- The file: `DDBTABLES-C11:VTM`, 28562 bytes, md5 12b4da75896d027466989627e1cb9a60, from the archive floppy
+  8bfacec43c6a11c6686a4a83299381b4 (it also holds D11, E11 and G06). The catalogue lists C08, C09, C11 and C-B
+  forms; C11 is the one the lane-2 pack holds (p2-3-to-p2-7-lane2-2026-12-20.md). Whether lane 2's copy has this
+  md5 was NOT VALIDATED.
+- Run (d078182 / ndmonlib 1920920, private root copy with that file put as `SYSTEM/DDBTABLES-C11.VTM`, SYSTEM,
+  `FILE-PATCHER`, then ESCAPE; `~/app-ue/logs-83`): the 1-bank warning, the terminal type list, `What is your
+  terminal type?`, then ESCAPE `USER BREAK AT 71121B`. That is the lane-2 output described in p2-3-to-p2-7 up
+  to the question. No raw lane-2 log of FILE-PATCHER was found in the lane-2 work folders, so the comparison
+  is with that document's text, not line by line.
+- So P2-7 is the test-root layout item: (SYSTEM)DDBTABLES-C11:VTM is missing. Sent to the core lane to add.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
