@@ -1055,6 +1055,75 @@ BCH01's RT description (30505B), words 0 to 13B: 000000 000007 000100 000016 000
 000003 001454 012071. An earlier run of the same job without WHO-IS-ON (job output not read) gave the same row,
 and the same words except word 5 (002715).
 
+### 5.29 232B RenameFile cases, RT-LOADER line forms, and the NC-A06 link's MODE file (lane 2, SYSTEM)
+
+**232B** (probe `tools/image/nd100-probes/MRN32.MAC`; X old name, A new name, T 1 and D 22B loaded; each case its
+own old file QR1..QR7:DATA, QRB:DATA made too):
+
+| case | old, new | return | A |
+|---|---|---|---|
+| 1 | QR1:DATA, QRB:DATA (exists) | P+1 | 076B |
+| 2 | QR2:DATA, (SYSTEM)QRC:DATA | P+1 | 021B |
+| 3 | QR3:DATA, QR_C:DATA | P+1 | 021B |
+| 4 | QR4:DATA, QRC:DATA;2 | P+1 | 021B |
+| 5 | QR5:DATA, QRABCDEFGHIJKLMNOP:DATA | P+1 | 044B |
+| 6 | `'` (empty), QRD:DATA | P+1 | 057B |
+| 7 | QR7:DATA, `'` (empty) | skip | 000250 (the empty word's address) |
+
+D and T came back as loaded; X came back as the old name's address. LIST-FILES QR was the same before and after:
+no file was renamed or made, case 7 included.
+
+**RT-LOADER** (`REAL TIME LOADER,  SINTRAN III VSX - L`, prompt `*`):
+
+| line | answer |
+|---|---|
+| `DELETE-SEGMENT-NAME NOSUCH,,,,` | SEGMENT NAME NOT DEFINED |
+| `NEW-BACKGROUND-SEGMENT TSTSG,0,DM,,,` | NEW SEGMENT NO:   132 |
+| `DELETE-SEGMENT-NAME TSTSG,,,,` | nothing |
+| `NEW-BACKGROUND-SEGMENT TSTSG,0,DM,,,` (second time) | NEW SEGMENT NO:   133 |
+| `SET-PAGE-TABLE 1` | nothing |
+| `READ-PROGFILE PMRN32:PROG,TSTSG,1` | ONLY ONE NEW-SEGMENT COMMAND IS LEGAL BEFORE THIS COMMAND, PARAMETER NO.  2 IS ILLEGAL |
+| `WRITE-SEG TSTSG,,,,,,,` | SEGMENT NOT USED |
+| `DECLARE-PROGRAM TSTP,,,,,` | nothing |
+| `CHANGE-RT-DESCRIPTION TSTP,45,TSTSG,,0,0,1,2,,,,,` | PARAMETER NO.  3 IS ILLEGAL |
+| `LIST-RT-DESCRIPTION TSTP` (inside RT-LOADER) | NO SUCH COMMAND |
+| `DELETE-SEGMENT TSTSG` | nothing, no question |
+| `@LIST-RT-DESCRIPTION TSTP` after EXIT | ILLEGAL PARAMETER |
+| `@CLEAR-REENTRANT NOSUCH` | ILLEGAL SEGMENT NAME |
+
+The two NEW-BACKGROUND-SEGMENT lines in one session were a fault in the recipe. Because of them READ-PROGFILE and
+WRITE-SEG answered errors, and CHANGE-RT-DESCRIPTION ran with a segment that was never filled.
+
+**NC-A06 link** (APPC2:C, `int main() { int h; h = 3; return h; }`, CR LF, no parity). `link APPC2:C,"APPC2:PROG"`
+printed the four "ok" lines and then:
+
+```
+NC: @LINKAGE-LOADER
+""
+AMBIGUOUS FILE NAME
+
+NC: SET-DOMAIN,"APPC2:PROG",
+
+no such command
+```
+
+The same two-line answer followed each remaining line of the MODE file. The file's `EXIT` then ended NC with three
+empty lines and `@`. It is SCRATCH-00001:MODE, 201 bytes:
+
+```
+@LINKAGE-LOADER
+SET-DOMAIN,"APPC2:PROG",
+OPEN-SEGMENT,"APPC2:PROG",,
+LOCAL-TRAP-DISABLE,ALL
+LOAD-SEGMENT,SCRATCH-00001:NRF
+LOAD-SEGMENT,(CAT-NC-500)NC-LIB-A
+LOAD-SEGMENT,(SYSTEM)CAT-LIB-B
+EXIT
+```
+
+No APPC2:PROG, no SCRATCH-00001:NRF and no :CAT file were left. `ND APPC2` gave NO SUCH DOMAIN. `LINKAGE-LOADER`
+typed at @ gave NO SUCH FILE NAME. The base pack has `(UTILITY)LINKAGE-LOAD-H02:UTIL` and no :DOM of it.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).

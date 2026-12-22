@@ -1,0 +1,168 @@
+% MRN32 - ND-100 probe: MON 232B RenameFile (X = old name, A = new name, both apostrophe-ended) in seven cases
+% for MON lane high (ndmonlib BUGS M137). Each case has its own old file (QR1..QR7:DATA, made by CREATE-FILE
+% before), so a rename that works does not change the later cases. Each case prints N or S and A D T X after
+% the call. 1 QR1:DATA to QRB:DATA (QRB exists)  2 QR2:DATA to (SYSTEM)QRC:DATA  3 QR3:DATA to QR_C:DATA
+% 4 QR4:DATA to QRC:DATA;2  5 QR5:DATA to QRABCDEFGHIJKLMNOP:DATA  6 ' to QRD:DATA  7 QR7:DATA to '. Lane B 2026-12-22.
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (O1
+        LDA     (N1
+        JPL I   (CALL
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (O2
+        LDA     (N2
+        JPL I   (CALL
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (O3
+        LDA     (N3
+        JPL I   (CALL
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (O4
+        LDA     (N4
+        JPL I   (CALL
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (O5
+        LDA     (N5
+        JPL I   (CALL
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (EMP
+        LDA     (N6
+        JPL I   (CALL
+        SAA     7
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (O7
+        LDA     (EMP
+        JPL I   (CALL
+        JPL I   (NL
+        MON     0
+% CALL: X = old name, A = new name; T = 1, D = 22B loaded, then MON 232
+CALL,   STA     CA
+        COPY    SL DA
+        STA     CRET
+        SAA     22
+        COPY    SA DD
+        LDA     CA
+        SAT     1
+        MON     232
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   CRET
+        JPL I   (NRMR
+        JMP I   CRET
+CA,     0
+CRET,   0
+)FILL
+O1,     'QR1:DATA'''
+O2,     'QR2:DATA'''
+O3,     'QR3:DATA'''
+O4,     'QR4:DATA'''
+O5,     'QR5:DATA'''
+O7,     'QR7:DATA'''
+N1,     'QRB:DATA'''
+N2,     '(SYSTEM)QRC:DATA'''
+N3,     'QR_C:DATA'''
+N4,     'QRC:DATA;2'''
+N5,     'QRABCDEFGHIJKLMNOP:DATA'''
+N6,     'QRD:DATA'''
+EMP,    023400
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
