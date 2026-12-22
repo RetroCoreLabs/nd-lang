@@ -1020,8 +1020,11 @@ How the comparison works:
 | BEREGNING | SAME | `=== TERMINAL TYPE UNKNOWN ===` |
 | AD-PROD-C00, SIMPLE-MAIN, ACC-S-32-203900A, ACC-S-48-203899B, IN-NLL-XX-H02, ERFAR-S, OEB-FIRE1-A00, UE-ST-LAMU-C01 | SAME | |
 | P-BACKUP-SERV-I | SAME | with the clock readings masked |
-| OEB-FIRE2-EN-A00, OWS-MAIN-B00, OWS-UTIL-B00, OES-NEXT-A00, SSY-SECO-A05 | SAME | nothing printed, no @ on either lane |
-| WP-MAIN-N09, WP-PRINT-N09, WP-SPOL-N09, IR-MAIN-SW-G03 | SAME | |
+| OEB-FIRE2-EN-A00, OWS-MAIN-B00, SSY-SECO-A05 | SAME before ESC | nothing printed, no @ on either lane |
+| OWS-UTIL-B00, OES-NEXT-A00 | SAME before ESC | Nothing printed. What ESC itself does differs: these break on sintranx, not on lane 2 (question 24) |
+| WP-MAIN-N09, WP-PRINT-N09 | SAME | |
+| IR-MAIN-SW-G03 | SAME before ESC | |
+| WP-SPOL-N09 | SAME before ESC | Nothing printed. ESC breaks it on sintranx, not on lane 2 (question 24) |
 | DS-BACKUP-SW-D04 | SAME up to the break | The program's two lines are the same. Lane 2's third line, `USER BREAK AT 171665B`, came from lane B's own ESC, so it is not compared |
 | INSTALL-FH-C01 | DIFFERS only in the log number | The TERMINAL-STATUS listing now prints. Its first row shows log number 36 on sintranx and 1 on lane 2: sintranx's terminal is number 36, lane 2's is batch process 1. The rest is the same, up to `ERROR 24 AT 24373` |
 | UE-PSERVER-C03 | DIFFERS, line 2 | sintranx: `Make free(IS75B)-pool on user USER-ENVIRONMENT`, status 73. Lane 2: `Cannot open the error message file: UE-ERMSG-EN-D:ERR`. Already known as a test-root difference (USER-ENVIRONMENT has 0 pages); lane 2's message-file line is new and NOT VALIDATED |
