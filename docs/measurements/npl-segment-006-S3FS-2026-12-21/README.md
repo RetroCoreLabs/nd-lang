@@ -2376,3 +2376,107 @@ they have an EXR or a run-time JPL as well, so that limit alone decides no run.
 **Not in this round:** no change to src/mac, src/npl or disk-reverse.py; no new fault of the real compilers. Files
 changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, and in this folder 006-S3FS.npl, 006-S3FS.json,
 walk-not-reached.txt, walk-summary.json and this section.
+
+## 30. Round 30: a traced run with registers, JPL I 11,B at 034123, who writes 004007, the frame-word assumption
+
+Same command and walk as round 29. **Step 0:** with this round's build of HEAD b34299c84 the walk, the text, the JSON
+counts and walk-not-reached.txt are round 29's, byte for byte (341 number words in 43 runs).
+
+**Step 1, one traced run.** A copy of nd100x's SMD0.IMG (deleted afterwards), `--pipe --boot=smd --trace`, driven by
+`tools/nd100x_expect.py`; every trace line holds P, the word, the level and the registers before the word runs. A
+filter kept the lines whose P is a word of the 43 runs, 034123, 035664, 031440, 051405, 035723, 036135, 036556,
+011175, 011213 or 011220, and whose word equals the carve's word there, plus the line after each jump word (its
+target). Commands after log-in as SYSTEM: LIST-FILES; CREATE-FILE (new, existing, no such user, odd type); COPY-FILE
+(worked, missing source, to TERMINAL: NOT MASS STORAGE FILE); OPEN-FILE (no such file, write twice); DELETE-FILE of an
+open file; CLOSE-FILE; FILE-STATISTICS; SET-FILE-ACCESS; RENAME-FILE (worked, no such file); DELETE-FILE (worked, no
+such file); CREATE-USER, GIVE-USER-SPACE, CREATE-FRIEND, LIST-FRIENDS, three CREATE-FILE for that user (the last asks
+for 20 pages), SET-FRIEND-ACCESS, DELETE-FRIEND (worked, no such user), DELETE-USER with files, the files deleted,
+TAKE-USER-SPACE, DELETE-USER; LIST-USERS; LIST-SPOOLING-QUEUE, APPEND-SPOOLING-FILE (a printer, a device that does not
+exist); LIST-DIRECTORIES-ENTERED; LIST-RT-OPENED-FILES; CREATE-FILE and LIST-FILES on a directory that does not exist;
+EXPAND-FILE; SET-TEMPORARY-FILE; SET-PERMANENT-OPENED; COPY-FILE and OPEN-FILE on device number 1000. A full
+directory was not made (not done in this run).
+
+| word | runs in this run | values seen (this run only) |
+|---|---|---|
+| any word of the 43 runs (341 words) | **0** | - |
+| 034123 JPL I 11,B, 035664 JPL I 10,B, 031440 JPL ,X | 0 | - |
+| 035723 JPL I 10,B | 19 | target 030346 every time; B 146505-146704 |
+| 036135 JPL I 10,B | 5 | target 030346; B 146470-146737 |
+| 036556 JPL I 6,B | 1 | target 030346; B 146475 |
+| 051405 EXR SA | 21 | X 132303; A 175316, 175326, ... 175366 (BSKP forms, step 10); next word 051406 or 051407 |
+| 011213 STA 22,X | 895 | X 012117 in the 20 lines kept |
+
+None of the 341 words ran, so this run makes no word of them code. The values are of ONE run and are not used as a
+rule.
+
+**Step 2, JPL I 11,B at 034123, read from the words.** Two framed entries: 034104 (push at 034110, then `LDA *+30` =
+the word at 034141, 026134 APPQ, `JMP` to 034121) and 034113 (push at 034117, then `LDA *+22` = the word at 034142,
+026130 WRIQ). Then `034121 STA 11,B`, `034122 JPL I` (cell 034143 = resident 004735), `034123 JPL I 11,B`. So frame
+word 11 holds 026134 or 026130 when 004735 leaves it alone. A rule was written for this shape (`frame_jpl`; its test
+was seen failing first) and it resolved this one word only (of the 41 reached `JPL I d,B` words): 341 in 43 -> 333 in
+39, text 54,272 equal, 0 errors, 334 proved, line check 0. **It was taken out again** (segment-walk.py and its test
+are HEAD's), because the rule needs 004735 not to write frame word 11, and that is not proved:
+
+- 004735 (resident): `IOF; STF; STX; LDX I *+14` (the cell 004754 holds 004007, so X = the word at 004007);
+  `LDT 14,X; STA 14,X`; ... `IRW 20 DP; MST PID; ... EXIT`. It writes word 14 of the block that 004007 points to.
+- 004007 is RTREF (NDInsight 116-S3SERWD.ghidra-symbols.txt: `RTREF 0x807`; ND-820023 data fields: "first stack
+  location of current RT program"). In the carve it holds 147421.
+- The push routine 003752 takes its stack pointer through the cell 003773, which also holds 147421, and lets a frame
+  through only while B <= 147410 (003760 `LDA *+14` = 147410, 003761 `SKP DA GRE SB`, else 003762 `JMP *` for ever).
+- So the carve's RTREF equals the address of the push routine's stack-pointer word. With RTREF = 147421, word 14 is
+  147435, above every frame word, and the two would not meet. But no word of S3FS or of the resident words writes
+  004007 (searched: P-relative and through every cell; the only hit, 022477, is a literal-pool word), and RTREF
+  changes with the current RT program: in the traced run it held 012117 (step 3). The words do not show its values,
+  so the rule cannot be proved from them.
+
+The trace shows B between 144200 and 146737 and RTREF 012117 (word 14 = 012133) in this run: the two did not meet
+there. That is evidence of one run, not a proof.
+
+**Step 3, 004007 and group 2.** Who writes 004007: no word in S3FS or the resident words (as above); it is written by
+code outside these words. 011212 is `LDX I *+60`; the cell 011272 holds 004007, so X is
+the word at 004007 (RTREF), as round 29 said. In this run X was 012117 at all 20 lines kept, so RTREF held 012117 then,
+not the carve's 147421, and `STA 22,X` wrote 012141. 011175-011232 also stores through `STDTX` (D at X+T,
+T = 0, X = the word 011173). Whether either store can reach 011234, where 011236 keeps the caller's L, is not shown by
+the words. Nothing was modelled; group 2 stays as in round 29 (114 words, 16 runs).
+
+**Step 3b, WNKER and WBDIO (lead from the carving session, checked).** 134721 (WNKER) and 135010 (WBDIO) open a frame
+(`COPY SL DA; COPY SB DD; SAB 6; JPL I` push), and the word after the push call is `JMP` over the text tail (134726
+`JMP *+40` -> 134766, 135015 `JMP *+36` -> 135053). The push returns to L+0 only. The tails are `JPL I` OUTRC (040730,
+the inline-text routine text_end already reads), the text, `LDA 2,B; JPL I 040336; JPL I OUTRC`, the text,
+`LDA 4,B; AAA -1; JPL I 040336; JMP`. So text_end is not what keeps them out: no word in S3FS or the resident words
+jumps to 134727 or 135016 or writes 134726 or 135015 (searched; the only word naming 135015 is a read, 150334
+`LDT I *+124`). No word of them ran in this run either. They stay number words.
+
+**Step 3c, writes_w4 without its assumption (scratch run, the repo file unchanged).** writes_w4 (round 28) takes a
+store through ,X, I ,B or ,B ,X in a called routine as not writing word 4 of the caller's frame, the same assumption as
+frame_jpl, and it is not proved either. A scratch copy where such a store counts as a possible write of 4,B:
+
+| | round 29 (with the assumption) | without it |
+|---|---|---|
+| code / both | 31,905 / 68 | 28,596 / 65 |
+| not reached | 12,846 | 16,956 |
+| number words not reached | 341 in 43 runs | 735 in 82 runs |
+| `*` lines / routines all NPL | 2,242 / 134 | 2,743 / 117 |
+| text: words equal / npl errors / line check | 54,272 / 0 / 0 mismatches | 54,272 / 0 / 0 mismatches |
+
+3,312 code words go, in 99 routines; the most: CRDIR 210, the piece at 162444 201, SAVDI 193, DELPG 151, COPAG 148,
+MSPQE 138, DWOBJ 137, FOBJN 132, MRUSE 122, STPRI 120, SFACC 105, GPOOL 103, 500RD 97, BSPRI 94, the piece at 116136
+93, FFILI 82, RNDIR 78, LSPOQ 78, SUSCN 73. No word is gained. **For the owner to decide:** keep writes_w4's
+assumption (a frame word is written only through ,B), or take it out and accept the larger numbers above. The words
+do not bound RTREF (step 2), so a store through RTREF reaching a frame word is not ruled out by them.
+
+**Step 4, the runs left.** The walk and the text are round 29's (no rule kept), so the table of round 29 step 5
+stands: 341 number words in 43 runs, by the same reasons.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | round 29 | round 30 |
+|---|---|---|
+| words equal / npl errors / routines proved / line check | 54,272 / 0 / 334 of 334 / 0 | the same (text unchanged) |
+| number words not reached | 341 in 43 runs | the same |
+| probe-set reverse (npl_rev_unit_tests) | 650 checks, 0 failed | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | not run | **757 of 3196 / 545 of 3179** (fresh corpus from npl_rev_units_tests, `decompile-corpus.py CORPUS MAC OUT --hold U41,U42,U43,U44,U45 --units-mac --symbols --work --npl --npl-rev`) |
+| test_segment_walk.py / test_disk_reverse.py | 0 failed | 0 failed (no new checks: the frame_jpl checks went out with the rule) / 0 failed |
+| ctest -R 'npl\|mac' | 14 of 14 | 14 of 14 |
+
+**Not in this round:** no change to tools/npl, src/mac or src/npl; only this section was written.
