@@ -1064,7 +1064,7 @@ The run was `(SYSTEM)UE-INSTALL-C01`, terminal type 53, the defaults taken, and 
 
 **The stop:** `[STOP] CallCommand (70B) ... the command LIST-RTOPEN-FILES (line LIST-RTOPEN-FILES (SYSTEM)TEMP-FILE-36D:TEMP) is not built here`, at P=076100. The installer line is UE-INSTAL-SW-C03:COM line 1588, `^@LIST-RTOPEN-FILES <TEMPFILE>`. The log's last call is #81, 317B ExecuteCommand.
 
-Lane 2's answer is already measured (ue-installer-commands-lane2-2026-12-21.md section 1 rows 16-17 and section 4.5): to a file it writes the terminal text, `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1` with its CR LF lines, or only two empty lines once PROMAN has closed that file. Sent to MON lane high.
+Lane 2's answer is already measured (ue-installer-commands-lane2-2026-12-21.md section 1 rows 16-17 and section 4.5): to a file it writes the terminal text, `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1` with its CR LF lines, or only two empty lines once PROMAN has closed that file. Sent to MON lane high. **Blocked by question 31** (whether real-time programs have an open-files list), which is Ronny's to answer, so nothing is built until he does.
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
