@@ -3,11 +3,11 @@ DISP 5; INTEGER D5; PSID
 DISP 6; INTEGER D6; PSID
 LSATC: *ION                                      % R2
        *IOF                                      % R6
-ID11:  *LDA I *+122                              % R75
+ID11:  *LDA I *+122                              % R69
        T:=177777
-       *SKP ST DA UEQ                            % R13
+       *SKP ST DA UEQ                            % R9
 WT11:  GO L2
-       *LDX *+117                                % R57
+       *LDX *+117                                % R55
 L1:    X=:B:=D5
        A:=X.D5
        IF A><T GO L1
@@ -16,17 +16,17 @@ X077I: T=:D5
        A:=X.D6
        *ION                                      % R2
        A=:P
-L2:    *LDA I *+105                              % R76
+L2:    *LDA I *+105                              % R70
        IF A><0 THEN
-          *LDA I *+104                           % R73
+          *LDA I *+104                           % R67
           IF A=0 GO L4
        FI
        A:=2
 X078S: *MST PID                                  % R28
        A:=4
-       *MCL PID                                  % R84
+       *MCL PID                                  % R79
 MFBBC: *ION                                      % R2
-       *JMP I *+76                               % R31
+       *JMP I *+76                               % R54
 L4:    *ION                                      % R2
 RBUS
 *DOLRB=13031                                     % outside value
@@ -43,7 +43,7 @@ DISP 14; DOUBLE DD14; PSID
 DISP 17; INTEGER D17; PSID
 DISP 25; INTEGER D25; PSID
 PSTUP: A:=L10
-       *SKP DA EQL                               % R39
+       *SKP DA EQL                               % R37
        GO BRET
        0=:L7
 X079P: X:=L11=:L12; GO L1
@@ -57,12 +57,12 @@ X080T: X:=L12
 DF2BB: X:=X.D13
 IRWAI: X=:L12
 L1:    A:=X.D1
-       *BSKP ZRO 170 DA                          % R22
-X081T: *JMP X080T                                % R11
+       *BSKP ZRO 170 DA                          % R20
+X081T: *JMP X080T                                % R13
        AD:=X.DD14
        IF A=0 THEN
 BMENT:    *SKP DD UEQ                            % R17
-          *JMP MRFI                              % R11
+          *JMP MRFI                              % R13
        FI
        A:=L13
        *IOF                                      % R6
@@ -76,7 +76,7 @@ MRFO:  T:=0
        *STZTX                                    % R15
        X:=D
 L3:    T:=X083C
-       *SKP ST DX UEQ                            % R12
+       *SKP ST DX UEQ                            % R10
        GO BRET
 XLX01: GO L4
        *0                                        % word as number
@@ -105,16 +105,24 @@ INTEGER L15:=1
 INTEGER POINTER L16:=DOSRB
 INTEGER POINTER L17:=DOLRB
 RBUS
-% 6 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
-SUBR SWAPP,XRTCH,RTCHE,X084T,P2IPI,CALLP,FINBT,ILMER
-INTEGER L3=?,L5=?
-INTEGER POINTER L4=?
+*9ERR=12210                                      % outside value
+*DMCCU=150011                                    % outside value
+% 35 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
+@ICR
+SUBR SWAPP,XRTCH,RTCHE,X084T,P2IPI,CALLP,FINBT,ILMER,DIREX,
+     MPIOM,XMLGI,X086C,M500,MMLAM,BMFIX,BMCAL,X087E,BBCAL,DF2BC,
+     SBOUT,MOCOM,FOUTB,MT4,X088T;
+@CR;
+INTEGER L3=?,L5=?,L11=?,X088T=?,L14=?,L17=?,L21=?,L22=?
+INTEGER L23=?
+INTEGER POINTER L4=?,L7=?,L10=?,L12=?,L13=?,L15=?,L16=?
+INTEGER POINTER L20=?,L24=?
 DOUBLE POINTER L2=?
 DISP 34; INTEGER D34; PSID
 DISP 17; INTEGER D17; PSID
 SWAPP: X:=A=:B+7
        AD:=L2
-XRTCH: *SRB 10                                   % R86
+XRTCH: *SRB 10                                   % R81
        IF A><0 THEN
           *IRW 12                                % R14
 RTCHE:    A:=B
@@ -123,7 +131,7 @@ X084T:    *IRR 15                                % R27
           *IRW 13                                % R14
           T:=L3
           X:=D
-          *LBYT                                  % R21
+          *LBYT                                  % R22
 P2IPI:    IF A=4 THEN
              X=:D34
           FI
@@ -138,134 +146,133 @@ DOUBLE POINTER L2:=4204
 INTEGER L3:=6220
 INTEGER POINTER L4:=4007
 INTEGER L5:=1616
-CALLP:    *LDA I 74,X                            % R9
-          *STA I *+74                            % R60
-          *STX I *+74                            % R36
+CALLP:    *LDA I 74,X                            % R11
+          A=:L7
+          X=:L10
           IF A><0 THEN
-             *LDT *+73                           % R66
-FINBT:       *LBYT                               % R21
+             T:=L11
+FINBT:       *LBYT                               % R22
           FI
-          A+A
-          *ADD I *+71                            % R72
-          A:=:X
-          *LDT I 70,X                            % R9
+          A+A+L12:=:X
+          *LDT I 70,X                            % R11
           T=:P
        FI
-ILMER: *LDA I *+63                               % R36
-       *JPL I *+66                               % R71
+ILMER: A:=L10
+       CALL L13
        *30060                                    % word as number
        *44065                                    % word as number
        *153422                                   % word as number
        *170404                                   % word as number
        *150306                                   % word as number
        *135061                                   % word as number
-RBUS
-*DMCCU=150011                                    % outside value
-% 29 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
-SUBR DIREX,MPIOM,XMLGI,X086C,M500,MMLAM,BMFIX,BMCAL,X087E,BBCAL,DF2BC,SBOUT,MOCOM,FOUTB,MT4,X088T
-INTEGER X088T=?,L2=?,L5=?,L7=?,L10=?,L11=?
-INTEGER POINTER L1=?,L3=?,L4=?,L6=?,L12=?
-DIREX: A:=L1
+DIREX: A:=L7
        *146152                                   % word as number
 MPIOM: A:=X088T
        *125057                                   % word as number
-XMLGI: A:=L2
+XMLGI: A:=L14
        *142005                                   % word as number
        *125056                                   % word as number
        *125053                                   % word as number
-X086C: A:=L3
+X086C: A:=L15
        *125051                                   % word as number
-M500:  A:=L4
+M500:  A:=L16
        *125047                                   % word as number
-MMLAM: A:=L5
+MMLAM: A:=L17
        *125045                                   % word as number
-BMFIX: X:=L6
+BMFIX: X:=L20
        *46017                                    % word as number
        *175215                                   % word as number
        *125043                                   % word as number
        *125047                                   % word as number
-BMCAL: X:=L6
+BMCAL: X:=L20
 INTEGER X087E:=46017
        *175215                                   % word as number
        *125036                                   % word as number
-BBCAL: A:=L7
+BBCAL: A:=L21
        *153442                                   % word as number
        *170420                                   % word as number
        *150306                                   % word as number
        *125040                                   % word as number
-DF2BC: A:=L10
+DF2BC: A:=L22
 INTEGER SBOUT:=153442
        *170420                                   % word as number
        *150306                                   % word as number
        *125033                                   % word as number
-MOCOM: A:=L11
+MOCOM: A:=L23
 INTEGER FOUTB:=153442
        *170420                                   % word as number
        *150306                                   % word as number
        *125026                                   % word as number
-MT4:   CALL L12
-INTEGER ARRAY L13:=(44030,125012,5620)
-INTEGER POINTER L1:=4204
-INTEGER ARRAY L16:=(4205,5420,4004,5310,12210,32655)
+MT4:   CALL L24
+INTEGER ARRAY L25:=(44030,125012,5620)
+INTEGER POINTER L7:=4204
+INTEGER POINTER L10:=4205
+INTEGER L11:=5420
+INTEGER POINTER L12:=4004
+INTEGER L30:=5310
+INTEGER POINTER L13:=9ERR
+INTEGER L31:=32655
 INTEGER X088T:=102621
-INTEGER L24:=32422
-INTEGER L2:=111544
-INTEGER L25:=32214
-INTEGER POINTER L3:=4230
-INTEGER POINTER L4:=4227
-INTEGER L5:=66343
-INTEGER POINTER L6:=4007
-INTEGER L26:=32421
-INTEGER L7:=32043
-INTEGER L27:=32000
-INTEGER L10:=32052
-INTEGER L11:=32061
-INTEGER POINTER L12:=DMCCU
-INTEGER L30:=125210
+INTEGER L32:=32422
+INTEGER L14:=111544
+INTEGER L33:=32214
+INTEGER POINTER L15:=4230
+INTEGER POINTER L16:=4227
+INTEGER L17:=66343
+INTEGER POINTER L20:=4007
+INTEGER L34:=32421
+INTEGER L21:=32043
+INTEGER L35:=32000
+INTEGER L22:=32052
+INTEGER L23:=32061
+INTEGER POINTER L24:=DMCCU
+INTEGER L36:=125210
 RBUS
-SUBR MOFIA,X089X,MOFIB,MOFI2,5INB
+*STDTX=143306                                    % outside value
+% 39 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
+% BROWSER START 032422 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
+@ICR
+SUBR MOFIA,X089X,MOFIB,MOFI2,5INB,RRSIO,MOFIL,5OUTB,X090T,OUTBT,
+     MCAL,X091T,X092T,X093T,MFIX,X094T,MSIBA,MSIB,X095T,X096T,
+     X097T,INBT;
+@CR;
+INTEGER L3=?,X097T=?,L10=?,L11=?,L12=?,L14=?
+INTEGER POINTER L4=?,L5=?,L6=?,L7=?,L13=?
+DISP 23; INTEGER D23; PSID
+DISP 163; INTEGER D163; PSID
 MOFIA: A:=1
 X089X: GO L1
 MOFIB: A:=2; GO L1
 MOFI2: A:=0
 L1:    *IOF                                      % R6
        *IRW 47                                   % R14
-       *LDA *+123                                % R56
+       A:=L3
        *IRW 42                                   % R14
        A:=20
        *MST PID                                  % R28
        *ION                                      % R2
-5INB:  *JMP I *+117                              % R31
-RBUS
-*STDTX=143306                                    % outside value
-% 39 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
-% BROWSER START 032422 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
-SUBR RRSIO,MOFIL,5OUTB,X090T,OUTBT,MCAL,X091T,X092T,X093T,MFIX,X094T,MSIBA,MSIB,X095T,X096T,X097T,INBT
-INTEGER X097T=?,L6=?,L7=?,L10=?,L12=?
-INTEGER POINTER L2=?,L3=?,L4=?,L5=?,L11=?
-DISP 23; INTEGER D23; PSID
-DISP 163; INTEGER D163; PSID
+5INB:  GO L4
 RRSIO: A:=3
        *IRW 15                                   % R14
-       GO L2
-INTEGER L1:=0
-MOFIL: A:=L3=:L1
-5OUTB: A:=X097T=:L3:=L4-L5
-X090T: *SWAP CLD SA DD                           % R87
+       GO L4
+INTEGER L2:=0
+MOFIL: A:=L5=:L2
+5OUTB: A:=X097T=:L5:=L6-L7
+X090T: *SWAP CLD SA DD                           % R82
        T:=26
-OUTBT: *RDIV 60                                  % R38
-       A/\L6 SHZ 5+L7=:B
-       X:=L4
-       A:=X.D23=:D:=L7
-       X:=L10
+OUTBT: *RDIV 60                                  % R36
+       A/\L10 SHZ 5+L11=:B
+       X:=L6
+       A:=X.D23=:D:=L11
+       X:=L12
        T:=0
-       *STDTX                                    % R10
+       *STDTX                                    % R12
        A:=B
-       CALL L11
+       CALL L13
        *44351                                    % word as number
        *153416                                   % word as number
        *125062                                   % word as number
-MCAL:  A:=L4
+MCAL:  A:=L6
 INTEGER X091T:=65064
        *144151                                   % word as number
        *171026                                   % word as number
@@ -284,7 +291,7 @@ INTEGER X093T:=143306
        *146135                                   % word as number
        *135050                                   % word as number
        *125037                                   % word as number
-MFIX:  A:=L12
+MFIX:  A:=L14
        *146153                                   % word as number
        *55037                                    % word as number
        *135045                                   % word as number
@@ -296,21 +303,22 @@ INTEGER X094T:=135037
 MSIBA: K:=0
        *124002                                   % word as number
 MSIB:  K:=1
-INTEGER ARRAY L13:=(153616,70035,51035,141456,124003,140006,124004,170574,153415,125011,146157,175220)
-INTEGER ARRAY X096T:=(124003,47023,124002,47022,124345,32031)
-INTEGER POINTER L2:=LSATC
-INTEGER POINTER L3:=4204
+INTEGER ARRAY L15:=(153616,70035,51035,141456,124003,140006,124004,170574,153415,125011,146157,175220)
+INTEGER ARRAY X096T:=(124003,47023,124002,47022,124345)
+INTEGER L3:=32031
+INTEGER POINTER L4:=LSATC
+INTEGER POINTER L5:=4204
 INTEGER X097T:=26331
-INTEGER POINTER L4:=4007
-INTEGER POINTER L5:=4020
-INTEGER L6:=37
-INTEGER L7:=142000
-INTEGER L10:=175742
-INTEGER POINTER L11:=SWAPP
-INTEGER L12:=42312
+INTEGER POINTER L6:=4007
+INTEGER POINTER L7:=4020
+INTEGER L10:=37
+INTEGER L11:=142000
+INTEGER L12:=175742
+INTEGER POINTER L13:=SWAPP
+INTEGER L14:=42312
 INBT:  T=:D163
-       *STF ,B ,X 171                            % R12
-       *STZ *+77                                 % R51
+       *STF ,B ,X 171                            % R10
+       *STZ *+77                                 % R49
        *FMU I -57,B                              % R26
        *FMU I -56,B                              % R26
        *FMU I -42,B                              % R26
@@ -348,7 +356,7 @@ INTEGER X103T:=146157
        *172401                                   % word as number
        *153412                                   % word as number
        *125006                                   % word as number
-INTEGER D7035:=4010
+INTEGER D7012:=4010
        *13572                                    % word as number
        *13572                                    % word as number
        *144324                                   % word as number
@@ -361,10 +369,10 @@ INTEGER X104S:=32000
        *145557                                   % word as number
 INTEGER X105T:=144347
 INTEGER POINTER L1:=FREXQ
-INTEGER D7036:=10760
-INTEGER D7037:=11312
-INTEGER D7040:=32034
-INTEGER D7041:=400
+INTEGER D7013:=10760
+INTEGER D7014:=11312
+INTEGER D7015:=32034
+INTEGER D7016:=400
 RBUS
 INTEGER SSPAL:=5620
 INTEGER ARRAY MSTUS:=(135004,54004,152610)
@@ -423,16 +431,16 @@ L1:    CALL L3
        *135034                                   % word as number
        *125035                                   % word as number
 IFTRM: *LDA I (FLRTT                             % R18
-       *JAZ X110S                                % R12
+       *JAZ X110S                                % R10
        T:=14773
-       *SKP ST DX MGRE                           % R13
-X109T: *JMP X110S                                % R11
+       *SKP ST DX MGRE                           % R9
+X109T: *JMP X110S                                % R13
        T:=23337
        *SKP ST DX MLST                           % R17
-       *JMP X110S                                % R11
-       *LDT I (4214                              % R89
+       *JMP X110S                                % R13
+       *LDT I (4214                              % R84
        *SKP ST DX UEQ                            % R17
-       *JMP X110S                                % R11
+       *JMP X110S                                % R13
        EXIT
        *124002                                   % word as number
 X110S: EXITA
@@ -514,9 +522,16 @@ DISP 177777; INTEGER DM1; PSID
 ID10:  0 BONE "0"
        A:=L=:DM1
 RBUS
-% 37 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
-SUBR WT10,X143I,M8OUT,B8OUT,X144A,X145A,X146C
-WT10:  *JPL I *+160                              % R78
+*RES10=27234                                     % outside value
+% 103 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
+% BROWSER START 033751 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
+@ICR
+SUBR WT10,X143I,M8OUT,B8OUT,X144A,X145A,X146C,ID12,WT12,X147A,
+     T2P01,T2P02,X148S,X151L,X152N,ID13,WT13,X153E,X154I,X156B,
+     X157B,M8INB,B8INB,B4INW,T8INP,X158B;
+@CR;
+INTEGER POINTER L1=?,L2=?
+WT10:  CALL L1
        *150401                                   % word as number
        *55157                                    % word as number
        *171377                                   % word as number
@@ -556,18 +571,11 @@ INTEGER X145A:=146171
 INTEGER X146C:=44327
        *54121                                    % word as number
        *125121                                   % word as number
-INTEGER D7042:=0
-RBUS
-SUBR ID12
-DISP 177777; INTEGER DM1; PSID
+INTEGER D7017:=0
 ID12:  0 BONE "0"
-       A:=L=:DM1
-RBUS
-% 64 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
-% BROWSER START 033751 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
-SUBR WT12,X147A,T2P01,T2P02,X148S,X151L,X152N,ID13,WT13,X153E,X154I,X156B,X157B,M8INB,B8INB,B4INW,T8INP,X158B
-INTEGER POINTER L1=?
-WT12:  CALL L1
+       *146145                                   % word as number
+       *4777                                     % word as number
+WT12:  CALL L2
        *150401                                   % word as number
        *55114                                    % word as number
        *171377                                   % word as number
@@ -633,24 +641,24 @@ INTEGER X156B:=174200
        *135030                                   % word as number
        *54030                                    % word as number
        *124030                                   % word as number
-INTEGER D7043:=27234
-INTEGER D7044:=7263
-INTEGER D7045:=2000
-INTEGER D7046:=147
+INTEGER POINTER L1:=RES10
+INTEGER D7020:=7263
+INTEGER D7021:=2000
+INTEGER D7022:=147
        *153414                                   % word as number
-INTEGER D7047:=214
+INTEGER D7023:=214
 INTEGER X157B:=154302
-INTEGER D7050:=153770
-INTEGER D7051:=33751
-INTEGER POINTER L1:=27245                        % CWRIT or RES12
+INTEGER D7024:=153770
+INTEGER D7025:=33751
+INTEGER POINTER L2:=27245                        % CWRIT or RES12
 INTEGER M8INB:=7265
-INTEGER D7052:=10000
+INTEGER D7026:=10000
 INTEGER B8INB:=205
        *153563                                   % word as number
 INTEGER B4INW:=214
-INTEGER D7053:=154516
+INTEGER D7027:=154516
 INTEGER T8INP:=154012
-INTEGER D7054:=205
+INTEGER D7030:=205
 RBUS
 INTEGER ARRAY D0301:=(154075,377,1000,26515,154066,172401,142005,125027,50027,141065,124006,50025)
 INTEGER ARRAY D0031:=(143065,124003,174200,135022,52000,140065,124007,46001,146153,173377,144056)
@@ -679,9 +687,8 @@ T2P03: A:=D3=:D:=1
 RBUS
 SUBR T2P04
 T2P04: EXIT
-INTEGER D7055:=0
+INTEGER D7031:=0
 RBUS
-*9ERR=12210                                      % outside value
 *LOGPH=10376                                     % outside value
 % 13 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR ABSTR,T2P05,X164T,X165N,MTRNS,X166U,ELDAT,X167B
@@ -689,7 +696,7 @@ INTEGER POINTER L2=?,L3=?,L4=?
 DISP 17; INTEGER D17; PSID
 ABSTR: X:=L2
        A:=X.D17
-       *BSKP ZRO 10 DA                           % R22
+       *BSKP ZRO 10 DA                           % R20
 T2P05: GO L1
        A:=131
        CALL L3
@@ -810,19 +817,19 @@ INTEGER ARRAY D0102:=(130005,55014,134351,130002,125367,44366,172401,146152,4533
 INTEGER ARRAY D0103:=(32655,4320,4415,4416)
 *LDATX=143300                                    % outside value
 SUBR LNKSE
-LNKSE: *LDT I *+116                              % R32
+LNKSE: *LDT I *+116                              % R31
        X:=B
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        *JAF *+7                                  % R30
-       *LDA *+113                                % R59
+       *LDA *+113                                % R57
 RBUS
 INTEGER ARRAY D0104:=(150401,153432,170410,150306,150402,146142)
 SUBR LNKXS
-LNKXS: *LDT I *+103                              % R32
-       *LDX I *+104                              % R80
-       *LDATX 70                                 % R4
+LNKXS: *LDT I *+103                              % R31
+       *LDX I *+104                              % R73
+       *LDATX 70                                 % R3
        *JAF *+7                                  % R30
-       *LDA *+102                                % R58
+       *LDA *+102                                % R56
 RBUS
 INTEGER ARRAY D0105:=(150401,153432,170410,150306,150402,146142,0,55073,44073,146153,135072,130006)
 INTEGER ARRAY D0316:=(46001,174375)
@@ -872,11 +879,11 @@ INTEGER ARRAY D0325:=(6017,150103,170420,150306,125011,17307,1777,142000)
 SUBR B8IWO
 DISP 177616; INTEGER POINTER QM162; PSID
 DISP 0; TRIPLE TD0; PSID
-B8IWO: *BSKP BAC 140 DP                          % R82
-       *STA *+7                                  % R68
+B8IWO: *BSKP BAC 140 DP                          % R76
+       *STA *+7                                  % R64
        T:=QM162
-       *LDF I *-15                               % R61
-       *LDF I *-5                                % R74
+       *LDF I *-15                               % R58
+       *LDF I *-5                                % R68
        TAD=:X.TD0
 RBUS
 SUBR OCOTI
@@ -895,16 +902,16 @@ DISP 177775; INTEGER DM3; PSID
 DISP 1; INTEGER D1; PSID
 DISP 0; INTEGER D0; PSID
 RBLOC: T:=DM3+2
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        A=:D1
        IF A BIT 3 THEN
           T+177776
-          *PON 5                                 % R3
+          *PON 5                                 % R4
           EXITA
        FI
        A:=D0
        T+1
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        EXIT
 RBUS
 INTEGER ARRAY SOCTO:=(44774,4773,135071)
@@ -915,17 +922,17 @@ SUBR IOCTO,OCTOI,NDIXT,GCOM
 DISP 3; INTEGER D3; PSID
 IOCTO: *TRA PID                                  % R29
        *STA I (SAVPI                             % R18
-OCTOI: *JPL *-22                                 % R64
-       *JMP *-4                                  % R52
+OCTOI: *JPL *-22                                 % R61
+       *JMP *-4                                  % R50
        A=:D
 NDIXT: *BSKP ONE 170 DA                          % R17
-       *JMP I (35654                             % R40
+       *JMP I (35654                             % R38
        IF A BIT 7 GO FAR IOCTO
        IF A NBIT 6 THEN
           IF A BIT 5 THEN
-             *BSKP ZRO 40 DA                     % R22
+             *BSKP ZRO 40 DA                     % R20
 GCOM:        GO L3
-             *JMP I (35761                       % R88
+             *JMP I (35761                       % R83
           FI
           A:=D
           CALL IDRES
@@ -965,7 +972,7 @@ L3:    A SH -10/\77
        *170401                                   % word as number
        *6001                                     % word as number
        *125004                                   % word as number
-INTEGER D7056:=33666
+INTEGER D7032:=33666
 RBUS
 INTEGER ARRAY D0331:=(154570,70135)
 INTEGER ARRAY T5ERR:=(146157,57770,171377,142067,125131,142007,125127,46001,171001,140065,124007,170402)
@@ -1062,33 +1069,33 @@ DISP 6; INTEGER D6; PSID
 DISP 177774; INTEGER DM4; PSID
 DISP 177773; INTEGER DM5; PSID
 SOCTW: T:=DM3+2
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        A=:D1
        IF A BIT 3 THEN
           A:=4
           T+1
-          *PON 5                                 % R3
+          *PON 5                                 % R4
           EXITA
        FI
        IF A NBIT 0 THEN
           A:=1
           T+1
-          *PON 5                                 % R3
+          *PON 5                                 % R4
        FI
        EXIT
 L3:    CALL ID13
-       *JPL SOCTW                                % R12
+       *JPL SOCTW                                % R10
        GO L3
 OCTWR: 0=:DM7
        A:=DM16
        *SKP DA EQL                               % R17
-       *JMP I (36477                             % R40
+       *JMP I (36477                             % R38
        X:=DM11
        T:=DM10
        IF X><T THEN
           *LDA I ,B ,X -13                       % R16
           T:=DM3+1
-          *PON 5                                 % R3
+          *PON 5                                 % R4
           T:=DM12+177777
           IF X=T THEN
              X:=0
@@ -1108,10 +1115,10 @@ OCTWR: 0=:DM7
           IF A:=X.D1=3 THEN
              A:=D2/\77400=:D:=X.D2+D
              T:=DM3+1
-             *PON 5                              % R3
+             *PON 5                              % R4
              A:=X.D5
 B8INS:       A+D
-             *PON 5                              % R3
+             *PON 5                              % R4
              A:=X.D5-
              A=:X.D6
              0=:X.D5
@@ -1128,7 +1135,7 @@ INTEGER DEC2:=124031
              FI
              A:=D2 BONE 17
              T:=DM3+1
-             *PON 5                              % R3
+             *PON 5                              % R4
              X:=D3
              0=:D3
              0=:D2
@@ -1152,9 +1159,9 @@ INTEGER CLFOR:=174245
        FI
        A:=1
        T:=DM4=:DM5:=DM3+3
-       *PON 5                                    % R3
+       *PON 5                                    % R4
 RTOUT: GO L3
-INTEGER D7057:=0
+INTEGER D7033:=0
        *171001                                   % word as number
        *140065                                   % word as number
        *124011                                   % word as number
@@ -1180,10 +1187,10 @@ INTEGER D7057:=0
        *125010                                   % word as number
 RBUS
 INTEGER ARRAY D0351:=(36054,36344)
-INTEGER D7124:=0
+INTEGER D7102:=0
 SUBR O5FIF,B8OUS,3OUTT
-INTEGER D7155=D7124
-INTEGER D7156=D7124
+INTEGER D7133=D7102
+INTEGER D7134=D7102
 DISP 3; INTEGER D3; PSID
 DISP 7; INTEGER D7; PSID
 DISP 5; INTEGER D5; PSID
@@ -1193,8 +1200,8 @@ DISP 177775; INTEGER DM3; PSID
 DISP 6; INTEGER D6; PSID
 DISP 1; INTEGER D1; PSID
 O5FIF: A:=177772
-       A=:D7155
-L1:    MIN D7156
+       A=:D7133
+L1:    MIN D7134
        GO L2
        EXIT
 L2:    X:=D3
@@ -1206,12 +1213,12 @@ L2:    X:=D3
 INTEGER B8OUS:=LDATX
        IF K THEN
           A/\377
-          *JMP 3OUTT                             % R11
+          *JMP 3OUTT                             % R13
        FI
        A SHZ -10
 3OUTT: A=:T:=D2/\177400+T
        T:=DM3+1
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        X:=D3
        A:=X.D5+1=:X.D5
        MIN X.D6; GO L1
@@ -1292,7 +1299,7 @@ MB2OM: 0=:X.D0
 SRCHI: X=:D:=X.D2
        *LDX I ,B ,X -12                          % R16
        T:=DM14
-       *LDATX 20                                 % R4
+       *LDATX 20                                 % R3
        IF A=0 THEN
           X:=D
           L=:D
@@ -1376,12 +1383,12 @@ DISP 177766; INTEGER DM12; PSID
 SKICK: K:=1; GO L1
 SIDEN: K:=0
 L1:    A=:D
-       *JXN L2                                   % R12
+       *JXN L2                                   % R10
        X+177775
-       *SKP SX GRE                               % R13
+       *SKP SX GRE                               % R9
 L2:    GO L12
        X+3
-       *LDX I 125,X                              % R9
+       *LDX I 125,X                              % R11
        IF X><0 THEN
           A:=T/\L17
           IF A><T GO L15
@@ -1402,13 +1409,13 @@ MALTF:    T+A BONE 17=:D
           IF A:=DM7><0 THEN
 SMLDA:       T:=DM3+3
              A:=4
-             *PON 5                              % R3
+             *PON 5                              % R4
              T+177776
              A:=D
-             *PON 5                              % R3
+             *PON 5                              % R4
              T+2
              A:=1
-             *PON 5                              % R3
+             *PON 5                              % R4
              A:=DM4=:DM4
              0=:DM7
              L+1; GO L10
@@ -1506,13 +1513,13 @@ DOMD:  B=:D
              WHILE A:=X.D0><0
              X:=A
           OD
-          *LDA I *+15                            % R35
+          *LDA I *+15                            % R34
           A=:X.D0
-          *STT I *+13                            % R35
+          *STT I *+13                            % R34
           0=:DM6
           A:=DM10
-          *ADD I *+11                            % R34
-          *STA I *+10                            % R34
+          *ADD I *+11                            % R33
+          *STA I *+10                            % R33
        FI
 STCH:  0=:DM12
        0=:DM11
@@ -1570,8 +1577,8 @@ MRSEG: GO L1
        *143314                                   % word as number
        *146135                                   % word as number
        *124354                                   % word as number
-L1:    *LDA *+21                                 % R44
-       *JMP *+10                                 % R63
+L1:    *LDA *+21                                 % R42
+       *JMP *+10                                 % R60
 RBUS
 INTEGER ARRAY D0151:=(44020,124006,44017,124004,44016)
 INTEGER ARRAY D0152:=(124002,44015,50246,146163,150402,146142,40020,17,4010)
@@ -1603,23 +1610,23 @@ SUBR ECONI
 ECONI: *IOF                                      % R6
 RBUS
 SUBR SET
-SET:   *STA *+50                                 % R20
+SET:   *STA *+50                                 % R21
        A:=D
-       *STA *+45                                 % R20
+       *STA *+45                                 % R21
        A:=1
-       *STA *+50                                 % R20
-       *JMP *+4                                  % R53
+       *STA *+50                                 % R21
+       *JMP *+4                                  % R51
 RBUS
 SUBR CONID
 CONID: *IOF                                      % R6
 RBUS
 SUBR DSET
-DSET:  *STA *+41                                 % R20
-       *STZ *+44                                 % R20
+DSET:  *STA *+41                                 % R21
+       *STZ *+44                                 % R21
        A:=B
-       *STA *+37                                 % R20
+       *STA *+37                                 % R21
        A:=L
-       *STA *+37                                 % R20
+       *STA *+37                                 % R21
 RBUS
 INTEGER ARRAY D0160:=(146165,133403,171003,141076,124134,14030,57032,133133,146173)
 INTEGER ARRAY D0161:=(146157,70027)
@@ -1629,64 +1636,64 @@ INTEGER D0164:=51021
 INTEGER D0165:=141065
 INTEGER ARRAY D0166:=(124121,172777)
 INTEGER ARRAY D0167:=(120016,172401,146075,146151,124013)
-INTEGER D7125:=0
-INTEGER D7126:=0
-INTEGER ARRAY D7127:=(0,0)
-INTEGER ARRAY D7130:=(0,0,7331)
+INTEGER D7103:=0
+INTEGER D7104:=0
+INTEGER ARRAY D7105:=(0,0)
+INTEGER ARRAY D7106:=(0,0,7331)
 INTEGER ARRAY D0417:=(77,7345,3,44373)
 INTEGER D0170:=131016
 INTEGER ARRAY D0171:=(44364,120110,172401,146075,141051,124073,146157,50764,143320,131465,143300,131463)
 INTEGER ARRAY D0420:=(124033,174220,146165,120072,172401,146075,146157,146164,50764)
 *STATX=143304                                    % outside value
 SUBR ABS1,DABST,HOLD
-INTEGER D7157=D7125
-INTEGER D7160=D7126
-INTEGER D7161=D7127
-INTEGER D7162=D7130
-INTEGER D7163=D7125
+INTEGER D7135=D7103
+INTEGER D7136=D7104
+INTEGER D7137=D7105
+INTEGER D7140=D7106
+INTEGER D7141=D7103
 INTEGER L6=?,L7=?
 DISP 177764; INTEGER DM14; PSID
 ABS1:  IF K AND D>>=X THEN
-          *LDATX 20                              % R4
+          *LDATX 20                              % R3
           IF A=0 THEN
-             *LDATX                              % R4
+             *LDATX                              % R3
              IF A=0 THEN
                 K:=0
              FI
           FI
 DABST:    X+3
           L+1
-          *JMP ABS1                              % R11
+          *JMP ABS1                              % R13
        FI
        IF K GO L4
        A:=L+177777
-       A=:D7157
+       A=:D7135
        X+177775
-       A:=D7160
+       A:=D7136
        IF A>=5 THEN
           T:=14
-          *SKP SA DT GRE                         % R13
+          *SKP SA DT GRE                         % R9
        FI
        GO L3
        T:=DM14
        *STATX 10                                 % R5
-       A:=D7161
+       A:=D7137
        A=:B
        *STATX 20                                 % R5
-       A:=D7162
+       A:=D7140
        A=:L
-       A:=D7163
+       A:=D7141
        *ION                                      % R2
        EXITA
 L3:    A:=L6; GO L5
 HOLD:  A:=L7; GO L5
        *LDA *+20                                 % R24
        GO L5
-L4:    *LDA *+17                                 % R46
+L4:    *LDA *+17                                 % R44
        GO L5
-       *LDA *+16                                 % R47
+       *LDA *+16                                 % R45
        GO L5
-       *LDA *+15                                 % R48
+       *LDA *+15                                 % R46
 L5:    *LDT *-115                                % R1
        T=:B
        *LDT *-115                                % R1
@@ -1698,44 +1705,44 @@ INTEGER L6:=101401
 INTEGER L7:=101402
 RBUS
 INTEGER ARRAY D0172:=(101403,101405,101406,101433)
-INTEGER D7131:=0
-INTEGER ARRAY D7132:=(0,0)
+INTEGER D7107:=0
+INTEGER ARRAY D7110:=(0,0)
 SUBR DCONI,TMOUT,TIME,SM2DE
-INTEGER D7164=D7131
-INTEGER D7165=D7132
-INTEGER D7166=D7132
+INTEGER D7142=D7107
+INTEGER D7143=D7110
+INTEGER D7144=D7110
 DISP 177764; INTEGER DM14; PSID
 DCONI: *IOF                                      % R6
-       A=:D7164
+       A=:D7142
        A:=B
-       A=:D7165
+       A=:D7143
        A:=T
-       *JXN L1                                   % R12
+       *JXN L1                                   % R10
        T:=3
-       *SKP SX DT GRE                            % R13
+       *SKP SX DT GRE                            % R9
 L1:    GO L2
-       *LDX I 47,X                               % R9
+       *LDX I 47,X                               % R11
        IF X><0 THEN
           X=:B:=A
 TMOUT:    A/\77
           *SKP SX DA EQL                         % R17
-          *JMP TIME                              % R11
+          *JMP TIME                              % R13
           *LDX I ,B ,X -7                        % R16
-          *JXZ TIME                              % R12
+          *JXZ TIME                              % R10
           T:=DM14
-          *LDATX                                 % R4
+          *LDATX                                 % R3
           *SKP SD DA MGRE                        % R17
-          *JMP SM2DE                             % R11
+          *JMP SM2DE                             % R13
           A:=D*3+X+1
           X:=A
-          *LDATX 20                              % R4
+          *LDATX 20                              % R3
           *LDT *-35                              % R1
           *SKP ST DA EQL                         % R17
-          *JMP SM2DE                             % R11
+          *JMP SM2DE                             % R13
           T:=DM14
           *STZTX 10                              % R15
           *STZTX 20                              % R15
-          A:=D7166
+          A:=D7144
           A=:B
           *ION                                   % R2
           EXITA
@@ -1752,7 +1759,7 @@ L4:    *LDT *-56                                 % R1
 RBUS
 SUBR CONKI
 CONKI: B=:D
-       *JXN *+3                                  % R50
+       *JXN *+3                                  % R48
 RBUS
 INTEGER ARRAY D0173:=(173775,141070,124022,173403,173377,141006)
 INTEGER ARRAY D0174:=(124003,173362,141060)
@@ -1761,12 +1768,12 @@ INTEGER L3=?,L4=?,L5=?
 DISP 177764; INTEGER DM14; PSID
 XKXXX: GO L2
        T+17
-       *LDX I 22,X                               % R9
+       *LDX I 22,X                               % R11
        IF X><0 THEN
           X=:B:=T
           *LDX I ,B ,X -13                       % R16
           T:=DM14
-          *STDTX 10                              % R10
+          *STDTX 10                              % R12
           B:=D
           EXITA
           A:=L3
@@ -1787,18 +1794,18 @@ RBUS
 SUBR GSTAT,CLADJ
 INTEGER L4=?
 DISP 177775; INTEGER DM3; PSID
-GSTAT: *JXN L1                                   % R12
+GSTAT: *JXN L1                                   % R10
        T:=3
-       *SKP SX DT GRE                            % R13
+       *SKP SX DT GRE                            % R9
 L1:    GO L2
-       *LDX I 14,X                               % R9
+       *LDX I 14,X                               % R11
        IF X><0 THEN
           T:=X.DM3
 CLADJ:    T+2
-          *PON 5                                 % R3
+          *PON 5                                 % R4
           A SHZ -10/\L4
           EXITA
-L2:       *LDA *+6                               % R45
+L2:       *LDA *+6                               % R43
           EXIT
        FI
        *LDA *+5                                  % R24
@@ -1807,11 +1814,11 @@ INTEGER L5:=7331
 INTEGER L4:=77
 RBUS
 INTEGER ARRAY D0175:=(101402,101403,1)
-INTEGER D7133:=5
+INTEGER D7111:=5
 SUBR GVERS
-INTEGER D7167=D7133
-GVERS: *LDT *-2                                  % R41
-       A:=D7167
+INTEGER D7145=D7111
+GVERS: *LDT *-2                                  % R39
+       A:=D7145
        EXITA
 RBUS
 INTEGER ARRAY 1OMDF:=(0,0,41323,41330,41335,41342,0,41427,41561)
@@ -1819,30 +1826,30 @@ INTEGER ARRAY OINPA:=(0,0,2,4,2,10)
 INTEGER ARRAY XRXXX:=(0,11,4)
 INTEGER ARRAY ORETP:=(0,0,1,1,0,0,0,7,0)
 INTEGER ARRAY ORETS:=(0,0,1,3,0,0,0,3,0,0)
-INTEGER D7134:=0
-INTEGER D7135:=0
+INTEGER D7112:=0
+INTEGER D7113:=0
 SUBR OCTMO,UPDAT,SMBEG,TSLAN,TSLOR,XSTOP,FRTSL
-INTEGER D7170=D7134
-INTEGER D7171=D7135
-INTEGER D7172=D7134
+INTEGER D7146=D7112
+INTEGER D7147=D7113
+INTEGER D7150=D7112
 INTEGER L3=?,L5=?
 INTEGER POINTER L4=?
 DISP 34; INTEGER D34; PSID
 DISP 17; INTEGER D17; PSID
 OCTMO: *IOF                                      % R6
-       A=:D7170
+       A=:D7146
        *STX *-5                                  % R1
        A:=L=:D34:=D17/\L3
-       A=:D7171
+       A=:D7147
        X:=L4
        A:=X.D17=:L/\L5
        *ORA *-15                                 % R1
        A=:X.D17
        *TRR PCR                                  % R19
 UPDAT: *LDX *-22                                 % R1
-       A:=D7172
+       A:=D7150
        *ION                                      % R2
-       *BSKP ONE 20                              % R22
+       *BSKP ONE 20                              % R20
 SMBEG: GO L1
 TSLAN: A:=:L
        *SBYT 305                                 % R8
@@ -2023,8 +2030,8 @@ INTEGER POINTER L1:=DISMC
        *7310                                     % word as number
        *125144                                   % word as number
        *40765                                    % word as number
-INTEGER D7060:=41575
-INTEGER D7061:=101036
+INTEGER D7034:=41575
+INTEGER D7035:=101036
        *101035                                   % word as number
 RBUS
 INTEGER ARRAY NKSEN:=(174000,5135,44135,144053,4402,146145,4403,45127,20426,14431,140007,124004)
@@ -2216,10 +2223,10 @@ R4BUF: CALL L1
        *44006                                    % word as number
        *124366                                   % word as number
 INTEGER POINTER L1:=NKLOC
-INTEGER D7062:=45214
-INTEGER D7063:=44204
-INTEGER D7064:=41575
-INTEGER D7065:=101023
+INTEGER D7036:=45214
+INTEGER D7037:=44204
+INTEGER D7040:=41575
+INTEGER D7041:=101023
 RBUS
 INTEGER ARRAY NKREA:=(174000,5131,44131,144053,4402,146145,4403,45123,14474,146107,14125,124030)
 INTEGER ARRAY NKWRI:=(174000,5115,44115,144053,4402,146145,4403,45107,14474,171401,14111,124014)
@@ -2322,10 +2329,10 @@ IOSET: GO L1
        *41575                                    % word as number
        *41576                                    % word as number
        *101033                                   % word as number
-INTEGER D7066:=44170
+INTEGER D7042:=44170
        *45101                                    % word as number
        *101014                                   % word as number
-INTEGER D7067:=101002
+INTEGER D7043:=101002
        *173401                                   % word as number
        *170401                                   % word as number
        *146154                                   % word as number
@@ -2456,7 +2463,7 @@ INTEGER ARRAY SMFIL:=(146151,146031,143102,170401,4432,170401,146154,50453,17302
 INTEGER ARRAY D0524:=(146151,146031,143102,24462,135030,44464,131021,170401,146154,24452,171020,146061)
 INTEGER ARRAY D0525:=(147005,171032,146036,143106,146107,170401,50432,174200,135011)
 SUBR T1P03
-T1P03: *JMP T1P03                                % R11
+T1P03: *JMP T1P03                                % R13
        *174000                                   % word as number
        *40263                                    % word as number
        *144400                                   % word as number
@@ -2524,7 +2531,7 @@ NKLOC: *STZ *-4                                  % R1
        A=:T
        X:=D
        A:=L6=:D
-L1:    *SKP 516                                  % R12
+L1:    *SKP 516                                  % R10
        IF A><0 THEN
           *MIN *-14                              % R1
           0/\0
@@ -2586,7 +2593,7 @@ XGTCH: *STT *-4                                  % R1
        A:=T
        IF A>=0 THEN
 GETW:     T:=D25
-          *SKP SA DT GRE                         % R13
+          *SKP SA DT GRE                         % R9
        FI
        GO L3
        A=:D:=0
@@ -2601,7 +2608,7 @@ ISTDV: AD SH 6
        AD:=DD42
 OSTDV: X:=1+D
        T:=A+0+C
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        IF A=2 THEN
           AD:=DD42
           X:=2+D
@@ -2610,7 +2617,7 @@ OSTDV: X:=1+D
           *LDT *-51                              % R1
           IF A=T THEN
              *LDT *-53                           % R1
-             *SKP ST DD EQL                      % R13
+             *SKP ST DD EQL                      % R9
           FI
           GO L5
           AD:=DD42
@@ -2626,9 +2633,9 @@ INTEGER INIOS:=LDDTX
           EXITA
 L3:       A:=L10
        ELSE
-          *LDA *+11                              % R42
+          *LDA *+11                              % R40
           GO L6
-L5:       *LDA *+10                              % R43
+L5:       *LDA *+10                              % R41
        FI
 L6:    *LDT *-76                                 % R1
        T=:B
@@ -2646,14 +2653,14 @@ SUBR DSTEN
 DSTEN: EXIT
        *124002                                   % word as number
        *146542                                   % word as number
-INTEGER D7070:=125153
-INTEGER D7071:=4007
-INTEGER D7072:=10563
-INTEGER D7073:=101036
-INTEGER D7074:=0
-INTEGER D7075:=0
-INTEGER D7076:=0
-INTEGER D7077:=0
+INTEGER D7044:=125153
+INTEGER D7045:=4007
+INTEGER D7046:=10563
+INTEGER D7047:=101036
+INTEGER D7050:=0
+INTEGER D7051:=0
+INTEGER D7052:=0
+INTEGER D7053:=0
 RBUS
 INTEGER ARRAY RNMSG:=(14375,54074,46001,51073,140065,124056,54071,56001,133053,46001,175375,124050)
 INTEGER ARRAY D0544:=(170402,54062,6010,171100,45060,4355,45057,4354,44056,150401,55055,6017)
@@ -2662,10 +2669,10 @@ INTEGER ARRAY D0546:=(143105,44037,150401,150103,55033)
 INTEGER ARRAY D0201:=(6017,150402,146131,44023,146153,135027,146113,44314,146154,146542,44023,146142)
 INTEGER ARRAY D0547:=(44017,150401,150103,55013,6017,150402,44013,146142,125153,4007,125170)
 INTEGER ARRAY TETTO:=(7276,7277,52216,4010,51616,13552,101036)
-INTEGER ARRAY D7136:=(0,0)
+INTEGER ARRAY D7114:=(0,0)
 SUBR GNMSG,SELAR,FREES
-INTEGER D7173=D7136
-INTEGER D7174=D7136
+INTEGER D7151=D7114
+INTEGER D7152=D7114
 INTEGER L3=?,L5=?,L10=?,L12=?,L13=?
 INTEGER POINTER L4=?,L6=?,L7=?,L11=?
 DISP 1; INTEGER D1; PSID
@@ -2683,7 +2690,7 @@ GNMSG: *STX *-1                                  % R1
                 X:=D
                 IF X.D1 BIT 17 THEN
                    A:=L
-                   A=:D7173
+                   A=:D7151
                    A:=L6=:D
                    T:=L7
 SELAR:             A:=L10
@@ -2693,7 +2700,7 @@ SELAR:             A:=L10
                    *TRR PCR                      % R19
                    *ION                          % R2
                    X:=D+11
-                   *LDATX                        % R4
+                   *LDATX                        % R3
                    A+12=:L
                    X+177767
                    A:=T
@@ -2706,7 +2713,7 @@ SELAR:             A:=L10
                    X:=L11
                    A=:X.D17
 FREES:             *ION                          % R2
-                   A:=D7174
+                   A:=D7152
                    A=:L
                    EXITA
                 FI
@@ -2733,12 +2740,12 @@ INTEGER ARRAY DLRET:=(14372,55024,135024,54366,146174,54365,130014,44020,153422,
 INTEGER ARRAY D0550:=(153423,170404)
 INTEGER ARRAY TDGET:=(150306,44354)
 INTEGER ARRAY TTGET:=(150402,124353,44351,150402,146542,4007,10563,32571,0)
-INTEGER D7140:=0
-INTEGER D7137:=0
+INTEGER D7116:=0
+INTEGER D7115:=0
 SUBR NMOVW,ASKAR,LEGSC
-INTEGER D7175=D7137
-INTEGER D7176=D7140
-INTEGER D7177=D7140
+INTEGER D7153=D7115
+INTEGER D7154=D7116
+INTEGER D7155=D7116
 INTEGER L6=?,L7=?,L11=?
 INTEGER POINTER L10=?
 DISP 33; INTEGER D33; PSID
@@ -2755,9 +2762,9 @@ L1:    IF A:=D33>0 THEN
           FI
           A=:L:=D17/\L7
           *IOF                                   % R6
-          A=:D7175
+          A=:D7153
           A:=L
-          A=:D7176
+          A=:D7154
           *STX *-30                              % R1
           X:=L10
 ASKAR:    A:=X.D17=:L/\L11
@@ -2765,7 +2772,7 @@ ASKAR:    A:=X.D17=:L/\L11
           A=:X.D17
           *TRR PCR                               % R19
           *LDX *-40                              % R1
-          A:=D7177
+          A:=D7155
           *ION                                   % R2
           IF K THEN
              A:=:L:=:X
@@ -2904,24 +2911,24 @@ INTEGER USCNT:=45011
 INTEGER POINTER L1:=GET0
 INTEGER SYCNT:=125153
        *47054                                    % word as number
-INTEGER D7100:=101033
-INTEGER D7101:=101025
-INTEGER D7102:=4004
-INTEGER D7103:=1135
-INTEGER D7104:=10341
+INTEGER D7054:=101033
+INTEGER D7055:=101025
+INTEGER D7056:=4004
+INTEGER D7057:=1135
+INTEGER D7060:=10341
 RBUS
 INTEGER ARRAY NRETM:=(60,0,60,200,0,0,4)
-INTEGER D7142:=0
-INTEGER D7143:=0
-INTEGER D7144:=0
-INTEGER D7145:=0
-INTEGER D7146:=0
+INTEGER D7120:=0
+INTEGER D7121:=0
+INTEGER D7122:=0
+INTEGER D7123:=0
+INTEGER D7124:=0
 INTEGER D0603:=0
-INTEGER ARRAY D7141:=(0,0,0,0,0)
+INTEGER ARRAY D7117:=(0,0,0,0,0)
 SUBR NCHBU
-INTEGER D7200=D7141
-NCHBU: *LDATX 30                                 % R4
-       A=:D7200
+INTEGER D7156=D7117
+NCHBU: *LDATX 30                                 % R3
+       A=:D7156
        X+112
        *LDDTX                                    % R7
        *STD *-10                                 % R1
@@ -2931,19 +2938,19 @@ NCHBU: *LDATX 30                                 % R4
        AD SHZ -1
 RBUS
 SUBR STSUP,RWLSG,ADUMP,ODUMP,GTADR,LGPAG
-INTEGER D7201=D0603
-INTEGER D7202=D0603
-INTEGER D7203=D7141
-INTEGER D7204=D7142
-INTEGER D7205=D7143
-INTEGER D7206=D7144
-INTEGER D7207=D7145
-INTEGER D7210=D7141
-INTEGER D7211=D7146
+INTEGER D7157=D0603
+INTEGER D7160=D0603
+INTEGER D7161=D7117
+INTEGER D7162=D7120
+INTEGER D7163=D7121
+INTEGER D7164=D7122
+INTEGER D7165=D7123
+INTEGER D7166=D7117
+INTEGER D7167=D7124
 INTEGER L4=?,L5=?,L6=?,L11=?,L12=?
 INTEGER POINTER L7=?,L10=?,L13=?
 STSUP: AD SHZ 6
-       A=:D7201
+       A=:D7157
        T:=L4
        *LDD *-20                                 % R1
        D/\T
@@ -2951,31 +2958,31 @@ STSUP: AD SHZ 6
        *LDD *-21                                 % R1
        D/\T+X
        IF T:=L5<D THEN
-          MIN D7202
+          MIN D7160
           0/\0
        FI
 RWLSG: *LDD *-33                                 % R1
        AD SHZ -13
        A=:D
-       A:=D7203
+       A:=D7161
        A+177777*L6+L7+D
        X:=A
        T:=L10
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        A/\L11
-       A=:D7204
+       A=:D7162
        *LDD *-50                                 % R1
        AD SHZ 5
 ADUMP: D SHZ -6
-       A=:D7205
+       A=:D7163
 ODUMP: *ADD *-56                                 % R1
-       A=:D7206
+       A=:D7164
        A:=D
-       A=:D7207
-       A:=D7210
+       A=:D7165
+       A:=D7166
        A+177777*L12+L13
        A=:X+L12
-       A=:D7211
+       A=:D7167
 L1:    T:=L10
        IF T><0 THEN
           *LDDTX                                 % R7
@@ -2989,7 +2996,7 @@ L1:    T:=L10
                    *LDT *-115                    % R1
                    IF T>=A THEN
                       T-A=:D:=L10
-                      *LDATX 40                  % R4
+                      *LDATX 40                  % R3
                       A+D
                       AD SHZ -20
                       AD SHZ 12
@@ -3028,14 +3035,14 @@ NURET: A=:L
        *LDDTX                                    % R7
        X:=:D
        0 BZERO "0"
-       *LDA I 30,X                               % R9
+       *LDA I 30,X                               % R11
        0 BONE "0"
        X:=D+177710
        *STATX                                    % R5
        L=:D
        A:=0
        X+1
-       *STDTX                                    % R10
+       *STDTX                                    % R12
        IF D><0 THEN
 BFY4I:    A:=1
        ELSE
@@ -3120,13 +3127,13 @@ NURPR: X:=L4
           X:=D
 DURPR:    T:=L5
           X+101
-          *LDXTX                                 % R37
-          *JXN L1                                % R12
+          *LDXTX                                 % R35
+          *JXN L1                                % R10
           T:=13
-          *SKP SX DT GRE                         % R13
+          *SKP SX DT GRE                         % R9
 L1:       GO L2
           0 BZERO "0"
-          *LDA I 13,X                            % R9
+          *LDA I 13,X                            % R11
           0 BONE "0"
           IF A=0 GO L2
           X:=D
@@ -3139,7 +3146,7 @@ INTEGER POINTER L5:=4654
 INTEGER L6:=50174
 RBUS
 INTEGER ARRAY MNCTI:=(0,0,0,0)
-INTEGER ARRAY D7147:=(0,0)
+INTEGER ARRAY D7125:=(0,0)
 INTEGER ARRAY 1NURE:=(150401,30371,146145,4373,146131,54070,146173,44401,55066,140075,124003,135064)
 INTEGER ARRAY D0636:=(404,146113,146171,174000)
 INTEGER ARRAY OPCOR:=(45060,172401,174200,135056,24347,50351,150402,125053)
@@ -3147,8 +3154,8 @@ INTEGER ARRAY 5NURE:=(150401,30341,14343,146145,4342,54046,46001,131006,54335,17
 INTEGER ARRAY OPCOM:=(144400,124012,54330,135037,135037,144035,4326,135035,44324,146153,124012,54317)
 INTEGER ARRAY D0637:=(51031,143330,174000,146151,45015,172400,174200,135013)
 SUBR MNOST
-INTEGER D7212=D7147
-MNOST: A:=D7212
+INTEGER D7170=D7125
+MNOST: A:=D7170
        A=:L
        *LDF *-77                                 % R1
        *LDX *-75                                 % R1
@@ -3197,16 +3204,16 @@ INTEGER ARRAY D0653:=(55041,51041,173364,141476,124031,51036,143310,140035,12400
 INTEGER ARRAY D0654:=(131417,146171,143301,46001,175315,124003,146117,124010,146117,143320,175065,124004)
 INTEGER ARRAY D0655:=(70014,131002,14344,173414)
 SUBR MYGTL
-MYGTL: *JMP *-33                                 % R65
+MYGTL: *JMP *-33                                 % R62
        *LDX *-37                                 % R1
        IF X><0 THEN
           EXITA
        FI
        EXIT
        *6625                                     % word as number
-INTEGER D7105:=6626
-INTEGER D7106:=6624
-INTEGER D7107:=60
+INTEGER D7061:=6626
+INTEGER D7062:=6624
+INTEGER D7063:=60
        *46001                                    % word as number
 RBUS
 INTEGER ARRAY SMGFI:=(131002,146142,46003,70027,131402,146142,146145,4156,50023,135023)
@@ -3228,21 +3235,21 @@ CR:    T:=L6
        A*L7+L10
        A=:X=:L3
        T:=L11
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        A BONE 3
        X:=L4
        T:=L6
        *STATX 20                                 % R5
        D:=0
        X+5
-       *STDTX                                    % R10
-       *STDTX 20                                 % R10
-       *STDTX 40                                 % R10
+       *STDTX                                    % R12
+       *STDTX 20                                 % R12
+       *STDTX 40                                 % R12
        A:=L2-L12=:D:=0
        T:=26
-       *RDIV 60                                  % R38
+       *RDIV 60                                  % R36
        A=:X:=B
-       *STA I 44,X                               % R9
+       *STA I 44,X                               % R11
        0=:L5
        IF D3 BIT 4 THEN
           X:=B
@@ -3372,11 +3379,11 @@ INTEGER ARRAY DLSGF:=(4416,417)
 INTEGER ARRAY DEFSG:=(420,125030,135023,171007,135411,135021,135021,54413,44410,175245,124005,144037)
 INTEGER ARRAY D0672:=(135014,144037,6013,146173,44415,4420,421,416,125005,51717,10610,51763)
 INTEGER ARRAY D0673:=(7570,32034,0)
-INTEGER ARRAY D7150:=(0,146145,4375,153612,172777,153412,44415,156577,4430)
+INTEGER ARRAY D7126:=(0,146145,4375,153612,172777,153412,44415,156577,4430)
 INTEGER ARRAY D0674:=(44422,135043,131404,170402,4413,125040,144035,4360,55036,135036,130004,135035)
 INTEGER ARRAY D0675:=(135035,125030)
 SUBR IOMTY
-INTEGER D7213=D7150
+INTEGER D7171=D7126
 INTEGER L2=?
 DISP 3; INTEGER D3; PSID
 DISP 30; INTEGER D30; PSID
@@ -3393,7 +3400,7 @@ IOMTY: IF D3 BIT 10 THEN
           *LDX *-37                              % R1
           A=:X.D41
        FI
-       A:=D7213
+       A:=D7171
        A=:D13+L2
        *JMP I *-45                               % R1
 INTEGER ARRAY L3:=(44403,175305,124005,54413,56025,42726,144400,146142,10376,32034,4007,10563)
@@ -3591,9 +3598,9 @@ GLOGD: X:=D1
        *10760                                    % word as number
        *10610                                    % word as number
 INTEGER POINTER L1:=WDATA
-INTEGER D7110:=4007
-INTEGER D7111:=32043
-INTEGER D7112:=32000
+INTEGER D7064:=4007
+INTEGER D7065:=32043
+INTEGER D7066:=32000
        *45051                                    % word as number
        *50051                                    % word as number
        *141465                                   % word as number
@@ -3661,12 +3668,12 @@ INTEGER ARRAY D0767:=(46001,131014,40425,140000,40424,144400,50437,140065,124005
 INTEGER ARRAY D0770:=(144400,54436,133026,50030,141467,124006,50026,143467,124003,46004,124002,46001)
 INTEGER ARRAY D0771:=(131014,40431,140000,40430,144400,50437,140065,124005,40433,140000,40432,144400)
 INTEGER ARRAY D0772:=(124006,42373,12173,31441,41062)
-INTEGER ARRAY D7151:=(53736,45177,142005,125176,44437,54175,52001)
+INTEGER ARRAY D7127:=(53736,45177,142005,125176,44437,54175,52001)
 INTEGER ARRAY D0773:=(140065,124226,45172,65172,146151,146105,171026,141660,154401,51165)
 *DT08R=53737                                     % outside value
 % BROWSER START 054174 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 SUBR SWDEN
-INTEGER POINTER D7214=D7151
+INTEGER POINTER D7172=D7127
 INTEGER L5=?,L6=?,L7=?
 INTEGER POINTER L3=?,L4=?
 DISP 41; INTEGER D41; PSID
@@ -3682,7 +3689,7 @@ SWDEN: X:=L4+A
        *LDDTX                                    % R7
        D+1
        A:=A+C
-       *STDTX                                    % R10
+       *STDTX                                    % R12
        MIN D41
        *SKP                                      % R23
        MIN D40
@@ -3692,11 +3699,11 @@ SWDEN: X:=L4+A
        T:=D37
        IF A=T AND A:=X.DM1><0 THEN
           A:=X.DM6
-          *SKP DA EQL                            % R39
+          *SKP DA EQL                            % R37
        FI
        GO L3
        0 BZERO "0"
-       A:=D7214
+       A:=D7172
        A=:B
        0 BONE "0"
        *TRA PVL                                  % R29
@@ -3714,7 +3721,7 @@ SWDEN: X:=L4+A
        *46375                                    % word as number
        *131031                                   % word as number
 L2:    T:=X.DM2
-       *EXR ST                                   % R83
+       *EXR ST                                   % R77
 INTEGER ARRAY L10:=(66373,146151,146105,52374,141660,171100,141465,124002,170500,54076,146057,146057)
 INTEGER ARRAY L24:=(42001,140000,42000,144400,54067,42366,140000,42365,144400,146142,46372,131050)
 INTEGER ARRAY L40:=(46371,51052,140065,124044,45056,131005,55045,46017,70053,131425,153612,54044)
@@ -3944,7 +3951,7 @@ SUBR RFUNC
 DISP 177775; INTEGER DM3; PSID
 RFUNC: T:=X.DM3+3
        A:=1
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        EXITA
        *124007                                   % word as number
        *140001                                   % word as number
@@ -4505,20 +4512,20 @@ SESCL: IF T:=D27<0 THEN
           0=:D17
           T:=L5
           X+35
-          *LDATX                                 % R4
+          *LDATX                                 % R3
           X+2
-          *LDXTX                                 % R37
+          *LDXTX                                 % R35
           X=:D
           T:=L6
           X:=0
           IF L><0 THEN
              *SBYT 307                           % R8
-             *BSKP ONE 20                        % R22
+             *BSKP ONE 20                        % R20
           ELSE
              A:=:T
              D:=:X
              A=:D
-             *LDATX                              % R4
+             *LDATX                              % R3
              A SHZ -10
              T:=D
              X:=0
@@ -4583,7 +4590,7 @@ DISP 177777; INTEGER DM1; PSID
 REMCM: X:=DM1:=:B
        *STX *-24                                 % R1
        *IOF                                      % R6
-       *JPL I *+42                               % R79
+       *JPL I *+42                               % R72
        *146105                                   % word as number
        *171773                                   % word as number
        *135040                                   % word as number
@@ -4607,8 +4614,8 @@ REMCM: X:=DM1:=:B
        *40420                                    % word as number
 RBUS
 SUBR EOUTT
-EOUTT: *LDT I *+17                               % R49
-       *LBYT                                     % R21
+EOUTT: *LDT I *+17                               % R47
+       *LBYT                                     % R22
        *ION                                      % R2
        EXITA
 RBUS
@@ -4670,25 +4677,25 @@ L1:    T BONE 16=:DM45
        FI
        A:=DM13
        T:=DM3+3
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        A:=DM4=:DM5
        EXIT
 L3:    A=:D:=DM13
        T:=DM3+3
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        A:=D
        EXITA
        *146151                                   % word as number
 DATGT: T:=DM3+2
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        IF A BIT 3 THEN
           A:=D
           T:=DM3+1
-          *PON 5                                 % R3
+          *PON 5                                 % R4
        FI
        A:=5
        T:=DM3+3
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        EXIT
 INTEGER POINTER L5:=CLBUF
 INTEGER L6:=377
@@ -4714,7 +4721,7 @@ INTEGER L2:=167
        0=:L3
        0=:L4
        0=:L10
-       *BORA 170 DX                              % R81
+       *BORA 170 DX                              % R75
 INTEGER ARRAY L11:=(0,0,0,174075,4375,14373,44733,175325,124005,44764,171377,140065)
 INTEGER ARRAY L25:=(124002,146142,146151,174020,174000,54101,46000,142015,124006,171377,142065,124003)
 INTEGER ARRAY L41:=(173403,124371)
@@ -4746,7 +4753,7 @@ RBUS
 SUBR ERMEM
 ERMEM: T+3
        A:=1
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        EXIT
        *52005                                    % word as number
        *140061                                   % word as number
@@ -4773,10 +4780,10 @@ ERMEM: T+3
        *124002                                   % word as number
        *146542                                   % word as number
        *146142                                   % word as number
-INTEGER D7113:=0
-INTEGER D7114:=0
-INTEGER D7115:=0
-INTEGER D7116:=0
+INTEGER D7067:=0
+INTEGER D7070:=0
+INTEGER D7071:=0
+INTEGER D7072:=0
 RBUS
 *MNACT=4710                                      % outside value
 *MNRES=64025                                     % outside value
@@ -4788,7 +4795,7 @@ DISP 7; INTEGER D7; PSID
 SDUPL: T:=D6
        X:=L12
        *LDDTX                                    % R7
-       *SKP SD DA EQL                            % R13
+       *SKP SD DA EQL                            % R9
 XINST: GO L1
        EXIT
 L1:    D BONE 10-A BZERO 10
@@ -4812,15 +4819,15 @@ INTEGER L4:=0
 INTEGER L5:=0
 INTEGER L6:=0
 L7:    T:=DM3+10
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        A:=D7
        T:=DM3+5
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        MIN L4
        *STZ I (MNACT                             % R18
        GO FAR WT10
 XMREM: T:=DM3+4
-       *PON 5                                    % R3
+       *PON 5                                    % R4
        IF A NBIT 4 GO L10
        MIN L6; GO L10
        MIN L5
@@ -4831,10 +4838,10 @@ L10:   MIN L3
        X:=174020
        *LDDTX                                    % R7
        IF A><1 THEN
-          *SKP ST DD UEQ                         % R13
+          *SKP ST DD UEQ                         % R9
        FI
        GO FAR MNRES
-       *JPL SDUPL                                % R12
+       *JPL SDUPL                                % R10
        GO L7
        A/\7
        P+A
@@ -4938,7 +4945,7 @@ PROJ1: T:=D6
        X:=L2+1=:L2
        T:=L3
        *SKP ST DX UEQ                            % R17
-       *JMP *-63                                 % R69
+       *JMP *-63                                 % R65
        EXIT
 INTEGER POINTER L1:=4704
 INTEGER POINTER L2:=4707
@@ -4985,12 +4992,12 @@ DISP 20; INTEGER D20; PSID
 DISP 21; INTEGER D21; PSID
 DISP 16; INTEGER D16; PSID
 DISP 22; INTEGER D22; PSID
-FNO:   *STZ *+103                                % R62
+FNO:   *STZ *+103                                % R59
 MESMA: 0=:L1
        A=:DM72=:DM73
 ORBIT: A=:DM71=:DM74+X.DM23
-       *LDX I -63,X                              % R9
-       *RMPY 56                                  % R85
+       *LDX I -63,X                              % R11
+       *RMPY 56                                  % R80
        TAD:=TD15
        T=:D20
        A:=D=:D21
@@ -5227,7 +5234,7 @@ MLBRO:    D:=0
        AD=:DD16
        MIN D20
        T:=L2
-       *LBYT                                     % R21
+       *LBYT                                     % R22
        EXITA
 INTEGER ARRAY L3:=(4716,4725,4721)
 INTEGER POINTER L2:=4717
@@ -5309,7 +5316,7 @@ INTEGER L1=?,L2=?,L3=?,L4=?
 DISP 177775; INTEGER DM3; PSID
 BLOGO: A:=L2
        X:=L1
-       *STDTX                                    % R10
+       *STDTX                                    % R12
        *LDX *-16                                 % R1
        A:=X.DM3/\L3+L4
        X:=A
@@ -5371,7 +5378,7 @@ INTEGER ARRAY D1456:=(4654,64277,64362,66674,177764,67376,64247,64466,67423,6765
 INTEGER ARRAY D1457:=(22516,135067,316,23021,0,52374,156172,14375,56375,173405,143300,173401)
 INTEGER ARRAY D1460:=(143301,146156,156172,173406,143302,142015,124005,44361,172765,146153,135005,44355)
 INTEGER ARRAY D1461:=(146153,135003,125003,65036,66236,32000)
-INTEGER ARRAY D7152:=(0,377,44376,171003,141056,124042)
+INTEGER ARRAY D7130:=(0,377,44376,171003,141056,124042)
 INTEGER ARRAY D1462:=(154401,60041,146157,46001,131402,146142,146101,154772,146156,146115,60031,146157)
 INTEGER ARRAY D1463:=(143302,142015,124017,146151,172401,70023,143304,146017,44017,146657)
 SUBR CMRFI
@@ -5379,12 +5386,12 @@ INTEGER CMRFI:=LDATX
        A:=:X
 RBUS
 SUBR CMWFI
-INTEGER D7215=D7152
+INTEGER D7173=D7130
 INTEGER L1=?
 CMWFI: A/\L1
        X+A
        T:=T+C
-       A:=D7215
+       A:=D7173
        EXITA
 INTEGER ARRAY L2:=(44335,172401,4333,124335,146142,11023,1000,777)
 INTEGER L1:=176000
@@ -5486,7 +5493,7 @@ INTEGER ARRAY LWIAR:=(54404,143300,172401,70005,143304,124352,125003,70255,777)
 INTEGER ARRAY NFLAD:=(32000,0,0,146145,4376,24405,156572,52365,144036,10370,56000,135004)
 INTEGER ARRAY D1504:=(44365,146153,125364)
 INTEGER ARRAY TPPAG:=(70532,0,0,0,0)
-INTEGER D7153:=0
+INTEGER D7131:=0
 INTEGER ARRAY CONTI:=(0,0,14372,146137,14367,146156,146117,173423,143300)
 INTEGER ARRAY D0216:=(4366,173401,143302,20361,150401,44402,146153,44426,171003,140065,124057,50413)
 INTEGER D1505:=54110
@@ -5499,40 +5506,40 @@ TRFP:  AD SHZ -1
        *STD *-41                                 % R1
        A=:T
        X:=D
-       *LDATX                                    % R4
+       *LDATX                                    % R3
 RBUS
 SUBR CHSML
-INTEGER D7216=D7153
+INTEGER D7174=D7131
 DISP 177775; INTEGER DM3; PSID
 CHSML: IF A=0 THEN
-          *LDATX 20                              % R4
+          *LDATX 20                              % R3
           A SH 2+4
           X+A
           T:=T+C
-          *LDATX                                 % R4
+          *LDATX                                 % R3
           IF A><0 THEN
-             A:=D7216
+             A:=D7174
              *STATX 10                           % R5
              *LDD *-62                           % R1
-             *STDTX 20                           % R10
+             *STDTX 20                           % R12
              *STZTX                              % R15
              *LDT *-62                           % R1
              *LDX *-62                           % R1
-             *LDATX 20                           % R4
+             *LDATX 20                           % R3
              A+1
-             *AND *+52                           % R70
+             *AND *+52                           % R66
              *STATX 20                           % R5
           FI
           T:=DM3+3
           A:=5
-          *PON 5                                 % R3
+          *PON 5                                 % R4
        FI
        *LDX *-101                                % R1
        X=:B
        *LDX *-102                                % R1
        *ION                                      % R2
        EXIT
-INTEGER D7117:=0
+INTEGER D7073:=0
        *54272                                    % word as number
        *171377                                   % word as number
        *142067                                   % word as number
@@ -5562,7 +5569,7 @@ INTEGER POINTER L3=?
 DISP 177773; INTEGER DM5; PSID
 PLACE: X:=0
        *LDT *-31                                 % R1
-       *LBYT                                     % R21
+       *LBYT                                     % R22
        IF A><47 THEN
           CALL L3
           *173401                                % word as number
@@ -5643,7 +5650,7 @@ INTEGER POINTER L3=?,L4=?,L5=?,L6=?,L7=?,L10=?
 DISP 177740; TRIPLE TDM40; PSID
 DISP 177747; TRIPLE TDM31; PSID
 DISP 172; INTEGER D172; PSID
-FCOPY: *LDA I -41,X                              % R9
+FCOPY: *LDA I -41,X                              % R11
        TAD=:X.TDM40
        TAD=:X.TDM31
        A/\X.D172:=L3
@@ -5739,7 +5746,7 @@ OPSCR: A:=T
        *154401                                   % word as number
        *61031                                    % word as number
        *146157                                   % word as number
-INTEGER D7120:=51030
+INTEGER D7074:=51030
        *143302                                   % word as number
        *146401                                   % word as number
        *147155                                   % word as number
@@ -5752,7 +5759,7 @@ INTEGER D7120:=51030
        *174200                                   % word as number
        *126000                                   % word as number
 INTEGER POINTER L1:=9ERR
-INTEGER D7121:=72126
+INTEGER D7075:=72126
 RBUS
 INTEGER ARRAY D1551:=(5055,1000,127743,377,170,72742,5234,5231,4007,5233,5232,71233)
 INTEGER ARRAY D1552:=(4602,150001,150004,146151,140650,4600,146115,154411,156564,4601,44602,171012)
@@ -5837,7 +5844,7 @@ INTEGER ARRAY D1643:=(12023,170401,6022,40341,125340,170775,125336,73750,41064,1
 INTEGER ARRAY D1644:=(0,20376,54025,46060,146151,146105,156612,20366,44020,4370,24365,144015)
 INTEGER ARRAY D1645:=(64362,144015,147155,172777)
 SUBR SGPIB
-SGPIB: *SUB *-23                                 % R55
+SGPIB: *SUB *-23                                 % R53
        IF A BIT 17 THEN
           EXIT
        FI
@@ -5856,9 +5863,9 @@ INTEGER ARRAY D1652:=(14340,146145,6006,12011,144037,44414,171024,140065)
 INTEGER ARRAY GETER:=(124003,46026,124355,171042,140065,124015,24415,146156,146117,170442,143304,146174)
 INTEGER ARRAY D1653:=(54313,26023,146147)
 SUBR INIBU
-INIBU: *STDTX 10                                 % R10
+INIBU: *STDTX 10                                 % R12
        A:=0
-       *JMP *-42                                 % R67
+       *JMP *-42                                 % R63
        *171060                                   % word as number
        *142065                                   % word as number
        *124012                                   % word as number
@@ -5919,9 +5926,9 @@ INTEGER ARRAY D1666:=(4,170774,124002,170773,54423,6010,44034,144075,56026,14617
 INTEGER ARRAY D1667:=(135027,150402,44024,146153,124206,125023,41574)
 INTEGER ARRAY KGPIB:=(41576,43076,7271,20,43375,75356,7267,1661,7266,12074,104031,104651)
 INTEGER ARRAY D1670:=(104622,1662,75326,41064,26725,33616)
-INTEGER D7154:=0
+INTEGER D7132:=0
 SUBR SGPBS
-INTEGER D7217=D7154
+INTEGER D7175=D7132
 DISP 5; DOUBLE DD5; PSID
 SGPBS: *IOF                                      % R6
        IF X><0 THEN
@@ -5929,9 +5936,9 @@ SGPBS: *IOF                                      % R6
           A=:T
           X:=D
           AD:=DD5
-          *STDTX                                 % R10
+          *STDTX                                 % R12
           X+2
-          A:=D7217
+          A:=D7175
           *STATX                                 % R5
           A:=T
           X+177776=:D
@@ -5962,7 +5969,7 @@ HELP:  AD=:DD5
        *STZTX                                    % R15
        AD=:DD15
        X+2
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        A=:D14:=4=:D17
        X:=L1
        A:=X.DM13+177774=:D46
@@ -6043,24 +6050,24 @@ GEPNE: IF A<T THEN
        X:=D16
        A:=D17=:D SHZ -1
        X+A
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        MIN D17
        IF D BIT 0 THEN
           A/\L6
           IF A=0 THEN
              A:=D46+177777=:D46
-             *JMP *-25                           % R33
+             *JMP *-25                           % R32
           FI
 GPIIM:    A=:D4
           X+1
-          *LDATX                                 % R4
+          *LDATX                                 % R3
           A SHZ -10
           MIN D17
        ELSE
           A=:T SHZ -10
           IF A=0 THEN
              A:=D46+177777=:D46
-             *JMP *-42                           % R33
+             *JMP *-42                           % R32
           FI
           A=:D4:=T/\L6
           MIN D17
@@ -6342,7 +6349,7 @@ DISP 25; INTEGER D25; PSID
 DILIP: A=:D46
        T:=L3
        X:=D25+103
-       *LDATX                                    % R4
+       *LDATX                                    % R3
        *SUB *-61                                 % R1
        IF A>0 THEN
           *STATX                                 % R5
@@ -6353,7 +6360,7 @@ DILIP: A=:D46
           X:=D25
           0=:D25
           *IOF                                   % R6
-          *JPL I *+31                            % R77
+          *JPL I *+31                            % R71
           *150402                                % word as number
        FI
        *JMP I *-75                               % R1
@@ -6428,7 +6435,7 @@ CCOLD:    *LDX *-55                              % R1
        A:=L
        CALL L6
        *124015                                   % word as number
-       *LDATX 20                                 % R4
+       *LDATX 20                                 % R3
        A=:D
        *STZTX 20                                 % R15
        A:=1
@@ -6445,10 +6452,10 @@ L2:    X:=L4
        AD SHZ -1
        A+D13=:T
        X:=D
-       *LDATX 30                                 % R4
+       *LDATX 30                                 % R3
        A+1/\L10
        *STATX 30                                 % R5
-       *JMP *-77                                 % R54
+       *JMP *-77                                 % R52
        *LDX *-123                                % R1
        IF X><0 THEN
           B:=:X
@@ -6687,7 +6694,7 @@ DISP 41; INTEGER D41; PSID
 DISP 103; INTEGER D103; PSID
 LIBAT: T:=D41
        X+177773
-       *LDATX 10                                 % R4
+       *LDATX 10                                 % R3
        X+5
        IF A>0 THEN
           A:=105; GO FAR BACKX
@@ -8054,8 +8061,8 @@ VERSN: GO L1
 L1:    EXIT
        *124002                                   % word as number
        *124260                                   % word as number
-INTEGER D7122:=0
-INTEGER D7123:=0
+INTEGER D7076:=0
+INTEGER D7077:=0
        *24276                                    % word as number
        *175001                                   % word as number
        *124253                                   % word as number
@@ -8663,67 +8670,268 @@ INTEGER ARRAY D4742:=(44774,4773,763,44256,146151,54255,125255,145466,4654)
 INTEGER IEXI:=145372
 INTEGER MOVFL:=11257
 INTEGER PARER:=23662
-% ROUTINE NOT PROVED, WRITTEN AS ITS WORDS: npl-rev: names: SUBR line longer than 126 characters %
-INTEGER ARRAY PARRT:=(20151,146146,10152,146136,10147,175175,124014,4413,50161,142065,124177,51157)
-INTEGER ARRAY D4743:=(54422,170403,173404,143304,135153,125153,51150,54422,173411,143300,4121,54422)
-INTEGER ARRAY D4744:=(51142,143302,171377,142061,124134,154605,61137,156772,146117,51135,142067,124124)
-INTEGER ARRAY D4745:=(51126,173772,143300,173406,70127,50764,140065,124114,44075,175175,124047,51121)
-INTEGER ARRAY D4746:=(142067,125113,44770,175215,124020,51105,173405,143300,173773,64056,131012,173777)
-INTEGER ARRAY D4747:=(143300,173401,175145,124070,175135,124003,135077,124064,135076,171006,140065,124015)
-INTEGER ARRAY D4750:=(135073,124100,51060,173777,143300,174315,143304,173401,44031,135063,135063,124044)
-INTEGER ARRAY D4751:=(124015,51053,142067,124040,135052,174375,135051,124056,135052,144400,135044,174375)
-INTEGER ARRAY D4752:=(124015,135042,124047,135043,144400,44004,124007,0,2177,0,0,0)
-INTEGER ARRAY D4753:=(0,135027,135031,135026,51012,173777,143300,173401,175145,124002,135022,124241)
-INTEGER ARRAY D4754:=(124111,2061,4654,146464,146311,52047,11257,377,110054,145466,23662,23706)
-INTEGER ARRAY D4755:=(23670,24041,145372,22704,132426,44131,146153,50130,141436,124063,44333,175175)
-INTEGER ARRAY D4756:=(124007,4413,51122,54422,170403,173404,143304,54422,51114,143302,171377,142061)
-INTEGER ARRAY D4757:=(124042,154605,61107,156772,146117,51105,142067,124032,51100,173772,143300,173406)
-INTEGER ARRAY D4760:=(70077,50764,140065,124022,44275,175375,124006,45071,142075,124014,135067,174375)
-INTEGER ARRAY D4761:=(135066,135066,51056,173777,143300,173401,175145,124002,135060,124333,172046,124314)
-INTEGER ARRAY D4762:=(124001,174000,44247,175375,124017,175365,124003,44046,124006,175355,124003,44043)
-INTEGER ARRAY D4763:=(124002,44042,4233,135041,146251,1,124013,50036,140065,124005,135032,146251)
-INTEGER ARRAY D4764:=(1,124004,135026,146250,2,174200,44215,146153,24211,125213,52222,52404)
-INTEGER ARRAY D4765:=(4654,52047,11257,377,110054,23662,23670,22704,132426,2064,2063,2062)
-INTEGER ARRAY D4766:=(12325,2061,0,0,14376,376,54031,50031,141476,124021,46015,175005)
-INTEGER ARRAY D4767:=(124014,51024,146171,56022,173404,143300,146117,171001,140065,124003,40355,144400)
-INTEGER ARRAY D4770:=(173446,124356,54350,44350,131002,146404,146142,52222,52404,4654,0,0)
-INTEGER ARRAY D4771:=(0,0,4374,150001,154573,70075,4371,150401,44367,171140,142065,124016)
-INTEGER ARRAY D4772:=(146135,153543,44065,153544,44064,153542,44063,150306,150402,150401,44352,150307)
-INTEGER ARRAY D4773:=(146142,150402,146145,4346,50417,171400,44340,135047,124014,44336,171140,142065)
-INTEGER ARRAY D4774:=(124007,150401,44041,153562,44040,150306,150402,125326,146156,135034,34471,124362)
-INTEGER ARRAY D4775:=(154400,154200,150007,4315,44026,146151,44311,156575,172401,50367,146656,140660)
-INTEGER ARRAY D4776:=(50365,146056,140660,146115,150207,125012,170,33616,146555,10000,37254,146606)
-INTEGER ARRAY D4777:=(40000,12210,37777,72172,0,0,146145,4376,146135,4373,44417,54026)
-INTEGER ARRAY D5000:=(6000,170403,6001,2002,170401,6003,170471,156410,6004,44015,146153,50400)
-INTEGER ARRAY D5001:=(171400,44010,146151,170401,135007,144400,44346,146153,125345,11545,11537,37425)
-INTEGER ARRAY D5002:=(44040,146153,50037,141436,124033,44427,175355,124026,44422,171377,142065,124022)
-INTEGER ARRAY D5003:=(51026,54422,173404,143300,171000,142065,124013,44427,70017,171003,140065,124003)
-INTEGER ARRAY D5004:=(135014,124004,135013,144400,135012,172046,124344,125010,52222,52404,4654,7)
-INTEGER ARRAY D5005:=(146642,145372,22554,33616,400,1,0,0,1,400,44173,146151)
-INTEGER ARRAY D5006:=(170401,171400,50400,135167,124146,54164,46000,171070,141065,124116,171077,141056)
-INTEGER ARRAY D5007:=(124113,46004,146151,156570,4147,146115,70151,4145,46000,135147,125147,44140)
-INTEGER ARRAY D5010:=(171000,142065,124004,50140,140065,124005,44427,174355,4427,125134,44125,70133)
-INTEGER ARRAY D5011:=(171017,143065,124012,146157,50127,174000,142200,174200,131004,44112,74122,135122)
-INTEGER ARRAY D5012:=(44764,54110,6000,44105,171001,140065,124027,44100,50112,142065,124004,50110)
-INTEGER ARRAY D5013:=(140065,124020,54073,46005,65104,120104,60104,146157,46001,54064,6004,44100)
-INTEGER ARRAY D5014:=(4115,46003,172404,4113,124007,44073,4107,54052,46003,172402,4104,44044)
-INTEGER ARRAY D5015:=(74054,4042,124040,171002,141065,124020,171006,141056,124015,46004,171000,142065)
-INTEGER ARRAY D5016:=(125035,4026,44045,4062,54025,46003,172402,4057,124016,125024,50037,142065)
-INTEGER ARRAY D5017:=(124011,4012,54013,2000,44027,4044,170402,4043,124002,125010,124024,0)
-INTEGER ARRAY D5020:=(0,11545,37660,377,147252,147240,17,146750,2000,146100,200,201)
-INTEGER ARRAY D5021:=(11254,10,115542,11547,11550,101410,54052,46000,54011,6003,44351,6002)
-INTEGER ARRAY D5022:=(44006,172401,154577,4003,135041,0,0,54035,46003,171002,141065,124025)
-INTEGER ARRAY D5023:=(171006,141056,124022,54025,6000,170404,6001,2002,170401,6003,170400,154410)
-INTEGER ARRAY D5024:=(6004,171400,50400,44011,146151,170401,135010,144400,44007,146153,135006,125006)
-INTEGER ARRAY D5025:=(11545,12325,37425,11537,33613,146756,146151,44014,146153,50013,141436,124007)
-INTEGER ARRAY D5026:=(44417,140015,124002,146542,172046,124370,146142,52222,52404,171400,135004,125004)
-INTEGER ARRAY D5027:=(4400,125002,40062,33616,54026,6000,170404,6001,2002,170403,6003,170416)
-INTEGER ARRAY D5030:=(156410,74016,6004,44400,154410,6005,171400,50400,44006,146151,170401,135005)
-INTEGER ARRAY D5031:=(125005,125005,11545,1,37425,33616,147240,0,14377,50417,171400,170401)
-INTEGER ARRAY D5032:=(146151,170540,156575,135035,125035,44417,54034,6000,170403,6001,2002,170407)
-INTEGER ARRAY D5033:=(6003,170416,156410,74024,6004,44352,146153,44400,156410,6005,2006,2007)
-INTEGER ARRAY D5034:=(50400,171400,44010,146151,170401,135007,125003,125006,40467,33616,11545,1)
-INTEGER ARRAY D5035:=(37425,147240,10,45021)
+*9FLER=12325                                     % outside value
+*CHACT=146464                                    % outside value
+*RN5ST=23662                                     % outside value
+*WN5ST=23670                                     % outside value
+% 29 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
+% BROWSER START 146464 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
+% BROWSER START 146526 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
+% BROWSER START 147407 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
+@ICR
+SUBR PARRT,PARSL,OPPAR,PARHO,PPBPT,PAPRS,MLSEM,SRVSE,NACCR,
+     RTAPA,AFIL2,PRON2,RTPR2,PUBAC,FR1AC,FR2AC,OWNAC,PROJN,
+     XRTPR,AFILN,PARV0,X175T,MBOXF,6CTAB,6TINC,6FINA,9CABL,
+     9CLOG,9CUNI,1CFST,2CFST,1CFSI,2CFSI,9CCDF,9CFNO,9SGFF,
+     PARFL,PM326,CPSW,CCCST,TDVN,CUSER,USDI,USNO,SCUSE,SUSDN,
+     CRTRE,OFLCK,RUSNA,LOCUS,RSYSN,RPRPA,FACFL,INSFG,DRFSG,
+     UWLOG,XDRFS,FWFLA,WPECT,SOERR,SCRWR,FXSPF,XSPFM,XXSPM,
+     STACK;
+@CR;
+INTEGER 9CABL=?,9CUNI=?,2CFST=?,1CFSI=?,CPSW=?,SCUSE=?,L25=?
+INTEGER L26=?,L32=?
+INTEGER POINTER CCCST=?,TDVN=?,CUSER=?,USDI=?,USNO=?,SUSDN=?
+INTEGER POINTER CRTRE=?,OFLCK=?,L27=?,L30=?,L31=?,L33=?
+INTEGER POINTER L34=?,L35=?
+DISP 13; INTEGER D13; PSID
+DISP 22; INTEGER D22; PSID
+DISP 177764; INTEGER DM14; PSID
+DISP 177770; INTEGER DM10; PSID
+PARRT: *STD 9CUNI                                % R78
+PARSL: T:=L=:1CFSI:=B
+OPPAR: T=:2CFST
+PARHO: IF A NBIT 17 THEN
+PPBPT:    A=:D13
+          T:=CPSW
+          *SKP ST DA UEQ                         % R9
+PAPRS:    GO L7
+          T:=CCCST
+          X:=D22
+          A:=3
+          X+4
+          *STATX                                 % R5
+          CALL TDVN
+          *125153                                % word as number
+       FI
+       T:=CCCST
+       X:=D22+11
+       *LDATX                                    % R3
+       A=:9CABL
+       X:=D22
+       DO
+          T:=CCCST
+          *LDDTX                                 % R7
+          T:=177777
+          WHILE D><T
+          AD SH 5
+MLSEM:    A+USDI
+          AD SHZ -6
+          X:=D
+SRVSE:    T:=USNO
+          IF X=T GO L5
+NACCR:    T:=CCCST
+          X+177772
+          *LDATX                                 % R3
+RTAPA:    X+6
+AFIL2:    A/\SCUSE
+          T:=DM14
+          IF A><T GO L5
+          A:=9CUNI
+          *BSKP ZRO 170 DA                       % R20
+PRON2:    GO L4
+          T:=SUSDN
+          *SKP ST DX UEQ                         % R10
+          GO CUSER
+          A:=DM10
+RTPR2:    IF A BIT 1 THEN
+             T:=CCCST
+             X+5
+             *LDATX                              % R3
+PUBAC:       X+177773
+FR1AC:       A-9CABL
+             IF A><0 THEN
+FR2AC:          X+177777
+INTEGER OWNAC:=LDATX
+                X+1
+                *BSKP ZRO 140 DA                 % R20
+PROJN:          GO L5
+                IF A NBIT 13 THEN
+                   CALL CRTRE
+                   *124064                       % word as number
+                FI
+             FI
+          FI
+          CALL OFLCK
+          *171006                                % word as number
+INTEGER XRTPR:=140065
+          *124015                                % word as number
+          *135073                                % word as number
+          *124100                                % word as number
+          *51060                                 % word as number
+          *173777                                % word as number
+INTEGER AFILN:=143300
+          *174315                                % word as number
+          *143304                                % word as number
+          *173401                                % word as number
+          *44031                                 % word as number
+          *135063                                % word as number
+          *135063                                % word as number
+INTEGER PARV0:=124044
+          *124015                                % word as number
+L4:       T:=SUSDN
+          *SKP ST DX UEQ                         % R9
+X175T:    GO L5
+          CALL OFLCK
+INTEGER ARRAY MBOXF:=(174375,135051,124056,135052,144400,135044,174375,124015,135042,124047,135043,144400)
+INTEGER ARRAY 6TINC:=(44004,124007)
+INTEGER 9CABL:=0
+INTEGER 9CLOG:=2177
+INTEGER 9CUNI:=0
+INTEGER 1CFST:=0
+INTEGER 2CFST:=0
+INTEGER 1CFSI:=0
+INTEGER ARRAY 2CFSI:=(135027,135031,135026,51012,173777,143300,173401,175145,124002,135022)
+L5:    OD
+       GO L17
+INTEGER CPSW:=2061
+INTEGER POINTER CCCST:=4654
+INTEGER POINTER TDVN:=CHACT
+INTEGER POINTER CUSER:=146311
+INTEGER POINTER USDI:=52047
+INTEGER POINTER USNO:=11257
+INTEGER SCUSE:=377
+INTEGER POINTER SUSDN:=110054
+INTEGER POINTER CRTRE:=145466
+INTEGER POINTER OFLCK:=RN5ST
+INTEGER ARRAY RUSNA:=(23706,23670,24041,145372,22704,132426)
+L7:    A:=L25=:B
+       DO
+          T:=L26
+LOCUS:    WHILE T>>=B
+          IF 9CUNI NBIT 17 THEN
+             A=:D13
+             T:=L27
+             X:=D22
+             A:=3
+RSYSN:       X+4
+             *STATX                              % R5
+          FI
+          X:=D22
+          DO
+             T:=L27
+             *LDDTX                              % R7
+             T:=177777
+             WHILE D><T
+RPRPA:       AD SH 5
+             A+L30
+             AD SHZ -6
+             X:=D
+             T:=L31
+             IF X=T GO L14
+             T:=L27
+FACFL:       X+177772
+INTEGER INSFG:=LDATX
+DRFSG:       X+6
+UWLOG:       A/\L32
+XDRFS:       T:=DM14
+FWFLA:       *SKP ST DA EQL                      % R9
+WPECT:       GO L14
+SOERR:       A:=9CUNI
+SCRWR:       *BSKP ONE 170 DA                    % R20
+FXSPF:       GO L13
+XSPFM:       A:=L33
+XXSPM:       IF A=X GO L14
+             CALL L34
+             *174375                             % word as number
+L13:         CALL L35
+             *135066                             % word as number
+             *51056                              % word as number
+             *173777                             % word as number
+             *143300                             % word as number
+             *173401                             % word as number
+             *175145                             % word as number
+             *124002                             % word as number
+             *135060                             % word as number
+L14:      OD
+          *AAB 46                                % R74
+       OD
+       GO L17
+L17:   0 BZERO "0"
+       IF 9CUNI BIT 17 THEN
+          IF A BIT 16 THEN
+             A:=2064
+          ELSE
+             IF A BIT 15 THEN
+                A:=2063
+             ELSE
+                A:=2062
+             FI
+          FI
+          A=:9CUNI
+          CALL 9FLER
+          *146251                                % word as number
+          *1                                     % word as number
+INTEGER D7100:=124013
+       FI
+       IF A=2061 THEN
+          CALL 9FLER
+          *146251                                % word as number
+          *1                                     % word as number
+INTEGER D7101:=124004
+       FI
+       CALL 9FLER
+INTEGER ARRAY L61:=(146250,2,174200,44215,146153,24211,125213)
+INTEGER L25:=52222
+INTEGER L26:=52404
+INTEGER POINTER L27:=4654
+INTEGER POINTER L30:=52047
+INTEGER POINTER L31:=11257
+INTEGER L32:=377
+INTEGER POINTER L33:=110054
+INTEGER POINTER L34:=RN5ST
+INTEGER POINTER L35:=WN5ST
+INTEGER ARRAY L67:=(22704,132426)
+RBUS
+INTEGER ARRAY D4743:=(0,0,14376,376,54031,50031,141476,124021,46015,175005,124014,51024)
+INTEGER ARRAY D4744:=(146171,56022,173404,143300,146117,171001,140065,124003,40355,144400,173446,124356)
+INTEGER ARRAY D4745:=(54350,44350,131002,146404,146142,52222,52404,4654,0,0,0,0)
+INTEGER ARRAY D4746:=(4374,150001,154573,70075,4371,150401,44367,171140,142065,124016,146135,153543)
+INTEGER ARRAY D4747:=(44065,153544,44064,153542,44063,150306,150402,150401,44352,150307,146142,150402)
+INTEGER ARRAY D4750:=(146145,4346,50417,171400,44340,135047,124014,44336,171140,142065,124007,150401)
+INTEGER ARRAY D4751:=(44041,153562,44040,150306,150402,125326,146156,135034,34471,124362,154400,154200)
+INTEGER ARRAY D4752:=(150007,4315,44026,146151,44311,156575,172401,50367,146656,140660,50365,146056)
+INTEGER ARRAY D4753:=(140660,146115,150207,125012,170,33616,146555,10000,37254,146606,40000,12210)
+INTEGER ARRAY D4754:=(37777,72172,0,0,146145,4376,146135,4373,44417,54026,6000,170403)
+INTEGER ARRAY D4755:=(6001,2002,170401,6003,170471,156410,6004,44015,146153,50400,171400,44010)
+INTEGER ARRAY D4756:=(146151,170401,135007,144400,44346,146153,125345,11545,11537,37425,44040,146153)
+INTEGER ARRAY D4757:=(50037,141436,124033,44427,175355,124026,44422,171377,142065,124022,51026,54422)
+INTEGER ARRAY D4760:=(173404,143300,171000,142065,124013,44427,70017,171003,140065,124003,135014,124004)
+INTEGER ARRAY D4761:=(135013,144400,135012,172046,124344,125010,52222,52404,4654,7,146642,145372)
+INTEGER ARRAY D4762:=(22554,33616,400,1,0,0,1,400,44173,146151,170401,171400)
+INTEGER ARRAY D4763:=(50400,135167,124146,54164,46000,171070,141065,124116,171077,141056,124113,46004)
+INTEGER ARRAY D4764:=(146151,156570,4147,146115,70151,4145,46000,135147,125147,44140,171000,142065)
+INTEGER ARRAY D4765:=(124004,50140,140065,124005,44427,174355,4427,125134,44125,70133,171017,143065)
+INTEGER ARRAY D4766:=(124012,146157,50127,174000,142200,174200,131004,44112,74122,135122,44764,54110)
+INTEGER ARRAY D4767:=(6000,44105,171001,140065,124027,44100,50112,142065,124004,50110,140065,124020)
+INTEGER ARRAY D4770:=(54073,46005,65104,120104,60104,146157,46001,54064,6004,44100,4115,46003)
+INTEGER ARRAY D4771:=(172404,4113,124007,44073,4107,54052,46003,172402,4104,44044,74054,4042)
+INTEGER ARRAY D4772:=(124040,171002,141065,124020,171006,141056,124015,46004,171000,142065,125035,4026)
+INTEGER ARRAY D4773:=(44045,4062,54025,46003,172402,4057,124016,125024,50037,142065,124011,4012)
+INTEGER ARRAY D4774:=(54013,2000,44027,4044,170402,4043,124002,125010,124024,0,0,11545)
+INTEGER ARRAY D4775:=(37660,377,147252,147240,17,146750,2000,146100,200,201,11254,10)
+INTEGER ARRAY D4776:=(115542,11547,11550,101410,54052,46000,54011,6003,44351,6002,44006,172401)
+INTEGER ARRAY D4777:=(154577,4003,135041,0,0,54035,46003,171002,141065,124025,171006,141056)
+INTEGER ARRAY D5000:=(124022,54025,6000,170404,6001,2002,170401,6003,170400,154410,6004,171400)
+INTEGER ARRAY D5001:=(50400,44011,146151,170401,135010,144400,44007,146153,135006,125006,11545,12325)
+INTEGER ARRAY D5002:=(37425,11537,33613,146756,146151,44014,146153,50013,141436,124007,44417,140015)
+INTEGER ARRAY D5003:=(124002,146542,172046,124370,146142,52222,52404,171400,135004,125004,4400,125002)
+INTEGER ARRAY D5004:=(40062,33616,54026,6000,170404,6001,2002,170403,6003,170416,156410,74016)
+INTEGER ARRAY D5005:=(6004,44400,154410,6005,171400,50400,44006,146151,170401,135005,125005,125005)
+INTEGER ARRAY D5006:=(11545,1,37425,33616,147240,0,14377,50417,171400,170401,146151,170540)
+INTEGER ARRAY D5007:=(156575,135035,125035,44417,54034,6000,170403,6001,2002,170407,6003,170416)
+INTEGER ARRAY D5010:=(156410,74024,6004,44352,146153,44400,156410,6005,2006,2007,50400,171400)
+INTEGER ARRAY D5011:=(44010,146151,170401,135007,125003,125006,40467,33616,11545,1,37425,147240)
+INTEGER ARRAY D5012:=(10,45021)
 INTEGER ARRAY ESTCK:=(65021,171062,143056,124014,170411,55015,135015)
 INTEGER ARRAY ASTCK:=(44367,51014)
 INTEGER CSTCK:=173545
@@ -8731,9 +8939,9 @@ INTEGER XSTCX:=143304
 INTEGER 3BLOG:=173633
 INTEGER 3ELOG:=170401
 INTEGER ARRAY D0255:=(5010,125010,146142,4137,111110,11260,23670,4654,111107,135067,0,146145)
-INTEGER ARRAY D5036:=(4376,51065,173500,143302,131460,170401,140015,124022,173676,143301,133006,50054)
-INTEGER ARRAY D5037:=(135054,146171,40360,125357,55051,51045,173544,143301,56001,133004,46001,175005)
-INTEGER ARRAY D5040:=(124034,146115,171100,141065,124004,171177,143056,124025,135032,142001,124022,146154)
+INTEGER ARRAY D5013:=(4376,51065,173500,143302,131460,170401,140015,124022,173676,143301,133006,50054)
+INTEGER ARRAY D5014:=(135054,146171,40360,125357,55051,51045,173544,143301,56001,133004,46001,175005)
+INTEGER ARRAY D5015:=(124034,146115,171100,141065,124004,171177,143056,124025,135032,142001,124022,146154)
 INTEGER 3FINR:=146117
 INTEGER ARRAY D0256:=(46003,175335)
 INTEGER SPOOL:=124015
@@ -8742,43 +8950,43 @@ INTEGER NPOOL:=51015
 INTEGER SDFLA:=173544
 INTEGER DV100:=143301
 INTEGER ARRAY OPTAB:=(46001,146117,52001,140065,124004,44315,144045,146542,55005,125311,4654,1)
-INTEGER ARRAY D5041:=(4475,11260,10376,51030,173543,143305,173674,143300,64024,131403,44023,124002)
-INTEGER ARRAY D5042:=(170404,173753,143304,146105,146151,173401,143306,173776)
+INTEGER ARRAY D5016:=(4475,11260,10376,51030,173543,143305,173674,143300,64024,131403,44023,124002)
+INTEGER ARRAY D5017:=(170404,173753,143304,146105,146151,173401,143306,173776)
 INTEGER ARRAY OPSPO:=(143305,173767,170424,143364,135006,135006,125006,4654,511,100000,23044,145466)
-INTEGER ARRAY D5043:=(135067,174220,146402,174020,51022,146137,173544,143301,146173,175220,124004,135014)
-INTEGER ARRAY D5044:=(144400,124004,135012,146402,135011,54407,135010,135010,146153,125007,4654,23357)
-INTEGER ARRAY D5045:=(23367,13552,23624,215,135075,171001,153200,125002,125001,135075,150401,45134)
-INTEGER ARRAY D5046:=(131125,45133,175225,124122,135131,124102,44130,146153,50127,141436,124024,44427)
-INTEGER ARRAY D5047:=(175355,124017,70122,171003,140065,124013,51117,54422,173404,143300,131006,170477)
-INTEGER ARRAY D5050:=(173404,143304,170403,135107,172046,124353,44100,146153,50077,141436,124035,44427)
-INTEGER ARRAY D5051:=(175355,124030,70072,171003,140065,124024,51067,54422,173404,143300,172777,131416)
+INTEGER ARRAY D5020:=(135067,174220,146402,174020,51022,146137,173544,143301,146173,175220,124004,135014)
+INTEGER ARRAY D5021:=(144400,124004,135012,146402,135011,54407,135010,135010,146153,125007,4654,23357)
+INTEGER ARRAY D5022:=(23367,13552,23624,215,135075,171001,153200,125002,125001,135075,150401,45134)
+INTEGER ARRAY D5023:=(131125,45133,175225,124122,135131,124102,44130,146153,50127,141436,124024,44427)
+INTEGER ARRAY D5024:=(175355,124017,70122,171003,140065,124013,51117,54422,173404,143300,131006,170477)
+INTEGER ARRAY D5025:=(173404,143304,170403,135107,172046,124353,44100,146153,50077,141436,124035,44427)
+INTEGER ARRAY D5026:=(175355,124030,70072,171003,140065,124024,51067,54422,173404,143300,172777,131416)
 % BROWSER START 150011 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 INTEGER ARRAY BPOOL:=(44063,146755,146154,173404,143300,131005,142004,124003,146404,124373,140004,124002)
-INTEGER ARRAY D5052:=(135050,172046,124342,146107,50045,141076,124005,146401,147155,173401,124372,44037)
-INTEGER ARRAY D5053:=(153542,44034,150306,150402,146107,50030,141076,124005,146401,147155,173401,124372)
-INTEGER ARRAY D5054:=(135023,44023,153562,44022,150306,150402,125020,4227,111100,23706,52222,52404)
-INTEGER ARRAY D5055:=(7,4654,146526,1000,215,10000,146700,24041,5706,40000,32034,0)
-INTEGER ARRAY D5056:=(146145,4376,45011,131007,54010,46001,131404,1004,44005,135005,125365,127431)
-INTEGER ARRAY D5057:=(125210,127425,151057,146173,44401,142005,125143,125773,150040,0,0,45137)
-INTEGER ARRAY D5060:=(174205,5135,54135,133002,135134,44134,4370,44133,4365,44365,172462,4363)
-INTEGER ARRAY D5061:=(135127,40360,124373,135125,44125,4353,146152,0,0,0,4375,10375)
-INTEGER ARRAY D5062:=(140006,124026,146104,55113,14371,55112,173777,141070,124007,45107,146153,54106)
-INTEGER ARRAY D5063:=(135106,54360,125105,15100,55104,46005,5102,140007,124002,135100,124005,54401)
-INTEGER ARRAY D5064:=(14345,54075,56007,144037,14412,146145,4407,775,54335,135061,130002,135062)
-INTEGER ARRAY D5065:=(135063,150401,46001,174275,6001,150402,44322,131404,44317,135053,124003,44314)
-INTEGER ARRAY D5066:=(135051,405,410,777,776,44414,4771,70043,131412,170460,74414,4414)
-INTEGER ARRAY D5067:=(154567,70036,146151,44417,144015,20417,44414,4413,125240,150225,125673,12275)
-INTEGER ARRAY D5070:=(11647,125612,177770,151515,152064,151141,4007,127430,126625,12071,10563,32571)
-INTEGER ARRAY D5071:=(127427,215,33315,3527,744,34006,74,7,135053,44775,175315,124015)
-INTEGER ARRAY D5072:=(150401,44412,153543,146135,153547,44407,172401,153542,44040,150306,150402,125036)
-INTEGER ARRAY D5073:=(54401,133003,135034,135034,44407,131003,44410,125407,135030,142007,125023,44410)
-INTEGER ARRAY D5074:=(175245,124003,174375,124002,174175,51020,140067,124003,153415,124005,56025,146106)
-INTEGER ARRAY D5075:=(173403,143304,125010,150362,10000,32000,3535,10610,150312,4010,32034,0)
-INTEGER ARRAY D5076:=(0,146145,4375,14375,45022,4405,146135,5017,41017,55017,46001,131011)
-INTEGER ARRAY D5077:=(45013,143050,124006,146131,146173,146107,135007,146113,54354,125352,127427,127430)
-INTEGER ARRAY D5100:=(126625,10610,0,54411,51053,140067,124004,44051,50051,125051,54411,42052)
-INTEGER ARRAY D5101:=(44775,174335,174345,4775,146142,146145,4360,44775,175335,124026,175345,124024)
-INTEGER ARRAY D5102:=(174145,4775,54411,46053,140035,124005,2053,44024)
+INTEGER ARRAY D5027:=(135050,172046,124342,146107,50045,141076,124005,146401,147155,173401,124372,44037)
+INTEGER ARRAY D5030:=(153542,44034,150306,150402,146107,50030,141076,124005,146401,147155,173401,124372)
+INTEGER ARRAY D5031:=(135023,44023,153562,44022,150306,150402,125020,4227,111100,23706,52222,52404)
+INTEGER ARRAY D5032:=(7,4654,146526,1000,215,10000,146700,24041,5706,40000,32034,0)
+INTEGER ARRAY D5033:=(146145,4376,45011,131007,54010,46001,131404,1004,44005,135005,125365,127431)
+INTEGER ARRAY D5034:=(125210,127425,151057,146173,44401,142005,125143,125773,150040,0,0,45137)
+INTEGER ARRAY D5035:=(174205,5135,54135,133002,135134,44134,4370,44133,4365,44365,172462,4363)
+INTEGER ARRAY D5036:=(135127,40360,124373,135125,44125,4353,146152,0,0,0,4375,10375)
+INTEGER ARRAY D5037:=(140006,124026,146104,55113,14371,55112,173777,141070,124007,45107,146153,54106)
+INTEGER ARRAY D5040:=(135106,54360,125105,15100,55104,46005,5102,140007,124002,135100,124005,54401)
+INTEGER ARRAY D5041:=(14345,54075,56007,144037,14412,146145,4407,775,54335,135061,130002,135062)
+INTEGER ARRAY D5042:=(135063,150401,46001,174275,6001,150402,44322,131404,44317,135053,124003,44314)
+INTEGER ARRAY D5043:=(135051,405,410,777,776,44414,4771,70043,131412,170460,74414,4414)
+INTEGER ARRAY D5044:=(154567,70036,146151,44417,144015,20417,44414,4413,125240,150225,125673,12275)
+INTEGER ARRAY D5045:=(11647,125612,177770,151515,152064,151141,4007,127430,126625,12071,10563,32571)
+INTEGER ARRAY D5046:=(127427,215,33315,3527,744,34006,74,7,135053,44775,175315,124015)
+INTEGER ARRAY D5047:=(150401,44412,153543,146135,153547,44407,172401,153542,44040,150306,150402,125036)
+INTEGER ARRAY D5050:=(54401,133003,135034,135034,44407,131003,44410,125407,135030,142007,125023,44410)
+INTEGER ARRAY D5051:=(175245,124003,174375,124002,174175,51020,140067,124003,153415,124005,56025,146106)
+INTEGER ARRAY D5052:=(173403,143304,125010,150362,10000,32000,3535,10610,150312,4010,32034,0)
+INTEGER ARRAY D5053:=(0,146145,4375,14375,45022,4405,146135,5017,41017,55017,46001,131011)
+INTEGER ARRAY D5054:=(45013,143050,124006,146131,146173,146107,135007,146113,54354,125352,127427,127430)
+INTEGER ARRAY D5055:=(126625,10610,0,54411,51053,140067,124004,44051,50051,125051,54411,42052)
+INTEGER ARRAY D5056:=(44775,174335,174345,4775,146142,146145,4360,44775,175335,124026,175345,124024)
+INTEGER ARRAY D5057:=(174145,4775,54411,46053,140035,124005,2053,44024)
 INTEGER APIOF:=146075
 INTEGER ARRAY APION:=(135023,54411,46052)
 INTEGER PIOF:=172777
@@ -8790,194 +8998,213 @@ INTEGER IOXT:=156562
 INTEGER EXAM:=135011
 % BROWSER START 151057 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 INTEGER ARRAY DEPO:=(125324,127431,127425,151207,152234,44,151057,151011,150431,0,146146,10376)
-INTEGER ARRAY D5103:=(146151,156216,50775,146616,10775,175060,124002,135022,61022,5021,55021,133015)
-INTEGER ARRAY D5104:=(52375,156162,141065,124011,146665,5011,144037,44405,5007,405,135006,146173)
-INTEGER ARRAY D5105:=(125345,215,127434,127433,13552,0,0,0,4376,146145,4373,54126)
-INTEGER ARRAY D5106:=(144037,14140,51124,140006,124007,56001,150401,135120,135120,150402,124002,1113)
-INTEGER ARRAY D5107:=(146163,54124,56001,135112,130002,135107,54117,14775,44106,4407,36014,30414)
-INTEGER ARRAY D5110:=(36017,30417,36022,30422,44336,4774,131045,172777,120073,62011,4331,146157)
-INTEGER ARRAY D5111:=(46000,70067,156406,146156,44414,70064,145465,4414,54065,46375,175255,124021)
-INTEGER ARRAY D5112:=(44312,171001,142065,124015,56011,26005,146716,147354,24417,146016,147054,54300)
-INTEGER ARRAY D5113:=(26005,146061,147045,20417,54273,46002,124002,46012,150401,153533,146157,46376)
-INTEGER ARRAY D5114:=(153536,44030,144035,153537,44022,153532,44021,150306,150402,44774,60016,4774)
-INTEGER ARRAY D5115:=(125245,33315,125656,73121,215,10563,150641,11,7,177077,32121,4000)
-INTEGER ARRAY D5116:=(40000,0,15063,46375,4375,144035,6375,44774,64056,4774,44401,131036)
-INTEGER ARRAY D5117:=(135053,55050,50775,175136,124010,46010,4410,46377,4777,46376,4776,124022)
-INTEGER ARRAY D5120:=(175256,124017,170407,144465,171001,140065,124003,135031,124007,171002,140065,124003)
-INTEGER ARRAY D5121:=(135025,124002,135024,124002,135023,51014,142006,124011,1011,44017,146153,150401)
-INTEGER ARRAY D5122:=(135015,44320,146153,150402,125012,125656,40000,152353,152672,152773,153130,153310)
-INTEGER ARRAY D5123:=(33315,73150,151415,0,146145,4376,1077,54077,46001,50401,140065,124025)
-INTEGER ARRAY D5124:=(54426,46050,175025,124021,46052,131416,146107,171047,141076,124005,46427,7426)
-INTEGER ARRAY D5125:=(173401,124372,44426,135054,135054,412,124002,15046,125343,44050,146153,44047)
-INTEGER ARRAY D5126:=(4412,134337,45037,131004,54401,135042,125042,125042,0,0,44033,144035)
-INTEGER ARRAY D5127:=(4374,146145,4373,44401,131011,134317,45017,131405,54401,135025,170401,5024)
-INTEGER ARRAY D5130:=(124002,1010,45007,131403,44020,135020,44352,146153,125351,127431,125647,151515)
-INTEGER ARRAY D5131:=(152064,125210,106164,3527,32043,32000,3535,4006,127425,151057,0,0)
-INTEGER ARRAY D5132:=(146157,146145,4375,146135,4372,46005,131007,146153,44405,6005,405,135005)
-INTEGER ARRAY D5133:=(124371,44361,146153,125360,13552,0,14377,146167,52000,141456,124014,141465)
-INTEGER ARRAY D5134:=(124016,52001,141416,124007,141461,124011,170400,50362,144076,146142,170401,50356)
-INTEGER ARRAY D5135:=(144076,146142,170777,50352,144076,146142,64007,146151,146105,171062,141660,172401)
-INTEGER ARRAY D5136:=(146142,125674,170477,70413,146157,50152,142200,54775,145457,174337,14775,175077)
-INTEGER ARRAY D5137:=(124002,124156,170407,144475,171003,142065,124014,44413,175345,124011,175355,124007)
-INTEGER ARRAY D5140:=(44414,70127,4414,174327,14775,124136,175257,124007,50421,173377,24417,146061)
-INTEGER ARRAY D5141:=(147005,20423,774,410,50775,175256,124104,44413,155572,70104,60412,146154)
-INTEGER ARRAY D5142:=(54102,26000,143445,124003,146017,124374,141454,124104,52002,146017,24423,135070)
-INTEGER ARRAY D5143:=(130477,173777,52000,24423,135063,130002,124373,24417,173002,135056,130065,44055)
-INTEGER ARRAY D5144:=(146065,146151,146105,146167,171062,141660,171011,141061,124005,44775,175265,124050)
-INTEGER ARRAY D5145:=(124020,146617,14411,173454,44035,72000,60411,146156,24417,135026,130403,173401)
-INTEGER ARRAY D5146:=(124370,24423,135021,130406,170777,4410,44020,135020,125020,46000,70026,4774)
-INTEGER ARRAY D5147:=(135015,124024,125014,127435,147777,7,126514,151101,52104,377,106173,152306)
-INTEGER ARRAY D5150:=(150225,150344,151364,44775,174135,4775,125001,151364,37400,54411,46053,131022)
-INTEGER ARRAY D5151:=(170407,70775,171003,140065,124005,44072,146075,50071,125071,56053,135070,54411)
-INTEGER ARRAY D5152:=(56051,133004,135064,56005,124375,50775,175136,124006,170401,135056,170400,135055)
-INTEGER ARRAY D5153:=(124022,175256,124017,170407,144465,171001,140065,124003,135045,124007,171002,140065)
-INTEGER ARRAY D5154:=(124003,135041,124002,135040,124002,135037,44774,156562,131416,54401,133013,44775)
-INTEGER ARRAY D5155:=(175335,124010,175245,124006,44410,175245,124003,44022,135022,125022,44401,51021)
-INTEGER ARRAY D5156:=(142065,125020,125020,44,151340,152234,151463,152255,150473,152654,152727,153037)
-INTEGER ARRAY D5157:=(153302,106170,152306,150225,4007,32043,32000,0,146145,4376,50021,146036)
-INTEGER ARRAY D5160:=(26023,135017,141005,125370,44013,146075,146156,24423,135010,141005,125361,44006)
-INTEGER ARRAY D5161:=(60411,50005,125005,17,151101,44,151340,152234,0,0,144035,4376)
-INTEGER ARRAY D5162:=(146145,4373,44433,175375,124137,175365,124135,174345,4433,146101,50401,174166)
-INTEGER ARRAY D5163:=(174176,175156,124013,174376,174301,44403,131406,174366,174331,44433,174145,4433)
-INTEGER ARRAY D5164:=(124007,170777,4403,175306,124003,174376,174301,10401,50412,174166,174176,44413)
-INTEGER ARRAY D5165:=(131025,175156,124015,174376,174311,44414,74415,4414,131406,174366,174341,44433)
-INTEGER ARRAY D5166:=(174145,4433,124007,170777,4414,175306,124003,174376,174311,10412,50423,174166)
-INTEGER ARRAY D5167:=(174176,44424,131025,175156,124015,174376,174321,44425,74426,4425,131406,174366)
-INTEGER ARRAY D5170:=(174351,44433,174145,4433,124007,170777,4425,175306,124003,174376,174321,10423)
-INTEGER ARRAY D5171:=(44433,175345,124012,175335,124010,171403,144457,133004,47012,77012,145451,124003)
-INTEGER ARRAY D5172:=(70010,4433,135007,44232,146153,125227,125661,125665,177770,151677,0,0)
-INTEGER ARRAY D5173:=(0,0,0,0,146115,4375,146145,4374,44060,145415,171400,6454)
-INTEGER ARRAY D5174:=(44055,145415,171401,6454,170401,4355,170776,4354,354,44355,146151,44351)
-INTEGER ARRAY D5175:=(156403,60041,50415,140650,175220,124003,174141,174111,50426,140650,175220,124003)
-INTEGER ARRAY D5176:=(174151,174121,50334,142016,124014,44327,156402,60020,145456,172402,145415,4322)
-INTEGER ARRAY D5177:=(146165,135013,44317,135012,40314,40312,124337,125314,5,7,176616,37)
-INTEGER ARRAY D5200:=(151774,151775,0,0,0,375,4375,146145,4374,54371,50270,141076)
-INTEGER ARRAY D5201:=(124025,46454,70051,146035,146156,44046,70361,146035,146174,146157,26000,146147)
-INTEGER ARRAY D5202:=(135040,143050,124007,44350,74033,72454,6454,173401,124352,146176,173401,14337)
-INTEGER ARRAY D5203:=(54236,141067,124020,130012,171404,40231,141067,124006,46454,173401,6454,173776)
-INTEGER ARRAY D5204:=(124372,146167,46454,74004,70317,6454,125316,377,151101,0,0,0)
-INTEGER ARRAY D5205:=(0,44134,144035,4375,146145,4370,54130,14043,170777,6000,44125,4363)
-INTEGER ARRAY D5206:=(44124,60361,120123,60116,146153,44433,175365,124021,170417,70400,60402,135113)
-INTEGER ARRAY D5207:=(170776,4346,172011,44401,175375,124005,170417,70400,60402,135102,40335,124367)
-INTEGER ARRAY D5210:=(40332,124347,44332,146153,125325,0,0,0,146156,146145,4373,54057)
-INTEGER ARRAY D5211:=(26000,143465,124003,146017,124374,143456,124007,135055,173401,171003,135053,173401)
-INTEGER ARRAY D5212:=(124021,42001,14355,146017,52377,24405,135044,130012,54347,173402,24405,52000)
-INTEGER ARRAY D5213:=(135036,143050,124003,173401,124372,50032,146036,135031,125331,146171,54330,173401)
-INTEGER ARRAY D5214:=(14326,173777,46000,6001,142017,124002,124373,12000,146142,125674,126514,177770)
-INTEGER ARRAY D5215:=(10,62,152137,152137,152204,152204,151101,5,152204,10773,146157,46005)
-INTEGER ARRAY D5216:=(131002,124375,146135,6005,405,44401,51004,142065,125003,125003,4007,32043)
-INTEGER ARRAY D5217:=(32000,0,4377,50775,156162,140006,124016,156416,74775,4775,45013,64366)
-INTEGER ARRAY D5220:=(130404,51011,142006,124004,44007,50007,125007,5002,146142,127434,127433,127426)
-INTEGER ARRAY D5221:=(151364,152234,0,5030,146145,4375,44411,135025,5025,44771,5024,54401)
-INTEGER ARRAY D5222:=(50023,140067,124004,54021,56001,124006,50017,140067,124003,54015,56001,135014)
-INTEGER ARRAY D5223:=(126635,3,125350,126635,151131,126636,126637,12501,42730,12527,42777,12074)
-INTEGER ARRAY D5224:=(0,0,0,0,146145,4373,14374,46010,175245,124126,44775,175235)
-INTEGER ARRAY D5225:=(124123,175345,124121,46374,172777,120117,60411,4356,54355,46001,175155,124110)
-INTEGER ARRAY D5226:=(46001,174355,174305,6001,46003,4346,54411,46050,174225,6050,146175,135076)
-INTEGER ARRAY D5227:=(135076,44076,5076,44411,135075,5075,54330,46374,5073,46010,5072,46376)
-INTEGER ARRAY D5230:=(5071,146107,135070,126635,5,44316,131426,54411,46033,70062,54310,76374)
-INTEGER ARRAY D5231:=(54411,6033,46001,76012,76023,175165,124012,44051,5040,146175,135037,5037)
-INTEGER ARRAY D5232:=(146107,135041,126635,2,45041,174215,5037,54037,133003,135036,124015,44035)
-INTEGER ARRAY D5233:=(5020,44411,135017,5017,54252,46374,5015,146107,135016,126635,3,125241)
-INTEGER ARRAY D5234:=(11,151515,152064,106172,126635,151131,126636,126637,126640,126641,12074,177770)
-INTEGER ARRAY D5235:=(106171,125673,12275,11647,106174,0,0,0,0,0,0,0)
-INTEGER ARRAY D5236:=(146145,4370,146107,370,50774,175336,124066,170401,4362,54411,46033,175355)
-INTEGER ARRAY D5237:=(124015,173411,175346,124004,170402,4352,124006,175356,124004,173411,170403,4344)
-INTEGER ARRAY D5240:=(14344,44342,131040,54411,46033,175305,124011,50051,146076,24417,135047,130003)
-INTEGER ARRAY D5241:=(44327,4325,124024,170417,54324,72000,62002,4324,146157,52042,10320,54411)
-INTEGER ARRAY D5242:=(56004,56042,14313,46010,146167,52010,143056,124003,44303,4301,54300,124010)
-INTEGER ARRAY D5243:=(175346,124003,171402,124004,175356,124002,171403,47007,146355,70774,4774,125262)
-INTEGER ARRAY D5244:=(34,151101,125661,0,0,146145,4376,135045,14373,133006,170401,135042)
-INTEGER ARRAY D5245:=(44367,135041,124003,170777,4410,125363,0,146145,4360,14375,46010,175245)
-INTEGER ARRAY D5246:=(124022,44410,131005,46374,171001,140065,124007,46010,4410,46377,4777,46376)
-INTEGER ARRAY D5247:=(4776,135007,133003,146175,135006,124002,4410,125331,152537,152255,150473,0)
-INTEGER ARRAY D5250:=(146145,4376,146101,44774,175305,124002,146401,175315,124002,146401,175325,124002)
-INTEGER ARRAY D5251:=(146401,143010,124023,146115,135064,44774,175305,124003,170401,135060,44774,175315)
-INTEGER ARRAY D5252:=(124003,170402,135053,44774,175325,124003,170403,135046,124003,170777,4410,125334)
-INTEGER ARRAY D5253:=(146145,4332,46010,175245,124030,44410,131410,46010,4410,46377,4777,46376)
-INTEGER ARRAY D5254:=(4776,124016,44410,175245,124013,46374,171001,140065,124007,46010,4410,46377)
-INTEGER ARRAY D5255:=(4777,46376,4776,124002,4410,170401,135004,125274,152255,150473,150431,0)
-INTEGER ARRAY D5256:=(146145,4066,54411,146135,6053,146104,170400,174335,50413,175316,124003,146404)
-INTEGER ARRAY D5257:=(72001,175326,124003,146404,72012,175336,124003,146404,72023,146151,170477,144465)
-INTEGER ARRAY D5260:=(171064,140065,124006,46047,175131,124002,170400,124003,44413,156564,171403,144457)
-INTEGER ARRAY D5261:=(47164,70774,131016,44413,70020,131013,14325,146145,135155,44413,70154,172466)
-INTEGER ARRAY D5262:=(4414,44316,135151,124003,170777,4410,125001,0,7000,146145,4375,46010)
-INTEGER ARRAY D5263:=(175245,124017,44410,171377,142065,124013,175245,124005,70130,52374,143056,124005)
-INTEGER ARRAY D5264:=(46010,70124,76374,4410,170477,70414,171066,142065,124004,171060,140065,124102)
-INTEGER ARRAY D5265:=(44410,175045,124076,170477,70413,171064,140065,124006,44413,70075,172461,4414)
-INTEGER ARRAY D5266:=(124005,44413,70070,172463,4414,44413,175315,124014,44774,175305,124007,44413)
-INTEGER ARRAY D5267:=(174115,4413,170401,135054,124003,170777,4410,44413,175325,124014,44774,175315)
-INTEGER ARRAY D5270:=(124007,44413,174125,4413,170402,135036,124003,170777,4410,44413,175335,124014)
-INTEGER ARRAY D5271:=(44774,175325,124007,44413,174135,4413,170403,135020,124003,170777,4410,54411)
-INTEGER ARRAY D5272:=(2053,44015,146075,135014,124003,170401,135012,125240,125661,152255,140000,150473)
-INTEGER ARRAY D5273:=(7,177770,44,151057,150431,0,0,146145,4375,170401,135102,772)
-INTEGER ARRAY D5274:=(124003,146145,4367,170777,50772,142065,124070,54072,26000,141456,124003,146017)
-INTEGER ARRAY D5275:=(124374,44413,155572,70063,60412,4351,26000,4772,171377,143465,124043,50343)
-INTEGER ARRAY D5276:=(142065,124036,146071,146114,173402,44046,62000,146151,146105,171062)
+INTEGER ARRAY D5060:=(146151,156216,50775,146616,10775,175060,124002,135022,61022,5021,55021,133015)
+INTEGER ARRAY D5061:=(52375,156162,141065,124011,146665,5011,144037,44405,5007,405,135006,146173)
+INTEGER ARRAY D5062:=(125345,215,127434,127433,13552,0,0,0,4376,146145,4373,54126)
+INTEGER ARRAY D5063:=(144037,14140,51124,140006,124007,56001,150401,135120,135120,150402,124002,1113)
+INTEGER ARRAY D5064:=(146163,54124,56001,135112,130002,135107,54117,14775,44106,4407,36014,30414)
+INTEGER ARRAY D5065:=(36017,30417,36022,30422,44336,4774,131045,172777,120073,62011,4331,146157)
+INTEGER ARRAY D5066:=(46000,70067,156406,146156,44414,70064,145465,4414,54065,46375,175255,124021)
+INTEGER ARRAY D5067:=(44312,171001,142065,124015,56011,26005,146716,147354,24417,146016,147054,54300)
+INTEGER ARRAY D5070:=(26005,146061,147045,20417,54273,46002,124002,46012,150401,153533,146157,46376)
+INTEGER ARRAY D5071:=(153536,44030,144035,153537,44022,153532,44021,150306,150402,44774,60016,4774)
+INTEGER ARRAY D5072:=(125245,33315,125656,73121,215,10563,150641,11,7,177077,32121,4000)
+INTEGER ARRAY D5073:=(40000,0,15063,46375,4375,144035,6375,44774,64056,4774,44401,131036)
+INTEGER ARRAY D5074:=(135053,55050,50775,175136,124010,46010,4410,46377,4777,46376,4776,124022)
+INTEGER ARRAY D5075:=(175256,124017,170407,144465,171001,140065,124003,135031,124007,171002,140065,124003)
+INTEGER ARRAY D5076:=(135025,124002,135024,124002,135023,51014,142006,124011,1011,44017,146153,150401)
+INTEGER ARRAY D5077:=(135015,44320,146153,150402,125012,125656,40000,152353,152672,152773,153130,153310)
+INTEGER ARRAY D5100:=(33315,73150,151415,0,146145,4376,1077,54077,46001,50401,140065,124025)
+INTEGER ARRAY D5101:=(54426,46050,175025,124021,46052,131416,146107,171047,141076,124005,46427,7426)
+INTEGER ARRAY D5102:=(173401,124372,44426,135054,135054,412,124002,15046,125343,44050,146153,44047)
+INTEGER ARRAY D5103:=(4412,134337,45037,131004,54401,135042,125042,125042,0,0,44033,144035)
+INTEGER ARRAY D5104:=(4374,146145,4373,44401,131011,134317,45017,131405,54401,135025,170401,5024)
+INTEGER ARRAY D5105:=(124002,1010,45007,131403,44020,135020,44352,146153,125351,127431,125647,151515)
+INTEGER ARRAY D5106:=(152064,125210,106164,3527,32043,32000,3535,4006,127425,151057,0,0)
+INTEGER ARRAY D5107:=(146157,146145,4375,146135,4372,46005,131007,146153,44405,6005,405,135005)
+INTEGER ARRAY D5110:=(124371,44361,146153,125360,13552,0,14377,146167,52000,141456,124014,141465)
+INTEGER ARRAY D5111:=(124016,52001,141416,124007,141461,124011,170400,50362,144076,146142,170401,50356)
+INTEGER ARRAY D5112:=(144076,146142,170777,50352,144076,146142,64007,146151,146105,171062,141660,172401)
+INTEGER ARRAY D5113:=(146142,125674,170477,70413,146157,50152,142200,54775,145457,174337,14775,175077)
+INTEGER ARRAY D5114:=(124002,124156,170407,144475,171003,142065,124014,44413,175345,124011,175355,124007)
+INTEGER ARRAY D5115:=(44414,70127,4414,174327,14775,124136,175257,124007,50421,173377,24417,146061)
+INTEGER ARRAY D5116:=(147005,20423,774,410,50775,175256,124104,44413,155572,70104,60412,146154)
+INTEGER ARRAY D5117:=(54102,26000,143445,124003,146017,124374,141454,124104,52002,146017,24423,135070)
+INTEGER ARRAY D5120:=(130477,173777,52000,24423,135063,130002,124373,24417,173002,135056,130065,44055)
+INTEGER ARRAY D5121:=(146065,146151,146105,146167,171062,141660,171011,141061,124005,44775,175265,124050)
+INTEGER ARRAY D5122:=(124020,146617,14411,173454,44035,72000,60411,146156,24417,135026,130403,173401)
+INTEGER ARRAY D5123:=(124370,24423,135021,130406,170777,4410,44020,135020,125020,46000,70026,4774)
+INTEGER ARRAY D5124:=(135015,124024,125014,127435,147777,7,126514,151101,52104,377,106173,152306)
+INTEGER ARRAY D5125:=(150225,150344,151364,44775,174135,4775,125001,151364,37400,54411,46053,131022)
+INTEGER ARRAY D5126:=(170407,70775,171003,140065,124005,44072,146075,50071,125071,56053,135070,54411)
+INTEGER ARRAY D5127:=(56051,133004,135064,56005,124375,50775,175136,124006,170401,135056,170400,135055)
+INTEGER ARRAY D5130:=(124022,175256,124017,170407,144465,171001,140065,124003,135045,124007,171002,140065)
+INTEGER ARRAY D5131:=(124003,135041,124002,135040,124002,135037,44774,156562,131416,54401,133013,44775)
+INTEGER ARRAY D5132:=(175335,124010,175245,124006,44410,175245,124003,44022,135022,125022,44401,51021)
+INTEGER ARRAY D5133:=(142065,125020,125020,44,151340,152234,151463,152255,150473,152654,152727,153037)
+INTEGER ARRAY D5134:=(153302,106170,152306,150225,4007,32043,32000,0,146145,4376,50021,146036)
+INTEGER ARRAY D5135:=(26023,135017,141005,125370,44013,146075,146156,24423,135010,141005,125361,44006)
+INTEGER ARRAY D5136:=(60411,50005,125005,17,151101,44,151340,152234,0,0,144035,4376)
+INTEGER ARRAY D5137:=(146145,4373,44433,175375,124137,175365,124135,174345,4433,146101,50401,174166)
+INTEGER ARRAY D5140:=(174176,175156,124013,174376,174301,44403,131406,174366,174331,44433,174145,4433)
+INTEGER ARRAY D5141:=(124007,170777,4403,175306,124003,174376,174301,10401,50412,174166,174176,44413)
+INTEGER ARRAY D5142:=(131025,175156,124015,174376,174311,44414,74415,4414,131406,174366,174341,44433)
+INTEGER ARRAY D5143:=(174145,4433,124007,170777,4414,175306,124003,174376,174311,10412,50423,174166)
+INTEGER ARRAY D5144:=(174176,44424,131025,175156,124015,174376,174321,44425,74426,4425,131406,174366)
+INTEGER ARRAY D5145:=(174351,44433,174145,4433,124007,170777,4425,175306,124003,174376,174321,10423)
+INTEGER ARRAY D5146:=(44433,175345,124012,175335,124010,171403,144457,133004,47012,77012,145451,124003)
+INTEGER ARRAY D5147:=(70010,4433,135007,44232,146153,125227,125661,125665,177770,151677,0,0)
+INTEGER ARRAY D5150:=(0,0,0,0,146115,4375,146145,4374,44060,145415,171400,6454)
+INTEGER ARRAY D5151:=(44055,145415,171401,6454,170401,4355,170776,4354,354,44355,146151,44351)
+INTEGER ARRAY D5152:=(156403,60041,50415,140650,175220,124003,174141,174111,50426,140650,175220,124003)
+INTEGER ARRAY D5153:=(174151,174121,50334,142016,124014,44327,156402,60020,145456,172402,145415,4322)
+INTEGER ARRAY D5154:=(146165,135013,44317,135012,40314,40312,124337,125314,5,7,176616,37)
+INTEGER ARRAY D5155:=(151774,151775,0,0,0,375,4375,146145,4374,54371,50270,141076)
+INTEGER ARRAY D5156:=(124025,46454,70051,146035,146156,44046,70361,146035,146174,146157,26000,146147)
+INTEGER ARRAY D5157:=(135040,143050,124007,44350,74033,72454,6454,173401,124352,146176,173401,14337)
+INTEGER ARRAY D5160:=(54236,141067,124020,130012,171404,40231,141067,124006,46454,173401,6454,173776)
+INTEGER ARRAY D5161:=(124372,146167,46454,74004,70317,6454,125316,377,151101,0,0,0)
+INTEGER ARRAY D5162:=(0,44134,144035,4375,146145,4370,54130,14043,170777,6000,44125,4363)
+INTEGER ARRAY D5163:=(44124,60361,120123,60116,146153,44433,175365,124021,170417,70400,60402,135113)
+INTEGER ARRAY D5164:=(170776,4346,172011,44401,175375,124005,170417,70400,60402,135102,40335,124367)
+INTEGER ARRAY D5165:=(40332,124347,44332,146153,125325,0,0,0,146156,146145,4373,54057)
+INTEGER ARRAY D5166:=(26000,143465,124003,146017,124374,143456,124007,135055,173401,171003,135053,173401)
+INTEGER ARRAY D5167:=(124021,42001,14355,146017,52377,24405,135044,130012,54347,173402,24405,52000)
+INTEGER ARRAY D5170:=(135036,143050,124003,173401,124372,50032,146036,135031,125331,146171,54330,173401)
+INTEGER ARRAY D5171:=(14326,173777,46000,6001,142017,124002,124373,12000,146142,125674,126514,177770)
+INTEGER ARRAY D5172:=(10,62,152137,152137,152204,152204,151101,5,152204,10773,146157,46005)
+INTEGER ARRAY D5173:=(131002,124375,146135,6005,405,44401,51004,142065,125003,125003,4007,32043)
+INTEGER ARRAY D5174:=(32000,0,4377,50775,156162,140006,124016,156416,74775,4775,45013,64366)
+INTEGER ARRAY D5175:=(130404,51011,142006,124004,44007,50007,125007,5002,146142,127434,127433,127426)
+INTEGER ARRAY D5176:=(151364,152234,0,5030,146145,4375,44411,135025,5025,44771,5024,54401)
+INTEGER ARRAY D5177:=(50023,140067,124004,54021,56001,124006,50017,140067,124003,54015,56001,135014)
+INTEGER ARRAY D5200:=(126635,3,125350,126635,151131,126636,126637,12501,42730,12527,42777,12074)
+INTEGER ARRAY D5201:=(0,0,0,0,146145,4373,14374,46010,175245,124126,44775,175235)
+INTEGER ARRAY D5202:=(124123,175345,124121,46374,172777,120117,60411,4356,54355,46001,175155,124110)
+INTEGER ARRAY D5203:=(46001,174355,174305,6001,46003,4346,54411,46050,174225,6050,146175,135076)
+INTEGER ARRAY D5204:=(135076,44076,5076,44411,135075,5075,54330,46374,5073,46010,5072,46376)
+INTEGER ARRAY D5205:=(5071,146107,135070,126635,5,44316,131426,54411,46033,70062,54310,76374)
+INTEGER ARRAY D5206:=(54411,6033,46001,76012,76023,175165,124012,44051,5040,146175,135037,5037)
+INTEGER ARRAY D5207:=(146107,135041,126635,2,45041,174215,5037,54037,133003,135036,124015,44035)
+INTEGER ARRAY D5210:=(5020,44411,135017,5017,54252,46374,5015,146107,135016,126635,3,125241)
+INTEGER ARRAY D5211:=(11,151515,152064,106172,126635,151131,126636,126637,126640,126641,12074,177770)
+INTEGER ARRAY D5212:=(106171,125673,12275,11647,106174,0,0,0,0,0,0,0)
+INTEGER ARRAY D5213:=(146145,4370,146107,370,50774,175336,124066,170401,4362,54411,46033,175355)
+INTEGER ARRAY D5214:=(124015,173411,175346,124004,170402,4352,124006,175356,124004,173411,170403,4344)
+INTEGER ARRAY D5215:=(14344,44342,131040,54411,46033,175305,124011,50051,146076,24417,135047,130003)
+INTEGER ARRAY D5216:=(44327,4325,124024,170417,54324,72000,62002,4324,146157,52042,10320,54411)
+INTEGER ARRAY D5217:=(56004,56042,14313,46010,146167,52010,143056,124003,44303,4301,54300,124010)
+INTEGER ARRAY D5220:=(175346,124003,171402,124004,175356,124002,171403,47007,146355,70774,4774,125262)
+INTEGER ARRAY D5221:=(34,151101,125661,0,0,146145,4376,135045,14373,133006,170401,135042)
+INTEGER ARRAY D5222:=(44367,135041,124003,170777,4410,125363,0,146145,4360,14375,46010,175245)
+INTEGER ARRAY D5223:=(124022,44410,131005,46374,171001,140065,124007,46010,4410,46377,4777,46376)
+INTEGER ARRAY D5224:=(4776,135007,133003,146175,135006,124002,4410,125331,152537,152255,150473,0)
+INTEGER ARRAY D5225:=(146145,4376,146101,44774,175305,124002,146401,175315,124002,146401,175325,124002)
+INTEGER ARRAY D5226:=(146401,143010,124023,146115,135064,44774,175305,124003,170401,135060,44774,175315)
+INTEGER ARRAY D5227:=(124003,170402,135053,44774,175325,124003,170403,135046,124003,170777,4410,125334)
+INTEGER ARRAY D5230:=(146145,4332,46010,175245,124030,44410,131410,46010,4410,46377,4777,46376)
+INTEGER ARRAY D5231:=(4776,124016,44410,175245,124013,46374,171001,140065,124007,46010,4410,46377)
+INTEGER ARRAY D5232:=(4777,46376,4776,124002,4410,170401,135004,125274,152255,150473,150431,0)
+INTEGER ARRAY D5233:=(146145,4066,54411,146135,6053,146104,170400,174335,50413,175316,124003,146404)
+INTEGER ARRAY D5234:=(72001,175326,124003,146404,72012,175336,124003,146404,72023,146151,170477,144465)
+INTEGER ARRAY D5235:=(171064,140065,124006,46047,175131,124002,170400,124003,44413,156564,171403,144457)
+INTEGER ARRAY D5236:=(47164,70774,131016,44413,70020,131013,14325,146145,135155,44413,70154,172466)
+INTEGER ARRAY D5237:=(4414,44316,135151,124003,170777,4410,125001,0,7000,146145,4375,46010)
+INTEGER ARRAY D5240:=(175245,124017,44410,171377,142065,124013,175245,124005,70130,52374,143056,124005)
+INTEGER ARRAY D5241:=(46010,70124,76374,4410,170477,70414,171066,142065,124004,171060,140065,124102)
+INTEGER ARRAY D5242:=(44410,175045,124076,170477,70413,171064,140065,124006,44413,70075,172461,4414)
+INTEGER ARRAY D5243:=(124005,44413,70070,172463,4414,44413,175315,124014,44774,175305,124007,44413)
+INTEGER ARRAY D5244:=(174115,4413,170401,135054,124003,170777,4410,44413,175325,124014,44774,175315)
+INTEGER ARRAY D5245:=(124007,44413,174125,4413,170402,135036,124003,170777,4410,44413,175335,124014)
+INTEGER ARRAY D5246:=(44774,175325,124007,44413,174135,4413,170403,135020,124003,170777,4410,54411)
+INTEGER ARRAY D5247:=(2053,44015,146075,135014,124003,170401,135012,125240,125661,152255,140000,150473)
+INTEGER ARRAY D5250:=(7,177770,44,151057,150431,0,0,146145,4375,170401,135102,772)
+INTEGER ARRAY D5251:=(124003,146145,4367,170777,50772,142065,124070,54072,26000,141456,124003,146017)
+INTEGER ARRAY D5252:=(124374,44413,155572,70063,60412,4351,26000,4772,171377,143465,124043,50343)
+INTEGER ARRAY D5253:=(142065,124036,146071,146114,173402,44046,62000,146151,146105,171062)
 INTEGER ARRAY CONTX:=(141660,171011,141061,124015,46000,146615,4411,144057,56004,144057,64316,131405)
-INTEGER ARRAY D5277:=(141660,172401,135024,125310,173401,142047,124002,124350,124002,146017,124332,44771)
-INTEGER ARRAY D5300:=(4414,170400,135010,124002,410,125272,152255,126514,7,52104,150473,53622)
-INTEGER ARRAY D5301:=(63537,16676,63401,0,0,0,0,0,0,0,63505,0)
-INTEGER ARRAY D5302:=(0,0,0,0,0,17277,0,0,0,0,0,0)
-INTEGER ARRAY D5303:=(0,0,0,0,0,0,0,0,0,0,53650,53676)
-INTEGER ARRAY D5304:=(53724,53752,54000,54026,54054,54102,54130,54156,54204,54232,54260,54306)
-INTEGER ARRAY D5305:=(54334,54362,54410,54436,54464,54512,54540,54566,54614,54642,54670,54716)
-INTEGER ARRAY D5306:=(54744,54772,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5307:=(0,0,0,0,0,0,53622,0,0,0,55020,55046)
-INTEGER ARRAY D5310:=(55074,55122,55150,55176,55224,55252,55300,55326,55354,55402,55430,55456)
-INTEGER ARRAY D5311:=(55504,55532,55560,55606,55634,55662,53607,0,0,63336,0,0)
-INTEGER ARRAY D5312:=(0,0,0,0,0,63442,0,52222,0,0,0,0)
-INTEGER ARRAY D5313:=(0,0,0,0,0,0,0,0,0,0,0,52336)
-INTEGER ARRAY D5314:=(0,0,0,0,0,53635,53663,53711,53737,53765,54013,54041)
-INTEGER ARRAY D5315:=(54067,54115,54143,54171,54217,54245,54273,54321,54347,54375,54423,54451)
-INTEGER ARRAY D5316:=(54477,54525,54553,54601,54627,54655,54703,54731,54757,0,0,0)
-INTEGER ARRAY D5317:=(0,0,0,0,0,0,0,0,0,52404,0,52270)
-INTEGER ARRAY D5320:=(0,53607,0,0,0,55005,55033,55061,55107,55135,55163,55211)
-INTEGER ARRAY D5321:=(55237,55265,55313,55341,55367,55415,55443,55471,55517,55545,55573,55621)
-INTEGER ARRAY D5322:=(55647,1655,2330,3003,3456,4131,4604,53024,0,0,0,0)
-INTEGER ARRAY D5323:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5324:=(0,100060,100427,100776,101345,101714,102263,140444,53151,140445,53306,140446)
-INTEGER ARRAY D5325:=(53443,0,0,0,0,0,0,0,0,0,0,177777)
-INTEGER ARRAY D5326:=(177777,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5327:=(0,0,0,0,0,0,0,140002,102666,140003,103004,140004)
-INTEGER ARRAY D5330:=(103122,140005,103240,140034,103356,140035,103503,140036,103630,0,0,0)
-INTEGER ARRAY D5331:=(0,0,0,0,0,0,0,177777,177777,0,0,0)
-INTEGER ARRAY D5332:=(0,177777,177777,177777,42400,65050,0,0,0,0,0,63762)
-INTEGER ARRAY D5333:=(63762,0,0,0,0,0,0,63771,63771,63771,63771,63771)
-INTEGER ARRAY D5334:=(63771,63771,63771,63771,63771,63771,63771,63771,63771,63771,63771,123511)
-INTEGER ARRAY D5335:=(123537,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5336:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5337:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5340:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5341:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5342:=(0,0,0,0,0,0,0,0,0,0,0,1754)
-INTEGER ARRAY D5343:=(2427,3102,3555,4230,4703,52733,0,0,0,0,0,0)
-INTEGER ARRAY D5344:=(0,0,0,0,0,0,0,0,0,0,0,100222)
-INTEGER ARRAY D5345:=(100571,101140,101507,102056,102425,55710,55736,55764,56012,56040,56066,56114)
-INTEGER ARRAY D5346:=(56142,56170,56216,56244,56272,56320,56346,56374,56422,56450,56476,56524)
-INTEGER ARRAY D5347:=(56552,56600,56626,56654,56702,56730,56756,57004,57032,57060,57106,57134)
-INTEGER ARRAY D5350:=(57162,57210,57236,57264,57312,57340,57366,57414,57442,57470,57516,57544)
-INTEGER ARRAY D5351:=(57572,57620,57646,57674,57722,57750,57776,60024,60052,60100,60126,60154)
-INTEGER ARRAY D5352:=(60202,60230,60256,60304,60332,60360,60406,60434,60462,0,0,0)
+INTEGER ARRAY D5254:=(141660,172401,135024,125310,173401,142047,124002,124350,124002,146017,124332,44771)
+INTEGER ARRAY D5255:=(4414,170400,135010,124002,410,125272,152255,126514,7,52104,150473,53622)
+INTEGER ARRAY D5256:=(63537,16676,63401,0,0,0,0,0,0,0,63505,0)
+INTEGER ARRAY D5257:=(0,0,0,0,0,17277,0,0,0,0,0,0)
+INTEGER ARRAY D5260:=(0,0,0,0,0,0,0,0,0,0,53650,53676)
+INTEGER ARRAY D5261:=(53724,53752,54000,54026,54054,54102,54130,54156,54204,54232,54260,54306)
+INTEGER ARRAY D5262:=(54334,54362,54410,54436,54464,54512,54540,54566,54614,54642,54670,54716)
+INTEGER ARRAY D5263:=(54744,54772,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5264:=(0,0,0,0,0,0,53622,0,0,0,55020,55046)
+INTEGER ARRAY D5265:=(55074,55122,55150,55176,55224,55252,55300,55326,55354,55402,55430,55456)
+INTEGER ARRAY D5266:=(55504,55532,55560,55606,55634,55662,53607,0,0,63336,0,0)
+INTEGER ARRAY D5267:=(0,0,0,0,0,63442,0,52222,0,0,0,0)
+INTEGER ARRAY D5270:=(0,0,0,0,0,0,0,0,0,0,0,52336)
+INTEGER ARRAY D5271:=(0,0,0,0,0,53635,53663,53711,53737,53765,54013,54041)
+INTEGER ARRAY D5272:=(54067,54115,54143,54171,54217,54245,54273,54321,54347,54375,54423,54451)
+INTEGER ARRAY D5273:=(54477,54525,54553,54601,54627,54655,54703,54731,54757,0,0,0)
+INTEGER ARRAY D5274:=(0,0,0,0,0,0,0,0,0,52404,0,52270)
+INTEGER ARRAY D5275:=(0,53607,0,0,0,55005,55033,55061,55107,55135,55163,55211)
+INTEGER ARRAY D5276:=(55237,55265,55313,55341,55367,55415,55443,55471,55517,55545,55573,55621)
+INTEGER ARRAY D5277:=(55647,1655,2330,3003,3456,4131,4604,53024,0,0,0,0)
+INTEGER ARRAY D5300:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5301:=(0,100060,100427,100776,101345,101714,102263,140444,53151,140445,53306,140446)
+INTEGER ARRAY D5302:=(53443,0,0,0,0,0,0,0,0,0,0,177777)
+INTEGER ARRAY D5303:=(177777,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5304:=(0,0,0,0,0,0,0,140002,102666,140003,103004,140004)
+INTEGER ARRAY D5305:=(103122,140005,103240,140034,103356,140035,103503,140036,103630,0,0,0)
+INTEGER ARRAY D5306:=(0,0,0,0,0,0,0,177777,177777,0,0,0)
+INTEGER ARRAY D5307:=(0,177777,177777,177777,42400,65050,0,0,0,0,0,63762)
+INTEGER ARRAY D5310:=(63762,0,0,0,0,0,0,63771,63771,63771,63771,63771)
+INTEGER ARRAY D5311:=(63771,63771,63771,63771,63771,63771,63771,63771,63771,63771,63771,123511)
+INTEGER ARRAY D5312:=(123537,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5313:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5314:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5315:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5316:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5317:=(0,0,0,0,0,0,0,0,0,0,0,1754)
+INTEGER ARRAY D5320:=(2427,3102,3555,4230,4703,52733,0,0,0,0,0,0)
+INTEGER ARRAY D5321:=(0,0,0,0,0,0,0,0,0,0,0,100222)
+INTEGER ARRAY D5322:=(100571,101140,101507,102056,102425,55710,55736,55764,56012,56040,56066,56114)
+INTEGER ARRAY D5323:=(56142,56170,56216,56244,56272,56320,56346,56374,56422,56450,56476,56524)
+INTEGER ARRAY D5324:=(56552,56600,56626,56654,56702,56730,56756,57004,57032,57060,57106,57134)
+INTEGER ARRAY D5325:=(57162,57210,57236,57264,57312,57340,57366,57414,57442,57470,57516,57544)
+INTEGER ARRAY D5326:=(57572,57620,57646,57674,57722,57750,57776,60024,60052,60100,60126,60154)
+INTEGER ARRAY D5327:=(60202,60230,60256,60304,60332,60360,60406,60434,60462,0,0,0)
+INTEGER ARRAY D5330:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5331:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5332:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5333:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5334:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5335:=(0,60510,60536,60564,60612,60640,60666,60714,60742,60770,61016,61044)
+INTEGER ARRAY D5336:=(61072,55675,55723,55751,55777,56025,56053,56101,56127,56155,56203,56231)
+INTEGER ARRAY D5337:=(56257,56305,56333,56361,56407,56435,56463,56511,56537,56565,56613,56641)
+INTEGER ARRAY D5340:=(56667,56715,56743,56771,57017,57045,57073,57121,57147,57175,57223,57251)
+INTEGER ARRAY D5341:=(57277,57325,57353,57401,57427,57455,57503,57531,57557,57605,57633,57661)
+INTEGER ARRAY D5342:=(57707,57735,57763,60011,60037,60065,60113,60141,60167,60215,60243,60271)
+INTEGER ARRAY D5343:=(60317,60345,60373,60421,60447,0,0,0,0,0,0,0)
+INTEGER ARRAY D5344:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5345:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5346:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5347:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5350:=(0,0,0,0,0,0,0,0,0,60475,60523,60551)
+INTEGER ARRAY D5351:=(60577,60625,60653,60701,60727,60755,61003,61031,61057)
+INTEGER ARRAY D0257:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5352:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5353:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5354:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5355:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5356:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5357:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5360:=(0,60510,60536,60564,60612,60640,60666,60714,60742,60770,61016,61044)
-INTEGER ARRAY D5361:=(61072,55675,55723,55751,55777,56025,56053,56101,56127,56155,56203,56231)
-INTEGER ARRAY D5362:=(56257,56305,56333,56361,56407,56435,56463,56511,56537,56565,56613,56641)
-INTEGER ARRAY D5363:=(56667,56715,56743,56771,57017,57045,57073,57121,57147,57175,57223,57251)
-INTEGER ARRAY D5364:=(57277,57325,57353,57401,57427,57455,57503,57531,57557,57605,57633,57661)
-INTEGER ARRAY D5365:=(57707,57735,57763,60011,60037,60065,60113,60141,60167,60215,60243,60271)
-INTEGER ARRAY D5366:=(60317,60345,60373,60421,60447,0,0,0,0,0,0,0)
+INTEGER ARRAY D5360:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5361:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5362:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5363:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5364:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5365:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5366:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5367:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5370:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5371:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5372:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D5373:=(0,0,0,0,0,0,0,0,0,60475,60523,60551)
-INTEGER ARRAY D5374:=(60577,60625,60653,60701,60727,60755,61003,61031,61057)
-INTEGER ARRAY D0257:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5373:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D5374:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5375:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5376:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D5377:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9345,7 +9572,8 @@ INTEGER ARRAY D6150:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6151:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6152:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6153:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6154:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6154:=(0,0)
+INTEGER ARRAY SSDIS:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6155:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6156:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6157:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9364,8 +9592,7 @@ INTEGER ARRAY D6173:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6174:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6175:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6176:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6177:=(0,0)
-INTEGER ARRAY SSDIS:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6177:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6200:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6201:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6202:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9436,7 +9663,8 @@ INTEGER ARRAY D6302:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6303:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6304:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6305:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6306:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6306:=(0,0,0,0,0,0)
+INTEGER ARRAY ESCMA:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6307:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6310:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6311:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9455,8 +9683,7 @@ INTEGER ARRAY D6325:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6326:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6327:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6330:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6331:=(0,0,0,0,0,0)
-INTEGER ARRAY ESCMA:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6331:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6332:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6333:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6334:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9517,7 +9744,8 @@ INTEGER ARRAY D6422:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6423:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6424:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6425:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6426:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6426:=(0,0)
+INTEGER ARRAY ST:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6427:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6430:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6431:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9536,15 +9764,15 @@ INTEGER ARRAY D6445:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6446:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6447:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6450:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6451:=(0,0)
-INTEGER ARRAY ST:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6451:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6452:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6453:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6454:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6455:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6456:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6457:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6460:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6460:=(0,0,0,0,0,0)
+INTEGER ARRAY D0260:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6461:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6462:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6463:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9563,8 +9791,7 @@ INTEGER ARRAY D6477:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6500:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6501:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6502:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6503:=(0,0,0,0,0,0)
-INTEGER ARRAY D0260:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6503:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6504:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6505:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6506:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9603,7 +9830,9 @@ INTEGER ARRAY D6546:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6547:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6550:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6551:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6552:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6552:=(0,0,0)
+INTEGER ARRAY OF:=(0,0,0,0,0,0,0)
+INTEGER ARRAY 1BANK:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6553:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6554:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6555:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9613,7 +9842,8 @@ INTEGER ARRAY D6560:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6561:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6562:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6563:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6564:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6564:=(0,0,0,0,0,0,0,0)
+INTEGER ARRAY 2BANK:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6565:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6566:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6567:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9622,9 +9852,7 @@ INTEGER ARRAY D6571:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6572:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6573:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6574:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6575:=(0,0,0)
-INTEGER ARRAY OF:=(0,0,0,0,0,0,0)
-INTEGER ARRAY 1BANK:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6575:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6576:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6577:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6600:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9634,8 +9862,7 @@ INTEGER ARRAY D6603:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6604:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6605:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6606:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6607:=(0,0,0,0,0,0,0,0)
-INTEGER ARRAY 2BANK:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6607:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6610:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6611:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6612:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9701,7 +9928,8 @@ INTEGER ARRAY D6705:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6706:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6707:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6710:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6711:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6711:=(0,0,0,0)
+INTEGER ARRAY DBASE:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6712:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6713:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6714:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9720,8 +9948,7 @@ INTEGER ARRAY D6730:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6731:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6732:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6733:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D6734:=(0,0,0,0)
-INTEGER ARRAY DBASE:=(0,0,0,0,0,0,0,0,0,0,0,0)
+INTEGER ARRAY D6734:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6735:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6736:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D6737:=(0,0,0,0,0,0,0,0,0,0,0,0)
@@ -9766,32 +9993,13 @@ INTEGER ARRAY D7005:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D7006:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D7007:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY D7010:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7011:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7012:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7013:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7014:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7015:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7016:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7017:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7020:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7021:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7022:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7023:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7024:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7025:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7026:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7027:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7030:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7031:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7032:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER ARRAY D7033:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER D0261:=0
 INTEGER D0262:=0
 INTEGER 2DREG:=0
 INTEGER 2XREG:=0
 INTEGER 2PREG:=0
 INTEGER ARRAY 2LREG:=(0,0,0,0,0,0,0,0,0,0,0,0)
-INTEGER D7034:=0
+INTEGER D7011:=0
 INTEGER CFLUN:=0
 INTEGER SFCOM:=0
 INTEGER DOORL:=0

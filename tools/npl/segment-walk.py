@@ -1036,14 +1036,15 @@ def final_cells(wk, code):
     return out
 
 
-def browser_check(p, mem, kb, seg):
+def browser_check(p, mem, kb, seg, same=None):
     """Our decoder and step against the browser's own lines of the segment's routines and of the resident common
-    code: every code line's target ('-> N' a jump, '(N) = V' a pointer cell and its value, '= N' an operand). Returns
-    (lines compared, differences)."""
+    code: every code line's target ('-> N' a jump, '(N) = V' a pointer cell and its value, '= N' an operand). SAME:
+    the segments whose carved words and base equal SEG's (disk-reverse.py equal_word_segments), their routines read
+    as SEG's. Returns (lines compared, differences)."""
     n, diff = 0, []
     for r in kb["routines"]:
         sg = r.get("segment") or ""
-        if sg != seg:
+        if sg not in (same or [seg]):
             continue
         lo_only = sg.startswith("resident")
         for ln in r.get("lines", []):
@@ -1258,7 +1259,7 @@ def main():
     # a symbol-list start inside a proved routine whose words are that routine's FENTR prologue is an entry like it
     pro = prologue_starts(mem, starts, read_routine_spans(a.entries)) if a.entries else []
     proved = sorted(set(proved) | set(pro))
-    n, diff = browser_check(p, mem, kb, a.segment)
+    n, diff = browser_check(p, mem, kb, a.segment, dr.equal_word_segments(a.carve, imgs, a.segment))
     nr, diffr = browser_check(p, mem, kb, "resident SINTRAN-DATA_commoncode")
     wk, code, data, opens, stops, accepted, refused, from_proved = run(p, mem, proved, starts)
     wl, code_l, data_l, opens_l, stops_l, acc_l, ref_l, from_l = run(p, mem, proved, starts, assume_return=True)

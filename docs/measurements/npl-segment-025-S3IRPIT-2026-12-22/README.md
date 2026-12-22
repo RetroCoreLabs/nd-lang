@@ -131,3 +131,47 @@ None. The failure is the one of 026-S3IMPIT; the tried fix was taken back (026 R
    again.
 2. The 178 words that differ from 016: what writes them.
 3. The 1,003 number words not reached (125 runs).
+
+## Round 2: SUBR lists over lines (@ICR), segments with equal words
+
+025-S3IRPIT: both routines refused for the SUBR line are now proved. 033742 sits in the joined routine 033734-034132 (25 names); 041426-041744 has 59 names and is all NPL. The 7 refused joins are tried, and the text has 5 @ICR blocks. No segment has 025's words (016 differs in 178 words).
+
+| | before (HEAD) | after |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 52,224 / 0 / 0 | 52,224 / 0 / 0 |
+| line check: lines / mismatches | 10,355 / 0 | 10,449 / 0 |
+| routines / proved / failing / all NPL | 149 / 147 / 2 / 13 | 142 / 142 / 0 / 14 |
+| pieces / joins (pieces joined) | 1,293 / 49 (133) | 1,286 / 51 (142) |
+| joins refused, SUBR line over 126 characters | 7 | 0 |
+| words as declarations | 44,066 | 43,737 |
+| star lines | 3,723 | 3,782 |
+| text lines | 11,491 | 11,588 |
+| number words not reached | (round 1) | 1,012 in 131 runs |
+
+**Rule 1, a SUBR list over lines.** A SUBR name list longer than the 126-character line is no longer refused. npl-rev
+(src/npl/reverse/nplrev.c `subr_over_lines`) writes it as the real sources do: `@ICR`, `SUBR ` and the names, each
+line but the last ended by a comma, continuation lines indented 5 spaces, the last ended by `;`, then `@CR;`. Copied
+from NDInsight SINTRAN/NPL-SOURCE/NPL/RP-P2-MONCALLS.NPL 3162-3165 (also NPL-SOURCE-2/NPL/09-CDR2.NPL 496-500,
+MP-P2-TAD.NPL 362-367, CC-P2-N500.NPL 178-181). Each line at most 64 characters, the longest of the 8 such lists in
+the real sources (CC-P2-N500.NPL 179). Outside @ICR a line ending in a comma is an error in the real NPL-1896D and in
+ours; under @ICR the command waits for the `;` (probes SL01-SL31, commit 58c3ec40d). disk-reverse.py keeps the block
+together: `split_routine_text` takes the @ICR line with the SUBR, `layout_text` leaves the block as npl-rev wrote it,
+and `subr_list_names` / `subr_list_end` / `subr_list_head` read the names over all lines and put inserted lines after
+`@CR;` or in front of `@ICR`. A first run without those helpers gave 15 npl errors (the @ICR line lost) and then
+ALREADY DEFINED ID13 in our mac (a continuation line's names were not seen as SUBR names). Unit test
+test_nplrev.c "a SUBR list over 126 characters" failed first: "want the @ICR form, got names: SUBR line longer than
+126 characters".
+
+**Rule 2, segments with equal words.** `whole_segment` takes the browser routines of every segment whose carved words
+and base equal this one's (disk-reverse.py `equal_word_segments`: the .bin files compared byte for byte and the load
+addresses compared, never the names). Each start is still taken only through `start_proof`. The routines count as this
+segment's. segment-walk.py `browser_check` reads them the same way. In L07 the only pair among the committed segments is
+017-S3SMPIT = 026-S3IMPIT (032000). 006-S3FS = 012-S3SFS (026000) also have equal words, but the browser files no
+routines under 012, so 006 gets nothing new. The JSON counts have a new key, "browser routines also of the segments with
+equal words and base". Test test_disk_reverse.py "equal_word_segments" failed on HEAD's disk-reverse.py (no such
+function) and passes now.
+
+Commands: fresh kb-L07.json; 017, 025, 026 as their round 1 (pass A, the walk, pass B, the not-reached run, whose walk
+JSON was byte-equal again); 006, 003, 016, 044 pass B with their committed walk-summary.json.
+
+Checks: npl_rev_unit_tests 663 checks, 0 failed (probe set: 876 tried, 246 all NPL, 181 with `*`, 449 refused; the same with and without rule 1); test_disk_reverse.py 0 failed; corpus (fresh from npl_rev_units_tests, round-27 arguments) U41-U45 737 of 3196, J 530 of 3179, as before; MinGW gcc -O3 -DNDEBUG -std=c99 -Wall -Wextra -Wpedantic -Werror on nplrev.c and test_nplrev.c clean; fresh Release build, ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14"); the folder was deleted afterwards.

@@ -23,6 +23,7 @@
   "gaps": 0,
   "overlaps": 0,
   "browser spans cut by the map": 0,
+  "browser routines also of the segments with equal words and base": [],
   "star lines": 82,
   "prologues as *FENTR (05-SSCOM macro)": 0,
   "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,

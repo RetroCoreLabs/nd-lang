@@ -12,6 +12,12 @@
 033337-033341     3 TERWD    after a word not reached (not a number line: a statement or declaration of the text); word before: 033336 LDA 22,B
 033355-033355     1 TERWD    after code; word before: 033354 JPL I 10,B
 033632-033633     2 B8OUT    after a far jump (JMP I); word before: 033631 JMP I *+66
+034005-034005     1 T8INP    after a word not reached (not a number line: a statement or declaration of the text); word before: 034004 JMP I *+106
+034007-034007     1 T8INP    after a word not reached (not a number line: a statement or declaration of the text); word before: 034006 JMP I *+106
+034020-034020     1 T8INP    after a far jump (JMP I); word before: 034017 JMP I *+73
+034025-034025     1 T8INP    after a far jump (JMP I); word before: 034024 JMP I *+72
+034032-034032     1 T8INP    after a far jump (JMP I); word before: 034031 JMP I *+66
+034044-034047     4 T8INP    after code; word before: 034043 RADD SD DP
 034276-034277     2 M8INT    after code; word before: 034275 JPL I 7,B
 034301-034302     2 M8INT    after a word not reached (not a number line: a statement or declaration of the text); word before: 034300 STA *-10
 034304-034321    14 M8INT    after a word not reached (not a number line: a statement or declaration of the text); word before: 034303 IOF

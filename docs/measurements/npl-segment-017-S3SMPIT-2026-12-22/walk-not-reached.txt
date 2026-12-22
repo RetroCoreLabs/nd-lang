@@ -1,8 +1,41 @@
-034025-034025     1          after EXIT; word before: 034024 EXIT
+032047-032050     2 PSTUP    after a word not reached (not a number line: a statement or declaration of the text); word before: 032046 LDA I *+61
+032103-032103     1 PSTUP    after a direct jump (JMP); word before: 032102 JMP *+2
+032227-032227     1 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032226 LDA *+57
+032231-032233     3 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032230 LDA *+57
+032235-032235     1 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032234 LDA I *+55
+032237-032237     1 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032236 LDA I *+54
+032241-032241     1 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032240 LDA *+53
+032243-032246     4 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032242 LDX I *+52
+032251-032252     2 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032250 LDA 17,X
+032254-032257     4 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032253 LDA *+43
+032262-032264     3 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032261 IRW 42
+032267-032271     3 ILMER    after a word not reached (not a number line: a statement or declaration of the text); word before: 032266 IRW 42
+032400-032405     6 MOFIL    after a word not reached (not a number line: a statement or declaration of the text); word before: 032377 SUB I *+64
+032407-032414     6 MOFIL    after a word not reached (not a number line: a statement or declaration of the text); word before: 032406 COPY SA DB
+032416-032420     3 MOFIL    after a word not reached (not a number line: a statement or declaration of the text); word before: 032415 STDTX
+032422-032427     6 MOFIL    after a word not reached (not a number line: a statement or declaration of the text); word before: 032421 LDA *+47
+032431-032431     1 MOFIL    after a word not reached (not a number line: a statement or declaration of the text); word before: 032430 JPL I *+37
+032433-032433     1 MOFIL    after a word not reached (not a number line: a statement or declaration of the text); word before: 032432 BSET ZRO 20
+032601-032603     3 WT       after a word not reached (not a number line: a statement or declaration of the text); word before: 032600 IRR 15
+032605-032615     9 WT       after a word not reached (not a number line: a statement or declaration of the text); word before: 032604 COPY SA DX
+032617-032622     4 WT       after a data word; word before: 032616 STA *+10
+032624-032630     5 WT       after a word not reached (not a number line: a statement or declaration of the text); word before: 032623 STF ,X
+032674-032700     5 RTWT     after a word not reached (not a number line: a statement or declaration of the text); word before: 032673 LDX I *+55
+032746-032746     1 RTWT     after EXIT; word before: 032745 EXIT
+033564-033565     2 WT10     (code only if calls return) after a direct jump (JMP); word before: 033563 JMP *+3
+033614-033615     2 WT10     after a word not reached (not a number line: a statement or declaration of the text); word before: 033613 BSET ONE 0
+033640-033641     2 WT10     (code only if calls return) after a direct jump (JMP); word before: 033637 JMP *+3
+033726-033726     1 WT10     after a data word; word before: 033725 STZ *+147
+033737-033737     1 WT10     after a data word; word before: 033736 STZ *-173
+036511-036511     1 OCTWR    after a direct jump (JMP); word before: 036510 JMP *-21
 037077-037102     4          after EXIT; word before: 037076 EXIT
 040233-040274    34          after a direct jump (JMP); word before: 040232 JMP *+43
 040443-040443     1          after a direct jump (JMP); word before: 040442 JMP *+4
 040756-040756     1          after EXIT; word before: 040755 EXIT
+042112-042142    25 STSLI    after a direct jump (JMP); word before: 042111 JMP *+43
+042156-042157     2 STSLI    after a direct jump (JMP); word before: 042155 JMP *-12
+042161-042165     5 STSLI    after a data word; word before: 042160 STT *+64
+042170-042170     1 STSLI    after a data word; word before: 042167 FAD I *+36
 043040-043040     1          after a direct jump (JMP); word before: 043037 JMP *+2
 044022-044025     4          after a direct jump (JMP); word before: 044021 JMP *+113
 044027-044030     2          after a data word; word before: 044026 LDA *+170
@@ -11,27 +44,38 @@
 044145-044166    18          after a direct jump (JMP); word before: 044144 JMP *+23
 044605-044617    11          after a direct jump (JMP); word before: 044604 JMP *+0
 045420-045420     1          after EXIT; word before: 045417 EXIT
-050350-050352     3          after EXIT; word before: 050347 EXIT
+047126-047126     1 MGDAE    after a data word; word before: 047125 JMP I *+153
+050350-050352     3 MNOST    after EXIT; word before: 050347 EXIT
 051033-051033     1          after EXIT; word before: 051032 EXIT
 051037-051037     1          after a data word; word before: 051036 STZ *+60
 051477-051610    74          after code; word before: 051476 COPY AD1 SL DP
 053247-053247     1          after a direct jump (JMP); word before: 053246 JMP *-13
+053442-053542    65 GLOGD    after a far jump (JMP I); word before: 053441 JMP I *+105
+053547-053625    47 GLOGD    after a data word; word before: 053546 STF ,X
+054174-054176     3 SWDEN    after a direct jump (JMP); word before: 054173 JMP *+4
+055432-055436     5 CIACC    after EXIT; word before: 055431 EXIT
+055440-055554    77 CIACC    after a data word; word before: 055437 STA I *-146
 055556-055573    14          after EXIT; word before: 055555 EXIT
-055602-055617    14          after EXIT; word before: 055601 EXIT
+055602-055617    14 STNRS    after EXIT; word before: 055601 EXIT
 055625-056575   489          after code; word before: 055624 COPY AD1 SL DP
+060357-060372    12 REMCM    (code only if calls return) after a far jump (JMP I); word before: 060356 JMP I *-41
+060714-060723     8 SPRIN    after EXIT; word before: 060713 EXIT
 060725-060726     2          after a direct jump (JMP); word before: 060724 JMP *+3
 060755-060755     1          after code; word before: 060754 COPY AD1 SL DP
 061364-061414    25          after EXIT; word before: 061363 EXIT
-061421-061422     2          after a data word; word before: 061420 STZ *+0
-061453-061471    15          after code; word before: 061452 COPY AD1 SL DP
 064461-064536    46          after EXIT; word before: 064460 EXIT
+065000-065025    22 CLACI    after a far jump (JMP I); word before: 064777 JMP I *+27
+065027-065031     3 CLACI    after a data word; word before: 065026 STF ,X
 070003-070065    51          after EXIT; word before: 070002 EXIT
-070631-070645    13          after EXIT; word before: 070630 EXIT
+072167-072171     3 OPSCR    (code only if calls return) after a far jump (JMP I); word before: 072166 JMP I *+74
 073776-073777     2          after code; word before: 073775 COPY AD1 SL DP
 074126-074176    41          after a direct jump (JMP); word before: 074125 JMP *-42
-074507-074516     8          after EXIT; word before: 074506 EXIT
-074572-074642    41          after EXIT; word before: 074571 EXIT
+074507-074516     8 SGPBS    after EXIT; word before: 074506 EXIT
+074572-074642    41 GVAL     after EXIT; word before: 074571 EXIT
 075071-075157    55          after code; word before: 075070 COPY AD1 SL DP
 075161-075235    45          after code; word before: 075160 COPY AD1 SL DP
-140134-140177    36          after a direct jump (JMP); word before: 140133 JMP *+45
-140201-140277    63          after EXIT; word before: 140200 EXIT
+140201-140201     1          after EXIT; word before: 140200 EXIT
+145465-145465     1 UEDAT    after code; word before: 145464 STD I ,B ,X -110
+145467-145512    20 UEDAT    after code; word before: 145466 RADD AD1 DP
+146212-146213     2 PARRT    (code only if calls return) after a direct jump (JMP); word before: 146211 JMP *+100
+146215-146222     6 PARRT    after a word not reached (not a number line: a statement or declaration of the text); word before: 146214 LDATX

@@ -123,3 +123,47 @@ None. No tool failed on this segment.
 2. A proof of which segment is on page table 1 when the code at 032000-177777 runs (the six segments above).
 3. The 1,177 number words not reached (37 runs): read each run's reason in walk-not-reached.txt.
 4. Source links: the kernel match against the 142 real NPL sources, as 003-S3CP round 1.
+
+## Round 2: the browser routines of 026-S3IMPIT (equal words), SUBR lists over lines
+
+017-S3SMPIT now takes the 231 browser routines filed under 026-S3IMPIT (rule 2); 66 pass `start_proof` (62 symbol list, 4 proved walk). **017-S3SMPIT.npl is byte-equal to 026-S3IMPIT.npl** after `sed s/017-S3SMPIT/026-S3IMPIT/`, and so is walk-summary.json. walk-not-reached.txt is byte-equal as it stands. The .json differs in one line only, the new key, which names the other segment.
+
+| | before (HEAD) | after |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 52,224 / 0 / 0 | 52,224 / 0 / 0 |
+| line check: lines / mismatches | 7,626 / 0 | 9,165 / 0 |
+| routines / proved / failing / all NPL | 90 / 90 / 0 / 15 | 118 / 118 / 0 / 15 |
+| browser starts taken / not taken | 0 / 0 | 66 / 164 |
+| pieces / joins (pieces joined) | 1,723 / 25 (85) | 1,495 / 38 (129) |
+| words as declarations | 49,055 | 45,975 |
+| star lines | 1,481 | 2,550 |
+| text lines | 8,114 | 10,105 |
+| number words not reached | 1,177 in 37 runs | 1,441 in 81 runs |
+
+**Rule 1, a SUBR list over lines.** A SUBR name list longer than the 126-character line is no longer refused. npl-rev
+(src/npl/reverse/nplrev.c `subr_over_lines`) writes it as the real sources do: `@ICR`, `SUBR ` and the names, each
+line but the last ended by a comma, continuation lines indented 5 spaces, the last ended by `;`, then `@CR;`. Copied
+from NDInsight SINTRAN/NPL-SOURCE/NPL/RP-P2-MONCALLS.NPL 3162-3165 (also NPL-SOURCE-2/NPL/09-CDR2.NPL 496-500,
+MP-P2-TAD.NPL 362-367, CC-P2-N500.NPL 178-181). Each line at most 64 characters, the longest of the 8 such lists in
+the real sources (CC-P2-N500.NPL 179). Outside @ICR a line ending in a comma is an error in the real NPL-1896D and in
+ours; under @ICR the command waits for the `;` (probes SL01-SL31, commit 58c3ec40d). disk-reverse.py keeps the block
+together: `split_routine_text` takes the @ICR line with the SUBR, `layout_text` leaves the block as npl-rev wrote it,
+and `subr_list_names` / `subr_list_end` / `subr_list_head` read the names over all lines and put inserted lines after
+`@CR;` or in front of `@ICR`. A first run without those helpers gave 15 npl errors (the @ICR line lost) and then
+ALREADY DEFINED ID13 in our mac (a continuation line's names were not seen as SUBR names). Unit test
+test_nplrev.c "a SUBR list over 126 characters" failed first: "want the @ICR form, got names: SUBR line longer than
+126 characters".
+
+**Rule 2, segments with equal words.** `whole_segment` takes the browser routines of every segment whose carved words
+and base equal this one's (disk-reverse.py `equal_word_segments`: the .bin files compared byte for byte and the load
+addresses compared, never the names). Each start is still taken only through `start_proof`. The routines count as this
+segment's. segment-walk.py `browser_check` reads them the same way. In L07 the only pair among the committed segments is
+017-S3SMPIT = 026-S3IMPIT (032000). 006-S3FS = 012-S3SFS (026000) also have equal words, but the browser files no
+routines under 012, so 006 gets nothing new. The JSON counts have a new key, "browser routines also of the segments with
+equal words and base". Test test_disk_reverse.py "equal_word_segments" failed on HEAD's disk-reverse.py (no such
+function) and passes now.
+
+Commands: fresh kb-L07.json; 017, 025, 026 as their round 1 (pass A, the walk, pass B, the not-reached run, whose walk
+JSON was byte-equal again); 006, 003, 016, 044 pass B with their committed walk-summary.json.
+
+Checks: npl_rev_unit_tests 663 checks, 0 failed (probe set: 876 tried, 246 all NPL, 181 with `*`, 449 refused; the same with and without rule 1); test_disk_reverse.py 0 failed; corpus (fresh from npl_rev_units_tests, round-27 arguments) U41-U45 737 of 3196, J 530 of 3179, as before; MinGW gcc -O3 -DNDEBUG -std=c99 -Wall -Wextra -Wpedantic -Werror on nplrev.c and test_nplrev.c clean; fresh Release build, ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14"); the folder was deleted afterwards.

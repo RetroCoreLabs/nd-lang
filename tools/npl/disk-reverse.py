@@ -1240,10 +1240,36 @@ def read_kills(path):
     return out
 
 
+def subr_list_end(ls, i):
+    """the index of the last line of the SUBR list that starts at line i: a list longer than one line goes on while a
+    line ends with a comma, and its @CR; line follows (npl-rev subr_over_lines, RP-P2-MONCALLS.NPL 3162-3165)"""
+    j = i
+    while j + 1 < len(ls) and _code(ls[j]).endswith(","):
+        j += 1
+    if j > i and j + 1 < len(ls) and _code(ls[j + 1]) == "@CR;":
+        j += 1
+    return j
+
+
+def subr_list_head(ls, i):
+    """the line in front of which a line goes to stand in front of the SUBR at line i: its @ICR line, if it has one"""
+    return i - 1 if i > 0 and _code(ls[i - 1]) == "@ICR" else i
+
+
+def subr_list_names(ls, i):
+    """the names of the SUBR at line i (ls[i] starts with "SUBR "), over all its lines"""
+    j = subr_list_end(ls, i)
+    parts = [_code(ls[k]) for k in range(i, j + 1) if _code(ls[k]) != "@CR;"]
+    return [x.strip() for x in " ".join(parts)[5:].rstrip(";").split(",") if x.strip()]
+
+
 def split_routine_text(npl_text):
     """(outside lines, SUBR..RBUS lines) of one routine's NPL text"""
     lines = npl_text.rstrip("\n").split("\n")
     k = next(i for i, ln in enumerate(lines) if ln.startswith("SUBR"))
+    # a SUBR list over lines starts with its @ICR line (npl-rev subr_over_lines): that line goes with the SUBR
+    if k and lines[k - 1] == "@ICR":
+        k -= 1
     return [ln for ln in lines[:k] if ln.strip()], lines[k:]
 
 
@@ -1378,6 +1404,26 @@ def entry_table_starts(imgs, kb, seg, tables=ENTRY_TABLES, segtable=SEGMENT_TABL
     for x in taken:
         refused.pop(x, None)
     return taken, refused
+
+
+def equal_word_segments(carve, imgs, seg):
+    """the segments whose carved words and base equal SEG's, SEG itself first: the .bin files compared byte for byte
+    and the load addresses (load_images) compared, never the names. L07: 017-S3SMPIT and 026-S3IMPIT, both at 032000
+    (cmp equal, measured 2026-12-22); the browser files 231 routines under 026 and none under 017"""
+    me = imgs.get(seg)
+    segdir = os.path.join(carve, "segments")
+    mine = os.path.join(segdir, seg + ".bin")
+    if me is None or not os.path.exists(mine):
+        return [seg]
+    data = open(mine, "rb").read()
+    out = [seg]
+    for name in sorted(imgs):
+        other = os.path.join(segdir, name + ".bin")
+        if name == seg or imgs[name].base != me.base or not os.path.exists(other):
+            continue
+        if os.path.getsize(other) == len(data) and open(other, "rb").read() == data:
+            out.append(name)
+    return out
 
 
 def start_proof(x, segsym, tables, proved):
@@ -2202,7 +2248,7 @@ def pool_far_literals(text, heads, lit_nums=None):
         nxt = [max(nums) + 1 if nums else 1]
         # round 26: the names whose CALL is no literal: the SUBR's labels that are not its entries (CALL of an own
         # entry is JPL I (entry, RJ01) and the names it declares
-        entries = set(ls[i][5:].split(","))
+        entries = set(subr_list_names(ls, i))
         own = set()
         for ln in body:
             own |= set(re.findall(r"^([A-Z][A-Z0-9]*):(?!=)", _code(ln))) - entries
@@ -2415,7 +2461,7 @@ def name_pointer_words(text, line_addr, vnames, counts=None):
     entries = set()
     for k, ln in enumerate(ls):
         if ln.startswith("SUBR "):
-            entries |= set(ln[5:].split(","))
+            entries |= set(subr_list_names(ls, k))
     for k, ln in enumerate(ls):
         c = _code(ln)
         mo = re.match(r"^\*([A-Z][A-Z0-9]*)=([0-7]+)$", c)
@@ -2762,9 +2808,21 @@ def layout_text(text):
             ln = pad + com if len(pad + com) <= LAYOUT_MAX else code + " " + com
         out.append(ln)
 
+    cont = False
     for ln0 in text.split("\n"):
         ln = ln0.strip()
         code, _com = layout_split(ln)
+        # a SUBR list over lines (npl-rev subr_over_lines): @ICR, the SUBR line, its continuation lines and @CR; stay
+        # as npl-rev wrote them, the layout of the real sources (RP-P2-MONCALLS.NPL 3162-3165)
+        if cont or code in ("@ICR", "@CR;") or (code.startswith("SUBR") and code.endswith(",")):
+            cont = code.endswith(",")
+            if code.startswith("SUBR"):
+                in_subr, depth = True, 0
+            if label is not None:
+                out.append(label)
+                label = None
+            out.append(ln0)
+            continue
         if label is not None:
             ordinary = (in_subr and code and not LAYOUT_COL0.match(code)
                         and not re.match(r"^[A-Z0-9]+:$", code))
@@ -3090,7 +3148,9 @@ def alias_earlier_words(a, text, seg_lo, seg_hi, kimg, made):
             out += data_lines(sp[c], part, made)
         new[j] = "\n".join(out)
     for s, al in adds.items():
-        new[s] = new[s] + "\n" + "\n".join(al)
+        # after the SUBR's whole list (a list over lines ends at its @CR; line, subr_list_end)
+        e = subr_list_end(lines, s)
+        new[e] = new[e] + "\n" + "\n".join(al)
     res = "\n".join(new)
     r2 = whole_line_addresses(a, res.rstrip("\n"), seg_lo, d)
     if r2 is None or r2[2] != 0:
@@ -3184,7 +3244,9 @@ def forward_literal_words(a, text, seg_lo, seg_hi, kimg, made):
             out += data_lines(sp[c], part, made)
         new[j] = "\n".join(out)
     for s, ps in pre.items():
-        new[s] = "\n".join(ps) + "\n" + new[s]
+        # in front of the SUBR's @ICR line, if it has one (subr_list_head)
+        h = subr_list_head(lines, s)
+        new[h] = "\n".join(ps) + "\n" + new[h]
     res = "\n".join(new)
     r2 = whole_line_addresses(a, res.rstrip("\n"), seg_lo, d)
     if r2 is None or r2[2] != 0:
@@ -3310,9 +3372,15 @@ def whole_segment(a, p, kb):
             return 1
         proved = {int(x, 8) for x in pc}
     rs, not_taken, start_proofs = [], {}, {}
+    # the browser routines of every segment whose carved words and base equal this one's (equal_word_segments; 017
+    # and 026 have the same words at 032000, the browser files its routines under 026 only), each still taken only
+    # through start_proof. Taken as routines of this segment
+    same = equal_word_segments(a.carve, imgs, seg)
     for r in kb["routines"]:
-        if r.get("segment") != seg or not r.get("lines"):
+        if r.get("segment") not in same or not r.get("lines"):
             continue
+        if r.get("segment") != seg:
+            r = dict(r, segment=seg)
         why = start_proof(int(r["start"], 8), segsym, tables, proved)
         if why:
             rs.append(r)
@@ -3420,7 +3488,7 @@ def whole_segment(a, p, kb):
     for x in kb["routines"]:
         sg = x.get("segment") or ""
         nms = [n["name"] for n in x.get("names", [])]
-        if (sg == seg or sg.startswith("resident")) and len(nms) == 1 and NAME_RE.match(nms[0]):
+        if (sg in same or sg.startswith("resident")) and len(nms) == 1 and NAME_RE.match(nms[0]):
             rnames_seg.setdefault(int(x["start"], 8), nms[0])
     # the names of every piece first (SUBR names of a routine, the name of a data piece), so that each routine is
     # proved without the names the whole text defines only after it (words_to_mac forbid): in its own proof such a name
@@ -3605,17 +3673,19 @@ def whole_segment(a, p, kb):
     # every SUBR name is defined at its own label: its address from the routine texts is not known here, so a name a
     # routine text lists as an outside line and the whole text declares is dropped (checked by the word comparison)
     for _o, blk in blocks:
-        for ln in blk:
-            m = re.match(r"^SUBR (.*)$", ln)
-            if m:
-                for nm in m.group(1).split(","):
-                    defined.setdefault(nm.strip(), None)
+        for i, ln in enumerate(blk):
+            if ln.startswith("SUBR "):
+                for nm in subr_list_names(blk, i):
+                    defined.setdefault(nm, None)
     # per block the names defined after it (declarations and SUBR names of the later blocks)
     later, acc = [], set()
     for _o, blk in reversed(blocks):
         later.append(set(acc))
-        for ln in blk:
-            m = re.match(r"^SUBR (.*)$", ln) or re.match(r"^INTEGER (?:ARRAY )?([A-Z0-9]+):=", ln)
+        for i, ln in enumerate(blk):
+            if ln.startswith("SUBR "):
+                acc |= set(subr_list_names(blk, i))
+                continue
+            m = re.match(r"^INTEGER (?:ARRAY )?([A-Z0-9]+):=", ln)
             if m:
                 acc |= {x.strip() for x in m.group(1).split(",")}
     later.reverse()
@@ -3663,13 +3733,13 @@ def whole_segment(a, p, kb):
         sub_iptrs[i] = cur_iptrs
     # the SUBR names: all of them, and those of the SUBRs up to the current one (a GO to an earlier SUBR, SF01)
     subr_all, subr_seen = set(), set()
-    for ln in all_lines:
+    for i, ln in enumerate(all_lines):
         if ln.startswith("SUBR "):
-            subr_all |= {x.strip() for x in ln[5:].split(",")}
+            subr_all |= set(subr_list_names(all_lines, i))
     for i, ln in enumerate(all_lines):
         if ln.startswith("SUBR "):
             # the current SUBR's own names are no other SUBR's: they stay out of both sets' use (labels below)
-            subr_seen |= {x.strip() for x in ln[5:].split(",")}
+            subr_seen |= set(subr_list_names(all_lines, i))
         if ln.startswith("*"):
             why = star_reason(ln, ops, sub_labels[i], all_lines[i + 1] if i + 1 < len(all_lines) else None,
                               (subr_seen, subr_all), sub_ints[i], sub_iptrs[i])
@@ -3800,6 +3870,7 @@ def whole_segment(a, p, kb):
         "location lines": sum(1 for ln in text.split("\n") if is_location_line(ln)),
         "gaps": 0, "overlaps": 0,
         "browser spans cut by the map": len(cut),
+        "browser routines also of the segments with equal words and base": same[1:],
         "star lines": sum(v for k, v in star.items()),
         "prologues as *FENTR (05-SSCOM macro)": fentr_lines,
         "SUBRs whose prologues stay (a *FENTR there moved a word)": len(fentr_refused),

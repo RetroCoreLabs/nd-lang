@@ -46,6 +46,22 @@ def main():
         # made_name: our npl compares a name on its first five characters (npl.c, NPL_WORDS note), so made-up
         # declaration names must differ there and be five characters at most. 003-S3CP (L07) needs more than 7777B of
         # them: D10000 and D10001 were the same name, 140 ERROR, DOUBLE DEF (measured 2026-12-22)
+        # equal_word_segments: a segment whose carved words and base equal another's takes that one's browser
+        # routines (017-S3SMPIT = 026-S3IMPIT at 032000, cmp equal). By bytes and base, never by name: equal bytes at
+        # another base, and other bytes at the same base, are not taken
+        cv = os.path.join(work, "carve")
+        os.makedirs(os.path.join(cv, "segments"), exist_ok=True)
+        for nm, data in (("017-AA", b"\x01\x02\x03\x04"), ("026-BB", b"\x01\x02\x03\x04"), ("030-CC", b"\x01\x02\x03\x04"),
+                         ("031-DD", b"\x01\x02\x03\x05")):
+            with open(os.path.join(cv, "segments", nm + ".bin"), "wb") as f:
+                f.write(data)
+        ims = {"017-AA": dr.km.Image(os.path.join(cv, "segments", "017-AA.bin"), 0o32000),
+               "026-BB": dr.km.Image(os.path.join(cv, "segments", "026-BB.bin"), 0o32000),
+               "030-CC": dr.km.Image(os.path.join(cv, "segments", "030-CC.bin"), 0o26000),
+               "031-DD": dr.km.Image(os.path.join(cv, "segments", "031-DD.bin"), 0o32000)}
+        ew = getattr(dr, "equal_word_segments", None)
+        check("equal_word_segments: 017 takes 026 (equal bytes, equal base), not 030 (other base) nor 031 (other bytes)",
+              ew is not None and ew(cv, ims, "017-AA") == ["017-AA", "026-BB"] and ew(cv, ims, "031-DD") == ["031-DD"])
         mn = [dr.made_name(k) for k in range(1, 0o30001)]
         check("made_name: five characters at most, all different (%d names)" % len(mn),
               all(len(x) <= 5 and x[0].isalpha() for x in mn) and len(set(mn)) == len(mn)

@@ -812,6 +812,41 @@ static void test_words(void)
               "a SUBR line of 19 names is written whole, got %s", rc == 0 && rv.npl ? rv.npl : rv.reason);
         npl_rev_free(&rv);
     }
+    /* a SUBR name list longer than the 126-character line is written over lines between @ICR and @CR;, as the real
+     * sources do (RP-P2-MONCALLS.NPL 3162-3165: @ICR, SUBR URT01,...,URT08, then 5 spaces URT09,...,UFELL; then @CR;);
+     * the first line and each continuation at most 64 characters, the longest of the 8 such lists in the real sources
+     * (CC-P2-N500.NPL 179). Our npl compiles it to the same words (npl.c cmd_wait, 58c3ec40d) */
+    {
+        static const char NAMES[] = "MDLFI,UKPAR,UDDEV,USUNI,EWLIM,EDIER,CLTHI,DFCEN,UKFNC,UKTAB,NOVAL,MBDCN,ILADR,"
+                                    "ILDWD,DTRER,AAAAA,BBBBB,CCCCC,DDDDD,EEEEE,FFFFF,GGGGG";
+        static const char SRC[] = "@ICR\nSUBR MDLFI,UKPAR,UDDEV,USUNI,EWLIM,EDIER,CLTHI,DFCEN,UKFNC,\n"
+                                  "     UKTAB,NOVAL,MBDCN,ILADR,ILDWD,DTRER,AAAAA,BBBBB,CCCCC,\n"
+                                  "     DDDDD,EEEEE,FFFFF,GGGGG;\n@CR;\nMDLFI:\nA:=1\nDDDDD:\nEXIT\nRBUS\n";
+        static const char WANT[] = "@ICR\nSUBR MDLFI,UKPAR,UDDEV,USUNI,EWLIM,EDIER,CLTHI,DFCEN,UKFNC,\n"
+                                   "     UKTAB,NOVAL,MBDCN,ILADR,ILDWD,DTRER,AAAAA,BBBBB,CCCCC,\n"
+                                   "     DDDDD,EEEEE,FFFFF,GGGGG;\n@CR;\n";
+        npl_result a, b;
+        npl_rev_ctx ctx;
+        npl_rev_result rv;
+        int rc, same = 0;
+        npl_compile(SRC, sizeof SRC - 1, &a);
+        CHECK(a.mac_len > 0 && strstr(a.mac, "DDDDD=*") != NULL, "our npl: no MAC text for the @ICR SUBR list");
+        memset(&ctx, 0, sizeof ctx);
+        ctx.subr_names = NAMES;
+        ctx.words = 1;
+        rc = npl_reverse_ctx(a.mac, a.mac_len, &ctx, &rv);
+        if (rc == 0 && rv.npl)
+        {
+            npl_compile(rv.npl, rv.npl_len, &b);
+            same = b.mac_len == a.mac_len && memcmp(a.mac, b.mac, a.mac_len) == 0;
+            npl_result_free(&b);
+        }
+        CHECK(rc == 0 && rv.npl && strstr(rv.npl, WANT) != NULL,
+              "a SUBR list over 126 characters: want the @ICR form, got %s", rc == 0 && rv.npl ? rv.npl : rv.reason);
+        CHECK(same, "a SUBR list over 126 characters: the words differ");
+        npl_rev_free(&rv);
+        npl_result_free(&a);
+    }
 }
 
 int main(void)

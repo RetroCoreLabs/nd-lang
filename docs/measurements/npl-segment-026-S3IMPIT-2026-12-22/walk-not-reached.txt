@@ -23,9 +23,10 @@
 032674-032700     5 RTWT     after a word not reached (not a number line: a statement or declaration of the text); word before: 032673 LDX I *+55
 032746-032746     1 RTWT     after EXIT; word before: 032745 EXIT
 033564-033565     2 WT10     (code only if calls return) after a direct jump (JMP); word before: 033563 JMP *+3
-033640-033641     2 WT12     (code only if calls return) after a direct jump (JMP); word before: 033637 JMP *+3
-033726-033726     1 WT12     after a data word; word before: 033725 STZ *+147
-033737-033737     1 WT12     after a data word; word before: 033736 STZ *-173
+033614-033615     2 WT10     after a word not reached (not a number line: a statement or declaration of the text); word before: 033613 BSET ONE 0
+033640-033641     2 WT10     (code only if calls return) after a direct jump (JMP); word before: 033637 JMP *+3
+033726-033726     1 WT10     after a data word; word before: 033725 STZ *+147
+033737-033737     1 WT10     after a data word; word before: 033736 STZ *-173
 036511-036511     1 OCTWR    after a direct jump (JMP); word before: 036510 JMP *-21
 037077-037102     4          after EXIT; word before: 037076 EXIT
 040233-040274    34          after a direct jump (JMP); word before: 040232 JMP *+43
@@ -76,3 +77,5 @@
 140201-140201     1          after EXIT; word before: 140200 EXIT
 145465-145465     1 UEDAT    after code; word before: 145464 STD I ,B ,X -110
 145467-145512    20 UEDAT    after code; word before: 145466 RADD AD1 DP
+146212-146213     2 PARRT    (code only if calls return) after a direct jump (JMP); word before: 146211 JMP *+100
+146215-146222     6 PARRT    after a word not reached (not a number line: a statement or declaration of the text); word before: 146214 LDATX

@@ -282,6 +282,53 @@ enum
     SUBR_LINE_MAX = 126
 };
 
+/* a continued SUBR list fills each of its lines to at most 64 characters: the longest line of the 8 SUBR lists the real
+ * sources write over lines (CC-P2-N500.NPL 179; the others 42 to 63) */
+enum
+{
+    SUBR_PART_MAX = 64
+};
+
+/* A SUBR name list longer than the line our npl reads, in the form of the real sources (RP-P2-MONCALLS.NPL 3162-3165,
+ * 09-CDR2.NPL 496-500): "@ICR", "SUBR " and the names, each line but the last ended by a comma, the continuation lines
+ * indented 5 spaces under the first name, the last ended by ";", then "@CR;". Outside @ICR a line that ends with a
+ * comma is an error in the real NPL-1896D and in ours (probes SL01-SL31, 58c3ec40d); under @ICR the command waits for
+ * the ";" (npl.c cmd_wait). Returns 0 when one name alone does not fit a line. */
+static int subr_over_lines(R *r, const char *names)
+{
+    char ln[SUBR_PART_MAX + 2];
+    size_t len = 0;
+    const char *p = names;
+    put(r, "@ICR\n");
+    len = (size_t)snprintf(ln, sizeof ln, "SUBR ");
+    while (*p)
+    {
+        const char *e = strchr(p, ',');
+        size_t n = e ? (size_t)(e - p) : strlen(p);
+        if (5 + n + 1 > SUBR_PART_MAX)
+        {
+            return 0;
+        }
+        if (len > 5 && len + n + 1 > SUBR_PART_MAX)
+        {
+            put(r, ln);
+            put(r, "\n");
+            len = (size_t)snprintf(ln, sizeof ln, "     ");
+        }
+        memcpy(ln + len, p, n);
+        len += n;
+        ln[len++] = e ? ',' : ';';
+        ln[len] = 0;
+        p = e ? e + 1 : p + n;
+    }
+    put(r, ln);
+    put(r, "\n@CR;\n");
+    r->chain = 0;
+    r->alt_reg = 0;
+    r->last_copy = 0;
+    return 1;
+}
+
 static void refuse(R *r, const char *kind, const char *detail, const Line *l)
 {
     if (r->refused)
@@ -3272,19 +3319,29 @@ static void unit(R *r)
             /* the whole name list, never cut: s holds 63 characters, and a cut list loses entries the rest of
              * npl-rev still treats as names of this SUBR (006-S3FS MDLFI: 19 names, 9 lost). The line our npl and
              * the real NPL-1896D read is at most 126 characters ("TOO LONG INPUT LINE", npl.c); a longer list is
-             * refused by name */
+             * written over lines between @ICR and @CR; (subr_over_lines) */
             if (strlen(r->ctx.subr_names) + 5 > SUBR_LINE_MAX)
             {
-                refuse(r, "names", "SUBR line longer than 126 characters", NULL);
-                break;
+                if (!subr_over_lines(r, r->ctx.subr_names))
+                {
+                    refuse(r, "names", "a SUBR name longer than one line", NULL);
+                    break;
+                }
+                s[0] = 0;
             }
-            snprintf(s, sizeof s, "SUBR %s", r->ctx.subr_names);
+            else
+            {
+                snprintf(s, sizeof s, "SUBR %s", r->ctx.subr_names);
+            }
         }
         else
         {
             snprintf(s, sizeof s, "SUBR RV%d", r->nsubr);
         }
-        stmt(r, s);
+        if (s[0])
+        {
+            stmt(r, s);
+        }
         if (r->ctx.words)
         {
             size_t f = i;
