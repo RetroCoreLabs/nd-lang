@@ -1,0 +1,131 @@
+% M2P12 - ND-100 probe: 312B CheckMonCall (MOINF) for the calls programs ask it about in round 44 (321B, 322B,
+% 162B, 317B) and for the other 200B-and-up calls at the top of the Phase 1 ranking. A the call number. Each case:
+% CR LF, the call number, ":", " N" (P+1) or " S" (skip), then A, D, T and X after the call. ndmonlib answers from
+% the MCTAB carved from the L07 image; lane 2 measured only 312B, 0, 310B, 400B and 177777B (MONP7 04 to 08).
+START,  LDA     (TAB
+        STA     PTR
+LOOP,   LDA I   PTR
+        JAZ     DONE
+        STA     CN
+        JPL I   (HEAD
+        LDA     CN
+        SAT     0
+        SAX     0
+        MON     312
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     NEXT
+        JPL I   (NRMR
+NEXT,   MIN     PTR
+        JMP     LOOP
+DONE,   MON     0
+PTR,    0
+CN,     0
+TAB,    321
+        322
+        162
+        317
+        323
+        262
+        263
+        214
+        257
+        241
+        256
+        221
+        220
+        242
+        347
+        336
+        327
+        267
+        0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

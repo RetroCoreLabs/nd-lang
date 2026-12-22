@@ -1,0 +1,7 @@
+# M2DBU: DEBUGGER-F01:BPUN and UEER-RENAME-D00:PROG started as SYSTEM (DEBUGGER-F01 with LOAD-BINARY; UEER-RENAME-D00 at the @ prompt printed nothing and gave @, as on sintranx, first run 2026-12-22), to compare with sintranx
+# round 44 (DEBUGGER-F01: ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS after 205B; UEER-RENAME-D00: prints nothing).
+# Run: LANE2_FILES="<host>=SYSTEM/DEBUGGER-F01:BPUN <host>=SYSTEM/UEER-RENAME-D00:PROG" ND_WORK_USER=SYSTEM.
+# docs/measurements/test-system-layout-2026-12-13.md (MON lane high, 2026-12-22)
+^@	60	LOAD-BINARY DEBUGGER-F01:BPUN
+(@|[*>:?]) *$	20	EXIT
+^@	20	LIST-FILES UEER,,
