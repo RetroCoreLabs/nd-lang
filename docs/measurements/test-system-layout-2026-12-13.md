@@ -1345,6 +1345,33 @@ files put under their users, SYSTEM on terminal 1, guest call trace on). Raw log
   sintranx's registers for function 55B (A=002003 D=000037 T=000006) takes the skip return with A=0 there. The
   function words are not in the trace, so which call is 142B was not read.
 
+## Phase 3, deeper compiler tests: FORTRAN-100-F02 and PLANC-100-A-I01 (application lane, 2026-12-22)
+
+Test programs (new, in the repository): `tools/image/nd100-probes/APPF2.FTN` (FORTRAN) and `APPP2.PLNC` (PLANC).
+Each writes two numbers to a data file, reads them back, asks `NAME?` and reads a line from the terminal,
+then prints a sum, a product and a quotient with formats, and the line. Typed the same on both lanes:
+compile, BRF-LINKER-C01 (FORT32-2BANK-G02 / PLANC-1BANK-I01), `CREATE-FILE APPP2D:DATA,0` before the PLANC
+run, then the program with `RONNY HELLO`, then `LIST-FILES APP,,`. Sources put with CR LF and even parity.
+Lane 2: my own copy of `~/nd-planc-image/ND-PLANC.IMG` with FORTRAN-100-F02:PROG and FORT32-2BANK-G02:BRF from
+the test root added (raw `~/app-l2/run7/session.log`, guest trace `emulator.err`). sintranx: ae252fb /
+ndmonlib 5f106b1 (`~/app-ue/sx96.txt`, `logs-96`).
+
+| Program | lane 2 | sintranx | Result |
+|---|---|---|---|
+| APPF2 (FORTRAN) | `I=  12 J=  34 S=   46 K=   415 X=     .5667`, `L=[RONNY HELLO         ]`, `STOP 0` | the same | SAME |
+| APPP2 (PLANC) | `A=  12 B=  34 S=   46 C=   415 Q=   138`, `N=[RONNY HELLO         ]` | the same | SAME |
+| files made | APPF2:BRF, APPF2D:DATA, APPP2:LIST, APPP2:BRF, APPP2D:DATA | the same | SAME |
+
+- Both lanes print `X=     .5667` where 415/3.0 is 138.3333. Since lane 2 prints it too, it is not a sintranx
+  difference; why the FORTRAN chain prints it (the 32-bit library with this compile) was not read.
+- Where the echo of the typed line falls (`NAME?RONNY HELLO` on lane 2, two lines on sintranx) is when the
+  typing script sent it, not the program.
+- A first PLANC version used `MONITOR_CALL('CreateFile',...)`; sintranx's compile said
+  `The mon-call-names file was not found`. It was not run on lane 2, so it is not compared; the file is now made
+  with CREATE-FILE before the run instead.
+- The call logs were compared only by outcome (the same files, opens and output). A call-by-call comparison was
+  not made: lane 2's guest trace holds every program on the machine together.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed

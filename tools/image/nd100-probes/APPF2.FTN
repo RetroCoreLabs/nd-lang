@@ -1,0 +1,26 @@
+C APPF2 - application lane, 2026-12-22: FORTRAN-100-F02 with FORT32-2BANK-G02. Writes two numbers to
+C APPF2D:DATA, reads them back, asks for a line on the terminal, then prints a sum, a product and a
+C real quotient with formats. Compared whole on lane 2 and sintranx (test-system-layout plan page).
+      PROGRAM APPF2
+      INTEGER I,J,K
+      REAL X
+      CHARACTER*20 LINE
+      OPEN(UNIT=10,FILE='APPF2D:DATA',STATUS='UNKNOWN')
+      WRITE(10,100) 12,34
+  100 FORMAT(2I6)
+      CLOSE(10)
+      OPEN(UNIT=10,FILE='APPF2D:DATA',STATUS='OLD')
+      READ(10,100) I,J
+      CLOSE(10)
+      WRITE(1,110)
+  110 FORMAT(' NAME?')
+      READ(1,120) LINE
+  120 FORMAT(A20)
+      K=I*J+7
+      X=FLOAT(K)/3.0
+      WRITE(1,130) I,J,I+J,K,X
+  130 FORMAT(' I=',I4,' J=',I4,' S=',I5,' K=',I6,' X=',F10.4)
+      WRITE(1,140) LINE
+  140 FORMAT(' L=[',A20,']')
+      STOP
+      END
