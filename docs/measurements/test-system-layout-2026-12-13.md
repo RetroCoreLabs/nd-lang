@@ -697,6 +697,46 @@ build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to
 
 Not run: NEW-USER-F05 and the other SYSTEM :PROG files (148 in all). Logs: `~/app-ue/logs-12` to `logs-14`.
 
+**Lane B, recipe 9 (lane 2):** CPU-TYPE ("NOT OPEN FOR SEQUENTIAL WRITE"), FILE-MAN-EN-C00 (ERROR 24 at 1404) and
+DEBUGGER (ERROR 14 at 7, PAGE NO. 100) print the same on real SINTRAN, so they are real behaviour. GREP alone
+prints nothing on lane 2 either. BACKUP-SYSTEM-B:BPUN gave "RT-DEBUGGER ALREADY IN USE" there, but it ran right
+after DEBUGGER; a run on its own is pending.
+
+### Round 6: more SYSTEM :PROG files (same build, 2026-12-22)
+
+One fresh root copy per batch, each program started at @ and left with ESC. "Prompt" means it printed its first
+question and waits in 1B.
+
+| Program | How far it gets | Stop | Routed to |
+|---|---|---|---|
+| NEW-USER-F05 | banner, "New-User :" prompt | none | - |
+| NEW | "You are now entered as user SYSTEM", ends with 0B | none | - |
+| INSTALL-ADA-A00, INSTALL-UNIQ, INST-BASY-I05 | their install text and first question | none | - |
+| INSTALL-GAMES-NO, UE-INSTALL-C | copy from the floppy user: "DIRECTORY NOT ENTERED", then end | no floppy mounted (expected) | - |
+| UE-INST-C07 | "Undefined variable referenced ^@RELEASE-DIRECTORY <cpu>", then "DIRECTORY NAME:" in 317B | NOT VALIDATED whether `<cpu>` is set on lane 2 | - |
+| INSTALL-DS-D | floppy copy fails (no floppy) and leaves an empty DS-XCOM-A06:PROG, then starts it: "Cannot open the program file: the file is empty" | follows from the missing floppy | - |
+| NMN-INSTALL | "Klarte ikke } }pne DINDX:DAT" (as shown; 7-bit Norwegian), ends | the file is not in the root (NOT VALIDATED on lane 2) | - |
+| INSTALL-FH-C01 | 10 calls, then 321B UEAdministrator function 7 | "after a program that ended neither by 0B, 65B nor a user break: not measured" | MON lane high |
+| INSTALL-TLX-B01 | 34B, 312B, 33B in a loop (835 534 calls in 2 min), ESC does not stop it | loop; first 312B gets A=000322B and the skip | MON lane high |
+| INST-BG-500-C02 | 33B in a loop (49 305 calls), ESC stops it (USER BREAK AT 5401B) | loop | MON lane high (with the TLX row) |
+| FM-SIN-EN-C01 | "PROGRAM STARTS AS 1-BANK", then 34B, 33B, 27B, 323B SegmentOverlay ok, and back to the start, forever | 323B does not change what runs | MON lane high |
+| INST-ENCRYPT-A01, K2, SNPCAL | "WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK", then no MON call (K2: one 33B); ESC gives USER BREAK (K2 at 303B, SNPCAL at 134204B) | the same shape as BACKUP-SYSTEM-B:BPUN; NOT VALIDATED on lane 2 | lane B, core lane |
+| SERVER-ADM | 5 calls, then 122B ReserveResource | "this device, part or wait flag was not measured" | MON lane low |
+| S3-CONFIG-E01 | terminal type question | none | - |
+| MULTI-FUNCTION | prints the machine ("Sintran-III VSX-500 L-version, generated 88.12.16"), ends | none | - |
+| FILE-HANDLER-C00 | its form screen, waits | none | - |
+| ECHOMA | "ESINI (SLINIT) FAILED, -STATUS -20229", ends | the same socket start-up as FINGER | core lane (with FINGER) |
+| IDB-XREF | "Error when connecting to DBSERV input port" | needs the SCOPS database server (XMSG), not run here | - |
+| DESCRIBE-PG-K03, REGISTER-PG-K01 | "Missing text 2177D in NORTX-SEM", end | NOT VALIDATED: root file or real | - |
+| AIM | not loaded: "Bank1 needs words 0 to 25260B; the file ends at word 11400B" | the root's AIM:PROG is short (copied by length) | root item |
+| TCCOM | XMSG calls (200B), then 2B OutByte to file 2 in a loop (52 875 calls) | an XMSG program; not followed | - |
+| ACCOUN-SERV.PROG | "ILLEGAL CHARACTER IN PARAMETER" (the name has a dot, my input) | none | - |
+| CVS, BASIC, CONO, DCON, MERO, MTXT, FIL-EXTR-2232B, FILE-TEST-32, LOOK-AT-IDB, MATCH-IDB, PC-LINK, XCOM-L02, JEC-B00, Z, MAKEDRL-F02 | banner and prompt, or run to the end with 0B | none found | - |
+| FLOTE | prints graphics bytes and ends with 0B | not checked | - |
+
+Not run yet: about 80 of the 148 SYSTEM :PROG files (the OR-, PG-, TLX-, TELEFIX-, NFS-, IN- and compiler rows
+already ranked above). Logs: `~/app-ue/logs-16` to `logs-22` (the loop logs are cut to their first lines).
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
