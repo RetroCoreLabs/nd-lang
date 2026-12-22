@@ -1,0 +1,20 @@
+C APPF3 - application lane, 2026-12-22: why APPF2 prints X=.5667 for 415/3. Prints each step of the
+C real arithmetic both as F10.4 and as the raw words in octal, so the bits can be checked by hand.
+      PROGRAM APPF3
+      INTEGER K,IW(3),IA(3),IB(3),IC(3),ID(3)
+      REAL X,A,B,C,D
+      EQUIVALENCE (X,IW(1)),(A,IA(1)),(B,IB(1)),(C,IC(1)),(D,ID(1))
+      K=415
+      A=FLOAT(K)
+      B=3.0
+      X=A/B
+      C=A*B
+      D=A+B
+      WRITE(1,100) A,(IA(I),I=1,3)
+      WRITE(1,100) B,(IB(I),I=1,3)
+      WRITE(1,100) X,(IW(I),I=1,3)
+      WRITE(1,100) C,(IC(I),I=1,3)
+      WRITE(1,100) D,(ID(I),I=1,3)
+  100 FORMAT(' V=',F14.4,' W=',3O8)
+      STOP
+      END

@@ -1387,6 +1387,31 @@ ndmonlib 5f106b1 (`~/app-ue/sx96.txt`, `logs-96`).
   ends either; its APPCB:LIST (435 bytes) is byte for byte sintranx's (`~/app-ue/cob-list.txt`) once parity and
   the TIME/DATE fields are masked. Lane 2's APPCB:BRF is 0 bytes; sintranx's BRF size was not kept.
 
+## Phase 3: why APPF2 printed X=.5667 (application lane, 2026-12-22)
+
+My own linking mistake, not a CPU or floating-point fault. FORTRAN-100-F02 compiled REAL as three words
+(48-bit), and I linked it with FORT32-2BANK-G02, the 32-bit floating run library ("FORTRAN-2BANK-G02 32-BIT
+FLOATING" when loaded). Probe `tools/image/nd100-probes/APPF3.FTN` prints each value with F14.4 and its
+three words in octal:
+
+| value | words (both lanes, both libraries) | F14.4 with FORT32-2BANK-G02 (lane 2 and sintranx) | F14.4 with FORT48-2BANK-F02 (sintranx) |
+|---|---|---|---|
+| FLOAT(415) | 040011 147600 000000 | .5766 | 415.0000 |
+| 3.0 | 040002 140000 000000 | .5215 | 3.0000 |
+| 415/3 | 040010 105125 052525 | .5667 | 138.3333 |
+| 415*3 | 040013 115640 000000 | .5907 | 1245.0000 |
+| 415+3 | 040011 150400 000000 | .5767 | 418.0000 |
+
+Worked out by hand from the 48-bit layout (sign and exponent biased 040000 in word 1, 32-bit mantissa in words
+2-3, leading bit at bit 15 of word 2): 040011 147600 = 0.81055 * 2^9 = 415.0; 040010 105125 052525 =
+0.540365 * 2^8 = 138.3333. All five words are right, so the CPU's FLOAT, divide, multiply and add are right for
+these values. Only the 32-bit library's formatting misreads them. FORT48-2BANK-F02 is not in the test root; I
+took it from floppy 210191F02-XX-01D (catalogue md5 5b6a3ad3...) into my own copy only. Lane 2 was not rerun
+with FORT48; the bytes going in are the same, and the run with FORT32 was the same on both lanes.
+
+Lane B also reports COS-FSART-E02 (no output, USER BREAK AT 77444B on ESC) and COS-COSP-VSX-E02 (ERROR 24 AT 67,
+PRIVILEGED INSTRUCTION) the same on lane 2 as on sintranx (`~/laneB-keep/err47b-*-session.log`); not rerun by me.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
