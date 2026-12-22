@@ -3430,6 +3430,66 @@ XMSG 200B left out). A program is counted once per stop text.
 | 317B MODE | 1: CAT-CAT5-B06 (logs-59) | gone: on logs-86 its 317B goes on (ndmonlib da7ae35) |
 | 412B on a file flagged ndfs.parity | 1: LINKER-B01 (logs-58) | gone: on logs-86 it runs to its 0B with no stop |
 
+## Calls of 200B and up the programs use that were not VALIDATED (MON lane high, 2026-12-22)
+
+From the call logs of the 9 compiler chains and the application table (~/app-ue/logs-*): every call of 200B and up that a program makes, counted by programs, with its status in ndmonlib's registry. ndmonlib's rule for VALIDATED (docs/mon-catalogue.md): a test names the call, no open M heading in BUGS.md names it, and no variant row is neither built nor stopping. On top of that rule, each call was checked case by case: do lane-2 measurements back every case that the logs show the programs hitting? 9 of the 61 call and CPU pairs were VALIDATED before.
+
+Made VALIDATED this round (ndmonlib e2a63d5, 0bf16b8, 2416b62):
+
+| Call | Programs | Cases the programs hit | Lane-2 evidence |
+|---|---|---|---|
+| 245B ND-100 | 1 (INST-BASY-I05) | name index T 0 to 24B | MB9B to MB9E; new probe M2NE for 5 to 7 and 12B to 17B: skip, 14 words of 0, the same as sintranx |
+| 310B ND-100 | 8 | T 44B, the own terminal by its device number | MONQX, MONQZ; new probe M2OT run on terminal 47B: T 47B gives the same as T 1 |
+| 313B ND-100/ND-500 | 1 (LED-NEW) | the own terminal by number | IBSTA, MC23, M2OT. A fault was fixed: the ND-100 path stopped on the own terminal's number |
+| 422B ND-500 | 7 | segment 0 (the system picks) and 400B | G42A, G42C, M2G42. With no host allocator the call now stops by name instead of giving error -1 |
+| 322B ND-100 | 22 | names that have a segment (NOTIS, IR, DS) | MONSG to MONSG5 |
+| 206B ND-100 | 2 | EnDisFlag 1 with Flag 3, with and without a termination defined | MB8B, TRM2 |
+| 213B ND-100 | 4 | PACK-ONE:USER, USER | MONFH |
+| 243B ND-100 | 1 | ND-10624A (026B) | MONFI |
+| 255B ND-100 | 1 (PO-STOP-D02) | T 7 and T 5 on 2240B | MPIO |
+
+Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so the rule itself fails; nothing was measured for these this round:
+
+| Call | Programs | Why not |
+|---|---|---|
+| 321B ND-100 | 115 | open M42 |
+| 323B ND-100 | 80 | open M184, M139, M129, M121, M45 |
+| 263B ND-100 | 53 | open M157 |
+| 214B ND-100 | 45 | open M62, M3 |
+| 257B ND-100 | 20 | no test |
+| 241B ND-100 | 16 | no test, open M105 |
+| 221B ND-100 | 14 | open M23, M118 |
+| 242B ND-100 | 14 | no test |
+| 336B ND-100 | 10 | open M66 |
+| 230B ND-100 | 9 | no test |
+| 504B ND-500 | 8 | no test |
+| 347B ND-100 | 8 | no test, open M148, M104 |
+| 220B ND-100 | 8 | open M156, M95 (lane B: DS-BSSEG-D04 loops on lane 2 too) |
+| 332B ND-100 | 6 | no test |
+| 307B ND-100 | 6 | open M17 |
+| 327B ND-100 | 6 | open M103 |
+| 302B, 303B ND-100 | 5 | no test, open M83 (303B also M66) |
+| 250B ND-100 | 5 | open M104, M103 |
+| 215B ND-100 | 5 | open M108, M105 |
+| 267B ND-100 | 5 | no test, open M84, M68 |
+| 412B ND-500 | 4 | open M182 |
+| 343B ND-100 | 4 | open M67 |
+| 244B ND-100 | 4 | no test, open M105 |
+| 274B ND-100 | 4 | no test, open M105 |
+| 227B ND-100 | 3 | no test, open M87 |
+| 300B ND-100 | 3 | no test, open M133, M84 |
+| 277B ND-100 | 3 | no test |
+| 334B ND-100 | 2 | open M30, M47 |
+| 260B ND-100 | 2 | no test |
+| 315B ND-100 | 2 | open M135, M116 (network, parked) |
+| 325B ND-100 | 2 | open M115 |
+| 254B ND-100 | 2 | open M104, M103 |
+| 237B ND-100 | 2 | no test, open M105 |
+| 413B ND-500 | 1 | no test |
+| 205B, 331B, 342B ND-100 | 2, 1, 1 | not registered (ND-100 only); 205B and 331B open M113 |
+
+Not counted: 200B (XMSG). The ND-500 rows of 221B, 263B, 321B, 327B and 336B are the same calls as the ND-100 rows above, with the same open headings.
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
