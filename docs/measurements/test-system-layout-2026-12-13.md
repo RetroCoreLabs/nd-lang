@@ -3890,8 +3890,8 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 
 | Call | Programs | Why not |
 |---|---|---|
-| 321B ND-100 | 115 | open M42 |
-| 323B ND-100 | 80 | open M184, M139, M129, M121, M45 |
+| 321B ND-100 | 115 | used forms proven and tested (2026-12-22): ND-100 functions 1 to 7, all as SYSTEM, skip; function 4 with a bit-1 word 312B (UE-RUN-NO-B02, OEB-BCKUP; M2G32); ND-500 function 1 from NC-A06, LED-NEW, LED-FORTRAN (M42). The function-7 stops in the logs are from logs-1 to logs-28, before 2669437. M42 open for ND-500 functions 3 to 8 and a terminal with a user on it, neither used |
+| 323B ND-100 | 80 | NOT proven. Every call (WP, PG, FILE-MAN, OWS, NOTIS and others, thousands each) is a reentrant overlay. Open and measurable: the rest of a page a first call leaves out of its areas (M139, only word 1 read) and an area page the segment has no page for (M45); open and timing only: how long ESCAPE stays off (M129). MON lane high takes M139 next |
 | 263B ND-100 | 53 | ND-100 forms proven and tested (2026-12-22): device 1, own terminal 44B, 60B, open files 100B and 102B (MONQK, M2DT, M2DU). ND-500 files 101B-103B (G263). NOT VALIDATED: device 44B from an ND-500 program (LINKER-B01, LED-NEW, LED-FORTRAN, PLANC-500), only ND-100 measured. M157 open for device 1 on an MTAD line, not used (the programs run on 44B) |
 | 214B ND-100 | 45 | used forms proven and tested (2026-12-22): 100 of 101 calls X 0, one X 20B, a user there: skip with the name (MONUX). M62 open for a remote user, M3 for PLANC-500 forms, neither used |
 | 241B ND-100 | 16 | used form proven and tested (2026-12-22): every call is SYSTEM to SYSTEM, the project password at the name's own text (T = X): skip, A 2 (MONUS, MONNP; test_sessions "T the name's own text"). M105 open for accounting started, not used |
