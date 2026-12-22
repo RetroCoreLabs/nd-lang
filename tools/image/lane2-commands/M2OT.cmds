@@ -1,0 +1,13 @@
+# M2OT on the telnet terminal 39 (47B): 313B and 310B with T the own terminal by number. Run with ND_WORK_USER=SYSTEM,
+# LANE2_TELNET_PORT=auto and LANE2_FILES=<PM2OT.PROG>=SYSTEM/PM2OT:PROG (from a lane2-nd100.sh run of M2OT.MAC).
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	10	PM2OT\r
+SLEEP	8	
+2:KEYS	10	A
+SLEEP	3	
+2:KEYS	10	\r
+2:KEYS	10	LOGOUT\r
