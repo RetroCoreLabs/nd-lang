@@ -1,0 +1,7 @@
+# M2UL: 214B GetUserName for user names of 15, 16 and 17 characters (ndmonlib BUGS M62). ND_WORK_USER=SYSTEM,
+# LANE2_FILES with PM2UL:PROG (lane2-nd100.sh nd100-probes/M2UL.MAC). LIST-USERS shows what CREATE-USER kept.
+@|[:?] *$	20	CREATE-USER ABCDEFGHIJKLMNO
+@|[:?] *$	20	CREATE-USER ABCDEFGHIJKLMNOP
+@|[:?] *$	20	CREATE-USER ABCDEFGHIJKLMNOPQ
+@ *$	30	LIST-USERS ,,TERMINAL
+@ *$	60	PM2UL
