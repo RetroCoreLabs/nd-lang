@@ -1264,6 +1264,31 @@ call log is cut in the middle (first 1500 and last 600 lines kept), so the (SYS)
 read in this run. The ESC addresses differ by 5 words inside the same running part; whether both are in
 the same loop was not read.
 
+## Application lane on lane 2 itself: IR-SERVICE, NOTIS-IR, UE-PSERVER-C03, DS-SUBSTITUTE (2026-12-22)
+
+Run by the application lane with `tools/image/lane2-commands.sh` on a private pack copy (users NOTIS 9000 pages
+and USER-ENVIRONMENT 2933 pages added, the test root's 101 NOTIS and 19 USER-ENVIRONMENT files and
+(SYSTEM)UE-ERMSG-EN-D00:ERR put on it), SYSTEM on terminal 1, `ND100X_GUEST_MON_TRACE=1`. Raw logs kept in WSL
+`~/app-l2/run1`, `run3` (session.log, emulator.err = the guest call trace); the pack copies were deleted.
+sintranx side: ae252fb / ndmonlib 5f106b1, the same typed lines, uncut call logs `~/app-ue/logs-91`.
+
+| Program | lane 2 | sintranx | Result |
+|---|---|---|---|
+| IR-SERVICE-SW-G3, `53`, `FORMUL[R`, `S`, RETURN, RETURN | the menu, `Otill}ten funktion` for 53, the five `Fil IR-...:DATA har skapats och initierats` lines, `Formul{rdatabas har skapats` | the same | SAME |
+| IR-MAIN-SW-G03 (NOTIS-IR), `53`, RETURN | with the IR segments loaded (run3, lane B's SEGFIL1 steps for IR only): the screen, `Formul{rsdatabasen finns inte`, `IR:`, `Otill}tet kommando`, `IR:` | the same | SAME |
+| UE-PSERVER-C03 | `ISAM error in:` / `UP Isopf: Open User Profile Database` / `Error string: 99` / `000056B: No such file name`, `ERROR 00 AT 146252; ILLEGAL MONITOR CALL`, `105`; the error device also gets the Runtime System block `BAK01.146252B` / `Monitor call number...105B` | the same lines; no block (terminal 36: sintranx prints it nowhere, run.c, BUGS S75) | SAME but the block |
+| DS-SUBSTITUTE, `ABC`, ESC | nothing printed, `USER BREAK AT 24562B` | the same (logs-79) | SAME |
+
+- **NOTIS-IR call by call.** The four opens of `IR-NAME:DATA` with access 6 and 7 give 112B and 114B on lane 2 too
+  (guest trace lines 24601-24610; sintranx #146-#149), and the two 50B opens at P=167372B give 56B on both
+  (#171, #172). So "the form database does not exist" after IR-SERVICE made it is real SINTRAN behaviour.
+  The earlier NOT VALIDATED note on 221B contiguous files is answered: no difference there.
+- **Set-up items found on the way.** Without the IR segments loaded, NOTIS-IR on lane 2 ends at once: 322B for
+  `IRDBSWG` answers 177777B there (run2; ndtool --segments shows no such segment on the base pack), while
+  sintranx answers 171B. 143B ExecutionInfo answers D=T=1 on lane 2 and 44B on sintranx (the terminal number,
+  1 against 36; what that word holds was not read).
+- Nothing goes to the MON lanes from these four.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
