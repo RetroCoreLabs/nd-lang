@@ -737,6 +737,58 @@ question and waits in 1B.
 Not run yet: about 80 of the 148 SYSTEM :PROG files (the OR-, PG-, TLX-, TELEFIX-, NFS-, IN- and compiler rows
 already ranked above). Logs: `~/app-ue/logs-16` to `logs-22` (the loop logs are cut to their first lines).
 
+**Lane 2 answers for round 6 (lane B, recipes 10 and 11):**
+- INST-ENCRYPT-A01, K2, SNPCAL and BACKUP-SYSTEM-B:BPUN (run alone) print the same 1-BANK warning, or nothing,
+  and wait silently, as on sintranx. ESC gives a USER BREAK; the address differs, which only shows where each was
+  when stopped. So this is real behaviour.
+- FM-SIN-EN-C01: the same warning, then nothing, and ESC brings neither a USER BREAK nor @ on lane 2 either.
+- DESCRIBE-PG-K03, REGISTER-PG-K01 ("Missing text 2177D in NORTX-SEM") and PG-MAIN-NO-K66 ("NO SUCH SEGMENT NAME")
+  are the same on lane 2. The pack has no NORTX* file.
+- **INSTALL-TLX-B01 differs.** It prints nothing on both sides, but on lane 2 the first ESC gives USER BREAK AT
+  1130B, while on sintranx ESC never stops it. FINGER is the same: lane 2 breaks at 72607B, sintranx does not
+  break. Both are with the core lane, as one item: a break to a program that never reads its terminal.
+- FINGER's and ECHOMA's SLinit -20229 is the same on lane 2 (no network service on the bare pack).
+
+### Round 7: OR-, PG-, TLX-, TELEFIX- and IN- programs (same build, 2026-12-22)
+
+| Program | How far it gets | Stop | Routed to |
+|---|---|---|---|
+| OR-MAIN-EN-C00 | terminal type question | none | - |
+| OR-MAIN-C00 | 50B AD-SETUP:DATA gives 56B, "NO ROUTINEERROR HANDLER, ERRETURN=000056B" | the file is not in the test root | root item |
+| OR-ADUTILITY, -COMMAND, -DISPLAY, -EDITOR, -INVEDIT, -JULIE (-C00) | 34B, 33B, 27B, 323B in a loop, the same shape as FM-SIN-EN-C01 | parts of OR-MAIN, not meant to be typed at @ (NOT VALIDATED); ESC stops four, not ADUTILITY and JULIE | core lane (the break) |
+| PG-MAIN-NO-K66, PG-BATCH-1-K66 | 322B asks for segment PGPAGIN, gets "not found": "NO SUCH SEGMENT NAME" | the same on lane 2 | - |
+| TLX-SERVICE-B01 | "TELEX INITFILE DOES NOT EXIST, CREATING INITFILE", asks for the line device number | none | - |
+| TELEX-EN-LOC-B01 | terminal type question | none | - |
+| TLX-RP0-B00 | NOTIS-RP banner, "NO SUCH SEGMENT NAME" | the same segment kind as PG (NOT VALIDATED on lane 2) | - |
+| TELEFIX-A-RECE-C | prints "--EXIT--" and waits in 1B | none found | - |
+
+Not run this round: the PG- part programs, OR-UTILITY, TLX-RP1, TELEFIX-A-TRAN, the IN- programs, the NFS- programs
+(network is parked) and about 30 single programs. Logs: `~/app-ue/logs-23` to `logs-25`.
+
+**Lane B, the same programs on lane 2 (batch 1 of 2; name, 15 s, HELP, ESC):**
+- The OR- part programs (ADUTILITY, COMMAND, DISPLAY, EDITOR, INVEDIT, JULIE) print nothing, and ESC brings no @
+  within 10 s on lane 2. So the loop is real. Only the break differs: sintranx breaks four of the six.
+- OR-MAIN-C00, PG-BATCH-1-K66, INST-ENCRYPT-A01, INST-BG-500-C02, INSTALL-ADA-A00 and the floppy installers behave
+  the same as on sintranx.
+- **Three rows differ, NOT VALIDATED why:**
+  - OR-MAIN-EN-C00: lane 2 is back at @ at once with nothing printed, while sintranx asks for the terminal type;
+  - INSTALL-FH-C01: lane 2 prints a TERMINAL-STATUS listing and "If anyone is using or has just used the File
+    Handling system ...", then @, while sintranx stops at 321B function 7 (MON lane high has it);
+  - INSTALL-UNIQ: lane 2 prints "Illegal user name ^ENTER def_user" and later "The user DIALOG-SYS must be
+    created", while sintranx lists the directories and asks for one. The pack's users differ from the test root's,
+    so this may be the user list and not a defect.
+- Network rows, recorded only (network is parked): NFS-FSTAD-A00 "Terminal access not running", NFS-PLACE-*
+  "NO SUCH USER NAME IN MAIN DIRECTORY".
+
+**NOTIS-DRAW-B on ndmonlib af4c373 (sintranx 7dce522):** the 257B call for UE-ERMSG-EN-C:ERR now answers 255B, as
+on lane 2. The program goes on further than before:
+- it opens the file and draws its screen (about 100 output calls);
+- then it waits in a SuspendProgram loop (104B, D=030155B), with no key typed;
+- after about ten rounds it prints "Exit from NOTIS-DRAW" and ends with 0B.
+
+It made nine XMSG calls (200B) early on. NOT VALIDATED whether it waits for an XMSG answer or for a key. Lane B
+has recipe 12 (the same with no input for 60 s on lane 2). Log: `~/app-ue/logs-26`.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
