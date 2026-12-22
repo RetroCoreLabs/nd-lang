@@ -885,6 +885,16 @@ How it was run: the same way as round 9, a 5 s wait (15 s for the UE rows). Logs
 | NO-GA on lane 2 (lane B, recipe 19) | MACMAN-48-NO (PRIVILEGED at 162606), MASTERMIND-48-NO (ILLEGAL at 64104), DIGGER-48-NO (no text, back to @): the SAME as sintranx, with the test root's copies (md5 as above; the lane-2 pack holds none of its own) | - |
 | Waits, ESC gives no @ in 20 s | NO-GA BACKGAMMON, CASTLE; DS-SERVICE-D04; SSY-SERVER-A05 (SPRINT server errors 174, 133, 0, 73), VISI-SERVER-A05 (in 267B); UE-LOGIN-C03 (terminal type menu); UE-LOGIN-NO-B00 (46948 16B calls in 30 s, a loop) | NOT VALIDATED, not compared |
 
+
+### Round 11: the next ND-100 compilers (2026-12-22, af4c373)
+
+Which compilers the test root has: FORTRAN, CC-100, PLANC-100 (A, B, C), GPM, DMAC, NPL, MAC, BASIC, E-FORTRAN, NC and NDP-COMPILER-E. There is no PASCAL, COBOL or SIMULA. Log `~/app-ue/logs-52`.
+
+| Compiler | What was run | Result on sintranx | Owner |
+|---|---|---|---|
+| BASIC | `BASIC`, `10 PRINT 3*7`, `20 END`, `RUN`, `EXIT` | GREEN: prints ` 21`, READY, EXIT gives @ | - |
+| MAC-1628C | `)9ASSM APPMX:MAC,,"APPMX:BRF"` on a 12-line source (even parity, CR line ends, last line `)FILL`) | First stop: `**** ERROR AT: 000014 **** I/O-ERROR NO SUCH PAGE`. The call log shows MAC reading the source with 7B ReadBlock blocks 0 to 3 (the text, then zeros up to the page end), then block 4 gives error 22B. So MAC did not see an end of the source and read past the file. NOT VALIDATED: whether real SINTRAN gives the same on a file of this size, and whether MAC wants an end mark other than `)FILL`. The link that follows (BRF-LINKER-C01) says "No main entry" and the program stops at once with STACK OVERFLOW AT 000002B; both follow from the failed assembly | lane B (the same source and command on lane 2), then MON lane low if 7B differs |
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
