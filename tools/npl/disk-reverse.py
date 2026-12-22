@@ -1311,7 +1311,11 @@ def code_candidate(p, words, lo, start_ops, push_values=frozenset()):
 # MON number is the 8-bit operand of MON, so 0400 slots. 044-S3IDPIT is the carved DPIT image (its meta.json:
 # "Image of DPIT", load address 4000).
 # The page table of a slot (round 38b): MPPTA, "PIT where the routine found in MCTAB is located. 1 byte per monitor
-# call entry" (ND-820023-1 line 2220); byte s is in word MPPTA + s/2, the left byte for an even s. Which segment is on
+# call entry" (ND-820023-1 line 2220); byte s is in word MPPTA + s/2, the left byte for an even s. That order: LBYT
+# reads word (T) + (X)/2, "If the X register is even (X0 = 0), the byte is in the left part of the word" (ND-06.014.2A
+# ND-100 Reference Manual, NDInsight Reference-Manuals, lines 4580-4584); and SWAPP in the L07 carve 026-S3IMPIT
+# (.asm lines 133-162) reads MPPTA with the call number as X: 032144 LDD I 31 (D = 004205 MONNO), 032154 LDT 22
+# (T = 006220 MPPTA), 032155 COPY SD DX, 032156 LBYT, then the byte goes to PCR (032171 TRR PCR). Which segment is on
 # that page table: the segment table image 027-S3ISGT ("Image of segment table", load address 0), 8 words per segment,
 # segment n at 8n; word 2 LOGADR is "Page table No | First Logical Page", word 3 SEGLENGTH in pages (ND-820023-1
 # section "segment table entry", lines 2729-2750). The split, page table in bits 6-11 and first page in bits 0-5, is

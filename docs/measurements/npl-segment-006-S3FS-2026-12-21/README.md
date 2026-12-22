@@ -3003,7 +3003,15 @@ call's entry. A slot is a start of THIS segment only when both of these hold:
 
 1. **The slot's page table.** MPPTA (L07 SYMBOL-1-LIST line 3756, 006220) is "PIT where the routine found in MCTAB is
    located. 1 byte per monitor call entry" (ND-820023-1 line 2220). Byte s is in word 006220 + s/2, the left byte
-   for an even s. So it is not the word 006220 + s: those words are 004004, 004010, 000001, 177777, ... and they
+   for an even s. That order is proved by two sources. (a) The ND-100 Reference Manual (NDInsight,
+   Reference-Manuals/ND-06.014.2A EN ND-100 Reference Manual.md lines 4580-4584): LBYT reads the word at
+   (T) + (X)/2, "If the X register is even (X0 = 0), the byte is in the left part of the word" (also line 3823).
+   (b) The code that reads MPPTA, SWAPP in the L07 carve 026-S3IMPIT (026-S3IMPIT.asm lines 133-162): 032144
+   `025031 LDD I 31` loads A,D from the pointer at 032175 = 004204, so D = word 004205 = MONNO (SYMBOL-1-LIST line
+   3976); 032154 `050022 LDT 22` loads T from 032176 = 006220 = MPPTA; 032155 `146117 COPY SD DX` puts the call
+   number in X; 032156 `142200 LBYT`; the byte then goes to PCR (032166 `SHA ROT SHR 5`, 032171 `TRR PCR`). So the
+   slot number is the byte index, and an even slot is the left byte. With the other order 6 of the 9 slots would
+   give 010 or 012. So it is not the word 006220 + s: those words are 004004, 004010, 000001, 177777, ... and they
    differ from slot to slot. All 9 slots give byte **4**. L07 SYMBOL-1-LIST line 1469: `FPIT=000004`. ND-820023-1's
    PIT map (line 672 on) has FUPIT=3 and DPIT=7, which agree with the same list (lines 1468, 764).
 2. **Which segment is on page table 4.** The carved segment table image 027-S3ISGT ("Image of segment table", load
