@@ -271,6 +271,18 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       first, and where the warning is printed (console or the caller's terminal) must be measured.
   - **What it blocks:** only the warning line in ER-S3WD-MANA-D01's output.
 
+- **Question 40: should nd100x and sintranx give ndmonlib a way to write into the other page table's memory? (core lane, 2026-12-22)**
+  - **What it is.** After a program switches page tables (MON 33B), real SINTRAN writes some call results into the
+    other page table's memory. Measured on lane 2: the results of 57B, 262B, 25B, 330B, 7B and 256B go there only
+    (nd-lang probes M2SGU, M2IC, M2WB, M2TS). ndmonlib can read from there through a hook the hosts give it, but
+    has no hook to write there. ndmonlib ac6becf has the write side ready; it does nothing until a host gives the hook.
+  - **Options:**
+    - (a) (recommended) Add a matching write hook in nd100x and sintranx, the same shape as the read hook. This is
+      needed to match lane 2. Cost: one new hook between the hosts and ndmonlib.
+    - (b) Leave those writes open: after 33B the results go to the program's first page table, while real SINTRAN
+      puts them in the other one.
+  - **What it blocks:** only the writes back in ndmonlib BUGS M183.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
