@@ -332,3 +332,82 @@ B = 144200 is not shown either: the walk reaches only 356 of S3CP's words.
 | ctest -R 'npl\|mac' | 14 of 14 |
 
 Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, this section.
+
+## Round 5 (same day): where the open paths of ENTER, LEAVE, CREAD, TCO and CRLF come from
+
+Read in the S3IMED words at 026000-027777 (`--window 026000-027777=041-S3IMED`, `--enter-leave-outte 045-S3ISYS`),
+each path that `returns()` gives as 'open' traced to the word that makes it so. OUTTE (036561) is S3CP's own code.
+
+| routine | its returns now | where the open path comes from | kind |
+|---|---|---|---|
+| ENTER 027346 | L+0, open | normal path: STF/STX save, `-116,B` + 13 checked against a limit (SUB, JAP), STD/STF into the stack at X, `STX -116,B`, EXIT at 027370: L+0. Stack full (JAP to 027452): `LDA`, `STA -116,B` (stack pointer back to its start), `LDA`, `SAT 3`, `JPL I *+6` (004735, resident: IOF, IRW 22, MST PID, ION, EXIT), `JPL I -35,B` (OUTTE), `JMP I *+5` (050273, OPCOR). OUTTE starts with `COPY SL DD`, `JPL I -37,B` (ENTER again), so returns(ENTER) meets ENTER inside itself: open | a loop ENTER -> OUTTE -> ENTER that the walk cannot close, on the error exit only |
+| LEAVE 027430 (and 027371, 027404, 027417) | open | `-116,B` - 13, then `LDF` from the stack, `LDD ,X`, `COPY SA DX`, `COPY SD DL`, EXIT: P := the D that ENTER stored on its stack (the caller's caller's L, put in D by the caller's `COPY SL DD`). 027371 and 027404/027417 add `MIN 1,X` twice or once to that stored word first (return to L+2, L+1). Underflow (JAN) goes to the same 027452 error exit | a software frame stack at `-116,B` that the walk does not model |
+| CREAD 027222 | L+0, open | `JPL I -35,B` (OUTTE) at 027272; OUTTE is open | through OUTTE |
+| TCO 026777 | **L+0** (was open) | `COPY SL DD`, then two exits `COPY SD DP` (027012, 027014): P := D = the caller's L. The walk ended every `COPY Sr DP` as open. On the MON 2 path, D also had to be kept over `JPL I *+110` (013605, BSET/BSKP on A only, EXIT) | **walk fault, fixed** (fixes 1 and 2) |
+| CRLF 026750 | open | `COPY SL DD`, `JPL I -37,B` (ENTER, open as above), TCO twice, then `JMP I -36,B`: a far jump through B to LEAVE, which the `--enter-leave-outte` rule does not take (it takes JPL only), and LEAVE is open as above | through ENTER and LEAVE |
+| OUTTE 036561 | open | `COPY SL DD`, `JPL I -37,B` (ENTER), ..., `JMP I -36,B` (LEAVE) at 036620 | through ENTER and LEAVE |
+| the call at 035345 | open | it is `JPL I -37,B`, the call of ENTER of the routine at 035344 (`COPY SL DD` before it). Its 362 refusals are ENTER's open path. Below it, 035457 also calls CREAD and ends in `RADD SX DP` (035500, P from X), and 035430 is a `JMP` through ,X or ,B | through ENTER |
+
+**The lead "ENTER's error branch does not return".** The coordinator passed it on as a GUESS, and Claude tried it as a
+general rule: on a path where the caller's L was only ever in L, a call that overwrites L leaves the return address
+nowhere, so that path would add no return. **The rule is wrong, so it was taken out.** In 006-S3FS, 101500 `JPL I *+34`
+is such a call, and the path after it ends in `MIN 4,B; JMP I (SPOP)` (101512-101517) with B the caller's frame. So
+the code leaves through an outer frame's return word. With the rule, a framed caller of 101451 would lose a real
+return. The 006 walk changed (101371 accepted, 544 -> 545) and showed this. A test now holds the path open
+("L overwritten by a call: that path stays open"). What is proved about the error exit: it calls 004735 (returns to
+L+0) and OUTTE, then far-jumps to OPCOR 050273 with no register or word holding ENTER's caller's L. Whether OPCOR or
+anything after it comes back through the `-116,B` stack is not shown: the stack pointer was set back to its start
+just before.
+
+**Fix 1** (segment-walk.py `returns`): `COPY Sr DP` (P := r) is a return to L+n when r holds the caller's L + n
+(l_flow's holders). Otherwise it stays open. Test: "COPY SL DD, COPY SD DP: a return to L+0" (failed on the old
+segment-walk.py) and "COPY SD DP with D not the caller's L: open".
+
+**Fix 2** (segment-walk.py `callee_regs`, used by `l_after_call`): a register (A, D, T, X, B) that holds the caller's
+L stays its holder over a call when the called code, walked through its own calls, is shown never to write it. The
+writes are read with l_flow's rules, plus any `Dr` field and the shifts. The result is "not known" (the register is
+dropped, as before) for an open or stopping word, a jump or call through a cell that is not known, a called code
+whose returns are not shown, or a MON, EXR, IOX, IOXT, TRA, IRR, IDENT, LRB or SRB. Tests: "D holds L over a call
+that writes only A: a return to L+0" (failed on the old segment-walk.py), "D written by the called code: open",
+"a MON in the called code: open".
+
+**Not done (the next step):** a model of ENTER/LEAVE as a frame: ENTER pushes D (the caller's L) at `-116,B`, LEAVE
+and its 027371/027404/027417 forms pop it into L, plus 0, 1 or 2. That is the same idea as the push/SPOP frame
+(is_push, is_spop), but on a stack in memory reached through X. It also needs `JMP I -36,B` taken by the
+`--enter-leave-outte` rule, and the ENTER -> OUTTE -> ENTER loop on the error exit closed. Until then ENTER, LEAVE,
+CREAD, CRLF, OUTTE and the 035345 call stay open.
+
+**003-S3CP three ways** (this README's three steps, the tool as changed in this round):
+
+| | both off (committed) | window | window + enter-leave-outte |
+|---|---|---|---|
+| words equal / errors / line check | 53,248 / 0 / 0 mismatches; .npl and .json byte-equal to the committed files | the same (.npl and .json byte-equal to the committed files) | the same (byte-equal) |
+| walk code / data / not reached (code if calls return) | 356 / 56 / 52,818 (18) | 356 / 56 / 52,818 (18) | 356 / 56 / 52,818 (18) |
+| window words reached as code | - | 0 | 0 |
+| symbol-list starts accepted / refused | 39 / 1,832 | 39 / 1,832 | 39 / 1,832 |
+| refused: meets a word 000000 | 871 | 773 | 837 |
+| refused: JPL target computed at run time | 650 | 655 (4 in the window) | 0 |
+| refused: the called code's returns are not known | 231 | **304** (round 4: 318) | **895** (round 4: 909; 362 at 035345, 4 in the window) |
+| refused: JMP target computed at run time | 52 | 68 (round 4: 57) | 68 (round 4: 57) |
+| refused: P from a register | 23 | 27 (4 in the window) | 27 (4 in the window) |
+| refused: does not return / own data / EXR | 3 / 1 / 1 | 3 / 1 / 1 | 3 / 1 / 1 |
+| number words not reached | 19 in 2 runs (walk-not-reached.txt byte-equal) | | |
+
+So the two fixes move 14 starts from "returns not known" to the next open word behind them: 11 to a JMP through
+,X or ,B, 3 to P from a register. No start more is accepted. With both switches off, the walk JSON differs from
+round 4's in one line only: start 067300 is still refused, but its first open path is now 067356 (`JPL` 010000)
+instead of 067305 (`JPL` 017224), because the resident 017224 is now proved to return to L+0 (fix 2).
+walk-summary.json in this folder is the new file. The .npl, .json and walk-not-reached.txt are unchanged.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | result |
+|---|---|
+| 003-S3CP both off: words equal / errors / proved / line check | 53,248 / 0 / 19 of 19 / 0 mismatches; .npl, .json, walk-not-reached.txt byte-equal to the committed files; walk JSON one reason line different (above) |
+| 006-S3FS (round-32 walk command) | walk JSON and walk-not-reached.txt byte-equal to the committed files, with fixes 1 and 2 in |
+| test_segment_walk.py / test_disk_reverse.py (through ctest) | passed / passed |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, decompile-corpus.py --hold U41,U42,U43,U44,U45) |
+| ctest -R 'npl\|mac' | 14 of 14 |
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, walk-summary.json and this section.

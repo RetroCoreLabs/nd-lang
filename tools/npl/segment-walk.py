@@ -768,6 +768,13 @@ class Walk:
             if s["kind"] == "ret1":
                 res |= {"L+%d" % (n + 1) for n in loff} if loff else {"open"}
                 continue
+            if s["kind"] == "open" and s["why"].startswith("P is set from a register"):
+                # COPY Sr DP (P := r, ND-06.014 register transfer): a return to L+n when r holds the caller's L + n
+                # (S3IMED TCO 026777 COPY SL DD .. 027014 COPY SD DP, L07)
+                t = dr.decode(self.p, self.mem.get(a))[0].split()
+                rn = l_offsets(v, t[1][1:]) if len(t) == 3 and t[0] == "COPY" and t[1][0] == "S" else set()
+                res |= {"L+%d" % n for n in rn} if rn else {"open"}
+                continue
             if s["kind"] in ("open", "stop"):
                 res.add("open")
                 continue
@@ -957,6 +964,58 @@ class Walk:
         self.eff_memo[entry] = r
         return r
 
+    def callee_regs(self, entry):
+        """the registers (of A, D, T, X, B) code entered at entry may write before it returns, walked through its calls
+        too; None when not known. A word's writes are read with l_flow's own rules: the registers l_flow would drop
+        from a holder set of all of them. Not known: an open or stopping word, a far jump or call through a cell whose
+        value is not known, a called code whose returns are not shown, a MON, EXR, IOX/IOXT, TRA or any word l_flow
+        does not decode (a monitor call or an internal-register read may write registers l_flow keeps). Used by
+        l_after_call: a register that holds the caller's L stays its holder over such a call (S3IMED TCO 027007
+        JPL I (013605, BSET/BSKP on A only), L07)."""
+        memo = self.__dict__.setdefault("regs_memo", {})
+        if entry in memo:
+            return memo[entry]
+        memo[entry] = None  # a loop back to entry: not known
+        allr = frozenset((r, 0) for r in ("A", "D", "T", "X", "B"))
+        out, seen, todo = set(), set(), [entry]
+        while todo:
+            a = todo.pop()
+            if a in seen:
+                continue
+            seen.add(a)
+            if len(seen) > 5000:
+                return None
+            w = self.mem.get(a)
+            s = self.st(a)
+            if w is None or s["kind"] in ("open", "stop"):
+                return None
+            t = dr.decode(self.p, w)[0].split()
+            if not t or t[0] in ("MON", "EXR", "IOX", "IOXT", "TRA", "IRR", "IDENT", "LRB", "SRB"):
+                return None
+            if s["kind"] in ("ret", "ret1"):
+                continue
+            if s["call"] is None:
+                kept = self.l_flow_pairs(a, allr)
+                out |= {r for (r, _n) in allr if (r, 0) not in kept}
+                # beyond l_flow: a destination field Dr (BSET ... DA, SHA/SAD forms) and the shifts
+                out |= {k[1] for k in t[1:] if len(k) == 2 and k[0] == "D" and k[1] in "ADTXB"}
+                out |= set({"SHA": "A", "SHT": "T", "SHD": "D", "SAD": "AD", "LBYT": "A"}.get(t[0], ""))
+            if s["tail"] is not None:
+                if s["tail"] < 0 or s["cell"] in self.written:
+                    return None
+                todo.append(s["tail"])
+            if s["call"] is not None:
+                if s["call"] < 0 or (s["cell"] is not None and s["cell"] in self.written):
+                    return None
+                sub = self.callee_regs(s["call"])
+                if sub is None or "open" in self.returns(s["call"]):
+                    return None
+                out |= sub
+                todo += self.after_call(a, s)
+            todo += s["next"]
+        memo[entry] = frozenset(out)
+        return memo[entry]
+
     def l_after_call(self, callee, v):
         """where the caller's L is held after a call: registers are lost (the call writes L, the called code may
         write any register); a word stays when the called code is shown not to write it (and not to store to an
@@ -964,10 +1023,15 @@ class Walk:
         if callee < 0:
             return frozenset()
         mw, bw, wb, unk = self.callee_effects(callee)
+        kept = self.callee_regs(callee)
         out = set()
         for k in v:
             h = k[2] if isinstance(k, tuple) and k[0] == "+" else k
-            if not isinstance(h, tuple) or unk:
+            if not isinstance(h, tuple):
+                if kept is not None and h in ("A", "D", "T", "X", "B") and h not in kept:
+                    out.add(k)  # a register the called code is shown not to write (callee_regs)
+                continue
+            if unk:
                 continue
             if h[0] == "m" and h[1] not in mw:
                 out.add(k)

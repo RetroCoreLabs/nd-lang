@@ -1032,7 +1032,7 @@
    "067101": "the walk has an open path at 067102: JPL target computed at run time (,X or ,B)",
    "067161": "the walk has an open path at 067165: the called code's returns are not known",
    "067235": "the walk has an open path at 067241: the called code's returns are not known",
-   "067300": "the walk has an open path at 067305: the called code's returns are not known",
+   "067300": "the walk has an open path at 067356: the called code's returns are not known",
    "067375": "the walk has an open path at 067410: the called code's returns are not known",
    "067460": "the walk has an open path at 067463: P is set from a register (COPY SD DP)",
    "067502": "the walk has an open path at 067503: JPL target computed at run time (,X or ,B)",

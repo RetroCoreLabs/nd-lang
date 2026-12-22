@@ -335,6 +335,26 @@ def main():
     check("window on: the call is walked in the other segment's words and returns",
           0o26000 in r[1] and 0o30001 in r[1] and not r[4])
     check("window on: the segment's own words are read from the segment", mw.get(0o30000) == 0o135002)
+    # round 5 (003-S3CP): a path on which the caller's L was only in L and a call then overwrote it is NOT "no return":
+    # the called code can leave through a return word of an outer frame (006-S3FS 101500-101517: JPL, then MIN 4,B
+    # and JMP I (SPOP) with B the caller's frame), so such a path stays open
+    lg = [0o131002, 0o146142, 0o135002, 0o146142, 0o026005, 0o146142]
+    check("L overwritten by a call: that path stays open", sw.Walk(p, memory(lg)).returns(0o26000) == {"L+0", "open"})
+    # P from a register that holds the caller's L: a return to L+n (S3IMED TCO 026777 COPY SL DD .. 027014 COPY SD DP)
+    pd = [0o146141, 0o146112]
+    check("COPY SL DD, COPY SD DP: a return to L+0", sw.Walk(p, memory(pd)).returns(0o26000) == {"L+0"})
+    check("COPY SD DP with D not the caller's L: open", sw.Walk(p, memory([0o146112])).returns(0o26000) == {"open"})
+    # a register that holds the caller's L stays its holder over a call of code shown not to write that register
+    # (S3IMED TCO 027007 JPL I (013605), a routine of BSET/BSKP on A only, then 027012 COPY SD DP). 026000 COPY SL DD;
+    # 026001 JPL I *+2 (cell 026003 -> 026004); 026002 COPY SD DP; 026003 the cell; 026004 SAA 1; 026005 EXIT
+    kd = [0o146141, 0o135002, 0o146112, 0o026004, 0o170401, 0o146142]
+    check("D holds L over a call that writes only A: a return to L+0", sw.Walk(p, memory(kd)).returns(0o26000) == {"L+0"})
+    kd2 = list(kd)
+    kd2[4] = 0o146151  # COPY SA DD: the called code writes D
+    check("D written by the called code: open", sw.Walk(p, memory(kd2)).returns(0o26000) == {"open"})
+    kd3 = list(kd)
+    kd3[4] = 0o153002  # MON 2: a monitor call may write any register
+    check("a MON in the called code: open", sw.Walk(p, memory(kd3)).returns(0o26000) == {"open"})
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 
