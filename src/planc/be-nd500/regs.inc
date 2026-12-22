@@ -5432,6 +5432,7 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
 }
 
 static void val_textrel(emitter *em, const ir_expr *e, int t);
+static void val_textrel_to(emitter *em, const ir_expr *e, int t, const char *target);
 
 static void eval_node(emitter *em, const ir_expr *e, value *res);
 static void row_desc_build(emitter *em, const ir_expr *x, int t);
@@ -9239,9 +9240,29 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         setrel_code(em, e, -1, target, ls, when); /* the loop with no flag word */
         return;
     case IRX_TEXTREL:
-        /* two BYTES compared in a CONDITION ("IF p = q"): not measured (BUGS.md T8) */
-        limit_hit("two BYTES compared as a whole in a condition (BUGS.md T8: only the value "
-                  "is measured)");
+        /*
+         * TWO BYTES COMPARED AS A WHOLE IN A CONDITION ("IF s = 'hello' THEN")
+         *
+         * Rule: the descriptors of the two sides as for the value (val_textrel), then
+         *   W1 CLR; W2 CLR; BY SCOPA left,right,0B; IF <opposite> GO target - the same
+         *   opposite as the value has (>< for =, = for ><, >= for <) - with no word of the
+         *   frame and no W SET1.
+         * Evidence: PLANC-500 G on probe gen/GEN28 line 14, "IF s = 'hello' THEN 1 =: a",
+         *   BYTES s(0:4): W1 CLR; W2 CLR; BY SCOPA (descriptor of s),(descriptor of the
+         *   text),0B; IF >< GO (past the THEN part); then the THEN part. Line 13 of the same
+         *   probe is the value form (W STZ B.24B first), as in val_textrel.
+         * Limit: only the jump taken when the relation is FALSE (the IF ... THEN form) was
+         *   measured, and only for =. A jump taken when it is TRUE (OR, a NOT around it),
+         *   and >< or < in a condition, stop by name: not measured.
+         */
+        if (when || e->value != IRC_EQ)
+        {
+            limit_hit("two BYTES compared as a whole in a condition, other than = with the "
+                      "jump on false (BUGS.md T8: only that is measured)");
+            return;
+        }
+        val_textrel_to(em, e, -1, target);
+        jump_note(em, ls);
         return;
     case IRX_BIT:
         /* "member IN set": BI TEST set(Wn), and IF = GO when the bit is 0 - no member
@@ -10065,7 +10086,9 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
  *   prints F T T T; probe tests/oracle/be TR01.
  * Limit: as a value only (in a condition it stops by name: not measured); =, ><, <.
  */
-static void val_textrel(emitter *em, const ir_expr *e, int t)
+/* t >= 0: as a value into the word b.t (above). t < 0: in a condition - no word, the jump
+ * goes to `target` when the relation is false (val_jump, IRX_TEXTREL). */
+static void val_textrel_to(emitter *em, const ir_expr *e, int t, const char *target)
 {
     struct regmem *rm = rm_of(em);
     const ir_expr *side[2];
@@ -10078,7 +10101,10 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 
     side[0] = e->a;
     side[1] = e->b;
-    out(em, "        w stz b.%d\n", t);
+    if (t >= 0)
+    {
+        out(em, "        w stz b.%d\n", t);
+    }
     for (k = 0; k < 2; k++)
     {
         if (!text_side_known(side[k], 0))
@@ -10103,18 +10129,34 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
     out(em, "        w1 clr\n");
     out(em, "        w2 clr\n");
     out(em, "        by scopa %s,%s,$0\n", txt[0], txt[1]);
-    snprintf(skip, sizeof skip, "M%d", own_label(em));
-    out(em, "        if %s go %s\n",
-        e->value == IRC_EQ   ? "><"
-        : e->value == IRC_NE ? "="
-                             : ">=",
-        skip);
-    out(em, "        w set1 b.%d\n", t);
-    out(em, "%s:\n", skip);
+    if (t < 0)
+    {
+        out(em, "        if %s go %s\n",
+            e->value == IRC_EQ   ? "><"
+            : e->value == IRC_NE ? "="
+                                 : ">=",
+            target);
+    }
+    else
+    {
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        if %s go %s\n",
+            e->value == IRC_EQ   ? "><"
+            : e->value == IRC_NE ? "="
+                                 : ">=",
+            skip);
+        out(em, "        w set1 b.%d\n", t);
+        out(em, "%s:\n", skip);
+    }
     for (i = E_W1; i <= E_W4; i++)
     {
         forget(rm, i);
     }
+}
+
+static void val_textrel(emitter *em, const ir_expr *e, int t)
+{
+    val_textrel_to(em, e, t, NULL);
 }
 
 /* The name of the source descriptor of a text move. */
@@ -11454,6 +11496,27 @@ static int val_label_stmt(emitter *em, const ir_stmt *s)
      * needs nothing forgotten. */
     if (label_of(em, s->label) && label_of(em, s->label)->unused)
     {
+        return 1;
+    }
+    /*
+     * A LABEL OF THE SOURCE FORGETS EVERY REGISTER
+     *
+     * Rule: at a label written in the source ("out : statement"; ir.h, source_label) every
+     *   register is forgotten, whatever the jumps to it and the code that falls into it
+     *   left there. A label the front end makes (IF, FOR, CASE) keeps what all ways into
+     *   it agree on (label_define).
+     * Why: PLANC-500 G does so. Without the rule ours kept W1 as the address a USING had
+     *   put there and loaded v1.f into W2 behind the label; G loads it into W1.
+     * Evidence: G's listings of three probes, each "R := v1; W1 := R.0B" at the label where
+     *   W1 still held the address of v1 from "USING v1": exp/QJ12 (GO out from inside the
+     *   USING), exp/QV08 (GO out from an IF behind the ENDUSING), exp/QV09 (the label with no
+     *   GO to it at all). Without a label G keeps the register past ENDUSING (exp/USE02,
+     *   line 23: W3, as W1 and W2 still hold v1 and v2).
+     */
+    if (s->source_label)
+    {
+        forget_everything(em);
+        rm->go_pos = -1;
         return 1;
     }
     label_define(em, label_of(em, s->label));

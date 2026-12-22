@@ -2065,3 +2065,18 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   the same.
 - **Real:** `CASE d` with d of INTEGER RANGE (0:9) and `INCASE 12` takes 12 into the jump table (limit 14B, 13
   entries) with no message, although d can never be 12 (dcl NIC03). **Ours:** the same.
+
+## PLANC-500 G: rows 31 and 33, round three (2026-12-22)
+
+- **Real:** at a label written in the source (`out : statement`) every register is forgotten, also when the
+  label is reached only by falling into it and no GO names it: behind `USING v1 ... ENDUSING`, `out :
+  OUTPUT(1,'I4',v1.f)` loads v1.f into W1 (R := v1; W1 := R.0B), although W1 still holds the address of v1
+  (exp QJ12 with a GO from inside the USING, QV08 with a GO from an IF behind it, QV09 with no GO). With no
+  label G keeps the register past ENDUSING (exp USE02, W3 is used). The manual says nothing of registers at a
+  label. **Ours:** the same (regs.inc, val_label_stmt; ir.h, source_label).
+- **Real:** `IF s = 'hello' THEN` with BYTES s is the value form of the relation without its frame word: W1 CLR;
+  W2 CLR; BY SCOPA s,text,0B; IF >< GO past the THEN part (gen GEN28 line 14). **Ours:** the same for `=` with
+  the jump on false; the other forms are refused by name.
+- **Real:** an exported routine named by operator characters (`EXPORT +! , *!`) is defined and referenced in
+  the object under that name, (DEF,0 +!=#PCLC), (REF,0) +! (exp QK16). **Ours:** not compiled: nd500-as takes
+  no such name (BUGS.md, QK16).

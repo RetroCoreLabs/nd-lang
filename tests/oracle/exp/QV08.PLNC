@@ -1,0 +1,19 @@
+MODULE qv08
+INTEGER ARRAY : stack(0:300)
+TYPE arec = RECORD
+  INTEGER : f
+ENDRECORD
+arec : v1
+INTEGER : k
+PROGRAM : main
+LABEL : out
+INISTACK stack
+1 =: k
+USING v1
+  5 =: f
+ENDUSING
+IF k = 1 THEN GO out ENDIF
+6 =: v1.f
+out : OUTPUT(1,'I4',v1.f)
+ENDROUTINE
+ENDMODULE

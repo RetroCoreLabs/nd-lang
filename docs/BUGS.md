@@ -767,7 +767,16 @@ Measured and left open:
   equal; QK12 is in both MANIFESTs.
 - **QK16** (routines D-34, `tests/oracle/exp`): `ROUTINE INTEGER,INTEGER : +!`. Messages equal (in
   the MANIFEST); the ND-500 back end has no length for the label "+!:" (`src/planc/be-nd500/jumps.c`),
-  so the program is not compiled. Real prints 6 10.
+  so the program is not compiled. Real prints 6 10. Measured 2026-12-22: G's object defines and
+  references the routines under their own names, (DEF,0 +!=#PCLC) and (REF,0) +!. Two tools
+  refuse that name: first the jump pass of our back end (jumps.c, a label is
+  [A-Za-z0-9_]+), and behind it nd500-as itself: `.globl +!` is "Fatal: syntax error" and
+  `+!:` "Fatal: missing data type specifier prefix" (its lex.l, ID is [_A-Za-z][_A-Za-z0-9]*).
+  The root is the assembler: it has no way to write a symbol name that G's objects carry. A
+  name change in our text that ndlink turns back was built and taken out again (it made the
+  bytes equal, but nd500-dump and anything else reading our a.out object would see the
+  changed name). Open until nd500-as can take such a name; the same holds for the existing
+  "ndlib_" and "ndnum_" forms (emit.c, link_name).
 - **QK20 on PLANC-100 F** (routines D-04, `tests/oracle100-fe`): line 9, `5 && =: n` inside the main
   program. Real F: ILLEGAL CHARACTER only. Ours (target 100): EXPRESSION DOES NOT STORE A VALUE for
   the 5, then ILLEGAL CHARACTER, then ILLEGAL SYNTAX ")" on line 10. A malformed token that is not
@@ -6407,6 +6416,13 @@ BY4 := IND(B.tmp)(W2); BY1 COMP BY4`), equal to PLANC-500 G byte for byte, real 
 on both sides with a data-element index on the RIGHT; beside a record inside a record of the module
 with a NUMBER index on the right; beside any other side; with `< <= > >=` (`ILLEGAL DATA TYPE`,
 `RK01`).
+
+**Built 2026-12-22: two BYTES in a condition** (`IF s = 'hello' THEN`, the jump on false): probe
+`gen/GEN28` line 14 on PLANC-500 G is `W1 CLR; W2 CLR; BY SCOPA s,text,0B; IF >< GO` past the THEN
+part - the value form without its word and its W SET1 (`src/planc/be-nd500/regs.inc`, `val_jump`,
+IRX_TEXTREL). GEN28 is equal to G byte for byte and in `tests/bytes/MATCH`. **Not measured, refused
+by name:** a jump taken when the relation is TRUE (under OR, or a NOT around it); `><` and `<` in a
+condition.
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
 the new node `IRX_TEXTREL` (`src/planc/ir/ir.h`), made by `relation` in `src/planc/fe/lower.c`, written by `val_textrel`

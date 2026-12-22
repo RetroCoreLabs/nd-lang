@@ -58,6 +58,7 @@ be/BE04
 gen/GEN15
 gen/GEN20
 gen/GEN27
+gen/GEN28
 gen/GEN30
 gen/GEN32
 be/JMP01
@@ -1100,3 +1101,6 @@ exp/QV04
 dcl/QV05
 exp/QV06
 exp/QV07
+exp/QJ12
+exp/QV08
+exp/QV09

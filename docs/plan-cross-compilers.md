@@ -43,19 +43,19 @@ Step 3 on the ND-500, by rows of section 5:
 pie showData
     title ND-500 rows (33)
     "Done" : 27
-    "Part done" : 5
-    "Open" : 1
+    "Part done" : 6
+    "Open" : 0
 ```
 
-**Next:** step 3 - the two open rows of the ND-500 list in section 5: 31 (our back end stops), 33 (22 programs that differ); then what is left of the part-done rows 12, 16, 23, 26. The small rows are all done (owner 2026-12-19: small rows first).
+**Next:** step 3 - what is left of rows 31 (QK16: nd500-as takes no name like "+!") and 33 (IL06: probes first, then the rule; QF25); then what is left of the part-done rows 12, 16, 23, 26. The small rows are all done (owner 2026-12-19: small rows first).
 
 **Where it stands (2026-12-20), ND-500 list of 33 rows:** 27 done, 4 part done, 2 open.
 
 | State | Rows | What is left in them |
 |---|---|---|
 | Done [X] | 1-11, 13-15, 17-22, 24, 25, 27-30, 32 | nothing |
-| Part done [_] | 12, 16, 23, 26, 33 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34); 3 of the 22 of row 33 (IL06, QJ12, QF25) |
-| Open [ ] | 31 | our back end stops |
+| Part done [_] | 12, 16, 23, 26, 31, 33 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34); 2 of the 22 of row 33 (IL06, QF25); row 31: QK16 |
+| Open [ ] | - | - |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
 
@@ -217,9 +217,9 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 28 | REAL in this place | K4P323 |
 | [X] 29 | Inline assembly word with operands | ASP139 |
 | [X] 30 | Error-recovery forms G compiles | ADP09 (`ADDR ia(2`), K4P268 (`ADDR(stack)`), QF09 (`ADDR (a + 1)`: value into a frame w... |
-| [ ] 31 | Our back end stops | QK16 (jump-length table has no form for `+!:`), GEN28 (two BYTES compared whole, BUGS.m... |
+| [_] 31 | Our back end stops | GEN28 done 2026-12-22 (equal to G, on MATCH): BYTES compared as a whole in an IF, measured on G (W1 CLR; W2 CLR; BY SCOPA; IF >< GO), built for = with the jump on false, the other forms refused by name. Open: QK16 - G writes the exported routines under their own names "+!" and "*!" (DEF and REF), and nd500-as takes no such name (`.globl +!` is a syntax error), so the root is the assembler (BUGS.md QK16). A name change in our text that ndlink turned back was built and taken out again: it hid the name from every other reader of our object |
 | [X] 32 | nd500-as fails on our text | QH13, QP01 done 2026-12-20; EXS05, QR01 done 2026-12-20: one object per module (owner decision), a further PROGRAM of a module is its own start name, ndlink keeps the first with the real linker's text. The nd500-as "redefined" crash itself stays open (BUGS.md B35) |
-| [_] 33 | Differs (22) | Measured again 2026-12-22, two rounds. 19 of the 22 equal G now (on tests/bytes/MATCH): FWD07, IND03, QD23, QD25, QF02, QG04, QM11, QE21, QN10, and in round two K4P257, K4P401, QD34, NIC03, QE45, QH09, QH16, QK18, QM19, GEN23; QV01 too. Open 3. IL06 (cause read): an INLINE routine called twice - G gives each call the SAME frame words (the parameter B.40B, t and u B.50B, B.54B) and ends each with W1 := result; GO to the next instruction; ours gives each call new words and no GO. QJ12 (cause NOT read, only the first difference): at the label `out` reached by `GO out` from inside USING, G loads `v1.f` into W1, ours into W2 (ours still takes W1 as holding the address of v1). Probes QV04-QV07 added, each with the real compiler's object. QF25: $DATE in a start value is the date of the compile, not a gap (left as it was) |
+| [_] 33 | Differs (22) | Measured again 2026-12-22, two rounds. 19 of the 22 equal G now (on tests/bytes/MATCH): FWD07, IND03, QD23, QD25, QF02, QG04, QM11, QE21, QN10, and in round two K4P257, K4P401, QD34, NIC03, QE45, QH09, QH16, QK18, QM19, GEN23; QV01 too. QJ12 done in round three (with QV08, QV09 from G): every register is forgotten at a label of the source, also one no GO names (regs.inc, val_label_stmt). Open 2. IL06 (cause read, NOT built - one probe does not give the rule): an INLINE routine called twice - G ends each call with W1 := result; GO to the next instruction, and places its words differently from ours (ours gives each call new words and no GO). Read again 2026-12-22 - in calls 1 and 2 a is B.40B, t B.50B, u B.54B and B.44B is unused; in call 3 (`two(z + 1) RETURN`) a is B.44B, t B.54B, u B.60B. Plan: probes with three and four calls, an argument that is a plain data-element against an expression, a body with one and with two locals, and the call as an operand against a RETURN, then the rule for where an inline call's words go, then the closing W1 := result; GO 2B (the GO to the next instruction; ours stores the result word instead). Probes QV04-QV07 added, each with the real compiler's object. QF25: $DATE in a start value is the date of the compile, not a gap (left as it was) |
 
 Also open in step 3: the rest of row 23 (BUGS.md A19 is done 2026-12-19: G's width copied, PKD01 equals G's object - see "New");
 the 7 probes with a monitor call whose domains need MON-CALL-LIB in link-nrf.sh (QL06, QM23, QO13, QP24, STJ29,

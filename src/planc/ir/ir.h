@@ -1024,6 +1024,10 @@ struct ir_stmt
     uint32_t nmore;
     int format; /* index into ir_unit.strings */
     int label;
+    uint8_t source_label; /* IRS_LABEL: 1 when the label is one of the source ("out : ..."),
+                             0 for a label the front end makes (IF, FOR, CASE, ...). The
+                             ND-500 back end forgets every register at a source label, as
+                             PLANC-500 G does (probes exp/QJ12, QV08, QV09) */
     uint32_t slot;
     int handler;         /* the OUTPUT statements: as ir_expr.handler; IRS_FATAL;
                                    the IRS_SUB_ENTRY of a handler: 1 when it is an ON

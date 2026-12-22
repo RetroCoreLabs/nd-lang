@@ -13557,7 +13557,11 @@ static void lower_labelled_statement(lowerer *lw, const fe_node *n)
         return;
     }
     l->depth = lw->sub_depth;
-    emit_label(lw, l->label, n);
+    {
+        ir_stmt *ls = emit(lw, IRS_LABEL, n);
+        ls->label = l->label;
+        ls->source_label = 1; /* ir.h: a label of the source */
+    }
     if (n->nkids)
     {
         lower_statement(lw, n->kids[0]);
