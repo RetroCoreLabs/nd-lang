@@ -1,0 +1,66 @@
+MODULE mM2G42
+% M2G42: 422B GetScratchSegment with one cell for all three arguments, as LINKAGE-LOAD-H02 calls it (value 400B:
+% size 400B bytes, logical segment 400B, the answer into the same cell; ndmonlib/nd500x answer 371B ILLEGAL SEGMENT,
+% not measured). Also segment 40B (32) and 37B (31) through separate cells, size 400B. Each line: the case, R (error
+% return) or N, the error code, the cell after the call.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, sg
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : same(val)
+  INTEGER : v
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  val =: v
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(422B, v, v, v)
+  v =: sg
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : sep(seg)
+  INTEGER : v0, v1, v2
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  400B =: v0
+  seg =: v1
+  -1 =: v2
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(422B, v0, v1, v2)
+  v2 =: sg
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I3',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',sg)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+-1 =: sg
+same(400B)
+rep(1)
+-1 =: sg
+sep(40B)
+rep(2)
+-1 =: sg
+sep(37B)
+rep(3)
+-1 =: sg
+same(400B)
+rep(4)
+ENDROUTINE
+ENDMODULE
