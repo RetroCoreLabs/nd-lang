@@ -3915,7 +3915,7 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 325B ND-100 | 2 | used forms proven and tested (2026-12-22): MULTI-FUNCTION masks 0, JEC-B00 -1, both as SYSTEM outside a job: P+1 with A 0 (MONLA l, o). M115 open for the call inside or after a job, not used |
 | 254B ND-100 | 2 | used form proven and tested (2026-12-22, ndmonlib 59aaefc): A 1, D 23337B as LANE2 the same as SYSTEM (probe MONWD, run EUW2). M104, M103 open for other error devices and the ND-500 form, none used |
 | 237B ND-100 | 2 | open M105. (NOPG)SSY-SYSF-A05:DATA, a user with no pages, gives 073B and (RONNY)ZZNOFIL 056B (probe M2SA); test in test_mon_handlers (ndmonlib 334abbb) |
-| 205B, 331B, 342B ND-100 | 2, 1, 1 | not registered (ND-100 only); 205B and 331B open M113 |
+| 205B, 331B, 342B ND-100 | 2, 1, 1 | used forms proven (2026-12-22): 205B every call T 0, function 0 GETDSEG (DEBUGGER, DEBUGGER-F01, LOAD-BINARY; lane 2 round 28); 331B ER-S3WD-MANA-D01 function 17B with 2 words, skip A 0 (ndmonlib 1495fd0; the 106160B in the logs is older); 342B UE-ST-LAMU-C01 ILLEGAL MONITOR CALL, the program ends, as lane 2 (test_mon_handlers). M113 open for the other DIMIR and 205B functions, not used |
 
 Not counted: 200B (XMSG). The ND-500 rows of 221B, 263B, 321B, 327B and 336B are the same calls as the ND-100 rows above, with the same open headings.
 
