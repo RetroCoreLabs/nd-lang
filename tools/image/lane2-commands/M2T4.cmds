@@ -1,0 +1,5 @@
+# M2T4: 267B (1,4) (probe nd100-probes/M2T4.MAC): does one unit of type 4 last an hour? ND_WORK_USER=SYSTEM,
+# LANE2_FILES with PM2T4:PROG. Waits up to 90 minutes for the case line, then ESCAPE.
+KEYS	2	PM2T4\r
+1 [NS] .*[0-7]+ [0-7]+ [0-7]+ *$	5400	
+@ *$	20	
