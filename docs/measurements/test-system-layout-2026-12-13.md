@@ -166,6 +166,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       does.
 
 - **Where the list of files held open by RT programs should live (ndmonlib BUGS M179, 2026-12-21).**
+  - **Ronny's answer (2026-12-22, through the coordinator):** (question 31) track each file open in ndmonlib (or sintranx) and flag the owner type, RT or not, when the file is opened; LIST-RTOPEN-FILES then lists the RT ones. MON lane high builds it.
   - **What it is.** SINTRAN keeps one list of the files that RT programs hold open. RT programs are the
     background programs that run on their own, with no terminal, such as PROMAN. The command
     LIST-RTOPEN-FILES prints that list, and RTCLOSE-FILE <number> closes one file on it.
@@ -213,6 +214,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     words, and the carves of LOOK-AT (S3CP 112134B) and PLACE-PROGRAM.
 
 - **Question 36: the test builds do not run the recorded nd100x (core lane, 2026-12-22).**
+  - **Ronny's answer (2026-12-22, through the coordinator):** own nd100x copy (the words as relayed; what the copy is used for is in the question above).
   - **What it is.** sintranx carries nd100x (the ND-100 emulator) as a part inside it, and records which nd100x
     commit it uses. In the shared sintranx checkout on this machine (`~/repos/sintranx`), that nd100x part is
     checked out at an older commit, 2b37564 ("ndmonlib to 32e70aa, nd500x to 790cec7"), not the recorded one
@@ -232,6 +234,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       running the old nd100x and ND-500 code.
 
 - **Question 37: should sintranx's folder discs grow a user's quota on their own? (core lane, 2026-12-22)**
+  - **Ronny's answer (2026-12-22, through the coordinator):** leave folder discs as SINTRAN does; nothing to build.
   - **What it is.** Ronny decided earlier that the disc-image libraries grow a user's quota on their own when a
     write needs more pages (norskdata-ndfs: ndfs-c `filesystem.c` grow_reservation_for_host_write, the same in
     ndfs-py; docs/NDFS-ALLOCATION-RULES.md section 7a). sintranx's folder discs (ndmonlib) do not do that: a
@@ -245,6 +248,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **What it blocks:** nothing today.
 
 - **Question 38: should nd100x and sintranx tell ndmonlib when a program switches page tables? (MON lane high, 2026-12-22)**
+  - **Ronny's answer (2026-12-22, through the coordinator):** tell ndmonlib on the page-table switch; the core lane builds it.
   - **What it is.** A program can switch to a second page table with MON 33B. ndmonlib can't tell that this has
     happened: nd100x keeps the page tables, and ndmonlib's own 33B and 34B are empty. Real SINTRAN refuses some
     calls after the switch. Measured on lane 2: 120B (write to a file) gives 174B ILLEGAL PARAMETER after 33B, and
@@ -272,6 +276,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **What it blocks:** only the warning line in ER-S3WD-MANA-D01's output.
 
 - **Question 40: should nd100x and sintranx give ndmonlib a way to write into the other page table's memory? (core lane, 2026-12-22)**
+  - **Ronny's answer (2026-12-22, through the coordinator):** add the hook.
   - **What it is.** After a program switches page tables (MON 33B), real SINTRAN writes some call results into the
     other page table's memory. Measured on lane 2: the results of 57B, 262B, 25B, 330B, 7B and 256B go there only
     (nd-lang probes M2SGU, M2IC, M2WB, M2TS). ndmonlib can read from there through a hook the hosts give it, but
@@ -284,6 +289,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **What it blocks:** only the writes back in ndmonlib BUGS M183.
 
 - **Question 41: where should sintranx show what SINTRAN writes to the error device (the console)? (application lane, 2026-12-22)**
+  - **Ronny's answer (2026-12-22, through the coordinator):** a console window; the core lane builds it.
   - **What it is.** When a program fails in some ways, SINTRAN writes a short report block ("ERROR * ... *
     BAK01.<address>B", "SINTRAN III Runtime System", the reason) to the error device. On a real machine that is
     terminal 1, the console, and not the user's own terminal. The user's terminal shows only the program's own
@@ -315,6 +321,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     with no terminal-1 window shows nothing, so the application table should not count these two as ndmonlib
     differences.
 - **Question 42: should `ND name` start an ND-500 program in sintranx the way SINTRAN does? (MON lane low, 2026-12-22)**
+  - **Ronny's answer (2026-12-22, through the coordinator):** make `ND name` work as SINTRAN does.
   - **What it is.** On SINTRAN, typing `ND name` starts an ND-500 program through the program ND-500-MON. That
     program asks the ND-500's own operating system (the "ND-500 monitor", a separate program on the ND-500 CPU)
     to place and start the program, using monitor call 60B. sintranx does not run the ND-500 monitor. When a
@@ -3270,6 +3277,7 @@ partly by the way of counting. Details: Round 12 below.
    under the name `DDBTABLES-C:VTM`; (c) leave it out. Blocks: PED-ENG-J in the owner's test system.
 
 24. **ANSWERED 2026-12-18 (see the top of this section).** **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
+    **Ronny's answer, 2026-12-22 (through the coordinator):** count emulated time. sintranx keeps a clock based on the instructions run, and SINTRAN's timing checks (ESCAPE, the 323B timeouts) use it. MON lane high carves how SINTRAN times ESCAPE and 323B and designs the clock where the run library and ndmonlib meet; the core lane owns the nd100x and sintranx side.
    section 1).** 32 of the programs that print nothing (FILE-MAN-PRI-B00 and others) go round a small loop for ever.
    In each turn they call SINTRAN's 323B, which puts a shared program segment over part of the program's memory.
    While 323B runs, SINTRAN switches ESCAPE off for that terminal and switches it back on at the end. An ESCAPE typed
