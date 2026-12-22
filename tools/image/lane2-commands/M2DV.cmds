@@ -1,0 +1,11 @@
+# M2DV: 263B device 1 from the console, then from the telnet terminals (BUGS M157). The telnet menu is typed
+# into first: the menu answer picks the terminal. ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT set, ND_BASE_IMAGE the pack
+# lane2-nd100.sh left after M2DV.MAC.
+(\*|:|[?]|@) *$	30	PM2DV
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	30	WHO-IS-ON\r
+2:KEYS	30	PM2DV\r
+2:KEYS	15	LOGOUT\r
