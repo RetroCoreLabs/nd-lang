@@ -1,0 +1,11 @@
+# M2C: 321B function 7 after a program ended by 317B starting another program (BUGS M42, INSTALL-FH-C01 after
+# INSTALL-DS-D on sintranx). ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after M2CE, M2CS, MOZS.
+@ *$	40	CREATE-FILE EMPTYP:PROG,0
+@ *$	40	PMOZS
+@ *$	40	PM2CE
+@ *$	40	PMOZS
+@ *$	40	PM2CS
+@ *$	40	PMOZS
+@ *$	40	EMPTYP
+@ *$	40	PMOZS
+@ *$	40	

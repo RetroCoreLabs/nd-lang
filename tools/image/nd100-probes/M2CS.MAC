@@ -1,0 +1,28 @@
+% M2CS - ND-100 probe (BUGS M42, INSTALL-FH-C01): MON 317B with the text 'PMOZS', starting PMOZS (the 321B function 7 probe)
+% from a program, as INSTALL-DS-D starts DS-XCOM-A06. The caller ends if the start goes on; if 317B comes
+% back, it prints R and N (P+1) or S (skip) and A, then MON 0. The next program typed reads 321B function 7.
+START,  LDA     (T1
+        MON     317
+        JMP     RN
+        SAA     123
+        JMP     RP
+RN,     STA     KA
+        SAA     116
+        JMP     RQ
+RP,     STA     KB
+        LDA     KB
+RQ,     STA     KB
+        SAA     122
+        JPL I   (OUT
+        LDA     KB
+        JPL I   (OUT
+        MON     0
+KA,     0
+KB,     0
+T1,     'PMOZS'''
+)FILL
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+)FILL

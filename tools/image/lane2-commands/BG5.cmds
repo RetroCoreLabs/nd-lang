@@ -1,0 +1,6 @@
+# BG5: INST-BG-500-C02:PROG from the sintranx test root (put as SYSTEM/INST-BG-500-C02:PROG), typed by name, 20 s,
+# then ESCAPE: what it prints, and whether ESCAPE breaks it (sintranx loops on 34B, 312B 322B, 33B). ND_WORK_USER=SYSTEM.
+@ *$	40	INST-BG-500-C02
+SLEEP	20	
+ESC	20	
+@ *$	20	
