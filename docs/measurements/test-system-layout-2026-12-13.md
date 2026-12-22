@@ -1730,6 +1730,37 @@ program in the same boot never came back to @ were run again, one to a boot. Tra
 - Not taken as differences: where ESC breaks a program (USER BREAK at 2176B, 116101B, 131005B and others on lane 2) and
   whether ESC is taken at all; these vary from run to run on lane 2 too (P2-2).
 
+## COBOL-100-H00: parked, behaves alike on both lanes, no working input found (application lane, 2026-12-23)
+
+Lane 2 is SINTRAN III VSX/500 L on nd100x (pack ND-PLANC.IMG, private copy, terminal type 93). sintranx is 6e93175
+(ndmonlib 59aaefc). The compile form is the manual's: ND-60.144.3 section 1.3.1, `COMPILE <source>,<list>,<object>`;
+chapter 11 uses `COMPILE X-001,1,X-001` (list 1 = terminal). Sources had even parity and CR LF.
+
+| Source | Lane 2 | sintranx |
+|---|---|---|
+| X-001 (the chapter 11 program cut to one DISPLAY) | listing stops after line 6 `01 NAME PIC X(30).`; waits; ESCAPE gives `USER BREAK AT 2176B` | the same stop; the level-5 log shows a 1B on device 0; ESCAPE ends it with no USER BREAK line (the GREP case (a) difference, MON lane low) |
+| APPCB (the chain's program), as SYSTEM | all 8 lines listed, then runs until ESCAPE (lane B: USER BREAK AT 131504B-131511B) | the same; USER BREAK AT 131522B |
+
+No BRF was made on either side (0 bytes). Run as LANE2 on lane 2, APPCB stops after line 4 at a 50B (P=112602B) with
+NO SUCH FILE NAME. The compiler sat in LANE2 there, and sintranx's only open at that stage is `(SYS)COBOL-100-H00:PROG`.
+So that is the set-up, not a difference. That the two 50B calls are the same open is NOT VALIDATED.
+
+The set in the floppy catalogue: product ND-10176 H00 is three volumes, 10176H00-D, -3S and -4S. 10176H00-D holds every
+file of the other two.
+
+| File on 10176H00-D | Pages | In the test root |
+|---|---|---|
+| COBOL-100-H00:PROG | 105 | SYSTEM, MD5 bf078c01af1dca5f422848b9b508d2c2, the same as the floppy |
+| COBOL-ERRORS-H00:DATA | 5 | SYSTEM, MD5 5495521b6a5960af7bfe388b88cebfed, the same as the floppy |
+| COBOL-1BANK-H00:BRF, COBOL-2BANK-H00:BRF | 72, 74 | missing (run-time libraries, needed only to link) |
+| ISAMRT-I00:BRF and :MODE, ISAM-SERVICE-I00:PROG, ISAM-INTER-I00:PROG | 14, 3, 65, 50 | missing (ISAM, not opened by a compile) |
+| VTM-BRIDGE-1/2-H00:BRF and :MODE | 35, 36, 1, 1 | missing (VTM link files) |
+
+The compile opens only the source, the object file and the compiler itself (sintranx level-5 log). So no file the compile
+needs is missing. Why the compiler reads the terminal in WORKING-STORAGE and runs on after STOP RUN would need the compiler
+carved. Parked until someone takes that on. To link a program later, the two COBOL-nBANK-H00:BRF files have to be put in
+the root from 10176H00-D.
+
 ## Lane-2 references for PLANC-100-C and PLANC-100-I01 with APPP3 (2026-12-22)
 
 Lane 2 is SINTRAN III VSX/500 L on nd100x, the pack ND-PLANC.IMG (private copy), terminal type 93 set first. Source:
