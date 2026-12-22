@@ -1940,6 +1940,20 @@ static const char *asm_at_pointer(emitter *em, const ir_expr *p, value *inner, c
     {
         forget(rm, E_R);
     }
+    /*
+     * A POINTER THAT IS A COMPONENT REACHED THROUGH A POINTER: R := THE FIRST POINTER AGAIN
+     *
+     * Rule: the same for "np.next.val": the pointer np is loaded into R anew, even when
+     *   R holds it from the statement before; then R := R.offset of next.
+     * Evidence: PLANC-500 G, tests/oracle/gen GEN23 line 18 "np.next.val =: x" behind
+     *   line 17 "NIL =: np.next" (R := np; W STZ R.4B): R := np; R := R.4B;
+     *   W MOVE R.0B,x.
+     * Limit: one pointer component behind a pointer data-element was measured.
+     */
+    if (!inner && p->a->kind == IRX_AT)
+    {
+        forget(rm, E_R);
+    }
     /* the pointer is worked out: R := value, nothing is remembered */
     if (!inner)
     {
@@ -10104,7 +10118,7 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 }
 
 /* The name of the source descriptor of a text move. */
-static void text_move_src(emitter *em, const ir_expr *src, char *sa, size_t sa_cap)
+static void text_move_src(emitter *em, const ir_expr *src, int twelve, char *sa, size_t sa_cap)
 {
     int taken = 0;
     int d;
@@ -10126,7 +10140,7 @@ static void text_move_src(emitter *em, const ir_expr *src, char *sa, size_t sa_c
         d = temp_take(em, 8);
         if (src->kind == IRX_SUB_ARR)
         {
-            d = temp_take(em, 12);
+            d = twelve; /* taken first (val_text_move) */
         }
         text_side_build(em, src, d);
         snprintf(sa, sa_cap, "b.%d", d);
@@ -10143,7 +10157,8 @@ static void text_move_src(emitter *em, const ir_expr *src, char *sa, size_t sa_c
 
 /* The name of the target descriptor of a text move, and the label that skips the move when
  * the descriptor build left a condition. */
-static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb, char *skip)
+static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, int twelve, char *sb,
+                          char *skip)
 {
     const size_t sb_cap = TEXT_MOVE_SB;
     const size_t skip_cap = TEXT_MOVE_SKIP;
@@ -10177,7 +10192,7 @@ static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb
         d = temp_take(em, 8);
         if (dst->kind == IRX_SUB_ARR)
         {
-            d = temp_take(em, 12);
+            d = twelve; /* taken first (val_text_move) */
         }
         text_side_build(em, dst, d);
         snprintf(skip, skip_cap, "M%d", own_label(em));
@@ -10295,8 +10310,34 @@ static int val_text_move(emitter *em, const ir_expr *e)
         dst_row = desc_take(em);
         row_desc_build(em, dst, dst_row);
     }
-    text_move_src(em, src, sa, sizeof sa);
-    text_move_dst(em, dst, dst_row, sb, skip);
+    /*
+     * THE TWELVE BYTES OF EVERY PART OF A BYTES ARE TAKEN BEFORE ANY EIGHT
+     *
+     * Rule: when a side is a part of a BYTES, s(lowest:highest), the twelve bytes of its
+     *   descriptor are taken first - the source's, then the target's - and only then
+     *   the eight bytes each side takes (the source's, then the target's).
+     * Evidence: PLANC-500 G, tests/oracle/dcl K4P401, "s(1:3) =: t(1:3)" as the first
+     *   move of the routine: the source's descriptor at B.24B, the target's at B.40B
+     *   (twelve behind it), the eights behind those. tests/oracle/be TM03 lines 13, 15
+     *   and 19 give the same places in this order as in the order eight-then-twelve
+     *   per side that was here before (B.34B; B.34B and B.50B; B.34B and B.60B).
+     */
+    {
+        int src12 = -1;
+        int dst12 = -1;
+        if (src->kind == IRX_SUB_ARR && !row_array(src) && !part_twelve_first(src) &&
+            text_side_built(src))
+        {
+            src12 = temp_take(em, 12);
+        }
+        if (dst->kind == IRX_SUB_ARR && !row_array(dst) && !part_twelve_first(dst) &&
+            text_side_built(dst))
+        {
+            dst12 = temp_take(em, 12);
+        }
+        text_move_src(em, src, src12, sa, sizeof sa);
+        text_move_dst(em, dst, dst_row, dst12, sb, skip);
+    }
     /*
      * A PART OF HALFWORDS OR WORDS, OR A PART OF A PART: its twelve bytes are taken first
      *   and the eight that every built side takes (and does not use) only behind the
@@ -10935,6 +10976,18 @@ static int val_eval_rest(emitter *em, const ir_stmt *s)
         /* W1 := pointer; CALL #DISPOSE,0B; IF K RET (BE19 line 69). The pointer is
          * loaded into W1 whatever a register holds, like the in-value of a call. */
         eval_src(em, s->e->a, &v);
+        /*
+         * DISPOSE LOADS W1 ALSO WHEN W1 HOLDS THE POINTER
+         *
+         * Rule: W1 := pointer is written in front of CALL #DISPOSE even when W1 already
+         *   holds the pointer: what W1 is known to hold is forgotten first.
+         * Evidence: PLANC-500 G, tests/oracle/exp QH16 ("ADDR n =: q; DISPOSE q": W1 =: q
+         *   then W1 := q) and QV07 ("q =: p" is W1 =: p with no load - W1 is known to
+         *   hold q - and "DISPOSE q" behind it is W1 := q again).
+         * Limit: with the pointer in another register than W1 the copy from that
+         *   register is written (load_value); that case was not measured.
+         */
+        forget(rm_of(em), E_W1);
         load_value(em, &v, E_W1);
         consume(em, &v);
         call_clobber(em);

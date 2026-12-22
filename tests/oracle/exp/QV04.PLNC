@@ -1,0 +1,18 @@
+MODULE qv04
+INTEGER ARRAY : stack(0:300)
+INTEGER : q, r
+INTEGER ARRAY : a(0:5)
+PROGRAM : main
+INISTACK stack
+ADDR(q)
+1 =: q
+q
+2 =: r
+q + r
+3 =: q
+ADDR(a(r))
+4 =: r
+a(r)
+5 =: q
+ENDROUTINE
+ENDMODULE

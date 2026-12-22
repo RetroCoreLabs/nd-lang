@@ -2037,10 +2037,31 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   outside the range is stored and read as a whole word (tests/oracle/dcl QD25, QF02, QV02). The manual says nothing
   of an empty range. **Ours:** the same (layout.inc, the column EMPTY); refused on the ND-100, not measured there.
 - **Real:** `VOID : v` and `VOID READ : v` of the module take 4 bytes of data (QD23, QG04, QV01); a `VOID : v`
-  in a routine takes a frame word (QV01: the INTEGER behind it is B.30B). **Ours:** the module data the same; the
-  routine local is refused by name.
+  in a routine takes a frame word (QV01: the INTEGER behind it is B.30B). **Ours:** the same (the routine local
+  since round two of row 33, storage_of in lower.c).
 - **Real:** `LABEL READ : l1` inside a routine takes 4 bytes in the MODULE's data area (QD34, QV01); at the
-  module level it is MISPLACED STATEMENT "LABEL" (QD30). **Ours:** a label without room: QD34 still differs.
+  module level it is MISPLACED STATEMENT "LABEL" (QD30). **Ours:** the same since round two (layout.inc, place).
 - **Real:** `2 =: b =: c(b)` loads b from memory again for the index (W4 =: b; W1 := b; W4 =: c(W1)) although W4
   holds it; `0 =: c(1) =: c(2)` writes the second store as W STZ, while `0 =: b =: k` stores the register twice
   (QE21, QN10, QV03). **Ours:** the same (regs.inc, val_store).
+
+## PLANC-500 G: row 33, round two - code it leaves out, names it writes, places it picks (2026-12-22)
+
+- **Real:** a statement that is only an operand - `q`, `a(r)`, `ADDR(q)`, `ADDR(a(r))` - makes no code at all;
+  `q + r` alone is worked out (W1 := q; W1 + r) and thrown away. `q`, `a(r)` and `q + r` get WARNING EXPRESSION
+  DOES NOT STORE A VALUE, ADDR gets none (tests/oracle/dcl K4P257, exp QV04). **Ours:** the same (lower.c,
+  operand_only_statement).
+- **Real:** `INTEGER READ : ir` declared in a routine lies in the MODULE's data area, not in the frame (dcl QV05,
+  2270B), like `LABEL READ`. The manual says nothing of where it lies. **Ours:** the same on the ND-500.
+- **Real:** an exported `INTEGER : one ALIAS 'UNO'` is defined as ONE (DDF ONE) but every use of it is DRF UNO, so
+  the link of the program alone ends with 2 undefined entries (exp QV06); in a list `INTEGER : two, three, four
+  ALIAS 'QUATRO'` with all three exported the object holds FOUR and no QUATRO (QM19). **Ours:** writes the same
+  object (ir.h, def_plain).
+- **Real:** `EXPORT (SYSTEM) xs` defines the data-element as #XS and reaches it through DRF #XS (exp QK18). The
+  manual does not say what (SYSTEM) does to the name. **Ours:** the same for a data-element; a routine is refused.
+- **Real:** DISPOSE writes W1 := pointer even when W1 holds the pointer already (exp QH16, QV07). **Ours:** the same.
+- **Real:** `FOR i IN s` over an INTEGER RANGE (0:7) SET runs i up to 7 (W LOOPI i,7B), over a (0:40) set up to 63:
+  the members rounded up to a power of two, less one, not the range's highest value (exp QE45, be FS01). **Ours:**
+  the same.
+- **Real:** `CASE d` with d of INTEGER RANGE (0:9) and `INCASE 12` takes 12 into the jump table (limit 14B, 13
+  entries) with no message, although d can never be 12 (dcl NIC03). **Ours:** the same.

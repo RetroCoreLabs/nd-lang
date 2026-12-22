@@ -586,7 +586,7 @@ typedef enum
  * construct by name: what PLANC-500 G writes into the object for either is not measured
  * (docs/measurements/backend-2026-10-11.md 1.11). */
 #define NF_ALIAS  0x800u  /* N_EXPORT: a name has an ALIAS */
-#define NF_SYSTEM 0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON) */
+#define NF_SYSTEM 0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON); N_EXPORT: EXPORT (SYSTEM) */
 #define NF_USING_NAME                                                                              \
     0x2000u /* N_FIELD: a component named alone inside USING (the
                                        parser made pointer.component of it): the lowering

@@ -1,0 +1,13 @@
+MODULE qv07
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+INTEGER POINTER : q, p
+PROGRAM : main
+INISTACK stack
+6 =: n
+ADDR n =: q
+q =: p
+DISPOSE q
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

@@ -76,8 +76,8 @@
  *   (200:100) prints 4; a record of (5:1) and INTEGER1 is 5; "7 =: c" of (-1 : -5) reads
  *   back 7).
  * Limit: 0 (refused) on the ND-100, not measured there; 0 as an element of an array,
- *   not measured on either machine. A VOID declared in a routine is still refused by
- *   name (lower_local in lower.c), although QV01 measured its frame word.
+ *   not measured on either machine. A VOID declared in a routine takes one frame word
+ *   of 4 bytes on the ND-500 (storage_of in lower.c, QV01); refused on the ND-100.
  *
  * THE FRAME COLUMNS (head, errcode, descriptor, address) say how the stack element of a
  * routine is made on each machine. They are used by lower.c, which has the rule, the
@@ -1309,11 +1309,55 @@ static void place(parser *p, fe_sym *y, int no_storage)
     planc_result *res = p->res;
     fe_sym **grown;
 
-    if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
+    scope *msc = p->sc;
+    /*
+     * A READ DATA-ELEMENT OF A ROUTINE LIES IN THE DATA AREA OF THE MODULE (ND-500)
+     *
+     * Rule: a data-element declared READ inside a routine, and a LABEL READ there, get
+     *   their room in the data area of the module, at the place the data counter has
+     *   reached, as a data-element of the module declared at that point would; they take
+     *   no word of the frame. A LABEL READ takes 4 bytes.
+     * Why: PLANC-500 G lays them out so (the manual says nothing of where they lie).
+     * Evidence: PLANC-500 G, tests/oracle/dcl QD34 ("LABEL READ : l1" in r1: (REP,1 4B)
+     *   at 2264B, behind the stack), QV01 ("LABEL READ : l2" at 2274B behind v1 and n;
+     *   the INTEGER k of the frame is B.30B, behind the VOID v2 at B.24B), QV05
+     *   ("INTEGER READ : ir" at 2270B and "LABEL READ : l2" at 2274B, both in the
+     *   routine; k is B.24B; m of the module behind the routine at 2300B).
+     * Limit: the ND-100 is not measured and keeps them where it did. A LABEL READ was
+     *   only measured where the data counter stood on a multiple of 4: elsewhere it is
+     *   not placed, and lower_local refuses it by name. A routine inside a routine, an
+     *   INLINE routine and a start value were not measured: lower.c refuses those.
+     */
+    if (p->lay->machine == 500 && p->sc->kind == SC_OUTER && p->res->routine && !no_storage && y->type &&
+        y->type->access == ACC_READ && (y->kind == SY_VAR || y->kind == SY_LABEL))
+    {
+        while (msc && msc->kind != SC_MODULE)
+        {
+            msc = msc->up;
+        }
+        if (!msc)
+        {
+            return;
+        }
+        if (y->kind == SY_LABEL)
+        {
+            if (msc->data_size % 4u != 0)
+            {
+                return;
+            }
+            y->count = 1;
+        }
+    }
+    else if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
     {
         return;
     }
-    if ((y->count == 0 && !y->empty) || !sym_size(p->lay, y, &size, &align))
+    if (y->kind == SY_LABEL)
+    {
+        size = 4;
+        align = 4;
+    }
+    else if ((y->count == 0 && !y->empty) || !sym_size(p->lay, y, &size, &align))
     {
         return;
     }
@@ -1351,12 +1395,12 @@ static void place(parser *p, fe_sym *y, int no_storage)
             align = 4u;
         }
     }
-    p->sc->data_size = (p->sc->data_size + align - 1u) / align * align;
-    y->offset = p->sc->data_size;
+    msc->data_size = (msc->data_size + align - 1u) / align * align;
+    y->offset = msc->data_size;
     y->size = size;
     y->placed = 1;
     y->data_align = (uint8_t)align;
-    p->sc->data_size += y->size;
+    msc->data_size += y->size;
     grown = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
     if (!grown)
     {

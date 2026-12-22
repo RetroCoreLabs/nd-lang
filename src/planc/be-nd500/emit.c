@@ -3040,7 +3040,8 @@ static uint32_t emit_data_var(emitter *em, const ir_var *v, uint32_t pos, uint32
     if (v->exported)
     { /* reached from other modules: link_name() */
         char ln[64];
-        link_name(v->name, v->alias, ln, sizeof ln);
+        /* the ALIAS of the declaration is not the definition's name (ir.h, def_plain) */
+        link_name(v->name, v->def_plain ? NULL : v->alias, ln, sizeof ln);
         out(em, "        .globl %s\n", ln);
         out(em, "%s:\n", ln);
     }

@@ -3617,6 +3617,10 @@ static void t_text_into_part_of_bytes(void)
                               "BYTES : word(1:5)\n"
                               "PROGRAM : main\n"
                               "  INISTACK stack\n"
+                              /* TM03 line 12, which takes the eight bytes at B.24B first:
+                               * without it the twelve of line 13 would lie at B.24B (the
+                               * twelve are taken before the eight, probe dcl/K4P401) */
+                              "  '....................' =: magic\n"
                               "  'abracadabra' =: magic(5:15)\n"
                               "  magic(9:13) =: word\n"
                               "ENDROUTINE\n"

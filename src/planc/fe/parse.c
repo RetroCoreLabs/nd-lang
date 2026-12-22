@@ -8884,9 +8884,9 @@ static void parse_import(parser *p, fe_node *parent)
  *
  * Read in full here. The lowering keeps one ALIAS per name (lower.c lower_exports): a single text
  * is the DEF/DDF name, a list "OR" the plain name, as in PLANC-500 G (probes EXS04, QH01, QH02).
- * "(SYSTEM)" after EXPORT is read and
- * not kept: nothing later knows it was there, and what it changes in the real compiler
- * is not measured either. */
+ * "(SYSTEM)" after EXPORT is read and marked (NF_SYSTEM): the lowering gives each name the
+ * link name "#" + name (probe QK18). What else it changes in the real compiler
+ * is not measured. */
 static void parse_export(parser *p, fe_node *parent)
 {
     fe_node *ex = node(p, N_EXPORT);
@@ -8905,6 +8905,7 @@ static void parse_export(parser *p, fe_node *parent)
         next(p);
         if (system)
         {
+            ex->flags |= NF_SYSTEM; /* the link name is '#' + name (lower_exports) */
             expect_punct(p, ')');
         }
     }

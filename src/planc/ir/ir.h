@@ -84,7 +84,14 @@ struct ir_var
                                    back end for an ND machine cuts `name` to ten characters
                                    for that and writes an ALIAS in full (probe BE43; the
                                    rule is at link_name() in src/planc/be-nd500/emit.c) */
-    int is_record;       /* the data-element is a record. Only the ND-100 back end
+    int def_plain;       /* exported, and `alias` is the ALIAS of the DECLARATION: the
+                                   definition the loader sees is the plain `name`, while
+                                   every use of the data-element goes through `alias`.
+                                   PLANC-500 G, probes tests/oracle/exp QV06 ("INTEGER :
+                                   one ALIAS 'UNO'", exported: DDF ONE, each use DRF UNO,
+                                   so the link names UNO undefined) and QM19 (DDF FOUR,
+                                   no QUATRO). Only the ND-500 back end reads it. */
+    int is_record;      /* the data-element is a record. Only the ND-100 back end
                                    reads it: PLANC-100 F reaches every component of a
                                    record of the module through the X register (LDX * a
                                    word with the address of the record ; LDA ,X k), its

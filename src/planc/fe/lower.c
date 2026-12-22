@@ -32,6 +32,7 @@
 #include "realnum.h"
 #include "realnum100.h"
 
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -192,6 +193,7 @@ typedef struct
                                    NULL. fe_symbols_finish (support.c) copies it into the
                                    symbol's info.alias for the editor when the declaration
                                    has none; link_alias_of tells the two apart by it */
+    uint8_t *export_sys;        /* per name: 1 = EXPORT (SYSTEM), the link name "#" + name */
     size_t nexports;
     int bits_ok; /* 1 only while the place being lowered is read as a value
                                    or is the target of a plain store: the two uses of a
@@ -1261,6 +1263,10 @@ static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint3
     }
     if (t->kind == TY_ARRAY)
     {
+        if (t->base && t->base->kind == TY_VOID)
+        {
+            return 0; /* VOID as an element of an array: not measured */
+        }
         return storage_of(lw, t->base, size, align);
     }
     if (t->kind == TY_POINTER && t->base && t->base->kind == TY_ARRAY)
@@ -1280,6 +1286,15 @@ static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint3
         *size = t->rec_size;
         *align = 1;
         return 1;
+    }
+    if (t->kind == TY_VOID)
+    {
+        /* "VOID : v" in a routine: one frame word, the table's size of VOID (4 on the
+         * ND-500; 0 on the ND-100, not measured, so refused). PLANC-500 G, probe
+         * tests/oracle/dcl QV01: "VOID : v2" is B.24B, the INTEGER k behind it B.30B. */
+        *size = fe_layout(lw->res->opt.data_layout)->simple[LK_VOID];
+        *align = 4;
+        return *size != 0;
     }
     if (t->kind == TY_SET)
     {
@@ -2453,8 +2468,9 @@ static int const_size(int32_t v)
  *   - The native (host) program is compiled from the same intermediate form with the
  *     ND-500 sizes, so it gets these constants too. That is wanted: its gate compares what
  *     it prints with what the program built by the real PLANC-500 G printed.
- *   - A character constant, an enumeration value and SIZE(...) as an operand are not
- *     measured: such a part is left an operation, as it was (fold_measured).
+ *   - A character constant and an enumeration value as an operand are not
+ *     measured: such a part is left an operation, as it was (fold_measured). SIZE is
+ *     worked out on the ND-500 only (QH09).
  *   - PLANC-500 G never reports an overflow or a divide by zero in such a part (KF02 to
  *     KF08: 0 DIAGNOSTICS); nor does this.
  *   - "x + 0" with the constant 0 on the right writes no add in PLANC-500 G; that is the
@@ -2498,8 +2514,16 @@ static int fold_measured(const fe_node *n, int bounds_too)
          * (index_bound). PLANC-100 F does the same: "MAXINDEX(buf, 1) - 3 =: at" with
          * buf(0:255) is the constant 252, one LDA through a word (tests/oracle100 MX1,
          * the chat test program CHATTST; BUGS.md nd100 D37). */
-        if (bounds_too && n->sym && n->sym->std &&
+        if ((bounds_too & 1) && n->sym && n->sym->std &&
             (!strcmp(n->sym->key, "MININDEX") || !strcmp(n->sym->key, "MAXINDEX")))
+        {
+            return 1;
+        }
+        /* SIZE, on the ND-500 (bounds_too bit 2): "SIZE n + 1 =: k" with n an INTEGER is
+         * W MOVE 5B,k in PLANC-500 G (probe tests/oracle/exp QH09 line 11). As with the
+         * bounds, only a SIZE that came out as a constant is worked out. The ND-100 is
+         * not measured. */
+        if ((bounds_too & 2) && n->sym && n->sym->std && !strcmp(n->sym->key, "SIZE"))
         {
             return 1;
         }
@@ -2689,7 +2713,7 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
     const int nd100 = lw->res->opt.data_layout == 100;
 
     if (!a || a->kind != IRX_CONST || (b && b->kind != IRX_CONST) ||
-        !fold_measured(at, 1)) /* MININDEX / MAXINDEX too: the ND-100 since probe MX1 */
+        !fold_measured(at, 1 | (nd100 ? 0 : 2))) /* MININDEX, MAXINDEX; SIZE on the ND-500 */
     {
         return NULL;
     }
@@ -10370,7 +10394,8 @@ static int for_pointer_array(lowerer *lw, const fe_node *n, ir_expr *var, int re
                  *
                  * Rule: the control variable runs over every member the set TYPE can
                  *   hold, as over a range from 0 - for an enumeration up to its last
-                 *   value, for a set of numbers up to the last BIT of the set's words -
+                 *   value, for a set of numbers up to its number of members rounded up to
+                 *   a power of two, less one (QE45: (0:7) is 7; (0:40) is 63) -
                  *   and the body, a local subroutine as for any list, is called for each
                  *   member that is in the set:
                  *       W STZ d
@@ -10407,7 +10432,15 @@ static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe
     lw->for_set = item;
     {
         for_range_args ra = {n, var, NULL, NULL, NULL, NULL, 0, sub, NULL, 0, 0};
-        ra.hi_e = new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u));
+        /* numbers: up to the members rounded up to a power of two, less one - (0:40),
+         * 41 members, is 63 (FS01); (0:7), 8 members, is 7 (tests/oracle/exp QE45),
+         * although that set takes more bits than 8 */
+        uint32_t p2 = 1;
+        while (p2 < members && p2 < bytes * 8u)
+        {
+            p2 <<= 1;
+        }
+        ra.hi_e = new_const(lw, (int32_t)(is_enum ? members - 1u : p2 - 1u));
         ra.lo_e = new_const(lw, 0);
         lower_for_range(lw, &ra);
     }
@@ -10943,7 +10976,11 @@ static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel,
     else if (!is_enum && st && st->kind == TY_INTEGER && st->has_range && st->range_known &&
              st->lo >= 0 && st->hi >= st->lo && st->hi <= 255 && sel->size == (nd100 ? 2 : 1))
     {
-        nvalues = st->hi + 1;
+        /* ND-500: an INCASE value above the highest of the range is still an entry of
+         * the table, which goes up to the highest value used: "CASE d" with d (0:9) and
+         * INCASE 1, INCASE 12 has the limit 14B and 13 entries in PLANC-500 G (probe
+         * tests/oracle/dcl NIC03). A byte holds no value above 255. */
+        nvalues = nd100 ? st->hi + 1 : 256;
         if (nd100)
         { /* the bits the highest value needs, at least one */
             int bits = 1;
@@ -11573,6 +11610,27 @@ static void lower_local(lowerer *lw, const fe_node *d)
     fsym *f;
     int real_local;
 
+    if (y && y->placed && (y->kind == SY_VAR || y->kind == SY_LABEL))
+    {
+        /* a READ one of the ND-500: in the data area of the module (A READ DATA-ELEMENT
+         * OF A ROUTINE LIES IN THE DATA AREA OF THE MODULE, layout.inc place); its entry
+         * was made by routine_read_data, for a routine at depth 0 that is not INLINE */
+        if (!var_of(lw, y))
+        {
+            refuse(lw, d,
+                   "a READ data-element of an INLINE routine or of a routine inside a "
+                   "routine (not measured)");
+        }
+        return;
+    }
+    if (y && y->kind == SY_LABEL && y->type && y->type->access == ACC_READ &&
+        lw->res->opt.data_layout != 100)
+    {
+        refuse(lw, d,
+               "a LABEL READ where the data area of the module is not on a multiple of 4 "
+               "bytes (not measured)");
+        return;
+    }
     if (!y || y->kind == SY_LABEL)
     {
         return; /* LABEL : name - nothing to lay out */
@@ -13043,10 +13101,77 @@ static int fill_part_array(lowerer *lw, const fe_node *n, const fe_node *e)
     return 1;
 }
 
+/*
+ * AN EXPRESSION STATEMENT THAT IS ONE OPERAND MAKES NO CODE
+ *
+ * Rule: a statement that is only a data element (q), an element of an array whose
+ *   indexes are names of data elements or constants (a(r)), or ADDR of one of those
+ *   (ADDR(q), ADDR(a(r))), makes no code at all on the ND-500.
+ * Evidence: PLANC-500 G, probes K4P257 and QV04 (tests/bytes/golden): "ADDR(q)",
+ *   "q", "ADDR(a(r))" and "a(r)" leave no instruction between the stores around them;
+ *   "q + r" is worked out (W1 := q, W1 + r). G warns EXPRESSION DOES NOT STORE A
+ *   VALUE for "q" and "a(r)", not for ADDR.
+ * Not measured, so not covered: a component of a record, an index that is itself an
+ *   expression or a call.
+ * Returns 1 when the node is such an operand.
+ */
+static int is_plain_index(const fe_node *x)
+{
+    if (!x)
+    {
+        return 0;
+    }
+    if (x->kind == N_INT)
+    {
+        return 1;
+    }
+    return x->kind == N_NAME && x->sym && x->sym->kind == SY_VAR;
+}
+
+static int operand_only_statement(const fe_node *e)
+{
+    uint32_t i;
+
+    if (!e)
+    {
+        return 0;
+    }
+    if (e->kind == N_CALL && e->sym && e->sym->std && strcmp(e->sym->key, "ADDR") == 0 &&
+        e->nkids == 1)
+    {
+        e = e->kids[0];
+        if (!e)
+        {
+            return 0;
+        }
+    }
+    if (e->kind == N_NAME)
+    {
+        return e->sym && e->sym->kind == SY_VAR;
+    }
+    if (e->kind == N_INDEX && e->nkids >= 2 && e->kids[0] && e->kids[0]->kind == N_NAME &&
+        e->kids[0]->sym && e->kids[0]->sym->kind == SY_VAR)
+    {
+        for (i = 1; i < e->nkids; i++)
+        {
+            if (!is_plain_index(e->kids[i]))
+            {
+                return 0;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
 static void lower_expr_statement(lowerer *lw, const fe_node *n)
 {
     const fe_node *e = n->nkids ? n->kids[0] : NULL;
     ir_expr *x;
+    if (lw->res->opt.data_layout != 100 && operand_only_statement(e))
+    {
+        return; /* AN EXPRESSION STATEMENT THAT IS ONE OPERAND MAKES NO CODE */
+    }
     set_io_first(lw, e);
     /* an INLINE invocation may be lowered in place of its call where it is the first thing
      * the statement works out (THE CODE OF AN INLINE INVOCATION) */
@@ -14526,6 +14651,10 @@ static const char *link_alias_of(lowerer *lw, const fe_sym *y, const fe_node *at
     {
         refuse(lw, at, "an ALIAS in both EXPORT and the declaration");
     }
+    if (k && lw->export_sys[k - 1] && y->kind != SY_VAR)
+    {
+        refuse(lw, at, "EXPORT (SYSTEM) of a routine (not measured)");
+    }
     return own ? own : ex;
 }
 
@@ -14767,6 +14896,17 @@ static const fe_node *place_data_var(lowerer *lw, const fe_node *d, fe_sym *y, i
     bounds dims;
     v->exported = is_exported(lw, y);
     v->alias = link_alias_of(lw, y, d);
+    /* the ALIAS of the declaration names the uses only, not the definition (ir.h,
+     * def_plain) */
+    {
+        const char *own = alias_of(lw, y);
+        size_t k = export_index(lw, y);
+        if (k && own == lw->export_first[k - 1])
+        {
+            own = NULL; /* the EXPORT's text (link_alias_of) */
+        }
+        v->def_plain = v->exported && own != NULL && v->alias == own;
+    }
     v->after = routines_before; /* a predeclared one: where it is declared in full */
     v->align = y->data_align;
     v->offset = y->offset;
@@ -15384,6 +15524,65 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
     lw->nsame++;
 }
 
+/* The data-elements of a routine (at depth 0, not INLINE) that layout.inc placed in the data
+ * area of the module: the READ ones of the ND-500. Each gets its entry as a data-element of
+ * the module does; `after` is the number of routines in front of this one. Not measured,
+ * so refused by name: a start value, and a name that another data-element of the module
+ * has too. */
+static void routine_read_data(lowerer *lw, const fe_node *r, uint32_t after)
+{
+    uint32_t i;
+    uint32_t k;
+
+    for (i = 0; i < r->nkids; i++)
+    {
+        const fe_node *d = r->kids[i];
+        fe_sym *y;
+        ir_var *v;
+        int twice = 0;
+        uint32_t j;
+
+        if (d && d->kind == N_BLOCK)
+        {
+            routine_read_data(lw, d, after); /* the body of the routine */
+            continue;
+        }
+        if (!d || d->kind != N_DECL || !d->sym || !d->sym->placed)
+        {
+            continue;
+        }
+        y = d->sym;
+        for (j = 0; j < lw->unit->nvars; j++)
+        {
+            if (lw->syms[j] && strcmp(lw->syms[j]->key, y->key) == 0)
+            {
+                break;
+            }
+        }
+        if (j < lw->unit->nvars)
+        {
+            refuse(lw, d,
+                   "a READ data-element of a routine with the name of another "
+                   "data-element of the module (not measured)");
+            continue;
+        }
+        for (k = 0; k < d->nkids; k++)
+        {
+            if (d->kids[k] && d->kids[k]->kind != N_RANGE)
+            {
+                break;
+            }
+        }
+        if (k < d->nkids)
+        {
+            refuse(lw, d, "a start value of a READ data-element of a routine (not measured)");
+            continue;
+        }
+        v = new_data_var(lw, d, y, &twice);
+        (void)place_data_var(lw, d, y, v, after);
+    }
+}
+
 static void lower_data(lowerer *lw, const fe_node *module)
 {
     planc_result *res = lw->res;
@@ -15447,6 +15646,15 @@ static void lower_data(lowerer *lw, const fe_node *module)
             !d->sym->placed)
         {
             lower_equivalence(lw, d, d->sym);
+            continue;
+        }
+        if (d->kind == N_ROUTINE && d->nkids && d->sym &&
+            !(d->sym->type && (d->sym->type->mods & MOD_INLINE)))
+        {
+            /* its READ data-elements, in the data area of the module (A READ
+             * DATA-ELEMENT OF A ROUTINE LIES IN THE DATA AREA OF THE MODULE, layout.inc
+             * place), in front of the routine's literals */
+            routine_read_data(lw, d, routines_before - 1);
             continue;
         }
         if (d->kind != N_DECL || !d->sym || !d->sym->placed)
@@ -15597,6 +15805,8 @@ static void lower_exports(lowerer *lw, const fe_node *module)
     lw->exports = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->exports);
     lw->export_alias = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->export_alias);
     lw->export_first = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->export_first);
+    lw->export_sys = fe_alloc(res, lw->nexports + 1);
+    memset(lw->export_sys, 0, lw->nexports + 1);
     lw->nexports = 0;
     for (i = 0; i < module->nkids; i++)
     {
@@ -15621,6 +15831,36 @@ static void lower_exports(lowerer *lw, const fe_node *module)
                                      (after->kind == PLANC_TOK_IDENT && strcmp(after->text, "OR") == 0));
                 alias = list ? NULL : res->tokens[t + 2].text;
                 lw->export_first[lw->nexports] = res->tokens[t + 2].text;
+            }
+            /*
+             * EXPORT (SYSTEM) name: THE LINK NAME IS '#' + THE NAME
+             *
+             * Rule: a name exported with (SYSTEM) and no ALIAS of its own is defined
+             *   for the loader as "#NAME", and every use of it goes through that name.
+             * Evidence: PLANC-500 G, tests/oracle/exp QK18 ("EXPORT (SYSTEM) xs" of an
+             *   INTEGER): (DDF,0 #XS=#DCLC), and "1 =: xs" and the OUTPUT reach it by
+             *   (DRF,0) #XS.
+             * Limit: a data-element only; an exported routine with (SYSTEM), and
+             *   (SYSTEM) with an ALIAS, were not measured and are refused
+             *   (link_alias_of).
+             */
+            if ((ex->flags & NF_SYSTEM) && !lw->export_first[lw->nexports])
+            {
+                const char *nm = res->tokens[t].text;
+                char *hash = fe_alloc(res, strlen(nm) + 2);
+                size_t c;
+                hash[0] = '#';
+                for (c = 0; nm[c]; c++)
+                {
+                    hash[c + 1] = (char)toupper((unsigned char)nm[c]);
+                }
+                hash[c + 1] = 0;
+                alias = hash;
+                lw->export_sys[lw->nexports] = 1;
+            }
+            else if (ex->flags & NF_SYSTEM)
+            {
+                refuse(lw, ex, "EXPORT (SYSTEM) with an ALIAS (not measured)");
             }
             lw->export_alias[lw->nexports] = alias;
             lw->exports[lw->nexports++] = res->tokens[t].text;
