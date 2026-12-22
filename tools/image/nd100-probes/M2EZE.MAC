@@ -1,0 +1,63 @@
+% M2EZE - as ESS, but the program ends (MON 0B) after the loop without reading the terminal: what becomes of an
+% ESCAPE typed during the 323B loop and held back (kept as byte 33B, ESS) when nobody reads it before the end.
+% Prints S at the start and E after the loop.
+START,  SAA     123
+        JPL     OUT
+        SAA     -3
+        STA     OC
+OLP,    LDA     KN
+        STA     IC
+ILP,    LDA     KPAR
+        MON     323
+        JMP     *+1
+        MIN     IC
+        JMP     ILP
+        MIN     OC
+        JMP     OLP
+        SAA     105
+        JPL     OUT
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        MON     0
+KPAR,   PAR
+KN,     177014
+OC,     0
+IC,     0
+PAR,    P0
+        P0
+        P0
+        P0
+        P0
+        P0
+P0,     0
+)FILL
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

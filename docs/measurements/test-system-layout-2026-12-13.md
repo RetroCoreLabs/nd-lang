@@ -2651,6 +2651,33 @@ partly by the way of counting. Details: Round 12 below.
    write in WSEGX, inside the window where ESCAPE is off, so the GUESS above is now read in the code. PG-UTILITY-K66,
    OWS-UTIL-B00 and OES-NEXT-A00 are the same case (ndmonlib BUGS M129). Option (b) would need something new: a way
    for nd100x and sintranx to let a host call (the swap write) use emulated time. No such way exists today.
+   2026-12-22 (MON lane high, research only, nothing built). When SINTRAN holds an ESCAPE back and when it acts:
+   - Read in the code: SINTRAN decides at the moment the key is typed, never later. The terminal input routine
+     (ESCAP 007050B) looks at the terminal's "escape off" bit (5IESC). If the bit is set, the ESCAPE is put in the
+     input buffer as an ordinary character (byte 33B). If it is clear, the break is started. Nothing keeps a
+     "break waiting for later", and nothing in the routine looks at time.
+   - Read in the code: 323B sets the bit at its start (071075B), before any check. It clears it again in ESPLRE
+     (071052B) only at the normal end, and only if the bit was clear when 323B began (the old value is kept in
+     one word for the whole system, SVDFLAG 071042B). The ERROR 15 and 16 exits and the return for a background
+     segment other than NSEGB leave the bit set. So does a second entry after a wait for the swap resources
+     (VENT), because that entry saves a value that already has the bit set. What clears the bit after those
+     exits was not read, and none of those exits was measured on lane 2.
+   - Measured on lane 2, 2026-12-12 (`escape-during-323b-loop-lane2-2026-12-12.md`): an ESCAPE held back during
+     the loop is returned by the program's next terminal read (MON 1B) as the byte 33B. It does not break.
+   - Measured on lane 2 today (nd-lang probe M2EZE: S, 1500 calls of 323B, E, then MON 0B with no read; ESCAPE
+     typed during the loop, 2 runs): run 1 held the ESCAPE. The loop ran to its end, the program ended normally,
+     and at the @ that followed, SINTRAN printed a bell (byte 07B) and nothing else (raw console bytes
+     `SE` CR LF CR LF `@` 07B). The command processor read the held character, and it never became a break.
+     Run 2 broke at once (USER BREAK AT 7B, after 346 calls).
+   - So a held ESCAPE never acts later, not when the program reads the terminal, and not when it ends. It is an
+     ordinary character for whoever reads next. "ESC waits until the program leaves 323B" is therefore NOT what
+     SINTRAN does, and building it would be wrong.
+   - What sintranx would have to do to break these loops as rarely as lane 2: let the time of 323B's swap write
+     pass on the emulated clock while the bit is set. sintranx already uses the same type-time rule (ndmonlib
+     M128, M129). Only the length of the window differs: about 13.7 ms per call on lane 2, close to 0 in
+     sintranx. That needs emulated time (a new way for a host call to use emulated time, which nd100x and
+     sintranx do not have), so it stays a point for Ronny. This changes nothing in option (a) or (b) above.
+     It only removes the third idea.
 25. **ANSWERED 2026-12-18 (see the top of this section).** **May the second MON lane work on the XMSG monitor call (200B) in ndmonlib? (MON lane 2, 2026-12-17,
    `200b-xmsg-rows-lane2-2026-12-17.md`.)** XMSG is the message system ND programs use to talk to each other. Two
    test-system programs stop inside it in sintranx: IDB-XREF (it asks to be connected to a server called
