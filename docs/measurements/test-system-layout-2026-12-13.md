@@ -3217,6 +3217,7 @@ partly by the way of counting. Details: Round 12 below.
    GRAFS:BPUN as the first program is one more case (MON lane 1 round 35, `mon35-lane2-2026-12-14.md` section 2): lane 2 prints L=055702B in its stack-overflow line, sintranx L=057327B; after PREGSZ (X T A D B 0) lane 2 prints L=057327B too.
 
 11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
+    **Ronny's answer, 2026-12-22 (through the coordinator):** WRITE-SEGMENT gets a real segment file in ndmonlib; MON lane low builds it.
    LOADER command WRITE-SEGMENT prints, for each segment, its "MASS ADDR.": the page in SINTRAN's segment file
    on the disc where the segment's pages are kept. Real SINTRAN III gives out those pages in order (measured on
    lane 2, run TCL2: TCPPS at 17763B, the next segment at 17763B plus TCPPS's 45B pages = 20030B, and so on).
@@ -3227,6 +3228,7 @@ partly by the way of counting. Details: Round 12 below.
    `TCP-IP-LO-D02:MODE` from WRITE-SEGMENT TCPPS on (and with it the TCP-IP install).
 
 12. **Running the NOTIS load files in the owner's own root (round 27).** NOTIS-DRAW-B and NOTIS-IR each have a
+    **Ronny's answer, 2026-12-22 (through the coordinator):** Claude runs the NOTIS load files in the owner's root; the core lane does it.
    load file (`DUMP-DRAW-B-100:MODE`, `IR-100-DUMP-G:MODE`) that makes the program's segments. On a copy of the
    owner's root both programs then reach their prompts; in the owner's root itself the load files have not been
    run, so the programs there do not start. Options: (a) (recommended) Claude runs the two load files in
@@ -3241,11 +3243,13 @@ partly by the way of counting. Details: Round 12 below.
    needs ndmonlib 35d5c67 in the build.
 
 13. **The XMSG link to the D100 in the owner's root (`~/sintranx-test/root/SINTRANX/settings/XMSG.json`).** That
+    **Ronny's answer, 2026-12-22 (through the coordinator):** take the D100 link out of the owner's root. The core lane checked: the root has no D100 link today, so nothing was needed.
    file holds a link (`"mode": "connect"`, port 10362, remote name D100) to the D100 machine. The rule is that no test run ever links to the D100, so every test copy of the root has
    that link taken out first. Options: (a) (recommended) take the link out of the owner's root as well, so the
    root is safe to test in directly; (b) keep it, because Ronny uses it himself; test copies go on removing it.
    Blocks: nothing now; question 12 option (a) is only safe after this one.
 14. **Terminal type and the screen table file in the owner's root (lane C round 8,
+    **Ronny's answer, 2026-12-22 (through the coordinator):** add DEVICES.JSON with terminal type 93; the core lane does it.
    `docs/measurements/lane-c-round8-2026-12-14.md`).** sintranx no longer sets a terminal type when a window
    opens; a program now gets the type from the root's `DEVICES.JSON` (the logical-device database), and 0 when
    the root has none. The owner's root (`~/sintranx-test/root`) has no `DEVICES.JSON`, so every program there
@@ -3282,6 +3286,7 @@ partly by the way of counting. Details: Round 12 below.
    norskdata-ndfs in ndmonlib, but writes to the floppy are not the image's). Blocks: ENTER-DIRECTORY,
    LIST-DIRECTORIES-ENTERED and file access by (directory:user)name on a floppy, so the TCP install from floppies.
 18. **BACKUP-MANAGER's language segment in the owner's root (core round 33, `core-round33-2026-12-14.md`).**
+    **Ronny's answer, 2026-12-22 (through the coordinator):** Claude adds the BACKUP-MANAGER language segment files; the core lane does it.
    BM-FILERE-B02:DOM needs a second file, `BM-FILERE-XX-B02:SEG` (its texts in one language). The product's own
    install makes it: `BM-LANG-EN-B02:MODE` on floppy 211226B02-EN-01D creates `BM-FILERE-XX-B02:SEG` and copies
    `BM-FILERE-EN-B02:SEG` into it. The owner's root never had that install run, so the program stops with FREE
@@ -3458,6 +3463,7 @@ partly by the way of counting. Details: Round 12 below.
    ndmonlib 2bd26fb (round 34).
 
 30. **TERMINAL-STATUS for another terminal whose program is running, not waiting (MON lane low, 2026-12-22;
+    **Ronny's answer, 2026-12-22 (through the coordinator):** option (a): ndmonlib marks, per session, "inside a monitor call that waits" where every wait is requested; TERMINAL-STATUS answers USER for a program running and not in such a wait, and the waits stay stopped by name until measured (lane B measures the 135B wait). MON lane high builds it.
    blocks INSTALL-FH-C01).** On lane 2 such a row shows USER (measured for a CPU loop and for a batch job, lane B
    sections 5.17 to 5.28; a program waiting for its terminal's input also shows USER, 5.28). SINTRAN picks the
    text from the program's queue links (USER when it is in the execution queue or a wait queue, HOLD in the time
@@ -3500,6 +3506,7 @@ made by the MON lanes as far as known; left alone.
    (c) leave it stopping by name; UE-INSTALL-C01 stays red at RTCLOSE_DB.
 
 32. **DMAC saves SINTRAN's own DMAC segment when it ends (MON lane low, 2026-12-22; blocks DMAC-1915E, and
+    **Ronny's answer, 2026-12-22 (through the coordinator):** 164B answers and saves nothing.
    every program run after DMAC that wants its output file, since the file stays open).** On lane 2, DMAC's
    `)9TSS` (leave DMAC) makes two MON 164B SaveSegment calls on segment 7, which is S3DMAC, SINTRAN's own segment
    that holds DMAC (measured: nd-lang `docs/measurements/moncall-164b-dmac-lane2-2026-12-22.md`; segment table
@@ -3514,6 +3521,7 @@ made by the MON lanes as far as known; left alone.
    by name; DMAC-1915E stays red.
 
 33. **A page no one in the run wrote reads the terminal's background segment (core lane, 2026-12-22; ndmonlib
+    **Ronny's answer, 2026-12-22 (through the coordinator):** keep a swap segment per terminal; the core lane builds it.
    BUGS M45 and M139).** When MON 323B takes a reentrant segment off a page that this program never wrote, SINTRAN
    III gives the program back the words of the terminal's background segment on the disc: the swap copy that the
    last program on that terminal wrote, whichever program it was. On a fresh pack those words are 0 (measured by
