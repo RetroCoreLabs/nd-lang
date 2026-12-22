@@ -3254,12 +3254,12 @@ From each row's round 47b call log (`~/ts47b-work/mon-logs/*/<program>-20261222-
 | Group (last calls) | Rows | Programs | Lane 2 | Owner |
 |---|---|---|---|---|
 | The 34B/33B/27B/323B loop (about 190 calls, broken by the 60 s wait) | 51 | BA-SEG1-D04, the BG-PR/BG-UI, DRAW, DS-SEG, IR, OR (7), PG (6), WP (5), UE-MEUTIL and UE-PMAN-EXT sets, FILE-MAN-PRI-B00, FM-SIN-NO-C00, ID-UTIL-B04N, NCALC-S2-SW-D03, OEB-FIRE2-EN-A00, OEC-EDIT-A00, OES-NEXT-A00, OWS-MAIN/UTIL-B00, PLANC-100-B-I01, SSY-PSHA/SECO-A05, TF-UTIL-N09, TLX-RP1-B00, DB-SEGMENT-D | most already measured silent on lane 2 (the M129 row above) | M129, question 12 |
-| 322B not found, then 0B | 1 | UE-MEMAIN-NO-B01 (322B 'UEMUNO'': P+1 177777B, then exit) | asked of lane B | MON lane high |
-| 215B many times, then 0B | 2 | UE-RENAME-A01, UEER-RENAME-D00 (299 calls) | asked of lane B | MON lane high |
-| 220B then 262B, ESC | 2 | DS-BSSEG-D04, DS-DSSEG-D04 | asked of lane B | MON lane high |
-| 312B and 317B, then 0B | 1 | UE-RUN-NO-B02 | asked of lane B | MON lane high |
-| 34B 312B 33B, then 0B | 1 | PICDISP-04 (4 calls) | asked of lane B | MON lane high |
-| 34B/312B/33B loop (151 000 calls) | 3 | COS-FA-SERV-E04, INST-BG-500-C02, INSTALL-TLX-B01 | asked of lane B | MON lane high |
+| 322B not found, then 0B | 1 | UE-MEMAIN-NO-B01 (322B 'UEMUNO'': P+1 177777B, then exit) | SAME: prints nothing, back at @ (application lane, `~/app-ue/logs-73`, above) | MON lane high: done |
+| 215B many times, then 0B | 2 | UE-RENAME-A01, UEER-RENAME-D00 (299 calls) | SAME: UE-RENAME-A01 in logs-73; UEER-RENAME-D00 in the "Same as lane 2" row above | MON lane high: done |
+| 220B then 262B, ESC | 2 | DS-BSSEG-D04, DS-DSSEG-D04 | DS-BSSEG-D04 SAME: lane B's lane-2 trace `~/laneB-keep/lb-DS-BSSEG-D04-guest-mon-trace.txt` (read 2026-12-22) has the same loop at the same return addresses as sintranx's round 47b log: 220B at 163676B (38 053 calls, P+1 error 21B), then 262B at 102062B (skip, D 13B, T 2601B), 34B at 073367B, 33B at 073507B, 6 343 rounds until lane B's ESC; nothing printed. DS-DSSEG-D04: no lane-2 run kept | MON lane high: DS-DSSEG-D04 open |
+| 312B and 317B, then 0B | 1 | UE-RUN-NO-B02 | SAME on terminal 39 (application lane, logs-75, above) | MON lane high: done |
+| 34B 312B 33B, then 0B | 1 | PICDISP-04 (4 calls) | SAME (logs-73, above) | MON lane high: done |
+| 34B/312B/33B loop (151 000 calls) | 3 | COS-FA-SERV-E04, INST-BG-500-C02, INSTALL-TLX-B01 | SAME: INSTALL-TLX-B01 and INST-BG-500-C02 print nothing on lane 2 and break on ESC (rows above); COS-FA-SERV-E04 is a server, silent on lane 2 too (round 5) | MON lane high: done |
 | 267B waits | 1 | VISI-SERVER-A05 | in the waits row above | - |
 | 263B 16B, then 65B ends | 2 | UE-FUNC-NO-B01, UE-PMAN-NO-B00 | not shown | MON lane low (65B) |
 | 143B 43B 0B | 3 | BG-RAST-C04, MAKEDRL-F02, Z | not shown | MON lane low |
