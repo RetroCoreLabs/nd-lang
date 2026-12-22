@@ -1,0 +1,211 @@
+% M2SGZ - ND-100 probe (M2SGY without MON 33B: the control; M2SGX with case 3 at block 0, as MONPR case 01, to find M2SGX case 3's 174B): after MON 33B (A 240B), which page table SINTRAN reads these inputs from: a double word
+% at a register address (221B: T the page count), an area at a register address (10B: X the block), and an area
+% at an address in a list (120B: the list's buffer entry). BUF is words 2000B-2377B, BUF2 words 3000B-3017B. Words behind page table 2 are written with status bit
+% PTM set and cleared around each store (174200B, 174000B), as M2SGR; the program's own pages keep other words.
+% Names, type, the 120B list and its cells are written to both tables alike. Cases, each printing the number,
+% " N" (P+1) or " S" (skip), then A:
+%  1: 221B 'M2X1'' with A D 0 060000B; the page count: own pages 0 0, page table 2 0 2. A 2-page file made at
+%     60000B (or 072B/100B for the start) says page table 2; an empty indexed file says the own pages.
+%  2: 221B 'M2X2'' (page count 0 0 in both tables, answer not printed), 50B 'M2X2'' type DATA access 2, then 10B block 0 from X = BUF (400B words): own pages 1111B, page table 2
+%     2222B. The file's block 0 shows which.
+%  3: 120B, A the list (file, wait flag 0, BUF2, block 1, count 20B 0): BUF2's 20B words own pages 3333B, page
+%     table 2 4444B. The file's words 400B-417B show which.
+%  4: 43B closes the file.
+START,  LDA     K240
+        LDX     KCP
+        LDA     KCN
+        STA     CN
+CL,     LDA     0,X
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     CN
+        JMP     CL
+        LDX     KPC
+        SAA     2
+        174200
+        STA     1,X
+        174000
+        SAA     61
+        JPL I   KOUT
+        LDX     KNM1
+        LDT     KPC
+        LDD     KAD
+        MON     221
+        JMP     E1
+        JPL I   KSS
+        JMP     C2
+E1,     JPL I   KSN
+C2,     JPL I   KNL
+        SAA     62
+        JPL I   KOUT
+        LDX     KNM2
+        LDT     KPC0
+        LDD     KAD
+        MON     221
+        JMP     *+1
+        LDX     KNM2
+        LDA     KTY
+        SAT     2
+        MON     50
+        JMP     E2
+        STA     FN
+        174200
+        STA     FN
+        174000
+        LDX     KBUF
+        LDA     KM1
+        STA     CN
+F1,     LDA     V1
+        STA     0,X
+        LDA     V2
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     CN
+        JMP     F1
+        LDT     FN
+        SAA     0
+        LDX     KBUF
+        MON     10
+        JMP     E2
+        JPL I   KSS
+        JMP     C3
+E2,     JPL I   KSN
+C3,     JPL I   KNL
+        SAA     63
+        JPL I   KOUT
+        LDX     KBUF2
+        LDA     KM2
+        STA     CN
+F2,     LDA     V3
+        STA     0,X
+        LDA     V4
+        174200
+        STA     0,X
+        174000
+        AAX     1
+        MIN     CN
+        JMP     F2
+        LDA     KLSA
+        MON     120
+        JMP     E3
+        JPL I   KSS
+        JMP     C4
+E3,     JPL I   KSN
+C4,     JPL I   KNL
+        SAA     64
+        JPL I   KOUT
+        LDT     FN
+        MON     43
+        JMP     E4
+        JPL I   KSS
+        JMP     C5
+E4,     JPL I   KSN
+C5,     JPL I   KNL
+        MON     0
+K240,   240
+KCP,    CPS
+KCN,    CPS-CPE
+CN,     0
+KPC,    PC
+KPC0,   PC0
+KNM1,   NM1
+KNM2,   NM2
+KTY,    TY
+KAD,    0
+        060000
+KBUF,   2000
+KBUF2,  3000
+KM1,    -400
+KM2,    -20
+V1,     1111
+V2,     2222
+V3,     3333
+V4,     4444
+KLSA,   LSA
+KOUT,   OUT
+KNL,    NL
+KSS,    SS
+KSN,    SN
+FN,     0
+CPS,    0
+PC,     0
+        0
+PC0,    0
+        0
+NM1,    'M2Z1'''
+NM2,    'M2Z2'''
+TY,     'DATA'''
+LSA,    FN
+        WFL
+        3000
+        BLK
+        CNT
+WFL,    0
+BLK,    0
+CNT,    20
+        0
+CPE,    0
+)FILL
+% SS, SN: print S or N, a space, A in octal
+SS,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+        JMP     SC
+SN,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+SC,     JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   SRT
+RA,     0
+SRT,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
