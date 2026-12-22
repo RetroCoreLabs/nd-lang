@@ -43,6 +43,13 @@ def main():
         check("EXIT is the table's whole word", dr.decode(p, 0o146142)[0] == "EXIT")
         check("SKP ST DA LST order", dr.decode(p, 0o143065)[0] == "SKP ST DA LST")
         check("EXR SD: the register by name (U43 GETBIT)", dr.decode(p, 0o140610)[0] == "EXR SD")
+        # made_name: our npl compares a name on its first five characters (npl.c, NPL_WORDS note), so made-up
+        # declaration names must differ there and be five characters at most. 003-S3CP (L07) needs more than 7777B of
+        # them: D10000 and D10001 were the same name, 140 ERROR, DOUBLE DEF (measured 2026-12-22)
+        mn = [dr.made_name(k) for k in range(1, 0o30001)]
+        check("made_name: five characters at most, all different (%d names)" % len(mn),
+              all(len(x) <= 5 and x[0].isalpha() for x in mn) and len(set(mn)) == len(mn)
+              and mn[0] == "D0001" and mn[0o7776] == "D7777")
         # a routine of 4 words: LDA (pool), JAZ to the EXIT, EXIT, the pool word (browser: code, code, code, data)
         words = [0o044003, 0o131001, 0o146142, 0o000005]
         lo = 0o1000

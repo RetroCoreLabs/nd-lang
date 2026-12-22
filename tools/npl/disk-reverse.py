@@ -3124,6 +3124,17 @@ def merge_listed(rs):
     return listed
 
 
+def made_name(n):
+    """the n-th made-up declaration name (n from 1): D0001..D7777, then E0000..E7777, F0000.. and so on. Our npl compares
+    a name on its first five characters, so a sixth digit (D10000) would name D1000 again (003-S3CP, 140 DOUBLE DEF).
+    The letters stop before L and R, which start the made-up labels (L%o) and routine names (R%d, RV%o)."""
+    letters = "DEFGHIJK"
+    k = n >> 12
+    if k >= len(letters):
+        raise ValueError("made_name: more than %d made-up names" % (len(letters) << 12))
+    return "%s%04o" % (letters[k], n & 0o7777)
+
+
 def whole_segment(a, p, kb):
     seg = a.segment
     imgs = km.load_images(a.carve)
@@ -3216,7 +3227,7 @@ def whole_segment(a, p, kb):
     def made():
         while True:
             counter[0] += 1
-            nm = "D%04o" % counter[0]
+            nm = made_name(counter[0])
             if nm not in all_names:
                 return nm
 
