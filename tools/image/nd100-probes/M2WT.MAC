@@ -1,0 +1,11 @@
+% M2WT - ND-100 probe: prints W, then waits in 1B InByte for a byte, then ends with MON 0B. Typed ESCAPE ends it
+% with a user break. For 321B function 7 after a user break and the end of the program after it (ndmonlib BUGS M42).
+START,  SAA     127
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAT     1
+        MON     1
+        JMP     *+1
+        MON     0
+)FILL

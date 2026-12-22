@@ -1,0 +1,21 @@
+# M2BK: 321B function 7 after a user break and the end after it (ndmonlib BUGS M42). ND_WORK_USER=SYSTEM and
+# LANE2_FILES with PM2WT, PM2E0, PMOZS, PM2CS, PMOZP:PROG (from lane2-nd100.sh runs). Sequences, each read by PMOZS:
+# 1 ESCAPE end, then PMOZS (control, 0 5); 2 ESCAPE end, PM2E0 (0B end), PMOZS; 3 ESCAPE end, PM2CS (317B starts
+# PMOZS); 4 PMOZP (ERROR 00), PM2CS; 5 PMOZP, PM2E0, PMOZS (control, 0 0).
+W$	20	PM2WT
+ESC	20	
+@ *$	40	PMOZS
+W$	20	PM2WT
+ESC	20	
+@ *$	40	PM2E0
+@ *$	40	PMOZS
+W$	20	PM2WT
+ESC	20	
+@ *$	60	PM2CS
+@ *$	60	PMOZP
+SLEEP	5	
+@ *$	60	PM2CS
+@ *$	60	PMOZP
+SLEEP	5	
+@ *$	40	PM2E0
+@ *$	40	PMOZS
