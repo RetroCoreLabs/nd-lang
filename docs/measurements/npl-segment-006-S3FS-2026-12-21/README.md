@@ -2571,3 +2571,60 @@ evidence only.)
 **Not in this round:** no change to tools/npl, src/mac or src/npl; only this section was written. For the owner:
 the frame-store question of round 30 (writes_w4) now has two more places that depend on it: the EXR at 051405
 (step 1) and SPOP's store through RTREF, which every framed return of the walk passes (step 3).
+
+## 32. Round 32: the 8 ALREADY DEFINED of the walk-start rule, and the rule back in
+
+Same command and walk as round 31. **Step 0:** with this round's build the text and JSON were round 31's, byte for
+byte; the walk JSON (round-14 JSON e113e5f63 as entries, `--executed` twice, `--physical`) is the committed one, byte
+for byte, before and after the change.
+
+**The rule** (tried in the 003-S3CP round and taken out): a symbol-list piece whose first word our walk reaches as
+code is tried as a routine (disk-reverse.py `walk_entry_candidate`). With it back in a scratch copy, our mac gave 8
+ALREADY DEFINED: GNAMT, GBUFS, MSTMP, GNNAM, CLCOM, ECLCO, WRMSG, INPER.
+
+**Cause, read in the produced text, the same for all 8 (a fault of the decompiler, not of our mac or npl).** Each
+name is the start of a piece that became a routine only by the walk, and `--join-forward` then joined it behind an
+earlier piece (GNAMT 050223 behind GDNMT). So the name is a word inside that SUBR. The code that makes the other
+symbol-list names inside a piece into SUBR names read the raw line's label, and a piece made a routine by a rule (not
+by the browser) has lines with an empty label. The text itself labels that word from the symbol list
+(`segment_label`), so it wrote `GNAMT:` as a plain label, not as a SUBR name. A plain label is not in the names the
+whole text defines, so `merge_outside` kept the outside line `*GNAMT=50223` of an earlier routine (which uses GNAMT as
+an `INTEGER POINTER`), and MAC refuses the later `GNAMT=*`. That MAC refuses a second definition is already measured
+(merge_outside, "ALREADY DEFINED MOFTY"). Per name, outside line / label in the text: GNAMT 050223 (two outside
+lines), GBUFS 071423, MSTMP 120236, GNNAM 133205, CLCOM 134657, ECLCO 134670, WRMSG 136613, INPER 165171 (two).
+Before the rule these 8 pieces were data (INTEGER ARRAY GNAMT ...), which the text does count as defined.
+
+**Fix** (disk-reverse.py `inner_entry_names`): the inner SUBR names are read from the label as the text writes it
+(`segment_label`), so the name is a SUBR name, is in the whole text's names, and the outside line goes. Test in
+test_disk_reverse.py (`inner_entry_names: a joined piece's start named from the symbol list (GNAMT)`), seen failing
+first; the rule has its own test (`walk_entry_candidate`), also seen failing first. A piece found by the walk rule
+says so in the JSON (`found_by`). The rule runs on every segment, with no gate.
+
+| | round 31 | round 32 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / 0 / **0** |
+| routines / proved / failing | 334 / 334 / 0 | **396 / 396 / 0** |
+| routines all NPL | 134 | **150** |
+| `*` lines | 2,242 | 2,945 |
+| line check | 23,322 lines, 0 mismatches | 28,869 lines, **0 mismatches** |
+| pieces / data pieces / joins | 696 / 362 / 82 | 608 / 212 / 136 |
+| number words not reached | 341 in 43 runs | 551 in 56 runs |
+
+More `*` lines and more number words not reached: the 62 more routines (86 pieces carry `found_by` walk_entry_candidate) hold words the walk does not reach, and those
+are number lines inside a SUBR, where before they were declaration values (not counted). The walk did not change
+(walk JSON byte-equal). Number words not reached, by reason (walk-not-reached.txt):
+
+| why the run is not reached | words | runs |
+|---|---|---|
+| after a word not reached (a statement or declaration of the text) | 159 | 13 |
+| after a far jump (JMP I) | 146 | 12 |
+| after a direct jump (JMP) | 120 | 15 |
+| code only if calls return, after a direct jump | 78 | 7 |
+| code only if calls return, after a far jump | 23 | 4 |
+| after EXIT (TRAPR) | 20 | 1 |
+| after a data word | 5 | 4 |
+| **all** | **551** | **56** |
+
+**Checks:** in the 003-S3CP README, section "Round 2" (the same runs: 006-S3FS 54,272 equal, 0 errors, 396 of 396 proved, line check 0; probe set 245; corpus 757 / 545; ctest 14 of 14). Files changed: tools/npl/disk-reverse.py,
+tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-not-reached.txt and this section
+(walk-summary.json unchanged).

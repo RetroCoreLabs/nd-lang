@@ -1,1 +1,2 @@
-
+061030-061037     8          after EXIT; word before: 061027 EXIT
+121073-121105    11          after a direct jump (JMP); word before: 121072 JMP *+25

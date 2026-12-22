@@ -1300,6 +1300,13 @@ def code_candidate(p, words, lo, start_ops, push_values=frozenset()):
     return any(words[x - lo] == 0o146142 for x in reached if lo <= x <= hi)
 
 
+def walk_entry_candidate(walk_cls, lo):
+    """A symbol-list piece is tried as a routine also when our walk (segment-walk.py, --walk) reaches its first word
+    as code. 003-S3CP has no browser routine, so code_candidate's start_ops is empty there and only the walk finds
+    routines (19, all proved, 2026-12-22). The proof of the routine still decides; a piece that fails stays data."""
+    return walk_cls.get(lo) == "code"
+
+
 def probe_ops(folder):
     """The instructions the real NPL writes, measured: the first word of every line of the probe goldens (the MAC text
     the real NPL-1896D wrote for tests/npl/probes, which our npl matches)"""
@@ -1761,6 +1768,25 @@ def segment_label(ln, segsym):
         out["label"] = " ".join(keep)
     else:
         out.pop("label")
+    return out
+
+
+def inner_entry_names(lo, hi, listed, segsym, used, entries):
+    """(address, name) of the symbol-list labels inside the routine piece lo..hi that become SUBR names: npl kills a
+    label at RBUS (measured), so another routine reaches it only as a SUBR name. The label is read as the text writes
+    it (segment_label), not from the raw line: a piece joined in front of a piece that is a routine only by the walk
+    (no browser line) holds that piece's start with an empty label, and segment_label names it from the symbol list.
+    Read raw, GNAMT 050223 (and GBUFS, MSTMP, GNNAM, CLCOM, ECLCO, WRMSG, INPER) was a label and no SUBR name, an
+    earlier routine's outside line *GNAMT=50223 was kept, and our mac gave ALREADY DEFINED (006-S3FS, 2026-12-22)."""
+    out, taken = [], set(entries)
+    for x in range(lo + 1, hi + 1):
+        if x not in listed:
+            continue
+        for nm in (segment_label(listed[x], segsym).get("label") or "").split():
+            if NAME_RE.match(nm) and nm not in used and nm not in taken and nm in segsym.get(x, []):
+                out.append((x, nm))
+                taken.add(nm)
+                break
     return out
 
 
@@ -3180,12 +3206,18 @@ def whole_segment(a, p, kb):
         if v is not None:
             push_values.add(v)
     tried = set()
+    walk_first, by_walk = {}, set()
+    if getattr(a, "walk", None):
+        walk_first = {int(k, 8): v for k, v in json.load(open(a.walk))["class"].items()}
     for k, (lo, hi, kind) in enumerate(pieces):
         if kind == "routine" or lo not in segsym:
             continue
         nm = piece_name(segsym[lo], set())
         ws = [kimg.get(x) for x in range(lo, hi + 1)]
-        if nm and code_candidate(p, ws, lo, start_ops, push_values):
+        by_cc = nm and code_candidate(p, ws, lo, start_ops, push_values)
+        if not by_cc and nm and walk_entry_candidate(walk_first, lo):
+            by_walk.add(lo)
+        if by_cc or lo in by_walk:
             by_start[lo] = {"start": "%06o" % lo, "names": [{"name": nm}], "segment": seg, "decoded": True,
                             "lines": []}
             for x in range(lo, hi + 1):
@@ -3259,12 +3291,9 @@ def whole_segment(a, p, kb):
             entries = own[:1]
             # the other symbol-list labels inside the piece are SUBR names too: npl kills a label at RBUS (measured),
             # so another routine reaches it only as a SUBR name
-            for x in range(lo + 1, hi + 1):
-                for nm in (listed.get(x, {}).get("label") or "").split():
-                    if NAME_RE.match(nm) and nm not in used and nm not in entries and nm in segsym.get(x, []):
-                        entries.append(nm)
-                        entry_at.setdefault(x, nm)
-                        break
+            for x, nm in inner_entry_names(lo, hi, listed, segsym, used, entries):
+                entries.append(nm)
+                entry_at.setdefault(x, nm)
             made_up = None
             if not entries:
                 made_r[0] += 1
@@ -3357,7 +3386,8 @@ def whole_segment(a, p, kb):
                             res2.get("star_lines", 0), res.get("star_lines", 0))
             e["names"] = entries
             if lo in tried:
-                e["found_by"] = "code_candidate (no browser routine)"
+                e["found_by"] = ("walk_entry_candidate (no browser routine; the walk reaches the first word as code)"
+                                 if lo in by_walk else "code_candidate (no browser routine)")
             if "npl" in res:
                 outs, body = split_routine_text(res["npl"])
                 slo, shi = int(res["span_first"], 8), int(res["span_last"], 8)

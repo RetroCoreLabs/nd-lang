@@ -13,8 +13,10 @@
 053044-053045     2 RV5      after a data word; word before: 053043 STZ I -1,B
 053134-053134     1 TUSRT    after a data word; word before: 053133 AAX 151
 053453-053527    45 WUSER    after a far jump (JMP I); word before: 053452 JMP I *+123
+060341-060341     1          (code only if calls return) after a far jump (JMP I); word before: 060340 JMP I *+34
 070762-070762     1 FCL2     (code only if calls return) after a direct jump (JMP); word before: 070761 JMP *+7
 073706-073724    15 CPFIL    (code only if calls return) after a far jump (JMP I); word before: 073705 JMP I *+55
+074220-074253    28          after a direct jump (JMP); word before: 074217 JMP *+35
 076545-076551     5 GPAGE    (code only if calls return) after a far jump (JMP I); word before: 076544 JMP I *+41
 104170-104170     1 MROBJ    after a far jump (JMP I); word before: 104167 JMP I *+43
 106350-106350     1 APSPF    after a direct jump (JMP); word before: 106347 JMP *+4
@@ -28,6 +30,7 @@
 126657-126701    19 SAVDI    after a far jump (JMP I); word before: 126656 JMP I *+121
 126736-126757    18 SAVDI    after a far jump (JMP I); word before: 126735 JMP I *+42
 127171-127173     3 SAVDI    after a direct jump (JMP); word before: 127170 JMP *+76
+133121-133145    21          after a far jump (JMP I); word before: 133120 JMP I *+44
 134727-134765    31 WNKER    after a direct jump (JMP); word before: 134726 JMP *+40
 135016-135052    29 WBDIO    after a direct jump (JMP); word before: 135015 JMP *+36
 137104-137105     2 CRDIR    (code only if calls return) after a far jump (JMP I); word before: 137103 JMP I *+13
@@ -35,9 +38,19 @@
 137456-137456     1 CRDIR    after a direct jump (JMP); word before: 137455 JMP *-35
 140116-140117     2 RNDIR    (code only if calls return) after a direct jump (JMP); word before: 140115 JMP *+24
 141156-141156     1 RLDIR    after a direct jump (JMP); word before: 141155 JMP *+42
+145623-145623     1          after a direct jump (JMP); word before: 145622 JMP *-50
 146443-146443     1 CHUSE    after a word not reached (not a number line: a statement or declaration of the text); word before: 146442 JMP *+6
+150413-150414     2          after a far jump (JMP I); word before: 150412 JMP I *+54
+150416-150416     1          after a far jump (JMP I); word before: 150415 JMP I *+51
+150553-150637    53          after a word not reached (not a number line: a statement or declaration of the text); word before: 150552 JMP *+160
+151256-151375    80          after a word not reached (not a number line: a statement or declaration of the text); word before: 151255 JMP I *+130
+152450-152450     1          after a word not reached (not a number line: a statement or declaration of the text); word before: 152447 JMP *+26
 154271-154271     1 XRTRF    after a direct jump (JMP); word before: 154270 JMP *+2
 154632-154632     1 CHPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 154631 JMP *+10
 155200-155203     4 CHBIT    after a word not reached (not a number line: a statement or declaration of the text); word before: 155177 JMP *+21
 155434-155434     1 CHOBJ    after a word not reached (not a number line: a statement or declaration of the text); word before: 155433 JMP *+7
+164731-164732     2          after a word not reached (not a number line: a statement or declaration of the text); word before: 164730 JMP *-24
+164755-164755     1          after a direct jump (JMP); word before: 164754 JMP *+37
+164760-164776    15          after a direct jump (JMP); word before: 164757 JMP *+34
+165015-165020     4          after a direct jump (JMP); word before: 165014 JMP *-3
 172770-173013    20 TRAPR    after EXIT; word before: 172767 EXIT

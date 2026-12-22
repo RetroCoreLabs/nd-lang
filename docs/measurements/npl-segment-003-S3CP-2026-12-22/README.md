@@ -119,7 +119,7 @@ kernel match (`docs/measurements/npl-kernel-match-2026-12-19/match-L07.json`) li
 
 ## Next (in order)
 
-1. The ALREADY DEFINED defect above, then the walk-start rule back for every segment.
+1. (Done in round 2 below: the ALREADY DEFINED defect fixed, the walk-start rule back for every segment.)
 2. Measured on a copy of SMD0.IMG in our own nd100x (never D100/D102 or port 9010), while S3CP runs: read
    026000-027777 through the page table in use and compare it word by word with 041-S3IMED.bin; read the page-table
    entry for 026000 in that run; read ENTER (144141) and OUTTE (144143), or set a write watch on their physical
@@ -137,3 +137,46 @@ kernel match (`docs/measurements/npl-kernel-match-2026-12-19/match-L07.json`) li
 | probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
 | corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, `decompile-corpus.py CORPUS MAC OUT --hold U41,U42,U43,U44,U45 --units-mac --symbols --work --npl --npl-rev`) |
 | ctest -R 'npl\|mac' | 14 of 14 |
+
+## Round 2 (same day): the walk-start rule back, the 8 ALREADY DEFINED fixed
+
+**Cause** (read in the 006-S3FS text the rule produced; a fault of the decompiler, not of our mac or npl): each of
+GNAMT, GBUFS, MSTMP, GNNAM, CLCOM, ECLCO, WRMSG, INPER starts a piece that is a routine only by the walk rule and that
+`--join-forward` joined behind an earlier piece, so the name is a word inside that SUBR. The inner SUBR names were
+read from the raw line's label, which is empty for a rule-made routine, while the text labels the word from the symbol
+list (`segment_label`). So the name was written as a plain label, not a SUBR name; `merge_outside` did not count it
+as defined and kept an earlier routine's outside line `*NAME=value`; MAC refuses the later `NAME=*` (measured before,
+merge_outside "ALREADY DEFINED MOFTY"). Details per name: 006-S3FS README section 32.
+
+**Fix:** disk-reverse.py `inner_entry_names` reads the label as the text writes it. The rule is back as
+`walk_entry_candidate` (no gate, every segment). Tests in test_disk_reverse.py for both, each seen failing first.
+The commands are this README's three steps; pass A and the walk are unchanged (walk-summary.json byte-equal), pass B
+and the not-reached list are made again.
+
+| | round 1 | round 2 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / 0 / 0 |
+| routines / proved / all NPL | 0 / 0 / 0 | **19 / 19 / 6** |
+| `*` lines | 0 | 77 |
+| line check | 5,191 lines, 0 mismatches | 5,488 lines, **0 mismatches** |
+| pieces / joins | 1,334 / 0 | 1,317 / 5 (22 pieces) |
+| number words not reached | 0 | 19 in 2 runs: 061030-061037 (8, after EXIT), 121073-121105 (11, after a direct JMP) |
+
+The reasons of "Why there are no routines" still hold for the rest of the segment: the 19 routines come from the 39
+symbol-list starts the walk accepts; ENTER/OUTTE and 026000-027777 stay open as written there.
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | result |
+|---|---|
+| 006-S3FS: words equal / errors / proved / line check | 54,272 / 0 / 396 of 396 / 0 mismatches |
+| 003-S3CP: words equal / errors / proved / line check | 53,248 / 0 / 19 of 19 / 0 mismatches |
+| walk JSON of both segments | byte-equal to the committed files |
+| test_disk_reverse.py / test_segment_walk.py | 0 failed / 0 failed |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (round-27 arguments, fresh corpus) |
+| ctest -R 'npl\|mac' | 14 of 14 |
+
+Files changed: tools/npl/disk-reverse.py, tools/npl/test_disk_reverse.py; in this folder 003-S3CP.npl, 003-S3CP.json,
+walk-not-reached.txt and this section; in the 006-S3FS folder 006-S3FS.npl, 006-S3FS.json, walk-not-reached.txt and
+its section 32.

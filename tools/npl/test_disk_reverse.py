@@ -50,6 +50,15 @@ def main():
         check("made_name: five characters at most, all different (%d names)" % len(mn),
               all(len(x) <= 5 and x[0].isalpha() for x in mn) and len(set(mn)) == len(mn)
               and mn[0] == "D0001" and mn[0o7776] == "D7777")
+        # inner_entry_names: a symbol-list name inside a routine piece is a SUBR name when the text writes it as a label
+        # there. A piece joined in front of another keeps the other's start as a line with no browser label, which the
+        # text labels from the symbol list (segment_label); read from the raw line it was no SUBR name, an earlier
+        # routine's *GNAMT=50223 stayed in, and our mac gave ALREADY DEFINED GNAMT (006-S3FS, 2026-12-22)
+        lst = {0o50220: {"addr": "050220", "kind": "code", "label": ""},
+               0o50223: {"addr": "050223", "kind": "code", "label": ""}}
+        ie = dr.inner_entry_names(0o50220, 0o50230, lst, {0o50220: ["GDNMT"], 0o50223: ["GNAMT"]}, set(), ["GDNMT"])
+        check("inner_entry_names: a joined piece's start named from the symbol list (GNAMT)",
+              ie == [(0o50223, "GNAMT")])
         # a routine of 4 words: LDA (pool), JAZ to the EXIT, EXIT, the pool word (browser: code, code, code, data)
         words = [0o044003, 0o131001, 0o146142, 0o000005]
         lo = 0o1000
@@ -517,6 +526,13 @@ def main():
         check("an STD I entry through the segment's push word is tried as code",
               cc is not None and cc(p, [0o021002, 0o124000, 0o147417], lo, {"STD"}, {0o147417})
               and not cc(p, [0o021002, 0o124000, 0o147416], lo, {"STD"}, {0o147417}))
+        # or our walk (segment-walk.py) reaches its first word as code: 003-S3CP has no browser routine, so start_ops is
+        # empty and only the walk can make a piece a routine (19 proved, 2026-12-22). A word the walk reads as data or
+        # both, or does not reach, is not enough
+        wc = getattr(dr, "walk_entry_candidate", None)
+        check("a named piece is tried as code when the walk reaches its first word as code",
+              wc is not None and wc({lo: "code"}, lo) and not wc({lo: "both"}, lo) and not wc({lo: "data"}, lo)
+              and not wc({}, lo))
         # every * line of the whole text gets its reason, by kind (the owner's bar: a * line only where NPL cannot, with
         # a reason); the instructions the real NPL writes are measured from the probe goldens (tests/npl/probes/*.mac)
         rs = getattr(dr, "star_reason", None)
