@@ -856,11 +856,26 @@ How these were run:
 | Differs from lane 2 | OWS-UTIL-B00, OES-NEXT-A00: sintranx breaks at ESC (22B, 23B), lane 2 does not | MON lane low (M129) |
 | | XCL001FD: sintranx "424B ERROR CODE OUTSIDE RANGE", lane 2 "132B NO FILE OPEN WITH THIS NUMBER"; both then 1757B | MON lane low |
 | | XBU0001R: sintranx stops at 315B function 12 (not built), lane 2 prints SYSTEM UNAVAILABLE and waits | MON lane high |
-| | OEB-BCKUP-A00: at ESC lane 2 prints three more lines (NO SUCH FILE NAME, NO FILE OPEN WITH THIS NUMBER, "UE functions. Error in: DisableTrmh:UeIedtr") before the same status lines | not routed yet |
+| | OEB-BCKUP-A00: corrected, the SAME as lane 2. Lane B's trace (recipe 16) and the sintranx log give the same answers: ESC read as input (1B A=33B), three opens giving 56B, and 64B with 56B, then 132B. The "three more lines" were only cut off by this lane's runner, which showed 3 screen lines. One small difference, NOT VALIDATED: lane 2 makes 341B (A=4 D=2) where sintranx makes a fourth 321B | - |
 | Stop, lane 2 asked (recipe 15) | UE-PSERVER-C03 ILLEGAL MONITOR CALL at 105B, TCPP-D02 ILLEGAL MONITOR CALL at 125B | MON lane low |
 | | UE-ST-LAMU-C01 ILLEGAL MONITOR CALL at 342B, TELNET-SERV-B05 315B function 12 | MON lane high |
 | | WERRA-TEXT-PROC PRIVILEGED INSTRUCTION after one call, ADVENTURE-RAW waits in 50B, KERMIT and TPE-MON-100-B00 not broken by ESC | lane B first |
+| Lane 2 answers (recipe 15) | UE-ST-LAMU-C01 the same (ILLEGAL MONITOR CALL 342). UE-PSERVER-C03 the same end, but lane 2 prints error status 56 where sintranx prints 73: MON lane low says the test root gives USER-ENVIRONMENT 0 pages, so 73B is right for this root. TCPP-D02: lane 2 shows no error and breaks at 102321B (recipe 17 traces it, MON lane low). TELNET-SERV-B05: lane 2 prints an SLinit error and "TELNET SERVER ABORTED" (MON lane high, the 315B function 12). KERMIT and TPE-MON-100-B00 print a banner and a prompt on lane 2, and ESC gives no @ there either | as named |
+| WERRA-TEXT-PROC | Alone in a fresh sintranx it is the SAME as lane 2 (USER BREAK AT 120152B). Run straight after PICDISP-22 or PICDISP-12 on the same terminal, it stops with PRIVILEGED INSTRUCTION at 120312 (measured twice). So something left by the program before carries over; which part is NOT VALIDATED (logs-47, logs-48) | core lane |
 | Not clear from the screen | UE-LOGIN-C03, UE-LOGIN-NO-B00 (15595 16B calls), FILE-MAN-PRI-B00 and UE-PMAN-EXT-C03 (the 27B/323B loop), UE-MEUTIL-C03/-NO-B01 (NO SUCH FILE NAME, then the loop), UE-PMAN-MAIN-C03, UE-PMAN-NO-B00 | NOT VALIDATED |
+
+### Round 10: GAMES, NO-GA, NOTIS, the server programs, and the unclear UE rows (2026-12-22, af4c373)
+
+How it was run: the same way as round 9, a 5 s wait (15 s for the UE rows). Logs: `~/app-ue/logs-42` (GAMES), `logs-43` (NO-GA), `logs-44` (NOTIS), `logs-45` (servers), `logs-46` (UE). Each log is cut to 3000 lines. COS-/XMSG- programs were not run (parked); their names are COS-CONN-TO-E02, COS-FA-SERV-E04, COS-FILE-TRA-E02, COS-FS-ADMIN-E02, COS-SPOO-SER-E02, COS-XFTRA-E02 and the XMSG- programs of UTILITY.
+
+| Result | Programs | Owner |
+|---|---|---|
+| Plays or asks, ESC gives USER BREAK | GAMES: DIGGER-32/48-NO, DUNGEON, FIDO-32/48-NO, INVADERS, MACMAN-32/48-NO, MASTERMIND-32/48-NO, SKATTEJAKT, SVHA-ADVENTURE, TERRANOVA-32/48-NO, TRON-32/48-NO, VALLEY, XKATTEJAKT, YATZY; NO-GA: BONDESJAKK, BREAKOUT, FIDO-48-NO, FYR-LAUS, LABYRINT, LIST-RANKING; NOTIS: DRAW0-B04, DS-SUBSTITUTE, ID-SERVICE-B03, ID-SETLNG-1-B03, IR-SERVICE/IR-SPADOK/IR-UPDATE-SW-G03, NCALC-S1-SW-D03, NOTIS-BG-SW-B02, NOTIS-ID-B06N, TF-LIB-COMPRESS, TF-MAIN-N09; BACKUP-H06, BACKUP-SYS-I05; UE-PMAN-MAIN-C03 | none compared |
+| Ends by itself with a message | LIMERICKS, MAKE-DUNGEON, GAMES ORM (VTM-ERROR VTCSCR 10053), SPILL-32/48 (FORTRAN RUN-TIME ERROR 56), STAR-TREK, BG-RAST-C04, ID-TSSERVER/ID-USSERVER-B03 (ERRETURN 123B), NOTIS-DS-SW-D04 (UE server 16962), PC-FT-B00, OEC-SERVER-A00 (database ISTRT), UE-PMAN-NO-B00 (65B) | none compared |
+| Fault at the first instruction | NO-GA KALENDER (PRIVILEGED at 140351, 0 calls, also when run alone), NO-GA MACMAN-48-NO (PRIVILEGED at 162606, 0 calls), NO-GA MASTERMIND-48-NO (ILLEGAL at 64104, after one 34B), NO-GA DIGGER-48-NO ends after 3 calls. The GAMES copies of the same names run. Only KALENDER was rerun alone | core lane |
+| Stop | DS-SUPPORT-D04 and BG-UI0/BG-UI1-EN-C04: "[STOP] OpenFileInfo (257B) ... on a file opened with an access other than 0 was not measured" | MON lane high |
+| The 34B/33B/27B/323B loop from P=13B (as in round 9) | NOTIS BA-SEG1-D04, BG-PR1/2/3-EN-C04, BG-UI1/2, DRAW1/2/3-B04, ID-UTIL-B04N, IR-DB/IR-START-SW-G03, NCALC-S2-SW-D03, TF-UTIL-N09, WP-CMD/EDITOR/IO/RES-N09; OEC-EDIT-A00, SSY-PSHA-A05, FM-SIN-NO-C00; UE: FILE-MAN-PRI-B00, UE-PMAN-EXT-C03, UE-MEUTIL-C03. Some break at ESC, some do not. Lane 2 also prints nothing for FILE-MAN-PRI-B00 (lane-c-round13) | MON lane low / high (M129) |
+| Waits, ESC gives no @ in 20 s | NO-GA BACKGAMMON, CASTLE; DS-SERVICE-D04; SSY-SERVER-A05 (SPRINT server errors 174, 133, 0, 73), VISI-SERVER-A05 (in 267B); UE-LOGIN-C03 (terminal type menu); UE-LOGIN-NO-B00 (46948 16B calls in 30 s, a loop) | NOT VALIDATED, not compared |
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
