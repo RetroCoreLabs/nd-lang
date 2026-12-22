@@ -979,6 +979,30 @@ UE-LOGIN-NO-B00 on terminal 1 (sintranx "Log in on console", log `~/app-ue/logs-
 
 INSTALL-FH-C01 alone in a fresh sintranx (`~/app-ue/logs-56`, dump `~/app-ue/dumps/INSTALL-FH-001.DUMP`): the same ERROR 24 AT 24373, so no carry-over. Lane 2 (lane B, recipe 24, raw session.log `~/laneB-keep/r-INSTALL-FH-C01-session.log`) gives the SAME ERROR 24 AT 24373; PRIVILEGED INSTRUCTION after the same banner. The one difference: lane 2 prints a TERMINAL-STATUS listing (" LOG.NO  USER ... TERM-STAT,,,,") above the banner, from the 317B call (the command processor prints it inside the call); sintranx prints none. So the fault is NOT a sintranx difference; the missing listing is (317B, MON lane high). The dump: P=24372B, the instruction 162140B IOT PIN 140. That word is in the file at word 24772B (the address plus 400B), so the program's own code is reached. The build lacks ndmonlib b4e3d25 (321B function 7) and aae1bfb/07fa17f (317B), core lane; rerun on the dd52ac7 build, and lane 2 asked for the same run (recipe 24).
 
+### Compiler check, whole output line by line (sintranx d078182, ndmonlib 1920920)
+
+Run in a fresh session, nothing else run first. Raw logs: ~/app-ue/logs-68. Each program's whole output is compared with lane 2's (recipes 27 and 28, raw session logs in ~/laneB-keep). Measured.
+
+| Chain | Result | Output |
+|---|---|---|
+| BASIC | SAME | ` 21` |
+| MAC-1628C + BRF-LINKER-C01 | SAME | `M` |
+| FORTRAN-100-F02 | SAME | `  3`, `STOP 0` |
+| FTN-2090I | SAME | `  3`, `000025 STOP    0` |
+| CC-100-A + BRF-LINKER-C01 | SAME | `HELLO WORLD` |
+| PLANC-100-A-I01 + BRF-LINKER-C01 | SAME | `HELLO, WORLD` |
+| PLANC-500-G00 + LINKER-B01 | SAME | `HELLO, WORLD` |
+| NC-A06 + LINKER-B01 | SAME | `h=3`, `program CKC5 terminated`, time lines (compared by their words, not the times) |
+
+### NC `#include <stdio.h>`: where sintranx parts from lane 2
+
+The first four calls after the X:C open are the same on both lanes: 76B, 41B, 76B, 62B. After that they differ:
+
+- **Lane 2** (lane B's list): one 120B (`#   1 X:C`), 73B (file 0x40, 0x89), 73B, 117B, then the 50B open of STDIO:H.
+- **sintranx** (raw MON log, logs-58 #90-#117): several 120B writes, the first 2048 bytes long and starting `#   1 AP`; then 73B twice on file 0x41 with 0405B, a 43B close, and the error text. There is no 117B and no STDIO:H open.
+
+Sent to MON lane low. GUESS, NOT VALIDATED: the different line text comes from an earlier answer (41B or 62B).
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
