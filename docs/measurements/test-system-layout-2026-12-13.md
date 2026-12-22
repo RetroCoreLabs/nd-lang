@@ -1104,7 +1104,7 @@ So NOTIS-IR is the SAME as lane 2 as far as lane 2 was run. Going further needs 
 
 ### Round 47b's 22 "SINTRAN error" rows: who has each one (read 2026-12-22)
 
-Every row was looked up in the measurement notes under docs/measurements (read, not run again). None is unowned:
+Every row was looked up in the measurement notes under docs/measurements; they were not run again and their raw logs were not reread, so each "same" below rests on those notes (recheck). None is unowned: 19 are the same as lane 2, 3 are owned elsewhere.
 - **The same as lane 2 (not faults):**
   - ERROR 24 PRIVILEGED INSTRUCTION: ACCOUN-SERV-PROG, FILE-MAN-EN-C00 (round 5 rows of this page); FLOPPY-FU-1986F, MCOPY-HP-1650G, F32-MAC-1628C, DS-BDSEG-D04, DS-DDSEG-D04 (bpun-standalone-b3, mon36-lane2; FLOPPY-FU's 5072 is `IOX 303`, the DS- files are segment images, not programs); COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-MON-H01, WINCH-TO-FLO-E00, COS-TADADM (lane-b-round5).
   - ERROR 00 ILLEGAL MONITOR CALL 142: COS-FSART-E02, COS-COSP-VSX-E02, XMSG-XROUT-L03 (142b-lane2).
