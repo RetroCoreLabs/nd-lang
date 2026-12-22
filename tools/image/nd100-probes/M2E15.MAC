@@ -1,0 +1,24 @@
+% M2E15 - ND-100 probe for ndmonlib BUGS M184: MON 323B with SegmentNo 1B and all areas 0 (the list as
+% ESS's, the first entry pointing at 1B), to see which error SINTRAN III gives (ERROR 15 or 16) and, with
+% M2EZL run after it, whether ESCAPE is still off for the next program. Prints S, then the answer.
+START,  SAA     123
+        JPL     OUT
+        LDA     KPAR
+        MON     323
+        JMP     *+1
+        SAA     105
+        JPL     OUT
+        MON     0
+KPAR,   PAR
+PAR,    PS
+        P0
+        P0
+        P0
+        P0
+        P0
+PS,     1
+P0,     0
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
