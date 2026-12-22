@@ -714,6 +714,42 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 45 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib aed5e22 (2026-12-22)
+
+Build `~/m2-sxpin`, sintranx 9ba2336 (ndmonlib aed5e22, nd100x f0dc7f2, nd500x 993b5e8), Release, built 03:24.
+Release ctest 121 of 122 (link_real_app needs SX_ND100X). Same rows, runner and counting rule as round 44 (scripts
+copied to `~/ts45-work/scripts`). Ports 5897 and 5898, checked free. Root: a copy of the owner's root taken 03:25:20
+(1161 files, 110 570 694 bytes). Run 03:25 to 04:06. Results `~/ts45-work/res-r45-1.json` and `res-r45-2.json`,
+compared row by row with round 44's (`~/ts45-work/cmp-r45.txt`).
+
+| Phase | rows | starts (round 44 / now) | stops on a file | prints nothing | stops at a part not built | SINTRAN error |
+|---|---|---|---|---|---|---|
+| 1 SYSTEM tools | 51 | 26 / 26 | 1 / 1 | 10 / 10 | 0 / 0 | 14 / 14 |
+| 2 compilers | 16 | 9 / 9 | 0 / 0 | 3 / 3 | 0 / 0 | 4 / 4 |
+| 3 NOTIS | 44 | 20 / 20 | 0 / 0 | 22 / 22 | 0 / 0 | 2 / 2 |
+| 4 games | 4 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 5 the rest | 138 | 62 / 65 | 22 / 19 | 51 / 51 | 1 / 1 | 2 / 2 |
+| all | 253 | 121 / 124 | 23 / 20 | 86 / 86 | 1 / 1 | 22 / 22 |
+
+**The three rows that changed their count did not change what they print.** IN-CONV-XX-A03, IN-LINK-XX-B01 and
+IN-NLL-XX-H02 print the same `SINTRAN file-error when calling file!`, `^callfile (21xxxx:f)in-:init`,
+`DIRECTORY NOT ENTERED`, `@` as in round 44. In round 44 the text came within the first wait (2.5 s of quiet after
+the program name). In round 45 it came later, after HELP was typed, and the counting rule counts a file stop only
+before HELP. So the move from "stops on a file" to "starts" is the runner's timing, not the programs. With the text
+read, the real counts are the same as round 44: 121 / 23 / 86 / 1 / 22. Why the text came later this time was not
+looked into.
+
+Other rows read:
+- **INSTALL-FH-C01**: same stop (70B TERMINAL-STATUS with another terminal, P=064675), a new reason with 9062c13:
+  `... another terminal running a program that neither waits for its terminal's input nor hol[ds]`.
+- **SSY-SERVER-A05**: starts, as in round 44. Its ten error lines are now, in octal, 73, 73, 73, 133, 174, 174, 174,
+  133, 0, 73. Lines 4 to 7 were 132, 132, 132, 132; MON lane 2 says 133, 174, 174, 174 is what lane 2 prints
+  (ndmonlib 90eac27 and aed5e22). Not compared byte for byte with a lane-2 log here.
+
+Also this round, in sintranx 08a2395 (not in this build): an ND-500 program's 70B CallCommand now reaches ndmonlib's
+`mon_command_run` through the session hooks, as in nd500x. Before, LINKAGE-LOAD-H02 stopped at "no command runner in
+this frontend" (application lane). Test `70b_has_command_runner` in `src/tests/test_run.c`, seen failing first.
+
 ## Round 44 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 699838d (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 270b2ed (ndmonlib 699838d, nd100x 6b6b5d7, nd500x 5dfb9a1, norskdata-ndfs 5d8a195),
