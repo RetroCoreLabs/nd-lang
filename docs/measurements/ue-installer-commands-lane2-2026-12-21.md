@@ -1585,6 +1585,16 @@ earlier draft said there was no fourth open; the application lane found it at tr
   117B of file 0x41, then the include open. The answers cannot be paired with the calls in the log; the last one
   before the open is 22B (K=1), all others 0B.
 
+### 5.44 Ring default with no ring given, GIVE-USER-SPACE that fits (2026-12-22)
+
+- **Ring.** `NEW-SEGMENT FSASG,,DM,,,,,`, READ-BINARY COS-FSART-E02, `DECLARE-PROGRAM FSART,,,`, then in separate
+  RT-LOADER sessions `CHANGE-RT-DESCRIPTION FSART 40 FSASG,,,,,`, `... FSASG 0,,,,` and `... FSASG 0 0,,,,`: each
+  LIST-RT-DESCRIPTION shows RING 0, PRIORITY 40B, segment 132B. No ring given anywhere gives ring 0.
+- **GIVE-USER-SPACE.** `GIVE-USER-SPACE SYS-TEST,9999999`: `NOT SO MUCH SPACE UNRESERVED IN DIRECTORY`.
+  `GIVE-USER-SPACE SYS-TEST,100`: no text. DIRECTORY-STATISTICS PACK-ONE (output TERMINAL) goes from
+  `4486 PAGES UNRESERVED AND 19347 PAGES UNUSED OUT OF 36945 PAGES` to `4386 PAGES UNRESERVED`, the rest unchanged.
+  LIST-USERS SYS-TEST prints only `USER 9 : PACK-ONE:SYS-TEST`.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
