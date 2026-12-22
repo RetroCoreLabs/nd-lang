@@ -212,6 +212,25 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Either way, still needed:** a model of the placed program, with its two banks and its start and restart
     words, and the carves of LOOK-AT (S3CP 112134B) and PLACE-PROGRAM.
 
+- **Question 36: the test builds do not run the recorded nd100x (core lane, 2026-12-22).**
+  - **What it is.** sintranx carries nd100x (the ND-100 emulator) as a part inside it, and records which nd100x
+    commit it uses. In the shared sintranx checkout on this machine (`~/repos/sintranx`), that nd100x part is
+    checked out at an older commit, 2b37564 ("ndmonlib to 32e70aa, nd500x to 790cec7"), not the recorded one
+    (f192d4a on 2026-12-22). The older commit does not hold the newer one. Someone else left it like that, so
+    no lane has touched it.
+  - **Checked by reading:** the sintranx build compiles nd100x from that folder (`src/CMakeLists.txt` line 99,
+    `SX_ND100X_DIR`; the test build's `CMakeCache.txt` and its 277 nd100x entries in `compile_commands.json`),
+    and the ND-500 part from the folder inside it, at 790cec7. So every test build (`~/m2-sxpin`) runs the old
+    nd100x and the old ND-500 code, with the new ndmonlib.
+  - **What it blocks:** every nd100x and nd500x fix in the test rounds. Examples: the fix for the crash when a
+    debugger client goes away (no SIGPIPE, nd500x 4aafcc8, in the recorded commit) and, once it is recorded too,
+    the corrected MON answer trace (nd100x BUGS G1, e4e4fde). Tests pass and rounds run, but on code older than what is recorded.
+  - **Options:**
+    - (a) (recommended) Ronny lets the core lane check out the recorded nd100x commit in that folder. It can be
+      undone, and it changes no file in the repository.
+    - (b) Leave it as it is, because Ronny or another session needs that state. Cost: test rounds keep
+      running the old nd100x and ND-500 code.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
@@ -911,7 +930,7 @@ So the ND-500 C chain compiles, links and runs on sintranx by the LINKER-B01 pat
 
 MON lane high: 317B MODE is not in ndmonlib dd52ac7 either (its 317B handler has no MODE case); queued there.
 
-Include files for NC: the floppy catalogue holds no NC-A06 floppy and no header for it; the only `:H` files are CC-100's (floppy 10760A00-1, ND-10760 A00: 100-STDIO:H, 100-CTYPE:H and five more). On sintranx NC's only open before "can't find include file" is NC-A:INIT (56B, no such file). Where lane 2's NC looks: asked (recipe 25).
+Include files for NC: the floppy catalogue holds no NC-A06 floppy and no header for it; the only `:H` files are CC-100's (floppy 10760A00-1, ND-10760 A00: 100-STDIO:H, 100-CTYPE:H and five more). On sintranx NC's only open before "can't find include file" is NC-A:INIT (56B, no such file). Where lane 2's NC looks (lane B, recipe 25, nd100x with the 128-character name log, `~/laneB-keep/nc-names2-emulator-err.txt`): its seven 50B opens are NC-A:INIT, X:NRF, X:LIST, X:C, **(CAT-NC-500)STDIO:H**, X:LIST, X:C, then MON 0. So the include file is user CAT-NC-500, file STDIO, type H, one place only; no catalogued floppy holds it. sintranx's NC makes NO open of (CAT-NC-500)STDIO:H: after X:C it makes 76B, 41B, 76B, 62B and the listing writes, then the error (`~/app-ue/logs-58`, NC-A06, calls #85-#119). That is a difference before the include open, NOT VALIDATED where; lane 2's calls in that stretch are asked.
 
 PASCAL, COBOL, SIMULA in the catalogue: no PASCAL or SIMULA compiler. COBOL: COBOL-100-H00:PROG (floppy 10176H00-D, ND-10176 H00), COBOL-500-H00/J02 and COBOL-85-K01 (:PSEG, ND-10177/210177), COB-GEN-C00. COBOL-100-H00 was tried on a private root copy only (log `~/app-ue/logs-61`; md5 COBOL-100-H00:PROG bf078c01af1dca5f422848b9b508d2c2, COBOL-ERRORS-H00:DATA 5495521b6a5960af7bfe388b88cebfed): it starts ("ND-100 COBOL Compiler - ND-10176H"), HELP lists its commands, and `COMPILE APPCB:SYMB,"APPCB:LIST","APPCB:BRF"` on an 8-line program writes the listing and the BRF, then opens "(SYS)COBOL-100-H00:PROG" (50B) and gets 56B NO SUCH FILE NAME, and ends at 65B. Lane 2 (lane B, recipe 26, raw trace `~/laneB-keep/cobol2-guest-mon-trace.txt` line 10893): the same 50B at P=112602 (X=022233, the same name) answers skip, A=104B, so real SINTRAN takes "(SYS)" as SYSTEM and opens the file; sintranx's 56B is a DIFFERENCE (50B, MON lane low). After it lane 2 goes on (34B, 117B, many 131B) and then runs without calls at 131522B; ESC gives USER BREAK AT 131522B; its listing stops after line 8 with no summary. Why it stops there: not looked into. Adding COBOL to the test root is the core lane's call.
 
