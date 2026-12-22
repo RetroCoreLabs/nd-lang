@@ -41,6 +41,8 @@
 #                  never a port another machine or program uses
 #   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
 #                  (machine.ini [runtime] log = mms:info, MFBUS_MON_LOG=N) in OUT-DIR/emulator.err
+#   LANE2_DEBUGGER  a private TCP port: nd100x starts its DAP debugger there (machine.ini [runtime]
+#                  debugger) and holds the CPU until a client attaches and continues
 #   LANE2_TRACE_FLOAT  set (any value): nd100x logs every ND-100 float instruction (FAD FSB FMU FDV
 #                  LDF STF NLZ DNZ) with its operands in OUT-DIR/float.log (machine.ini [runtime] trace_float)
 
@@ -72,6 +74,7 @@ if [ -n "${LANE2_MON_LOG:-}" ]; then
     printf '\n[runtime]\nlog = mms:info\n' >> "$OUT/machine.ini"
     export MFBUS_MON_LOG="$LANE2_MON_LOG"
 fi
+[ -n "${LANE2_DEBUGGER:-}" ] && printf '\n[runtime]\ndebugger = %s\n' "$LANE2_DEBUGGER" >> "$OUT/machine.ini"
 [ -n "${LANE2_TRACE_FLOAT:-}" ] && printf '\n[runtime]\ntrace_float = %s\n' "$OUT/float.log" >> "$OUT/machine.ini"
 # A user the pack has already (SYSTEM, to run a program as SYSTEM) is not added again.
 if "$NDTOOL" -u "$OUT/ND5000.IMG" < /dev/null 2>/dev/null | grep -Eq "^ +\[[0-9]+\] +$U( |$)"; then
