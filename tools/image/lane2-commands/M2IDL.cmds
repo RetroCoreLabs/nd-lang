@@ -1,0 +1,50 @@
+# M2IDL: the first RT-LOADER block of (NOTIS)ID-LOAD-SW-B06:MODE, line for line, as SYSTEM, with the server file put
+# on SYSTEM (LANE2_FILES: the test root's NOTIS/ID-USSERVER-B03.PROG as SYSTEM/ID-USSERVER-B:PROG; the file names
+# (SYSTEM) for (NOTIS)). Then what RT-LOADER made, at @. docs/measurements/test-system-layout-2026-12-13.md
+# (MON lane high, 2026-12-22)
+^\* *$	60	RT-LOADER
+^\* *$	60	Y Removing old server
+^\* *$	60	Y The messages "No Such RT-Program Name" and
+^\* *$	60	Y "Segment Name Not Defined" can be ignored
+^\* *$	60	DELETE-PROGRAM IDMS
+^\* *$	60	CLEAR-SEGMENT IDMS1SG
+^\* *$	60	YES
+^\* *$	60	DELETE-SEGMENT-NAME IDMS1SG,,,,
+^\* *$	60	Y ------------------------------------------------------------------
+^\* *$	60	Y Get new segment
+^\* *$	60	Y Segment name : IDMS1SG
+^\* *$	60	Y Ring number : 0
+^\* *$	60	Y Segment type : Demand (DM)
+^\* *$	60	Y Protection bits :
+^\* *$	60	Y WP/NP :
+^\* *$	60	Y ------------------------------------------------------------------
+^\* *$	60	NEW-BACKGROUND-SEGMENT IDMS1SG,0,DM,,,
+^\* *$	60	SET-PAGE-TABLE 1
+^\* *$	60	Y ------------------------------------------------------------------
+^\* *$	60	Y Load server
+^\* *$	60	Y File name : ID-USSERVER:PROG
+^\* *$	60	Y Segment name : IDMS1SG
+^\* *$	60	Y Initial page number : 1
+^\* *$	60	Y ------------------------------------------------------------------
+^\* *$	60	READ-PROGFILE (SYSTEM)ID-USSERVER-B:PROG,IDMS1SG,1
+^\* *$	60	WRITE-SEG IDMS1SG,,,,,,,
+^\* *$	60	DECLARE-PROGRAM IDMS,,,,,
+^\* *$	60	Y ------------------------------------------------------------------
+^\* *$	60	Y Change description
+^\* *$	60	Y Program name : IDMS
+^\* *$	60	Y Priority : 37D = (45B)
+^\* *$	60	Y Segment one : IDMS1SG
+^\* *$	60	Y Segment two : none
+^\* *$	60	Y Start address : 0
+^\* *$	60	Y Ring : 0
+^\* *$	60	Y Initial page table : 1
+^\* *$	60	Y Alternate page table : 2
+^\* *$	60	Y ------------------------------------------------------------------
+^\* *$	60	CHANGE-RT-DESCRIPTION IDMS,45,IDMS1SG,,0,0,1,2,,,,,
+^@	60	EXIT
+^@	30	LIST-RT-DESCRIPTION IDMS
+^@	30	LIST-RT-DESCRIPTION,IDMS
+^@	60	LIST-SEGMENT IDMS1SG
+^\* *$	60	RT-LOADER
+^\* *$	60	WRITE-SEGMENTS IDMS1SG
+^@	60	EXIT

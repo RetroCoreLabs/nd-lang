@@ -1,0 +1,15 @@
+# M2DTH: the UE installer's DISABLE-TERMINATION-HANDLING,B,,, through 317B from an ND-100 program (probe
+# nd100-probes/M2DTH.MAC), first with no termination command defined, then with one defined and enabled, as SYSTEM.
+# Run: lane2-nd100.sh to build PM2DTH, then this file on that pack (ND_BASE_IMAGE), ND_WORK_USER=SYSTEM.
+# docs/measurements/test-system-layout-2026-12-13.md (MON lane high, 2026-12-22)
+^@	30	LIST-TERMINATION-HANDLING B,TERMINAL
+(\*|:|[?]|@) *$	60	PM2DTH
+^@	30	DEFINE-TERMINATION-HANDLING B,@DATCL
+^@	30	ENABLE-TERMINATION-HANDLING B,,
+^@	30	LIST-TERMINATION-HANDLING B,TERMINAL
+(\*|:|[?]|@) *$	60	PM2DTH
+SLEEP	5	
+^@	30	LIST-TERMINATION-HANDLING B,TERMINAL
+^@	30	DISABLE-TERMINATION-HANDLING,B,,,
+SLEEP	5	
+^@	30	LIST-TERMINATION-HANDLING B,TERMINAL
