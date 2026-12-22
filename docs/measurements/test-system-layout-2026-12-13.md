@@ -1656,6 +1656,17 @@ Network programs (Phase 4, parked; compared only, nothing routed):
 | (UTILITY)COS-XFTRA-E02 | `USER BREAK AT 57162B` | `USER BREAK AT 57163B` |
 | (UTILITY)XMSG-FIDO-L03 | runs until ESC, `USER BREAK AT 114426B` | `XMFIDO: Set_Privileged, position: 2, error # 16920` / `XMFIDO: ABORTS, cannot initialize.` NOT VALIDATED whether this is because lane 2 ran it as user LANE2 and sintranx as SYSTEM |
 
+## Round 51: the three rows that now stop on a file, traced (application lane, 2026-12-22)
+
+All three stopped at the terminal-type question in round 50 (type 0). With DEVICES.JSON type 93 in round 51 they
+go further and reach a file. Read from `~/ts51-work/mon-logs` and one sintranx rerun of STAR-TREK (`~/app-ue/logs-bas72-st`).
+
+| Row | The call that fails | Cause | Routed to |
+|---|---|---|---|
+| STAR-TREK (GAMES) | 50B OpenFile "DDB093:VTM" gives 56B, then 64B prints NO SUCH FILE NAME; it falls back to DDB999 (GAMES has DDB999-G02:VTM) and shows the generic terminal list | the root has no DDB093*; the floppy catalogue has DDB093-7S-G02, -7S, -7B-G02, -7B, -N and -O (:VTM). Root change | core lane |
+| UE-MEMAIN-C03 (USER-ENVIRONMENT) | 50B OpenFile "(USER-ENVIRONMENT)UE-ME-SW-C:NDPF" gives 56B ("UE Menu Editor. Error in: Open NDPF file") | installer data: UE-ME-SW-C03:NDPF is on floppy 210518C03-SW-01D. Waits for the UE installer | core lane |
+| UE-RUN-C03 (USER-ENVIRONMENT) | #68 257B OpenFileInfo "UE-ERMSG-SW-D:ERR" gives 56B; #69, 50B OpenFile on the same name, succeeds (file 101B) | the file exists only as (SYSTEM)UE-ERMSG-SW-D00:ERR: 50B finds it, 257B does not. NOT VALIDATED what SINTRAN's 257B does here. It then stops at "Profile server not available" (installer data) | MON lane high |
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
