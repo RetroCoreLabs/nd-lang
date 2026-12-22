@@ -540,7 +540,7 @@ typed at @, `--mon-log`. The call log shows these steps in order:
 
 The test root already holds `SYSTEM/UE-INSTALL-C.PROG`: the installer itself was copied there to run it. On a
 real machine the installer runs from the floppy, so SYSTEM has no such file and the create succeeds. With the
-file there, real SINTRAN answers the same way: lane B section 4 measured CREATE-FILE on an existing name, and
+file there, real SINTRAN answers the same way: lane B section 5.16 measured CREATE-FILE on an existing name (VERS1), and
 it gave `FILE ALREADY EXISTS`. So nothing needs building. A test root without that copy would show the real path.
 
 The same run then printed `"(210518:FL-US)UE-INSTALL:PROG" DIRECTORY NOT ENTERED` and the same for
