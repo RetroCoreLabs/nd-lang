@@ -896,6 +896,19 @@ Which compilers the test root has: FORTRAN, CC-100, PLANC-100 (A, B, C), GPM, DM
 | MAC-1628C | `)9ASSM NAME:MAC,,"NAME:BRF"`, then `)9TSS` | GREEN when the source is written the way lane2-nd100.sh writes probes ()9BEG, the text, )9END, )9EOF, )LINE, CR LF line ends, even parity): the lane-2 probe tools/image/nd100-probes/MXCQ.MAC and the same 12-line test program both give `**** 000000 DIAGNOSTICS ****` and a :BRF file (log `~/app-ue/logs-53`). My first try had only `)FILL` at the end and CR line ends: MAC read past the end of the file (7B blocks 0-3, block 4 error 22B) and stopped with `I/O-ERROR NO SUCH PAGE`. That was my source, not sintranx; lane2-nd100.sh notes the same read-on without `)LINE`. Linked with BRF-LINKER-C01 (PROGRAM-FILE, LOAD, EXIT, as lane2-nd100.sh) and run (log `~/app-ue/logs-54`): PAPPMW prints `M` and returns to @, so MAC is GREEN end to end. The linker says "Brl message: No main entry" for both the test program and MXCQ; the programs still run. PMXCQ prints its four cases (01 N 56, 02 S 101, 03 N 3, 04 S 72); against lane 2 (commit fa08aa80b of the probe: 56B; made, 101B; 124B): cases 01 and 02 the same, case 03 differs (sintranx 1B gives N A=3, lane 2 124B), as expected, since the ndmonlib fix ff7d022 is not in af4c373 (git merge-base); case 04 is a skip on both (A on lane 2 not checked here). "No main entry" is also on lane 2: the raw session.log of the lane2-nd100.sh probe run M2QAC (`~/m2-l2q`) holds `Brl message: No main entry\r\n` after EXIT | MON lane low (03, fixed in ff7d022) |
 
 
+### Round 12: the ND-500 C chain, NC-A06 to LINKER-B01 (2026-12-22, af4c373)
+
+Source APPC5:C, 6 lines with no #include (`int main()` ... `printf("h=%d\n", h);` ... `return 0;`), even parity, CR LF line ends; the same shape as lane B's APPC2:C. A first try with `#include <stdio.h>` stops in the preprocessor ("can't find include file stdio.h"), as on both lanes before: the test root holds no stdio.h. Log `~/app-ue/logs-59`.
+
+| Step | What was run | sintranx | Lane 2 | Owner |
+|---|---|---|---|---|
+| A | NC-A06 `compile APPC5:C,"APPC5:LIST","APPC5:NRF"` | GREEN: preprocessing, syntax, semantic check and code generation all ok; :LIST and :NRF made | the same (recipe 22) | - |
+| B | NC-A06 `link APPC5:C,"APPC5:PROG"` | First stop: `[STOP] ExecuteCommand (317B): 'MODE,SCRATCH-00036:MODE,,': the command MODE is not built through 317B` | NC writes the mode file and runs it; the mode's linkage-loader lines build no domain (recipe 22) | MON lane high (317B MODE) |
+| C | the mode file's lines typed into LINKAGE-LOAD-H02 | not reached (no mode file was made, B stopped first) | no domain either way (recipes 22, 22a) | - |
+| D | LINKER-B01: terminal type 2, `OPEN-DOMAIN "XA5"`, `LOAD APPC5`, `LOAD (SYSTEM)NC-LIB`, `LOAD (SYSTEM)CAT-LIB`, `CLOSE`, `EXIT`, then `XA5` | GREEN: the same load lines as lane 2 ("NC-LIB-A06.FROM.890116", "F64CAT-LIB-B06.FROM.890117"), the auto job's DEFINE-ENTRY/REFER lines, XA5:DOM made, and `XA5` prints `h=3`, "program APPC5 terminated" | builds and runs the same way (recipe 22b, "program APPC2 terminated") | - |
+
+So the ND-500 C chain compiles, links and runs on sintranx by the LINKER-B01 path. The one stop is NC's own `link` command, at 317B MODE.
+
 ### Evidence check of the lane-2 comparisons in rounds 8-11 (2026-12-22)
 
 Why: lane B's transcript tool drops `ESC [` sequences and CR, and this lane's runner (app-batch.py) judged a program by the last 6 screen lines and the ESC check by the last 3. So each comparison is marked by what it rests on. sintranx side: the text each program printed was rebuilt from the raw MON-LOG (every 2B OutByte, in order; the logs in `~/app-ue/logs-*`), not from the screen. Lane-2 side: "trace" is a guest MON trace kept in `~/laneB-keep`; "transcript" is lane B's cleaned transcript or its message.
