@@ -982,6 +982,28 @@ So the lane-2 run's error lines 4 (133) and 5 to 7 (174) fit these calls; sintra
 174B for file number 0 too, so whether 174B comes from the file number or from another word of the list was not
 read.
 
+### 5.27 117B ReadFromFile: which word gives 174B (probes MF118 and MF119, lane 2, SYSTEM)
+
+The list as SSY-SERVER-A05 gives it (sintranx log #268): the address of the file number, the address of W1 (0), a
+buffer, the address of W3 (0), the address of the count (413B). D 412B, T 0.
+
+MF118 (X 33B, A the list), file number 0 and then 73B, each with: the list as #268; count 412B; count 2; W3 = 1;
+W1 = 1. All ten: P+1, A 174B, D 412B, T 0, X 33B.
+
+MF119 (A = X = the list, as in #268):
+
+| Case | Call | Return | A | D | T | X |
+|---|---|---|---|---|---|---|
+| 1 | 117B, file number 0 | P+1 | 174B | 412B | 0 | 66B (the list) |
+| 2 | 117B, file number 73B | P+1 | 174B | 412B | 0 | 66B |
+| 3 | 50B, X `MFOPN'`, A `DATA'`, T 2 (MFOPN:DATA made by CREATE-FILE, empty) | skip | 101B | 412B | 2 | 110B |
+| 4 | 117B, file number 101B, count 413B | P+1 | 22B | 412B | 0 | 66B |
+| 5 | 117B, file number 101B, count 412B | P+1 | 22B | 412B | 0 | 66B |
+
+So 174B comes from the file number not being open; none of W1, W3 or the count changes it. On the open, empty
+file 117B gives 22B with either count. The 50B form is X the name, A the default type, T the access mode (MON
+lane 2, from the round-41 log); `A` the full name with T 1 gave 21B (MF118).
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
