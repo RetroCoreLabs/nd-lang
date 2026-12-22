@@ -116,16 +116,6 @@ word 0 (M8OUT, B8OUT, M8OTE, PPAGE, P2PAG, MRSEG, STSLI in J units; ERR, MSTOR, 
 The symbol file mixes every overlay of these addresses, so these names belong to other segments. The earlier L07
 kernel match (`docs/measurements/npl-kernel-match-2026-12-19/match-L07.json`) links no 003-S3CP routine either.
 
-## Next (in order)
-
-1. Proved entries for S3CP: the command table `3COMT` and the main loop, read from the words and the symbol lists
-   (carving notes ITEM1/ITEM2 are leads, not proof), then the rounds of 006-S3FS.
-2. Where B is loaded from a pool word holding 144200 and not written again before a `JPL I -37,B`, the words prove
-   that this JPL reads the cell ENTER (144141). What that cell holds while S3CP runs is still not in the words or the
-   sources; find a source for it (an NPL source or symbol list that sets it), or leave the calls open.
-3. 026000-027777 (S3ED / S3IMED): a source that proves which segment is mapped there while S3CP runs. A run of our
-   nd100x is evidence of that run only and is not used in the walk (owner rule 2026-12-22).
-
 ## Checks at the end (fresh Release build in a folder of its own, deleted afterwards)
 
 | check | result |
@@ -553,3 +543,38 @@ refused of 863, 650 checks 0 failed; corpus U41-U45 / J 757 of 3196 / 545 of 317
 
 Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, tools/npl/disk-reverse.py,
 tools/npl/test_disk_reverse.py; in this folder 003-S3CP.npl, 003-S3CP.json, walk-summary.json and this section.
+
+## Round 8 (same day): the walk rules that rested on something outside the words
+
+The sweep and its results are in 006-S3FS README, round 34. Four rules are out of segment-walk.py: `l_key` through a
+pointer cell; LEAVE/ELEAV as returns to L (ND-06.029.1: P comes from the frame's LINK word); `--physical` and POF; and
+`--executed`. A path onto a pointer cell is now open, where it used to be dropped. Two items are left to the owner
+(006 round 34, A and B).
+
+Step 0: a fresh Release build of HEAD with the round-7 command gave this folder's four files equal to the committed ones.
+The walk command is now the same without `--physical`.
+
+| | round 7 | round 8 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / **0** / **0** |
+| routines / proved / all NPL / `*` lines | 19 / 19 / 6 / 77 | **19 / 19** / 6 / 77 |
+| line check | 5,938 lines, 0 mismatches | the same (**0 mismatches**) |
+| walk code / data / not reached (code if calls return) | 356 / 56 / 52,818 (18) | the same |
+| symbol-list starts accepted / refused | 39 / 1,832 | the same |
+| number words not reached | 19 in 2 runs | the same |
+
+003-S3CP.npl, 003-S3CP.json and walk-not-reached.txt are byte-equal to round 7. walk-summary.json changes in its
+"how" text (the module's notes) and in the reasons of 21 refused starts (47 in the walk where calls are assumed to
+return): the first open path named is now another one. For example, 030150 was named before; 030147 is named now. The
+counts and classes are unchanged, so no word of S3CP's walk changed class.
+
+Checks: the same runs as 006 round 34 (test_segment_walk.py and test_disk_reverse.py 0 failed; probe set 245; corpus
+757 / 545; ctest 14 of 14 ("100% tests passed, 0 tests failed out of 14")). Files changed: walk-summary.json and this section.
+
+## Next (in order), after round 8
+
+1. Proved entries for S3CP: the command table `3COMT` and the main loop, read from the words and the symbol lists,
+   or from an NPL source cited by file and line.
+2. The owner's items A and B of 006-S3FS round 34. Cell values: a `JPL I -37,B` reads ENTER (144141) only when B is
+   proved. Even then, what the cell holds while S3CP runs is still not in the words or the sources.
+3. 026000-027777 (S3ED / S3IMED): a source that proves which segment is mapped there while S3CP runs.

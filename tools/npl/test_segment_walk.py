@@ -113,15 +113,6 @@ def main():
     check("not_reached_runs: one line per run, with what stands in front",
           got == ["001001-001002     2 EN       after a direct jump (JMP); word before: 001000 JMP *+3",
                   "001004-001004     1 EN       after a data word; word before: 001003 STZ *+7"])
-    # read_executed: level-1 words only, 056250 left out
-    import tempfile
-    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
-        f.write("# address count levels\n026331 12 1\n052142 1 0\n037005 2 1,3\n056250 1 1\n")
-    try:
-        got = sw.read_executed(f.name)
-    finally:
-        os.unlink(f.name)
-    check("read_executed: level 1 only, 056250 not taken", got == [0o26331])
     # prologue_starts: a symbol-list start inside a proved routine whose five words are the routine's FENTR prologue
     # (same ASTCK and SPUSH cells) is an entry; other words, other cells, or outside the routine are not (IDEAB 061057)
     pm = [0o146142] * 0o50
@@ -142,24 +133,14 @@ def main():
     check("prologue_starts: another SPUSH cell value is not", 0o26020 not in got)
     check("prologue_starts: words that are no prologue are not", 0o26030 not in got)
     check("prologue_starts: a start outside the routine is not", 0o26046 not in got)
-    # round 28: POF turns paging off, so the next word is fetched from physical memory, not from the page table's
-    # word at the same address (ND-06.014; resident ERRFATAL 000241 POF, then JPL I to physical 031346, read on a
-    # running L07). Physical words are their own space (PHYS + address); PON goes back to the paged words.
-    phys = getattr(sw, "PHYS", 0o200000)
+    # round 34: POF turns paging off, so the next word is fetched from physical memory (ND-06.014), which the words
+    # do not hold (the physical words were read on one running machine, --physical until round 34): open
+    def pmem(seg_words, _phys_words):
+        return memory(seg_words)
 
-    def pmem(seg_words, phys_words):
-        res = [0] * 0o3752 + PUSH + SPOP + [0o100] * 8
-        try:
-            return sw.Memory(Img(0o26000, seg_words), Img(0, res), phys_words)
-        except TypeError:
-            return sw.Memory(Img(0o26000, seg_words), Img(0, res))
-
-    # 026000 POF; logical 026001 is the word 000000, physical 026001 is EXIT
-    m1 = pmem([0o150404, 0o0], {0o26001: 0o146142})
-    check("POF: the next word is the physical word (EXIT there: L+0)", sw.Walk(p, m1).returns(0o26000) == {"L+0"})
-    # physical 026001 PON: back to the paged word 026002, EXIT
-    m2 = pmem([0o150404, 0o0, 0o146142], {0o26001: 0o150410, 0o26002: 0o0})
-    check("PON in physical memory: the next word is the paged one", sw.Walk(p, m2).returns(0o26000) == {"L+0"})
+    check("POF: the path is open (physical memory is not in the words)",
+          sw.step(p, memory([0o150404, 0o146142]), 0o26000)["kind"] == "open"
+          and sw.Walk(p, memory([0o150404, 0o146142])).returns(0o26000) == {"open"})
     # EXR ST whose T is proved by a small loop (the shape of ERRFATAL 000222-000240): X counts 0..17, T = 150000
     # OR X, so EXR runs TRA 0 .. TRA 17 (A := an internal register; P not written). 026000 000000 (no way in from
     # above); 026001 SAX 0; LDA I ,X (026022 -> 026023 = 150000); COPY SA DD; COPY 0 DX; 026005 SAT 17;
@@ -180,24 +161,36 @@ def main():
     # dr := dr + sr + 1; RINC 146400 is RADD AD1), so EXIT after it returns to L+1 (L07 006-S3FS 027642)
     ri = [0o146404, 0o146142]
     check("RADD AD1 DL then EXIT: a return to L+1", sw.Walk(p, memory(ri)).returns(0o26000) == {"L+1"})
-    # the caller's L kept in a word through a pointer cell, L used for other values, the word read back, AAA 1,
-    # COPY SA DL, EXIT: a return to L+1 (the shape of 006-S3FS 026255-026301). 026000 COPY SL DA; STA I *+10 (cell
-    # 026011 -> 026012); SAA 0; COPY SA DL; LDA I *+5; AAA 1; COPY SA DL; EXIT
+    # round 34: the caller's L kept in a word THROUGH a pointer cell (the shape of 006-S3FS 026255-026301): STA I and
+    # LDA I name the word by the cell's value at run time, which code outside the words can write (SPOP's STA I
+    # through RTREF), so the word is not known and the return is open. 026000 COPY SL DA; STA I *+10 (cell 026011 ->
+    # 026012); SAA 0; COPY SA DL; LDA I *+5; AAA 1; COPY SA DL; EXIT
     kp = [0o146145, 0o005010, 0o170400, 0o146154, 0o045005, 0o172401, 0o146154, 0o146142, 0o0, 0o026012, 0o0]
-    kp = kp[:0o10] + [0o0, 0o026012, 0o0]
+    check("L kept in a word through a pointer cell: open (the cell's run-time value is not in the words)",
+          sw.Walk(p, memory(kp)).returns(0o26000) == {"open"})
+    check("l_key: a store through a pointer cell names no known word", sw.Walk(p, memory(kp)).l_key(0o26001) is None)
+    # the same with direct words: 026000 COPY SL DA; STA *+10 (026011); SAA 0; COPY SA DL; LDA *+5 (026011); AAA 1;
+    # COPY SA DL; EXIT: a return to L+1
+    kq = [0o146145, 0o004010, 0o170400, 0o146154, 0o044005, 0o172401, 0o146154, 0o146142, 0o0, 0o0]
     check("L kept in a word, read back, AAA 1, COPY SA DL, EXIT: a return to L+1",
-          sw.Walk(p, memory(kp)).returns(0o26000) == {"L+1"})
-    # a caller of that routine goes on at P+2: 026013 JPL I *+3 (026016 -> 026000); 026014 JMP *+0 (L+0, not
-    # reached); 026015 EXIT (L+1)
-    kc = kp + [0o135003, 0o124000, 0o146142, 0o026000]
-    c = sw.run(p, memory(kc), [0o26013], [])[1]
-    check("a call of code that returns to L+1 only goes on at P+2", 0o26015 in c and 0o26014 not in c)
+          sw.Walk(p, memory(kq)).returns(0o26000) == {"L+1"})
+    # a caller of that routine goes on at P+2: 026012 JPL I *+3 (026015 -> 026000); 026013 JMP *+0 (L+0, not
+    # reached); 026014 EXIT (L+1)
+    kc = kq + [0o135003, 0o124000, 0o146142, 0o026000]
+    c = sw.run(p, memory(kc), [0o26012], [])[1]
+    check("a call of code that returns to L+1 only goes on at P+2", 0o26014 in c and 0o26013 not in c)
     # a word that reached code uses as a pointer cell is not walked as an instruction (006-S3FS 167317 CALL 034062,
     # which returns to L+1 only, onto the pool 167321; 056557 MIN 35,B skipping onto the pool 056561). 026000 JPL I *+2
     # (cell 026002 -> 026004); 026001 EXIT; 026002 the cell; 026004 RADD AD1 DL; EXIT (returns to L+1 = 026002)
     pc = [0o135002, 0o146142, 0o026004, 0o0, 0o146404, 0o146142]
     c = sw.run(p, memory(pc), [0o26000], [])[1]
     check("a pointer cell of a reached JPL I is not walked as code", 0o26002 not in c and 0o26004 in c)
+    # round 34: and the path onto it is open (whether the cell runs is not shown by the words)
+    check("a path onto a pointer cell is open", any(x == 0o26002 for x, _w in sw.run(p, memory(pc), [0o26000], [])[3]))
+    # returns(): the call at 026000 returns to L+1, the pointer cell 026002: that path gives open
+    wk = sw.Walk(p, memory(pc))
+    wk.cell_words = {0o26002}
+    check("returns: a path onto a pointer cell gives open", "open" in wk.returns(0o26000))
     # round 5 (003-S3CP): a path on which the caller's L was only in L and a call then overwrote it is NOT "no return":
     # the called code can leave through a return word of an outer frame (006-S3FS 101500-101517: JPL, then MIN 4,B
     # and JMP I (SPOP) with B the caller's frame), so such a path stays open
@@ -254,6 +247,18 @@ def main():
     eb = [0o135741, 0o125742, 0o146142]
     check("JPL I -37,B and JMP I -36,B stay open",
           sw.step(p, memory(eb), 0o26000)["kind"] == "open" and sw.step(p, memory(eb), 0o26001)["kind"] == "open")
+    # round 34: LEAVE and ELEAV load P from the stack frame's LINK word (ND-06.029.1), not from L: open
+    check("LEAVE and ELEAV are open", sw.step(p, memory([0o140136]), 0o26000)["kind"] == "open" and
+          sw.step(p, memory([0o140137]), 0o26000)["kind"] == "open")
+    # round 34: a symbol-list start is a walk candidate (the list proves a name, not code): kept when its own walk ends
+    # in a proved return (026000 EXIT), refused by name when a path is open (026002 POF)
+    r = sw.run(p, memory([0o146142, 0o0, 0o150404, 0o146142]), [], [0o26000, 0o26002])
+    check("a symbol-list start whose walk ends in a proved return is kept, one with an open path refused",
+          0o26000 in r[5] and 0o26002 in r[6] and 0o26002 not in r[1])
+    # round 34: no emulator trace (--executed) and no physical words (--physical) in the tool
+    check("no --executed, --physical, read_executed, read_physical in the tool",
+          "--executed" not in src and "--physical" not in src and not hasattr(sw, "read_executed")
+          and not hasattr(sw, "read_physical"))
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

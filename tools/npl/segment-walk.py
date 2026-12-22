@@ -2,7 +2,7 @@
 """segment-walk.py - our own control-flow walk of one carved SINTRAN segment's words.
 
     python3 -I tools/npl/segment-walk.py --mac MAC --kb KB.json --carve VERSION_DIR --segment SEG
-            --symbols SEG.symbols.txt [--entries SEG.json] [--physical physical-L07.txt] -o WALK.json
+            --symbols SEG.symbols.txt [--entries SEG.json] -o WALK.json
             [--not-reached SEG.npl --npl NPL --not-reached-out walk-not-reached.txt]
 
 --not-reached: the whole text disk-reverse made (SEG.npl), compiled by our npl and assembled by our mac at the
@@ -22,6 +22,8 @@ kb_flow.c, which are from nd100-dis decode.c and ND-06.014):
   JMP I P-relative          the word at P+d is a pointer cell (data); its value is the target when the cell holds a
                             value known from the words: it is inside the segment or the resident common code, it is
                             not 0, and no reached instruction writes the cell (a cell that is written is not followed).
+                            NOT PROVED (round 34 of the 006-S3FS README, for the owner): that no code outside the
+                            reached words, and no store through ,X, ,B or I, writes the cell at run time.
   JPL (same addressing)     a call: the target is walked as an entry. The flow goes on at P+1 when the called code
                             can return to L (EXIT 146142, LEAVE, ELEAV, or a far jump to code that returns), at P+2
                             when it can return to L+1 (146542). When its returns are not known (a jump computed at
@@ -29,23 +31,25 @@ kb_flow.c, which are from nd100-dis decode.c and ND-06.014):
                             and the call is listed under "open".
   JAP JAN JAZ JAF JPC JNC JXZ JXN (the jump8 class of the table)  P+d and P+1.
   SKP, BSKP, MIN            P+1 and P+2.
-  EXIT, 146542, LEAVE, ELEAV a return.
+  EXIT, 146542              a return (to L, to L+1).
+  LEAVE, ELEAV              open: P is loaded from the stack frame's LINK word (ND-06.029.1).
   EXR                       P+1 (and P+2 when a value is a skip) when every value of the register is proved from
                             the words before it and is a bit operation or a skip (Walk.exr_next); else open.
   EXR (exr_flow)            also P+1 when the register's values are carried through a loop from the first word nothing
                             above falls into, and every value is a bit operation, a skip or TRA (resident ERRFATAL).
-  POF, PON                  POF: the next word is fetched from physical memory at the same address (a space of its
-                            own, PHYS + address, words from --physical); PON: back to the paged words.
+  POF                       open: the next word is fetched from physical memory, which the words do not hold.
   any other register operation into P, JMP/JPL with ,X or ,B: not followed, listed under "open".
   any other memory reference P-relative: the word at P+d is data (two words for LDD/STD, three for LDF/STF and the
                             floating instructions); with I, P+d is a pointer cell and the word(s) it names are data.
   a word decode cannot write as an instruction, or the word 000000: the path stops, listed under "stops".
 Entries: every proved routine entry (--entries, disk-reverse's SEG.json: pieces of kind routine) and every address of
-the segment's symbol list. A symbol-list address is a GUESS as an entry (it may be a data label): its walk is kept only
-when it meets no stop, has no open path (every path ends in a return or in code already walked), and reaches no word
-that the proved code or its own code reads or writes as data without reaching it as code; else the start is refused
-by name with the reason. A symbol-list address inside a proved routine whose five words are that routine's FENTR
-prologue (the same ASTCK and SPUSH cells; prologue_starts) is not a guess: it is an entry like the proved one.
+the segment's symbol list. A symbol-list name proves a name, not code: its address is a walk candidate, kept only when
+its own walk meets no stop, has no open path (every path ends in a proved return or in code already walked), and
+reaches no word that the proved code or its own code reads or writes as data without reaching it as code; else the
+start is refused by name with the reason. A symbol-list address inside a proved routine whose five words are that
+routine's FENTR prologue (the same ASTCK and SPUSH cells; prologue_starts) is an entry like the proved one.
+A pointer cell of a reached JPL I / JMP I that a path reaches (a skip or return offset onto a literal pool) is not
+walked and is open. A store or load through a pointer cell (I P-relative) names a word not known (l_key).
 Framed routines (COPY SL DA, a call of the push routine, L07 resident 003752, then a far jump to SPOP 003776): no
 return is proved for them. SPOP runs ADD I and STA I through the cell 004007 (RTREF=004007, L07 SYMBOL-1-LIST) before
 LDD 4,B reads the return word, and the words do not bound the value in RTREF, so they do not show that the store
@@ -65,19 +69,23 @@ _spec.loader.exec_module(dr)
 
 RET_L = 0o146142  # EXIT, COPY SL DP
 RET_L1 = 0o146542  # RADD AD1 CLD SL DP: P := L + 1
-RET_OTHER = (0o140136, 0o140137)  # LEAVE, ELEAV (kb_flow.c kb_classify)
+# LEAVE 140136 and ELEAV 140137 load P from the stack frame's LINK word (B-200), not from L (ND-06.029.1 ND-110
+# Instruction Set, Stack Instructions, LEAVE and ELEAV). What LINK holds when they run is not in the words, so they are
+# open (round 34 of the 006-S3FS README; before, they were returns to L like EXIT, after kb_flow.c kb_classify).
+FRAME_LEAVE = (0o140136, 0o140137)
 WIDTH = {"LDD": 2, "STD": 2, "LDF": 3, "STF": 3, "FAD": 3, "FSB": 3, "FMU": 3, "FDV": 3}
 ASSUMED = "call: its return is not shown; the flow goes on at P+1 (the browser's rule)"
 STORES = ("STZ", "STA", "STT", "STX", "STD", "STF", "MIN")
-# Physical memory is its own address space in the walk: PHYS + address. POF turns paging off, so the word after it is
-# fetched from physical memory at the same address; PON turns it on again (ND-06.014, POF/PON). The L07 resident
-# ERRFATAL (000241 POF, 000243 JPL I to physical 031346) is the case; the physical words come from --physical.
-PHYS = 0o200000
+# POF turns paging off, so the word after it is fetched from physical memory at the same address (ND-06.014, POF/PON).
+# Physical memory is not in the segment's words (the L07 resident ERRFATAL 000241 POF, 000243 JPL I to physical 031346
+# was read on one running machine and given as a file of physical words until round 34 of the 006-S3FS README), so
+# the path after a POF is open.
+POF = 0o150404
 
 
 def wrap(a, x):
-    """address x in the same space (paged or physical) as a"""
-    return (a & ~0xFFFF) | (x & 0xFFFF)
+    """address x in the 16-bit address space (a: the word that names it, kept for the callers)"""
+    return x & 0xFFFF
 
 
 # the most the walk adds to the caller's L in a register or word (AAA k, RADD AD1): the return offsets used are L+0 to
@@ -98,15 +106,12 @@ def l_offsets(v, h):
 class Memory:
     """the words a segment's page table maps: the segment from its load address, the resident common code below"""
 
-    def __init__(self, seg_img, res_img, phys=None):
+    def __init__(self, seg_img, res_img):
         self.seg, self.res = seg_img, res_img
-        self.phys = phys or {}  # physical address -> word, read on the running machine (--physical)
         self.lo = seg_img.base
         self.hi = seg_img.base + len(seg_img.words) - 1
 
     def get(self, x):
-        if x >= PHYS:
-            return self.phys.get(x - PHYS)
         if self.lo <= x <= self.hi:
             return self.seg.get(x)
         if self.res is not None and x < self.lo:
@@ -132,7 +137,10 @@ def step(p, mem, a):
         out.update(kind="stop", why="no instruction for this word")
         return out
     mn = text.split()[0]
-    if w == RET_L or w in RET_OTHER:
+    if w in FRAME_LEAVE:
+        out.update(kind="open", why="%s: P from the stack frame's LINK word, not shown by the words" % text)
+        return out
+    if w == RET_L:
         out["kind"] = "ret"
         return out
     if w == RET_L1:
@@ -190,11 +198,8 @@ def step(p, mem, a):
     if mn == "EXR":
         out.update(kind="open", why="EXR runs an instruction held in a register")
         return out
-    if w == 0o150404 and a < PHYS:  # POF: the next word is fetched with paging off
-        out["next"] = [PHYS + a + 1]
-        return out
-    if w == 0o150410 and a >= PHYS:  # PON: the next word is fetched through the page table again
-        out["next"] = [(a + 1) & 0xFFFF]
+    if w == POF:
+        out.update(kind="open", why="POF: the next word is fetched from physical memory, which the words do not hold")
         return out
     if 0o144000 <= w <= 0o147377 and w & 7 == 2:
         out.update(kind="open", why="P is set from a register (%s)" % text)
@@ -216,11 +221,11 @@ class Walk:
         self.exr_bad = set()  # EXRs whose run a reached jump lands inside
         self.exr_region = {}  # EXR address: (first word, the words exr_flow read its values over)
         # the pointer cells of reached JPL I / JMP I (P-relative): words the reached code reads as an address to call
-        # or jump to. Such a word is not walked as an instruction: a path onto one (a return offset or a skip that
-        # lands on the routine's literal pool) is listed in cell_hits and goes no further. In L07 006-S3FS 22 such
-        # words were reached as code before this rule (056561-056575 through the skip of 056557 MIN 35,B,
-        # 167321-167346 through 167317 CALL 034062, which returns to L+1 only); none of them ran in the five traced
-        # boots (trace-executed.txt, trace-executed-r27.txt). That no such word is ever run is the rule's assumption.
+        # or jump to. A path onto one (a return offset or a skip that lands on the routine's literal pool) is not
+        # walked as an instruction AND is open: the words do not show whether that path runs, so the word is not
+        # code and the path is no proved end (cell_hits, and "open"). Until round 34 of the 006-S3FS README such a
+        # path was dropped as if it never ran (L07 006-S3FS 056561-056575 through the skip of 056557 MIN 35,B,
+        # 167321-167346 through 167317 CALL 034062).
         self.cell_words = set()
         self.cell_hits = set()
 
@@ -571,7 +576,8 @@ class Walk:
             seen.add(st0)
             a, v = st0
             if a in self.cell_words and a != entry:
-                continue  # a pointer cell of a reached JPL I / JMP I: not run as an instruction (cell_words)
+                res.add("open")  # a pointer cell of a reached JPL I / JMP I: whether it runs is not shown (cell_words)
+                continue
             s = self.st(a)
             # v: where the caller's L is held now: registers ('L', 'A', ...), words ('m', address) and words of the
             # B block ('b', displacement), kept by l_flow
@@ -619,8 +625,11 @@ class Walk:
         return res
 
     def l_key(self, a):
-        """the word a memory reference at a names, as a key: ('m', address) for P-relative (direct, or I through a
-        pointer cell no reached code writes), ('b', d) for d,B; None for ,X, ,B ,X, I ,B and the rest"""
+        """the word a memory reference at a names, as a key: ('m', address) for direct P-relative, ('b', d) for d,B;
+        None for I P-relative, ,X, ,B ,X, I ,B and the rest. With I the word is named by the cell's value at run time,
+        and code that is not in the words can write a cell (SPOP's STA I through RTREF 004007, which no word of S3FS
+        or of the resident words writes: round 30 of the 006-S3FS README). Until round 34 an I reference through a
+        cell no reached code writes was taken as a reference to the cell's carved value."""
         w = self.mem.get(a)
         if (w & 0o174000) not in self.p.mri or w & 0o177700 == 0o143300:
             return None
@@ -633,9 +642,7 @@ class Walk:
         t = wrap(a, a + d)
         if not ind:
             return ("m", t)
-        if t in self.written or not self.mem.get(t):
-            return None
-        return ("m", self.mem.get(t))
+        return None
 
     def l_flow(self, a, v):
         """where the caller's L is held after the word at a (not a call), from v before it. A copy of a register that
@@ -881,7 +888,8 @@ class Walk:
             if a in code:
                 continue
             if a in self.cell_words and a not in first:
-                self.cell_hits.add(a)  # a pointer cell of a reached JPL I / JMP I (cell_words): not walked
+                self.cell_hits.add(a)  # a pointer cell of a reached JPL I / JMP I (cell_words): not walked, open
+                opens.append((a, "a pointer cell of a reached JPL I / JMP I: whether this path runs is not shown"))
                 continue
             s = self.st(a)
             if s["kind"] == "stop":
@@ -1140,35 +1148,6 @@ def write_not_reached(a, p, mem, cls):
     return 0
 
 
-# the emulator trace (006-S3FS measurement folder, trace-L07.md): a fetch is counted only where the fetched word equals
-# the segment's word, but the trace line has no page table. A word that ran on level 1 only is code (it ran); the 5
-# words seen on other levels and 056250 (one fetch, the weakest hit) are GUESS, NOT VALIDATED and are not taken.
-EXECUTED_NOT_PROVED = (0o056250,)
-
-
-def read_physical(path):
-    """physical-L07.txt: '# ' comment lines, then one 'address word' pair (octal) per line"""
-    out = {}
-    for ln in open(path):
-        t = ln.split()
-        if t and not t[0].startswith("#"):
-            out[int(t[0], 8)] = int(t[1], 8)
-    return out
-
-
-def read_executed(path):
-    """the addresses of trace-executed.txt ("address count levels", octal) that ran on level 1 only"""
-    out = []
-    for ln in open(path):
-        t = ln.split()
-        if len(t) < 3 or ln.startswith("#"):
-            continue
-        x = int(t[0], 8)
-        if t[2] == "1" and x not in EXECUTED_NOT_PROVED:
-            out.append(x)
-    return out
-
-
 def number_word(ln):
     """the value of a number word line of the text ("*153122"), also indented or after a label as disk-reverse's
     layout_text writes it ("L1:    *153122"); None for any other line"""
@@ -1240,11 +1219,6 @@ def main():
     ap = argparse.ArgumentParser()
     for opt in ("--mac", "--kb", "--carve", "--segment", "--symbols", "-o"):
         ap.add_argument(opt, required=True)
-    ap.add_argument("--executed", action="append", help="trace-executed.txt of the emulator trace: every word that ran "
-                    "on level 1 is an entry like a proved one (read_executed); may be given more than once, one file "
-                    "per trace")
-    ap.add_argument("--physical", help="words of physical memory read on the running machine (read_physical): "
-                    "the words fetched after a POF")
     ap.add_argument("--entries",help="disk-reverse's SEG.json: the proved routine entries")
     ap.add_argument("--not-reached", help="disk-reverse's SEG.npl: list its number words the walk does not reach "
                     "(needs --npl and --not-reached-out)")
@@ -1257,11 +1231,9 @@ def main():
     imgs = dr.km.load_images(a.carve)
     seg_img = imgs[a.segment]
     res = next((v for k, v in imgs.items() if k.startswith("resident ")), None)
-    mem = Memory(seg_img, res, read_physical(a.physical) if a.physical else None)
+    mem = Memory(seg_img, res)
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
-    executed = sorted({x for f in (a.executed or []) for x in read_executed(f)})
-    proved = sorted(set(proved) | {x for x in executed if mem.lo <= x <= mem.hi})
     syms = dr.read_symbols(a.symbols)
     starts = [x for x in syms if mem.lo <= x <= mem.hi]
     # a symbol-list start inside a proved routine whose words are that routine's FENTR prologue is an entry like it

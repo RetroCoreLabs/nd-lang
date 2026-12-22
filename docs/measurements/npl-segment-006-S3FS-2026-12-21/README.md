@@ -2685,10 +2685,92 @@ Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, tools/
 tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-summary.json, walk-not-reached.txt
 and this section.
 
-### Next, in order (replaces the list after round 20)
 
-1. For the owner: the two assumptions named above (`l_key` through a cell written outside the words, such as RTREF;
-   `cell_words`). Take them out the same way, or keep them.
-2. A proved bound on RTREF (004007) while S3FS runs, from the NPL sources or the symbol lists, would let the framed
-   return come back as a proved rule; nothing found yet (round 30 step 2: no word of S3FS or the resident words writes it).
-3. The 2,647 number words not reached (192 runs): read each run's reason in walk-not-reached.txt, as rounds 29-31 did.
+## 34. Round 34: every walk rule that rested on something outside the words (owner rule 2026-12-22)
+
+**Step 0:** with a fresh Release build of HEAD, the round-33 commands (006: the round-14 JSON e113e5f63 as entries,
+`--executed` twice, `--physical`; 003: its own command) gave 006-S3FS.npl, 006-S3FS.json, walk-summary.json and
+walk-not-reached.txt of both folders equal to the committed files.
+
+**The sweep of segment-walk.py.** Each rule below rested on something the words, the L07 symbol lists or an NPL source
+do not show. Line numbers are those of the round-33 file.
+
+| rule (round-33 line) | what it took | evidence | now |
+|---|---|---|---|
+| `l_key` (621-638) | `ST*`/`LD* I *+d` through a cell no reached code writes names the cell's carved value | code outside the words writes such cells: SPOP stores through RTREF 004007 (L07 SYMBOL-1-LIST line 2576), and no word of S3FS or the resident words writes it (round 30 step 2) | **out**: an I reference names a word that is not known (stores drop every word holder, `callee_effects` counts it as an address not known) |
+| `cell_words` in `returns` (573-574) and `closure` (883-885) | a path onto a pointer cell of a reached JPL I / JMP I never runs, so it was dropped | its own comment said so ("the rule's assumption"); the only evidence was five traced boots | **changed**: the cell is still not walked as code, but the path is now **open** (a return set gets `open`, closure lists it) |
+| LEAVE 140136 / ELEAV 140137 as returns to L (66-68, 135) | taken from the browser (kb_flow.c kb_classify) | ND-06.029.1 ND-110 Instruction Set, Stack Instructions: LEAVE is `(P) := (B-200) {LINK}`, ELEAV the same from LINK; P comes from the stack frame, not from L | **out**: both are open |
+| `--physical`, POF/PON (72-75, 101-114, 193-198) | the words after POF were read from physical memory on one running machine (physical-L07.txt) | one run, not the disk words | **out**: POF is open; the option, `PHYS` and `read_physical` are gone |
+| `--executed` (1143-1169, 1263-1264) | every word an emulator trace saw on level 1 became an entry | one set of runs, and the trace line has no page table (the module's own note) | **out**: the option, `read_executed` and `EXECUTED_NOT_PROVED` are gone |
+| symbol-list starts (928-957) | a start whose own walk is clean is kept as code | a list name proves a NAME; the address is only a walk candidate | **kept as a candidate only** (coordinator, same day): a start stays only when its own walk meets no stop and no open path and reaches no data word. With the rules above, any unproved path is now open, so the start is refused by name |
+
+**Checked and kept** (they rest on the words or the manual): EXIT 146142 (`COPY SL DP`) and 146542 (P := L+1) by
+their register fields (ND-06.014); `l_flow` holders of direct and `d,B` words; COPY Sr DP; `callee_regs` (MON, EXR,
+IOX, TRA and the rest give "not known"); `exr_next` / `exr_flow` (values only from words before the EXR, and dropped
+when a reached jump lands inside); `prologue_starts` (the five FENTR words of 05-SSCOM, the same cells as the routine's
+own entry, at a list name); the size caps (stack 50, 20,000 states, 512 values, L+3): each gives "not known" or drops a
+holder, so none of them makes a claim.
+
+**Not taken out: both are larger than a rule, so they are left to the owner** (reported to the coordinator first, as
+asked):
+
+- **A. Cell values in segment-walk.py `step` (lines 157-167, `closure` 899/904, `returns` 600).** JMP I and JPL I go to
+  the cell's carved value when no *reached* word writes the cell. EXR values and word holders rest on the same thing.
+  The words do not show that code outside them (other segments, other levels, the resident code), or a store through
+  `,X`, `,B` or `I` (those are not counted as writes, lines 152-154), never writes the cell. The rule is NOT PROVED.
+  If it goes, every call through a literal is open, and almost no code is left.
+- **B. disk-reverse.py's code and routines** (read-only sweep of the file).
+  - The routines and their code words come mainly from the browser file (kb-L07.json; `whole_segment`, about lines
+    3176-3191, and `segment_map` 1153-1171). The browser's walk goes on at P+1 after every call.
+  - `code_candidate` (1285-1302) guesses from an opcode and an EXIT.
+  - `walk_entry_candidate` (1305-1310); `flow` (412-487) goes on after every JPL.
+  - `dead_after_go` has an 8-word cap (498-521); `JOIN_MAX = 8` (1449, used by `forward_join_end` 1452).
+  - Joins and `post_targets` are kept by their `*` line count (1476-1530, 3364-3388); the `listed0` fallback is at 3347-3355.
+  - The recompile proves only that the words are equal, not that a word is code. Fixing this is a redesign, not a
+    deletion.
+
+**Tests first:** test_segment_walk.py has 8 new or changed checks (l_key through a cell; L through a pointer cell is
+open; a path onto a pointer cell is open in `closure` and in `returns`; LEAVE/ELEAV open; POF open; a clean
+symbol-list start kept and one with an open path refused; no --executed / --physical). All 8 failed on the round-33
+file; now 0 fail. The old checks of the trace reader and of POF/PON in physical memory went with their rules. The
+check "L in a word, AAA 1, return L+1" now uses direct words.
+
+| | round 33 | round 34 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / **0** / **0** |
+| routines / proved / failing | 390 / 390 / 0 | **363 / 363 / 0** |
+| routines all NPL | 117 | 83 |
+| `*` lines | 4,933 | 5,715 |
+| line check | 29,323 lines, 0 mismatches | 26,019 lines, **0 mismatches**, 0 words in no line |
+| pieces / data pieces / joins | 745 / 355 / 116 | 790 / 427 / 88 |
+| walk: code / data / not reached | 20,792 / 4,504 / 25,525 | 11,318 / 2,889 / 36,743 |
+| walk: code if calls return / both | 3,237 / 83 | 3,268 / 16 |
+| symbol-list starts accepted / refused | 496 / 398 | 414 / 480 |
+| open paths listed | 1,208 | 449 (fewer because less code is reached) |
+| number words not reached | 2,647 in 192 runs | 3,826 in 236 runs |
+
+So 9,474 code words go. Every word is still in the one text, in address order (54,272 equal, line check 0).
+
+**Checks** (`/tmp/nas2-*` folders, deleted afterwards): test_segment_walk.py 0 failed, test_disk_reverse.py 0
+failed; 003-S3CP, its round 8. Probe set (npl_rev_unit_tests): 245 all NPL, 181 with `*`, 437 refused of 863, 650 checks
+0 failed. Corpus U41-U45 / J: 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, round-27 arguments).
+Fresh Release build, ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14").
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py; in this folder 006-S3FS.npl, 006-S3FS.json,
+walk-summary.json, walk-not-reached.txt and this section. trace-executed*.txt and physical-L07.txt stay as records;
+no tool reads them now.
+
+New command (the round-33 command without `--executed` and `--physical`):
+
+    python3 -I tools/npl/segment-walk.py --mac <build>/src/mac/mac --kb kb-L07.json --carve <carve> --segment 006-S3FS \
+      --symbols <carve>/re/segments-ref/006-S3FS/006-S3FS.symbols.txt --entries <round-14 JSON e113e5f63> -o walk.json
+    # text: disk-reverse.py ... --walk walk.json --walk-code code --join-forward --sources <NDInsight>/SINTRAN
+
+### Next, in order
+
+1. For the owner: A (cell values in `step`) and B (disk-reverse's code from the browser and its heuristics), above.
+   Prove them, or take them out and accept the loss.
+2. The entries themselves: the round-14 JSON's routine starts come from the browser's routines. An entry is proved
+   when an NPL source (file and line) or the symbol list together with the words shows that it is entered.
+3. A proved bound on RTREF (004007) while S3FS runs would bring back the framed return (round 33).
+4. The 3,826 number words not reached (236 runs): read each run's reason in walk-not-reached.txt.
