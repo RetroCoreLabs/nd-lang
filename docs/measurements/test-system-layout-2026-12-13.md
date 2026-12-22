@@ -529,6 +529,36 @@ as UE-PSERVER-C:PROG; header: start 0, restart 0, bank 1 0..153430B, bank 2 0..0
 - Words outside the bounds (the junk in the header block and in the pages after the last word) cannot be
   matched byte for byte unless the host keeps whole pages; the installer only uses the words inside.
 
+## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
+
+**FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
+(ndmonlib 699838d), a copy of the sintranx test root with "link" taken out of XMSG.json, SYSTEM, `UE-INSTALL-C`
+typed at @, `--mon-log`. The call log shows these steps in order:
+- calls #1 to #413: the start, then the "Please wait" text;
+- call #414: MON 317B ExecuteCommand with the line `CREATE-FILE UE-INSTALL-C:PROG 0`, answered P+1;
+- right after it, the terminal shows `FILE ALREADY EXISTS`.
+
+The test root already holds `SYSTEM/UE-INSTALL-C.PROG`: the installer itself was copied there to run it. On a
+real machine the installer runs from the floppy, so SYSTEM has no such file and the create succeeds. With the
+file there, real SINTRAN answers the same way: lane B section 4 measured CREATE-FILE on an existing name, and
+it gave `FILE ALREADY EXISTS`. So nothing needs building. A test root without that copy would show the real path.
+
+The same run then printed `"(210518:FL-US)UE-INSTALL:PROG" DIRECTORY NOT ENTERED` and the same for
+`UE-INSTAL:COM`, because this run had no floppy entered. Lane B's run (5.24) had it entered and went on.
+
+**UE-AUTOMATIC-LOGIN's bit (carve, L07 S3CP; NOT VALIDATED by a run):**
+- The command's code starts at 115537B (command table row 239).
+- Its questions are "ENABLE=1/DISABLE=0:", one ending "N ALL TERMINALS ?", and "TERMINAL NUMBER:" (text
+  at 115477B-115536B).
+- For each chosen terminal, the loop at 115322B-115457B sets or clears one bit in two places:
+  - the word read with LDATX 2 and written back with STATX 2 (115340B, 115350B), an entry reached by a
+    table multiply at 115334B. Which table that is was not read;
+  - word 25B of the terminal's datafield: T = 25B, then GET1L (resident 015013B), then BSET, then PUT1L
+    (015016B), at 115357B-115371B and 115443B-115445B.
+- Both writes use the BSET field the disassembler prints as `130`, which is bit 13B octal (bit 11).
+- MON 164B (save segment) follows at 115376B and 115452B, so the setting goes back to the image and
+  survives a restart. Lane B is measuring it (section 5.25 of ue-installer-commands-lane2-2026-12-21.md).
+
 ## Round 41 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 6ad5cfa (2026-12-21)
 
 Build `~/m2-sxpin`, sintranx 3d9a4a5 (ndmonlib 6ad5cfa, nd100x 648c091, nd500x 4f4d7cf, norskdata-ndfs 5d8a195),
