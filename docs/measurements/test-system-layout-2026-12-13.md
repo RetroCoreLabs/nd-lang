@@ -389,6 +389,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
        How long a swap write takes on real hardware is NOT MEASURED; the 13.7 ms is lane 2's own emulated disc.
     4. keeping emulated time in step with PC time (nd100x's CPU speed limit, `cpu_throttle_set_mhz`), or typed keys
        land at the wrong emulated moment.
+  - **Measured on lane 2's nd100x (MON lane high, 2026-12-22, probe M2T4, 267B (1,4)):** one hour of the machine's
+    own clock took between 82 and 90 minutes of wall-clock time. The program started at 22:07:32 (wall clock) and
+    called 267B (1,4) at once; at 23:30:28 it had not come back; the run ended at 23:38:36 with the call back at P+1
+    after 180000 basic units (2:137440B by MON 11B, 20 ms each, 3600 s). So lane 2's clock ran at about 0.67 to 0.73
+    of wall-clock speed over that hour. The 5 s and 20 s waits (LBTU) showed no such gap. The exact minute of the
+    return is not known (the run's wait did not see the line), and why the clock runs slow is NOT MEASURED.
   - **Options:** (a) (recommended) the core lane builds points 1, 2 and 4 in nd100x and sintranx, and point 3 waits
     for a measurement of the real disc time; (b) all four, with lane 2's 13.7 ms as the disc time until measured
     (copies lane 2's emulator, not the hardware); (c) keep the PC's clock: only the ndmonlib hook exists.
