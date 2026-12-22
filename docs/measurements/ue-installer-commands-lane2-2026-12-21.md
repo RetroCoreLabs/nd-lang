@@ -1166,6 +1166,57 @@ with the 32-bit library are also what real SINTRAN gives on a 48-bit machine.
 
 **Segment 7.** RT-LOADER `LIST-SEGMENT 7,,` lists the whole segment-name table; 7 is `S3DMAC`.
 
+### 5.31 The OR-, PG-, TLX-, TELEFIX-, IN* and NFS- programs of the test root's SYSTEM (lane 2, SYSTEM)
+
+All 41 `.PROG` files of these names in the test root's SYSTEM were put on one copy of the base pack. Each was run
+as SYSTEM in a fresh session: the name, 15 s, HELP, 4 s, ESCAPE (10 s for an @). "Stuck" means no @ came
+after ESCAPE. In PG-EDITOR-K66's raw transcript (one of the stuck ones), the name's echo is the only text, so
+the run itself was not at fault. Cells are cut at about 260 characters; " / " joins lines.
+
+| Program | First screen | What HELP got | How it ends |
+|---|---|---|---|
+| IN-CONV-XX-A03 | SINTRAN file-error when calling file! / \^callfile (211229:f)in-:init / \^ / DIRECTORY NOT ENTERED / @ | HELP / COMMAND: | ends at @ by itself |
+| IN-HUFFMAN-D00 | Usage: HUFFMAN <PACK/UNPACK> <from-file> <to-file> (<crypto-key>) / @ | HELP / COMMAND: | ends at @ by itself |
+| IN-LINK-XX-B01 | SINTRAN file-error when calling file! / \^callfile (211224:f)in-:init / \^ / DIRECTORY NOT ENTERED / @ | HELP / COMMAND: | ends at @ by itself |
+| IN-NLL-XX-H02 | SINTRAN file-error when calling file! / \^callfile (210319:f)in-:init / \^ / DIRECTORY NOT ENTERED / @ | HELP / COMMAND: | ends at @ by itself |
+| INDX | ***************************** / *                           * / *   N O V A * S T A T U S   * / *                           * / *   TEXT RETRIEVAL SYSTEM   * / *                           * / ***************************** / *                           * / *    | HELP / THIS PROGRAM DIVIDES THE SEQUENTIAL DICTIONARY INTO PAGES / AND GENERATES AN INDEX.  AVAILABLE COMMANDS ARE: / NEW,<DBNAME>       MAKE INDEX FOR NEW DATA BASE / UPDATE,<DBNAME>    MAKE NEW INDEX FOR EXISTING DATA BASE / OVERRIDE DEFAULT VALUES FOR / INP | ESC: USER BREAK AT   53147B |
+| INIT-DATA | FILENAVN ? | HELP / RECORDLENGDE ? | ESC: USER BREAK AT   31250B |
+| INST-BASY-I05 | << Installation of Backup-System  version I >> / Wait..... / Undefined variable referenced / \^floppy_2S:=='<nd_nr><ver>-XX-02S' / \^ / Undefined variable referenced / \^floppy_3S:=='<nd_nr><ver>-XX-03S' / \^ / Undefined variable referenced / \^mode_file:=='BACKUP- | HELP / Undefined variable referenced / \^type >> Please specify which user you want the files BACKUP-SYS-<VER>:PROG and / \^ / >> Please specify which user you want the files BACKUP-SYS-:PROG and / Undefined variable referenced / \^ask svar >> BACKUP-SERV-<VER>:P | ESC: @ |
+| INST-BG-500-C02 | (nothing) | (nothing) | ESC: USER BREAK AT    5221B |
+| INST-ENCRYPT-A01 | WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK | (nothing) | ESC: USER BREAK AT    1722B |
+| INSTALL-ADA-A00 | IMPORTANT NOTE: / Before the installation starts, make sure you have a user on the system / called ADA-COMMON. This user must have at least 70 available pages to / begin the installation. / All files relating to the ADA system which already exist in ADA-COMMON | HELP / Type "CR" to continue, or "ABORT" to abort the installation : | ESC: @ |
+| INSTALL-DS-D | --->  Start Installation of  NOTIS-DS / Please Wait     (Copying Two Files) / Copying File  DS-XCOM:PROG       ... / "(210691D:F-U)DS-XCOM:PROG" / DIRECTORY NOT ENTERED / Error Message: / DIRECTORY NOT ENTERED / NO SUCH FILE NAME / NO SUCH FILE NAME / @ | HELP / COMMAND: | ends at @ by itself |
+| INSTALL-FH-C01 | LOG.NO  USER            MODE    CPU-MIN OUT OF  LAST COMMAND / 1 SYSTEM           COMMAND      0     0  TERM-STAT,,,, / 670 SYSTEM           COMMAND      0     0 / ********** / If anyone is using or has just used the File Handling system / without entering a n | HELP / COMMAND: | ends at @ by itself |
+| INSTALL-GAMES-NO | Innstallasjon av ND's spillpakke: / ND-10624A, ND-GAMES for ND-100/NORD-10 Norsk versjon. / Filer som kopieres markeres med ---> / Sp|rsm}l om innstallasjon av de enkelte spill besvares / med JA om man vil innstallere eller NEI hvis man ikke / vil innstallere  | HELP / COMMAND: | ends at @ by itself |
+| INSTALL-TLX-B01 | (nothing) | (nothing) | ESC: USER BREAK AT    2121B |
+| INSTALL-UNIQ | Illegal user name / \^ENTER def_user / \^ / First substring-expression equal to or less than zero! / \^@delete-user-files <fullname(pos+1:<_find(fullname(pos:),':')>-4)>,n / \^ / The first character in the symbol name must be a letter / \^@delete-user-files <fullna | HELP / DIRECTORY NOT ENTERED / ____________________________________________________________ / The user DIALOG-SYS must be created so that the installation / program may be loaded and executed from this user. / __________________________________________________ | ESC: @ |
+| NFS-FSTAD-A00 | Return status from TAD-LOGIN module: / Terminal access not running or unknown port name / @ | HELP / COMMAND: | ends at @ by itself |
+| NFS-PLACE-FS-A00 | NO SUCH USER NAME IN MAIN DIRECTORY / NFSFS RT : Error 39D / @ | HELP / COMMAND: | ends at @ by itself |
+| NFS-PLACE-PC-A00 | NO SUCH USER NAME IN MAIN DIRECTORY / NFSPC RT : Error 39D / @ | HELP / COMMAND: | ends at @ by itself |
+| NFS-PLACE-PM-A00 | NO SUCH USER NAME IN MAIN DIRECTORY / NFSPM RT : Error 39D / @ | HELP / COMMAND: | ends at @ by itself |
+| OR-ADUTILITY-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OR-COMMAND-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OR-DISPLAY-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OR-EDITOR-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OR-INVEDIT-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OR-JULIE-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| OR-MAIN-C00 | NO ROUTINEERROR HANDLER, ERRETURN=000056B / @ | HELP / COMMAND: | ends at @ by itself |
+| OR-MAIN-EN-C00 | @ | HELP / COMMAND: | ends at @ by itself |
+| OR-UTILITY-C00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PG-BATCH-1-K66 | NO SUCH SEGMENT NAME / @ | HELP / COMMAND: | ends at @ by itself |
+| PG-BATCH-2-K66 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PG-BATCH-3-K66 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PG-EDITOR-K66 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PG-JULIE-K66 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PG-MAIN-NO-K66 | NO SUCH SEGMENT NAME / @ | HELP / COMMAND: | ends at @ by itself |
+| PG-PAGINATE-K66 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| PG-UTILITY-K66 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| TELEFIX-A-RECE-C | (nothing) | (nothing) | no @ after ESC (stuck) |
+| TELEFIX-A-TRAN-C | (nothing) | (nothing) | no @ after ESC (stuck) |
+| TLX-RP0-B00 | NOTIS-RP Report Production  --  ND-100 version B02 -- 1985-06-20 / NO SUCH SEGMENT NAME / @ | HELP / COMMAND: | ends at @ by itself |
+| TLX-RP1-B00 | (nothing) | (nothing) | no @ after ESC (stuck) |
+| TLX-SERVICE-B01 | TELEX service program. Version B01 FEBRUARY 12, 1986 / TELEX INITFILE DOES NOT EXIST / CREATING INITFILE. / INPUT SYSTEM PARAMETERS. / TELEX LINE DEVICE NUMBER (oct.) : | HELP / -- ILLEGAL CHARACTER IN PARAMETER. / TELEX LINE DEVICE NUMBER (oct.) : | ESC: USER BREAK AT    2176B |
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
