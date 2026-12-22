@@ -1770,6 +1770,15 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         *addr = direct_addr(g, &first);
         *len = mk("0x%" PRIx64 "u", (uint64_t)((uint32_t)(e->hi - e->lo + 1) * size));
     }
+    else if (e->kind == IRX_SUB_ARR && e->a->kind == IRX_ELEM && e->a->size > 1)
+    {
+        /* one row of an array of halfwords or words (BUGS.md B33): measured on PLANC-500 G
+         * only (tests/oracle/gen GEN21, exp QV10 to QV13) */
+        refuse(g, "a row of an array of arrays that is not BYTES moved (measured on the "
+                  "ND-500 only)");
+        *addr = mk("0u");
+        *len = mk("0u");
+    }
     else if (e->kind == IRX_SUB_ARR && e->a->kind == IRX_ELEM && e->b->kind == IRX_CONST &&
              e->c->kind == IRX_CONST)
     {
@@ -1842,6 +1851,13 @@ static void gen_effect(cg *g, const ir_expr *e)
          * Text into BYTES does not fill up: '12345' into ten bytes leaves the last five
          * as they were, and a longer text is cut (probe BE14,
          * docs/measurements/backend-2026-10-11.md 1.8). Do not add blank filling. */
+        if (e->shape == 3)
+        {
+            /* arrays of two dimensions through #MOVF (BUGS.md B34): measured on PLANC-500 G
+             * only (tests/oracle/dcl QL14, exp QV14) */
+            refuse(g, "a store between arrays of two dimensions (measured on the ND-500 only)");
+            return;
+        }
         text_span(g, e->a, &sa, &sl);
         text_span(g, e->b, &da, &dl);
         out(g, "    planc_smove(%s, %s, %s, %s);\n", sa.s, sl.s, da.s, dl.s);

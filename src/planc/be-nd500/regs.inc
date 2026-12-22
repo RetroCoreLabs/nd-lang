@@ -7115,15 +7115,18 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
         rm->row_ix_reg = ix && ix[1] >= '1' && ix[1] <= '4' ? E_W1 + (ix[1] - '1') : 0;
         rm->row_ix_stamp = rm->row_ix_reg ? rm->stamp[rm->row_ix_reg] : 0;
     }
-    /* a row of BYTES: BYn LADDR; a row of words (IRX_ROW_BOUND, probe K4P165): Wn LADDR */
-    out(em, "        %s%d laddr %s\n", x->a->size == 4 ? "w" : "by", r - E_W1 + 1, pl);
+    /* a row of BYTES: BYn LADDR; a row of words (IRX_ROW_BOUND, probe K4P165): Wn LADDR; a
+     * row of halfwords: Hn LADDR (exp QV11 line 11: H1 LADDR h(W2)) */
+    out(em, "        %s%d laddr %s\n", ty((int)x->a->size), r - E_W1 + 1, pl);
     out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
     rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
     rm->ent[r].var = NULL;
     rm->ent[r].val = NULL;
     rm->ent[r].at = em->pos;
     rm->zext[r] = 4;
-    rm->stamp[r] = em->pos;
+    /* no new stamp: the register keeps the one GIREG gave it, older than the index loaded
+     * behind it (exp QV11 line 10: W3 LADDR, W4 := 4B, and the next register given out is
+     * W3; GEN21 line 39) */
 }
 
 /* A part of an array (IRX_SUB_ARR) as a parameter: the three descriptor words are built
@@ -9888,11 +9891,38 @@ static int text_side_built(const ir_expr *x)
  *   W SUB3 B.34B,B.30B,B.50B; ... A row on both sides was not measured.
  * row_side_finish takes the eight bytes and fills them from the twelve at B.t.
  */
-static int row_side_finish(emitter *em, int t)
+/*
+ * ONE ROW OF AN ARRAY OF HALFWORDS OR WORDS (BUGS.md B33): the address of the lowest element
+ *   is the lowest index times the size of an element added to the address for index 0, in the
+ *   register GIREG gives:
+ *       W SUB3 B.t+10B,B.t+4B,B.d ; Wn := B.t+4B ; Wn MULAD size,B.t ; Wn =: B.d+4 ; W INCR B.d
+ * Evidence: PLANC-500 G, tests/oracle/gen GEN21 line 39 (m(1) =: m(2): W SUB3 B.54B,B.50B,
+ *   B.24B; W1 := B.50B; W1 MULAD 4B,B.44B; W1 =: B.30B; W INCR B.24B, then the same with W2
+ *   at B.34B), exp QV11 line 11 (INTEGER2: W1 MULAD 2B,B.24B), QV10, QV12.
+ */
+static int row_side_finish(emitter *em, int t, int esz)
 {
+    struct regmem *rm = rm_of(em);
     int d = temp_take(em, 8);
+    int r;
     out(em, "        w sub3 b.%d,b.%d,b.%d\n", t + 8, t + 4, d);
-    out(em, "        w add3 b.%d,b.%d,b.%d\n", t + 4, t, d + 4);
+    if (esz == 1)
+    {
+        out(em, "        w add3 b.%d,b.%d,b.%d\n", t + 4, t, d + 4);
+    }
+    else
+    {
+        r = giveout(em);
+        out(em, "        w%d := b.%d\n", r - E_W1 + 1, t + 4);
+        out(em, "        w%d mulad $%d,b.%d\n", r - E_W1 + 1, esz, t);
+        out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
+        rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
+        rm->ent[r].var = NULL;
+        rm->ent[r].val = NULL;
+        rm->ent[r].at = em->pos;
+        rm->zext[r] = 4;
+        rm->stamp[r] = em->pos;
+    }
     out(em, "        w incr b.%d\n", d);
     desc_free(em, t);
     return d;
@@ -10160,16 +10190,15 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 }
 
 /* The name of the source descriptor of a text move. */
-static void text_move_src(emitter *em, const ir_expr *src, int twelve, char *sa, size_t sa_cap)
+static void text_move_src(emitter *em, const ir_expr *src, int src_row, int twelve, char *sa,
+                          size_t sa_cap)
 {
     int taken = 0;
     int d;
 
     if (row_array(src))
-    { /* 1 */
-        int t = desc_take(em);
-        row_desc_build(em, src, t);
-        snprintf(sa, sa_cap, "b.%d", row_side_finish(em, t));
+    { /* 1: its twelve bytes were built by val_text_move */
+        snprintf(sa, sa_cap, "b.%d", row_side_finish(em, src_row, (int)src->a->size));
     }
     else if (part_twelve_first(src))
     {
@@ -10210,7 +10239,7 @@ static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, int twel
     skip[0] = 0;
     if (row_array(dst))
     { /* 2 */
-        d = row_side_finish(em, dst_row);
+        d = row_side_finish(em, dst_row, (int)dst->a->size);
         snprintf(skip, skip_cap, "M%d", own_label(em));
         out(em, "        if < go %s\n", skip);
         snprintf(sb, sb_cap, "b.%d", d);
@@ -10314,6 +10343,96 @@ static void text_move_forget(emitter *em, const ir_expr *src, const ir_expr *dst
     }
 }
 
+/*
+ * A STORE BETWEEN ARRAYS OF TWO DIMENSIONS THROUGH #MOVF (ir.h, IRX_TEXT_MOVE shape 3;
+ * BUGS.md B34)
+ *
+ * Rule, in the order the code is written:
+ *   1. every side that is a plane of an array of three dimensions gets its descriptor of two
+ *      dimensions built in a temporary of 24 bytes (the first free one of that size, else a
+ *      new one), the source's first: the highest and lowest second index, the length of a
+ *      row, the highest and lowest first index (B.t+24B down to B.t+4B, W MOVE / W STZ),
+ *      then Wj LADDR array(Wi) with the constant index of the plane in Wi, Wj =: B.t;
+ *   2. the parameter block (R := B.10B before the first word written into it): the source's
+ *      descriptor at R.24B, the target's at R.54B - a built one with BY BMOVE B.t,R.x,30B, a
+ *      whole array written word by word as for an array parameter of two dimensions;
+ *   3. W1 := size of an element * 200000B + 2; CALL #MOVF,0B, and no IF K RET.
+ * Evidence: PLANC-500 G, tests/oracle/dcl QL14 line 12; exp QV14 lines 11 to 15 (QV14 line 12,
+ *   two whole arrays: W1 := address of x; R := B.10B; W1 =: R.24B; ...; line 13, two planes at
+ *   B.24B and B.54B; line 15, INTEGER2: W1 := +400002B).
+ * Limit: the meaning of the low half of W1 (2) was not read in the library: only arrays of
+ *   two dimensions were measured, and the front end makes no other.
+ */
+static int val_plane_move(emitter *em, const ir_expr *e)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *sd[2];
+    int t[2];
+    int k;
+
+    sd[0] = e->a;
+    sd[1] = e->b;
+    for (k = 0; k < 2; k++)
+    {
+        t[k] = -1;
+        if (sd[k]->a->kind == IRX_ELEM)
+        {
+            const ir_expr *x = sd[k];
+            value bv;
+            char pl[96];
+            int r;
+            t[k] = temp_take(em, 24);
+            val_const(&bv, (int64_t)x->c->value);
+            bound_store(em, &bv, t[k] + 20);
+            val_const(&bv, (int64_t)x->b->value);
+            bound_store(em, &bv, t[k] + 16);
+            val_const(&bv, (int64_t)x->c->value - (int64_t)x->b->value + 1);
+            bound_store(em, &bv, t[k] + 12);
+            val_const(&bv, (int64_t)x->hi);
+            bound_store(em, &bv, t[k] + 8);
+            val_const(&bv, (int64_t)x->lo);
+            bound_store(em, &bv, t[k] + 4);
+            r = giveout(em);
+            rm->busy[r] = 1;
+            asm_place(em, x->a, NULL, pl, sizeof pl);
+            rm->busy[r] = 0;
+            out(em, "        %s%d laddr %s\n", ty((int)x->a->size), r - E_W1 + 1, pl);
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t[k]);
+            rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
+            rm->ent[r].var = NULL;
+            rm->ent[r].val = NULL;
+            rm->ent[r].at = em->pos;
+            rm->zext[r] = 4;
+        }
+    }
+    for (k = 0; k < 2; k++)
+    {
+        uint64_t off = k == 0 ? 20 : 44; /* R.24B, R.54B */
+        if (t[k] >= 0)
+        {
+            load_frees(em);
+            out(em, "        by bmove b.%d,r.%" PRIu64 ",$24\n", t[k], off);
+        }
+        else
+        {
+            array_param_addr(em, sd[k], off);
+        }
+    }
+    {
+        /* #MOVF leaves no value, and the next register given out is W1 although W1 was
+         * stamped by the call of the statement before (QL14 line 13: W1 := 4B after line 11
+         * left W1 the newest; QV14 line 13: W1 := address of x): W1 is made the oldest.
+         * Limit: the routine of PLANC-500 G that does this was not read. */
+        call_clobber(em);
+        out(em, "        w1 := $%d\n", ((int)e->a->a->size * 65536) + 2);
+        out(em, "        call ndlib_MOVF,$0\n");
+        call_done(em);
+        forget(rm, E_W1);
+        rm->stamp[E_W1] = 0;
+    }
+    return 1;
+}
+
 static int val_text_move(emitter *em, const ir_expr *e)
 {
     const ir_expr *src = e->a;
@@ -10322,7 +10441,16 @@ static int val_text_move(emitter *em, const ir_expr *e)
     char sb[96];
     char skip[24];
     int dst_row = 0;
+    int src_row = 0;
+    int wrow;
+    int early_src = 0;
+    int early_dst = 0;
 
+    skip[0] = 0;
+    if (e->shape == 3)
+    {
+        return val_plane_move(em, e); /* arrays of two dimensions (BUGS.md B34) */
+    }
     if (!text_side_known(src, 0) || !text_side_known(dst, 1))
     {
         return 0;
@@ -10341,16 +10469,59 @@ static int val_text_move(emitter *em, const ir_expr *e)
      *   not B.24B, which the source took and left unused; line 19, a part on both sides:
      *   B.34B and B.60B.
      */
-    if (row_array(src) && row_array(dst))
+    if (row_array(src) && row_array(dst) && (src->a->size == 1 || dst->a->size == 1))
     {
         limit_hit("a text move with a row of an array of BYTES on both sides (BUGS.md T15: "
                   "not measured)");
         return 1; /* taken: nothing is written for it */
     }
+    /*
+     * A ROW OF AN ARRAY OF HALFWORDS OR WORDS ON ONE SIDE OR BOTH (BUGS.md B33)
+     *
+     * Rule: every twelve bytes first, the source's then the target's, each built when it is
+     *   taken (a row's descriptor, or a part of halfwords or words); then the eights, the
+     *   source's then the target's (a row's filled from its twelve, a part's left unused);
+     *   IF < GO past the move behind the last of them.
+     * Evidence: PLANC-500 G, tests/oracle/gen GEN21 line 39 (row into row: twelves B.44B,
+     *   B.60B, eights B.24B, B.34B); exp QV10 line 9 (ia(1:4) =: m(2): the part at B.24B, the
+     *   row at B.40B, the part's unused eight B.54B, the row's B.64B, IF < GO), line 10 (row
+     *   into row), line 11 (m(0) =: ia(2:5): row B.24B, part B.40B, the row's eight B.54B,
+     *   IF < GO behind its W INCR); QV11 (INTEGER2), QV12 (a row named with a data-element).
+     *   A row of BYTES (BUGS.md T15) keeps the order measured for it (BR01, BR02).
+     */
+    wrow = (row_array(src) && src->a->size != 1) || (row_array(dst) && dst->a->size != 1);
+    if (wrow && row_array(src))
+    {
+        /* the twelve bytes a part takes (GEN21 line 39: B.44B and B.60B of line 38) */
+        src_row = temp_take(em, 12);
+        row_desc_build(em, src, src_row);
+    }
+    else if (wrow && part_twelve_first(src))
+    {
+        int d = text_side_sub(em, src, src->a->kind == IRX_SUB_ARR ? -1 : temp_take(em, 12));
+        snprintf(sa, sizeof sa, "b.%d", d);
+        early_src = 1;
+    }
     if (row_array(dst))
     { /* its twelve bytes first (row_side_finish) */
-        dst_row = desc_take(em);
+        dst_row = wrow ? temp_take(em, 12) : desc_take(em);
         row_desc_build(em, dst, dst_row);
+    }
+    else if (wrow && part_twelve_first(dst))
+    {
+        int d;
+        if (dst->a->kind == IRX_SUB_ARR)
+        {
+            limit_hit("a part of a part as the target of a move (not measured)");
+            return 1; /* taken: nothing is written for it */
+        }
+        d = text_side_sub(em, dst, temp_take(em, 12));
+        snprintf(sb, sizeof sb, "b.%d", d);
+        early_dst = 1;
+    }
+    if (early_src)
+    {
+        (void)temp_take(em, 8); /* the part's eight, unused (QV10 line 9: B.54B) */
     }
     /*
      * THE TWELVE BYTES OF EVERY PART OF A BYTES ARE TAKEN BEFORE ANY EIGHT
@@ -10377,8 +10548,26 @@ static int val_text_move(emitter *em, const ir_expr *e)
         {
             dst12 = temp_take(em, 12);
         }
-        text_move_src(em, src, src12, sa, sizeof sa);
-        text_move_dst(em, dst, dst_row, dst12, sb, skip);
+        if (row_array(src) && !wrow)
+        { /* a row of BYTES: its twelve bytes here (BR01 line 15) */
+            src_row = desc_take(em);
+            row_desc_build(em, src, src_row);
+        }
+        if (!early_src)
+        {
+            text_move_src(em, src, src_row, src12, sa, sizeof sa);
+        }
+        if (early_dst)
+        {
+            /* the part's eight, unused; IF < GO behind the source's W INCR (QV10 line 11) */
+            (void)temp_take(em, 8);
+            snprintf(skip, sizeof skip, "M%d", own_label(em));
+            out(em, "        if < go %s\n", skip);
+        }
+        else
+        {
+            text_move_dst(em, dst, dst_row, dst12, sb, skip);
+        }
     }
     /*
      * A PART OF HALFWORDS OR WORDS, OR A PART OF A PART: its twelve bytes are taken first
@@ -10389,11 +10578,11 @@ static int val_text_move(emitter *em, const ir_expr *e)
      *   bytes behind B.54B); dcl K4P411, K4P412: inner part B.24B, outer B.40B, frame 74B;
      *   gen GEN21 line 38: B.44B and a new B.60B with the eights of B.24B and B.34B.
      */
-    if (part_twelve_first(src))
+    if (part_twelve_first(src) && !early_src)
     {
         (void)temp_take(em, 8);
     }
-    if (part_twelve_first(dst))
+    if (part_twelve_first(dst) && !early_dst)
     {
         (void)temp_take(em, 8);
     }

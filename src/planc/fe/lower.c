@@ -12737,14 +12737,272 @@ static int std_call_statement(lowerer *lw, const fe_node *e)
     return 0;
 }
 
+/* One row of an array of arrays of halfwords or words named with every index but the last,
+ * "m(1)" with INTEGER ARRAY ARRAY : m(0:2,0:3), "c(2,1)" with INTEGER ARRAY ARRAY ARRAY :
+ * c(1:2,1:2,1:3), as a side of a store (BUGS.md B33, B34). */
+static int is_word_row(const fe_node *n)
+{
+    const fe_node *arr = n && n->kind == N_INDEX && n->nkids >= 2 ? n->kids[0] : NULL;
+    uint32_t k;
+    if (!(arr && arr->kind == N_NAME && arr->sym && arr->sym->kind == SY_VAR && arr->sym->type &&
+          arr->sym->type->kind == TY_ARRAY && array_dims(arr->sym->type) == (int)n->nkids &&
+          array_element(arr->sym->type)->kind != TY_BYTE))
+    {
+        return 0;
+    }
+    for (k = 1; k < n->nkids; k++)
+    {
+        if (!n->kids[k] || n->kids[k]->kind == N_RANGE)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/*
+ * ONE ROW OF AN ARRAY OF HALFWORDS OR WORDS AS A SIDE OF A STORE: "m(1) =: m(2)" (BUGS.md B33)
+ *
+ * Rule: as a row of an array of BYTES (bytes_row_argument): a part of the array whose bounds
+ *   are those of the last dimension, its address for index 0 the element (row, 0) reached
+ *   with the index: each index given times the number of elements it steps over (ir.h,
+ *   IRX_SUB_ARR with a = that IRX_ELEM, of the size of an element). The back end builds the
+ *   row's descriptor in twelve bytes of the frame and the move's eight from it (regs.inc,
+ *   row_side_finish).
+ * Evidence: PLANC-500 G, tests/oracle/gen GEN21 line 39 (m(0:2,0:3), m(1) =: m(2)); exp QV10
+ *   (a part into a row, a row into a row, a row into a part), QV11 (INTEGER2 rows, lowest
+ *   index 1), QV12 (the row named with a data-element: W2 := i; W2 * 4B first), QV13 (a
+ *   whole array into a row and back, rows of c(1:2,1:2,1:3): c(1,2) is W4 := 14B); dcl QL14
+ *   line 9 (c(2,1) =: v: W2 := 17B).
+ * Limit: an array of the module on the ND-500, INTEGER or INTEGER2 elements; with three
+ *   dimensions constant indexes only: the rest was not measured and is refused by name.
+ */
+static ir_expr *word_row_argument(lowerer *lw, const fe_node *n)
+{
+    const fe_sym *y = n->kids[0]->sym;
+    bounds *dims;
+    scalar s;
+    ir_expr *ix;
+    ir_expr *base;
+    ir_expr *el;
+    ir_expr *e;
+    int32_t step[MAX_DIMS];
+    int32_t origin = 0;
+    int32_t v;
+    int nd;
+    int k;
+
+    if (lw->res->opt.data_layout == 100 || find_fsym(lw, y) || !var_of(lw, y) ||
+        !elem_scalar_or_real(lw, array_element(y->type), &s) || s.is_real || s.is_bool ||
+        (s.size != 4 && s.size != 2))
+    {
+        refuse(lw, n, "a row of this kind of array of arrays as a side of a store (not measured)");
+        return NULL;
+    }
+    dims = module_dims(lw, y);
+    if (!dims || dims->ndims < 2 || dims->ndims > MAX_DIMS || dims->ndims != (int)n->nkids)
+    {
+        refuse(lw, n, "a row of this kind of array of arrays as a side of a store (not measured)");
+        return NULL;
+    }
+    nd = dims->ndims;
+    /* the elements one step of each index goes over, and the place of the element (0, ..., 0) */
+    step[nd - 1] = 1;
+    for (k = nd - 2; k >= 0; k--)
+    {
+        step[k] = step[k + 1] * (dims->hi[k + 1] - dims->lo[k + 1] + 1);
+    }
+    for (k = 0; k < nd; k++)
+    {
+        origin += dims->lo[k] * step[k];
+    }
+    if (nd == 2)
+    {
+        ix = fit(lw, lower_expr(lw, n->kids[1]), 4);
+        if (!ix)
+        {
+            return NULL;
+        }
+        ix = ix->kind == IRX_CONST
+                 ? new_const(lw, (int32_t)((uint32_t)ix->value * (uint32_t)step[0]))
+                 : binary(lw, n, IRX_MUL, ix, new_const(lw, step[0]));
+    }
+    else
+    {
+        int32_t sum = 0;
+        for (k = 0; k < nd - 1; k++)
+        {
+            if (!const_int(n->kids[k + 1], &v))
+            {
+                refuse(lw, n,
+                       "a row of an array of three dimensions named with an index that is "
+                       "not a constant (not measured)");
+                return NULL;
+            }
+            sum += (int32_t)((uint32_t)v * (uint32_t)step[k]);
+        }
+        ix = new_const(lw, sum);
+    }
+    base = new_expr(lw, IRX_VAR, s.size);
+    set_var(lw, base, y);
+    /* the address for the element (0, ..., 0) of the whole array */
+    base->value -= origin * (int32_t)s.size;
+    el = new_expr(lw, IRX_ELEM, s.size);
+    el->a = base;
+    el->b = ix;
+    el->nonneg = 1;
+    e = new_expr(lw, IRX_SUB_ARR, 4);
+    e->a = el;
+    e->b = new_const(lw, dims->lo[nd - 1]);
+    e->c = new_const(lw, dims->hi[nd - 1]);
+    return e;
+}
+
+/*
+ * A STORE BETWEEN ARRAYS OF TWO DIMENSIONS: "c(2) =: w", "x =: w" (BUGS.md B34)
+ *
+ * Rule: on the ND-500 a side of two dimensions is either a whole array of arrays of the module
+ *   or one plane of an array of three dimensions named with its first index. Both are given to
+ *   the library routine #MOVF as descriptors of two dimensions (the address for the element
+ *   (0, 0), lowest, highest, length of a row, lowest, highest of the second dimension); ir.h,
+ *   IRX_TEXT_MOVE with shape 3, each side an IRX_ADDR_ARR whose b and c are the second
+ *   dimension (a plane: a = the element (plane, 0, 0) of the array, reached with a constant
+ *   index).
+ * Evidence: PLANC-500 G, tests/oracle/dcl QL14 line 12 (c(2) =: w: the plane's descriptor
+ *   built at B.60B, BY BMOVE B.60B,R.24B,30B, w's written at R.54B, W1 := +1000002B;
+ *   CALL #MOVF,0B); exp QV14 (a plane into a whole array of other bounds, a whole array into
+ *   another, a plane into a plane, a whole array into a plane, INTEGER2: W1 := +400002B).
+ * Limit: INTEGER and INTEGER2 arrays of the module whose two dimensions have the same lengths
+ *   on both sides, a constant plane: the rest was not measured and is refused by name.
+ */
+static int is_plane_side(const fe_node *n)
+{
+    const fe_node *arr = n && n->kind == N_INDEX && n->nkids == 2 ? n->kids[0] : NULL;
+    if (arr)
+    {
+        return arr->kind == N_NAME && arr->sym && arr->sym->kind == SY_VAR && arr->sym->type &&
+               arr->sym->type->kind == TY_ARRAY && array_dims(arr->sym->type) == 3 &&
+               array_element(arr->sym->type)->kind != TY_BYTE && n->kids[1] &&
+               n->kids[1]->kind != N_RANGE;
+    }
+    return n && n->kind == N_NAME && n->sym && n->sym->kind == SY_VAR && n->sym->type &&
+           n->sym->type->kind == TY_ARRAY && array_dims(n->sym->type) == 2 &&
+           array_element(n->sym->type)->kind != TY_BYTE;
+}
+
+/* One side of plane_move as an IRX_ADDR_ARR of two dimensions; NULL when refused. sz and
+ * len give the size of an element and the two lengths, for the check of the other side. */
+static ir_expr *plane_side(lowerer *lw, const fe_node *n, int32_t *sz, int32_t len[2])
+{
+    const fe_node *an = n->kind == N_INDEX ? n->kids[0] : n;
+    const fe_sym *y = an->sym;
+    bounds *dims;
+    scalar s;
+    int32_t plane = 0;
+    int32_t step0 = 0;
+    int32_t origin;
+    int f;
+    ir_expr *base;
+    ir_expr *e;
+
+    if (find_fsym(lw, y) || !var_of(lw, y) ||
+        !elem_scalar_or_real(lw, array_element(y->type), &s) || s.is_real || s.is_bool ||
+        (s.size != 4 && s.size != 2) || (n->kind == N_INDEX && !const_int(n->kids[1], &plane)))
+    {
+        refuse(lw, n, "a store between arrays of two dimensions of this kind (not measured)");
+        return NULL;
+    }
+    dims = module_dims(lw, y);
+    f = n->kind == N_INDEX ? 1 : 0; /* the first dimension of the side */
+    if (!dims || dims->ndims != 2 + f)
+    {
+        refuse(lw, n, "a store between arrays of two dimensions of this kind (not measured)");
+        return NULL;
+    }
+    len[0] = dims->hi[f] - dims->lo[f] + 1;
+    len[1] = dims->hi[f + 1] - dims->lo[f + 1] + 1;
+    *sz = (int32_t)s.size;
+    origin = (dims->lo[f] * len[1]) + dims->lo[f + 1];
+    if (f)
+    {
+        step0 = len[0] * len[1];
+        origin += dims->lo[0] * step0;
+    }
+    base = new_expr(lw, IRX_VAR, s.size);
+    set_var(lw, base, y);
+    /* the address for the element (0, 0) (of the plane: (0, 0, 0) of the whole array) */
+    base->value -= origin * (int32_t)s.size;
+    e = new_expr(lw, IRX_ADDR_ARR, 4);
+    if (f)
+    {
+        ir_expr *el = new_expr(lw, IRX_ELEM, s.size);
+        el->a = base;
+        el->b = new_const(lw, (int32_t)((uint32_t)plane * (uint32_t)step0));
+        el->nonneg = 1;
+        e->a = el;
+    }
+    else
+    {
+        e->a = base;
+    }
+    e->lo = dims->lo[f];
+    e->hi = dims->hi[f];
+    e->b = new_const(lw, dims->lo[f + 1]);
+    e->c = new_const(lw, dims->hi[f + 1]);
+    return e;
+}
+
+/* Returns 1 when the statement was lowered (also when refused). */
+static int plane_move(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    ir_expr *side[2];
+    int32_t sz[2];
+    int32_t len[2][2];
+    ir_expr *x;
+    int k;
+
+    if (!(e && e->kind == N_STORE && e->nkids == 2 && lw->res->opt.data_layout != 100 &&
+          is_plane_side(e->kids[0]) && is_plane_side(e->kids[1])))
+    {
+        return 0;
+    }
+    for (k = 0; k < 2; k++)
+    {
+        side[k] = plane_side(lw, e->kids[k], &sz[k], len[k]);
+        if (!side[k])
+        {
+            return 1;
+        }
+    }
+    if (sz[0] != sz[1] || len[0][0] != len[1][0] || len[0][1] != len[1][1])
+    {
+        refuse(lw, e,
+               "a store between arrays of two dimensions of other lengths or element sizes "
+               "(not measured)");
+        return 1;
+    }
+    x = new_expr(lw, IRX_TEXT_MOVE, 1);
+    x->shape = 3;
+    x->a = side[0];
+    x->b = side[1];
+    emit(lw, IRS_EVAL, n)->e = x;
+    return 1;
+}
+
+/* A part of an array, or one row of an array of halfwords or words (is_word_row). */
+static int part_or_row(const fe_node *n)
+{
+    return is_sub_array(n) || is_word_row(n);
+}
+
 /* A text move with a PART of a BYTES on one side or both. Returns 1 when the statement was lowered (also when refused). */
 static int sub_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
 {
     ir_expr *x;
     if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
-        lw->res->opt.data_layout != 100 && (is_sub_array(e->kids[0]) || is_sub_array(e->kids[1])) &&
-        (is_sub_array(e->kids[0]) || is_array_node(e->kids[0])) &&
-        (is_sub_array(e->kids[1]) || (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)))
+        lw->res->opt.data_layout != 100 && (part_or_row(e->kids[0]) || part_or_row(e->kids[1])) &&
+        (part_or_row(e->kids[0]) || is_array_node(e->kids[0])) &&
+        (part_or_row(e->kids[1]) || (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)))
     {
         /* a text move with a PART of a BYTES on one side or on both:
              * 'abc' =: s(5:15), s(9:13) =: t (BUGS.md T6; the tutorial program T0805).
@@ -12762,7 +13020,7 @@ static int sub_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
             {
                 an = an->kids[0]; /* a part of a part: the array data-element under it */
             }
-            if (is_bytes_row(an))
+            if (is_bytes_row(an) || is_word_row(an))
             {
                 an = an->kids[0];
             }
@@ -12786,7 +13044,20 @@ static int sub_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
         if (wide)
         {
             int part_of_part = is_sub_array(e->kids[0]) && is_sub_array(e->kids[0]->kids[0]);
-            if (!(is_sub_array(e->kids[0]) && is_sub_array(e->kids[1])) && !part_of_part)
+            /* a row and a whole array of the module, either way round (exp QV13 lines 10,
+             * 12, 13; dcl QL14 line 9) */
+            int row_whole = 0;
+            for (k = 0; k < 2; k++)
+            {
+                const fe_node *o = e->kids[1 - k];
+                if (is_word_row(e->kids[k]) && o->kind == N_NAME && o->sym &&
+                    !find_fsym(lw, o->sym) && var_of(lw, o->sym))
+                {
+                    row_whole = 1;
+                }
+            }
+            if (!(part_or_row(e->kids[0]) && part_or_row(e->kids[1])) && !part_of_part &&
+                !row_whole)
             {
                 refuse(lw, e,
                        "a store between a part and a whole array that is not BYTES (not "
@@ -12798,7 +13069,9 @@ static int sub_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
         {
             const fe_node *sn = e->kids[k];
             const fe_type *et = elt[k];
-            side[k] = is_sub_array(sn) ? sub_array_argument(lw, sn) : array_argument(lw, sn);
+            side[k] = is_word_row(sn)    ? word_row_argument(lw, sn)
+                      : is_sub_array(sn) ? sub_array_argument(lw, sn)
+                                         : array_argument(lw, sn);
             if (!side[k])
             {
                 return 1;
@@ -13205,6 +13478,10 @@ static void lower_expr_statement(lowerer *lw, const fe_node *n)
         set_type_of(e->kids[1]))
     {
         lower_set_store(lw, e);
+        return;
+    }
+    if (plane_move(lw, n, e))
+    {
         return;
     }
     if (sub_array_text_move(lw, n, e))

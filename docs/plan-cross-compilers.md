@@ -47,14 +47,14 @@ pie showData
     "Open" : 0
 ```
 
-**Next:** step 3 - what is left of rows 31 (QK16: nd500-as takes no name like "+!") and 33 (IL06: probes first, then the rule; QF25); then what is left of the part-done rows 12, 16, 23, 26. The small rows are all done (owner 2026-12-19: small rows first).
+**Next:** step 3 - what is left of rows 31 (QK16: nd500-as takes no name like "+!") and 33 (IL06: probes first, then the rule; QF25); then what is left of the part-done rows 16 and 23. The small rows are all done (owner 2026-12-19: small rows first).
 
-**Where it stands (2026-12-20), ND-500 list of 33 rows:** 27 done, 4 part done, 2 open.
+**Where it stands (2026-12-22), ND-500 list of 33 rows:** 29 done, 4 part done, 0 open.
 
 | State | Rows | What is left in them |
 |---|---|---|
-| Done [X] | 1-11, 13-15, 17-22, 24, 25, 27-30, 32 | nothing |
-| Part done [_] | 12, 16, 23, 26, 31, 33 | GEN21 (B33); CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; QL14 (B34); 2 of the 22 of row 33 (IL06, QF25); row 31: QK16 |
+| Done [X] | 1-15, 17-22, 24-30, 32 | nothing |
+| Part done [_] | 16, 23, 31, 33 | CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; 2 of the 22 of row 33 (IL06, QF25); row 31: QK16 |
 | Open [ ] | - | - |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
@@ -67,7 +67,7 @@ Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, Q
 | `docs/PLAN.md` | The older PLANC plan; its open rows feed step 3 here |
 | `docs/measurements/cross-compiler-gaps-2026-12-17.md` | The gap list: every construct not built, with its probes and the shapes measured |
 | `docs/real-compiler-faults.md` | Every odd thing the real compilers do; each row adds to it |
-| `docs/BUGS.md` | Defects by number; B32, B33 and B34 hold what is left of the part-done rows |
+| `docs/BUGS.md` | Defects by number; B32 holds what is left of row 16 |
 | `docs/plan-npl-mac-editor.md` | NPL, MAC and the editor |
 | `docs/plan-nd-dev-extension.md` | One VS Code extension for every ND language |
 | `docs/how-it-builds.md` | Diagrams of every build path, source to program file |
@@ -80,6 +80,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-22 | ND-500, rows 12 and 26: a row of an array of arrays of halfwords or words as a side of a store (`m(1) =: m(2)`, `c(2,1) =: v`; the twelve bytes of every side first, then the eights, a row's address with MULAD), and a store between arrays of two dimensions (`c(2) =: w`, `x =: w`; both descriptors into the parameter block, `CALL #MOVF`). GEN21 and QL14 equal G's objects, with the new probes QV10 to QV14; all on tests/bytes/MATCH (BUGS.md B33, B34 closed) |
 | 2026-12-22 | ND-500, row 33 round two: 10 more of the 22 equal G (19 now). Rules, each read on G's objects: a statement that is one operand (q, a(r), ADDR(q)) makes no code (K4P257, QV04); a READ data-element and a LABEL READ of a routine lie in the module's data area (QD34, QV01, QV05); VOID in a routine is one frame word (QV01); the twelve bytes of every part of a BYTES in a text move are taken before any eight (K4P401); a data-element's own ALIAS names only its uses, the definition keeps the plain name (QM19, QV06); EXPORT (SYSTEM) x is defined as #X (QK18); DISPOSE loads W1 even when W1 holds the pointer (QH16, QV07); SIZE is worked out with the constants beside it (QH09); FOR over a set of numbers runs to its members rounded up to a power of two, less one (QE45); a CASE table goes up to the highest INCASE value also above the selector's range (NIC03); R is loaded again for np.next.val (GEN23) |
 | 2026-12-22 | ND-500, row 33: 9 of the 22 equal G's objects. Five rules: a variant record keeps its base record's layout and its own components come after it (QM11, both machines); an empty INTEGER RANGE such as (5:1) and a VOID data-element take one word of 4 bytes (QD23, QG04, QD25, QF02, QV02); R is loaded again for a pointer that is a component of a record of the module (FWD07, IND03); in `0 =: a(i) =: a(j)` the second store is W STZ (QN10, QV03); in `2 =: b =: c(b)` the index b is read from memory again, not taken from the register just stored into b (QE21, QV03). Each one has a test that failed first; real NRF/LIST in tests/bytes/golden, on MATCH |
 | 2026-12-20 | ND-500: one object per module (owner decision): each module its own assembly text and object, given to ndlink in module order; a second PROGRAM of a module is a second start name; ndlink prints the ND Linker's own warnings and keeps the first (SHARED in EXS05, the main start address in QR01); the oracle scripts get one NRF file holding every module, as the real compiler writes it. EXS05, QR01 equal G's objects, on tests/bytes/MATCH - row 32 done. Learnings from the Unix linkers in docs/ndlink-design.md section 11 |
@@ -198,7 +199,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 9 | $OPTION BOOLEAN2-ENUMERATION2 | QF27, LKN15, OPT9 |
 | [X] 10 | Nested modules | K4P210, MOD08, QL20, QL21, QM18, QO11 |
 | [X] 11 | INISTACK not first in its routine | INI08, STI10, STM03, STM10 |
-| [_] 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21 (GEN21 refused, BUGS.md B33) |
+| [X] 12 | Store of a part of an array (not BYTES) | K4P402, QD42, QE50, GEN21; rows of arrays of arrays QV10, QV11, QV12, QV13 |
 | [X] 13 | Part of a part | K4P411, K4P412 |
 | [X] 14 | A part as a store target with a value | QE31 |
 | [X] 15 | Start values of arrays of arrays and BYTES arrays | QF36, QF37, QF42, QF43 |
@@ -212,7 +213,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [_] 23 | Packed layouts not measured | PKW01, PKW02, PKR02 (built 2026-12-19); PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |
 | [X] 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 |
 | [X] 25 | INLINE routine with another heading word | QH05, QH06 |
-| [_] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14 (QL14 refused, BUGS.md B34) |
+| [X] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14; QV13, QV14 (planes through #MOVF) |
 | [X] 27 | INCASE range with an end not known at compile time | K4P397 |
 | [X] 28 | REAL in this place | K4P323 |
 | [X] 29 | Inline assembly word with operands | ASP139 |

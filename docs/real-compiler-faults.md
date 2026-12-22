@@ -2080,3 +2080,17 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
 - **Real:** an exported routine named by operator characters (`EXPORT +! , *!`) is defined and referenced in
   the object under that name, (DEF,0 +!=#PCLC), (REF,0) +! (exp QK16). **Ours:** not compiled: nd500-as takes
   no such name (BUGS.md, QK16).
+
+## PLANC-500 G: rows of arrays of arrays and arrays of two dimensions as sides of a store (rows 12 and 26, 2026-12-22)
+
+- **Real:** a row of an array of arrays of words, `m(1) =: m(2)`, is a W SMOVE between two descriptors of eight
+  bytes, each filled from the row's descriptor of twelve bytes: W SUB3 highest,lowest,B.d; Wn := lowest;
+  Wn MULAD 4B,address; Wn =: B.d+4; W INCR B.d (gen GEN21 line 39; exp QV10, QV11 with H SMOVE and MULAD 2B,
+  QV12, QV13). Every side's twelve bytes come first, then every eight; a row of BYTES (BR01) builds the target's
+  twelve before the source's descriptor, which is the same order. The manual says only that a row of an array of
+  arrays is an array. **Ours:** the same.
+- **Real:** a store between arrays of two dimensions (a whole INTEGER ARRAY ARRAY, or a plane `c(2)` of an array
+  of three dimensions) is a call of the library routine #MOVF with both descriptors of two dimensions in the
+  parameter block, W1 := size of an element * 200000B + 2 (1000002B for words, 400002B for halfwords) and no IF K
+  RET behind the call; behind it W1 is the next register given out, although the call before had left W1 the
+  newest (dcl QL14 line 12, exp QV14). **Ours:** the same.

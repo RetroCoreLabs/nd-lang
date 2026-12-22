@@ -9083,7 +9083,16 @@ assembly text that the NRF writer turns into LIB groups and extra modules, and t
 So this is work to do, not a limit of the tools. Built: a module that exports nothing (CMD06,
 CMD28, QG13 equal G's objects).
 
-## B33 - ND-500: a row of an INTEGER ARRAY ARRAY as a side of a store, `m(1) =: m(2)`, is refused (OPEN, found 2026-12-18)
+## B33 - ND-500: a row of an INTEGER ARRAY ARRAY as a side of a store, `m(1) =: m(2)`, is refused (FIXED 2026-12-22, found 2026-12-18)
+
+Fixed 2026-12-22: a row of an array of arrays of halfwords or words of the module (the last index left out; the
+row named with a constant or a data-element, with three dimensions the first two as constants) is a side of a
+store with a part, another row or a whole array of the module (lower.c word_row_argument; regs.inc val_text_move,
+row_side_finish). Rules measured on G: the twelve bytes of every side first, the source's then the target's, each
+built when taken (a part of words too); then the eights in the same order; IF < GO behind the last of them; the
+row's address `Wn := lowest; Wn MULAD size,address`; the register of the row's LADDR keeps the stamp GIREG gave it.
+GEN21 and the new probes exp QV10 to QV13 equal G's objects, on tests/bytes/MATCH. Still refused by name: a row of an
+array in a frame or of a parameter, of REAL or BOOLEAN, and the host.
 
 Probe `tests/oracle/gen/GEN21` line 39. Real PLANC-500 G builds the twelve-byte descriptor of each row
 (`W MOVE 3B,B.54B; W STZ B.50B; W2 := 4B; W1 LADDR m(W2); W1 =: B.44B`, the same for `m(2)` at B.60B), then
@@ -9093,7 +9102,15 @@ array of BYTES (BUGS.md T15, row_desc_build) and refuses this one by name ("this
 indexes"). Needs: a row of an array of halfwords or words as an array argument, with the MULAD address. The
 other part stores of GEN21 (line 38, `ia(2:3) =: ic(4:5)`) are built; GEN21 stays unequal until this is.
 
-## B34 - ND-500: a part of an array of arrays of three dimensions named with fewer indexes, `c(2,1) =: v` and `c(2) =: w`, is refused (OPEN, found 2026-12-19)
+## B34 - ND-500: a part of an array of arrays of three dimensions named with fewer indexes, `c(2,1) =: v` and `c(2) =: w`, is refused (FIXED 2026-12-22, found 2026-12-19)
+
+Fixed 2026-12-22: `c(2,1) =: v` is the word row move of B33. `c(2) =: w`, and a whole array of two dimensions into
+another (`x =: w`), are a call of #MOVF (lower.c plane_move; regs.inc val_plane_move): a plane's descriptor of two
+dimensions is built in 24 bytes of the frame (the highest second index first, down to the lowest first index, then
+LADDR), BY BMOVE to R.24B (source) or R.54B (target); a whole array is written there word by word; then
+`W1 := size * 200000B + 2; CALL #MOVF,0B` with no IF K RET, and W1 is the next register given out. QL14 and the new
+probe exp QV14 equal G's objects, on tests/bytes/MATCH. Still refused by name: other lengths or element sizes on the
+two sides, a plane named with a data-element, arrays not of the module, the host.
 
 Probe `tests/oracle/dcl/QL14` (gap list row 26; `INTEGER ARRAY ARRAY ARRAY : c(1:2,1:2,1:3)`). Real PLANC-500 G:
 line 9, `c(2,1) =: v`, builds the row's descriptor (`W MOVE 3B,B.34B; W MOVE 1B,B.30B; W2 := 17B; W1 LADDR c(W2);

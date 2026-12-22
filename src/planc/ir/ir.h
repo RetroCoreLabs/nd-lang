@@ -344,7 +344,14 @@ typedef enum
     IRX_TEXT_MOVE, /* a = the source, b = the target, both IRX_ADDR_STR or IRX_ADDR_ARR of
                        BYTE elements: "'abc' =: s", "s =: t" - the characters are moved
                        until the source ends or the target is full (CP 1.4, 7.3; ND5
-                       8334-8362: string move). Only as a statement. */
+                       8334-8362: string move). Only as a statement.
+                       A side may also be one row of an array of arrays of halfwords or
+                       words (an IRX_SUB_ARR whose a is an IRX_ELEM; BUGS.md B33, ND-500).
+                       `shape` 3: a store between arrays of two dimensions (BUGS.md B34,
+                       ND-500): each side an IRX_ADDR_ARR with b and c the second dimension,
+                       its a an IRX_VAR (a whole array of arrays of the module) or the
+                       IRX_ELEM of the element (plane, 0, 0) of an array of three
+                       dimensions; written as CALL #MOVF. The host refuses it by name. */
     IRX_ADDR_STR,  /* value = index into ir_unit.strings: a string literal as an array
                        argument (its descriptor). Only as an argument.               */
     IRX_ADDR_ARR,  /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
