@@ -594,7 +594,49 @@ So NC-A06 is the compiler with the smallest gap: it compiles, and its link needs
 | NOTIS-DS | `Error occured when trying to communicate with UE server: 16962` | needs the UE install |
 | NOTIS-IR-SW-G | starts and waits in 310B. Its screen has ESC [ codes, which the TDV 2200 window shows as text. ESCAPE did not end it | core lane (the window); lane B asked for the lane-2 bytes |
 | NOTIS-BG | asks for the terminal type; after 53 it prints ESC " 17 h and ESC [ codes (162B, call #180), shown as text. BG-PRINTERS:SYMB answers 056B and it goes on | core lane |
-| NOTIS-DRAW-B | not run (out of time) | - |
+| NOTIS-DRAW-B | after `DUMP-DRAW-B-100` and the answer 53: 336B Terminal (D 10B) answers 356B twice (#48, #67); 257B OpenFileInfo of a `UE-...C:ERR` file answers 056B (#83); it prints `Exit from NOTIS-DRAW` and ends (0B). Whether 356B is what real SINTRAN gives is NOT VALIDATED | MON lane high (for information); the UE file needs the UE install |
+
+**Second round of compilers** (same build; logs `~/app-ue/logs-5`, `logs-6`). Sources were put on SYSTEM with even parity.
+
+| Program | What was done | Result | Sent to |
+|---|---|---|---|
+| FORTRAN-100-F02 | `COMPILE APPF1:SYMB,TERMINAL,"APPF1:BRF"` (five lines), EXIT; BRF-LINKER-C01: `PROGRAM-FILE "PAPPF3"`, `LOAD APPF1`, `LOAD FORT32-2BANK-G02`, EXIT; then `PAPPF3` | listing, `NO MESSAGES`; the link loads; **the program prints `3`. Compile, link and run all work.** (With FORT32-1BANK-G02 the linker says `Mixed one/two bank routines`, and the program does not end until ESCAPE; FTNLIBR-2091F is on CVS, not SYSTEM) | - |
+| FTN-2090I | `$COMPILE APPF1:SYMB,TERMINAL,"APPF4:BRF"` | `5 LINES COMPILED . OCTAL SIZE= 46`. Compile works; link not tried | - |
+| DMAC-1915E | `)9ASSM APPM1:MAC,,"APPM1:BRF"` (a one-instruction file), then `)9TSS` | `**** 000000 DIAGNOSTICS ****` and a BRF. Then `)9TSS` stops: call #493 **MON 164B SaveSegment from an ND-100 program is not built**. The BRF stays open, so BRF-LINKER's `LOAD APPM1` answers `FILE ALREADY OPENED FOR WRITE BY YOU` | MON lane low |
+| FMAC-1920C | started on a fresh sintranx | prints nothing and makes no monitor call; ESCAPE gives `USER BREAK AT 16370B`. Lane 2 does the same (escape-user-break-lane2 section 3, lane-b-round6), so this is not a stop | - |
+| FMAC-1920C | started right after DMAC had been stopped by name, in the same sintranx | prints ` - STACK OVERFLOW AT 000002B` before any monitor call, and ends. Cause NOT VALIDATED (something left over from the stopped program?) | core lane |
+| CC-COM-100 | `CC-COM-100 APPC1:C` (the file named on the command line) | `Errors: none`, `Code: 9w`, `Data: 0w`. Compiles. Where its output goes was not read. Started without a file it reads C from the terminal (HELP gave syntax errors) | - |
+| GPM-2365B:PROG | `N` to `CR/LF TO BE IGNORED ON INPUT?`, output `"APPGO"`, input `APPG1` | APPGO:SYMB written (4 bytes); it asks for the next input file. Works. (A typed-ahead `N` CR gives the CR to OUTPUT FILE NAME, an empty name, and 057B) | - |
+| PLANC-100-C | lane B ran APPA5 on lane 2 | **the same three lines as sintranx** (ILLEGAL SYNTAX "", INISTACK INVOCATION MISSING, ILLEGAL MODULE TERMINATION), so it is the language of version E, not a defect | - |
+
+No COBOL is in the root. Ranking by how far each gets: FORTRAN-100-F02 (compile, link, run) > FTN-2090I, CC-COM-100,
+GPM-2365B, NC-A06 (compile works; NC's link stops at 317B MODE) > DMAC-1915E (assembles; stops leaving MAC at 164B).
+PLANC-100-C was not given a program in its own language yet.
+
+**NC-A06's link on lane 2 (lane B).** The 317B MODE file's lines are read as input. `@LINKAGE-LOADER` answers `""`
+AMBIGUOUS FILE NAME; each later line goes to NC's own `NC:` prompt (`no such command`); the file's EXIT ends NC.
+No APPC2:PROG is made. On that pack the loader is `(UTILITY)LINKAGE-LOAD-H02:UTIL`. With the test root's
+LINKAGE-LOAD-H02:DOM put on SYSTEM, lane 2 starts it with `ND LINKAGE-LOAD-H02`, which prints nothing between its
+banner and `Nll:`, and the MODE line still gives AMBIGUOUS FILE NAME.
+
+**Does a real TDV 2200/9 S understand the codes NOTIS-IR and NOTIS-BG send?** Read in RetroTerm's
+`docs/spec/TDV1200/ROM/TDV2200-9S-FIRMWARE-FINDINGS.md` (the main firmware U93, read in Ghidra, December 2026).
+Nothing was run on a terminal.
+- `ESC [` is CSI (handler 284B), on the terminal's own list:
+  - `CSI n J` and `CSI n K` erase the display / the line (3735, 372F). The case n = 2 was read; 0 and 1 are
+    taken from the branch layout.
+  - `CSI p;... m` is SGR (3B3A), and 2 and 7 (low intensity, inverse) are among its numbers. But SGR acts **only in
+    SGR mode**, set-up choice 62 "graphic rendition", which `CSI 62 h` moves on.
+- All of this needs **Extended Control on**. With it off, the ROM shows the bytes after ESC as text, except
+  `ESC Q`, which turns it on (26D2). So on a real terminal the right picture depends on the set-up, and on
+  whether NOTIS sends ESC Q or CSI 66 h first. Which state NOTIS expects was not read.
+- `ESC " 17 h` is not in the findings document's ESC table (dispatch at 2718). Whether the main ROM ignores it,
+  shows it, or hands it to the graphics board (U61) was not read. A claim from another session that the graphics ROM
+  runs 04F3 for it was never checked against the jump table (global rule 1), so it is NOT VALIDATED.
+- **For RetroTermWeb's owner (no edit made here):** sintranx's TDV 2200 window shows `ESC [ 2 J`, `ESC [ 2;7m`,
+  `ESC [ 0K` and `ESC " 17 h` as text. A real 2200/9 S with Extended Control on would carry out the J and K codes,
+  and the m codes in SGR mode. Logs: `~/app-ue/logs-3/NOTIS-IR-SW-G-20261222-033941-T36-15.LOG`,
+  `~/app-ue/logs-4/NOTIS-BG-20261222-034330-T36-1.LOG`.
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
