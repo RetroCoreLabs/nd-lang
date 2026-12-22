@@ -559,9 +559,42 @@ compiles a program on sintranx is NOT VALIDATED; that is this lane's next run af
 "Lane 2 pages that name it" is from a file-name search of `docs/measurements` for the program name; whether
 each page measured the compile itself was not read.
 
-### Stops found by this lane
+### Stops found by this lane (build `~/m2-sxpin`: ndmonlib aed5e22, sintranx 9ba2336, nd100x f0dc7f2, nd500x 993b5e8)
 
-(filled as runs are made)
+Each run used a private copy of the owner's root (`~/app-ue/root`, "link" not in XMSG.json), SYSTEM, port 5921,
+`--mon-log`. The call logs are kept in `~/app-ue/logs-1` to `logs-4`.
+
+**UE installer.** Floppy 210518C02-EN-01D (md5 c339bde88a55217fd71d5cf62e744eb5) put in FLOPPY-DISC-1 unit 0 with
+the MCP tool disc_mount, `ENTER-DIRECTORY ,FLOPPY-DISC-1,0`, then `(210518C02-EN-01D:FLOPPY-USER)UE-INSTALL-C01`.
+Answers: 53, then RETURN at every question except N at "stop and do the reconfiguration".
+
+| Where | Stop | Sent to |
+|---|---|---|
+| after "Type RETURN when the UE system can be stopped" (it now gets past `UE-AUTO-LOGIN Y 0`) | call #81 MON 317B ExecuteCommand: `LIST-RTOPEN-FILES (SYSTEM)TEMP-FILE-36D:TEMP` is not built (the stop text says CallCommand (70B), but the call is 317B). This is the command file's RTCLOSE_DB | MON lane high. It answered that this stays red: ndmonlib cannot see the files that RT programs hold open (BUGS M179, question 31 for Ronny). **The installer is blocked on question 31** |
+| the other branch: RETURN (Yes) at "stop and do the reconfiguration" | call #885 MON 317B: `DISABLE-TERMINATION-HANDLING,B,,,` not built | MON lane high, which asked lane B to measure it |
+
+**Compilers.**
+
+| Program | What was done | Result | Sent to |
+|---|---|---|---|
+| NC-A06:DOM | `compile APPC2:C,"APPC2:LIST","APPC2:NRF"` (a six-line C program) | all four steps `ok`, a 1028-byte NRF. **The compile works** | - |
+| NC-A06:DOM | `link APPC2:C,"APPC2:PROG"` | CAT-CAT5-B06, call #34 MON 317B: `MODE,SCRATCH-00036:MODE,,` is not built through 317B. The mode file holds `@LINKAGE-LOADER`, SET-DOMAIN, OPEN-SEGMENT, LOCAL-TRAP-DISABLE, three LOAD-SEGMENT lines, EXIT | MON lane high; lane B asked for the lane-2 run |
+| LINKAGE-LOAD-H02:DOM | started at @ | banner and `Nll:`, then call #45 ND-500 MON 70B `SET-FI-ACC,DESCRIPTION-FILE:DESC,R,R,RWACD`: no command runner for ND-500 70B in sintranx | MON lane low (read in the code: sintranx registers no ND-500 70B runner, which goes to the core lane; SET-FILE-ACCESS from ND-500 is not measured, lane B asked) |
+| LINKAGE-LOADER typed at @ | | `NO SUCH FILE NAME` (the file is LINKAGE-LOAD-H02:DOM). Real SINTRAN NOT VALIDATED | lane B asked |
+| PLANC-100-C:PROG | `COMPILE APPA5:PLNC,"APPA5:LIST","APPA5"` (six lines, even parity) | `4/MAIN *** ERROR - ILLEGAL SYNTAX ""` and `INISTACK INVOCATION MISSING`; EXIT answers `ILLEGAL MODULE TERMINATION` and the compiler stays. Whether this is version E's language or a defect is NOT VALIDATED | lane B asked for the same compile on lane 2 |
+
+So NC-A06 is the compiler with the smallest gap: it compiles, and its link needs 317B MODE and an ND-500 70B runner.
+
+**NOTIS** (each install file with `@MODE (NOTIS)<file>:MODE,,,`, then the subsystem by its reentrant name):
+
+| Subsystem | Result | Sent to |
+|---|---|---|
+| NOTIS-CALC-SW-D03 | asks for the terminal type; after 53 it prints `-ERRORMESSAGES not available - Contact System Su...` and ends. 50B OpenFile `UE-ERMSG-SW-B:ERR` answers 056B. The root has only UE-ERMSG-SW-C09 and -D00, and the floppy catalogue has no UE-ERMSG-SW-B. Where the file comes from on a real machine is NOT VALIDATED | lane B asked |
+| NOTIS-WP | `You must log in via USER-ENVIRONMENT` | needs the UE install (blocked, question 31) |
+| NOTIS-DS | `Error occured when trying to communicate with UE server: 16962` | needs the UE install |
+| NOTIS-IR-SW-G | starts and waits in 310B. Its screen has ESC [ codes, which the TDV 2200 window shows as text. ESCAPE did not end it | core lane (the window); lane B asked for the lane-2 bytes |
+| NOTIS-BG | asks for the terminal type; after 53 it prints ESC " 17 h and ESC [ codes (162B, call #180), shown as text. BG-PRINTERS:SYMB answers 056B and it goes on | core lane |
+| NOTIS-DRAW-B | not run (out of time) | - |
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
