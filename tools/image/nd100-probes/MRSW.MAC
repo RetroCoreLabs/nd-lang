@@ -1,0 +1,123 @@
+% MRSW - ND-100 probe: MON 122B ReserveResource with the values SERVER-ADM's call reads (its list holds the
+% addresses (T 143B gave), 0, 0, so SINTRAN takes the device from that address and the part and wait flag from
+% word 0). Lane 2 at the console: device 0 (word 1), part and wait flag 113004B (word 0) gave A 177777B. Under
+% sintranx at terminal 44B: device 135004B (word 44B). Each line: the case letter, " N" (P+1) or " S", A after.
+%   A 0 113004B 113004B   B 135004B 113004B 113004B   C 44B 113004B 113004B   D 1 113004B 113004B
+START,  LDA     (113004
+        STA     IOFL
+        STA     WF
+        LDA     (0
+        STA     DEV
+        SAA     101
+        STA     LET
+        JPL I   KR2
+        LDA     (135004
+        STA     DEV
+        SAA     102
+        STA     LET
+        JPL I   KR2
+        LDA     (44
+        STA     DEV
+        SAA     103
+        STA     LET
+        JPL I   KR2
+        LDA     (1
+        STA     DEV
+        SAA     104
+        STA     LET
+        JPL I   KR2
+        MON     0
+KR2,    R2
+KR3,    R3
+)FILL
+LET,    0
+RA,     0
+DEV,    0
+IOFL,    0
+WF,     0
+PL2,    DEV
+        IOFL
+        WF
+PL3,    DEV
+        IOFL
+KL2,    PL2
+KL3,    PL3
+R1RET,  0
+R1S,    STA     LET
+        JPL     SPC
+        LDA     LET
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        JMP I   R1RET
+R2,     COPY    SL DA
+        STA     R1RET
+        LDA     LET
+        JPL     OUT
+        LDA     KL2
+        MON     122
+        JMP     R2N
+        STA     RA
+        SAA     123
+        JMP     R1S
+R2N,    STA     RA
+        SAA     116
+        JMP     R1S
+R3,     COPY    SL DA
+        STA     R1RET
+        LDA     LET
+        JPL     OUT
+        LDA     KL3
+        MON     123
+        JMP     R3N
+        STA     RA
+        SAA     123
+        JMP     R1S
+R3N,    STA     RA
+        SAA     116
+        JMP     R1S
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
