@@ -9083,6 +9083,21 @@ assembly text that the NRF writer turns into LIB groups and extra modules, and t
 So this is work to do, not a limit of the tools. Built: a module that exports nothing (CMD06,
 CMD28, QG13 equal G's objects).
 
+2026-12-22, measured again on G (objects read group by group) with new probes QW01-QW04 (not yet in
+tests/oracle): CMD11 = BEG, DMO, LIB SHARED, DDF SHARED, END, then the main module. QW01 (`EXPORT xb, xr, xa`)
+gives LIB XB, LIB XR, LIB XA: the LIB groups follow the EXPORT list, not the declarations, and cover routines
+too. QW02: only the modules after `$LIBRARY-MODE ON` get them. QG15/CMD07: a data module (DDF STACK@QG15 ...),
+then per routine a module BEG, DMO, LIB MAIN, PMO, DEF MAIN@QG15, MSA ...; data is reached by DRF NAME@MODULE,
+library routines as REF #UTI4@CMD. G's link of CMD11, QW01, QW02, QW04 fails (the LIB module is passed over
+before anything refers to it); CMD07, QG15, QW03 link and trap when run.
+CORRECTION to the paragraph above: it IS a limit of the object format. An nd500-as a.out holds a header, text,
+data, relocations, symbols and strings (src/ndtools/ndlink/aout.h) and no record for a LIB group or for a
+second module. Writing the LIB names as made-up label names that ndlink turns back was built and taken out
+again the same day: it is the pattern taken out for QK16 (any other reader of our object sees the made-up
+names). Built now: the IR carries the mark (ir_var.lib_mark, ir_routine.lib_mark: place in the EXPORT list),
+the lowering still refuses a module that exports. Needs: a real way for our object to carry LIB groups and
+more modules (an assembler / object format change, owner's decision), then the NRF writer and the loader.
+
 ## B33 - ND-500: a row of an INTEGER ARRAY ARRAY as a side of a store, `m(1) =: m(2)`, is refused (FIXED 2026-12-22, found 2026-12-18)
 
 Fixed 2026-12-22: a row of an array of arrays of halfwords or words of the module (the last index left out; the

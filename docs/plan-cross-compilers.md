@@ -203,7 +203,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 13 | Part of a part | K4P411, K4P412 |
 | [X] 14 | A part as a store target with a value | QE31 |
 | [X] 15 | Start values of arrays of arrays and BYTES arrays | QF36, QF37, QF42, QF43 |
-| [_] 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 (CMD11, CMD07, QG15 refused, BUGS.md B32) |
+| [_] 16 | $LIBRARY-MODE / $MODULE-LIBRARY-MODE | CMD06, CMD11, CMD28, QG13; CMD07, QG15 (CMD11, CMD07, QG15 refused, BUGS.md B32: the nd500-as object has no record for a LIB group or a second module - an object-format limit, measured again 2026-12-22 with probes QW01-QW04; the IR carries the mark) |
 | [X] 17 | EXPORT with ALIAS; ALIAS on a predeclaration | EXS04, QH01, QH02; QJ10 |
 | [X] 18 | Routine headings DOMAIN, STANDARD REFERENCE | K4P128, QG17, QG18 |
 | [X] 19 | A routine variable as a store target (`a =: rtn`, `i =: rtn =: j`) | QR24, QE30, QF05 |
