@@ -1021,6 +1021,40 @@ So 174B comes from the file number not being open; none of W1, W3 or the count c
 file 117B gives 22B with either count. The 50B form is X the name, A the default type, T the access mode (MON
 lane 2, from the round-41 log); `A` the full name with T 1 gave 21B (MF118).
 
+### 5.28 COP-VERIFY-H00's two answers, TERMINAL-STATUS rows for a wait in MON 1, a batch job and LAST COMMAND (lane 2)
+
+The command files and the debugger wrapper for these runs were temporary and are not kept.
+
+**COP-VERIFY-H00.** The two notes that disagree were made on two different copies. Both copies were loaded in one
+boot as FLOPPY-USER with `LOAD-BINARY`:
+
+| copy | md5 | answer |
+|---|---|---|
+| sintranx test root, `FLOPPY-USER/COP-VERIFY-H00.BPUN` | a1e64162e30cde849cdce75b065e1057 | `ERROR 24 AT  11512; PRIVILEGED INSTRUCTION` |
+| B1 test root, `SYSTEM/COP-VERIFY-H00.BPUN` | 195be470e284ef467070b014f47e7ae0 | `CHECKSUM ERROR`, back to @ |
+
+Both are 22726 bytes and differ in 6 bytes, each by one bit (`cmp -l`). The CHECKSUM ERROR row of
+`bpun-standalone-b3-2026-12-10.md` came from the second copy. Which copy matches the floppy archive was not checked.
+
+**Terminal 39 waiting in MON 1.** Terminal 39 (SYSTEM) ran probe ECHB (MON 1, T=1, waits for one key). 70B
+`TERMINAL-STATUS,,,,` from terminal 1 (probe MTS1), 20 s and 50 s later, showed both times
+`39 SYSTEM USER 0 0 PECHB`. That is the same as the CPU loop of 5.23; only HOLD showed HOLD. BAK02's RT description
+(023365B), words 0 to 13B, read while it waited and again after it was back at @:
+000000 100007 100100 000055 000000 005052 000000 000000 042105 000003 001074 014567 (the same both times).
+
+**LAST COMMAND after a program ends.** Terminal 39 back at @ after probe GTPD (reads no input, ends with MON 0), and
+after ECHB answered with Q: both rows were `39 SYSTEM COMMAND 0 0` with LAST COMMAND empty. Not measured: after a
+built-in command such as LIST-FILES.
+
+**A batch job running a program.** Job `@ENTER SYSTEM,,,5` / `@WHO-IS-ON` / `@PMBRN` / ESC ESC, on batch
+processor 1 with `APPEND-BATCH 1,TSB:BATC,TSB:OUT`, then `ABORT-BATCH 1`. The output file TSB:OUT shows the job
+logged on as 670 (`===> 670 SYSTEM` from WHO-IS-ON). PMBRN printed the TIME-USED lines from its 70B call, and the
+file ends `*** BATCH PROCESS ABORTED ***`. TERMINAL-STATUS 25 s and 55 s after APPEND-BATCH showed
+`670 SYSTEM USER 0 0 TIME-USED` both times: the batch row, MODE USER, LAST COMMAND the command PMBRN gave to 70B.
+BCH01's RT description (30505B), words 0 to 13B: 000000 000007 000100 000016 000000 002676 000000 000000 042105
+000003 001454 012071. An earlier run of the same job without WHO-IS-ON (job output not read) gave the same row,
+and the same words except word 5 (002715).
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
