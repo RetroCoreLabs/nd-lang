@@ -2645,6 +2645,7 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
     char rn[16];
     int r;
     int size = (int)e->size;
+    int restamp = 0;
 
     val_operand(em, e->a, size, pa);
     val_operand(em, e->b, size, pb);
@@ -2661,6 +2662,31 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
     rm->pk_value_first = 1;
     r = load_value(em, pa, 0);
     rm->pk_value_first = 0;
+    if (op[0] == '+' && pb->kind == V_MEM && pb->size < 4 &&
+        ((pb->place && pb->place->in_packed_rec) || (pb->leaf && pb->leaf->in_packed_rec)))
+    {
+        /*
+         * THE RIGHT OPERAND OF + IS A NARROW COMPONENT OF A RECORD PACKED
+         *
+         * Rule: a component of one or two whole bytes of a RECORD PACKED (ir.h,
+         *   in_packed_rec) as the right operand of + is loaded into a register of its own
+         *   behind the left one, and the add then stamps the register of its result (the
+         *   ordinary add does not, see the head of this routine).
+         * Evidence: PLANC-500 G, tests/oracle/dcl PKR04 line 134 "vd.d1 + vd.d2 + vd.d3 +
+         *   vd.d4": BY1 := R.0B:S; BY2 := R.1B; BY1 + BY2; BY3 := R.2B; BY1 + BY3; line 174
+         *   (INTEGER1 and INTEGER2 mixed): ...H1 := R.1B; H3 + H1; BY4 := R.3B; BY HCONV
+         *   BY4,H2; H2 + H3; H1 := R.4B:S - W1 and not W3, which only a new stamp of W3 at
+         *   "H3 + H1" gives. A component of four bytes stands in the add itself (be/BE11
+         *   line 39: W3 + B.56B).
+         * Limit: only + was measured; the routine of G that does this was not read.
+         */
+        int rb;
+        rm->busy[r] = 1;
+        rb = load_value(em, pb, 0);
+        rm->busy[r] = 0;
+        restamp = 1;
+        take(em, pb, rb, pb->size);
+    }
     if (op[0] == '+' && pb->kind == V_CONST && pb->k == 0)
     {
         /* "Wn + 0B" is never written (ASSM 0801B276-0801B28C: an add whose operand is the
@@ -2691,6 +2717,10 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
         {
             rm->zext[r] = z;
         }
+    }
+    if (restamp)
+    {
+        rm->stamp[r] = em->pos;
     }
     take(em, res, r, size);
 }
@@ -3782,8 +3812,11 @@ static int addr_known(const ir_expr *e)
      * W1 LADDR R.4B; W1 =: ip. A component of another size was not measured.) */
     if (p->kind == IRX_VAR)
     {
-        /* (a two-byte component: H3 LADDR R.10B behind R := the record - probe AE20) */
-        return p->shape != 1 || e->rec_addr || p->size == 4 || p->size == 2;
+        /* (a two-byte component: H3 LADDR R.10B behind R := the record - probe AE20; a
+         * one-byte one: BY3 LADDR R.1B behind R := the record - tests/oracle/be PKU26
+         * line 37, PKU27 line 27, the byte PLANC-500 G names for ADDR of a component of
+         * some bits, src/planc/fe/packed.inc packed_addr_offset) */
+        return p->shape != 1 || e->rec_addr || p->size == 4 || p->size == 2 || p->size == 1;
     }
     if (p->kind == IRX_LOCAL)
     {
@@ -4032,16 +4065,20 @@ static int addr_load(emitter *em, value *v, int wanted)
                 forget(rm, i);
             }
         }
-        out(em, "        %s%d laddr b.%" PRId64 "\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
+        /* BY for a whole record and for a one-byte component of a record of the frame
+         * (tests/oracle/be PKU26 line 26: BY2 LADDR B.27B) */
+        out(em, "        %s%d laddr b.%" PRId64 "\n",
+            (e->rec_addr || (p->size == 1 && p->in_record)) ? "by" : "w", r - E_W1 + 1,
             (int64_t)p->value);
     }
     else if (p->shape == 1)
     {
         r = addr_register(em, wanted);
         base_record(em, p->var);
-        /* BY for a record inside the record, W for a component of one word (addr_known) */
+        /* BY for a record inside the record; W, H or BY for a component of four, two or
+         * one bytes (addr_known; tests/oracle/be PKU26, PKU27) */
         out(em, "        %s%d laddr r.%" PRId64 "\n",
-            e->rec_addr    ? "by"
+            (e->rec_addr || p->size == 1) ? "by"
             : p->size == 2 ? "h"
                            : "w",
             r - E_W1 + 1, (int64_t)p->value);
@@ -6781,6 +6818,8 @@ static int arg_mixed(const ir_arg *a)
            a->e->real != (a->size == 8 ? IR_REAL_D : IR_REAL_F);
 }
 
+static int comp_array(const ir_expr *x);
+
 static int call_is_plain(const ir_expr *e)
 {
     const ir_routine *callee = e->callee;
@@ -6802,6 +6841,10 @@ static int call_is_plain(const ir_expr *e)
         if (a->mode == IRA_DESC && !(a->e->kind == IRX_ADDR_STR || a->e->kind == IRX_DESC ||
                                      (a->e->kind == IRX_ADDR_ARR &&
                                       (a->e->a->kind == IRX_VAR || a->e->a->kind == IRX_LOCAL)) ||
+                                     /* a BYTES component behind a pointer or of a record
+                                      * parameter (dcl/PKR12 lines 25, 41: R := B.24B:S;
+                                      * W1 LADDR R.3B / W3 LADDR W2.3B) */
+                                     (comp_array(a->e) && plain_expr(a->e->a)) ||
                                      (a->e->kind == IRX_SUB_ARR && sub_bound_ok(e, i, a->e->b) &&
                                       sub_bound_ok(e, i, a->e->c))))
         {

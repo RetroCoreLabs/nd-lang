@@ -1,0 +1,45 @@
+MODULE pkr12
+TYPE ra = RECORD PACKED
+  INTEGER RANGE (0:1000000) : a1
+  INTEGER RANGE (0:65535) : a2
+  BOOLEAN : a3
+  BYTES : wa(0:7) = a1
+ENDRECORD
+TYPE rn = RECORD
+  INTEGER : n1
+  BYTES : wn(1:6)
+  INTEGER2 : n2
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+ra : va
+rn : vn
+rn POINTER : pn
+ROUTINE VOID,VOID (BYTES) : dump(b)
+  INTEGER : k
+  FOR k IN MININDEX(b,1):MAXINDEX(b,1) DO
+    OUTPUT(1,'I4',b(k))
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID (rn) : viapar(r)
+  dump(r.wn)
+ENDROUTINE
+ROUTINE VOID,VOID : local
+  rn : vl
+  'LOCALX' =: vl.wn
+  dump(vl.wn)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: va.a1
+  65535 =: va.a2
+  TRUE =: va.a3
+  dump(va.wa)
+  'ABCDEF' =: vn.wn
+  dump(vn.wn)
+  ADDR vn =: pn
+  dump(pn.wn)
+  viapar(vn)
+  local
+ENDROUTINE
+ENDMODULE

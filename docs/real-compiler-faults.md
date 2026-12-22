@@ -126,9 +126,15 @@ Sections:
 - **Ours:** refuses every range the real compiler gets wrong; the ranges it gets right are built (`PKW03`). For the owner to decide.
 
 ### 1.15 `ADDR` of a component of some bits gives the wrong byte (ND-500)
-- **Real:** taken without a message; `IND` of the address reads 0 where the component holds 3.
-- **Probes:** `PKU03`. **Recorded:** `BUGS.md` A2, "Refused by name".
-- **Ours:** refuses it by name - "there is nothing right to copy".
+- **Real:** taken without a message; `IND` of the address reads 0 where the component holds 3. The address is the
+  first whole byte at or behind the component's top bit (pack word offset + ceil(bits above it / 8)), taken as the
+  address of a component of the component's own type: `BY LADDR R.1B` for bits 1-3, `H LADDR R.2B` for (0:1000) at
+  bits 9-18, `W LADDR R.3B` for (0:100000) at byte 3. The same byte as for a MONITOR_CALL parameter (2.23).
+- **Probes:** `be/PKU03`, `PKU26` (record of the module, of the frame, behind a pointer), `PKU27` (12 places in all).
+  **Recorded:** `BUGS.md` A2.
+- **Ours (2026-12-22):** COPIED on the ND-500 layout - the same address, byte for byte (`packed_addr_offset` in
+  `src/planc/fe/packed.inc`); the three probes equal G's objects and are on `tests/bytes/MATCH`. The ND-100 refuses it
+  (PLANC-100 F not measured).
 
 ### 1.16 A name declared twice with another type (ND-500)
 - **Real:** `INTEGER : x := 1`, `INTEGER2 : x := 2`: the name uses the FIRST place with the SECOND type - `OUTPUT(1,'I8',x)` is `H WCONV` on the first two bytes of the word, `7 =: x` is `H MOVE` into them. The probe has warnings, so it has no output to compare.

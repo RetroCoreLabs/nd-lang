@@ -1857,7 +1857,10 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
   parameter or a FOR variable): equal, see BUGS.md PD4.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
-  holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
+  holds 3 (`PKU03`). COPIED 2026-12-22 on the ND-500 layout: the first whole byte at or
+  behind the component's top bit, as a component of the component's own type
+  (`packed_addr_offset`, src/planc/fe/packed.inc; probes PKU03, PKU26, PKU27 equal G's
+  objects; docs/real-compiler-faults.md 1.15). The ND-100 still refuses it (not measured);
 - a component of some bits in `MONITOR_CALL`: built for the ND-500 as a parameter (round D9, below); as the NUMBER of the call and an element of a `BOOLEAN ARRAY PACKED` refused (PD5);
 - a row of bits inside a record (`PKU10`: the address of the row into a word of the frame,
   `BI SET1 IND(B.24B)(Wn)`) and one of two dimensions (`PKU11`: one row of bits, the index
@@ -1878,11 +1881,12 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
 - a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
   one value or of more than 128, a pointer in a packed record on the ND-100.
 
-**`PKR04`, `PKR02`, `PKU03`, `PKU10`, `PKU11`** stay out of the run
+**`PKR02`, `PKU10`, `PKU11`** stay out of the run
 lists (`PKU01`, `PKU02`, `PKU04`, `PKU05` are in the list of `e2e_nd500` since round fifteen),
-each refused by name for one of the reasons above (PKR04 passes an array that is a
-record component as a parameter and has a row of bits inside a record; PKR02 has the ranges
-of A19). `PKR05` and `PKU08` compile and are kept out because the real program's output is
+each refused by name for one of the reasons above (PKR02 has the ranges of A19). `PKR04`,
+`PKU03` (with PKU26, PKU27, PKR12, PKR13, PKR14) are in the ND-500 run list since 2026-12-22;
+PKU27, PKR04 and PKR12 are not in the host run list (reason in tests/host/e2e_host.c).
+`PKR05` and `PKU08` compile and are kept out because the real program's output is
 not the manual's.
 
 ### A18 - An equivalence in a packed record: PLANC-500 G's place is not the manual's - COPIED by card R8 (2026-10-13)

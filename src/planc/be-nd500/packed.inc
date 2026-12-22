@@ -590,7 +590,32 @@ static void packed_store_bits(emitter *em, const ir_expr *e, value *res)
     {
         v.size = size;
     }
-    r = load_value(em, &v, 0);
+    /*
+     * TRUE OR FALSE THAT A REGISTER HOLDS IS THE SOURCE OF THE NEXT PUTBI OF IT, ONCE
+     *
+     * Rule: TRUE or FALSE that a register was loaded with is taken from that register
+     *   (which is stamped as used) for a later store of the same literal into a component
+     *   of some bits; after that use the register no longer counts as the literal (the
+     *   store after it loads the literal again, into another register).
+     * Evidence: PLANC-500 G, tests/oracle/dcl PKR13 lines 14 to 23: TRUE =: va.a1 is
+     *   W1 := 1B; W1 PUTBI; TRUE =: va.a2 W1 PUTBI (no load); TRUE =: vb.a1 W2 := 1B again;
+     *   FALSE twice: W3 := 0B, then W3 PUTBI; TRUE =: va.a3 four statements behind the
+     *   load of W2 takes W2; TRUE =: vb.a2 after it loads W3 := 1B. PKR04 lines 116, 117.
+     * Limit: only for the store into a component of some bits, and only TRUE and FALSE
+     *   (an enumeration literal was not measured here); a number is never found
+     *   (PKR13 lines 19, 20: BY4 := 1B, then BY1 := 1B; RM08).
+     */
+    r = (v.kind == V_CONST && v.lit && src->is_bool) ? find_lit(rm, v.lit, v.size) : 0;
+    if (r != 0)
+    {
+        rm->ent[r].kind = WH_NONE;
+        rm->ent[r].lit = NULL;
+        rm->stamp[r] = em->pos; /* the use is its newest: PKR13 line 23 then takes W3 */
+    }
+    else
+    {
+        r = load_value(em, &v, 0);
+    }
     rm->busy[r] = 1;
     packed_place_asm(em, dst, din, op, sizeof op);
     rm->busy[r] = 0;

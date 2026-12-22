@@ -199,6 +199,9 @@ typedef struct
                                    or is the target of a plain store: the two uses of a
                                    place packed by bits that are built (src/planc/fe/packed.inc,
                                    packed_take_bits) */
+    int bits_addr; /* 1 only while the place under ADDR is lowered: a component of
+                                   some bits is then the byte PLANC-500 G gives its address
+                                   (src/planc/fe/packed.inc, packed_addr_offset) */
     struct
     {                      /* a data-element of the module that was declared a second
                                    time: the name goes on meaning the FIRST one (lower_data,
@@ -2335,6 +2338,9 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
 }
 
 /* ---- expressions -------------------------------------------------------------------- */
+
+/* The identities of TRUE and FALSE as literals (ir.h, ir_expr.literal; lower_expr, N_BOOL) */
+static const char bool_literal[2] = {0, 1};
 
 #include "packed.inc" /* packing by bits: what is built, what is refused by name */
 
@@ -4859,8 +4865,12 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     recloc loc;
 
     int bits = packed_take_bits(lw); /* src/planc/fe/packed.inc */
+    /* ADDR of a component of some bits (ND-500 layout): the place is a plain component
+     * of the component's type at the byte packed_addr_offset gives */
+    int addr_bits = lw->bits_addr && fld && fld->bit_width && lw->res->opt.data_layout != 100;
+    lw->bits_addr = 0;
 
-    if (packed_component_refused(lw, n, fld, bits))
+    if (!addr_bits && packed_component_refused(lw, n, fld, bits))
     {
         return NULL;
     }
@@ -4869,6 +4879,9 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this kind of record component");
         return NULL;
     }
+    /* the bytes in front of the component; for ADDR of one of some bits, the byte
+     * PLANC-500 G names (packed_addr_offset, src/planc/fe/packed.inc) */
+    uint32_t foff = fld->offset + (addr_bits ? packed_addr_offset(fld) : 0u);
     /* ND-500: a REAL or REAL8 component of a record that is not packed by bits (probe RC20):
      * four or eight bytes at the offset the layout gave, reached as any component */
     if (lw->res->opt.data_layout != 100 && real_type(lw, fld->type) && !fld->bit_width)
@@ -4936,7 +4949,7 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     {
         e = new_expr(lw, IRX_AT, s.size);
         e->a = loc.addr;
-        e->value = (int32_t)(loc.off + fld->offset);
+        e->value = (int32_t)(loc.off + foff);
         if (lw->res->opt.data_layout == 100)
         {
             /* ir.h, rec_comp: a component, not the whole storage at the address (PLANC-100
@@ -4950,11 +4963,11 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     {
         e = new_expr(lw, IRX_VAR, s.size);
         e->var = loc.var;
-        e->value = (int32_t)(loc.off + fld->offset);
+        e->value = (int32_t)(loc.off + foff);
     }
     else
     {
-        e = new_local(lw, loc.off + fld->offset, s.size);
+        e = new_local(lw, loc.off + foff, s.size);
         e->in_record = 1; /* ir.h: for the register memory of the ND-100 */
         if (lw->res->opt.data_layout == 100 && n->kids[0]->kind == N_NAME)
         {
@@ -4975,12 +4988,12 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         e->shape = 1;
     }
     /* ir.h, in_packed_rec: a whole-byte component of a RECORD PACKED. */
-    if (lw->res->opt.data_layout != 100 && !fld->bit_width && n->kids[0]->type &&
+    if (lw->res->opt.data_layout != 100 && (!fld->bit_width || addr_bits) && n->kids[0]->type &&
         n->kids[0]->type->packed)
     {
         e->in_packed_rec = 1;
     }
-    if (fld->bit_width)
+    if (fld->bit_width && !addr_bits)
     {
         e = packed_bit_field(lw, fld, e, s.size); /* src/planc/fe/packed.inc */
     }
@@ -5185,6 +5198,22 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
     if (e)
     {
         return e;
+    }
+    /* A whole BYTES component of a record (ND-500 layout): the descriptor of the text move
+     * and of OUTPUT (field_array_argument). PLANC-500 G, tests/oracle/dcl PKR04 line 118
+     * "dump(va.wa, SIZE(ra))": W4 LADDR R.0B:S; R := B.10B:S; W4 =: R.24B:S; W STZ
+     * R.30B:S; W MOVE 7B,R.34B:S; PKR12: a record of the module that is not packed, with
+     * the lowest index 1, behind a pointer, a record parameter and a record of the frame.
+     * The ND-100 was not measured for a parameter. */
+    if (is_bytes_field(n))
+    {
+        if (lw->res->opt.data_layout == 100)
+        {
+            refuse(lw, n, "a BYTES component of a record as an array parameter (the ND-100, "
+                          "not measured)");
+            return NULL;
+        }
+        return field_array_argument(lw, n);
     }
     y = n && n->kind == N_NAME ? n->sym : NULL;
     if (y && y->kind == SY_VAR && y->type && y->type->kind == TY_ARRAY &&
@@ -7286,7 +7315,10 @@ static ir_expr *std_addr(lowerer *lw, const fe_node *n)
         e->a = once_copy(lw, v, 4, k);
         return e;
     }
+    /* a component of some bits: the byte PLANC-500 G names (packed_addr_offset) */
+    lw->bits_addr = k && k->kind == N_FIELD;
     pl = lower_place(lw, k);
+    lw->bits_addr = 0;
     if (!pl)
     {
         return NULL;
@@ -8949,6 +8981,10 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
     case N_BOOL:
         e = new_const(lw, n->ivalue ? 1 : 0); /* TRUE is the word 1 (CP 1.1, CP 5) */
         e->is_bool = 1;
+        /* TRUE and FALSE are literals with an identity (ir.h, literal): PLANC-500 G takes
+         * one a register holds for the next store of it into some bits (tests/oracle/dcl
+         * PKR13; src/planc/be-nd500/packed.inc, packed_store_bits) */
+        e->literal = &bool_literal[n->ivalue ? 1 : 0];
         return e;
     case N_NAME:
         return lower_name_value(lw, n);

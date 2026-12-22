@@ -191,6 +191,15 @@ static const program programs[] = {
     P("be/PKU02"),
     P("be/PKU04"),
     P("be/PKU05"),
+    /* ADDR of a component of some bits (the byte PLANC-500 G names), a BYTES component of a
+     * record as an array parameter, TRUE kept in a register for PUTBI (2026-12-22) */
+    P("be/PKU03"),
+    P("be/PKU26"),
+    P("be/PKU27"),
+    P("dcl/PKR04"),
+    P("dcl/PKR12"),
+    P("dcl/PKR13"),
+    P("dcl/PKR14"),
     P("be/PKU12"),
     P("be/PKU13"),
     P("be/PKU14"),

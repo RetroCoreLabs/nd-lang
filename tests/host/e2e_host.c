@@ -586,6 +586,17 @@ static const program programs[] = {
     P("be/PKU07"),
     P("be/PKU08"),
     P("be/PKU09"),
+    /* ADDR of a component of some bits, a BYTES component of a record as an array
+     * parameter, TRUE kept in a register for PUTBI (2026-12-22; also in e2e_nd500) */
+    P("be/PKU03"),
+    P("be/PKU26"),
+    /* be/PKU27, dcl/PKR04 and dcl/PKR12 are in e2e_nd500 only: PKU27 and PKR04 read past
+     * the end of a record (IND of a word at byte 3 of a 6-byte record; a BYTES equivalence
+     * longer than its record) and print the bytes that follow it in the ND-500 data area,
+     * which the native program does not lay out the same way; the host back end refuses a
+     * BYTES component of a record as an array argument (PKR12) by name */
+    P("dcl/PKR13"),
+    P("dcl/PKR14"),
     /* BUGS.md B12: a CONSTANT made with CONVERT counts on for the next name (QD47 prints 2),
      * and the value of a store into a BYTE is the stored low 8 bits (QE02: 300 =: by =: iv
      * prints 44 44), as PLANC-500 G does */

@@ -1,0 +1,28 @@
+MODULE pkr13
+TYPE rp = RECORD PACKED
+  BOOLEAN : a1, a2, a3
+  INTEGER RANGE (0:7) : a4, a5
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+rp : va, vb
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: va.a1
+  TRUE =: va.a2
+  TRUE =: vb.a1
+  FALSE =: va.a3
+  FALSE =: vb.a3
+  1 =: va.a4
+  1 =: va.a5
+  TRUE =: va.a3
+  1 =: n
+  TRUE =: vb.a2
+  IF va.a1 THEN p(1) ENDIF
+  IF vb.a2 THEN p(2) ENDIF
+  p(va.a4 + va.a5)
+ENDROUTINE
+ENDMODULE

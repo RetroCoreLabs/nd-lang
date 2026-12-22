@@ -1,0 +1,38 @@
+MODULE pku27
+TYPE pr = RECORD PACKED
+  INTEGER RANGE (0:255) : pa
+  INTEGER RANGE (0:7) : pb
+  INTEGER RANGE (0:31) : pc
+  INTEGER RANGE (0:7) : pd
+  INTEGER RANGE (0:100000) : pe
+  INTEGER RANGE (0:3) : pf
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER RANGE (0:7) POINTER : bp, dp
+INTEGER RANGE (0:31) POINTER : cp
+INTEGER RANGE (0:100000) POINTER : ep
+INTEGER RANGE (0:3) POINTER : fp
+pr : v
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I8',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  200 =: v.pa
+  6 =: v.pb
+  30 =: v.pc
+  5 =: v.pd
+  99999 =: v.pe
+  2 =: v.pf
+  ADDR(v.pb) =: bp
+  ADDR(v.pc) =: cp
+  ADDR(v.pd) =: dp
+  ADDR(v.pe) =: ep
+  ADDR(v.pf) =: fp
+  p(IND(bp))
+  p(IND(cp))
+  p(IND(dp))
+  p(IND(ep))
+  p(IND(fp))
+ENDROUTINE
+ENDMODULE

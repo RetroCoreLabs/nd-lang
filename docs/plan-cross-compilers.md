@@ -54,7 +54,7 @@ pie showData
 | State | Rows | What is left in them |
 |---|---|---|
 | Done [X] | 1-15, 17-22, 24-30, 32 | nothing |
-| Part done [_] | 16, 23, 31, 33 | CMD11, CMD07, QG15 (B32); PKR04, PKU03 and the other packed forms of row 23; 2 of the 22 of row 33 (IL06, QF25); row 31: QK16 |
+| Part done [_] | 16, 23, 31, 33 | CMD11, CMD07, QG15 (B32); PKU10, PKU11 of row 23; 2 of the 22 of row 33 (IL06, QF25); row 31: QK16 |
 | Open [ ] | - | - |
 
 Also open after the ND-500 list: the 7 MON probes off tests/bytes/MATCH (QL06, QM23, QO13, QP24, STJ29, STK29, STL29 - tools/oracle/link-nrf.sh links PLANC-LIB only), the ND-100 rows, ND-100 inline assembly (10 of 196 left), then steps 4 to 8.
@@ -210,7 +210,7 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 20 | ERRETURN in the main program / nested / FOR over a list | QF20, QM15, QO05 |
 | [X] 21 | ERRCODE outside ON...ENDON; a store into ERRCODE | QF19, QJ11; QE56 |
 | [X] 22 | SIZE of a type name / record | MD06, PKD01 |
-| [_] 23 | Packed layouts not measured | PKW01, PKW02, PKR02 (built 2026-12-19); PKR04 (packed array parameter); PKU03 (ADDR of a bit component); P... |
+| [_] 23 | Packed layouts not measured | PKW01, PKW02, PKR02 (built 2026-12-19). Done 2026-12-22, equal to G and on MATCH: PKR04 (a BYTES component of a record as an array parameter: the descriptor of the text move, also lowest index 1, behind a pointer, a record parameter, a record of the frame - PKR12), PKU03 (ADDR of a bit component: G's byte copied, the first whole byte at or behind the top bit, as the component's own type - PKU26, PKU27; real-compiler-faults 1.15), and two register rules PKR04 needed: TRUE or FALSE a register holds is the source of the next PUTBI of it once (PKR13, PKR14: kept over other stores, forgotten at a call and a label), and a narrow packed component as the right operand of + is loaded, the add stamping its register. Open: PKU10 (a row of bits inside a record), PKU11 (BOOLEAN ARRAY ARRAY PACKED, an equivalence BYTES longer than the row) - BUGS.md A2 |
 | [X] 24 | IMPORT (SYSTEM)/(COMMON); IMPORT of a REAL | QJ05, QK17; EXS06 |
 | [X] 25 | INLINE routine with another heading word | QH05, QH06 |
 | [X] 26 | Index on an indexed array (`t(2)(3)`); two indexes (`c(2,1)`) | QF10; QL14; QV13, QV14 (planes through #MOVF) |
@@ -222,6 +222,6 @@ where each row has G's code and the shapes found. One agent per row (owner 2026-
 | [X] 32 | nd500-as fails on our text | QH13, QP01 done 2026-12-20; EXS05, QR01 done 2026-12-20: one object per module (owner decision), a further PROGRAM of a module is its own start name, ndlink keeps the first with the real linker's text. The nd500-as "redefined" crash itself stays open (BUGS.md B35) |
 | [_] 33 | Differs (22) | Measured again 2026-12-22, two rounds. 19 of the 22 equal G now (on tests/bytes/MATCH): FWD07, IND03, QD23, QD25, QF02, QG04, QM11, QE21, QN10, and in round two K4P257, K4P401, QD34, NIC03, QE45, QH09, QH16, QK18, QM19, GEN23; QV01 too. QJ12 done in round three (with QV08, QV09 from G): every register is forgotten at a label of the source, also one no GO names (regs.inc, val_label_stmt). Open 2. IL06 (cause read, NOT built - one probe does not give the rule): an INLINE routine called twice - G ends each call with W1 := result; GO to the next instruction, and places its words differently from ours (ours gives each call new words and no GO). Read again 2026-12-22 - in calls 1 and 2 a is B.40B, t B.50B, u B.54B and B.44B is unused; in call 3 (`two(z + 1) RETURN`) a is B.44B, t B.54B, u B.60B. Plan: probes with three and four calls, an argument that is a plain data-element against an expression, a body with one and with two locals, and the call as an operand against a RETURN, then the rule for where an inline call's words go, then the closing W1 := result; GO 2B (the GO to the next instruction; ours stores the result word instead). Probes QV04-QV07 added, each with the real compiler's object. QF25: $DATE in a start value is the date of the compile, not a gap (left as it was) |
 
-Also open in step 3: the rest of row 23 (BUGS.md A19 is done 2026-12-19: G's width copied, PKD01 equals G's object - see "New");
+Also open in step 3: the rest of row 23 (PKU10, PKU11);
 the 7 probes with a monitor call whose domains need MON-CALL-LIB in link-nrf.sh (QL06, QM23, QO13, QP24, STJ29,
 STK29, STL29, not on MATCH); the ND-100 rows of the measurement page; ND-100 inline assembly, 10 of 196 left.

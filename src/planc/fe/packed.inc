@@ -101,7 +101,8 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
          * layout since round fifteen: lower.c sets bits_ok for them (docs/measurements/
          * packed-2026-10-13.md section 11). ADDR of such a component (PKU03) is taken by
          * PLANC-500 G without a message and gives the address of a byte that is not the
-         * component's: it stays refused. In MONITOR_CALL it is allowed since round D9
+         * component's: copied on the ND-500 layout (packed_addr_offset); field_place does
+         * not come here for it. In MONITOR_CALL it is allowed since round D9
          * (lower_monitor_call). */
         refuse(lw, at,
                "this use of a component of some bits in a RECORD PACKED - only a "
@@ -121,6 +122,32 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
         return 1;
     }
     return 0;
+}
+
+/*
+ * ADDR OF A COMPONENT OF SOME BITS (ND-500 layout): THE BYTE IT NAMES
+ *
+ * Rule: PLANC-500 G gives, without a message, the address of the first whole byte at or
+ *   behind the component's top bit: the pack word's offset plus (s + 7) / 8, with s the
+ *   number of bits above the component in its pack word (32 - bit_first - bit_width). The
+ *   address is taken as that of a component of the component's own type (BY, H or W
+ *   LADDR, by the size of the type), so IND of it reads that byte, halfword or word -
+ *   which is not where the component lies (docs/real-compiler-faults.md).
+ * Evidence: tests/oracle/be PKU03 (bits 1-3: BY2 LADDR R.1B), PKU26 (bits 1-3, 4-8, 9-18,
+ *   19-21, 40-42 and a BOOLEAN at bit 0: R.1B, R.1B, H LADDR R.2B, R.3B, R.5B, W LADDR
+ *   R.0B:S; a record of the frame B.27B for bits 19-21 at B.24B; through a pointer H LADDR
+ *   W2.2B), PKU27 (bits 8-10, 11-15, 16-18, a 17-bit one at byte 3, bits 17-18 of that
+ *   word: R.1B, R.2B, R.2B, W LADDR R.3B, R.6B).
+ *   The same byte G passes for such a component as a MONITOR_CALL parameter (be/PKM10,
+ *   PKM11; the ND-500 back end works it out there from the IRX_BITFIELD, regs.inc "A
+ *   COMPONENT OF SOME BITS AS A MONITOR_CALL PARAMETER"; docs/real-compiler-faults.md
+ *   1.15 and 2.23).
+ * Limit: the ND-500 layout; the ND-100 still refuses it (PLANC-100 F not measured).
+ */
+static uint32_t packed_addr_offset(const fe_sym *fld)
+{
+    uint32_t above = 32u - (uint32_t)fld->bit_first - (uint32_t)fld->bit_width;
+    return (above + 7u) / 8u;
 }
 
 /*

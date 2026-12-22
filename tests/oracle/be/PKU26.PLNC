@@ -1,0 +1,55 @@
+MODULE pku26
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (0:31) : pa
+  INTEGER RANGE (0:1000) : pw
+  INTEGER RANGE (0:7) : pb
+  INTEGER RANGE (0:65535) : ph
+  INTEGER RANGE (0:7) : pc
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER RANGE (0:7) POINTER : ip, iq, ic
+INTEGER RANGE (0:31) POINTER : ap
+INTEGER RANGE (0:1000) POINTER : wp
+INTEGER RANGE (0:65535) POINTER : hp
+BOOLEAN POINTER : bp
+pr : v
+pr POINTER : vp
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I8',x)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  pr : w
+  INTEGER RANGE (0:7) POINTER : lp
+  5 =: w.pb
+  ADDR(w.pb) =: lp
+  p(IND(lp))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: v.py
+  17 =: v.pa
+  999 =: v.pw
+  5 =: v.pb
+  40000 =: v.ph
+  6 =: v.pc
+  ADDR(v.py) =: ip
+  ADDR(v.pb) =: iq
+  ADDR(v.pc) =: ic
+  ADDR(v.pa) =: ap
+  ADDR(v.pw) =: wp
+  ADDR(v.ph) =: hp
+  ADDR(v.pz) =: bp
+  p(IND(ip))
+  p(IND(iq))
+  p(IND(ic))
+  p(IND(ap))
+  p(IND(wp))
+  p(IND(hp))
+  ADDR v =: vp
+  ADDR(vp.pw) =: wp
+  p(IND(wp))
+  loc
+ENDROUTINE
+ENDMODULE
