@@ -645,6 +645,32 @@ Nothing was run on a terminal.
   and the m codes in SGR mode. Logs: `~/app-ue/logs-3/NOTIS-IR-SW-G-20261222-033941-T36-15.LOG`,
   `~/app-ue/logs-4/NOTIS-BG-20261222-034330-T36-1.LOG`.
 
+### Round 4 (sintranx aed5e22, 2026-12-22)
+
+- **The float guess is measured on both sides.** FORTRAN-100-F02 APPF2 linked with FORT48-2BANK-F02 (from
+  floppy 210191F02, the library line reads "FORTRAN-2BANK-F02 48-BIT FLOATING") prints HALF= .50 2.00 4.50 8.00
+  12.50 on sintranx, the same as lane 2 (lane B, recipe 7). With the 32-bit library both give wrong numbers. So the
+  wrong values earlier were the wrong library for an fpu-48 machine, not a sintranx defect.
+- **NOTIS-BG with "cpu": 120 in ND100.json:** 262B now answers 000144 003010 100014 (lane 2's words 1 and 2),
+  and NOTIS-BG still draws `ESC [` codes (`ESC [ 2;7m` on screen). So 262B is not what makes NOTIS pick ANSI. The
+  263B answer (D=5 against lane 2's D=45B) is still open with MON lane high.
+- **Lane B's correction for NC-A06:** NC reads the mode file lines itself with 1B and passes the
+  `@LINKAGE-LOADER` line to 317B; on lane 2 this also makes no PROG. **FMAC-1920C** stack overflow after
+  BRF-LINKER is the same on lane 2 (real behaviour). **DMAC-1915E** 164B: Ronny's question 32 (MON lane low).
+
+| Program | How far it gets | Stop | Routed to |
+|---|---|---|---|
+| QED-1644L | reads APPT1:SYMB (12 words), writes "APPT2:SYMB" (12 words, the same two lines), EX | none found (my `P1,$` and `1,$P` were wrong QED syntax, "?") | - |
+| BACKUP-SYS-I05 (UTILITY) | banner "ver I05 881107", Ba-sy: prompt, HELP, EXIT | none found | - |
+| BACKUP-H06 (UTILITY) | banner "H06 87.01.17", Ba-sy:, EXIT | none found | - |
+| COPY-FILE | `COPY-FILE "APPT3:SYMB",APPT1:SYMB` makes the 25-byte copy; without quotes NO SUCH FILE NAME (SINTRAN's rule for a new file) | none | - |
+| PED-ENG-J | starts with "'DDBTABLES-C :VTM' FILE DOES NOT EXIST" and "MAIN - No such file name", then reads 2 lines and LIST works | the DDBTABLES-C open: the root has DDBTABLES-C09:VTM, so it may be the short-name rule; NOT VALIDATED, not compared with lane 2 | MON lane low (50B) |
+| LED-NEW:DOM (ND-500) | terminal type 53, draws its screen and waits in 503B; LED:INIT' gives 56B before that | none found; whether lane 2 also has no LED:INIT was not checked | - |
+| SINTRAN-SERVICE-PROGRAM | the shell says "not in sintranx yet" | sintranx command missing | core lane |
+
+Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
+build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
