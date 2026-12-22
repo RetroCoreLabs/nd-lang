@@ -1732,6 +1732,40 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 51 (core lane): all 253 rows on sintranx 3349b0a, ndmonlib 8381046, the Q40 and Q38 hooks (2026-12-22)
+
+- **Build** `~/m2-sxpin`, Release, rebuilt at 19:02 (121/122 tests, only link_real_app): sintranx 3349b0a
+  (recorded: ndmonlib 8381046, nd100x d9bcd24). Its own nd100x clone at d9bcd24 with nd500x e8a1140 (414 nd100x files
+  from it, 0 from the shared checkout). nd100x d9bcd24 holds the two hooks Ronny answered for: the write through the
+  second page table (question 40, nd100x b7cf366) and the page-table switch told to ndmonlib (question 38, 7d59b9d).
+  ndmonlib: sintranx's pin in the shared checkout, 8381046, **but its `external/libxmsg` is checked out at c5cd7da,
+  not the pinned fadb203** (another session's XMSG work, left alone); the build compiles 50 libxmsg files from there.
+  So this round ran libxmsg c5cd7da. From the next rebuild the build has its own checkouts and compiles nothing
+  from `~/repos/sintranx`.
+- **Root:** the copy at 19:19, with DEVICES.JSON (type 93), the four BM-...-XX-B02 segments, and the NOTIS load files
+  run again (section above), and the COBOL and FORT48 files.
+- **Runner:** as round 50. Checked: no old 12-09 or 12-13 logs. **Time:** 19:19 to 20:49.
+- **Result** (`~/ts51-work/res-r51-*.json`, `cmp-r51.txt`): 110 start, 25 stop on a file, 86 print nothing,
+  11 part not built, 21 SINTRAN error (round 50: 121 / 23 / 86 / 1 / 22). 15 rows moved:
+  - **8 rows now stop at 120B after MON 33B:** BG-UI0-EN-C04, TF-MAIN-N09, WP-PRINT-N09, ID-SERVICE-B03 (NOTIS),
+    NORA-FRANZ-LINK, OR-MAIN-EN-C00 (SYSTEM), PED-ENG-J:BPUN, UE-PSERVER-C03. The stop is ndmonlib 8381046's
+    "WriteToFile (120B) from an ND-100 program on its alternative page table (after MON 33B): SINTRAN III refused one
+    such call with 174B", which works now that nd100x tells ndmonlib about 33B (question 38). In round 50 seven of
+    them started (UE-PSERVER-C03 gave a SINTRAN error). Lane 2 refused one 120B after 33B (probe M2SGY); whether it
+    refuses these programs' 120B was NOT VALIDATED. Sent to MON lane high.
+  - SNA-3270-SW-C032: start -> part not built, 332B TerminalLineInfo of a device other than 1 (not measured);
+    XIN0001U-A00: start -> part not built, 257B OpenFileInfo with a type, user or quotes in the name (not measured).
+    Both to MON lane high. Why these two reach those calls now was not traced (type 93 is the likely change, NOT
+    VALIDATED).
+  - BM-FILERE-B02:DOM (BACKUP-MANAGER): SINTRAN error -> start. With the XX segments it now prints "You have to be
+    logged in as user SYSTEM on the local computer to run this program." (the row runs as BACKUP-MANAGER).
+  - NOTIS-ID-B06N: start -> SINTRAN error, NO SUCH SEGMENT NAME. Its load file `ID-LOAD-SW-B06:MODE` is not one of
+    the five run; not traced further.
+  - STAR-TREK, UE-MEMAIN-C03, UE-RUN-C03: start -> stop on a file. STAR-TREK now says NO SUCH FILE NAME before its
+    terminal-type list; the UE two stop at "Open NDPF file" and a "UE runtime error". Which file each opens was not
+    traced.
+- **[STOP] lines:** the 8 120B stops, the 332B and 257B above, and INSTALL-FH-C01's 70B TERMINAL-STATUS as before.
+
 ## Round 50 (core lane): all 253 rows on sintranx 31e2b57, ndmonlib 2416b62, the build's own nd100x (2026-12-22)
 
 - **Build** `~/m2-sxpin`, Release, rebuilt at 16:01 (121/122 tests, only link_real_app): sintranx 31e2b57
