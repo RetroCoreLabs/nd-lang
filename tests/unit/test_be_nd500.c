@@ -4139,7 +4139,8 @@ static void t_inline_plain_words(void)
  * body is expanded at the call, the constant stored as a value into a slot and read
  * through that slot as an address, the value kept in W1 with GO 2B behind it:
  * W MOVE 4B,B.24B; W1 := IND(B.24B); W1 + 1B; GO 2B; W1 =: n. The plain INLINE routine
- * (src_i) is another shape and must not change. On the host it is refused. */
+ * (src_i) reads the slot as a value, with the same W1 and GO 2B at the end (be/IL06 to
+ * IL15 on G: THE WORDS OF AN INLINE INVOCATION in lower.c). On the host it is refused. */
 static void t_inline_standard(void)
 {
     static const char src_is[] = "MODULE m\n"
@@ -4191,9 +4192,10 @@ static void t_inline_standard(void)
                want, is ? is : "(refused)", si ? si : "(refused)");
         ptest_failed_checks++;
     }
-    if (!plain || strstr(plain, "ind(") || strstr(plain, "go M"))
+    if (!plain || strstr(plain, "ind(") || !strstr(plain, "go M"))
     {
-        printf("    plain INLINE must keep its own shape; got:\n%s\n", plain ? plain : "(none)");
+        printf("    plain INLINE: the slot read as a value, then GO 2B; got:\n%s\n",
+               plain ? plain : "(none)");
         ptest_failed_checks++;
     }
     free(plain);

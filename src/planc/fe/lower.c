@@ -248,6 +248,13 @@ typedef struct
                                    statement (lower_inline_call), or NULL */
     struct inl_state *inl;      /* the INLINE invocation whose body is being lowered, or
                                    NULL (lower_inline_call) */
+    int inl_alloc;              /* frame_alloc is giving out words for an INLINE invocation
+                                   on the ND-500 (lower_inline_call): they start at inl_top */
+    int inl_top_set;            /* inl_top holds a value: an INLINE invocation was made in
+                                   this routine (THE WORDS OF AN INLINE INVOCATION) */
+    uint32_t inl_top;           /* where the next word of an INLINE invocation goes: behind
+                                   the argument words kept so far; below frame_size, which
+                                   is the highest point the frame reached */
 } lowerer;
 
 /* One INLINE invocation being lowered in place of its call (lower_inline_call). */
@@ -260,6 +267,8 @@ struct inl_state
     int nformals;
     const fe_node *in_alias; /* the same for the in-value @ */
     ir_expr *result;         /* the slot the value before RETURN goes to, or NULL */
+    ir_expr *value;          /* ND-500: the value before the RETURN that ends the body, kept
+                                in a register and not stored (lower_return_statement) */
     uint32_t line;           /* the line of the invocation: the line of all its code */
 };
 
@@ -8322,7 +8331,8 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
  *     formal is not copied: the body uses that data-element itself;
  *   - any other actual (a constant, an expression) is worked out into a new slot of the
  *     invoking routine's frame, first the in-value, then the parameters from left to right;
- *   - the body's own locals get new slots of that frame, at every invocation again;
+ *   - the body's own locals get slots of that frame at every invocation (on the ND-500 the
+ *     same ones again: THE WORDS OF AN INLINE INVOCATION);
  *   - the RETURN that ends the body puts its value where the call's value is wanted and the
  *     code runs on behind the body (G "GO 2B", F "JMP * 1": a jump to the next instruction).
  * Evidence: PLANC-500 G and PLANC-100 F, tests/oracle/be IL01 to IL05 (listings and the
@@ -8339,9 +8349,10 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
  *   that is no integer, BOOLEAN or the like (scalar_of; no REAL, record, array); an actual
  *   that is an array element, a field or a call; a body that writes a formal or @, that has
  *   RETURN anywhere but as its last statement, or ERRETURN, ON, a label, GO, a routine.
- *   Ours does not copy the slot numbers of the real compilers (G's frame-slot allocator is
- *   not read; be/IL06 shows the locals of one expansion in the slots of an earlier one, those
- *   of another in new slots), nor G's "GO 2B" with the value kept in a register; the error exit
+ *   On the ND-500 the words and the end of the body are those of G (THE WORDS OF AN INLINE
+ *   INVOCATION, below: argument words kept, the out-value word and the locals given back,
+ *   the value in W1 and GO 2B); the ND-100 keeps new words at every invocation and stores
+ *   the value into the out-value word (PLANC-100 F not measured for this); the error exit
  *   of a routine called in the body is that of the invoking routine (G gives an OUTPUT in the
  *   body of IL03 the exit of a routine, "IF -K GO ..; RETK", in the main program).
  */
@@ -8367,7 +8378,7 @@ static const char *inl_body_refusal(const fe_node *n, const struct inl_state *st
     case N_RETURN:
         if (!last)
         {
-            return "RETURN in an INLINE body other than as its last statement (not measured)";
+            return "RETURN in an INLINE body other than as its last statement (BUGS.md B40)";
         }
         break;
     case N_STORE:
@@ -8553,7 +8564,57 @@ static int inline_standard_measured(lowerer *lw, const fe_node *n, const fe_node
            st->kids[1]->kind == N_NAME;
 }
 
+static ir_expr *lower_inline_call_words(lowerer *lw, const fe_node *n, uint32_t *kept);
+
+/*
+ * THE WORDS OF AN INLINE INVOCATION (ND-500; plan-cross-compilers.md row 33)
+ *
+ * Rule: in the frame of the invoking routine, an invocation takes, from the point the
+ *   invocations before it left (inl_top; at the first one the top of the frame):
+ *   - a word for every actual that is not used in place (a constant, an expression;
+ *     lower_inline_call), from left to right. These words are KEPT: no later invocation
+ *     uses them again;
+ *   - with an out-value, the word for it, which nothing writes;
+ *   - the words of the body's locals.
+ *   The out-value word and the locals are given back when the invocation ends: the next
+ *   invocation puts its own there again. The frame is as long as the highest point reached.
+ *   The RETURN that ends the body leaves its value in W1 and jumps to the end of the body
+ *   ("W1 := W3; GO 2B"; IRX inline_go); the value is not stored into the out-value word.
+ * Evidence: PLANC-500 G, tests/oracle/be IL01-IL15 (octal, from B): IL07, three calls with
+ *   constants: a/t/u at 40/50/54, 44/54/60, 50/60/64; IL08 the fourth at 54/64/70; IL09
+ *   (m + 1, w, 5, m): a 40 t 50 u 54, then t 50 u 54 (w used in place), a 44 t 54 u 60, t 54
+ *   u 60; IL12 (no locals) frame 54B; IL13 (one local); IL11 (two INLINE routines); IL03 (no
+ *   out-value: no word for it, frame 34B); IL15 (the main program, two parameters).
+ * Limit: the ND-100 keeps its own way (PLANC-100 F not measured for this): every word new
+ *   at every invocation, the value stored into the out-value word. A word for anything else
+ *   made after an invocation lies above all words of the invocations, and the next
+ *   invocation starts above it (not measured). RETURN anywhere but at the end of the body
+ *   (IL14: W1 := 11B; GO 6B) stays refused.
+ */
 static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
+{
+    ir_expr *result;
+    uint32_t kept;
+    int saved = lw->inl_alloc;
+    int words = lw->res->opt.data_layout != 100;
+    if (words && !lw->inl_top_set)
+    {
+        lw->inl_top = lw->routine->frame_size;
+        lw->inl_top_set = 1;
+    }
+    kept = lw->inl_top;
+    lw->inl_alloc = words;
+    result = lower_inline_call_words(lw, n, &kept);
+    if (words)
+    {
+        lw->inl_top = kept; /* the out-value word and the locals are given back */
+    }
+    lw->inl_alloc = saved;
+    return result;
+}
+
+/* lower_inline_call; *kept: where the kept argument words end */
+static ir_expr *lower_inline_call_words(lowerer *lw, const fe_node *n, uint32_t *kept)
 {
     const fe_node *r = n->inline_body;
     const fe_type *rt = n->sym->type;
@@ -8700,6 +8761,7 @@ static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
         }
         lw->cx = icx.up;
     }
+    *kept = lw->inl_top;
     if (std_inl)
     {
         /* the value stays in its register, GO 2B behind it (G, QH05, QH06). G still takes
@@ -8742,7 +8804,14 @@ static ir_expr *lower_inline_call(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
-    if (st.result)
+    if (st.value)
+    {
+        /* ND-500: the value in W1, GO to the end of the body (THE WORDS OF AN INLINE
+         * INVOCATION) */
+        result = st.value;
+        result->inline_go = 1;
+    }
+    else if (st.result)
     {
         result = copy_expr(lw, st.result);
     }
@@ -9084,10 +9153,27 @@ static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align)
 {
     /* slot_align: nothing in a frame is aligned on more than the machine aligns on (THE
      * FRAME PER MACHINE) */
-    uint32_t at = align_up(lw->routine->frame_size, slot_align(lw, align));
-    lw->alloc_before = lw->routine->frame_size; /* for note_hidden */
+    /* the words of an INLINE invocation start at inl_top (THE WORDS OF AN INLINE
+     * INVOCATION, lower_inline_call); frame_size stays the highest point reached */
+    uint32_t base = lw->inl_alloc && lw->inl_top_set ? lw->inl_top : lw->routine->frame_size;
+    uint32_t at = align_up(base, slot_align(lw, align));
+    lw->alloc_before = base; /* for note_hidden */
     lw->alloc_at = at;
-    lw->routine->frame_size = at + size;
+    if (at + size > lw->routine->frame_size)
+    {
+        lw->routine->frame_size = at + size;
+    }
+    if (lw->inl_alloc)
+    {
+        lw->inl_top = at + size;
+        lw->inl_top_set = 1;
+    }
+    else if (lw->inl_top_set)
+    {
+        /* a word for anything else lies above all words of the invocations so far, and a
+         * later invocation starts above it (not measured on G; no word is shared) */
+        lw->inl_top = lw->routine->frame_size;
+    }
     return at;
 }
 
@@ -13636,7 +13722,13 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
         if (n->nkids)
         {
             v = lower_expr(lw, n->kids[0]);
-            if (v && lw->inl->result)
+            if (v && lw->inl->result && lw->res->opt.data_layout != 100)
+            {
+                /* ND-500: the value stays in W1, GO to the end of the body, nothing is
+                 * stored (THE WORDS OF AN INLINE INVOCATION) */
+                lw->inl->value = fit(lw, v, lw->inl->result->size);
+            }
+            else if (v && lw->inl->result)
             {
                 emit_store(lw, fit(lw, v, lw->inl->result->size), lw->inl->result, n);
             }
@@ -14641,6 +14733,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             return;
         }
         lw->routine = out;
+        lw->inl_top_set = 0;
         lw->tail = &out->body;
         lw->loop_exit = -1;
         lw->sub_depth = 0;

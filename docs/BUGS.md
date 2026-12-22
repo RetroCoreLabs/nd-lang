@@ -9319,3 +9319,23 @@ and the real ND Linker inside nd500x.
 **Where the fix belongs.** In ndmonlib (its own repository, then the references in nd500x,
 nd100x and sintranx): a temporary name of its own per writer, or a lock. Not worked around
 here. Stays open.
+
+## B40 - ND-500: RETURN before the end of an INLINE body is refused (OPEN, found 2026-12-22)
+
+**What fails.** `tests/oracle/be/IL14` (an INLINE routine with `IF t > 9 THEN 9 RETURN ENDIF`
+before its last `t + 1 RETURN`) compiles, links and runs on PLANC-500 G (output `7 9 9`). Ours
+refuses it by name: "RETURN in an INLINE body other than as its last statement" (`inl_body_refusal`,
+`src/planc/fe/lower.c`). IL14 has its .diag/.out and its G object in `tests/bytes/golden`; it is on
+no byte list, and its domain file is not kept, until this is built.
+
+**G's rule, measured (IL14 listing).** Every RETURN of the body puts its value into W1 and jumps
+to the end of the inline code: the early one `W1 := 11B; GO 6B` (call 1) and `W1 := 11B; GO 10B`
+(call 2), the last one `W1 + 1B; GO 2B` and `W2 + 1B; W1 := W2; GO 2B`. The jump goes to the
+instruction behind the last GO, where the statement uses W1.
+
+**What is missing in our code.** The value of an inline body on the ND-500 is ONE expression
+(`inl_state.value`, IRX `inline_go`), worked out where the statement that uses it is written, after
+all the body's statements. An early RETURN needs a value in W1 at a jump inside the body and a
+label at the end of the body that every RETURN jumps to, with W1 known to hold the value there.
+The IR has no form for "a value that is in W1 at a label" for an expression, so this needs a new
+IR shape (or a statement form of the inline value), not a change to the existing one.

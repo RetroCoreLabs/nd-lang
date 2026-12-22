@@ -6579,14 +6579,17 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
     {
         if (e->inline_go)
         {
-            /* the value of an INLINE STANDARD body's RETURN (ir.h inline_go): in its
+            /* the value of an INLINE body's RETURN (ir.h inline_go): in its
              * register, then GO 2B, a jump to the next instruction (probes exp/QH05,
              * QH06 on PLANC-500 G: W1 + 1B; GO 2B; W1 =: n) */
+            /* every INLINE body with an out-value: the value is brought into W1 first,
+             * as a RETURN does (be/IL06 line 14: W3 + W2; W1 := W3; GO 2B; IL12 line 9:
+             * W1 + 1B; GO 2B) */
             int next;
-            if (res->kind != V_REG)
+            if (res->kind != V_REG || res->reg != E_W1)
             {
-                limit_hit("the value of an INLINE STANDARD body that is not in a register "
-                          "(not measured)");
+                int r = load_value(em, res, E_W1);
+                take(em, res, r, res->size);
             }
             next = own_label(em);
             out(em, "        go M%d\n", next);

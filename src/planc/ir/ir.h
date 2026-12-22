@@ -694,9 +694,11 @@ struct ir_expr
                                    the module has ir_unit.store_into_rtn set */
     uint8_t inline_go;     /* The value before the RETURN that ends an INLINE body that
                                    is expanded with the value kept in a register (gap list
-                                   row 25, probes exp/QH05, QH06 on PLANC-500 G): the back end
-                                   works it out into its register and writes GO 2B behind it,
-                                   a jump to the next instruction (W1 + 1B; GO 2B; W1 =: n).
+                                   row 25, probes exp/QH05, QH06 on PLANC-500 G; every INLINE
+                                   routine with an out-value on the ND-500, be/IL06-IL15): the
+                                   back end works it out into W1 and writes GO 2B behind it,
+                                   a jump to the next instruction (W1 + 1B; GO 2B; W1 =: n;
+                                   W3 + W2; W1 := W3; GO 2B).
                                    Only the ND-500 back end builds it; the module has
                                    ir_unit.inline_standard set */
     uint8_t holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a

@@ -1,0 +1,21 @@
+MODULE il10
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+ROUTINE INLINE VOID,INTEGER (INTEGER) : two(a)
+  INTEGER : t, u
+  a + 1 =: t
+  a * 3 =: u
+  t + u RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : f(m)
+  INTEGER : z
+  two(5) + 1 =: z
+  OUTPUT(1,'I6',z)
+  two(m) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(4) =: w
+OUTPUT(1,'I6',w)
+ENDROUTINE
+ENDMODULE
