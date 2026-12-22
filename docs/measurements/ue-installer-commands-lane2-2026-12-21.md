@@ -1542,6 +1542,24 @@ where it gets 56B), then 34B, 117B and many 131B; ESC after 180 s: `USER BREAK A
 `[GRET]` line says skip A=104 (found), but by the warning above that answer is NOT VALIDATED. Correction: an
 earlier draft said there was no fourth open; the application lane found it at trace line 10893.
 
+### 5.41 COBOL's fourth open proven, DS-BSSEG-D04, UE-RUN-NO-B02 on terminal 39, NC open names, recipe 27 (2026-12-22)
+
+- **COBOL-100-H00, fourth 50B.** A dump at its next file call (117B at P=113156, list at 113164) shows the list
+  113171, 113172, 114514, 113173, 113174, 104, 0, 2001: the program passes file 104 on, the number the open answered.
+  So lane 2 opens `(SYS)COBOL-100-H00:PROG` (sintranx: 56B). ESC this time: `USER BREAK AT  131504B`.
+- **DS-BSSEG-D04** with `LOAD-BINARY (NOTIS)DS-BSSEG-D04`: nothing printed; 50B, 1B reads of file 101, then 220B
+  38053 times at P=042647 with 34B/33B/262B about 6340 times each; ESC: `USER BREAK AT    2176B` (as on 2026-12-17).
+- **UE-RUN-NO-B02 on terminal 39** (lane 2 has no terminal 15; the telnet server offers 39, 48, 49, 50; terminal 1
+  types SET-AVAILABLE first): nothing printed, back to @ alone. 143B, then 13B with A=47, 263B, 16B, 312B, 321B,
+  312B, 317B, 312B, 317B, MON 0. The 143B answer read from the next calls is 47 (terminal 39); on terminal 1 it was
+  1 and the program loops (5.40).
+- **NC-A06's seven 50B names: not read.** nd100x's file-name line (LANE2_MON_LOG=1) prints `length 128 at <address>`
+  and no text, as it refuses lengths over 64; addresses 0x450, 0x4B0, 0x464, 0x270, 0x4EC, 0x3A8, 0x50C, access 3, 2,
+  2, 3, 3, 2, 3. nd100x's debugger has no ND-500 memory access (its source has no ND-500 code), so it cannot read them.
+- **Recipe 27** (application lane): BASIC prints ` 21 `; MAC-1628C assembles with ` **** 000000 DIAGNOSTICS **** `
+  and PCKMW prints `M`; FORTRAN-100-F02 `- NO MESSAGES`, PCKF1 prints `  3`, `STOP 0`; FTN-2090I `5 LINES COMPILED`,
+  PCKF5 prints `  3`, `000025 STOP    0`; NC-A06 all four passes `ok`, LINKER-B01 builds XCK5 and it prints `h=3`.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
