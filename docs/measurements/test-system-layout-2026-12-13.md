@@ -1627,6 +1627,18 @@ as SYSTEM (all came back to @), then one boot per program, with `SET-TERMINAL-TY
   This is a difference of the TERMINAL, not of sintranx. The program asks the terminal a question and reads the answer:
   on sintranx, 66B InBufferSpace gives 76B bytes waiting, from sintranx's own TDV terminal, and 1B reads them; on lane 2
   the same 66B (P=170304B) gives 0 every time (25 calls), because the lane-2 console does not answer. Not routed.
+  **Finding for the terminal's owner (MON lane low, 2026-12-22), read from sintranx's MON log
+  (WSL `~/app-ue/nsx93-24/logs-DRAW0-B04/DRAW0-B04-20261222-180123-T36-1.LOG`, calls #74-#85):**
+  - The question: 3B echo off, 13B clear input, then 162B OutString of 6 bytes, `US ESC " 1 7 h` (037 033 042 061
+    067 150 octal). This is the same question NOTIS-BG sends (NDInsight `Installation/Software/ND-210793/README.md`,
+    "Why SHIFT+PRINT says no graphic option").
+  - sintranx's answer: 66B gives 76B (62) bytes waiting. 1B reads 324B and 104B ("T", "D", even parity). 66B then
+    gives 74B, and 13B clears the rest, so bytes 3 to 62 are not in the log.
+  - A TDV 2200/9 S with the graphic option answers with its identify text and CR, per that README:
+    `TD720 FW067 V1.4 (C) Copyright Digital Engineering, Inc. 1984` plus CR = 62 bytes, starting "TD".
+  - So: SAME in length (62) and in the first two bytes. Bytes 3 to 62 are NOT VALIDATED, because DRAW0 clears them
+    unread. The README names RetroTerm's `docs/spec/TDV2200/TDV2200-GRAPHIC-OPTION-TD720.md` as its source. I did not
+    find this answer in an ND manual. Nothing to change in sintranx or ndmonlib.
 - NCALC-S1-SW-D03: lane 2 "NCALC-xx-D:NDPF ERRCODE = 56B", sintranx "UE-ERRORMESSAGES not available ... ERRCODE = 56B".
   sintranx opens (SYSTEM)NCALC-SW-D03:NDPF, which the test root has and my lane-2 pack does not. It then fails on
   UE-ERMSG-SW-B:ERR, which neither side has. A set-up gap, not routed.
