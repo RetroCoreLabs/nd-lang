@@ -1,0 +1,11 @@
+# DOP2: MON 220B DirectOpen and 50B OpenFile on the caller's own files, run as LANE2 (probe nd100-probes/MONDA.MAC,
+# ndmonlib BUGS M95). Needs LANE2_FILES with PMONDA:PROG for user LANE2 (lane2-nd100.sh nd100-probes/MONDA.MAC).
+@|[:?] *$	20	CREATE-FILE H2F:DATA,0
+@|[:?] *$	20	SET-FILE-ACCESS H2F:DATA,N,N,RW
+@|[:?] *$	20	CREATE-FILE H2G:DATA,0
+@|[:?] *$	20	SET-FILE-ACCESS H2G:DATA,R,N,N
+@|[:?] *$	20	CREATE-FILE H2N:DATA,0
+@|[:?] *$	20	SET-FILE-ACCESS H2N:DATA,N,N,N
+@|[:?] *$	20	FILE-STATISTICS H2,,
+@|[:?] *$	60	PMONDA
+@ *$	10	

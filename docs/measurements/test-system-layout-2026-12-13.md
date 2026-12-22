@@ -3824,7 +3824,7 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 221B ND-100 | 14 | open M23, M118 |
 | 336B ND-100 | 10 | open M66 |
 | 347B ND-100 | 8 | no test, open M148, M104 |
-| 220B ND-100 | 8 | open M156, M95 (lane B: DS-BSSEG-D04 loops on lane 2 too) |
+| 220B ND-100 | 8 | used forms proven and built: names of 0 words give 021B (M156, probes MDSB, M2ZN); (NOTIS)NOTIS-DS:INIT opens (M95, MONDA, MONDB); the owner on its own files answers as 50B (MONDA as LANE2, DOP2, 2026-12-22). Open in M156: the DS-BSSEG-D04 loop run as NOTIS |
 | 327B ND-100 | 6 | open M103 |
 | 302B, 303B ND-100 | 5 | no test, open M83 (303B also M66) |
 | 250B ND-100 | 5 | open M104, M103 |
