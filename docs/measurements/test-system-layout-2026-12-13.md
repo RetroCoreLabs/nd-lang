@@ -1033,7 +1033,7 @@ How the comparison works:
 | WERRA-TEXT-PROC | NOT COMPARED | asked of lane B; no lane-2 session log kept (only `werra-dump`) |
 | PICDISP-04, UE-MEMAIN-NO-B01, UE-RENAME-A01 | SAME | added in the second run (logs-73) |
 | INSTALL-TLX-B01 | SAME before ESC | Nothing printed. Lane 2's only line, `USER BREAK AT 1016B`, came from lane B's ESC, so it is left out |
-| UE-RUN-NO-B02 | DIFFERS | sintranx: two 317B ExecuteCommand calls, then MON 0, and it ends by itself with nothing printed (logs-73). Lane 2 runs until lane B breaks it (`USER BREAK AT 100164B`). Sent to MON lane high; the cause is NOT VALIDATED |
+| UE-RUN-NO-B02 | SAME (set-up difference corrected) | Now compared with lane B's terminal-39 log, `t2-UE-RUN-NO-B02-term2.log`: nothing printed, back at @. sintranx is the same (logs-75). The first compare used the terminal-1 log, where lane 2 runs until it is broken. MON lane high and lane B found that only terminal 1 loops, and say it is because the 143B answer gives the terminal number. That reason is theirs and was not rechecked here |
 | OR-MAIN-EN-C00 | DIFFERS (set-up) | sintranx shows the terminal-type menu. Lane 2 is back at @ at once, because lane 2's pack has no OR segments loaded (already known) |
 
 Second run of the whole table (34 programs, `~/app-ue/logs-73-*`, logs-74 for the reruns): the same results as above for every earlier row.
