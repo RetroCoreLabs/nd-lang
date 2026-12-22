@@ -1182,6 +1182,22 @@ this row (lane table above); it is not in the lanes working now, so the applicat
   is with that document's text, not line by line.
 - So P2-7 is the test-root layout item: (SYSTEM)DDBTABLES-C11:VTM is missing. Sent to the core lane to add.
 
+## P2-4 CPU-TYPE: 2B to file 107B, never opened (application lane, 2026-12-22)
+
+- sintranx call log (d078182 / ndmonlib 1920920, SYSTEM, terminal 36; `~/app-ue/logs-84`), all three calls:
+  #1 262B GetSystemInfo (X=77B, 12 words written, skip); #2 2B OutByte A=270B (`8` with parity) T=**107B**,
+  P+1 with error 123B; #3 65B ErrorMessage A=123B, return address 215B, and the program ends. The program makes
+  no open call, so 107B is a file number it never opened. NOT OPEN FOR SEQUENTIAL WRITE is SINTRAN's text
+  for 123B.
+- Lane 2 prints the same line (lane B recipe 9 and p2-3-to-p2-7-lane2-2026-12-20.md, read from those pages,
+  not from a raw log), then the Runtime System block `BAK01.215B` / `Not open for sequential write` on
+  terminal 1, which there is also the error device.
+- ndmonlib builds that block for the error device (mon_65B_ErrorMessage.c, filesystem_report). sintranx's MCP
+  shows only one terminal (the user's, terminal 36). It printed `NOT OPEN FOR SEQUENTIAL WRITE`, `@` and nothing
+  more, which is what lane 2's terminal 39 shows in Q65T. Where sintranx shows the error device's block was not
+  found: not on that terminal, and not in the program's stdout/stderr log. NOT VALIDATED. Sent to the core lane.
+- So no monitor call differs here: 2B and 65B answer as lane 2 does. Nothing goes to the MON lanes.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
