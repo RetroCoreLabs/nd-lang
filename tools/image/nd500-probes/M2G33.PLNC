@@ -1,0 +1,68 @@
+MODULE mM2G33
+% M2G33: MON 321B UEAdministrator from an ND-500 program, function 7 with a last error set and function 5 (ndmonlib
+% BUGS M42), a direct call with the descriptor of G321P (DEFINE-ENTRY UE 37000000321B P before LOAD). Run it after
+% a program that ended with an error (lane2-commands M2G33.cmds: PMOZP, ERROR 00 AT 5, then ND M2G33). Printed per
+% case as M2G32. The area is filled with 055132B halfwords only when the fill argument is 1. Cases: 1 function 7
+% count 48 (fill); 2 function 7 again; 3 function 6 count 64 (fill); 4 function 5 count 64 with what case 3 read
+% (no fill); 5 function 6 count 64 (fill): reads what case 4 wrote.
+TYPE desc = RECORD
+  INTEGER : dlen
+  INTEGER POINTER : dadr
+ENDRECORD
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, desc READ WRITE) : ue)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : buf(0:15)
+INTEGER : mr, mec
+desc : d
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER) : t(k, f, len, fill)
+  INTEGER : p1, p2, fv, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  IF fill = 1 THEN
+    FOR i IN 0:15 DO
+      55132B SHIFT 16 + 55132B =: buf(i)
+    ENDFOR
+  ENDIF
+  f =: p1
+  0 =: p2
+  len =: d.dlen
+  ADDR(buf(0)) =: d.dadr
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  ue(p1, p2, d) =: fv
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p1)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p2)
+  OUTPUT(1,'A2',crlf)
+  FOR i IN 0:15 DO
+    OUTPUT(1,'O12',buf(i))
+  ENDFOR
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 7, 48, 1)
+t(2, 7, 48, 1)
+t(3, 6, 64, 1)
+t(4, 5, 64, 0)
+t(5, 6, 64, 1)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

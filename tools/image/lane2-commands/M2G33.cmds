@@ -1,0 +1,7 @@
+# M2G33: 321B from an ND-500 program after a program that ended with an error (ndmonlib BUGS M42). ND_WORK_USER=SYSTEM,
+# LANE2_FILES with PMOZP:PROG (lane2-nd100.sh nd100-probes/MOZP.MAC) and M2G33:DOM (lane2-probes.sh M2G33.PLNC).
+# PMOZP ends with ERROR 00 AT 5 (MON 342B); then the ND-500 program reads function 7 and writes function 5.
+@ *$	60	PMOZP
+SLEEP	5	
+@ *$	120	ND M2G33
+@ *$	30	PMOZS
