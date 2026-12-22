@@ -2055,6 +2055,21 @@ partly by the way of counting. Details: Round 12 below.
    images (the ndfs libraries). The numbers stay within what SINTRAN and its monitor calls can hold. Built in
    ndmonlib 2bd26fb (round 34).
 
+30. **TERMINAL-STATUS for another terminal whose program is running, not waiting (MON lane low, 2026-12-22;
+   blocks INSTALL-FH-C01).** On lane 2 such a row shows USER (measured for a CPU loop and for a batch job, lane B
+   sections 5.17 to 5.23). SINTRAN tells "running" from "waiting" by whether the program is in its execution
+   queue. ndmonlib has no such queue: a program runs on its own host thread, so ndmonlib cannot see whether it is
+   computing or stopped somewhere it does not know of. Today this case stops by name. Options: (a) (recommended)
+   the host (sintranx, nd100x, nd500x) tells ndmonlib, through the run libraries' existing begin/release steps,
+   "this program is running now" and "it is waiting now"; ndmonlib then answers USER as SINTRAN does; cost: a new
+   mark crossing from the hosts into ndmonlib, which is a change in how they talk; (b) treat every program that
+   is not in a known wait (terminal input, HOLD, time queue) as running and answer USER; no host change; cost: a
+   program stuck in a wait ndmonlib does not know of would also show USER, which may be wrong; (c) leave it
+   stopping by name; INSTALL-FH-C01 stays red.
+
+Note (MON lane low, 2026-12-22): the ndmonlib checkout in WSL has an untracked file named `;` in its root. Not
+made by the MON lanes as far as known; left alone.
+
 
 ## What the manuals say
 
