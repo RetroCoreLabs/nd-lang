@@ -1,0 +1,16 @@
+# M2PE: (SET-AVAILABLE first, or terminal 39 answers SYSTEM UNAVAILABLE) 321B function 7 with T 47B (telnet terminal 39) while SYSTEM is logged in there, idle and after its
+# program ended with ERROR 00 (PMOZP). BUGS M42. ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT set, ND_BASE_IMAGE the pack
+# lane2-nd100.sh left after M2PE.MAC and MOZP.MAC.
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+@ *$	40	WHO-IS-ON
+@ *$	60	PM2PE
+2:KEYS	30	PMOZP\r
+SLEEP	10	
+@ *$	60	PM2PE
+2:KEYS	15	LOGOUT\r
+SLEEP	5	
