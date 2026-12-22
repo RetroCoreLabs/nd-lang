@@ -1314,6 +1314,30 @@ sintranx side: ae252fb / ndmonlib 5f106b1, the same typed lines, uncut call logs
   1 against 36; what that word holds was not read).
 - Nothing goes to the MON lanes from these four.
 
+## Application lane on lane 2: WERRA and the six SINTRAN-error rows that had no lane-2 log (2026-12-22)
+
+Lane 2 run by the application lane (`tools/image/lane2-commands.sh`, private pack copy with the test root's
+files put under their users, SYSTEM on terminal 1, guest call trace on). Raw logs in WSL `~/app-l2/run4`
+(typed as sintranx row commands) and `~/app-l2/run5` (LOAD-BINARY and ND, the SINTRAN ways); file md5s in
+`~/app-l2/run4-md5.txt`; the pack copies were deleted. sintranx: ae252fb / ndmonlib 5f106b1, the same lines,
+`~/app-ue/logs-92`, `logs-93`, `sx92.txt`, `sx93.txt`.
+
+| Row | lane 2 | sintranx | Result |
+|---|---|---|---|
+| WERRA-TEXT-PROC (OTS-CRS-SOURC-1) | nothing printed; ESC `USER BREAK AT  120152B` | the same, the same address | SAME (now in the application table) |
+| ACCOUN-SERV-PROG | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION`, `@` | the same | SAME but the error-device block (question 41) |
+| DS-BDSEG-D04, DS-DDSEG-D04 (:BPUN) | typed bare: NO SUCH FILE NAME. `LOAD-BINARY`: ERROR 24 AT 17505 / 72235 | bare and LOAD-BINARY: the same ERROR 24 lines | SAME with LOAD-BINARY; bare name is the owner's sintranx extension (core.c) |
+| DEBUGGER-F01 (:BPUN) | bare: NO SUCH FILE NAME. `LOAD-BINARY`: `ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS`, `PAGE NO.: 100` | the same two lines | SAME with LOAD-BINARY, but the block |
+| TEST-REAL (:DOM) | bare: NO SUCH FILE NAME. `ND (SYSTEM)TEST-REAL`: `"(SYSTEM)FORTRAN-LIB-K02:SEG"`, FREE SEGMENT NOT FOUND | bare: the same two lines with `TEST-REAL.DOM: ` in front. `ND ...`: `[STOP] N500M (60B) function 55B from an ND-100 program: not measured` | **differs with ND**: 60B, sent to MON lane low with the lane-2 trace lines |
+| BM-FILERE-B02 (:DOM) | `ND ...`: `"(BACKUP-MANAGER)BM-FILERE-XX-B02:SEG"`, FREE SEGMENT NOT FOUND | bare: the same with `BM-FILERE-B02.DOM: `. `ND ...`: `[STOP] N500M (60B) function 142B ...` | **differs with ND**: 60B, MON lane low |
+
+- On lane 2 each ERROR 24 / ERROR 14 is followed on terminal 1 (the error device) by the Runtime System block
+  (`15B:44B` Privileged instruction; `15B:16B` Outside segment bounds with `Page number...........100B`).
+  sintranx does not show it on terminal 36: question 41.
+- The lane-2 60B calls for the ND command are in `~/app-l2/run5/emulator.err` from line 662767; the call with
+  sintranx's registers for function 55B (A=002003 D=000037 T=000006) takes the skip return with A=0 there. The
+  function words are not in the trace, so which call is 142B was not read.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
