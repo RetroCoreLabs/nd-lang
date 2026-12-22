@@ -829,7 +829,7 @@ Not run: XMSG-COMMAND (XMSG is parked). Logs: `~/app-ue/logs-27` to `logs-31`.
 | | INSTALL-FH-C01 and 210733C00-IN stop at 321B function 7 (lane 2: INSTALL-FH-C01 prints a TERMINAL-STATUS listing) | MON lane high |
 | Stop, not compared with lane 2 | SERVER-ADM 122B (MON lane low reports fixed in e09aebf), FIND-FILE 70B LIST-FILES (the same), ADA-INST-DD-A00 program name with a missing user (core lane), SINTRAN-SERVICE-PROGRAM and CLEAR-DEVICE (core lane), the single NOT VALIDATED rows of round 8 | as named |
 | Root items | AIM:PROG short, AD-SETUP:DATA, DINDX:DAT, DDBTABLES-C only under GAMES | test root |
-| Network, recorded only | NFS-*, TCCOM, IDB-XREF, UTBILDNING, STOP-OSEBERG, NOTIS-DRAW-B's XMSG calls | parked |
+| Network, recorded only | NFS-*, TCCOM, IDB-XREF, UTBILDNING, STOP-OSEBERG, NOTIS-DRAW-B's XMSG calls, (TCP-IP)TCPP-D02 (lane 2 makes no 125B: it talks XMSG to *TCPDSERVER and waits in an XMSG call, lane B recipe 17; sintranx's 125B end comes from XMSG being parked) | parked |
 
 Round 8 NOT VALIDATED rows, now run on lane 2 by lane B (recipe 13):
 
