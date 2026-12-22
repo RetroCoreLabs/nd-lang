@@ -1003,6 +1003,32 @@ The first four calls after the X:C open are the same on both lanes: 76B, 41B, 76
 
 Sent to MON lane low. GUESS, NOT VALIDATED: the different line text comes from an earlier answer (41B or 62B).
 
+### Application check, whole screen output line by line (sintranx d078182, ndmonlib 1920920)
+
+Each program ran alone, in its own fresh sintranx with a fresh copy of the root. Its whole terminal output (the bytes sent to the terminal) was compared line by line with lane B's raw lane-2 session log. Raw logs: `~/app-ue/logs-70-*`, `logs-71-*`, `logs-72-*`.
+
+How the comparison works:
+- Lane 2 ran every program as a batch job. So lane 2 has no terminal, and the program's input is the rest of the batch file.
+- Blank lines are dropped, and clock readings are masked.
+- When sintranx gave no @ within 20 s, only the output before Claude's ESC is compared.
+- The NOTIS lane-2 logs are the SEGFIL1 runs (all segments loaded): segfil1b-session.log, and segfil1c for WP-SPOL. On lane 2 those four NOTIS programs ran one after another in one session.
+
+| Program | Result | Note |
+|---|---|---|
+| KALENDER, MACMAN-48-NO, MASTERMIND-48-NO (NO-GA) | SAME | ERROR 24 at 140351, ERROR 24 at 162606, ERROR 24 at 64104 |
+| DIGGER-48-NO | SAME | nothing printed |
+| BEREGNING | SAME | `=== TERMINAL TYPE UNKNOWN ===` |
+| AD-PROD-C00, SIMPLE-MAIN, ACC-S-32-203900A, ACC-S-48-203899B, IN-NLL-XX-H02, ERFAR-S, OEB-FIRE1-A00, UE-ST-LAMU-C01 | SAME | |
+| P-BACKUP-SERV-I | SAME | with the clock readings masked |
+| OEB-FIRE2-EN-A00, OWS-MAIN-B00, OWS-UTIL-B00, OES-NEXT-A00, SSY-SECO-A05 | SAME | nothing printed, no @ on either lane |
+| WP-MAIN-N09, WP-PRINT-N09, WP-SPOL-N09, IR-MAIN-SW-G03 | SAME | |
+| DS-BACKUP-SW-D04 | SAME up to the break | The program's two lines are the same. Lane 2's third line, `USER BREAK AT 171665B`, came from lane B's own ESC, so it is not compared |
+| INSTALL-FH-C01 | DIFFERS only in the log number | The TERMINAL-STATUS listing now prints. Its first row shows log number 36 on sintranx and 1 on lane 2: sintranx's terminal is number 36, lane 2's is batch process 1. The rest is the same, up to `ERROR 24 AT 24373` |
+| UE-PSERVER-C03 | DIFFERS, line 2 | sintranx: `Make free(IS75B)-pool on user USER-ENVIRONMENT`, status 73. Lane 2: `Cannot open the error message file: UE-ERMSG-EN-D:ERR`. Already known as a test-root difference (USER-ENVIRONMENT has 0 pages); lane 2's message-file line is new and NOT VALIDATED |
+| ZSB0001 | DIFFERS, line 1 | sintranx's 2B calls on device 2 (T=2) write ` ZSB0001> Error in read` and answer ok, but the text never reaches the terminal. Lane 2 shows it. Sent to MON lane low |
+| ER-S3WD-MANA-D01 | DIFFERS, line 2 | After the banner, sintranx's 331B (SEC 117000B) answers error 106160B and the program ends at 65B. Lane 2 prints the `WD-MAN:` prompt. Sent to MON lane high |
+| WERRA-TEXT-PROC | NOT COMPARED | no lane-2 session log kept (only `werra-dump`) |
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
