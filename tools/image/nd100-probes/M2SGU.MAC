@@ -1,0 +1,224 @@
+% M2SGU - ND-100 probe: after MON 33B (A 240B), which page table SINTRAN reads a word array from and
+% writes an output array or buffer to. Words behind page table 2 are written and read with status bit
+% PTM set around the access (174200B BSET ONE SSPTM, 174000B BSET ZRO SSPTM, as ESPLG).
+% Case 1, 56B SetUserParam: the list word points at PAR in both tables; PAR holds 1 2 3 4 5 in the
+%   program's own page and 11 12 13 14 15 behind page table 2.
+% Case 2, 57B GetUserParam: the list word points at BUF in both tables; BUF is 0 in both. Printed: the
+%   return of 56B and 57B, BUF's 5 words in the own page, then behind page table 2.
+% Case 3, 262B GetSystemInfo: X BUF2 (0 in both tables), A 0, D 13B, T as X (OR-MAIN's registers).
+%   Printed: the return, BUF2's first 4 words in the own page, then behind page table 2.
+START,  LDA     K240
+        MON     33
+        JMP     *+1
+        SAA     0
+        STA     IX
+        SAA     -5
+        STA     CN
+L1,     LDA     IX
+        AAA     11
+        LDX     KPAR
+        JPL I   KW2
+        SAA     0
+        LDX     KBUF
+        JPL I   KW2
+        SAA     0
+        LDX     KB2
+        JPL I   KW2
+        MIN     IX
+        MIN     CN
+        JMP     L1
+        LDX     KL1
+        LDA     KPAR
+        JPL I   KWP
+        LDX     KL2
+        LDA     KBUF
+        JPL I   KWP
+        SAA     61
+        JPL I   KOUT
+        LDA     KL1
+        MON     56
+        JMP     E1
+        JPL I   KSHS
+        JMP     C2
+E1,     JPL I   KSHN
+C2,     LDA     KL2
+        MON     57
+        JMP     E2
+        JPL I   KSHS
+        JMP     C2B
+E2,     JPL I   KSHN
+C2B,    LDX     KBUF
+        JPL I   KDMP
+        JPL I   KNL
+        SAA     62
+        JPL I   KOUT
+        LDA     KB2
+        COPY    SA DT
+        COPY    SA DX
+        SAA     13
+        COPY    SA DD
+        SAA     0
+        MON     262
+        JMP     E3
+        JPL I   KSHS
+        JMP     C3
+E3,     JPL I   KSHN
+C3,     LDX     KB2
+        JPL I   KDMP
+        JPL I   KNL
+        MON     0
+K240,   240
+KPAR,   PAR
+KBUF,   BUF
+KB2,    BUF2
+KL1,    LIST1
+KL2,    LIST2
+KW2,    W2
+KWP,    WP
+KDMP,   DMP
+KSHN,   SHN
+KSHS,   SHS
+KOUT,   OUT
+KNL,    NL
+KSPC,   SPC
+KPOCT,  POCT
+IX,     0
+CN,     0
+LIST1,  PAR
+LIST2,  BUF
+PAR,    1
+        2
+        3
+        4
+        5
+BUF,    0
+        0
+        0
+        0
+        0
+BUF2,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
+% W2: A into X + IX behind page table 2 (IX from memory)
+W2,     STA     WV
+        LDA     IX
+        COPY    SX DT
+        RADD    ST DA
+        COPY    SA DX
+        LDA     WV
+        174200
+        STA     0,X
+        174000
+        EXIT
+% WP: A into the word at X behind page table 2
+WP,     174200
+        STA     0,X
+        174000
+        EXIT
+% DMP: 5 words at X in the own page, " /", then the same 5 behind page table 2
+DMP,    COPY    SL DA
+        STA     DRET
+        STX     DPTR
+        SAA     -5
+        STA     DCN
+DL1,    JPL     SPC
+        LDX     DPTR
+        LDA     0,X
+        JPL I   QPOCT
+        MIN     DPTR
+        MIN     DCN
+        JMP     DL1
+        JPL I   QSPC
+        SAA     57
+        JPL I   QOUT
+        LDA     DPTR
+        AAA     -5
+        STA     DPTR
+        SAA     -5
+        STA     DCN
+DL2,    JPL     SPC
+        LDX     DPTR
+        174200
+        LDA     0,X
+        174000
+        JPL I   QPOCT
+        MIN     DPTR
+        MIN     DCN
+        JMP     DL2
+        JMP I   DRET
+% SHN, SHS: print " N" or " S" and A, return past the call's JMP
+SHN,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+        JMP     SHC
+SHS,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+SHC,    JPL     OUT
+        JPL I   QSPC
+        LDA     RA
+        JPL I   QPOCT
+        JMP I   SRT
+WV,     0
+DRET,   0
+DPTR,     0
+DCN,    0
+RA,     0
+SRT,    0
+QSPC,   SPC
+QPOCT,  POCT
+QOUT,   OUT
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
