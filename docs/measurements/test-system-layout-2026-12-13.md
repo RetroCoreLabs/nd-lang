@@ -1102,6 +1102,21 @@ So NOTIS-IR is the SAME as lane 2 as far as lane 2 was run. Going further needs 
 - ndmonlib gives 112B and 114B for an INDEXED file opened with codes 6 and 7, as lane 2's probe MACC measured. Whether IR-SERVICE's 221B made the files contiguous on real SINTRAN (so that 6 and 7 open them) is NOT VALIDATED. Lane B has the same steps as a recipe.
 - Raw logs: `~/app-ue/logs-78-irservice`.
 
+### Round 47b's 22 "SINTRAN error" rows: who has each one (read 2026-12-22)
+
+Every row was looked up in the measurement notes under docs/measurements (read, not run again). None is unowned:
+- **The same as lane 2 (not faults):**
+  - ERROR 24 PRIVILEGED INSTRUCTION: ACCOUN-SERV-PROG, FILE-MAN-EN-C00 (round 5 rows of this page); FLOPPY-FU-1986F, MCOPY-HP-1650G, F32-MAC-1628C, DS-BDSEG-D04, DS-DDSEG-D04 (bpun-standalone-b3, mon36-lane2; FLOPPY-FU's 5072 is `IOX 303`, the DS- files are segment images, not programs); COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-MON-H01, WINCH-TO-FLO-E00, COS-TADADM (lane-b-round5).
+  - ERROR 00 ILLEGAL MONITOR CALL 142: COS-FSART-E02, COS-COSP-VSX-E02, XMSG-XROUT-L03 (142b-lane2).
+  - ERROR 14 OUTSIDE SEGMENT BOUNDS: DEBUGGER, DEBUGGER-F01 (core-round35, lane-b-round6).
+  - TEST-REAL:DOM and BM-FILERE-B02:DOM: lane 2 refuses them the same way (core rounds 32-37).
+- **Owned elsewhere:**
+  - DMAC-1915E: question 32, MON lane low (dmac-f32-error24-lane2);
+  - TCPP-D02: 125B, ndmonlib BUGS M144 (recipe 17);
+  - UE-PSERVER-C03: a root item, the USER-ENVIRONMENT pages and the EN-D00 message file (core lane, round 49).
+
+So round 47b's SINTRAN-error rows have no new item to drive.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
