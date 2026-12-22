@@ -632,7 +632,11 @@ Nothing was run on a terminal.
 - `ESC " 17 h` is not in the findings document's ESC table (dispatch at 2718). Whether the main ROM ignores it,
   shows it, or hands it to the graphics board (U61) was not read. A claim from another session that the graphics ROM
   runs 04F3 for it was never checked against the jump table (global rule 1), so it is NOT VALIDATED.
-- **Round 3: the program chooses, not the window.** On lane 2, NOTIS-IR-SW-G draws its screen with TDV 2200 codes
+- **CORRECTION (lane B, 2026-12-22): the next point is wrong.** Lane B's transcript tool (`nd-session.sh`, its
+  `clean()`) deletes `ESC [` sequences and CR from every lane-2 screen. MON lane high's MON trace shows lane 2 sending
+  `ESC Q ESC [ 3 0 ; 7` for NOTIS-IR, the same as sintranx. So lane 2 also sends `ESC [`, and "lane 2 draws with TDV
+  codes only" was an artefact of the tool. Every lane-2 screen quoted on this page has its `ESC [` and CR removed.
+- (Wrong, kept for the record) **Round 3: the program chooses, not the window.** On lane 2, NOTIS-IR-SW-G draws its screen with TDV 2200 codes
   (`ESC Q`, 16h, `10h xx`; lane B, the first 300 bytes) and no `ESC [` at all. 16B gives 166065B on both, and the
   table file is byte-equal (lane 2's DDBTABLES-E11:VTM has the md5 of the test root's DDBTABLES-E.VTM). So on
   sintranx NOTIS itself picks the ANSI codes. Two answers differ from lane 2, and which one NOTIS uses is NOT VALIDATED:
@@ -823,7 +827,7 @@ Not run: XMSG-COMMAND (XMSG is parked). Logs: `~/app-ue/logs-27` to `logs-31`.
 |---|---|---|
 | Works (prompt or normal end) | the rest; not counted exactly (editors, BACKUP, COPY-FILE, compilers, FORTRAN with the 48-bit library, NEW-USER, the installers up to their floppy, the tools in rounds 5-8) | - |
 | Same as lane 2 (real stop or real hang) | CPU-TYPE, FILE-MAN-EN-C00, DEBUGGER, PED's table message, the 1-BANK programs (INST-ENCRYPT-A01, K2, SNPCAL, BACKUP-SYSTEM-B:BPUN, FM-SIN-EN-C01), the OR-/PG-/TLX-RP1/TELEFIX part programs, INSTALL-TLX-B01, INST-BG-500-C02, DESCRIBE-PG/REGISTER-PG, PG-MAIN-NO/PG-BATCH-1, the IN- rows, the PICASSO-DABAS rows, FMAC-1920C, NC-A06's link, the SLinit rows | - |
-| Differs from lane 2 | NOTIS screen codes (ANSI against TDV) | MON lane high (NOTIS-IR item) |
+| Differs from lane 2 | NOTIS screen codes (ANSI against TDV): WITHDRAWN, lane 2 sends `ESC [` too (MON lane high's trace; lane B's screens had `ESC [` removed by its tool) | - |
 | | :BPUN files typed at @ are run (lane 2: NO SUCH FILE NAME); MON lane low reports no change needed, NOT VALIDATED by this lane | core lane, MON lane low |
 | | OR-MAIN-EN-C00 asks for the terminal type (lane 2: back at @ at once). MON lane low, lane-2 call trace (SYSTEM, the root's OR-MAIN-EN-C00:PROG and UE-ERMSG-EN-B00:ERR put on the pack): the same first five calls, then 322B GetSegmentNo of the segment name at 060B ("OR...") comes back P+1 with A 5B and the program gives MON 0; on sintranx the same 322B gives skip, A 202B (the test root has the OR segments). So the difference is the test root, not a call: lane 2's pack has no OR segments loaded. A fair compare needs the OR install (210636C00-IN-EN) run on lane 2 first | test root / application lane |
 | | INSTALL-FH-C01 and 210733C00-IN stop at 321B function 7 (lane 2: INSTALL-FH-C01 prints a TERMINAL-STATUS listing) | MON lane high |
