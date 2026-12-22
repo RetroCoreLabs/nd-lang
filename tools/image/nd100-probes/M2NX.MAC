@@ -1,0 +1,107 @@
+% M2NX - ND-100 probe: M2NW with IOFlag 2: 307B on, 2000 bytes by 2B counting error returns, then one 1B InByte
+% with nothing typed while No Wait is still on (P+1 with A 3 means input No Wait is on too), then 307B off. Prints
+% CR LF, the A after 307B on, the 2B error count, the last error A, the A of the 1B and N (P+1) or S (skip),
+% the A after 307B off, in octal. BUGS M17: what IOFlag 2 changes was not measured. Subroutines from IBSTA.
+START,  SAA     1
+        STA     FLG
+        LDA     (LIS1
+        MON     307
+        STA     R1
+        LDA     (-3720
+        STA     CNT
+LOOP,   SAA     101
+        SAT     1
+        MON     2
+        JMP     ERR
+        JMP     NXT
+ERR,    STA     LA
+        MIN     EC
+NXT,    MIN     CNT
+        JMP     LOOP
+        SAT     1
+        MON     1
+        JMP     IE
+        STA     IA
+        SAA     123
+        JMP     IX
+IE,     STA     IA
+        SAA     116
+IX,     STA     IS
+        SAA     0
+        STA     FLG
+        LDA     (LIS1
+        MON     307
+        STA     R2
+        JPL     NL
+        LDA     R1
+        JPL     POCT
+        JPL     SPC
+        LDA     EC
+        JPL     POCT
+        JPL     SPC
+        LDA     LA
+        JPL     POCT
+        JPL     SPC
+        LDA     IA
+        JPL     POCT
+        LDA     IS
+        JPL     OUT
+        JPL     SPC
+        LDA     R2
+        JPL     POCT
+        JPL     NL
+        MON     0
+LIS1,    DEV
+        IOFL
+        FLG
+DEV,    1
+IOFL,    2
+FLG,    0
+R1,     0
+R2,     0
+EC,     0
+LA,     0
+CNT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -1,0 +1,92 @@
+% M2NV - ND-100 probe: M2NW with 36B in place of 307B (BUGS M17 names both): 36B with IOFlag 1, flag 1, on the own
+% terminal, 2000 bytes A by 2B counting the error returns, then 36B off. Prints CR LF, the A after 36B on, the
+% count of 2B error returns, the last error A, the A after 36B off, in octal. Subroutines from IBSTA.
+START,  SAA     1
+        STA     FLG
+        LDA     (LIS1
+        MON     36
+        STA     R1
+        LDA     (-3720
+        STA     CNT
+LOOP,   SAA     101
+        SAT     1
+        MON     2
+        JMP     ERR
+        JMP     NXT
+ERR,    STA     LA
+        MIN     EC
+NXT,    MIN     CNT
+        JMP     LOOP
+        SAA     0
+        STA     FLG
+        LDA     (LIS1
+        MON     36
+        STA     R2
+        JPL     NL
+        LDA     R1
+        JPL     POCT
+        JPL     SPC
+        LDA     EC
+        JPL     POCT
+        JPL     SPC
+        LDA     LA
+        JPL     POCT
+        JPL     SPC
+        LDA     R2
+        JPL     POCT
+        JPL     NL
+        MON     0
+LIS1,    DEV
+        IOFL
+        FLG
+DEV,    1
+IOFL,    1
+FLG,    0
+R1,     0
+R2,     0
+EC,     0
+LA,     0
+CNT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
