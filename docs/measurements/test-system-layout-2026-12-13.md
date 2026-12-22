@@ -3829,12 +3829,12 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 302B, 303B ND-100 | 5 | used forms proven and built (2026-12-22): from a background program on its terminal, skip with A 0 for any A D T X (ELOFA, lane 2, terminal 1; the programs run on terminals 1, 36, 42 and 51, and NPL ELON and ELOFF work on the own terminal with no terminal number in them); an ESCAPE typed in between ends the program at 302B (M2EL). Tests in test_sessions. M83 open for the kept LOCAL and the unmeasured cases; M66 is 336B function 303B, not this call |
 | 250B ND-100 | 5 | used form proven and built: X SYSTEM gives skip, A 0, T 0, D and X as loaded (MONWA, MONWD; BUGS M104). M104 open for other directories, odd names and the ND-500 form, none used |
 | 215B ND-100 | 5 | used forms proven and built (2026-12-22): every call in the logs (UE-INSTALL-C01, UE-INSTALL-C, UE-RENAME-A01, UEER-RENAME-D00, INST-BASY-I05) got the skip with the 64-byte entry, 305B for an index too large or 247B for an unused entry, all measured as SYSTEM (MONWE, MONWH, MOTHU; BUGS M108); none stopped. M108 open for directory above 1 and the ND-500 form, not used |
-| 267B ND-100 | 5 | used forms proven and built (2026-12-22): (5,2), (24B,2), (0,2) and (0,1) back at P+1 with A 0 (MONTO, M2TU); (1,3) one minute (M2TU); VISI-SERVER-A05 (77777B,4) not back after 90 s (M2TU; that unit 4 is an hour is the manual only); waits ended by an XMSG message (M89). Tests in test_mon_handlers. M84 and M68 open for cases not used |
-| 412B ND-500 | 4 | open M182 |
-| 343B ND-100 | 4 | open M67 |
-| 244B ND-100 | 4 | no test, open M105 |
-| 274B ND-100 | 4 | no test, open M105 |
-| 227B ND-100 | 3 | no test, open M87 |
+| 267B ND-100 | 5 | used forms proven and built (2026-12-22): (0,2) and (0,1) back at P+1 with A 0 (MONTO, M2TU); (5,2) and (24B,2) are unit 2 as measured with (1,2), their counts not measured; (1,3) one minute (M2TU); VISI-SERVER-A05 (77777B,4) not back after 90 s (M2TU; that unit 4 is an hour is the manual only); waits ended by an XMSG message (M89). Tests in test_mon_handlers. M84 and M68 open for cases not used |
+| 412B ND-500 | 4 | used forms proven and built (2026-12-22): CAT-CAT5-B06, LINKER-B01, LED-NEW, LED-FORTRAN-A01 call it with segment 0 and access types 0 to 3 and get the next free segment with no error (G42A-G42C, M2G41). M182 open: what a program then reads through the segment (no probe can read it yet) |
+| 343B ND-100 | 4 | used forms proven and built (2026-12-22): S3-CONFIG-E01, S3CFG-COPY, UE-CH-LAMU, UE-CH-LAMU-C00, all as SYSTEM (the logs say so), get skip or 3201B past the last descriptor entry, as measured as SYSTEM (MONIE, MONMA). M67 open for writes, live counts and array elements, not used |
+| 244B ND-100 | 4 | used forms proven and built: DS-SERVICE-D04, INST-BASY-I05, UE-INSTALL-C, UE-INSTALL-C01, all as SYSTEM (the logs say so), directory 0, skip with the entry (MONWE e, f; MONRH, MONRI). Tests in test_mon_handlers |
+| 274B ND-100 | 4 | used forms proven and built (2026-12-22): (SYSTEM)FLOPPY-4, MAG-TAPE-0, MAG-TAPE-4 056B; SSY-SERVER-A05 (ND-OPERATIONS)SSY-SYSF-A05:DATA 073B, a user with no pages, as (RT) on lane 2 (M2FI); MFIX for the other user forms. Tests in test_mon_handlers |
+| 227B ND-100 | 3 | used forms proven and built (2026-12-22): A 33B (ELOCB) and A 66433B, local character 155B, P+1 with A T kept, also as a user other than SYSTEM (M2EC as LANE2; ERFAR-S runs once as UTILITY). Tests in test_sessions |
 | 300B ND-100 | 3 | no test, open M133, M84 |
 | 334B ND-100 | 2 | open M30, M47 |
 | 315B ND-100 | 2 | open M135, M116 (network, parked) |

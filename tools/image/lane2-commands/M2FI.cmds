@@ -1,0 +1,4 @@
+# M2FI: 274B GetFileIndexes on the names the backup programs and SSY-SERVER-A05 give (probe nd100-probes/M2FI.MAC).
+# ND_WORK_USER=SYSTEM, LANE2_FILES with PM2FI:PROG.
+KEYS	2	PM2FI\r
+@ *$	30	
