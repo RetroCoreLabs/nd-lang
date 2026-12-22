@@ -924,6 +924,21 @@ Word 13B in the loop is 030505B, BCH01's RT description. Not run: a wait in anot
 a1e64162e30cde849cdce75b065e1057): `ERROR 24 AT  11512; PRIVILEGED INSTRUCTION`, console `BAK01.11512B`. No CHECKSUM
 ERROR.
 
+### 5.24 The UE installer on sintranx with ndmonlib 699838d (not lane 2)
+
+sintranx 270b2ed (ndmonlib 699838d, nd100x 6b6b5d7, nd500x 5dfb9a1), a copy of the sintranx test root with
+"link" removed from XMSG.json, SYSTEM on the console. `(210518C02-EN-01D:FLOPPY-USER)UE-INSTALL-C01` now gets past
+the 256B stop of 5.15. It prints `FILE ALREADY EXISTS`, then `Unknown terminal type` and asks `Terminal type:`
+(answered 53), then the whole question list (defaults taken, N to the reconfiguration question), up to
+"Checking SINTRAN user USER-ENVIRONMENT ... Type RETURN when the UE system can be stopped". After that RETURN it
+stops:
+
+    [STOP] CallCommand (70B) from an ND-100 program: the command UE-AUTOMATIC-LOGIN
+    [STOP] (line UE-AUTO-LOGIN Y 0) is not built here
+    [STOP] at P=076100: A=000125 D=000001 T=000000 X=076071 B=000310 L=076210
+
+Which command gave `FILE ALREADY EXISTS` was not read. The same steps on lane 2 are in sections 1 to 4.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
