@@ -1117,6 +1117,15 @@ Every row was looked up in the measurement notes under docs/measurements; they w
 
 So round 47b's SINTRAN-error rows have no new item to drive.
 
+### Round 47b's "prints nothing" groups: DS-SUBSTITUTE checked (sintranx d078182, ndmonlib 1920920)
+
+Every group in the table "Round 47b: the 86 prints nothing rows by their last calls" has an owner. The largest group still without a lane-2 answer ("not shown") is "2B/1B at the end, or waiting in 1B", 9 rows. Its first non-network program, (NOTIS)DS-SUBSTITUTE (md5 cf4889eb70bbf19b69e44314730a6ae9), was rerun as SYSTEM in a fresh session (raw MON log `~/app-ue/logs-79-dssub`):
+- after the start it makes 34B and 143B, then 1B InByte on the terminal (A=1), which waits. Nothing is printed;
+- the line ABC RETURN is read as four more 1B calls (A, B, C, CR), then it waits again. Nothing is printed;
+- ESC gives `USER BREAK AT 24562B`.
+
+Whether lane 2 also prints nothing and waits in 1B is not measured. Lane B has the same steps as a recipe, on a terminal, not in batch.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
