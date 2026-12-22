@@ -1013,6 +1013,34 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## NC's two libraries under their floppy names (core lane, 2026-12-22)
+
+NC's mode file asks for `(CAT-NC-500)NC-LIB-A` and `(SYSTEM)CAT-LIB-B`. The test root had the bytes only as
+`(SYSTEM)NC-LIB:NRF` and `CAT-LIB:NRF`. The coordinator gave an exception to the root layout for these two files
+and the CAT-NC-500 user. The existing files were not renamed or changed.
+
+What lane 2 does (lane B, raw log `~/laneB-keep/recipe22-c-session.log`, not rerun by the core lane): with user
+CAT-NC-500 holding NC-LIB-A06:NRF and SYSTEM holding CAT-LIB-B06:NRF, `LIST-FILES (CAT-NC-500)NC-LIB-A,,` and
+`(SYSTEM)CAT-LIB-B,,` find them by the normal shortening, the linkers load both, and without the user SINTRAN says
+NO SUCH USER NAME IN MAIN DIRECTORY.
+
+Added to `~/sintranx-test/root` (no sintranx running, checked with `pgrep -x sintranx`; USERS.JSON backed up to
+`~/core-root-backup-20261222/USERS.JSON` first):
+
+| What | Value | Source |
+|---|---|---|
+| `CAT-NC-500/NC-LIB-A06.NRF` | 101 442 bytes, md5 aa7c8c027b363d5e7a85a8f232f99da3 | floppy UNIQUE, ND-211249 3.01 (archive md5 af1c6cb2...), `(FLOPPY-USER)NC-LIB-A06:NRF`, read byte for byte; the same bytes as `(SYSTEM)NC-LIB:NRF` |
+| `SYSTEM/CAT-LIB-B06.NRF` | 220 885 bytes, md5 716ae66fe6245bed8127a59286ec289c | the same floppy, `CAT-LIB-B06:NRF`; the same bytes as `(SYSTEM)CAT-LIB:NRF` |
+| their `.xat` files | access bits 1087 (0x43F), pages 50 and 108, the floppy's three dates | the floppy's object entries |
+| USERS.JSON, user CAT-NC-500 | slot 31 (the lowest free one, as ndmonlib's CREATE-USER picks), 50 pages reserved and used, default access 1023, created date 0 | 1023 and the field set: what ndmonlib's CREATE-USER writes (`mon_config.c`); the 50 pages: the file's size. Not measured: a real install's reservation for this user |
+| USERS.JSON, SYSTEM | pages used 11 143 -> 11 251 (+108) | CAT-LIB-B06's pages |
+
+Checked on a copy of the root with `~/m2-sxpin` (run): `LIST-FILES (CAT-NC-500)NC-LIB-A,,` gives
+`FILE 0 : (PACK-ONE:CAT-NC-500)NC-LIB-A06:NRF;1` and `(SYSTEM)CAT-LIB-B,,` gives `FILE 22 : ...CAT-LIB-B06:NRF;1`,
+as lane 2 named them. The file numbers are sintranx's own (lane 2 gave 92 on its pack). `(SYSTEM)CAT-LIB,,` now
+lists both CAT-LIB-B06 and CAT-LIB (what lane 2 lists for that name with both files there was not measured). These files are in the root copies from
+round 49 on.
+
 ## Round 47b (core lane): all 253 rows with the new runner, binary unchanged (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 7dce522 (ndmonlib af4c373, nd100x 81a65ce, nd500x 6fdb385), Release, built 05:41.
