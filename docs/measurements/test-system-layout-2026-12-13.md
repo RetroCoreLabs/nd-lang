@@ -1837,6 +1837,16 @@ Ronny's answers through the coordinator. Done with no sintranx running (`pgrep -
   in `SEGMENTS/` are unchanged byte for byte. LIST-REENTRANT afterwards: NOTIS-DRAW-B, NOTIS-IR-SW-G,
   IR-SERVICE/UPDATE/SPADOK-SW-G, NOTIS-BG, BG-PROD-EN-C, BG-RAST-C, NOTIS-DS, DS-BACKUP, WP-PRINT, NOTIS-WP, NOTIS-TF
   among the 23. So the rounds' NOTIS rows already had these segments.
+- **NOTIS-ID's load file, added after round 51 (coordinator, under the same answer to question 12):** round 51's
+  NOTIS-ID-B06N stopped with NO SUCH SEGMENT NAME because its `ID-LOAD-SW-B06:MODE` was not among the five. Run the
+  same way, as SYSTEM on the root (`MODE (NOTIS)ID-LOAD-SW-B06:MODE,,,`), after a second backup of the root
+  (`~/core-root-backup-20261222f`), no sintranx running before (pgrep); transcript `~/core-idload.txt`. It came back
+  to @. It made two background segments for its RT programs (`NEW SEGMENT NO: 214` and `215`, RT-LOADER), the
+  reentrant program NOTIS-ID (LIST-REENTRANT: 0B 1B, segment 210B) and the segment names ID1B (136) and ID2B (137),
+  files `SEGMENTS/210.SEG` and `211.SEG`. Twice `@CLEAR-REENTRANT ...` printed `CLEAR-REENTRANT-SEGMENT: not in
+  sintranx yet` (a command sintranx does not carry out); here it would have cleared segments that did not exist yet,
+  so nothing was lost by it, but the command is missing. `DELETE-REENTRANT NOTIS-ID-SW` and `NOTIS-ID` gave NO SUCH
+  NAME (none were there).
 - **What sintranx itself wrote while it ran on the root** (not part of the three answers, recorded so the next
   round's diff is explained): `SINTRANX/settings/ND100.json`, `ND500.json` and `PACK.json` (its default settings,
   made when missing), `SINTRANX/RT-LOADER` and `RT-LOADER.json`, `SCRATCH/SCRATCH35.DATA`,
