@@ -1,0 +1,7 @@
+% M2EZL - ND-100 probe: prints L, then loops for ever. Run after a program that ended with ERROR 15 or 16 of 323B
+% (M2E15, M2E16): an ESCAPE typed then breaks it (USER BREAK) or not (ndmonlib BUGS M184).
+START,  SAA     114
+        SAT     1
+        MON     2
+        JMP     *+1
+LP,     JMP     LP
