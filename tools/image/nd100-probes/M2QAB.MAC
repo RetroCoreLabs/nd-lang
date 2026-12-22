@@ -1,0 +1,160 @@
+% M2QAB - ND-100 probe: 257B OpenFileInfo with a SHORTENED file name (NOTIS-DRAW-B asks 257B for
+% UE-ERMSG-EN-C type ERR, the file being UE-ERMSG-EN-C09:ERR). X the name, A the default type ERR.
+% Makes "MQAB-ABCDEF" (type ERR) with 50B access 0 and closes it with 43B. Then each case: CR LF,
+% the case, ":", " N" (P+1) or " S" (skip), then A, D, T and X after the call:
+%   01 MQAB-ABC (short), file closed      02 MQAB-ABCDEF (full), file closed
+%   03 MQAB-ABC after 50B MQAB-ABC access 0 opened it    04 MQAB-ABCDEF while open
+%   05 MQAB-ABC after 43B closed it again
+START,  LDX     (TNQ
+        LDA     (TER
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        SAA     1
+        STA     CN
+        LDX     (TSH
+        JPL I   (C257
+        SAA     2
+        STA     CN
+        LDX     (TFL
+        JPL I   (C257
+        LDX     (TSH
+        LDA     (TER
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     3
+        STA     CN
+        LDX     (TSH
+        JPL I   (C257
+        SAA     4
+        STA     CN
+        LDX     (TFL
+        JPL I   (C257
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        SAA     5
+        STA     CN
+        LDX     (TSH
+        JPL I   (C257
+        MON     0
+CN,     0
+FNO,    0
+TNQ,    '"MQAB-ABCDEF"'''
+TSH,    'MQAB-ABC'''
+TFL,    'MQAB-ABCDEF'''
+TER,    'ERR'''
+)FILL
+% C257: 257B with X as given and A the type ERR
+C257,   LDA     (TER
+        STX     KX
+        STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDX     KX
+        LDA     KA
+        MON     257
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KX,     0
+KA,     0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
