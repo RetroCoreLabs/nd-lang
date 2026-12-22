@@ -9094,8 +9094,7 @@ CORRECTION to the paragraph above: it IS a limit of the object format. An nd500-
 data, relocations, symbols and strings (src/ndtools/ndlink/aout.h) and no record for a LIB group or for a
 second module. Writing the LIB names as made-up label names that ndlink turns back was built and taken out
 again the same day: it is the pattern taken out for QK16 (any other reader of our object sees the made-up
-names). Built now: the IR carries the mark (ir_var.lib_mark, ir_routine.lib_mark: place in the EXPORT list),
-the lowering still refuses a module that exports. Needs: a real way for our object to carry LIB groups and
+names). Nothing is built for it: the lowering still refuses a module that exports. Needs: a real way for our object to carry LIB groups and
 more modules (an assembler / object format change, owner's decision), then the NRF writer and the loader.
 
 ## B33 - ND-500: a row of an INTEGER ARRAY ARRAY as a side of a store, `m(1) =: m(2)`, is refused (FIXED 2026-12-22, found 2026-12-18)
