@@ -1,0 +1,166 @@
+% MF117 - ND-100 probe: MON 76B SetBlockSize with A 264B, D 45B, T the file number 73B, 1, 0 (cases 1 to 3); then
+% MON 117B ReadFromFile with D 412B and A a list as SSY-SERVER-A05 gives it (sintranx log #268): the address of
+% the file number, the address of a 0, the buffer, the address of a 0, the address of 413B; file number 73B, 1, 0
+% (cases 4 to 6). X 33B. Each case prints N or S and A D T X. Lane B 2026-12-22.
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        SAT     73
+        JPL I   (C76
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        SAT     1
+        JPL I   (C76
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        SAT     0
+        JPL I   (C76
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     73
+        JPL I   (C117
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     1
+        JPL I   (C117
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     0
+        JPL I   (C117
+        JPL I   (NL
+        MON     0
+% C76: T = the file number; A 264B, D 45B, X 33B, then MON 76
+C76,    COPY    SL DA
+        STA     CRET
+        SAA     45
+        COPY    SA DD
+        LDA     (264
+        SAX     33
+        MON     76
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   CRET
+        JPL I   (NRMR
+        JMP I   CRET
+% C117: A = the file number, put in FN; D 412B, T 0, X 33B, A the list, then MON 117
+C117,   STA     FN
+        COPY    SL DA
+        STA     CRET
+        LDA     (412
+        COPY    SA DD
+        SAT     0
+        SAX     33
+        LDA     (PLST
+        MON     117
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   CRET
+        JPL I   (NRMR
+        JMP I   CRET
+CRET,   0
+FN,     0
+Z1,     0
+Z2,     0
+C413,   413
+PLST,   FN
+        Z1
+        BUF
+        Z2
+        C413
+)FILL
+BUF,    0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

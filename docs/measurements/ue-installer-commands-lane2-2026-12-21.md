@@ -963,6 +963,25 @@ So the installer's `Y 0` turns automatic log-in off on all terminals. Not measur
 carve names word 25B and word 2 of another entry), a log-in with user USER-ENVIRONMENT present, and whether the
 setting stays after a restart.
 
+### 5.26 76B SetBlockSize and 117B ReadFromFile on a file number that is not open (probe MF117, lane 2, SYSTEM)
+
+The calls SSY-SERVER-A05 makes with the error code 73B as its file number (sintranx log #202 and #268). 76B: A 264B,
+D 45B, X 33B. 117B: D 412B, T 0, X 33B, A a list as in the log (the address of the file number, the address of a
+0, a buffer, the address of a 0, the address of 413B).
+
+| Case | Call | File number | Return | A | D | T | X |
+|---|---|---|---|---|---|---|---|
+| 1 | 76B | 73B | P+1 | 133B | 45B | 73B | 33B |
+| 2 | 76B | 1 | P+1 | 133B | 45B | 1 | 33B |
+| 3 | 76B | 0 | P+1 | 132B | 45B | 0 | 33B |
+| 4 | 117B | 73B | P+1 | 174B | 412B | 0 | 33B |
+| 5 | 117B | 1 | P+1 | 174B | 412B | 0 | 33B |
+| 6 | 117B | 0 | P+1 | 174B | 412B | 0 | 33B |
+
+So the lane-2 run's error lines 4 (133) and 5 to 7 (174) fit these calls; sintranx gives 132B for both. 117B gives
+174B for file number 0 too, so whether 174B comes from the file number or from another word of the list was not
+read.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
