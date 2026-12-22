@@ -972,6 +972,14 @@ the rest of phases 1, 2 and 5 not named below.
 
 All 13 were sent to the application lane.
 
+**The six :BPUN rows are not a sintranx fault (MON lane low, 2026-12-22).** SINTRAN III finds a program typed at @
+in its reentrant table first, then by one MON 50 open with one default type (RECOVER 070374B, NDInsight
+re/command-processor/S3CP-PARSER/RECOVER-AND-CC.md section 2). So a name with only a :BPUN gives `"NAME"` NO SUCH
+FILE NAME, as these rows show. BACKUP-SYSTEM-B:BPUN ran on lane 2 because the pack's boot makes it a reentrant
+subsystem (DUMP-REENTRANT, bpun-start-s98-2026-12-13.md). ndmonlib does the same by default. sintranx runs a bare
+:BPUN (and :DOM) on purpose: the owner's decision of 2026-12-09 (sintranx 6c8858b, core.c
+`mon_file_set_program_bpun(1)`, ndmonlib `mon_file_find_program`). Nothing to fix.
+
 ## Round 44 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 699838d (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 270b2ed (ndmonlib 699838d, nd100x 6b6b5d7, nd500x 5dfb9a1, norskdata-ndfs 5d8a195),
