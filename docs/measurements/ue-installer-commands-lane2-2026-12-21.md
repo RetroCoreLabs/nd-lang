@@ -959,9 +959,26 @@ What it does at terminal 39 (ESCAPE after each setting):
 | Y 1 (all on), or N 1 39 | `USER USER-ENVIRONMENT DOES NOT EXIST`, the time, `--EXIT--`; no ENTER prompt |
 | Y 0 (all off), or N 0 39 | the normal greeting and `ENTER` |
 
-So the installer's `Y 0` turns automatic log-in off on all terminals. Not measured: the terminal datafield words (the
-carve names word 25B and word 2 of another entry), a log-in with user USER-ENVIRONMENT present, and whether the
-setting stays after a restart.
+So the installer's `Y 0` turns automatic log-in off on all terminals.
+
+**The words it changes (MUAL4T, nd100x debugger, terminal 39, `N 1 39` then `N 0 39`).** Both writes set or clear
+bit 11 (the disassembler's field 130):
+
+| Word | Where (at the breakpoint) | Before N 1 39 | After N 1 39 | After N 0 39 |
+|---|---|---|---|---|
+| word 2 of an entry read with LDATX 2 at 115340B | T 2, X 166772B (physical 0x2EDFA; words 0 to 3 there 000061 000000 000000 000012) | 000000 | 004000 | 000000 |
+| word 25B of the datafield at X 136774B, read with GET1L (T 25B) at 115357B | the value GET1L returned (A at 115362B), and the value PUT1L writes (A at 115371B) | not read | 004000 | 004000 before, 000000 written |
+
+Which table the LDATX entry belongs to was not read.
+
+**With user USER-ENVIRONMENT on the pack (200 pages, no files)**, after `N 1 39`, ESCAPE on terminal 39 prints
+`"UE-LOGIN"` / `NO SUCH FILE NAME` / `UE-LOGIN PROCEDURE IS MISSING`, the time, `--EXIT--`, and no ENTER prompt.
+
+**After a restart (MUAL6T then MUAL5T).** `UE-AUTO-LOGIN N 1 39` on the pack with USER-ENVIRONMENT, terminal 39
+answers as above; the emulator is stopped (LOGOUT, then the recorded PIDs), and the same pack is booted again: ESCAPE
+on terminal 39 gives the same three lines and `--EXIT--`. The setting stays on the pack. (A first try, MUAL4T then
+MUAL5T, is not counted: its last `N 1 39` gave no @ within 120 s after the debugger was disconnected, so what that
+pack held was not known; the restart there showed the normal ENTER.)
 
 ### 5.26 76B SetBlockSize and 117B ReadFromFile on a file number that is not open (probe MF117, lane 2, SYSTEM)
 

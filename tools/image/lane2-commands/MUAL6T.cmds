@@ -1,0 +1,11 @@
+# MUAL6T - restart check, first half (no debugger): UE-AUTO-LOGIN N 1 39, terminal 39 gets ESCAPE to show it is on;
+# the pack is then booted again with MUAL5T. Run: ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT, ND_BASE_IMAGE = the base
+# pack with USER-ENVIRONMENT added. Lane B 2026-12-22.
+(\*|:|[?]|@|>|/) *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+(\*|:|[?]|@|>|/) *$	60	UE-AUTO-LOGIN N 1 39
+SLEEP	5	
+2:KEYS	20	\033
+SLEEP	10	
+(\*|:|[?]|@|>|/) *$	30	
