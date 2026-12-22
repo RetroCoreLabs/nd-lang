@@ -2295,6 +2295,20 @@ made by the MON lanes as far as known; left alone.
    then also meet RT sessions, and each place would have to be checked;
    (c) leave it stopping by name; UE-INSTALL-C01 stays red at RTCLOSE_DB.
 
+32. **DMAC saves SINTRAN's own DMAC segment when it ends (MON lane low, 2026-12-22; blocks DMAC-1915E, and
+   every program run after DMAC that wants its output file, since the file stays open).** On lane 2, DMAC's
+   `)9TSS` (leave DMAC) makes two MON 164B SaveSegment calls on segment 7, which is S3DMAC, SINTRAN's own segment
+   that holds DMAC (measured: nd-lang `docs/measurements/moncall-164b-dmac-lane2-2026-12-22.md`; segment table
+   read by lane B). On a real machine this writes DMAC's changed pages back to the system's segment file, so
+   DMAC keeps its state for the next use. sintranx runs DMAC from its :PROG file instead; there is no S3DMAC
+   segment. Options: (a) (recommended) 164B on a SINTRAN system segment that sintranx does not have answers as
+   lane 2 did (back at P+1, registers as loaded) and writes nothing, with the reason written in the code and in
+   ndmonlib BUGS M181; DMAC then ends normally and closes its file; cost: whatever DMAC kept in that segment
+   does not carry over to the next DMAC run, and whether DMAC ever reads it back was not measured; (b) give
+   sintranx a real S3DMAC segment (DMAC loaded and saved as SINTRAN does): the behaviour of a real machine;
+   cost: a new kind of segment store in sintranx and ndmonlib, a larger piece of work; (c) leave it stopping
+   by name; DMAC-1915E stays red.
+
 
 ## What the manuals say
 
