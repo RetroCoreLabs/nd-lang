@@ -2788,6 +2788,15 @@ made by the MON lanes as far as known; left alone.
      33B and the next 34B. They include the OR, PG, WP, IR, DS, BG and PICDISP programs, UE-LOGIN-NO-B00,
      FTP and TELNET. Whether each one then reads that result through the second page table, and so goes
      wrong, was not checked.
+   - **One program checked, OR-EDITOR-C00** (its round 47b call log, `~/ts47b-work/mon-logs/g5897-05/
+     OR-EDITOR-C00-*.LOG`). It makes only four calls, 48 times over: 34B, 33B, 27B GetRTDescr, 323B
+     SegmentOverlay. The only result is 27B's: two words, both 0, written at 052B and 053B, each time.
+     The next call, 323B, reads words 3 to 11B and 20B to 24B. It does not read 052B or 053B. So no later call reads that
+     result back. Whether the program's own code reads 052B and 053B cannot be seen in a call log, and it was
+     not checked. 27B's result is a block of memory (an "area"), and that kind was not measured after 33B on
+     lane 2. OR-MAIN-EN-C00 starts with the same four calls (lane 2 trace,
+     `~/laneB-keep/OR-MAIN-loaded2-guest-mon-trace.txt`). So for this program the question is not yet shown to
+     break anything.
    - **Options:**
      - (a) (recommended) Add a write hook next to the read hook that is already there. nd100x and sintranx
        supply it, as they supply the read hook, and the library sends every result through it. It is the
