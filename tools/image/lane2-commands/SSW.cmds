@@ -1,0 +1,12 @@
+# SSW: does a page a reentrant subsystem never wrote read the background segment on the disc? (BUGS M45)
+# MONSWSUB run, then PMONFW (writes 62001B-62004B and the swap copy), then MONSWSUB again. ND_WORK_USER=SYSTEM,
+# ND_BASE_IMAGE the pack lane2-nd100.sh left after MONSW.MAC and MONFW.MAC.
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSWSUB (SYSTEM)PMONSW SWG
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONFW
+ESC	10	
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSW
+ESC	10	
