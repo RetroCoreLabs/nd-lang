@@ -411,3 +411,83 @@ walk-summary.json in this folder is the new file. The .npl, .json and walk-not-r
 | ctest -R 'npl\|mac' | 14 of 14 |
 
 Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, walk-summary.json and this section.
+
+## Round 6 (same day): the ENTER/LEAVE frame stack as a walk rule, only with --enter-leave-outte
+
+**1. What the words prove** (041-S3IMED, L07, read word by word):
+
+| words | what they do |
+|---|---|
+| ENTER 027346-027370 | `STF -153,B`, `STX -150,B` (T, A, D, X kept); `LDA -116,B`, `SUB *+110` (027461 = 144744), `JAP *+100` (stack full: to 027452); `COPY SX DA`; `LDX -116,B`; **`STD ,X`: word 0 of the frame := A (the caller's X), word 1 := D**; `LDF -200,B` / `-175,B` / `-172,B` into words 2-4, 5-7, 10-12; `AAX 13`; `STX -116,B` (the pointer up by 13); `LDF -153,B`, `LDX -150,B` (T, A, D, X back); EXIT. L is not written: it returns to L+0 on this path |
+| LEAVE 027430-027451 | `STF -153,B`; `LDA -116,B`, `AAA -13`, `STA -116,B` (the pointer down by 13); `COPY SA DX`; `SUB *+25` (027462 = 144566, the stack's base), `JAN *+14` (empty: to 027452); words 2-12 back into -200..-172,B; **`LDD ,X` (D := word 1)**, `COPY SA DX`, **`COPY SD DL`**, `LDF -153,B`, EXIT: P := word 1 |
+| 027417 / 027404 / 027371 | the same first words, then `MIN 1,X` once (027417; 027404 also `STT ,X`, word 0 := the X it was entered with) or twice (027371), then `JMP` to 027437 in LEAVE: P := word 1 + 1, + 1, + 2 |
+| exit 027452-027460 | `LDA *+10`, `STA -116,B` (the pointer back to the base 144566), `LDA *+7`, `SAT 3`, `JPL I *+6` (004735), `JPL I -35,B` (OUTTE, which calls ENTER again), `JMP I *+5` (050273, OPCOR). No register or word holds ENTER's caller's L after the JPL at 027456, and nothing comes back through the stack (its pointer was set back to the base). The words prove no return here, so it is **not** counted as one: the path stays open |
+
+So for a routine that does `COPY SL DD` (D := its L) and `JPL I -37,B`, word 1 of the frame holds its caller's L, and a
+later LEAVE form returns there + 0, 1 or 2. Users in S3CP: 203 `JPL I -37,B`, 278 `JMP I -36,B`, 1 `JPL I -36,B`, and 33
+`JMP I *+d` whose cell holds 027417, 027404 or 027371.
+
+**2. The rule** (segment-walk.py `is_enter`, `is_leave`, `leave_returns`; shapes read from the words, like `is_push` /
+`is_spop`). `is_enter(a)` reads the way from a to its EXIT that does not branch (a conditional jump and MIN go on at the
+next word): `LDA s,B`, `SUB` (the limit), `LDX s,B`, `STD ,X` with D and X not written before it, no later store into word
+1, `AAX k`, `STX s,B`, B and L never written; it gives (s, k, limit). `is_leave(a)` reads `LDA s,B`, `AAA -k`, `STA s,B`,
+`COPY SA DX`, `SUB` (the base), m words `MIN 1,X` and no other write of X, L or word 1 (a store whose address is not known
+refuses the shape), `LDD ,X`, `COPY SD DL` with D not written between, no write of L after it, EXIT; it gives
+(s, k, base, m). In `returns()`: after a call made by the `--enter-leave-outte` rule to an `is_enter` shape, the frame
+holds what D held (the caller's L + n); a far jump or call to an `is_leave` shape of the same s and k, whose base lies in
+the stack's 1K page, returns to L + n + m. The frame holder is lost by a store to s,B or into the stack's page, a store
+whose address is not known, a write of B, and a call of code that does any of these (`callee_effects`; a called ENTER or
+LEAVE writes through ,X, so it counts). The rule also takes **`JMP I -36,B`** as a far jump to the word 144142 holds
+(only -36,B). MIN 1,X skips only when the word becomes 0 (a caller whose L + n passes 177777); that skip is not followed,
+the same as `framed_min`. **NOT PROVED**, as before: B = 144200 at those words and the page at 144000 (round 3). Without
+the switch no frame holder is ever made and the `JMP I -36,B` stays open, so the walk is unchanged.
+
+Test in test_segment_walk.py, the real words 027346-027465 at their addresses: off stays open (R and the JMP); JMP I -36,B
+a far jump to LEAVE; `is_enter` gives (-116, 13, 144744); `is_leave` gives L+0, L+1, L+1, L+2 for 027430, 027417, 027404,
+027371; other words are neither; ENTER then LEAVE {L+0, open}; LEAVE+1 and LEAVE+2 through a cell; D not the caller's L:
+open; a call writing only A between: L+0 kept; a call writing -116,B between: open. **8 failed on the old
+segment-walk.py, 0 on the new.**
+
+With both switches, measured on the full words: `returns()` of ENTER 027346 {L+0, open}, CRLF 026750, OUTTE 036561,
+CREAD 027222 and the routine at 035344 are now **{L+0, open}** (were {open}); TCO 026777 {L+0}. The open that is left in
+each is ENTER's exit 027452 (point 1). 027321 stays {open}: it calls CREAD between ENTER and LEAVE, and CREAD calls OUTTE,
+which calls ENTER, so the frame holder is dropped over that call (a balanced ENTER/LEAVE in the called code is not
+modelled).
+
+**3. 003-S3CP three ways** (this README's three steps):
+
+| | both off (committed) | window | window + enter-leave-outte |
+|---|---|---|---|
+| words equal / errors / line check | 53,248 / 0 / 0 mismatches | the same | the same |
+| .npl, .json, walk-not-reached.txt | byte-equal to HEAD | byte-equal to HEAD | byte-equal to HEAD |
+| walk-summary.json | byte-equal to HEAD | (not committed) | (not committed) |
+| routines / proved / all NPL / `*` lines | 19 / 19 / 6 / 77 | 19 / 19 / 6 / 77 | 19 / 19 / 6 / 77 |
+| walk code / data / not reached (code if calls return) | 356 / 56 / 52,818 (18) | the same | the same |
+| window words reached as code | - | 0 | 0 |
+| symbol-list starts accepted / refused | 39 / 1,832 | 39 / 1,832 | 39 / 1,832 |
+| refused: meets a word 000000 | 871 | 773 | 847 (round 5: 837) |
+| refused: JPL target computed at run time | 650 | 655 | 0 |
+| refused: the called code's returns are not known | 231 | 304 | **929** (round 5: 895; 362 at 035345, 46 at 027457 = the exit's `JPL I -35,B`) |
+| refused: JMP target computed at run time | 52 | 68 | **24** (round 5: 68: the `JMP I -36,B` now go to LEAVE) |
+| refused: P from a register | 23 | 27 | 27 |
+| refused: does not return / own data / EXR | 3 / 1 / 1 | 3 / 1 / 1 | 3 / 1 / 1 |
+| number words not reached | 19 in 2 runs | 19 in 2 runs | 19 in 2 runs |
+
+So the frame rule closes the LEAVE side for the routines measured above (CRLF, OUTTE, CREAD, 035344: L+0 on the normal
+path). No start more is accepted. Of the 68 starts refused at a computed JMP with the window alone, 44 have moved: 42 now
+stop at 027457 (the exit's `JPL I -35,B`, the called code's returns not known), 2 meet a word 000000; 24 stay at a JMP
+through ,X or ,B elsewhere (041713 7, 037317 6, 041674 5, six single places). The next step is the exit 027452: whether
+OPCOR 050273 and what follows can come back to the caller (OPCOR's words not read in this round).
+
+**Checks at the end** (fresh Release build in a folder of its own, deleted afterwards):
+
+| check | result |
+|---|---|
+| 003-S3CP both off: words equal / errors / proved / line check | 53,248 / 0 / 19 of 19 / 0 mismatches; .npl, .json, walk JSON, walk-not-reached.txt byte-equal to HEAD |
+| 006-S3FS (round-32 walk command) | walk JSON and walk-not-reached.txt byte-equal to the committed files |
+| test_segment_walk.py / test_disk_reverse.py (through ctest) | passed / passed |
+| probe-set reverse (npl_rev_unit_tests) | 245 all NPL, 181 with `*`, 437 refused of 863; 650 checks, 0 failed |
+| corpus U41-U45 / J, statements equal | 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, round-27 arguments) |
+| ctest -R 'npl\|mac' | 14 of 14 |
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, this section.

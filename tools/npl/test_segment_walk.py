@@ -355,6 +355,61 @@ def main():
     kd3 = list(kd)
     kd3[4] = 0o153002  # MON 2: a monitor call may write any register
     check("a MON in the called code: open", sw.Walk(p, memory(kd3)).returns(0o26000) == {"open"})
+    # round 6 (003-S3CP): the ENTER/LEAVE frame stack, only with --enter-leave-outte (NOT PROVED, b_call_rule). The words
+    # at 027346-027465 are 041-S3IMED's (L07) as the carve has them: ENTER 027346, LEAVE forms 027371 (L+2), 027404 and
+    # 027417 (L+1), 027430 (L+0), the stack-full/empty exit 027452
+    el = [0o030625, 0o014630, 0o044662, 0o064110, 0o130100, 0o146175, 0o054662, 0o022000, 0o034600, 0o032002,
+          0o034603, 0o032005, 0o034606, 0o032010, 0o173413, 0o014662, 0o034625, 0o054630, 0o146142, 0o030625,
+          0o014630, 0o044662, 0o172765, 0o004662, 0o146157, 0o064063, 0o130452, 0o042001, 0o042001, 0o124034,
+          0o030625, 0o146176, 0o044662, 0o172765, 0o004662, 0o146157, 0o064050, 0o130437, 0o042001, 0o012000,
+          0o124021, 0o030625, 0o044662, 0o172765, 0o004662, 0o146157, 0o064036, 0o130425, 0o042001, 0o124010,
+          0o030625, 0o044662, 0o172765, 0o004662, 0o146157, 0o064025, 0o130414, 0o036002, 0o030600, 0o036005,
+          0o030603, 0o036010, 0o030606, 0o026000, 0o146157, 0o146114, 0o034625, 0o146142, 0o044010, 0o004662,
+          0o044007, 0o171003, 0o135006, 0o135743, 0o125005, 0o144744, 0o144566, 0o027340, 0o004735, 0o050273]
+    ew = [0] * 0o2000
+    ew[0o1346:0o1346 + len(el)] = el
+    # 026000 COPY SL DD; JPL I -37,B (ENTER); JMP I -36,B (LEAVE)
+    ew[0o0:0o3] = [0o146141, 0o135741, 0o125742]
+    # 026010 the same with JMP I *+1 through a cell holding 027417 (L+1); 026020 with 027371 (L+2)
+    ew[0o10:0o14] = [0o146141, 0o135741, 0o125001, 0o027417]
+    ew[0o20:0o24] = [0o146141, 0o135741, 0o125001, 0o027371]
+    # 026030 no COPY SL DD: D is not the caller's L when ENTER stores it
+    ew[0o30:0o32] = [0o135741, 0o125742]
+    # 026040 a call between ENTER and LEAVE of code that writes only A (026050 SAA 1, EXIT)
+    ew[0o40:0o45] = [0o146141, 0o135741, 0o135002, 0o125742, 0o026050]
+    ew[0o50:0o52] = [0o170401, 0o146142]
+    # 026060 the same, the called code stores to the stack pointer -116,B (026070 STA -116,B, EXIT)
+    ew[0o60:0o65] = [0o146141, 0o135741, 0o135002, 0o125742, 0o026070]
+    ew[0o70:0o72] = [0o004662, 0o146142]
+    ew[0o100] = 0o146142  # the OUTTE the error exit calls: EXIT
+    rules = {-0o37: 0o027346, -0o36: 0o027430, -0o35: 0o026100}
+
+    def emem(on):
+        m2 = sw.Memory(Img(0o26000, ew), Img(0, [0] * 0o20000))
+        if on:
+            m2.b_calls = dict(rules)
+        return m2
+    check("enter/leave off: R stays open", sw.Walk(p, emem(False)).returns(0o26000) == {"open"})
+    check("enter/leave off: JMP I -36,B stays open", sw.step(p, emem(False), 0o26002)["kind"] == "open")
+    s = sw.step(p, emem(True), 0o26002)
+    check("rule on: JMP I -36,B is a far jump to LEAVE", s["kind"] is None and s["tail"] == 0o27430)
+    wk = sw.Walk(p, emem(True))
+    ie, il = getattr(wk, "is_enter", None), getattr(wk, "is_leave", None)
+    check("is_enter: ENTER's words give the pointer -116,B, the frame of 13 words and the limit 144744",
+          ie is not None and ie(0o27346) == (-0o116, 0o13, 0o144744))
+    check("is_leave: the four LEAVE forms return to L+0, L+1, L+1, L+2",
+          il is not None and [il(x) for x in (0o27430, 0o27417, 0o27404, 0o27371)] ==
+          [(-0o116, 0o13, 0o144566, n) for n in (0, 1, 1, 2)])
+    check("is_enter / is_leave: other words are not ENTER or LEAVE",
+          ie is not None and il is not None and ie(0o27430) is None and il(0o27346) is None and il(0o26000) is None)
+    check("ENTER then LEAVE: L+0 (the error exit stays open)", sw.Walk(p, emem(True)).returns(0o26000) == {"L+0", "open"})
+    check("ENTER then LEAVE+1 through a cell: L+1", sw.Walk(p, emem(True)).returns(0o26010) == {"L+1", "open"})
+    check("ENTER then LEAVE+2 through a cell: L+2", sw.Walk(p, emem(True)).returns(0o26020) == {"L+2", "open"})
+    check("ENTER with D not the caller's L: open", sw.Walk(p, emem(True)).returns(0o26030) == {"open"})
+    check("a call that writes only A between ENTER and LEAVE: L+0",
+          sw.Walk(p, emem(True)).returns(0o26040) == {"L+0", "open"})
+    check("a call that writes the stack pointer between ENTER and LEAVE: open",
+          sw.Walk(p, emem(True)).returns(0o26060) == {"open"})
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

@@ -209,6 +209,12 @@ def step(p, mem, a):
                 out["call"] = mem.b_calls[d]
                 out["b_rule"] = True
                 return out
+            if mmn == "JMP" and b and ind and not x and d == -0o36 and d in getattr(mem, "b_calls", {}):
+                # the same rule for JMP I -36,B, the far jump to LEAVE (S3IMED CRLF 026756, S3CP OUTTE 036620, L07):
+                # NOT PROVED, see b_call_rule. Only -36,B: no JMP I -37,B or -35,B was asked for or read
+                out["tail"] = mem.b_calls[d]
+                out["b_rule"] = True
+                return out
             if mmn in ("JMP", "JPL"):
                 out.update(kind="open", why="%s target computed at run time (,X or ,B)" % mmn)
                 if mmn == "JPL":
@@ -778,6 +784,14 @@ class Walk:
             if s["kind"] in ("open", "stop"):
                 res.add("open")
                 continue
+            lr = None
+            if (s["tail"] is not None or s["call"] is not None) and (s["cell"] is None or s["cell"] not in self.written):
+                # a far jump or call to a LEAVE shape with an ENTER frame of the caller's L + n on the stack (only
+                # with --enter-leave-outte: no other way makes such a holder; is_enter, is_leave)
+                lr = self.leave_returns(s["tail"] if s["tail"] is not None else s["call"], v)
+            if lr:
+                res |= lr
+                continue
             if s["tail"] is not None:
                 if s["tail"] >= 0 and s["cell"] not in self.written and lok:
                     res |= self.returns(s["tail"], stack + (entry,))
@@ -794,6 +808,13 @@ class Walk:
                     res.add("open")
                 nxt += self.after_call(a, s, stack + (entry,))
                 v2 = self.l_after_call(s["call"], v)
+                en = self.is_enter(s["call"]) if s.get("b_rule") and s["call"] >= 0 else None
+                if en is not None:
+                    # JPL I (ENTER) of the --enter-leave-outte rule: word 1 of the new frame holds D, so where D held
+                    # the caller's L + n the frame now does. Holders of earlier frames are dropped (ENTER writes ,X)
+                    h = ("e",) + en
+                    v2 = frozenset(k for k in v2 if not (isinstance(k, tuple) and (k[0] == "e" or (
+                        k[0] == "+" and k[2][0] == "e")))) | l_pack((h, n) for n in l_offsets(v, "D"))
             else:
                 v2 = self.l_flow(a, v)
             todo += [(x, v2) for x in nxt]
@@ -857,7 +878,7 @@ class Walk:
             if mn == "SWAP":
                 out |= {(sr, n) for n in of(dd)}
             if dd == "B" or (mn == "SWAP" and sr == "B"):
-                out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
+                out = drop(lambda h: isinstance(h, tuple) and h[0] in ("b", "e"))
             return out
         if mn in ("AAA", "AAT", "AAX") and len(t) == 2 and (w & 0o177400) in (0o172400, 0o173000, 0o173400):
             r, k = mn[2], dr.signed8(w & 0o377)
@@ -869,7 +890,7 @@ class Walk:
             out = drop(lambda h: h == r)
             out |= {(r, n + 1) for n in of(r) if n + 1 <= L_OFF_MAX}
             if r == "B":
-                out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
+                out = drop(lambda h: isinstance(h, tuple) and h[0] in ("b", "e"))
             return out
         if (w & 0o174000) in self.p.mri and w & 0o177700 != 0o143300:
             key = self.l_key(a)
@@ -880,6 +901,10 @@ class Walk:
                 width = WIDTH.get(mn, 1)
                 gone = {(key[0], key[1] + k) for k in range(width)}
                 out = drop(lambda h: h in gone)
+                # an ENTER frame (is_enter) is lost by a store to its stack pointer s,B or into the stack's pages
+                out = drop(lambda h: isinstance(h, tuple) and h[0] == "e" and (
+                    (key[0] == "b" and h[1] in {key[1] + k for k in range(width)}) or
+                    (key[0] == "m" and any((key[1] + k) >> 10 in self._e_pages(h) for k in range(width)))))
                 if src is not None:
                     out |= {(key, n) for n in of(src)}
                 return out
@@ -901,7 +926,7 @@ class Walk:
                     or (r == "X" and mn in ("SAX", "AAX", "MIX3", "LDXTX")):
                 out = drop(lambda h, r=r: h == r)
         if self.writes_reg(a, "B"):
-            out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
+            out = drop(lambda h: isinstance(h, tuple) and h[0] in ("b", "e"))
         return out
 
     def callee_effects(self, entry):
@@ -1016,6 +1041,195 @@ class Walk:
         memo[entry] = frozenset(out)
         return memo[entry]
 
+    # The ENTER/LEAVE frame stack (round 6 of docs/measurements/npl-segment-003-S3CP-2026-12-22; used only with
+    # --enter-leave-outte, as is b_call_rule; with it off no holder below is ever made). Read in 041-S3IMED (L07):
+    # ENTER 027346 saves T, A, D at -153,B and X at -150,B, checks the stack pointer at -116,B against the limit
+    # (SUB *+110 = 144744, JAP to 027452), then LDX -116,B; STD ,X (word 0 := A = the caller's X, word 1 := D, which
+    # the caller set to its own L with COPY SL DD), keeps -200..-172,B in words 2-12, AAX 13; STX -116,B; restores
+    # T, A, D, X and EXITs. LEAVE 027430: LDA -116,B; AAA -13; STA -116,B; COPY SA DX; SUB *+25 (= 144566, the
+    # stack's base), JAN to 027452; LDF 2,X .. 10,X back into -200..-172,B; LDD ,X; COPY SA DX; COPY SD DL; LDF -153,B;
+    # EXIT: P := word 1. 027417 and 027404 add MIN 1,X (one), 027371 two, then join LEAVE at 027437. So a routine
+    # that does COPY SL DD; JPL I (ENTER) and later reaches LEAVE returns to its caller's L + the MIN 1,X count.
+    # MIN 1,X skips only when the word becomes 0 (a caller whose L+n wraps past 177777); that skip is not followed,
+    # the same as framed_min. The exit 027452 is not part of either shape: it is walked as code like any other.
+    def _regs_written(self, a):
+        """the registers (A, D, T, X, B, L) the word at a writes, by l_flow's rules plus a Dr field and the shifts
+        (as callee_regs reads them)"""
+        t = dr.decode(self.p, self.mem.get(a))[0].split()
+        allr = frozenset((r, 0) for r in ("A", "D", "T", "X", "B", "L"))
+        kept = self.l_flow_pairs(a, allr)
+        out = {r for (r, _n) in allr if (r, 0) not in kept}
+        out |= {k[1] for k in t[1:] if len(k) == 2 and k[0] == "D" and k[1] in "ADTXBL"}
+        out |= set({"SHA": "A", "SHT": "T", "SHD": "D", "SAD": "AD", "LBYT": "A"}.get(t[0] if t else "", ""))
+        if self.writes_reg(a, "L"):
+            out.add("L")
+        return out
+
+    def _main_path(self, a, n=48):
+        """the words from a to its EXIT on the way that does not branch: a conditional jump (the jump8 class) and MIN go
+        on at the next word, a P-relative JMP at its target; [(address, text words)], None when the way meets any other
+        branch, a call, a far jump, a stop or an open word"""
+        out = []
+        for _k in range(n):
+            w = self.mem.get(a)
+            if w is None:
+                return None
+            s = step(self.p, self.mem, a)
+            t = dr.decode(self.p, w)[0].split()
+            out.append((a, t))
+            if w == RET_L:
+                return out
+            if s["kind"] or s["call"] is not None or s["tail"] is not None:
+                return None
+            if (w & 0o177400) == 0o124000 and len(s["next"]) == 1:
+                a = s["next"][0]
+            elif s["next"] == [a + 1] or (len(s["next"]) == 2 and a + 1 in s["next"] and
+                                          ((w & 0o177400) in self.p.jump8 or t[0] == "MIN")):
+                a += 1
+            else:
+                return None
+        return None
+
+    def _cell_value(self, a):
+        """the word a P-relative memory reference at a names (SUB *+d): its value, None when not known"""
+        w = self.mem.get(a)
+        if w & 0o3400:
+            return None
+        c = wrap(a, a + dr.signed8(w & 0o377))
+        return None if c in self.written else self.mem.get(c)
+
+    def is_enter(self, a):
+        """(s, k, limit) when the code at a is ENTER's shape: LDA s,B; SUB *+d (the limit); a conditional jump; LDX s,B;
+        STD ,X with D and X not written since a and since the LDX; no later store into word 1 of the frame and no
+        write of X before AAX k; STX s,B; EXIT, with B and L not written on the way. None else"""
+        memo = self.__dict__.setdefault("enter_memo", {})
+        if a in memo:
+            return memo[a]
+        memo[a] = None
+        mp = self._main_path(a)
+        if not mp:
+            return None
+        s = lim = None
+        ix = isd = None
+        for i, (x, t) in enumerate(mp):
+            if {"B", "L"} & self._regs_written(x):
+                return None
+            if s is None and len(t) == 2 and t[0] == "LDA" and t[1].endswith(",B"):
+                s = t[1][:-2]
+            elif s is not None and lim is None and t[0] == "SUB" and len(t) == 2 and t[1].startswith("*"):
+                lim = self._cell_value(x)
+            elif s is not None and ix is None and t == ["LDX", s + ",B"]:
+                ix = i
+            elif ix is not None and isd is None and t == ["STD", ",X"]:
+                isd = i
+                break
+        if None in (s, lim, ix, isd):
+            return None
+        if any("D" in self._regs_written(x) for (x, _t) in mp[:isd]):
+            return None
+        if any("X" in self._regs_written(x) for (x, _t) in mp[ix + 1:isd]):
+            return None
+        k = None
+        for (x, t) in mp[isd + 1:]:
+            if len(t) == 2 and t[0] == "AAX":
+                k = int(t[1], 8) if re.match(r"^[0-7]+$", t[1]) else None
+                rest = mp[mp.index((x, t)) + 1:]
+                break
+            if "X" in self._regs_written(x):
+                return None
+            if t[0] in STORES and len(t) == 2 and t[1].endswith(",X"):
+                dsp = t[1][:-2] or "0"
+                if not re.match(r"^[0-7]+$", dsp):
+                    return None
+                if int(dsp, 8) <= 1 < int(dsp, 8) + WIDTH.get(t[0], 1):
+                    return None  # word 1 (the stored L) written again
+        else:
+            return None
+        if not k or not any(t == ["STX", s + ",B"] for (_x, t) in rest):
+            return None
+        memo[a] = (-int(s[1:], 8) if s.startswith("-") else int(s, 8), k, lim)
+        return memo[a]
+
+    def is_leave(self, a):
+        """(s, k, base, m) when the code at a is a LEAVE shape: LDA s,B; AAA -k; STA s,B; COPY SA DX (A not written
+        between); SUB *+d (the base); then m words MIN 1,X and no other write of X or of word 1 of the frame; LDD ,X;
+        COPY SD DL with D not written between; no write of L after it; EXIT; B not written on the way. P := word 1
+        of the frame + m. None else"""
+        memo = self.__dict__.setdefault("leave_memo", {})
+        if a in memo:
+            return memo[a]
+        memo[a] = None
+        mp = self._main_path(a)
+        if not mp:
+            return None
+        if any("B" in self._regs_written(x) for (x, _t) in mp):
+            return None
+        i0 = next((i for i, (_x, t) in enumerate(mp) if len(t) == 2 and t[0] == "LDA" and t[1].endswith(",B")), None)
+        if i0 is None or i0 + 3 >= len(mp):
+            return None
+        s = mp[i0][1][1][:-2]
+        t1, t2, t3 = mp[i0 + 1][1], mp[i0 + 2][1], mp[i0 + 3][1]
+        if not (len(t1) == 2 and t1[0] == "AAA" and re.match(r"^-[0-7]+$", t1[1]) and t2 == ["STA", s + ",B"]
+                and t3 == ["COPY", "SA", "DX"]):
+            return None
+        k = int(t1[1][1:], 8)
+        base, m, i4 = None, 0, None
+        for i in range(i0 + 4, len(mp)):
+            x, t = mp[i]
+            if t == ["LDD", ",X"]:
+                i4 = i
+                break
+            if base is None and t[0] == "SUB" and len(t) == 2 and t[1].startswith("*"):
+                base = self._cell_value(x)
+            if t == ["MIN", "1,X"]:
+                m += 1
+                continue
+            if {"X", "L"} & self._regs_written(x):
+                return None
+            if t[0] in STORES and len(t) == 2 and t[1].endswith(",X"):
+                dsp = t[1][:-2] or "0"
+                if not re.match(r"^[0-7]+$", dsp) or int(dsp, 8) <= 1 < int(dsp, 8) + WIDTH.get(t[0], 1):
+                    return None
+            elif t[0] in STORES and (len(t) != 2 or not re.match(r"^-?[0-7]+,B$", t[1])):
+                return None  # a store whose address is not known may hit the frame
+        if i4 is None or base is None:
+            return None
+        i5 = None
+        for i in range(i4 + 1, len(mp)):
+            x, t = mp[i]
+            if t == ["COPY", "SD", "DL"]:
+                i5 = i
+                break
+            if {"D", "L"} & self._regs_written(x):
+                return None
+        if i5 is None:
+            return None
+        if any("L" in self._regs_written(x) for (x, _t) in mp[i5 + 1:-1]):
+            return None
+        memo[a] = (-int(s[1:], 8) if s.startswith("-") else int(s, 8), k, base, m)
+        return memo[a]
+
+    @staticmethod
+    def _e_pages(h):
+        """the 1K pages a stack holder ('e', s, k, limit) covers: the limit's and the frame above it"""
+        return {h[3] >> 10, (h[3] + h[2] - 1) >> 10}
+
+    def leave_returns(self, target, v):
+        """the returns of a far jump or call to target when target is a LEAVE shape and v holds an ENTER frame of the
+        same pointer and size whose base lies in the stack's pages: {'L+n'}; None when this does not apply"""
+        hs = {k for k in v if isinstance(k, tuple) and (k[0] == "e" or (k[0] == "+" and k[2][0] == "e"))}
+        if not hs or target < 0:
+            return None
+        lv = self.is_leave(target)
+        if lv is None:
+            return None
+        out = set()
+        for k in hs:
+            h, n = (k[2], k[1]) if k[0] == "+" else (k, 0)
+            if (h[1], h[2]) == (lv[0], lv[1]) and lv[2] >> 10 in self._e_pages(h) and n + lv[3] <= L_OFF_MAX:
+                out.add("L+%d" % (n + lv[3]))
+        return out or None
+
     def l_after_call(self, callee, v):
         """where the caller's L is held after a call: registers are lost (the call writes L, the called code may
         write any register); a word stays when the called code is shown not to write it (and not to store to an
@@ -1036,6 +1250,10 @@ class Walk:
             if h[0] == "m" and h[1] not in mw:
                 out.add(k)
             if h[0] == "b" and not wb and h[1] not in bw:
+                out.add(k)
+            if h[0] == "e" and not wb and h[1] not in bw and not any(x >> 10 in self._e_pages(h) for x in mw):
+                # an ENTER frame stays when the called code leaves B, the stack pointer s,B and the stack's pages
+                # alone (a called ENTER or LEAVE writes through ,X, so it is a store not known: unk)
                 out.add(k)
         return frozenset(out)
 
@@ -1286,6 +1504,8 @@ def run(p, mem, proved, starts, assume_return=False):
             wk.eff_memo.clear()
             wk.exr_win.clear()
             wk.exr_region.clear()
+            wk.__dict__.pop("enter_memo", None)  # is_enter / is_leave read cells, which depend on wk.written
+            wk.__dict__.pop("leave_memo", None)
             continue
         written = set()
         for a in code:
@@ -1316,6 +1536,8 @@ def run(p, mem, proved, starts, assume_return=False):
         wk.eff_memo.clear()
         wk.exr_win.clear()
         wk.exr_region.clear()
+        wk.__dict__.pop("enter_memo", None)
+        wk.__dict__.pop("leave_memo", None)
 
 
 def final_cells(wk, code):
