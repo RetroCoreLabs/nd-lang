@@ -1217,6 +1217,42 @@ the run itself was not at fault. Cells are cut at about 260 characters; " / " jo
 | TLX-RP1-B00 | (nothing) | (nothing) | no @ after ESC (stuck) |
 | TLX-SERVICE-B01 | TELEX service program. Version B01 FEBRUARY 12, 1986 / TELEX INITFILE DOES NOT EXIST / CREATING INITFILE. / INPUT SYSTEM PARAMETERS. / TELEX LINE DEVICE NUMBER (oct.) : | HELP / -- ILLEGAL CHARACTER IN PARAMETER. / TELEX LINE DEVICE NUMBER (oct.) : | ESC: USER BREAK AT    2176B |
 
+### 5.32 NOTIS-IR alone, and round 46's file stops and SINTRAN errors (lane 2, 2026-12-22)
+
+**NOTIS-IR-SW-G alone.** This was a fresh boot of a private copy of ND5000.IMG. User NOTIS was added and holds every
+file of the test root's NOTIS folder. Logged in as SYSTEM, `MODE (NOTIS)IR-100-DUMP-G:MODE,,,` ran to `@` (RT-LOADER,
+then three DUMP-PROGRAM-REENTRANT lines). Then `NOTIS-IR-SW-G` was typed, then 53. Nothing else ran in that session.
+
+- It asks the terminal type: "Available terminal types are:", the 20-entry list (2, 3, 6, 53 ... 135), then
+  "What is your terminal type?".
+- After 53 it sends no `ESC [` at all. The only ESC is `ESC Q` at the start; the rest is DLE (10h) sequences. These
+  are the bytes after the echo, with the text shown as text:
+
+  `1b 51 16 10 10 10 10 01` "NOTIS-IR-100 - Ver. G03 - 1987-11-01" `10 10 02` "(...:....1....:....2....:....3....:....4....:....5....:....6....:....7....:....)"
+  `10 18` "16" and 76 spaces `10 02 10 01` "Formul{rsdatabasen finns inte" `10 01 1d 10 01 1d 10 01 1e 10 02 10 02 10 02 10 02 10` "IR:" `10 03 10 03 10 03 0a`
+
+- It then waits at `IR:`. "Formul{rsdatabasen finns inte" is Swedish for "the form database does not exist"; which
+  file it opens was not checked. LOGOUT at `IR:` gets "Ok{nt kommando" (unknown command).
+
+**Round 46: the rows that stop on a file or end in a SINTRAN error (44 rows).** 20 already had a lane-2 run (round
+43's other-endings section on the plan page, and sections 5.29 to 5.31 here). The other 24 were run on lane 2, one
+boot each, as the row's user with only the row's own file put from round 46's copy of the test root. A `:BPUN` was
+typed as `LOAD-BINARY NAME`, a `:DOM` as `ND NAME`.
+
+| Row | Lane 2 | sintranx round 46 |
+|---|---|---|
+| BM-FILERE-B02, TEST-REAL | `FREE SEGMENT NOT FOUND` for the same SEG file | the same |
+| COS-COSP-VSX-E02, COS-FSART-E02, XMSG-XROUT-L03 | `ILLEGAL MONITOR CALL` 142 at 10261, 20474, 21661 | the same |
+| DEBUGGER-F01 | `ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS`, page 100 | the same |
+| DMAC-1915E | `* DMAC-1915E *`, then HELP gives `ERROR 24 AT 126311; ILLEGAL INSTRUCTION` | the same |
+| IDB-SIMULATOR, MELD-LINKER, NORA-LINKER, NORA-FRANZ-LINK, PICASSO-LINKER | the same `PICASSO-DABAS:DATA` open errors | the same |
+| PICDISP-01, 02, 03, 05, 06, 08, 09, 11, 12, 22 | `Open error of TAG-NAMES-nn:TAGN`, `NO SUCH FILE NAME` | the same |
+| TCPP-D02 (TCP-IP) | no error: the COSMOS TCP/IP Gateway banner, "No Eth. controller found in AIP-CONFIG file" and "SLinit : 20229", repeated through HELP and ESC | `ERROR 00 AT 102321; ILLEGAL MONITOR CALL` 125 |
+| UE-PSERVER-C03 | "Cannot open the error message file: UE-ERMSG-EN-D:ERR", status 56, then `ILLEGAL MONITOR CALL` 105 at 146252 | "Make free(IS75B)-pool on user USER-ENVIRONMENT", status 73, then the same error |
+
+UE-PSERVER-C03 is not a fair comparison yet: the lane-2 pack did not hold the ERR file. So TCPP-D02 is the one real
+difference.
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
