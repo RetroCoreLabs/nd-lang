@@ -1506,7 +1506,7 @@ Also measured by lane B and not rerun by me:
 
 Every :PROG and :BPUN in the test root's NOTIS user, smallest first, WP-MAIN-N09 last. Each program was started,
 left 30 s, then given ESC twice.
-- **sintranx:** ~/m2-sxpin (ae252fb), one fresh session per program, typed as `(NOTIS)<name>`. Output and call
+- **sintranx:** the test build, one fresh session per program, typed as `(NOTIS)<name>`. Output and call
   logs are in `~/app-ue/nsx/`.
 - **Lane 2:** a copy of ND-PLANC.IMG, work user NOTIS, the program plus the 50 NOTIS data files, one boot per
   program (`~/app-l2/nE-<n>`). A first try in batches (`nA`, `nB`) lost its place whenever a program did not
@@ -1514,10 +1514,10 @@ left 30 s, then given ESC twice.
 - **NOTIS segments:** my lane-2 pack has none loaded. For the programs that need them, lane B's lane-2 run
   with the NOTIS segments loaded (`~/laneB-keep/segfil1b-session.log`) is the comparison.
 
-**SAME on both lanes (18):**
+**SAME on both lanes:**
 - TF-LIB-COMPRESS: run to the end, output file byte-identical (section above).
-- DS-SUBSTITUTE: USER BREAK AT 24562B.
-- DS-BDSEG-D04 and DS-DDSEG-D04: ERROR 24 AT 17505 and AT 72235, PRIVILEGED INSTRUCTION.
+- DS-SUBSTITUTE: the same USER BREAK address.
+- DS-BDSEG-D04 and DS-DDSEG-D04: the same ERROR line.
 - DS-SUPPORT-D04, ID-SERVICE-B03, IR-SERVICE-SW-G3, NOTIS-ID-B06N (terminal-type list), BG-RAST-C04: the
   same text and prompt.
 - DRAW2-B04, DRAW3-B04, ID-UTIL-B04N, WP-CMD-N09: nothing printed on either lane.
@@ -1526,9 +1526,8 @@ left 30 s, then given ESC twice.
   system)"), the same as sintranx.
 
 **The same start-up loop on both lanes:** TF-UTIL, WP-SPOL, WP-RES, WP-EDITOR, WP-IO, DRAW1, BA-SEG1, BG-PR1,
-BG-PR2, BG-PR3, BG-UI1, BG-UI2, DS-SEG1, DS-SEG2, IR-DB, IR-SERO, IR-EDIT, IR-START and NCALC-S2.
-- The loop is 34B, 33B, 27B and 323B (P+1, A=3), again and again (TF-UTIL: 132289 rounds on lane 2, 32230
-  calls on sintranx).
+BG-PR2, BG-PR3, BG-UI1 (on lane 2 it did not break on ESC), BG-UI2, DS-SEG1, DS-SEG2, IR-DB, IR-SERO, IR-EDIT (on lane 2 it did not break on ESC), IR-START and NCALC-S2.
+- The loop is 34B, 33B, 27B and 323B (P+1, A=3), again and again.
 - ESC breaks it at a start-up address (21B, 22B, 23B or 304B), or not at all, varying from run to run even on
   lane 2. Not counted as a difference.
 
@@ -1541,15 +1540,14 @@ BG-PR2, BG-PR3, BG-UI1, BG-UI2, DS-SEG1, DS-SEG2, IR-DB, IR-SERO, IR-EDIT, IR-ST
    - Programs: TF-UTIL-N09, WP-IO-N09, BA-SEG1-D04.
 
 **NOT COMPARED: my lane-2 set-up lacks files.**
-- DRAW0-B04, BG-UI0-EN-C04, BG-PR0-EN-C04, NOTIS-DS-SW-D04, NCALC-S1-SW-D03 and NOTIS-BG-SW-B02: NO SUCH
+- DRAW0-B04, BG-UI0-EN-C04, BG-PR0-EN-C04, NOTIS-DS-SW-D04, NCALC-S1-SW-D03 and NOTIS-BG-SW-B02 (lane 2 USER BREAK AT 164565B, sintranx the terminal-type list): NO SUCH
   SEGMENT NAME, or a silent @, on my pack. Lane B's segment run loads their segments but did not start them.
 - ID-USSERVER-B03 and ID-TSSERVER-B03: lane 2 cannot open UE-ERMSG-SW-C (56B / NO SUCH FILE NAME), because my
   pack has no USER-ENVIRONMENT files. sintranx opens it, goes on, gets 123B from 2B OutByte to device 177777B
   (as SINTRAN gives on the ND-100, 2B_OutByte.yaml), and prints `NO ROUTINEERROR HANDLER, ERRETURN=000123B`.
 - DS-SERVICE-D04: lane 2 "Missing mandatory parameter", sintranx a `DS(ds) :` prompt. NOT VALIDATED whether
   this is the same missing set-up.
-- DS-BSSEG-D04 and DS-DSSEG-D04: both run until ESC, but at different addresses (lane 2 76251B / 74335B,
-  sintranx 101032B / 101667B). Not read.
+- DS-BSSEG-D04 and DS-DSSEG-D04: both run until ESC, but break at different addresses. Not read.
 
 **Empty-BRF program file (section above):** the cause is nd100x's :PROG loader starting a file whose bank 1
 ends before it begins (2048-byte file, md5 a19bf5ab...). SINTRAN refuses such a file with 325B. MON lane low
