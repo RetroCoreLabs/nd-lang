@@ -1668,6 +1668,48 @@ here: which of the 52 were traced on lane 2.
     types are: 2: Teletype ASR 33 ..."). What moved it was not traced.
 - **[STOP] lines:** only INSTALL-FH-C01's 70B TERMINAL-STATUS, as in round 48. No stop at a call of 200B or above.
 
+## Questions 12, 18 and 14 carried out in the owner's root (core lane, 2026-12-22, from round 51)
+
+Ronny's answers through the coordinator. Done with no sintranx running (`pgrep -x sintranx`), no link in
+`SINTRANX/settings/XMSG.json`, and one backup copy of the whole root first: `~/core-root-backup-20261222e`.
+
+- **Question 14: `DEVICES.JSON` with terminal type 93.** New file at the top of the root, the text sintranx's
+  `make run` writes for a fresh root (`{"comment": ..., "terminal_type": 93}`, md5 50a2055948b5f6c525aa802f3634c366).
+  ndmonlib reads it for MON 16B (`mon_device_records.c`); so from round 51 every program in the root gets type 93
+  instead of 0, and the 22 rows that asked "What is your terminal type?" with type 0 can move.
+- **Question 18: the four Backup Manager language segments.** Floppy 211226B02-EN-01D (ND-211226 B02, image md5
+  9ceed9f8b02aaa1ad44df78f0ec39d48, archive `images/9ceed9f8.../ND-disk-00034.img.gz`). Its `BM-LANG-EN-B02:MODE`
+  (read on the floppy) creates `BM-OPERAT-XX-B02`, `BM-DEFINI-XX-B02`, `BM-FILERE-XX-B02` and `BM-SCHED-XX-B02:SEG` in
+  the user that runs it, sets them `R,,,`, and copies each `BM-...-EN-B:SEG` into its `XX` file. Put under
+  BACKUP-MANAGER as byte copies of the English files:
+
+  | File | Bytes | Pages | md5 (the same as its EN source) |
+  |---|---|---|---|
+  | `BACKUP-MANAGER/BM-OPERAT-XX-B02.SEG` | 319500 | 156 | fe1680e6529cafc3665884762735f8f4 |
+  | `BACKUP-MANAGER/BM-DEFINI-XX-B02.SEG` | 221196 | 108 | f001a1f31d74ff120b9cc3d53d787caf |
+  | `BACKUP-MANAGER/BM-FILERE-XX-B02.SEG` | 139276 | 68 | 5e3f3bb66ad9af3ab9111c91d5408bf5 |
+  | `BACKUP-MANAGER/BM-SCHED-XX-B02.SEG` | 221196 | 108 | e873557c425eb1367a53527a46c63e54 |
+
+  Each `.xat` has the EN file's pages, dates and its one hole, and its access bits 1087. **NOT VALIDATED:** that
+  `SET-FILE-ACCESS ... R,,,` on a new file gives 1087; the bits are the EN files' own. BACKUP-MANAGER's pages in
+  USERS.JSON: used 0 -> 440, reserved 0 -> 440 (the four files; BM-FILERE-B02:DOM, already there, was not counted
+  before and is still not).
+- **Question 12: the five NOTIS load files, run as SYSTEM on the root itself** (`~/m2-sxpin/sintranx`, no window,
+  port 5897; transcript `~/core-notis-load.txt`): `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,`, `IR-100-DUMP-G`,
+  `BG-100-DUMP-C`, `DS-LOAD-SW-D04`, `WP-100-DUMP-N`. Each came back to @. DS-LOAD-SW-D04 now runs through (core round
+  36 stopped at `CLEAR-SEGMENT dsddseg`); its `NO SUCH RT-PROGRAM NAME` and `SEGMENT NAME NOT DEFINED` lines are the
+  ones the file itself says can be ignored. **Found:** the root already held every segment these files make:
+  SEGMENTS.JSON had the same 23 reentrant programs and 46 segments before (the load files were run on this root
+  earlier, by an earlier session; when was not found), and after the run the names, numbers and the segment files
+  in `SEGMENTS/` are unchanged byte for byte. LIST-REENTRANT afterwards: NOTIS-DRAW-B, NOTIS-IR-SW-G,
+  IR-SERVICE/UPDATE/SPADOK-SW-G, NOTIS-BG, BG-PROD-EN-C, BG-RAST-C, NOTIS-DS, DS-BACKUP, WP-PRINT, NOTIS-WP, NOTIS-TF
+  among the 23. So the rounds' NOTIS rows already had these segments.
+- **What sintranx itself wrote while it ran on the root** (not part of the three answers, recorded so the next
+  round's diff is explained): `SINTRANX/settings/ND100.json`, `ND500.json` and `PACK.json` (its default settings,
+  made when missing), `SINTRANX/RT-LOADER` and `RT-LOADER.json`, `SCRATCH/SCRATCH35.DATA`,
+  `SYSTEM/SYSTEM-OUTPUT-1.SYMB`, USERS.JSON written again in its own layout (last-entered dates), and 49 `.xat` files
+  with a new last-read date and open count.
+
 ## DDBTABLES, COBOL and FORT48 files (core lane, 2026-12-22)
 
 Same terms as the tables below: no sintranx running (`pgrep -x sintranx`), USERS.JSON backed up first
