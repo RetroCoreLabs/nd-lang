@@ -1,0 +1,180 @@
+% M2SGR - ND-100 probe: after MON 33B (A 240B), which page table SINTRAN reads a parameter TEXT from.
+% Run after LOAD-REENTRANT-SEGMENT OREDITO and ORJULIE. Each case writes words behind page table 2
+% only, with status bit PTM set and cleared around the store (174200B BSET ONE SSPTM, 174000B BSET
+% ZRO SSPTM, as ESPLG), so the program's own pages keep other words at the same addresses.
+% Case 1, 322B: the list word at L points at N in both tables; behind page table 2 N holds
+%   'OREDITO'', in the program's own page N holds 'ORJULIE''. Found as OREDITO: the name is read
+%   through page table 2; found as ORJULIE: through the program's own table.
+% Case 2, 50B: X the name at N2, A the type at TY (DATA in both tables, written behind page table 2 too), T 0 (write). Behind page
+%   table 2 N2 holds 'M2SR-B'', in the program's own page 'M2SR-A''. The file made shows which name
+%   was read (LIST-FILES afterwards); the probe prints S/N, A, then closes the file (43B).
+% Each case prints the case number, " N" (P+1) or " S" (skip), then A.
+START,  LDA     K240
+        MON     33
+        JMP     *+1
+        LDX     KN
+        LDA     S0
+        174200
+        STA     0,X
+        174000
+        LDA     S1
+        174200
+        STA     1,X
+        174000
+        LDA     S2
+        174200
+        STA     2,X
+        174000
+        LDA     S3
+        174200
+        STA     3,X
+        174000
+        LDX     KL
+        LDA     KN
+        174200
+        STA     0,X
+        174000
+        SAA     61
+        JPL I   KOUT
+        LDA     KL
+        MON     322
+        JMP     N1
+        JPL     SHS
+        JMP     C2
+N1,     JPL     SHN
+C2,     JPL     NL
+        LDX     KN2
+        LDA     B0
+        174200
+        STA     0,X
+        174000
+        LDA     B1
+        174200
+        STA     1,X
+        174000
+        LDA     B2
+        174200
+        STA     2,X
+        174000
+        LDA     B3
+        174200
+        STA     3,X
+        174000
+        LDX     KTY
+        LDA     T0
+        174200
+        STA     0,X
+        174000
+        LDA     T1
+        174200
+        STA     1,X
+        174000
+        LDA     T2
+        174200
+        STA     2,X
+        174000
+        SAA     62
+        JPL I   KOUT
+        LDX     KN2
+        LDA     KTY
+        SAT     0
+        MON     50
+        JMP     N2
+        STA     FN
+        JPL     SHS
+        LDT     FN
+        MON     43
+        JMP     *+1
+        JMP     C3
+N2,     JPL     SHN
+C3,     JPL     NL
+        MON     0
+% print " S" or " N" and A (A kept in RA)
+SHS,    STA     RA
+        COPY    SL DA
+        STA     RETSH
+        SAA     123
+        JMP     SHC
+SHN,    STA     RA
+        COPY    SL DA
+        STA     RETSH
+        SAA     116
+SHC,    STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JMP I   RETSH
+K240,   240
+KOUT,   OUT
+KNL,    NL
+KSPC,   SPC
+KPOCT,  POCT
+KN,     NAM
+KL,     PLIST
+KN2,    NAM2
+KTY,    TY
+FN,     0
+RA,     0
+NS,     0
+RETSH,    0
+S0,     047522
+S1,     042504
+S2,     044524
+S3,     047447
+B0,     046462
+B1,     051522
+B2,     026502
+B3,     023400
+T0,     042101
+T1,     052101
+T2,     023400
+PLIST,    NAM
+NAM,    'ORJULIE'''
+NAM2,   'M2SR-A'''
+TY,     'DATA'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
