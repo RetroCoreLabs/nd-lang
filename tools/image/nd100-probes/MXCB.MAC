@@ -1,0 +1,189 @@
+% MXCB - ND-100 probe: MON 1B on a file opened with each access code not yet measured for 1B. Run as SYSTEM.
+%   01 50B '"MXB-N:CONF"' access 0 (a new file)   02 2B the byte 101B to it   03 43B
+%   then for each access code C in 4, 5, 6, 7, 8, 9: case 1C0 (octal) 50B 'MXB-N:CONF' access C; if the open
+%   skipped, 1C1 1B on it and 1C2 43B on it.
+% Each: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call (octal).
+START,  LDX     (NAM2
+        SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NAM2
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     N1
+        JPL I   (SKPR
+        JMP     E1
+N1,     JPL I   (NRMR
+E1,     LDA I   (RA
+        STA     FNO
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        LDA     (101
+        MON     2
+        JMP     N2
+        JPL I   (SKPR
+        JMP     E2
+N2,     JPL I   (NRMR
+E2,     SAA     0
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        MON     43
+        JMP     N3
+        JPL I   (SKPR
+        JMP     E3
+N3,     JPL I   (NRMR
+E3,     SAA     4
+        JPL I   (DOC
+        SAA     5
+        JPL I   (DOC
+        SAA     6
+        JPL I   (DOC
+        SAA     7
+        JPL I   (DOC
+        SAA     10
+        JPL I   (DOC
+        SAA     11
+        JPL I   (DOC
+        JPL I   (NL
+        MON     0
+FNO,    0
+FTYP,   0
+        0
+NAM1,   'MXB-N:CONF'''
+NAM2,   '"MXB-N:CONF"'''
+)FILL
+% DOC: A the access code; the three cases for it
+DOC,    STA     CODE
+        COPY    SL DA
+        STA     DRET
+        LDA     CODE
+        SHA     3
+        AAA     100
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NAM1
+        LDA     (FTYP
+        LDT     CODE
+        MON     50
+        JMP     DN
+        JPL I   (SKPR
+        LDA I   (RA
+        STA I   (FNO
+        LDA I   (CN
+        AAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDT I   (FNO
+        MON     1
+        JMP     D1N
+        JPL I   (SKPR
+        JMP     D1E
+D1N,    JPL I   (NRMR
+D1E,    LDA I   (CN
+        AAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDT I   (FNO
+        MON     43
+        JMP     DN
+        JPL I   (SKPR
+        JMP I   DRET
+DN,     JPL I   (NRMR
+        JMP I   DRET
+CODE,   0
+DRET,   0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
