@@ -55,6 +55,9 @@ typedef struct
     char vfwd[MAXVARS];    /* ctx.words: declared NAME=? in the SUBR's head, its place (INTEGER NAME:=n) not read yet */
     signed char vptr[MAXVARS];   /* ctx.words: such a local is a pointer: 1 INTEGER, 2 DOUBLE, 3 TRIPLE POINTER */
     char vplain[MAXVARS];        /* ctx.words: an instruction uses such a local plain, not through I */
+    char vref[MAXVARS];          /* ctx.words: such a local is named on a line of the SUBR: 2 plain before its place,
+                                  * 1 only after it or quoted, 0 on no line (forward_refs) */
+    size_t vplace[MAXVARS];      /* ctx.words: the label line of such a local's place */
     int nvars;
     int nglobal; /* the first nglobal of vars are declared outside every SUBR */
     int nsubr;
@@ -781,6 +784,8 @@ static int add_var(R *r, const char *nm, int words)
     r->vfwd[r->nvars] = 0;
     r->vptr[r->nvars] = 0;
     r->vplain[r->nvars] = 0;
+    r->vref[r->nvars] = 0;
+    r->vplace[r->nvars] = 0;
     snprintf(r->vars[r->nvars++], sizeof r->vars[0], "%s", nm);
     return 1;
 }
@@ -898,6 +903,46 @@ static int mem_width(const char *mn)
     }
     return w;
 }
+/* ctx.words, forward_data: how lines i..f-1 name each data word local of index first.. (vref). A plain operand (STA L2,
+ * LDA I L3) on a line before the word's place needs the head line NAME=? (A:=L2 before INTEGER L2 is ILL. OPERATION,
+ * RL03); a quoted one (LDA (L2, A:="L2") does not. Measured with our npl 2026-12-22: "QA: A:="L2"; EXIT;
+ * INTEGER L2:=7" with and without "INTEGER L2=?" in the head gives LDA (L2 both times, 0 errors. The real source writes
+ * it so: NDInsight SINTRAN/NPL-SOURCE/NPL/5P-P2-MON60.NPL line 428 A:="INZPRT", its declaration INTEGER INZPRT:=INZRTP
+ * at line 659 and no INZPRT=? in the file; and =? where a plain use comes first: line 614 INTEGER POINTER INZ5LREG=?,
+ * line 617 A:=L=:"INZ5LREG", line 680 GO INZ5LREG, the place at line 657. */
+static void forward_refs(R *r, size_t i, size_t f, int first)
+{
+    for (int v = first; v < r->nvars; v++)
+    {
+        r->vref[v] = 0;
+    }
+    for (size_t q = i; q < f; q++)
+    {
+        const Line *l = &r->lines[q];
+        if (l->ntok > MAXTOK)
+        {
+            continue;
+        }
+        for (int t = 0; t < l->ntok; t++)
+        {
+            const char *tok = l->tok[t];
+            int quoted = tok[0] == '(';
+            int v = tok_var(r, quoted ? tok + 1 : tok);
+            if (v < first || !r->vfwd[v] || q == r->vplace[v])
+            {
+                continue;
+            }
+            if (q < r->vplace[v] && !quoted)
+            {
+                r->vref[v] = 2;
+            }
+            else if (r->vref[v] < 2)
+            {
+                r->vref[v] = 1;
+            }
+        }
+    }
+}
 static void forward_data(R *r, size_t i, size_t f)
 {
     char s[72], nm[TOKCAP];
@@ -913,6 +958,7 @@ static void forward_data(R *r, size_t i, size_t f)
         r->vfwd[v] = 1;
         r->vptr[v] = 0;
         r->vplain[v] = 0;
+        r->vplace[v] = k;
     }
     /* a local that a jump or call goes through (JMP I L46, JPL I L46) is an INTEGER POINTER (U43 fault e). Our npl:
      * with INTEGER POINTER L46, GO L46 is JMP I L46, CALL L46 JPL I L46, A:=L46 LDA I L46, A:="L46" LDA L46,
@@ -963,13 +1009,15 @@ static void forward_data(R *r, size_t i, size_t f)
             r->vptr[v] = 0;
         }
     }
+    forward_refs(r, i, f, first);
     for (int ptr = 0; ptr < 4; ptr++)
     {
         static const char *const HEAD[] = {"INTEGER ", "INTEGER POINTER ", "DOUBLE POINTER ", "TRIPLE POINTER "};
         size_t len = 0;
         for (int v = first; v < r->nvars && !r->oom; v++)
         {
-            if (!r->vfwd[v] || r->vptr[v] != ptr)
+            /* the head names only a word that a line before its place names plain (forward_refs) */
+            if (!r->vfwd[v] || r->vptr[v] != ptr || r->vref[v] != 2)
             {
                 continue;
             }
@@ -1188,6 +1236,37 @@ static int declaration(R *r, size_t i)
     if (data_label(r, i, nm, sizeof nm) && (fv = var_index(r, nm)) >= 0 && r->vfwd[fv])
     {
         static const char *const PLACE[] = {"INTEGER ", "INTEGER POINTER ", "DOUBLE POINTER ", "TRIPLE POINTER "};
+        /* a run of such words that no line names (vref 0), each a number: one INTEGER ARRAY at its place, named by
+         * its first word, at most 12 values a line (a line of 128 characters or more is TOO LONG INPUT LINE). Measured
+         * with our npl 2026-12-22: INTEGER ARRAY L4:=(54070,50070,140067) after the code of a SUBR gives the words of
+         * INTEGER L4:=54070, INTEGER L5:=50070, INTEGER L6:=140067, 0 errors. The real source writes a run of data
+         * words so: 5P-P2-MON60.NPL line 357 INTEGER ARRAY PM104:=(5TM,5TMUNIT), line 1851 INTEGER ARRAY PIP:=(IP1). */
+        if (r->vref[fv] == 0 && r->vptr[fv] == 0 && is_octal(r->lines[i + 1].tok[0]))
+        {
+            char as[128];
+            size_t len, k = i;
+            int nw = 0, av;
+            len = (size_t)snprintf(as, sizeof as, "INTEGER ARRAY %s:=(", nm);
+            while (nw < 12 && k + 1 < r->limit && data_label(r, k, vn, sizeof vn) && (av = var_index(r, vn)) >= 0 &&
+                   r->vfwd[av] && r->vref[av] == 0 && r->vptr[av] == 0 && is_octal(r->lines[k + 1].tok[0]))
+            {
+                number_text(num, sizeof num, r->lines[k + 1].tok[0]);
+                len += (size_t)snprintf(as + len, sizeof as - len, "%s%s", nw ? "," : "", num);
+                nw++;
+                k += 2;
+            }
+            if (nw > 1)
+            {
+                for (size_t q = i; q < k; q += 2)
+                {
+                    data_label(r, q, vn, sizeof vn);
+                    r->vfwd[var_index(r, vn)] = 0;
+                }
+                snprintf(as + len, sizeof as - len, ")");
+                stmt(r, as);
+                return (int)(k - i);
+            }
+        }
         r->vfwd[fv] = 0;
         if (is_octal(r->lines[i + 1].tok[0]))
         {

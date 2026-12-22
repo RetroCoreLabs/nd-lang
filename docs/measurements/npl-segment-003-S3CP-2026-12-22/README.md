@@ -654,3 +654,22 @@ round 11. 003-S3CP.json differs only in `lines`.
 | lines with a minus sign before a number | 18 | 0 |
 
 Checks: as 006 round 39. Files changed: 003-S3CP.npl, 003-S3CP.json and this section.
+
+## Round 13 (2026-12-22): data written as the real source writes it
+
+This applies the rules of 006-S3FS round 40: `NAME=?` only for a word named plain before its place, and a run of data
+words no line names as one INTEGER ARRAY at its place. Regenerated with a fresh kb-L07.json and the committed
+walk-summary.json (pass B). Step 0 with HEAD's tools gave 003-S3CP.npl and 003-S3CP.json byte-equal to round 12. Each of
+the 16 names on a `=?` line is named plain before its place. 003-S3CP.json differs only in `lines` and `line_check`.
+
+| | round 12 | round 13 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / **0** / **0** |
+| routines / proved / all NPL / `*` lines (json) | 18 / 18 / 7 / 82 | the same |
+| text lines | 6,014 | **5,961** |
+| lines with `=?` | 14 | **8** |
+| data lines (a declaration with `:=`) / of them INTEGER ARRAY | 5,664 / 4,984 | **5,617** / 4,991 |
+| lines starting `*` | 78 | 78 |
+| line check | 5,912 lines, 0 mismatches | **5,865 lines, 0 mismatches**, 0 words in no line |
+
+Checks: as 006 round 40. Files changed: 003-S3CP.npl, 003-S3CP.json and this section.

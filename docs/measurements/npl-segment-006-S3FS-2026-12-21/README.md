@@ -3135,3 +3135,89 @@ Files changed: src/npl/reverse/nplrev.c, tests/npl/test_nplrev.c, tools/npl/disk
 tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json and this section. Commands: as round 38
 (fresh kb-L07.json; disk-reverse with the committed walk-summary.json, `--walk-code code --join-forward --sources`;
 the walk with the round-14 JSON e113e5f63 as entries, then the not-reached run).
+
+## 40. Round 40: data written as the real source writes it (owner rule 2026-12-22)
+
+Owner ruling (2026-12-22): write data in the text the way the real SINTRAN source does. Example: RDISK had
+`INTEGER L4=?,..,L100=?` on 8 lines, and no line named any of them before its own `:=` line.
+
+**What the real source does** (NDInsight SINTRAN/NPL-SOURCE/NPL/5P-P2-MON60.NPL, read for this round):
+
+- `=?` for names of another file or the resident part, at the top (lines 14-24, 33-34: `INTEGER 5SPASSTYPE=?` ..
+  `INTEGER ARRAY 5IFUNCS=?`). **And also** in a SUBR head, for a name a line uses before its place: line 332
+  `INTEGER 9FLRMSG=?,9FLRSIZE=?`, line 525 `INTEGER POINTER CHMLREG=?`, lines 613-614 `INTEGER CNP=?` /
+  `INTEGER POINTER INZ5LREG=?`, used at line 617 `A:=L=:"INZ5LREG"` and line 649 `A=:CNP`, declared at lines 657-658.
+  So "=? only at the top" is not what the file does; "=? only where a name is used before its line" is.
+- Data local to code is written once, at its place, with its value, after a GO over it: lines 655-661
+  `GO INZ1; *)FILL` / `INTEGER POINTER INZ5LREG` / `INTEGER INZRTP,CNP` / `INTEGER INZPRT:=INZRTP` / `INZ1:`.
+- A run of data words is one INTEGER ARRAY: line 357 `INTEGER ARRAY PM104:=(5TM,5TMUNIT)`, line 1851
+  `INTEGER ARRAY PIP:=(IP1)`.
+- A quoted name may come before its declaration with no `=?`: line 428 `A:="INZPRT"`, declared at line 659; the file
+  has no `INZPRT=?`.
+
+**The rules (src/npl/reverse/nplrev.c, every segment).**
+
+- `forward_refs` (new) reads, for each data word local of a SUBR, which lines name it: plain before its place, only
+  after it or quoted, or none. `forward_data` writes `NAME=?` in the head only for a word named plain before its place.
+- `declaration`: at the place of a word no line names, the word and the next such words (each a number, not a pointer)
+  are one `INTEGER ARRAY` named by its first word, at most 12 values a line; the next line takes the name of its first
+  word. A word a line names keeps its own `INTEGER NAME:=n` and cuts the run.
+- disk-reverse.py is unchanged; its other `=?` lines (RL07 `INTEGER G=?` in front, pool names) were already written only
+  for names used before. Checked over the new text: each of the 661 names on a `=?` line in 006 (16 in 003) is named
+  plain on a line between its `=?` and its place.
+
+**Our npl with each form (src/npl unchanged), 2026-12-22:** `INTEGER ARRAY L4:=(54070,50070,140067)` after the code of a
+SUBR gives the same MAC words as three `INTEGER Ln:=` lines, 0 errors; `A:="L2"` before `INTEGER L2:=7` gives `LDA (L2`
+with and without `INTEGER L2=?` in the head, 0 errors. **No compiler finding.** Not measured: the real NPL-1896D on these
+forms (no probe run on it this round). Not used: array values that are names (`PM104:=(5TM,5TMUNIT)`); an array holds
+octal numbers only, since a name value in an array was not measured on our npl.
+
+RDISK now reads:
+
+    SUBR RDISK,WDISK
+    INTEGER POINTER L3=?
+    DOUBLE POINTER L2=?
+    ...
+    CALL L3
+    INTEGER ARRAY L4:=(54070,50070,140067,124003,170537,124057,146171,175220,124003,56001,124002,56000)
+    ...
+    DOUBLE POINTER L2:=147417
+    INTEGER POINTER L3:=SPUSH
+    INTEGER ARRAY L72:=(147515,147715,147505,33740,100130,77542,3776)
+    RBUS
+
+**Tests first.** test_nplrev.c, 5 new words cases (a run as one array; a named word keeps `=?` and cuts the run; named
+only after its place; named only quoted; 13 words on two lines). Against `git show HEAD:src/npl/reverse/nplrev.c`:
+659 checks, 5 failed. Now 659 checks, 0 failed.
+
+| | round 39 | round 40 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / **0** / **0** |
+| routines / proved / all NPL / `*` lines (json) | 336 / 336 / 280 / 1,301 | the same |
+| text lines (006-S3FS.npl) | 34,651 | **10,171** |
+| lines with `=?` | 3,811 | **611** |
+| data lines (a declaration with `:=`) | 26,792 | **5,512** |
+| of them INTEGER ARRAY lines | 2,358 | 4,578 |
+| lines starting `*` | 1,288 | 1,288 |
+| line check | 29,815 lines, 0 mismatches | **8,535 lines, 0 mismatches**, 0 words in no line |
+
+006-S3FS.json differs from round 39 only in `lines` and `line_check` (its line count). walk-summary.json and
+walk-not-reached.txt were not made again this round (in either folder): the text used the committed walk JSON, and
+the not-reached run, which reads the text, was not run.
+
+**Probe set and corpus.** Probe set (npl_rev_unit_tests): 245 all NPL, 181 with `*`, 437 refused of 863; 1,967 MAC lines
+as NPL, 355 as `*` lines. The same as round 39: no probe has a labelled data word that the old rule declared `=?` without
+need, or the probes' MAC round trip is the same either way (which of the two was not split out). Corpus (fresh from
+npl_rev_units_tests, round-27 arguments): U41-U45 **737 of 3196**, J **530 of 3179**, the same as round 39. Why it does
+not move was not measured; GUESS, NOT VALIDATED: the corpus scores the units' statement lines, and the units' MAC from our
+npl rarely holds labelled data runs in the form these rules read.
+
+Checks: npl_rev_unit 659 checks, 0 failed; MinGW gcc -O3 -DNDEBUG -std=c99 -Wall -Wextra -Wpedantic -Werror on nplrev.c
+and test_nplrev.c clean. A fresh Release build /tmp/dat-build-r40x7, ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14"). The folder was deleted afterwards.
+
+Step 0: with HEAD's tools the round-39 command gave 006-S3FS.npl, 006-S3FS.json, 003-S3CP.npl and 003-S3CP.json
+byte-equal to the committed files. Command: as round 39 (fresh kb-L07.json; disk-reverse with the committed
+walk-summary.json, `--walk-code code --join-forward --sources`).
+
+Files changed: src/npl/reverse/nplrev.c, tests/npl/test_nplrev.c; in this folder 006-S3FS.npl, 006-S3FS.json and this
+section; in the 003-S3CP folder 003-S3CP.npl, 003-S3CP.json and its round 13.

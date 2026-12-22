@@ -738,6 +738,31 @@ static void test_words(void)
         /* ... and nothing chains on it: A:=A=:T would lose the word, A:=A writes none (RJ05; U41 SGMTY 000272 failed
          * its proof with "A:=A=:T=:L") */
         {"\n              EN=*\nCOPY SA DA\nCOPY SA DT\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "\nA=:A\nA=:T\nEXIT\n"},
+        /* data words written as the real source writes them (owner 2026-12-22; NDInsight SINTRAN/NPL-SOURCE/NPL/
+         * 5P-P2-MON60.NPL): a run of words no line names is one INTEGER ARRAY at its place (line 357 INTEGER ARRAY
+         * PM104:=(5TM,5TMUNIT)), with no NAME=? in the head (006-S3FS RDISK had L4=?..L100=? on 8 lines, none named
+         * before its place). Our npl: INTEGER ARRAY L4:=(54070,50070,140067) gives the words of three INTEGERs. */
+        {"\n              EN=*\nEXIT\n              ,0001=*\n5\n              ,0002=*\n6\n              ,0003=*\n7\n)FILL\n%"
+         "\n)LINE\n%\n\f",
+         "SUBR EN\nEN:\nEXIT\nINTEGER ARRAY L1:=(5,6,7)\n"},
+        /* ... a word named on a line before its place keeps NAME=? and its own INTEGER, and cuts the run */
+        {"\n              EN=*\nLDA ,0002\nEXIT\n              ,0001=*\n5\n              ,0002=*\n6\n              ,0003=*\n7"
+         "\n              ,0004=*\n10\n)FILL\n%\n)LINE\n%\n\f",
+         "SUBR EN\nINTEGER L2=?\nEN:\nA:=L2\nEXIT\nINTEGER L1:=5\nINTEGER L2:=6\nINTEGER ARRAY L3:=(7,10)\n"},
+        /* ... a word named only after its place needs no NAME=? (line 659 INTEGER INZPRT:=INZRTP is declared at its
+         * place) */
+        {"\n              EN=*\nJMP ,0003\n              ,0001=*\n5\n              ,0003=*\nLDA ,0001\nEXIT\n)FILL\n%\n)LINE"
+         "\n%\n\f",
+         "SUBR EN\nEN:\n"},
+        /* ... nor one named before its place only quoted (line 428 A:="INZPRT", declared at line 659, no =? in the
+         * file; our npl: A:="L2" before INTEGER L2:=7 gives LDA (L2 with or without INTEGER L2=?) */
+        {"\n              EN=*\nLDA (,0001\nEXIT\n              ,0001=*\n5\n)FILL\n%\n)LINE\n%\n\f", "SUBR EN\nEN:\n"},
+        /* ... and at most 12 values a line: the next line takes the name of its first word */
+        {"\n              EN=*\nEXIT\n              ,0001=*\n1\n              ,0002=*\n2\n              ,0003=*\n3\n"
+         "              ,0004=*\n4\n              ,0005=*\n5\n              ,0006=*\n6\n              ,0007=*\n7\n"
+         "              ,0010=*\n10\n              ,0011=*\n11\n              ,0012=*\n12\n              ,0013=*\n13\n"
+         "              ,0014=*\n14\n              ,0015=*\n15\n)FILL\n%\n)LINE\n%\n\f",
+         "INTEGER ARRAY L1:=(1,2,3,4,5,6,7,10,11,12,13,14)\nINTEGER L15:=15\n"},
     };
     for (size_t i = 0; i < sizeof SA / sizeof SA[0]; i++)
     {
