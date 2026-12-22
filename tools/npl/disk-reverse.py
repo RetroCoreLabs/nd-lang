@@ -1154,10 +1154,12 @@ def segment_map(seg_lo, seg_hi, content_end, starts, listed, sym_addrs):
     """The segment cut into pieces, every address seg_lo..seg_hi in exactly one: [(lo, hi, kind)], kind "routine"
     (lo is a routine start of the browser) or "data". A piece starts at seg_lo, at every routine start, at every
     symbol-list address no routine lists (a word a routine lists is its own label, WDISK inside RDISK), and after
-    content_end (the zero words at the end of the segment, one data piece)."""
+    content_end (the zero words at the end of the segment). A symbol-list address inside those zero words also starts
+    a piece, so the word carries its list name (L07 003-S3CP 144140-144143 FILER, ENTER, LEAVE, OUTTE: values in
+    SYMBOL-1-LIST and in the segment's own list)."""
     bounds = {seg_lo}
     bounds |= {a for a in starts if seg_lo <= a <= seg_hi}
-    bounds |= {a for a in sym_addrs if seg_lo <= a <= content_end and a not in listed}
+    bounds |= {a for a in sym_addrs if seg_lo <= a <= seg_hi and a not in listed}
     if content_end < seg_hi:
         bounds.add(content_end + 1)
     bs = sorted(bounds)
@@ -3107,7 +3109,7 @@ LISTED_RANK = {"code": 2, "data": 1}
 # level 20's P with IRW 20 DP and never returns to L) is the routine's literal pool: 006-S3FS 026557-026571 after
 # JPL I (RET at 026556, read by LDA/LDT/STZ/JPL I of 026446; the real sources end a routine with CALL RET then RBUS,
 # RP-P2-PIOC 114056, 25-PIT3-PIT0-CODE 131504). The same for the text after CALL OUTRC, which the walk reads as data
-# (segment-walk.py text_end, data reason "inline text"; WHEFI 125231-125243 " SPOOLING FILE IN USE'"), also where the word was
+# (segment-walk.py text_end until round 33 of the 006-S3FS README, which took it out: it rested on the framed return; WHEFI 125231-125243), also where the word was
 # "not listed" (only inline text there: every walk data word as data broke the pools of 3,015 * lines, measured).
 # A routine whose proof fails with these lines falls back to listed0.
 WALK_DATA_OVER_CODE = ("data", "both if calls return")

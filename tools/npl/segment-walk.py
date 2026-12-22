@@ -46,6 +46,10 @@ when it meets no stop, has no open path (every path ends in a return or in code 
 that the proved code or its own code reads or writes as data without reaching it as code; else the start is refused
 by name with the reason. A symbol-list address inside a proved routine whose five words are that routine's FENTR
 prologue (the same ASTCK and SPUSH cells; prologue_starts) is not a guess: it is an entry like the proved one.
+Framed routines (COPY SL DA, a call of the push routine, L07 resident 003752, then a far jump to SPOP 003776): no
+return is proved for them. SPOP runs ADD I and STA I through the cell 004007 (RTREF=004007, L07 SYMBOL-1-LIST) before
+LDD 4,B reads the return word, and the words do not bound the value in RTREF, so they do not show that the store
+misses the frame's words 4 and 5. MIN 4,B is an ordinary MIN (P+1 and P+2).
 """
 import argparse
 import importlib.util
@@ -99,79 +103,15 @@ class Memory:
         self.phys = phys or {}  # physical address -> word, read on the running machine (--physical)
         self.lo = seg_img.base
         self.hi = seg_img.base + len(seg_img.words) - 1
-        # --enter-leave-outte (b_call_rule): displacement d -> the target of JPL I d,B. Empty = the rule is off and
-        # every JPL with ,B stays open (the default)
-        self.b_calls = {}
-        # --window (window_rule): [(lo, hi, image)], words of another carved segment the walk reads at lo..hi. Empty =
-        # the rule is off (the default)
-        self.windows = []
 
     def get(self, x):
         if x >= PHYS:
             return self.phys.get(x - PHYS)
-        for (wlo, whi, wimg) in self.windows:
-            if wlo <= x <= whi:
-                return wimg.get(x)
         if self.lo <= x <= self.hi:
             return self.seg.get(x)
         if self.res is not None and x < self.lo:
             return self.res.get(x)
         return None
-
-
-# The ENTER/LEAVE/OUTTE rule (switch --enter-leave-outte SEG, off by default). S3CP calls ENTER, LEAVE and OUTTE as
-# JPL I -37,B / -36,B / -35,B with B = 144200 (B is loaded from pool words holding 144200), so the pointer cells are
-# 144141 / 144142 / 144143. The JPL reads them as data, through the alternative page table (page table 7 in S3CP's
-# run), and the S3CP carve holds 000000 there. The carved segments that start at 144000 (005-S3ERRS, 045-S3ISYS,
-# 054-S3SSYS) hold 027346 / 027430 / 036561 there (3ENTE, 3LEAV in the L07 symbol list), and one run of our nd100x
-# read the same three values live (docs/measurements/npl-segment-003-S3CP-2026-12-22/live-entry-2026-12-22.md).
-# The rule takes the three words from the named carved segment and walks each such JPL as a call to them.
-# It rests on two things NOT PROVED from the words: that B = 144200 at every JPL I -37,B / -36,B / -35,B (B is also
-# set from registers in more than 100 places in S3CP), and that page table 7's page at 144000 is that segment's
-# page whenever S3CP runs (seen in one run only). Hence a switch, off by default; texts are made with it off.
-B_CALL_CELLS = {-0o37: 0o144141, -0o36: 0o144142, -0o35: 0o144143}  # JPL I d,B displacement -> cell at B = 144200
-
-
-def b_call_rule(seg_img):
-    """the b_calls map of the ENTER/LEAVE/OUTTE rule from a carved segment's words at 144141-144143; ValueError when
-    the segment does not hold all three words or one of them is 0"""
-    out = {}
-    for d, cell in B_CALL_CELLS.items():
-        v = seg_img.get(cell) if seg_img.base <= cell < seg_img.base + len(seg_img.words) else None
-        if not v:
-            raise ValueError("--enter-leave-outte: the segment holds no pointer at %06o" % cell)
-        out[d] = v
-    return out
-
-
-# The window rule (switch --window LO-HI=SEG, off by default). S3CP calls 026000-027777 often (CREAD 027222, TCO
-# 026777, ENTER's target 027346 ...), and the resident common-code image is 000000 there, so the walk stops. One run
-# of our nd100x read S3CP's page table 11 at 026000-027777 (physical page 163) and found all 1,024 words equal to
-# 041-S3IMED (docs/measurements/npl-segment-003-S3CP-2026-12-22/live-entry-2026-12-22.md); segment-facts names
-# 042-S3ED (not carved) for that place. The rule reads the named carved segment's words in the window while walking,
-# so calls and jumps into it are walked in those words. The window lies outside the walked segment (checked), so
-# code found there is never a class of the segment's words (the walk JSON's "class" covers only the segment) and is
-# never written into its text. NOT PROVED: that those words are mapped there whenever the segment runs (seen in one
-# run only), and that S3ED's words equal S3IMED's. Hence a switch, off by default; texts are made with it off.
-def window_rule(spec, imgs, seg_img):
-    """(lo, hi, image) from 'LO-HI=SEG' (octal addresses, a carved segment's name); ValueError when the spec is not of
-    that form, the segment is not carved, its words do not cover the whole window, or the window meets the walked
-    segment's own words (those decide themselves)"""
-    m = re.match(r"^([0-7]+)-([0-7]+)=(.+)$", spec or "")
-    if not m:
-        raise ValueError("--window: not of the form LO-HI=SEG: %r" % spec)
-    lo, hi, name = int(m.group(1), 8), int(m.group(2), 8), m.group(3)
-    if lo > hi:
-        raise ValueError("--window: %06o is above %06o" % (lo, hi))
-    img = imgs.get(name)
-    if img is None:
-        raise ValueError("--window: no carved segment %s with a load address" % name)
-    if lo < img.base or hi > img.base + len(img.words) - 1:
-        raise ValueError("--window: %s holds %06o-%06o, not all of %06o-%06o" % (
-            name, img.base, img.base + len(img.words) - 1, lo, hi))
-    if lo <= seg_img.base + len(seg_img.words) - 1 and hi >= seg_img.base:
-        raise ValueError("--window: %06o-%06o meets the walked segment's own words" % (lo, hi))
-    return (lo, hi, img)
 
 
 def step(p, mem, a):
@@ -204,17 +144,6 @@ def step(p, mem, a):
         x, ind, b = w & 0o2000, w & 0o1000, w & 0o400
         d = dr.signed8(w & 0o377)
         if x or b:
-            if mmn == "JPL" and b and ind and not x and d in getattr(mem, "b_calls", {}):
-                # the ENTER/LEAVE/OUTTE rule (b_call_rule; on only with --enter-leave-outte): NOT PROVED, see there
-                out["call"] = mem.b_calls[d]
-                out["b_rule"] = True
-                return out
-            if mmn == "JMP" and b and ind and not x and d == -0o36 and d in getattr(mem, "b_calls", {}):
-                # the same rule for JMP I -36,B, the far jump to LEAVE (S3IMED CRLF 026756, S3CP OUTTE 036620, L07):
-                # NOT PROVED, see b_call_rule. Only -36,B: no JMP I -37,B or -35,B was asked for or read
-                out["tail"] = mem.b_calls[d]
-                out["b_rule"] = True
-                return out
             if mmn in ("JMP", "JPL"):
                 out.update(kind="open", why="%s target computed at run time (,X or ,B)" % mmn)
                 if mmn == "JPL":
@@ -274,51 +203,6 @@ def step(p, mem, a):
     return out
 
 
-def straight(p, mem, a, n=24):
-    """the words of a resident routine from a up to its first EXIT, when no word before it can jump: None else"""
-    out = []
-    for _k in range(n):
-        w = mem.get(a)
-        if w is None:
-            return None
-        out.append(w)
-        if w == RET_L:
-            return out
-        s = step(p, mem, a)
-        if s["kind"] or s["tail"] is not None or s["call"] is not None:
-            return None
-        if s["next"] != [a + 1]:
-            # the push routine's stack check: SKP, then JMP *+0 (a halt loop) that the skip jumps over
-            if not (len(s["next"]) == 2 and mem.get(a + 1) == 0o124000):
-                return None
-            out.append(mem.get(a + 1))
-            a += 2
-            continue
-        a += 1
-    return None
-
-
-def is_push(p, mem, a):
-    """the routine at a opens a frame: from a to its EXIT, read in the resident words (003752 in L07): it stores A
-    and D into words 4, 5 of the new frame (STD 4,X, 022004) and returns with B = that frame (SWAP SX DB, 144073,
-    with X the frame)"""
-    ws = straight(p, mem, a)
-    return bool(ws) and 0o022004 in ws and 0o144073 in ws
-
-
-def is_spop(p, mem, a):
-    """the routine at a returns through the frame (003776 SPOP in L07): LDD 4,B (024404), COPY SA DL (146154), COPY
-    SD DB (146113), then EXIT: P := word 4 of the frame, B := word 5"""
-    ws = straight(p, mem, a)
-    if not ws:
-        return False
-    try:
-        i = ws.index(0o024404)
-    except ValueError:
-        return False
-    return 0o146154 in ws[i:] and 0o146113 in ws[i:]
-
-
 class Walk:
     def __init__(self, p, mem, assume_return=False):
         # assume_return: a call whose returns are not shown goes on at P+1 all the same, as the browser's walk does
@@ -327,15 +211,10 @@ class Walk:
         self.cache = {}
         self.written = set()
         self.ret_memo = {}
-        self.w4_memo = {}
         self.eff_memo = {}
         self.exr_win = {}  # EXR address: first word of the run its value is read from
         self.exr_bad = set()  # EXRs whose run a reached jump lands inside
         self.exr_region = {}  # EXR address: (first word, the words exr_flow read its values over)
-        # MIN 4,B words met by returns() on a framed path (B the frame, word 4 the caller's L + n): no skip. The word
-        # becomes 0 only for a caller at 177774-177777, and in 006-S3FS (L07) those are words of the zero tail
-        # 173566-177777, so no JPL stands there
-        self.framed_min = set()
         # the pointer cells of reached JPL I / JMP I (P-relative): words the reached code reads as an address to call
         # or jump to. Such a word is not walked as an instruction: a path onto one (a return offset or a skip that
         # lands on the routine's literal pool) is listed in cell_hits and goes no further. In L07 006-S3FS 22 such
@@ -673,48 +552,18 @@ class Walk:
             return True
         return (reg == "B" and (t[0] in ("SAB", "AAB", "LDBTX"))) or (reg == "L" and t[0] == "LDLTX")
 
-    def frame_entry(self, entry):
-        """the word after the call of the push routine when the routine at entry opens a frame: COPY SL DA (the
-        caller's L into A), then a JPL to a push routine, with no branch before; an unconditional JMP on the way is
-        followed (006-S3FS 050124: BSET ZRO 70, BSET ZRO 20, JMP *+6, then STD I, COPY SL DA, ... JPL I (push))"""
-        seen_l = False
-        a = entry
-        for _k in range(16):
-            w = self.mem.get(a)
-            s = self.st(a)
-            if w is not None and (w & 0o177400) == 0o124000 and len(s["next"]) == 1 and not s["kind"]:
-                a = s["next"][0]  # JMP P-relative: the flow goes on at its target only
-                continue
-            w = self.mem.get(a)
-            if w == 0o146145:  # COPY SL DA
-                seen_l = True
-            s = self.st(a)
-            if s["call"] is not None:
-                if seen_l and s["call"] >= 0 and is_push(self.p, self.mem, s["call"]):
-                    return a + 1
-                return None
-            if s["kind"] or s["tail"] is not None or s["next"] != [a + 1]:
-                return None
-            a += 1
-        return None
-
     def returns(self, entry, stack=()):
         """how code entered at entry returns: a set of 'L+n' (n = 0, 1, ...: to the caller's L + n) and 'open' (not
         known). Without a frame: EXIT returns to L+0 and 146542 to L+1 only while L is still the caller's (no call and
-        no write of L on the path before; else 'open'). With a frame (frame_entry): the push routine keeps the caller's
-        L in word 4 of the frame and SPOP returns to that word (is_push, is_spop), so a far jump to SPOP returns to
-        L + the number of MIN 4,B on the path; a write of B or of 4,B other than MIN makes it 'open', and
-        so does a call of code that can write 4,B with B unchanged (writes_w4)."""
+        no write of L on the path before; else 'open'). A framed routine (push, then SPOP) gets no L+n from its frame:
+        SPOP stores through RTREF before it reads the return word (the module's notes), so its far jump to SPOP is
+        'open' like any far jump the caller's L is not proved for."""
         if entry in self.ret_memo:
             return self.ret_memo[entry]
         if entry in stack or len(stack) > 50:
             return {"open"}
         res = set()
-        f0 = self.frame_entry(entry)
-        if f0 is not None:
-            todo, seen = [(f0, 0)], set()
-        else:
-            todo, seen = [(entry, frozenset(["L"]))], set()
+        todo, seen = [(entry, frozenset(["L"]))], set()
         while todo:
             st0 = todo.pop()
             if st0 in seen:
@@ -724,43 +573,6 @@ class Walk:
             if a in self.cell_words and a != entry:
                 continue  # a pointer cell of a reached JPL I / JMP I: not run as an instruction (cell_words)
             s = self.st(a)
-            if f0 is not None:
-                k = v
-                w = self.mem.get(a)
-                if s["kind"] in ("open", "stop", "ret", "ret1"):
-                    res.add("open")  # EXIT after the push: L is not the caller's any more
-                    continue
-                if s["tail"] is not None:
-                    if s["tail"] >= 0 and s["cell"] not in self.written and is_spop(self.p, self.mem, s["tail"]):
-                        res.add("L+%d" % k)
-                    elif s["tail"] >= 0 and s["cell"] not in self.written and self.frame_entry(s["tail"]) is None:
-                        # a far jump to other code: B and the frame are unchanged, so the flow goes on there with the
-                        # same frame and the same count of MIN 4,B
-                        todo.append((s["tail"], k))
-                    else:
-                        res.add("open")
-                    continue
-                if w == 0o040404:  # MIN 4,B: the return word + 1; it does not skip (framed_min)
-                    self.framed_min.add(a)
-                    todo.append((a + 1, min(k + 1, 3)))
-                    continue
-                t = dr.decode(self.p, w)[0].split()
-                if self.writes_reg(a, "B") or (t and t[0] in STORES and t[-1] in ("4,B", "3,B") and
-                                                not (t[0] in ("STA", "STZ", "STT", "STX", "MIN") and t[-1] == "3,B")):
-                    res.add("open")
-                    continue
-                nxt = list(s["next"])
-                if s["call"] is not None:
-                    if s["call"] >= 0 and self.writes_w4(s["call"]):
-                        # the return word is not the caller's L after this call: no L+n on this path
-                        res.add("open")
-                        continue
-                    r = self.returns(s["call"], stack + (entry,)) if s["call"] >= 0 else {"open"}
-                    if "open" in r and self.text_end(s["call"]) is None:
-                        res.add("open")
-                    nxt += self.after_call(a, s, stack + (entry,))
-                todo += [(x, k) for x in nxt]
-                continue
             # v: where the caller's L is held now: registers ('L', 'A', ...), words ('m', address) and words of the
             # B block ('b', displacement), kept by l_flow
             lok = "L" in v
@@ -784,14 +596,6 @@ class Walk:
             if s["kind"] in ("open", "stop"):
                 res.add("open")
                 continue
-            lr = None
-            if (s["tail"] is not None or s["call"] is not None) and (s["cell"] is None or s["cell"] not in self.written):
-                # a far jump or call to a LEAVE shape with an ENTER frame of the caller's L + n on the stack (only
-                # with --enter-leave-outte: no other way makes such a holder; is_enter, is_leave)
-                lr = self.leave_returns(s["tail"] if s["tail"] is not None else s["call"], v)
-            if lr:
-                res |= lr
-                continue
             if s["tail"] is not None:
                 if s["tail"] >= 0 and s["cell"] not in self.written and lok:
                     res |= self.returns(s["tail"], stack + (entry,))
@@ -804,17 +608,10 @@ class Walk:
                 continue
             nxt = list(s["next"])
             if s["call"] is not None:
-                if s["call"] < 0 or ("open" in self.returns(s["call"], stack + (entry,)) and self.text_end(s["call"]) is None):
+                if s["call"] < 0 or "open" in self.returns(s["call"], stack + (entry,)):
                     res.add("open")
                 nxt += self.after_call(a, s, stack + (entry,))
                 v2 = self.l_after_call(s["call"], v)
-                en = self.is_enter(s["call"]) if s.get("b_rule") and s["call"] >= 0 else None
-                if en is not None:
-                    # JPL I (ENTER) of the --enter-leave-outte rule: word 1 of the new frame holds D, so where D held
-                    # the caller's L + n the frame now does. Holders of earlier frames are dropped (ENTER writes ,X)
-                    h = ("e",) + en
-                    v2 = frozenset(k for k in v2 if not (isinstance(k, tuple) and (k[0] == "e" or (
-                        k[0] == "+" and k[2][0] == "e")))) | l_pack((h, n) for n in l_offsets(v, "D"))
             else:
                 v2 = self.l_flow(a, v)
             todo += [(x, v2) for x in nxt]
@@ -878,7 +675,7 @@ class Walk:
             if mn == "SWAP":
                 out |= {(sr, n) for n in of(dd)}
             if dd == "B" or (mn == "SWAP" and sr == "B"):
-                out = drop(lambda h: isinstance(h, tuple) and h[0] in ("b", "e"))
+                out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
             return out
         if mn in ("AAA", "AAT", "AAX") and len(t) == 2 and (w & 0o177400) in (0o172400, 0o173000, 0o173400):
             r, k = mn[2], dr.signed8(w & 0o377)
@@ -890,7 +687,7 @@ class Walk:
             out = drop(lambda h: h == r)
             out |= {(r, n + 1) for n in of(r) if n + 1 <= L_OFF_MAX}
             if r == "B":
-                out = drop(lambda h: isinstance(h, tuple) and h[0] in ("b", "e"))
+                out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
             return out
         if (w & 0o174000) in self.p.mri and w & 0o177700 != 0o143300:
             key = self.l_key(a)
@@ -901,10 +698,6 @@ class Walk:
                 width = WIDTH.get(mn, 1)
                 gone = {(key[0], key[1] + k) for k in range(width)}
                 out = drop(lambda h: h in gone)
-                # an ENTER frame (is_enter) is lost by a store to its stack pointer s,B or into the stack's pages
-                out = drop(lambda h: isinstance(h, tuple) and h[0] == "e" and (
-                    (key[0] == "b" and h[1] in {key[1] + k for k in range(width)}) or
-                    (key[0] == "m" and any((key[1] + k) >> 10 in self._e_pages(h) for k in range(width)))))
                 if src is not None:
                     out |= {(key, n) for n in of(src)}
                 return out
@@ -926,7 +719,7 @@ class Walk:
                     or (r == "X" and mn in ("SAX", "AAX", "MIX3", "LDXTX")):
                 out = drop(lambda h, r=r: h == r)
         if self.writes_reg(a, "B"):
-            out = drop(lambda h: isinstance(h, tuple) and h[0] in ("b", "e"))
+            out = drop(lambda h: isinstance(h, tuple) and h[0] == "b")
         return out
 
     def callee_effects(self, entry):
@@ -1041,195 +834,6 @@ class Walk:
         memo[entry] = frozenset(out)
         return memo[entry]
 
-    # The ENTER/LEAVE frame stack (round 6 of docs/measurements/npl-segment-003-S3CP-2026-12-22; used only with
-    # --enter-leave-outte, as is b_call_rule; with it off no holder below is ever made). Read in 041-S3IMED (L07):
-    # ENTER 027346 saves T, A, D at -153,B and X at -150,B, checks the stack pointer at -116,B against the limit
-    # (SUB *+110 = 144744, JAP to 027452), then LDX -116,B; STD ,X (word 0 := A = the caller's X, word 1 := D, which
-    # the caller set to its own L with COPY SL DD), keeps -200..-172,B in words 2-12, AAX 13; STX -116,B; restores
-    # T, A, D, X and EXITs. LEAVE 027430: LDA -116,B; AAA -13; STA -116,B; COPY SA DX; SUB *+25 (= 144566, the
-    # stack's base), JAN to 027452; LDF 2,X .. 10,X back into -200..-172,B; LDD ,X; COPY SA DX; COPY SD DL; LDF -153,B;
-    # EXIT: P := word 1. 027417 and 027404 add MIN 1,X (one), 027371 two, then join LEAVE at 027437. So a routine
-    # that does COPY SL DD; JPL I (ENTER) and later reaches LEAVE returns to its caller's L + the MIN 1,X count.
-    # MIN 1,X skips only when the word becomes 0 (a caller whose L+n wraps past 177777); that skip is not followed,
-    # the same as framed_min. The exit 027452 is not part of either shape: it is walked as code like any other.
-    def _regs_written(self, a):
-        """the registers (A, D, T, X, B, L) the word at a writes, by l_flow's rules plus a Dr field and the shifts
-        (as callee_regs reads them)"""
-        t = dr.decode(self.p, self.mem.get(a))[0].split()
-        allr = frozenset((r, 0) for r in ("A", "D", "T", "X", "B", "L"))
-        kept = self.l_flow_pairs(a, allr)
-        out = {r for (r, _n) in allr if (r, 0) not in kept}
-        out |= {k[1] for k in t[1:] if len(k) == 2 and k[0] == "D" and k[1] in "ADTXBL"}
-        out |= set({"SHA": "A", "SHT": "T", "SHD": "D", "SAD": "AD", "LBYT": "A"}.get(t[0] if t else "", ""))
-        if self.writes_reg(a, "L"):
-            out.add("L")
-        return out
-
-    def _main_path(self, a, n=48):
-        """the words from a to its EXIT on the way that does not branch: a conditional jump (the jump8 class) and MIN go
-        on at the next word, a P-relative JMP at its target; [(address, text words)], None when the way meets any other
-        branch, a call, a far jump, a stop or an open word"""
-        out = []
-        for _k in range(n):
-            w = self.mem.get(a)
-            if w is None:
-                return None
-            s = step(self.p, self.mem, a)
-            t = dr.decode(self.p, w)[0].split()
-            out.append((a, t))
-            if w == RET_L:
-                return out
-            if s["kind"] or s["call"] is not None or s["tail"] is not None:
-                return None
-            if (w & 0o177400) == 0o124000 and len(s["next"]) == 1:
-                a = s["next"][0]
-            elif s["next"] == [a + 1] or (len(s["next"]) == 2 and a + 1 in s["next"] and
-                                          ((w & 0o177400) in self.p.jump8 or t[0] == "MIN")):
-                a += 1
-            else:
-                return None
-        return None
-
-    def _cell_value(self, a):
-        """the word a P-relative memory reference at a names (SUB *+d): its value, None when not known"""
-        w = self.mem.get(a)
-        if w & 0o3400:
-            return None
-        c = wrap(a, a + dr.signed8(w & 0o377))
-        return None if c in self.written else self.mem.get(c)
-
-    def is_enter(self, a):
-        """(s, k, limit) when the code at a is ENTER's shape: LDA s,B; SUB *+d (the limit); a conditional jump; LDX s,B;
-        STD ,X with D and X not written since a and since the LDX; no later store into word 1 of the frame and no
-        write of X before AAX k; STX s,B; EXIT, with B and L not written on the way. None else"""
-        memo = self.__dict__.setdefault("enter_memo", {})
-        if a in memo:
-            return memo[a]
-        memo[a] = None
-        mp = self._main_path(a)
-        if not mp:
-            return None
-        s = lim = None
-        ix = isd = None
-        for i, (x, t) in enumerate(mp):
-            if {"B", "L"} & self._regs_written(x):
-                return None
-            if s is None and len(t) == 2 and t[0] == "LDA" and t[1].endswith(",B"):
-                s = t[1][:-2]
-            elif s is not None and lim is None and t[0] == "SUB" and len(t) == 2 and t[1].startswith("*"):
-                lim = self._cell_value(x)
-            elif s is not None and ix is None and t == ["LDX", s + ",B"]:
-                ix = i
-            elif ix is not None and isd is None and t == ["STD", ",X"]:
-                isd = i
-                break
-        if None in (s, lim, ix, isd):
-            return None
-        if any("D" in self._regs_written(x) for (x, _t) in mp[:isd]):
-            return None
-        if any("X" in self._regs_written(x) for (x, _t) in mp[ix + 1:isd]):
-            return None
-        k = None
-        for (x, t) in mp[isd + 1:]:
-            if len(t) == 2 and t[0] == "AAX":
-                k = int(t[1], 8) if re.match(r"^[0-7]+$", t[1]) else None
-                rest = mp[mp.index((x, t)) + 1:]
-                break
-            if "X" in self._regs_written(x):
-                return None
-            if t[0] in STORES and len(t) == 2 and t[1].endswith(",X"):
-                dsp = t[1][:-2] or "0"
-                if not re.match(r"^[0-7]+$", dsp):
-                    return None
-                if int(dsp, 8) <= 1 < int(dsp, 8) + WIDTH.get(t[0], 1):
-                    return None  # word 1 (the stored L) written again
-        else:
-            return None
-        if not k or not any(t == ["STX", s + ",B"] for (_x, t) in rest):
-            return None
-        memo[a] = (-int(s[1:], 8) if s.startswith("-") else int(s, 8), k, lim)
-        return memo[a]
-
-    def is_leave(self, a):
-        """(s, k, base, m) when the code at a is a LEAVE shape: LDA s,B; AAA -k; STA s,B; COPY SA DX (A not written
-        between); SUB *+d (the base); then m words MIN 1,X and no other write of X or of word 1 of the frame; LDD ,X;
-        COPY SD DL with D not written between; no write of L after it; EXIT; B not written on the way. P := word 1
-        of the frame + m. None else"""
-        memo = self.__dict__.setdefault("leave_memo", {})
-        if a in memo:
-            return memo[a]
-        memo[a] = None
-        mp = self._main_path(a)
-        if not mp:
-            return None
-        if any("B" in self._regs_written(x) for (x, _t) in mp):
-            return None
-        i0 = next((i for i, (_x, t) in enumerate(mp) if len(t) == 2 and t[0] == "LDA" and t[1].endswith(",B")), None)
-        if i0 is None or i0 + 3 >= len(mp):
-            return None
-        s = mp[i0][1][1][:-2]
-        t1, t2, t3 = mp[i0 + 1][1], mp[i0 + 2][1], mp[i0 + 3][1]
-        if not (len(t1) == 2 and t1[0] == "AAA" and re.match(r"^-[0-7]+$", t1[1]) and t2 == ["STA", s + ",B"]
-                and t3 == ["COPY", "SA", "DX"]):
-            return None
-        k = int(t1[1][1:], 8)
-        base, m, i4 = None, 0, None
-        for i in range(i0 + 4, len(mp)):
-            x, t = mp[i]
-            if t == ["LDD", ",X"]:
-                i4 = i
-                break
-            if base is None and t[0] == "SUB" and len(t) == 2 and t[1].startswith("*"):
-                base = self._cell_value(x)
-            if t == ["MIN", "1,X"]:
-                m += 1
-                continue
-            if {"X", "L"} & self._regs_written(x):
-                return None
-            if t[0] in STORES and len(t) == 2 and t[1].endswith(",X"):
-                dsp = t[1][:-2] or "0"
-                if not re.match(r"^[0-7]+$", dsp) or int(dsp, 8) <= 1 < int(dsp, 8) + WIDTH.get(t[0], 1):
-                    return None
-            elif t[0] in STORES and (len(t) != 2 or not re.match(r"^-?[0-7]+,B$", t[1])):
-                return None  # a store whose address is not known may hit the frame
-        if i4 is None or base is None:
-            return None
-        i5 = None
-        for i in range(i4 + 1, len(mp)):
-            x, t = mp[i]
-            if t == ["COPY", "SD", "DL"]:
-                i5 = i
-                break
-            if {"D", "L"} & self._regs_written(x):
-                return None
-        if i5 is None:
-            return None
-        if any("L" in self._regs_written(x) for (x, _t) in mp[i5 + 1:-1]):
-            return None
-        memo[a] = (-int(s[1:], 8) if s.startswith("-") else int(s, 8), k, base, m)
-        return memo[a]
-
-    @staticmethod
-    def _e_pages(h):
-        """the 1K pages a stack holder ('e', s, k, limit) covers: the limit's and the frame above it"""
-        return {h[3] >> 10, (h[3] + h[2] - 1) >> 10}
-
-    def leave_returns(self, target, v):
-        """the returns of a far jump or call to target when target is a LEAVE shape and v holds an ENTER frame of the
-        same pointer and size whose base lies in the stack's pages: {'L+n'}; None when this does not apply"""
-        hs = {k for k in v if isinstance(k, tuple) and (k[0] == "e" or (k[0] == "+" and k[2][0] == "e"))}
-        if not hs or target < 0:
-            return None
-        lv = self.is_leave(target)
-        if lv is None:
-            return None
-        out = set()
-        for k in hs:
-            h, n = (k[2], k[1]) if k[0] == "+" else (k, 0)
-            if (h[1], h[2]) == (lv[0], lv[1]) and lv[2] >> 10 in self._e_pages(h) and n + lv[3] <= L_OFF_MAX:
-                out.add("L+%d" % (n + lv[3]))
-        return out or None
-
     def l_after_call(self, callee, v):
         """where the caller's L is held after a call: registers are lost (the call writes L, the called code may
         write any register); a word stays when the called code is shown not to write it (and not to store to an
@@ -1251,136 +855,11 @@ class Walk:
                 out.add(k)
             if h[0] == "b" and not wb and h[1] not in bw:
                 out.add(k)
-            if h[0] == "e" and not wb and h[1] not in bw and not any(x >> 10 in self._e_pages(h) for x in mw):
-                # an ENTER frame stays when the called code leaves B, the stack pointer s,B and the stack's pages
-                # alone (a called ENTER or LEAVE writes through ,X, so it is a store not known: unk)
-                out.add(k)
         return frozenset(out)
-
-    def writes_w4(self, entry):
-        """can code entered at entry write word 4 of the B frame it was called with (B not changed on the way, into
-        the code it calls too)? STZ/STA/STT/STX/STD/STF on 4,B (STD 3,B, STF 2,B and 3,B cover it too); MIN 4,B is
-        the return-offset count and is not counted. Checked for the resident WDATA 003533 STA 4,B, BRELE 010653
-        STZ 4,B and COMEN 027075 STA 4,B: no framed path of L07 006-S3FS calls them with B still its frame."""
-        if entry in self.w4_memo:
-            return self.w4_memo[entry]
-        self.w4_memo[entry] = False  # a loop back to entry adds nothing
-        seen, todo, hit = set(), [entry], False
-        while todo and not hit:
-            a = todo.pop()
-            if a in seen:
-                continue
-            seen.add(a)
-            w = self.mem.get(a)
-            if w is None:
-                continue
-            t = dr.decode(self.p, w)[0].split()
-            if len(t) == 2 and t[0] != "MIN" and ((t[0] in STORES and t[1] == "4,B") or (t[0] == "STD" and t[1] == "3,B")
-                                                  or (t[0] == "STF" and t[1] in ("2,B", "3,B"))):
-                hit = True
-                break
-            if self.writes_reg(a, "B"):
-                continue
-            s = self.st(a)
-            if s["kind"]:
-                continue
-            todo += s["next"]
-            if s["tail"] is not None and s["tail"] >= 0:
-                todo.append(s["tail"])
-            if s["call"] is not None and s["call"] >= 0:
-                if self.writes_w4(s["call"]):
-                    hit = True
-                    break
-                todo += self.after_call(a, s)
-        self.w4_memo[entry] = hit
-        return hit
-
-    def text_end(self, entry):
-        """the end byte when the routine at entry reads a text that stands after its call and returns past it, else
-        None. Read from the code, the shape of 006-S3FS OUTRC (040730): it opens a frame (frame_entry), and from there
-        LDX 4,B (054404) then LDA ,X 0 (046000) read the word at the return word; SAT n (171000+n) then SKP DA UEQ ST
-        (142065) then JMP to MIN 4,B (040404) on to a far jump to SPOP (is_spop) is the exit when a byte equals n; every
-        other path also counts MIN 4,B and loops back. So the call returns to the word after the first word that holds
-        the byte n (high or low byte; OUTRC compares the high byte after SAD SHR 10, then the low byte).
-        Every SAT n before such an exit must give the same n, and the exit must exist for both bytes (two exits)."""
-        memo = self.__dict__.setdefault("text_memo", {})
-        if entry in memo:
-            return memo[entry]
-        memo[entry] = None
-        f0 = self.frame_entry(entry)
-        if f0 is None:
-            return None
-        ws = [self.mem.get(x) for x in range(f0, f0 + 64)]
-        if None in ws:
-            ws = ws[:ws.index(None)]  # the end of the image: the words up to it
-        # only the words the flow from f0 reaches inside the 64 (a call goes on at P+1 here, a far jump or a return
-        # ends the path): TWODE 040704 ends in JMP I before OUTRC's words and must not take OUTRC's shape
-        own, todo = set(), [f0]
-        while todo:
-            y = todo.pop()
-            if y in own or not f0 <= y < f0 + len(ws):
-                continue
-            own.add(y)
-            s = self.st(y)
-            if s["kind"] or s["tail"] is not None:
-                continue
-            todo += s["next"]
-            if s["call"] is not None:
-                todo.append(y + 1)
-        rd = any(ws[i] == 0o054404 and 0o046000 in ws[i + 1:i + 3] and f0 + i in own for i in range(len(ws) - 3))
-        ends, exits = set(), 0
-        for i in range(1, len(ws) - 1):
-            if f0 + i in own and ws[i] == 0o142065 and (ws[i + 1] & 0o177400) == 0o124000:
-                # T's value at the SKP: the nearest SAT n before it, no other write of T between (OUTRC: SAT 47 at
-                # 040735 for the high byte at 040743, SAT 47 at 040762 right before the low byte's SKP)
-                sat = None
-                for j in range(i - 1, max(-1, i - 10), -1):
-                    if (ws[j] & 0o177400) == 0o171000:
-                        sat = ws[j] & 0o377
-                        break
-                    if self.writes_reg(f0 + j, "T"):
-                        break
-                if sat is None:
-                    continue
-                d = ws[i + 1] & 0o377
-                t = f0 + i + 1 + (d - 256 if d > 127 else d)
-                if self.mem.get(t) != 0o040404:
-                    continue
-                # the path after the MIN 4,B: straight words to a far jump to SPOP
-                ok = False
-                for y in range(t + 1, t + 4):
-                    s = self.st(y)
-                    if s["tail"] is not None:
-                        ok = s["tail"] >= 0 and s["cell"] not in self.written and is_spop(self.p, self.mem, s["tail"])
-                        break
-                    if s["kind"] or s["call"] is not None:
-                        break
-                if ok:
-                    ends.add(sat)
-                    exits += 1
-        if rd and len(ends) == 1 and exits >= 2:
-            memo[entry] = ends.pop()
-        return memo[entry]
-
-    def text_after(self, a, n):
-        """the words of the text after the call at a that ends at the first word holding byte n, or None (none in
-        256 words)"""
-        for k in range(1, 257):
-            w = self.mem.get(a + k)
-            if w is None:
-                return None
-            if (w >> 8) == n or (w & 0o377) == n:
-                return list(range(a + 1, a + k + 1))
-        return None
 
     def after_call(self, a, s, stack=()):
         if s["call"] < 0 or (s["cell"] is not None and s["cell"] in self.written):
             return [a + 1] if self.assume_return else []
-        n = self.text_end(s["call"])
-        if n is not None:
-            tx = self.text_after(a, n)
-            if tx is not None:
-                return [tx[-1] + 1]
         r = self.returns(s["call"], stack)
         # an offset L+n that some path of the called code returns to is proved reachable, also when other paths are
         # not known ('open'); only with no proved offset does the strict walk stop here
@@ -1415,7 +894,7 @@ class Walk:
             if s["kind"] == "open":
                 opens.append((a, s["why"]))
                 continue
-            todo += [a + 1] if a in self.framed_min else s["next"]
+            todo += s["next"]
             if s["tail"] is not None:
                 if s["tail"] >= 0 and s["cell"] not in self.written:
                     todo.append(s["tail"])
@@ -1425,9 +904,6 @@ class Walk:
                 if s["call"] >= 0 and (s["cell"] is None or s["cell"] not in self.written):
                     todo.append(s["call"])
                     nx = self.after_call(a, s)
-                    tn = self.text_end(s["call"])
-                    for x in (self.text_after(a, tn) or []) if tn is not None else []:
-                        data.setdefault(x, "inline text read by the called code (text_end)")
                     if "open" in self.returns(s["call"]):
                         opens.append((a, ASSUMED if self.assume_return else
                                       "the called code's returns are not known"))
@@ -1446,9 +922,6 @@ def run(p, mem, proved, starts, assume_return=False):
     wk = Walk(p, mem, assume_return)
     cell_sets = {frozenset()}
     while True:
-        nmin = len(wk.framed_min)
-        for e in proved:
-            wk.returns(e)  # finds the framed MIN 4,B words of entries no reached code calls
         code, data, opens, stops = wk.closure(proved)
         from_proved = set(code)
         accepted, refused = [], {}
@@ -1500,12 +973,9 @@ def run(p, mem, proved, starts, assume_return=False):
             wk.cell_hits.clear()
             wk.cache.clear()
             wk.ret_memo.clear()
-            wk.w4_memo.clear()
             wk.eff_memo.clear()
             wk.exr_win.clear()
             wk.exr_region.clear()
-            wk.__dict__.pop("enter_memo", None)  # is_enter / is_leave read cells, which depend on wk.written
-            wk.__dict__.pop("leave_memo", None)
             continue
         written = set()
         for a in code:
@@ -1525,19 +995,16 @@ def run(p, mem, proved, starts, assume_return=False):
             for e, (lo, region) in wk.exr_region.items():
                 if e in code and a not in region and any(x in region and x != lo for x in succ):
                     bad.add(e)
-        if written <= wk.written and bad <= wk.exr_bad and len(wk.framed_min) == nmin:
+        if written <= wk.written and bad <= wk.exr_bad :
             return wk, code, data, opens, stops, accepted, refused, from_proved
         wk.written |= written
         wk.exr_bad |= bad
         wk.cell_hits.clear()
         wk.cache.clear()
         wk.ret_memo.clear()
-        wk.w4_memo.clear()
         wk.eff_memo.clear()
         wk.exr_win.clear()
         wk.exr_region.clear()
-        wk.__dict__.pop("enter_memo", None)
-        wk.__dict__.pop("leave_memo", None)
 
 
 def final_cells(wk, code):
@@ -1783,15 +1250,6 @@ def main():
                     "(needs --npl and --not-reached-out)")
     ap.add_argument("--npl", help="with --not-reached: our npl")
     ap.add_argument("--not-reached-out", help="with --not-reached: the list to write (walk-not-reached.txt)")
-    ap.add_argument("--enter-leave-outte", metavar="SEG", help="the ENTER/LEAVE/OUTTE rule (b_call_rule), off by "
-                    "default: JPL I -37,B / -36,B / -35,B are walked as calls to the words SEG (a carved segment, e.g. "
-                    "045-S3ISYS) holds at 144141 / 144142 / 144143. NOT PROVED: it takes B = 144200 at every such JPL "
-                    "and SEG's page as page table 7's page at 144000 (seen in one run of nd100x only)")
-    ap.add_argument("--window", action="append", metavar="LO-HI=SEG", help="the window rule (window_rule), off by "
-                    "default: while walking, the words at LO-HI (octal) are SEG's (a carved segment, e.g. "
-                    "026000-027777=041-S3IMED), so calls and jumps there are walked in them; code found there is not "
-                    "a class of this segment's words. NOT PROVED: SEG's words mapped there whenever this segment runs "
-                    "(seen in one run of nd100x only); may be given more than once")
     a = ap.parse_args()
     if a.not_reached and not (a.npl and a.not_reached_out):
         ap.error("--not-reached needs --npl and --not-reached-out")
@@ -1800,10 +1258,6 @@ def main():
     seg_img = imgs[a.segment]
     res = next((v for k, v in imgs.items() if k.startswith("resident ")), None)
     mem = Memory(seg_img, res, read_physical(a.physical) if a.physical else None)
-    if a.enter_leave_outte:
-        mem.b_calls = b_call_rule(imgs[a.enter_leave_outte])
-    for spec in a.window or []:
-        mem.windows.append(window_rule(spec, imgs, seg_img))
     kb = json.load(open(a.kb))
     proved = read_entries(a.entries) if a.entries else []
     executed = sorted({x for f in (a.executed or []) for x in read_executed(f)})
@@ -1817,14 +1271,6 @@ def main():
     nr, diffr = browser_check(p, mem, kb, "resident SINTRAN-DATA_commoncode")
     wk, code, data, opens, stops, accepted, refused, from_proved = run(p, mem, proved, starts)
     wl, code_l, data_l, opens_l, stops_l, acc_l, ref_l, from_l = run(p, mem, proved, starts, assume_return=True)
-    # the frame-word-4 assumption checked: every reached word that writes word 4 of the B frame (STZ/STA/STT/STX/MIN 4,B,
-    # STD 3,B or 4,B, STF 2,B to 4,B). MIN 4,B is the return-offset count itself; the others would change a return word
-    w4 = {"MIN 4,B": [], "other": []}
-    for x in sorted(code_l | code):
-        t = dr.decode(p, mem.get(x))[0].split()
-        if len(t) == 2 and ((t[0] in STORES and t[1] == "4,B") or (t[0] == "STD" and t[1] == "3,B") or
-                            (t[0] == "STF" and t[1] in ("2,B", "3,B"))):
-            w4["MIN 4,B" if t == ["MIN", "4,B"] else "other"].append("%06o %s" % (x, " ".join(t)))
     cls = {}
     for x in range(mem.lo, mem.hi + 1):
         c, cl, d = x in code, x in code_l, x in data or x in data_l
@@ -1853,12 +1299,10 @@ def main():
                        "refused": {"%06o" % k: v for k, v in sorted(refused.items())},
                        "refused if calls return": {"%06o" % k: v for k, v in sorted(ref_l.items())}},
            "counts": counts,
-           "resident code reached": len([x for x in code if x < mem.lo
-                                         and not any(wlo <= x <= whi for (wlo, whi, _i) in mem.windows)]),
+           "resident code reached": len([x for x in code if x < mem.lo]),
            "code words reached only from symbol-list starts": len([x for x in code if x >= mem.lo
                                                                      and x not in from_proved]),
            "written cells": len(wk.written),
-           "frame word 4 written": w4,
            "open": sorted({"%06o %s" % (x, w) for x, w in opens if mem.lo <= x <= mem.hi}),
            "open if calls return": sorted({"%06o %s" % (x, w) for x, w in opens_l if mem.lo <= x <= mem.hi}),
            "stops": sorted({"%06o %s" % (x, w) for x, w in stops + stops_l}),
@@ -1867,25 +1311,6 @@ def main():
            "class": {"%06o" % x: v for x, v in cls.items() if v != "not reached"},
            "from_proved_entries": sorted("%06o" % x for x in from_proved if x >= mem.lo),
            "data_reason": {"%06o" % x: data_all[x] for x in sorted(data_all) if mem.lo <= x <= mem.hi}}
-    if a.enter_leave_outte:
-        # only with the rule on, so that a walk with it off writes the same file as before the rule existed
-        doc["rule enter-leave-outte"] = {
-            "from": a.enter_leave_outte, "NOT PROVED": "B = 144200 at every JPL I -37,B / -36,B / -35,B, and the "
-            "segment's page is page table 7's page at 144000 while this segment runs (seen in one run only)",
-            "targets": {"-%o,B" % -d: "%06o" % v for d, v in sorted(mem.b_calls.items())},
-            "JPL words walked by the rule": len([x for x in code | code_l if wk.st(x).get("b_rule")
-                                                 or wl.st(x).get("b_rule")])}
-    if a.window:
-        # only with the rule on, so that a walk with it off writes the same file as before the rule existed
-        doc["rule window"] = {
-            "windows": list(a.window), "NOT PROVED": "the named segment's words are mapped at the window whenever this "
-            "segment runs (seen in one run only); they are not this segment's words and are never written into its text",
-            "window words reached as code": {sp: len([x for x in code if lo <= x <= hi])
-                                             for sp, (lo, hi, _i) in zip(a.window, mem.windows)},
-            "window words reached as code if calls return": {sp: len([x for x in code_l if lo <= x <= hi])
-                                                             for sp, (lo, hi, _i) in zip(a.window, mem.windows)},
-            "window code words": {sp: sorted("%06o" % x for x in code if lo <= x <= hi)
-                                  for sp, (lo, hi, _i) in zip(a.window, mem.windows)}}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps({"browser lines": n, "browser differences": len(diff), "resident lines": nr,

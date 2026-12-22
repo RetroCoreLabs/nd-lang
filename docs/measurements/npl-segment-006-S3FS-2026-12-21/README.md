@@ -1496,18 +1496,7 @@ Checks at the end:
 
 ## Next, in order
 
-1. merge_outside: read every name of a )KILL line, then write pointer words by their list name (hand check A:
-   RUSPW L4/L5/L6/L7 = SPUSH, RUSER, RUSEB, SPOP; probe NA01 says NPL takes it).
-2. Hand check B, D, E, F: STD I (147417 / LDA I (146274 by name in the * line (ASTCK, CUSER); labels for the FILSYS
-   names inside routines and data pieces named from their list name; each line's first address in the json; the layout
-   of the real sources (measure first).
-3. The 171 lines naming a word of another piece: the map cuts behind them, and joins where the sources show one routine.
-4. Why the corpus U count fell from 757 to 743 with this round's npl-rev.
-5. The 882 not-reached number words: more trace runs (commands that reach them), the only evidence that can make them
-   code or data.
-6. Our npl: GO FAR through an INTEGER POINTER is ILL. OPERATION on the real compiler (JI06).
-7. The 2-word BSET entries in 131654-173565 that jump into the next piece.
-8. Make the walk from the current JSON (gives 2,552 at round 15's state).
+The current list is at the end of round 33 below.
 
 ## 21. Round 21: the corpus fall of round 20 fixed, )KILL read whole, list names for literals, labels and data pieces
 
@@ -2628,3 +2617,78 @@ are number lines inside a SUBR, where before they were declaration values (not c
 **Checks:** in the 003-S3CP README, section "Round 2" (the same runs: 006-S3FS 54,272 equal, 0 errors, 396 of 396 proved, line check 0; probe set 245; corpus 757 / 545; ctest 14 of 14). Files changed: tools/npl/disk-reverse.py,
 tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-not-reached.txt and this section
 (walk-summary.json unchanged).
+
+## 33. Round 33: the frame-word rules out of the walk (owner rule 2026-12-22: no assumption, not even behind a switch)
+
+**Step 0:** with a fresh Release build of HEAD, the round-32 command gave 006-S3FS.npl, 006-S3FS.json,
+walk-summary.json and walk-not-reached.txt byte-equal to the committed files.
+
+**What rests on the unproved frame point (read in the words and the code).** SPOP, resident 003776-004006 (L07,
+decoded from the carve): `003776 ADD I *+11`, `003777 STA I *+10` (both through the cell 004007), then `004001 LDD 4,B`
+(the return word and the caller's B), `COPY SA DL`, `COPY SD DB`, `LDF 1,X`, `LDX ,X`, EXIT. 004007 is RTREF
+(`RTREF=004007`, L07 SYMBOL-1-LIST.SYMB.TXT line 2576). Round 30 step 2 found no word of S3FS or the resident words
+that writes 004007 (not searched again here), so its value at run time is not in the words, and they do not show
+that the store at 003777 misses words 4
+and 5 of the frame. Every rule below needs exactly that, so each is taken out of segment-walk.py:
+
+| rule | what it took | why it rests on the frame point |
+|---|---|---|
+| framed return (`frame_entry`, `is_push`, `is_spop`, the framed branch of `returns`) | a far jump to SPOP returns to the caller's L + the MIN 4,B count | SPOP reads word 4 after the store through RTREF |
+| `writes_w4` | a store through ,X, I ,B or ,B ,X in a called routine never writes word 4 | the same frame word, round 30 step 3c |
+| MIN 4,B never skips (`framed_min`) | MIN 4,B on a framed path goes on at P+1 only | word 4 = the caller's L + n is the frame claim itself |
+| inline text after a call (`text_end`, `text_after`) | the call of an OUTRC-shaped routine returns past the text | that return is the framed return through MIN 4,B and SPOP |
+
+Kept, because they rest on the words alone: `l_flow` holders ('m' and 'b' words, `callee_effects` counts any store
+through ,X, I ,B, ,B ,X as an address not known), COPY Sr DP, `callee_regs`, EXR, POF/PON, cell_words, prologue_starts.
+A framed routine is now walked like any other: after the push call L is not the caller's, so its far jump to SPOP is
+`open`. Also out (003-S3CP README, round 7): `--enter-leave-outte` and `--window`.
+
+**Not taken out, for the owner (each is an assumption of the same kind, left as it was because the task named only
+the frame rules):** (1) `l_key` takes a store `ST* I *+d` through a cell no reached code writes as a store to the
+cell's carved value; SPOP's store through RTREF is one such (carved 147421). After this round no proved class depends
+on it for framed code (every call of a framed routine is open), but the rule itself is general. (2) `cell_words`: a
+pointer cell of a reached `JPL I` / `JMP I` is never run as code (its own comment calls that the rule's assumption).
+
+**disk-reverse.py `segment_map`:** a symbol-list address inside the zero words after content_end now starts a piece
+too (asked for 003-S3CP's FILER/ENTER/LEAVE/OUTTE; a rule for every segment, no gate). Here: 105 names in
+173566-177777, now each word with its list name where `piece_name` gives one (DBCOU, X21OP ...).
+
+**Tests first:** test_segment_walk.py (6 new checks: a framed routine is open; MIN 4,B is walked with its skip; a call
+of OUTRC's shape does not go on past the text; the removed names and switches are gone; JPL I -37,B / JMP I -36,B stay
+open) - 5 failed on the old segment-walk.py, 0 on the new; the checks of the removed rules went with them.
+test_disk_reverse.py (`segment map: a symbol-list address in the zero tail starts a piece`) failed on the old file,
+passes now.
+
+| | round 32 | round 33 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / **0** / **0** |
+| routines / proved / failing | 396 / 396 / 0 | **390 / 390 / 0** |
+| routines all NPL | 150 | 117 |
+| `*` lines | 2,945 | 4,933 |
+| line check | 28,869 lines, 0 mismatches | 29,323 lines, **0 mismatches** |
+| pieces / data pieces / joins | 608 / 212 / 136 | 745 / 355 / 116 |
+| walk: code / data / not reached | 31,905 / 7,204 / 12,846 | 20,792 / 4,504 / 25,525 |
+| walk: code if calls return / both | 2,234 / 68 | 3,237 / 83 |
+| symbol-list starts accepted / refused | 544 / 350 | 496 / 398 |
+| number words not reached | 551 in 56 runs | 2,647 in 192 runs |
+
+So 11,113 code words go: they were reached only through a framed return, MIN 4,B or an inline text. Every word is
+still in the one text in address order (54,272 equal, line check 0); the words that are no longer proved code are
+`*` lines or declarations, each proved by the compile.
+
+**Checks** (fresh Release build in a folder of its own, deleted afterwards): test_segment_walk.py 0 failed,
+test_disk_reverse.py 0 failed; probe set (npl_rev_unit_tests) 245 all NPL, 181 with `*`, 437 refused of 863, 650
+checks 0 failed; corpus U41-U45 / J 757 of 3196 / 545 of 3179 (fresh corpus from npl_rev_units_tests, round-27
+arguments); ctest -R 'npl|mac' 14 of 14 ("100% tests passed, 0 tests failed out of 14").
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, tools/npl/disk-reverse.py,
+tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-summary.json, walk-not-reached.txt
+and this section.
+
+### Next, in order (replaces the list after round 20)
+
+1. For the owner: the two assumptions named above (`l_key` through a cell written outside the words, such as RTREF;
+   `cell_words`). Take them out the same way, or keep them.
+2. A proved bound on RTREF (004007) while S3FS runs, from the NPL sources or the symbol lists, would let the framed
+   return come back as a proved rule; nothing found yet (round 30 step 2: no word of S3FS or the resident words writes it).
+3. The 2,647 number words not reached (192 runs): read each run's reason in walk-not-reached.txt, as rounds 29-31 did.

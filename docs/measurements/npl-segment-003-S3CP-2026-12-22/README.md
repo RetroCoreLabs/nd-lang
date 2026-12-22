@@ -104,8 +104,7 @@ then put the rule back everywhere.
 
 ## What depends on writes_w4 and is_spop
 
-Nothing in this text: there is no routine, and the walk's 356 code words come from 39 accepted starts. The walk
-counts above are made with both rules in place, as for 006-S3FS (its README, sections 30 and 31).
+Nothing any more: both rules, the other frame-word rules and the switches --window and --enter-leave-outte were taken out of segment-walk.py in round 7 below.
 
 ## Source links (the real NPL sources)
 
@@ -119,13 +118,13 @@ kernel match (`docs/measurements/npl-kernel-match-2026-12-19/match-L07.json`) li
 
 ## Next (in order)
 
-1. (Done in round 2 below: the ALREADY DEFINED defect fixed, the walk-start rule back for every segment.)
-2. Measured on a copy of SMD0.IMG in our own nd100x (never D100/D102 or port 9010), while S3CP runs: read
-   026000-027777 through the page table in use and compare it word by word with 041-S3IMED.bin; read the page-table
-   entry for 026000 in that run; read ENTER (144141) and OUTTE (144143), or set a write watch on their physical
-   addresses from boot, to find who writes them. Values seen are evidence of that run only, not a rule.
-3. With those measured or proved: entries for S3CP (from the command table `3COMT` and the main loop, carving notes
-   ITEM1/ITEM2), then the rounds of 006-S3FS.
+1. Proved entries for S3CP: the command table `3COMT` and the main loop, read from the words and the symbol lists
+   (carving notes ITEM1/ITEM2 are leads, not proof), then the rounds of 006-S3FS.
+2. Where B is loaded from a pool word holding 144200 and not written again before a `JPL I -37,B`, the words prove
+   that this JPL reads the cell ENTER (144141). What that cell holds while S3CP runs is still not in the words or the
+   sources; find a source for it (an NPL source or symbol list that sets it), or leave the calls open.
+3. 026000-027777 (S3ED / S3IMED): a source that proves which segment is mapped there while S3CP runs. A run of our
+   nd100x is evidence of that run only and is not used in the walk (owner rule 2026-12-22).
 
 ## Checks at the end (fresh Release build in a folder of its own, deleted afterwards)
 
@@ -491,3 +490,66 @@ OPCOR 050273 and what follows can come back to the caller (OPCOR's words not rea
 | ctest -R 'npl\|mac' | 14 of 14 |
 
 Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, this section.
+
+## Round 7 (same day): --window and --enter-leave-outte removed; FILER, ENTER, LEAVE, OUTTE named
+
+Owner rule, 2026-12-22: no assumption in the walk, not even behind a switch; answers come from the words, the NPL
+sources or the symbol lists. Step 0: a fresh Release build of HEAD gave this folder's .npl, .json and
+walk-not-reached.txt byte-equal, the walk JSON equal apart from line ends.
+
+**1. The two switches are out of segment-walk.py, with their tests.** Neither can be built from proved sources:
+
+- `--enter-leave-outte`: the targets of `JPL I -37,B / -36,B / -35,B` are the words at 144141-144143 only when
+  B = 144200, and B is also set from registers in more than 100 places (point 3 of "Why there are no routines"). In
+  003-S3CP's own carved words 144141-144143 hold 000000; the values 027346 / 027430 / 036561 come from another
+  segment (045-S3ISYS) mapped there in one nd100x run. The symbol list gives the cells' names and addresses
+  (ENTER=144141 ...) and 3ENTE=027346, 3LEAV=027430 as names of code, but no source says the cell ENTER holds 3ENTE.
+  The NPL sources hold no form for these calls (point 3 below). So the rule went, and with it the round-6 frame
+  stack (`is_enter`, `is_leave`, `leave_returns`, the "e" holders), which only that switch could start.
+- `--window`: that 041-S3IMED's words are at 026000-027777 while S3CP runs was seen in one run; segment-facts names
+  042-S3ED (not carved) for that place. No source proves the mapping. Out.
+
+Kept from rounds 5 and 6, because they rest on the words alone: COPY Sr DP as a return when r holds the caller's L
+(fix 1) and `callee_regs` (fix 2). The frame-word rules (writes_w4, framed returns, MIN 4,B, text_end) went too, for
+every segment: 006-S3FS README, round 33. live-entry-2026-12-22.md stays as the record of that one run.
+
+**2. The four names.** Checked in the file itself: NDInsight `SINTRAN/NPL-SOURCE/SYMBOLS/L07/SYMBOL-1-LIST.SYMB.TXT`
+line 1422 `FILER=144140`, line 111 `ENTER=144141`, line 3644 `LEAVE=144142`, line 4274 `OUTTE=144143` (no other L07
+list gives other values; N500-SYMBOLS has FILER=144140 and OUTTE=144143 too). The segment's own list
+(`003-S3CP.symbols.txt`) has the same four at 144140-144143. They lie in the zero tail 123252-177777, which was one
+piece that symbol-list names never cut. disk-reverse.py `segment_map` now cuts the zero tail at symbol-list names as
+well (every segment, no gate; test seen failing first), so the text has, at 144140-144143:
+
+    INTEGER FILER:=0
+    INTEGER ENTER:=0
+    INTEGER LEAVE:=0
+    INTEGER OUTTE:=0
+
+(000000, the carved words). 538 symbol-list addresses lie in the zero tail; each gets its own piece, named where
+`piece_name` gives one name.
+
+**3. A call form for ENTER, LEAVE, OUTTE.** Searched, outside comments, in every `.NPL` of NDInsight
+`SINTRAN/NPL-SOURCE/NPL` and `SINTRAN/NPL-SOURCE-2` (NPL and NPL-CLEAN) and every .npl/.NPL of this repository: no
+use of ENTER, LEAVE, OUTTE or FILER as a name. The only hits are comment lines `%ENTER:  B-REG DATAFIELDPOINTER`
+(NPL-SOURCE/NPL/MP-P2-X21-DRIV.NPL line 19; NPL-SOURCE-2/NPL/24-SYMBOLIC-DEBUGGER.NPL and NPL-CLEAN/... line 1429).
+So there is no macro or call form to copy. No routine of this text holds a `JPL I -37,B`, `JMP I -36,B` or
+`JPL I -35,B` word as code (no line of the text writes `-37,B`, `-36,B` or `-35,B`), so no call is written as code.
+Naming such a word as a call of ENTER would also need B = 144200 at it, which is not proved.
+
+| | round 6 (committed) | round 7 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / **0** / **0** |
+| routines / proved / all NPL / `*` lines | 19 / 19 / 6 / 77 | **19 / 19** / 6 / 77 |
+| line check | 5,488 lines, 0 mismatches | 5,938 lines, **0 mismatches** |
+| pieces / data pieces named from the symbol list | 1,317 / 996 | 1,854 / 1,488 |
+| walk code / data / not reached (code if calls return) | 356 / 56 / 52,818 (18) | the same |
+| symbol-list starts accepted / refused | 39 / 1,832 | the same (9 refusal reasons now name another open word) |
+| number words not reached | 19 in 2 runs | 19 in 2 runs (walk-not-reached.txt byte-equal) |
+
+**Checks** (fresh Release build in a folder of its own, deleted afterwards): test_segment_walk.py 0 failed (5 of the
+new checks failed on the old file), test_disk_reverse.py 0 failed (the new check failed on the old file); 006-S3FS
+54,272 equal, 0 errors, 390 of 390 proved, line check 0 (its round 33); probe set 245 all NPL, 181 with `*`, 437
+refused of 863, 650 checks 0 failed; corpus U41-U45 / J 757 of 3196 / 545 of 3179; ctest -R 'npl|mac' 14 of 14.
+
+Files changed: tools/npl/segment-walk.py, tools/npl/test_segment_walk.py, tools/npl/disk-reverse.py,
+tools/npl/test_disk_reverse.py; in this folder 003-S3CP.npl, 003-S3CP.json, walk-summary.json and this section.

@@ -422,6 +422,11 @@ def main():
         pcs = dr.segment_map(0o100, 0o117, 0o113, {0o104}, set(range(0o104, 0o110)), {0o106, 0o110})
         check("segment map pieces", pcs == [(0o100, 0o103, "data"), (0o104, 0o107, "routine"),
                                             (0o110, 0o113, "data"), (0o114, 0o117, "data")])
+        # a symbol-list address inside the zero words after content_end also cuts (L07 003-S3CP ENTER 144141 in the
+        # zero tail 123252-177777 gets its own declaration with its list name)
+        check("segment map: a symbol-list address in the zero tail starts a piece",
+              dr.segment_map(0o100, 0o117, 0o113, set(), set(), {0o116}) ==
+              [(0o100, 0o113, "data"), (0o114, 0o115, "data"), (0o116, 0o117, "data")])
         cnt = {}
         for plo, phi, _k in pcs:
             for x in range(plo, phi + 1):
