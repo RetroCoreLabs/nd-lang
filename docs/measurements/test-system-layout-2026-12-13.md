@@ -671,6 +671,32 @@ Nothing was run on a terminal.
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
+### Round 5 (sintranx 45bf843, ndmonlib 31b1902, 2026-12-22)
+
+- **PED's 'DDBTABLES-C :VTM' FILE DOES NOT EXIST is real behaviour.** Lane B, lane 2: with the
+  DDBTABLES-C11:VTM file deleted, PED prints the same two lines, then "2 lines read" and PED:. With the file
+  present, PED asks for the terminal type instead. The test root keeps DDBTABLES-C09 only under GAMES, and SYSTEM
+  has no DDBTABLES-C* file (MON lane low read the root). So this is a test-root layout item, not a 50B defect.
+  FILE-PATCHER prints the same line.
+- **263B (MON lane high):** lane 2 also gives D=5 for terminal 44B, so the call is right. What remains open is
+  why sintranx runs programs on a line of that type.
+
+| Program | How far it gets | Stop | Routed to |
+|---|---|---|---|
+| PED-ENG-J:BPUN | the same as the :PROG version, up to PED: | none (the DDBTABLES line, as above) | - |
+| LED-FORTRAN-A01 (ND-500) | terminal type 53, draws its screen, LED: prompt | none found | - |
+| BACKUP-SYSTEM-B:BPUN | no output and not one MON call; ESC gives USER BREAK AT 1101B | NOT VALIDATED how lane 2 runs a :BPUN typed as a command | lane B (recipe 9) |
+| FIND-FILE, LOOK-FILE-2244E, SORT-MERGE, BRF-EDITOR, INDX, DITAP | banner and first prompt (Filename:, >>, *, COMMAND:, DESTINATION FILE:) | none found up to the first prompt | - |
+| CPU-TYPE | 262B, then 2B OutByte T=107B gives error 123B: "NOT OPEN FOR SEQUENTIAL WRITE" | 2B | MON lane low, lane B |
+| GREP | waits in 1B for input | none found | - |
+| FIND-FILE with a name | given "GREP" at Filename:, it makes a 70B "LIST-FILE ()GREP,," call | LIST-FILES from an ND-100 program with no output file is not built | MON lane low |
+| FILE-MAN-EN-C00 | "ERROR 24 AT 1404; PRIVILEGED INSTRUCTION", no MON call before it | not compared with lane 2 | lane B |
+| DEBUGGER | one 205B Debug call, then "ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS" | not compared with lane 2 | lane B |
+| FINGER | "SLinit not ready, retrying in 10 s, status 20229" forever, and ESC does not stop it | NOT VALIDATED what it waits for | core lane |
+| CLEAR-DEVICE | asks for the logical unit number | my answer was not a unit; sintranx said that form is not built | core lane, rerun needed |
+
+Not run: NEW-USER-F05 and the other SYSTEM :PROG files (148 in all). Logs: `~/app-ue/logs-12` to `logs-14`.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
