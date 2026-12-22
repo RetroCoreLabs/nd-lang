@@ -2091,15 +2091,21 @@ partly by the way of counting. Details: Round 12 below.
 
 30. **TERMINAL-STATUS for another terminal whose program is running, not waiting (MON lane low, 2026-12-22;
    blocks INSTALL-FH-C01).** On lane 2 such a row shows USER (measured for a CPU loop and for a batch job, lane B
-   sections 5.17 to 5.23). SINTRAN tells "running" from "waiting" by whether the program is in its execution
-   queue. ndmonlib has no such queue: a program runs on its own host thread, so ndmonlib cannot see whether it is
-   computing or stopped somewhere it does not know of. Today this case stops by name. Options: (a) (recommended)
-   the host (sintranx, nd100x, nd500x) tells ndmonlib, through the run libraries' existing begin/release steps,
-   "this program is running now" and "it is waiting now"; ndmonlib then answers USER as SINTRAN does; cost: a new
-   mark crossing from the hosts into ndmonlib, which is a change in how they talk; (b) treat every program that
-   is not in a known wait (terminal input, HOLD, time queue) as running and answer USER; no host change; cost: a
-   program stuck in a wait ndmonlib does not know of would also show USER, which may be wrong; (c) leave it
-   stopping by name; INSTALL-FH-C01 stays red.
+   sections 5.17 to 5.28; a program waiting for its terminal's input also shows USER, 5.28). SINTRAN picks the
+   text from the program's queue links (USER when it is in the execution queue or a wait queue, HOLD in the time
+   queue, RTWT in neither). The host already tells ndmonlib "running" or "waiting for input" for each terminal's
+   program (read in the code: ndmonlib `mon_slicer_set_host`; sintranx `src/run/run.c` `slicer_now` says
+   "running" when a program is loaded and not reading keys). The gap: that same mark also says "running" for a
+   program inside a monitor call that waits for something other than keys (WaitForRestart 135B, ReserveResource
+   122B, an XMSG wait, a full output buffer). Those were not measured on lane 2, and at least the 135B wait
+   should show RTWT by the rule above (NOT VALIDATED). Today the whole case stops by name. Options:
+   (a) (recommended) ndmonlib marks, per user session, "inside a monitor call that waits" from the one place
+   every such wait goes through (the wait request a handler makes, `mon_request_wait`); TERMINAL-STATUS answers
+   USER for "running" and not inside such a wait, and the waits themselves stay stopped by name until lane 2
+   measures them; cost: a new field in the user session record, and the run libraries' wait step in nd100x and
+   nd500x must clear it (a small change in how they hand a wait to ndmonlib); (b) answer USER for everything the
+   host calls "running": no change at all; cost: a program in a 135B wait would show USER where SINTRAN most
+   likely shows RTWT (not measured); (c) leave it stopping by name; INSTALL-FH-C01 stays red.
 
 Note (MON lane low, 2026-12-22): the ndmonlib checkout in WSL has an untracked file named `;` in its root. Not
 made by the MON lanes as far as known; left alone.
