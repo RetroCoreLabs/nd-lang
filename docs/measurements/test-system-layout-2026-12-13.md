@@ -849,6 +849,38 @@ Also this round, in sintranx 08a2395 (not in this build): an ND-500 program's 70
 `mon_command_run` through the session hooks, as in nd500x. Before, LINKAGE-LOAD-H02 stopped at "no command runner in
 this frontend" (application lane). Test `70b_has_command_runner` in `src/tests/test_run.c`, seen failing first.
 
+## Round 44: silent rows on lane 2 (lane B, 2026-12-22)
+
+The 86 rows that round 44 counted as "prints nothing" (`runner.py` classify on `~/ts44-work/res-r44-*.json`), run
+on lane 2 (real SINTRAN in nd100x, a private copy of the base pack). Each row as its own user, one boot per row,
+the runner's steps: the program name, 15 s, HELP, 4 s, ESCAPE. Only the row's own file was put on the pack from
+`~/ts44-work/root-src`, except NOTIS, whose whole folder was put. A row that needs other files of its user may
+differ for that reason alone. A first try with all rows of one user in one session was not usable: after a program
+that did not come back to @ on ESCAPE, the terminal gave no echo for the rest of the session.
+
+**73 rows: same (silent on lane 2 too).** All 31 NOTIS rows, BACKUP-SYSTEM-B:BPUN (ESCAPE: USER BREAK AT 5473B), and
+the rest of phases 1, 2 and 5 not named below.
+
+**13 rows differ:**
+
+| Row | User | Lane 2 prints |
+|---|---|---|
+| ACCRT-F00:BPUN | BPUN-FILES | `"ACCRT-F00"` `NO SUCH FILE NAME` @ |
+| DB-GRAFS:BPUN | BPUN-FILES | `"DB-GRAFS"` `NO SUCH FILE NAME` @ |
+| DB-SEGMENT-D:BPUN | BPUN-FILES | `"DB-SEGMENT-D"` `NO SUCH FILE NAME` @ |
+| XMSG-KERNEL-L03:BPUN | UTILITY | `"XMSG-KERNEL-L03"` `NO SUCH FILE NAME` @ |
+| DS-BSSEG-D04:BPUN | NOTIS | `"DS-BSSEG-D04"` `NO SUCH FILE NAME` @ |
+| DS-DSSEG-D04:BPUN | NOTIS | `"DS-DSSEG-D04"` `NO SUCH FILE NAME` @ |
+| TELNET-SERV-B05:PROG | TCP-IP | `TN: MtResMb : 000025B: You are not authorized to do this`, `--- TELNET-SERVER ABORTED ---`, `USER BREAK AT 12231B`, @ |
+| XMSG-FIDO-L03:PROG | UTILITY | `XMFIDO:`, `Set_Privileged, position: 2, error # 16920`, `XMFIDO:  ABORTS, cannot initialize.`, @ |
+| NFS-FSTAD-A00:PROG | SYSTEM | `Return status from TAD-LOGIN module:`, `Terminal access not running or unknown port name`, @ |
+| TCCOM:PROG | SYSTEM | `Reading from socket 0`, `SLrecv data error = 47403[TCCOM]:`, `(tail) start is odd number`, `Lastseq / thisseq = 999 -1`, `Retransmit from sequence number 1000`, `Reading from socket 1`, ... |
+| XBU0001R:PROG | UTILITY | `XBU0001R, Text=Rutinfel, status=21`, @ |
+| WERRA-TEXT-PROC:PROG | OTS-CRS-SOURC-1 | `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION`, @, and the console block 15B:44B BAK01.120312B |
+| FMAC-1920C:PROG | SYSTEM | nothing at start, but HELP is echoed with control bytes between the letters; ESCAPE: USER BREAK AT 160066B |
+
+All 13 were sent to the application lane.
+
 ## Round 44 (core lane): all 253 rows on `~/m2-sxpin` with ndmonlib 699838d (2026-12-22)
 
 Build `~/m2-sxpin`, sintranx 270b2ed (ndmonlib 699838d, nd100x 6b6b5d7, nd500x 5dfb9a1, norskdata-ndfs 5d8a195),
