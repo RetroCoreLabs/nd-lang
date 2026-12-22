@@ -1595,6 +1595,20 @@ earlier draft said there was no fourth open; the application lane found it at tr
   `4486 PAGES UNRESERVED AND 19347 PAGES UNUSED OUT OF 36945 PAGES` to `4386 PAGES UNRESERVED`, the rest unchanged.
   LIST-USERS SYS-TEST prints only `USER 9 : PACK-ONE:SYS-TEST`.
 
+### 5.45 COBOL-100 left to run, DS-BSSEG-D04 as NOTIS, the COS programs as SYSTEM, NFS-PLACE's 27B buffer (2026-12-22)
+
+- **COBOL-100-H00, 600 s with no ESC:** no @ in 600 s; ESC then gives `USER BREAK AT  131507B`. APPCB:LIST (435
+  bytes) holds the heading and the 8 source lines only; **APPCB:BRF is 0 bytes**.
+- **DS-BSSEG-D04 as NOTIS** (`LOAD-BINARY DS-BSSEG-D04`, 120 s): nothing printed; a loop of 220B at P=163676 (A=003137
+  or 003577, D=1, T=2 or 3; 28008 calls), 34B, 33B and 262B (P=102062, D=13; about 4668 each); ESC: `USER BREAK AT
+  2176B`. It never ends by itself.
+- **As SYSTEM:** `LOAD-BINARY (UTILITY)COS-FSART-E02` prints nothing, no @ in 40 s, ESC `USER BREAK AT   77444B`;
+  `LOAD-BINARY (UTILITY)COS-COSP-VSX-E02` gives `ERROR 24 AT     67; PRIVILEGED INSTRUCTION`.
+- **NFS-PLACE-PC-A00 on terminal 39:** `NO SUCH USER NAME IN MAIN DIRECTORY`. Its 27B (P=044411, buffer 004633B),
+  read by a dump at the next call: 0, 0, 0, 0, 1, 40, 1, 0, 15, 0, 1, 1, 1, 1, 0, 057511, 005015, 004662, 010000,
+  061246, 0, 004623. U18 = 010000B, but U16 to U21 match the program's own B, X and L, so they may be words 27B did not
+  write (NOT VALIDATED).
+
 ## 6. Not measured
 
 - Which words past the first `'` NewUser reads, decoded from the SUSCN bytes (5.8).
