@@ -1212,6 +1212,27 @@ this row (lane table above); it is not in the lanes working now, so the applicat
   found: not on that terminal, and not in the program's stdout/stderr log. NOT VALIDATED. Sent to the core lane.
 - So no monitor call differs here: 2B and 65B answer as lane 2 does. Nothing goes to the MON lanes.
 
+## Application lane on sintranx ae252fb / ndmonlib 5f106b1 (2026-12-22)
+
+Build `~/m2-sxpin` (core lane, 12:05), root copy of `~/sintranx-test/root` with C-INCLUDE, UE-ERMSG-EN-D00,
+USER-ENVIRONMENT's pages and DDBTABLES-C11/D11/E11. Logs `~/app-ue/logs-86` (compilers), `logs-87-*` (table),
+`logs-88` (FILE-PATCHER); results `~/app-ue/r49-check.txt`, `r49-apps.txt`, `r49-fp.txt`.
+
+- **Compiler check:** all 8 chains SAME line by line, NC-A06 + LINKER-B01 included.
+- **FILE-PATCHER** from the test root itself now reaches `What is your terminal type?` (P2-7 closed by the root).
+- **Application table, 34 programs:** 28 SAME, 6 differ. Real differences are unchanged: ZSB0001 (2B on device 2,
+  MON lane low) and ER-S3WD-MANA-D01 (331B; ndmonlib 1495fd0 is not in this build, rerun when it is pinned).
+  Set-up differences: INSTALL-FH-C01 (terminal 36 against 1), OR-MAIN-EN-C00 (no OR segments on lane 2's pack;
+  sintranx now shows the terminal type list, since DDBTABLES-C11 is in SYSTEM).
+- **UE-PSERVER-C03 moved:** with UE-ERMSG-EN-D00 there it gets past the error-message file, prints
+  `UE P.SERVER: ISAM error in:` / `UP Isopf: Open User Profile Database` / `Error string: 99` /
+  `000056B: No such file name`, then its 105B StopRTProgram from a background program gives `ERROR 00 AT 146252;
+  ILLEGAL MONITOR CALL`, `105` (call log #235). Lane 2's only raw log (`~/laneB-keep/raw-UE-PSERVER-C03-session.log`)
+  was taken without UE-ERMSG-EN-D and stops at `Cannot open the error message file`, so there is nothing to
+  compare the new lines with. A lane-2 run with the same files is queued with lane B. Which file "User Profile
+  Database" names was not read.
+- Not in this build, so not rerun: ndmonlib 2669437 (321B fn 7), 1495fd0 (331B), f6946d9 (323B ERROR 16).
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
