@@ -1,0 +1,13 @@
+
+V=*;0
+
+              S=*
+LDA           V
+
+EXIT
+)FILL
+)KILL V
+%
+)LINE
+%
+

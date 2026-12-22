@@ -1,0 +1,21 @@
+
+V=*
+*2/
+W=*
+*3/
+ZZ=*
+*4/
+              S=*
+SAX           1
+LDA ,X I     (V
+SAX           2
+LDA ,X I     (W
+SAX           3
+ADD ,X I     (ZZ
+EXIT
+)FILL
+)KILL V W ZZ
+%
+)LINE
+%
+

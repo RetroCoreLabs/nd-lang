@@ -2110,3 +2110,27 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   parameter block, W1 := size of an element * 200000B + 2 (1000002B for words, 400002B for halfwords) and no IF K
   RET behind the call; behind it W1 is the next register given out, although the call before had left W1 the
   newest (dcl QL14 line 12, exp QV14). **Ours:** the same.
+
+## NPL: a list does not go on at the next line outside @ICR; under @ICR a command with no ; waits for one (SL01..SL31, 2026-12-22)
+
+- **Manual:** not checked for this case.
+- **Real sources:** every declaration list that goes on after a `,` at the end of a line in the 142 SINTRAN NPL sources
+  stands between `@ICR` and `@CR` (SUBR in CC-P2-N500 179, IP-P2-SEGADM 445, MP-P2-N500 1246, MP-P2-TAD 363,
+  07-SINB-X 182, 09-CDR2 497, 20-COS-TAD-POF-CODE 1164; INTEGER ARRAY in RP-P2-ACCRT 49; data lists in parentheses
+  and GOSW lists the same). None goes on in the `@CR` mode.
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/SL*.npl): under `@ICR` a SUBR or INTEGER ARRAY list goes
+  on over the next lines, also over a comment line, an empty line and more than one line (SL03..SL06, SL12). Without
+  `@ICR` the element after the `,` is the line end, and the error names the last name read: `SUBR XQA,XQB,` is
+  `ILL. ELEM -XQB-` (SL01, SL14), `INTEGER V,` and `INTEGER ARRAY V(2),` are `DOUBLE DEF` (SL10, SL11), a data list
+  `(1,2,` is `ERROR IN DATA EXPR -V-` (SL13). The statement after that line end is lost with it: a whole line, one
+  statement of `INTEGER W; INTEGER ZZ` (SL17), a command line (`@ICR`, SL18), or the first entry label after a SUBR
+  (SL14). A comment after the `,` changes nothing (SL19, SL22). A `,` then `;` gives the same error and loses nothing
+  (SL15, SL16).
+- **Under @ICR, a command with no `;`:** `@CR` with no `;` takes effect at the next `;` in the source, and the lines
+  up to it are compiled as source (SL23 SL24 SL25 SL28); when no `;` comes, END OF FILE (SL26, Y624..Y626). A label
+  defined on such a line, before the `;`, is written but not listed in `)KILL` (SL28; with `@CR;`, or without @ICR, it
+  is listed: SL29..SL31). Why is not known.
+- **The odd part:** the error names the name before the `,`, not the next line's; the line after it is lost.
+- **Ours:** copied in src/npl/compiler/npl.c (skip_stmt: a `,` then the line end loses the next statement;
+  lex_source_from: `cmd_wait`) and stmt.inc (do_subr: ILL. ELEM after a `,` that ends the list). The `)KILL` of
+  SL28 is not copied: SL28 is in tests/npl/probes/OPEN.

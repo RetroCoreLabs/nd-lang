@@ -1,0 +1,5 @@
+SUBR S
+INTEGER V,
+W
+S: V:=W; EXIT
+RBUS

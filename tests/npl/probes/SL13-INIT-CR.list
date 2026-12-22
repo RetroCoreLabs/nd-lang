@@ -1,0 +1,9 @@
+
+SUBR S
+INTEGER ARRAY V:=(1,2,
+***** ERROR IN DATA EXPR   -V-
+
+3,4)
+S: A:=V(1); EXIT
+RBUS
+@EOF

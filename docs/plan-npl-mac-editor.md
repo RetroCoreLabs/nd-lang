@@ -27,6 +27,9 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 Finished 2026-10-31 (facts in `docs/npl/compiler-internals.md`, "Measured 2026-10-31"). Left, only if a real source ever needs them: a `###` text closed by a later `#`
 (element 3C, not measured), the tab in the listing (Y660), the sign path at 6200 for `TAD:=-1.5`.
+Open (2026-12-22): probe SL28 (in `tests/npl/probes/OPEN`). Under `@ICR`, a label written after a `@CR` that has no `;`, before
+the next `;`, is not listed in `)KILL` by the real compiler; ours lists it. The cause is not known: the next step is probes
+for what else that waiting state changes (a declaration, a GO to the label) before any code (`docs/real-compiler-faults.md`, SL01..SL31).
 
 ## Phase 2: table refactor of `src/npl/compiler` (owner, 2026-10-14)
 

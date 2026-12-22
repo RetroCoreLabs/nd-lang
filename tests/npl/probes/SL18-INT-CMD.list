@@ -1,0 +1,18 @@
+
+SUBR S
+INTEGER V,
+***** ERROR, DOUBLE DEF
+
+@ICR
+INTEGER W,
+
+***** ERROR, DOUBLE DEF
+
+ZZ;
+@CR;
+S: V:=W+ZZ; EXIT
+
+***** ERROR, ILL. OPERATION  -ZZ-
+
+RBUS
+@EOF

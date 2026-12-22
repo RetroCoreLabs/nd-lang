@@ -482,6 +482,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
     int skip_next_line = 0;
     int cmd_tok =
         -1; /* the TK_CMD token whose text goes on to a ; on a later line (its val: the line where it ends) */
+    int cmd_wait = -1; /* the TK_CMD token, read under @ICR with no ;, that takes effect at the next ; (SL24) */
     int cmd_open =
         0; /* under @ICR a command line with no ; goes on over the next lines up to a ; (Y624..Y628, M08) */
     int *mac_ev = NULL, mac_nev = 0, mac_drop = 0; /* the events of the block being read */
@@ -849,6 +850,17 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             }
             if (k->lost)
             { /* no effect */
+            }
+            else if (was_icr && !has_semi && strcmp(k->text, "MAC"))
+            {
+                /* under @ICR a command with no ; takes effect at the next ; in the source, and the lines up to it are
+                 * read as source all the same: @CR, then S: V:=1; EXIT compiles S, and the line ends count again after
+                 * the ; (measured for @CR: SL23 SL24 SL25 SL28; with no ; to the end, END OF FILE: SL26, Y624 Y625 Y626) */
+                cmd_wait = (int)(k - ts->t);
+                k->val = line;
+                free(tail);
+                free(ln);
+                continue;
             }
             else if (!strcmp(k->text, "DEC"))
             {
@@ -1277,6 +1289,22 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 (int)p; /* a MAC line or a command runs to the end of the line: ecol stays -1 */
         }
         ts->pcol = (int)ll;
+        if (cmd_wait >= 0)
+        {
+            /* the command that waited for its ; (above) takes effect at the first ; of this line */
+            for (int ti = first_tok; ti < ts->n; ti++)
+            {
+                if (ts->t[ti].type == TK_SEMI)
+                {
+                    const char *ct = ts->t[cmd_wait].text;
+                    dec = !strcmp(ct, "DEC") ? 1 : !strcmp(ct, "OCT") ? 0 : dec;
+                    icr = !strcmp(ct, "ICR") ? 1 : !strcmp(ct, "CR") ? 0 : icr;
+                    ts->t[cmd_wait].val = line;
+                    cmd_wait = -1;
+                    break;
+                }
+            }
+        }
         int carry0 =
             icr ? icr_cost
                 : 0; /* the bytes of a statement begun on an earlier line, before this line adds its own */
@@ -1422,6 +1450,10 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
     if (cmd_open && cmd_tok >= 0)
     {
         ts->t[cmd_tok].val = -1; /* its text ran to the end of the source */
+    }
+    if (cmd_wait >= 0)
+    {
+        ts->t[cmd_wait].val = -1; /* no ; came: the command ran to the end of the source (icr is still set) */
     }
     if (cmd_open || icr)
     {
@@ -2916,6 +2948,17 @@ static void lose_command(C *c)
  * error is gone with it; Y276 a label after the error on the same statement is gone too. */
 static void skip_stmt(C *c)
 {
+    /* A list may not go on at the next line outside @ICR: the element after a , at the end of the line is the line end,
+     * which the compiler has read, so the error loses the next statement with it, a command line too. A , then ; loses
+     * nothing (measured: SL01, SL07..SL11, SL13, SL14, SL17, SL18, SL19, SL22; SL15, SL16 for the ;). */
+    if (!c->swallow_next && c->pos > 0 && cur(c)->type == TK_EOL)
+    {
+        const Tok *pt = &c->ts.t[c->pos - 1];
+        if (pt->type == TK_OP && pt->text[0] == ',' && !pt->text[1])
+        {
+            c->swallow_next = 1;
+        }
+    }
     if (c->swallow_next)
     {
         /* the error was found on the end of the line, which the compiler had already read: the end is passed here, so the

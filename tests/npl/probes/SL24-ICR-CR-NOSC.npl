@@ -1,0 +1,6 @@
+SUBR S
+@ICR
+INTEGER V;
+@CR
+S: V:=1; EXIT
+RBUS

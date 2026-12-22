@@ -1,0 +1,13 @@
+@ICR;
+SUBR XQA,
+     XQB,XQC,
+     XQD,
+     XQE,XQF;
+@CR;
+XQA: A:=1
+XQB: A:=2
+XQC: A:=3
+XQD: A:=4
+XQE: A:=5
+XQF: A:=6; EXIT
+RBUS

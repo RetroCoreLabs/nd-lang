@@ -1,0 +1,12 @@
+
+SUBR S
+INTEGER ARRAY V(2),
+***** ERROR, DOUBLE DEF
+
+W(3)
+S: V(1):=W(2); EXIT
+
+***** ERROR, ILL. OPERATION  -W-
+
+RBUS
+@EOF

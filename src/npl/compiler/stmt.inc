@@ -2693,6 +2693,18 @@ static void do_subr(C *c)
         int si;
         if (nt->type != TK_ID)
         {
+            if (c->subr[0] && (nt->type == TK_EOL || nt->type == TK_SEMI) && c->pos > 0 &&
+                c->ts.t[c->pos - 1].type == TK_OP && c->ts.t[c->pos - 1].text[0] == ',')
+            {
+                /* SUBR XQA,XQB, with the list ended after the ,: ILL. ELEM names the last entry, which is entered all
+                 * the same; at a line end the next statement is lost with it (skip_stmt) (measured: SL01 SL14 SL16
+                 * SL21) */
+                char bn[8];
+                canon5(c->ts.t[c->pos - 2].text, bn);
+                error_at(c, E_ELEM, bn, nt);
+                skip_stmt(c);
+                return;
+            }
             break;
         }
         if (reg_of(nt->text) || word_of(nt->text))

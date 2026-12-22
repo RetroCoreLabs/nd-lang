@@ -1,0 +1,17 @@
+
+SUBR XQA,XQB,
+***** ERROR, ILL. ELEM  -XQB-
+
+% A COMMENT LINE
+XQC,XQD,XQE,XQF
+
+***** ERROR, ILL. ELEM  -XQC-
+
+XQA: A:=1
+XQB: A:=2
+XQC: A:=3
+XQD: A:=4
+XQE: A:=5
+XQF: A:=6; EXIT
+RBUS
+@EOF

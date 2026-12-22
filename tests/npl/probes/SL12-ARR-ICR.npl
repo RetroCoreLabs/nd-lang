@@ -1,0 +1,10 @@
+SUBR S
+@ICR
+INTEGER ARRAY V(2),
+% A COMMENT
+
+W(3),
+ZZ(4);
+@CR;
+S: V(1):=W(2)+ZZ(3); EXIT
+RBUS

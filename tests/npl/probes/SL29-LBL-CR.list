@@ -1,0 +1,7 @@
+
+SUBR S
+INTEGER V
+XQ: V:=1; EXIT
+S: V:=2; EXIT
+RBUS
+@EOF
