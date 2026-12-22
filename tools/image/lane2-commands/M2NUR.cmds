@@ -1,0 +1,14 @@
+# M2NUR: probe M2NU run by a program logged in as RT (ndmonlib BUGS M105). ND_WORK_USER=RT, LANE2_FILES with
+# PM2NU:PROG on SYSTEM (lane2-nd100.sh nd100-probes/M2NU.MAC). Keys: H (RONNY) O F (SYSTEM) O E (RT) O A (RON) O N.
+@ *$	5	(SYSTEM)PM2NU
+SLEEP	5	
+KEYS	10	H
+KEYS	10	O
+KEYS	10	F
+KEYS	10	O
+KEYS	10	E
+KEYS	10	O
+KEYS	10	A
+KEYS	10	O
+KEYS	10	N
+SLEEP	3	
