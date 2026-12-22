@@ -231,6 +231,19 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Leave it as it is, because Ronny or another session needs that state. Cost: test rounds keep
       running the old nd100x and ND-500 code.
 
+- **Question 37: should sintranx's folder discs grow a user's quota on their own? (core lane, 2026-12-22)**
+  - **What it is.** Ronny decided earlier that the disc-image libraries grow a user's quota on their own when a
+    write needs more pages (norskdata-ndfs: ndfs-c `filesystem.c` grow_reservation_for_host_write, the same in
+    ndfs-py; docs/NDFS-ALLOCATION-RULES.md section 7a). sintranx's folder discs (ndmonlib) do not do that: a
+    create past the quota gets SINTRAN's "no space" answer, as real SINTRAN gives. A user with no pages at all
+    gets 073B NO SPACE IN DEFAULT DIRECTORIES, measured on lane 2 (ndmonlib BUGS M170).
+  - **Options:**
+    - (a) (recommended) Leave folder discs as real SINTRAN, and give users enough pages in the test root. This
+      matches the reference machine, and the root fix covers the installer (USER-ENVIRONMENT, below).
+    - (b) Grow the quota in ndmonlib too, as the image libraries do. Cost: folder discs then answer differently
+      from real SINTRAN when a quota is too small.
+  - **What it blocks:** nothing today.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
