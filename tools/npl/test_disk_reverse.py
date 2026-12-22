@@ -131,7 +131,7 @@ def main():
         # round 24: prologues as *DATA n-1 / *FENTR (probes-round24 MF01, MG07 = MG08, MH03, MH10)
         mp = getattr(dr, "macro_prologues", lambda t: (t, 0))
         t1 = ("SUBR S\nINTEGER POINTER L17=?,L9=?\nDOUBLE POINTER L16=?\nS:     AD=:L16\n       A:=L\n"
-              "       B=:D:=32\n       CALL L17\n       A:=1\nDOUBLE POINTER L16:=-30361\n"
+              "       B=:D:=32\n       CALL L17\n       A:=1\nDOUBLE POINTER L16:=147417\n"
               "INTEGER POINTER L17:=SPUSH\nRBUS")
         n1, c1 = mp(t1)
         check("macro_prologues: pool form -> *DATA 31 / S: *FENTR / *)FILL, pair and =? names gone (%d)" % c1,
@@ -146,9 +146,9 @@ def main():
         n3, c3 = mp(t3)
         check("macro_prologues: a pool word named elsewhere keeps the prologue (%d)" % c3, c3 == 0 and n3 == t3)
         t4 = ("SUBR S,U\nINTEGER POINTER L17=?,L19=?\nDOUBLE POINTER L16=?,L18=?\nS:     AD=:L16\n       A:=L\n"
-              "       B=:D:=6\n       CALL L17\n       A:=1\nDOUBLE POINTER L16:=-30361\n"
+              "       B=:D:=6\n       CALL L17\n       A:=1\nDOUBLE POINTER L16:=147417\n"
               "INTEGER POINTER L17:=SPUSH\nU:     AD=:L18\n       A:=L\n       B=:D:=6\n       CALL L19\n"
-              "DOUBLE POINTER L18:=-30361\nINTEGER POINTER L19:=SPUSH\nRBUS")
+              "DOUBLE POINTER L18:=147417\nINTEGER POINTER L19:=SPUSH\nRBUS")
         n4, c4 = mp(t4)
         check("macro_prologues: two pairs whose names share one =? line both go (%d)" % c4,
               c4 == 2 and all(x not in n4 for x in ("L16", "L17", "L18", "L19")))
@@ -157,17 +157,17 @@ def main():
         # A:=-n; GO FAR SPOP of a *DATA's stretch with n = the frame is *FLEAV, a label kept; two exits in one stretch
         # stay (FLEAV kills A; the sources jump to the one FLEAV: PT3FUSER GO FAR NSGSX)
         t5 = ("SUBR S,U\nDISP 31; INTEGER D31; PSID\nS:     *STD I (ASTCK\n       A:=L\n       B=:D:=32\n"
-              "       CALL SPUSH\n       A:=1\nL1:    A:=-32; GO FAR SPOP\nU:     *STD I (ASTCK\n       A:=L\n"
-              "       B=:D:=6\n       CALL SPUSH\n       A:=-6; GO FAR SPOP\n       A:=-6; GO FAR SPOP\nRBUS")
+              "       CALL SPUSH\n       A:=1\nL1:    A:=177746; GO FAR SPOP\nU:     *STD I (ASTCK\n       A:=L\n"
+              "       B=:D:=6\n       CALL SPUSH\n       A:=177772; GO FAR SPOP\n       A:=177772; GO FAR SPOP\nRBUS")
         n5, c5 = mp(t5)
         check("macro_prologues: *DATA D31 for the frame's last field, *FLEAV for the one exit (%d)" % c5,
               c5 == 2 and "\n       *DATA D31\nS:     *FENTR\n       A:=1\nL1:    *FLEAV\n" in n5
               and "*)MCDEF FLEAV\n*SAA -A; JMP I (SPOP; )KILL A; ]\n" in n5
-              and "\n       *DATA 5\nU:     *FENTR\n       A:=-6; GO FAR SPOP\n       A:=-6; GO FAR SPOP\nRBUS" in n5)
+              and "\n       *DATA 5\nU:     *FENTR\n       A:=177772; GO FAR SPOP\n       A:=177772; GO FAR SPOP\nRBUS" in n5)
         # a SUBR whose every SPOP is a FLEAV leaves SPOP defined (NPL kills it at RBUS only after a GO FAR SPOP, MN02):
         # the next *SPOP=3776 is dropped, until a SUBR with a GO FAR SPOP kills it again (a pool word :=SPOP does not)
         t6 = ("*SPOP=3776\nSUBR S\nS:     *STD I (ASTCK\n       A:=L\n       B=:D:=6\n       CALL SPUSH\n"
-              "       A:=-6; GO FAR SPOP\nRBUS\nSUBR P\nINTEGER POINTER L7:=SPOP\nRBUS\n*SPOP=3776      % outside value\nSUBR U\nU:     A:=1; GO FAR SPOP\nRBUS\n"
+              "       A:=177772; GO FAR SPOP\nRBUS\nSUBR P\nINTEGER POINTER L7:=SPOP\nRBUS\n*SPOP=3776      % outside value\nSUBR U\nU:     A:=1; GO FAR SPOP\nRBUS\n"
               "*SPOP=3776\nSUBR W\nRBUS")
         n6, c6 = mp(t6)
         check("macro_prologues: SPOP left defined by a FLEAV, its next *SPOP= line dropped (%d)" % c6,
@@ -177,15 +177,15 @@ def main():
         # the next *)FILL, else in front of RBUS, one word per name and place, in the order of first use
         pf = getattr(dr, "pool_far_literals", lambda t, h: t)
         t7 = ("SUBR S\nINTEGER POINTER L7=?\nS:     A:=1; GO FAR SPOP\n       GO FAR X1\n       *)FILL\n"
-              "       A:=-6; GO FAR SPOP\n       GO FAR SPOP\nINTEGER POINTER L7:=X2\nRBUS\nSUBR U\n       GO FAR SPOP\nRBUS")
+              "       A:=177772; GO FAR SPOP\n       GO FAR SPOP\nINTEGER POINTER L7:=X2\nRBUS\nSUBR U\n       GO FAR SPOP\nRBUS")
         n7 = pf(t7, {"SUBR S"})
         check("pool_far_literals: GO FAR NAME through pool words where the literals land", n7 ==
               "SUBR S\nINTEGER POINTER L10=?,L11=?,L12=?\nINTEGER POINTER L7=?\nS:     A:=1; GO L10\n       GO L11\n"
-              "INTEGER POINTER L10:=SPOP\nINTEGER POINTER L11:=X1\n       *)FILL\n       A:=-6; GO L12\n       GO L12\n"
+              "INTEGER POINTER L10:=SPOP\nINTEGER POINTER L11:=X1\n       *)FILL\n       A:=177772; GO L12\n       GO L12\n"
               "INTEGER POINTER L7:=X2\nINTEGER POINTER L12:=SPOP\nRBUS\nSUBR U\n       GO FAR SPOP\nRBUS")
         # round 26: the other literals that wait at a *)FILL get pool words too: CALL NAME of a name the SUBR does
         # not label (JPL I (NAME), *JPL I (v as CALL Lz, *JMP I (v as GO Lz, *LDX (v as X:=Lz with INTEGER Lz:=v
-        # (our npl: JPL I L5, LDX L6); a value of 100000 or more is written negative as in npl-rev's pool words.
+        # (our npl: JPL I L5, LDX L6); a value is the full 16-bit word, never negative, as in npl-rev's pool words.
         # CALL of the SUBR's own entry is a literal too (JPL I (MOCTA, RJ01); CALL of a name the SUBR declares (DISP
         # 10; INTEGER POINTER Q10: JPL I,B Q10) or of a label Ln is not
         t8 = ("SUBR S\nDISP 10; INTEGER POINTER Q10; PSID\nS:     CALL RELBU; GO L1\n       CALL S\n       CALL Q10\n"
@@ -196,7 +196,7 @@ def main():
               "SUBR S\nINTEGER POINTER L2=?,L3=?,L4=?,L6=?\nINTEGER L5=?\nDISP 10; INTEGER POINTER Q10; PSID\n"
               "S:     CALL L2; GO L1\n       CALL L3\n       CALL Q10\n"
               "L1:    CALL L4\n       X:=L5\n       GO L6\nINTEGER POINTER L2:=RELBU\nINTEGER POINTER L3:=S\n"
-              "INTEGER POINTER L4:=215\nINTEGER L5:=6\nINTEGER POINTER L6:=-76660\n       *)FILL\nRBUS")
+              "INTEGER POINTER L4:=215\nINTEGER L5:=6\nINTEGER POINTER L6:=101120\n       *)FILL\nRBUS")
         # and a number of a statement that our npl puts out as a literal (nums, measured from its MAC text: AND (377,
         # LDT (147715) is INTEGER Lz:=n; the same number elsewhere on the line, or not measured, stays
         n9 = pf("SUBR S\nS:     A/\\377\n       IF X><147715 GO S\n       A:=377\n       *)FILL\nRBUS", {"SUBR S"},
@@ -208,7 +208,7 @@ def main():
         check("pool_far_literals: * loads and stores through pool words", n10 ==
               "SUBR S\nINTEGER POINTER L1=?,L2=?,L3=?,L4=?,L5=?,L6=?\nS:     A:=L1\n       A=:L2\n       A+L3\n"
               "       T:=L1\n       T=:L4\n       X:=L5\n       X=:L6\nINTEGER POINTER L1:=SUSDN\n"
-              "INTEGER POINTER L2:=-31504\nINTEGER POINTER L3:=USNO\nINTEGER POINTER L4:=X1\nINTEGER POINTER L5:=X2\n"
+              "INTEGER POINTER L2:=146274\nINTEGER POINTER L3:=USNO\nINTEGER POINTER L4:=X1\nINTEGER POINTER L5:=X2\n"
               "INTEGER POINTER L6:=X3\nRBUS")
         # round 26 task 2: a DO..OD whose body holds a label a GO outside names is labels and GO: DO a label on the
         # first statement, OD GO to it, WHILE c IF not-c GO a label after OD; a WHILE whose opposite is not one
@@ -259,7 +259,7 @@ def main():
               == "*)MCDEF X\n*ASTCK=147417 % outside value\n" + "*ERRFA=215".ljust(49) + "% outside value\nSUBR S\nRBUS")
         check("pool_far_literals: measured number literals through pool words", n9 ==
               "SUBR S\nINTEGER L1=?,L2=?\nS:     A/\\L1\n       IF X><L2 GO S\n       A:=377\n"
-              "INTEGER L1:=377\nINTEGER L2:=-30063\n       *)FILL\nRBUS")
+              "INTEGER L1:=377\nINTEGER L2:=147715\n       *)FILL\nRBUS")
         lay = getattr(dr, "layout_text", lambda t: t)(
             "SUBR AB\nINTEGER L1=?\nAB:\nIF A<0 THEN\nA:=1\nELSE\nL2:\nT:=2; GO L2\nFI\n*JMP I *1 % no form\nRBUS\n")
         check("layout like the real sources", lay ==
@@ -318,11 +318,11 @@ def main():
         # L2:=FCCLD with INTEGER ARRAY FCCLD after RBUS, 0 errors, the word FCCLD); a word inside the array, or a
         # declaration inside a SUBR, keeps the number
         ndp = getattr(dr, "name_data_pointers", lambda *_x: None)(
-            ["SUBR RA", "RA:    GO L2", "INTEGER POINTER L2:=-4227", "INTEGER POINTER L3:=-4226",
+            ["SUBR RA", "RA:    GO L2", "INTEGER POINTER L2:=173551", "INTEGER POINTER L3:=173552",
              "INTEGER LOC:=5", "INTEGER POINTER L4:=27000", "RBUS", "INTEGER ARRAY FCCLD:=(1,2)"],
             {3: 0o26001, 4: 0o26002, 5: 0o27000, 6: 0o26003, 8: 0o173551})
         check("pointer to a named data piece by its name", ndp == (
-            ["SUBR RA", "RA:    GO L2", "INTEGER POINTER L2:=FCCLD", "INTEGER POINTER L3:=-4226",
+            ["SUBR RA", "RA:    GO L2", "INTEGER POINTER L2:=FCCLD", "INTEGER POINTER L3:=173552",
              "INTEGER LOC:=5", "INTEGER POINTER L4:=27000", "RBUS", "INTEGER ARRAY FCCLD:=(1,2)"], 1))
         # round 23, J: a * line through a literal whose value has several list names and no pick (none used in the
         # real sources) keeps the number and names the candidates in its comment, in front of the reason code

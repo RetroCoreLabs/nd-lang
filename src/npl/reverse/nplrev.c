@@ -669,18 +669,20 @@ static int words_refs_in(const R *r, const char *lab, size_t from, size_t to)
     return c;
 }
 
-/* an octal number as the compiler prints it (16 bits): NPL text, negative when the top bit is set */
+/* an octal number as the compiler prints it: NPL text, the full 16-bit octal word, never with a minus sign. Owner
+ * ruling 2026-12-22: "do not use -value in the npl, use a 16 bit octal value instead where bit 16 is set to make it
+ * negative, because it may not be signed". Our npl gives the same word for both forms (INTEGER L:=140067 and
+ * INTEGER L:=-37711, T:=177777 and T:=-1: 006-S3FS round 39) */
 static void number_text(char *dst, size_t cap, const char *oct)
 {
-    unsigned long v = strtoul(oct, NULL, 8) & 0xFFFFu;
-    if (v >= 0x8000u)
-    {
-        snprintf(dst, cap, "-%lo", 0x10000u - v);
-    }
-    else
-    {
-        snprintf(dst, cap, "%lo", v);
-    }
+    unsigned v = (unsigned)(strtoul(oct, NULL, 8) & 0xFFFFu);
+    snprintf(dst, cap, "%o", v);
+}
+
+/* the 16-bit word of a signed number -200..177 (signed_octal), as NPL text: the full octal word, never a minus sign */
+static void word_text(char *dst, size_t cap, int v)
+{
+    snprintf(dst, cap, "%o", (unsigned)v & 0xFFFFu);
 }
 
 /* a signed octal number as disk-reverse.py's decoder writes it ("5", "-5"): 1 with its value */
@@ -1617,11 +1619,14 @@ static int one_line(R *r, size_t i)
             stmt(r, s);
             return 1;
         }
-        /* AAx -n: x-n (our npl: A-5 is AAA 177773, which the words give as AAA -5) */
+        /* AAx -n: x+w, w the 16-bit word (the words give AAA -5; our npl: A+177773 is AAA 177773, the same word;
+         * no minus sign, owner ruling 2026-12-22) */
         if (strlen(l->tok[0]) == 3 && !strncmp(l->tok[0], "AA", 2) && strchr("ATX", l->tok[0][2]) &&
             l->tok[1][0] == '-' && signed_octal(l->tok[1], &v) && v < 0)
         {
-            snprintf(s, sizeof s, "%c-%o", l->tok[0][2], (unsigned)-v);
+            char wn[TOKCAP];
+            word_text(wn, sizeof wn, v);
+            snprintf(s, sizeof s, "%c+%s", l->tok[0][2], wn);
             stmt(r, s);
             return 1;
         }
@@ -1811,7 +1816,7 @@ static int one_line(R *r, size_t i)
     {
         if (l->tok[1][0] == '-')
         {
-            snprintf(num, sizeof num, "-%o", (unsigned)-sv); /* -1..-200, from the value: no cut text */
+            word_text(num, sizeof num, sv); /* -1..-200 as the 16-bit word 177777..177600, from the value */
         }
         else
         {
@@ -1835,7 +1840,7 @@ static int one_line(R *r, size_t i)
         strchr("ATX", l->tok[0][2]) && strcmp(l->tok[1], "0") && is_octal(l->tok[1]))
     {
         number_text(num, sizeof num, l->tok[1]);
-        snprintf(s, sizeof s, "%c%s%s", l->tok[0][2], num[0] == '-' ? "" : "+", num);
+        snprintf(s, sizeof s, "%c+%s", l->tok[0][2], num); /* the full word: A+177773, never A-5 */
         stmt(r, s);
         return 1;
     }

@@ -2118,8 +2118,8 @@ def macro_prologues(text, skip=()):
         if not changes:
             i = j + 1
             continue
-        # round 25 (probes-round25, real NPL-1896D and real MAC). N: the one exit "A:=-n; GO FAR SPOP" of a *DATA's
-        # stretch (to the next *DATA or RBUS) with n = that DATA's frame is *FLEAV (SAA -A; JMP I (SPOP: MN01 = MN02, a
+        # round 25 (probes-round25, real NPL-1896D and real MAC). N: the one exit "A:=w; GO FAR SPOP" (SAA -n, w its
+        # 16-bit word) of a *DATA's stretch (to the next *DATA or RBUS) with n = that DATA's frame is *FLEAV (SAA -A; JMP I (SPOP: MN01 = MN02, a
         # DATA after a FLEAV is no error); a label stays (MN03). A stretch with two such exits keeps both: FLEAV kills A,
         # and the sources write one FLEAV per routine, the other exits jump to it (24-SYMBOLIC-DEBUGGER PT3FUSER
         # GO FAR NSGSX, RMAGT), which would be other words here.
@@ -2139,9 +2139,11 @@ def macro_prologues(text, skip=()):
             for k in range(kd + 1, end):
                 if k in changes:
                     continue
-                me = re.match(r"^(?:([A-Z0-9]+):\s*)?A:=-([0-7]+); GO FAR SPOP$", _code(res[k]))
+                # npl-rev writes SAA -n as A:=w, w the 16-bit word (177600..177777 for n = 200..1); the frame size n is
+                # the word's two's complement
+                me = re.match(r"^(?:([A-Z0-9]+):\s*)?A:=(1776[0-7][0-7]|1777[0-7][0-7]); GO FAR SPOP$", _code(res[k]))
                 if me:
-                    exits.append((k, me.group(1), int(me.group(2), 8)))
+                    exits.append((k, me.group(1), 0o200000 - int(me.group(2), 8)))
             if len(exits) == 1 and exits[0][2] == v + 1:
                 k, lab, _n = exits[0]
                 ind = re.match(r"^(\s*)", changes[kd]).group(1)
@@ -2219,9 +2221,8 @@ def pool_far_literals(text, heads, lit_nums=None):
             return cur[(kind, v)]
 
         def value(v):
-            # a number as npl-rev writes a pool word: octal, 100000 and up negative
-            if re.match(r"^[0-7]+$", v) and int(v, 8) >= 0o100000:
-                return "-%o" % (0o200000 - int(v, 8))
+            # a number as npl-rev writes a pool word: the full 16-bit octal word, never with a minus sign (owner ruling
+            # 2026-12-22: the value may not be signed)
             return v
 
         for k, ln in enumerate(body):

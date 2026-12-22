@@ -3065,3 +3065,73 @@ Files changed: tools/npl/disk-reverse.py, tools/npl/segment-walk.py, tools/npl/t
 tools/npl/test_segment_walk.py; in this folder 006-S3FS.npl, 006-S3FS.json, walk-summary.json, walk-not-reached.txt
 and this section. Commands: as round 37 (fresh kb-L07.json; walk with the round-14 JSON e113e5f63 as entries; then
 disk-reverse with `--walk --walk-code code --join-forward --sources`; then the not-reached run).
+
+## 39. Round 39: every constant as its full 16-bit octal word, never with a minus sign (owner rule 2026-12-22)
+
+Owner ruling (2026-12-22): "do not use -value in the npl, use a 16 bit octal value instead where bit 16 is set to make
+it negative, because it may not be signed". A general rule, for every segment and for the probe set.
+
+**Where a negative number was written, and what each place does now:**
+
+| place | before | now |
+|---|---|---|
+| src/npl/reverse/nplrev.c `number_text` (data words, pool words, `SAx n`, `AAx n` from our npl's MAC) | `-%o` when bit 15 was set: `INTEGER L6:=-3760` | the full word: `INTEGER L6:=174020` |
+| nplrev.c, `SAx -n` as the words' decoder writes it | `T:=-1`, `A:=-6` | `T:=177777`, `A:=177772` (new `word_text`) |
+| nplrev.c, `AAx -n` as the decoder writes it | `A-5` | `A+177773` |
+| nplrev.c, `AAx n` with bit 15 set | `x` + number_text, the `+` left out for a negative | always `x+`word |
+| tools/npl/disk-reverse.py `pool_far_literals` `value` | a pool word 100000 or more written negative | the word as it is |
+| disk-reverse.py `macro_prologues`, the FLEAV exit | matched `A:=-n; GO FAR SPOP` | matches `A:=w; GO FAR SPOP`, w 177600-177777, and the frame is 200000 - w |
+
+No place writes the text from a decision on whether a value is signed. **Minus signs left in the text, and why:**
+
+- **Shift counts.** NPL itself takes the count signed. The real sources write it that way: NDInsight SINTRAN/NPL-SOURCE
+  and NPL-SOURCE-2 have `SHZ -n` 1,533 times, `SHR -n` 22 and `SH -n` 115, and never an unsigned count. Two examples are
+  NPL-SOURCE/NPL/5P-P2-MON60.NPL line 463 `A:=X SHZ -2=:D` and line 648 `AD SHZ -12`. nplrev.c's shift form (`neg ? "-"`,
+  from the SHR field of the instruction, not from a value) is unchanged. 006 has 7 such lines, for example
+  `A:=X SHZ -2` and `A SHZ -10`.
+- **Register operations that are not a constant.** These are `A-` and `A-,` (RADD CM2/CM1 CLD, nplrev.c line 1690) and
+  `D-1` / `L-1` (RADD CM1, line 1699). The `-` is the operation and no constant word is written, so they stay.
+- **MAC text, not NPL constants.** disk-reverse.py `rel_text` (line 106, `*-12`) and the 8-bit B/X displacements
+  (lines 157, 159, 161, `-22,B`) are MAC operand fields, signed by the 8-bit field. Line 172 is `SAT -1`, the decoder's
+  text that npl-rev reads; npl-rev now turns it into `T:=177777`. One `*` line in 006 keeps a P-relative `*JMP I *-12`.
+  DISP fields were already written as words (`DISP 177774`); a made DISP name says minus with an M (`DM4`), and that is
+  a name.
+
+**Our npl with each unsigned form (src/npl unchanged).** Each pair below was compiled by our npl, and the two MAC texts
+are equal: `T:=-1` / `T:=177777`; `A:=-3760` / `A:=174020`; `A:=A-1` / `A:=A+177777`; `X:=-200` / `X:=177600`;
+`INTEGER L6:=-37711` / `:=140067`; `INTEGER ARRAY L6:=(-1,-37711)` / `(177777,140067)`; `INTEGER POINTER L6:=-32320` /
+`:=145460`. Both segments' round trips (below) cover the rest. **No compiler finding.** Not measured: whether the real
+NPL-1896D gives the same words for the unsigned forms. No probe was run on it this round.
+
+**Tests first.** These were seen failing on the round-38 library: test_nplrev.c, 6 of 654 checks (`SAA -6` ->
+`A:=177772`, `SAT -200` -> `T:=177600`, `AAA -5` and `AAA 177773` -> `A+177773`, a data word 140067, and
+`DOUBLE POINTER L1:=147417`). test_disk_reverse.py's pool and FLEAV strings were changed to the unsigned form.
+Now 0 fail.
+
+| | round 38 | round 39 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / **0** / **0** |
+| routines / proved / all NPL / `*` lines | 336 / 336 / 280 / 1,301 | the same |
+| line check | 29,815 lines, 0 mismatches | the same (**0 mismatches**, 0 words in no line) |
+| lines with a minus sign before a number | 12,864 | 8 (7 shift counts, 1 `*JMP I *-12`) |
+| text lines changed | - | 12,865 |
+| walk-summary.json, walk-not-reached.txt | - | byte-equal to round 38 |
+
+006-S3FS.json differs from round 38 only in `lines`.
+
+**Probe set and corpus.** Probe set (npl_rev_unit_tests): 245 all NPL, 181 with `*`, 437 refused of 863. That is the
+same as round 38, because it counts MAC round trips and both forms give the same MAC. 1,967 MAC lines came back as NPL
+and 355 as `*` lines (round 38 did not record these two numbers). Corpus (fresh from npl_rev_units_tests, round-27
+arguments): U41-U45 statements equal to the real source **737 of 3196** (757 before), J **530 of 3179** (545 before).
+The corpus compares our statements with the real source text, which writes the signed forms (`X-2`, `T:=-1`). Our
+`X+177776=:D` (U42.side.txt) is no longer equal to such a statement. That this explains all of the 20 and 15 statements
+lost is a GUESS: the lost statements were not listed one by one.
+
+Checks: test_disk_reverse.py 0 failed; npl_rev_unit 654 checks 0 failed; MinGW gcc -O3 -DNDEBUG -std=c99 -Wall -Wextra
+-Wpedantic -Werror on nplrev.c and test_nplrev.c clean. A fresh Release build /tmp/uns-build-a7q3, ctest -R 'npl|mac':
+14 of 14 ("100% tests passed, 0 tests failed out of 14"). The folder was deleted afterwards.
+
+Files changed: src/npl/reverse/nplrev.c, tests/npl/test_nplrev.c, tools/npl/disk-reverse.py,
+tools/npl/test_disk_reverse.py; in this folder 006-S3FS.npl, 006-S3FS.json and this section. Commands: as round 38
+(fresh kb-L07.json; disk-reverse with the committed walk-summary.json, `--walk-code code --join-forward --sources`;
+the walk with the round-14 JSON e113e5f63 as entries, then the not-reached run).

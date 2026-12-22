@@ -446,8 +446,14 @@ static void test_words(void)
          0, "A=:T:=B/\\176000:=:X/\\1777\nX+A\nA:=T\n"},
         /* a literal load and add: A:=200 is LDA (200, A+300 is ADD (300 (our npl) */
         {"\n              EN=*\nLDA (200\nADD (300\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "A:=200+300\n"},
-        /* a negative small number added: A-5 is AAA 177773 (our npl), the words give AAA -5 */
-        {"\n              EN=*\nAAA -5\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA-5\nEXIT\n"},
+        /* a negative small number added: the words give AAA -5. The NPL text has the full 16-bit word, never a minus
+         * sign (owner ruling 2026-12-22: the value may not be signed); our npl: A+177773 is AAA 177773, the same word */
+        {"\n              EN=*\nAAA -5\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA+177773\nEXIT\n"},
+        /* the same word as our npl's MAC writes it */
+        {"\n              EN=*\nAAA 177773\nEXIT\n)FILL\n%\n)LINE\n%\n\f", 0, "\nA+177773\nEXIT\n"},
+        /* a data word with bit 15 set: the full 16-bit octal word */
+        {"\n              EN=*\nLDA ,0001\nEXIT\n              ,0001=*\n140067\n)FILL\n%\n)LINE\n%\n\f", 0,
+         ":=140067\n"},
         /* STZ V is 0=:V (our npl) */
         {"\n              EN=*\nSTZ ,0001\nEXIT\n              ,0001=*\n5\n)FILL\n%\n)LINE\n%\n\f", 0, "\n0=:L1\nEXIT\n"},
         /* MIN V (our npl) */
@@ -622,7 +628,7 @@ static void test_words(void)
         {"\n              EN=*\nLDA I ,0001\nEXIT\n              ,0001=*\n4004\n)FILL\n%\n)LINE\n%\n\f", 0,
          "INTEGER POINTER L1=?\nEN:\nA:=L1\nEXIT\nINTEGER POINTER L1:=4004\n"},
         {"\n              EN=*\nSTD I ,0001\nEXIT\n              ,0001=*\n147417\n)FILL\n%\n)LINE\n%\n\f", 0,
-         "DOUBLE POINTER L1=?\nEN:\nAD=:L1\nEXIT\nDOUBLE POINTER L1:=-30361\n"},
+         "DOUBLE POINTER L1=?\nEN:\nAD=:L1\nEXIT\nDOUBLE POINTER L1:=147417\n"},
         {"\n              EN=*\nLDF I ,0001\nSTZ I ,0002\nEXIT\n              ,0001=*\n3752\n              ,0002=*\n5\n"
          ")FILL\n%\n)LINE\n%\n\f",
          0, "INTEGER POINTER L2=?\nTRIPLE POINTER L1=?\nEN:\nTAD:=L1\n0=:L2\nEXIT\nTRIPLE POINTER L1:=3752\n"},
@@ -637,15 +643,16 @@ static void test_words(void)
          "INTEGER L1=?\nEN:\n*LDA I L1"},
     };
     /* the decoder writes a small negative number signed, and SAB like SAA (006-S3FS: SAA -6, SAB 6; real NPL-1896D,
-     * probe RA01: B:=-3 is SAB 177775, the same word as SAB -3) */
+     * probe RA01: B:=-3 is SAB 177775, the same word as SAB -3). The NPL text has the full 16-bit word, never a minus
+     * sign (owner ruling 2026-12-22); our npl: T:=177600 is SAT 177600, the same word as T:=-200 */
     static const struct
     {
         const char *mac;
         const char *want;
     } SA[] = {
-        {"\n              EN=*\nSAA -6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=-6\n"},
+        {"\n              EN=*\nSAA -6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=177772\n"},
         {"\n              EN=*\nSAB 6\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "B:=6\n"},
-        {"\n              EN=*\nSAT -200\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "T:=-200\n"},
+        {"\n              EN=*\nSAT -200\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "T:=177600\n"},
         /* SAx 0 is x:="0" (real NPL-1896D, probes E03, RZ01-RZ03 in probes-round17: A:="0", T:="0", X:="0" are SAA 0,
          * SAT 0, SAX 0; x:=0 is COPY Dx, RG01) */
         {"\n              EN=*\nSAA 0\nSAT 0\nSAX 0\nEXIT\n)FILL\n%\n)LINE\n%\n\f", "A:=\"0\"\nT:=\"0\"\nX:=\"0\"\n"},

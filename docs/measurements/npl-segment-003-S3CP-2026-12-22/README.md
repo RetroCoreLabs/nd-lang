@@ -637,3 +637,20 @@ name only; 0 MCTAB starts with the page table not proved; no browser starts take
 
 Checks: as 006 round 38. Fresh Release builds /tmp/nmo-build-r38a (first step) and /tmp/nmo-build-r38b (page-table step), each ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14"); both folders were deleted afterwards.
 Files changed: 003-S3CP.json and this section.
+
+## Round 12 (2026-12-22): every constant as its full 16-bit octal word
+
+This applies the owner rule of 006-S3FS round 39: no minus sign before a constant, only the full 16-bit word. Shift
+counts stay signed, as the real sources write them. Regenerated with a fresh kb-L07.json (pass A, the walk, pass B,
+not reached). 19 text lines changed, for example `INTEGER L10:=-27377` -> `INTEGER L10:=150401` and `T:=-1` ->
+`T:=177777`. No minus sign before a number is left. walk-summary.json and walk-not-reached.txt are byte-equal to
+round 11. 003-S3CP.json differs only in `lines`.
+
+| | round 11 | round 12 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 53,248 / 0 / 0 | 53,248 / **0** / **0** |
+| routines / proved / all NPL / `*` lines | 18 / 18 / 7 / 82 | the same |
+| line check | 5,912 lines, 0 mismatches | the same (**0 mismatches**, 0 words in no line) |
+| lines with a minus sign before a number | 18 | 0 |
+
+Checks: as 006 round 39. Files changed: 003-S3CP.npl, 003-S3CP.json and this section.

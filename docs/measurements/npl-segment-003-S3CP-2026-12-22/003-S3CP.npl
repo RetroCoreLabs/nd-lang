@@ -27,24 +27,24 @@ INTEGER L2:=0
 INTEGER L3:=0
 INTEGER L6:=0
 INTEGER L7:=0
-INTEGER L10:=-27377
+INTEGER L10:=150401
 INTEGER L11:=14372
 INTEGER L12:=30373
-INTEGER L13:=-31633
+INTEGER L13:=146145
 INTEGER L14:=4370
 INTEGER L15:=56000
-INTEGER L16:=-44760
+INTEGER L16:=133020
 INTEGER L17:=50025
-INTEGER L20:=-42753
-INTEGER L21:=-46767
+INTEGER L20:=135025
+INTEGER L21:=131011
 INTEGER L22:=54361
 INTEGER L23:=56000
 INTEGER L24:=52001
-INTEGER L25:=-37713
-INTEGER L26:=-53774
+INTEGER L25:=140065
+INTEGER L26:=124004
 INTEGER L27:=44355
-INTEGER L30:=-31624
-INTEGER L31:=-53433
+INTEGER L30:=146154
+INTEGER L31:=124345
 INTEGER L32:=54351
 SRTER: 0=:X.D0
        A:=L2=:L
@@ -1087,7 +1087,7 @@ FREES: A=:D:=4
        *LDX *+21                                 % R10
        0 BZERO "0"
 L1:    A:=X.D0
-       T:=-1
+       T:=177777
        IF A><T THEN
           IF A:=X.D1=D THEN
              L+1
@@ -1195,7 +1195,7 @@ GVSTR: T:=L11
           T:=L11
           *SBYT                                  % R1
        OD
-       X=:D:=-1
+       X=:D:=177777
        DO
           T:=40516
           X+1
@@ -1208,7 +1208,7 @@ MCDES:    T:=L11
           *SBYT                                  % R1
 MCEES:    X+1:=:D
        OD
-       X:=-1
+       X:=177777
        DO
           *LDT *+44                              % R8
           X+1
@@ -1221,7 +1221,7 @@ MCEES:    X+1:=:D
           *SBYT                                  % R1
           X+1:=:D
        OD
-       X:=-1
+       X:=177777
 L7:    *LDT *+26                                 % R9
        X+1
        0 BZERO "0"
@@ -1233,7 +1233,7 @@ L7:    *LDT *+26                                 % R9
        X+1
 T1P07: X:=:D
        IF A><47 THEN
-          A:=D-160
+          A:=D+177620
           IF A<0 THEN
              GO L7
           FI
@@ -1439,7 +1439,7 @@ RSIO:  B=:D
        A=:D:=X
        X:=E0044
        EXIT
-INTEGER L3:=-33600
+INTEGER L3:=144200
 RBUS
 *LDXTX=143301                                    % outside value
 SUBR GBGSZ
@@ -1456,7 +1456,7 @@ GBGSZ: B=:D
        X:=:A
        T:=D13=:D:=D11
        EXIT
-INTEGER L1:=-33600
+INTEGER L1:=144200
 INTEGER L2:=10
 INTEGER POINTER L3:=4321
 INTEGER POINTER L4:=4320
@@ -1476,7 +1476,7 @@ DISP 11; TRIPLE TD11; PSID
 DISP 10; INTEGER D10; PSID
 MBECH: X:=L5:=:B=:D
        A:=X.D12
-       T:=-1
+       T:=177777
        IF A=T THEN
           A:=DM22=:X.D12
        ELSE
@@ -1508,7 +1508,7 @@ MBECH: X:=L5:=:B=:D
        TAD:=TD11
        X:=D10
        EXIT
-INTEGER L5:=-33600
+INTEGER L5:=144200
 INTEGER L6:=1
 INTEGER L7:=7
 INTEGER L10:=42522
@@ -2485,7 +2485,7 @@ INTEGER L4:=35705
 INTEGER L5:=27222
 INTEGER L6:=73530
 INTEGER POINTER L1:=4107
-INTEGER L7:=-32075
+INTEGER L7:=145703
 INTEGER POINTER L2:=5126
 INTEGER L10:=0
 INTEGER L11:=0
