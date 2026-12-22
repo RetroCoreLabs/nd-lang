@@ -2489,6 +2489,10 @@ partly by the way of counting. Details: Round 12 below.
    on lane 2. Reading the SINTRAN source, each such call writes the program's memory back to the swap disc, but
    that this is where the time goes is a GUESS, NOT VALIDATED. It would make those 32 programs impossible to stop
    with ESCAPE.
+   2026-12-22 (MON lane low): the carve Ronny asked for (`323b-carve-2026-12-18.md`) shows the time is the swap
+   write in WSEGX, inside the window where ESCAPE is off, so the GUESS above is now read in the code. PG-UTILITY-K66,
+   OWS-UTIL-B00 and OES-NEXT-A00 are the same case (ndmonlib BUGS M129). Option (b) would need something new: a way
+   for nd100x and sintranx to let a host call (the swap write) use emulated time. No such way exists today.
 25. **ANSWERED 2026-12-18 (see the top of this section).** **May the second MON lane work on the XMSG monitor call (200B) in ndmonlib? (MON lane 2, 2026-12-17,
    `200b-xmsg-rows-lane2-2026-12-17.md`.)** XMSG is the message system ND programs use to talk to each other. Two
    test-system programs stop inside it in sintranx: IDB-XREF (it asks to be connected to a server called
