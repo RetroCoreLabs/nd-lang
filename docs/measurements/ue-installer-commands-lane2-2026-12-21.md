@@ -1217,6 +1217,15 @@ the run itself was not at fault. Cells are cut at about 260 characters; " / " jo
 | TLX-RP1-B00 | (nothing) | (nothing) | no @ after ESC (stuck) |
 | TLX-SERVICE-B01 | TELEX service program. Version B01 FEBRUARY 12, 1986 / TELEX INITFILE DOES NOT EXIST / CREATING INITFILE. / INPUT SYSTEM PARAMETERS. / TELEX LINE DEVICE NUMBER (oct.) : | HELP / -- ILLEGAL CHARACTER IN PARAMETER. / TELEX LINE DEVICE NUMBER (oct.) : | ESC: USER BREAK AT    2176B |
 
+**WARNING (2026-12-22), for sections 5.34 to 5.39 and every call answer quoted from a guest MON trace on this page.**
+In nd100x's guest MON trace a `[GRET]` line (the answer) can belong to another program on level 1: MON lane high
+showed it on OR-MAIN-EN-C00, where the trace said 322B answered A=5 and the program really got 177777B. So every
+"answers P+1 / skip, A=..." on this page that was read from a `[GRET]` line alone is NOT VALIDATED until it is
+checked against the program's own next MON line or a memory dump. This covers in particular: the 322B answers in
+5.35, 5.36 and 5.39 (A=5), the 321B function 7 answers of INSTALL-FH-C01 in 5.36, the 34B/33B/27B/323B answers of
+the WP-SPOL-N09 loop in 5.38, and the answers in the 5.34 traces. The calls themselves (`[GMON]` lines: number,
+P and registers at the call) and the memory dumps are not affected.
+
 ### 5.32 NOTIS-IR alone, and round 46's file stops and SINTRAN errors (lane 2, 2026-12-22)
 
 **NOTIS-IR-SW-G alone.** This was a fresh boot of a private copy of ND5000.IMG. User NOTIS was added and holds every
@@ -1502,6 +1511,34 @@ D holds the name's last word, not an address. So OR-MAIN asks for the OR-EDITOR 
 ORMAIEN, and WP-PRINT asks for WPMAINN (measured now). On a fresh pack neither segment exists, which fits A=5. In
 the earlier run with `LOAD-REENTRANT-SEGMENT (SYSTEM)OR-EDITOR-C OREDITO` typed first (no message), 322B still gave
 A=5; why is not checked.
+
+### 5.40 Six "prints nothing" rows, an RT program with no ring given, NC's include file, COBOL-100 (2026-12-22)
+
+Fresh lane-2 boots as SYSTEM, test-root files put, raw logs kept. Calls are from the `[GMON]` lines; any answer
+from a `[GRET]` line is NOT VALIDATED (see the warning above 5.32).
+
+| Program | Lane 2 |
+|---|---|
+| UE-MEMAIN-NO-B01 | nothing; 34B, 33B, 27B, 323B, 34B, 33B, MON 0. No 322B at all (sintranx asks 322B for `UEMUNO'`) |
+| UE-RENAME-A01 | nothing; 34B, 143B, 214B, then 215B 4048 times at P=043450, then MON 0 (as sintranx) |
+| UE-RUN-NO-B02 | nothing; a loop of 312B, 321B, 13B, 34B, 33B, 260B, 262B, 143B, about 11600 rounds, no 317B; ESC: `USER BREAK AT  100164B` (sintranx: 312B, 317B, MON 0) |
+| PICDISP-04 | nothing; 34B, 312B, 33B, MON 0 (as sintranx) |
+| INSTALL-TLX-B01 | nothing; 34B/312B/33B, 229371 rounds in 60 s; ESC: `USER BREAK AT    1016B` |
+| DS-BSSEG-D04 | not measured: a :BPUN, typing `(NOTIS)DS-BSSEG-D04` gives `NO SUCH FILE NAME` |
+
+**RT program with the ring left empty.** RT-LOADER: `NEW-SEGMENT FSASG,,DM,,,,,` (`NEW SEGMENT NO:   132`),
+`READ-BINARY (UTILITY)COS-FSART-E02 FSASG,,,`, `END-LOAD`, `DECLARE-PROGRAM FSART,,,`, `END-LOAD`, `EXIT-LOADER`:
+`LIST-RT-DESCRIPTION FSART` gives `ILLEGAL PARAMETER`. After a second RT-LOADER with `CHANGE-RT-DESCRIPTION FSART 40
+FSASG 0 0,,,,` it lists INITIAL 132B 0B, NPIT 1B, APIT 1B, RING 0, PRIORITY 40B. Whether the 0 comes from the empty
+NEW-SEGMENT ring or the CHANGE line is not separated. WRITE-PROGRAMS asks `OUTPUT FILE:` and takes the next line.
+
+**NC-A06, `#include <stdio.h>`.** Screen `preprocessing   : errors detected`; X:LIST: `Pre-Processor: can't find
+include file  "stdio.h"`, 1 error - as sintranx. Seven ND-500 50B calls; their names are not in the monitor-call log.
+
+**COBOL-100-H00** (floppy 10176H00-D files, APPCB:SYMB of eight lines). `COMPILE APPCB:SYMB,"APPCB:LIST",
+"APPCB:BRF"`: the listing gets the heading and the eight source lines, then nothing; three 50B, a 76B, the listing
+writes, then no MON call for 180 s; ESC: `USER BREAK AT  131522B`. No fourth open (sintranx goes on to open
+`(SYS)COBOL-100-H00:PROG`).
 
 ## 6. Not measured
 
