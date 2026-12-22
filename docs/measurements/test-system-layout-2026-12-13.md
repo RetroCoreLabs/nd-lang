@@ -529,6 +529,40 @@ as UE-PSERVER-C:PROG; header: start 0, restart 0, bank 1 0..153430B, bank 2 0..0
 - Words outside the bounds (the junk in the header block and in the pages after the last word) cannot be
   matched byte for byte unless the host keeps whole pages; the installer only uses the words inside.
 
+## Application lane (2026-12-22)
+
+One application at a time, driven to its next stop; each stop named and sent to the lane that fixes it.
+Order: the UE installer, then the compiler with the smallest gap, then NOTIS.
+
+### The compiler rows of round 44, ranked (read from `~/ts44-work/res-r44-*.json` and their call logs)
+
+What round 44 measured for these rows: the program is started with no input, then HELP, then ESCAPE. No row
+was given a source file to compile, so "how far it gets" is only "does it reach its own prompt". Which of them
+compiles a program on sintranx is NOT VALIDATED; that is this lane's next run after the UE installer.
+
+| Rank | Row | How it ends in round 44 | The last call in its log | Lane 2 pages that name it |
+|---|---|---|---|---|
+| 1 | PLANC-100-C:PROG (SYSTEM) | its banner and `*` prompt; ESCAPE gives @ | #579 1B InByte, waiting; the program ends at ESCAPE | lane-c-round4, lane-c-round5 |
+| 1 | NC-A06:DOM (SYSTEM) | `NC:` prompt; ESCAPE gives `N500 USER BREAK WHEN EXECUTING MONITOR CALL` | an ND-500 1B input wait, stopped by the user break | lane-c-round10, lane-c-round12, mon34-lane2 |
+| 1 | DMAC-1915E:PROG (SYSTEM) | `* DMAC-1915E *` prompt; ESCAPE gives @ | #28 1B InByte | dmac-f32-error24-lane2, lane-b-round6/7, lane-c-round9-11 |
+| 1 | FMAC-1920C:PROG (SYSTEM) | started, prints nothing; ESCAPE gives `USER BREAK AT 140446B` | the log holds no call (14 lines) | escape-user-break-lane2, lane-b-round6, lane-c-round13 |
+| 1 | CC-COM-100:PROG (SYSTEM) | waits for input; ESCAPE gives `USER BREAK AT 154020B` | #24 1B InByte | escape-user-break-lane2, file-last-page-lane2, lane-b-round6, lane-c-round10/13 |
+| 1 | GPM-2365B (:PROG and :BPUN) | asks `CR/LF TO BE IGNORED ON INPUT?`, then ends (what it did with the HELP line was not read) | #62 0B ExitFromProgram | lane-c-round10 |
+| 1 | ND-500-MON-J:PROG (SYSTEM) | `ND-5000:` prompt | #89 1B InByte; the program ends at ESCAPE | several (60b-lane2, lane-b-round6/12, ...) |
+| 1 | CONVERT-DOM-A03:DOM (DOMAIN-USER) | asks for a terminal type; ESCAPE gives the N500 user break | an ND-500 1B input wait | lane-b-round8, lane-c-round10/12, short-names-lane2 |
+| 2 | INSTALL-ADA-A00, ADA-INST-DD-A00 (SYSTEM) | text, then ends; ADA-INST-DD stops at `a program name with a user that is not there (not measured)` | 0B ExitFromProgram | lane-b-round7/10/11, lane-c-round4/5 |
+| 3 | PLANC-100-B-I01:PROG (SYSTEM) | prints only its name; 39915 calls, the last ones 27B GetRTDescr | #39915 27B | lane-b-round6, lane-c-round13 |
+| 3 | DEBUGGER-F01:BPUN, DEBUGGER:PROG | `ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS`, PAGE NO. 100 | the log ends at the error | 214b-205b-lane2, lane-b-round6 |
+| 3 | F32-MAC-1628C:BPUN | `ERROR 24 AT 145316; PRIVILEGED INSTRUCTION` | the log ends at the error | dmac-f32-error24-lane2 and others |
+| 3 | DMAC-1915G:BPUN | `END OF FILE` | no log file was made | mon36-lane2 |
+
+"Lane 2 pages that name it" is from a file-name search of `docs/measurements` for the program name; whether
+each page measured the compile itself was not read.
+
+### Stops found by this lane
+
+(filled as runs are made)
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
