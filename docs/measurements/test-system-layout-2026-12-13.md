@@ -413,6 +413,18 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     GUESS, NOT VALIDATED: a site copied one DDB093-<variant> file to `DDB093:VTM` by hand.
   - **Options:** (a) Ronny picks the floppy and the variant (7B, 7S, N or O), and the core lane copies it in byte for
     byte as `DDB093:VTM` in GAMES; (b) leave it out: STAR-TREK keeps the plain list.
+- **Question 45: should sintranx get a way to record the last instructions of an ND-100 program it runs? (core lane, 2026-12-23, for the application lane's F32-MAC-1628C)**
+  - **What it is.** The application lane needs an instruction trace, or the list of the last instructions run,
+    for one ND-100 program run in sintranx.
+  - **Read in the code (nd100x 2deb10f):** the run-one-program library's header (`src/ndmon/nd100_run.h`) gives a
+    host no trace and no such list; it only writes a SINTRAN dump file when a program stops. The nd100x CPU has
+    a ring of the last instructions (`cpu_ring_set_tracing`, `cpu_ring_snapshot`, `cpu_ring_dump` in
+    `src/cpu/cpu_protos.h`; nd100x's own `--ring-dump` uses it), and that code is linked into sintranx, but
+    sintranx has no option that switches it on or writes it out.
+  - **Options:** (a) (recommended) a sintranx start option, for example `--ring-dump`, that switches the ring on
+    and writes it when a program stops or ends, through a new call in `nd100_run.h` (a new host interface in
+    nd100x, test-first); (b) the same, but sintranx calls the CPU's ring functions directly, without
+    `nd100_run.h`; (c) none: run the program on nd100x itself for traces.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
