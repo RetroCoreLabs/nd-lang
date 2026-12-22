@@ -343,6 +343,30 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       command files that use `ND name` stop.
   - **Recommendation:** (a), built only once Ronny says yes. Nothing is built for it now.
   - **What it blocks:** TEST-REAL, BM-FILERE-B02 and `ND NC-A06` when started with `ND`.
+- **Question 43: how should nd100x and sintranx keep emulated time for SINTRAN's timing? (MON lane high, 2026-12-22, from Ronny's answer to question 24)**
+  - **What it is.** Ronny asked for emulated time: SINTRAN's timing (a HOLD, the 323B window where ESCAPE is off)
+    should follow the time the emulated machine spends, not the time the host PC spends.
+  - **Read in the code (the carve of 2026-12-18, `323b-carve-2026-12-18.md`, and Q24 above):** SINTRAN does not time
+    ESCAPE at all. It decides when the key is typed: if the terminal's escape-off bit is set, the ESCAPE becomes the
+    byte 33B. 323B sets that bit, writes the program to the swap disc (WSEGX) and clears it. On lane 2 that disc
+    write is about 13.7 ms a call; in sintranx it is a host copy that takes almost no time. 323B has no timeout of
+    its own. The time SINTRAN does count is the 20 ms tick that steps the time queue (HOLD, SET, INTV).
+  - **Built in ndmonlib (cf0fd6d):** `mon_clock_set_emulated`. A host gives its emulated clock, and the calls that
+    wait for time step the time queue from it instead of the PC's clock. Tested; nothing uses it yet.
+  - **What only nd100x and sintranx can give (not built, the core lane's side):**
+    1. the clock itself: instructions run divided by the CPU's rate (nd100x already reports both to ndmonlib), and
+       time that passes while every program waits (an idle machine still runs its clock);
+    2. sintranx's 20 ms tick from that clock instead of the PC's clock (today `slicer_clock` in run.c, every 20 ms of
+       PC time);
+    3. the time a host-done device job takes, above all the 323B swap write, with the program held for that time
+       while the escape-off bit is set. Only that makes an ESCAPE typed during a 323B loop be kept as on lane 2.
+       How long a swap write takes on real hardware is NOT MEASURED; the 13.7 ms is lane 2's own emulated disc.
+    4. keeping emulated time in step with PC time (nd100x's CPU speed limit, `cpu_throttle_set_mhz`), or typed keys
+       land at the wrong emulated moment.
+  - **Options:** (a) (recommended) the core lane builds points 1, 2 and 4 in nd100x and sintranx, and point 3 waits
+    for a measurement of the real disc time; (b) all four, with lane 2's 13.7 ms as the disc time until measured
+    (copies lane 2's emulator, not the hardware); (c) keep the PC's clock: only the ndmonlib hook exists.
+
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
@@ -3400,6 +3424,7 @@ partly by the way of counting. Details: Round 12 below.
 
 24. **ANSWERED 2026-12-18 (see the top of this section).** **ESCAPE while a program loops on monitor call 323B (lane C round 14, `lane-c-round14-2026-12-14.md`
     **Ronny's answer, 2026-12-22 (through the coordinator):** count emulated time. sintranx keeps a clock based on the instructions run, and SINTRAN's timing checks (ESCAPE, the 323B timeouts) use it. MON lane high carves how SINTRAN times ESCAPE and 323B and designs the clock where the run library and ndmonlib meet; the core lane owns the nd100x and sintranx side.
+    2026-12-22 (MON lane high): carve read again (no timer in ESCAPE or 323B, see question 43); ndmonlib cf0fd6d gives the host a way to hand its emulated clock to the time queue. The host side is question 43.
    section 1).** 32 of the programs that print nothing (FILE-MAN-PRI-B00 and others) go round a small loop for ever.
    In each turn they call SINTRAN's 323B, which puts a shared program segment over part of the program's memory.
    While 323B runs, SINTRAN switches ESCAPE off for that terminal and switches it back on at the end. An ESCAPE typed
