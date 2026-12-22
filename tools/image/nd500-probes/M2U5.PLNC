@@ -1,0 +1,76 @@
+MODULE mM2U5
+% M2U5: MON 214B GetUserName from an ND-500 program as a direct monitor call (ndmonlib BUGS M3): gu and gv are
+% imported STANDARD routines linked with DEFINE-ENTRY GU 37000000214B P and DEFINE-ENTRY GV 37000000214B P
+% before LOAD, so MON-CALL-LIB is not in the way. The name is a descriptor [count:4][address:4] of a 16-byte area,
+% the form ADA-COMPILER-A00 uses. The area is filled with 043B bytes (4 words of 21610421443B) before each case.
+% Printed per case: the case, N or R, ERRCODE, the routine value, then the 4 words of the area (all octal).
+% Cases: 1 three arguments (0,0); 2 the same again; 3 three arguments (0,11B); 4 three arguments (0,0) after 3;
+% 5 five arguments (0,0), remote flag 0, a 64-byte remote-system area; 6 five arguments (0,11B), remote flag 0.
+TYPE desc = RECORD
+  INTEGER : dlen
+  INTEGER POINTER : dadr
+ENDRECORD
+IMPORT (ROUTINE STANDARD VOID,INTEGER (desc READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : gu)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (desc READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, desc READ WRITE) : gv)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : buf(0:3)
+INTEGER ARRAY : rbuf(0:15)
+INTEGER : mr, mec
+desc : d, rd
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, di, ui)
+  INTEGER : p1, p2, p3, fv, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  FOR i IN 0:3 DO
+    21610421443B =: buf(i)
+  ENDFOR
+  FOR i IN 0:15 DO
+    21610421443B =: rbuf(i)
+  ENDFOR
+  16 =: d.dlen
+  ADDR(buf(0)) =: d.dadr
+  64 =: rd.dlen
+  ADDR(rbuf(0)) =: rd.dadr
+  di =: p1
+  ui =: p2
+  0 =: p3
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF n = 3 THEN
+    gu(d, p1, p2) =: fv
+  ELSE
+    gv(d, p1, p2, p3, rd) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  FOR i IN 0:3 DO
+    OUTPUT(1,'O12',buf(i))
+  ENDFOR
+  OUTPUT(1,'O12',rbuf(0))
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 3, 0, 0)
+t(2, 3, 0, 0)
+t(3, 3, 0, 9)
+t(4, 3, 0, 0)
+t(5, 5, 0, 0)
+t(6, 5, 0, 9)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
