@@ -1537,8 +1537,10 @@ include file  "stdio.h"`, 1 error - as sintranx. Seven ND-500 50B calls; their n
 
 **COBOL-100-H00** (floppy 10176H00-D files, APPCB:SYMB of eight lines). `COMPILE APPCB:SYMB,"APPCB:LIST",
 "APPCB:BRF"`: the listing gets the heading and the eight source lines, then nothing; three 50B, a 76B, the listing
-writes, then no MON call for 180 s; ESC: `USER BREAK AT  131522B`. No fourth open (sintranx goes on to open
-`(SYS)COBOL-100-H00:PROG`).
+writes, then a fourth 50B at P=112602 (X=022233; the call that opens `(SYS)COBOL-100-H00:PROG` on sintranx,
+where it gets 56B), then 34B, 117B and many 131B; ESC after 180 s: `USER BREAK AT  131522B`. The fourth 50B's
+`[GRET]` line says skip A=104 (found), but by the warning above that answer is NOT VALIDATED. Correction: an
+earlier draft said there was no fourth open; the application lane found it at trace line 10893.
 
 ## 6. Not measured
 
