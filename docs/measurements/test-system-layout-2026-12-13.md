@@ -1117,6 +1117,26 @@ Every row was looked up in the measurement notes under docs/measurements; they w
 
 So round 47b's SINTRAN-error rows have no new item to drive.
 
+**Recheck on sintranx d078182 / ndmonlib 1920920, each row alone in a fresh sintranx, against its raw lane-2 session log.** The rows were typed by full name as SYSTEM, the three COSMOS/XMSG rows also as UTILITY. Raw logs: `~/app-ue/logs-80-*`, `logs-81-*`.
+
+| Row | Result | Lane-2 raw log |
+|---|---|---|
+| FILE-MAN-EN-C00 (1404), COS-TADADM (110211) | checked SAME | `~/lb5-work/l2-sy/session.log` |
+| FLOPPY-FU-1986F (5073) | checked SAME | `~/lb5-work/l2-em/session.log` |
+| MCOPY-HP-1650G (5725) | checked SAME | `~/lb5-work/l2-bp/session.log` |
+| COP-VERIFY-H00 (11512), FLOPP-TO-WIN-E00 (60037), FLOPPY-MON-H01 (3), WINCH-TO-FLO-E00 (54214) | checked SAME | `~/lb5-work/l2-fu/session.log` |
+| DEBUGGER (ERROR 14 AT 7, PAGE NO. 100) | checked SAME | `~/lb7-work/l2s2/session.log` |
+| COS-FSART-E02 (ERROR 00 AT 20474, 142) | checked SAME as UTILITY. As SYSTEM, sintranx prints nothing and gives no @ in 30 s | `~/lb5-work/l2-ut/session.log` |
+| COS-COSP-VSX-E02 (ERROR 00 AT 10261, 142) | checked SAME as UTILITY. As SYSTEM, sintranx gives ERROR 24 AT 67 | `~/lc4-work/l2-xr2/session.log` |
+| XMSG-XROUT-L03 (ERROR 00 AT 21661, 142) | checked SAME (SYSTEM and UTILITY) | `~/lc4-work/l2-xr1/session.log`. Another lane-2 run, `l2-xr2`, gave ERROR 24 AT 116036 after other programs |
+| F32-MAC-1628C | **differs**: sintranx ERROR 24 AT 145316, lane 2 AT 145622. This is the known parting point in dmac-f32-error24-lane2-2026-12-17.md | `~/lc10-work/f32-dap2/session.log` |
+| ACCOUN-SERV-PROG (67402), DS-BDSEG-D04 (17505), DS-DDSEG-D04 (72235), DEBUGGER-F01 (ERROR 14 AT 7), TEST-REAL and BM-FILERE-B02 (FREE SEGMENT NOT FOUND) | no raw lane-2 log found; queued last with lane B | - |
+
+So F32-MAC-1628C was wrongly in the "same" list above. With it, the count is 18 checked or claimed SAME and 4 owned elsewhere.
+
+The COS rows as SYSTEM are not compared: lane 2 ran them as UTILITY. Whether real SINTRAN behaves differently as SYSTEM is NOT VALIDATED, and it is queued with lane B.
+
+
 ### Round 47b's "prints nothing" groups: DS-SUBSTITUTE checked (sintranx d078182, ndmonlib 1920920)
 
 Every group in the table "Round 47b: the 86 prints nothing rows by their last calls" has an owner. The largest group still without a lane-2 answer ("not shown") is "2B/1B at the end, or waiting in 1B", 9 rows. Its first non-network program, (NOTIS)DS-SUBSTITUTE (md5 cf4889eb70bbf19b69e44314730a6ae9), was rerun as SYSTEM in a fresh session (raw MON log `~/app-ue/logs-79-dssub`):
