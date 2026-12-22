@@ -401,7 +401,7 @@ logs in the same folders were left out), XMSG 200B left out, counted by call and
 |---|---|---|---|---|---|
 | - | 32 | 1B, 104B, 503B | User break (ESCAPE) | ACCOUNTS-2183A, BACKGAMMON, FINGER and others | nothing: the runner's own ESCAPE |
 | 1 | 1 | 327B | function 1B on 73B is not built | SSY-SERVER-A05 | a lane-2 run (below) |
-| 2 | 1 | 70B | TERMINAL-STATUS with another terminal running a program | INSTALL-FH-C01 | a lane-2 run (below) |
+| 2 | 1 | 70B | TERMINAL-STATUS with another terminal running a program | INSTALL-FH-C01 | a lane-2 run (below); stays stopped by name: telling a running program from one in another wait is question 30 for Ronny (MON lane low, round 47b, 2026-12-22) |
 
 So round 41 has two ndmonlib stops, one program each. Neither can be built from the lane-2 data there is:
 
