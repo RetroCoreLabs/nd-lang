@@ -913,6 +913,26 @@ Why: lane B's transcript tool drops `ESC [` sequences and CR, and this lane's ru
 | WERRA-TEXT-PROC after PICDISP | screen (fault at 120312, measured twice) | transcript + `~/laneB-keep/werra-dump` | keep |
 | Recipe 20/21 NOTIS rows | screen + MON-LOG | raw session.log (`~/laneB-keep/r21-*-session.log`) | keep. Recipe 21 (lane B): the first 24 of the 36 SEGMENTS.JSON lines load; from WPMAINN on, all 12 give "NO FREE SPACE ON THE SEGMENT FILES" (12 times in each raw log, read here). DS-BACKUP-SW-D04 now gives "041102B: Unknown name (of server or system)" on lane 2 too (in the raw log, read here): the SAME as sintranx, so its BA1D segment is the cause. WP-MAIN-N09 and IR-MAIN-SW-G03 are not tested (their segments did not load). WP-PRINT-N09 NO SUCH SEGMENT NAME although WPPRINN loaded, which name NOT checked. WP-SPOL-N09 waits, the same as before. A run with larger segment files is lane B's next step |
 
+
+Lane B reran the transcript-only rows on fresh boots with the raw session.log kept (`~/laneB-keep/raw-<program>-session.log`; no ESC byte in any of them, so the cleaning removed nothing). Against the sintranx raw MON-LOG:
+
+| Program | Lane 2 (raw session.log) | sintranx (raw MON-LOG) | Mark |
+|---|---|---|---|
+| ZSB0001 | " ZSB0001> Error in read", "END OF FILE", USER BREAK AT 3616B | the same line, then 64B with A=3 returning to 3616B, then the break | same (the printed text of 64B A=3 not read on sintranx) |
+| ACC-S-32 / -48 | NO SUCH FILE NAME, error device "File-system error / No such file name" at BAK01.66154B / 66164B | 50B error 56B, 65B with A=56B, at 66154B / 66164B | same error and place |
+| AD-PROD-C00, ERFAR-S, SIMPLE-MAIN, OEB-FIRE1-A00, P-BACKUP-SERV-I | the texts in the table above | the same texts | same |
+| BEREGNING | "=== TERMINAL TYPE UNKNOWN ===", @ | the same text, from its four 22B calls (bytes in A, D, L, X) | same |
+| ER-S3WD-MANA-D01 | banner, "WD-MAN: ", a WARNING naming SEC 117000B, waits | banner, then 331B error and 65B | differs (with MON lane high) |
+| OWS-MAIN, OEB-FIRE2, SSY-SECO, OWS-UTIL, OES-NEXT | no byte at all, ESC gives nothing | no output; OWS-UTIL and OES-NEXT break at ESC (SINTRAN's break) | differs for OWS-UTIL and OES-NEXT only |
+| UE-ST-LAMU-C01 | ILLEGAL MONITOR CALL 342 | the same | same |
+| UE-PSERVER-C03 | "Cannot open the error message file: UE-ERMSG-EN-D:ERR", status 56, then ILLEGAL MONITOR CALL 105 | "Make free(IS75B)-pool on user USER-ENVIRONMENT", status 73 | differs in text; the cause named before (the test root gives USER-ENVIRONMENT 0 pages; the lane-2 pack has no UE-ERMSG-EN-D) is NOT VALIDATED as the whole story |
+| MACMAN-48-NO, MASTERMIND-48-NO, DIGGER-48-NO | ERROR 24 AT 162606 PRIVILEGED; ERROR 24 AT 64104 ILLEGAL INSTRUCTION; straight back to @ | PRIVILEGED at 162606; ILLEGAL at 64104; ends after 3 calls | same |
+| KALENDER | lane B's rerun put KALENDER.BRF, not :PROG, so it is not valid; the earlier ERROR 24 AT 140351 stands without a raw log | PRIVILEGED at 140351 | same, lane-2 side NOT VALIDATED until rerun |
+
+UE-LOGIN-NO-B00 on terminal 1 (sintranx "Log in on console", log `~/app-ue/logs-57`, T1 in the file name): the program loops 34B 312B 33B 71B 312B 321B 143B 312B 262B 143B 13B, the SAME cycle lane 2's trace shows on its terminal 1 (each call about 15200 times there). So on the same terminal the two agree; the earlier difference was the terminal (44B against 1), as MON lane high found. ESC gives no @ in 20 s on sintranx; lane 2's ESC answer not read.
+
+INSTALL-FH-C01 alone in a fresh sintranx (`~/app-ue/logs-56`, dump `~/app-ue/dumps/INSTALL-FH-001.DUMP`): the same ERROR 24 AT 24373, so no carry-over. The dump: P=24372B, the instruction 162140B IOT PIN 140. That word is in the file at word 24772B (the address plus 400B), so the program's own code is reached; on lane 2 it prints a TERMINAL-STATUS listing instead. The build lacks ndmonlib b4e3d25 (321B function 7) and aae1bfb/07fa17f (317B), core lane; rerun on the dd52ac7 build, and lane 2 asked for the same run (recipe 24).
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
