@@ -1,0 +1,6 @@
+# M2TU: 267B with unit types 3 and 4 and (0,1) (probe nd100-probes/M2TU.MAC). ND_WORK_USER=SYSTEM, LANE2_FILES
+# with PM2TU:PROG. ESCAPE 150 s after the start, inside case 3.
+KEYS	2	PM2TU\r
+SLEEP	150	
+KEYS	3	\033
+@ *$	10	

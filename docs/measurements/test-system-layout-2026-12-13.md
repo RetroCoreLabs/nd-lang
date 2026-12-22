@@ -3829,7 +3829,7 @@ Still not VALIDATED. Each has an open BUGS heading in ndmonlib or no test, so th
 | 302B, 303B ND-100 | 5 | used forms proven and built (2026-12-22): from a background program on its terminal, skip with A 0 for any A D T X (ELOFA, lane 2, terminal 1; the programs run on terminals 1, 36, 42 and 51, and NPL ELON and ELOFF work on the own terminal with no terminal number in them); an ESCAPE typed in between ends the program at 302B (M2EL). Tests in test_sessions. M83 open for the kept LOCAL and the unmeasured cases; M66 is 336B function 303B, not this call |
 | 250B ND-100 | 5 | used form proven and built: X SYSTEM gives skip, A 0, T 0, D and X as loaded (MONWA, MONWD; BUGS M104). M104 open for other directories, odd names and the ND-500 form, none used |
 | 215B ND-100 | 5 | used forms proven and built (2026-12-22): every call in the logs (UE-INSTALL-C01, UE-INSTALL-C, UE-RENAME-A01, UEER-RENAME-D00, INST-BASY-I05) got the skip with the 64-byte entry, 305B for an index too large or 247B for an unused entry, all measured as SYSTEM (MONWE, MONWH, MOTHU; BUGS M108); none stopped. M108 open for directory above 1 and the ND-500 form, not used |
-| 267B ND-100 | 5 | no test, open M84, M68 |
+| 267B ND-100 | 5 | used forms proven and built (2026-12-22): (5,2), (24B,2), (0,2) and (0,1) back at P+1 with A 0 (MONTO, M2TU); (1,3) one minute (M2TU); VISI-SERVER-A05 (77777B,4) not back after 90 s (M2TU; that unit 4 is an hour is the manual only); waits ended by an XMSG message (M89). Tests in test_mon_handlers. M84 and M68 open for cases not used |
 | 412B ND-500 | 4 | open M182 |
 | 343B ND-100 | 4 | open M67 |
 | 244B ND-100 | 4 | no test, open M105 |
