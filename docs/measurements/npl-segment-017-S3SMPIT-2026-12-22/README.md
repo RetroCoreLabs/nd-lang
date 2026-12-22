@@ -29,6 +29,12 @@ round 38). No MCTAB start is counted here: the browser gives this segment no rou
 ("Image of MPIT"), 0 differ (025-S3IRPIT and 016-S3SRPIT differ in 41,727 and 41,716 words). Measured with a byte
 compare of the two .bin files.
 
+**They are two separate copies on the disk.** NDInsight `SINTRAN/kernel-browser/sintran-L07-system.json`, from the
+pack's segment table: 017 S3SMPIT has disk_madr 166, 026 S3IMPIT disk_madr 1120; both 51 pages, base 032000, SGSTA
+162000, flags 5OK. So 017 stays a segment of its own. Because the words and the base are equal (the byte compare, not
+the carver's "Save"/"Image" labels), a text or a routine start proved for one holds for the other word for word.
+016-S3SRPIT and 025-S3IRPIT are NOT equal: a byte compare finds 178 bytes that differ.
+
 ## Command
 
 Browser file made fresh (`sintran-browser --ndinsight <NDInsight> --version L07 -o kb-L07.json`). Carve:
@@ -112,9 +118,8 @@ None. No tool failed on this segment.
 
 ## Next (in order)
 
-1. For the owner: 017-S3SMPIT equals 026-S3IMPIT word for word, and the browser lists 231 routines there under 026.
-   Either write a general rule (a segment whose carved words equal another's takes that segment's browser routines,
-   each still proved by `start_proof`), or make 026-S3IMPIT the text and leave 017 as it is.
+1. 026-S3IMPIT: generate it the same way. Its text must equal this one (equal words, equal base); the browser's 231
+   starts filed under 026 then hold for 017 by the byte compare, each still taken only through `start_proof`.
 2. A proof of which segment is on page table 1 when the code at 032000-177777 runs (the six segments above).
 3. The 1,177 number words not reached (37 runs): read each run's reason in walk-not-reached.txt.
 4. Source links: the kernel match against the 142 real NPL sources, as 003-S3CP round 1.
