@@ -578,3 +578,18 @@ Checks: the same runs as 006 round 34 (test_segment_walk.py and test_disk_revers
 2. The owner's items A and B of 006-S3FS round 34. Cell values: a `JPL I -37,B` reads ENTER (144141) only when B is
    proved. Even then, what the cell holds while S3CP runs is still not in the words or the sources.
 3. 026000-027777 (S3ED / S3IMED): a source that proves which segment is mapped there while S3CP runs.
+
+## Round 9 (2026-12-22): point A from the write permit, not proved; nothing changed in the walk
+
+006-S3FS round 35 tried to prove 006's cell values from the segment's disk SGSTA (no write permit on the pack). It
+did not hold (see that section). 003-S3CP has write permit on the pack anyway (SGSTA 162000, bit 15 = 5WPM set;
+NDInsight sintran-L07-system.json segments[0]), so the proposed rule would not have covered S3CP. **A stays open
+here too.** The walk rule is unchanged. S3CP has no browser routine, so point B's browser starts do not touch it.
+
+Regenerated with a fresh kb-L07.json (pass A, the walk, pass B, not reached): 003-S3CP.npl, 003-S3CP.json and
+walk-not-reached.txt are byte-equal to round 8. walk-summary.json changes only in its "how" text (the module's notes
+on point A). Counts as round 8: 53,248 words equal, 0 npl errors, 0 mac diagnostics; 19 routines / 19 proved / 6 all
+NPL / 77 `*` lines; line check 5,938 lines, 0 mismatches; walk code 356 / data 56 / not reached 52,818; number words
+not reached 19 in 2 runs.
+
+Checks: as 006 round 35 (ctest -R 'npl|mac' 14 of 14). Files changed: walk-summary.json and this section.

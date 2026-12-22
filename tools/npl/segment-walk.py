@@ -24,6 +24,12 @@ kb_flow.c, which are from nd100-dis decode.c and ND-06.014):
                             not 0, and no reached instruction writes the cell (a cell that is written is not followed).
                             NOT PROVED (round 34 of the 006-S3FS README, for the owner): that no code outside the
                             reached words, and no store through ,X, ,B or I, writes the cell at run time.
+                            Round 35 tried to prove it from the segment's disk SGSTA (word 6 of the segment record,
+                            5WPM = bit 15; L07 006-S3FS 062001, no write permit). It does not hold yet, so the rule
+                            is unchanged: a page with WPM = 0 cannot be written through paging (ND-06.014, page
+                            table bit 15), but LDATX/STATX/STZTX/STDTX write physical memory whether paging is on
+                            or off (ND-06.014 3.3.10), and the L07 words hold 118 such stores at displacement 6,
+                            the SGSTA word (STATX 60, STZTX 60, STDTX 50/60, in 23 images), none of them ruled out.
   JPL (same addressing)     a call: the target is walked as an entry. The flow goes on at P+1 when the called code
                             can return to L (EXIT 146142, LEAVE, ELEAV, or a far jump to code that returns), at P+2
                             when it can return to L+1 (146542). When its returns are not known (a jump computed at

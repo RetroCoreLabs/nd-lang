@@ -3,6 +3,7 @@
 031051-031053     3 SOUTB    after a direct jump (JMP); word before: 031050 JMP *-12
 033617-033617     1 COLFI    after a word not reached (not a number line: a statement or declaration of the text); word before: 033616 JMP *+11
 034125-034125     1 WRITQ    after a word not reached (not a number line: a statement or declaration of the text); word before: 034124 JMP *+10
+034161-034161     1 READQ    after a direct jump (JMP); word before: 034160 JMP *+10
 034567-034616    24 GDEVB    (code only if calls return) after a direct jump (JMP); word before: 034566 JMP *+31
 035752-035763    10 RBLOC    (code only if calls return) after a direct jump (JMP); word before: 035751 JMP *-11
 036230-036330    65 WBLOC    (code only if calls return) after a far jump (JMP I); word before: 036227 JMP I *+113

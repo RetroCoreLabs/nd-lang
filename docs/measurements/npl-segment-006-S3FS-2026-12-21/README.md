@@ -2774,3 +2774,97 @@ New command (the round-33 command without `--executed` and `--physical`):
    when an NPL source (file and line) or the symbol list together with the words shows that it is entered.
 3. A proved bound on RTREF (004007) while S3FS runs would bring back the framed return (round 33).
 4. The 3,826 number words not reached (236 runs): read each run's reason in walk-not-reached.txt.
+
+## 35. Round 35: point A from the segment's write permit (not proved, A stays), point B's starts
+
+The coordinator proposed a way to prove point A (JMP I / JPL I follows a cell's carved value) for 006 only: S3FS has
+no write permit on the pack, so nothing can write its cells. Each step was read here before any use. **Result: steps 1
+and 2 hold, step 3 does not, and there are other ways to write the pages. So A stays as it is, and the walk's rule is
+unchanged.** segment-walk.py only gets a comment saying why.
+
+| step | what was read | holds? |
+|---|---|---|
+| 1. SGSTA is word 6 of the segment record; 5WPM is bit 15 | L07 SYMBOL-1-LIST line 2881 `SGSTA=000006`, line 1101 `5WPM=000017`. norskdata-ndfs ndfs-c/src/sintran_segments.c line 91 reads SGSTA at byte 12 of the record. The browser file (kb_system.c 1463-1470) takes it from ndtool. NDInsight sintran-L07-system.json: segments[3] 006-S3FS `062001`, segments[0] 003-S3CP `162000` | **yes**. 062001 has bit 15 clear (no write permit), 162000 has it set |
+| 2. a store to a page without write permit does not happen | ND-06.014 page 69, page table bit 15: "WPM = 0. It is impossible to write into locations in this page regardless of the ring bits ... an internal interrupt to program level 14 will occur, and no writing will take place." A page's protect word comes from SGSTA when the page is read from disk (IP-P2-SEGADM 041144 `LDASG SGSTA`, 041154 `STACM PROTE`). The PIT entry is the protect word, plus 5WIP only when SGSTA has 5WPM (PH-P2-RESTART SSGIPTABLE 032621-032650) | **yes, for writes through paging**. The cited MP-P2-2 072165-072213 is a narrower path: on a permit violation in a USER page table it makes a writable copy of a reentrant segment's page when SGSTA has 5WPM. That path is not what protects S3FS. In the L07 words this check is in 017-S3SMPIT at **072365-072414** (072406 `BSKP ZRO 170 DA`, 072412 `LDATX 60`, 072413 `BSKP ONE 170 DA`, literal 174000 at 072463), not at 072206. The MP-P2-2 listing's addresses are 0202 off from L07. Its content matches word for word (017 and 026-S3IMPIT are equal there) |
+| 3. the only stores to SGSTA are 5FIX set/clear and SGAND/SGOR | NPL-SOURCE by name: `STASG SGSTA` / `SGSTA@3 STATX` only at RP-P2-MONCALLS 077213, RP-P2-SEGADM 067242, 067402 and 070422 | **not proved**. That search only finds stores written with the name SGSTA. The L07 words hold **118 physical-memory stores at displacement 6** (STATX 60, STZTX 60, STDTX 50, STDTX 60) in 23 carved images, including 016-S3SRPIT 14, 017-S3SMPIT 21, 030-S3SM5 5, 074-S3SXMK 4, and the resident code 006216, 014056, 023043 and 023345. None of them is shown to have T and X pointing at something other than a segment record. Also, NPL-SOURCE is not the L07 revision for all of these files (step 2: MP-P2-2 is 0202 off) |
+| 4. the L07 bytes of SGAND/SGOR and of the check match the source | 016-S3SRPIT (equal to 025-S3IRPIT) 070403-070454: `LDATX 60` (LDASG SGSTA) 070410, `BSKP ONE 20` (IF K) 070415, `BSET ONE/ZRO 170 DA` (5WPM) 070417/070421, `STATX 60` 070425, `LDXTX 70` (BPAGL) 070435, loop `LDATX 20` / `BSET 170` / `STATX 20` (PROTE) / `LDXTX` (PAGLI) 070444-070453. 5FIX: `BSET ONE 10 DA` 067242, `BSET ZRO 10 DA` 067402 | **yes for RP-P2-SEGADM**: same addresses, same words. **Content only for MP-P2-2** (addresses differ, step 2). RP-P2-MONCALLS 077213 does not match 016 at that address (016 has `SHA 2` there); it was not found elsewhere this round |
+
+**Other ways the kernel can write 006's physical pages**, read in the manual and the sources. None is ruled out, so
+each would have to be a named condition:
+
+- **Physical-memory instructions.** ND-06.014 3.3.10: LDATX, STATX, SITX (STZTX), STDTX "read/write physical memory
+  locations independent of whether paging is ON or OFF". They do not check page protection. The kernel uses them for
+  all its tables (the 118 sites above are only the ones at displacement 6).
+- **Paging off.** After POF the stores go to physical memory with no protection (ND-06.014 2.3.8.1). SSGIPTABLE
+  writes PIT entries that way (032637 `*POF`, 032650 `AD=:DS0`).
+- **A PIT entry written with a fixed protect.** RP-P2-MONCALLS 107115-107120 writes a physical page and protect
+  `142000` (write permit, read permit, ring 2) into the buffer-window PIT entry. IP-P2-SEGADM 036625 keeps an old
+  protect word's top bits for a page moved into a shadow segment. It was not shown that neither can ever name a page
+  of S3FS.
+- **The page loader.** A page read from disk gets the disk words (IP-P2-SEGADM 041120-041154). Those are the carved
+  words only if the carve is the same as the segment file. A page without 5WIP is never written back (041132). This
+  way writes the carved values, so it does not break the rule, provided the carve equals the pack.
+- **DMA, the ND-500 and other devices** write physical memory with no page table. Not read this round.
+- **The running segment table holds the pack's SGSTA**: GUESS, NOT VALIDATED (where SINTRAN loads the segment
+  table at start was not read).
+
+So the named condition would be much longer than "SEGMENT-WRITE-PERMIT not run on this segment, memory not patched
+by hand". It would also need: no physical-memory store or store with paging off to the segment's pages, no PIT entry
+with write permit for them, and no DMA into them. Step 3 needs each of the 118 sites read for its T bank. **A stays
+open and the walk is unchanged**, for 006 and for 003.
+
+**Point B: where the routine starts come from** (kb-L07.json made fresh, 006-S3FS, 240 browser routines):
+
+| source of the start | starts |
+|---|---|
+| an address in 006's own L07 symbol list (re/segments-ref/006-S3FS/006-S3FS.symbols.txt) | 167 |
+| not in that list but an address SYMBOL-1-LIST also names (a resident name; it does not name a word of this segment) | 11 |
+| not in either list | 62 |
+
+By the browser's own record (`page_table_source`), the 73 starts not in 006's list come from:
+- 64 starts the browser walk reached as the target of a call or jump: "the page table of the routine that calls or
+  jumps to it". These are kb_flow.c 501-525: JMP I / JPL I through a literal, the cell's carved value. That is point A
+  again.
+- 9 starts taken from the MPPTA table of 044-S3IDPIT, "handed to level 1 by SWAPP (doc 35 section 2)": words of
+  another segment, read as addresses.
+
+So **not every start is an L07 symbol-list address**. 73 rest on the browser's walk, or on a table read as addresses.
+The 62 in neither list: 026653 031610 035064 035750 036335 042430 042432 051444 051552 051644 052062 052151 052306
+052464 052641 052663 053030 057155 057374 061367 063265 063267 063277 066036 067711 071376 073075 073076 075115
+075133 075554 075555 075557 075563 075571 075577 075643 076651 076741 077214 077525 077530 077675 100115 100116
+100120 100310 100553 103313 104361 104362 104764 105243 107364 107725 110376 110765 111463 112005 112215 123415
+131630. 003-S3CP has no browser routine, so this does not touch it.
+
+Caps and rules in disk-reverse.py, and whether they decide code versus data (none changed this round):
+
+| rule | what it decides |
+|---|---|
+| browser routine lines (`whole_segment` 3181-3190, `segment_map` 1153-1171) | **code vs data**: a word the browser lists as code is code in the routine's lines, unless the walk overrides it (`apply_walk`). The browser goes on at P+1 after every call |
+| `code_candidate` (1285-1302): first opcode one a browser routine starts with, and the flow reaches an EXIT | **code vs data**: a symbol-list data piece becomes a routine. The proof (recompiled words) still decides whether it stays |
+| `walk_entry_candidate` (1305-1310) | **code vs data**, from our walk's class "code" (the walk is subject to point A) |
+| `dead_after_go`, at most 8 words after a GO (498-521) | **code vs data**: words no flow reaches are written as code statements. The cap of 8 limits which runs count |
+| `flow` going on after every JPL (412-487) | **code vs data** inside a routine's own proof |
+| `JOIN_MAX = 8` (1449, `forward_join_end` 1452) | **how many** pieces a join may take in. A refused join leaves pieces as they are, so it decides extent, not the class of a word |
+| joins and `post_targets` kept by their `*` line count (1476-1530, 3364-3388); `listed0` fallback (3347-3355) | **which text** is kept for a routine (fewer `*` lines wins). This does not decide code vs data: both choices compile to the same words |
+
+**Regenerated** (fresh kb-L07.json, the round-34 command): 006-S3FS.npl, 006-S3FS.json and the walk JSON are equal
+to round 34's, byte for byte (line ends aside). **walk-not-reached.txt is not**: one run more, `034161-034161 1 READQ
+after a direct jump (JMP)`. The same tools, with the committed round-34 text and the same walk, give that line too.
+So the committed file was one run short of what the round-34 tools make. It is now written as the tools make it:
+3,827 number words not reached in 237 runs (round 34's table said 3,826 in 236).
+
+| | round 34 | round 35 |
+|---|---|---|
+| words equal / npl errors / mac diagnostics | 54,272 / 0 / 0 | 54,272 / 0 / 0 |
+| routines / proved / failing | 363 / 363 / 0 | 363 / 363 / 0 |
+| routines all NPL / `*` lines | 83 / 5,715 | 83 / 5,715 |
+| line check | 26,019 lines, 0 mismatches | the same |
+| walk: code / data / not reached | 11,318 / 2,889 / 36,743 | the same |
+| number words not reached | 3,826 in 236 runs | 3,827 in 237 runs (see above) |
+
+**Tests:** no rule changed, so there is no new check to see fail. test_segment_walk.py 0 failed, test_disk_reverse.py
+0 failed. Probe set (npl_rev_unit_tests): 245 all NPL, 181 with `*`, 437 refused of 863, 650 checks 0 failed. Corpus
+(fresh from npl_rev_units_tests, round-27 arguments): U41-U45 757 of 3196, J 545 of 3179. Fresh Release build /tmp/sgs-build-f2, ctest -R 'npl|mac': 14 of 14 ("100% tests passed, 0 tests failed out of 14"); the folder was deleted afterwards.
+
+Files changed: tools/npl/segment-walk.py (comment), walk-summary.json (the comment is in its `how`),
+walk-not-reached.txt, and this section.
