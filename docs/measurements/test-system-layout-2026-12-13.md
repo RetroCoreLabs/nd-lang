@@ -1076,6 +1076,19 @@ The two lanes print the same, byte for byte in the visible text:
 
 So NOTIS-IR is the SAME as lane 2 as far as lane 2 was run. Going further needs NOTIS-IR's own commands, first making a form database. The local mirror lists the NOTIS-IR manual (ND-63.005.3, Norwegian, 1987), but only as an outside PDF, not a local copy. No lane-2 run goes past this point, so nothing beyond it can be compared yet.
 
+### WP-PRINT's SPRINT, and NOTIS-IR's form database (sintranx d078182, ndmonlib 1920920)
+
+**SPRINT is missing.** No floppy in floppies.json holds a file named SPRINT; the only match is USSPRINT:NRF on floppy UNIQUE (ND-211249), which is not that program. The test root has none either, and lane 2's pack prints the same "SPRINT not started." (segfil1b). WP-PRINT asks for SPRINT through MON 200B (XMSG), calls #45-#67 in `~/app-ue/logs-73-WP-PRINT-N09`. So it is also behind the XMSG park.
+
+**NOTIS-IR: the form database.**
+- NOTIS-IR's own command table holds HJÄLP; at IR: it asks `Kommando:` and printed no text for DEFINIERA-FORMULÄR.
+- ÖPPNA-DATABAS asks `Namn:`; RETURN gives `Databasnamn måste anges`; the name APPIR gives `Formulärsdatabasen finns inte`.
+- DEFINIERA-FORMULÄR then gives `Otillåtet kommando`.
+- The form database is made by (NOTIS)IR-SERVICE-SW-G3. Its menu says `FORMULÄR = Skapa eller utvidga formulärdatabasen`. FORMULÄR, S, RETURN (own user), RETURN (20 forms) print `Fil IR-FIELD:DATA / IR-REPORT:DATA / IR-PAGE:DATA / IR-NAME:DATA / IR-FORM:DATA har skapats och initierats` and `Formulärdatabas har skapats`. The files were made with MON 221B.
+- NOTIS-IR started again still prints `Formulärsdatabasen finns inte`. Its 50B opens of `()IR-NAME:DATA` and `(SYSTEM)IR-NAME:DATA` with T=6 and T=7 now answer 112B and 114B (#127-#130; before the files existed, 56B).
+- ndmonlib gives 112B and 114B for an INDEXED file opened with codes 6 and 7, as lane 2's probe MACC measured. Whether IR-SERVICE's 221B made the files contiguous on real SINTRAN (so that 6 and 7 open them) is NOT VALIDATED. Lane B has the same steps as a recipe.
+- Raw logs: `~/app-ue/logs-78-irservice`.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
