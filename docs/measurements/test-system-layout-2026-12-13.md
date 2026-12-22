@@ -1051,6 +1051,21 @@ How the comparison works:
 
 Second run of the whole table (34 programs, `~/app-ue/logs-73-*`, logs-74 for the reruns): the same results as above for every earlier row.
 
+### The real UE installer, C03 set (sintranx d078182, ndmonlib 1920920)
+
+Set-up, made in a private root copy only:
+- the floppy 210518C03-SW-01D (image a1fe302f) mounted with the MCP call `disc_mount` (FLOPPY-DISC-1 unit 0) and entered with `ENTER-DIRECTORY 210518C03-SW-01D,FLOPPY-DISC-1,0`;
+- its UE-INSTALL-C01:PROG (md5 07f6c28ee9303b121dc8a2bf04b5cafd) and UE-INSTAL-SW-C03:COM (md5 9ad2fc574f92e4bbde8024ed209c9142) put into SYSTEM;
+- USER-ENVIRONMENT given `ndfs.pages_reserved` 890, the installer's figure.
+
+The run was `(SYSTEM)UE-INSTALL-C01`, terminal type 53, the defaults taken, and N to the reconfiguration question. Raw logs: `~/app-ue/logs-76-ueinst`.
+- It prints FILE ALREADY EXISTS twice. The second part that runs is the root's own UE-INSTALL-C:PROG, the known root difference.
+- It goes through the whole question list and past "Checking SINTRAN user USER-ENVIRONMENT ... Type RETURN when the UE system can be stopped". The earlier UE-AUTOMATIC-LOGIN stop no longer comes.
+
+**The stop:** `[STOP] CallCommand (70B) ... the command LIST-RTOPEN-FILES (line LIST-RTOPEN-FILES (SYSTEM)TEMP-FILE-36D:TEMP) is not built here`, at P=076100. The installer line is UE-INSTAL-SW-C03:COM line 1588, `^@LIST-RTOPEN-FILES <TEMPFILE>`. The log's last call is #81, 317B ExecuteCommand.
+
+Lane 2's answer is already measured (ue-installer-commands-lane2-2026-12-21.md section 1 rows 16-17 and section 4.5): to a file it writes the terminal text, `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1` with its CR LF lines, or only two empty lines once PROMAN has closed that file. Sent to MON lane high.
+
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
 **FILE ALREADY EXISTS comes from the test root, not from ndmonlib.** The run: sintranx 270b2ed
