@@ -1615,6 +1615,12 @@ as SYSTEM (all came back to @), then one boot per program, with `SET-TERMINAL-TY
 - NCALC-S1-SW-D03: lane 2 "NCALC-xx-D:NDPF ERRCODE = 56B", sintranx "UE-ERRORMESSAGES not available ... ERRCODE = 56B".
   sintranx opens (SYSTEM)NCALC-SW-D03:NDPF, which the test root has and my lane-2 pack does not. It then fails on
   UE-ERMSG-SW-B:ERR, which neither side has. A set-up gap, not routed.
+  Rerun with the root's own (SYSTEM)NCALC-SW-D03:NDPF put in the lane-2 pack: lane 2 now prints the same
+  "UE-ERRORMESSAGES not available - Contact System Supervisor  ERRCODE = 56B" as sintranx. SAME. The NDPF file is on
+  no floppy in the catalogue (no NCALC file at all), so the root's copy was used.
+- UE-ERMSG language files on floppy (catalog/floppies.json): EN B00-B06, C00-C03, C05, C06, C09, C13, D00, D02, D05;
+  ENG A01, A03; NO B02, B04, B06, C03, C06; NOR A00; SW C02, C05, C06, C09, C13, D00, D07. There is no UE-ERMSG-SW-B*,
+  which is the name NCALC-S1 opens.
 - ID-USSERVER-B03, ID-TSSERVER-B03, DS-SERVICE-D04: still NOT COMPARED. They need the user-environment installer's data
   files, which neither the test root nor my pack has; that waits for the installer rerun.
 - DRAW0, NOTIS-BG and BG-UI0 were the three that printed the terminal-type list before; with type 93 they get past it on
