@@ -257,6 +257,20 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Leave it open: such a 120B goes ahead in ndmonlib, while real SINTRAN refuses it.
   - **What it blocks:** only 120B after MON 33B.
 
+- **Question 39: should ndmonlib get an error-report service, so that programs that report errors to ERS see what they see on real SINTRAN? (MON lane high, 2026-12-22)**
+  - **What it is.** ERS (the Error Reporting System) is a watchdog program that runs inside real SINTRAN. Programs hand it
+    error reports through MON 331B function 17B. It looks each report up in its own tables and prints a warning such as
+    `WARNING * 1170B:1B ... SEC number has been reported for which no SSI is defined`. ER-S3WD-MANA-D01 does this on
+    lane 2. ndmonlib now gives the call the same answer as lane 2 (ndmonlib 1495fd0), but passes the report nowhere
+    and prints nothing. The warning texts are in the watchdog's own data segment, not in SINTRAN (ndmonlib BUGS M113).
+  - **Options:**
+    - (a) (recommended) Leave it open: the call is answered as on lane 2, and the warning is not printed. Nothing
+      measured so far reads the warning.
+    - (b) Build an error-report service in ndmonlib: it keeps the watchdog's tables and texts, and prints its warnings.
+      This is a new part of ndmonlib. Cost: the watchdog program (segments 114B-117B of the L carve) must be carved
+      first, and where the warning is printed (console or the caller's terminal) must be measured.
+  - **What it blocks:** only the warning line in ER-S3WD-MANA-D01's output.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
