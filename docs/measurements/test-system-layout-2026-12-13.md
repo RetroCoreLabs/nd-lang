@@ -1858,6 +1858,37 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 52 (core lane): all 253 rows on sintranx 6e93175, ndmonlib 59aaefc, a build with its own checkouts (2026-12-22)
+
+- **Build:** `~/m2-sxpin/b2`, Release, from the build's own sintranx clone `~/m2-sxpin/sx-src` at 6e93175. That
+  clone carries ndmonlib 59aaefc with libxmsg 47fcbab, nd100x 2deb10f and nd500x b185537. The binary was copied to
+  `~/m2-sxpin/sintranx`.
+  - `compile_commands.json`: 1396 files, 0 of them from `~/repos`. For the first time the round runs only
+    recorded commits, libxmsg included.
+  - Tests: 121/122, the one failure is link_real_app, as always.
+  - nd100x 2deb10f is e9952e3 plus a test fix: the Q38 test now reads ndmonlib's page-table flag at 120B, since
+    ndmonlib d3720ca carries out 120B after MON 33B.
+- **Root:** the copy taken at 23:05 (1219 files), round 51's root plus the ID-LOAD-SW-B06 load file run (section
+  above). Every group of rows ran on a fresh copy of that copy, never on `~/sintranx-test/root`.
+- **Runner:** the same as round 51. Checked: no old 12-09 or 12-13 logs. **Time:** 23:05 to 00:33.
+- **Result** (`~/ts52-work/res-r52-*.json`, `cmp-r52.txt`): 116 start, 26 stop on a file, 86 print nothing,
+  3 part not built, 22 SINTRAN error (round 51: 110 / 25 / 86 / 11 / 21). 11 rows moved:
+  - **The 8 rows that stopped at 120B after MON 33B in round 51 now get past it** (ndmonlib d3720ca, as lane 2):
+    - BG-UI0-EN-C04, ID-SERVICE-B03, TF-MAIN-N09, WP-PRINT-N09 (NOTIS) and PED-ENG-J:BPUN now start.
+      What they print (for example "No space in default directories", "Failed to read Conversation Language from
+      User Environment", "SPRINT not started") was NOT compared with lane 2.
+    - NORA-FRANZ-LINK now stops on a file. Which file was not traced.
+    - UE-PSERVER-C03 now gives a SINTRAN error: "ISAM error in: UP Isopf: Open User Profile Database ... 000056B: No
+      such file name", then "ERROR 00 AT 146252; ILLEGAL MONITOR CALL". The profile database is installer data.
+    - OR-MAIN-EN-C00 now stops at 315B LAMUFunction, function 4B, which is not built.
+  - NOTIS-ID-B06N: SINTRAN error -> start, from its ID-LOAD-SW-B06 load file.
+  - INSTALL-FH-C01: part not built -> SINTRAN error. TERMINAL-STATUS from 70B now runs and lists the terminals.
+    What SINTRAN error follows was not traced.
+  - XIN0001U-A00 is still not built, but now stops later in 257B: "a name that shortens two of SYSTEM's files,
+    none open, was not measured".
+- **[STOP] lines:** SNA-3270-SW-C032 at 332B (network, skipped by MON lane high), XIN0001U-A00 at 257B, and
+  OR-MAIN-EN-C00 at 315B. The last two were sent to MON lane high.
+
 ## Round 51 (core lane): all 253 rows on sintranx 3349b0a, ndmonlib 8381046, the Q40 and Q38 hooks (2026-12-22)
 
 - **Build** `~/m2-sxpin`, Release, rebuilt at 19:02 (121/122 tests, only link_real_app): sintranx 3349b0a
