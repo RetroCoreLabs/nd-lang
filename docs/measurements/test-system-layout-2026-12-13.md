@@ -1633,6 +1633,26 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 50 (core lane): all 253 rows on sintranx 31e2b57, ndmonlib 2416b62, the build's own nd100x (2026-12-22)
+
+- **Build** `~/m2-sxpin`, Release, rebuilt at 16:01 (121/122 tests, only link_real_app): sintranx 31e2b57
+  (recorded: ndmonlib 2416b62, nd100x ada6ea7). **Question 36 answered (Ronny):** the build now has its own
+  nd100x, a clone at `~/m2-sxpin/src/external/nd100x` at the recorded ada6ea7, with nd500x 69b7aeb inside it at
+  its pin; the shared checkout's `src/external/nd100x` (2b37564) is untouched. Checked in the build's
+  `compile_commands.json`: 414 nd100x files (316 of them nd500x) come from the own clone, none from the shared
+  checkout. ndmonlib: the build takes one, sintranx's own pin (`SX_NDMONLIB_DIR`, the shared checkout's
+  `src/external/ndmonlib`), at 2416b62 with no local changes, the same commit nd100x and nd500x pin. So this is
+  the first round whose nd100x and ND-500 code is the recorded one.
+- **Root:** the copy of `~/sintranx-test/root` at 16:18, round 49's plus COBOL-100-H00, COBOL-ERRORS-H00 and
+  FORT48-2BANK-F02 (table above).
+- **Runner:** as round 49. Checked: round 50's mon-logs hold no 12-09 or 12-13 file.
+- **Time:** 16:18 to 17:45.
+- **Result** (`~/ts50-work/res-r50-*.json`, `cmp-r50.txt`): 121 start, 23 stop on a file, 86 print nothing,
+  1 part not built, 22 SINTRAN error, the same as round 49 in every group. No row moved: the move from nd100x
+  2b37564 / nd500x 790cec7 to the recorded ada6ea7 / 69b7aeb, and ndmonlib 5f106b1 to 2416b62, changed no row's
+  kind.
+- **[STOP] lines:** only INSTALL-FH-C01's 70B TERMINAL-STATUS, as in rounds 48 and 49.
+
 ## Round 49 (core lane): all 253 rows on sintranx ae252fb, ndmonlib 5f106b1 (2026-12-22)
 
 - **Build** `~/m2-sxpin`, Release, rebuilt at 12:05: sintranx ae252fb (recorded: ndmonlib 5f106b1). ndmonlib is
