@@ -1,0 +1,7 @@
+% M2E0 - ND-100 probe: prints Z and ends with MON 0B, nothing else. For 321B function 7 (ndmonlib BUGS M42): run
+% between a program that ends with an error (MONVA, ERROR 24) and one that reads the last error (MONVB).
+START,  SAA     132
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     0
