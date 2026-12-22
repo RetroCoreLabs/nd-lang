@@ -1025,12 +1025,18 @@ How the comparison works:
 | WP-MAIN-N09, WP-PRINT-N09 | SAME | |
 | IR-MAIN-SW-G03 | SAME before ESC | |
 | WP-SPOL-N09 | SAME before ESC | Nothing printed. ESC breaks it on sintranx, not on lane 2 (question 24) |
-| DS-BACKUP-SW-D04 | SAME up to the break | The program's two lines are the same. Lane 2's third line, `USER BREAK AT 171665B`, came from lane B's own ESC, so it is not compared |
+| DS-BACKUP-SW-D04 | SAME before ESC | The program's two lines are the same. Lane 2's third line, `USER BREAK AT 171665B`, came from lane B's own ESC, so it is not compared |
 | INSTALL-FH-C01 | DIFFERS only in the log number | The TERMINAL-STATUS listing now prints. Its first row shows log number 36 on sintranx and 1 on lane 2: sintranx's terminal is number 36, lane 2's is batch process 1. The rest is the same, up to `ERROR 24 AT 24373` |
 | UE-PSERVER-C03 | DIFFERS, line 2 | sintranx: `Make free(IS75B)-pool on user USER-ENVIRONMENT`, status 73. Lane 2: `Cannot open the error message file: UE-ERMSG-EN-D:ERR`. Already known as a test-root difference (USER-ENVIRONMENT has 0 pages); lane 2's message-file line is new and NOT VALIDATED |
 | ZSB0001 | DIFFERS, line 1 | sintranx's 2B calls on device 2 (T=2) write ` ZSB0001> Error in read` and answer ok, but the text never reaches the terminal. Lane 2 shows it. Sent to MON lane low |
 | ER-S3WD-MANA-D01 | DIFFERS, line 2 | After the banner, sintranx's 331B (SEC 117000B) answers error 106160B and the program ends at 65B. Lane 2 prints the `WD-MAN:` prompt. Sent to MON lane high |
-| WERRA-TEXT-PROC | NOT COMPARED | no lane-2 session log kept (only `werra-dump`) |
+| WERRA-TEXT-PROC | NOT COMPARED | asked of lane B; no lane-2 session log kept (only `werra-dump`) |
+| PICDISP-04, UE-MEMAIN-NO-B01, UE-RENAME-A01 | SAME | added in the second run (logs-73) |
+| INSTALL-TLX-B01 | SAME before ESC | Nothing printed. Lane 2's only line, `USER BREAK AT 1016B`, came from lane B's ESC, so it is left out |
+| UE-RUN-NO-B02 | DIFFERS | sintranx: two 317B ExecuteCommand calls, then MON 0, and it ends by itself with nothing printed (logs-73). Lane 2 runs until lane B breaks it (`USER BREAK AT 100164B`). Sent to MON lane high; the cause is NOT VALIDATED |
+| OR-MAIN-EN-C00 | DIFFERS (set-up) | sintranx shows the terminal-type menu. Lane 2 is back at @ at once, because lane 2's pack has no OR segments loaded (already known) |
+
+Second run of the whole table (34 programs, `~/app-ue/logs-73-*`, logs-74 for the reruns): the same results as above for every earlier row.
 
 ## MON lane 2: the UE installer's FILE ALREADY EXISTS, and where UE-AUTOMATIC-LOGIN keeps its bit (2026-12-22)
 
