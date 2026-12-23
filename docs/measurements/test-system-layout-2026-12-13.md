@@ -680,7 +680,11 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Measured on lane 2 (lane B, `~/laneB-keep/qlbp`, `qlbpF`, `qlbpE`):** SINTRAN III L loads a :PROG by whole
     pages and does not look at the byte count. A 1-page probe that needs 916 bytes ran the same with the byte
     count set to 900, 700 and 600; with the page zeroed from byte 700 it ran into zeros. Only 1-page files were
-    tried; that a longer file is read only as far as its header asks is NOT VALIDATED.
+    tried there. The ND-500 lane then ran SIMDEBUG-O itself on lane 2 (a fresh copy of the floppy on
+    FLOPPY-DISC-1, `(ND-10058O:SYSTEM)SIMDEBUG-O`; `~/n500-lane/sim0`, dump `~/n500-lane/sim-dump-p.bin`): it starts
+    and answers its empty command line, and at its first MON 34 words 070400B to 070405B hold 014476 000261 055046
+    046015 131005 004401, so the word past the byte count was loaded from the last page of a 29-page file. Whether
+    SINTRAN reads only as far as the header asks or every page is NOT VALIDATED (the words after 070405B are 0).
   - **Why it is not plain.** A host file in the root ends at the byte count; its side file (`.xat`) keeps only
     that count. So the page tail past the count has nowhere to live, and the loader must not make the word up.
   - **What it blocks.** SIMDEBUG-O and any other file copied off a disc whose program reaches past its byte count
