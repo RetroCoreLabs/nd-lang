@@ -640,6 +640,20 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         `EXIT` gives @. Typing `HI-B` answers `"HI-B" NO SUCH FILE NAME`; `ND HI-B` prints `HI` and gives @.
       - This is the sequence sintranx must match. So the COBOL install also needs COBOL-85-LIB-K01 copied to SYSTEM,
         which the manual's COPY-DOMAIN steps do not say.
+  - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
+    `~/app-keep/plhi`).** Floppy 210310H00-XX-01D (catalogue md5 43b6e5ef) holds DESCRIPTION-FILE:DESC,
+    PLANC-500-H00 and SCRATCH-SEG-01 (:PSEG/:DSEG/:LINK each) and PLANC-LIB-H00:NRF, and no installer. On a copy of
+    the FORTRAN base (`ndtool --quotaadd SYSTEM 800` first), as SYSTEM: `ENTER-DIRECTORY 210310H00-XX-01D,FLOPPY-DISC-1,0`;
+    `COPY-FILE "PLANC-LIB-H00:NRF",(210310H00-XX-01D:FLOPPY-USER)PLANC-LIB-H00:NRF`; `ND-500-MONITOR`,
+    `LINKAGE-LOADER`, `COPY-DOMAIN (210310H00-XX-01D:FLOPPY-USER)PLANC-500-H00,"PLANC-500-H00"`, `EXIT`,
+    `DEFINE-STANDARD-DOMAIN PLANC,(SYSTEM)PLANC-500-H00` (all silent); LIST-STANDARD-DOMAINS shows "PLANC
+    (Standard domain is initialized)", segment 1 = (SYSTEM)PLANC-500-H00:PSEG/:DSEG. Then `ND PLANC` stops at once:
+    "INSTRUCTION SEQUENCE ERROR At program address: 1 5007B", logged as ND-500(0) Trap, trap number 35, Trapping
+    P 1000005007B. No compiler prompt, so nothing was compiled or linked (the test program was HELLO500:PLNC
+    from ND-PLANC.IMG). The ND-500 lane gets the same trap on its own copy (nd-lang
+    `docs/measurements/nd500-registers-2026-12-23.md` section 17). Whether the floppy or lane 2's ND-500 CPU
+    causes it is NOT VALIDATED, so this item stops here. The G00 compiler (PLANC-500-G00:DOM on ND-PLANC.IMG)
+    is the one that runs on lane 2 (question 53).
 - **Question 53: should a PLANC-500 test program go into the test root? (application lane, 2026-12-23)**
   - **What is there today:** the test root has the whole PLANC-500 tool chain, byte for byte the lane-2 pack's:
     PLANC-500-G00:DOM (md5 b55b3134, in SYSTEM; the pack keeps it in DOMAIN-USER), PLANC-LIB:NRF (df9daeb9),
