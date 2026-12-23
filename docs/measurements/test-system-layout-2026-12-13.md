@@ -1968,8 +1968,16 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
       parity: 23786 bytes differ from the floppy, only 15 of them in bit 7 alone, and its text area holds the Swedish
       texts ("Tryck på valfri tangent", UE-ERMSG-SW-D) where the floppy copy holds the English ones. So the test
       root holds an installed copy, from an install that is not this lane-2 one (11604 bytes differ from the pack
-      copy). Its `.xat` holds only `"rights": 1087`. Whether other program files in the test root are installed
-      copies too is NOT VALIDATED.
+      copy). Its `.xat` holds only `"rights": 1087`.
+    - **Every program in the test root's USER-ENVIRONMENT, by md5, against every file on the twelve UE floppies in the
+      catalogue (C01, C02, C03, all languages):**
+      - Differ from every floppy copy, so they are installed copies: UE-FUNC-C03, UE-LOGIN-C03, UE-MEMAIN-C03,
+        UE-PMAN-MAIN-C03, UE-PSERVER-C03 and UE-RUN-C03 (all :PROG).
+      - The same as a floppy copy: NDP-COMPILER-E, UE-MENU-C00, UE-MEUTIL-C03, UE-PMAN-EXT-C03 and UE-ST-LAMU-C01.
+      - On no UE floppy: FILE-MAN-PRI-B00 and the Norwegian B versions (UE-FUNC-NO-B01, UE-LOGIN-NO-B00,
+        UE-MCONV-NO-B00, UE-MEMAIN-NO-B01, UE-MEUTIL-NO-B01, UE-PMAN-NO-B00, UE-RUN-NO-B02).
+      - So the six C03 programs that take texts at install time come from an installed machine. The rest of the test
+        root's programs were not checked.
     - The install step that changes UE-FUNC-C03:PROG (uer1 transcript): the *-SW-C03 files (UE-FUNC-SW-C03:CONF and
       the others) are copied to USER-ENVIRONMENT, UE-FUNC-C03:PROG is copied from 210518C03-XX-02D, then "The
       Swedish texts will now be loaded into the program files" and "The Swedish UE files are loaded into the
