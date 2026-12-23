@@ -460,6 +460,11 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     reserved pages, or a rule for them, for the users where the files do not fit; (b) the same, with reserved
     set to the used pages plus a fixed margin (a number Claude would choose: not a real reservation); (c) leave
     `USERS.JSON` as it is, except the NOTIS line above.
+  - **Answered by Ronny, done (2026-12-23):** the pack size is 100000 pages. `SINTRANX/settings/PACK.json`
+    `size_pages` 36945 -> 100000, and its comment says 100000 is Ronny's choice for the folder root, where lane 2's
+    pack is 36945. pgrep: no sintranx running; backup `~/core-root-backup-20261223c` (1219 files); md5
+    58ed49a7002b1a1f2b08dda36ed932d0 before, 2cac5a3e520e670088e638ed03e86715 after. From round 57 on, rows that
+    print DIRECTORY-STATISTICS differ from lane 2 on that number; that is expected.
 - **Question 47: what registers should the first program after a sintranx start get? (MON lane high, 2026-12-23)**
   - **What it is.** When SINTRAN starts a program, the program's registers X T A D L B are taken from a saved block
     (ESCBL, 144330B). The program before it on that terminal left its registers in that block when it ended:
@@ -602,15 +607,24 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     UE-LOGIN-C03 XX-01D 94fd9c01966931785c31c4d70b6d43bf, UE-MEMAIN-C03 XX-01D bcc4a0ebb30b11cf7b6c139ac0b1b270,
     UE-PMAN-MAIN-C03 XX-01D 7d322524f35089c7939241cd58795faf, UE-PSERVER-C03 XX-02D db1564a42c75fd7217f8799f5511411f,
     UE-RUN-C03 XX-01D 8d3e377079cf2dbeb4638c94ed2d73b4.
-- **Question 56: should sintranx start the standard ND-500 domains by name, as SINTRAN does? (ND-500 lane, 2026-12-23)**
-  - **What it is.** A standard domain, such as COBOL-85-K01 or FORTRAN-500-K02, is not one :DOM file. It is built
-    from :PSEG, :DSEG and :LINK files and found by name through a standard-domain table and DESCRIPTION-FILE:DESC
-    (ND-500 Loader Monitor manual, sections 1.5, 8.2 and 11). sintranx reads neither, so these compilers cannot be
-    started by name.
-  - **Options:**
-    - (a) (recommended) Add the description-file and standard-domain look-up to sintranx, measured on lane 2
-      first. This unblocks COBOL-500, FORTRAN-500 and the other standard domains. Cost: new structure in sintranx.
-    - (b) Leave it out. Cost: those compilers cannot be started on sintranx.
+  - **Answered by Ronny, done (2026-12-23, core lane):** the six floppy originals are in
+    `~/sintranx-test/root/USER-ENVIRONMENT`. pgrep: no sintranx running; backup `~/core-root-backup-20261223c`.
+    The core lane extracted them itself with `ndtool -x` from the two images named above (image md5s 5099fea7...,
+    405c37ac...). After the copy, all six md5s equal the list above. The sizes are unchanged and the `.xat` side
+    files were left as they were. md5s before: UE-FUNC 592268f2, UE-LOGIN 6832d8b4, UE-MEMAIN 549504e8, UE-PMAN-MAIN
+    572ba599, UE-PSERVER 483b8f58, UE-RUN 51f65fc9.
+- **Question 56 (not for Ronny yet): do the ND-500 domains listed in a description file need a look-up in sintranx?
+  Probably not. (ND-500 lane, 2026-12-23)**
+  - **What it is.** Domains such as COBOL-85-K01 or FORTRAN-500-K02 are not one :DOM file. They are built from
+    :PSEG, :DSEG and :LINK files and listed in a DESCRIPTION-FILE:DESC (ND-500 Loader Monitor manual, sections 1.5,
+    8.2 and 11).
+  - **Measured on lane 2** (ND-500 lane, `nd500-registers-2026-12-23.md` section 11): typing COBOL-85-K01 or
+    FORTRAN-500-K02 at @ gives NO SUCH FILE NAME, the same as sintranx. Such a domain is reached only through the
+    ND-500 monitor program ("ND name", or PLACE-DOMAIN at ND-5000:). That program reads the description files itself:
+    the own user's, then SYSTEM's.
+  - **So** sintranx probably needs no look-up of its own, only the 60B register hook, so that ND-500-MON-J can place
+    what it found. This is confirmed after the hook, with ND COBOL-85-K01 on both sides. Only if that differs does
+    it become a question for Ronny.
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
@@ -2466,6 +2480,29 @@ here: which of the 52 were traced on lane 2.
   They fit in ndmonlib's existing RT-LOADER records. The plan: lane B measures, then a test that fails
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
+
+## Round 56 (core lane): all 253 rows on sintranx 1b2a0e9, ndmonlib 45b9967, at terminal type 0 (2026-12-23)
+
+- **Build:** `~/m2-sxpin/b2` at sintranx 1b2a0e9: ndmonlib 45b9967 (the ESC restart after 60B 15B with the registers
+  of the last 60B, B included), nd100x 4e0303f (sets B from ndmonlib, `escape_b_host`), nd500x 7ba7cba. 1396
+  compiled files, 0 from `~/repos`; tests 121/122 (link_real_app); binary md5 0f37cc9341e82af3cda93328114aeca8.
+- **Root:** the copy at 10:30 (1218 files), with `DEVICES.JSON` taken out of the copy: every terminal started at
+  type 0, as lane 2's do. This is the one round run at type 0. Ronny answered question 54 since: the file is his
+  and stays, so from round 57 the copies keep it (type 93).
+- **Runner:** round 55's, plus terminal 1's output kept per row as `term1` (`rp56.py`). This did not work: `term1`
+  is empty for every row. MCP terminal 1 is an ordinary window on another SINTRAN terminal. Device-2 text goes to
+  SINTRAN terminal 1, the Console window (`s_console1`), which the runner never opened. Checked on a scratch root
+  with NFS-FSTAD-A00: 88 bytes with T=2, none on MCP terminals 1 or 2. Once the Console was opened from the start
+  menu, the text was on its terminal. Round 57's runner opens the Console and reads that terminal (`rp57.py`).
+- **Time:** 10:30 to 11:57. **Result** (`~/ts56-work/res-r56-*.json`, `cmp-r56.txt`): 105 start, 23 stop on a
+  file, 86 print nothing, 0 part not built, 22 SINTRAN error, 17 END OF FILE at load (round 55: 99 / 26 / 86 / 3 /
+  22 / 17). Moved:
+  - ID-SETLNG-1-B03 (NOTIS), ND-500-MON-J and PLANC-100-C: part not built -> start. The ESC restart after 60B 15B
+    now runs. ND-500-MON-J then prints its banner and `ND-5000:`. The ESCAPE text of PLANC-100-C and
+    ID-SETLNG-1-B03 is still "STACK OVERFLOW AT"; ndmonlib 20d84f9 (the restart address for its own terminal only)
+    is for that and comes in the next batch.
+  - STAR-TREK (GAMES), UE-MEMAIN-C03 and UE-RUN-C03: stop on a file -> start. At type 0 they print the
+    terminal-type list and wait for a choice. Not compared with lane 2 row by row.
 
 ## Round 55 (core lane): all 253 rows on sintranx 2e8e198, ndmonlib e4b6a3e (2026-12-23)
 
