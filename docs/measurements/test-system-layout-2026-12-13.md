@@ -1731,9 +1731,12 @@ ND-500-MON-J:PROG, run as SYSTEM on lane 2 (`~/app-l2/nm1`) and on `~/m2-sxpin` 
   low, said it ended and that the ND-500 side printed the text; MON lane low has taken that back. In my trace
   (`~/app-l2/nm1/emulator.err`) the ESC gives the command processor's 4B, 3B and 1B waits, then the program's own
   1B at P=176265 comes again with the same B=000262, and the program itself prints `Process number: ` through 2B
-  (lines 10826-10866). So the difference is on the ND-100 side: lane 2 keeps the program, ndmonlib ends it. MON
-  lane high's lane-2 run shows 34B, 312B and 33B again, a restart at the entry; my run shows none of those between
-  the two 1B calls. Restart against carrying on is NOT VALIDATED. MON lane high is carving SINTRAN's ESC path.
+  (lines 10826-10866). So the difference is on the ND-100 side: lane 2 keeps the program, ndmonlib ends it.
+  **On lane 2 the ESC restarts the program at its entry** (read in the same trace, lines 10684-10740): the read at
+  P=176265, the ESC (4B, 3B and the command processor's 1B), then MON 34B at P=177076 (L=000013), 312B, 33B and
+  12B at 120143, and the program's output through 2B again. MON lane high's run shows the same. (An earlier line
+  here said "carrying on"; my search had looked only at the last 40 calls and missed these.) MON lane high is
+  carving SINTRAN's ESC path.
 
 ## Phase 3: CONVERT-DOM-A03, HELP and ESC (application lane, 2026-12-23)
 
