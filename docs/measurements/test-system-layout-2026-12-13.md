@@ -1885,6 +1885,26 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 53 (core lane): all 253 rows on sintranx 681c8d9, ndmonlib 6171f51, :BPUN rows by LOAD-BINARY (2026-12-23)
+
+- **Build:** `~/m2-sxpin/b2` from the own clone `~/m2-sxpin/sx-src` at sintranx 681c8d9. It carries ndmonlib
+  6171f51 (libxmsg 47fcbab), nd100x 6439851 and nd500x 6507300. 1396 compiled files, 0 from `~/repos`. Tests 121/122
+  (link_real_app). This build does not yet hold sintranx a4ea9e5 (the error block in a window on terminal 1).
+- **Root:** the copy at 02:00, the same as round 52's (1219 files). Each group ran on a fresh copy of it.
+- **Runner:** round 52's, with one change: a row whose file is a :BPUN is started with `LOAD-BINARY <name>`, not
+  by its bare name, as SINTRAN III answers NO SUCH FILE NAME to the bare name (application lane, lane 2).
+  48 of the 253 rows are :BPUN rows. **Time:** 02:00 to 03:28.
+- **Result** (`~/ts53-work/res-r53-*.json`, `cmp-r53.txt`): 116 start, 26 stop on a file, 86 print nothing,
+  3 part not built, 22 SINTRAN error, the same as round 52. **No row moved:** the :BPUN rows give the same kind
+  of result through LOAD-BINARY as by name.
+  - Two things the counting gets wrong, seen in the :BPUN rows. Neither is fixed in the runner yet:
+    - 17 :BPUN rows count as "start" with only `END OF FILE` before the `@`, for example ENCOS-SER-B0-B01,
+      TCP-SER-B1-D02, DMAC-1915G and RTC. What lane 2 prints for them was not compared.
+    - PED-ENG-J counts as "start" with sintranx's own refusal, "LOAD-BINARY: not done: the name is not in the own
+      user but fits a f..." (the rest of the line not read). Whether lane 2 takes it was not measured.
+- **[STOP] lines:** the same three as round 52: SNA-3270-SW-C032 at 332B, XIN0001U-A00 at 257B, OR-MAIN-EN-C00
+  at 315B. ndmonlib has fixes for 257B (34025a6) and 315B (29049d1); they come in the next batch.
+
 ## Round 52 (core lane): all 253 rows on sintranx 6e93175, ndmonlib 59aaefc, a build with its own checkouts (2026-12-22)
 
 - **Build:** `~/m2-sxpin/b2`, Release, from the build's own sintranx clone `~/m2-sxpin/sx-src` at 6e93175. That
