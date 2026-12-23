@@ -151,3 +151,8 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - So the cause is the full user NOTIS on wp1.img (reserved 7338, used 7339). It is not a SINTRAN difference.
   - The fix being tried, on my copy only: `ndtool --quotaadd NOTIS 2000`, then the same install again (run l2/nirp12).
 - Run l2/nirp12 (my copy with `ndtool --quotaadd NOTIS 2000`: reserved 9338, used 7339, free 1999). After `EN`, the installer lists what it needs (SYSTEM: 10 files and 205 pages; NOTIS: 4 files and 157 pages; 2 segments and 149 pages), then `Checking resources`, `Copying the NOTIS-RP files` and `Loading the NOTIS-RP subsystem`. The script sent ESC 300 s into the loading, so the end is not seen. So the loop was the full user. Next: the same install on a copy of the application lane's new pack `~/app-l2/wp1q.img` (md5 5377632d...), with a longer wait (run l2/nirp13).
+- Run l2/nirp13, on a copy of the application lane's `~/app-l2/wp1q.img` (md5 5377632d... checked; NOTIS reserved 9400, used 7339, free 2061; floppy md5 4c149ba1...). It goes through the resources list, `Checking resources`, `Copying the NOTIS-RP files` and `Loading the NOTIS-RP subsystem`. Then, in emulator.err:
+  - the installer runs a command through MON 70 at P=103431B (A=210B) and ends with MON 0 at P=104321B;
+  - the command processor prints `@`. It takes the blank line typed during the loading as a command, gives `AMBIGUOUS SUBSYSTEM` (MON 64 A=343B), and waits at `@` (MON 1 at P=027064B) for the rest of the 1200 s;
+  - no `installation is complete` text is printed.
+  - Whether the subsystem was really loaded, and what the MON 70 command was (probably the MODE file X-COM-001 seen in nirp11, which then fails a MON 123 with A=177777B): NOT VALIDATED.
