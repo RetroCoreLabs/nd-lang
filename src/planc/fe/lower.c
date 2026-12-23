@@ -3520,20 +3520,31 @@ static ir_expr *desc_place(lowerer *lw, const fe_node *n)
     return e;
 }
 
+/* The bytes of one word of an array descriptor on the target: a third of the descriptor
+ * (target_layout frame_desc). 4 on the ND-500 (12 bytes, CP 1.5, probe BE20); 2 on the
+ * ND-100, where PLANC-100 F makes the descriptor three one-word words (layout.inc, DA3 for
+ * a parameter, LY2 for a pointer; SW03: "ADDR ia =: ap" is SAA 4 ; COPY SA DD ; SAA 1 ;
+ * LDT * ia ; STF I ap - address for index 0, lowest, highest index, one word each). */
+static int desc_word_bytes(const lowerer *lw)
+{
+    return (int)fe_layout(lw->res->opt.data_layout)->frame_desc / 3;
+}
+
 /* One of the three words of a descriptor as a place: 0 the address for index 0, 1 the
- * lowest index, 2 the highest (CP 1.5). */
+ * lowest index, 2 the highest (CP 1.5), each desc_word_bytes long on the target. */
 static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k)
 {
     ir_expr *e;
+    int wb = desc_word_bytes(lw);
     if (desc->var)
     {
-        e = new_expr(lw, IRX_VAR, 4);
+        e = new_expr(lw, IRX_VAR, wb);
         e->var = desc->var;
-        e->value = desc->value + (4 * k);
+        e->value = desc->value + (wb * k);
     }
     else
     {
-        e = new_local(lw, (uint32_t)(desc->value + (4 * k)), 4);
+        e = new_local(lw, (uint32_t)(desc->value + (wb * k)), wb);
     }
     return e;
 }
@@ -3566,7 +3577,9 @@ static ir_expr *ind_desc(lowerer *lw, const fe_node *n)
 }
 
 /* IND(array-pointer) ( index ): the element is reached through the first word of the
- * pointer's descriptor. NULL when it is refused. */
+ * pointer's descriptor. NULL when it is refused. The element has the size of an ELEMENT of
+ * its type (elem_scalar_of): a BYTE of BYTES is one byte on the ND-100 too, where a BYTE
+ * data-element is a word (tests/oracle100 SW03: IND(bq)(1) is SAX 1 ; LDT I bq ; LBYT). */
 static ir_expr *ind_elem(lowerer *lw, const fe_node *n, const fe_node *arr, ir_expr *base)
 {
     scalar s;
@@ -3575,7 +3588,7 @@ static ir_expr *ind_elem(lowerer *lw, const fe_node *n, const fe_node *arr, ir_e
     int nidx = (int)n->nkids - 1;
 
     if (nidx != 1 || !n->kids[1] || n->kids[1]->kind == N_RANGE ||
-        !scalar_of(lw, arr->type->base, &s))
+        !elem_scalar_of(lw, arr->type->base, &s))
     {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
@@ -12344,6 +12357,7 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
     ir_expr *from;
     ir_expr *x;
     scalar s;
+    const int nd100 = lw->res->opt.data_layout == 100;
 
     if (!dst || !src)
     {
@@ -12351,6 +12365,14 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         return;
     }
     scalar_of(lw, st->kids[1]->sym->type->base->base, &s);
+    if (src->kind == N_NIL && nd100)
+    {
+        /* PLANC-100 F clears only the first word, the address: "NIL =: an" is STZ I an
+         * (tests/oracle100 SW03, real object in tests/nd100-golden; real-compiler-faults.md
+         * 2.49) */
+        emit_store(lw, new_const(lw, 0), desc_word(lw, dst, 0), st);
+        return;
+    }
     if (src->kind == N_NIL)
     {
         /* the real compiler clears the descriptor with ONE block move of the constant 0
@@ -12378,6 +12400,20 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         arr = array_argument(lw, src->kids[0]);
         if (!arr)
         {
+            return;
+        }
+        if (nd100 && arr->kind == IRX_ADDR_ARR)
+        {
+            /* the ND-100: the three words of the array made as for an array argument and
+             * stored with ONE STF into the pointer, for a lowest index 0 too - "ADDR ia =:
+             * ap" with ia(1:4) is SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ia ; STF I ap, "ADDR tx
+             * =: bq" with tx(0:5) SAA 5 ; SWAP CLD SA DD ; LDT * tx ; STF I bq (tests/oracle100
+             * SW03). IRX_COPY of the array's descriptor into the pointer's. */
+            x = new_expr(lw, IRX_COPY, 4);
+            x->a = arr;
+            x->b = dst;
+            x->value = (int32_t)fe_layout(lw->res->opt.data_layout)->frame_desc;
+            emit(lw, IRS_EVAL, st)->e = x;
             return;
         }
         if (arr->kind == IRX_ADDR_ARR && arr->lo == 0 && arr->a->kind == IRX_VAR &&
@@ -12412,7 +12448,7 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         x = new_expr(lw, IRX_COPY, 4);
         x->a = from;
         x->b = dst;
-        x->value = 12;
+        x->value = (int32_t)fe_layout(lw->res->opt.data_layout)->frame_desc; /* 12 / 6 */
         emit(lw, IRS_EVAL, st)->e = x;
         return;
     }

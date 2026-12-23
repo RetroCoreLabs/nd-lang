@@ -710,6 +710,14 @@ static const char *const must[] = {
     "T1202", "T1207", "SW04", "SW05",
     /* ":=:" as a statement and as a value, data-elements and word elements (BE10, SW02) */
     "BE10", "SW02",
+    /* pointers to an INTEGER array and to BYTES: ADDR, NIL, elements read and stored through
+     * IND with a constant and a data-element as the index (SW03, DBP1; BUGS.md nd100 D55) */
+    "SW03", "DBP1",
+    /* NEW without IN, the room from the stack (5DEMAND): records of 2, 6, 4 and 10 bytes, in a
+     * routine and in the main program (SW07 to SW10, tutorial T1210; BUGS.md nd100 D55) */
+    "SW07", "SW08", "SW09", "SW10", "T1210",
+    /* ":=:" of a value that is worked out into a word element (SW06; BUGS.md nd100 D55) */
+    "SW06",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

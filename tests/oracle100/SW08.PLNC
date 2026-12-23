@@ -1,0 +1,17 @@
+MODULE sw08
+% NEW without IN, a record of three INTEGER (6 bytes on the ND-100)
+TYPE r3 = RECORD
+  INTEGER : a, b, c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,INTEGER (INTEGER) : work(n)
+  r3 POINTER : p
+  NEW r3 =: p
+  n =: p.a ; n =: p.b ; n =: p.c
+  p.a + p.c RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I5',work(3)) ; OUTPUT(1,'I5',work(10))
+ENDROUTINE
+ENDMODULE

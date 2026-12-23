@@ -495,6 +495,9 @@ typedef struct
     int through_frame;  /* 1: the address word is word `d` of the stack element
                                        (an array parameter); 0: a word of a list */
     int d;              /* the B displacement of that word */
+    const ir_var *ptr;  /* not NULL: an element through this array pointer of the module (IND(ap)(i)):
+                           the first word of its descriptor is the address for index 0, read
+                           with LDX I / LDT I (ptr_elem_x, bytes_base; tests/oracle100 SW03) */
     int word;           /* the content index of the address word */
     int bytes;          /* 1: a BYTES element (LBYT / SBYT); 0: a word */
     const ir_expr *idx; /* the index as a 16-bit value */
@@ -782,6 +785,27 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
         el->d = frame_at(em, base->value);
         return em->why == NULL;
     }
+    if (base->kind == IRX_DESC)
+    {
+        /* through an array pointer of the module (IND(ap)(i)): the measured index forms
+         * only - a constant from -128 to 127, and for a word element also a one-word
+         * data-element of the module (tests/oracle100 SW03; ptr_elem_x) */
+        int32_t c;
+        int ok = is_const(el->idx, &c) && (int16_t)c >= -128 && (int16_t)c <= 127;
+        if (!el->bytes && !ok)
+        {
+            ok = is_global(em, el->idx) && !el->idx->var->external;
+        }
+        if (base->var->external || base->value != 0 || !ok)
+        {
+            refuse(em, "an element through an array pointer with this index or this pointer "
+                       "(not measured: an imported pointer, one inside a record, an index "
+                       "that is worked out, BUGS.md nd100 D55)");
+            return 0;
+        }
+        el->ptr = base->var;
+        return em->why == NULL;
+    }
     if ((base->kind == IRX_AT || base->kind == IRX_LOCAL) && base->shape == 1 &&
         (base->kind == IRX_AT || base->in_record))
     {
@@ -978,6 +1002,14 @@ static void elem_op(emitter *em, const char *op, const elem *el)
         refuse(em, "a word of an array inside a record here (not measured)");
         return;
     }
+    if (el->ptr != NULL)
+    {
+        /* a word through an array pointer is reached by ptr_elem_x, never with the index
+         * alone in X: the other users of elements were not measured with it */
+        refuse(em, "a word element through an array pointer here (not measured, BUGS.md "
+                   "nd100 D55)");
+        return;
+    }
     if (el->through_frame)
     {
         insn(em, "%s ,x i ,b %d", op, el->d);
@@ -1086,6 +1118,13 @@ static void bytes_base(emitter *em, const elem *el)
         }
         return;
     }
+    if (el->ptr != NULL)
+    {
+        /* through a BYTES POINTER of the module: its first word, "SAX 1 ; LDT I bq ; LBYT"
+         * (tests/oracle100 SW03) */
+        ref(em, "ldt i", address_of(em, el->ptr));
+        return;
+    }
     if (el->through_frame)
     {
         insn(em, "ldt ,b %d", el->d);
@@ -1094,6 +1133,43 @@ static void bytes_base(emitter *em, const elem *el)
     {
         ref(em, "ldt", el->word);
     }
+}
+
+/*
+ * RULE: a word element through an array pointer of the module, IND(ap)(i): X := the first
+ * word of the pointer's descriptor (the address for index 0) and the index added to it; the
+ * element is then ",X 0". A constant index is AAX (none for 0), a data-element that A holds
+ * RADD SA DX, any other data-element is loaded into T first and RADD ST DX.
+ * WHY: PLANC-100 F, tests/oracle100 SW03 (real object in tests/nd100-golden):
+ *     IND(ap)(2)              LDX I ap ; AAX 2 ; LDA ,X 0
+ *     IND(ap)(0)              LDX I ap ; LDA ,X 0
+ *     3 =: i ; IND(ap)(i)     SAA 3 ; STA I i ; LDX I ap ; RADD SA DX ; LDA ,X 0
+ *     IND(ap)(i) =: x         LDT I i ; LDX I ap ; RADD ST DX ; LDA ,X 0 ; STA I x
+ *     7 =: IND(ap)(i)         SAA 7 ; LDT I i ; LDX I ap ; RADD ST DX ; STA ,X 0
+ *     x =: IND(ap)(1)         LDA I x ; LDX I ap ; AAX 1 ; STA ,X 0
+ * LIMIT: the index forms of elem_of; A is not changed here.
+ */
+static void ptr_elem_x(emitter *em, const elem *el)
+{
+    int32_t c;
+    if (is_const(el->idx, &c))
+    {
+        ref(em, "ldx i", address_of(em, el->ptr));
+        if ((int16_t)c != 0)
+        {
+            insn(em, "aax %d", (int16_t)c);
+        }
+        return;
+    }
+    if (em->a_var == el->idx->var)
+    {
+        ref(em, "ldx i", address_of(em, el->ptr));
+        insn(em, "radd sa dx");
+        return;
+    }
+    ref(em, "ldt i", address_of_x(em, el->idx));
+    ref(em, "ldx i", address_of(em, el->ptr));
+    insn(em, "radd st dx");
 }
 
 /* T := the address of the BYTES `arr` (the array of an IRX_ADDR_ARR) when they lie inside a
@@ -1203,6 +1279,18 @@ static void elem_load(emitter *em, const ir_expr *e)
     {
         /* a word of an array inside a record: emit100_rec.inc, reca_load */
         reca_load(em, &el);
+        return;
+    }
+    if (el.ptr != NULL && em->pend_a != NULL)
+    {
+        refuse(em, "an element through an array pointer while another operand waits in A "
+                   "(not measured, BUGS.md nd100 D55)");
+        return;
+    }
+    if (el.ptr != NULL && !el.bytes)
+    {
+        ptr_elem_x(em, &el); /* SW03 */
+        insn(em, "lda ,x 0");
         return;
     }
     if (em->pend_a != NULL)
@@ -1361,7 +1449,12 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
           (reca_is_bytes_elem(b) && !reca_is_velem(b)) || /* BYTES inside a record */
           (b->a->kind == IRX_DESC && b->a->var == NULL)))
     {
-        return 0;
+        /* through a BYTES POINTER of the module with a constant index: "IND(ap)(2) +
+         * IND(bq)(1)" is ... LDA ,X 0 ; SAX 1 ; LDT I bq ; STA ,B t ; LBYT ; ADD ,B t
+         * (tests/oracle100 SW03; add_bytes_elem) */
+        int32_t c;
+        idx = index_16(b->b);
+        return b->a->kind == IRX_DESC && b->a->var != NULL && idx != NULL && is_const(idx, &c);
     }
     idx = index_16(b->b);
     return idx != NULL && index_keeps_a(em, idx);
@@ -1612,6 +1705,25 @@ static int elem_store_head(emitter *em, const ir_expr *st, estore *es)
 {
     if (!elem_of(em, st->b, &es->el))
     {
+        return 1;
+    }
+    if (es->el.ptr != NULL)
+    {
+        /* through an array pointer: the value into A, then X (ptr_elem_x) and STA ,X 0 -
+         * "7 =: IND(ap)(i)", "x =: IND(ap)(1)" (tests/oracle100 SW03). Measured values: a
+         * constant other than 0 and a one-word data-element of the module. */
+        int32_t c;
+        int cst = is_const(es->value, &c);
+        if (es->el.bytes || (cst && (int16_t)c == 0) ||
+            !(cst || is_global(em, es->value)))
+        {
+            refuse(em, "this store into an element through an array pointer (not measured: "
+                       "BYTES, the constant 0, a value that is worked out; BUGS.md nd100 D55)");
+            return 1;
+        }
+        eval(em, es->value);
+        ptr_elem_x(em, &es->el);
+        insn(em, "sta ,x 0");
         return 1;
     }
     /* RULE: a 32-bit value with a call in it (the product of 5IMU, the quotient of 5IDV)
@@ -1901,6 +2013,12 @@ static void elem_store(emitter *em, const ir_expr *st)
  * NR1: LDT * ; STF ,B -167). */
 static void desc_store(emitter *em, int k)
 {
+    if (em->desc_ptr != NULL)
+    {
+        /* into an array pointer of the module: STF I ap (SW03) */
+        ref(em, "stf i", address_of(em, em->desc_ptr));
+        return;
+    }
     if (em->desc_b != 0)
     {
         insn(em, "stf ,b %d", em->desc_b);
@@ -2180,4 +2298,77 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         return;
     }
     desc_emit(em, e, k, &di);
+}
+
+/*
+ * RULE: "ADDR array =: ap" with ap an array pointer (or BYTES POINTER) of the module is the
+ * array's three words made as for an array argument (desc_emit: the highest index, the lowest,
+ * the address for index 0 into T) and ONE "STF I ap" - the lowest index 0 too, with SWAP CLD.
+ * WHY: PLANC-100 F, tests/oracle100 SW03 (real object in tests/nd100-golden): "ADDR ia =: ap"
+ * with ia(1:4) is SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ia ; STF I ap; "ADDR tx =: bq" with tx(0:5)
+ * and "ADDR iz =: ap" with iz(0:3) SAA 5 ; SWAP CLD SA DD ; LDT * tx ; STF I bq.
+ * LIMIT: a pointer of the module that is not imported and not inside a record, and an array
+ * the argument code takes (desc_classify); one pointer copied into another, an array
+ * pointer of a routine, and an imported pointer were not measured: refused.
+ * Returns 1 when e was such a store (written or refused), 0 when it is not one.
+ */
+static int desc_ptr_store(emitter *em, const ir_expr *e)
+{
+    if (e->kind != IRX_COPY || e->b == NULL || e->b->kind != IRX_DESC)
+    {
+        return 0;
+    }
+    if (e->b->var == NULL || e->b->var->external || e->b->value != 0 || e->a == NULL ||
+        e->a->kind != IRX_ADDR_ARR || e->a->b != NULL)
+    {
+        refuse(em, "this store into an array pointer (only ADDR of an array into a pointer of "
+                   "the module is measured, tests/oracle100 SW03)");
+        return 1;
+    }
+    em->desc_ptr = e->b->var;
+    desc_arg(em, e->a, 0);
+    em->desc_ptr = NULL;
+    em->a_var = em->t_var = NULL;
+    return 1;
+}
+
+/*
+ * RULE: "value :=: element" with a value that is worked out, as a statement: the value into A
+ * and into a word of the stack element, the element's old content (index into X) into a second
+ * word, the value back into A and stored through the X that still holds the index, then the
+ * old content into A. Both words are taken at once.
+ * WHY: PLANC-100 F, "j + 1 :=: ia(4)" behind "2 =: j" is AAA 1 ; STA ,B t ; SAX 4 ; LDA ,X I
+ * ia ; STA ,B u ; LDA ,B t ; STA ,X I ia ; LDA ,B u, and the count word behind 5INIT is 2
+ * (tests/oracle100 SW06, real code 505-514; real object in tests/nd100-golden).
+ * LIMIT: a word element of an array of the module or of an array parameter whose index goes
+ * into X without A (is_elem_operand); measured with one value (a data-element plus a constant).
+ */
+static void change_worked(emitter *em, const ir_expr *e)
+{
+    elem el;
+    int t;
+    int u;
+
+    if (!elem_of(em, e->b, &el))
+    {
+        return;
+    }
+    if (el.rec || el.bytes || el.ptr != NULL)
+    {
+        refuse(em, "\":=:\" of a value worked out into this kind of element (not measured on "
+                   "the ND-100, BUGS.md nd100 D55)");
+        return;
+    }
+    eval(em, e->a);
+    t = temp_get(em);
+    insn(em, "sta ,b %d", t);
+    index_to_x(em, el.idx);
+    elem_op(em, "lda", &el);
+    u = temp_get(em);
+    insn(em, "sta ,b %d", u);
+    insn(em, "lda ,b %d", t);
+    elem_op(em, "sta", &el);
+    insn(em, "lda ,b %d", u);
+    temp_put(em);
+    temp_put(em);
 }

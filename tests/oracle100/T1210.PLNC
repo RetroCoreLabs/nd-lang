@@ -1,0 +1,18 @@
+MODULE onstack
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,INTEGER (INTEGER) : work(n)
+  point POINTER : p
+  NEW point =: p             % no IN: the room is taken from the stack
+  n =: p.px ; n * n =: p.py
+  p.px + p.py RETURN         % the room is given back when work returns
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I5',work(3)) ; OUTPUT(1,'I5',work(10)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

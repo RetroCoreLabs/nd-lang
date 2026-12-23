@@ -6276,12 +6276,27 @@ element, the store, LDA of the word). Probes `oracle100/BE10`, `SW02`, equal to 
 NEW ... IN an array (5NEW, one word of the stack element taken; behind it JPL I (5ERET also under
 a handler, real-compiler-faults.md 2.48) and DISPOSE (5DISPOS): `SW04`, `SW05`, tutorial T1202,
 T1207 (`new_value`, `dispose_statement`).
-**Still refused, each by name:** a value worked out into an element place (`j + 1 :=: ia(4)`,
-measured in `oracle100/SW06`: the value into a word of the stack element first, then the old
-content into a second word, then LDA ; STA ,X I ; LDA - not built); an element place used as a
-value; a place of the frame; NEW without IN (5DEMAND: the count word behind 5ENTR is 4 for a record
-of 4 bytes in T1210, one program does not give the rule); NEW of an array type; NEW under a
-handler in a routine inside a routine.
+**Built 2026-12-23 (second round), each equal to PLANC-100 F, object and program file, on the
+e2e_nd100 list:**
+- a value worked out into an element place, as a statement (`j + 1 :=: ia(4)`: the value into a
+  word of the stack element, the old content into a second, LDA ; STA ,X I ; LDA; count word 2):
+  `oracle100/SW06` (`change_worked`, emit100_data.inc);
+- NEW without IN (SAA bytes ; JPL I (5DEMAND ; JPL I (5ERET): it takes ONE word of the stack
+  element, given back at once, whatever the size and however many NEWs - count word one more than
+  without it for records of 2 and 6 bytes (`SW07`, `SW08`: 4; the same routine with NIL gives 3),
+  6 for two NEWs of 4 and 10 bytes with a local (`SW09`), 1 in a main program (`SW10`), tutorial
+  `T1210` (copied into oracle100);
+- pointers to arrays and BYTES (DBP1): the descriptor is three one-word words on the ND-100 (lower.c
+  desc_word now takes the word size from the target, a third of frame_desc; the ND-500 keeps 4).
+  `ADDR a =: ap` is the array-argument code and STF I ap; `NIL =: ap` is STZ I ap, the first word
+  only (real-compiler-faults.md 2.49); `IND(ap)(c)` LDX I ap ; AAX c ; LDA ,X 0, with a data-element
+  RADD SA DX (A holds it) or LDT I i ; ... ; RADD ST DX; stores the same with STA ,X 0; `IND(bq)(c)`
+  SAX c ; LDT I bq ; LBYT: `oracle100/SW03`, `DBP1` (ptr_elem_x, desc_ptr_store in emit100_data.inc).
+**Still refused, each by name:** an element place used as a value; a place of the frame; NEW of an
+array type; NEW without IN under a handler; NEW under a handler in a routine inside a routine;
+through an array pointer: an index that is worked out, a BYTES element with an index that is not a
+constant, a store into BYTES, the constant 0 stored, an element while another operand waits in A,
+a pointer imported, inside a record or in a routine, one pointer stored into another.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 

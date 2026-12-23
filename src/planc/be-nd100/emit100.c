@@ -460,7 +460,10 @@ typedef struct
     int desc_b;            /* not 0: desc_arg writes the three words of a descriptor into the frame
                                    with STF ,B desc_b, not through X (an array argument of a routine
                                    inside a routine, NR1, NR5) */
-    int std_depth;         /* call_standard: how many calls of a STANDARD routine are being
+    const ir_var *desc_ptr; /* not NULL: desc_arg writes the three words into this array pointer
+                                   of the module with STF I (its word), not through X (desc_ptr_store
+                                   in emit100_data.inc, tests/oracle100 SW03) */
+    int std_depth;        /* call_standard: how many calls of a STANDARD routine are being
                                    built one inside the other; the words an inner one took stay
                                    taken until the outermost is done (NSH) */
     int call_kept;         /* call_routine with used == 2: the word of the stack element the
@@ -895,6 +898,8 @@ static int set_statement(emitter *em, const ir_expr *e);
 static void set_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 /* emit100_packed.inc, included further down: a bit as an operand of AND / OR */
 static int pk_andor(emitter *em, const ir_expr *e);
+/* emit100_data.inc, included further down: ADDR of an array into an array pointer */
+static int desc_ptr_store(emitter *em, const ir_expr *e);
 /* emit100_rec.inc, included further down */
 static int rec_eval(emitter *em, const ir_expr *e);
 static int rec_statement(emitter *em, const ir_expr *e);
@@ -3225,6 +3230,11 @@ static void statement_eval(emitter *em, const ir_stmt *s)
     {
         return;
     }
+    /* ADDR of an array into an array pointer: emit100_data.inc */
+    if (desc_ptr_store(em, s->e))
+    {
+        return;
+    }
     /* a record stored into a record, 0 into a component: emit100_rec.inc */
     if (rec_statement(em, s->e))
     {
@@ -3317,10 +3327,10 @@ static void statement_eval(emitter *em, const ir_stmt *s)
  *       k :=: ia(i)       LDX I i ; LDA ,X I ia ; STA ,B t ; LDA I k ; STA ,X I ia ; LDA ,B t
  * Evidence: PLANC-100 F, tests/oracle100 BE10 line 82 (real code 1341-1350) and SW02
  *   (537-541, 556-561, 574-603, 622-631, 640-645, 654-657).
- * Limit, refused by name: a value that is worked out into an element place ("j + 1 :=:
- *   ia(4)" is measured: the value is worked out into a word of the stack element FIRST, then
- *   the old content into a second word, tests/oracle100 SW06 505-514 - not built); an
- *   element place used as a value; a place of the frame; anything with a store or a call in it.
+ * Built (change_worked in emit100_data.inc): a value worked out into an element place, "j + 1
+ *   :=: ia(4)" (tests/oracle100 SW06 505-514).
+ * Limit, refused by name: an element place used as a value; a place of the frame; anything
+ *   with a store or a call in it.
  */
 static int change_t_value(emitter *em, const ir_expr *v)
 {
@@ -3367,6 +3377,9 @@ static void change_value(emitter *em, const ir_expr *e)
     }
 }
 
+/* emit100_data.inc, included further down: ":=:" of a value worked out into an element */
+static void change_worked(emitter *em, const ir_expr *e);
+
 static void change_statement(emitter *em, const ir_stmt *s)
 {
     const ir_expr *e = s->e;
@@ -3383,6 +3396,12 @@ static void change_statement(emitter *em, const ir_stmt *s)
     }
     if (change_data(em, e))
     {
+        return;
+    }
+    if (e->b->kind == IRX_ELEM && is_elem_operand(em, e->b) &&
+        !(is_const(e->a, &c) || change_t_value(em, e->a)))
+    {
+        change_worked(em, e);
         return;
     }
     if (e->b->kind != IRX_ELEM || !is_elem_operand(em, e->b) ||
@@ -3576,7 +3595,8 @@ static void out_text_frame_bytes(emitter *em, const ir_stmt *s, const ir_expr *t
  *   A pointer on the ND-100 is one word: the 4-byte value of the front end (fit() leaves it
  *   wide, "its user takes the low part") is that one word in A.
  * Evidence: PLANC-100 F, tutorial T1202 (real code 644-654, 655-665), T1207, T1210.
- * Limit, refused by name: NEW without IN (from the stack), NEW of an array type (b), a type
+ * NEW without IN (5DEMAND) is the rule inside the function. Limit, refused by name: NEW of an
+ * array type (b), NEW without IN under a handler, a type
  *   of more than 127 bytes (SAA only reaches 127; not measured).
  */
 static void new_value(emitter *em, const ir_expr *e)
@@ -3591,14 +3611,30 @@ static void new_value(emitter *em, const ir_expr *e)
         refuse(em, "NEW of a type of more than 127 bytes (not measured on the ND-100)");
         return;
     }
-    /* NEW without IN: the room comes from the stack, "NEW point =: p" in a routine is SAA 4
-     * ; JPL I (5DEMAND ; JPL I (5ERET ; STA ,B p (PLANC-100 F, tutorial T1210 461-464), but
-     * the count word behind 5ENTR is then 4 (AFR 4) for a record of 4 bytes, and one
-     * program does not give the rule for that word: refused. */
+    /* RULE: NEW without IN takes its room from the stack: the bytes of the type into A, JPL I
+     * (5DEMAND, the error exit; A holds the address. Like NEW ... IN it takes ONE word of the
+     * stack element, whatever the size of the type and however many such NEWs the routine has
+     * (the word is taken and given back at once, so a second NEW finds it free).
+     * WHY: PLANC-100 F, "NEW point =: p" in a routine is SAA 4 ; JPL I (5DEMAND ; JPL I (5ERET ;
+     * STA ,B p (tutorial T1210 461-464). The count word behind 5ENTR is one more than without
+     * the NEW for a record of 2 bytes (tests/oracle100 SW07: 4, the same routine with NIL =: p
+     * gives 3), of 6 bytes (SW08: 4), and for two NEWs of 4 and 10 bytes with a local behind
+     * (SW09: 6 for five words); behind 5INIT in a main program it is 1 (SW10, no other word).
+     * LIMIT: NEW without IN under an ON ROUTINEERROR handler was not measured: refused. */
     if (e->a == NULL)
     {
-        refuse(em, "NEW without IN (the words it takes of the stack element are not measured, "
-                   "BUGS.md nd100 D15)");
+        if (e->handler != 0)
+        {
+            refuse(em, "NEW without IN under a handler (not measured on the ND-100, BUGS.md "
+                       "nd100 D55)");
+            return;
+        }
+        /* the word is given back at once: two NEWs take one word (SW09) */
+        (void)temp_get(em);
+        temp_put(em);
+        insn(em, "saa %d", (int)e->value);
+        ref(em, "jpl i", library(em, "5DEMAND"));
+        error_exit(em, e->handler);
         return;
     }
     desc_arg(em, e->a, X_PARAM);

@@ -1,0 +1,14 @@
+MODULE sw10
+% NEW without IN in the main program, a record of 4 bytes
+TYPE r2 = RECORD
+  INTEGER : a, b
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+r2 POINTER : p
+PROGRAM : main
+  INISTACK stack
+  NEW r2 =: p
+  5 =: p.a ; 6 =: p.b
+  OUTPUT(1,'I5',p.a + p.b)
+ENDROUTINE
+ENDMODULE

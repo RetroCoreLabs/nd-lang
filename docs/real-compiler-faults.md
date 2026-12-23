@@ -689,6 +689,16 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** tutorial `T1207` (real code 646-647; the OUTPUT before it, 635-636), copied into `oracle100`, 2026-12-23. **Recorded:** `BUGS.md` nd100 D55.
 - **Ours:** copied (`new_value` in `src/planc/be-nd100/emit100.c`).
 
+### 2.49 `NIL =: ap` clears only the first word of an array pointer (ND-100)
+- **Real:** PLANC-100 F writes `STZ I an` for `NIL =: an` with `an` an INTEGER ARRAY POINTER of the module: only the
+  address word of the three-word descriptor is cleared; the lowest and highest index keep what they held. PLANC-500 G
+  clears the whole descriptor (`BY BMOVE 0B,ap,14B`, probe `be/BE20` line 52).
+- **Why strange:** NIL is the "pointer value that points nowhere" (RM, POINTER) for the whole data-element; after F's
+  code MININDEX and MAXINDEX of the NIL pointer still give the bounds of the array it pointed to before. What a
+  program reads there after NIL was not measured.
+- **Probes:** `oracle100/SW03` (real object in `tests/nd100-golden`), 2026-12-23. **Recorded:** `BUGS.md` nd100 D55.
+- **Ours:** copied (`lower_desc_store` in `src/planc/fe/lower.c`: on the ND-100 a store of 0 into the first word).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

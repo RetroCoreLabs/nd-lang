@@ -1,0 +1,23 @@
+MODULE sw09
+% NEW without IN twice in one routine, records of 4 and 10 bytes, and a local behind
+TYPE r2 = RECORD
+  INTEGER : a, b
+ENDRECORD
+TYPE r5 = RECORD
+  INTEGER : a, b, c, d, e
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,INTEGER (INTEGER) : work(n)
+  r2 POINTER : p
+  r5 POINTER : q
+  INTEGER : k
+  NEW r2 =: p
+  NEW r5 =: q
+  n =: p.a ; n =: q.e ; 2 =: k
+  p.a + q.e + k RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I5',work(3)) ; OUTPUT(1,'I5',work(10))
+ENDROUTINE
+ENDMODULE

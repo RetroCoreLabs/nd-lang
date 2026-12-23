@@ -387,6 +387,34 @@ Left, and why:
 
 (Differences, not totals: whether the table above already counts the four tutorials of B44 was not read.)
 
+### Built in the second round (2026-12-23): pointers to arrays, NEW without IN, `:=:` of a worked-out value
+
+The three items left above are built. Measured on PLANC-100 F (shell lane), real objects and program files in
+tests/nd100-golden; new probes tests/oracle100 SW07 to SW10, and DBP1 and the tutorial T1210 given real objects
+(T1210 copied into tests/oracle100). SW03, DBP1, SW06, SW07, SW08, SW09, SW10 and T1210 are equal to the real
+object and program file and are on the e2e_nd100 list. SW03 and DBP1 were seen refused before the change, and
+SW09 was seen to differ (count word 7, real 6) before its rule was put right. The others were refused by name in
+the code before. The table above was NOT measured again as a batch.
+
+- **Pointers to arrays and BYTES** (SW03, DBP1; BUGS.md nd100 D55): the descriptor follows the target. lower.c
+  desc_word takes the word size as a third of the target's descriptor (4 bytes on the ND-500, 2 on the
+  ND-100), so the ND-500 layout is unchanged. Rules and real code: BUGS.md D55. `NIL =: ap` clears the first word only
+  (real-compiler-faults.md 2.49).
+- **NEW without IN** (SW07 to SW10, T1210): `SAA bytes ; JPL I (5DEMAND ; JPL I (5ERET`. It takes one word of the
+  stack element, given back at once. The count word is one more than without it for 2, 4 and 6 bytes, and still
+  only one more for two NEWs (SW09).
+- **`j + 1 :=: ia(4)`** (SW06): value into a word of the stack element, old content into a second one, the
+  store through the X that still holds the index, old content into A.
+
+| Group (moved by this round) | Probes | Tutorial |
+|---|---|---|
+| equal to the real object | +7 (SW03, DBP1, SW06 to SW10; SW07 to SW10 are new probes) | +1 (T1210) |
+| ours refuses what F compiles | -3 (SW03, DBP1, SW06) | -1 |
+
+Inline assembly left on the ND-100: 3+1 in the table measured 2026-12-23 above (BUGS.md B42: IM138, IN30,
+IQ138; IO24). The 166 of the 2026-12-17 table are no longer refused (plan-cross-compilers.md, 2026-12-18 row, and
+commit 99fd078fa).
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,
