@@ -1,4 +1,4 @@
-# 122B ReserveResource, wait flag 0, input part, from an ND-100 program: 0 to 777B (2026-12-23)
+# 122B ReserveResource, wait flag 0, input part, from an ND-100 program: 0 to 3377B (2026-12-23)
 
 Who and where: MON lane low (an AI session), lane 2 = SINTRAN III VSX/500 L on nd100x, its own pack copy, user
 SYSTEM on terminal 1, `tools/image/lane2-nd100.sh` with the real FMAC-1408D and BRF-LINKER-C01. No real ND
@@ -107,3 +107,21 @@ the four runs of this page: it is the same set of reserved numbers, and every nu
 
 Built: ndmonlib (BUGS M2): 0 to 777B with wait flag 0, input part, from an ND-100 program, are answered from the
 measured set; above 777B only the measured numbers are.
+
+## 1000B to 3377B (probe M122Z, the same day)
+
+`tools/image/nd100-probes/M122Z.MAC` is M122Y started at 1000B and stopped after 3377B. One run, fresh pack copy,
+SYSTEM on terminal 1, 0 MAC diagnostics, all 1280 numbers printed, ended normally (E, then @).
+
+| Numbers (octal) | Answer |
+|---|---|
+| 1000-1006, 1040-1052, 1116, 1146, 1157, 1200, 1206, 1211, 1213, 1223, 1272, 1273, 1305, 1306, 1342, 1374, 1400-1411, 1540, 1560, 1730, 2120, 2226-2231, 3200 | N, A 0 (reserved, given back with 123B) |
+| every other number 1000-3377 | N, A 177777B, at once |
+
+Why the sweep stops at 3377B: the number lookup LOGPH (L07 carve, 010403) takes groups up to 37B, so the highest
+number SINTRAN accepts is 3777B. Groups 34B to 37B are generated empty, so 3400B to 3777B read the words after the
+table; 3403B reserves an RT description and its release stops the machine
+(`moncalls-122b-rootcause-2026-11-30.md`, section 2). Those numbers are not swept.
+
+The script check of the five runs of this page: no number answered both ways, and every number 0 to 3377B was measured
+but 276B. ndmonlib answers 0 to 3377B from this set; 3400B and up stops by name.
