@@ -4073,6 +4073,12 @@ partly by the way of counting. Details: Round 12 below.
    is SINTRAN's command processor waiting for the user name. sintranx has no such program running at its
    log-in, so those six values could only be copied, and are not built. Option (a) is unchanged by this.
    GRAFS:BPUN as the first program is one more case (MON lane 1 round 35, `mon35-lane2-2026-12-14.md` section 2): lane 2 prints L=055702B in its stack-overflow line, sintranx L=057327B; after PREGSZ (X T A D B 0) lane 2 prints L=057327B too.
+   F32-MAC-1628C:BPUN as the first program is one more (core lane 2026-12-23, `dmac-f32-error24-lane2-2026-12-17.md`
+   section 4): on lane 2 it reaches 145000B with A 0, D 124B, T 1, X 24B, B 201B, L 1027B, exactly the block lane C
+   round 6 read after a boot; sintranx, where every round row is a fresh start, gives it 0. A :BPUN start already
+   takes the block like a :PROG start (nd100x `nd100_run.c` start_registers; lane C round 10: PREGSA then
+   LOAD-BINARY F32-MAC-1628C started with PREGSA's end registers), so only this question is left. That the 0 is
+   what makes sintranx stop at 145316B is NOT VALIDATED.
 
 11. **Where a segment lives on the disc, as WRITE-SEGMENT prints it (round 27, TCP-IP install).** The RT
     **Ronny's answer, 2026-12-22 (through the coordinator):** WRITE-SEGMENT gets a real segment file in ndmonlib; MON lane low builds it.
