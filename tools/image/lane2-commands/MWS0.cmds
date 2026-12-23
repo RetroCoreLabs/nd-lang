@@ -1,0 +1,11 @@
+# MWS0: the RT LOADER WRITE-SEGMENT 0,, of the SIBAS MODE job (after SCHEDULE 503), and a few numbers around it, typed, as SYSTEM. MON lane low 2026-12-23.
+(\*|:|[?]|@) *$	30	RT-LOADER
+(\*|:|[?]) *$	30	WRITE-SEGMENT 0,,
+(\*|:|[?]) *$	30	WRITE-SEGMENT 1,,
+(\*|:|[?]) *$	30	WRITE-SEGMENT 132,,
+(\*|:|[?]) *$	30	WRITE-SEGMENT 0
+(\*|:|[?]|@) *$	30	EXIT
+(\*|:|[?]|@) *$	30	SCHEDULE 503
+(\*|:|[?]|@) *$	30	RT-LOADER
+(\*|:|[?]) *$	30	WRITE-SEGMENT 0,,
+(\*|:|[?]|@) *$	30	EXIT
