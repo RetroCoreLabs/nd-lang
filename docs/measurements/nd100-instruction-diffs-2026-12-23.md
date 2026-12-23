@@ -465,3 +465,28 @@ registers for F32-MAC-1628C, files the pack lacked for UE-PSERVER-C03 and TCPP-D
 TEST-REAL). TCPP-D02's error block is now there too (section 9, rerun on the rebuilt sintranx), STAR-TREK and
 TRON-48-NO are in section 9's end note, and DMAC-1915E is in section 2. OR-INVEDIT-C00 is with the silent-rows lane
 (its silent-rows page). No new difference, nothing to route.
+
+## 13. Round 57's "prints nothing" rows whose text changed (2026-12-23)
+
+Split with the silent-rows lane: it keeps the rows it compared on lane 2 for round 55 and the rows that differ from
+round 56 only by the USER BREAK address or a leftover `OK @`. This section has the 10 whose printed text changed
+from round 56 (`~/ts55-work` is gone, so round 56 was the base). Each was run on lane 2 as the row's user with the
+root's own `:PROG` put on the pack, typed on the console (terminal 1), then HELP after 240 s, then ESC after 60 s.
+Each row has a boot of its own where needed: SNA-3270-SW-C032 and OR-ADUTILITY-C00 ignore ESC on lane 2, so a row
+typed after them goes to the program, not to SINTRAN. Runs: `~/insn-lane/pn/*/transcript.txt`.
+
+| Group | Rows | Lane 2 | Result |
+|---|---|---|---|
+| Same text | ECHOUD, PC-FT-B00, NFS-PLACE-PC-A00, SNA-3270-SW-C032 | ECHOUD `SLinit status 20229`; PC-FT-B00 `NO ROUTINEERROR HANDLER, ERRETURN=041677B`; NFS-PLACE-PC-A00 `NO SUCH USER NAME IN MAIN DIRECTORY` and `NFSPC RT : Error 39D` (sintranx sends the second line to the Console, its terminal 1, which is where lane 2's run was typed); SNA-3270 the same `PL10\PL20\PL30\PL40\` screen and, on HELP, `Denna funtion kan ej anv{ndas (nu) UeFel Avbrott` | SAME |
+| Break address only | UE-FUNC-NO-B01 | HELP echoed, ESC `USER BREAK AT 2176B` (sintranx 113566B) | SAME, address |
+| ESC ignored | OR-ADUTILITY-C00, OR-DISPLAY-C00 | nothing; ESC gives no answer at all. sintranx round 57 ends the program on ESC and runs the typed-ahead HELP (`@HELP COMMAND:`); round 56 gave nothing, like lane 2 | the loop group's ESC answers, already open as BUGS M129 |
+| CLEAR-DEVICE command | CLEAR-DEVICE | `LOGICAL UNIT NUMBER (OCT):`, then HELP gives `ILLEGAL PARAMETER` and `@` | DIFFERS: sintranx answers `CLEAR-DEVICE: not done: CLEAR-DEVICE with a parameter of this form (not measured)`. sintranx runs its own command here (no MON log for the :PROG). Lane 2's answer for a parameter that is not a number is now measured |
+| Ends at once on sintranx, keeps running on lane 2 | UE-RUN-NO-B02, UE-PMAN-NO-B00 | no text; ESC `USER BREAK AT 2176B` after 5 minutes | not settled, see below |
+
+UE-RUN-NO-B02 and UE-PMAN-NO-B00, lane 2 with `ND100X_GUEST_MON_TRACE=1` against round 57's sintranx MON logs: the
+calls match up to MON 143B. There, sintranx answers D=T=17B (UE-PMAN: 67B), the runner's terminal, and X=22B.
+Lane 2, typed on the console, answers D=T=1 and X=11B. The program then calls MON 13B with that terminal number.
+sintranx goes on to 263B, 16B and its output; lane 2 goes back to the program's first call (MON 34B) and repeats
+the same 34B..13B run 38753 times in 5 minutes. The two runs were on different terminals, so this does not show a
+sintranx defect yet. The X answer (22B against 11B) is NOT VALIDATED as to meaning. To settle it, both sides need
+the same terminal: sintranx on its Console (terminal 1), or lane 2 on a terminal other than the console.
