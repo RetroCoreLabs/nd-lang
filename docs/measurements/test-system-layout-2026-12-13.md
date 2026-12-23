@@ -2252,8 +2252,8 @@ here: which of the 52 were traced on lane 2.
 ## Round 54 (core lane): all 253 rows on sintranx 37e9a00, ndmonlib 1c31bb6, an END OF FILE bucket (2026-12-23)
 
 - **Against lane 2, row by row (MON lane low):** `round54-vs-lane2-2026-12-23.md` has the 69 non-network rows that
-  give a SINTRAN error, stop on a file, or print nothing outside the 27B/323B loop. 49 are the same as lane 2, 8 are
-  the same apart from a break address, 3 differ only because of the root, 3 have no lane-2 text, and 6 differ. Each
+  give a SINTRAN error, stop on a file, or print nothing outside the 27B/323B loop. 50 are the same as lane 2, 8 are
+  the same apart from a break address, 4 differ only because of the root, 3 have no lane-2 text, and 4 differ. Each
   row names its owner. This is Phase 2's green-or-red list.
 
 - **Build:** `~/m2-sxpin/b2` from the own clone `~/m2-sxpin/sx-src` at sintranx 37e9a00, which carries ndmonlib
