@@ -1096,6 +1096,26 @@ Nothing was run on a terminal.
 
 **PED-ENG-J against lane 2, 2026-12-23 (application lane): SAME.** Lane 2: ND-PLANC.IMG copy with PED-ENG-J:PROG, PED-ENG-J:HELP, DDBTABLES-C11:VTM and UE-ERRORS-ENG-A:ERR from the test root put on (`~/app-l2/ped2`; without UE-ERRORS-ENG-A lane 2 says `UE-ERRORS-ENG-A:ERR missing, PED terminated`, `ped1`). sintranx 1b2a0e9, private root copy (`~/app-ue/logs-bas72-ped2`). Typed `PED-ENG-J`, `HELP`, ESCAPE: both draw the same start screen (`Line: 1-21  Column: 1-80  Region: MAIN` and the ruler), the same `PED HELP MENU - Page 1`, then both leave to @ with `"LP"` NO SUCH FILE NAME (the rest of the typed line goes to the command processor), and ESCAPE gives @.
 
+**SIBAS II F02 (ND-210166F02) install, lane 2 reference, 2026-12-23 (application lane).** Lane 2: a copy of ND-PLANC.IMG,
+SYSTEM, floppies 210166F02-XX-01D (archive ND-disk-00156) and -02D (ND-disk-00155). Kept in WSL `~/app-keep/sib3/`
+(transcript, guest MON trace, the commands file). Typed, in order: `CREATE-USER DIALOG-SYS`, `GIVE-USER-SPACE DIALOG-SYS
+1200`, `ENTER-DIRECTORY 210166F02-XX-01D,FLOPPY-DISC-1,0`, `(210166F02-XX-01D:FLOPPY-USER)INST-SIB-100-F02`. The
+installer prints its banner and five checks, "Sintran version L", copies itself to SYSTEM, "RTCOMMON size is OK", and asks:
+- "Install or Change ( type I or C )": `I`; "How many SIBAS processes ( 1 to 12 )": `1`; "Which process ... first ( 0 to 11 )":
+  RETURN; "On which seg-file ... (default = 0)": RETURN; "Directory name ("CR" = Main directory)": RETURN.
+- It copies the eight XX-01D files to DIALOG-SYS, releases the directory and asks to remove XX-01D and insert XX-02D
+  (RETURN each; it enters the directory itself, and says "Wrong floppy inserted !!!" while the old one is in). It copies the
+  seven XX-02D files.
+- "Do you want to copy SIBAS library-files to user SYSTEM ?": RETURN is not an answer (asked again); `Y` copies
+  SIBLIB-1BANK-F02 and -2BANK-F02 to SYSTEM.
+- Then for SIBINTER-F, SIBAS-SERV-F, SIB2-DBM-100-F and SIB2-DRL-100-F: "dump ... reentrant (default is YES)" and "copy ... to
+  user System (default is YES)", RETURN each; it types `@DELETE-REENTRANT` (NO SUCH NAME, which it says to ignore) and
+  `@DUMP-PROGRAM-REENTRANT name,(DIALOG-SYS)file`. For SIB2-LOOKLOG-F and SIB2-DBCONV-F the defaults are NO, RETURN.
+- It does not ask whether to run the mode files: "Editing SIB2-DATA-F02:MODE", "Running the mode files", output
+  (DIALOG-SYS)MODE-OUTPUT:LOG, "Tiding up", the HENT-MODE and DUMP-REENTRANT reminders, "Job completed", @.
+Two lines typed after that went to the running job, not to @, so the file and RT lists were not taken. Not compared with
+sintranx yet: `~/m2-sxpin` was being rebuilt.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
