@@ -174,3 +174,4 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - So the base pack has too little contiguous room on its segment file for NOTIS-RG. This is a set-up fact of the pack, not a SINTRAN difference.
   - Next: the same run answering `C` (run l2/nirgc5).
 - insn-echo.py on nirpchk, nirp13 and nirp12: one mismatch only, the `LIST-REENTRANT` in nirpchk, whose echo came after the install's own output (see above). No lost characters were found.
+- Run l2/nirgc5, the same install answering `C`: after 1200 s nothing more. The ESC at the end shows the same `W A R N I N G : You need at least 317 (octal) contiguous free pages` again, so C does not carry on past the check. **Pack fix needed (not a sintranx item):** the test pack needs a segment file with at least 317B free pages in one piece for NOTIS-RG C02. wp1u has 277B at most.
