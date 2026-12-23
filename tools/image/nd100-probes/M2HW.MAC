@@ -1,0 +1,96 @@
+% M2HW - ND-100 probe: how long MON 104B HOLD (1,1) and (5,2) wait, by the machine's own clock. The parameter block
+% form of MHLD (A = the address of a list of the address of the count and the address of the unit), as UE-FUNC-C03
+% calls it at 116163B. MON 11B before, between and after; prints the low word of the basic time units of each wait
+% (1 unit = 20 ms) in octal, then H0 H1 H2 (the low words read), then MON 0. MON lane high 2026-12-23.
+START,  MON     11
+        COPY    SD DA
+        STA     H0
+        LDA     KP1
+        MON     104
+        MON     11
+        COPY    SD DA
+        STA     H1
+        LDA     KP2
+        MON     104
+        MON     11
+        COPY    SD DA
+        STA     H2
+        SUB     H1
+        STA     W2
+        LDA     H1
+        SUB     H0
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     W2
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     H0
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     H1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     H2
+        JPL I   KPOCT
+        JPL I   KNL
+        MON     0
+KPOCT,  POCT
+KSPC,   SPC
+KNL,    NL
+KP1,    P1
+KP2,    P2
+P1,     C1
+        U1
+P2,     C2
+        U2
+C1,     1
+U1,     1
+C2,     5
+U2,     2
+H0,     0
+H1,     0
+H2,     0
+W2,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
