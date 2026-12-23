@@ -1772,7 +1772,15 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
       was mounted: `Copying run-time system and remaining required files`, three NO SUCH FILE NAME for
       `"ADA-LILO:PSEG"`, `:DSEG` and `:LINK`, then `INSTALLATION COMPLETE`. The notes say ADA-DEMO-A00:ADA and
       ADA-DEMO-A00:MODE were copied to ADA-COMMON, and the closing line is `Don't forget to delete (SYSTEM)X-COM-:MODE!`.
-      Why ADA-LILO:* is not found was not read; the floppies hold ADA-LILO-A00:PSEG and ADA-LILO-COPY:*.
+      **Cause of the three NO SUCH FILE NAME, read in the files: the product's own gap, nothing to fix.** No floppy in the
+      catalogue has ADA-LILO:PSEG/:DSEG/:LINK. XX-01D holds ADA-LILO-A00:PSEG/:DSEG/:LINK of 0 pages each; XX-02D
+      holds ADA-LILO-COPY:PSEG/:DSEG/:LINK (79, 69, 13 pages). ADA-INST-DD-A00:PROG's own command text (read with the
+      parity bit cleared, at byte 216311 and on) is `@COPY-FILE ADA-LILO:PSEG (<ND>:<F_U>)ADA-LILO-COPY:PSEG`, and the
+      same for :DSEG and :LINK. COPY-FILE takes the destination first, and the name has no double quotes, so it must
+      already exist. On a first install it does not, so real SINTRAN answers NO SUCH FILE NAME three times. Its other
+      copies quote the new name (`@COPY-FILE "ADA-DEMO-<VERSION>...`). So the linker loader is not made
+      as ADA-LILO in ADA-COMMON. Whether a second install over this one, with the empty files there, copies them was
+      not run.
     - Without the second floppy (`ada6`): `WRONG floppy!! Try once more` five times, `Too many errors`, `A B O R T E D`.
     - sintranx: waits on the root's unreserved pages (question 46).
 - DEBUGGER:PROG, the same day (lane 2 `~/app-l2/dbg1`, sintranx `~/app-ue/dbg1.txt`): first stop SAME, `ERROR 14 AT 7;
