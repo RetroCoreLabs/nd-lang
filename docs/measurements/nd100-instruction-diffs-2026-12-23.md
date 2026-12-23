@@ -89,3 +89,54 @@ prints the MON's own address (113566B), lane 2 prints 2176B. ndmonlib already pr
 with no 300B handler (ea66faf, f2406d8: GREP on lane 2). Why this 1B read does not take that path in sintranx was
 not read. NOT VALIDATED: whether the 4B break setting (D 1) is what tells the two kinds of read apart. A monitor-call
 case, for MON lane low, not an instruction difference.
+
+## 5. UE-FUNC-NO-B01's 2176B: what decides it (lane 2, 2026-12-23)
+
+**The 3B and 4B settings do not decide it.** Probes `tools/image/nd100-probes/UFA.MAC` .. `UFD.MAC` (lane 2,
+`lane2-nd100.sh`, SYSTEM, ESCAPE in a `MON 1B` wait on device 1): UFA (3B SetEcho A 177777 and 4B SetBreak A 0 D 1,
+as UE-FUNC-NO-B01 calls them), UFB (neither), UFC (4B only), UFD (3B only). All four print the address of their own
+`MON 1`: `USER BREAK AT 20B`, `6B`, `14B`, `12B`. So a plain 1B wait after those settings gives the program's
+address, as sintranx does.
+
+**UE-FUNC-NO-B01 itself gives 2176B with HELP typed too** (lane 2: the program, HELP, ESCAPE: `USER BREAK AT 2176B`).
+So it is not which 1B wait the ESCAPE hits either.
+
+**The branch in ESCER, read with DAP on lane 2** (breakpoint at S3CP 042314B `ESCER`, then at 042341B, 042353B and
+042360B; the TERMINAL-ESCAPE carve, NDInsight `re/kernel-carving/TERMINAL-ESCAPE/README.md` section 5): at the
+ESCAPE in UE-FUNC-NO-B01's wait, 042335B is `LDA I 62` (word 045062B) through the pointer at 042417B, which holds
+144326B (CMDFF). CMDFF read at ESCER's entry: **144450B, not 0**. The next stop was 042360B, with no stop at 042341B
+or 042353B. So ESCER took the first exception (CMDFF not 0: clear it, no copy of the program's P), and ESCOP's 002176B
+stayed in ESCBL word 0.
+
+**Still open:**
+- The control case (ESCER with a probe such as UFB, where the program's P is copied) was not read: in the second
+  run the shared DAP debugger tool was taken over by another session's connection (port 4793) part way through, so the
+  one stop seen there (042360B at UFB's ESCAPE) cannot be tied to my machine. NOT VALIDATED.
+- Which of UE-FUNC-NO-B01's calls sets CMDFF was not found. The carve names two NPL writers of `CMDFFIELD`:
+  RP-P2-MONCALLS UDMA 111113-111115 and C3OUTX 112230-112232. The program's calls before the wait are 34B, 312B, 33B,
+  1B, 321B (UE administrator), 262B, 143B, 13B, 263B, 16B, 2B, 3B, 4B (round-55 MON log). A write watch on 144326B
+  was set but did not fire, so the address space of that watch was probably wrong (a GUESS, NOT VALIDATED).
+- Next step: a write watch on CMDFF's physical word, or probes that make one of these calls (321B first, the only
+  call UE-specific) before a 1B wait.
+
+**More probes (lane 2, same way): none of the program's calls gives 2176B by itself.** Each prints the address of
+its own `MON 1`:
+
+| Probe | Before the 1B wait | USER BREAK AT |
+|---|---|---|
+| UFE | 321B (A 1, T 0, D 27B, X a 30-word area), as call #12 | 15B (its MON 1) |
+| UFF | 143B (A 177777); then the 1B on the device 143B gave in T, as UE-FUNC-NO-B01 reads T 61B | 10B (its MON 1) |
+| UFG | 34B, 33B (A 0), as calls #1 and #3 | 11B (its MON 1) |
+| UFH | 34B, 312B (A 322B), 33B, the calls before the program's first wait | 14B (its MON 1) |
+
+What the probes leave:
+- UE-FUNC-NO-B01 is a two-bank :PROG (header word 4 is 2000B, not 177777B; UE-LOGIN-NO-B00 too). The probes are
+  one-bank. Not tested.
+- The program's first reads (#4 to #10 on sintranx) are 1B on device 0 (T 0), the line read SINTRAN III does with
+  MONED. ESCAPE at a MONED read gives 2176B on lane 2 (`escape-user-break-lane2-2026-12-20.md`: GREP, FONTLOAD).
+  sintranx's last wait (#69/#70) is 1B on T 61B, which UFF shows gives the program's address. If lane 2 is still in
+  a device-0 (MONED) read when the ESCAPE comes, while sintranx has gone on to the T 61B read, that alone would give
+  2176B against 113566B. This is a GUESS, NOT VALIDATED: which 1B lane 2 waits in was not read, because the shared
+  DAP debugger tool was in use by another session.
+- Next step: on lane 2, a breakpoint at the program's `MON 1` (113566B, PIL 1) and the value of T at each stop (0 =
+  MONED, 61B-like = the terminal by number), with HELP typed as in the test system.
