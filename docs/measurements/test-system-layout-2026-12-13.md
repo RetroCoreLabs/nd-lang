@@ -564,6 +564,19 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     written here; one small file, and the compile/link/run row can then run on the root itself; (b) leave it out;
     PLANC-500 is then tested only on private root copies, as tonight.
 
+- **Question 54: the test root has a file DEVICES.JSON that starts every terminal at type 93; lane 2 starts them at 0. Remove it? (core lane, 2026-12-23)**
+  - **What it is.** `~/sintranx-test/root/DEVICES.JSON`, made 2026-12-22 at 17:57, holds `{"terminal_type": 93}`;
+    its comment says "Made by make run for a fresh root". ndmonlib reads it at start and gives every terminal that
+    type (no file: type 0). Who made it was not found; it may be the owner's own `make run`.
+  - **Lane 2, measured** on a fresh pack (`GET-TERMINAL-TYPE 1`, `36`, `37`): type 0 on every terminal.
+  - **What it changed.** Programs that read the type at start see 93 instead of 0: BEREGNING, OR-MAIN-EN-C00 and
+    IR-MAIN-SW-G03 now set up a type-93 screen where round 49 (no such file) showed the terminal-type list. Details
+    and the rows of rounds 52 to 55: "Round set-up: the terminal type at start" below.
+  - **Options:** (a) (recommended) the core lane removes it from the test root, after a backup and with no sintranx
+    running, so every user of the root starts as lane 2 does; cost: if the owner's `make run` wants type 93 for his
+    own windows, he loses that start type; (b) keep it in the root and drop it only in the round copies, which is
+    what happens now; cost: the test root and the rounds start differently.
+
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
 - **What changed.** BEREGNING, OR-MAIN-EN-C00 and IR-MAIN-SW-G03 got the type-93 screen set-up at start in the
@@ -575,9 +588,16 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 - **Lane 2, measured** (fresh pack, SYSTEM on terminal 1, WSL `~/core-tt-l2/transcript.txt`):
   `GET-TERMINAL-TYPE 1`, `36` and `37` all give `TERMINAL TYPE: 0`.
 - **From round 56 on**, the core lane's round script takes `DEVICES.JSON` out of the round's copy of the root, so
-  every terminal starts at type 0, as on lane 2. Rounds 52 to 55 ran with type 93; their rows that read the type
-  at start are not comparable with lane 2 on that point. The test root itself still has the file (NOT changed:
-  that needs the coordinator's word).
+  every terminal starts at type 0, as on lane 2. The test root itself keeps the file until question 54 is answered.
+- **Rounds 52 to 55 ran every row with type 93.** The rows it can matter for are those that read or set the type.
+  In round 54's MON logs these call 16B (GetTerminalType) or 17B (SetTerminalType): BACKUP-H06, BACKUP-SYS-I05,
+  BM-FILERE-B02, CONVERT-DOM-A03, DRAW-PDRIVER-B04, DS-SERVICE-D04, DS-SUPPORT-D04, ERFAR-S, FILE-MAN-NO-C00,
+  IN-CONV-XX-A03, IN-LINK-XX-B01, IN-NLL-XX-H02, IR-MAIN-SW-G03, LOAD-BINARY, NCALC-S1-SW-D03, NOTIS-BG-SW-B02,
+  OEA-AREAS-A00, OEB-BCKUP-A00, OEC-MAIN-A00, OES-MAIN-A00, OEV-VERIF-A00, P-BACKUP-25I, SNA-3270-SW-C032,
+  STAR-TREK, STOP-OSEBERG, TPE-MON-100-B00, UE-FUNC-NO-B01, UE-LOGIN-C03, UE-LOGIN-NO-B00, UE-MEMAIN-C03,
+  UE-PMAN-NO-B00, UE-RUN-C03, UE-RUN-NO-B02, UTBILDNING, XIN0001U-A00 (35 rows). Rounds 52, 53 and 55 were not
+  searched; that they are the same rows is NOT VALIDATED. OR-MAIN-EN-C00's round-54 log has no 16B or 17B, and
+  BEREGNING has no round-54 log; how those two read the type was not found.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
