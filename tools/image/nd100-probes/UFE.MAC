@@ -1,0 +1,50 @@
+% UFE - ND-100 probe (2026-12-23, instruction lane): UE-FUNC-NO-B01's ESCAPE in a 1B wait. MON 321B (A 1, D 27,
+% X a 30-word area filled with 125252B), as the program's call #12 (round-55 MON log), then 1B. Prints S, then
+% MON 1B on device 1 until ESCAPE. What USER BREAK AT prints.
+START,  LDA     (1
+        SAT     0
+        LDA     (27
+        COPY    SA DD
+        LDX     (AREA
+        LDA     (1
+        MON     321
+        JMP     *+1
+        SAA     123
+        SAT     1
+        MON     2
+        JMP     *+1
+RD,     SAT     1
+        MON     1
+        JMP     RD
+        JMP     RD
+AREA,   125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+        125252
+)FILL

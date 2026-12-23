@@ -1,0 +1,20 @@
+% UFB - ND-100 probe (2026-12-23, instruction lane): UE-FUNC-NO-B01's ESCAPE in a 1B wait. No 3B, no 4B: 1B alone.
+% Prints S, then MON 1B on device 1 until ESCAPE. What USER BREAK AT prints.
+START,  SAA     0
+        SAA     123
+        SAT     1
+        MON     2
+        JMP     *+1
+RD,     SAT     1
+        MON     1
+        JMP     RD
+        JMP     RD
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

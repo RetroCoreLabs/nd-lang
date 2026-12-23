@@ -1,0 +1,16 @@
+% UFF - ND-100 probe (2026-12-23, instruction lane): UE-FUNC-NO-B01's ESCAPE in a 1B wait. MON 143B (A 177777)
+% gives the terminal's own device number in T (UE-FUNC-NO-B01: 61B, round-55 MON log #15); then MON 1B on THAT
+% device, not device 1. Prints S, then the 1B until ESCAPE. What USER BREAK AT prints.
+START,  LDA     (177777
+        MON     143
+        STT     DEV
+        SAA     123
+        SAT     1
+        MON     2
+        JMP     *+1
+RD,     LDT     DEV
+        MON     1
+        JMP     RD
+        JMP     RD
+DEV,    0
+)FILL

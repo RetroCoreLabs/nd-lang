@@ -1,0 +1,26 @@
+% UFC - ND-100 probe (2026-12-23, instruction lane): UE-FUNC-NO-B01's ESCAPE in a 1B wait. MON 4B SetBreak (A 0, D 1, T 1) only, then 1B.
+% Prints S, then MON 1B on device 1 until ESCAPE. What USER BREAK AT prints.
+START,  SAA     0
+        LDT     (1
+        LDA     (1
+        COPY    SA DD
+        LDX     (TABL
+        LDA     (0
+        MON     4
+        SAA     123
+        SAT     1
+        MON     2
+        JMP     *+1
+RD,     SAT     1
+        MON     1
+        JMP     RD
+        JMP     RD
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
