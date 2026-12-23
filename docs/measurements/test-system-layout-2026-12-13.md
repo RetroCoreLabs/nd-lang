@@ -1930,6 +1930,15 @@ here: which of the 52 were traced on lane 2.
       TCP-SER-B1-D02, DMAC-1915G and RTC. What lane 2 prints for them was not compared.
     - PED-ENG-J counts as "start" with sintranx's own refusal, "LOAD-BINARY: not done: the name is not in the own
       user but fits a f..." (the rest of the line not read). Whether lane 2 takes it was not measured.
+    - Lane 2, application lane, 2026-12-23 (`~/app-l2/bp53`): each file was put under its own user, and LOAD-BINARY
+      was typed logged in as that user, as in round 53. All 17 print `END OF FILE` and go back to @: **SAME** for
+      ENCOS-SER-B0..B3-B01, ENCOSE0-DUMP, XDA0002 (UTILITY); TCP-SER-B0..B3-D02 (TCP-IP); FS, CONFIGURATIO-C08
+      (RONNY); DMAC-1915G, INSTRUCTION-B, MEMTOF-2326A, RTC (BPUN-FILES); RONNY (SYSTEM). None said NO SUCH FILE
+      NAME, so each file was found. So these rows are not "start" rows: the runner's count is wrong, not sintranx.
+    - PED-ENG-J, logged in as BPUN-FILES, with the file only in SYSTEM: lane 2 loads it and the program runs, printing
+      "UE-ERRORS-ENG-A:ERR missing, PED terminated" and NO SUCH FILE NAME. sintranx's refusal shown above:
+      **DIFFER**. Real SINTRAN's LOAD-BINARY falls back to SYSTEM's file. Sent to MON lane low. Which of
+      :BPUN or :PROG lane 2 loaded is NOT VALIDATED.
 - **[STOP] lines:** the same three as round 52: SNA-3270-SW-C032 at 332B, XIN0001U-A00 at 257B, OR-MAIN-EN-C00
   at 315B. ndmonlib has fixes for 257B (34025a6) and 315B (29049d1); they come in the next batch.
 
