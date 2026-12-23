@@ -534,6 +534,22 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     writes it here before anything is added; (b) run the User Environment install (UE-INSTALL-C03) on a copy of the
     root, to make the profile database the way a real system gets it; cost: an installer run, and the question on
     the two UE-RUN versions is still open; (c) leave it; the UE rows stay stopped.
+- **Question 52: should the ND-500 FORTRAN compiler (FORTRAN-500-K02) go into the test root? (application lane, 2026-12-23)**
+  - **What is there today:** the test root has no ND-500 FORTRAN compiler. DOMAIN-USER holds only CONVERT-DOM-A03,
+    and there is no DESCRIPTION-FILE for DOMAIN-USER. So `ND FORTRAN-500-K02` correctly answers "DESCRIPTION FILE
+    ERROR ... NO SUCH FILE NAME". The files exist in `~/ND500USERS`: in DOMAIN-USER, the compiler's three parts
+    (FORTRAN-500-K02 .PSEG, .DSEG, .LINK), the FORTRAN library's three parts and DOMAIN-USER's DESCRIPTION-FILE;
+    in SYSTEM, the libraries FORTRAN-LIB-K02:NRF and EXCEPT-LIB-D02:NRF. Lane 2 with those files compiles, links
+    and runs the test program F5IO to `RECORDS 3`.
+  - **A second gap, measured:** the test root's (SYSTEM)LINKER-AUTO-FORT:JOB holds the C job's text. The linker's
+    CLOSE printed "C Auto Job" and loaded NC-LIB and CAT-LIB, not the FORTRAN libraries. ND's FORTRAN job text is in
+    `~/ND500USERS/SYSTEM`. The ND Linker page in NDInsight says the same file name is used for C objects, so
+    replacing it may break C linking. NOT VALIDATED.
+  - **Options:** (a) (recommended, as for Ada) the core lane copies the compiler files, DOMAIN-USER's
+    DESCRIPTION-FILE and the two libraries from `~/ND500USERS` into the test root, after a backup, with md5 written
+    here; the FORTRAN job file goes into DOMAIN-USER, so SYSTEM's C job stays as it is; (b) the same, but by ND's own
+    installer (IN-FORT-XX-K02, the nd100x install script), on a copy of the root first; cost: an installer run;
+    (c) leave it out; FORTRAN-500 is then tested only on private root copies.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
@@ -1890,7 +1906,10 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     "Profile server not available / Unknown name". So the readings differ in set-up: on lane 2 the profile server runs,
     started by the installer. Whether it runs in the test root on sintranx was not checked. The next sintranx step is
     `UE-FUNC-C START` on a private root copy, then UE-RUN-C03.
-- FORTRAN-500-K02 (the first ND-500 compiler not in the Phase 3 tables; already in the test root on DOMAIN-USER), test
+- FORTRAN-500-K02 (the first ND-500 compiler not in the Phase 3 tables). **Corrected:** it is NOT in the test root.
+  The test root's DOMAIN-USER holds only CONVERT-DOM-A03 (.DOM, .HELP, .INIT); the FORTRAN-500-K02 files and
+  DOMAIN-USER's DESCRIPTION-FILE are in `~/ND500USERS` and `~/npc-oracle-root`. My earlier listing ran two `ls`
+  commands with no separator, and I read the second one as the test root (found by MON lane high). Test
   program F5IO from nd-lang fortran500-2026-12-02.md, 2026-12-23, as DOMAIN-USER, `SET-TERMINAL-TYPE ,6`, then
   `ND FORTRAN-500-K02`:
   - Lane 2 (copy of `~/lane2-packs/fortran500/FORTRAN500.IMG`, `~/app-l2/f5a`): `ND-500 ANSI 77 FORTRAN COMPILER -
@@ -1913,17 +1932,18 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     ND-500 monitor path (`ND name`) starts neither the old-format compiler domain nor the linker's :DOM. Later
     steps that can be tried once that path runs: OPEN-DOMAIN/LOAD/CLOSE with the auto job, then `ND F5IO`. The
     sintranx bare-name start (`LINKER-B01` with no ND, the owner's extension) was not tried here.
+  - sintranx 37e9a00 (private root copy, F5IO:FORT byte for byte from that pack, md5 8fbeba4e): **DIFFERS at the
+    start**: `DESCRIPTION FILE ERROR: DESCRIPTION-FILE` / `NO SUCH FILE NAME`, back to @. That is the right answer:
+    this root has no DOMAIN-USER DESCRIPTION-FILE (MON lane high: the two runs part at 50B on DESCRIPTION-FILE:DESC,
+    file 101B on lane 2, 56B here). A set-up difference, not a MON fault; question 52. MON-LOG `~/app-ue/logs-bas72-f5/ND-500-MON-J-20261223-062318-T36-1.LOG`: the command runs
+    ND-500-MON-J (ND-100), MON 60B #71, 64B #72 (the message), 60B #73, 0B. The ND-500 side's file lookup is not in
+    that log. Sent to MON lane high and the core lane.
 - DMAC-1915E, round 54 row "ends at @" (round54-vs-lane2-2026-12-23.md): the round-54 MON-LOG
   (`~/ts54-work/mon-logs/g5897-01/DMAC-1915E-20261223-050427-T42-12.LOG`) ends after MON 1B #24-#28 gave the typed HELP
   as 110 305 314 120 215B, then `ERROR 24 AT 126311; ILLEGAL INSTRUCTION`. That is the case of
   [dmac-f32-error24-lane2-2026-12-17.md](dmac-f32-error24-lane2-2026-12-17.md): the same five bytes on lane 2, where
   the program waits instead. The first difference is not in a MON answer and is still not found; that page's next step
   (a DAP breakpoint on lane 2 and on sintranx, comparing state before 126311) stands. Sent to the core lane.
-  - sintranx 37e9a00 (private root copy, F5IO:FORT byte for byte from that pack, md5 8fbeba4e): **DIFFERS at the
-    start**: `DESCRIPTION FILE ERROR: DESCRIPTION-FILE` / `NO SUCH FILE NAME`, back to @. DOMAIN-USER holds
-    DESCRIPTION-FILE.DESC. MON-LOG `~/app-ue/logs-bas72-f5/ND-500-MON-J-20261223-062318-T36-1.LOG`: the command runs
-    ND-500-MON-J (ND-100), MON 60B #71, 64B #72 (the message), 60B #73, 0B. The ND-500 side's file lookup is not in
-    that log. Sent to MON lane high and the core lane.
 
 The bare :DOM name (CONVERT-DOM-A03, NC-A06): sintranx running it is the owner's extension, sintranx PLAN E4
 (`sx_core_start`, test `test_shell_bare_name_dom`, sintranx a6647ba), measured as not SINTRAN III's behaviour in
