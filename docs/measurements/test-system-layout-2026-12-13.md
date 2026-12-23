@@ -2444,7 +2444,7 @@ Row list from round 50's Phase 1 rows (`~/ts50-work/res-r50-1.json`). Logs: `~/a
 | Program | sintranx | lane 2 | Result |
 |---|---|---|---|
 | FM-SIN-EN-C01 | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then the 34B/33B/27B/323B loop, ESC not taken | the same warning, the same loop (34B 3243 times, 323B 3229), ESC not taken | SAME |
-| FILE-MAN-EN-C00 | `ERROR 24 AT 1404; PRIVILEGED INSTRUCTION`, `@` | the same, then on the console `ERROR * 15B:44B * <date> * BAK01.1404B` / `SINTRAN III Runtime System` / `Privileged inst...` | the block is the error-device report; lane 2 runs on terminal 1 (the console), sintranx on terminal 36. To be checked against the core lane's question-41 build when pushed |
+| FILE-MAN-EN-C00 | `ERROR 24 AT 1404; PRIVILEGED INSTRUCTION`, `@` | the same, then on the console `ERROR * 15B:44B * <date> * BAK01.1404B` / `SINTRAN III Runtime System` / `Privileged inst...` | the block is the error-device report; lane 2 runs on terminal 1 (the console) as LANE2, sintranx on terminal 36 as SYSTEM. **SAME on matching terminal and user**: on sintranx's Console as LANE2 it prints the ERROR line, @, then the same error-device block on the console (instruction lane, `nd100-instruction-diffs-2026-12-23.md` section 8; the lane's run) |
 | (USER-ENVIRONMENT)FILE-MAN-PRI-B00 | nothing printed, ESC not taken | nothing printed, ESC not taken | SAME |
 | (BPUN-FILES)ACCRT-F00 | `USER BREAK AT 110150B` on ESC | `USER BREAK AT 110150B` | SAME |
 
@@ -2454,7 +2454,7 @@ Network programs (Phase 4, parked; compared only, nothing routed):
 |---|---|---|
 | (UTILITY)COS-FA-SERV-E04 | `USER BREAK AT 124032B` on ESC | `USER BREAK AT 123630B` on ESC |
 | (UTILITY)COS-XFTRA-E02 | `USER BREAK AT 57162B` | `USER BREAK AT 57163B` |
-| (UTILITY)XMSG-FIDO-L03 | runs until ESC, `USER BREAK AT 114426B` | `XMFIDO: Set_Privileged, position: 2, error # 16920` / `XMFIDO: ABORTS, cannot initialize.` NOT VALIDATED whether this is because lane 2 ran it as user LANE2 and sintranx as SYSTEM |
+| (UTILITY)XMSG-FIDO-L03 | runs until ESC, `USER BREAK AT 114426B` | `XMFIDO: Set_Privileged, position: 2, error # 16920` / `XMFIDO: ABORTS, cannot initialize.` **SAME on matching user**: run as LANE2 on sintranx it prints these two lines and @, as lane 2 does; the `USER BREAK AT 114426B` came from running it as SYSTEM (instruction lane, `nd100-instruction-diffs-2026-12-23.md` section 8; the lane's run) |
 
 ## Round 51: the three rows that now stop on a file, traced (application lane, 2026-12-22)
 
