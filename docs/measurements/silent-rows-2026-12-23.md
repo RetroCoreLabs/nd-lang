@@ -163,3 +163,15 @@ Round 56 (`~/ts56-work`, all 253 rows, terminal type 0: no DEVICES.JSON) against
 STAR-TREK, UE-RUN-C03 and UE-MEMAIN-C03 changed because round 56 ran at terminal type 0, not because sintranx
 changed. Round 57 goes back to type 93. Lane 2's two UE runs were typed on the console as USER-ENVIRONMENT, at the
 pack's own terminal type (none set).
+## The small text differences, byte for byte
+
+| Item | sintranx (round 56) | Lane 2, raw bytes | Cause | Mark |
+|---|---|---|---|---|
+| PICDISP-02: the bytes after `+` change from round to round (`03 0F 09 09` round 55, `03 11 29 0B` round 56) | call #14 113B GetCurrentTime gives sec 021B, min 051B, hour 013B (the run began 11:41:17); the program then sends words through 2B, high byte first: `000000B 025403B ("+" 03) 000021B 000051B 000013B` | `+`, 003B, 071B, 042B, 011B (09:34:57 on lane 2's clock), WSL `~/silent-lane/R-PIC` | the program prints a binary time stamp | SAME |
+| UE-PMAN-NO-B00, UE-RUN-NO-B02: an `@` more, or `"ELP" NO SUCH FILE NAME` | the same bytes in rounds 55 and 56; only when the program ended against the typed HELP moved | UE-PMAN-NO-B00 on terminal 2: name, CR LF, CR LF, CR LF, CR LF, `@`, the same as round 56 (`~/silent-lane/R-PMAN`) | timing of the runner's steps | SAME |
+| ID-TSSERVER-B03, ID-USSERVER-B03 ([notis-lane-2026-12-23.md](notis-lane-2026-12-23.md)): lane 2 prints one `@` more at ESCAPE | 107 rows end their HELP step at `COMMAND: `; their ESCAPE step got no bytes, and the terminal is not at @ after it | `COMMAND: `, ESCAPE, CR LF, `@` (WSL `~/notis-lane/l2/n4/session.log`) | read in sintranx 64fc3cf `src/shell/shell.c` `read_answer`: a key that is neither printing nor an editing key is skipped, so ESCAPE never leaves a command's question; the @ prompt itself handles ESCAPE (line 1270) | DIFFERS: sent to the core lane |
+| The extra CR LF before @ ([mon36-lane2-2026-12-14.md](mon36-lane2-2026-12-14.md)) | ACCOUN-SERV-PROG: name, CR LF, CR LF, `  ERROR 24 AT  67402; PRIVILEGED INSTRUCTION`, CR LF three times, `@`. COS-COSP-VSX-E02: `    142`, CR LF, CR LF, `@` | ACCOUN-SERV-PROG on terminal 2: the same bytes (`~/silent-lane/R-CRLF`); ILLEGAL MONITOR CALL: `    105`, CR LF, CR LF, `@` (mon36) | fixed in round 36 (ndmonlib 333922f, f66e3f3) | SAME in round 56 |
+
+The ESCAPE item touches the ESCAPE text of every row whose program ends before HELP. No row changes bucket,
+because the counting rule stops at the first @. Not measured: ESCAPE at the questions of other commands (the
+lane-2 bytes are for HELP only).
