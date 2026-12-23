@@ -601,6 +601,22 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       (SYSTEM)DESCRIPTION-FILE:DESC changes (md5 f5764200 to f3f3cac4); DOMAIN-USER's stays 713b8ce5. The library
       COBOL-85-LIB-K01 is not copied: the manual's steps do not name it, so whether a COBOL program links without it
       is not measured. The sintranx half waits for the 60B hook (NLL and the ND-500 monitor are ND-500 programs).
+    - **Compile, link with NLL and run, lane 2** (`~/app-keep/cobhi`, `~/app-keep/cobhi-b`), on a copy of that pack.
+      Source (SYSTEM)HI:SYMB, put on with ndtool -p: `IDENTIFICATION DIVISION. / PROGRAM-ID. HI. / PROCEDURE
+      DIVISION. / MAIN-PARA. / DISPLAY "HI". / STOP RUN.` (columns 8 and 12).
+      - `ND COBOL-85-K01`, `COMPILE HI,"HI-L","HI-O"`: "Number of errors found: 0", warnings 0, obsoletes 0,
+        6 source lines; makes HI-L:SYMB and HI-O:NRF. (`COMPILE HI,TERMINAL,"HI"` answers "NOT MASS STORAGE FILE".)
+      - `ND LINKAGE-LOADER`, `SET-DOMAIN "HI-B"`, `OPEN-SEGMENT "HI-B"`: it asks "Segment-attributes:", answered
+        with RETURN. `LOAD-SEGMENT HI-O`: "Program:.........146 P Data:...........3154 D01".
+      - **Without the library:** `LIST-ENTRIES-UNDEFINED` lists #EDITC, #CERR, #DSPL, #QVIT (twice), CBPA, CB85,
+        CBCA (twice), CBU2, and `EXIT` is refused: "Undefined entries on the last used segment / WARNING: last
+        command was not executed". So the program cannot be made without COBOL-85-LIB-K01.
+      - **With it:** `COPY-FILE "COBOL-85-LIB-K01:NRF",(210177K01-XX-01D:FLOPPY-USER)COBOL-85-LIB-K01:NRF` first;
+        then `LOAD-SEGMENT (SYSTEM)COBOL-85-LIB-K01` ("Program:.......50357 P01 Data:.........204410 D01") and
+        `LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02` ("EXCEPT-LIB-204157-D02"); `LIST-ENTRIES-UNDEFINED` lists nothing;
+        `EXIT` gives @. Typing `HI-B` answers `"HI-B" NO SUCH FILE NAME`; `ND HI-B` prints `HI` and gives @.
+      - This is the sequence sintranx must match. So the COBOL install also needs COBOL-85-LIB-K01 copied to SYSTEM,
+        which the manual's COPY-DOMAIN steps do not say.
 - **Question 53: should a PLANC-500 test program go into the test root? (application lane, 2026-12-23)**
   - **What is there today:** the test root has the whole PLANC-500 tool chain, byte for byte the lane-2 pack's:
     PLANC-500-G00:DOM (md5 b55b3134, in SYSTEM; the pack keeps it in DOMAIN-USER), PLANC-LIB:NRF (df9daeb9),
