@@ -1,0 +1,141 @@
+% MR50C - ND-100 probe: MON 50B OpenFile on names with a comma (NOTIS-BG-SW-B02 gives 50B the name
+% "LIST-FILES:PLOTG,TERMINAL'"; lane 2 answered 21B there, sintranx 56B; application lane 2026-12-23).
+% X the name, A the default type "SYMB'", T 1, D 17B as NOTIS-BG-SW-B02. MON lane low 2026-12-23.
+%   01 'LIST-FILES:PLOTG,TERMINAL'   02 'ZZQ,R:SYMB'   03 'ZZQ:SY,MB'   04 'ZZQ,'   05 'ZZQ:SYMB' (control)
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (G50
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (G50
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (G50
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (G50
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (G50
+        JPL I   (NL
+        MON     0
+)FILL
+T1,     'LIST-FILES:PLOTG,TERMINAL'''
+T2,     'ZZQ,R:SYMB'''
+T3,     'ZZQ:SY,MB'''
+T4,     'ZZQ,'''
+T5,     'ZZQ:SYMB'''
+DTY,    'SYMB'''
+)FILL
+% G50: 50B with X the text in A, A the default type, T 1, D 17B
+G50,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     17
+        COPY    SA DD
+        LDX     KA
+        LDA     (DTY
+        SAT     1
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
