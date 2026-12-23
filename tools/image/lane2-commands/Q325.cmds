@@ -1,0 +1,4 @@
+# Q325: MON 325B at @, in a MODE job and after it (BUGS M115). As SYSTEM, files PQ325:PROG Q325M:MODE.
+@ *$	60	PQ325
+@ *$	120	MODE Q325M,TERMINAL
+@ *$	60	PQ325
