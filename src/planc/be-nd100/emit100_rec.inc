@@ -538,6 +538,15 @@ static int rec_x_holds(const emitter *em, int kind, const ir_var *v)
                     kind == XK_VALUE ? rec_loses_value : NULL);
 }
 
+/* 1 if X is known to hold what the pointer data-element v holds (XK_VALUE); for
+ * dispose_statement (emit100.c): "77 =: p3.px ; DISPOSE p3" is SAA 115 ; LDX I p3 ; STA ,X 0
+ * ; COPY SX DA ; JPL I (5DISPOS (PLANC-100 F, tutorial T1202 1136-1142). Measured there only:
+ * other loads of a pointer that X holds keep LDA I. */
+static int rec_ptr_in_x(const emitter *em, const ir_var *v)
+{
+    return rec_x_holds(em, XK_VALUE, v);
+}
+
 /* The line just written loaded X with `kind` of `v`. */
 static void rec_x_is(emitter *em, int kind, const ir_var *v)
 {
@@ -2270,7 +2279,9 @@ typedef struct
     int word; /* 'M': the content index of the word with its address */
     int d;    /* 'L': the B displacement of its first word */
     comp c;   /* 'X' */
-    relem re; /* 'E': an element of an array of records, constant index (E1) */
+    relem re; /* 'E': an element of an array of records, constant index (E1);
+                 'V': the same with an index that is worked out (rec_copy_velem) */
+    int ext;  /* 'M': the record is IMPORTed (its word is a REF group) */
 } side;
 
 static int rec_side(emitter *em, const ir_expr *e, side *s)
@@ -2288,6 +2299,17 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
         s->word = base_word_eq(em, e->var, e->value, e->equiv);
         return 1;
     }
+    /* an IMPORTed record, whole: the same loads and stores through the word the linker fills
+     * with its address, "origin =: dots(i)" is LDD I * with REF ORIGIN at the word (PLANC-100
+     * F, tutorial T1402 511, 620). Measured for one, two and three words only (rec_copy). */
+    if (e->kind == IRX_VAR && e->var && e->var->external && e->value == 0 && e->var->is_record &&
+        !e->var->is_array)
+    {
+        s->kind = 'M';
+        s->ext = 1;
+        s->word = base_word_eq(em, e->var, 0, e->equiv);
+        return 1;
+    }
     if (e->kind == IRX_LOCAL)
     {
         s->kind = 'L';
@@ -2300,6 +2322,13 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
         /* a whole element of an array of records, constant index (E1, DRC3); of an array
          * declared in a routine too (E7, LRA2: rec_small) */
         s->kind = 'E';
+        return 1;
+    }
+    if (e->kind == IRX_AT && e->value == 0 && rec_is_elem_addr(e->a) &&
+        rec_elem_parse(e->a->a, &s->re) && !s->re.cst && !s->re.frame)
+    {
+        /* a whole element of an array of records of the module, the index worked out (SW01) */
+        s->kind = 'V';
         return 1;
     }
     if (e->kind == IRX_AT && rec_comp(em, e, &s->c, 1))
@@ -2390,6 +2419,136 @@ static int rec_small(emitter *em, const char *op, const side *s, int store)
 }
 
 /*
+ * A WHOLE RECORD STORED INTO OR OUT OF AN ELEMENT OF AN ARRAY OF RECORDS OF THE MODULE WHOSE
+ * INDEX IS WORKED OUT ('V' side of rec_copy), n words.
+ * Rule (the base word holds the address for index 0, so ",X I *" reaches the element):
+ *   s1 =: a1(i)  (1 word)   LDA I s1 ; LDX I i ; STA ,X I a1               the index a place
+ *   s2 =: a2(i)  (2 words)  LDA I i ; SHA 1 ; STA ,B t ; LDD I s2 ; LDX ,B t ; STD ,X I a2
+ *   s3 =: a3(i)  (3 words)  ... MPY * 3 ... LDF I s3 ... STF ,X I a3       (product: rec_scale)
+ *   s2 =: a2(i + 1)         LDA I i ; AAA 1 ; SHA 1 ; ...                  the index worked out
+ *   s4 =: a4(i)  (4 words)  LDA I i ; SHA 2 ; STA ,B t ; LDA * a4 ; ADD ,B t ; STA ,B t ;
+ *                           SAX 3 ; LDA ,X I * s4 ; STA ,X I ,B t ; AAX -2 ; JPC * -3
+ *   a2(i) =: t2             LDA I i ; SHA 1 ; COPY SA DX ; LDD ,X I a2 ; STD I t2   (3: LDF/STF)
+ *   a2(i) =: a2(j)          LDA I i ; SHA 1 ; STA ,B t1 ; LDA I j ; SHA 1 ; STA ,B t2 ;
+ *                           LDX ,B t1 ; LDD ,X I a2 ; LDX ,B t2 ; STD ,X I a2
+ *   origin =: dots(i)       origin IMPORTed: LDD I * with REF ORIGIN at the word
+ * The other side is a whole record of the module (or IMPORTed, up to three words), or for two
+ * and three words a second such element.
+ * Evidence: PLANC-100 F, tests/oracle100 SW01 (real code 610-674) and tutorial T1402 (506-513).
+ * Limit, refused by name: any other pairing; the element as the source for one word or four
+ * words or more; the element as the target of a loop from an IMPORTed record or an element;
+ * a one-word element whose index is not a place; an array declared in a routine.
+ */
+static void rec_copy_velem(emitter *em, const side *s, const side *d, int n)
+{
+    static const char *const ld[] = {"", "lda", "ldd", "ldf"};
+    static const char *const st[] = {"", "sta", "std", "stf"};
+    char op[36];
+    int t1;
+    int t2;
+    int l;
+
+    if (s->kind == 'V' && d->kind == 'V')
+    {
+        if (n < 2 || n > 3)
+        {
+            refuse(em, "an element of an array of records stored into another, index worked "
+                       "out, of one word or four words or more (not measured, BUGS.md nd100 D15)");
+            return;
+        }
+        if (!rec_velem_index(em, &s->re))
+        {
+            return;
+        }
+        t1 = temp_get(em);
+        insn(em, "sta ,b %d", t1);
+        if (rec_velem_index(em, &d->re))
+        {
+            t2 = temp_get(em);
+            insn(em, "sta ,b %d", t2);
+            insn(em, "ldx ,b %d", t1);
+            check_fit(em, snprintf(op, sizeof op, "%s ,x i", ld[n]), sizeof op);
+            ref(em, op, base_word(em, s->re.var, s->re.off));
+            insn(em, "ldx ,b %d", t2);
+            check_fit(em, snprintf(op, sizeof op, "%s ,x i", st[n]), sizeof op);
+            ref(em, op, base_word(em, d->re.var, d->re.off));
+            temp_put(em);
+        }
+        temp_put(em);
+        return;
+    }
+    if (s->kind == 'V')
+    {
+        if (d->kind != 'M' || n < 2 || n > 3)
+        {
+            refuse(em, "an element of an array of records, index worked out, stored as a whole "
+                       "into this kind of place (not measured, BUGS.md nd100 D15)");
+            return;
+        }
+        if (!rec_velem_index(em, &s->re))
+        {
+            return;
+        }
+        insn(em, "copy sa dx");
+        check_fit(em, snprintf(op, sizeof op, "%s ,x i", ld[n]), sizeof op);
+        ref(em, op, base_word(em, s->re.var, s->re.off));
+        rec_move(em, st[n], d, 0);
+        return;
+    }
+    if (s->kind != 'M' || (n > 3 && s->ext) || n > 128)
+    {
+        refuse(em, "this kind of record stored into an element of an array of records whose "
+                   "index is worked out (not measured, BUGS.md nd100 D15)");
+        return;
+    }
+    if (n == 1)
+    {
+        if (!is_place(em, d->re.idx))
+        {
+            refuse(em, "an array of one-word records whose index is worked out (not measured, "
+                       "BUGS.md nd100 D15)");
+            return;
+        }
+        rec_move(em, "lda", s, 0);
+        /* LDX I i, and X is then known to hold i (emit100_idx.inc): the next "s2 =: a2(i)"
+         * loads i with COPY SX DA (SW01 613) */
+        index_to_x(em, d->re.idx);
+        ref(em, "sta ,x i", base_word(em, d->re.var, d->re.off));
+        return;
+    }
+    if (!rec_velem_index(em, &d->re))
+    {
+        return;
+    }
+    t1 = temp_get(em);
+    insn(em, "sta ,b %d", t1);
+    if (n <= 3)
+    {
+        rec_move(em, ld[n], s, 0);
+        insn(em, "ldx ,b %d", t1);
+        check_fit(em, snprintf(op, sizeof op, "%s ,x i", st[n]), sizeof op);
+        ref(em, op, base_word(em, d->re.var, d->re.off));
+        temp_put(em);
+        return;
+    }
+    /* four words or more: the address of the element into the word of the stack element,
+     * then the loop of rec_copy with the target taken from there */
+    ref(em, "lda", base_word(em, d->re.var, d->re.off));
+    insn(em, "add ,b %d", t1);
+    insn(em, "sta ,b %d", t1);
+    insn(em, "sax %d", n - 1);
+    l = own_label(em);
+    label(em, l);
+    ref(em, "lda ,x i", s->word);
+    insn(em, "sta ,x i ,b %d", t1);
+    insn(em, "aax -2");
+    jump(em, l);
+    set_last_jax(em, "jpc"); /* written as "jpc" by print_routine; rec_check keeps it short */
+    temp_put(em);
+    em->xk = XK_NONE; /* the loop counted X down to -1 */
+}
+
+/*
  * "source =: target" between two records of the same type: IRX_COPY, e->value bytes
  * from the place e->a to the place e->b (RP 1.7).
  *
@@ -2454,7 +2613,7 @@ static void rec_copy(emitter *em, const ir_expr *e)
     if (e->a != NULL && e->a->kind == IRX_ADDR_STR && (e->value == 2 || e->value == 4))
     {
         const ir_string *str = &em->unit->strings[e->a->value];
-        if (!rec_side(em, e->b, &d))
+        if (!rec_side(em, e->b, &d) || d.kind == 'V' || d.ext)
         {
             if (!em->why)
             {
@@ -2472,6 +2631,17 @@ static void rec_copy(emitter *em, const ir_expr *e)
         {
             refuse(em, "this kind of record stored into a record (BUGS.md nd100 D15)");
         }
+        return;
+    }
+    if (s.kind == 'V' || d.kind == 'V')
+    {
+        rec_copy_velem(em, &s, &d, (int)n);
+        return;
+    }
+    if (n > 3 && (s.ext || d.ext))
+    {
+        refuse(em, "an imported record of four words or more stored as a whole (not measured, "
+                   "BUGS.md nd100 D15)");
         return;
     }
     if (n <= 3)

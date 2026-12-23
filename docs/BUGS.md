@@ -4709,6 +4709,17 @@ MONITOR_CALL parameter `tb(0)`, probes CA1 and CA2 in `e2e_nd100`, the real obje
 file; a lowest index other than 0, a local or parameter array: not measured, refused). Probes DR1, DR2, DR3, DR5, DR6, DR7, DM1 and
 DF1 are the real compiler's object and program file.
 
+**Built 2026-12-23 (`rec_copy_velem` in `emit100_rec.inc`; `oracle100/SW01`, tutorial T1402,
+both in `e2e_nd100`, object and program file equal):** a whole record stored into or out of an
+element of an array of records of the module whose index is worked out. The index times the words
+of a record goes into a word of the stack element, the source is loaded, then `LDX ,B t ; STD ,X I
+base` (one word: `LDA I s ; LDX I i ; STA ,X I base`; four words: the element's address into the
+word and the loop of section 1.7 with `STA ,X I ,B t`); an element as the source of two or three
+words is `COPY SA DX ; LDD ,X I base`; two such elements go through two words. An IMPORTed record
+of up to three words is a source (or target) as a record of the module, through its REF word.
+Still refused by name: an element as the source of one word or of four or more, a loop from an
+IMPORTed record, an array of records declared in a routine with a worked-out index.
+
 **Refused, each with its own message:**
 - **An array inside a record, BYTES inside a record**: built 2026-10-19 for a record that
   is a data-element of the module (E2; probes DR4, DRD1, DRD2, DRD5 to DRD10;
@@ -6253,6 +6264,24 @@ rule (not counted at all, or counted from a later place). To close: probes with 
 `n > 3 =: f` that has a list in front of its jump, the next list's oldest word moved word by word.
 `PKQG` (PKQB without that statement) is the real object in `must`; PKQB is on the open list of
 `e2e_nd100` with this entry.
+
+### D55 - `:=:` and NEW on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-12-23)
+
+`value :=: place` stores the value and its value is the old content (ir.h IRX_CHANGE), not an
+exchange. Built (`change_statement`, `change_value` in `src/planc/be-nd100/emit100.c`): a
+one-word data-element as the place with a data-element or word element as the value (LDA I old ;
+LDT value ; STT I place, also as a value); a word element as the place with a constant, a
+data-element or a word element as the value, as a statement (old content into a word of the stack
+element, the store, LDA of the word). Probes `oracle100/BE10`, `SW02`, equal to PLANC-100 F.
+NEW ... IN an array (5NEW, one word of the stack element taken; behind it JPL I (5ERET also under
+a handler, real-compiler-faults.md 2.48) and DISPOSE (5DISPOS): `SW04`, `SW05`, tutorial T1202,
+T1207 (`new_value`, `dispose_statement`).
+**Still refused, each by name:** a value worked out into an element place (`j + 1 :=: ia(4)`,
+measured in `oracle100/SW06`: the value into a word of the stack element first, then the old
+content into a second word, then LDA ; STA ,X I ; LDA - not built); an element place used as a
+value; a place of the frame; NEW without IN (5DEMAND: the count word behind 5ENTR is 4 for a record
+of 4 bytes in T1210, one program does not give the rule); NEW of an array type; NEW under a
+handler in a routine inside a routine.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 

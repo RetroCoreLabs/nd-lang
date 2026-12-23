@@ -1,0 +1,19 @@
+MODULE sw05
+% DISPOSE alone in a routine, NEW in the main program: the words of the stack element
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+point POINTER : p, q
+ROUTINE VOID,VOID : drop
+  DISPOSE p
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+NEW point IN heap =: p
+drop
+NEW point IN heap =: q
+IF p = q THEN OUTPUT(1,'A','same') ENDIF
+ENDROUTINE
+ENDMODULE

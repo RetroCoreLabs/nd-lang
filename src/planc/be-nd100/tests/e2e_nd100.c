@@ -701,6 +701,15 @@ static const char *const must[] = {
      * by the second (T1401), routines only (T1405, T1407), a routine called with one parameter
      * short and an INTEGER read as INTEGER1 through IMPORT (T1406) */
     "T1401", "T1405", "T1406", "T1407",
+    /* a whole record stored into or out of an element of an array of records whose index is
+     * worked out, records of one to four words, an imported record as the source (SW01,
+     * T1402; BUGS.md nd100 D15) */
+    "SW01", "T1402",
+    /* NEW ... IN an array and DISPOSE, the library routines 5NEW and 5DISPOS (tutorial programs
+     * of chapter 12, copied into tests/oracle100) */
+    "T1202", "T1207", "SW04", "SW05",
+    /* ":=:" as a statement and as a value, data-elements and word elements (BE10, SW02) */
+    "BE10", "SW02",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

@@ -1,0 +1,27 @@
+MODULE fullheap
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:49)
+node POINTER : q
+INTEGER : made, first
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','$handler: error code') ; OUTPUT(1,'I3',ERRCODE)
+  ENDON
+  ADDR(heap(0)) FORCE INTEGER =: first
+  OUTPUT(1,'A','the heap has 200 bytes; the records start at byte')
+  0 =: made
+  DO
+    NEW node IN heap =: q
+    WHILE q >< NIL
+    ++ made
+    OUTPUT(1,'I4',(q FORCE INTEGER) - first)
+  ENDDO
+  OUTPUT(1,'A','$records made:') ; OUTPUT(1,'I2',made)
+  OUTPUT(1,'A','; then NEW gave NIL$')
+ENDROUTINE
+ENDMODULE

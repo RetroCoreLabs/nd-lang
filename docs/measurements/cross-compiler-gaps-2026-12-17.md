@@ -348,6 +348,45 @@ Left of the groups, and why:
 |---|---|---|
 | equal to the real object | 309 (+SU05, counted under "differs" or not: not read) | 116 |
 | ours refuses what F compiles | 39 | 30 |
+### Built in the round after (2026-12-23): records into records, NEW and DISPOSE, `:=:`
+
+Measured on PLANC-100 F (shell lane) with new probes tests/oracle100 SW01, SW02, SW04, SW05, SW06 and the
+tutorials T1202, T1207, T1402 (copied into tests/oracle100); the real objects and program files are in
+tests/nd100-golden. Each name was seen refused or differing first; SW01, SW02, SW04, SW05, BE10, T1202,
+T1207 and T1402 are now equal, object and program file, and are on the e2e_nd100 list. The table above was
+NOT measured again as a batch.
+
+- **A record stored into a record** (T1402, SW01; BUGS.md nd100 D15): a whole record into or out of an
+  element whose index is worked out (index times record words into a word of the stack element, the source
+  loaded, `LDX ,B t ; STD ,X I base`; one, three and four words have their own forms) and an IMPORTed record
+  as the source, through its REF word (emit100_rec.inc rec_copy_velem).
+- **NEW ... IN an array and DISPOSE** (T1202, T1207, SW04, SW05; BUGS.md nd100 D55): the array's descriptor
+  at X + 6, the bytes in A, `JPL I (5NEW`, one word of the stack element taken; behind 5NEW `JPL I (5ERET`
+  also under a handler (real-compiler-faults.md 2.48); DISPOSE is the pointer in A (from X when X holds it)
+  and `JPL I (5DISPOS` (emit100.c new_value, dispose_statement). These were in the row "arithmetic on 32-bit
+  values": the value of NEW is four bytes in the IR.
+- **`:=:`** (BE10, SW02; D55): not an exchange - the value is stored and the whole is the old content. For a
+  data-element place `LDA I old ; LDT value ; STT I place` (also as a value); for a word-element place the
+  old content waits in a word of the stack element around the plain store (emit100.c change_statement).
+
+Left, and why:
+
+- DBP1: pointers to an INTEGER array and to BYTES. On the ND-100 such a pointer is a descriptor of three
+  one-word words (`ADDR ia =: ap` is `SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ia ; STF I ap`, `NIL =: an` is
+  `STZ I an`, `IND(ap)(2)` is `LDX I ap ; AAX 2 ; LDA ,X 0`; measured again with probe SW03, real object in
+  tests/nd100-golden). The front end lays the descriptor out in 4-byte words (lower.c desc_word), so it
+  needs a layout change for the ND-100 first: not built.
+- T1210: NEW without IN (5DEMAND). The code is `SAA 4 ; JPL I (5DEMAND ; JPL I (5ERET`, but the count word
+  behind 5ENTR is then 4 for a record of 4 bytes; one program does not give that rule. Refused by name.
+- `j + 1 :=: ia(4)` (SW06, measured, real object kept; not on the list): refused by name (D55).
+
+| Group (moved by the comparisons above) | Probes | Tutorial |
+|---|---|---|
+| equal to the real object | +1 on the table above (BE10) | +3 (T1202, T1207, T1402) |
+| ours refuses what F compiles | -1 | -3 |
+
+(Differences, not totals: whether the table above already counts the four tutorials of B44 was not read.)
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,

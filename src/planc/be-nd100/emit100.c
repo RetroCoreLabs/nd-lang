@@ -963,6 +963,12 @@ static int r8_dtof_ok(const ir_expr *e);
 static void r8_dtof(emitter *em, const ir_expr *e);
 static void r8_return(emitter *em, const ir_expr *e);
 static void statement_output_text(emitter *em, const ir_stmt *s);
+static void new_value(emitter *em, const ir_expr *e);         /* NEW ... IN array */
+static void dispose_statement(emitter *em, const ir_expr *e); /* DISPOSE */
+static void change_statement(emitter *em, const ir_stmt *s);  /* ":=:" */
+static void change_value(emitter *em, const ir_expr *e);
+static void statement_eval(emitter *em, const ir_stmt *s);
+static int rec_ptr_in_x(const emitter *em, const ir_var *v); /* emit100_rec.inc */
 static void input_int(emitter *em, const ir_stmt *s, int value);
 static void input_text(emitter *em, const ir_stmt *s);
 static void input_value(emitter *em, const ir_expr *e);
@@ -2402,6 +2408,18 @@ static int eval_early(emitter *em, const ir_expr *e)
         long_eval(em, e);
         return 1;
     }
+    /* ":=:" as a value: the old content of the place (change_value) */
+    if (e->kind == IRX_CHANGE)
+    {
+        change_value(em, e);
+        return 1;
+    }
+    /* NEW ... IN array: one word, the address (new_value) */
+    if (e->kind == IRX_NEW)
+    {
+        new_value(em, e);
+        return 1;
+    }
     /* RULE: a 32-bit value where one word is wanted is that value and COPY SD DA: its
      * low word. The front end hands a wider value over as it is (fit() in lower.c: "its
      * user takes the low part"), so it comes here with four bytes.
@@ -3247,6 +3265,16 @@ static void statement_eval(emitter *em, const ir_stmt *s)
         incr_word(em, s->e);
         return;
     }
+    if (s->e->kind == IRX_DISPOSE)
+    {
+        dispose_statement(em, s->e);
+        return;
+    }
+    if (s->e->kind == IRX_CHANGE)
+    {
+        change_statement(em, s);
+        return;
+    }
     if (s->e->kind != IRX_STORE)
     {
         refuse(em, "a statement that is not a store or a call");
@@ -3270,6 +3298,114 @@ static void statement_eval(emitter *em, const ir_stmt *s)
         return;
     }
     eval(em, s->e);
+}
+
+/*
+ * "value :=: place" (IRX_CHANGE): the value is stored into the place, and the value of the
+ * whole is what the place held before (ir.h; RM 6219) - not an exchange. A holds that old
+ * content behind the code.
+ * Rule, the place a one-word data-element of the module and the value a data-element or a
+ *   word element (loaded into T): the old content into A, the value into T, STT:
+ *       i :=: j           LDA I j ; LDT I i ; STT I j
+ *       i :=: j =: k      the same ; STA I k            (as a value: change_value)
+ *       ia(i) :=: k       LDA I k ; LDX I i ; LDT ,X I ia ; STT I k
+ * Rule, the place a word element, as a statement, the value a constant, a data-element or a
+ *   word element: the old content is saved in a word of the stack element, the store "value
+ *   =: place" is made as any store, then the saved word is loaded into A:
+ *       ia(1) :=: ia(5)   SAX 5 ; LDA ,X I ia ; STA ,B t ; SAX 1 ; LDA ,X I ia ; SAX 5 ;
+ *                         STA ,X I ia ; LDA ,B t
+ *       k :=: ia(i)       LDX I i ; LDA ,X I ia ; STA ,B t ; LDA I k ; STA ,X I ia ; LDA ,B t
+ * Evidence: PLANC-100 F, tests/oracle100 BE10 line 82 (real code 1341-1350) and SW02
+ *   (537-541, 556-561, 574-603, 622-631, 640-645, 654-657).
+ * Limit, refused by name: a value that is worked out into an element place ("j + 1 :=:
+ *   ia(4)" is measured: the value is worked out into a word of the stack element FIRST, then
+ *   the old content into a second word, tests/oracle100 SW06 505-514 - not built); an
+ *   element place used as a value; a place of the frame; anything with a store or a call in it.
+ */
+static int change_t_value(emitter *em, const ir_expr *v)
+{
+    return v != NULL && v->size == 2 && !has_store(v) &&
+           (is_global(em, v) || is_elem_operand(em, v));
+}
+
+/* The place a one-word data-element: the first rule. Returns 0 (nothing written) when it is
+ * not that form. */
+static int change_data(emitter *em, const ir_expr *e)
+{
+    if (!is_global(em, e->b) || !change_t_value(em, e->a))
+    {
+        return 0;
+    }
+    /* LDA I j also when A is known to hold j: "2 =: j ; i :=: j" is SAA 2 ; STA I j ; LDA
+     * I j (SW02 535-537) */
+    ref(em, "lda i", address_of_x(em, e->b));
+    if (is_global(em, e->a))
+    {
+        op_simple(em, "ldt", e->a);
+    }
+    else
+    {
+        op_elem(em, "ldt", e->a);
+    }
+    ref(em, "stt i", address_of_x(em, e->b));
+    /* T still holds the data-element it was loaded with: "i :=: j ; p(i)" goes on with COPY
+     * ST DA (SW02 541-542) */
+    if (is_global(em, e->a) && place_var(em, e->a) != e->b->var)
+    {
+        em->t_var = place_var(em, e->a);
+    }
+    return 1;
+}
+
+/* IRX_CHANGE as a value, into A (eval) */
+static void change_value(emitter *em, const ir_expr *e)
+{
+    if (e->size != 2 || e->a == NULL || e->b == NULL || e->real || e->is_bool ||
+        !change_data(em, e))
+    {
+        refuse(em, "\":=:\" of this kind used as a value (not measured on the ND-100)");
+    }
+}
+
+static void change_statement(emitter *em, const ir_stmt *s)
+{
+    const ir_expr *e = s->e;
+    ir_expr st;
+    ir_stmt copy;
+    int32_t c;
+    int t;
+
+    if (e->size != 2 || e->a == NULL || e->b == NULL || e->a->size != 2 || e->b->size != 2 ||
+        e->real || e->is_bool || has_store(e->a) || has_store(e->b))
+    {
+        refuse(em, "this kind of \":=:\" (not measured on the ND-100)");
+        return;
+    }
+    if (change_data(em, e))
+    {
+        return;
+    }
+    if (e->b->kind != IRX_ELEM || !is_elem_operand(em, e->b) ||
+        !(is_const(e->a, &c) || change_t_value(em, e->a)))
+    {
+        refuse(em, "\":=:\" into this kind of place, or of a value worked out into an element "
+                   "(not built on the ND-100, BUGS.md nd100 D55)");
+        return;
+    }
+    eval(em, e->b);
+    if (em->why)
+    {
+        return;
+    }
+    t = temp_get(em);
+    insn(em, "sta ,b %d", t);
+    st = *e;
+    st.kind = IRX_STORE;
+    copy = *s;
+    copy.e = &st;
+    statement_eval(em, &copy);
+    insn(em, "lda ,b %d", t);
+    temp_put(em);
 }
 
 /* OUTPUT of a number. Split out of statement(); the code is unchanged. */
@@ -3428,6 +3564,111 @@ static void out_text_frame_bytes(emitter *em, const ir_stmt *s, const ir_expr *t
     insn(em, "stf ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
+}
+
+/*
+ * NEW type IN array, the value (IRX_NEW with an array argument).
+ * Rule: the descriptor of the array goes into the new stack element at X + 6 as for an
+ *   array argument (desc_arg), the bytes of the type into A, then the library routine 5NEW
+ *   with the error exit behind it; A holds the address of the storage:
+ *       NEW point IN heap =: p1   SAA 143 ; SWAP CLD SA DD ; LDT * heap ; LDX ,B -176 ;
+ *                                 STF ,X 6 ; SAA 4 ; JPL I (5NEW ; JPL I (5ERET ; STA I p1
+ *   A pointer on the ND-100 is one word: the 4-byte value of the front end (fit() leaves it
+ *   wide, "its user takes the low part") is that one word in A.
+ * Evidence: PLANC-100 F, tutorial T1202 (real code 644-654, 655-665), T1207, T1210.
+ * Limit, refused by name: NEW without IN (from the stack), NEW of an array type (b), a type
+ *   of more than 127 bytes (SAA only reaches 127; not measured).
+ */
+static void new_value(emitter *em, const ir_expr *e)
+{
+    if (e->b != NULL)
+    {
+        refuse(em, "NEW of an array type (not measured on the ND-100)");
+        return;
+    }
+    if (e->value < 1 || e->value > 127)
+    {
+        refuse(em, "NEW of a type of more than 127 bytes (not measured on the ND-100)");
+        return;
+    }
+    /* NEW without IN: the room comes from the stack, "NEW point =: p" in a routine is SAA 4
+     * ; JPL I (5DEMAND ; JPL I (5ERET ; STA ,B p (PLANC-100 F, tutorial T1210 461-464), but
+     * the count word behind 5ENTR is then 4 (AFR 4) for a record of 4 bytes, and one
+     * program does not give the rule for that word: refused. */
+    if (e->a == NULL)
+    {
+        refuse(em, "NEW without IN (the words it takes of the stack element are not measured, "
+                   "BUGS.md nd100 D15)");
+        return;
+    }
+    desc_arg(em, e->a, X_PARAM);
+    if (em->why)
+    {
+        return;
+    }
+    /* RULE: NEW ... IN takes one word of the stack element while it lasts; no instruction
+     * names it. WHY: the count word behind 5INIT is 1 for a main program whose only such
+     * statement is NEW (tests/oracle100 SW04, SW05, tutorial T1202), 0 for a routine with
+     * DISPOSE alone (SW05 drop). What 5NEW keeps there was not read. */
+    (void)temp_get(em);
+    insn(em, "saa %d", (int)e->value);
+    ref(em, "jpl i", library(em, "5NEW"));
+    /* RULE: behind 5NEW the word is JPL I (5ERET also when an ON ROUTINEERROR handler is in
+     * force; the calls round it jump to the handler. WHY: PLANC-100 F, tutorial T1207 646-647
+     * (the OUTPUT before it has JPL * handler, 636); real-compiler-faults.md 2.48. LIMIT:
+     * measured in a main program; in a routine inside a routine not measured, refused. */
+    if (e->handler != 0 && em->sub != NULL)
+    {
+        refuse(em, "NEW under a handler in a routine inside a routine (not measured)");
+    }
+    else if (e->handler != 0)
+    {
+        ref(em, "jpl i", library(em, "5ERET"));
+    }
+    else
+    {
+        error_exit(em, e->handler);
+    }
+    temp_put(em);
+}
+
+/*
+ * DISPOSE pointer, a statement (IRX_DISPOSE).
+ * Rule: the pointer into A, then the library routine 5DISPOS with the error exit behind it:
+ *       77 =: p3.px ; DISPOSE p3   SAA 115 ; LDX I p3 ; STA ,X 0 ; COPY SX DA ;
+ *                                  JPL I (5DISPOS ; JPL I (5ERET
+ *   (A from X: X still holds the pointer, the register memory of emit100_rec.inc.)
+ * Evidence: PLANC-100 F, tutorial T1202 (real code 1136-1143).
+ * Limit: a pointer that is one word (a record pointer); the front end refuses DISPOSE of an
+ *   array pointer.
+ */
+static void dispose_statement(emitter *em, const ir_expr *e)
+{
+    const ir_expr *p = e->a;
+    if (p != NULL && p->kind == IRX_WIDEN)
+    {
+        p = p->a;
+    }
+    if (p == NULL || p->size != 2)
+    {
+        refuse(em, "DISPOSE of a pointer that is not one word (the ND-100)");
+        return;
+    }
+    if (p->kind == IRX_VAR && p->var != NULL && !p->var->external && p->value == 0 &&
+        em->a_var != p->var && rec_ptr_in_x(em, p->var))
+    {
+        insn(em, "copy sx da"); /* X still holds the pointer (rec_ptr_in_x) */
+    }
+    else
+    {
+        eval(em, p);
+    }
+    if (em->why)
+    {
+        return;
+    }
+    ref(em, "jpl i", library(em, "5DISPOS"));
+    error_exit(em, e->handler);
 }
 
 /* OUTPUT of a text. Split out of statement(); the code is unchanged. */

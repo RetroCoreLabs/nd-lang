@@ -1,0 +1,28 @@
+CONSTANT rows = 3
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+
+MODULE geometry
+EXPORT moveby, origin
+point : origin
+ROUTINE VOID,VOID (point WRITE, INTEGER) : moveby(pt, by)
+  pt.px + by =: pt.px
+  pt.py + by =: pt.py
+ENDROUTINE
+ENDMODULE
+
+MODULE drawing
+IMPORT (ROUTINE VOID,VOID (point WRITE, INTEGER) : moveby), (point : origin)
+INTEGER ARRAY : stack(0:300)
+point ARRAY : dots(1:rows)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 1:rows DO
+    origin =: dots(i)
+    moveby(dots(i), i * 10)
+    OUTPUT(1,'I4',dots(i).px) ; OUTPUT(1,'I4',dots(i).py) ; OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

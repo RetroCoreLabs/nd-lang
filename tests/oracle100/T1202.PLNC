@@ -1,0 +1,26 @@
+MODULE making
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+point POINTER : p1, p2, p3
+PROGRAM : main
+  INISTACK stack
+  NEW point IN heap =: p1
+  NEW point IN heap =: p2
+  1 =: p1.px ; 2 =: p1.py
+  p1.px + 10 =: p2.px ; p1.py + 10 =: p2.py
+  OUTPUT(1,'I4',p1.px) ; OUTPUT(1,'I4',p1.py)
+  OUTPUT(1,'I4',p2.px) ; OUTPUT(1,'I4',p2.py)
+  IF p1 = p2 THEN OUTPUT(1,'A','  one record') ELSE OUTPUT(1,'A','  two records') ENDIF
+  OUTPUT(1,'A','$a new record holds:')
+  NEW point IN heap =: p3
+  OUTPUT(1,'I4',p3.px) ; OUTPUT(1,'I4',p3.py)
+  77 =: p3.px
+  DISPOSE p3                 % give the room back
+  NEW point IN heap =: p2
+  IF p2 = p3 THEN OUTPUT(1,'A','$the room of p3 was used again, it holds') ENDIF
+  OUTPUT(1,'I4',p2.px) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

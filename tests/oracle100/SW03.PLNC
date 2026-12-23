@@ -1,0 +1,33 @@
+MODULE sw03
+% pointers to an INTEGER array and to BYTES: ADDR, NIL, an element read and stored
+% through IND with a constant and a worked-out index
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:4) := (10, 20, 30, 40)
+INTEGER ARRAY : iz(0:3) := (1, 2, 3, 4)
+BYTES : tx(0:5) := 'abcdef'
+INTEGER ARRAY POINTER : ap, an
+BYTES POINTER : bq
+INTEGER : i, x
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR ia =: ap
+ADDR tx =: bq
+NIL =: an
+p(IND(ap)(2))
+3 =: i
+p(IND(ap)(i))
+IND(ap)(i) =: x
+p(x)
+7 =: IND(ap)(i)
+p(ia(3))
+x =: IND(ap)(1)
+p(ia(1))
+p(IND(bq)(1))
+p(IND(ap)(2) + IND(bq)(1))
+ADDR iz =: ap
+p(IND(ap)(0))
+ENDROUTINE
+ENDMODULE

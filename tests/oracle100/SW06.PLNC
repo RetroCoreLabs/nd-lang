@@ -1,0 +1,12 @@
+MODULE sw06
+% ":=:" of a value that is worked out into a word element: not built (BUGS.md nd100 D55)
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER : j
+PROGRAM : main
+INISTACK stack
+2 =: j
+j + 1 :=: ia(4)
+OUTPUT(1,'I4',ia(4))
+ENDROUTINE
+ENDMODULE

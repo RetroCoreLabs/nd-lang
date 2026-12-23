@@ -1,0 +1,46 @@
+MODULE sw01
+% a whole record stored into, and out of, an element of an array of records whose
+% index is worked out; records of one, two, three and four words
+TYPE r1 = RECORD
+  INTEGER : a
+ENDRECORD
+TYPE r2 = RECORD
+  INTEGER : a, b
+ENDRECORD
+TYPE r3 = RECORD
+  INTEGER : a, b, c
+ENDRECORD
+TYPE r4 = RECORD
+  INTEGER : a, b, c, d
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+r1 : s1
+r2 : s2, t2
+r3 : s3, t3
+r4 : s4
+r1 ARRAY : a1(1:3)
+r2 ARRAY : a2(1:3)
+r3 ARRAY : a3(1:3)
+r4 ARRAY : a4(1:3)
+INTEGER : i, j
+PROGRAM : main
+INISTACK stack
+7 =: s1.a
+1 =: s2.a ; 2 =: s2.b
+3 =: s3.a ; 4 =: s3.b ; 5 =: s3.c
+6 =: s4.a ; 8 =: s4.b ; 9 =: s4.c ; 10 =: s4.d
+2 =: i
+1 =: j
+s1 =: a1(i)
+s2 =: a2(i)
+s3 =: a3(i)
+s4 =: a4(i)
+s2 =: a2(i + 1)
+a2(i) =: t2
+a3(i) =: t3
+a2(i) =: a2(j)
+OUTPUT(1,'I4',a1(2).a) ; OUTPUT(1,'I4',a2(2).b) ; OUTPUT(1,'I4',a3(2).c)
+OUTPUT(1,'I4',a4(2).d) ; OUTPUT(1,'I4',a2(3).a) ; OUTPUT(1,'I4',t2.b)
+OUTPUT(1,'I4',t3.c) ; OUTPUT(1,'I4',a2(1).b)
+ENDROUTINE
+ENDMODULE

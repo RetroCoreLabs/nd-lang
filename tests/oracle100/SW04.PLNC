@@ -1,0 +1,15 @@
+MODULE sw04
+% NEW ... IN an array alone in the main program: the words of the stack element it takes
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+point POINTER : p
+PROGRAM : main
+INISTACK stack
+NEW point IN heap =: p
+5 =: p.px
+OUTPUT(1,'I4',p.px)
+ENDROUTINE
+ENDMODULE

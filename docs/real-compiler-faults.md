@@ -683,6 +683,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `oracle100/I4P1` to `I4P6` (behind a store of a constant, loaded from memory, behind a product, `q + 1`, a local, two calls in a row) and `BE05` line 100, 2026-11-29. **Recorded:** `BUGS.md` nd100 D50.
 - **Ours:** copied (`call_check_arg`, `call_args` in `src/planc/be-nd100/emit100_routines.inc`).
 
+### 2.48 NEW ... IN goes to 5ERET on an error also when an ON ROUTINEERROR handler is in force (ND-100)
+- **Real:** in a main program with `ON ROUTINEERROR DO ... ENDON` in force, every OUTPUT has `JPL * handler` behind its library call, but `NEW node IN heap =: q` has `JPL I (5NEW ; JPL I (5ERET`: an error exit of 5NEW would leave the program without running the handler.
+- **Why strange:** the manual makes the handler the group of statements run when a call fails (RM 7549, section 6.8) and does not leave NEW out. Whether 5NEW ever takes its error exit was not measured (a full heap gives NIL, tutorial T1207 prints that).
+- **Probes:** tutorial `T1207` (real code 646-647; the OUTPUT before it, 635-636), copied into `oracle100`, 2026-12-23. **Recorded:** `BUGS.md` nd100 D55.
+- **Ours:** copied (`new_value` in `src/planc/be-nd100/emit100.c`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code
