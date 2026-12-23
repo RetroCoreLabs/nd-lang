@@ -1991,8 +1991,14 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
   terminals" (then RETURN at "Logical terminal number"). At the first "Type RETURN when finished" the line
   `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230` was typed before RETURN. The floppies were changed at the
   installer's own prompts: SW-01D, XX-01D, XX-02D. The installer itself then starts the profile server ("UE
-  P.server is started"). The base pack is NOT VALIDATED: the run's script is gone; the lane's other UE runs used
-  a copy of ND-PLANC.IMG.
+  P.server is started"). **Base pack, by file list:** the run's pack, kept as `~/app-l2/ue-pack.img`, was compared
+  with `ndtool -t` (every user's files) against the base images. It matches nd100x's own `ND5000.IMG` (WSL
+  `~/repos/nd100x/ND5000.IMG`, md5 7fa5fbba...): the image has only one file the pack has not,
+  `(SYSTEM)TEMP-FILE-1D:TEMP`, and the pack's 38 extra files are all the install's own (six in SYSTEM:
+  UE-INSTALL-C01/-C:PROG, UE-INSTALL-C:COM, UE-ERMSG-EN/SW-D00:ERR, UEER-RENAME-D00; 32 in USER-ENVIRONMENT).
+  ND-PLANC.IMG does not fit (39 of its files are not on the pack, 40 the other way), nor do USER-ENV-C02, COBOL500
+  or the p19 pack. The file list cannot tell nd100x's ND5000.IMG from lane B's copies of it with the same list; that
+  the run started from byte-for-byte that file is NOT VALIDATED.
 - UE-RUN-C03 and the profile server, lane 2 (`~/app-l2/uer1`, 2026-12-23): on a pack where UE-INSTALL-C01 (C03)
     ran to "installation is complete", the installer itself types `@UE-FUNC-C START` and prints "The UE Profile
     server (RT-program) will be started" and "UE P.server is started". LIST-RT-PROGRAMS,,TERMINAL then shows `UEXPS
