@@ -250,6 +250,22 @@ system runs it on terminal 45B/61B. Nothing for ndmonlib: sintranx's answer is r
 showed only `BATCH NUMBER =      1`, and neither ESCAPE nor typing changed it in 20 s, so no program could be started
 there. Why the console holds a batch line in this root copy was not read.
 
+**Why: the boot text, and the console not logged in (read, then run, 2026-12-23).** The root's
+`SINTRANX/initial-commands.txt` holds `BATCH` and `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC SYSTEM-OUTPUT-1`.
+sintranx carries them out at the start as SYSTEM in a session of its own, and sends their text to terminal 1's
+console (`src/services/initial_commands.c` around line 215). `BATCH` prints `BATCH NUMBER =      1` (ndmonlib
+`src/support/mon_command_line.c`, the BATCH command, `"\r\nBATCH NUMBER =%7u\r\n"`). So the line is the start-up job's
+output, not a batch running on the console. The window takes no input because the console is not logged in: the
+client's `console_log_in(user)` chooses "Log in on console" in the window's Terminal menu, presses ESCAPE and logs in
+(`src/tools/sintranx_mcp.py`). Plain `terminal_send` before that went nowhere.
+
+**UE-FUNC-NO-B01 on sintranx's console, terminal 1** (`console_log_in("USER-ENVIRONMENT")`, then the program,
+2.5 s of quiet, `HELP` and RETURN in one write, 20 s, ESCAPE): 143B `A 0 D 1 T 1 X 22B`; then 13B, **312B, 321B, 312B,
+321B, 34B, 312B, 33B, 1B on device 0**: lane 2's terminal-1 path. ESCAPE: **`USER BREAK AT 2176B`**, as on lane 2.
+The comparison is closed: on terminal 1 both lanes give 2176B, and on another terminal both take the 263B path
+(sintranx 113566B; lane 2 terminal 39 ended earlier, as SYSTEM). The round row differed only because sintranx ran the
+program on terminal 45B/61B and lane 2 on terminal 1.
+
 ## 6. Round 56, finished (`~/ts56-work`, 253 rows)
 
 The ERROR 24 rows are the same 14 as in round 54, at the same addresses: ACCOUN-SERV-PROG 67402, COP-VERIFY-H00 11512,
