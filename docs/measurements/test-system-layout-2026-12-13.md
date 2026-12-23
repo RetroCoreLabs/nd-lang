@@ -712,7 +712,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   than 1, or the sintranx row is run on its Console window. UE-FUNC-NO-B01 is **the same on matching terminals**:
   run on sintranx's Console (terminal 1, logged in) it gives `USER BREAK AT 2176B` as lane 2 does on terminal 1
   (instruction lane, `nd100-instruction-diffs-2026-12-23.md`, the end of section 5; that run is the lane's, not
-  repeated by the core lane). UE-FUNC-C03's extra 263B looks the same and is not checked yet.
+  repeated by the core lane). UE-FUNC-C03 is **parked: XMSG**. Its last difference is inside XMSG (monitor call
+  200B): on lane 2 the exchange fails 5 times, then the program prints "User Environment has NOT started" (lane
+  B's run, `~/app-l2/ufm`, the text in `term2.log`; the reading of the five failures is lane B's, through the
+  coordinator). XMSG work is not done in ndmonlib, so the row waits.
 - **The sintranx Console at start shows `BATCH NUMBER =      1` and takes no typing.** That is not a fault. The test
   root's `SINTRANX/initial-commands.txt` holds `BATCH` and `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC
   SYSTEM-OUTPUT-1` (checked); sintranx runs them as SYSTEM at start and their text goes to the console, and BATCH
