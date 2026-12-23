@@ -165,5 +165,39 @@ class Files(unittest.TestCase):
         self.assertEqual(shell100.first_difference(None, b"x", "f"), "f: only SINTRAN has it")
 
 
+# The user file every nd-lang SINTRAN root gets (shell100.py SHELL_USERS, planc500-oracle.sh and
+# planc100-oracle.sh when the root has none). ndmonlib (src/support/mon_config.c, docs/users-json.md)
+# stops a create with a page count (221B CreateFile, CREATE-FILE) by name for a user without
+# "ndfs.pages_reserved" and "ndfs.pages_used" as whole numbers 0 to 2147483647.
+USERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sintran-users.json")
+
+
+def page_problems(path):
+    """The users of the user file at path whose page keys ndmonlib would refuse, as texts."""
+    import json
+    with open(path, encoding="utf-8") as f:
+        users = json.load(f)["users"]
+    problems = []
+    for u in users:
+        for key in ("ndfs.pages_reserved", "ndfs.pages_used"):
+            v = u.get(key)
+            if not isinstance(v, int) or isinstance(v, bool) or v < 0 or v > 2147483647:
+                problems.append("%s: %s is %r" % (u.get("name"), key, v))
+    return problems
+
+
+class UsersFile(unittest.TestCase):
+    def test_every_user_has_page_counts(self):
+        self.assertEqual(page_problems(USERS_FILE), [])
+
+    def test_user_without_page_counts_is_found(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            f.write('{"users": [{"name": "GUEST", "directory_index": 0, "user_index": 9}]}')
+        try:
+            self.assertEqual(len(page_problems(f.name)), 2)
+        finally:
+            os.unlink(f.name)
+
+
 if __name__ == "__main__":
     unittest.main()
