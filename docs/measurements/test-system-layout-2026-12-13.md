@@ -1288,6 +1288,13 @@ debugger` and `@`. sintranx 64fc3cf does not start it: `Could not load the :PROG
 compare call by call. The refusal is in the program loader, not in a MON call: routed to the core lane. How the
 loader counts the file's words against its 58378 bytes is not read. Log `~/app-ue/logs-bas72-ca/SIMDEBUG-O-*.LOG`.
 
+**S-LOAD-O (ND-10058O floppy, md5 58dd7cc4), 2026-12-23 (application lane).** Same set-up as FILE-MAN-EN-B00.
+Both print `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK` and `PLEASE GIVE THE :PROG FILE NAME:`
+twice, and ESCAPE gives `USER BREAK AT 2176B` on both. The calls are the same by kind and return address, except
+that sintranx lists two 1B calls (#37 and #73) that lane 2 does not. Those are sintranx's log entries for a 1B that
+waited for input (`return waits, the call is made again after the wait`), each followed by the same call made again.
+Lane 2's trace shows only one entry for each such read. SAME.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
