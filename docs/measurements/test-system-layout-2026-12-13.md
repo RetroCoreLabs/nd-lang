@@ -1778,7 +1778,10 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
       was mounted: `Copying run-time system and remaining required files`, three NO SUCH FILE NAME for
       `"ADA-LILO:PSEG"`, `:DSEG` and `:LINK`, then `INSTALLATION COMPLETE`. The notes say ADA-DEMO-A00:ADA and
       ADA-DEMO-A00:MODE were copied to ADA-COMMON, and the closing line is `Don't forget to delete (SYSTEM)X-COM-:MODE!`.
-      **Cause of the three NO SUCH FILE NAME, read in the files: the product's own gap, nothing to fix.** No floppy in the
+      **WRONG, corrected the same night: the three NO SUCH FILE NAME come from the pack, not the product.** On a pack with
+      the reentrant ND-500-MONITOR and the LINKAGE-LOADER standard domain (run A below) the same installer made
+      ADA-LILO-A00:PSEG/:DSEG/:LINK (79, 69, 13 pages) with no error. The reading that follows is kept as it was written,
+      but its conclusion does not hold. No floppy in the
       catalogue has ADA-LILO:PSEG/:DSEG/:LINK. XX-01D holds ADA-LILO-A00:PSEG/:DSEG/:LINK of 0 pages each; XX-02D
       holds ADA-LILO-COPY:PSEG/:DSEG/:LINK (79, 69, 13 pages). ADA-INST-DD-A00:PROG's own command text (read with the
       parity bit cleared, at byte 216311 and on) is `@COPY-FILE ADA-LILO:PSEG (<ND>:<F_U>)ADA-LILO-COPY:PSEG`, and the
@@ -1789,6 +1792,43 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
       not run.
     - Without the second floppy (`ada6`): `WRONG floppy!! Try once more` five times, `Too many errors`, `A B O R T E D`.
     - sintranx: waits on the root's unreserved pages (question 46).
+  - **Why every run above made no compiler (measured 2026-12-23).** The installer hides the ND-500 monitor's output,
+    so it prints INSTALLATION COMPLETE whatever happens. After the install: no ADA-COMPILER-A00 files anywhere,
+    SYSTEM's DESCRIPTION-FILE unchanged, ADA-ENVIRONMENT:ALIB 0 bytes (`~/app-l2/ada10/pack-files.txt`). Typed by
+    hand on that pack: `ND-500-MONITOR` gives NO SUCH FILE NAME (the pack has only `ND-500-MON-J:PROG`; `ada11`). With a
+    file copy under that name the monitor starts, but `LINKAGE-LOADER` gives NO SUCH COMMAND OR DOMAIN (`ada13`). The
+    nd-lang measurement `docs/measurements/ada-install-2026-12-01.md` sections 2-3 found the same and names both needs.
+  - **The install and a compile that work, lane 2 (2026-12-23), as that measurement and NDInsight
+    Installation/Software/ND-10745/TOOLCHAIN.md describe:**
+    1. Pack: ND-PLANC.IMG, then nd100x `tools/installs/nd500-monitor-reentrant` (PASS, J04) and
+       `tools/installs/linkage-loader-h02` (PASS, H.02), then `ndtool --useradd ADA-COMMON 5000` and `ADA-TEST 2000`.
+    2. Run A, as SYSTEM (`~/app-l2/adaA`): floppy XX-01D entered, `(10745A00-XX-01D:FLOPPY-USER)INSTALL-ADA-A00`,
+       RETURNs, XX-02D. It made ADA-COMPILER-A00 (183/133/19 pages), ADA-LILO-A00 (79/69/13), DESCRIPTION-FILE and
+       ADA-ENVIRONMENT:ALIB of 10241 bytes. Then in the ND-500 monitor `DEFINE-STANDARD-DOMAIN ADA,(ADA-COMMON)ADA-COMPILER-A00`
+       and `DEFINE-STANDARD-DOMAIN LINK-LOAD-ADA,(ADA-COMMON)LINK-LOAD-ADA`; LIST-STANDARD-DOMAINS shows both.
+    3. Run B, logged in as ADA-TEST on that pack (`~/app-l2/adaB`), source `procedure HELLO is begin null; end HELLO;`
+       (4 lines, even parity): `CREATE-FILE TEST:ALIB,0`, `ND ADA` (`- ND - ADA COMPILER - Version: A00 - MAY 17, 1985`),
+       `LIBRARY`, `CREATE-LIBRARY-PARTITION TEST`, RETURN, `EXIT`, `COMPILE HELLO 0`: **`*** NO DIAGNOSTICS ***`, 17 code
+       bytes, 44 data bytes, 4 source lines**, ADA-TEST-0000001:NRF (177 bytes) made. Full log kept for the sintranx
+       comparison.
+    - Earlier tries as SYSTEM on the plain pack also gave `ERROR IN PLACE SEGMENT ... ADA-COMPILER-A00PSEG / NOT READ
+      ACCESS` (`ada15`). Whether that came from the non-reentrant monitor or from SYSTEM's access to ADA-COMMON was not
+      separated.
+- UE installer UE-INSTALL-C01 (UE C03) on sintranx 37e9a00 (ndmonlib 1c31bb6), 2026-12-23, against lane B's lane-2
+  runs, with the same floppies (SW-01D a1fe302f, XX-01D 5099fea7, XX-02D 405c37ac) and lane B's answers:
+  - **Root with UE** (a fresh copy of the test root; lane 2 = `~/laneB-keep/queinst3`, a pack where stage 1 had
+    already installed UE): the questions are SAME up to "Deleting old UE version files". `CREATE-FILE UE-INSTALL-C:PROG 0`
+    (317B) gives FILE ALREADY EXISTS on both. DIFFERS in form: lane 2 adds the command line (`^@CREATE-FILE ...`) and a
+    caret line. Lane 2 also says it for :COM, which the test root does not hold. First stop: sintranx at 317B
+    `LIST-FILE,,,,` (P=076100, "not built here"); lane 2 lists the 7 files it keeps, then `Type "return" to continue @:`.
+    Logs `~/app-ue/ue1-*`, `~/app-ue/ue2-*`.
+  - **Root with no UE** (a private copy with the USER-ENVIRONMENT user, its folder of 31 files and
+    (SYSTEM)UE-INSTALL-C.PROG removed, listed in `~/app-ue/nue-removed.txt`; lane 2 = `~/laneB-keep/queinst1b`):
+    SAME through @CREATE-USER USER-ENVIRONMENT and "requires approx. 1230 pages". First stop: sintranx at 317B
+    `USER-STATISTICS PACK-ONE:USER-ENVIRONMENT,,,` (P=076100, "not built here"); lane 2 prints the USER 9 block and
+    "1230 more pages must be given". Logs `~/app-ue/nue1-*`.
+  - All three are with MON lane high. The USER-STATISTICS block is in ndmonlib 85087d4, which is queued for the next
+    batch.
 - DEBUGGER:PROG, the same day (lane 2 `~/app-l2/dbg1`, sintranx `~/app-ue/dbg1.txt`): first stop SAME, `ERROR 14 AT 7;
   OUTSIDE SEGMENT BOUNDS`, PAGE NO. 100. After it, HELP at @ gives `COMMAND:` on both. ESC there gives @ on
   lane 2; on sintranx nothing came back within the drive script's 4-second wait. Not looked into further.
