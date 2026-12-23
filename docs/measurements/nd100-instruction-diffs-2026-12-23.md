@@ -403,8 +403,10 @@ are still 0 just before the call after the failed COPY, and `000026B 000003B` ju
 321B call with A=6 (0 of 47 in the lane-2 trace). So SINTRAN's function 7 gives the last command's error, 0 when
 it worked. Sent to MON lane high and the NOTIS lane.
 
-Where the words come from (lane 2, VSX/500 L, write watches and the CPU trace ring; the L07 carve's addresses do
-not match this system):
+Where the words come from (lane 2, VSX/500 L, write watches and the CPU trace ring). The NOTIS lane found the
+same instruction words in the L07 carve: the writer is ERLIS (060033B) in segment 014-S3ERRP, the word is RERNU
+(144104B), the second word is RERPR (144105B), and function 7 starts at 065747B (an earlier count put it at
+066521B, which is why a first breakpoint there never fired):
 
 1. When COPY-FILE fails, SINTRAN's error-report routine stores the error number into the running program's own
    datafield: P=060043B `STA ,B -74` with A=26B and B=144200B, so the word is 144104B (level 1, PT 9, L=060041B,
@@ -430,3 +432,24 @@ bytes are the low bytes of the seconds, minutes and hours words: round 57 (13:41
 `TAG-NAMES-01, -02, -03, -05, -06, -11, -12, -22:TAGN` (07..09 are under RT); the NDPF file UE-MEMAIN-C03 opens.
 
 Lane-2 runs: `~/insn-lane/sof/{SYS,OTS,UEM}` and `~/insn-lane/dbg/run` (transcripts and MON traces).
+
+## 11. Round 57's 17 "END OF FILE at load" rows on lane 2, same user (2026-12-23)
+
+Each file is the root's copy (`~/ts57-work/root-src`), put on lane 2's pack under the row's user and started with
+`LOAD-BINARY NAME` as that user. None of the 17 is on a catalogued floppy. Lane 2 printed `END OF FILE` for every
+one: all SAME. The reason was read by walking each file the way ndmonlib's loader does (`mon_binary.c`: six-digit
+octal numbers until 125001B, the start address, bytes until `!`, the block address, the word count, the words,
+the checksum), which follows the S3CP code it cites.
+
+| Cause | Rows (user) | What the file holds |
+|---|---|---|
+| A. No octal preamble: the file starts with zero bytes and `!` (RTC: binary words), so no 125001B is ever read and the file ends while the loader still looks for it | ENCOS-SER-B0/B1/B2/B3-B01, ENCOSE0-DUMP, XDA0002 (UTILITY); TCP-SER-B0/B1/B2/B3-D02 (TCP-IP); FS (RONNY); DMAC-1915G, RTC (BPUN-FILES) | 13 files, 124 to 131205 bytes |
+| B. The block's word count reaches past the file | RONNY (SYSTEM): count 150000B, file has 43814 words, 18870 bytes short; CONFIGURATIO-C08 (RONNY): count 055314B, 550 words, 45390 bytes short; INSTRUCTION-B (BPUN-FILES): count 054731B, 22041 words, 1922 bytes short; MEMTOF-2326A (BPUN-FILES): count 002000B, 64 words, 1922 bytes short | 4 files |
+
+For Question 61 (the page tail past the byte count): none of these 17 is such a case. Group A has no preamble at
+all. In group B the missing bytes do not fit in the rest of the file's last page either: RONNY is 43 full pages,
+INSTRUCTION-B has 538 bytes left on its last page against 1922 missing, MEMTOF-2326A 1484 against 1922, and
+CONFIGURATIO-C08 lacks 45390. Keeping whole pages would not make any of them load. NOT VALIDATED: what the disc
+copies hold past their byte count; these files are not on any catalogued floppy, so it was not read.
+
+Lane-2 runs: `~/insn-lane/eof/{UT,TCP,RON,BPF,SYS}/transcript.txt`.
