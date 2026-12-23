@@ -327,3 +327,46 @@ LANE2 on terminal 1. `LANE2/FILE-MAN-EN-C00:PROG` = the probe PUFB (a 1B wait; E
 `USER BREAK AT 6B`). Typed `(SYSTEM)FILE-MAN-EN-C00`: `ERROR 24 AT 1404` and the console block. So lane 2 takes
 the own user's program, as ND-60.128.5 says. sintranx refuses the same bare name ("not done: the name fits a :PROG
 of the own user and of SYSTEM"): a sintranx difference.
+
+## 9. Round 56's 22 "SINTRAN error" rows on lane 2, same user (2026-12-23)
+
+Lane 2: `lane2-commands.sh` on a private copy of the default pack (FLOPPY-USER given 500 pages so a file can be
+put there), terminal 1, the row's round-56 user (`ND_WORK_USER`), the program put under that user,
+`SET-TERMINAL-TYPE ,93`, then the line round 56 typed (`LOAD-BINARY NAME` for a :BPUN, the bare name otherwise),
+40 s, ESC twice. Raw runs in WSL `~/insn-lane/err`. sintranx side: round 56's results (`~/ts56-work/res-r56-*.json`).
+
+| Row | User | Lane 2 | Result |
+|---|---|---|---|
+| ACCOUN-SERV-PROG | SYSTEM | ERROR 24 AT 67402 | SAME |
+| COP-VERIFY-H00 | FLOPPY-USER | ERROR 24 AT 11512 (the page's older "CHECKSUM ERROR" is out of date) | SAME |
+| COS-FSART-E02, COS-COSP-VSX-E02 | UTILITY | not rerun: the plan page has them SAME as UTILITY | SAME (plan page) |
+| COS-TADADM | SYSTEM | not rerun: the plan page has it SAME | SAME (plan page) |
+| DEBUGGER | SYSTEM | ERROR 14 AT 7, PAGE NO. 100 | SAME |
+| DEBUGGER-F01 | BPUN-FILES | ERROR 14 AT 7, PAGE NO. 100 | SAME |
+| DMAC-1915E | SYSTEM | section 2 | SAME |
+| DS-BDSEG-D04, DS-DDSEG-D04 | NOTIS | not rerun: the NOTIS lane has them SAME | SAME (NOTIS lane) |
+| F32-MAC-1628C | BPUN-FILES | section 1 | differs only by the start registers |
+| FILE-MAN-EN-C00 | SYSTEM | section 8 (as LANE2 on both sides) | SAME |
+| FLOPP-TO-WIN-E00 | FLOPPY-USER | ERROR 24 AT 60037 | SAME |
+| FLOPPY-FU-1986F | EMULATOR | ERROR 24 AT 5073 | SAME |
+| FLOPPY-MON-H01 | FLOPPY-USER | ERROR 24 AT 3 | SAME |
+| INSTALL-FH-C01 | SYSTEM | ERROR 24 AT 24373 | SAME |
+| MCOPY-HP-1650G | BPUN | ERROR 24 AT 5725 | SAME |
+| TCPP-D02 | TCP-IP | with the root's six `(SYSTEM)AIP-*:SYMB` files on the pack: the gateway line, ERROR 00 AT 102321, 125 (without them: "No Eth. controller found in AIP-CONFIG file" in a loop) | SAME with the same files |
+| TEST-REAL:DOM | SYSTEM | bare name: NO SUCH FILE NAME (sintranx starts a :DOM by bare name by Ronny's decision); through `ND-500-MON`: `"(SYSTEM)FORTRAN-LIB-K02:SEG"` / `FREE SEGMENT NOT FOUND`. sintranx adds `TEST-REAL.DOM:` before the quoted name | SAME through ND-500-MON, apart from that prefix |
+| UE-PSERVER-C03 | USER-ENVIRONMENT | with `(SYSTEM)UE-ERMSG-EN-D00:ERR` on the pack: the same ISAM error text and ERROR 00 AT 146252, 105 | SAME with the same files |
+| WINCH-TO-FLO-E00 | FLOPPY-USER | ERROR 24 AT 54214 | SAME |
+| XMSG-XROUT-L03 | UTILITY | ERROR 00 AT 21661, 142 | SAME |
+
+TCPP-D02's gateway line: in the round-56 log its 71 2B calls all go to device 2 (T 2), the error device. On
+sintranx's Console (terminal 1, as TCP-IP) the line shows, as on lane 2's terminal 1. That run also shows no error
+block (`ERROR * 15B:0B ... Illegal monitor call / Monitor call number...125B`) after ERROR 00, where lane 2 prints
+one. ndmonlib 9433440 (M105) builds it; it is not in the m2-sxpin build used (md5 f876db24781523d2f2c36ab9022a4446).
+Waiting on the rebuild, then rerun on the Console.
+
+**Round 57's two changed rows.** STAR-TREK (GAMES): with `GAMES/DDB999-G02:VTM` on the pack, lane 2 prints NO SUCH
+FILE NAME, then the terminal-type list, as round 57's sintranx. The program opens `VTM'DDB093'` (no such file, so
+the 64B warning) and then `DDB999`; the change came with the terminals now starting at type 93. SAME.
+TRON-48-NO (GAMES): lane 2, typed with the round runner's bytes (the name, CR; HELP CR with even parity: H 305B
+314B P 215B; ESC): `USER BREAK AT 2176B`, as round 56. Round 57's `ERROR 24 AT 150343` (call #1953, 1B on device 0,
+answered P+1 error 0) did not come back on the same binary (my run: USER BREAK AT 2176B at #1953). With MON lane low.
