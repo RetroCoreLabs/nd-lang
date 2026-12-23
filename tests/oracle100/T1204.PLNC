@@ -1,0 +1,31 @@
+MODULE rpointer
+TYPE mathrtn = ROUTINE VOID,INTEGER (INTEGER)
+INTEGER ARRAY : stack(0:300)
+mathrtn POINTER : fp
+INTEGER : i
+
+ROUTINE VOID,INTEGER (INTEGER) : double(v)
+  v * 2 RETURN
+ENDROUTINE
+
+ROUTINE VOID,INTEGER (INTEGER) : square(v)
+  v * v RETURN
+ENDROUTINE
+
+ROUTINE VOID,VOID (mathrtn POINTER) : table(f)
+  INTEGER : k
+  FOR k IN 1:5 DO
+    OUTPUT(1,'I4',IND(f)(k))
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  ADDR double =: fp
+  OUTPUT(1,'I4',IND(fp)(21)) ; OUTPUT(1,'A','$')
+  table(fp)
+  ADDR square =: fp
+  table(fp)
+ENDROUTINE
+ENDMODULE

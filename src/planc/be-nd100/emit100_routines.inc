@@ -495,7 +495,17 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
      * with whatever A holds, and the store takes the ARGUMENT (probes NP2, NP4, NP5, NP7
      * print 21, 22, 4 and 4 where the manual gives 42, 43, 8 and 7; BUGS.md nd100 D44). Ours
      * does not copy that and does not write another meaning: it is refused. */
-    if (e->b != NULL && callee->out_size != 0)
+    /* RULE: the value of a pointer call that is itself an argument of a call (OUTPUT is one)
+     * is the ordinary call: the arguments, LDX ptr ; JPL ,X 0 ; JPL I (5ERET, the value in A.
+     * WHY: PLANC-100 F gives the right value there: NP6 `IND(rp)(IND(fp)(5))` prints 10,
+     * NV05 `setg(IND(fp)(4))` 8, NV04 `OUTPUT(1,'I7',IND(fp)(7))` 14, T1204 (measured
+     * 2026-12-23, real objects in tests/nd100-golden).
+     * LIMIT: only the whole argument; a pointer call inside a worked-out argument is not
+     * measured and stays refused. */
+    int as_arg = em->ptr_arg;
+    em->ptr_arg = 0;
+    if (e->b != NULL && callee->out_size != 0 && !(e->arg_in_a && used == 0) &&
+        !(as_arg && used == 1))
     {
         refuse(em, "the value of a call through a routine pointer (PLANC-100 F writes wrong "
                    "code for it, BUGS.md nd100 D44)");
@@ -1005,8 +1015,15 @@ static void call_args(emitter *em, const ir_expr *e, call_state *st)
             st->stored++;
             continue;
         }
-        if ((is_const(a->e, &v) && (int16_t)v == 0) ||
-            (is_place(em, a->e) && em->z_var != NULL && em->z_var == place_var(em, a->e) &&
+        if (e->arg_in_a && i == 0)
+        {
+            /* the value A holds, left by the store in front (lower.c ptr_value_store100;
+             * NP2: SAA 25 ; STA I g ; LDX ,B -176 ; STA ,X 6 ; LDX I fp ; JPL ,X 0) */
+            need_x(em);
+            insn(em, "sta ,x %d", k);
+        }
+        else if ((is_const(a->e, &v) && (int16_t)v == 0) ||
+                 (is_place(em, a->e) && em->z_var != NULL && em->z_var == place_var(em, a->e) &&
              em->a_var != em->z_var))
         {
             /* the constant 0, or a data-element that STZ just set to 0: "0 =: a ; v(a)"
@@ -1030,7 +1047,9 @@ static void call_args(emitter *em, const ir_expr *e, call_state *st)
             }
             else
             {
+                em->ptr_arg = a->e != NULL && a->e->kind == IRX_CALL && a->e->b != NULL;
                 eval(em, a->e);
+                em->ptr_arg = 0;
             }
             em->block_at = 0;
             if (nested)

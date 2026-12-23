@@ -13958,6 +13958,102 @@ static int operand_only_statement(const fe_node *e)
     return 0;
 }
 
+/* 1 if n is "IND(p)(argument)": a call through a routine pointer with one parameter. */
+static int ptr_call_one_arg(const fe_node *n)
+{
+    return n && n->kind == N_CALL && !n->sym && n->nkids == 2 && n->kids[0] &&
+           n->kids[0]->sym && n->kids[0]->sym->std && strcmp(n->kids[0]->sym->key, "IND") == 0;
+}
+
+/* A shallow copy of n with kid k replaced by r (the AST itself is not changed). */
+static fe_node *node_with_kid(lowerer *lw, const fe_node *n, uint32_t k, fe_node *r)
+{
+    fe_node *c = fe_alloc(lw->res, sizeof *c);
+    uint32_t i;
+    *c = *n;
+    c->kids = fe_alloc(lw->res, n->nkids * sizeof *c->kids);
+    c->capkids = n->nkids;
+    for (i = 0; i < n->nkids; i++)
+    {
+        c->kids[i] = i == k ? r : n->kids[i];
+    }
+    return c;
+}
+
+/* THE VALUE OF A CALL THROUGH A ROUTINE POINTER on the ND-100, as PLANC-100 F writes it
+ * (BUGS.md nd100 D44; real-compiler-faults.md 1.21, copied).
+ * RULE: in "IND(fp)(arg) =: place" and "IND(fp)(arg) op operand =: place" the statement is
+ * worked out with the ARGUMENT in place of the call (constants folded as for any
+ * statement), stored, and then the call is made as a statement with what A holds as its
+ * one argument, its value thrown away.
+ * WHY: tests/oracle100 NP2 (`IND(fp)(21) =: g`: SAA 25 ; STA I g ; LDX ,B -176 ; STA ,X
+ * 6 ; LDX I fp ; JPL ,X 0 ; JPL I (5ERET, prints 21), NP4 (+ 1, prints 22), NP5 (`(h)`,
+ * no load of h, A held it), NP7 and NQ8 (in a routine, the pointer a local and a
+ * parameter), NV01 (`(h + 1)`), NV02 (`(3) * 5` is SAA 17), NV08 (into `ia(2)`), all
+ * measured 2026-12-23. A call with two parameters (NV07), as an argument (NV05, NP6), in
+ * OUTPUT (NV04) is right in F and is not this form; on the right of an operator (NV06)
+ * and in an IF (NV03) F gives a diagnostic.
+ * LIMIT: one value parameter of one word, an out-value of one word, the place one word
+ * (a data-element, a local or a word element), so the store leaves the value in A.
+ * Returns 1 when the statement was lowered or refused here, 0 when it is not this form. */
+static int ptr_value_store100(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    const fe_node *v;
+    const fe_node *pc;
+    fe_node *nv;
+    ir_expr *call;
+    ir_expr *x;
+
+    if (lw->res->opt.data_layout != 100 || !e || e->kind != N_STORE || e->nkids != 2)
+    {
+        return 0;
+    }
+    v = e->kids[0];
+    if (ptr_call_one_arg(v))
+    {
+        pc = v;
+        nv = pc->kids[1];
+    }
+    else if (v && v->kind == N_BINARY && v->nkids == 2 && ptr_call_one_arg(v->kids[0]))
+    {
+        pc = v->kids[0];
+        nv = node_with_kid(lw, v, 0, pc->kids[1]);
+    }
+    else
+    {
+        return 0;
+    }
+    call = lower_expr(lw, pc);
+    if (!call)
+    {
+        return 1;
+    }
+    if (call->kind != IRX_CALL || !call->b || call->a || call->nargs != 1 ||
+        call->args[0].mode != IRA_VALUE || call->args[0].size != 2 || !call->callee ||
+        call->callee->out_size != 2 || call->callee->standard || call->real)
+    {
+        return 0; /* not the measured form: the back end refuses it by name (D44) */
+    }
+    x = lower_expr(lw, node_with_kid(lw, e, 0, nv));
+    if (!x)
+    {
+        return 1;
+    }
+    /* a stored 0 is STZ, which leaves A as it was: not measured */
+    if (x->kind != IRX_STORE || x->size != 2 || !x->b || x->b->size != 2 || !x->a ||
+        (x->a->kind == IRX_CONST && (int16_t)x->a->value == 0) ||
+        !(x->b->kind == IRX_VAR || x->b->kind == IRX_LOCAL || x->b->kind == IRX_ELEM))
+    {
+        refuse(lw, e, "the value of a call through a routine pointer stored into this kind of "
+                      "place (BUGS.md nd100 D44)");
+        return 1;
+    }
+    emit(lw, IRS_EVAL, n)->e = x;
+    call->arg_in_a = 1;
+    emit(lw, IRS_EVAL, n)->e = call;
+    return 1;
+}
+
 static void lower_expr_statement(lowerer *lw, const fe_node *n)
 {
     const fe_node *e = n->nkids ? n->kids[0] : NULL;
@@ -13980,6 +14076,10 @@ static void lower_expr_statement(lowerer *lw, const fe_node *n)
     if (std_call_statement(lw, e))
     {
         lw->inl_allowed = NULL;
+        return;
+    }
+    if (ptr_value_store100(lw, n, e))
+    {
         return;
     }
     if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_NAME &&

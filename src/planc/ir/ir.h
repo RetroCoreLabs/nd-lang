@@ -694,6 +694,14 @@ struct ir_expr
                                    while an INTEGER4 local is two, and nothing else in
                                    the expression tells the two apart: without this mark
                                    the ND-100 back end would have to guess */
+    uint8_t arg_in_a;      /* IRX_CALL through a routine pointer, as a statement, on the
+                                   ND-100 only: its one argument is NOT worked out, it is
+                                   what A holds, the value the store statement in front of
+                                   it left there. PLANC-100 F writes "IND(fp)(21) =: g" as
+                                   "21 =: g" and then the call with A as its argument, its
+                                   value thrown away (BUGS.md nd100 D44, real-compiler-
+                                   faults.md 1.21; lower.c ptr_value_store100). args[0].e
+                                   is the argument as written, kept for the reader. */
     uint8_t keeps_in;      /* IRX_CALL: "value =: rtn", a routine as the target of a
                                    store (RM ND-60.117.5 p.183). The value of the
                                    expression is the in-value a, read again after the

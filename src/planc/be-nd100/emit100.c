@@ -466,6 +466,9 @@ typedef struct
     int std_depth;        /* call_standard: how many calls of a STANDARD routine are being
                                    built one inside the other; the words an inner one took stay
                                    taken until the outermost is done (NSH) */
+    int ptr_arg;           /* 1 while an argument that is a call through a routine pointer
+                              is worked out in call_args: its value is the ordinary one in
+                              PLANC-100 F (NP6, NV04, NV05, T1204; BUGS.md nd100 D44) */
     int call_kept;         /* call_routine with used == 2: the word of the stack element the
                                    out-value of the call waits in, 0 if it stands in A */
     int fwd_label;         /* 1 + a label of this back end's own that is being put
@@ -991,6 +994,7 @@ static int long_is_place(const ir_expr *e);
 static int long_const(const ir_expr *e, int32_t *v);
 static void long_loop_step(emitter *em, const ir_stmt *s, int down);
 static void long_incr(emitter *em, const ir_expr *e);
+static int long_incr_elem_statement(emitter *em, const ir_expr *e);
 /* emit100_back.inc, included further down: a WRITE parameter copied back into an element */
 static int back_ok(const emitter *em, const ir_arg *a);
 static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill,
@@ -3070,7 +3074,19 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         refuse(em, "a relation between values that are not 16-bit integers");
         return;
     }
-    if (has_store(a) || has_store(b ? b : e->b))
+    /* RULE: "++ i" or "-- i" of a one-word data-element on the left of a relation with a
+     * constant on the right is the ++ as a value (LDA I i ; AAA 1 ; STA I i), then the
+     * relation as for any value in A.
+     * WHY: PLANC-100 F, `IF ++ i > 3 THEN` is LDA I i ; AAA 1 ; STA I i ; SAT 3 ; SKP DT
+     * LST SA ; JMP (tests/oracle100 XI07, measured 2026-12-23).
+     * LIMIT: a constant on the right only; any other operand beside the ++ is not
+     * measured. */
+    if ((a->kind == IRX_INCR || a->kind == IRX_DECR) && a->size == 2 &&
+        is_const(e->b, &v) && a->b != NULL && is_global(em, a->b))
+    {
+        em->incr_ok = 1;
+    }
+    else if (has_store(a) || has_store(b ? b : e->b))
     {
         refuse(em, "a store or a call inside a relation");
         return;
@@ -3261,6 +3277,11 @@ static void statement_eval(emitter *em, const ir_stmt *s)
         long_statement(em, s->e);
         return;
     }
+    /* ++ and -- of an element of a 32-bit array as a statement: emit100_long.inc */
+    if (long_incr_elem_statement(em, s->e))
+    {
+        return;
+    }
     /* ++ and -- of a 32-bit data-element as a statement (the add of a FOR whose limit
      * is a 16-bit data-element): emit100_long.inc */
     if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->size == 4 &&
@@ -3342,6 +3363,27 @@ static int change_t_value(emitter *em, const ir_expr *v)
  * not that form. */
 static int change_data(emitter *em, const ir_expr *e)
 {
+    /* RULE: the value itself a ":=:" of this form ("a :=: b :=: c"): the inner one first,
+     * its old content waits in a word of the stack element, then LDA I c ; LDT ,B t ;
+     * STT I c.
+     * WHY: PLANC-100 F, tutorial T0302 line 13 (`a :=: b :=: c =: a`): LDA I b ; LDT I a ;
+     * STT I b ; STA ,B -172 ; LDA I c ; LDT ,B -172 ; STT I c ; STA I a (real object
+     * 605-614, measured 2026-12-23).
+     * LIMIT: the inner ":=:" of the first rule only, one level. */
+    if (is_global(em, e->b) && e->a != NULL && e->a->kind == IRX_CHANGE && e->a->size == 2 &&
+        e->a->b != NULL && is_global(em, e->a->b) && change_t_value(em, e->a->a))
+    {
+        int t;
+        (void)change_data(em, e->a);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        ref(em, "lda i", address_of_x(em, e->b));
+        insn(em, "ldt ,b %d", t);
+        ref(em, "stt i", address_of_x(em, e->b));
+        temp_put(em);
+        em->a_var = em->t_var = NULL;
+        return 1;
+    }
     if (!is_global(em, e->b) || !change_t_value(em, e->a))
     {
         return 0;
@@ -3487,7 +3529,12 @@ static void statement_output_int(emitter *em, const ir_stmt *s)
          * LIMIT: a call inside the number moves FREES like any argument at X + 12B
          * (block_at; emit100_routines.inc, frees_add) - not in a probe with 32 bits. */
         em->block_at = X_PARAM + 4;
+        /* a pointer call widened to the number of 5UTI4 has its ordinary value (NV04,
+         * T1204; call_prelim, BUGS.md nd100 D44) */
+        em->ptr_arg = s->e2->kind == IRX_WIDEN && s->e2->a != NULL &&
+                      s->e2->a->kind == IRX_CALL && s->e2->a->b != NULL;
         long_eval(em, s->e2);
+        em->ptr_arg = 0;
         em->block_at = 0;
         need_x(em);
     }

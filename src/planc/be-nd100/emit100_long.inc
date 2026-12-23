@@ -1674,3 +1674,75 @@ static void long_incr(emitter *em, const ir_expr *e)
     }
     long_place_op(em, "std", e->b);
 }
+
+/*
+ * "++ la(k)", "-- la(i)" as a statement, la a 32-bit array of the module.
+ * RULE: the address of the element into X, the pair changed there with LDD ,X 0 ... STD ,X 0.
+ * The index a constant 0..63: LDX * (the address word) ; AAX 2k. The index a 16-bit
+ * data-element of the module: LDA I i ; SHA 1 ; LDX * ; RADD SA DX. ++ is RINC DD ; RADD ADC
+ * DA; -- is SAT -1 ; COPY CM1 DL ; RADD ST DD ; RADD ADC SL DA, after the LDD.
+ * WHY: PLANC-100 F, tests/oracle100 XI18 (`++ la(2)`: LDX * ; AAX 4 ; LDD ,X 0 ; RINC DD ;
+ * RADD ADC DA ; STD ,X 0, the same as the value form of XI11) and XI20 (`-- la(i)`: LDA I i ;
+ * SHA 1 ; LDX * ; RADD SA DX ; LDD ,X 0 ; SAT -1 ; COPY CM1 DL ; RADD ST DD ; RADD ADC SL DA ;
+ * STD ,X 0), measured 2026-12-23.
+ * LIMIT: those two index forms only; -- with a constant index and ++ with a data-element
+ * index are the same parts put together, not measured one by one.
+ */
+static int long_incr_elem_statement(emitter *em, const ir_expr *e)
+{
+    const ir_expr *el;
+    const ir_expr *idx;
+    int32_t k = 0;
+    int is_k;
+    if ((e->kind != IRX_INCR && e->kind != IRX_DECR) || e->size != 4)
+    {
+        return 0;
+    }
+    el = e->b;
+    if (el == NULL || el->kind != IRX_ELEM || el->size != 4 || el->a == NULL ||
+        el->a->kind != IRX_VAR || el->a->var == NULL || !el->a->var->is_array ||
+        el->a->var->external || el->a->var->is_record || el->a->value % 2 != 0)
+    {
+        return 0;
+    }
+    idx = index_16(el->b);
+    if (idx == NULL)
+    {
+        return 0;
+    }
+    is_k = is_const(idx, &k);
+    if (is_k ? (k < 0 || k > 63) : !(idx->size == 2 && is_global(em, idx)))
+    {
+        return 0;
+    }
+    if (!is_k)
+    {
+        eval(em, idx);
+        insn(em, "sha 1");
+    }
+    ref(em, "ldx", base_word_eq(em, el->a->var, el->a->value, el->a->equiv));
+    if (!is_k)
+    {
+        insn(em, "radd sa dx");
+    }
+    else if (k != 0)
+    {
+        insn(em, "aax %d", (int)(2 * k));
+    }
+    insn(em, "ldd ,x 0");
+    if (e->kind == IRX_INCR)
+    {
+        insn(em, "rinc dd");
+        insn(em, "radd adc da");
+    }
+    else
+    {
+        insn(em, "sat -1");
+        insn(em, "copy cm1 dl");
+        insn(em, "radd st dd");
+        insn(em, "radd adc sl da");
+    }
+    insn(em, "std ,x 0");
+    em->a_var = em->t_var = NULL;
+    return 1;
+}

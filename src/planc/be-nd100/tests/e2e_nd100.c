@@ -718,6 +718,17 @@ static const char *const must[] = {
     "SW07", "SW08", "SW09", "SW10", "T1210",
     /* ":=:" of a value that is worked out into a word element (SW06; BUGS.md nd100 D55) */
     "SW06",
+    /* the value of a call through a routine pointer (BUGS.md nd100 D44): stored, or the
+     * left operand of a store, F's wrong code copied (the argument in place of the call,
+     * the call behind the store with A as its argument; real-compiler-faults.md 1.21):
+     * NP2, NP4, NP5, NP7, NQ8, NV01, NV02, NV08; as an argument of a call or of OUTPUT,
+     * the ordinary call: NP6, NV04, NV05, T1204 */
+    "NP2", "NP4", "NP5", "NP7", "NQ8", "NV01", "NV02", "NV08", "NP6", "NV04", "NV05", "T1204",
+    /* ++ and -- of an element of a 32-bit array as a statement, a constant or a data-element
+     * index (XI18, XI20; long_incr_elem_statement); "IF ++ i > 3" (XI07); "a :=: b :=: c =:
+     * a", the inner change waiting in a word of the stack element (tutorial T0302;
+     * change_data) */
+    "XI18", "XI20", "XI07", "T0302",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -884,7 +895,8 @@ static const char *const must_object[] = {
      * the routine inside a routine with an array, a BYTES, an INTEGER4 parameter and value and
      * a call of the outer routine (NR1 to NR3, NR5 to NR9; docs/measurements/
      * pointer-calls-nd100-2026-10-19.md). NQ8 and NQA are wrong code of the real compiler
-     * (D44, real-compiler-faults.md 1.21, 1.28): refused, on no list. NR4: a routine inside a
+     * (D44, real-compiler-faults.md 1.21, 1.28): NQ8 is copied since 2026-12-23 (on the
+     * must list above), NQA is refused, on no list. NR4: a routine inside a
      * routine inside a routine, the innermost code first. */
     "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR4", "NR5", "NR6", "NR7",
     "NR8", "NR9",

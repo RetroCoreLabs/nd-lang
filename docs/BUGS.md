@@ -5609,6 +5609,20 @@ exists: no source construct makes both.
 
 ### D44 - The value of a call through a routine pointer: PLANC-100 F writes wrong code; ours refuses
 
+**2026-12-23 update, copied (real-compiler-faults.md 1.21):** measured again with new probes
+tests/oracle100 NV01 to NV08. F's rule, the same in every measured store: the statement is worked
+out with the argument in place of the call, constants folded (`IND(fp)(3) * 5 =: g` is `SAA 17 ;
+STA I g`), then `LDX ,B -176 ; STA ,X 6 ; LDX ptr ; JPL ,X 0 ; JPL I (5ERET` with what the store
+left in A. Ours copies that (lower.c `ptr_value_store100`, ir.h `arg_in_a`) for one value parameter
+of one word, an out-value of one word and a one-word place, the call alone or the left operand of
+one operator: NP2, NP4, NP5, NP7, NQ8, NV01, NV02, NV08 equal to F's object and program file. As
+the whole argument of a call or the number of OUTPUT F's value is right and ours writes the
+ordinary call (`call_prelim`, `ptr_arg`): NP6, NV04, NV05, T1204 equal. All twelve on the `must`
+list of e2e_nd100. **Still open:** two parameters as a stored value (NV07: right in F, `IND(fq)(3,
+4) =: g` prints 7; one probe, refused); a stored 0 (STZ leaves A: not measured); every other place
+(a condition: F's ILLEGAL DATA TYPE, NV03; the right operand: F's warning, NV06; deeper in an
+expression, an in-value: not measured).
+
 Probes NP2, NP4, NP5, NP7 (`tests/oracle100`, round thirteen). With `fp` a pointer to `ROUTINE
 VOID,INTEGER (INTEGER)` that doubles: `IND(fp)(21) =: g` prints 21 (the manual: 42),
 `IND(fp)(21) + 1 =: g` prints 22 (43), `IND(fp)(h) =: g` with h = 4 prints 4 (8), and

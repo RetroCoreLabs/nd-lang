@@ -415,6 +415,79 @@ Inline assembly left on the ND-100: 3+1 in the table measured 2026-12-23 above (
 IQ138; IO24). The 166 of the 2026-12-17 table are no longer refused (plan-cross-compilers.md, 2026-12-18 row, and
 commit 99fd078fa).
 
+## ND-100, measured again 2026-12-23, second time (after dae201d7e)
+
+Same method as "ND-100, measured again 2026-12-23": the names by the rule of "Which names were measured" (the lists of
+`e2e_nd100.c` and `tests/oracle100-fe/MANIFEST` as they were at dae201d7e), real PLANC-100 F on all of them
+(`planc100-oracle.sh --batch`, shell lane, `ORACLE_NO_RUN=1 ORACLE_NO_LISTS=1`, three batches over the one list; all
+559 sources have a result), ours a fresh Release build of the working tree compared by the rule of cmp.sh. **347
+probes** (356 before: the names built in the rounds since are on the e2e lists now) and the **212** tutorial
+programs. Ours was measured before and after the round below; both are given. T1401, T1402, T1405, T1406 and T1407
+(more than one module) are counted equal by e2e_nd100, where they are on the list: cmp.sh compares only the first
+module (it reports T1401, T1402, T1405 as differing and fails on T1406, T1407).
+
+| Group | Probes, before | Probes, after | Tutorial, before | Tutorial, after |
+|---|---|---|---|---|
+| equal to the real object | 302 | 311 | 124 (+2 where F gave diagnostics) | 126 (+2) |
+| differs from the real object | 8 | 8 | 10 (+3 where F gave diagnostics) | 10 (+3) |
+| ours refuses what F compiles | 37 | 28 | 21 | 19 |
+| F gave diagnostics, ours refuses | 0 | 0 | 52 | 52 |
+| **total** | **347** | **347** | **212** | **212** |
+
+Differs, the same names as before: DBV2, PKM9, SY01, SY02, SY03, TRAP2, TRAP3, TY02; tutorials T0307, T0411, T0512,
+T0713, T1107, T1201, T1509, T1708, T1903, T2104 (F with diagnostics: T0204, T0211, T0602).
+
+**Counts that disagree with the sections above** (the sections were moved by single comparisons): the tutorial
+refusals were 26 after B44, then -3 and -1, so 22 by those moves; measured: 21. "F gave diagnostics, ours refuses"
+was 51, measured: 52 (F gave diagnostics for 57 tutorials in all, 56 before). Which one tutorial moved between the
+groups was not read: the earlier per-name lists were not saved.
+
+Refusals of ours where F compiles, by text, after the round (28 probes + 19 tutorials):
+
+| Count | Refusal (short) | Names |
+|---|---|---|
+| 3 | an inline assembly instruction of a form that was not measured (BUGS.md A1, B42) | IM138 IN30 IQ138 |
+| 1 | a routine, a constant or a label as the operand of an inline assembly instruction (A1) | IO24 |
+| 2 | ++ or -- as a value in this place | XI10 (`ia(++ i) =: k`), XI13 (`-- a4 + ++ b4 =: c4`) |
+| 2 | ++ and -- on a REAL | RP02 RP07 |
+| 2 | CONVERT between this type and REAL | CI41 CI42 |
+| 2 | OUTPUT of a REAL literal outside the range derived (D45) | RM11 RM44 |
+| 2 | a REAL literal near the ends of the range (D45) | RK03 RK04 |
+| 1 | arithmetic on two REAL literals outside what is measured (D45) | RM42 |
+| 1+1 | this kind of start value | SVC; T0902 |
+| 1+1 | a store of a whole array or of text | TM25; T0805 |
+| 0+2 | this kind of linked list | T1208 T1213 |
+| 0+2 | this form of FOR over a linked list | T1203 T1209 |
+| 1 each (probes) | a component of some bits in a RECORD PACKED (A2) BE11; an element of an array of records worked out as a right operand DRB3; a waiting value inside a handler (D32) HN7; a store of a BOOLEAN into BYTES TM24; a routine with this kind of heading DBP2; a packed layout not measured (A2) PKN4; a WRITE parameter not of the parameter's size XW16; a BYTES component as an array parameter PKL1; SIZE of this RMD5; front-end errors XN36 (C021) and NQA (C010) | |
+| 1 each (tutorial) | this standard routine T0708; this kind of data-element in an expression T0809; the value of OUTPUT or INPUT T0405, T1705; an OUTPUT format empty or over 128 characters T0403; a store or a call inside a relation T0510; a single value into a whole array T0806; a row of an array of BYTES T0810; a call or a store among the operands of AND or OR T0511; FOR with a pointer over this T1206; FOR IN REVERSE over a list T0603; CONVERT or FORCE T0711; `:=:` used as a value with locals T1011 | |
+
+### Built in this round (2026-12-23): the largest groups of the table
+
+Each name was seen refused first (the "before" column), measured on F with listings (`planc100-oracle.sh --batch`,
+lists on, the program run), and is equal to F's object by cmp.sh after the round; the real objects and program files
+are in tests/nd100-golden, the names on the `must` list of e2e_nd100.
+
+- **The value of a call through a routine pointer** (7: NP2 NP4 NP5 NP6 NP7 NQ8; T1204; BUGS.md nd100 D44). New
+  probes tests/oracle100 NV01 to NV08. F's wrong code copied (real-compiler-faults.md 1.21): in `IND(fp)(arg) =:
+  place` and `IND(fp)(arg) op x =: place` the store is worked out with the argument in place of the call, constants
+  folded (`IND(fp)(3) * 5` is `SAA 17`), then `LDX ,B -176 ; STA ,X 6 ; LDX ptr ; JPL ,X 0 ; JPL I (5ERET` with what A
+  holds (lower.c `ptr_value_store100`, ir.h `arg_in_a`): NP2, NP4, NP5, NP7, NQ8, NV01, NV02, NV08. As the whole
+  argument of a call or the number of OUTPUT F is right and ours writes the ordinary call (`call_prelim`,
+  `ptr_arg`): NP6, NV04, NV05, T1204. Left: NV07 (two parameters, right in F; one probe), NV03 and NV06 (F gives a
+  diagnostic).
+- **++ and -- of an element of a 32-bit array as a statement** (XI18, XI20): `LDX * ; AAX 2k` or `LDA I i ; SHA 1 ;
+  LDX * ; RADD SA DX`, `LDD ,X 0`, ++ `RINC DD ; RADD ADC DA`, -- `SAT -1 ; COPY CM1 DL ; RADD ST DD ; RADD ADC SL
+  DA`, `STD ,X 0` (emit100_long.inc `long_incr_elem_statement`).
+- **++ in a relation** (XI07): `IF ++ i > 3` is `LDA I i ; AAA 1 ; STA I i ; SAT 3 ; SKP DT LST SA ; JMP`, the ++ as a
+  value beside a constant (emit100.c `cond_jump`).
+- **`a :=: b :=: c`** (tutorial T0302, copied into tests/oracle100): the inner change, its old content in a word of
+  the stack element, then `LDA I c ; LDT ,B t ; STT I c` (emit100.c `change_data`).
+
+Not built in this round, measured with listings (real code read, objects not kept): XI10 `ia(++ i) =: k` is `LDX I i ;
+AAX 1 ; STX I i ; LDA ,X I ia ; STA I k`; XI13 `-- a4 + ++ b4 =: c4` keeps the first pair in `,B -172`, then `COPY SD
+DT ; COPY SA DL ; LDD ,B -172 ; RADD ST DD ; RADD ADC SL DA`; T0510 `(5 =: c) > 3` inside OR is `SAA 5 ; STA I c ; SAT
+3 ; SKP DT LST SA`. Each is one probe.
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,
