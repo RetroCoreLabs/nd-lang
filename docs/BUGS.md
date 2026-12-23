@@ -9347,7 +9347,7 @@ test in `a5_word_form` (valgrind).
 after the fix for the redefined-symbol crash (errors.c), so that fix did not cause them. Cause not measured yet.
 These scripts are run by hand: `make test` runs only `tests/tools`, so nothing gates on them.
 
-## B39 - Oracle gates: two real-compiler runs at once stop with "cannot write ... .xat" (OPEN, found 2026-12-22)
+## B39 - Oracle gates: two real-compiler runs at once stop with "cannot write ... .xat" (FIXED in ndmonlib 60587b3, pins pending; found 2026-12-22)
 
 **What fails.** `moncall_nd500` failed on M71, M72 and M76 ("did not compile, link and run
 under nd500x") in a full ctest with the gate settings. Run one at a time, all 18 probes compile,
@@ -9378,7 +9378,19 @@ and the real ND Linker inside nd500x.
 
 **Where the fix belongs.** In ndmonlib (its own repository, then the references in nd500x,
 nd100x and sintranx): a temporary name of its own per writer, or a lock. Not worked around
-here. Stays open.
+here.
+
+**Fixed in ndmonlib 60587b3 (2026-12-23), pins in nd500x and nd100x pending.** Besides the shared
+temporary name, the open count was read and written back in separate steps, so two processes
+could also lose an open. SINTRAN III lets several processes have one file open (manual
+ND-860228.2 EN, 412B: "A file may be connected to several processes simultaneously") and counts
+each open. The fix holds one lock per folder over every whole read-change-write of a side file
+(`mon_xat_lock`/`mon_xat_unlock`, `src/support/mon_xat.c`: flock on the folder, a named mutex on
+Windows), taken in `set_item` and around `file_dates_sync` and `file_dates_opened`. Unit test
+`file_info` "two programs open one file at once": two processes, 300 opens each; before the change
+2 checks failed (opens refused, count short), after it 0. ndmonlib CI green on 60587b3 (Tests,
+YAML copies equal, MON book, Documentation site). To close: the oracle gates with ctest -j3 once
+nd100x and nd500x carry 60587b3.
 
 ## B40 - ND-500: RETURN before the end of an INLINE body is refused (CLOSED 2026-12-22, found 2026-12-22)
 
@@ -9418,7 +9430,7 @@ domain files from the real linker with the clock pinned (tests/ndlink/whole). Th
 refuses it by name (PLANC-100 F not measured); the host refuses it by name
 (`ir_unit.inline_return`).
 
-## B41 - planc_run_100 and planc_run_terminal_100 fail: the nd100x shell stops at 120B, and the SINTRAN fallback of planc100-oracle.sh stops on OUTROOT (OPEN, found 2026-12-22)
+## B41 - planc_run_100 and planc_run_terminal_100 fail: the nd100x shell stops at 120B, and the SINTRAN fallback of planc100-oracle.sh stops on OUTROOT (FIXED: cause 1 by ndmonlib d3720ca, cause 2 2026-12-22; found 2026-12-22)
 
 **What fails.** `planc_run_100` (HELLO, N100A) and `planc_run_terminal_100` (LIVE1 with --input 21):
 "planc-run ended with 6". They fail in the full ctest and again when run alone. Exit 6 is
@@ -9444,8 +9456,16 @@ nothing for the ND-100 but the text of one refusal, and HELLO has no INLINE rout
 single form writes shell-fallback.tsv beside its own output. Fresh Release build: `planc_run_100` and
 `planc_run_terminal_100` pass (they run through the SINTRAN lane).
 
-**Still OPEN: cause 1.** 120B on the alternative page table in ndmonlib (its own session). Until then
-HELLO and LIVE1 run on SINTRAN, not in `--shell`.
+**Cause 1 FIXED** by ndmonlib d3720ca (2026-12-22: 120B and 117B from an ND-100 program after MON
+33B read the list, its words and the buffer behind page table 2, as lane 2 did; probe LBWA,
+UE-INSTALL-C01; test in ndmonlib `test/integration/test_mon_handlers.c`), carried by nd100x 2f396e9
+(ndmonlib f9d6099). Measured 2026-12-23 with `~/repos/nd100x/build/bin/nd100x`:
+`planc100-oracle.sh tests/oracle100/HELLO.PLNC` printed "shell lane: 1 items in 3.1 s, 0 to
+SINTRAN", compile, load and run ok. Fresh Release build, `ctest -R` with `</dev/null`:
+`planc_run_100` passed (7 s), `planc_run_terminal_100` passed (64 s, 5 checks). Which lane LIVE1
+ran on was not read (its work folder went with the build folder). `planc_run_terminal_100` failed
+once in 1.7 s in the first run, while another full ND-100 gate run was going in this tree; its
+message was not read, so the cause is not known.
 
 ## B42 - ND-100 inline assembly: the forms of round 2026-12-23, and four still refused (OPEN, found 2026-12-23)
 
