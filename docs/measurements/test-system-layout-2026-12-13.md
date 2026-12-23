@@ -2281,6 +2281,21 @@ here: which of the 52 were traced on lane 2.
     UE-ERMSG-SW-C09 and SW-D00, and lane 2 with all of the root's UE-ERMSG files still failed that open. So
     the stop is a product file that no source we have holds. Not a sintranx or ndmonlib fault. Sent to the
     coordinator. The way past it is a real UE-ERMSG-SW-B, or the English NCALC, if one is found.
+  - BG-UI0-EN-C04 (NOTIS-BG, English), driven past its menu, 2026-12-23. Lane 2: `~/app-l2/bgk1`, `bgk2`, ND-PLANC
+    pack with the test root's NOTIS files and the BG segments loaded as SYSTEM (as `seg52-bg`). sintranx: a fresh
+    root copy, as SYSTEM, typed `(NOTIS)BG-UI0-EN-C04`. Both with `SET-TERMINAL-TYPE ,93`, then the same keys
+    without RETURN:
+    - start: "Cannot find the BG-PRINTERS file on your user or on user SYSTEM", then the `BG:` menu (Create,
+      Work-area, Archive, Services): SAME;
+    - `W`: the Work-area menu (Go-to, List, Clear): SAME;
+    - `C`: `Clear from Work-area:` with a field of 8s: SAME;
+    - `ABC` and RETURN: `"ABC" not found`, back to the `BG:` menu: SAME;
+    - `S`: the Services menu (Defaults, Analyse, SINTRAN): SAME;
+    - two ESCs: nothing printed on either side, and the program stays in its menu;
+    - `D` after them: the Defaults screen (Active help line /On, Page border on screen /Off, Default drawer,
+      Default folder, Default print device): SAME (lane 2's came from the runner's LOGOUT letters).
+    No difference found, nothing to route. Not driven further: creating a chart (needs a data table) and printing
+    (no BG-PRINTERS file on either side).
   - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
     result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
     trace, ndmonlib BUGS M99).
