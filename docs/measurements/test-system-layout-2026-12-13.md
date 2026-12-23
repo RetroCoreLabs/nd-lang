@@ -2149,6 +2149,36 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 54 (core lane): all 253 rows on sintranx 37e9a00, ndmonlib 1c31bb6, an END OF FILE bucket (2026-12-23)
+
+- **Build:** `~/m2-sxpin/b2` from the own clone `~/m2-sxpin/sx-src` at sintranx 37e9a00, which carries ndmonlib
+  1c31bb6 (libxmsg 47fcbab), nd100x f284a5f, nd500x 9c2b00b, and sintranx a4ea9e5 (the error block in a window on
+  terminal 1). 1396 compiled files, 0 from `~/repos`. Tests 121/122 (link_real_app). sintranx's CI for 37e9a00 has
+  not passed: git.libssh.org did not answer (question 49).
+- **Root:** the copy at 04:52 (1219 files), round 53's plus NOTIS's pages used set to 7236 (question 46).
+- **Runner:** round 53's, plus one rule: a LOAD-BINARY start text of only `END OF FILE` counts as its own result,
+  "END OF FILE at load", as lane 2 gives the same for those rows (application lane, nd-lang 52e609af4).
+  **Time:** 04:52 to 06:20.
+- **Result** (`~/ts54-work/res-r54-*.json`, `cmp-r54.txt`): 101 start, 26 stop on a file, 86 print nothing,
+  1 part not built, 22 SINTRAN error, 17 END OF FILE at load (round 53: 116 / 26 / 86 / 3 / 22, and the 17 counted
+  as start). Moved:
+  - The 17 :BPUN rows that give END OF FILE, by the new rule only; the program's text is the same.
+  - OR-MAIN-EN-C00: part not built -> start. 315B function 4 now answers 271B as lane 2 (ndmonlib 29049d1); it
+    then shows "NTX:Initializing - WAIT -". What it does after that was not compared with lane 2.
+  - XIN0001U-A00: part not built -> start. 257B now answers 057B as lane 2 (ndmonlib 34025a6); it then prints
+    "Fel 39 i ReadFile : No such user name in main directory". Not compared with lane 2.
+- **Rows checked by hand against lane 2:**
+  - NCALC-S1-SW-D03 (as NOTIS) now prints "UE-ERRORMESSAGES not available ... ERRCODE = 73B", the 73B lane 2 gave;
+    in round 53 it gave 56B. The change is NOTIS's pages used (question 46).
+  - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
+    result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
+    trace, ndmonlib BUGS M99).
+  - FILE-MAN-EN-C00, DEBUGGER and DEBUGGER-F01 still show only the ERROR line on the row's terminal: the round
+    runs on a terminal other than 1, so the error block now goes to terminal 1, which the runner does not read.
+  - PED-ENG-J still gets sintranx's own refusal; ndmonlib 7351575 fixes it in the next batch.
+- **[STOP] lines:** SNA-3270-SW-C032 at 332B only. ndmonlib 44da822 answers its own terminal's number; it comes in
+  the next batch.
+
 ## Round 53 (core lane): all 253 rows on sintranx 681c8d9, ndmonlib 6171f51, :BPUN rows by LOAD-BINARY (2026-12-23)
 
 - **Build:** `~/m2-sxpin/b2` from the own clone `~/m2-sxpin/sx-src` at sintranx 681c8d9. It carries ndmonlib
