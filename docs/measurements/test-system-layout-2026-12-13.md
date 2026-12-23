@@ -2639,6 +2639,18 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Root change 2026-12-23 14:12 (core lane): the Ada domain files in DOMAIN-USER
+
+- With the coordinator's leave, after round 57; no sintranx ran on the root (pgrep). Backup of the folder before:
+  `~/core-rootbak-du-1412`.
+- Copied byte for byte from NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user DOMAIN-USER, extracted with
+  `ndtool -x -F 'DOMAIN-USER/*'`. No side files: the folder had none before either. md5 after the copy:
+  DESCRIPTION-FILE.DESC 713b8ce5d3f969c3446d7aa312ab787a, LINKAGE-LOAD-H02.DSEG f6124632d45459af12fd0c9f12c2e797,
+  LINKAGE-LOAD-H02.PSEG 3105e530df69fede93af2da61c513d55, SCRATCH-SEG-01.DSEG b7828e604eee06af95b63535580f6d02,
+  SCRATCH-SEG-01.PSEG ca9c491ac66b2c62500882e93f3719a8, LINKAGE-LOAD-H02.LINK and SCRATCH-SEG-01.LINK empty
+  (d41d8cd98f00b204e9800998ecf8427e). CONVERT-DOM-A03.DOM was already there with the same bytes and was not
+  touched.
+
 ## Round 57 (core lane): all 253 rows on sintranx 64fc3cf, ndmonlib 5287224, at terminal type 93 (2026-12-23)
 
 - **Build:** `~/m2-sxpin/sintranx` from `~/m2-sxpin/sx-src` at sintranx 64fc3cf: ndmonlib 5287224, nd100x
