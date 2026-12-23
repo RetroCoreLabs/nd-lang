@@ -701,8 +701,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   lane showed it on lane 2: UE-FUNC-NO-B01 run from terminal 39 makes 263B after 143B, as sintranx does, and run
   from terminal 1 does not. The rounds run each row on an ordinary terminal (45B or 61B), so a lane-2 reference
   taken on the console is a set-up mismatch. So: lane-2 reference runs for a row are taken from a terminal other
-  than 1, or the sintranx row is run on its Console window. UE-FUNC-NO-B01 counts as "differs by terminal" until
-  a run on matching terminals exists; UE-FUNC-C03's extra 263B looks the same and is not checked yet.
+  than 1, or the sintranx row is run on its Console window. UE-FUNC-NO-B01 is **the same on matching terminals**:
+  run on sintranx's Console (terminal 1, logged in) it gives `USER BREAK AT 2176B` as lane 2 does on terminal 1
+  (instruction lane, `nd100-instruction-diffs-2026-12-23.md`, the end of section 5; that run is the lane's, not
+  repeated by the core lane). UE-FUNC-C03's extra 263B looks the same and is not checked yet.
+- **The sintranx Console at start shows `BATCH NUMBER =      1` and takes no typing.** That is not a fault. The test
+  root's `SINTRANX/initial-commands.txt` holds `BATCH` and `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC
+  SYSTEM-OUTPUT-1` (checked); sintranx runs them as SYSTEM at start and their text goes to the console, and BATCH
+  prints that line (ndmonlib `mon_command_line.c` line 4370, checked). The window takes typing only after "Log in
+  on console" (client call `console_log_in`; instruction lane).
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
