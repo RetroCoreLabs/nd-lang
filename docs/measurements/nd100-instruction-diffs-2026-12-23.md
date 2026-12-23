@@ -401,8 +401,22 @@ program reads. Read through the data page table at every 321B A=7 call: 520B..52
 and after the two calls that follow commands that worked (TERMINAL-MODE, SET-LOCAL-MODE, CREATE-FILE ...); they
 are still 0 just before the call after the failed COPY, and `000026B 000003B` just after it. The program makes no
 321B call with A=6 (0 of 47 in the lane-2 trace). So SINTRAN's function 7 gives the last command's error, 0 when
-it worked. Sent to MON lane high and the NOTIS lane. NOT VALIDATED: what the second word (3) is, which SINTRAN
-words function 7 copies, and the answer after other failing commands.
+it worked. Sent to MON lane high and the NOTIS lane.
+
+Where the words come from (lane 2, VSX/500 L, write watches and the CPU trace ring; the L07 carve's addresses do
+not match this system):
+
+1. When COPY-FILE fails, SINTRAN's error-report routine stores the error number into the running program's own
+   datafield: P=060043B `STA ,B -74` with A=26B and B=144200B, so the word is 144104B (level 1, PT 9, L=060041B,
+   X=142045B). Just before, 060042B stores the same number at X+30. The routine then calls MON 261B at 060070B and
+   prints the error text.
+2. Function 7's loop (065755B `LDA ,B -74` ... 065757B `STA I ,X 123`) copies from that word onward into the buffer
+   at 145513B, and a MOVEW at 001765B (level 1, PT 7, APT 2) copies two words to the caller's X.
+3. After the copy, function 7 clears the word: P=066070B `STZ ,B -74`.
+
+So MON 321B function 7 returns the last command error SINTRAN reported and then sets it back to 0. NOT VALIDATED:
+where the second word (3) comes from (144105B was not watched), the error routine's entry point and name, and the
+answer after other failing commands.
 
 The 143B answer (D = T = 52B in round 57, 1 on lane 2) is the terminal number: round 57 ran on terminal 42, and on
 sintranx's Console the answer is 1. SAME.
