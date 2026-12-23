@@ -157,3 +157,9 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - no `installation is complete` text is printed.
   - Whether the subsystem was really loaded, and what the MON 70 command was (probably the MODE file X-COM-001 seen in nirp11, which then fails a MON 123 with A=177777B): NOT VALIDATED.
   - Measured on the pack after the run (`l2/nirp13/back`): the installer wrote `RP-100-DUMP-C:LOG`, `RP-SETUP-C02:XCOM`, `NOTIS-RP0-EN-C02:PROG` and `NOTIS-RP1-EN-C02:PROG`. The log shows the load running as a mode job: `DELETE-REENTRANT NOTIS-RP-EN-C` (NO SUCH NAME), RT-LOADER CLEAR-SEGMENT and DELETE-SEGMENT-NAME RPEN0C/RPEN1C (SEGMENT NAME NOT DEFINED, the first time), `DUMP-PROGRAM-REENTRANT NOTIS-RP-EN-C (NOTIS)NOTIS-RP0-EN-C RPEN0C`, then `LOAD-REENTRANT-SEGMENT (NOTIS)NOTIS-RP1-EN-C RPEN1C`, where the log ends. So the lane-2 install loads the subsystem. The `AMBIGUOUS SUBSYSTEM` came from my own extra blank line.
+- INST-RG-100-C02 on lane 2, on a copy of the application lane's wp1q.img (run l2/nirgc3, md5 5377632d... and floppy fb0926f2... checked):
+  - after CR and `EN`, the resources list (SYSTEM: 10 files and 213 pages; NOTIS: 7 files and 351 pages), `Checking resources`, then `Copying the NOTIS-RG & NOTIS-RP files` (`approx. 3 minutes`);
+  - nothing more for 1200 s;
+  - the ESC at the end then gives an XCOM error: `First substring-expression equal to or less than zero!` at `^II == <_FIND(DISKFILE(II:),':')>`.
+  - Whether the copy hangs or was only slow is NOT VALIDATED.
+- nirp13's pack image was deleted by my script after the run (only the files taken off into `back/` are left). So the check of LIST-REENTRANT and the RPEN0C/RPEN1C segments runs as a new RP install that types those commands at the end (run l2/nirpchk).
