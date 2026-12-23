@@ -274,3 +274,28 @@ INSTRUCTION), F32-MAC-1628C 145316, DS-BDSEG-D04 17505, DS-DDSEG-D04 72235, COS-
 60037, FLOPPY-MON-H01 3, INSTALL-FH-C01 24373. No new instruction-fault row. Also: in round 56 UE-FUNC-NO-B01 ends
 after HELP (states `waits in 1B InByte`, `ended`, `ended`; the ESCAPE text is only CR LF @), where round 55 broke
 at 113566B. Why it changed was not read. UE-LOGIN-NO-B00 is `running` in all three states.
+
+## 7. UE-FUNC-C03 on the sintranx Console (2026-12-23)
+
+The file: `(USER-ENVIRONMENT)UE-FUNC-C03:PROG` in the shared test root, md5 3c5c33df4d96c4dfad74b6a141e725d3
+(the floppy original). Lane-2 reference: the application lane's console run (terminal 1, logged in as SYSTEM,
+`SET-TERMINAL-TYPE ,93`, then `UE-FUNC-C03 START`, then `93` and CR typed), read from its MON trace.
+
+sintranx run: private copy of the m2-sxpin build and of the test root, Console window (terminal 1) after
+"Log in on console", the same typing. Two runs:
+
+- **Logged in as USER-ENVIRONMENT:** no 263B. MON 143B gives X = 22B (the user's index); the program prints
+  "Sorry - You must be SINTRAN user SYSTEM to execute this function." and ends. Lane 2 was logged in as SYSTEM
+  (143B X = 0), so this run is not comparable; it differs by log-in, not by sintranx.
+- **Logged in as SYSTEM:** no 263B. 143B gives A 0, D 1, T 1, X 0, as on lane 2. The program goes round its wait
+  loop (104B, 262B, 143B, 321B, 30B, 200B ...) 25 times, as lane 2 does (25 rounds, counted on the 262B call
+  at 125611B), prints "W A I T ... ILLEGAL PARAMETER" and "User Environment has NOT started.
+  Press any key to continue", then 13B, 4B, 3B, 310B (waits, then gets '9'), three 22B, 72B, 0B. Lane 2 ends with
+  the same calls from the same addresses (310B at 161006B, 22B at 116124B, 72B at 122645B, 0B at 122640B). The
+  left-over "3" then gives "NO SUCH FILE NAME" at @ on both.
+
+The 25 rounds take longer on sintranx: a first run that typed `93` after 60 s was still in the loop, so 240 s was
+used. sintranx makes 4 calls to 104B per round where lane 2 makes 2; why was not read.
+
+Result: the extra 263B is gone on the Console. Logged in as the same user on terminal 1, UE-FUNC-C03 runs the same
+call path as lane 2.
