@@ -1979,6 +1979,25 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
       UE-HIERAR-SW-C03:MENU and UE-STDHIE-SW-C03:CONF/:NDPF): no 342B. The second 317B is `RT UEXPS'` and answers
       ILLEGAL PARAMETER, because the root has no RT program UEXPS (the installer's UE-LOAD:MODE makes it). The
       program then waits for the server through 200B (XMSG, parked).
+- **WP-MAIN-N09 through the UE login, lane 2 reference (application lane, 2026-12-23, `~/app-l2/wp6`)**, for the
+  UE auto-login question. Pack: the lane-2 UE pack (uer1) plus user NOTIS (6000 pages) with the test root's NOTIS
+  files, after `MODE (NOTIS)WP-100-DUMP-N:MODE,,,` (it made NOTIS-WP, NOTIS-TF, WP-PRINT and their segments; `wp1`).
+  Every step as typed, screens from terminal 39's raw log:
+  1. Terminal 1 (SYSTEM): `UE-AUTOMATIC-LOGIN N,1,39`. The install's `UE-ENABLE:MODE` is empty (0 bytes), because
+     lane B answered N to "enable UE on all of the terminals" and gave no terminal, so without this line ESC on
+     terminal 39 gives the plain SINTRAN `ENTER` (measured, `wp2`).
+  2. Terminal 1: `UE-FUNC-C START`, terminal type 93: "UE P.server is started". Then `SET-AVAILABLE`.
+  3. Terminal 39: ESC. "Vänta ...", then the terminal type list. Answer `93`.
+  4. The UE login screen: `Användarnamn :`, `Lösenord :`, `Projektlösenord :`. Typed `SYSTEM`, a password, a
+     password (the installer says the first login as SYSTEM takes any password and keeps it).
+  5. `HUVUDMENY` (Användare SYSTEM, Användarområde SYSTEM): 1 Ordbehandling, 2 Andra NOTIS-produkter, 3 Byt
+     användarområde, 4 File Manager, 5 Profile Manager, 6 Special-funktioner, 7 Gå till SINTRAN.
+  6. Menu 1, then 1 "Skapa ett nytt dokument": `"NOTIS-WP-SW"` / "Funktionen/programmet du efterfrågar är inte
+     tillgängligt (ej installerat?)". The Swedish UE menu calls NOTIS-WP-SW; WP-100-DUMP-N makes NOTIS-WP (`wp5`).
+  7. Menu 7 "Gå till SINTRAN": `---> SINTRAN III  Användarområde: SYSTEM <---` and `@`. Typed `NOTIS-WP`: WP starts,
+     `WP: Fetch  Drawer : SINTRAN  Folder :  Document :` (`wp6`). Without the UE login the same program prints
+     "You must log in via USER-ENVIRONMENT" (rows above).
+  sintranx cannot do step 2 yet (UE-FUNC-C03 on the test root, see above), so it has no UE login to reach step 7.
 - FORTRAN-500-K02 (the first ND-500 compiler not in the Phase 3 tables). **Corrected:** it is NOT in the test root.
   The test root's DOMAIN-USER holds only CONVERT-DOM-A03 (.DOM, .HELP, .INIT); the FORTRAN-500-K02 files and
   DOMAIN-USER's DESCRIPTION-FILE are in `~/ND500USERS` and `~/npc-oracle-root`. My earlier listing ran two `ls`
