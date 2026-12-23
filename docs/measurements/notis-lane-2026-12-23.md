@@ -123,3 +123,10 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 - FOBJN 111411B-111431B (006-S3FS) builds the reply: B+1 = (low byte of B+114) shifted to the left byte + (high byte of B+120) in the right byte, so the directory index and the user index; B+3 = the object index; B+2 = the next-version object index. These come from the directory entry matched at 111350B-111376B (entry words 15, 16 and 6). So T is the index of the user who owns the file. The mapping of these words onto the T, A and D registers comes from the manual only (NOT VALIDATED).
 - sintranx, INSTALL-ADA-A00 #1371 (`~/app-ue/logs-bas72-adaR`): `(PACK-ONE:ADA-COMMON)X...` gives T=41B. Lane 2 gives T=12B (from the coordinator). So the two sides number the user ADA-COMMON differently. The lane-2 call that answers A=1 is not found in `~/app-keep/adr/emulator.err`; I have asked the application lane for its line numbers.
 - Found later (lane-2 run `~/app-l2/adaA/emulator.err`, lines 12866 and 22610, read by me): the two lane-2 calls are the same lookup of the same name, each followed by MON 54B DeleteFile. They answer A=0 and then A=1 (the object index; the file was made again in between), both with T=12B. So the only difference from sintranx is the user index in T.
+
+### Who writes UECMD (carve, L07)
+
+- The instruction lane measured on lane 2: after the failed COPY, 321B function 7 gives 000026B 000003B at 520B. Its earlier 8 words had been read through the wrong page table.
+- UECMD 065413B runs up to MLINI 065450B (35B words). Its only writer found is MON 321B function 6 (066413B-066445B). That function copies 30 words from the caller, through UESCR 145513B, into UECMD with PTM switched, then calls MON 164 to write the segment back.
+- The command processor also passes UECMD's address in A to MON 70 (047373B, 050604B) and MON 317 (067136B).
+- No write to UECMD was found on COPY-FILE's error exit. The pool words holding 065413B are only 047425B, 050632B, 066451B, 066551B and 067224B. What word 1 (=3) is, and whether a good command clears it: NOT VALIDATED.
