@@ -1673,6 +1673,14 @@ on lane 2 (`~/app-l2/gp1`, `gp2`) and on `~/m2-sxpin` d1cca56 (`~/app-ue/gp1.txt
 - APPGO:SYMB is 9 bytes on both, byte for byte the same (`HMGPM`, `N3`). Taking the file as text without
   parity is GPM's own way. A run with an even-parity input file has not been done.
 
+## Phase 3: CC-COM-100 reads C source from the terminal (application lane, 2026-12-23)
+
+CC-COM-100:PROG from the test root, run as SYSTEM on lane 2 (`~/app-l2/cc1`) and on `~/m2-sxpin` d1cca56
+(`~/app-ue/cc1.txt`). It prints no prompt and takes C source typed at the terminal: the two lines `APPC2:C` and
+`HELP` give, on both lanes and in the same order, `, line 1: warning: /old fashion initializtion: use =/`,
+`, line 1: syntax error`, the same warning again, then `, line 2: warning: undeclared initializer name C` and the
+warning; ESC gives `USER BREAK AT 154020B`. **SAME** line for line. A whole C program typed in was not tried.
+
 ## Phase 3: all 51 NOTIS programs of the test root, to the first stop (application lane, 2026-12-22)
 
 Every :PROG and :BPUN in the test root's NOTIS user, smallest first, WP-MAIN-N09 last. Each program was started,
