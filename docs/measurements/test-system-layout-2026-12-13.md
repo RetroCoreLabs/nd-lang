@@ -1762,6 +1762,19 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
   - Then INSTALL-ADA-A00 on lane 2: `Checking ADA-COMMON is correctly set up`,
     `"(10745A00-XX-01D:FLOPPY-USER)ADA-INST-DD-A00:PROG"` DIRECTORY NOT ENTERED, NO SUCH PAGE, @. So its next need
     is floppy XX-01D, mounted and entered. On sintranx it stops one step earlier: `There are only 0 pages instead of 70`.
+  - **Lane 2 alone, to the end (`~/app-l2/ada7`, the full log kept for the sintranx comparison).** Floppies from the
+    archive, mounted through nd100x's pipe control line (`\377mount 0 <image>`), then
+    `ENTER-DIRECTORY 10745A00-XX-01D,FLOPPY-DISC-1,0`, `INSTALL-ADA-A00`, RETURN at each question.
+    - With 750 pages: `Deleting unwanted files (if any) in ADA-COMMON`, then `There are only 678 pages instead of 700`,
+      and the install ends (`~/app-l2/ada5`). So 800 pages were used, again my choice (written in `ada7/CHOICES.txt`).
+    - With 800: `Copying compiler and linker loader domains`, `Copying files required for ADA-ENVIRONMENT`,
+      `Building ADA-ENVIRONMENT`, `Remove floppy 10745A00-XX-01D`, `Insert floppy 10745A00-XX-02D`. Then XX-02D
+      was mounted: `Copying run-time system and remaining required files`, three NO SUCH FILE NAME for
+      `"ADA-LILO:PSEG"`, `:DSEG` and `:LINK`, then `INSTALLATION COMPLETE`. The notes say ADA-DEMO-A00:ADA and
+      ADA-DEMO-A00:MODE were copied to ADA-COMMON, and the closing line is `Don't forget to delete (SYSTEM)X-COM-:MODE!`.
+      Why ADA-LILO:* is not found was not read; the floppies hold ADA-LILO-A00:PSEG and ADA-LILO-COPY:*.
+    - Without the second floppy (`ada6`): `WRONG floppy!! Try once more` five times, `Too many errors`, `A B O R T E D`.
+    - sintranx: waits on the root's unreserved pages (question 46).
 - DEBUGGER:PROG, the same day (lane 2 `~/app-l2/dbg1`, sintranx `~/app-ue/dbg1.txt`): first stop SAME, `ERROR 14 AT 7;
   OUTSIDE SEGMENT BOUNDS`, PAGE NO. 100. After it, HELP at @ gives `COMMAND:` on both. ESC there gives @ on
   lane 2; on sintranx nothing came back within the drive script's 4-second wait. Not looked into further.
