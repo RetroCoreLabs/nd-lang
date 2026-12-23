@@ -1,0 +1,14 @@
+MODULE sx06
+INTEGER ARRAY : stack(0:300)
+BOOLEAN : p, q, r
+ROUTINE VOID,BOOLEAN (INTEGER) : big(n)
+  n > 5 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+TRUE =: p ; FALSE =: q
+p XOR q =: r
+OUTPUT(1,'L',r) ; OUTPUT(1,'L',p XOR q) ; OUTPUT(1,'L',q XOR q)
+OUTPUT(1,'L',big(7)) ; OUTPUT(1,'L1',big(2))
+ENDROUTINE
+ENDMODULE

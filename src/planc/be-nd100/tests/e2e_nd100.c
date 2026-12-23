@@ -660,6 +660,14 @@ static const char *const must[] = {
     "XG08", "XG09", "XG10", "XG11", "XG12", "XG13", "XG14", "XB40", "XB41", "XB42", "XB43", "XB44",
     "XB45", "XB46", "XB47", "XB48", "XB49", "XB50", "XB51", "XB52", "XB53", "XB54", "XB55", "XB56",
     "XI01", "XI02", "XI03", "XI04", "XI05", "XI06", "XI08", "XI15", "XI16", "XI21", "XI22",
+    /* 2026-12-23: a store or ++ beside a simple operand (XI09, XI23, SX01 to SX04), ++ and --
+     * of a word element (XI12, XI17, XI19, SX05), OUTPUT of a BOOLEAN with a call or a bit of
+     * a packed array in it and XOR of BOOLEANs (PKN1, SX06), ++ of a 32-bit element (XI11),
+     * one- and two-word sets: AND, OR, XOR, NOT, constants, relations, FOR over a set (SX07 to
+     * SX09) */
+    "XI09", "XI11", "XI12", "XI17", "XI19", "XI23", "SX01", "SX02", "SX03", "SX04", "SX05", "SX06",
+    "SX07", "SX08", "SX09",
+    "PKN1",
     /* E12 (docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md): a component of an
      * imported record, ADDR of an imported record and data-element (MR1 with MR2, D17); a text
      * or BYTES moved into and out of a BYTES parameter, a whole INTEGER array into another,
@@ -1050,8 +1058,9 @@ static const char *const object_only[] = {
     "IE10", "IN26", "IR01", "IX01", "IX02", "IX03", "IX04", "IZ23", "JA25",
     /* sets on the ND-100 (PLANC-100 F, 2026-12-23): start values, the store of a whole set,
      * IN as a condition, INSERT and REMOVE, sets of one, two and eight words; ABS of a set
-     * (SU06). SU05 (FOR over an enumeration) differs IN REVERSE: BUGS.md B43 */
-    "SU01", "SU02", "SU03", "SU04", "SU06"};
+     * (SU06), FOR over an enumeration, also IN REVERSE (SU05; BUGS.md B43 closed: not run,
+     * F's REVERSE loop never ends, real-compiler-faults.md 1.10a) */
+    "SU01", "SU02", "SU03", "SU04", "SU05", "SU06"};
 // clang-format on
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints

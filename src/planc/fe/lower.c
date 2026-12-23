@@ -6555,6 +6555,97 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
     return set_op(lw, n, kind == IRX_AND ? 0 : kind == IRX_OR ? 1 : 2, a, b, bytes);
 }
 
+/* A set data-element of the module (no local, no parameter) as a one-word value of the
+ * ND-100, or NULL without a message. */
+static ir_expr *set_word100_name(lowerer *lw, const fe_node *n, int sz)
+{
+    ir_expr *e;
+    if (n->kind != N_NAME || find_fsym(lw, n->sym) != NULL || !n->sym->placed ||
+        n->sym->count != 1 || !var_of(lw, n->sym))
+    {
+        return NULL;
+    }
+    e = new_expr(lw, IRX_VAR, sz);
+    set_var(lw, e, n->sym);
+    return e;
+}
+
+/*
+ * RULE: on the ND-100 AND, OR and XOR of two set data-elements of the module of ONE word
+ * are the word instructions on the two words: "early OR middle =: either" (sets of seven
+ * days) is LDA I early ; ORA I middle ; STA I either.
+ * WHY: PLANC-100 F, tutorial T1310 (measured 2026-12-23); AND and XOR in SX07.
+ * RULE: a set of TWO words is the same with the 32-bit word operators (emit100_long.inc):
+ * "picked OR odds =: picked" (0:31) is LDD I picked ; COPY SD DT ; COPY SA DL ; LDD I odds ;
+ * RORA ST DD ; RORA SL DA ; STD I picked (T1303).
+ * RULE: NOT of a one-word set turns all 16 bits of the word, also the bits behind the last
+ * member: "NOT early =: mine" is LDA I early ; COPY CM1 SA DA ; STA I mine, "NOT early AND
+ * week" the same and AND I week (T1302; the relations shift the bits behind the last member
+ * out before they compare, emit100_set.inc set_cond_jump, so they are not seen there).
+ * LIMIT: one or two words (a set of up to 32 members), the operands data-elements of the
+ * module or such values, the target a data-element of the module, as a statement "value
+ * =: c" or the set of IN (one word). NOT of two words, a set constant beside them, a longer
+ * set were not measured and stay refused (set_value).
+ * Returns the value, or NULL without a message when n is not that shape.
+ */
+static ir_expr *set_word100_val(lowerer *lw, const fe_node *n, int sz)
+{
+    ir_expr *a;
+    ir_expr *b;
+    ir_expr *e;
+    char k;
+    if (n->kind == N_NAME)
+    {
+        return set_word100_name(lw, n, sz);
+    }
+    if (n->kind == N_LIST || n->sym == NULL || n->nkids < 1 || n->nkids > 2)
+    {
+        return NULL;
+    }
+    k = n->sym->key[0];
+    if (n->nkids == 1)
+    {
+        if (k != 'N' || sz != 2)
+        {
+            return NULL;
+        }
+        a = set_word100_val(lw, n->kids[0], sz);
+        if (!a)
+        {
+            return NULL;
+        }
+        e = new_expr(lw, IRX_INV, 2);
+        e->a = a;
+        return e;
+    }
+    if (k != 'A' && k != 'O' && k != 'X')
+    {
+        return NULL;
+    }
+    a = set_word100_val(lw, n->kids[0], sz);
+    b = a ? set_word100_val(lw, n->kids[1], sz) : NULL;
+    if (!a || !b)
+    {
+        return NULL;
+    }
+    e = new_expr(lw, k == 'A' ? IRX_AND : k == 'O' ? IRX_OR : IRX_XOR, sz);
+    e->a = a;
+    e->b = b;
+    return e;
+}
+
+/* A set of one or two words on the ND-100 worked out by AND, OR, XOR, NOT (the rules at
+ * set_word100_val), or NULL without a message. */
+static ir_expr *set_word100_op(lowerer *lw, const fe_node *n, uint32_t bytes)
+{
+    if (lw->res->opt.data_layout != 100 || (bytes != 2 && bytes != 4) || n->kind == N_NAME ||
+        n->kind == N_LIST)
+    {
+        return NULL;
+    }
+    return set_word100_val(lw, n, (int)bytes);
+}
+
 /* "set-value =: set data-element" as a statement: a word store, or a block move for a
  * longer set (CP 9.2 lines 20, 28). */
 static void lower_set_store(lowerer *lw, const fe_node *st)
@@ -6575,6 +6666,62 @@ static void lower_set_store(lowerer *lw, const fe_node *st)
     {
         refuse(lw, st, "a store of something that is not a set into a set");
         return;
+    }
+    if (lw->res->opt.data_layout == 100 && st->kids[0]->kind == N_LIST &&
+        (bytes == 2 || bytes == 4))
+    {
+        /* the ND-100: a set constant of one or two words is a row of words behind the
+         * routine, as a text (emit100_rec.inc, rec_copy; tutorial T1303) */
+        uint8_t *image = fe_alloc(lw->res, bytes);
+        ir_unit *u = lw->unit;
+        ir_string *ss;
+        dst = set_word100_name(lw, st->kids[1], (int)bytes);
+        if (image == NULL || dst == NULL)
+        {
+            refuse(lw, st, "a set constant stored into a set that is not a data-element of "
+                           "the module (the ND-100, not measured)");
+            return;
+        }
+        memset(image, 0, bytes);
+        if (!set_image(st->kids[0], bytes * 8, image))
+        {
+            refuse(lw, st->kids[0],
+                   "a set constant with a member that is not known at compile time "
+                   "or lies outside the set");
+            return;
+        }
+        ss = fe_alloc(lw->res, (u->nstrings + 1) * sizeof *ss);
+        if (ss == NULL)
+        {
+            lw->failed = 1;
+            return;
+        }
+        if (u->nstrings)
+        {
+            memcpy(ss, u->strings, u->nstrings * sizeof *ss);
+        }
+        ss[u->nstrings].text = (const char *)image;
+        ss[u->nstrings].len = bytes;
+        u->strings = ss;
+        v = new_expr(lw, IRX_ADDR_STR, 4);
+        v->value = (int32_t)u->nstrings++;
+        dst->size = 1; /* a block of words, as every set store of the ND-100 */
+        x = new_expr(lw, IRX_COPY, 4);
+        x->a = v;
+        x->b = dst;
+        x->value = (int32_t)bytes;
+        emit(lw, IRS_EVAL, st)->e = x;
+        return;
+    }
+    v = set_word100_op(lw, st->kids[0], bytes);
+    if (v != NULL)
+    {
+        dst = set_word100_name(lw, st->kids[1], (int)bytes);
+        if (dst != NULL)
+        {
+            emit_store(lw, v, dst, st); /* the ND-100, one word: set_word100_op */
+            return;
+        }
     }
     v = set_value(lw, st->kids[0], bytes);
     dst = set_value(lw, st->kids[1], bytes);
@@ -6641,6 +6788,30 @@ static ir_expr *set_relation(lowerer *lw, const fe_node *n)
     {
         t = set_type_of(n->kids[1]);
     }
+    /* the ND-100: two set data-elements of the module of one word (emit100_set.inc,
+     * set_cond_jump; tutorial T1302). lo = 2 bytes, hi = the number of members. */
+    if (lw->res->opt.data_layout == 100 && set_type_of(n->kids[0]) && set_type_of(n->kids[1]) &&
+        set_shape_lw(lw, t, &bytes, &members, &is_enum) && bytes == 2)
+    {
+        a = set_word100_name(lw, n->kids[0], 2);
+        b = set_word100_name(lw, n->kids[1], 2);
+        if (a && b)
+        {
+            e = new_expr(lw, IRX_SETREL, 2); /* one word: a BOOLEAN of the ND-100 */
+            e->a = a;
+            e->b = b;
+            e->lo = 2;
+            e->hi = (int32_t)members;
+            e->is_bool = 1;
+            e->value = n->op == PLANC_OP_EQ   ? 0
+                       : n->op == PLANC_OP_NE ? 1
+                       : n->op == PLANC_OP_LE ? 2
+                       : n->op == PLANC_OP_LT ? 3
+                       : n->op == PLANC_OP_GE ? 4
+                                              : 5;
+            return e;
+        }
+    }
     if (!set_shape(t, &bytes, &members, &is_enum) || !set_type_of(n->kids[0]) ||
         !set_type_of(n->kids[1]))
     {
@@ -6703,12 +6874,18 @@ static ir_expr *set_bit(lowerer *lw, const fe_node *set, const fe_node *member)
         return NULL;
     }
     x = lower_expr(lw, member);
-    s = set_value(lw, set, bytes);
+    /* the ND-100: a one-word set worked out by AND, OR, XOR, NOT stays a value; the back
+     * end keeps it in a word for waiting values (emit100_set.inc, set_in; T1311) */
+    s = set_word100_op(lw, set, bytes);
+    if (s == NULL)
+    {
+        s = set_value(lw, set, bytes);
+    }
     if (!x || !s)
     {
         return NULL;
     }
-    if (s->kind != IRX_VAR && s->kind != IRX_LOCAL)
+    if (s->kind != IRX_VAR && s->kind != IRX_LOCAL && lw->res->opt.data_layout != 100)
     {
         /* a set that was worked out: into a word of the frame, whose bytes lie as the
          * set's do (the machine stores the high byte first) */
@@ -9931,7 +10108,10 @@ static void for_choose_mode(lowerer *lw, for_state *fs)
             fs->mode = FOR_OTHER_SIZE;
         }
     }
-    else if (is_enum_node(n->kids[0]) && !reverse && fs->hi->kind == IRX_CONST &&
+    else if ((((is_enum_node(n->kids[0]) || lw->for_set != NULL) && !reverse &&
+               fs->hi->kind == IRX_CONST) ||
+              (is_enum_node(n->kids[0]) && reverse && fs->lo->kind == IRX_CONST &&
+               fs->lo->value == 0 && lw->for_set == NULL)) &&
              var->kind != IRX_BITFIELD)
     {
         /*
@@ -9943,11 +10123,14 @@ static void for_choose_mode(lowerer *lw, for_state *fs)
          *   EQL ST).
          * Evidence: PLANC-100 F, tests/oracle100 SU05 513-520 (mon:sun), 536-543 (tue:fri),
          *   561-565 (REVERSE mon:sun), 602-607 (an INTEGER 0:6 beside them).
-         * Limit: counting up to a constant limit. IN REVERSE F writes LDA I d ; AAA -1 ;
-         *   STA I d ; SKP DA MLST ; JMP top (SU05 561-565), a compare with 0 that its BYTE
-         *   relation ">= 0" does not use (PKN3: JAN); which IR mark tells the two apart is
-         *   not built, so REVERSE keeps the loop of an INTEGER and differs (BUGS.md B43). A
+         * Limit: counting up to a constant limit, and IN REVERSE down to the first value: F
+         *   writes LDA I d ; AAA -1 ; STA I d ; SKP DA MLST ; JMP top (SU05 561-565), a compare
+         *   with 0 that its BYTE relation ">= 0" does not use (PKN3: JAN); the relation carries
+         *   ir.h enum_loop_end (BUGS.md B43; real-compiler-faults.md 1.10a: it never ends). A
          *   limit in a data-element was not measured and keeps the loop of an INTEGER.
+         * FOR over a set (for_set_members) counts this way too, also a set of numbers:
+         *   "FOR k IN n" with n a set of (0:15) is LDA I k ; AAA 1 ; STA I k ; SAT 17 ; SKP
+         *   DT MLST SA (tests/oracle100 SX09; T1306 for an enumeration).
          */
         fs->mode = FOR_ENUM;
     }
@@ -10300,6 +10483,7 @@ static void for_end_in_place(lowerer *lw, for_state *fs)
     ir_expr *step = new_expr(lw, reverse ? IRX_DECR : IRX_INCR, var->size);
     ir_expr *a = copy_expr(lw, var);
     ir_expr *b = copy_expr(lw, fs->limit);
+    ir_stmt **slot;
     step->b = copy_expr(lw, var);
     step->nonneg = var->nonneg;
     emit(lw, IRS_EVAL, n)->e = step;
@@ -10311,9 +10495,17 @@ static void for_end_in_place(lowerer *lw, for_state *fs)
      * FR04 line 12, "REVERSE green:pink", W COMP2 c,1B; IF >>= GO; line 14, "REVERSE
      * c2:blue", W COMP2 c,c2; IF >>= GO; line 16, "REVERSE red:blue", W TEST c;
      * IF >>= GO - the last one never ends by itself) */
+    /* the ND-100, an enumeration IN REVERSE down to its first value: the relation is marked
+     * for F's own end of the round (for_choose_mode; ir.h enum_loop_end; BUGS.md B43) */
+    slot = lw->tail;
     emit_jump_rel(
         lw, IRS_JUMP_IF, a, b,
         &(jump_rel){reverse ? IRC_GE : IRC_LE, fs->mode == FOR_ENUM || fs->cmp_nosign, fs->top, n});
+    if (lw->res->opt.data_layout == 100 && reverse && fs->mode == FOR_ENUM && *slot != NULL &&
+        (*slot)->e != NULL && (*slot)->e->kind == IRX_REL)
+    {
+        (*slot)->e->enum_loop_end = 1;
+    }
 }
 
 /* End of a round: a narrow variable with a sign, widened, added to and stored back. */
@@ -10672,7 +10864,11 @@ static int for_pointer_array(lowerer *lw, const fe_node *n, ir_expr *var, int re
                  *   without REVERSE (probe tests/oracle/be FS02, linked in spite of the
                  *   warning: it prints 1 4 6 and 0 3 17 20; docs/real-compiler-faults.md).
                  *   So `reverse` is not read here.
-                 * Limit: sets of at most eight bytes, the ND-500 layout; the rest is
+                 * The ND-100: a set of one word (an enumeration or up to 16 numbers), the
+                 *   same loop with the IN of emit100_set.inc and the body a local subroutine
+                 *   reached by JAZ * 2 ; JPL (PLANC-100 F, tutorial T1306, tests/oracle100 SX09).
+                 * Limit: sets of at most eight bytes, the ND-500 layout, one word on the
+                 *   ND-100; the rest is
                  *   refused by name (not measured).
                  */
 static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe_node *item,
@@ -10681,8 +10877,14 @@ static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe
     uint32_t bytes = 0;
     uint32_t members = 0;
     int is_enum = 0;
-    if (lw->res->opt.data_layout == 100 ||
-        !set_shape(set_type_of(item), &bytes, &members, &is_enum) || bytes > 8)
+    /* the ND-100: a set of an enumeration in one word, measured on PLANC-100 F (tutorial
+     * T1306): the same loop, the member tested with IN (emit100_set.inc, set_in), the body
+     * a local subroutine called by JPL behind JAZ */
+    int nd100_ok = lw->res->opt.data_layout == 100 &&
+                   set_shape_lw(lw, set_type_of(item), &bytes, &members, &is_enum) &&
+                   bytes == 2;
+    if (!nd100_ok && (lw->res->opt.data_layout == 100 ||
+                      !set_shape(set_type_of(item), &bytes, &members, &is_enum) || bytes > 8))
     {
         refuse(lw, item,
                "FOR over a set of more than eight bytes, or "

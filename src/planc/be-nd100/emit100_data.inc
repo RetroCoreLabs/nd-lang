@@ -65,6 +65,7 @@ static int bool_has_effect(const ir_expr *e)
     case IRX_LOCAL:
         return 0;
     case IRX_REL:
+    case IRX_SETREL: /* two one-word sets: set_cond_jump, emit100_set.inc */
     case IRX_AND:
     case IRX_OR:
     case IRX_BNOT:
@@ -124,6 +125,7 @@ static int bool_value(emitter *em, const ir_expr *e)
     switch (e->kind)
     {
     case IRX_REL:
+    case IRX_SETREL: /* two one-word sets: set_cond_jump, emit100_set.inc */
         lf = own_label(em);
         lend = own_label(em);
         cond_jump(em, e, lf, 0);
@@ -215,7 +217,26 @@ static int bool_value(emitter *em, const ir_expr *e)
         }
         return 1;
     case IRX_XOR:
-        refuse(em, "XOR between BOOLEANs");
+        /* RULE: XOR between two BOOLEAN data-elements is the XOR of two words
+         * (emit100_bits.inc, word_xor): the left one in A, the right one into T, REXO ST DA.
+         * WHY: "OUTPUT(1,'L',yes XOR yes)" is LDA I yes ; COPY SA DT ; REXO ST DA ; STA ,X 12
+         * (PLANC-100 F, tutorial T0501); "p XOR q" LDA I p ; LDT I q ; REXO ST DA (SX06).
+         * LIMIT: two places of the module without a store or a call; any other operand
+         * (a relation, AND, OR, a call) was not measured. */
+        if (is_place(em, a) && is_place(em, b) && !bool_has_effect(a) && !bool_has_effect(b) &&
+            a->kind == IRX_VAR && b->kind == IRX_VAR)
+        {
+            if (place_var(em, a) == place_var(em, b))
+            {
+                eval(em, a); /* one place on both sides: T from A (T0501, SX06 "q XOR q") */
+                insn(em, "copy sa dt");
+                insn(em, "rexo st da");
+                return 1;
+            }
+            word_xor(em, a, b);
+            return 1;
+        }
+        refuse(em, "XOR between BOOLEANs that are not two data-elements of the module");
         return 1;
     case IRX_WIDEN:
         /* the front end widens a BOOLEAN for the ND-500's library (lower_output); on the
@@ -389,9 +410,9 @@ static void output_bool(emitter *em, const ir_stmt *s)
     {
         v = v->a;
     }
-    if (v == NULL || !v->is_bool || bool_has_effect(v))
+    if (v == NULL || !v->is_bool)
     {
-        refuse(em, "OUTPUT of this kind of BOOLEAN (with a call or a store in it)");
+        refuse(em, "OUTPUT of this kind of BOOLEAN");
         return;
     }
     output_head(em, s);
@@ -399,7 +420,24 @@ static void output_bool(emitter *em, const ir_stmt *s)
     {
         return;
     }
-    if (v->kind == IRX_CONST)
+    if (bool_has_effect(v))
+    {
+        /* RULE: a BOOLEAN with a call in it is worked out as the number of an OUTPUT is:
+         * the call moves FREES past the four words already written (X+6 to X+11) and back,
+         * then X is loaded with FREES again and the word goes to X+12B.
+         * WHY: "OUTPUT(1,'L',even(10))" is ... STF ,X 7 ; COPY SX DA ; AAA 12 ; STA ,B -176
+         * ; SAA 12 ; LDX ,B -176 ; STA ,X 6 ; JPL I (even ; JPL I ; STA ,B -172 ; LDA ,B
+         * -176 ; AAA -12 ; STA ,B -176 ; LDA ,B -172 ; LDX ,B -176 ; STA ,X 12 ; JPL I
+         * (5UTBO (PLANC-100 F, tutorial T1007, measured 2026-12-23); the number's rule is
+         * statement_output_int (BE01 745-777).
+         * LIMIT: the other values bool_has_effect names (a bit of a packed array, XOR, a
+         * component) are worked out by eval as they are anywhere else. */
+        em->block_at = X_PARAM + 4;
+        eval(em, v);
+        em->block_at = 0;
+        need_x(em);
+    }
+    else if (v->kind == IRX_CONST)
     {
         insn(em, "saa %d", v->value != 0); /* the constant may say 4 bytes: one word */
     }

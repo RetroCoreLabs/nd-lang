@@ -9416,7 +9416,7 @@ flags, a negative number beside other operands or above 201B, a jump behind a lo
 - IO24 `LDA main`: the real word is JMP I to the word holding the address of main (LR 470), the
   instruction name is not kept. Not understood from one probe.
 
-## B43 - ND-100: FOR over an enumeration IN REVERSE is not PLANC-100 F's loop (OPEN, found 2026-12-23)
+## B43 - ND-100: FOR over an enumeration IN REVERSE is not PLANC-100 F's loop (FIXED 2026-12-23)
 
 - **What:** PLANC-100 F ends a round of `FOR d IN REVERSE mon:sun` with `LDA I d ; AAA -1 ; STA I d ; SKP DA MLST ;
   JMP top` (tests/oracle100 SU05, listing 561-565; docs/real-compiler-faults.md 1.10a). Ours writes the INTEGER loop
@@ -9427,3 +9427,19 @@ flags, a negative number beside other operands or above 201B, a jump behind a lo
   end of an enumeration loop from a relation the source wrote; adding one is the fix.
 - **Built:** counting up to a constant limit (SU05 513-520, 536-543) is F's loop (lower.c for_choose_mode).
 - **Evidence:** tests/oracle100 SU05 with its real object tests/nd100-golden/SU05.BRF.
+- **Fixed:** the IR relation that ends such a round carries a mark (ir.h `enum_loop_end`, set in lower.c
+  for_end_in_place; for_choose_mode takes FOR_ENUM for IN REVERSE down to the first value), and the back end writes
+  `SKP DA MLST ; JMP top` for it only (emit100.c cond_jump). SU05 differed before (6 words, 640 against 636) and is
+  equal now; PKN3 keeps its JAN. SU05 is on the e2e_nd100 list (compiled and compared; F's loop never ends, so it is
+  not run).
+
+## B44 - ND-100: more than one module in a source file is refused (OPEN, found 2026-12-23)
+
+- **What:** ours refuses "more than one module in a source file" (emit100.c check_unit); PLANC-100 F compiles
+  T1401, T1402, T1405, T1406, T1407 into ONE BRF file with one BEG..END unit per module, the first module first.
+- **Why not built:** tried 2026-12-23 (one text per module, each through nd100-as and aout2brf, the BRF files
+  joined) and taken out again: the result is not F's file. F's units hold AFR groups (T1401: `AFR 1 5` behind BUMP,
+  `AFR 2 23` behind RESET) and its second unit starts with `AFL 455` where ours loads 455 zero words; aout2brf
+  (src/ndtools/brf) writes neither. Word 3 of BUMP is 000000 in F's and 000001 in ours (not looked at). T1402 stops
+  earlier, at D15 (a record stored into a record).
+- **Evidence:** F's objects of the 2026-12-23 batch (oracle run output, not kept in the repo); brfdump of both.

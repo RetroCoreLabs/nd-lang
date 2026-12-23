@@ -1,0 +1,19 @@
+MODULE sx07
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+INTEGER ARRAY : stack(0:300)
+days : early := (mon, tue, wed), middle := (wed, thu), both, one, all
+day : d
+PROGRAM : main
+INISTACK stack
+early AND middle =: both
+early XOR middle =: one
+early OR middle =: all
+FOR d IN mon:sun DO
+  IF d IN both THEN OUTPUT(1,'A','b') ENDIF
+  IF d IN one THEN OUTPUT(1,'A','o') ENDIF
+  IF d IN all THEN OUTPUT(1,'A','a') ENDIF
+  OUTPUT(1,'A','.')
+ENDFOR
+ENDROUTINE
+ENDMODULE

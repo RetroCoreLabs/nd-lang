@@ -1,0 +1,22 @@
+MODULE sx08
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE small = INTEGER RANGE (0:31)
+TYPE smalls = small SET
+INTEGER ARRAY : stack(0:300)
+days : w, v := (mon, fri)
+smalls : a := (1, 3, 20), b := (3, 4, 20, 31), c
+day : d
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+(days (tue, sun) =: w)
+a AND b =: c
+FOR i IN 0:31 DO IF i IN c THEN OUTPUT(1,'I3',i) ENDIF ENDFOR
+a XOR b =: c
+FOR i IN 0:31 DO IF i IN c THEN OUTPUT(1,'I3',i) ENDIF ENDFOR
+OUTPUT(1,'A','$')
+FOR d IN mon:sun DO IF d IN w THEN OUTPUT(1,'I2',d CONVERT INTEGER) ENDIF ENDFOR
+OUTPUT(1,'L',w < v) ; OUTPUT(1,'L',v >= w) ; OUTPUT(1,'L',w >= w)
+ENDROUTINE
+ENDMODULE

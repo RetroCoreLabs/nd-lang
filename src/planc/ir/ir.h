@@ -199,7 +199,10 @@ typedef enum
                        a constant member that is an enumeration value as a word and a
                        number in the size the number has by itself (tests/oracle/be BE21
                        line 43: W2 := 5B; SC03 lines 33 and 34: H1 := 442B, BY2 := 5B
-                       for the same set). Only the ND-500 back end reads it. */
+                       for the same set). Only the ND-500 back end reads it. The ND-100
+                       layout (b a 2-byte value): a may also be a one-word set worked
+                       out, IRX_AND / IRX_OR / IRX_XOR / IRX_INV of 2 bytes, read as IN
+                       only (lower.c set_word100_op; tutorial T1311). */
     IRX_DESC,  /* a 12-byte array descriptor - the address for index 0, the lowest and
                        the highest index (CP 1.5). var = NULL: it lies in the frame, value
                        = its offset from the frame base - an array or BYTES parameter
@@ -462,8 +465,10 @@ typedef enum
                        IRC_EQ, IRC_NE, IRC_LT are measured). A BOOLEAN of 4 bytes. PLANC-500 G
                        writes BY SCOPA over the two descriptors and sets a word of the frame
                        (src/planc/be-nd500/regs.inc, val_textrel). */
-    IRX_SETREL,   /* a relation between two sets of any size (ND-500 layout; the ND-100 does
-                       not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
+    IRX_SETREL,   /* a relation between two sets of any size (ND-500 layout; on the ND-100
+                       only two one-word set data-elements of the module: a 2-byte BOOLEAN,
+                       lo = 2, hi = the number of members; emit100_set.inc set_cond_jump).
+                       a and b are places (IRX_VAR or IRX_LOCAL) where
                        the bytes of the two sets lie, in the order the source wrote them; a
                        set of one word worked out by AND, OR, XOR or NOT is that expression
                        itself, a value of 4 bytes (the ND-500 back end stores it into a word
@@ -632,6 +637,10 @@ struct ir_expr
                                    refuses a unit with ir_unit.uses_real for every other
                                    back end (BUGS.md B3, B4). */
     uint8_t no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
+    uint8_t enum_loop_end; /* IRX_REL, the ND-100: the compare that ends a round of FOR over an
+                              enumeration IN REVERSE down to its first value (lower.c
+                              for_end_in_place; BUGS.md B43): PLANC-100 F writes SKP DA MLST
+                              ; JMP top for it, never JAP */
     uint8_t not_in_place;  /* IRX_ADD, IRX_SUB made for SUCC and PRED: when this value
                                    is stored into its own operand ("SUCC x =: x") the store
                                    is NOT an operation in place - PLANC-500 G loads, adds

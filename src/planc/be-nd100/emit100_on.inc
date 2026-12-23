@@ -563,6 +563,16 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
     {
         return 0;
     }
+    /* FOR over a set of an enumeration (lower.c, for_round_body): the call stands behind the
+     * IN test of the control variable, a 16-bit data-element, in a set data-element of the
+     * module: ... SHA ZIN SHR 17 ; JAZ * 2 ; JPL body (tutorial T1306) */
+    if (before->kind == IRS_JUMP_UNLESS && before->e != NULL && before->e->kind == IRX_BIT &&
+        before->e->a != NULL && before->e->a->kind == IRX_VAR && before->e->b != NULL &&
+        before->e->b->size == 2 &&
+        (before->e->b->kind == IRX_LOCAL || is_global(em, before->e->b)))
+    {
+        return 1;
+    }
     if (before->kind == IRS_LABEL)
     {
         /* a range in the list (EZG, EZI, EZJ, EZK): the call is the whole body of the loop

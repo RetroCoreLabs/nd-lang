@@ -105,6 +105,23 @@ static const ir_var *long_name(const emitter *em, const ir_expr *e)
     return frame_var(em, frame_peek(em, e->value));
 }
 
+/* 1 if e is "++ la(k)": an element of a 32-bit array of the module with a constant index
+ * from 0 to 63 (the rule at long_gen, tests/oracle100 XI11). */
+static int long_incr_elem(const ir_expr *e)
+{
+    const ir_expr *el = e->b;
+    const ir_expr *idx;
+    int32_t k;
+    if (e->kind != IRX_INCR || el == NULL || el->kind != IRX_ELEM || el->size != 4 ||
+        el->a == NULL || el->a->kind != IRX_VAR || el->a->var == NULL || !el->a->var->is_array ||
+        el->a->var->external || el->a->var->is_record || el->a->value % 2 != 0)
+    {
+        return 0;
+    }
+    idx = index_16(el->b);
+    return idx != NULL && is_const(idx, &k) && k >= 0 && k <= 63;
+}
+
 /* 1 if e is a VALUE of 32 bits - not an address, which is four bytes in the
  * intermediate form too and one word on the ND-100 (emit100_rec.inc has those) - or the
  * low word of one (IRX_NARROW). What long_eval() takes. */
@@ -151,7 +168,7 @@ static int long_is_value(const ir_expr *e)
         return e->b != NULL && e->b->size == 4 && e->a != NULL && long_is_value(e->a);
     case IRX_INCR:
     case IRX_DECR:
-        return e->b != NULL && long_is_place(e->b);
+        return e->b != NULL && (long_is_place(e->b) || long_incr_elem(e));
     case IRX_CALL:
         return e->callee != NULL && e->callee->out_size == 4;
     default:
@@ -569,6 +586,33 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
      * a4 ; STD I b4 (tests/oracle100 XI01, XI03, XI06, XI14).
      * LIMIT: a plain 32-bit data-element; inside an operator it is a store (long_has_store)
      * and the operators refuse it: the order of XI04, XI08, XI13 is not built. */
+    /* RULE: "++ la(k)" of an element of a 32-bit array of the module with a constant index:
+     * the address of the element in X (the word with the address of the array, AAX 2k),
+     * the pair changed there; the value stays in A,D: "++ la(2) =: c4" is LDX * ; AAX 4 ;
+     * LDD ,X 0 ; RINC DD ; RADD ADC DA ; STD ,X 0 ; STD I c4 (PLANC-100 F, tests/oracle100
+     * XI11), the form of incr_elem in emit100.c for words.
+     * LIMIT: ++ only, an index from 0 to 63; "--", an index that is worked out and every
+     * other place were not measured. */
+    if (long_incr_elem(e) && em->incr_ok)
+    {
+        int32_t k;
+        if (is_const(index_16(e->b->b), &k))
+        {
+            em->incr_ok = 0;
+            long_free_a(em);
+            ref(em, "ldx", base_word_eq(em, e->b->a->var, e->b->a->value, e->b->a->equiv));
+            if (k != 0)
+            {
+                insn(em, "aax %d", (int)(2 * k));
+            }
+            insn(em, "ldd ,x 0");
+            insn(em, "rinc dd");
+            insn(em, "radd adc da");
+            insn(em, "std ,x 0");
+            d->kind = LK_REG;
+            return;
+        }
+    }
     if ((e->kind == IRX_INCR || e->kind == IRX_DECR) && long_is_place(e->b))
     {
         if (!em->incr_ok)

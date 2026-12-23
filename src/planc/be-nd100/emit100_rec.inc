@@ -2443,6 +2443,29 @@ static void rec_copy(emitter *em, const ir_expr *e)
     int src_t = 0;
     int dst_t = 0;
 
+    /* RULE: a set constant stored into a set data-element (one or two words) is loaded
+     * through a word with its address and stored: "smalls (2, 4, 10:12) =: picked" is LDD I
+     * * ; STD I picked, the empty set "smalls () =: picked" the same with two zero words.
+     * The constant's words lie behind the routine's list of address words, as a text does
+     * (lower.c lower_set_store: the image is a string of the unit).
+     * WHY: PLANC-100 F, tutorial T1303 (the words 024070B 0 and 0 0 at the end of the unit,
+     * reached through words the linker fills, AFR); one word: SX08.
+     * LIMIT: one and two words; a longer constant was not measured. */
+    if (e->a != NULL && e->a->kind == IRX_ADDR_STR && (e->value == 2 || e->value == 4))
+    {
+        const ir_string *str = &em->unit->strings[e->a->value];
+        if (!rec_side(em, e->b, &d))
+        {
+            if (!em->why)
+            {
+                refuse(em, "a set constant stored into this kind of place (the ND-100)");
+            }
+            return;
+        }
+        ref(em, e->value == 2 ? "lda i" : "ldd i", text_word(em, str->text, str->len));
+        (void)rec_small(em, st[n], &d, 1);
+        return;
+    }
     if (e->value <= 0 || e->value % 2 != 0 || !rec_side(em, e->a, &s) || !rec_side(em, e->b, &d))
     {
         if (!em->why)

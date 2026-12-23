@@ -27,9 +27,20 @@
 
 /* The set of an IRX_BIT: a data-element of the module, whole. Returns its words, 0 (and
  * refuses) for anything else. */
+static int set_value_word(const ir_expr *s)
+{
+    return s != NULL && s->size == 2 &&
+           (s->kind == IRX_AND || s->kind == IRX_OR || s->kind == IRX_XOR || s->kind == IRX_INV);
+}
+
 static int set_words(emitter *em, const ir_expr *bit)
 {
     const ir_expr *s = bit->a;
+    if (set_value_word(s) && bit->b != NULL && bit->b->size == 2 &&
+        (bit->b->kind == IRX_CONST || bit->b->kind == IRX_VAR || bit->b->kind == IRX_LOCAL))
+    {
+        return 1; /* a one-word set worked out (lower.c, set_word100_op): set_in */
+    }
     if (s == NULL || s->kind != IRX_VAR || s->var == NULL || s->value != 0 || s->equiv != 0 ||
         s->var->size % 2 != 0 || s->var->size == 0)
     {
@@ -37,8 +48,14 @@ static int set_words(emitter *em, const ir_expr *bit)
                    "(the ND-100, not measured)");
         return 0;
     }
+    /* RULE: a member that is worked out (no store, no call in it) is worked out into A
+     * where a member in a data-element is loaded, and the rest is the same: "t(i) INSERT
+     * seen" (a BYTES element) is LDX I i ; LDT * ; LBYT ; LDX * ; SAD ZIN SHR 4 ; ...
+     * (PLANC-100 F, tutorial T1305, a set of sixteen words; measured 2026-12-23).
+     * LIMIT: a member with a store or a call in it was not measured. */
     if (bit->b == NULL || bit->b->size != 2 ||
-        (bit->b->kind != IRX_CONST && bit->b->kind != IRX_VAR && bit->b->kind != IRX_LOCAL))
+        (bit->b->kind != IRX_CONST && bit->b->kind != IRX_VAR && bit->b->kind != IRX_LOCAL &&
+         (has_store(bit->b) || mon_has_call(bit->b))))
     {
         refuse(em, "a member of a set that is not a constant or a data-element (the "
                    "ND-100, not measured)");
@@ -60,7 +77,7 @@ static int set_words(emitter *em, const ir_expr *bit)
  * Why: PLANC-100 F, SU03: "IF d IN w" (one word) 512-521, "IF wed IN w" 535 (SAA 2 in
  *   front), "IF i IN a" (two words) 560-567, "IF 17 IN a" 603, "IF i IN c" (eight words)
  *   626-641, "IF 40 IN c" 655.
- * Limit: set_words; sets of one, two and eight words were measured, four and sixteen
+ * Limit: set_words; sets of one, two, eight and sixteen (T1305) words were measured, four
  *   words are refused by name.
  */
 static void set_in(emitter *em, const ir_expr *e)
@@ -70,9 +87,31 @@ static void set_in(emitter *em, const ir_expr *e)
     {
         return;
     }
-    if (n != 1 && n != 2 && n != 8)
+    if (n != 1 && n != 2 && n != 8 && n != 16) /* sixteen: T1305, the form of eight */
     {
-        refuse(em, "IN on a set of four or sixteen words (the ND-100, not measured)");
+        refuse(em, "IN on a set of four words (the ND-100, not measured)");
+        return;
+    }
+    if (set_value_word(e->a))
+    {
+        /* RULE: a one-word set worked out ("d IN (early OR middle)") is worked out first
+         * and waits in a word of the stack element; the member is then done as above and
+         * the set is loaded from that word: LDA I early ; ORA I middle ; STA ,B t ; LDA I d
+         * ; AND * 15 ; ADD * ; COPY SA DT ; LDA ,B t ; EXR ST ; SHA ZIN SHR 17.
+         * WHY: PLANC-100 F, tutorial T1311 (measured 2026-12-23).
+         * LIMIT: AND, OR, XOR, NOT of one-word set data-elements of the module (lower.c). */
+        int t;
+        eval(em, e->a);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        eval(em, e->b);
+        ref(em, "and", constant_word(em, 15));
+        ref(em, "add", constant_word(em, SET_SAD_0));
+        insn(em, "copy sa dt");
+        insn(em, "lda ,b %d", t);
+        temp_put(em);
+        insn(em, "exr st");
+        pk_word(em, PK_SHA_ZIN_SHR_15_X);
         return;
     }
     eval(em, e->b);
@@ -169,4 +208,75 @@ static int set_statement(emitter *em, const ir_expr *e)
     }
     set_insert(em, e);
     return 1;
+}
+
+/*
+ * A relation between two sets of one word (IRX_SETREL, lo 2, hi the number of members):
+ * jump to l when it does not hold. The words that hold no member are shifted out of both
+ * first (members at the top: SHR 16 - members), then:
+ *     a = b     LDA I a ; LDT I b ; SHA ZIN SHR s ; SHT ZIN SHR s ; SKP DA EQL ST ; JMP l
+ *     a >< b    ... SKP DA UEQ ST ; JMP l
+ *     a <= b    ... RAND SA DT ; SKP DA EQL ST ; JMP l      (T := a AND b; a is then T)
+ *     a > b     ... SKP DA UEQ ST ; JMP l ; RAND ST DA ; SKP DA EQL ST ; JMP l
+ *     a < b     ... SKP DA UEQ ST ; JMP l ; RAND SA DT ; SKP DA EQL ST ; JMP l   (SX08)
+ *     a >= b    ... RAND ST DA ; SKP DA EQL ST ; JMP l                          (SX08)
+ * WHY: PLANC-100 F, tutorial T1302 (sets of seven days, s = 9: SHA ZIN SHR 11B 156467B,
+ * SHT ZIN SHR 11B 156067B), the relations as values in OUTPUT (measured 2026-12-23).
+ * LIMIT: two set data-elements of the module of 1 to 15 members, as a value (the jump when
+ * the relation does not hold); 16 members and the relation as the condition of
+ * an IF were not measured and are refused.
+ */
+static void set_cond_jump(emitter *em, const ir_expr *e, int l, int when)
+{
+    unsigned s;
+    if (when != 0 || e->lo != 2 || e->hi < 1 || e->hi > 15 || e->a == NULL || e->b == NULL ||
+        e->a->kind != IRX_VAR || e->b->kind != IRX_VAR || e->a->size != 2 || e->b->size != 2 ||
+        e->value < 0 || e->value > 5)
+    {
+        refuse(em, "this relation between sets on the ND-100 (only a relation of two "
+                   "one-word sets of the module, as a value, was measured)");
+        return;
+    }
+    s = (unsigned)(16 - e->hi);
+    op_simple(em, "lda", e->a);
+    if (e->a->var == e->b->var && e->a->value == e->b->value)
+    {
+        insn(em, "copy sa dt"); /* one set on both sides: "w >= w" (SX08) */
+    }
+    else
+    {
+        op_simple(em, "ldt", e->b);
+    }
+    pk_word(em, 0156400u + (64u - s)); /* SHA ZIN SHR s */
+    pk_word(em, 0156000u + (64u - s)); /* SHT ZIN SHR s */
+    switch (e->value)
+    {
+    case 0:
+        insn(em, "skp da eql st");
+        break;
+    case 1:
+        insn(em, "skp da ueq st");
+        break;
+    case 2:
+        insn(em, "rand sa dt");
+        insn(em, "skp da eql st");
+        break;
+    case 3: /* a < b: not equal, and a AND b is a (SX08) */
+        insn(em, "skp da ueq st");
+        jump(em, l);
+        insn(em, "rand sa dt");
+        insn(em, "skp da eql st");
+        break;
+    case 4: /* a >= b: a AND b is b (SX08) */
+        insn(em, "rand st da");
+        insn(em, "skp da eql st");
+        break;
+    default:
+        insn(em, "skp da ueq st");
+        jump(em, l);
+        insn(em, "rand st da");
+        insn(em, "skp da eql st");
+        break;
+    }
+    jump(em, l);
 }

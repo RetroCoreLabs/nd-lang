@@ -874,6 +874,8 @@ static int bool_value(emitter *em, const ir_expr *e);
 static void cond_bool(emitter *em, const ir_expr *e, int l, int when);
 static void output_bool(emitter *em, const ir_stmt *s);
 static const ir_expr *byte_elem(const ir_expr *e);
+static const ir_expr *index_16(const ir_expr *idx);
+static int reca_is_word_elem(const ir_expr *e);
 static void elem_load(emitter *em, const ir_expr *e);
 static void elem_store(emitter *em, const ir_expr *st);
 static int is_elem_operand(const emitter *em, const ir_expr *e);
@@ -890,6 +892,7 @@ static int frame_at(emitter *em, int64_t offset); /* emit100_routines.inc */
 /* emit100_set.inc, included further down: a member of a set */
 static void set_in(emitter *em, const ir_expr *e);
 static int set_statement(emitter *em, const ir_expr *e);
+static void set_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 /* emit100_packed.inc, included further down: a bit as an operand of AND / OR */
 static int pk_andor(emitter *em, const ir_expr *e);
 /* emit100_rec.inc, included further down */
@@ -1035,6 +1038,7 @@ static int arr_start_disp(const emitter *em);
 static void mon_call(emitter *em, const ir_expr *e);
 /* emit100_bits.inc, included further down: AND, OR, XOR between 16-bit values */
 static void word_op(emitter *em, const ir_expr *e);
+static void word_xor(emitter *em, const ir_expr *a, const ir_expr *b);
 /* emit100_fill.inc, included further down: a value stored into a whole BYTES */
 static void fill_bytes(emitter *em, const ir_expr *e);
 /* emit100_part.inc, included further down: a part of an array as an argument */
@@ -1589,10 +1593,68 @@ static void through_temp(emitter *em, const char *op, const ir_expr *first, cons
     temp_put(em);
 }
 
+static void binary(emitter *em, const ir_expr *e);
+static void binary_div(emitter *em, const ir_expr *e, const ir_expr *a, const ir_expr *b);
+
+/* "a + s" and "a * s" with s a store and a simple: worked out as "s + a", "s * a" (the rule
+ * in binary_early). Returns 1. */
+static int binary_store_right(emitter *em, const ir_expr *e)
+{
+    ir_expr sw = *e;
+    sw.a = e->b;
+    sw.b = e->a;
+    binary(em, &sw);
+    return 1;
+}
+
 /* The first rules of binary(): returns 1 when it wrote the code.
  * Split out of binary(); the code is unchanged. */
 static int binary_early(emitter *em, const ir_expr *e, const ir_expr *a, const ir_expr *b)
 {
+    /* RULE: a store (or ++, --) as the LEFT operand of an operator whose right operand is a
+     * simple value without a store is worked out first, into A, and the right operand is
+     * then taken the way it is taken behind any left operand in A: "(++ i) + 1 =: k" is
+     * LDA I i ; AAA 1 ; STA I i ; AAA 1 ; STA I k (tests/oracle100 XI09), "a =: b + 1 =: c"
+     * ... STA I b ; AAA 1 ; STA I c (tutorial T0301).
+     * RULE: a store as the RIGHT operand of + or * with a simple left operand is worked out
+     * first and the left operand is then taken from memory: "k + ++ i =: k" is LDA I i ;
+     * AAA 1 ; STA I i ; ADD I k (XI23), "2 * (++ a)" the same with MPY (T0308).
+     * WHY: PLANC-100 F, the objects of the probes named (measured 2026-12-23). The right
+     * operand is read AFTER the store in both forms, so a store into it is seen.
+     * LIMIT: - and / with the store on the right, a store on both sides and a store beside
+     * an operand that is not simple were not measured and stay refused. */
+    if (has_store(a) && !has_store(b) && is_simple(em, b))
+    {
+        return 0;
+    }
+    if (has_store(b) && !has_store(a) && is_simple(em, a) &&
+        (e->kind == IRX_ADD || e->kind == IRX_MUL))
+    {
+        return binary_store_right(em, e);
+    }
+    /* RULE: "k - ++ i" (a ++ or -- on the right of -, a simple left operand): the ++ is
+     * worked out and waits in a word of the stack element, then k is loaded and the word is
+     * taken off: LDA I i ; AAA 1 ; STA I i ; STA ,B t ; LDA I k ; SUB ,B t (SX01).
+     * RULE: "k / (i =: j)" (a store into a simple place on the right of /): the store is
+     * done, then the division is the one of "k / j": LDA I i ; STA I j ; LDA I k ; SAD SHR
+     * 20 ; LDT I j ; RDIV ST (SX01).
+     * WHY: PLANC-100 F, tests/oracle100 SX01 (measured 2026-12-23).
+     * LIMIT: a store on the right of -, a ++ on the right of /, MOD: not measured. */
+    if (has_store(b) && !has_store(a) && is_simple(em, a) && e->size == 2)
+    {
+        if (e->kind == IRX_SUB && (b->kind == IRX_INCR || b->kind == IRX_DECR))
+        {
+            through_temp(em, "sub", b, a, NULL);
+            return 1;
+        }
+        if (e->kind == IRX_DIV && b->kind == IRX_STORE && b->b != NULL &&
+            is_simple(em, b->b) && !has_store(b->a))
+        {
+            eval(em, b);
+            binary_div(em, e, a, b->b);
+            return 1;
+        }
+    }
     if (has_store(a) || has_store(b))
     {
         refuse(em, "a store or a call inside an arithmetic expression (the order the real "
@@ -2160,12 +2222,82 @@ static void binary(emitter *em, const ir_expr *e)
  * as an ADDRESS first (XI17 "++ ia(2)" is LDX * (a word with the address) ; AAX 2 ; LDA ,X 0
  * ; AAA 1 ; STA ,X 0; XI19 "++ ia(i)" LDT I i ; LDX * ; RADD ST DX ; ...): refused by name.
  */
+/*
+ * "++ ia(k)" and "-- ia(k)" of a word element of an array of the module. Returns 1 when the
+ * code was written (or refused), 0 when e is not such an element.
+ * RULE: the address of the element is made in X first - the word with the address of the
+ * array, then the index added - and the element is changed there; the value, the new
+ * element, stays in A:
+ *     ++ ia(2)      LDX * (the address of ia) ; AAX 2 ; LDA ,X 0 ; AAA 1 ; STA ,X 0
+ *     ++ ia(i)      LDT I i ; LDX * ; RADD ST DX ; LDA ,X 0 ; AAA 1 ; STA ,X 0
+ * WHY: PLANC-100 F, tests/oracle100 XI17 (a statement), XI12 ("++ ia(2) =: k", then STA I
+ * k), XI19 (an index in a data-element); SX05: index 0 has no AAX, an array with the lowest
+ * index 1 the same forms (the word holds the address index 0 would have), "j + ++ ia(3)" and
+ * "(-- ib(2)) * 2" the forms of binary_early around it; the real objects.
+ * LIMIT: an index that is a constant from 0 to 127 or a 16-bit data-element of the module;
+ * a word array of the module (not a BYTES, not a parameter, not a component, not one of
+ * another module). A negative index and every other place were not measured.
+ */
+static int incr_elem(emitter *em, const ir_expr *e)
+{
+    const ir_expr *el = e->b;
+    const ir_expr *idx;
+    int32_t k;
+
+    if (el->kind != IRX_ELEM || el->size != 2 || el->a == NULL)
+    {
+        return 0;
+    }
+    if (el->a->kind != IRX_VAR || el->a->var == NULL || !el->a->var->is_array ||
+        el->a->var->external || el->a->var->is_record || el->a->value % 2 != 0 ||
+        reca_is_word_elem(el) ||
+        byte_elem(el) != NULL)
+    {
+        return 0;
+    }
+    idx = index_16(el->b);
+    if (idx == NULL)
+    {
+        return 0;
+    }
+    if (is_const(idx, &k))
+    {
+        if (k < 0 || k > 127)
+        {
+            return 0;
+        }
+        ref(em, "ldx", base_word_eq(em, el->a->var, el->a->value, el->a->equiv));
+        if (k != 0)
+        {
+            insn(em, "aax %d", (int)k); /* index 0: no AAX (SX05 "++ ia(0)") */
+        }
+    }
+    else if (idx->kind == IRX_VAR && idx->size == 2 && is_global(em, idx))
+    {
+        ref(em, "ldt i", address_of_x(em, idx));
+        ref(em, "ldx", base_word_eq(em, el->a->var, el->a->value, el->a->equiv));
+        insn(em, "radd st dx");
+    }
+    else
+    {
+        return 0;
+    }
+    insn(em, "lda ,x 0");
+    insn(em, "aaa %d", e->kind == IRX_INCR ? 1 : -1);
+    insn(em, "sta ,x 0");
+    return 1;
+}
+
 static void incr_word(emitter *em, const ir_expr *e)
 {
     ir_expr one;
     ir_expr sum;
     ir_expr st;
 
+    if (e->size == 2 && e->b != NULL && incr_elem(em, e))
+    {
+        return;
+    }
     if (e->size != 2 || e->b == NULL || !(is_global(em, e->b) || is_local(em, e->b)))
     {
         refuse(em, "++ or -- of an element, a component or a 32-bit place as a value (the "
@@ -2212,6 +2344,20 @@ static void incr_site(emitter *em, const ir_expr *e)
     if (v->kind == IRX_INCR || v->kind == IRX_DECR)
     {
         em->incr_ok = 1;
+        return;
+    }
+    /* 16 bits: "(++ i) + 1 =: k" (XI09), "k + ++ i =: k" (XI23), "2 * (++ a) =: b" (tutorial
+     * T0308) - the ++ beside a simple value, the rule of binary_early */
+    if (v->size == 2 && v->a != NULL && v->b != NULL &&
+        (v->kind == IRX_ADD || v->kind == IRX_SUB || v->kind == IRX_MUL || v->kind == IRX_DIV))
+    {
+        int left = (v->a->kind == IRX_INCR || v->a->kind == IRX_DECR) && is_simple(em, v->b);
+        int right = (v->b->kind == IRX_INCR || v->b->kind == IRX_DECR) && is_simple(em, v->a) &&
+                    (v->kind == IRX_ADD || v->kind == IRX_MUL || v->kind == IRX_SUB);
+        if (left || right)
+        {
+            em->incr_ok = 1;
+        }
         return;
     }
     if (v->kind == IRX_ADD && v->a != NULL && v->b != NULL && v->size == 4)
@@ -2871,6 +3017,11 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     {
         return;
     }
+    if (e->kind == IRX_SETREL) /* two one-word sets: emit100_set.inc */
+    {
+        set_cond_jump(em, e, l, when);
+        return;
+    }
     if (e->kind != IRX_REL)
     {
         /* a BOOLEAN data-element or call, NOT, AND, OR: emit100_data.inc */
@@ -2917,6 +3068,18 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
      */
     if (with_zero)
     {
+        if (e->enum_loop_end && stay == IRC_LT)
+        {
+            /* RULE: the end of a round of FOR over an enumeration IN REVERSE down to its
+             * first value is SKP DA MLST (143405B) ; JMP top - A below 0 without sign,
+             * which never is, so the loop never ends by itself; no JAP.
+             * WHY: PLANC-100 F, tests/oracle100 SU05 561-565 (BUGS.md B43,
+             * real-compiler-faults.md 1.10a).
+             * LIMIT: lower.c marks only that loop (ir.h enum_loop_end). */
+            insn(em, "skp da mlst");
+            jump(em, l);
+            return;
+        }
         cond_skip_zero(em, stay, l);
         return;
     }

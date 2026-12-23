@@ -1,0 +1,23 @@
+MODULE sx09
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE nib = INTEGER RANGE (0:15)
+TYPE nibs = nib SET
+INTEGER ARRAY : stack(0:300)
+days : w := (mon, thu, sun), e
+nibs : n := (0, 7, 15)
+day : d
+nib : k
+ROUTINE VOID,VOID : r
+  day : x
+  FOR x IN w DO
+    OUTPUT(1,'I3',x CONVERT INTEGER)
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR d IN e DO OUTPUT(1,'A','e') ENDFOR
+r
+FOR k IN n DO OUTPUT(1,'I3',k) ENDFOR
+ENDROUTINE
+ENDMODULE

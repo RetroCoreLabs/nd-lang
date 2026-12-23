@@ -293,8 +293,8 @@ equal except IN REVERSE, B43):
   ONE/ZRO 170 DA) ; RSUB SD DT ; LDA ,X 0 ; EXR ST ; STA ,X 0`.
 - SU05, FOR over an enumeration with a constant limit (T1301 needed it): counted in place and compared without sign
   (`LDA I d ; AAA 1 ; STA I d ; SAT 6 ; SKP DT MLST SA ; JMP`), not the INTEGER loop - built. IN REVERSE down to the
-  first value F writes `SKP DA MLST ; JMP`, which never ends by itself (real-compiler-faults.md 1.10a); not built,
-  SU05 still differs there (BUGS.md B43).
+  first value F writes `SKP DA MLST ; JMP`, which never ends by itself (real-compiler-faults.md 1.10a); built in
+  the next round below (BUGS.md B43).
 - SU06, ABS of a set: the bits of the ND-100 size (16 for 0:10 where the ND-500 rule gave 32; 32, 128, 256; 7 for seven
   days), loaded, then COPY SA DA.
 
@@ -302,6 +302,49 @@ Result: T1301, T1307, T1308, T1309 equal to F word for word. Not built, refused 
 XOR, a set that is a local or a parameter, a member that is worked out (an element, an expression), IN on a set of four
 or sixteen words, FOR over a set - the 6 tutorials of the table.
 
+
+### Built in the next round (2026-12-23, after the table above): the refusal groups of the table
+
+Each name below was compared alone after the round, ours against F's object of the batch above or of a new F run
+(cmp.sh rule), and is equal word for word; the new probes tests/oracle100 SX01-SX09 have their real BRF objects in
+tests/nd100-golden and stand on the e2e_nd100 list with XI09, XI11, XI12, XI17, XI19, XI23, PKN1 and SU05. The table
+above was NOT measured again as a batch; the counts below are the table moved by these single comparisons.
+
+- **A store or ++ beside a simple operand** (XI09, XI23, T0301, T0308, T0313; probes SX01-SX04): a store on the left
+  with a simple right operand is the normal code; a store on the right of + or * with a simple left operand is the
+  operands swapped; `k - ++i` goes through the stack temporary; `k / (i =: j)` stores first, then divides by the place
+  stored to (emit100.c binary_early, incr_site).
+- **++ and -- of an element** (XI12, XI17, XI19, SX05): a word element of a module array, the index a constant
+  0..127 (`LDX *` base ; `AAX k`, none for 0) or a 16-bit data-element (`LDT I i ; LDX * ; RADD ST DX`), then
+  `LDA ,X 0 ; AAA ±1 ; STA ,X 0` (emit100.c incr_elem). 32-bit, constant index (XI11): `LDX * ; AAX 2k ; LDD ,X 0 ;
+  RINC DD ; RADD ADC DA ; STD ,X 0` (emit100_long.inc).
+- **OUTPUT of a BOOLEAN with a call or a packed bit in it** (PKN1, T0903, T1007) and **XOR of two BOOLEAN
+  data-elements** (T0501, SX06: the same place on both sides is `COPY SA DT`, not a second load) (emit100_data.inc).
+- **Sets** (T1302, T1303, T1305, T1306, T1310, T1311; probes SX07-SX09): AND, OR, XOR and NOT of one-word sets
+  (NOT turns all 16 bits; the relations shift the bits behind the last member out), the same on two words with the
+  32-bit operators, a set constant stored (copied from a text behind the routine), a member worked out, IN on 16
+  words (the 8-word form), IN of a set worked out, the six relations of two one-word sets (`SHA ZIN SHR`/`SHT` of the
+  unused bits, then SKP and RAND), FOR over a one-word set (lower.c set_word100_*, set_relation, for_set_members;
+  emit100_set.inc set_cond_jump).
+- **FOR over an enumeration IN REVERSE** down to its first value (SU05, BUGS.md B43 fixed): F's
+  `SKP DA MLST ; JMP top`, from a mark on the IR relation (ir.h enum_loop_end), never JAP.
+
+Left of the groups, and why:
+
+- NP4, NP7, NQ8 now stop at the value of a call through a routine pointer (F writes wrong code, BUGS.md nd100 D44):
+  that row is 6+1 now.
+- BE10 now stops at `ia(1) :=: ia(5)`, "a statement that is not a store or a call": that row is 3+1.
+- DBP1, T1202, T1207, T1210 are pointers to arrays and records (ADDR, NIL, NEW, descriptors stored with STF), not
+  32-bit arithmetic; not built.
+- More than one module (T1401, T1402, T1405, T1406, T1407): F writes one BRF file with one BEG..END unit per module.
+  Ours made one unit per module and joined is not F's file: F's units hold AFR groups and the second starts with AFL,
+  which our BRF writer (src/ndtools/brf/aout2brf) does not write, and one word of BUMP differs (T1401). Not built,
+  BUGS.md B44.
+
+| Group (moved by the comparisons above) | Probes | Tutorial |
+|---|---|---|
+| equal to the real object | 309 (+SU05, counted under "differs" or not: not read) | 116 |
+| ours refuses what F compiles | 39 | 30 |
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,
