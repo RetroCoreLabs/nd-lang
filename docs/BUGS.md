@@ -1492,6 +1492,9 @@ measured", or the back end's own text), nothing dropped:
   as operand (IE10); INTEGER1, INTEGER2, INTEGER4, BOOLEAN and REAL module data (IE08, IE09); flags and `*`
   on a local or a parameter (IX01 to IX04, AXT1); `JPL` behind a PLANC name (JA25, IZ23); a negative number
   behind a word that adds (AXS6).
+  (`,B` behind a data-element of the module was built earlier: the `I` word with the B bit added and the same
+  distance from P, IO27 045417B, written `lda i ,b Lp-.`; IO25, IO27, IO38 to IO40, IZ01 to IZ22 equal the real
+  objects.)
 - still open, refused by name: `RETURN` (IM138, IQ138), `SAA 5,` (IN30) and `LDA main` (IO24), all in B42;
   a symbol behind a word it was not measured with (`COPY SA DA ZIN`, AXSA); a number above 1000B (IOX
   3777B) behind these words; an expression of other forms (`*+5`, `n 5`); `ADD k` with k out of range, a
