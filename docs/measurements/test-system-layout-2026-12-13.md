@@ -576,6 +576,24 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     running, so every user of the root starts as lane 2 does; cost: if the owner's `make run` wants type 93 for his
     own windows, he loses that start type; (b) keep it in the root and drop it only in the round copies, which is
     what happens now; cost: the test root and the rounds start differently.
+- **Question 55: six User Environment programs in the test root were already changed by an earlier install that
+  nobody here did. Replace them with the floppy originals? (application lane, 2026-12-23)**
+  - **What it is.** The User Environment (UE) is ND's menu and log-in system. Its installer copies programs off
+    the floppies and then writes Swedish texts into them. In `~/sintranx-test/root/USER-ENVIRONMENT`, six programs
+    match no floppy copy by md5: UE-FUNC-C03, UE-LOGIN-C03, UE-MEMAIN-C03, UE-PMAN-MAIN-C03, UE-PSERVER-C03 and
+    UE-RUN-C03. They also do not match what the installer makes on lane 2 (UE-FUNC-C03: 11604 bytes differ). Five
+    other UE programs are exact floppy originals. Where the six came from is not known.
+  - **Why it matters.** sintranx's UE starts from a half-installed state that no real machine had: some programs
+    installed by an unknown install, the rest fresh off the floppy. On the UE-FUNC-C03 run this already split from
+    lane 2 (sintranx calls 342B and stops, while lane 2 goes on to start UEXPS). With the lane-2-installed files
+    sintranx does not call 342B at all.
+  - **Options:**
+    - (a) (recommended) The core lane puts the floppy originals of the six into the test root, after a backup and
+      after `pgrep` shows no sintranx running. The UE installer on sintranx then starts clean, as on lane 2. Cost:
+      whatever the earlier install put into them is gone from the root (it stays in the backup).
+    - (b) Keep them as they are. Cost: the UE installer comparison and the UE-FUNC comparisons with lane 2 stay
+      blocked, because the two sides do not start from the same files.
+  - Nothing is changed until Ronny answers.
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
