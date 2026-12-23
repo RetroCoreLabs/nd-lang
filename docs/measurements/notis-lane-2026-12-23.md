@@ -102,3 +102,8 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 
 
 - Lane B measured (:)NAME on lane 2 as LANE2, with probe `tools/image/nd100-probes/DCOL.MAC` (runs ~/laneB-keep/qdcol-t, qdcol-p). Results: `DELETE-FILE (:)DFA:DATA` deletes only LANE2/DFA:DATA, typed and through 317B. `(:)DFS:DATA`, a file only SYSTEM has, gives `NO SUCH FILE NAME` (A=000224 through 317B). This fits the SEPOB carve: the current user only, no fall-back to SYSTEM. Read from lane B's report; I have not rerun it.
+
+### Reruns on sintranx b59df9f (md5 1813b13b..., core lane "rebuilt, safe")
+
+- NOTIS-BG-SW-B02 (logs-nbgsw): APPBG gives `NO SUCH FILE NAME`; empty line; ESC, ESC; then `LIST-FILES APPBG,TERMINAL` gives `ILLEGAL CHARACTER IN PARAMETER` and the question `DIAGRAM FILE NAME :` again. This is the expected answer: SAME as lane 2.
+- HELP, then ESCAPE at `COMMAND:` (logs-nhelp): sintranx now prints `@`, the same as lane 2. The next line, `LOAD-BINARY DS-BSSEG-D04`, runs as a command (`NO SUCH FILE NAME`, because the root has no such file). The HELP+ESC difference is gone.
