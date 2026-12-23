@@ -107,3 +107,8 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 
 - NOTIS-BG-SW-B02 (logs-nbgsw): APPBG gives `NO SUCH FILE NAME`; empty line; ESC, ESC; then `LIST-FILES APPBG,TERMINAL` gives `ILLEGAL CHARACTER IN PARAMETER` and the question `DIAGRAM FILE NAME :` again. This is the expected answer: SAME as lane 2.
 - HELP, then ESCAPE at `COMMAND:` (logs-nhelp): sintranx now prints `@`, the same as lane 2. The next line, `LOAD-BINARY DS-BSSEG-D04`, runs as a command (`NO SUCH FILE NAME`, because the root has no such file). The HELP+ESC difference is gone.
+
+### The ending CR of a command line (carve, L07)
+
+- GCOM 035567B (003-S3CP) reads the command line one character at a time through TCI 027032B (segment 041-S3IMED). TCI calls MON 1 at 027063B. The loop at 035625B-035635B stores each character through CWRIT 027245B, and stops at CR (035632B-035634B). So the CR is taken out of the terminal input, and a program's first MON 1 waits for a new key. A line typed ahead after the CR is not read by GCOM (from the code shape only, NOT VALIDATED). Also NOT VALIDATED: TCI's LBYT path at 027043B-027057B, which reads from a buffer instead of MON 1.
+- The instruction lane measured on lane 2: MON 321B with A=7 always gives the same 8 words at 520B (135303 170472 144151 050120 054602 032006 135106 135274). sintranx gives 0,0. From its report; not rerun by me.
