@@ -1954,6 +1954,31 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     "Profile server not available / Unknown name". So the readings differ in set-up: on lane 2 the profile server runs,
     started by the installer. Whether it runs in the test root on sintranx was not checked. The next sintranx step is
     `UE-FUNC-C START` on a private root copy, then UE-RUN-C03.
+  - **Done (application lane, 2026-12-23), sintranx m2-sxpin, private root copy without DEVICES.JSON, against the
+    lane-2 UE pack (`~/app-l2/ufa`, `ufb`, `ufc`):**
+    - `UE-FUNC-C START`: lane 2 starts it because the installer made UE-FUNC-C a reentrant subsystem (LIST-REENTRANT
+      on the pack: `0B 0B 137B UE-FUNC-C`). sintranx answers `"UE-FUNC-C" NO SUCH FILE NAME`; its root has no such
+      entry. Set-up gap (installer not run on the root), not a wider name search.
+    - `(USER-ENVIRONMENT)UE-FUNC-C03 START`, 93: 254B depends on who is on terminal 1. With SYSTEM still on terminal 1,
+      lane 2 gives D=023337 (BAK01); with terminal 1 logged out before the start (`ufc`), lane 2 gives
+      `[GRET 254B] P+1 A=000001 D=000000 T=000047`, the same as sintranx. Both then run 317B `SET-ERROR-DEVICE 36'`.
+      Lane 2 goes on to a second 317B; sintranx calls 342B and ends with ILLEGAL MONITOR CALL.
+    - The two sides run different program files. UE-FUNC-C03:PROG md5: floppy ND-disk-00180 3c5c33df, lane-2 pack
+      after the install 4642ffdd, test root 592268f2. The test root's copy is not the floppy copy with changed
+      parity: 23786 bytes differ from the floppy, only 15 of them in bit 7 alone, and its text area holds the Swedish
+      texts ("Tryck på valfri tangent", UE-ERMSG-SW-D) where the floppy copy holds the English ones. So the test
+      root holds an installed copy, from an install that is not this lane-2 one (11604 bytes differ from the pack
+      copy). Its `.xat` holds only `"rights": 1087`. Whether other program files in the test root are installed
+      copies too is NOT VALIDATED.
+    - The install step that changes UE-FUNC-C03:PROG (uer1 transcript): the *-SW-C03 files (UE-FUNC-SW-C03:CONF and
+      the others) are copied to USER-ENVIRONMENT, UE-FUNC-C03:PROG is copied from 210518C03-XX-02D, then "The
+      Swedish texts will now be loaded into the program files" and "The Swedish UE files are loaded into the
+      programs and then deleted". The installer on sintranx has to do that step. That it is this step and no
+      other that writes the 23998 changed bytes is NOT VALIDATED.
+    - Labelled comparison only, "with lane-2-installed files" (private root plus the pack's UE-FUNC-C03:PROG,
+      UE-HIERAR-SW-C03:MENU and UE-STDHIE-SW-C03:CONF/:NDPF): no 342B. The second 317B is `RT UEXPS'` and answers
+      ILLEGAL PARAMETER, because the root has no RT program UEXPS (the installer's UE-LOAD:MODE makes it). The
+      program then waits for the server through 200B (XMSG, parked).
 - FORTRAN-500-K02 (the first ND-500 compiler not in the Phase 3 tables). **Corrected:** it is NOT in the test root.
   The test root's DOMAIN-USER holds only CONVERT-DOM-A03 (.DOM, .HELP, .INIT); the FORTRAN-500-K02 files and
   DOMAIN-USER's DESCRIPTION-FILE are in `~/ND500USERS` and `~/npc-oracle-root`. My earlier listing ran two `ls`
