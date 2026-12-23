@@ -500,6 +500,20 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     libssh the same way: nd100x, ndmonlib or others, NOT VALIDATED which), every clone then fetches libssh from
     GitHub, and whether it stays in step with the project's own server is up to whoever keeps that copy.
 
+- **Question 50: six users in the test root have no creation date and no last log-in date; what should they get? (MON lane low, 2026-12-23)**
+  - **What it is.** MON 44B gives a program the whole user entry, and ndmonlib builds it from USERS.JSON. In the
+    test root (`~/sintranx-test/root/USERS.JSON`), CVS, N500-USER-TEST, ND5000-SEMICS, NT-NETADM, NT-START and
+    OTS-CRS-SOURC-1 have no `ndfs.user_date_created` and no `ndfs.last_entered`; the other 27 users have both.
+    44B stops by name for those six, which is right: there is no value to give.
+  - **Blocked:** FIND-FILE (walks every user index with 44B; stopped at CVS, user index 7, under sintranx on
+    2026-12-23), and any other program that reads those users' entries.
+  - **Read:** CREATE-USER writes both dates (ndmonlib `docs/users-json.md`). Where the 27 users' values came from
+    when the root was made is NOT VALIDATED, and whether these six users exist on a real pack with real dates is
+    NOT VALIDATED either.
+  - **Options:** (a) (recommended) the core lane takes the six users' dates from the pack or archive the root was made
+    from, if it holds them; (b) write the date the user was put into the root, as CREATE-USER would; cost: an invented
+    date, and a program that prints it shows a day that never happened; (c) leave them as they are; FIND-FILE stays
+    stopped.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
