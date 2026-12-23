@@ -4,7 +4,8 @@ MODULE mM2U7
 % 37000000214B P and DEFINE-ENTRY GV 37000000214B P before LOAD (LANE2_LINK_PRE), so MON-CALL-LIB is not in the way.
 % M2U5 found five arguments give 1015B "Wrong number of parameters in monitor call" in the routine value. The name is a
 % descriptor [count:4][address:4] of a 16-byte area filled with 043B bytes before each case.
-% Printed per case: the case, N or R, ERRCODE, the routine value, the 4 words of the area, the first remote word.
+% Printed per case: the case, N or R, ERRCODE, the routine value, the remote flag after the call, the 4 words of the
+% area, the first remote word.
 % Cases: 1 three arguments (0,0) (the known answer, a check of the run); 2 four arguments (0,0), remote flag 0;
 % 3 four arguments (0,0), remote flag 1; 4 five arguments (0,0), remote flag 1; 5 five arguments (0,0), remote flag -1.
 TYPE desc = RECORD
@@ -58,6 +59,7 @@ ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, di, ui
   OUTPUT(1,'O12',mec)
   OUTPUT(1,'A1',' ')
   OUTPUT(1,'O12',fv)
+  OUTPUT(1,'O12',p3)
   FOR i IN 0:3 DO
     OUTPUT(1,'O12',buf(i))
   ENDFOR
