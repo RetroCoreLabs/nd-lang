@@ -188,6 +188,30 @@ What this shows, and what not:
   read. Next: without breakpoints until after HELP (set them only once the echo is seen), so no input arrives while
   the CPU is stopped.
 
+**Without the debugger: guest MON trace, typed as the round runner types (lane 2, 2026-12-23).**
+`lane2-commands.sh` with `ND100X_GUEST_MON_TRACE=1` (nd100x prints every level-1 MON and its answer on stderr). Each
+run typed `UE-FUNC-NO-B01` and RETURN as keys, then waited until the console was quiet (2 s), then 1 s, then `HELP`
+and RETURN in one write, then 20 s, then ESCAPE. The runner waits 2.5 s of quiet. Three runs in one log-in, and a
+fourth as user USER-ENVIRONMENT. Every run: HELP echoed, `USER BREAK AT 2176B`.
+
+The trace of each run (all four the same):
+1. 34B, 312B, 33B, then 1B T 0 at 113567B: RETURN (215B); 1B T 0 waits. The MONED read takes HELP through the
+   command processor's own 4B, 3B, 1B (S3CP 026106-027153B), echoes it, and the program's 1B returns H E L P RETURN.
+   The same as sintranx #4 to #10. **No re-read of device 0 after HELP here.**
+2. Then 312B, 321B (A 1), 312B, 262B, **143B**, 13B, as sintranx #11 to #16.
+3. **The first difference is the 143B ExecutionInfo answer:** lane 2 `A 0 D 1 T 1 X 11B` (interactive, terminal 1,
+   owner index 11B); sintranx round 55 `A 0 D 61B T 61B X 22B` (terminal 61B, owner 22B).
+4. After 13B the program goes another way. Lane 2: 312B, 321B A 1, 312B, 321B A 2, then 34B, 312B, 33B and **1B T 0
+   (a new MONED read)**, where the ESCAPE comes, giving 2176B. sintranx: 263B GetDeviceType, 16B, the screen in 2B,
+   3B, 4B, then 1B on T 61B, where ESCAPE gives 113566B.
+
+So the parting is not the ESCAPE, not 4B and not the typing. It is the program's branch after 143B and 13B. The
+inputs that differ there are the terminal number (1 against 61B) and the owner index (11B against 22B). Lane 2's work
+user gets index 11B (also when named USER-ENVIRONMENT), so the two cannot be told apart in these runs. Which one the
+program tests is NOT VALIDATED. The earlier "HELP lost" was the debugger: without it, HELP is read every time. Next:
+sintranx (or nd100x shell) with UE-FUNC-NO-B01 on terminal 1, or lane 2 with the terminal and owner of the test
+system, to see which value turns the branch.
+
 ## 6. Round 56, finished (`~/ts56-work`, 253 rows)
 
 The ERROR 24 rows are the same 14 as in round 54, at the same addresses: ACCOUN-SERV-PROG 67402, COP-VERIFY-H00 11512,
