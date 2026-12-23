@@ -1717,6 +1717,14 @@ ndmonlib 5f106b1 (`~/app-ue/sx96.txt`, `logs-96`).
 | APPP2 (PLANC) | `A=  12 B=  34 S=   46 C=   415 Q=   138`, `N=[RONNY HELLO         ]` | the same | SAME |
 | files made | APPF2:BRF, APPF2D:DATA, APPP2:LIST, APPP2:BRF, APPP2D:DATA | the same | SAME |
 
+**Rerun 2026-12-23 (application lane), APPF2 only:** sintranx 1b2a0e9 (ndmonlib 45b9967), private root copy with the
+owner's DEVICES.JSON kept (terminal type 93 at start, no SET-TERMINAL-TYPE typed), APPF2:SYMB taken from lane 2's run7
+(md5 0bc6ac47). The same steps print the same as lane 2's run7: `26 LINES COMPILED`, `NO MESSAGES`, `PROGRAM SIZE=107
+DATA SIZE=221`, BRF-LINKER's FREE lines, then `I=  12 J=  34 S=   46 K=   415 X=     .5667`,
+`L=[RONNY HELLO         ]`, `STOP 0`. No stop in the call logs (`~/app-ue/logs-bas72-f2`). Still SAME. (LIST-FILES
+shows `FILE 0` for APPF2:SYMB, the file copied into the root from the host; the number lane 2 gives was not
+compared.)
+
 - Both lanes print `X=     .5667` where 415/3.0 is 138.3333. Since lane 2 prints it too, it is not a sintranx
   difference; why the FORTRAN chain prints it (the 32-bit library with this compile) was not read.
 - Where the echo of the typed line falls (`NAME?RONNY HELLO` on lane 2, two lines on sintranx) is when the
