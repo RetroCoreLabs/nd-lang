@@ -1263,6 +1263,15 @@ So NOTIS-IR is the SAME as lane 2 as far as lane 2 was run. Going further needs 
 
 **SPRINT is missing.** No floppy in floppies.json holds a file named SPRINT; the only match is USSPRINT:NRF on floppy UNIQUE (ND-211249), which is not that program. The test root has none either, and lane 2's pack prints the same "SPRINT not started." (segfil1b). WP-PRINT asks for SPRINT through MON 200B (XMSG), calls #45-#67 in `~/app-ue/logs-73-WP-PRINT-N09`. So it is also behind the XMSG park.
 
+**BG-UI0-EN-C04 stops at MON 200B with the UE server (application lane, round 52, 2026-12-23).** A stop by name, blocked by the
+XMSG hold. BG-UI0-EN-C04 parts from lane 2 at MON 200B in its talk with the UE server: sintranx's receive (T=040015B,
+call #66) answers at once with a 52B-byte message, where lane 2 waits (A=000011 T=0) and gets the UE server's answer
+later. The calls before it answer alike, apart from segment and terminal numbers (lane 2's trace does not show the file
+calls). The first message sent (#64, "UEXPM ... NOTIS-DS") is the same on both. After this sintranx shows "No space in
+default directories"; lane 2, logged in as NOTIS with the segments BGEN0C/1C/2C loaded by SYSTEM, shows "Cannot find
+the BG-PRINTERS file on your user or on user SYSTEM". Logs: sintranx `~/app-ue/logs-bas72-sxbg/BG-UI0-EN-C04-20261223-010913-T36-1.LOG`,
+lane 2 `~/app-l2/seg52-bgn/emulator.err` (transcript beside it).
+
 **NOTIS-IR: the form database.**
 - NOTIS-IR's own command table holds HJÄLP; at IR: it asks `Kommando:` and printed no text for DEFINIERA-FORMULÄR.
 - ÖPPNA-DATABAS asks `Namn:`; RETURN gives `Databasnamn måste anges`; the name APPIR gives `Formulärsdatabasen finns inte`.
@@ -3770,6 +3779,8 @@ partly by the way of counting. Details: Round 12 below.
    registration of their server names (XSCRS of *DSSERVER and *BASERVER). So the XMSG hold blocks them too, and with
    them DS-BACKUP-SW-D04 ("041102B: Unknown name") and the other NOTIS-DS rows that need the servers. Under (a) that
    would be a third answer to measure (XSCRS from an RT program), not covered by the two above.
+   Update 2026-12-23 (application lane, round 52): the hold also blocks BG-UI0-EN-C04, which parts from lane 2 at MON
+   200B with the UE server (see "BG-UI0-EN-C04 stops at MON 200B with the UE server").
 26. **ANSWERED 2026-12-18 (see the top of this section).** **Which machine should sintranx run ND-100 programs on? (MON lane 2, 2026-12-17, ndmonlib BUGS.md M159.)**
    MULTI-FUNCTION prints what computer it runs on. sintranx runs ND-100 programs on an emulated ND-100/CX with the
    48-bit floating point unit; lane 2 (real SINTRAN on nd100x) is an ND-120/CX with the 32-bit unit. Measured on
