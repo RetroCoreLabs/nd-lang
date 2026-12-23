@@ -1721,6 +1721,21 @@ SYSTEM: lane 2 `~/app-l2/cv1`, `cv2`; sintranx `~/m2-sxpin` d1cca56 (`~/app-ue/c
 - **SAME** apart from the date and time: banner `- Convert Domain, Version A03  January 24, 1989`, `CONV:`,
   `CONVERT-DOM:INIT`, the two `%` lines, `CONV:`; HELP gives `Topic:`; the second ESC gives `EXIT` and @.
 
+## Phase 3: the two Ada installers, rank 2 of the round 44 list (application lane, 2026-12-23)
+
+INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM: start, one RETURN, ESC. Lane 2
+`~/app-l2/ada1`; sintranx `~/m2-sxpin` d1cca56 (`~/app-ue/ada1.txt`). **SAME** on both apart from the date:
+- INSTALL-ADA-A00: the IMPORTANT NOTE text, `Type "CR" to continue, or "ABORT" to abort the installation :`, then
+  after RETURN the INSTALLATION OF ND-ADA VERSION A00 banner, `Checking ADA-COMMON is correctly set up`,
+  `There is no user ADA-COMMON`, @.
+- ADA-INST-DD-A00: `Initialising.....`, `"(ADA-COMMON)ADA-INST-DD-A00:PROG"` NO SUCH USER NAME IN MAIN DIRECTORY, @.
+  The round 7 row ("sintranx does not name the missing user", RED) is out of date: sintranx names it now.
+- Going further needs the user ADA-COMMON with pages, and the Ada floppies.
+
+The bare :DOM name (CONVERT-DOM-A03, NC-A06): sintranx running it is the owner's extension, sintranx PLAN E4
+(`sx_core_start`, test `test_shell_bare_name_dom`, sintranx a6647ba), measured as not SINTRAN III's behaviour in
+[bare-name-dom-2026-12-09.md](bare-name-dom-2026-12-09.md). Not a defect; nothing to route.
+
 ## Phase 3: all 51 NOTIS programs of the test root, to the first stop (application lane, 2026-12-22)
 
 Every :PROG and :BPUN in the test root's NOTIS user, smallest first, WP-MAIN-N09 last. Each program was started,
