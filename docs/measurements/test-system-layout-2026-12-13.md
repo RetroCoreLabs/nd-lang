@@ -584,6 +584,23 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       (SYSTEM)FORTRAN-500-K02".
     - So option (b) puts the compiler in SYSTEM, while `~/ND500USERS` has it in DOMAIN-USER. The sintranx half is not
       run yet: it needs NLL as an ND-500 program, which waits for the 60B hook.
+  - **COBOL-85 K01 the same way, lane 2 (application lane, 2026-12-23, `~/app-keep/cob`).** Floppy 210177K01-XX-01D
+    (catalogue md5 6a774ca2) has no installer, only its own DESCRIPTION-FILE:DESC, the COBOL-85-K01 domain's
+    :PSEG/:DSEG/:LINK, COBOL-85-LIB-K01, IS-MULTI-K00 and two ISAM programs. The steps are the ND-500 Loader
+    Monitor manual's (ND-60.136.04, 6.1.8 COPY-DOMAIN), as SYSTEM, on a fresh copy of the same base. Every line
+    as typed, with the answer:
+    - `ENTER-DIRECTORY 210177K01-XX-01D,FLOPPY-DISC-1,0`; `ND LINKAGE-LOADER`: "ND-Linkage-Loader - H.02",
+      prompt `Nll:`. `LIST-DOMAINS`: "No such command" (H02 has no such command; nothing else was tried).
+    - `COPY-DOMAIN (210177K01-XX-01D:FLOPPY-USER)COBOL-85-K01,"COBOL-85-K01"`: no text, back to `Nll:`. `EXIT`.
+    - `ND-500-MONITOR` (Version J04, prompt `ND-5000:`); `DEFINE-STANDARD-DOMAIN COBOL-85-K01 (SYSTEM)COBOL-85-K01`:
+      no text. `LIST-STANDARD-DOMAINS` then shows "COBOL-85-K01 (Standard domain is initialized)", program and data
+      segment 1 = (PACK-ONE:SYSTEM)COBOL-85-K01:PSEG;1 and :DSEG;1, beside CAT-CAT5-B, NC-A and LINKAGE-LOADER
+      (segment 22, DOMAIN-USER LINKAGE-LOAD-H02).
+    - `ND COBOL-85-K01`: "ND COBOL-85 Compiler - Version K01" and its prompt `*`; `EXIT` gives @.
+    - What it writes: three new files, (SYSTEM)COBOL-85-K01:LINK (9 pages), :DSEG (64), :PSEG (130).
+      (SYSTEM)DESCRIPTION-FILE:DESC changes (md5 f5764200 to f3f3cac4); DOMAIN-USER's stays 713b8ce5. The library
+      COBOL-85-LIB-K01 is not copied: the manual's steps do not name it, so whether a COBOL program links without it
+      is not measured. The sintranx half waits for the 60B hook (NLL and the ND-500 monitor are ND-500 programs).
 - **Question 53: should a PLANC-500 test program go into the test root? (application lane, 2026-12-23)**
   - **What is there today:** the test root has the whole PLANC-500 tool chain, byte for byte the lane-2 pack's:
     PLANC-500-G00:DOM (md5 b55b3134, in SYSTEM; the pack keeps it in DOMAIN-USER), PLANC-LIB:NRF (df9daeb9),
