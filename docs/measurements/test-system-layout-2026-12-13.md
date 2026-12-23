@@ -640,6 +640,23 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         `EXIT` gives @. Typing `HI-B` answers `"HI-B" NO SUCH FILE NAME`; `ND HI-B` prints `HI` and gives @.
       - This is the sequence sintranx must match. So the COBOL install also needs COBOL-85-LIB-K01 copied to SYSTEM,
         which the manual's COPY-DOMAIN steps do not say.
+  - **ND Ada A00: compile, link with LINK-LOAD-ADA and run, lane 2 (application lane, 2026-12-23,
+    `~/app-keep/adahi`, `~/app-keep/adahi-a`).** On a copy of `~/lane2-packs/ada-a00/ADA-A00.IMG` (md5 81ececcd,
+    the same before and after), as ADA-TEST, the steps of the pack's own ADA-DEMO-A00:MODE. Source
+    (ADA-TEST)HI-SRC:ADA: `with TEXT_IO; / procedure HI is / begin / TEXT_IO.PUT_LINE("HI"); / end HI;`.
+    - `CREATE-FILE HI:ALIB,,`; `ND ADA`: "- ND - ADA COMPILER - Version: A00 - MAY 17, 1985", prompt `ADA :`.
+      `LIBRARY` (prompt `ADA.LIB :`), `CREATE-LIBRARY-PARTITION HI`: it asks "PARENT-LIBRARY-PARTITION-NAME:",
+      answered with RETURN; `EXIT`. `OPEN-LIBRARY-PARTITION HI` then answers "LIBRARY : THERE IS ALREADY A
+      CURRENTLY OPEN LIBRARY PARTITION" (creating it opened it).
+    - `COMPILE HI-SRC 0`: "*** NO DIAGNOSTICS *** 50 CODE BYTES, 48 DATA BYTES", 5 source lines; `EXIT`.
+    - `ND LINK-LOAD-ADA`: "ND-Linkage-Loader / A D A 24. May 1985"; `SET-DOMAIN "HIA"`: "The "DESCRIPTION-FILE"
+      will now be initialized"; `OPEN-SEGMENT "HIA",,`; `ADA-PROGRAM-LOAD HI HI` (unit, then library partition).
+      It finds the libraries itself: unit IO_EXCEPTIONS from (ADA-COMMON)ADA-ADA--0000002:NRF, TEXT_IO from
+      (ADA-COMMON)ADA-TIO-A00:NRF and ADA-ADA--0000004:NRF, HI from (ADA-TEST)ADA-HI-0000001:NRF, then "the run-time
+      system from (ADA-COMMON)ADA-RUN-TIME-A00:NRF". `EXIT` gives @. `ND HIA` prints `HI` and gives @.
+    - With the partition name wrong (`ADA-PROGRAM-LOAD HI HIA`) it answers "NO SUCH FILE NAME HIA'" and loads
+      nothing; `ND HIA` on that empty domain prints "WARNING: INSUFFICIENTLY LOADED SEGMENT", then SINTRAN logs
+      "FATAL * 20B:14B ... ND-500(0) Monitor Internal / Fatal internal system error" (`adahi-a`).
   - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
     `~/app-keep/plhi`).** Floppy 210310H00-XX-01D (catalogue md5 43b6e5ef) holds DESCRIPTION-FILE:DESC,
     PLANC-500-H00 and SCRATCH-SEG-01 (:PSEG/:DSEG/:LINK each) and PLANC-LIB-H00:NRF, and no installer. On a copy of
