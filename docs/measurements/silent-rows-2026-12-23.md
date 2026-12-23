@@ -220,3 +220,47 @@ wait before ESCAPE.
 **Two ESCAPE prompts built in sintranx (7cf85fb):** ESCAPE at the RT LOADER's `*` gives CR LF and `@` (Lane B's lane-2
 runs qesc1..3); ESCAPE at the log-in PASSWORD question gives CR LF and `ENTER ` again (it already did in ndmonlib's
 log-in; now tested). The BEL bytes lane 2 sends after a later empty RETURN at ENTER are not explained and not tested.
+
+## Round 57 re-run: the quick-ESCAPE rows with a 300 s wait
+
+Every "prints nothing" row in this lane's half had a lane-2 reference that typed ESCAPE about 2 s after the console
+went quiet. Each was run again on lane 2 (SINTRAN III VSX/500 L on nd100x, one pack copy at a time): the program
+name (or `LOAD-BINARY name`), 300 s, then ESCAPE twice. After rows that ignore ESCAPE spoiled the rows behind them in
+the same boot, those rows were run alone. The sintranx side is round 57's own record. Transcripts:
+`~/silent-lane/r57re/jobNN/transcript.txt` (WSL, kept until the batch is written up). All typed lines were echoed
+back as typed (46 of 46 that were typed at a prompt).
+
+**What each side prints is the same in every row but one** (BG-RAST-C04). ESCAPE differs in more:
+
+| Row (user) | Prints in 300 s | ESCAPE, lane 2 | ESCAPE, sintranx | Verdict |
+|---|---|---|---|---|
+| the other 14 rows of job00..job16 (named in the group reports to the coordinator) | nothing, both | the same on both sides | the same on both sides | SAME |
+| IR-EDIT-SW-G03, OEC-EDIT-A00, PLANC-100-B-I01 | nothing, both | USER BREAK (304B, 37377B, 37246B) | not taken | SAME print; ESCAPE is M129 |
+| PG-EDITOR-K66, TF-UTIL-N09, UE-MEUTIL-C03, OR-JULIE-C00 | nothing, both | not taken | not taken | SAME |
+| TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C | nothing; one empty line after ESCAPE on lane 2 | not taken | not taken | SAME (the empty line was recorded before) |
+| VISI-SERVER-A05 (ND-OPERATIONS) | nothing, both | USER BREAK AT 75276B | not taken: 267B TimeOut called again forever | DIFFERS at 267B, fixed in ndmonlib 180f8f0; printed address is BUGS M194 |
+| ACCRT-F00 (BPUN) | USER BREAK AT 110150B at once, both (134B) | | | SAME |
+| DB-GRAFS, DB-SEGMENT-D, DS-BSSEG-D04, DS-DSSEG-D04 (BPUN) | nothing, both | USER BREAK | USER BREAK | SAME, break address differs |
+| FILE-EXTRACT (CVS) | nothing, both | USER BREAK AT 152273B | USER BREAK AT 143100B | SAME, address differs (no MON calls in its loop) |
+| DS-SUBSTITUTE (NOTIS) | nothing, both | USER BREAK AT 24562B | USER BREAK AT 24562B | SAME |
+| WP-SPOL-N09 (NOTIS) | nothing, both | USER BREAK AT 37363B | USER BREAK AT 21B | SAME, address differs |
+| SSY-PSHA-A05, SSY-SECO-A05, BA-SEG1-D04, BG-UI1-EN-C04, DRAW1/2/3-B04, ID-UTIL-B04N, IR-SERO-SW-G03, WP-CMD-N09, WP-EDITOR-N09, WP-IO-N09, WP-RES-N09 | nothing, both | not taken | USER BREAK (loop of 34B/33B or 27B) | SAME print; ESCAPE is M129 (sent to MON lane high) |
+| BG-RAST-C04 (NOTIS) | lane 2 nothing; sintranx ends at once with `@` | `@` | (already ended) | DIFFERS: the terminal number, see below |
+
+**BG-RAST-C04, measured with the debugger on lane 2.** Calls #11 to #19 have the same inputs and outputs on both
+sides as far as checked (#17 1B with T=0 gets A=215B and the skip return on both). #19 is 143B ExecutionInfo at
+071603B with A=0, T=1, X=54B:
+
+| | D | T | X |
+|---|---|---|---|
+| lane 2 | 1 | 1 | 11B |
+| sintranx | 62B | 62B | 17B |
+
+62B is 50, the terminal sintranx ran the row on (T50); 1 is the console lane 2 runs on. After it the program takes
+another path: on sintranx 43B CloseFile and 0B (ends); on lane 2 it computes for more than 65000 instructions and
+makes its next call through `EXR SL` at 106033B, and waits there. So this is the console-against-terminal limit of
+the comparison, like UE-PMAN-NO-B00 and UE-RUN-NO-B02 at 143B, not a shown sintranx fault. What X holds
+(11B against 17B) and which call waits at 106033B are NOT VALIDATED. A fair comparison needs both sides on the same
+terminal number.
+
+The rows of job29 to job35 were run by the instruction lane (nd100-instruction-diffs-2026-12-23.md section 13).
