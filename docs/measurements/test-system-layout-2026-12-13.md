@@ -1325,6 +1325,12 @@ FILE-MAN-EN-B00. Both print `ND-100/NORD-10 ANSI 77 FORTRAN COMPILER - 203053E` 
 `USER BREAK AT 2176B`. The calls are the same by kind and return address apart from two 1B entries on sintranx,
 the same waited-read log entries as in S-LOAD-O. SAME as far as the prompt; no source was compiled.
 
+**NOTIS-CALC (floppy ND-disk-00425, md5 4d4bf1b1), 2026-12-23 (application lane), NOT compared yet.** Same set-up
+as FILE-MAN-EN-B00, with the program file alone. Lane 2 prints `F]R IKKE ]PNET NOTIS-CALC:HELP - NOTIS-CALC
+AVSLUTTER` (its HELP file is not on the pack) and ends. sintranx prints `UE-ERRORMESSAGES not available - Contact
+System Supervisor ERRCODE = 56B` and ends. Not one return address of sintranx's 112 calls is in lane 2's trace,
+which is not explained yet. Both are set-up gaps; a fair run needs the floppy's other files on both sides.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
