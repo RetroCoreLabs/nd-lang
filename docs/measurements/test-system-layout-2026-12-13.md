@@ -550,6 +550,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     here; the FORTRAN job file goes into DOMAIN-USER, so SYSTEM's C job stays as it is; (b) the same, but by ND's own
     installer (IN-FORT-XX-K02, the nd100x install script), on a copy of the root first; cost: an installer run;
     (c) leave it out; FORTRAN-500 is then tested only on private root copies.
+- **Question 53: should a PLANC-500 test program go into the test root? (application lane, 2026-12-23)**
+  - **What is there today:** the test root has the whole PLANC-500 tool chain, byte for byte the lane-2 pack's:
+    PLANC-500-G00:DOM (md5 b55b3134, in SYSTEM; the pack keeps it in DOMAIN-USER), PLANC-LIB:NRF (df9daeb9),
+    MON-CALL-LIB-A00:NRF, LINKER-B01 and SYSTEM's LINKER-AUTO-PLNC:JOB (7dbaa121). It has no PLANC-500 source
+    to try them on. The lane-2 pack (ND-PLANC.IMG) has (PLANC)HELLO500:PLNC (169 bytes, md5 2bd8aa37), the program
+    of the image README's recipe.
+  - **Options:** (a) (recommended) the core lane copies HELLO500:PLNC into the test root's SYSTEM, with its md5
+    written here; one small file, and the compile/link/run row can then run on the root itself; (b) leave it out;
+    PLANC-500 is then tested only on private root copies, as tonight.
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
@@ -2300,6 +2309,22 @@ here: which of the 52 were traced on lane 2.
     sintranx, the call order counted from the program's first call: after each MON 30B (calls 33, 50, 184) lane
     2 makes 4 or 5 more MON 200B calls than sintranx, and some answers differ, for example A=161616B on lane 2
     against A=161610B on sintranx. Recorded only.
+  - PLANC-500-G00 (the ND-500 compiler with the smallest gap: the test root has the whole chain; it has no
+    COBOL-500 or PASCAL-500, and the floppy catalogue holds no file of the three). Test program (PLANC)HELLO500:PLNC
+    from the lane-2 pack, copied only into private copies (Question 53). Steps logged in
+    `~/app-ue/logs-bas72-p5b/CHOICES.txt`.
+    - Lane 2 (`~/app-l2/p5a`, as SYSTEM, the image README's recipe): `ND PLANC-500`, `COMPILE ...`: `9 LINES
+      COMPILED. 0 DIAGNOSTICS.` (NRF md5 4319b05b); `ND LINKER` lists the terminal types (type 0), answer 2;
+      OPEN-DOMAIN, `LOAD HELLO500` (P01 64B, D01 2354B), `CLOSE` runs the PLANC auto job (SPECIAL-LOAD PLANC-LIB,
+      PLANC-LIB-F00), EXIT; `ND HELLO500` prints `HELLO FROM PLANC-500 ...`.
+    - sintranx `ND PLANC-500-G00` and `ND LINKER-B01`: `[STOP] N500M (60B) function 10B` at P=146256, the stop
+      FORTRAN-500 has (core lane, the ND-500 domain hook). Log `~/app-ue/logs-bas72-p5`.
+    - sintranx bare names (`PLANC-500-G00`, `LINKER-B01`, `HELLO500`) with `SET-TERMINAL-TYPE ,2` first: SAME as
+      lane 2 at every step; NRF and LIST byte for byte lane 2's. Log `~/app-ue/logs-bas72-p5b`.
+    - Without a type set, sintranx's terminal 36 is type 93, and the linker works in its screen mode
+      (`QPL10\PL20...`, then field editing). Lane 2 at type 93 (`~/app-l2/p5c`) does the same and still links and
+      runs HELLO500 when no "2" answer is typed. sintranx at type 93 without the "2" line: not rerun (the binary was
+      being rebuilt). No difference found, nothing routed beyond the known 60B stop.
   - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
     result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
     trace, ndmonlib BUGS M99).
