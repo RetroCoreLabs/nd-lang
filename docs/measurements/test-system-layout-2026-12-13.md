@@ -2325,6 +2325,13 @@ here: which of the 52 were traced on lane 2.
       (`QPL10\PL20...`, then field editing). Lane 2 at type 93 (`~/app-l2/p5c`) does the same and still links and
       runs HELLO500 when no "2" answer is typed. sintranx at type 93 without the "2" line: not rerun (the binary was
       being rebuilt). No difference found, nothing routed beyond the known 60B stop.
+  - Ada A00 on lane 2, compile, link and run (the reference for the sintranx Ada run after the rebuild,
+    2026-12-23, `~/app-l2/adr`): a copy of `~/lane2-packs/ada-a00/ADA-A00.IMG` (md5 81ececcd), as ADA-TEST,
+    ADA-DEMO-A00:ADA from that pack's ADA-COMMON, the steps of ada-link-load-2026-12-01.md 13.3 with the empty
+    answer to `PARENT-LIBRARY-PARTITION-NAME:`. `COMPILE ADA-DEMO 0`: `*** NO DIAGNOSTICS ***`, 2587 code bytes,
+    552 data bytes. `ND LINK-LOAD-ADA`, `SET-DOMAIN "TEST"`, `OPEN-SEGMENT "TEST",,`, `ADA-PROGRAM-LOAD HANOI
+    TEST`: IO_EXCEPTIONS, TEXT_IO, HANOI, the entry table and the run-time system loaded (Program 136671 P01,
+    Data 23640 D01). `ND TEST`, `4`: all 15 moves drawn, then @.
   - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
     result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
     trace, ndmonlib BUGS M99).
