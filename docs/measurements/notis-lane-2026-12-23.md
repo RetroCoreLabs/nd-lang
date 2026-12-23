@@ -168,3 +168,9 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - `LIST-REENTRANT` was taken as the answer to `Hit CR`;
   - in the RT loader, `LIST-SEGMENT RPEN0C` gave `NO SUCH FILE NAME / PARAMETER NO. 1 IS ILLEGAL` (wrong parameters on my side).
   - So the list of loaded programs is not seen. The completion text is the evidence that the load finished.
+- INST-RG-100-C02 on lane 2 on a copy of wp1u (run l2/nirgc4; pack and floppy md5 checked; insn-echo.py: all 6 typed lines came back whole):
+  - after `Checking resources` it prints `W A R N I N G : You need at least 317 (octal) contiguous free pages on one of your segment files. The largest contiguous area is 277 pages.`, then `What do you want to do? (E-exit,C-continue,D-dump segfile)`;
+  - my blank line, typed ahead, went in as the answer, and it printed a dump of SEGMENT FILE NO: 0 (all 177777 words).
+  - So the base pack has too little contiguous room on its segment file for NOTIS-RG. This is a set-up fact of the pack, not a SINTRAN difference.
+  - Next: the same run answering `C` (run l2/nirgc5).
+- insn-echo.py on nirpchk, nirp13 and nirp12: one mismatch only, the `LIST-REENTRANT` in nirpchk, whose echo came after the install's own output (see above). No lost characters were found.
