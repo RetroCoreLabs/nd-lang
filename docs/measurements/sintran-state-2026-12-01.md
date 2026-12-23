@@ -17,6 +17,14 @@ with A 0 and D T X loaded 1111 2222 3333, then 27B with the address 30B gave, th
     2 N 000000 000116 005555 006666     (the 29 words the same as case 1)
 
 - 30B: A 023337B; D, T and X 0 after the call, whatever they held.
+
+**Correction (2026-12-23).** The D T X 0 above and the "27B with 023337B" case are probe faults. In MONRB,
+`STA RTA`, `STD RD`, `STT RT` and `STX RX` after the MON 30 are 128 or more words from their targets; MAC wrapped
+the displacement with no diagnostic (PMONRB.PROG: 004210 020200 010200 014200), so the stores missed, the
+untouched zeros were printed, and RTA stayed 0, so both 27B calls used 0. Its STD (A and D as a pair) also made
+every "D" shown for 27B the A before it (116B, the letter N). Probe MR27 (MONRB with its data in reach and D stored
+alone) gives 30B A 023337B with D T X as loaded, and 27B with 023337B and with 0 the same 26 words, D T X as
+loaded (lane 2, WSL ~/laneB-keep/qmr27).
 - 27B with 023337B and 27B with 0 give the same 26 words.
 - The probe cannot tell whether 30B skips: with a skip the store of the result is passed over and
   case 1 runs with 0, which gives the same words. P+1 is taken from the manual's MAC example
