@@ -650,6 +650,21 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   (`nd500-registers-2026-12-23.md`), and stops by name for a domain that is not one program and one data segment.
   It is checked against the lane-2 run `~/n500-lane/ref-nd-compile` (ND FORTRAN-500-K02 compiling F5IO).
 
+- **Question 59: should sintranx's TDV 2200 window behave as a terminal with the graphics board fitted? (core lane,
+  2026-12-23; found by the NOTIS lane, `notis-lane-2026-12-23.md`, DRAW0-B04 row)**
+  - **What it is.** NOTIS-DRAW asks the terminal whether it has the TD720 graphics board (it sends ESC " 17 h). In
+    sintranx the TDV 2200 window answers as a terminal with the board fitted (62 bytes, the board's own identity
+    text from its ROM), so NOTIS-DRAW draws its menu. Lane 2's terminals have no board and answer nothing, so
+    NOTIS-DRAW prints "SORRY! THIS IS NOT A TERMINAL WITH A GRAPHIC OPTION" and exits. Each side does what its own
+    terminal would do. The board is on in sintranx through RetroTermWeb's default for the TDV 2200 model.
+  - **What it blocks.** Only the comparison of row DRAW0-B04. Until answered, DRAW0-B04 counts as "differs by
+    set-up", not as a sintranx fault.
+  - **Options:**
+    - (a) (recommended) Keep the board fitted. NOTIS-DRAW and other graphics programs can be used on sintranx;
+      DRAW0-B04 stays marked as differing by set-up. Cost: none.
+    - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
+      new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
+
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
 - **What changed.** BEREGNING, OR-MAIN-EN-C00 and IR-MAIN-SW-G03 got the type-93 screen set-up at start in the
