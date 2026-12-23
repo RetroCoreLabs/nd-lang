@@ -1,0 +1,87 @@
+% M35G - ND-100 probe (second run: keys typed 10 at a time, letters A to J, 3 s apart), MON lane low 2026-12-23 (ndmonlib BUGS M35): the CFREE wake-up of 1B. 4B strategy 1 on
+% device 1 (break on control characters), then 1B on device 1 with the buffer empty; the run types many A's at
+% once and no break character. Then 66B (bytes waiting). Prints CR LF, the byte, a space, the count; then the
+% same once more (1B, 66B).
+START,  LDT     (1
+        SAA     1
+        COPY    SA DD
+        SAA     0
+        COPY    SA DD
+        LDA     (1
+        LDX     (TABL
+        MON     4
+        JPL I   (RDB
+        JPL I   (RDB
+        JPL I   (RDB
+        MON     0
+RDB,    COPY    SL DA
+        STA     ORT
+        LDT     (1
+        MON     1
+        JMP     *+1
+        STA     BY
+        LDT     (1
+        MON     66
+        STA     CNT
+        JPL I   (NL
+        LDA     BY
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     CNT
+        JPL I   (POCT
+        JMP I   ORT
+ORT,    0
+BY,     0
+CNT,    0
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL
