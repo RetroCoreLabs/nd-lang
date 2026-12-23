@@ -5264,6 +5264,13 @@ made by the MON lanes as far as known; left alone.
        2819 adds the directory page only when the user has none yet:
        `if (existing_idx < 0 && count_user_object_pages(fs, user->user_index) == 0) new_real_pages++;`.
        `NDFS_ENTRIES_PER_PAGE` is 32 (`ndfs-c/include/ndfs/types.h:89`).
+     - A second effect, on the pack's unreserved pages (NOTIS lane, `notis-lane-2026-12-23.md`): pack
+       wp1v (md5 77a2d1a2df1318a81f9ab3a80f138cfd) is wp1u after SINTRAN's own TAKE-USER-SPACE
+       PACK-ONE:BPUN-FILES,1000. Booted as it is on lane 2, DIRECTORY-STATISTICS ,, prints "1000 PAGES
+       UNRESERVED AND 10042 PAGES UNUSED OUT OF 36945 PAGES". After the INSTALL-DS-C floppy files are put
+       under SYSTEM with ndtool --put, it prints "0 PAGES UNRESERVED AND 9064 PAGES UNUSED OUT OF 36945
+       PAGES". INSTALL-DS-C's "give-user-space PACK-ONE:NOTIS-DS 400" then fails with "NOT SO MUCH SPACE
+       UNRESERVED IN DIRECTORY". Which field ndtool writes is NOT VALIDATED (ndtool's code for it not read).
    - **What it blocks:** every pack built with ndtool that has more than 32 files in one user whose
      reservation ndtool had to grow, and every installer that checks that user's free pages. Not yet
      changed in norskdata-ndfs. The NOTIS lane now uses a pack where NOTIS was created with 9400 pages,
