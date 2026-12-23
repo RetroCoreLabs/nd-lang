@@ -1902,7 +1902,17 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     "Undefined entries on the last used segment"). `ND F5IO` prints `NAME?`, then `HELLO RONNY`, then
     `FORTRAN EXCEPTION: (425B) NO MORE BUFFERS AVAILABLE IN LINE 13 ... UNIT 10 DEVICE 101B`, `*** JOB ABORTED ***`.
     The nd-lang run of 2026-12-02 (linked with the ND Linker and its FORTRAN job file) got to `RECORDS 3`. So the
-    link commands differ; NOT VALIDATED that the loader's SET-IO-BUFFERS is what is missing. Not taken further.
+    link commands differ. ND Linker rerun (`~/app-l2/f5e`; the F5IO commands of 2026-12-02 are not written down, so
+    the form of stdio-fs-2026-12-01.md was used): `ND LINKER-B01`, `OPEN-DOMAIN "F5IO"`, `LOAD F5IO`, `CLOSE` (runs
+    LINKER-AUTO-FORT:JOB: SPECIAL-LOAD (SYSTEM)FORTRAN-LIB and (SYSTEM)EXCEPT-LIB, then `SET-IO-BUFFERS`), `EXIT`.
+    `ND F5IO`: `NAME?`, `HELLO RONNY`, `READ: LINE 1 1`, `LINE 2 4`, `LINE 3 9`, `RECORDS 3`, @. This is the
+    2026-12-02 result. The auto job's SET-IO-BUFFERS is the step the linkage-loader run did not have.
+  - sintranx, link and run from lane 2's F5IO:NRF (md5 45d45f9c) on a private root copy, as DOMAIN-USER
+    (`~/app-ue/logs-bas72-f5b`): `ND LINKER-B01` gives `[STOP] N500M (60B) function 10B from an ND-100 program: this
+    host runs no ND-500 domain for it` at P=146256 (A=000326 D=000077 T=052100 X=000343). So on sintranx the
+    ND-500 monitor path (`ND name`) starts neither the old-format compiler domain nor the linker's :DOM. Later
+    steps that can be tried once that path runs: OPEN-DOMAIN/LOAD/CLOSE with the auto job, then `ND F5IO`. The
+    sintranx bare-name start (`LINKER-B01` with no ND, the owner's extension) was not tried here.
 - DMAC-1915E, round 54 row "ends at @" (round54-vs-lane2-2026-12-23.md): the round-54 MON-LOG
   (`~/ts54-work/mon-logs/g5897-01/DMAC-1915E-20261223-050427-T42-12.LOG`) ends after MON 1B #24-#28 gave the typed HELP
   as 110 305 314 120 215B, then `ERROR 24 AT 126311; ILLEGAL INSTRUCTION`. That is the case of
