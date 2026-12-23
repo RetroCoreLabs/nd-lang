@@ -78,3 +78,28 @@ BUGS entry, because the evidence names no defect yet. Next: the same breakpoint 
 and the program's page table (skill `nd100-debug`, "SINTRAN KERNEL BREAKPOINTS"), registers at the stop, then single
 steps back from the first word executed in 126000B-126400B. For F32-MAC-1628C, first decode the BPUN's start address
 and compare it with the start address sintranx used (LOAD-BINARY).
+
+## 4. F32-MAC-1628C on lane 2 with breakpoints (core lane, 2026-12-23)
+
+Lane 2 (`lane2-commands.sh`, `LANE2_DEBUGGER`, the root's `BPUN-FILES/F32-MAC-1628C.BPUN` put as
+`LANE2/F32-MAC-1628C:BPUN`, LANE2 logged in, `LOAD-BINARY F32-MAC-1628C` typed after the start-up job had ended).
+Instruction breakpoints at 145000B, 145316B and 145621B with the condition PIL 1, and the CPU ring on.
+
+- **Stop at 145000B** (page table PCR 004204B): memory at 145000B is A40C A3EC 0012 2020 ..., the same words as the
+  BPUN file's block (block header at byte 921: address 145000B, 33000B words). So this is F32-MAC-1628C. The ring
+  before it is `STZ 0` at 144764B..144777B: the program starts below its block and runs through zero words up to
+  145000B. Registers there: **A 0, D 124B, T 1, X 24B, B 201B, L 1027B**. `STZ 0` changes no register, so these are
+  the registers the program was started with (how far below 145000B it started was not read).
+- **Stop at 145316B:** lane 2 reaches it through the text too (145306B `LDX 124`, 145307B `MIN ,X ,B 122`, 145310B
+  and 145311B `STZ 0`, 145312B and 145313B `MPY ,X`, 145314B `STZ 51`, 145315B `STZ 0`); the word at 145316B is 0.
+  Lane 2 goes on, and stops next at 145621B (the `IOT 705`).
+- **So both lanes run text as code**, and lane 2 does it with the command processor's registers, where sintranx
+  starts the program with registers 0 (BUGS M99; nd100x `src/ndmon/nd100_run.c`). Instructions in that text address
+  through X and B (`MIN ,X ,B 122`, `MPY ,X -36`), so other registers mean other words read and changed. That this
+  register difference is what makes sintranx stop at 145316B is NOT VALIDATED: sintranx has no instruction trace
+  (plan page question 45), so its own path was not read.
+- An earlier try on this page's method, with the breakpoints set before the start-up job had ended, stopped at
+  145316B and 145621B in another PIL 1 program (memory at 145000B was C435 A810 ..., not this file). A bare address
+  with PIL 1 is not enough on lane 2 while other programs run.
+
+Next: M99 (the start registers, MON lane low's carve of the command processor) decides it.
