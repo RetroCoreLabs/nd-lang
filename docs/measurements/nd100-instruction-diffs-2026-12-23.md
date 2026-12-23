@@ -528,3 +528,21 @@ and D=0 in IR-EDIT-SW-G03 (A=3, T=47B, X=26B in both). Whether that D is what le
 by the 323B carve, ESPLRE clears 5IESC only when it was clear on entry, so once something sets it before a 323B,
 it stays set through the loop. Which call set it in the two OR programs was not found. Runs: `~/insn-lane/esc/`
 (`*.dap` = the readings, `*/emulator.err` = the MON traces, `*/transcript.txt`). Sent to MON lane high.
+
+## 15. Round 57 "prints nothing" reruns, second half (job29-job35 of the silent lane's split), lane 2 (2026-12-23)
+
+Lane 2, one boot per job, each row as its user with the root's :PROG, `SET-TERMINAL-TYPE 1,93`, the name, 300 s,
+ESCAPE twice; every typed line echo-checked. The silent lane's command files (job29 to job35); runs in WSL
+`~/insn-lane/r57re/jobNN/transcript.txt`. Rows in progress are added as their boots end.
+
+| Row (user) | Lane 2 | Against round 57's sintranx (nothing printed) |
+|---|---|---|
+| PICDISP-04 (OTS-CRS-SOURC-1) | nothing in 300 s; ESCAPE gives `@` | SAME |
+| WERRA-TEXT-PROC (OTS-CRS-SOURC-1) | `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION` at once. The file's word at 120311B is 160003B, IOT 3 (nd100x's decode); SINTRAN prints the address after the instruction | DIFFERS. nd100x's run library has the same trap and text (cpu_instr.c check_priv, nd100_run.c run_error24), so whether sintranx reaches 120311B is to be measured |
+| FMAC-1920C (SYSTEM) | nothing; ESCAPE: `USER BREAK AT 75766B` | SAME |
+| INST-BG-500-C02 (SYSTEM) | nothing; `USER BREAK AT 104130B` | SAME |
+| INSTALL-TLX-B01 (SYSTEM) | nothing; `USER BREAK AT 1171B` | SAME |
+| MAKEDRL-F02 (SYSTEM) | the `@` back at once, no text | SAME |
+| NFS-FSTAD-A00 (SYSTEM) | `Return status from TAD-LOGIN module:` / `Terminal access not running or unknown port name`, then `@` | DIFFERS, parked: XMSG terminal access (TAD), cause not traced |
+| OR-UTILITY-C00 (SYSTEM) | nothing; ignores ESCAPE (the 5IESC case of section 14) | SAME |
+| PG-BATCH-2-K66, PG-BATCH-3-K66 (SYSTEM) | typed into OR-UTILITY-C00, which held the terminal | not measured yet: to be rerun in a boot of their own |
