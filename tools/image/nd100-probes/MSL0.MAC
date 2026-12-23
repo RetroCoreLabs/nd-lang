@@ -1,0 +1,365 @@
+% MSL0 - ND-100 probe: MON 70B, how long a command text. COPY-FILE with a source that is not
+% there prints the source name it read (lane B, case 3), so the name shows what was taken. The texts are octal
+% words (a MAC string ends each line with its own apostrophe). A the text, D T X 1 2 3.
+%   01 source at bytes 91-100: 100 bytes
+%   02 source at bytes 101-110: 110 bytes
+%   03 source at bytes 111-120: 120 bytes
+%   04 source at bytes 116-125: 125 bytes
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (C70
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (C70
+        JPL I   (NL
+        MON     0
+)FILL
+T1,     041517
+        050131
+        026506
+        044514
+        042440
+        021115
+        046130
+        046072
+        051531
+        046502
+        021040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        040502
+        041504
+        042506
+        043510
+        044512
+        023400
+T2,     041517
+        050131
+        026506
+        044514
+        042440
+        021115
+        046130
+        046472
+        051531
+        046502
+        021040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        045514
+        046516
+        047520
+        050522
+        051524
+        023400
+T3,     041517
+        050131
+        026506
+        044514
+        042440
+        021115
+        046130
+        047072
+        051531
+        046502
+        021040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        052526
+        053530
+        054532
+        040502
+        041504
+        023400
+T4,     041517
+        050131
+        026506
+        044514
+        042440
+        021115
+        046130
+        047472
+        051531
+        046502
+        021040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020105
+        043107
+        044111
+        045113
+        046115
+        047047
+)FILL
+% C70: MON 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

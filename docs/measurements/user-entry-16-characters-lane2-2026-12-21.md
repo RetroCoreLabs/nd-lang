@@ -102,3 +102,17 @@ the command, blanks and `!` included, and it replaces the earlier one. PDTH case
 
 Not measured: what SINTRAN does when it runs `NO TERMINATION DEFINED!` as a command after a user break.
 I expect `NO` to be looked up as a command or program name, but that is a GUESS, NOT VALIDATED.
+
+## 4. Spaces as separators and BACKGROUND in full (command file MDTB, 2026-12-23)
+
+Lane B for MON lane low, logged in as SYSTEM, typed at `@` (typed and 70B behave the same, section 3). The SIBAS
+installer (INST-SIB-100-F02) sends this line through 317B and 70B.
+
+| Typed | Printed | LIST-TERMINATION-HANDLING,B,TERMINAL afterwards |
+|---|---|---|
+| `DEFINE-TERMINATION-HANDLING BACKGROUND (SYSTEM)INST-SIB-100-F02:PROG ?/CONT` | an empty line | `(SYSTEM)INST-SIB-100-F02:PROG ?/CONT` |
+| `DEFINE-TERMINATION-HANDLING B QQ  X,Y` | an empty line | `QQ  X,Y` |
+
+So a space works as the separator. BACKGROUND in full is the same as B, and the rest of the line after one separator
+is the command, with its inner blanks and commas kept. As the work user LANE2, the same lines printed
+`PROTECTED COMMAND` and defined nothing. Built in ndmonlib e5b0890.
