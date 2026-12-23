@@ -1,0 +1,4 @@
+004305-004305     1          after EXIT; word before: 004304 EXIT
+007445-007456    10          after code; word before: 007444 COPY AD1 SL DP
+010302-010302     1          after a direct jump (JMP); word before: 010301 JMP *+3
+010307-010310     2          after EXIT; word before: 010306 EXIT

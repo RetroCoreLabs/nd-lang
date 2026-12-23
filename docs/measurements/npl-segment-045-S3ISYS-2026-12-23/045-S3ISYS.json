@@ -1,0 +1,6046 @@
+{
+ "segment": "045-S3ISYS",
+ "first": "144000",
+ "last": "151777",
+ "content_end": "147514",
+ "generator": "tools/npl/disk-reverse.py --segment",
+ "counts": {
+  "pieces": 384,
+  "routines": 2,
+  "routines proved": 2,
+  "routines all NPL": 1,
+  "routines failing (written as words)": 0,
+  "data pieces": 382,
+  "data pieces named from the symbol list": 354,
+  "words as declarations": 3069,
+  "words as declarations inside routines (browser walk: data)": 0,
+  "lines reaching an earlier piece through a local alias": 0,
+  "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": 0,
+  "pointers to a declaration outside every SUBR by its name (FP02)": 0,
+  "pieces joined into one SUBR (--join-forward)": 0,
+  "joins": 0,
+  "location lines": 0,
+  "gaps": 0,
+  "overlaps": 0,
+  "browser spans cut by the map": 0,
+  "browser routines also of the segments with equal words and base": [
+   "054-S3SSYS"
+  ],
+  "star lines": 1,
+  "prologues as *FENTR (05-SSCOM macro)": 0,
+  "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
+  "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
+  "DO..OD loops": 0,
+  "DO..OD loops entered from outside their body (before open_loops)": 0,
+  "DO..OD loops written as labels and GO (open_loops)": 0,
+  "DO..OD loops still entered from outside their body": 0,
+  "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": {},
+  "outside name clashes": 0,
+  "browser starts not taken (no list name, not reached by the proved walk)": 0,
+  "browser starts not taken resting on a SYMBOL-1-LIST name only": 0,
+  "browser starts not taken: MCTAB entry, page table not proved": 0,
+  "browser starts taken, by rule": {},
+  "browser code words written as data (not reached by the proved walk)": 0,
+  "proved walk code words": 3
+ },
+ "star_lines_by_reason": {
+  "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF": 1
+ },
+ "probe_ops_measured": 50,
+ "star_lines_by_kind": {
+  "IOF": 1
+ },
+ "proof": {
+  "npl_errors": 0,
+  "mac_ok": true,
+  "words_equal": 3072,
+  "words_differ": 0,
+  "first_differences": [],
+  "npl_first_errors": [
+   "0 ERRORS DETECTED"
+  ],
+  "mac_messages": [
+   "000000 DIAGNOSTICS"
+  ],
+  "words_outside_segment": 0
+ },
+ "clashes": [],
+ "browser_spans_cut": [],
+ "start_proofs": {},
+ "joins": [],
+ "joins_refused": [],
+ "pieces": [
+  {
+   "first": "144000",
+   "last": "144002",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144003",
+   "last": "144005",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144006",
+   "last": "144010",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144011",
+   "last": "144013",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144014",
+   "last": "144014",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144015",
+   "last": "144024",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144025",
+   "last": "144027",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144030",
+   "last": "144030",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144031",
+   "last": "144031",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144032",
+   "last": "144032",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144033",
+   "last": "144033",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144034",
+   "last": "144034",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144035",
+   "last": "144035",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144036",
+   "last": "144036",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144037",
+   "last": "144037",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144040",
+   "last": "144040",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144041",
+   "last": "144046",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144047",
+   "last": "144054",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144055",
+   "last": "144055",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144056",
+   "last": "144056",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144057",
+   "last": "144057",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144060",
+   "last": "144060",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144061",
+   "last": "144061",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144062",
+   "last": "144062",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144063",
+   "last": "144063",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144064",
+   "last": "144064",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144065",
+   "last": "144065",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144066",
+   "last": "144066",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144067",
+   "last": "144067",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144070",
+   "last": "144070",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144071",
+   "last": "144071",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144072",
+   "last": "144074",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144075",
+   "last": "144075",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144076",
+   "last": "144076",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144077",
+   "last": "144077",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144100",
+   "last": "144100",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144101",
+   "last": "144101",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144102",
+   "last": "144102",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144103",
+   "last": "144103",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144104",
+   "last": "144104",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144105",
+   "last": "144105",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144106",
+   "last": "144106",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144107",
+   "last": "144107",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144110",
+   "last": "144110",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144111",
+   "last": "144111",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144112",
+   "last": "144112",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144113",
+   "last": "144114",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144115",
+   "last": "144115",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144116",
+   "last": "144116",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144117",
+   "last": "144117",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144120",
+   "last": "144120",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144121",
+   "last": "144121",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144122",
+   "last": "144122",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144123",
+   "last": "144123",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144124",
+   "last": "144124",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144125",
+   "last": "144125",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144126",
+   "last": "144126",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144127",
+   "last": "144127",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144130",
+   "last": "144130",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144131",
+   "last": "144131",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144132",
+   "last": "144132",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144133",
+   "last": "144133",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144134",
+   "last": "144134",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144135",
+   "last": "144135",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144136",
+   "last": "144136",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144137",
+   "last": "144137",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144140",
+   "last": "144140",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144141",
+   "last": "144141",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144142",
+   "last": "144142",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144143",
+   "last": "144143",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144144",
+   "last": "144144",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144145",
+   "last": "144145",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144146",
+   "last": "144146",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144147",
+   "last": "144147",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144150",
+   "last": "144150",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144151",
+   "last": "144151",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144152",
+   "last": "144152",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144153",
+   "last": "144153",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144154",
+   "last": "144155",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144156",
+   "last": "144156",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144157",
+   "last": "144157",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144160",
+   "last": "144161",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144162",
+   "last": "144162",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144163",
+   "last": "144164",
+   "words": 2,
+   "kind": "routine",
+   "walk_code_words": 1,
+   "names": [
+    "IBMRE"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "144163-144164",
+   "data_words_around": 0
+  },
+  {
+   "first": "144165",
+   "last": "144165",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144166",
+   "last": "144166",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144167",
+   "last": "144167",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144170",
+   "last": "144170",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144171",
+   "last": "144171",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144172",
+   "last": "144172",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144173",
+   "last": "144173",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144174",
+   "last": "144174",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144175",
+   "last": "144175",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144176",
+   "last": "144176",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144177",
+   "last": "144177",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144200",
+   "last": "144200",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144201",
+   "last": "144201",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144202",
+   "last": "144202",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144203",
+   "last": "144203",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144204",
+   "last": "144204",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144205",
+   "last": "144205",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144206",
+   "last": "144206",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144207",
+   "last": "144207",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144210",
+   "last": "144210",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144211",
+   "last": "144211",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144212",
+   "last": "144212",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144213",
+   "last": "144213",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144214",
+   "last": "144214",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144215",
+   "last": "144215",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144216",
+   "last": "144216",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144217",
+   "last": "144217",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144220",
+   "last": "144220",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144221",
+   "last": "144221",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144222",
+   "last": "144222",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144223",
+   "last": "144223",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144224",
+   "last": "144224",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144225",
+   "last": "144225",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144226",
+   "last": "144226",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144227",
+   "last": "144227",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144230",
+   "last": "144230",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144231",
+   "last": "144231",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144232",
+   "last": "144232",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144233",
+   "last": "144233",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144234",
+   "last": "144234",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144235",
+   "last": "144235",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144236",
+   "last": "144236",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144237",
+   "last": "144237",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144240",
+   "last": "144240",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144241",
+   "last": "144241",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144242",
+   "last": "144242",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144243",
+   "last": "144243",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144244",
+   "last": "144244",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144245",
+   "last": "144245",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144246",
+   "last": "144246",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144247",
+   "last": "144247",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144250",
+   "last": "144250",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144251",
+   "last": "144251",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144252",
+   "last": "144252",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144253",
+   "last": "144253",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144254",
+   "last": "144254",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144255",
+   "last": "144255",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144256",
+   "last": "144256",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144257",
+   "last": "144257",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144260",
+   "last": "144260",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144261",
+   "last": "144261",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144262",
+   "last": "144262",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144263",
+   "last": "144263",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144264",
+   "last": "144264",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144265",
+   "last": "144271",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144272",
+   "last": "144274",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144275",
+   "last": "144277",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144300",
+   "last": "144302",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144303",
+   "last": "144303",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144304",
+   "last": "144304",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144305",
+   "last": "144305",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144306",
+   "last": "144306",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144307",
+   "last": "144307",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144310",
+   "last": "144310",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144311",
+   "last": "144311",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144312",
+   "last": "144314",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144315",
+   "last": "144315",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144316",
+   "last": "144316",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144317",
+   "last": "144317",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144320",
+   "last": "144320",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144321",
+   "last": "144321",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144322",
+   "last": "144322",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144323",
+   "last": "144323",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144324",
+   "last": "144324",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144325",
+   "last": "144325",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144326",
+   "last": "144326",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144327",
+   "last": "144327",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144330",
+   "last": "144337",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144340",
+   "last": "144346",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144347",
+   "last": "144377",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144400",
+   "last": "144400",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "144401",
+   "last": "144447",
+   "words": 39,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144450",
+   "last": "144516",
+   "words": 39,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144517",
+   "last": "144565",
+   "words": 39,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144566",
+   "last": "144743",
+   "words": 110,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "144744",
+   "last": "145030",
+   "words": 53,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "145031",
+   "last": "145115",
+   "words": 53,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145116",
+   "last": "145202",
+   "words": 53,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145203",
+   "last": "145267",
+   "words": 53,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145270",
+   "last": "145367",
+   "words": 64,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "145370",
+   "last": "145372",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145373",
+   "last": "145375",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145376",
+   "last": "145400",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145401",
+   "last": "145412",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145413",
+   "last": "145413",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145414",
+   "last": "145417",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145420",
+   "last": "145443",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145444",
+   "last": "145444",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145445",
+   "last": "145451",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145452",
+   "last": "145452",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145453",
+   "last": "145453",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145454",
+   "last": "145454",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145455",
+   "last": "145455",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145456",
+   "last": "145456",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145457",
+   "last": "145457",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145460",
+   "last": "145460",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145461",
+   "last": "145461",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145462",
+   "last": "145462",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145463",
+   "last": "145512",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145513",
+   "last": "145552",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145553",
+   "last": "145553",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145554",
+   "last": "145556",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145557",
+   "last": "145557",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145560",
+   "last": "145560",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145561",
+   "last": "145561",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145562",
+   "last": "145562",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145563",
+   "last": "145563",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145564",
+   "last": "145564",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145565",
+   "last": "145565",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145566",
+   "last": "145566",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145567",
+   "last": "145567",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145570",
+   "last": "145570",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145571",
+   "last": "145571",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145572",
+   "last": "145572",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145573",
+   "last": "145573",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145574",
+   "last": "145575",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145576",
+   "last": "145576",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145577",
+   "last": "145600",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145601",
+   "last": "145601",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145602",
+   "last": "145602",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145603",
+   "last": "145616",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145617",
+   "last": "145617",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145620",
+   "last": "145620",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145621",
+   "last": "145621",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145622",
+   "last": "145622",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145623",
+   "last": "145632",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145633",
+   "last": "145633",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145634",
+   "last": "145634",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145635",
+   "last": "145635",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145636",
+   "last": "145636",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145637",
+   "last": "145637",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145640",
+   "last": "145640",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145641",
+   "last": "145641",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145642",
+   "last": "145642",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145643",
+   "last": "145652",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145653",
+   "last": "145654",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145655",
+   "last": "145656",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145657",
+   "last": "145657",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145660",
+   "last": "145660",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145661",
+   "last": "145661",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145662",
+   "last": "145666",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145667",
+   "last": "145671",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145672",
+   "last": "145674",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145675",
+   "last": "145675",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145676",
+   "last": "145676",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145677",
+   "last": "145701",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145702",
+   "last": "145702",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145703",
+   "last": "145703",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145704",
+   "last": "145706",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "145707",
+   "last": "145711",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "145712",
+   "last": "145714",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145715",
+   "last": "145715",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145716",
+   "last": "145720",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145721",
+   "last": "145722",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145723",
+   "last": "145723",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145724",
+   "last": "145724",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145725",
+   "last": "145726",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145727",
+   "last": "145730",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145731",
+   "last": "145731",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145732",
+   "last": "145732",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145733",
+   "last": "145733",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145734",
+   "last": "145734",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145735",
+   "last": "145737",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145740",
+   "last": "145742",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145743",
+   "last": "145747",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145750",
+   "last": "145750",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145751",
+   "last": "145766",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145767",
+   "last": "145773",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "145774",
+   "last": "146000",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146001",
+   "last": "146005",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146006",
+   "last": "146006",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146007",
+   "last": "146013",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146014",
+   "last": "146020",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146021",
+   "last": "146025",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146026",
+   "last": "146030",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146031",
+   "last": "146033",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146034",
+   "last": "146040",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146041",
+   "last": "146041",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146042",
+   "last": "146042",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146043",
+   "last": "146043",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146044",
+   "last": "146044",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146045",
+   "last": "146045",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146046",
+   "last": "146046",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146047",
+   "last": "146047",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146050",
+   "last": "146074",
+   "words": 21,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146075",
+   "last": "146075",
+   "words": 1,
+   "kind": "routine",
+   "names": [
+    "IEXI"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl",
+   "span": "146075-146075",
+   "data_words_around": 0
+  },
+  {
+   "first": "146076",
+   "last": "146076",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146077",
+   "last": "146077",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146100",
+   "last": "146100",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146101",
+   "last": "146103",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146104",
+   "last": "146104",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146105",
+   "last": "146106",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146107",
+   "last": "146111",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146112",
+   "last": "146135",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146136",
+   "last": "146140",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146141",
+   "last": "146143",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146144",
+   "last": "146146",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146147",
+   "last": "146147",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146150",
+   "last": "146155",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146156",
+   "last": "146162",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146163",
+   "last": "146167",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146170",
+   "last": "146170",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146171",
+   "last": "146172",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146173",
+   "last": "146173",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146174",
+   "last": "146176",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146177",
+   "last": "146205",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146206",
+   "last": "146213",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146214",
+   "last": "146222",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146223",
+   "last": "146226",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146227",
+   "last": "146230",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146231",
+   "last": "146243",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146244",
+   "last": "146244",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146245",
+   "last": "146245",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146246",
+   "last": "146246",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146247",
+   "last": "146247",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "146250",
+   "last": "146250",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146251",
+   "last": "146251",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146252",
+   "last": "146252",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "146253",
+   "last": "146253",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146254",
+   "last": "146254",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "146255",
+   "last": "146255",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146256",
+   "last": "146256",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146257",
+   "last": "146257",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146260",
+   "last": "146260",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146261",
+   "last": "146261",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146262",
+   "last": "146270",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146271",
+   "last": "146271",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146272",
+   "last": "146272",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146273",
+   "last": "146273",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146274",
+   "last": "146274",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146275",
+   "last": "146275",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146276",
+   "last": "146276",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146277",
+   "last": "146277",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146300",
+   "last": "146300",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146301",
+   "last": "146301",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146302",
+   "last": "146302",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146303",
+   "last": "146313",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146314",
+   "last": "146324",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146325",
+   "last": "146334",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146335",
+   "last": "146344",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146345",
+   "last": "146345",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146346",
+   "last": "146346",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146347",
+   "last": "146347",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146350",
+   "last": "146350",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146351",
+   "last": "146351",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146352",
+   "last": "146352",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146353",
+   "last": "146353",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146354",
+   "last": "146354",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146355",
+   "last": "146355",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146356",
+   "last": "146356",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146357",
+   "last": "146357",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146360",
+   "last": "146437",
+   "words": 48,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "146440",
+   "last": "147407",
+   "words": 488,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147410",
+   "last": "147416",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147417",
+   "last": "147420",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147421",
+   "last": "147421",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147422",
+   "last": "147422",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147423",
+   "last": "147423",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147424",
+   "last": "147424",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147425",
+   "last": "147504",
+   "words": 48,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "147505",
+   "last": "147505",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147506",
+   "last": "147507",
+   "words": 2,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "147510",
+   "last": "147510",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147511",
+   "last": "147511",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147512",
+   "last": "147512",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147513",
+   "last": "147513",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147514",
+   "last": "147514",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147515",
+   "last": "147554",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147555",
+   "last": "147714",
+   "words": 96,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "147715",
+   "last": "150400",
+   "words": 308,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150401",
+   "last": "150401",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150402",
+   "last": "150404",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150405",
+   "last": "150405",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150406",
+   "last": "150406",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150407",
+   "last": "150407",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150410",
+   "last": "150411",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150412",
+   "last": "150414",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150415",
+   "last": "150415",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150416",
+   "last": "150416",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "150417",
+   "last": "151777",
+   "words": 753,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  }
+ ],
+ "lines": [
+  {
+   "line": 1,
+   "addr": "144000",
+   "text": "INTEGER ARRAY BGSYS:=(0,0,0)"
+  },
+  {
+   "line": 2,
+   "addr": "144003",
+   "text": "INTEGER ARRAY D0001:=(0,0,0)"
+  },
+  {
+   "line": 3,
+   "addr": "144006",
+   "text": "INTEGER ARRAY D0002:=(0,0,0)"
+  },
+  {
+   "line": 4,
+   "addr": "144011",
+   "text": "INTEGER ARRAY FV11:=(0,0,0)"
+  },
+  {
+   "line": 5,
+   "addr": "144014",
+   "text": "INTEGER V12:=0"
+  },
+  {
+   "line": 6,
+   "addr": "144015",
+   "text": "INTEGER ARRAY WORKS:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 7,
+   "addr": "144025",
+   "text": "INTEGER ARRAY SAVTA:=(0,0,0)"
+  },
+  {
+   "line": 8,
+   "addr": "144030",
+   "text": "INTEGER INDEX:=0"
+  },
+  {
+   "line": 9,
+   "addr": "144031",
+   "text": "INTEGER TTNO:=1"
+  },
+  {
+   "line": 10,
+   "addr": "144032",
+   "text": "INTEGER TTIFI:=53607"
+  },
+  {
+   "line": 11,
+   "addr": "144033",
+   "text": "INTEGER CPNT:=0"
+  },
+  {
+   "line": 12,
+   "addr": "144034",
+   "text": "INTEGER OPNT:=0"
+  },
+  {
+   "line": 13,
+   "addr": "144035",
+   "text": "INTEGER CSTRI:=0"
+  },
+  {
+   "line": 14,
+   "addr": "144036",
+   "text": "INTEGER OSTRI:=0"
+  },
+  {
+   "line": 15,
+   "addr": "144037",
+   "text": "INTEGER PASST:=0"
+  },
+  {
+   "line": 16,
+   "addr": "144040",
+   "text": "INTEGER SPAST:=0"
+  },
+  {
+   "line": 17,
+   "addr": "144041",
+   "text": "INTEGER ARRAY ACTPA:=(0,0,0,0,0,0)"
+  },
+  {
+   "line": 18,
+   "addr": "144047",
+   "text": "INTEGER ARRAY CPLIS:=(144041,144042,144043,144044,144045,144046)"
+  },
+  {
+   "line": 19,
+   "addr": "144055",
+   "text": "INTEGER TEXTA:=0"
+  },
+  {
+   "line": 20,
+   "addr": "144056",
+   "text": "INTEGER GPSEG:=0"
+  },
+  {
+   "line": 21,
+   "addr": "144057",
+   "text": "INTEGER PGPSE:=144056"
+  },
+  {
+   "line": 22,
+   "addr": "144060",
+   "text": "INTEGER BC2SE:=0"
+  },
+  {
+   "line": 23,
+   "addr": "144061",
+   "text": "INTEGER BC1SE:=0"
+  },
+  {
+   "line": 24,
+   "addr": "144062",
+   "text": "INTEGER STPNT:=0"
+  },
+  {
+   "line": 25,
+   "addr": "144063",
+   "text": "INTEGER BSTAR:=0"
+  },
+  {
+   "line": 26,
+   "addr": "144064",
+   "text": "INTEGER BREST:=1"
+  },
+  {
+   "line": 27,
+   "addr": "144065",
+   "text": "INTEGER LDADR:=0"
+  },
+  {
+   "line": 28,
+   "addr": "144066",
+   "text": "INTEGER HDADR:=0"
+  },
+  {
+   "line": 29,
+   "addr": "144067",
+   "text": "INTEGER LDDAD:=0"
+  },
+  {
+   "line": 30,
+   "addr": "144070",
+   "text": "INTEGER HDDAD:=0"
+  },
+  {
+   "line": 31,
+   "addr": "144071",
+   "text": "INTEGER 2BXAD:=0"
+  },
+  {
+   "line": 32,
+   "addr": "144072",
+   "text": "INTEGER ARRAY W789P:=(0,0,0)"
+  },
+  {
+   "line": 33,
+   "addr": "144075",
+   "text": "INTEGER BCHFL:=0"
+  },
+  {
+   "line": 34,
+   "addr": "144076",
+   "text": "INTEGER BINDV:=0"
+  },
+  {
+   "line": 35,
+   "addr": "144077",
+   "text": "INTEGER FOBUF:=0"
+  },
+  {
+   "line": 36,
+   "addr": "144100",
+   "text": "INTEGER FILNO:=0"
+  },
+  {
+   "line": 37,
+   "addr": "144101",
+   "text": "INTEGER NULL:=0"
+  },
+  {
+   "line": 38,
+   "addr": "144102",
+   "text": "INTEGER D0003:=0"
+  },
+  {
+   "line": 39,
+   "addr": "144103",
+   "text": "INTEGER COMTA:=52077"
+  },
+  {
+   "line": 40,
+   "addr": "144104",
+   "text": "INTEGER RERNU:=0"
+  },
+  {
+   "line": 41,
+   "addr": "144105",
+   "text": "INTEGER RERPR:=0"
+  },
+  {
+   "line": 42,
+   "addr": "144106",
+   "text": "INTEGER RN1:=0"
+  },
+  {
+   "line": 43,
+   "addr": "144107",
+   "text": "INTEGER RN2:=0"
+  },
+  {
+   "line": 44,
+   "addr": "144110",
+   "text": "INTEGER RRTPR:=0"
+  },
+  {
+   "line": 45,
+   "addr": "144111",
+   "text": "INTEGER CURUS:=0"
+  },
+  {
+   "line": 46,
+   "addr": "144112",
+   "text": "INTEGER BATAB:=114372"
+  },
+  {
+   "line": 47,
+   "addr": "144113",
+   "text": "INTEGER ARRAY SARDF:=(0,0)"
+  },
+  {
+   "line": 48,
+   "addr": "144115",
+   "text": "INTEGER D0004:=0"
+  },
+  {
+   "line": 49,
+   "addr": "144116",
+   "text": "INTEGER 2TIMO:=0"
+  },
+  {
+   "line": 50,
+   "addr": "144117",
+   "text": "INTEGER D0005:=0"
+  },
+  {
+   "line": 51,
+   "addr": "144120",
+   "text": "INTEGER 2TIOO:=0"
+  },
+  {
+   "line": 52,
+   "addr": "144121",
+   "text": "INTEGER PRJN:=0"
+  },
+  {
+   "line": 53,
+   "addr": "144122",
+   "text": "INTEGER REMLI:=0"
+  },
+  {
+   "line": 54,
+   "addr": "144123",
+   "text": "INTEGER CHNR:=0"
+  },
+  {
+   "line": 55,
+   "addr": "144124",
+   "text": "INTEGER BATIN:=0"
+  },
+  {
+   "line": 56,
+   "addr": "144125",
+   "text": "INTEGER KTRVF:=0"
+  },
+  {
+   "line": 57,
+   "addr": "144126",
+   "text": "INTEGER MSTPN:=0"
+  },
+  {
+   "line": 58,
+   "addr": "144127",
+   "text": "INTEGER MOSTK:=145420"
+  },
+  {
+   "line": 59,
+   "addr": "144130",
+   "text": "INTEGER OLDTT:=0"
+  },
+  {
+   "line": 60,
+   "addr": "144131",
+   "text": "INTEGER CAPSF:=0"
+  },
+  {
+   "line": 61,
+   "addr": "144132",
+   "text": "INTEGER FLMAI:=0"
+  },
+  {
+   "line": 62,
+   "addr": "144133",
+   "text": "INTEGER SCRSI:=100"
+  },
+  {
+   "line": 63,
+   "addr": "144134",
+   "text": "INTEGER D0006:=0"
+  },
+  {
+   "line": 64,
+   "addr": "144135",
+   "text": "INTEGER MAXCT:=12"
+  },
+  {
+   "line": 65,
+   "addr": "144136",
+   "text": "INTEGER NAROU:=0"
+  },
+  {
+   "line": 66,
+   "addr": "144137",
+   "text": "INTEGER NCOMP:=0"
+  },
+  {
+   "line": 67,
+   "addr": "144140",
+   "text": "INTEGER FILER:=15436"
+  },
+  {
+   "line": 68,
+   "addr": "144141",
+   "text": "INTEGER ENTER:=27346"
+  },
+  {
+   "line": 69,
+   "addr": "144142",
+   "text": "INTEGER LEAVE:=27430"
+  },
+  {
+   "line": 70,
+   "addr": "144143",
+   "text": "INTEGER OUTTE:=36561"
+  },
+  {
+   "line": 71,
+   "addr": "144144",
+   "text": "INTEGER D0007:=0"
+  },
+  {
+   "line": 72,
+   "addr": "144145",
+   "text": "INTEGER D0010:=0"
+  },
+  {
+   "line": 73,
+   "addr": "144146",
+   "text": "INTEGER D0011:=0"
+  },
+  {
+   "line": 74,
+   "addr": "144147",
+   "text": "INTEGER EDSVL:=0"
+  },
+  {
+   "line": 75,
+   "addr": "144150",
+   "text": "INTEGER EDSVB:=0"
+  },
+  {
+   "line": 76,
+   "addr": "144151",
+   "text": "INTEGER EDOSG:=0"
+  },
+  {
+   "line": 77,
+   "addr": "144152",
+   "text": "INTEGER M4LRG:=0"
+  },
+  {
+   "line": 78,
+   "addr": "144153",
+   "text": "INTEGER CI4DF:=0"
+  },
+  {
+   "line": 79,
+   "addr": "144154",
+   "text": "INTEGER ARRAY EDIRS:=(0,0)"
+  },
+  {
+   "line": 80,
+   "addr": "144156",
+   "text": "INTEGER BMECH:=0"
+  },
+  {
+   "line": 81,
+   "addr": "144157",
+   "text": "INTEGER BPIUS:=0"
+  },
+  {
+   "line": 82,
+   "addr": "144160",
+   "text": "INTEGER ARRAY PRADV:=(0,0)"
+  },
+  {
+   "line": 83,
+   "addr": "144162",
+   "text": "INTEGER NKUSE:=0"
+  },
+  {
+   "line": 85,
+   "addr": "144163",
+   "text": "IBMRE: *IOF                                      % R1",
+   "reason": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF"
+  },
+  {
+   "line": 86,
+   "addr": "144164",
+   "text": "       EXIT"
+  },
+  {
+   "line": 88,
+   "addr": "144165",
+   "text": "INTEGER QERAR:=1535"
+  },
+  {
+   "line": 89,
+   "addr": "144166",
+   "text": "INTEGER QERR2:=0"
+  },
+  {
+   "line": 90,
+   "addr": "144167",
+   "text": "INTEGER CNSRE:=0"
+  },
+  {
+   "line": 91,
+   "addr": "144170",
+   "text": "INTEGER BPBLO:=0"
+  },
+  {
+   "line": 92,
+   "addr": "144171",
+   "text": "INTEGER BPADR:=0"
+  },
+  {
+   "line": 93,
+   "addr": "144172",
+   "text": "INTEGER D0012:=0"
+  },
+  {
+   "line": 94,
+   "addr": "144173",
+   "text": "INTEGER GPGRG:=0"
+  },
+  {
+   "line": 95,
+   "addr": "144174",
+   "text": "INTEGER PTNO:=0"
+  },
+  {
+   "line": 96,
+   "addr": "144175",
+   "text": "INTEGER SFLB:=0"
+  },
+  {
+   "line": 97,
+   "addr": "144176",
+   "text": "INTEGER GPDAD:=0"
+  },
+  {
+   "line": 98,
+   "addr": "144177",
+   "text": "INTEGER GPSGD:=0"
+  },
+  {
+   "line": 99,
+   "addr": "144200",
+   "text": "INTEGER D0013:=0"
+  },
+  {
+   "line": 100,
+   "addr": "144201",
+   "text": "INTEGER GPADR:=0"
+  },
+  {
+   "line": 101,
+   "addr": "144202",
+   "text": "INTEGER GPALF:=0"
+  },
+  {
+   "line": 102,
+   "addr": "144203",
+   "text": "INTEGER GPRSG:=0"
+  },
+  {
+   "line": 103,
+   "addr": "144204",
+   "text": "INTEGER GPBRG:=0"
+  },
+  {
+   "line": 104,
+   "addr": "144205",
+   "text": "INTEGER GPXRG:=0"
+  },
+  {
+   "line": 105,
+   "addr": "144206",
+   "text": "INTEGER D0014:=0"
+  },
+  {
+   "line": 106,
+   "addr": "144207",
+   "text": "INTEGER GPARG:=0"
+  },
+  {
+   "line": 107,
+   "addr": "144210",
+   "text": "INTEGER GPDRG:=0"
+  },
+  {
+   "line": 108,
+   "addr": "144211",
+   "text": "INTEGER GP1BR:=0"
+  },
+  {
+   "line": 109,
+   "addr": "144212",
+   "text": "INTEGER GP1XR:=0"
+  },
+  {
+   "line": 110,
+   "addr": "144213",
+   "text": "INTEGER D0015:=0"
+  },
+  {
+   "line": 111,
+   "addr": "144214",
+   "text": "INTEGER GP1AR:=0"
+  },
+  {
+   "line": 112,
+   "addr": "144215",
+   "text": "INTEGER GP1DR:=0"
+  },
+  {
+   "line": 113,
+   "addr": "144216",
+   "text": "INTEGER GP2BR:=0"
+  },
+  {
+   "line": 114,
+   "addr": "144217",
+   "text": "INTEGER GP2XR:=0"
+  },
+  {
+   "line": 115,
+   "addr": "144220",
+   "text": "INTEGER D0016:=0"
+  },
+  {
+   "line": 116,
+   "addr": "144221",
+   "text": "INTEGER GP2AR:=0"
+  },
+  {
+   "line": 117,
+   "addr": "144222",
+   "text": "INTEGER GP2DR:=0"
+  },
+  {
+   "line": 118,
+   "addr": "144223",
+   "text": "INTEGER GP3BR:=0"
+  },
+  {
+   "line": 119,
+   "addr": "144224",
+   "text": "INTEGER GP3XR:=0"
+  },
+  {
+   "line": 120,
+   "addr": "144225",
+   "text": "INTEGER D0017:=0"
+  },
+  {
+   "line": 121,
+   "addr": "144226",
+   "text": "INTEGER GP3AR:=0"
+  },
+  {
+   "line": 122,
+   "addr": "144227",
+   "text": "INTEGER GP3DR:=0"
+  },
+  {
+   "line": 123,
+   "addr": "144230",
+   "text": "INTEGER GP3SW:=0"
+  },
+  {
+   "line": 124,
+   "addr": "144231",
+   "text": "INTEGER GP4BR:=0"
+  },
+  {
+   "line": 125,
+   "addr": "144232",
+   "text": "INTEGER GP4XR:=0"
+  },
+  {
+   "line": 126,
+   "addr": "144233",
+   "text": "INTEGER D0020:=0"
+  },
+  {
+   "line": 127,
+   "addr": "144234",
+   "text": "INTEGER GP4AR:=0"
+  },
+  {
+   "line": 128,
+   "addr": "144235",
+   "text": "INTEGER GP4DR:=0"
+  },
+  {
+   "line": 129,
+   "addr": "144236",
+   "text": "INTEGER GP1EX:=0"
+  },
+  {
+   "line": 130,
+   "addr": "144237",
+   "text": "INTEGER GP2EX:=0"
+  },
+  {
+   "line": 131,
+   "addr": "144240",
+   "text": "INTEGER GP3EX:=0"
+  },
+  {
+   "line": 132,
+   "addr": "144241",
+   "text": "INTEGER GP4EX:=0"
+  },
+  {
+   "line": 133,
+   "addr": "144242",
+   "text": "INTEGER GP5EX:=0"
+  },
+  {
+   "line": 134,
+   "addr": "144243",
+   "text": "INTEGER GP3PI:=0"
+  },
+  {
+   "line": 135,
+   "addr": "144244",
+   "text": "INTEGER GP1SS:=0"
+  },
+  {
+   "line": 136,
+   "addr": "144245",
+   "text": "INTEGER GP1RS:=0"
+  },
+  {
+   "line": 137,
+   "addr": "144246",
+   "text": "INTEGER GP3SS:=0"
+  },
+  {
+   "line": 138,
+   "addr": "144247",
+   "text": "INTEGER GP3RS:=0"
+  },
+  {
+   "line": 139,
+   "addr": "144250",
+   "text": "INTEGER GP1AD:=0"
+  },
+  {
+   "line": 140,
+   "addr": "144251",
+   "text": "INTEGER GP2AD:=0"
+  },
+  {
+   "line": 141,
+   "addr": "144252",
+   "text": "INTEGER GP3AD:=0"
+  },
+  {
+   "line": 142,
+   "addr": "144253",
+   "text": "INTEGER GP4AL:=0"
+  },
+  {
+   "line": 143,
+   "addr": "144254",
+   "text": "INTEGER GP4VA:=0"
+  },
+  {
+   "line": 144,
+   "addr": "144255",
+   "text": "INTEGER CWRXR:=0"
+  },
+  {
+   "line": 145,
+   "addr": "144256",
+   "text": "INTEGER CWRSE:=0"
+  },
+  {
+   "line": 146,
+   "addr": "144257",
+   "text": "INTEGER PSVLR:=0"
+  },
+  {
+   "line": 147,
+   "addr": "144260",
+   "text": "INTEGER PPSGF:=0"
+  },
+  {
+   "line": 148,
+   "addr": "144261",
+   "text": "INTEGER PPSGA:=0"
+  },
+  {
+   "line": 149,
+   "addr": "144262",
+   "text": "INTEGER PPSG1:=0"
+  },
+  {
+   "line": 150,
+   "addr": "144263",
+   "text": "INTEGER PPSG2:=0"
+  },
+  {
+   "line": 151,
+   "addr": "144264",
+   "text": "INTEGER PPSGP:=0"
+  },
+  {
+   "line": 152,
+   "addr": "144265",
+   "text": "INTEGER ARRAY PSGMT:=(144260,144261,144262,144263,144264)"
+  },
+  {
+   "line": 153,
+   "addr": "144272",
+   "text": "INTEGER ARRAY DMRES:=(144276,144101,144277)"
+  },
+  {
+   "line": 154,
+   "addr": "144275",
+   "text": "INTEGER ARRAY NULPA:=(144101,1201,1)"
+  },
+  {
+   "line": 155,
+   "addr": "144300",
+   "text": "INTEGER ARRAY D0021:=(3,0,0)"
+  },
+  {
+   "line": 156,
+   "addr": "144303",
+   "text": "INTEGER OXREG:=0"
+  },
+  {
+   "line": 157,
+   "addr": "144304",
+   "text": "INTEGER OBREG:=0"
+  },
+  {
+   "line": 158,
+   "addr": "144305",
+   "text": "INTEGER OTREG:=0"
+  },
+  {
+   "line": 159,
+   "addr": "144306",
+   "text": "INTEGER OAREG:=0"
+  },
+  {
+   "line": 160,
+   "addr": "144307",
+   "text": "INTEGER ODREG:=0"
+  },
+  {
+   "line": 161,
+   "addr": "144310",
+   "text": "INTEGER OLREG:=0"
+  },
+  {
+   "line": 162,
+   "addr": "144311",
+   "text": "INTEGER ADDRO:=0"
+  },
+  {
+   "line": 163,
+   "addr": "144312",
+   "text": "INTEGER ARRAY D0022:=(14,0,0)"
+  },
+  {
+   "line": 164,
+   "addr": "144315",
+   "text": "INTEGER EXREG:=0"
+  },
+  {
+   "line": 165,
+   "addr": "144316",
+   "text": "INTEGER EBREG:=0"
+  },
+  {
+   "line": 166,
+   "addr": "144317",
+   "text": "INTEGER ETREG:=0"
+  },
+  {
+   "line": 167,
+   "addr": "144320",
+   "text": "INTEGER EAREG:=0"
+  },
+  {
+   "line": 168,
+   "addr": "144321",
+   "text": "INTEGER EDREG:=0"
+  },
+  {
+   "line": 169,
+   "addr": "144322",
+   "text": "INTEGER ELREG:=0"
+  },
+  {
+   "line": 170,
+   "addr": "144323",
+   "text": "INTEGER ADDRE:=0"
+  },
+  {
+   "line": 171,
+   "addr": "144324",
+   "text": "INTEGER COBST:=0"
+  },
+  {
+   "line": 172,
+   "addr": "144325",
+   "text": "INTEGER MOBST:=0"
+  },
+  {
+   "line": 173,
+   "addr": "144326",
+   "text": "INTEGER CMDFF:=0"
+  },
+  {
+   "line": 174,
+   "addr": "144327",
+   "text": "INTEGER PANAM:=0"
+  },
+  {
+   "line": 175,
+   "addr": "144330",
+   "text": "INTEGER ARRAY ESCBL:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 176,
+   "addr": "144340",
+   "text": "INTEGER ARRAY BGFIE:=(0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 177,
+   "addr": "144347",
+   "text": "INTEGER ARRAY MONBL:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 178,
+   "addr": "144363",
+   "text": "INTEGER ARRAY D0035:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 179,
+   "addr": "144377",
+   "text": "INTEGER D0036:=0"
+  },
+  {
+   "line": 180,
+   "addr": "144400",
+   "text": "INTEGER D0023:=0"
+  },
+  {
+   "line": 181,
+   "addr": "144401",
+   "text": "INTEGER ARRAY DFS1:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 182,
+   "addr": "144415",
+   "text": "INTEGER ARRAY D0037:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 183,
+   "addr": "144431",
+   "text": "INTEGER ARRAY D0040:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 184,
+   "addr": "144445",
+   "text": "INTEGER ARRAY D0041:=(0,0,0)"
+  },
+  {
+   "line": 185,
+   "addr": "144450",
+   "text": "INTEGER ARRAY DFS2:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 186,
+   "addr": "144464",
+   "text": "INTEGER ARRAY D0042:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 187,
+   "addr": "144500",
+   "text": "INTEGER ARRAY D0043:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 188,
+   "addr": "144514",
+   "text": "INTEGER ARRAY D0044:=(0,0,0)"
+  },
+  {
+   "line": 189,
+   "addr": "144517",
+   "text": "INTEGER ARRAY DCOM:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 190,
+   "addr": "144533",
+   "text": "INTEGER ARRAY D0045:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 191,
+   "addr": "144547",
+   "text": "INTEGER ARRAY D0046:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 192,
+   "addr": "144563",
+   "text": "INTEGER ARRAY D0047:=(0,0,0)"
+  },
+  {
+   "line": 193,
+   "addr": "144566",
+   "text": "INTEGER ARRAY STBEG:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 194,
+   "addr": "144602",
+   "text": "INTEGER ARRAY D0050:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 195,
+   "addr": "144616",
+   "text": "INTEGER ARRAY D0051:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 196,
+   "addr": "144632",
+   "text": "INTEGER ARRAY D0052:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 197,
+   "addr": "144646",
+   "text": "INTEGER ARRAY D0053:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 198,
+   "addr": "144662",
+   "text": "INTEGER ARRAY D0054:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 199,
+   "addr": "144676",
+   "text": "INTEGER ARRAY D0055:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 200,
+   "addr": "144712",
+   "text": "INTEGER ARRAY D0056:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 201,
+   "addr": "144726",
+   "text": "INTEGER ARRAY D0057:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 202,
+   "addr": "144742",
+   "text": "INTEGER ARRAY D0060:=(0,0)"
+  },
+  {
+   "line": 203,
+   "addr": "144744",
+   "text": "INTEGER ARRAY D0024:=(6415,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 204,
+   "addr": "144760",
+   "text": "INTEGER ARRAY D0061:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 205,
+   "addr": "144774",
+   "text": "INTEGER ARRAY D0062:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 206,
+   "addr": "145010",
+   "text": "INTEGER ARRAY D0063:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 207,
+   "addr": "145024",
+   "text": "INTEGER ARRAY D0064:=(0,0,0,0,0)"
+  },
+  {
+   "line": 208,
+   "addr": "145031",
+   "text": "INTEGER ARRAY FIBUF:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 209,
+   "addr": "145045",
+   "text": "INTEGER ARRAY D0065:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 210,
+   "addr": "145061",
+   "text": "INTEGER ARRAY D0066:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 211,
+   "addr": "145075",
+   "text": "INTEGER ARRAY D0067:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 212,
+   "addr": "145111",
+   "text": "INTEGER ARRAY D0070:=(0,0,0,0,0)"
+  },
+  {
+   "line": 213,
+   "addr": "145116",
+   "text": "INTEGER ARRAY WORKA:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 214,
+   "addr": "145132",
+   "text": "INTEGER ARRAY D0071:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 215,
+   "addr": "145146",
+   "text": "INTEGER ARRAY D0072:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 216,
+   "addr": "145162",
+   "text": "INTEGER ARRAY D0073:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 217,
+   "addr": "145176",
+   "text": "INTEGER ARRAY D0074:=(0,0,0,0,0)"
+  },
+  {
+   "line": 218,
+   "addr": "145203",
+   "text": "INTEGER ARRAY SMFIB:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 219,
+   "addr": "145217",
+   "text": "INTEGER ARRAY D0075:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 220,
+   "addr": "145233",
+   "text": "INTEGER ARRAY D0076:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 221,
+   "addr": "145247",
+   "text": "INTEGER ARRAY D0077:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 222,
+   "addr": "145263",
+   "text": "INTEGER ARRAY D0100:=(0,0,0,0,0)"
+  },
+  {
+   "line": 223,
+   "addr": "145270",
+   "text": "INTEGER ARRAY D0025:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 224,
+   "addr": "145304",
+   "text": "INTEGER ARRAY D0101:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 225,
+   "addr": "145320",
+   "text": "INTEGER ARRAY D0102:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 226,
+   "addr": "145334",
+   "text": "INTEGER ARRAY D0103:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 227,
+   "addr": "145350",
+   "text": "INTEGER ARRAY D0104:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 228,
+   "addr": "145364",
+   "text": "INTEGER ARRAY D0105:=(0,0,0,0)"
+  },
+  {
+   "line": 229,
+   "addr": "145370",
+   "text": "INTEGER ARRAY TYPS:=(51531,46502,23400)"
+  },
+  {
+   "line": 230,
+   "addr": "145373",
+   "text": "INTEGER ARRAY TYPD:=(42101,52101,23400)"
+  },
+  {
+   "line": 231,
+   "addr": "145376",
+   "text": "INTEGER ARRAY TYPM:=(46517,42105,23400)"
+  },
+  {
+   "line": 232,
+   "addr": "145401",
+   "text": "INTEGER ARRAY SC100:=(24123,41522,40524,41510,24523,41522,40524,41510,30061,23400)"
+  },
+  {
+   "line": 233,
+   "addr": "145413",
+   "text": "INTEGER XSC10:=30047"
+  },
+  {
+   "line": 234,
+   "addr": "145414",
+   "text": "INTEGER ARRAY BAUSE:=(51531,51524,42515,23400)"
+  },
+  {
+   "line": 235,
+   "addr": "145420",
+   "text": "INTEGER ARRAY MODST:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 236,
+   "addr": "145434",
+   "text": "INTEGER ARRAY D0106:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 237,
+   "addr": "145444",
+   "text": "INTEGER MSTEN:=24"
+  },
+  {
+   "line": 238,
+   "addr": "145445",
+   "text": "INTEGER ARRAY USPAR:=(0,0,0,0,0)"
+  },
+  {
+   "line": 239,
+   "addr": "145452",
+   "text": "INTEGER FLBGT:=0"
+  },
+  {
+   "line": 240,
+   "addr": "145453",
+   "text": "INTEGER FLQER:=0"
+  },
+  {
+   "line": 241,
+   "addr": "145454",
+   "text": "INTEGER FLLIP:=0"
+  },
+  {
+   "line": 242,
+   "addr": "145455",
+   "text": "INTEGER 6PASS:=0"
+  },
+  {
+   "line": 243,
+   "addr": "145456",
+   "text": "INTEGER MINUS:=177777"
+  },
+  {
+   "line": 244,
+   "addr": "145457",
+   "text": "INTEGER LACTP:=4214"
+  },
+  {
+   "line": 245,
+   "addr": "145460",
+   "text": "INTEGER MOFTY:=0"
+  },
+  {
+   "line": 246,
+   "addr": "145461",
+   "text": "INTEGER INLOG:=0"
+  },
+  {
+   "line": 247,
+   "addr": "145462",
+   "text": "INTEGER UEFLG:=0"
+  },
+  {
+   "line": 248,
+   "addr": "145463",
+   "text": "INTEGER ARRAY UEDAT:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 249,
+   "addr": "145477",
+   "text": "INTEGER ARRAY D0107:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 250,
+   "addr": "145513",
+   "text": "INTEGER ARRAY UESCR:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 251,
+   "addr": "145527",
+   "text": "INTEGER ARRAY D0110:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 252,
+   "addr": "145543",
+   "text": "INTEGER ARRAY D0111:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 253,
+   "addr": "145553",
+   "text": "INTEGER UEXRE:=0"
+  },
+  {
+   "line": 254,
+   "addr": "145554",
+   "text": "INTEGER ARRAY UECMR:=(0,0,0)"
+  },
+  {
+   "line": 255,
+   "addr": "145557",
+   "text": "INTEGER BACTP:=0"
+  },
+  {
+   "line": 256,
+   "addr": "145560",
+   "text": "INTEGER TXAPP:=23447"
+  },
+  {
+   "line": 257,
+   "addr": "145561",
+   "text": "INTEGER 2BFIL:=0"
+  },
+  {
+   "line": 258,
+   "addr": "145562",
+   "text": "INTEGER 2BACT:=0"
+  },
+  {
+   "line": 259,
+   "addr": "145563",
+   "text": "INTEGER 2B64K:=0"
+  },
+  {
+   "line": 260,
+   "addr": "145564",
+   "text": "INTEGER 2BBLC:=0"
+  },
+  {
+   "line": 261,
+   "addr": "145565",
+   "text": "INTEGER 2BMCA:=0"
+  },
+  {
+   "line": 262,
+   "addr": "145566",
+   "text": "INTEGER 2BLRE:=0"
+  },
+  {
+   "line": 263,
+   "addr": "145567",
+   "text": "INTEGER 2BXRE:=0"
+  },
+  {
+   "line": 264,
+   "addr": "145570",
+   "text": "INTEGER 2BOLD:=0"
+  },
+  {
+   "line": 265,
+   "addr": "145571",
+   "text": "INTEGER 2BSEG:=0"
+  },
+  {
+   "line": 266,
+   "addr": "145572",
+   "text": "INTEGER 2BSST:=0"
+  },
+  {
+   "line": 267,
+   "addr": "145573",
+   "text": "INTEGER 2BNWR:=0"
+  },
+  {
+   "line": 268,
+   "addr": "145574",
+   "text": "INTEGER ARRAY 2BRWP:=(145561,144101)"
+  },
+  {
+   "line": 269,
+   "addr": "145576",
+   "text": "INTEGER 2BMEM:=0"
+  },
+  {
+   "line": 270,
+   "addr": "145577",
+   "text": "INTEGER ARRAY 22BRW:=(145564,145573)"
+  },
+  {
+   "line": 271,
+   "addr": "145601",
+   "text": "INTEGER 2BALT:=0"
+  },
+  {
+   "line": 272,
+   "addr": "145602",
+   "text": "INTEGER 1XUST:=0"
+  },
+  {
+   "line": 273,
+   "addr": "145603",
+   "text": "INTEGER ARRAY 3BDUR:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 274,
+   "addr": "145617",
+   "text": "INTEGER MAILA:=0"
+  },
+  {
+   "line": 275,
+   "addr": "145620",
+   "text": "INTEGER MAILC:=0"
+  },
+  {
+   "line": 276,
+   "addr": "145621",
+   "text": "INTEGER RUNLA:=0"
+  },
+  {
+   "line": 277,
+   "addr": "145622",
+   "text": "INTEGER OLDER:=0"
+  },
+  {
+   "line": 278,
+   "addr": "145623",
+   "text": "INTEGER ARRAY BATBL:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 279,
+   "addr": "145633",
+   "text": "INTEGER BERNR:=0"
+  },
+  {
+   "line": 280,
+   "addr": "145634",
+   "text": "INTEGER BERTY:=0"
+  },
+  {
+   "line": 281,
+   "addr": "145635",
+   "text": "INTEGER BLREG:=0"
+  },
+  {
+   "line": 282,
+   "addr": "145636",
+   "text": "INTEGER BXREG:=0"
+  },
+  {
+   "line": 283,
+   "addr": "145637",
+   "text": "INTEGER BAPEO:=0"
+  },
+  {
+   "line": 284,
+   "addr": "145640",
+   "text": "INTEGER BAPTP:=0"
+  },
+  {
+   "line": 285,
+   "addr": "145641",
+   "text": "INTEGER BAPXR:=0"
+  },
+  {
+   "line": 286,
+   "addr": "145642",
+   "text": "INTEGER BAPSA:=0"
+  },
+  {
+   "line": 287,
+   "addr": "145643",
+   "text": "INTEGER ARRAY PRNAM:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 288,
+   "addr": "145653",
+   "text": "INTEGER ARRAY CT500:=(0,0)"
+  },
+  {
+   "line": 289,
+   "addr": "145655",
+   "text": "INTEGER ARRAY CPUT5:=(0,0)"
+  },
+  {
+   "line": 290,
+   "addr": "145657",
+   "text": "INTEGER 144FU:=0"
+  },
+  {
+   "line": 291,
+   "addr": "145660",
+   "text": "INTEGER 144LO:=0"
+  },
+  {
+   "line": 292,
+   "addr": "145661",
+   "text": "INTEGER 144NW:=0"
+  },
+  {
+   "line": 293,
+   "addr": "145662",
+   "text": "INTEGER ARRAY PM144:=(145657,0,145660,145661,145661)"
+  },
+  {
+   "line": 294,
+   "addr": "145667",
+   "text": "INTEGER ARRAY RESIP:=(144031,144101,144101)"
+  },
+  {
+   "line": 295,
+   "addr": "145672",
+   "text": "INTEGER ARRAY RESOP:=(144031,145752,144101)"
+  },
+  {
+   "line": 296,
+   "addr": "145675",
+   "text": "INTEGER LSBUF:=0"
+  },
+  {
+   "line": 297,
+   "addr": "145676",
+   "text": "INTEGER DBPCO:=0"
+  },
+  {
+   "line": 298,
+   "addr": "145677",
+   "text": "INTEGER ARRAY RINPA:=(144076,144101,144101)"
+  },
+  {
+   "line": 299,
+   "addr": "145702",
+   "text": "INTEGER PAREE:=144101"
+  },
+  {
+   "line": 300,
+   "addr": "145703",
+   "text": "INTEGER PWSBC:=145753"
+  },
+  {
+   "line": 301,
+   "addr": "145704",
+   "text": "INTEGER ARRAY D0026:=(41120,52516,23400)"
+  },
+  {
+   "line": 302,
+   "addr": "145707",
+   "text": "INTEGER ARRAY D0027:=(50122,47507,23400)"
+  },
+  {
+   "line": 303,
+   "addr": "145712",
+   "text": "INTEGER ARRAY DTTYP:=(42101,52101,23400)"
+  },
+  {
+   "line": 304,
+   "addr": "145715",
+   "text": "INTEGER FTYEM:=23400"
+  },
+  {
+   "line": 305,
+   "addr": "145716",
+   "text": "INTEGER ARRAY RESRT:=(145754,144101,145752)"
+  },
+  {
+   "line": 306,
+   "addr": "145721",
+   "text": "INTEGER ARRAY BASEM:=(144124,145752)"
+  },
+  {
+   "line": 307,
+   "addr": "145723",
+   "text": "INTEGER KTEN:=10"
+  },
+  {
+   "line": 308,
+   "addr": "145724",
+   "text": "INTEGER PM60:=145755"
+  },
+  {
+   "line": 309,
+   "addr": "145725",
+   "text": "INTEGER ARRAY HPAR:=(144134,145756)"
+  },
+  {
+   "line": 310,
+   "addr": "145727",
+   "text": "INTEGER ARRAY BHLPA:=(145757,145756)"
+  },
+  {
+   "line": 311,
+   "addr": "145731",
+   "text": "INTEGER P5WSB:=145760"
+  },
+  {
+   "line": 312,
+   "addr": "145732",
+   "text": "INTEGER IMPAR:=145756"
+  },
+  {
+   "line": 313,
+   "addr": "145733",
+   "text": "INTEGER IMDPA:=145761"
+  },
+  {
+   "line": 314,
+   "addr": "145734",
+   "text": "INTEGER PWLOG:=145762"
+  },
+  {
+   "line": 315,
+   "addr": "145735",
+   "text": "INTEGER ARRAY PRESP:=(145763,144101,145752)"
+  },
+  {
+   "line": 316,
+   "addr": "145740",
+   "text": "INTEGER ARRAY PDSRE:=(145764,144101,145752)"
+  },
+  {
+   "line": 317,
+   "addr": "145743",
+   "text": "INTEGER ARRAY LRAPA:=(144100,144101,145116,144000,145765)"
+  },
+  {
+   "line": 318,
+   "addr": "145750",
+   "text": "INTEGER LRAP1:=144004"
+  },
+  {
+   "line": 319,
+   "addr": "145751",
+   "text": "INTEGER ARRAY PW5IS:=(145766,1,3,503,16,2,24,5,44,11,1222,602)"
+  },
+  {
+   "line": 320,
+   "addr": "145765",
+   "text": "INTEGER ARRAY D0112:=(14,27)"
+  },
+  {
+   "line": 321,
+   "addr": "145767",
+   "text": "INTEGER ARRAY RC1PL:=(144100,144101,144063,144101,146115)"
+  },
+  {
+   "line": 322,
+   "addr": "145774",
+   "text": "INTEGER ARRAY RC2PL:=(144100,144101,144063,144101,146116)"
+  },
+  {
+   "line": 323,
+   "addr": "146001",
+   "text": "INTEGER ARRAY RACPA:=(144100,144101,145126,144000,146117)"
+  },
+  {
+   "line": 324,
+   "addr": "146006",
+   "text": "INTEGER GRPAR:=145116"
+  },
+  {
+   "line": 325,
+   "addr": "146007",
+   "text": "INTEGER ARRAY AFOPA:=(144100,144101,145116,144000,146120)"
+  },
+  {
+   "line": 326,
+   "addr": "146014",
+   "text": "INTEGER ARRAY AFIPA:=(144100,144101,144000,144101,146121)"
+  },
+  {
+   "line": 327,
+   "addr": "146021",
+   "text": "INTEGER ARRAY AJOPA:=(144100,144101,145136,144000,146122)"
+  },
+  {
+   "line": 328,
+   "addr": "146026",
+   "text": "INTEGER ARRAY ICCPA:=(4223,144005,146123)"
+  },
+  {
+   "line": 329,
+   "addr": "146031",
+   "text": "INTEGER ARRAY RBPAR:=(144000,144003,144006)"
+  },
+  {
+   "line": 330,
+   "addr": "146034",
+   "text": "INTEGER ARRAY X025U:=(52505,26514,47507,44516,23400)"
+  },
+  {
+   "line": 331,
+   "addr": "146041",
+   "text": "INTEGER SEGFN:=0"
+  },
+  {
+   "line": 332,
+   "addr": "146042",
+   "text": "INTEGER X5DSK:=0"
+  },
+  {
+   "line": 333,
+   "addr": "146043",
+   "text": "INTEGER DRUMF:=0"
+  },
+  {
+   "line": 334,
+   "addr": "146044",
+   "text": "INTEGER MXTS0:=0"
+  },
+  {
+   "line": 335,
+   "addr": "146045",
+   "text": "INTEGER MXTS1:=0"
+  },
+  {
+   "line": 336,
+   "addr": "146046",
+   "text": "INTEGER MXTS2:=0"
+  },
+  {
+   "line": 337,
+   "addr": "146047",
+   "text": "INTEGER MXTS3:=0"
+  },
+  {
+   "line": 338,
+   "addr": "146050",
+   "text": "INTEGER ARRAY ENDVT:=(66201,0,66402,66603,67004,67205,67406,67607,70010,70211,70412,70613)"
+  },
+  {
+   "line": 339,
+   "addr": "146064",
+   "text": "INTEGER ARRAY D0113:=(71014,71215,71416,71617,72020,72221,72422,72623,73024)"
+  },
+  {
+   "line": 341,
+   "addr": "146075",
+   "text": "IEXI:  EXIT"
+  },
+  {
+   "line": 343,
+   "addr": "146076",
+   "text": "INTEGER MOVFL:=0"
+  },
+  {
+   "line": 344,
+   "addr": "146077",
+   "text": "INTEGER PARER:=146124"
+  },
+  {
+   "line": 345,
+   "addr": "146100",
+   "text": "INTEGER PARRT:=146125"
+  },
+  {
+   "line": 346,
+   "addr": "146101",
+   "text": "INTEGER ARRAY PARSL:=(146126,146127,146130)"
+  },
+  {
+   "line": 347,
+   "addr": "146104",
+   "text": "INTEGER OPPAR:=146121"
+  },
+  {
+   "line": 348,
+   "addr": "146105",
+   "text": "INTEGER ARRAY PARHO:=(146131,146123)"
+  },
+  {
+   "line": 349,
+   "addr": "146107",
+   "text": "INTEGER ARRAY PPBPT:=(146132,146133,146123)"
+  },
+  {
+   "line": 350,
+   "addr": "146112",
+   "text": "INTEGER ARRAY PAPRS:=(146130,146134,146135,12,7,14,36,3,10,2,14567,12733)"
+  },
+  {
+   "line": 351,
+   "addr": "146126",
+   "text": "INTEGER ARRAY D0114:=(12351,31,1,5,12323,17,0,12071)"
+  },
+  {
+   "line": 352,
+   "addr": "146136",
+   "text": "INTEGER ARRAY MLSEM:=(146224,144101,146225)"
+  },
+  {
+   "line": 353,
+   "addr": "146141",
+   "text": "INTEGER ARRAY SRVSE:=(146226,144101,146225)"
+  },
+  {
+   "line": 354,
+   "addr": "146144",
+   "text": "INTEGER ARRAY NACCR:=(40503,41522,52047)"
+  },
+  {
+   "line": 355,
+   "addr": "146147",
+   "text": "INTEGER RTAPA:=146144"
+  },
+  {
+   "line": 356,
+   "addr": "146150",
+   "text": "INTEGER ARRAY AFIL2:=(21101,41503,47525,47124,51442,23400)"
+  },
+  {
+   "line": 357,
+   "addr": "146156",
+   "text": "INTEGER ARRAY PRON2:=(21120,51117,45116,40515,21047)"
+  },
+  {
+   "line": 358,
+   "addr": "146163",
+   "text": "INTEGER ARRAY RTPR2:=(21122,52120,51117,45042,23400)"
+  },
+  {
+   "line": 359,
+   "addr": "146170",
+   "text": "INTEGER PUBAC:=47047"
+  },
+  {
+   "line": 360,
+   "addr": "146171",
+   "text": "INTEGER ARRAY FR1AC:=(51127,40447)"
+  },
+  {
+   "line": 361,
+   "addr": "146173",
+   "text": "INTEGER FR2AC:=51047"
+  },
+  {
+   "line": 362,
+   "addr": "146174",
+   "text": "INTEGER ARRAY OWNAC:=(51127,40504,23400)"
+  },
+  {
+   "line": 363,
+   "addr": "146177",
+   "text": "INTEGER ARRAY PROJN:=(50122,47512,47101,46472,42101,52101,23400)"
+  },
+  {
+   "line": 364,
+   "addr": "146206",
+   "text": "INTEGER ARRAY XRTPR:=(51124,50122,47512,35104,40524,40447)"
+  },
+  {
+   "line": 365,
+   "addr": "146214",
+   "text": "INTEGER ARRAY AFILN:=(40503,41517,52516,52123,35104,40524,40447)"
+  },
+  {
+   "line": 366,
+   "addr": "146223",
+   "text": "INTEGER ARRAY PARV0:=(144000,1205,1,1204)"
+  },
+  {
+   "line": 367,
+   "addr": "146227",
+   "text": "INTEGER ARRAY X175T:=(51105,46447)"
+  },
+  {
+   "line": 368,
+   "addr": "146231",
+   "text": "INTEGER ARRAY MBOXF:=(24123,54523,52105,46451,46501,44514,41117,54072,42101,52101,23400)"
+  },
+  {
+   "line": 369,
+   "addr": "146244",
+   "text": "INTEGER 6CTAB:=0"
+  },
+  {
+   "line": 370,
+   "addr": "146245",
+   "text": "INTEGER 6TINC:=0"
+  },
+  {
+   "line": 371,
+   "addr": "146246",
+   "text": "INTEGER 6FINA:=0"
+  },
+  {
+   "line": 372,
+   "addr": "146247",
+   "text": "INTEGER D0030:=0"
+  },
+  {
+   "line": 373,
+   "addr": "146250",
+   "text": "INTEGER 9CLOG:=0"
+  },
+  {
+   "line": 374,
+   "addr": "146251",
+   "text": "INTEGER 9CUNI:=0"
+  },
+  {
+   "line": 375,
+   "addr": "146252",
+   "text": "INTEGER D0031:=0"
+  },
+  {
+   "line": 376,
+   "addr": "146253",
+   "text": "INTEGER 2CFST:=0"
+  },
+  {
+   "line": 377,
+   "addr": "146254",
+   "text": "INTEGER D0032:=0"
+  },
+  {
+   "line": 378,
+   "addr": "146255",
+   "text": "INTEGER 2CFSI:=0"
+  },
+  {
+   "line": 379,
+   "addr": "146256",
+   "text": "INTEGER 9CCDF:=0"
+  },
+  {
+   "line": 380,
+   "addr": "146257",
+   "text": "INTEGER 9CFNO:=0"
+  },
+  {
+   "line": 381,
+   "addr": "146260",
+   "text": "INTEGER 9SGFF:=0"
+  },
+  {
+   "line": 382,
+   "addr": "146261",
+   "text": "INTEGER PARFL:=0"
+  },
+  {
+   "line": 383,
+   "addr": "146262",
+   "text": "INTEGER ARRAY PM326:=(73,145414,146271,146271,146271,146271,146272)"
+  },
+  {
+   "line": 384,
+   "addr": "146271",
+   "text": "INTEGER CPSW:=23400"
+  },
+  {
+   "line": 385,
+   "addr": "146272",
+   "text": "INTEGER CCCST:=0"
+  },
+  {
+   "line": 386,
+   "addr": "146273",
+   "text": "INTEGER TDVN:=1"
+  },
+  {
+   "line": 387,
+   "addr": "146274",
+   "text": "INTEGER CUSER:=177777"
+  },
+  {
+   "line": 388,
+   "addr": "146275",
+   "text": "INTEGER USDI:=0"
+  },
+  {
+   "line": 389,
+   "addr": "146276",
+   "text": "INTEGER USNO:=0"
+  },
+  {
+   "line": 390,
+   "addr": "146277",
+   "text": "INTEGER SCUSE:=177777"
+  },
+  {
+   "line": 391,
+   "addr": "146300",
+   "text": "INTEGER SUSDN:=177777"
+  },
+  {
+   "line": 392,
+   "addr": "146301",
+   "text": "INTEGER CRTRE:=0"
+  },
+  {
+   "line": 393,
+   "addr": "146302",
+   "text": "INTEGER OFLCK:=507"
+  },
+  {
+   "line": 394,
+   "addr": "146303",
+   "text": "INTEGER ARRAY RUSNA:=(0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 395,
+   "addr": "146314",
+   "text": "INTEGER ARRAY LOCUS:=(0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 396,
+   "addr": "146325",
+   "text": "INTEGER ARRAY RSYSN:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 397,
+   "addr": "146335",
+   "text": "INTEGER ARRAY RPRPA:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 398,
+   "addr": "146345",
+   "text": "INTEGER FACFL:=0"
+  },
+  {
+   "line": 399,
+   "addr": "146346",
+   "text": "INTEGER INSFG:=0"
+  },
+  {
+   "line": 400,
+   "addr": "146347",
+   "text": "INTEGER DRFSG:=0"
+  },
+  {
+   "line": 401,
+   "addr": "146350",
+   "text": "INTEGER UWLOG:=0"
+  },
+  {
+   "line": 402,
+   "addr": "146351",
+   "text": "INTEGER XDRFS:=0"
+  },
+  {
+   "line": 403,
+   "addr": "146352",
+   "text": "INTEGER FWFLA:=0"
+  },
+  {
+   "line": 404,
+   "addr": "146353",
+   "text": "INTEGER WPECT:=0"
+  },
+  {
+   "line": 405,
+   "addr": "146354",
+   "text": "INTEGER SOERR:=0"
+  },
+  {
+   "line": 406,
+   "addr": "146355",
+   "text": "INTEGER SCRWR:=0"
+  },
+  {
+   "line": 407,
+   "addr": "146356",
+   "text": "INTEGER FXSPF:=0"
+  },
+  {
+   "line": 408,
+   "addr": "146357",
+   "text": "INTEGER XSPFM:=23447"
+  },
+  {
+   "line": 409,
+   "addr": "146360",
+   "text": "INTEGER ARRAY XXSPM:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 410,
+   "addr": "146374",
+   "text": "INTEGER ARRAY D0115:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 411,
+   "addr": "146410",
+   "text": "INTEGER ARRAY D0116:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 412,
+   "addr": "146424",
+   "text": "INTEGER ARRAY D0117:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 413,
+   "addr": "146440",
+   "text": "INTEGER ARRAY STACK:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 414,
+   "addr": "146454",
+   "text": "INTEGER ARRAY D0120:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 415,
+   "addr": "146470",
+   "text": "INTEGER ARRAY D0121:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 416,
+   "addr": "146504",
+   "text": "INTEGER ARRAY D0122:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 417,
+   "addr": "146520",
+   "text": "INTEGER ARRAY D0123:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 418,
+   "addr": "146534",
+   "text": "INTEGER ARRAY D0124:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 419,
+   "addr": "146550",
+   "text": "INTEGER ARRAY D0125:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 420,
+   "addr": "146564",
+   "text": "INTEGER ARRAY D0126:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 421,
+   "addr": "146600",
+   "text": "INTEGER ARRAY D0127:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 422,
+   "addr": "146614",
+   "text": "INTEGER ARRAY D0130:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 423,
+   "addr": "146630",
+   "text": "INTEGER ARRAY D0131:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 424,
+   "addr": "146644",
+   "text": "INTEGER ARRAY D0132:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 425,
+   "addr": "146660",
+   "text": "INTEGER ARRAY D0133:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 426,
+   "addr": "146674",
+   "text": "INTEGER ARRAY D0134:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 427,
+   "addr": "146710",
+   "text": "INTEGER ARRAY D0135:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 428,
+   "addr": "146724",
+   "text": "INTEGER ARRAY D0136:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 429,
+   "addr": "146740",
+   "text": "INTEGER ARRAY D0137:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 430,
+   "addr": "146754",
+   "text": "INTEGER ARRAY D0140:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 431,
+   "addr": "146770",
+   "text": "INTEGER ARRAY D0141:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 432,
+   "addr": "147004",
+   "text": "INTEGER ARRAY D0142:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 433,
+   "addr": "147020",
+   "text": "INTEGER ARRAY D0143:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 434,
+   "addr": "147034",
+   "text": "INTEGER ARRAY D0144:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 435,
+   "addr": "147050",
+   "text": "INTEGER ARRAY D0145:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 436,
+   "addr": "147064",
+   "text": "INTEGER ARRAY D0146:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 437,
+   "addr": "147100",
+   "text": "INTEGER ARRAY D0147:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 438,
+   "addr": "147114",
+   "text": "INTEGER ARRAY D0150:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 439,
+   "addr": "147130",
+   "text": "INTEGER ARRAY D0151:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 440,
+   "addr": "147144",
+   "text": "INTEGER ARRAY D0152:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 441,
+   "addr": "147160",
+   "text": "INTEGER ARRAY D0153:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 442,
+   "addr": "147174",
+   "text": "INTEGER ARRAY D0154:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 443,
+   "addr": "147210",
+   "text": "INTEGER ARRAY D0155:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 444,
+   "addr": "147224",
+   "text": "INTEGER ARRAY D0156:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 445,
+   "addr": "147240",
+   "text": "INTEGER ARRAY D0157:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 446,
+   "addr": "147254",
+   "text": "INTEGER ARRAY D0160:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 447,
+   "addr": "147270",
+   "text": "INTEGER ARRAY D0161:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 448,
+   "addr": "147304",
+   "text": "INTEGER ARRAY D0162:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 449,
+   "addr": "147320",
+   "text": "INTEGER ARRAY D0163:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 450,
+   "addr": "147334",
+   "text": "INTEGER ARRAY D0164:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 451,
+   "addr": "147350",
+   "text": "INTEGER ARRAY D0165:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 452,
+   "addr": "147364",
+   "text": "INTEGER ARRAY D0166:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 453,
+   "addr": "147400",
+   "text": "INTEGER ARRAY D0167:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 454,
+   "addr": "147410",
+   "text": "INTEGER ARRAY ESTCK:=(0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 455,
+   "addr": "147417",
+   "text": "INTEGER ARRAY ASTCK:=(0,0)"
+  },
+  {
+   "line": 456,
+   "addr": "147421",
+   "text": "INTEGER CSTCK:=146440"
+  },
+  {
+   "line": 457,
+   "addr": "147422",
+   "text": "INTEGER XSTCX:=0"
+  },
+  {
+   "line": 458,
+   "addr": "147423",
+   "text": "INTEGER 3BLOG:=0"
+  },
+  {
+   "line": 459,
+   "addr": "147424",
+   "text": "INTEGER 3ELOG:=0"
+  },
+  {
+   "line": 460,
+   "addr": "147425",
+   "text": "INTEGER ARRAY D0033:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 461,
+   "addr": "147441",
+   "text": "INTEGER ARRAY D0170:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 462,
+   "addr": "147455",
+   "text": "INTEGER ARRAY D0171:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 463,
+   "addr": "147471",
+   "text": "INTEGER ARRAY D0172:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 464,
+   "addr": "147505",
+   "text": "INTEGER 3FINR:=0"
+  },
+  {
+   "line": 465,
+   "addr": "147506",
+   "text": "INTEGER ARRAY D0034:=(0,0)"
+  },
+  {
+   "line": 466,
+   "addr": "147510",
+   "text": "INTEGER SPOOL:=0"
+  },
+  {
+   "line": 467,
+   "addr": "147511",
+   "text": "INTEGER RPOOL:=0"
+  },
+  {
+   "line": 468,
+   "addr": "147512",
+   "text": "INTEGER NPOOL:=0"
+  },
+  {
+   "line": 469,
+   "addr": "147513",
+   "text": "INTEGER SDFLA:=0"
+  },
+  {
+   "line": 470,
+   "addr": "147514",
+   "text": "INTEGER DV100:=100"
+  },
+  {
+   "line": 471,
+   "addr": "147515",
+   "text": "INTEGER ARRAY OPTAB:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 472,
+   "addr": "147531",
+   "text": "INTEGER ARRAY D0173:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 473,
+   "addr": "147545",
+   "text": "INTEGER ARRAY D0174:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 474,
+   "addr": "147555",
+   "text": "INTEGER ARRAY OPSPO:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 475,
+   "addr": "147571",
+   "text": "INTEGER ARRAY D0175:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 476,
+   "addr": "147605",
+   "text": "INTEGER ARRAY D0176:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 477,
+   "addr": "147621",
+   "text": "INTEGER ARRAY D0177:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 478,
+   "addr": "147635",
+   "text": "INTEGER ARRAY D0200:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 479,
+   "addr": "147651",
+   "text": "INTEGER ARRAY D0201:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 480,
+   "addr": "147665",
+   "text": "INTEGER ARRAY D0202:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 481,
+   "addr": "147701",
+   "text": "INTEGER ARRAY D0203:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 482,
+   "addr": "147715",
+   "text": "INTEGER ARRAY BPOOL:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 483,
+   "addr": "147731",
+   "text": "INTEGER ARRAY D0204:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 484,
+   "addr": "147745",
+   "text": "INTEGER ARRAY D0205:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 485,
+   "addr": "147761",
+   "text": "INTEGER ARRAY D0206:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 486,
+   "addr": "147775",
+   "text": "INTEGER ARRAY D0207:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 487,
+   "addr": "150011",
+   "text": "INTEGER ARRAY D0210:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 488,
+   "addr": "150025",
+   "text": "INTEGER ARRAY D0211:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 489,
+   "addr": "150041",
+   "text": "INTEGER ARRAY D0212:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 490,
+   "addr": "150055",
+   "text": "INTEGER ARRAY D0213:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 491,
+   "addr": "150071",
+   "text": "INTEGER ARRAY D0214:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 492,
+   "addr": "150105",
+   "text": "INTEGER ARRAY D0215:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 493,
+   "addr": "150121",
+   "text": "INTEGER ARRAY D0216:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 494,
+   "addr": "150135",
+   "text": "INTEGER ARRAY D0217:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 495,
+   "addr": "150151",
+   "text": "INTEGER ARRAY D0220:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 496,
+   "addr": "150165",
+   "text": "INTEGER ARRAY D0221:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 497,
+   "addr": "150201",
+   "text": "INTEGER ARRAY D0222:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 498,
+   "addr": "150215",
+   "text": "INTEGER ARRAY D0223:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 499,
+   "addr": "150231",
+   "text": "INTEGER ARRAY D0224:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 500,
+   "addr": "150245",
+   "text": "INTEGER ARRAY D0225:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 501,
+   "addr": "150261",
+   "text": "INTEGER ARRAY D0226:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 502,
+   "addr": "150275",
+   "text": "INTEGER ARRAY D0227:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 503,
+   "addr": "150311",
+   "text": "INTEGER ARRAY D0230:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 504,
+   "addr": "150325",
+   "text": "INTEGER ARRAY D0231:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 505,
+   "addr": "150341",
+   "text": "INTEGER ARRAY D0232:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 506,
+   "addr": "150355",
+   "text": "INTEGER ARRAY D0233:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 507,
+   "addr": "150371",
+   "text": "INTEGER ARRAY D0234:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 508,
+   "addr": "150401",
+   "text": "INTEGER APIOF:=0"
+  },
+  {
+   "line": 509,
+   "addr": "150402",
+   "text": "INTEGER ARRAY APION:=(0,0,0)"
+  },
+  {
+   "line": 510,
+   "addr": "150405",
+   "text": "INTEGER PIOF:=0"
+  },
+  {
+   "line": 511,
+   "addr": "150406",
+   "text": "INTEGER SEX:=0"
+  },
+  {
+   "line": 512,
+   "addr": "150407",
+   "text": "INTEGER REX:=0"
+  },
+  {
+   "line": 513,
+   "addr": "150410",
+   "text": "INTEGER ARRAY PONN:=(0,0)"
+  },
+  {
+   "line": 514,
+   "addr": "150412",
+   "text": "INTEGER ARRAY PION:=(0,0,0)"
+  },
+  {
+   "line": 515,
+   "addr": "150415",
+   "text": "INTEGER IOXT:=0"
+  },
+  {
+   "line": 516,
+   "addr": "150416",
+   "text": "INTEGER EXAM:=0"
+  },
+  {
+   "line": 517,
+   "addr": "150417",
+   "text": "INTEGER ARRAY DEPO:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 518,
+   "addr": "150433",
+   "text": "INTEGER ARRAY D0235:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 519,
+   "addr": "150447",
+   "text": "INTEGER ARRAY D0236:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 520,
+   "addr": "150463",
+   "text": "INTEGER ARRAY D0237:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 521,
+   "addr": "150477",
+   "text": "INTEGER ARRAY D0240:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 522,
+   "addr": "150513",
+   "text": "INTEGER ARRAY D0241:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 523,
+   "addr": "150527",
+   "text": "INTEGER ARRAY D0242:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 524,
+   "addr": "150543",
+   "text": "INTEGER ARRAY D0243:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 525,
+   "addr": "150557",
+   "text": "INTEGER ARRAY D0244:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 526,
+   "addr": "150573",
+   "text": "INTEGER ARRAY D0245:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 527,
+   "addr": "150607",
+   "text": "INTEGER ARRAY D0246:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 528,
+   "addr": "150623",
+   "text": "INTEGER ARRAY D0247:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 529,
+   "addr": "150637",
+   "text": "INTEGER ARRAY D0250:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 530,
+   "addr": "150653",
+   "text": "INTEGER ARRAY D0251:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 531,
+   "addr": "150667",
+   "text": "INTEGER ARRAY D0252:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 532,
+   "addr": "150703",
+   "text": "INTEGER ARRAY D0253:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 533,
+   "addr": "150717",
+   "text": "INTEGER ARRAY D0254:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 534,
+   "addr": "150733",
+   "text": "INTEGER ARRAY D0255:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 535,
+   "addr": "150747",
+   "text": "INTEGER ARRAY D0256:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 536,
+   "addr": "150763",
+   "text": "INTEGER ARRAY D0257:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 537,
+   "addr": "150777",
+   "text": "INTEGER ARRAY D0260:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 538,
+   "addr": "151013",
+   "text": "INTEGER ARRAY D0261:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 539,
+   "addr": "151027",
+   "text": "INTEGER ARRAY D0262:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 540,
+   "addr": "151043",
+   "text": "INTEGER ARRAY D0263:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 541,
+   "addr": "151057",
+   "text": "INTEGER ARRAY D0264:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 542,
+   "addr": "151073",
+   "text": "INTEGER ARRAY D0265:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 543,
+   "addr": "151107",
+   "text": "INTEGER ARRAY D0266:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 544,
+   "addr": "151123",
+   "text": "INTEGER ARRAY D0267:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 545,
+   "addr": "151137",
+   "text": "INTEGER ARRAY D0270:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 546,
+   "addr": "151153",
+   "text": "INTEGER ARRAY D0271:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 547,
+   "addr": "151167",
+   "text": "INTEGER ARRAY D0272:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 548,
+   "addr": "151203",
+   "text": "INTEGER ARRAY D0273:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 549,
+   "addr": "151217",
+   "text": "INTEGER ARRAY D0274:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 550,
+   "addr": "151233",
+   "text": "INTEGER ARRAY D0275:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 551,
+   "addr": "151247",
+   "text": "INTEGER ARRAY D0276:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 552,
+   "addr": "151263",
+   "text": "INTEGER ARRAY D0277:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 553,
+   "addr": "151277",
+   "text": "INTEGER ARRAY D0300:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 554,
+   "addr": "151313",
+   "text": "INTEGER ARRAY D0301:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 555,
+   "addr": "151327",
+   "text": "INTEGER ARRAY D0302:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 556,
+   "addr": "151343",
+   "text": "INTEGER ARRAY D0303:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 557,
+   "addr": "151357",
+   "text": "INTEGER ARRAY D0304:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 558,
+   "addr": "151373",
+   "text": "INTEGER ARRAY D0305:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 559,
+   "addr": "151407",
+   "text": "INTEGER ARRAY D0306:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 560,
+   "addr": "151423",
+   "text": "INTEGER ARRAY D0307:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 561,
+   "addr": "151437",
+   "text": "INTEGER ARRAY D0310:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 562,
+   "addr": "151453",
+   "text": "INTEGER ARRAY D0311:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 563,
+   "addr": "151467",
+   "text": "INTEGER ARRAY D0312:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 564,
+   "addr": "151503",
+   "text": "INTEGER ARRAY D0313:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 565,
+   "addr": "151517",
+   "text": "INTEGER ARRAY D0314:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 566,
+   "addr": "151533",
+   "text": "INTEGER ARRAY D0315:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 567,
+   "addr": "151547",
+   "text": "INTEGER ARRAY D0316:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 568,
+   "addr": "151563",
+   "text": "INTEGER ARRAY D0317:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 569,
+   "addr": "151577",
+   "text": "INTEGER ARRAY D0320:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 570,
+   "addr": "151613",
+   "text": "INTEGER ARRAY D0321:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 571,
+   "addr": "151627",
+   "text": "INTEGER ARRAY D0322:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 572,
+   "addr": "151643",
+   "text": "INTEGER ARRAY D0323:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 573,
+   "addr": "151657",
+   "text": "INTEGER ARRAY D0324:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 574,
+   "addr": "151673",
+   "text": "INTEGER ARRAY D0325:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 575,
+   "addr": "151707",
+   "text": "INTEGER ARRAY D0326:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 576,
+   "addr": "151723",
+   "text": "INTEGER ARRAY D0327:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 577,
+   "addr": "151737",
+   "text": "INTEGER ARRAY D0330:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 578,
+   "addr": "151753",
+   "text": "INTEGER ARRAY D0331:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 579,
+   "addr": "151767",
+   "text": "INTEGER ARRAY D0332:=(0,0,0,0,0,0,0,0,0)"
+  }
+ ],
+ "reason_codes": {
+  "R1": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF"
+ },
+ "line_check": {
+  "lines": 575,
+  "words": 3072,
+  "segment words in no line": 0,
+  "source map pairs not in the listing": 0,
+  "mismatches": 0,
+  "first_mismatches": []
+ }
+}

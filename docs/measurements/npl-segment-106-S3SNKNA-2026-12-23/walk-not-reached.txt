@@ -1,0 +1,2 @@
+044564-044603    16          after EXIT; word before: 044563 EXIT
+044640-044704    37          after EXIT; word before: 044637 EXIT

@@ -3274,3 +3274,9 @@ Made again: pass B with the committed walk-summary.json, fresh kb-L07.json (1,01
 |---|---|
 | words equal, npl errors, line check mismatches | all equal, 0, 0 |
 | routines proved | all |
+
+## 2026-12-23: 012-S3SFS not made (twin)
+
+012-S3SFS = 006-S3FS: the carved .bin files compared word by word, 54,272 words, 0 differ (md5 4bf45e67... both); base
+026000 both (meta.json; 027-S3ISGT records LOGADR 000113 for 012 and 000413 for 006, first page 013 = 026000 in both).
+Same bytes and same base, so 012-S3SFS gets no folder of its own. The 012 symbol list is FILSYS-SYMBOLS, as 006.

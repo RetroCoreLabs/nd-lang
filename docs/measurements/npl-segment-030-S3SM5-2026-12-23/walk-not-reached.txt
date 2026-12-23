@@ -1,0 +1,4 @@
+133240-133240     1          after EXIT; word before: 133237 EXIT
+145604-145616    11          after a direct jump (JMP); word before: 145603 JMP *+0
+146263-146270     6          after a direct jump (JMP); word before: 146262 JMP *+0
+155324-155741   270          after EXIT; word before: 155323 EXIT

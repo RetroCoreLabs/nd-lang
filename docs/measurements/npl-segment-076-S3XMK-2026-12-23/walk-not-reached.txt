@@ -1,0 +1,12 @@
+120710-120710     1          after EXIT; word before: 120707 EXIT
+122077-122107     9          after EXIT; word before: 122076 EXIT
+130161-130161     1          after EXIT; word before: 130160 EXIT
+131257-131261     3          after EXIT; word before: 131256 EXIT
+132725-132725     1          after a direct jump (JMP); word before: 132724 JMP *+2
+133177-133177     1          after a direct jump (JMP); word before: 133176 JMP *+12
+133202-133202     1          after a direct jump (JMP); word before: 133201 JMP *+54
+137250-137266    15          after code; word before: 137247 COPY AD1 SL DP
+140316-140320     3          after EXIT; word before: 140315 EXIT
+141711-141713     3          after EXIT; word before: 141710 EXIT
+142150-142150     1          after EXIT; word before: 142147 EXIT
+144700-144710     9          after EXIT; word before: 144677 EXIT

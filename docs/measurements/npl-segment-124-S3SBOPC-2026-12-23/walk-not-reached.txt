@@ -1,0 +1,3 @@
+122046-122134    55          after a direct jump (JMP); word before: 122045 JMP *+150
+122413-122464    42          after a direct jump (JMP); word before: 122412 JMP *+53
+122472-122605    76          after EXIT; word before: 122471 EXIT

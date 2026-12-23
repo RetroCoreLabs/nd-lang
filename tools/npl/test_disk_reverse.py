@@ -458,6 +458,34 @@ def main():
         check("segment map: a symbol-list address in the zero tail starts a piece",
               dr.segment_map(0o100, 0o117, 0o113, set(), set(), {0o116}) ==
               [(0o100, 0o113, "data"), (0o114, 0o115, "data"), (0o116, 0o117, "data")])
+        # content_end: the last word that is not 0; a segment of zero words only (L07 011-S3ERRL, 020-S3SDT5,
+        # 021-S3NMS5, 040-S3FUDRT, 043-S3PATCH) has none, and the whole segment is the zero tail (seg_lo - 1)
+        # the base from the segment table record (027-S3ISGT, 8 words a segment, LOGADR word 2, first page bits 0-5,
+        # 1,024 words a page): L07 075-S3SXROU record 0 0 000100 000050 001067 000111 162000 0 gives 000000, its
+        # meta.json says 120000 (a manual row of S3SXMK); 003-S3CP LOGADR 001114 gives 030000
+        sgt75 = [0] * (8 * 0o100)
+        sgt75[8 * 0o75:8 * 0o75 + 8] = [0, 0, 0o100, 0o50, 0o1067, 0o111, 0o162000, 0]
+        sgt75[8 * 3:8 * 3 + 8] = [0, 0, 0o1114, 0o64, 0o2600, 0o111, 0o162000, 0]
+        check("segment table base: 075-S3SXROU at 000000", dr.km.segment_table_base(sgt75, 0o75) == 0)
+        check("segment table base: 003-S3CP at 030000", dr.km.segment_table_base(sgt75, 3) == 0o30000)
+        check("segment table base: no record of length 0", dr.km.segment_table_base(sgt75, 0o20) is None)
+        class _Im75:
+            def __init__(self, base, words):
+                self.base, self.words = base, words
+        im75 = {"075-S3SXROU": _Im75(0o120000, [1] * 0o50 * 1024), "003-S3CP": _Im75(0o30000, [1] * 4),
+                "027-S3ISGT": _Im75(0, sgt75)}
+        moved = dr.km.place_by_segment_table(im75)
+        check("segment table base wins over meta.json, and the change is named",
+              im75["075-S3SXROU"].base == 0 and im75["003-S3CP"].base == 0o30000
+              and moved == {"075-S3SXROU": (0o120000, 0)})
+        # an image past 177777 is refused by name (L07 075-S3SXROU: base 120000, 40,960 words)
+        check("segment fits: 40,960 words from 120000 do not fit", dr.segment_does_not_fit(0o120000, 40960) is not None)
+        check("segment fits: 24,576 words from 120000 fit", dr.segment_does_not_fit(0o120000, 24576) is None)
+        check("content end: the last word not 0", dr.segment_content_end(0o100, [1, 0, 2, 0, 0]) == 0o102)
+        check("content end: a segment of zero words only ends before its first word",
+              dr.segment_content_end(0o100, [0, 0, 0, 0]) == 0o77)
+        check("segment map: a segment of zero words only is one data piece",
+              dr.segment_map(0o100, 0o103, 0o77, set(), set(), set()) == [(0o100, 0o103, "data")])
         cnt = {}
         for plo, phi, _k in pcs:
             for x in range(plo, phi + 1):

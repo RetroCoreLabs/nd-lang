@@ -1,0 +1,525 @@
+{
+ "segment": "031-S3SSPD",
+ "first": "164000",
+ "last": "165777",
+ "content_end": "165107",
+ "generator": "tools/npl/disk-reverse.py --segment",
+ "counts": {
+  "pieces": 2,
+  "routines": 0,
+  "routines proved": 0,
+  "routines all NPL": 0,
+  "routines failing (written as words)": 0,
+  "data pieces": 2,
+  "data pieces named from the symbol list": 0,
+  "words as declarations": 1024,
+  "words as declarations inside routines (browser walk: data)": 0,
+  "lines reaching an earlier piece through a local alias": 0,
+  "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": 0,
+  "pointers to a declaration outside every SUBR by its name (FP02)": 0,
+  "pieces joined into one SUBR (--join-forward)": 0,
+  "joins": 0,
+  "location lines": 0,
+  "gaps": 0,
+  "overlaps": 0,
+  "browser spans cut by the map": 0,
+  "browser routines also of the segments with equal words and base": [],
+  "star lines": 0,
+  "prologues as *FENTR (05-SSCOM macro)": 0,
+  "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
+  "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
+  "DO..OD loops": 0,
+  "DO..OD loops entered from outside their body (before open_loops)": 0,
+  "DO..OD loops written as labels and GO (open_loops)": 0,
+  "DO..OD loops still entered from outside their body": 0,
+  "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": {},
+  "outside name clashes": 0,
+  "browser starts not taken (no list name, not reached by the proved walk)": 0,
+  "browser starts not taken resting on a SYMBOL-1-LIST name only": 0,
+  "browser starts not taken: MCTAB entry, page table not proved": 0,
+  "browser starts taken, by rule": {},
+  "browser code words written as data (not reached by the proved walk)": 0,
+  "proved walk code words": 0
+ },
+ "star_lines_by_reason": {},
+ "probe_ops_measured": 50,
+ "star_lines_by_kind": {},
+ "proof": {
+  "npl_errors": 0,
+  "mac_ok": true,
+  "words_equal": 1024,
+  "words_differ": 0,
+  "first_differences": [],
+  "npl_first_errors": [
+   "0 ERRORS DETECTED"
+  ],
+  "mac_messages": [
+   "000000 DIAGNOSTICS"
+  ],
+  "words_outside_segment": 0
+ },
+ "clashes": [],
+ "browser_spans_cut": [],
+ "start_proofs": {},
+ "joins": [],
+ "joins_refused": [],
+ "pieces": [
+  {
+   "first": "164000",
+   "last": "165107",
+   "words": 584,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "165110",
+   "last": "165777",
+   "words": 440,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  }
+ ],
+ "lines": [
+  {
+   "line": 1,
+   "addr": "164000",
+   "text": "INTEGER ARRAY D0001:=(164000,177777,165123,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 2,
+   "addr": "164014",
+   "text": "INTEGER ARRAY D0003:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 3,
+   "addr": "164030",
+   "text": "INTEGER ARRAY D0004:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 4,
+   "addr": "164044",
+   "text": "INTEGER ARRAY D0005:=(0,0,0,1136,1137,0,0,1,172330,172646,171675,0)"
+  },
+  {
+   "line": 5,
+   "addr": "164060",
+   "text": "INTEGER ARRAY D0006:=(0,0,0,0,0,0,0,0,0,0,104,0)"
+  },
+  {
+   "line": 6,
+   "addr": "164074",
+   "text": "INTEGER ARRAY D0007:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 7,
+   "addr": "164110",
+   "text": "INTEGER ARRAY D0010:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 8,
+   "addr": "164124",
+   "text": "INTEGER ARRAY D0011:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 9,
+   "addr": "164140",
+   "text": "INTEGER ARRAY D0012:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 10,
+   "addr": "164154",
+   "text": "INTEGER ARRAY D0013:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 11,
+   "addr": "164170",
+   "text": "INTEGER ARRAY D0014:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 12,
+   "addr": "164204",
+   "text": "INTEGER ARRAY D0015:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 13,
+   "addr": "164220",
+   "text": "INTEGER ARRAY D0016:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 14,
+   "addr": "164234",
+   "text": "INTEGER ARRAY D0017:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 15,
+   "addr": "164250",
+   "text": "INTEGER ARRAY D0020:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 16,
+   "addr": "164264",
+   "text": "INTEGER ARRAY D0021:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 17,
+   "addr": "164300",
+   "text": "INTEGER ARRAY D0022:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 18,
+   "addr": "164314",
+   "text": "INTEGER ARRAY D0023:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 19,
+   "addr": "164330",
+   "text": "INTEGER ARRAY D0024:=(0,0,0,0,0,0,0,0,0,0,0,164043)"
+  },
+  {
+   "line": 20,
+   "addr": "164344",
+   "text": "INTEGER ARRAY D0025:=(0,0,23440,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 21,
+   "addr": "164360",
+   "text": "INTEGER ARRAY D0026:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 22,
+   "addr": "164374",
+   "text": "INTEGER ARRAY D0027:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 23,
+   "addr": "164410",
+   "text": "INTEGER ARRAY D0030:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 24,
+   "addr": "164424",
+   "text": "INTEGER ARRAY D0031:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 25,
+   "addr": "164440",
+   "text": "INTEGER ARRAY D0032:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 26,
+   "addr": "164454",
+   "text": "INTEGER ARRAY D0033:=(0,0,0,0,0,0,0,0,0,177777,0,0)"
+  },
+  {
+   "line": 27,
+   "addr": "164470",
+   "text": "INTEGER ARRAY D0034:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 28,
+   "addr": "164504",
+   "text": "INTEGER ARRAY D0035:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 29,
+   "addr": "164520",
+   "text": "INTEGER ARRAY D0036:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 30,
+   "addr": "164534",
+   "text": "INTEGER ARRAY D0037:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 31,
+   "addr": "164550",
+   "text": "INTEGER ARRAY D0040:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 32,
+   "addr": "164564",
+   "text": "INTEGER ARRAY D0041:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 33,
+   "addr": "164600",
+   "text": "INTEGER ARRAY D0042:=(0,120025,164651,164652,120026,164651,164651,120023,164651,164651,120024,164651)"
+  },
+  {
+   "line": 34,
+   "addr": "164614",
+   "text": "INTEGER ARRAY D0043:=(164651,164646,164653,164651,164654,164646,164653,164651,164655,164627,164656,31)"
+  },
+  {
+   "line": 35,
+   "addr": "164630",
+   "text": "INTEGER ARRAY D0044:=(164657,164656,165120,164651,164651,165121,164651,164651,165121,164651,164643,12071)"
+  },
+  {
+   "line": 36,
+   "addr": "164644",
+   "text": "INTEGER ARRAY D0045:=(40501,165111,0,165111,0,0,12117,1,177777,1003,2,17)"
+  },
+  {
+   "line": 37,
+   "addr": "164660",
+   "text": "INTEGER ARRAY D0046:=(25052,25040,51520,47517,46111,47107,20106,44514,42440,47516,35040,23400)"
+  },
+  {
+   "line": 38,
+   "addr": "164674",
+   "text": "INTEGER ARRAY D0047:=(25052,25040,52523,42522,20115,42523,51501,43505,35047,20054,20114,40523)"
+  },
+  {
+   "line": 39,
+   "addr": "164710",
+   "text": "INTEGER ARRAY D0050:=(52040,52523,42504,20102,54440,23400,20054,20101,50120,42516,42105,42040)"
+  },
+  {
+   "line": 40,
+   "addr": "164724",
+   "text": "INTEGER ARRAY D0051:=(41131,20047,20040,20040,23400,20103,47520,44505,51447,20103,47520,54447)"
+  },
+  {
+   "line": 41,
+   "addr": "164740",
+   "text": "INTEGER ARRAY D0052:=(20102,54524,42523,23400,20102,54524,42447,20111,47040,43111,46105,23400)"
+  },
+  {
+   "line": 42,
+   "addr": "164754",
+   "text": "INTEGER ARRAY D0053:=(20054,20047,25052,25052,20127,40511,52111,47107,20106,47522,20123,52101)"
+  },
+  {
+   "line": 43,
+   "addr": "164770",
+   "text": "INTEGER ARRAY D0054:=(51124,26520,51111,47124,20052,25052,25047,20040,47104,20123,50117,47514)"
+  },
+  {
+   "line": 44,
+   "addr": "165004",
+   "text": "INTEGER ARRAY D0055:=(44516,43440,51531,51524,42515,27523,44516,52122,40516,20111,44511,20040)"
+  },
+  {
+   "line": 45,
+   "addr": "165020",
+   "text": "INTEGER ARRAY D0056:=(23400,52117,23400,47506,23400,47525,52120,52524,20106,47522,20125,51505)"
+  },
+  {
+   "line": 46,
+   "addr": "165034",
+   "text": "INTEGER ARRAY D0057:=(51047,47525,52120,52524,20106,47522,20122,52055,50122,47507,51101,46447)"
+  },
+  {
+   "line": 47,
+   "addr": "165050",
+   "text": "INTEGER ARRAY D0060:=(43505,47105,51101,52105,42047,50122,44516,52105,42047,24123,54523,52105)"
+  },
+  {
+   "line": 48,
+   "addr": "165064",
+   "text": "INTEGER ARRAY D0061:=(46451,51124,50122,47512,35104,40524,40447,24123,54523,52105,46451,40503)"
+  },
+  {
+   "line": 49,
+   "addr": "165100",
+   "text": "INTEGER ARRAY D0062:=(41517,52516,52123,35104,40524,40447,165122,165122)"
+  },
+  {
+   "line": 50,
+   "addr": "165110",
+   "text": "INTEGER ARRAY D0002:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 51,
+   "addr": "165124",
+   "text": "INTEGER ARRAY D0063:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 52,
+   "addr": "165140",
+   "text": "INTEGER ARRAY D0064:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 53,
+   "addr": "165154",
+   "text": "INTEGER ARRAY D0065:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 54,
+   "addr": "165170",
+   "text": "INTEGER ARRAY D0066:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 55,
+   "addr": "165204",
+   "text": "INTEGER ARRAY D0067:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 56,
+   "addr": "165220",
+   "text": "INTEGER ARRAY D0070:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 57,
+   "addr": "165234",
+   "text": "INTEGER ARRAY D0071:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 58,
+   "addr": "165250",
+   "text": "INTEGER ARRAY D0072:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 59,
+   "addr": "165264",
+   "text": "INTEGER ARRAY D0073:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 60,
+   "addr": "165300",
+   "text": "INTEGER ARRAY D0074:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 61,
+   "addr": "165314",
+   "text": "INTEGER ARRAY D0075:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 62,
+   "addr": "165330",
+   "text": "INTEGER ARRAY D0076:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 63,
+   "addr": "165344",
+   "text": "INTEGER ARRAY D0077:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 64,
+   "addr": "165360",
+   "text": "INTEGER ARRAY D0100:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 65,
+   "addr": "165374",
+   "text": "INTEGER ARRAY D0101:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 66,
+   "addr": "165410",
+   "text": "INTEGER ARRAY D0102:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 67,
+   "addr": "165424",
+   "text": "INTEGER ARRAY D0103:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 68,
+   "addr": "165440",
+   "text": "INTEGER ARRAY D0104:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 69,
+   "addr": "165454",
+   "text": "INTEGER ARRAY D0105:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 70,
+   "addr": "165470",
+   "text": "INTEGER ARRAY D0106:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 71,
+   "addr": "165504",
+   "text": "INTEGER ARRAY D0107:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 72,
+   "addr": "165520",
+   "text": "INTEGER ARRAY D0110:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 73,
+   "addr": "165534",
+   "text": "INTEGER ARRAY D0111:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 74,
+   "addr": "165550",
+   "text": "INTEGER ARRAY D0112:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 75,
+   "addr": "165564",
+   "text": "INTEGER ARRAY D0113:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 76,
+   "addr": "165600",
+   "text": "INTEGER ARRAY D0114:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 77,
+   "addr": "165614",
+   "text": "INTEGER ARRAY D0115:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 78,
+   "addr": "165630",
+   "text": "INTEGER ARRAY D0116:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 79,
+   "addr": "165644",
+   "text": "INTEGER ARRAY D0117:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 80,
+   "addr": "165660",
+   "text": "INTEGER ARRAY D0120:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 81,
+   "addr": "165674",
+   "text": "INTEGER ARRAY D0121:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 82,
+   "addr": "165710",
+   "text": "INTEGER ARRAY D0122:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 83,
+   "addr": "165724",
+   "text": "INTEGER ARRAY D0123:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 84,
+   "addr": "165740",
+   "text": "INTEGER ARRAY D0124:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 85,
+   "addr": "165754",
+   "text": "INTEGER ARRAY D0125:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 86,
+   "addr": "165770",
+   "text": "INTEGER ARRAY D0126:=(0,0,0,0,0,0,0,0)"
+  }
+ ],
+ "reason_codes": {},
+ "line_check": {
+  "lines": 86,
+  "words": 1024,
+  "segment words in no line": 0,
+  "source map pairs not in the listing": 0,
+  "mismatches": 0,
+  "first_mismatches": []
+ }
+}

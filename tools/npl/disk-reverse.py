@@ -1151,6 +1151,25 @@ DATA_PER_LINE = 12  # values per declaration line: our npl (as the real NPL-1896
 #                     (measured: "ERROR IN DATA EXPR" on the line after an open list)
 
 
+def segment_does_not_fit(seg_lo, n):
+    """None when n words from seg_lo fit in the 64K-word address space (000000-177777); else the reason. An image past
+    177777 has words no address of one text can hold (L07 075-S3SXROU: meta.json base 120000 and 40,960 words, its
+    027-S3ISGT record LOGADR 000100, first page 0)."""
+    if seg_lo + n - 1 > 0o177777:
+        return "%d words from %06o pass 177777: the base does not place the image" % (n, seg_lo)
+    return None
+
+
+def segment_content_end(seg_lo, words):
+    """The address of the segment's last word that is not 0. A segment of zero words only (L07 011-S3ERRL, 020-S3SDT5,
+    021-S3NMS5, 040-S3FUDRT, 043-S3PATCH, the carved .bin files) has no such word: the whole segment is the zero tail,
+    and the end is seg_lo - 1."""
+    for i in range(len(words) - 1, -1, -1):
+        if words[i]:
+            return seg_lo + i
+    return seg_lo - 1
+
+
 def segment_map(seg_lo, seg_hi, content_end, starts, listed, sym_addrs):
     """The segment cut into pieces, every address seg_lo..seg_hi in exactly one: [(lo, hi, kind)], kind "routine"
     (lo is a routine start of the browser) or "data". A piece starts at seg_lo, at every routine start, at every
@@ -3392,7 +3411,11 @@ def whole_segment(a, p, kb):
         print("segment %s: no image" % seg, file=sys.stderr)
         return 1
     seg_lo, seg_hi = kimg.base, kimg.base + len(kimg.words) - 1
-    content_end = max(x for x in range(seg_lo, seg_hi + 1) if kimg.get(x))
+    why = segment_does_not_fit(seg_lo, len(kimg.words))
+    if why:
+        print("segment %s: %s" % (seg, why), file=sys.stderr)
+        return 1
+    content_end = segment_content_end(seg_lo, kimg.words)
     vnames = value_names(kb)
     syms = {}
     for v, ns in vnames.items():
@@ -3954,7 +3977,7 @@ def whole_segment(a, p, kb):
         "browser code words written as data (not reached by the proved walk)": demoted,
         "proved walk code words": len(proved),
     }
-    doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end,
+    doc = {"segment": seg, "first": "%06o" % seg_lo, "last": "%06o" % seg_hi, "content_end": "%06o" % content_end if content_end >= seg_lo else None,
            "generator": "tools/npl/disk-reverse.py --segment", "counts": counts, "star_lines_by_reason": dict(sorted(star_reasons.items(), key=lambda kv: -kv[1])),
            "probe_ops_measured": len(ops), "star_lines_by_kind": dict(
                sorted(star.items(), key=lambda kv: -kv[1])), "proof": proof, "clashes": clashes,

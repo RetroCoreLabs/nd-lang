@@ -1,0 +1,2 @@
+042442-042451     8          after code; word before: 042441 COPY AD1 SL DP
+042465-042506    18          after code; word before: 042464 COPY AD1 SL DP

@@ -299,7 +299,42 @@ def load_images(carve):
         if f.endswith("DATA_commoncode.bin"):
             # base 0 (NDInsight tools/sintran-segment-carver/EXTRACTING-RESIDENT-CODE.md section 4)
             imgs["resident " + f[:-4]] = Image(os.path.join(resdir, f), 0)
+    place_by_segment_table(imgs)
     return imgs
+
+
+SEGMENT_TABLE = "027-S3ISGT"  # "Image of segment table", load address 0, 8 words a segment (disk-reverse.py)
+
+
+def segment_table_base(sgt, number):
+    """The load address of segment `number` from its segment table record (8 words at 8 x number): LOGADR, word 2,
+    holds the page table in bits 6-11 and the first page in bits 0-5 (006-S3FS round 38); a page is 1,024 words.
+    None when there is no record or its length (word 3) is 0."""
+    r = sgt[8 * number:8 * number + 8]
+    if len(r) < 8 or not r[3]:
+        return None
+    return (r[2] & 0o77) * 1024
+
+
+def place_by_segment_table(imgs):
+    """Every numbered segment image whose meta.json base disagrees with its record in the segment table image takes
+    the record's base. The record is the pack's own table; meta.json can carry a base from another source (L07
+    075-S3SXROU: 120000 from a manual row of S3SXMK, segment-facts.json; the record gives 000000). Returns
+    {key: (meta.json base, record base)} for every image moved; img.base_meta keeps the old base."""
+    moved = {}
+    sgt = imgs.get(SEGMENT_TABLE)
+    if sgt is None:
+        return moved
+    for key in sorted(imgs):
+        if len(key) < 4 or key[3] != "-" or not key[:3].isdigit() or "8" in key[:3] or "9" in key[:3]:
+            continue  # only "NNN-NAME" keys with an octal number have a record
+        b = segment_table_base(sgt.words, int(key[:3], 8))
+        img = imgs[key]
+        if b is not None and b != img.base:
+            moved[key] = (img.base, b)
+            img.base_meta = img.base
+            img.base = b
+    return moved
 
 
 def read_macimg(path, shift=0):

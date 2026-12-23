@@ -1,0 +1,5 @@
+041265-041266     2          after EXIT; word before: 041264 EXIT
+041336-041340     3          after a direct jump (JMP); word before: 041335 JMP *+36
+041344-041370    21          after a direct jump (JMP); word before: 041343 JMP *+26
+041375-041375     1          after a direct jump (JMP); word before: 041374 JMP *-33
+075677-075752    44          after code; word before: 075676 COPY AD1 SL DP

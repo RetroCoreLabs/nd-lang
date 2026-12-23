@@ -1,0 +1,2330 @@
+{
+ "segment": "043-S3PATCH",
+ "first": "174000",
+ "last": "177777",
+ "content_end": null,
+ "generator": "tools/npl/disk-reverse.py --segment",
+ "counts": {
+  "pieces": 112,
+  "routines": 0,
+  "routines proved": 0,
+  "routines all NPL": 0,
+  "routines failing (written as words)": 0,
+  "data pieces": 112,
+  "data pieces named from the symbol list": 103,
+  "words as declarations": 2048,
+  "words as declarations inside routines (browser walk: data)": 0,
+  "lines reaching an earlier piece through a local alias": 0,
+  "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": 0,
+  "pointers to a declaration outside every SUBR by its name (FP02)": 0,
+  "pieces joined into one SUBR (--join-forward)": 0,
+  "joins": 0,
+  "location lines": 0,
+  "gaps": 0,
+  "overlaps": 0,
+  "browser spans cut by the map": 0,
+  "browser routines also of the segments with equal words and base": [],
+  "star lines": 0,
+  "prologues as *FENTR (05-SSCOM macro)": 0,
+  "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
+  "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
+  "DO..OD loops": 0,
+  "DO..OD loops entered from outside their body (before open_loops)": 0,
+  "DO..OD loops written as labels and GO (open_loops)": 0,
+  "DO..OD loops still entered from outside their body": 0,
+  "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": {},
+  "outside name clashes": 0,
+  "browser starts not taken (no list name, not reached by the proved walk)": 0,
+  "browser starts not taken resting on a SYMBOL-1-LIST name only": 0,
+  "browser starts not taken: MCTAB entry, page table not proved": 0,
+  "browser starts taken, by rule": {},
+  "browser code words written as data (not reached by the proved walk)": 0,
+  "proved walk code words": 0
+ },
+ "star_lines_by_reason": {},
+ "probe_ops_measured": 50,
+ "star_lines_by_kind": {},
+ "proof": {
+  "npl_errors": 0,
+  "mac_ok": true,
+  "words_equal": 2048,
+  "words_differ": 0,
+  "first_differences": [],
+  "npl_first_errors": [
+   "0 ERRORS DETECTED"
+  ],
+  "mac_messages": [
+   "000000 DIAGNOSTICS"
+  ],
+  "words_outside_segment": 0
+ },
+ "clashes": [],
+ "browser_spans_cut": [],
+ "start_proofs": {},
+ "joins": [],
+ "joins_refused": [],
+ "pieces": [
+  {
+   "first": "174000",
+   "last": "174177",
+   "words": 128,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "174200",
+   "last": "176177",
+   "words": 1024,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "176200",
+   "last": "177577",
+   "words": 768,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177600",
+   "last": "177600",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177601",
+   "last": "177601",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177602",
+   "last": "177602",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177603",
+   "last": "177603",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177604",
+   "last": "177604",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177605",
+   "last": "177621",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177622",
+   "last": "177622",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177623",
+   "last": "177623",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177624",
+   "last": "177624",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177625",
+   "last": "177625",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177626",
+   "last": "177626",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177627",
+   "last": "177627",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177630",
+   "last": "177630",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177631",
+   "last": "177631",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177632",
+   "last": "177632",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177633",
+   "last": "177633",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177634",
+   "last": "177634",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177635",
+   "last": "177635",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177636",
+   "last": "177636",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177637",
+   "last": "177637",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177640",
+   "last": "177642",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177643",
+   "last": "177643",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177644",
+   "last": "177644",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177645",
+   "last": "177645",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177646",
+   "last": "177646",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177647",
+   "last": "177647",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177650",
+   "last": "177650",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177651",
+   "last": "177651",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177652",
+   "last": "177652",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177653",
+   "last": "177653",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177654",
+   "last": "177654",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177655",
+   "last": "177655",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177656",
+   "last": "177656",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177657",
+   "last": "177657",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177660",
+   "last": "177660",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177661",
+   "last": "177661",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177662",
+   "last": "177665",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177666",
+   "last": "177670",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177671",
+   "last": "177671",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177672",
+   "last": "177672",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177673",
+   "last": "177673",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177674",
+   "last": "177674",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177675",
+   "last": "177675",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177676",
+   "last": "177676",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177677",
+   "last": "177677",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177700",
+   "last": "177700",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177701",
+   "last": "177701",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177702",
+   "last": "177702",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177703",
+   "last": "177703",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177704",
+   "last": "177704",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177705",
+   "last": "177705",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177706",
+   "last": "177706",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177707",
+   "last": "177707",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177710",
+   "last": "177710",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177711",
+   "last": "177711",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177712",
+   "last": "177712",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177713",
+   "last": "177713",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177714",
+   "last": "177714",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177715",
+   "last": "177715",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177716",
+   "last": "177716",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177717",
+   "last": "177717",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177720",
+   "last": "177720",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177721",
+   "last": "177721",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177722",
+   "last": "177722",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177723",
+   "last": "177723",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177724",
+   "last": "177724",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177725",
+   "last": "177725",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177726",
+   "last": "177726",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177727",
+   "last": "177727",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177730",
+   "last": "177730",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177731",
+   "last": "177731",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177732",
+   "last": "177732",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177733",
+   "last": "177733",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177734",
+   "last": "177734",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177735",
+   "last": "177735",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177736",
+   "last": "177736",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177737",
+   "last": "177737",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177740",
+   "last": "177740",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177741",
+   "last": "177741",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177742",
+   "last": "177742",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177743",
+   "last": "177743",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177744",
+   "last": "177744",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177745",
+   "last": "177745",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177746",
+   "last": "177746",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177747",
+   "last": "177747",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177750",
+   "last": "177750",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177751",
+   "last": "177751",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177752",
+   "last": "177752",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177753",
+   "last": "177753",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177754",
+   "last": "177754",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177755",
+   "last": "177755",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177756",
+   "last": "177756",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177757",
+   "last": "177757",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177760",
+   "last": "177760",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177761",
+   "last": "177761",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177762",
+   "last": "177762",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177763",
+   "last": "177763",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177764",
+   "last": "177764",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177765",
+   "last": "177765",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "177766",
+   "last": "177766",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177767",
+   "last": "177767",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177770",
+   "last": "177770",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177771",
+   "last": "177771",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177772",
+   "last": "177772",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177773",
+   "last": "177773",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177774",
+   "last": "177774",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177775",
+   "last": "177775",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177776",
+   "last": "177776",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "177777",
+   "last": "177777",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  }
+ ],
+ "lines": [
+  {
+   "line": 1,
+   "addr": "174000",
+   "text": "INTEGER ARRAY 1BANK:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 2,
+   "addr": "174014",
+   "text": "INTEGER ARRAY D0012:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 3,
+   "addr": "174030",
+   "text": "INTEGER ARRAY D0013:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 4,
+   "addr": "174044",
+   "text": "INTEGER ARRAY D0014:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 5,
+   "addr": "174060",
+   "text": "INTEGER ARRAY D0015:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 6,
+   "addr": "174074",
+   "text": "INTEGER ARRAY D0016:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 7,
+   "addr": "174110",
+   "text": "INTEGER ARRAY D0017:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 8,
+   "addr": "174124",
+   "text": "INTEGER ARRAY D0020:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 9,
+   "addr": "174140",
+   "text": "INTEGER ARRAY D0021:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 10,
+   "addr": "174154",
+   "text": "INTEGER ARRAY D0022:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 11,
+   "addr": "174170",
+   "text": "INTEGER ARRAY D0023:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 12,
+   "addr": "174200",
+   "text": "INTEGER ARRAY 2BANK:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 13,
+   "addr": "174214",
+   "text": "INTEGER ARRAY D0024:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 14,
+   "addr": "174230",
+   "text": "INTEGER ARRAY D0025:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 15,
+   "addr": "174244",
+   "text": "INTEGER ARRAY D0026:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 16,
+   "addr": "174260",
+   "text": "INTEGER ARRAY D0027:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 17,
+   "addr": "174274",
+   "text": "INTEGER ARRAY D0030:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 18,
+   "addr": "174310",
+   "text": "INTEGER ARRAY D0031:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 19,
+   "addr": "174324",
+   "text": "INTEGER ARRAY D0032:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 20,
+   "addr": "174340",
+   "text": "INTEGER ARRAY D0033:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 21,
+   "addr": "174354",
+   "text": "INTEGER ARRAY D0034:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 22,
+   "addr": "174370",
+   "text": "INTEGER ARRAY D0035:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 23,
+   "addr": "174404",
+   "text": "INTEGER ARRAY D0036:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 24,
+   "addr": "174420",
+   "text": "INTEGER ARRAY D0037:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 25,
+   "addr": "174434",
+   "text": "INTEGER ARRAY D0040:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 26,
+   "addr": "174450",
+   "text": "INTEGER ARRAY D0041:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 27,
+   "addr": "174464",
+   "text": "INTEGER ARRAY D0042:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 28,
+   "addr": "174500",
+   "text": "INTEGER ARRAY D0043:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 29,
+   "addr": "174514",
+   "text": "INTEGER ARRAY D0044:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 30,
+   "addr": "174530",
+   "text": "INTEGER ARRAY D0045:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 31,
+   "addr": "174544",
+   "text": "INTEGER ARRAY D0046:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 32,
+   "addr": "174560",
+   "text": "INTEGER ARRAY D0047:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 33,
+   "addr": "174574",
+   "text": "INTEGER ARRAY D0050:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 34,
+   "addr": "174610",
+   "text": "INTEGER ARRAY D0051:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 35,
+   "addr": "174624",
+   "text": "INTEGER ARRAY D0052:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 36,
+   "addr": "174640",
+   "text": "INTEGER ARRAY D0053:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 37,
+   "addr": "174654",
+   "text": "INTEGER ARRAY D0054:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 38,
+   "addr": "174670",
+   "text": "INTEGER ARRAY D0055:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 39,
+   "addr": "174704",
+   "text": "INTEGER ARRAY D0056:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 40,
+   "addr": "174720",
+   "text": "INTEGER ARRAY D0057:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 41,
+   "addr": "174734",
+   "text": "INTEGER ARRAY D0060:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 42,
+   "addr": "174750",
+   "text": "INTEGER ARRAY D0061:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 43,
+   "addr": "174764",
+   "text": "INTEGER ARRAY D0062:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 44,
+   "addr": "175000",
+   "text": "INTEGER ARRAY D0063:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 45,
+   "addr": "175014",
+   "text": "INTEGER ARRAY D0064:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 46,
+   "addr": "175030",
+   "text": "INTEGER ARRAY D0065:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 47,
+   "addr": "175044",
+   "text": "INTEGER ARRAY D0066:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 48,
+   "addr": "175060",
+   "text": "INTEGER ARRAY D0067:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 49,
+   "addr": "175074",
+   "text": "INTEGER ARRAY D0070:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 50,
+   "addr": "175110",
+   "text": "INTEGER ARRAY D0071:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 51,
+   "addr": "175124",
+   "text": "INTEGER ARRAY D0072:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 52,
+   "addr": "175140",
+   "text": "INTEGER ARRAY D0073:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 53,
+   "addr": "175154",
+   "text": "INTEGER ARRAY D0074:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 54,
+   "addr": "175170",
+   "text": "INTEGER ARRAY D0075:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 55,
+   "addr": "175204",
+   "text": "INTEGER ARRAY D0076:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 56,
+   "addr": "175220",
+   "text": "INTEGER ARRAY D0077:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 57,
+   "addr": "175234",
+   "text": "INTEGER ARRAY D0100:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 58,
+   "addr": "175250",
+   "text": "INTEGER ARRAY D0101:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 59,
+   "addr": "175264",
+   "text": "INTEGER ARRAY D0102:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 60,
+   "addr": "175300",
+   "text": "INTEGER ARRAY D0103:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 61,
+   "addr": "175314",
+   "text": "INTEGER ARRAY D0104:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 62,
+   "addr": "175330",
+   "text": "INTEGER ARRAY D0105:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 63,
+   "addr": "175344",
+   "text": "INTEGER ARRAY D0106:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 64,
+   "addr": "175360",
+   "text": "INTEGER ARRAY D0107:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 65,
+   "addr": "175374",
+   "text": "INTEGER ARRAY D0110:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 66,
+   "addr": "175410",
+   "text": "INTEGER ARRAY D0111:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 67,
+   "addr": "175424",
+   "text": "INTEGER ARRAY D0112:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 68,
+   "addr": "175440",
+   "text": "INTEGER ARRAY D0113:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 69,
+   "addr": "175454",
+   "text": "INTEGER ARRAY D0114:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 70,
+   "addr": "175470",
+   "text": "INTEGER ARRAY D0115:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 71,
+   "addr": "175504",
+   "text": "INTEGER ARRAY D0116:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 72,
+   "addr": "175520",
+   "text": "INTEGER ARRAY D0117:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 73,
+   "addr": "175534",
+   "text": "INTEGER ARRAY D0120:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 74,
+   "addr": "175550",
+   "text": "INTEGER ARRAY D0121:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 75,
+   "addr": "175564",
+   "text": "INTEGER ARRAY D0122:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 76,
+   "addr": "175600",
+   "text": "INTEGER ARRAY D0123:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 77,
+   "addr": "175614",
+   "text": "INTEGER ARRAY D0124:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 78,
+   "addr": "175630",
+   "text": "INTEGER ARRAY D0125:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 79,
+   "addr": "175644",
+   "text": "INTEGER ARRAY D0126:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 80,
+   "addr": "175660",
+   "text": "INTEGER ARRAY D0127:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 81,
+   "addr": "175674",
+   "text": "INTEGER ARRAY D0130:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 82,
+   "addr": "175710",
+   "text": "INTEGER ARRAY D0131:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 83,
+   "addr": "175724",
+   "text": "INTEGER ARRAY D0132:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 84,
+   "addr": "175740",
+   "text": "INTEGER ARRAY D0133:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 85,
+   "addr": "175754",
+   "text": "INTEGER ARRAY D0134:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 86,
+   "addr": "175770",
+   "text": "INTEGER ARRAY D0135:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 87,
+   "addr": "176004",
+   "text": "INTEGER ARRAY D0136:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 88,
+   "addr": "176020",
+   "text": "INTEGER ARRAY D0137:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 89,
+   "addr": "176034",
+   "text": "INTEGER ARRAY D0140:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 90,
+   "addr": "176050",
+   "text": "INTEGER ARRAY D0141:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 91,
+   "addr": "176064",
+   "text": "INTEGER ARRAY D0142:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 92,
+   "addr": "176100",
+   "text": "INTEGER ARRAY D0143:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 93,
+   "addr": "176114",
+   "text": "INTEGER ARRAY D0144:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 94,
+   "addr": "176130",
+   "text": "INTEGER ARRAY D0145:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 95,
+   "addr": "176144",
+   "text": "INTEGER ARRAY D0146:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 96,
+   "addr": "176160",
+   "text": "INTEGER ARRAY D0147:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 97,
+   "addr": "176174",
+   "text": "INTEGER ARRAY D0150:=(0,0,0,0)"
+  },
+  {
+   "line": 98,
+   "addr": "176200",
+   "text": "INTEGER ARRAY DBASE:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 99,
+   "addr": "176214",
+   "text": "INTEGER ARRAY D0151:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 100,
+   "addr": "176230",
+   "text": "INTEGER ARRAY D0152:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 101,
+   "addr": "176244",
+   "text": "INTEGER ARRAY D0153:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 102,
+   "addr": "176260",
+   "text": "INTEGER ARRAY D0154:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 103,
+   "addr": "176274",
+   "text": "INTEGER ARRAY D0155:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 104,
+   "addr": "176310",
+   "text": "INTEGER ARRAY D0156:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 105,
+   "addr": "176324",
+   "text": "INTEGER ARRAY D0157:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 106,
+   "addr": "176340",
+   "text": "INTEGER ARRAY D0160:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 107,
+   "addr": "176354",
+   "text": "INTEGER ARRAY D0161:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 108,
+   "addr": "176370",
+   "text": "INTEGER ARRAY D0162:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 109,
+   "addr": "176404",
+   "text": "INTEGER ARRAY D0163:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 110,
+   "addr": "176420",
+   "text": "INTEGER ARRAY D0164:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 111,
+   "addr": "176434",
+   "text": "INTEGER ARRAY D0165:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 112,
+   "addr": "176450",
+   "text": "INTEGER ARRAY D0166:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 113,
+   "addr": "176464",
+   "text": "INTEGER ARRAY D0167:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 114,
+   "addr": "176500",
+   "text": "INTEGER ARRAY D0170:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 115,
+   "addr": "176514",
+   "text": "INTEGER ARRAY D0171:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 116,
+   "addr": "176530",
+   "text": "INTEGER ARRAY D0172:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 117,
+   "addr": "176544",
+   "text": "INTEGER ARRAY D0173:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 118,
+   "addr": "176560",
+   "text": "INTEGER ARRAY D0174:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 119,
+   "addr": "176574",
+   "text": "INTEGER ARRAY D0175:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 120,
+   "addr": "176610",
+   "text": "INTEGER ARRAY D0176:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 121,
+   "addr": "176624",
+   "text": "INTEGER ARRAY D0177:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 122,
+   "addr": "176640",
+   "text": "INTEGER ARRAY D0200:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 123,
+   "addr": "176654",
+   "text": "INTEGER ARRAY D0201:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 124,
+   "addr": "176670",
+   "text": "INTEGER ARRAY D0202:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 125,
+   "addr": "176704",
+   "text": "INTEGER ARRAY D0203:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 126,
+   "addr": "176720",
+   "text": "INTEGER ARRAY D0204:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 127,
+   "addr": "176734",
+   "text": "INTEGER ARRAY D0205:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 128,
+   "addr": "176750",
+   "text": "INTEGER ARRAY D0206:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 129,
+   "addr": "176764",
+   "text": "INTEGER ARRAY D0207:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 130,
+   "addr": "177000",
+   "text": "INTEGER ARRAY D0210:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 131,
+   "addr": "177014",
+   "text": "INTEGER ARRAY D0211:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 132,
+   "addr": "177030",
+   "text": "INTEGER ARRAY D0212:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 133,
+   "addr": "177044",
+   "text": "INTEGER ARRAY D0213:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 134,
+   "addr": "177060",
+   "text": "INTEGER ARRAY D0214:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 135,
+   "addr": "177074",
+   "text": "INTEGER ARRAY D0215:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 136,
+   "addr": "177110",
+   "text": "INTEGER ARRAY D0216:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 137,
+   "addr": "177124",
+   "text": "INTEGER ARRAY D0217:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 138,
+   "addr": "177140",
+   "text": "INTEGER ARRAY D0220:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 139,
+   "addr": "177154",
+   "text": "INTEGER ARRAY D0221:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 140,
+   "addr": "177170",
+   "text": "INTEGER ARRAY D0222:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 141,
+   "addr": "177204",
+   "text": "INTEGER ARRAY D0223:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 142,
+   "addr": "177220",
+   "text": "INTEGER ARRAY D0224:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 143,
+   "addr": "177234",
+   "text": "INTEGER ARRAY D0225:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 144,
+   "addr": "177250",
+   "text": "INTEGER ARRAY D0226:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 145,
+   "addr": "177264",
+   "text": "INTEGER ARRAY D0227:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 146,
+   "addr": "177300",
+   "text": "INTEGER ARRAY D0230:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 147,
+   "addr": "177314",
+   "text": "INTEGER ARRAY D0231:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 148,
+   "addr": "177330",
+   "text": "INTEGER ARRAY D0232:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 149,
+   "addr": "177344",
+   "text": "INTEGER ARRAY D0233:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 150,
+   "addr": "177360",
+   "text": "INTEGER ARRAY D0234:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 151,
+   "addr": "177374",
+   "text": "INTEGER ARRAY D0235:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 152,
+   "addr": "177410",
+   "text": "INTEGER ARRAY D0236:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 153,
+   "addr": "177424",
+   "text": "INTEGER ARRAY D0237:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 154,
+   "addr": "177440",
+   "text": "INTEGER ARRAY D0240:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 155,
+   "addr": "177454",
+   "text": "INTEGER ARRAY D0241:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 156,
+   "addr": "177470",
+   "text": "INTEGER ARRAY D0242:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 157,
+   "addr": "177504",
+   "text": "INTEGER ARRAY D0243:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 158,
+   "addr": "177520",
+   "text": "INTEGER ARRAY D0244:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 159,
+   "addr": "177534",
+   "text": "INTEGER ARRAY D0245:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 160,
+   "addr": "177550",
+   "text": "INTEGER ARRAY D0246:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 161,
+   "addr": "177564",
+   "text": "INTEGER ARRAY D0247:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 162,
+   "addr": "177600",
+   "text": "INTEGER D0001:=0"
+  },
+  {
+   "line": 163,
+   "addr": "177601",
+   "text": "INTEGER D0002:=0"
+  },
+  {
+   "line": 164,
+   "addr": "177602",
+   "text": "INTEGER 2DREG:=0"
+  },
+  {
+   "line": 165,
+   "addr": "177603",
+   "text": "INTEGER 2XREG:=0"
+  },
+  {
+   "line": 166,
+   "addr": "177604",
+   "text": "INTEGER 2PREG:=0"
+  },
+  {
+   "line": 167,
+   "addr": "177605",
+   "text": "INTEGER ARRAY 2LREG:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 168,
+   "addr": "177621",
+   "text": "INTEGER D0250:=0"
+  },
+  {
+   "line": 169,
+   "addr": "177622",
+   "text": "INTEGER CFLUN:=0"
+  },
+  {
+   "line": 170,
+   "addr": "177623",
+   "text": "INTEGER SFCOM:=0"
+  },
+  {
+   "line": 171,
+   "addr": "177624",
+   "text": "INTEGER DOORL:=0"
+  },
+  {
+   "line": 172,
+   "addr": "177625",
+   "text": "INTEGER DINCR:=0"
+  },
+  {
+   "line": 173,
+   "addr": "177626",
+   "text": "INTEGER FLMQU:=0"
+  },
+  {
+   "line": 174,
+   "addr": "177627",
+   "text": "INTEGER FLMFA:=0"
+  },
+  {
+   "line": 175,
+   "addr": "177630",
+   "text": "INTEGER STEPR:=0"
+  },
+  {
+   "line": 176,
+   "addr": "177631",
+   "text": "INTEGER D0003:=0"
+  },
+  {
+   "line": 177,
+   "addr": "177632",
+   "text": "INTEGER D0004:=0"
+  },
+  {
+   "line": 178,
+   "addr": "177633",
+   "text": "INTEGER FCNT2:=0"
+  },
+  {
+   "line": 179,
+   "addr": "177634",
+   "text": "INTEGER PRECP:=0"
+  },
+  {
+   "line": 180,
+   "addr": "177635",
+   "text": "INTEGER DATAF:=0"
+  },
+  {
+   "line": 181,
+   "addr": "177636",
+   "text": "INTEGER SECT:=0"
+  },
+  {
+   "line": 182,
+   "addr": "177637",
+   "text": "INTEGER SCTIB:=0"
+  },
+  {
+   "line": 183,
+   "addr": "177640",
+   "text": "INTEGER ARRAY DTRCK:=(0,0,0)"
+  },
+  {
+   "line": 184,
+   "addr": "177643",
+   "text": "INTEGER NEWTR:=0"
+  },
+  {
+   "line": 185,
+   "addr": "177644",
+   "text": "INTEGER CCBWO:=0"
+  },
+  {
+   "line": 186,
+   "addr": "177645",
+   "text": "INTEGER BFDEV:=0"
+  },
+  {
+   "line": 187,
+   "addr": "177646",
+   "text": "INTEGER D0005:=0"
+  },
+  {
+   "line": 188,
+   "addr": "177647",
+   "text": "INTEGER FMEML:=0"
+  },
+  {
+   "line": 189,
+   "addr": "177650",
+   "text": "INTEGER OPWCH:=0"
+  },
+  {
+   "line": 190,
+   "addr": "177651",
+   "text": "INTEGER WCOUN:=0"
+  },
+  {
+   "line": 191,
+   "addr": "177652",
+   "text": "INTEGER FSTA1:=0"
+  },
+  {
+   "line": 192,
+   "addr": "177653",
+   "text": "INTEGER FSTA2:=0"
+  },
+  {
+   "line": 193,
+   "addr": "177654",
+   "text": "INTEGER LASMH:=0"
+  },
+  {
+   "line": 194,
+   "addr": "177655",
+   "text": "INTEGER LASML:=0"
+  },
+  {
+   "line": 195,
+   "addr": "177656",
+   "text": "INTEGER MREMW:=0"
+  },
+  {
+   "line": 196,
+   "addr": "177657",
+   "text": "INTEGER LREMW:=0"
+  },
+  {
+   "line": 197,
+   "addr": "177660",
+   "text": "INTEGER FRETU:=0"
+  },
+  {
+   "line": 198,
+   "addr": "177661",
+   "text": "INTEGER FDIMO:=0"
+  },
+  {
+   "line": 199,
+   "addr": "177662",
+   "text": "INTEGER ARRAY FDIFO:=(0,0,0,0)"
+  },
+  {
+   "line": 200,
+   "addr": "177666",
+   "text": "INTEGER ARRAY LFADD:=(0,0,0)"
+  },
+  {
+   "line": 201,
+   "addr": "177671",
+   "text": "INTEGER DED01:=0"
+  },
+  {
+   "line": 202,
+   "addr": "177672",
+   "text": "INTEGER DED02:=0"
+  },
+  {
+   "line": 203,
+   "addr": "177673",
+   "text": "INTEGER DED03:=0"
+  },
+  {
+   "line": 204,
+   "addr": "177674",
+   "text": "INTEGER SCPMB:=0"
+  },
+  {
+   "line": 205,
+   "addr": "177675",
+   "text": "INTEGER D0006:=0"
+  },
+  {
+   "line": 206,
+   "addr": "177676",
+   "text": "INTEGER SCSSR:=0"
+  },
+  {
+   "line": 207,
+   "addr": "177677",
+   "text": "INTEGER SCNIS:=0"
+  },
+  {
+   "line": 208,
+   "addr": "177700",
+   "text": "INTEGER SCCCW:=0"
+  },
+  {
+   "line": 209,
+   "addr": "177701",
+   "text": "INTEGER SCNIH:=0"
+  },
+  {
+   "line": 210,
+   "addr": "177702",
+   "text": "INTEGER SCISR:=0"
+  },
+  {
+   "line": 211,
+   "addr": "177703",
+   "text": "INTEGER WATFS:=0"
+  },
+  {
+   "line": 212,
+   "addr": "177704",
+   "text": "INTEGER D0007:=0"
+  },
+  {
+   "line": 213,
+   "addr": "177705",
+   "text": "INTEGER SCDVD:=0"
+  },
+  {
+   "line": 214,
+   "addr": "177706",
+   "text": "INTEGER WDSCT:=0"
+  },
+  {
+   "line": 215,
+   "addr": "177707",
+   "text": "INTEGER OSVWK:=0"
+  },
+  {
+   "line": 216,
+   "addr": "177710",
+   "text": "INTEGER NWLBB:=0"
+  },
+  {
+   "line": 217,
+   "addr": "177711",
+   "text": "INTEGER NWLBA:=0"
+  },
+  {
+   "line": 218,
+   "addr": "177712",
+   "text": "INTEGER OCMD1:=0"
+  },
+  {
+   "line": 219,
+   "addr": "177713",
+   "text": "INTEGER OCMD2:=0"
+  },
+  {
+   "line": 220,
+   "addr": "177714",
+   "text": "INTEGER OSVBA:=0"
+  },
+  {
+   "line": 221,
+   "addr": "177715",
+   "text": "INTEGER LMSGO:=0"
+  },
+  {
+   "line": 222,
+   "addr": "177716",
+   "text": "INTEGER CMSGO:=0"
+  },
+  {
+   "line": 223,
+   "addr": "177717",
+   "text": "INTEGER CMSGI:=0"
+  },
+  {
+   "line": 224,
+   "addr": "177720",
+   "text": "INTEGER ADMIA:=0"
+  },
+  {
+   "line": 225,
+   "addr": "177721",
+   "text": "INTEGER ADMIS:=0"
+  },
+  {
+   "line": 226,
+   "addr": "177722",
+   "text": "INTEGER ALTPO:=0"
+  },
+  {
+   "line": 227,
+   "addr": "177723",
+   "text": "INTEGER BADDR:=0"
+  },
+  {
+   "line": 228,
+   "addr": "177724",
+   "text": "INTEGER BADIP:=0"
+  },
+  {
+   "line": 229,
+   "addr": "177725",
+   "text": "INTEGER BADTR:=0"
+  },
+  {
+   "line": 230,
+   "addr": "177726",
+   "text": "INTEGER WANKN:=0"
+  },
+  {
+   "line": 231,
+   "addr": "177727",
+   "text": "INTEGER NOSEC:=0"
+  },
+  {
+   "line": 232,
+   "addr": "177730",
+   "text": "INTEGER RTZFL:=0"
+  },
+  {
+   "line": 233,
+   "addr": "177731",
+   "text": "INTEGER NCROK:=0"
+  },
+  {
+   "line": 234,
+   "addr": "177732",
+   "text": "INTEGER SEEKF:=0"
+  },
+  {
+   "line": 235,
+   "addr": "177733",
+   "text": "INTEGER TINFO:=0"
+  },
+  {
+   "line": 236,
+   "addr": "177734",
+   "text": "INTEGER SHEAD:=0"
+  },
+  {
+   "line": 237,
+   "addr": "177735",
+   "text": "INTEGER SSEC:=0"
+  },
+  {
+   "line": 238,
+   "addr": "177736",
+   "text": "INTEGER SSTEP:=0"
+  },
+  {
+   "line": 239,
+   "addr": "177737",
+   "text": "INTEGER TRTZ:=0"
+  },
+  {
+   "line": 240,
+   "addr": "177740",
+   "text": "INTEGER SVLCO:=0"
+  },
+  {
+   "line": 241,
+   "addr": "177741",
+   "text": "INTEGER LCYLI:=0"
+  },
+  {
+   "line": 242,
+   "addr": "177742",
+   "text": "INTEGER SCTST:=0"
+  },
+  {
+   "line": 243,
+   "addr": "177743",
+   "text": "INTEGER BUSFL:=0"
+  },
+  {
+   "line": 244,
+   "addr": "177744",
+   "text": "INTEGER SVLCA:=0"
+  },
+  {
+   "line": 245,
+   "addr": "177745",
+   "text": "INTEGER SVLWC:=0"
+  },
+  {
+   "line": 246,
+   "addr": "177746",
+   "text": "INTEGER TRG:=0"
+  },
+  {
+   "line": 247,
+   "addr": "177747",
+   "text": "INTEGER ARG:=0"
+  },
+  {
+   "line": 248,
+   "addr": "177750",
+   "text": "INTEGER D0010:=0"
+  },
+  {
+   "line": 249,
+   "addr": "177751",
+   "text": "INTEGER XRG:=0"
+  },
+  {
+   "line": 250,
+   "addr": "177752",
+   "text": "INTEGER CTRG:=0"
+  },
+  {
+   "line": 251,
+   "addr": "177753",
+   "text": "INTEGER CADRG:=0"
+  },
+  {
+   "line": 252,
+   "addr": "177754",
+   "text": "INTEGER CDRG:=0"
+  },
+  {
+   "line": 253,
+   "addr": "177755",
+   "text": "INTEGER CXRG:=0"
+  },
+  {
+   "line": 254,
+   "addr": "177756",
+   "text": "INTEGER ATTNI:=0"
+  },
+  {
+   "line": 255,
+   "addr": "177757",
+   "text": "INTEGER SERRB:=0"
+  },
+  {
+   "line": 256,
+   "addr": "177760",
+   "text": "INTEGER NCBRK:=0"
+  },
+  {
+   "line": 257,
+   "addr": "177761",
+   "text": "INTEGER AERRB:=0"
+  },
+  {
+   "line": 258,
+   "addr": "177762",
+   "text": "INTEGER CESCP:=0"
+  },
+  {
+   "line": 259,
+   "addr": "177763",
+   "text": "INTEGER TACOU:=0"
+  },
+  {
+   "line": 260,
+   "addr": "177764",
+   "text": "INTEGER CPUNO:=0"
+  },
+  {
+   "line": 261,
+   "addr": "177765",
+   "text": "INTEGER D0011:=0"
+  },
+  {
+   "line": 262,
+   "addr": "177766",
+   "text": "INTEGER DFLAG:=0"
+  },
+  {
+   "line": 263,
+   "addr": "177767",
+   "text": "INTEGER BUSY:=0"
+  },
+  {
+   "line": 264,
+   "addr": "177770",
+   "text": "INTEGER HXTMO:=0"
+  },
+  {
+   "line": 265,
+   "addr": "177771",
+   "text": "INTEGER ERROR:=0"
+  },
+  {
+   "line": 266,
+   "addr": "177772",
+   "text": "INTEGER 5CPUN:=0"
+  },
+  {
+   "line": 267,
+   "addr": "177773",
+   "text": "INTEGER TMR:=0"
+  },
+  {
+   "line": 268,
+   "addr": "177774",
+   "text": "INTEGER TTMR:=0"
+  },
+  {
+   "line": 269,
+   "addr": "177775",
+   "text": "INTEGER HDEV:=0"
+  },
+  {
+   "line": 270,
+   "addr": "177776",
+   "text": "INTEGER DBCOU:=0"
+  },
+  {
+   "line": 271,
+   "addr": "177777",
+   "text": "INTEGER 5MSFL:=0"
+  }
+ ],
+ "reason_codes": {},
+ "line_check": {
+  "lines": 271,
+  "words": 2048,
+  "segment words in no line": 0,
+  "source map pairs not in the listing": 0,
+  "mismatches": 0,
+  "first_mismatches": []
+ }
+}

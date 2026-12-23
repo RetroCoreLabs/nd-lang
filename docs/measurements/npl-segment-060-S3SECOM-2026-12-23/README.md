@@ -1,0 +1,61 @@
+# 060-S3SECOM as one NPL text (L07), 2026-12-23
+
+Goal: the L07 segment 060-S3SECOM ("Save of extended common") as ONE NPL text in address order, made the way 066-S3IIPIT was made
+(`docs/measurements/npl-segment-066-S3IIPIT-2026-12-23/README.md`), with the current rules. The browser files no routine
+under this segment: every start comes from the symbol list and the proved walk.
+
+Files: `060-S3SECOM.npl` (the text), `060-S3SECOM.json` (pieces, counts, proof, line check), `walk-summary.json` (our
+walk, segment-walk.py), `walk-not-reached.txt` (number words the walk does not reach).
+
+## What the tools take from the L07 data, and where it comes from
+
+| fact | value | source |
+|---|---|---|
+| base (load address) | 026000 | carve `segments/060-S3SECOM.meta.json` `load_address`; NDInsight `SINTRAN/kernel-browser/sintran-L07-system.json` segment 060 `carved_load` 026000 and `disk_base` 026000 (`agree: true`) |
+| length | 002 pages = 2 = 2,048 words, 026000-031777 | the same meta.json `size`; system json `disk_pages` 2; segment table record below |
+| segment table record (027-S3ISGT, segment 060 at word 8 x 060) | `0 0 000113 000002 000161 000111 162000 0` | carved `segments/027-S3ISGT.bin`, read word for word |
+| page table / first page | LOGADR 000113: page table 1, first page 13 (= 026000) | the split of 006-S3FS round 38 (bits 6-11, bits 0-5) |
+| MADR / SGSTA | 000161 (= 113, meta.json `madr_page` 113, system json `disk_madr` 113) / 162000 | the record; system json `disk_sgsta` 162000, flags 5OK |
+| symbol list | `re/segments-ref/060-S3SECOM/060-S3SECOM.symbols.txt` (118 lines), SYMBOL-1-LIST | meta.json `symbol_file` |
+| browser routines of the segment | 0 | fresh kb-L07.json (1,017 routines) |
+
+## Equal words (measured)
+
+**060-S3SECOM = 061-S3IECOM**: the carved .bin files compared word by word, 2,048 words, 0 differ (md5 b79f52a5... both); base 26000 / 26000. Same bytes and same base, so 061-S3IECOM is not made again (the pair rule). Its symbol list is SYMBOL-1-LIST (this one: SYMBOL-1-LIST).
+
+
+## Command
+
+Browser file made fresh (`sintran-browser --ndinsight <NDInsight> --version L07 -o kb-L07.json`, 1,017 routines).
+Carve: `<NDInsight>/tools/sintran-segment-carver/versions/L-VSX-500` (read only). As 066-S3IIPIT round 1, with
+`--segment 060-S3SECOM` and its own symbol list: pass A, the walk with pass A's JSON as entries, pass B with
+`--walk walk-summary.json --walk-code code`, then the not-reached run. The not-reached run wrote its walk JSON again;
+it is byte-equal to walk-summary.json. Fresh Release build.
+
+## The counts
+
+| | 060-S3SECOM |
+|---|---|
+| words equal (our npl + our mac at 026000) | **2,048 of 2,048** |
+| npl errors / mac diagnostics | **0 / 0** |
+| line check (each line's words) | 311 lines, 0 segment words in no line, **0 mismatches** |
+| routines / proved / failing / all NPL | **7 / 7 / 0** / 0 |
+| pieces / data pieces (named from the symbol list) / joins (pieces joined) | 114 / 107 (24) / 2 (7) |
+| joins refused | 1 |
+| words as declarations | 1,917 |
+| `*` statements (json `star lines`) | 40 |
+| text lines / lines with `=?` / @ICR blocks | 344 / 2 / 0 |
+| gaps / overlaps / location lines | 0 / 0 / 0 |
+| DO..OD loops | 0 |
+| probe_ops_measured | 50 |
+| start rules (`start_proofs`) | none used |
+| proved walk: code words / entries / symbol-list starts accepted / refused / open | 87 / 0 / 15 / 103 / 0 |
+| full walk: code / data / not reached / code if calls return | 106 / 20 / 1,922 / 0 |
+| number words not reached | 4 runs (walk-not-reached.txt) |
+
+## What is not proved
+
+1. The symbol-list starts refused (103): each is a GUESS as an entry and is kept only when its own walk is clean.
+2. Which segment is on page table 1 at a given time is not in the words.
+3. Source links: not tried this round.
+

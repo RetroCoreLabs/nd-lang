@@ -1,0 +1,4 @@
+026670-026676     7          after EXIT; word before: 026667 EXIT
+026751-026756     6          after EXIT; word before: 026750 EXIT
+027234-027234     1          after EXIT; word before: 027233 EXIT
+027334-027345    10          after EXIT; word before: 027333 EXIT
