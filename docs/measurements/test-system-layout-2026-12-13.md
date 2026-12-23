@@ -594,6 +594,11 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Keep them as they are. Cost: the UE installer comparison and the UE-FUNC comparisons with lane 2 stay
       blocked, because the two sides do not start from the same files.
   - Nothing is changed until Ronny answers.
+  - The floppy originals (all :PROG, archive images 210518C03-XX-01D = ND-disk-00179, XX-02D = ND-disk-00180; the
+    second copies ND-disk-00051 and 00050 give the same md5s): UE-FUNC-C03 XX-02D 3c5c33df4d96c4dfad74b6a141e725d3,
+    UE-LOGIN-C03 XX-01D 94fd9c01966931785c31c4d70b6d43bf, UE-MEMAIN-C03 XX-01D bcc4a0ebb30b11cf7b6c139ac0b1b270,
+    UE-PMAN-MAIN-C03 XX-01D 7d322524f35089c7939241cd58795faf, UE-PSERVER-C03 XX-02D db1564a42c75fd7217f8799f5511411f,
+    UE-RUN-C03 XX-01D 8d3e377079cf2dbeb4638c94ed2d73b4.
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
