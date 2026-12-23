@@ -320,3 +320,10 @@ user), both programs copied into LANE2, Console window logged in as LANE2, `SET-
 Seen on the way, not compared with lane 2: with the program in both LANE2 and SYSTEM, typing the bare name gave
 sintranx's own text `program name: not done: the name fits a :PROG of the own user and of SYSTEM`. What lane 2 does
 in that case is NOT VALIDATED.
+
+**Lane-2 probe for the bare name (2026-12-23).** Pack: `lane2-commands.sh` on the default lane-2 pack, logged in as
+LANE2 on terminal 1. `LANE2/FILE-MAN-EN-C00:PROG` = the probe PUFB (a 1B wait; ESCAPE breaks at 6B),
+`SYSTEM/FILE-MAN-EN-C00:PROG` = the real program. Typed `FILE-MAN-EN-C00`: the probe ran (`S`, then ESCAPE gives
+`USER BREAK AT 6B`). Typed `(SYSTEM)FILE-MAN-EN-C00`: `ERROR 24 AT 1404` and the console block. So lane 2 takes
+the own user's program, as ND-60.128.5 says. sintranx refuses the same bare name ("not done: the name fits a :PROG
+of the own user and of SYSTEM"): a sintranx difference.
