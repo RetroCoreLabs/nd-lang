@@ -1,0 +1,40 @@
+% MR1F - for a breakpoint run (ndmonlib BUGS M194): print B, MON 104 wait 12 s (the time to set
+% the breakpoint), print C, MON 104 wait 5 s at 14B (must not go through the make-again step),
+% print D, MON 1 on the terminal at 23B (waits for input), print E, end. MON 2, MON 104 and
+% MON 1 may come back at P+2, so a JMP *+1 follows each, as in TAH.
+START,  LDT     (1
+        LDA     (102
+        MON     2
+        JMP     *+1
+        LDA     KPA1
+        MON     104
+        JMP     *+1
+        LDT     (1
+        LDA     (103
+        MON     2
+        JMP     *+1
+        LDA     KPA2
+        MON     104
+        JMP     *+1
+        LDT     (1
+        LDA     (104
+        MON     2
+        JMP     *+1
+        LDT     (1
+        MON     1
+        JMP     *+1
+        LDT     (1
+        LDA     (105
+        MON     2
+        JMP     *+1
+        MON     0
+KPA1,   PAR1
+KPA2,   PAR2
+PAR1,   TIM1
+        BASE
+PAR2,   TIM2
+        BASE
+TIM1,   14
+TIM2,   5
+BASE,   2
+)FILL
