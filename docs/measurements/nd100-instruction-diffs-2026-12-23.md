@@ -299,3 +299,24 @@ used. sintranx makes 4 calls to 104B per round where lane 2 makes 2; why was not
 
 Result: the extra 263B is gone on the Console. Logged in as the same user on terminal 1, UE-FUNC-C03 runs the same
 call path as lane 2.
+
+The 104B count above is settled by MON lane high: the count is the same on both sides, because sintranx's MON log
+writes each wait twice (the call, and the call made again after the wait).
+
+## 8. Rows compared on a different terminal or user, rerun on the sintranx Console (2026-12-23)
+
+Rows on the test-system plan page whose lane-2 reference was taken on terminal 1 as user LANE2 while sintranx ran
+them on terminal 36 as SYSTEM (the "Phase 1" table: lane 2 `~/app-l2/sys-FILE-MAN-EN-C00`,
+`~/app-l2/sys-XMSG-FIDO-L03`; 143B there gives T 1, X 33B). sintranx rerun: private copy of the m2-sxpin build and of
+the test root, a user LANE2 added to the copy's USERS.JSON (a free user number, 5000 pages, as lane 2 adds its work
+user), both programs copied into LANE2, Console window logged in as LANE2, `SET-TERMINAL-TYPE ,93`, then
+`(LANE2)<program>`, 20 s, ESC twice (the lane-2 typing).
+
+| Row | lane 2 (terminal 1, LANE2) | sintranx Console (terminal 1, LANE2) | Result |
+|---|---|---|---|
+| FILE-MAN-EN-C00 | `ERROR 24 AT 1404; PRIVILEGED INSTRUCTION`, @, then `ERROR * 15B:44B * <date> * BAK01.1404B` / `SINTRAN III Runtime System` / `Privileged instruction`, @ | the same lines, block included | SAME on matching terminal and user |
+| (UTILITY)XMSG-FIDO-L03 | `XMFIDO: Set_Privileged, position: 2, error # 16920` / `XMFIDO: ABORTS, cannot initialize.`, @ | the same two lines, @ | SAME on matching user; the sintranx `USER BREAK AT 114426B` was from running it as SYSTEM |
+
+Seen on the way, not compared with lane 2: with the program in both LANE2 and SYSTEM, typing the bare name gave
+sintranx's own text `program name: not done: the name fits a :PROG of the own user and of SYSTEM`. What lane 2 does
+in that case is NOT VALIDATED.
