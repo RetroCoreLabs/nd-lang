@@ -144,3 +144,9 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 - The writer of RERNU, found by bytes in `segments/014-S3ERRP.bin` (load base 030000B): routine ERLIS 060033B. At 060041B `LDX ,B -146` (X := TTIFI), 060042B `STA ,X 30`, 060043B `STA ,B -74`, then MON 261 at 060067B. Names are from the 014-S3ERRP symbol list. Not read: who writes RERPR (the 3), and the meaning of the names (NOT VALIDATED).
 - The UECMD sections above stand as a carve of functions 5 (066413B, which writes UECMD) and 6 (066521B, which reads it), not of function 7.
 - INST-RG-100-C02 on lane 2 with the new wp1.img (run l2/nirgc2): CR at TERMINAL-STATUS. An empty answer to `Which language(s)` gives `One or more of the languages given are illegal.` and the question again. ESC then gives `the installation of RG is aborted`, CLEANUP, and `AMBIGUOUS SUBSYSTEM`. The next run answers EN.
+- Why the RP-C02 installer loops (lane 2, runs l2/nirp10 and l2/nirp11, own DAP client on port 5943):
+  - All 26 of its MON 317B commands run before the language question and come back normally. The command text is at 000125B, where A points.
+  - The loop is in the installer's own XCOM script (text inside `INST-RP-100-C02:PROG`): `^MAIN_CHECK_PROG_USER: ^CALL CHECK_USER '<PROG_USER>' '0' '0'`. If the check fails, it types `'<PROG_USER>', illegal user name` and goes back to the label, with no question in between.
+  - CHECK_USER sets RETURNVALUE 2 when `_PAGES_LEFT(USER) .LT. P1`. With P1=0 and user NOTIS at free -1, that holds, so it loops for ever.
+  - So the cause is the full user NOTIS on wp1.img (reserved 7338, used 7339). It is not a SINTRAN difference.
+  - The fix being tried, on my copy only: `ndtool --quotaadd NOTIS 2000`, then the same install again (run l2/nirp12).
