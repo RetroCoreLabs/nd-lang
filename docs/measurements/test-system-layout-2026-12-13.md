@@ -1966,8 +1966,14 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     `@DEV NHEL:NPL,"NHEL:LIST","NHEL:MAC"`, `MAC-1415C`, `)9ASSM NHEL:MAC,,"NHEL:BRF"`, `)9TSS`, `BRF-LINKER-C01`,
     `PROGRAM-FILE "PNHEL"`, `LOAD NHEL`, `EXIT`, `PNHEL`. Both print `0 ERRORS DETECTED`, `**** 000000 DIAGNOSTICS ****`,
     `FREE: P 000016-177777`, then the program prints `HI` and returns to @. NHEL:BRF (d3040661) and PNHEL:PROG
-    (2c0fce60) are byte for byte the same on both. NHEL:MAC differs by md5 (lane 2 1564d631, sintranx 7a558cf6);
-    where and why was not read. Lane 2's trace of the run: four MON 2 with skip, then MON 0 at P=000016.
+    (2c0fce60) are byte for byte the same on both. NHEL:MAC differs by md5 (lane 2 1564d631, sintranx 7a558cf6).
+    Both are 234 bytes; 157 bytes differ, every one only in bit 7, and with bit 7 taken off the two are the same
+    (NHEL:LIST: the same bytes, no parity on either). Lane 2's file has even parity; sintranx's host file has
+    none. The program writes the file with one 10B WriteBlock (#149, T 103B) whose words already carry the parity
+    (106412B = CR LF with bit 7). So this is ndmonlib's way of keeping a file: an even-parity file is kept plain
+    on the host and flagged in its `.xat`, and every read adds the bit back (`mon_file_table.c`, comment at the
+    host copy rule). The `.xat` of this run was not kept, so the flag itself was not checked. Copies of both files:
+    `~/app-l2/nhmac`. Lane 2's trace of the run: four MON 2 with skip, then MON 0 at P=000016.
   - sintranx: NPL-1896D and MAC-1415C on the earlier NSRC source are SAME (section of round 20 in
     nd100-compilers-shell-2026-11-30.md, and `)9ASSM` gives 000000 DIAGNOSTICS here). The BRF-LINKER and run steps
     were not run on sintranx.
