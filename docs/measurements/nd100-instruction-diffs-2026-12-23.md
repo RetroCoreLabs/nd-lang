@@ -370,3 +370,49 @@ the 64B warning) and then `DDB999`; the change came with the terminals now start
 TRON-48-NO (GAMES): lane 2, typed with the round runner's bytes (the name, CR; HELP CR with even parity: H 305B
 314B P 215B; ESC): `USER BREAK AT 2176B`, as round 56. Round 57's `ERROR 24 AT 150343` (call #1953, 1B on device 0,
 answered P+1 error 0) did not come back on the same binary (my run: USER BREAK AT 2176B at #1953). With MON lane low.
+
+**TCPP-D02 rerun on the rebuilt sintranx** (`~/m2-sxpin` = sintranx b59df9f, ndmonlib f9d6099, md5
+1813b13b9c5683a55f8187b666a4f538), on the Console as TCP-IP: the gateway line, `ERROR 00 AT 102321; ILLEGAL
+MONITOR CALL 125`, then `ERROR * 15B:0B ... BAK01.102321B / SINTRAN III Runtime System / Illegal monitor call /
+Monitor call number...125B`. The error block is there now. SAME.
+
+## 10. Round 57's 25 "stop on a file" rows on lane 2, same user (2026-12-23)
+
+Each row ran on lane 2 (`lane2-commands.sh`, terminal 1, after `SET-TERMINAL-TYPE ,93`) as round 57's user, with
+the root's program file put on the pack, typed as the round runner types it (the name, CR; HELP CR with even
+parity; ESC). The files the program then asks for were looked up on lane 2's pack and in the floppy catalogue.
+
+| Row(s) | User | Lane 2 | Result |
+|---|---|---|---|
+| ACC-S-48-203899B, ACC-S-32-203900A | SYSTEM | NO SUCH FILE NAME and an error block; the block names the terminal's background program (BAK01 on lane 2, BAK16 in round 57) | SAME |
+| DATABASE-GENERAT, MELD-LINKER, NORA-FRANZ-LINK, NORA-LINKER, PICASSO-LINKER | SYSTEM | `PICASSO-DABAS:DATA` is missing on both sides; PICASSO-LINKER ends with the same `USER BREAK AT 26151B` | SAME |
+| IN-LINK-XX-B01, IN-CONV-XX-A03, IN-NLL-XX-H02 | SYSTEM | DIRECTORY NOT ENTERED on both | SAME |
+| INSTALL-DS-D | SYSTEM | stops after the first failed COPY-FILE with `Error Message:` DIRECTORY NOT ENTERED; sintranx goes on to the second copy | DIFFERS: MON 321B function 7 (below) |
+| PICDISP-01 .. -22 (11 rows), IDB-SIMULATOR | OTS-CRS-SOURC-1 | the same open errors (`TAG-NAMES-nn:TAGN`) | SAME; PICDISP-02's three leading bytes are the time of day (below) |
+| UE-MEMAIN-C03 | USER-ENVIRONMENT | `UE Menu Editor. Error in: Open NDPF file`, status 46D, NO SUCH FILE NAME | SAME |
+
+**INSTALL-DS-D: MON 321B function 7.** The calls after the failed `COPY-FILE` (317B) are the same on both sides,
+with the same registers: 143B, 312B, 321B with A=7 and X=520B, then output. On lane 2, at a debugger stop just
+after that 321B (P=1311B), the program's data space (level 1 uses PT 1 for instructions, APT 2 for data) holds
+`000026B 000003B` at 520B..521B. The program then loads 520B (P=502B, EA=520B, A=26B), takes its error path and
+calls MON 64B with A=26B. sintranx's 321B with A=7 writes 0,0 there, so the program sees no error and goes on.
+Writing 0,0 into the instruction-space words at 520B on lane 2 changed nothing: those are not the words the
+program reads. Read through the data page table at every 321B A=7 call: 520B..527B are all 0 before each call
+and after the two calls that follow commands that worked (TERMINAL-MODE, SET-LOCAL-MODE, CREATE-FILE ...); they
+are still 0 just before the call after the failed COPY, and `000026B 000003B` just after it. The program makes no
+321B call with A=6 (0 of 47 in the lane-2 trace). So SINTRAN's function 7 gives the last command's error, 0 when
+it worked. Sent to MON lane high and the NOTIS lane. NOT VALIDATED: what the second word (3) is, which SINTRAN
+words function 7 copies, and the answer after other failing commands.
+
+The 143B answer (D = T = 52B in round 57, 1 on lane 2) is the terminal number: round 57 ran on terminal 42, and on
+sintranx's Console the answer is 1. SAME.
+
+**PICDISP-02's leading bytes.** The program calls MON 113B (current time) with A=107614B, and that word holds 1,
+so SINTRAN writes the seven time words at 000001B..000007B, over the start of the text it then prints. The printed
+bytes are the low bytes of the seconds, minutes and hours words: round 57 (13:41:56) `8` `)` CR, lane 2 (09:35:46)
+`.` `#` TAB, both after the same `+`. Same call, same registers, same place. SAME.
+
+**Files the root does not have** (none is on any catalogued floppy; nothing copied): `PICASSO-DABAS:DATA`;
+`TAG-NAMES-01, -02, -03, -05, -06, -11, -12, -22:TAGN` (07..09 are under RT); the NDPF file UE-MEMAIN-C03 opens.
+
+Lane-2 runs: `~/insn-lane/sof/{SYS,OTS,UEM}` and `~/insn-lane/dbg/run` (transcripts and MON traces).
