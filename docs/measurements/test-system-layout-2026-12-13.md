@@ -2639,6 +2639,30 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 57 (core lane): all 253 rows on sintranx 64fc3cf, ndmonlib 5287224, at terminal type 93 (2026-12-23)
+
+- **Build:** `~/m2-sxpin/sintranx` from `~/m2-sxpin/sx-src` at sintranx 64fc3cf: ndmonlib 5287224, nd100x
+  0c3ce6f. Tests 121/122 (link_real_app); binary md5 f876db24781523d2f2c36ab9022a4446.
+- **Root:** a copy that keeps `DEVICES.JSON` (question 54: the file is Ronny's), so every terminal started at
+  type 93, not round 56's 0. That alone moves rows that ask for a terminal type (see below).
+- **Runner:** round 56's, plus the Console (SINTRAN terminal 1) opened and read per row (`rp57.py`). Of the rows,
+  82 left the Console empty; 8 put device-2 text there.
+- **WSL restarted at 13:57:32** (cause not known; no event log entry) and killed the run at 247 of 253 rows. The 6
+  missing rows and 4 rows whose log-in was cut short (the runner went on before the `@` came) were run again at
+  14:00 to 14:04 with a runner that waits up to 30 s for the `@` (`runner-s.py`, `res-r57-s.json`). All 4 cut rows
+  then start.
+- **Result** (`~/ts57-work/res-r57-1.json`, `-2.json`, `-s.json`): 102 start, 25 stop on a file, 85 print
+  nothing, 0 part not built, 24 SINTRAN error, 17 END OF FILE at load (round 56: 105 / 23 / 86 / 0 / 22 / 17).
+  Moved:
+  - SNA-3270-SW-C032 (UTILITY) and UE-MEMAIN-C03: at type 93 they no longer print a terminal-type list; they
+    draw their screen. The runner's classes "prints nothing" and "stops on a file" for them come from the screen
+    text, not from an error. Set-up difference (terminal type), not a code change.
+  - STAR-TREK (GAMES): start -> stop on a file: it now prints "NO SUCH FILE NAME" before its terminal-type list.
+    Cause NOT VALIDATED.
+  - TRON-48-NO (GAMES): start -> SINTRAN error, after the same banner as round 56. Cause NOT VALIDATED.
+  - OR-EDITOR-C00: prints nothing -> starts; OR-INVEDIT-C00: prints nothing -> SINTRAN error. Their ESCAPE answer
+    changed (STACK OVERFLOW AT 004122B / NO SUCH SEGMENT NAME); the silent-rows lane compares them with lane 2.
+
 ## Round 56 (core lane): all 253 rows on sintranx 1b2a0e9, ndmonlib 45b9967, at terminal type 0 (2026-12-23)
 
 - **Build:** `~/m2-sxpin/b2` at sintranx 1b2a0e9: ndmonlib 45b9967 (the ESC restart after 60B 15B with the registers
