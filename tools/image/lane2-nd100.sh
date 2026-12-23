@@ -30,6 +30,8 @@
 #   RUN_INPUT      lines typed while the program runs, split at |, each after 3 quiet seconds
 #   RUN_KEYS       keys typed (no RETURN added; \033 is ESCAPE) after RUN_INPUT, split at |, each
 #                  after 3 quiet seconds
+#   MAC_ONLY       set (any value): only assemble each probe; status "mac: 0 diagnostics" when MAC gave
+#                  none (no link, no run). For checking that probes run elsewhere assembled clean.
 #   MAC_CMD        the command that starts MAC (default: FMAC-1408D, the MAC :PROG of the pack;
 #                  ND5000.IMG has no dumped "MAC" subsystem: "MAC" answers NO SUCH FILE NAME)
 set -u
@@ -129,6 +131,7 @@ for name in "${NAMES[@]}"; do
     ses wait "$OUT" "@" 20 || { ses keys "$OUT" '\033'; ses wait "$OUT" "@" 10; }
     ses show "$OUT" >> "$d/mac.txt"; cat "$d/mac.txt" >> "$T"
     grep -a -q "000000 DIAGNOSTICS" "$d/mac.txt" || { echo "mac: diagnostics (see mac.txt)" > "$d/status"; continue; }
+    if [ -n "${MAC_ONLY:-}" ]; then echo "mac: 0 diagnostics" > "$d/status"; continue; fi
     : > "$d/link.txt"
     for c in "BRF-LINKER-C01" "PROGRAM-FILE \"P$name\"" "LOAD $name"; do
         ses send "$OUT" "$c"; ses wait "$OUT" "Brl: " 120; ses show "$OUT" >> "$d/link.txt"

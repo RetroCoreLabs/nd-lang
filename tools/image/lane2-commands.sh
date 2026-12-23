@@ -45,6 +45,12 @@
 #                  debugger) and holds the CPU until a client attaches and continues
 #   LANE2_TRACE_FLOAT  set (any value): nd100x logs every ND-100 float instruction (FAD FSB FMU FDV
 #                  LDF STF NLZ DNZ) with its operands in OUT-DIR/float.log (machine.ini [runtime] trace_float)
+#
+# MAC diagnostics stop the run: when MAC prints "**** N DIAGNOSTICS ****" with N not 000000 after a
+# command, the run notes it, stops the machine and exits 3. A probe that assembled with errors is void:
+# MONMC (2026-12-11) used IOF, a MAC mnemonic, as a label, assembled with 2 diagnostics through this
+# script, and its 122B rows were wrong (docs/measurements/moncall-122b-wait0-sweep-nd100-2026-12-23.md).
+# lane2-nd100.sh had this check already.
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -58,6 +64,16 @@ SES="$HERE/nd-session.sh"
 T="$OUT/transcript.txt"
 die() { echo "lane2-commands: $*" >&2; exit 2; }
 . "$HERE/lane2-lib.sh"
+# mac_check: stop the run when the text just kept holds a MAC diagnostics count other than 000000
+mac_check() {
+    if tail -c 3000 "$T" | tr -d '\r' | grep -a -E '\*\*\*\* [0-7]{6} DIAGNOSTICS' | grep -a -q -v ' 000000 DIAGNOSTICS'; then
+        note "MAC reported diagnostics: the run is stopped (a probe that assembled with errors is void)"
+        ses stop "$OUT" >> "$T"
+        lane2_term2_stop "$OUT"
+        echo "lane2-commands: MAC diagnostics, run stopped (see $T)" >&2
+        exit 3
+    fi
+}
 
 [ -f "$ND_BASE_IMAGE" ] || die "no base pack: $ND_BASE_IMAGE"
 [ -f "$CMDS" ] || die "no commands file: $CMDS"
@@ -131,6 +147,7 @@ while IFS="$TAB" read -r rx secs text; do
     ses expect "$OUT" "$rx" "$secs" || note "no '$rx' within $secs s after: $text"
     ses quiet "$OUT" 2 30
     keep
+    mac_check
 done < "$CMDS"
 
 printf '\n==== stop ====\n' >> "$T"
