@@ -1982,6 +1982,17 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
   - sintranx: NPL-1896D and MAC-1415C on the earlier NSRC source are SAME (section of round 20 in
     nd100-compilers-shell-2026-11-30.md, and `)9ASSM` gives 000000 DIAGNOSTICS here). The BRF-LINKER and run steps
     were not run on sintranx.
+- **Lane-2 reference for the whole UE-INSTALL-C01 (C03) run (application lane, 2026-12-23):** the uer1 run covers it
+  from the start to "The User Environment version C03 installation is complete", one sitting, every question with
+  its answer. Kept in WSL `~/app-keep/uer1/` (`transcript.txt`, `emulator.err` with the guest MON trace, and
+  `questions-and-answers.txt`, 84 lines, each prompt followed by what was typed). The answers, in order:
+  `(SYSTEM)UE-INSTALL-C01` (copied off 210518C03-SW-01D first), RETURN, `A`, then RETURN to every default except
+  `N` at "Do you want to stop and do the reconfiguration" and `N` at "Do you want to enable UE on all of the
+  terminals" (then RETURN at "Logical terminal number"). At the first "Type RETURN when finished" the line
+  `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230` was typed before RETURN. The floppies were changed at the
+  installer's own prompts: SW-01D, XX-01D, XX-02D. The installer itself then starts the profile server ("UE
+  P.server is started"). The base pack is NOT VALIDATED: the run's script is gone; the lane's other UE runs used
+  a copy of ND-PLANC.IMG.
 - UE-RUN-C03 and the profile server, lane 2 (`~/app-l2/uer1`, 2026-12-23): on a pack where UE-INSTALL-C01 (C03)
     ran to "installation is complete", the installer itself types `@UE-FUNC-C START` and prints "The UE Profile
     server (RT-program) will be started" and "UE P.server is started". LIST-RT-PROGRAMS,,TERMINAL then shows `UEXPS
