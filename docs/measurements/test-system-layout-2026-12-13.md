@@ -853,6 +853,26 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
       new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
 
+- **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
+  2026-12-23)**
+  - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
+    so a program run in sintranx answers differently from lane 2 only because the test root numbers its users
+    another way.
+  - **Seen:**
+    - MON 143B gives the user's number in X (CURUS 144111B; the ND-500 lane's live step on lane 2, not re-run by the
+      core lane).
+    - USER-ENVIRONMENT is number 9 on lane 2 (the lanes' reading, not re-run by the core lane) and 18 (22B) in the
+      test root's USERS.JSON (read by the core lane: `user_index` 18; GUEST is 9 there, RONNY 10).
+    - The application lane saw GUEST and RONNY in lane 2's slots 11B and 12B, so the users it added there,
+      ADA-COMMON and ADA-TEST, got 41B and 42B (its reading, not re-run by the core lane).
+  - **Options:**
+    - (a) (recommended) give the test root's users lane 2's numbers wherever lane 2 has that user, and move GUEST and
+      RONNY to free numbers. Cost: every file owner and USERS.JSON entry of a moved user changes; a backup first,
+      md5s before and after on this page.
+    - (b) leave the numbers as they are and count those rows as "differs only by user number" when rounds are
+      compared.
+    - (c) give sintranx a way, per root, to say a user's number.
+  - **Blocks:** exact 143B and 274B answers for those users.
 - **Question 64: should sintranx have an RT common area, so the RT LOADER's WRITE-SEGMENT 0 can answer? (MON lane
   low, 2026-12-23)**
   - **What it is.** RT common is a block of memory that SINTRAN sets aside when the system is generated, so that
