@@ -1487,23 +1487,16 @@ measured", or the back end's own text), nothing dropped:
   IOF and the like, COPY with one operand and the flag words CLD, CM1, CM2, AD1, the symbols of SKP, the
   shifts (ZIN, `SHR n`) and TRA/MST; sums of numbers behind SAA and LDA (`5 6`, `5+1`, `5-1`); a name with
   a sign and a number (`n+2`, `n*2`, `5 + n`: the number dropped, `real-compiler-faults.md` 1.27).
-- still open of these: a PLANC name behind a conditional jump (IR01: the I flag changes the condition
-  bits; IR01 also holds `JPL n`, below), `,B` behind a jump (IR02, an error); a symbol behind a word it was
-  not measured with (`COPY SA DA ZIN` is ILL. INSTRUCTION/EXPRESSION on the real compiler, AXSA; ours
-  refuses); a number above 1000B (IOX 3777B) behind these words; `RETURN` (IM138, IQ138: the real
-  compiler takes it as an outside name and the load fails);
-- an expression of other forms (`*+5`, `n 5`, `5 -3` behind LDA); `SAA 2*3` is 170405B on the real
-  compiler (IN26, not understood) and `SAA 5,` is 125020B (IN30);
-- a routine, a constant or a label as an operand (`LDA main` is `JMP I *`, `LDA k` is `SAA 3`, IO24, IE10);
-  a name that is not a one-word INTEGER (INTEGER1, BOOLEAN, INTEGER4 and REAL assemble on the real compiler,
-  IE08, IE09; their words were not read); a record or an array (IE07);
-- `,B` behind a local or a parameter: on a local the real word does not change (IX03, `LDA l,B` is 044606B,
-  the ordinary `LDA ,B -172`); on a parameter not measured, and the back end does not tell the two apart.
-  (`,B` behind a data-element of the module is built: the `I` word with the B bit added and the same distance
-  from P, IO27 045417B, written `lda i ,b Lp-.`; IO25, IO27, IO38 to IO40, IZ01 to IZ22 equal the real objects.)
-- `JPL` behind a PLANC name: the real compiler shares the word of the name with the `STA I` before it, the
-  list rule of this back end writes it twice and every distance behind it is one off (JA25);
-- a flag or `*` before or behind a local or a parameter (the real objects exist, IX01 to IX04, not read);
+- **Built 2026-12-23** (B42; commit 99fd078fa): a PLANC name behind a conditional jump (IR01; with I or ,X on
+  the name and `,B` behind a jump the real error, IR02, AXTL, AXTM); `*` between numbers (IN26); a CONSTANT
+  as operand (IE10); INTEGER1, INTEGER2, INTEGER4, BOOLEAN and REAL module data (IE08, IE09); flags and `*`
+  on a local or a parameter (IX01 to IX04, AXT1); `JPL` behind a PLANC name (JA25, IZ23); a negative number
+  behind a word that adds (AXS6).
+- still open, refused by name: `RETURN` (IM138, IQ138), `SAA 5,` (IN30) and `LDA main` (IO24), all in B42;
+  a symbol behind a word it was not measured with (`COPY SA DA ZIN`, AXSA); a number above 1000B (IOX
+  3777B) behind these words; an expression of other forms (`*+5`, `n 5`); `ADD k` with k out of range, a
+  constant with flags, a negative number next to other operands or beyond 201B, a jump behind a local
+  (B42); a record or an array (IE07);
 - a `$*` with nothing behind it, not even a blank: the real compiler takes the NEXT line as its text
   (JB04, JB06; `real-compiler-faults.md` 2.14);
 - a number in place of the instruction name (the manual allows it, not measured);
