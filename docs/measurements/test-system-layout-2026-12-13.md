@@ -1166,6 +1166,13 @@ installer prints its banner and five checks, "Sintran version L", copies itself 
 Two lines typed after that went to the running job, not to @, so the file and RT lists were not taken. Not compared with
 sintranx yet: `~/m2-sxpin` was being rebuilt.
 
+**SIBAS II F02 install on sintranx 64fc3cf, 2026-12-23 (application lane).** The same answers as the lane-2
+reference above, on a copy of the test root. The installer prints `--> Sintran version L.` and then stops at its
+first 317B: `LIST-TERMINATION-HANDLING BACKGROUND (SYSTEM)TEMP-FILE-36D:TEMP`, answered `[STOP] ... not built
+here: LIST-TERMINATION-HANDLING through 70B with no comma after the name: not measured` at P=076076. Routed to
+MON lane high. Log `~/app-ue/logs-bas72-sib/INST-SIB-100-F02-20261223-122843-T36-1.LOG`, lines 4882 to 4886.
+Nothing was installed, so there is nothing to compare yet.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
@@ -2635,6 +2642,11 @@ here: which of the 52 were traced on lane 2.
     552 data bytes. `ND LINK-LOAD-ADA`, `SET-DOMAIN "TEST"`, `OPEN-SEGMENT "TEST",,`, `ADA-PROGRAM-LOAD HANOI
     TEST`: IO_EXCEPTIONS, TEXT_IO, HANOI, the entry table and the run-time system loaded (Program 136671 P01,
     Data 23640 D01). `ND TEST`, `4`: all 15 moves drawn, then @.
+  - Ada A00 install on sintranx 64fc3cf (2026-12-23): 274B (#1371) now returns skip A=0 D=0 T=41B; lane 2's
+    ada6 trace gave T=12B, and why the two differ is not checked. The second 274B (A=1 on lane 2) is not reached.
+    The new stop is 317B `CREATE-FILE (ADA-COMMON)ADA-INST-DD-A00:PROG,,`, answered `[STOP] ... CREATE-FILE with
+    more than two parameters` at P=054713, after `Checking ADA-COMMON is correctly set up`. Routed to MON lane
+    high. Log `~/app-ue/logs-bas72-adaR/INSTALL-ADA-A00-20261223-122631-T36-1.LOG`, call #1796.
   - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
     result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
     trace, ndmonlib BUGS M99).
