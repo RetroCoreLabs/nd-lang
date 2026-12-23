@@ -1,4 +1,4 @@
-# 122B ReserveResource, wait flag 0, input part, from an ND-100 program: 0 to 276B (2026-12-23)
+# 122B ReserveResource, wait flag 0, input part, from an ND-100 program: 0 to 377B (2026-12-23)
 
 Who and where: MON lane low (an AI session), lane 2 = SINTRAN III VSX/500 L on nd100x, its own pack copy, user
 SYSTEM on terminal 1, `tools/image/lane2-nd100.sh` with the real FMAC-1408D and BRF-LINKER-C01. No real ND
@@ -38,3 +38,21 @@ PROMAN.113127B. Whether these have anything to do with 122B is not known.
 
 Built: ndmonlib (BUGS M2): wait flag 0, input part, a number up to 275B that is not on the list gives A 177777B at
 P+1. 276B and higher, and the output part, still stop by name.
+
+## 277B to 377B (probe M122X, the same day)
+
+`tools/image/nd100-probes/M122X.MAC` is M122W started at 277B. One run, fresh pack copy, SYSTEM on terminal 1. It
+ended normally (E, then @).
+
+| Numbers (octal) | Answer |
+|---|---|
+| 277-361 | N, A 0 (reserved, given back with 123B) |
+| 362-377 | N, A 177777B, at once |
+
+- 277B-361B (decimal 191-241) are the list's.
+- 373B-376B (decimal 251-254) are on the ND-500 list (MC28, wait flag 1) but gave A 177777B here, as 377B (255) did
+  before (probe MONMC). Why the ND-100 program gets 177777B for them is not known.
+- 310B (200) gave A 0 here. Probe MONMC (2026-12-11) gave A 177777B for 310B with wait flag 0. The two measurements
+  disagree, and why is not known; ndmonlib keeps MONMC's answer for 310B.
+
+Built: ndmonlib (BUGS M2): 362B-377B input, wait flag 0, give A 177777B at P+1.
