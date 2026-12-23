@@ -1846,6 +1846,21 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
 - DEBUGGER:PROG, the same day (lane 2 `~/app-l2/dbg1`, sintranx `~/app-ue/dbg1.txt`): first stop SAME, `ERROR 14 AT 7;
   OUTSIDE SEGMENT BOUNDS`, PAGE NO. 100. After it, HELP at @ gives `COMMAND:` on both. ESC there gives @ on
   lane 2; on sintranx nothing came back within the drive script's 4-second wait. Not looked into further.
+- NPL main program through NPL-1896D, MAC-1415C, BRF-LINKER-C01 and a run, 2026-12-23. **The lane-2 chain runs; the test
+  program is not right yet.** The program is a self-written one, not a known-good one: no NPL main program with its
+  build commands was found in nd-lang. The archive floppy MIKAEL-4 (md5 359849b8) has a real one, NPL-RYMD-MJ, built
+  by its MODE-RYMD-MJ with `@DEV (M:)NPL-RY,,100`, `@MAC`, `)9ASSM 100,,(SC)SKR`, `)9TSS`, then NRL (not BRF-LINKER),
+  `DUMP RYMDKRIG 15366 15366`; that source opens with `*)9BEG START`. Not run here.
+  - Lane 2 (`~/app-l2/nhel3`): NPL `0 ERRORS DETECTED`; MAC `**** 000000 DIAGNOSTICS ****`; BRF-LINKER loads it with no
+    message once the source opens with `*)9BEG START` (a bare `*)9BEG` gave "No main entry"); PNHEL.PROG holds the
+    expected words (171001 SAT 1, 170510 SAA 110, 153002 MON 2, ...). Running PNHEL prints `HHHH` and
+    ` - STACK OVERFLOW AT 042460B`. The monitor-call trace shows why: every MON 2 returns with skip, so the word after
+    it (the next SAA, then the MON 0) is jumped over. That is the program's fault, not SINTRAN's. The corrected
+    source (a filler word after each MON 2, `nhel4`) stopped after `LOAD NHEL` in the runner; not looked into. Stopped
+    there on the coordinator's order.
+  - sintranx: NPL-1896D and MAC-1415C on the earlier NSRC source are SAME (section of round 20 in
+    nd100-compilers-shell-2026-11-30.md, and `)9ASSM` gives 000000 DIAGNOSTICS here). The BRF-LINKER and run steps
+    were not run on sintranx.
 
 The bare :DOM name (CONVERT-DOM-A03, NC-A06): sintranx running it is the owner's extension, sintranx PLAN E4
 (`sx_core_start`, test `test_shell_bare_name_dom`, sintranx a6647ba), measured as not SINTRAN III's behaviour in
