@@ -263,4 +263,7 @@ the comparison, like UE-PMAN-NO-B00 and UE-RUN-NO-B02 at 143B, not a shown sintr
 (11B against 17B) and which call waits at 106033B are NOT VALIDATED. A fair comparison needs both sides on the same
 terminal number.
 
-The rows of job29 to job35 were run by the instruction lane (nd100-instruction-diffs-2026-12-23.md section 13).
+The 31 rows of job29 to job35 were run by the instruction lane the same way (nd100-instruction-diffs-2026-12-23.md
+section 15). As it reports them: four print on lane 2 where round 57's sintranx printed nothing. NFS-FSTAD-A00 and
+XMSG-FIDO-L03 are parked with XMSG, and TCCOM is parked with the network. XBU0001R (`Text=Rutinfel, status=21`) has
+a cause that is NOT VALIDATED. The other 27 are SAME. These are that lane's results; this lane has not checked them.
