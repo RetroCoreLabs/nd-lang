@@ -1,4 +1,4 @@
-# The rows that print nothing, stop on a file, or give END OF FILE at load, against lane 2 (2026-12-23)
+# The rows of round 55 that do not start (print nothing, stop on a file, END OF FILE at load, SINTRAN error, a part not built), against lane 2 (2026-12-23)
 
 Silent-rows lane (lane 7). Round 55 of the test system (`~/ts55-work`, `res-r55-1.json` and `res-r55-2.json`,
 sorted with the runner's own rule, `scripts/runner.py` `kind_of`) against what lane 2 prints for the same
@@ -23,8 +23,12 @@ the 34B/33B/27B/323B loop rows differ in places; that is already open as BUGS M1
 | prints nothing | 86 | 86 | 0 | 0 |
 | stops on a file | 26 | 20 | 2 (already sent on) | 4 |
 | END OF FILE at load | 17 | 17 | 0 | 0 |
+| SINTRAN error | 22 | 19 | 3 (already sent on) | 0 |
+| a part not built | 3 | - | - | - (all three start in round 56) |
 
-No new first-differing MON call came out of these 129 rows. Nothing new was routed to the MON lanes.
+No new first-differing MON call came out of these rows. One small difference was routed: the break address after
+ESCAPE in a 104B wait (section "ESCAPE in a 104B wait" below), to MON lane low. It does not move any row to another
+bucket.
 
 Round 54 against round 55: the text before HELP is the same in all three buckets, except PICDISP-02, whose first line
 lost a dot after the `+` (control bytes taken out; a damaged line on both rounds, not compared on lane 2, NOT
@@ -49,9 +53,9 @@ Five rows print on device 2 (SINTRAN's console) on lane 2: TCCOM, TELNET-SERV-B0
 XBU0001R. Read in round 55's MON logs: sintranx also sends their text through 2B OutByte with T=2 (XMSG-FIDO-L03
 `...cannot initialize.`, NFS-FSTAD-A00 `...unknown port name`, XBU0001R `...status=21`, TELNET-SERV-B05 and TCCOM
 lines of their own). XMSG-FIDO-L03 gets there earlier than lane 2, at 151B (plan question 2). Whether the text
-reaches sintranx's terminal 1: the round-56 "term1" field is empty for all of the first 90 rows, these included.
-NOT VALIDATED which of the two it is (the text does not reach terminal 1, or the field is not filled); sent to the
-core lane.
+reaches sintranx's console: the round-56 "term1" field is empty for these rows. The core lane found why (reported
+to this lane, not read here): device-2 text goes to the Console window (SINTRAN terminal 1), which round 56 did
+not open. The runner reads that window from round 57 on.
 
 ## Stops on a file (26 rows)
 
@@ -71,7 +75,77 @@ All 17 SAME: lane 2 also prints `END OF FILE` and goes back to @ (application la
 the plan by nd-lang 52e609af4): ENCOS-SER-B0..B3-B01, ENCOSE0-DUMP, XDA0002 (UTILITY); TCP-SER-B0..B3-D02 (TCP-IP);
 FS, CONFIGURATIO-C08 (RONNY); DMAC-1915G, INSTRUCTION-B, MEMTOF-2326A, RTC (BPUN-FILES); RONNY (SYSTEM).
 
+## SINTRAN error (22 rows)
+
+From [round54-vs-lane2-2026-12-23.md](round54-vs-lane2-2026-12-23.md), and for four rows not on that page:
+
+- SAME there (15): ACCOUN-SERV-PROG, COP-VERIFY-H00, COS-TADADM, DEBUGGER, DEBUGGER-F01, DS-BDSEG-D04, DS-DDSEG-D04,
+  FILE-MAN-EN-C00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, INSTALL-FH-C01, MCOPY-HP-1650G, TEST-REAL
+  (set-up: neither pack has the segment), WINCH-TO-FLO-E00.
+- SAME, from other lane-2 pages (4):
+  - COS-COSP-VSX-E02, COS-FSART-E02 and XMSG-XROUT-L03: `ERROR 00 AT ...; ILLEGAL MONITOR CALL`, `142`. Lane 2 ends
+    the program at 142B with these registers (probes ERMA, ERMB, ERMC, [142b-lane2-2026-12-17.md](142b-lane2-2026-12-17.md)).
+  - TCPP-D02: lane 2 (on the console) prints the banner `COSMOS TCP/IP Gateway for Ethernet II ...`, then
+    `ERROR 00 AT 102321; ILLEGAL MONITOR CALL`, `125` ([monb8-2026-12-14.md](monb8-2026-12-14.md)). sintranx shows no
+    banner on the user's terminal, but its round-55 MON log has the banner as 71 calls of 2B OutByte, all with
+    T=2 (device 2, the console), before 125B ends the program. So the banner goes to the console on both sides.
+- DIFFERS, already sent on (3): DMAC-1915E and F32-MAC-1628C (the ERROR 24 address case, core lane), UE-PSERVER-C03
+  (set-up of the profile database, core lane).
+
+## A part not built (3 rows)
+
+ID-SETLNG-1-B03, ND-500-MON-J and PLANC-100-C stopped in round 55 by name after 60B N500M 15B (the ESC restart
+address, BUGS M190). The restart registers were measured since (ndmonlib e1d36fd). In round 56 all three are
+"starts" again (they wait in 1B InByte). Nothing to route.
+
+## ESCAPE in a 104B wait: the break address is one word too low on sintranx
+
+COS-XFTRA-E02 (UTILITY) waits in 104B SuspendProgram. In the round-55 MON log, records #14-#16 read
+`MON 104B SuspendProgram return to 057163B` ("return waits, the call is made again after the wait"), so the MON
+instruction is at 057162B.
+
+| Run | ESCAPE after | Break address |
+|---|---|---|
+| sintranx rounds 50-56 | the runner's steps | `USER BREAK AT 57162B` every round |
+| lane 2, `~/silent-lane/R-COS-XFTRA-E02-c` | about 80 s | `USER BREAK AT 57163B` |
+| lane 2, `~/silent-lane/R-COS-XFTRA-E02-d` | 15 s | `USER BREAK AT 57163B` |
+| lane 2, `~/silent-lane/R-COS-XFTRA-E02-e` | 120 s | `USER BREAK AT 57163B` |
+
+Lane 2 gives the same address in every run, so this is not timing. Lane 2 reports the word after the MON (the
+call's return address), and sintranx reports the MON itself. FTP-SERVER-C07, also waiting in 104B, shows the same
+gap: lane 2 100065B, sintranx 100064B ([lane-c-round13-2026-12-14.md](lane-c-round13-2026-12-14.md)). A wait in
+1B InByte gives the same address on both sides (CC-COM-100, 154020B). Why sintranx gives the lower address is NOT
+VALIDATED in the code. Sent to MON lane low. No row changes bucket: both rows print nothing on both sides.
+
+The lane-2 runs were typed on the console (terminal 1) logged in as UTILITY, not on terminal 2 as the round runner
+does. A first try on terminal 2 got `SYSTEM UNAVAILABLE`, because SET-AVAILABLE is refused for UTILITY.
+
+## ESCAPE in another program after ND-500-MON-J's 60B: sintranx restarts, lane 2 breaks
+
+Round 56, group g5897-02: ND-500-MON-J runs on terminal 39 and stays at its `ND-5000:` prompt. It is the only
+program of the group that makes 60B (2 calls in its MON log). PLANC-100-C (terminal 48) and ID-SETLNG-1-B03
+(terminal 42) start later, make no 60B, and their ESCAPE gives `- STACK OVERFLOW AT 000016B` and
+`- STACK OVERFLOW AT 002355B`. ID-SETLNG-1-B03's log: #57 1B InByte waits, #58 1B InByte returns "P+1, error 0B",
+then the program's own stack-overflow text and 0B. In round 55 both stopped by name on "ESCAPE after N500M (60B)
+15B set the ESC restart address 000011", again with no 60B of their own.
+
+Read in ndmonlib (ff896c6): `include/ndmon/mon_nd500_state.h` keeps the ESC restart address (`break_addr`,
+SGBRKADR) per ND-500 CPU in the one system record, not per program or terminal ("When SINTRAN clears it is not
+measured", BUGS M190).
+
+| Run | ESCAPE answer |
+|---|---|
+| sintranx round 56, PLANC-100-C | `- STACK OVERFLOW AT 000016B`, @ |
+| sintranx round 56, ID-SETLNG-1-B03 | `- STACK OVERFLOW AT 002355B`, @ |
+| lane 2, `~/silent-lane/R-LEAK`: ND-500-MON-J at `ND-5000:` on the console; PLANC-100-C, HELP, ESCAPE on terminal 2 as SYSTEM | `USER BREAK AT 2176B`, @ |
+| lane 2, `~/silent-lane/R-ID-SETLNG`: ID-SETLNG-1-B03 alone, ESCAPE at `:PROG file name (:PROG):` | `USER BREAK AT 2176B`, @ |
+
+NOT VALIDATED: that ND-500-MON-J had made its 60B 15B on lane 2 before the ESCAPE (lane 2 was not traced). Which
+rule real SINTRAN uses (the program or terminal that made 60B 15B, or the ND-500 reservation) is not measured.
+Sent to MON lane low (60B). Rows: PLANC-100-C, ID-SETLNG-1-B03. Both count as "starts", so no bucket changes.
+
 ## Round 56
 
-Round 56 (`~/ts56-work`) was still running when this was written. In its first 90 rows, no row in these three
-buckets changed its kind or its text before HELP against round 55.
+Round 56 (`~/ts56-work`) was still running when this was written (195 of 253 rows at 11:34). Against round 55, with
+the core lane's `compare.py`, only ID-SETLNG-1-B03, ND-500-MON-J and PLANC-100-C have changed (a part not built ->
+starts, see above). No other row changed its kind or its stop text.
