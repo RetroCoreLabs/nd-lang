@@ -687,7 +687,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         DOMAIN on sintranx, because on lane 2 that name comes from the ND-500's standard-domain list (BUGS S123,
         Question 62).
       - One line differs and was only noted: "Lines/minute (CPU time):" is 2000 on lane 2 and `n17727` on sintranx.
-        The CPU time the compiler is given is being found.
+        This is MON 114B GetTimeUsed. The compiler calls it at the start and at the end of the compile, and
+        sintranx answers 0 both times (WSL `~/app-ue/logs-bas72-cmp-cobol/ND-500-MON-J-20261223-181419-T36-1.LOG`,
+        calls #113 and #165). Lane 2's 2000 lines/minute for 6 lines means about 9 basic time units.
+      - In ndmonlib, `mon_cpu_time_units` gives 0 when no ND-500 instructions were reported. In sintranx, the
+        ND-500 rate is set only by nd500x's own front end, which sintranx does not run. Which of the two gives the
+        0 is NOT VALIDATED. Sent to MON lane low.
     - **FORTRAN-500 K02: the same as lane 2 at every step**, with the same change of linker name. `ND HI-F` prints
       HI.
     - **Ada A00 stops at the start.** On lane 2, `ND ADA` (as ADA-TEST) reaches ADA-COMPILER-A00 through the
@@ -696,9 +701,17 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       and its start: not measured". Both wait for the standard-domain work (S123).
       - In the test root, lane 2's user slots 11B and 12B belong to GUEST and RONNY, so ADA-COMMON and ADA-TEST got
         41B and 42B. 274B answers differ for that reason.
-    - **PLANC-500 G00 stops before the compiler.** On sintranx, `ND-500-MONITOR` at @ answers NO SUCH FILE NAME. So
-      `DEFINE-STANDARD-DOMAIN ...` reaches the SINTRAN command processor (TOO LONG PARAMETER), and `ND PLANC-500`
-      stops with "the domain PLANC-500 could not be placed: PLANC-500 is in no DESCRIPTION-FILE:DESC".
+    - **PLANC-500 G00 stops before the compiler.**
+      - On sintranx, `ND-500-MONITOR` at @ answered NO SUCH FILE NAME at first. On lane 2 it is a reentrant
+        subsystem (start and restart 11B), made by the ND-500 install with
+        `DUMP-PROGRAM-REENTRANT ND-500-MONITOR,(SYSTEM)ND-500-MON-J:PROG,N5MON` (ND-895030 section 2.1, measured by
+        the ND-500 lane). The test root lacks that step.
+      - With that line typed first in the private root, sintranx answers as lane 2 does: LIST-REENTRANT shows
+        "11B 11B 212B ND-500-MONITOR" (lane 2 uses segment 132B; the number depends on the set-up), and
+        `ND-500-MONITOR` prints "ND-500/5000 MONITOR Version J04" and `ND-5000:`.
+      - `DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00` then stops with "N500M (60B) function 161B from
+        an ND-100 program: not measured". 161B defines a standard domain that is one :DOM file; MON lane high has it.
+        `ND PLANC-500` stops with "PLANC-500 is in no DESCRIPTION-FILE:DESC".
     - Results are kept in WSL `~/app-ue/cmp-{cobol,fortran,ada,planc}.txt`; the MON logs are in
       `~/app-ue/logs-bas72-cmp-*`.
   - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
@@ -825,6 +838,26 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       DRAW0-B04 stays marked as differing by set-up. Cost: none.
     - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
       new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
+
+- **Question 64: should sintranx have an RT common area, so the RT LOADER's WRITE-SEGMENT 0 can answer? (MON lane
+  low, 2026-12-23)**
+  - **What it is.** RT common is a block of memory that SINTRAN sets aside when the system is generated, so that
+    real-time programs can share data. In the RT LOADER, segment number 0 means this block. sintranx has no such block
+    at all: the call that reads and writes it (MON 406B AccessRTCommon) is not built, and loading into segment 0 stops.
+  - **What lane 2 does.** `WRITE-SEGMENT 0,,` in the RT LOADER prints three lines (nd-lang command file MWS0,
+    2026-12-23): `RTCOMMON LOGICAL ADDRESS AREA ON PIT.1:  164000 177777`, `FIRST PHYSICAL PAGE IN RTCOMMON:  14072`
+    and `NUMBER OF PAGES IN RTCOMMON:  6`. The address range and the page count were set when the pack's system was
+    generated. The physical page is where that SINTRAN put the block in its own memory, which sintranx does not have.
+  - **What it blocks.** The SIBAS install: its batch job runs `RT-LOADER` and then `WRITE-SEGMENT 0,,`, and sintranx
+    stops there by name. It also blocks every program that uses MON 406B.
+  - **Options.**
+    - (a) (recommended) ndmonlib keeps an RT common block the size of the lane-2 generation (6 pages, addresses
+      164000B to 177777B on page table 1). WRITE-SEGMENT 0 prints that range and size, and as the physical page a
+      number of sintranx's own (the same way the segment file's MASS ADDR. is sintranx's own, question 11). MON 406B
+      can then be built on the same block. Cost: a new piece in ndmonlib, and the physical page will not match lane 2.
+    - (b) Print the three lane-2 lines word for word, with no block behind them. Cost: the physical page would be an
+      answer copied from another machine, and anything that then uses RT common still finds nothing.
+    - (c) Leave WRITE-SEGMENT 0 stopped by name. Cost: the SIBAS install stays blocked at that line.
 
 - **Question 62: where should sintranx keep the table of ND-500 standard domains? (MON lane high, 2026-12-23)**
   - **What it is.** DEFINE-STANDARD-DOMAIN in the ND-500 monitor (MON 60B function 127B) puts a name such as ADA
