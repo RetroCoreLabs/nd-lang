@@ -6,6 +6,7 @@
 % (read from a memory dump of the program at each call, lane 2 2026-12-18).
 % Prints per call: the case number, " N" (P+1) or " S" (skip), A D T X after the call; after a
 % 23B the nine data words.
+% D is stored alone (COPY SD DA): an STD before the STT put A in the D column (fixed 2026-12-23).
 START,  SAA     1
         STA     CI
         LDA     (L1
@@ -70,16 +71,18 @@ DOIT,   COPY    SL DA
         LDA     PLIS
         MON     60
         JMP     NRM
-        STD     RD
         STT     RT
         STX     RX
         STA     RA
+        COPY    SD DA
+        STA     RD
         SAA     123
         JMP     SHOW
-NRM,    STD     RD
-        STT     RT
+NRM,    STT     RT
         STX     RX
         STA     RA
+        COPY    SD DA
+        STA     RD
         SAA     116
 SHOW,   STA     NS
         JPL I   KSPC
