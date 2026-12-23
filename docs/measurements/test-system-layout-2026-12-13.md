@@ -486,6 +486,19 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     carved yet. Why A is 0 and why X and L do not fit together (BUGS M99, three open points) are not settled.
     It would also need a rule for which ESCAPEs and which program ends write the block, and that is only partly
     measured.
+- **Question 49: sintranx's CI cannot fetch libssh: wait for its server, or fetch it from a GitHub copy? (core lane, 2026-12-23)**
+  - **What it is.** sintranx carries libssh as a submodule (`src/external/libssh`, pinned at 07430de) fetched
+    from `https://git.libssh.org/projects/libssh.git`. On 2026-12-23 that server did not answer: every CI job of
+    sintranx 37e9a00 (Windows, Linux, macOS, two runs) failed at the checkout with "Failed to connect to
+    git.libssh.org port 443 ... Connection timed out", and `git ls-remote` from WSL timed out too. No build or
+    test ran in CI; the local build and tests of 37e9a00 passed (121/122, link_real_app as always). Every failed
+    run sends Ronny an email, so CI is run again only after `git ls-remote` answers, checked at most once an hour.
+  - **Read:** `https://github.com/libssh/libssh-mirror.git` answers and holds the pinned commit 07430de. Whether
+    that copy is kept by the libssh project itself is NOT VALIDATED.
+  - **Options:** (a) (recommended) wait for git.libssh.org and run CI again then; nothing changes; (b) point the
+    submodule at the GitHub copy. That changes `.gitmodules` in sintranx (and in every repository that carries
+    libssh the same way: nd100x, ndmonlib or others, NOT VALIDATED which), every clone then fetches libssh from
+    GitHub, and whether it stays in step with the project's own server is up to whoever keeps that copy.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
