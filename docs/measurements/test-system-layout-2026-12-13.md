@@ -559,6 +559,31 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     here; the FORTRAN job file goes into DOMAIN-USER, so SYSTEM's C job stays as it is; (b) the same, but by ND's own
     installer (IN-FORT-XX-K02, the nd100x install script), on a copy of the root first; cost: an installer run;
     (c) leave it out; FORTRAN-500 is then tested only on private root copies.
+  - **ND's installer on lane 2, measured (application lane, 2026-12-23, `~/app-keep/f5-nll`)**, for option (b).
+    Base: a copy of MON lane high's `~/laneH-keep/nll/NLL.IMG` (md5 ea6f132b; reentrant ND-500 monitor and
+    LINKAGE-LOAD-H02 installed), plus (SYSTEM)EXCEPT-LIB-D02:NRF from floppy 210511D02-XX-01D (catalogue md5
+    a1ffea65, file md5 ffe9771e), put on with ndtool because that floppy has no installer. On nd100x's own
+    ND5000.IMG the installer refuses in its "Check environment" step: "The subsystem LINKAGE-LOADER is not found." and
+    "No (SYSTEM)EXCEPT-LIB-D:NRF !" (`~/app-keep/f5-nd5000`). With the base above that check passes, so
+    the name EXCEPT-LIB-D finds EXCEPT-LIB-D02.
+    - Floppy 210190K02-XX-01D (ND-disk-00093), `(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02` as SYSTEM on terminal 39.
+      Every question and the answer given (`drv-answers.txt`): Press "CR": RETURN; Select module 1: RETURN; "On which
+      user do want to place the files of the product (default:'SYSTEM')": RETURN; FORTRAN-TPS (1 No, 2 Yes, 3 Only
+      TPS) default 1: RETURN; module 2; "delete previous version", "delete former revision", "delete current
+      version": N each (a YES/NO question; RETURN is refused); modules 3 and 4; two Press "CR"; module 5 (Exit);
+      "Do you want to save the installation parameters": not answered, and the session was logged out.
+    - What it writes, all in SYSTEM (19 new files; nothing gone): FORTRAN-500-K02:PSEG (152 pages), :DSEG (47),
+      :LINK (10); FORTRAN-LIB-K02:NRF; IN-FORT-XX-K02:PROG/:RSRC/:INST/:LOGG; IN-FORT-K02-01..04:MODE and :LIST;
+      X-COM-039:MODE/:SAVE and TEMP-FILE-39D:TEMP. (SYSTEM)DESCRIPTION-FILE:DESC changes (md5 f5764200 to b76ca23e);
+      (DOMAIN-USER)DESCRIPTION-FILE:DESC stays the same (713b8ce5). So the installer puts the compiler on the user it
+      asks for (SYSTEM by default) and adds it to that user's description file. It does not write a new file.
+    - The mode files run NLL: SET-AUTO-LINK and SET-AUTO-LOAD (SYSTEM)FORTRAN-LIB-K02; a FORTRAN-LIB-K02 domain with
+      SET-SEG-NUM 30D, TOTAL-SEGMENT-LOAD FORTRAN-LIB-K02 and EXCEPT-LIB-D; the FORTRAN-500-K02 domain's segment
+      "K02-LIB-FORTRAN". The installer does not define the standard domain itself. It prints: "Remember to append
+      these lines to the ND500-HENT file on user SYSTEM: @ND-500-MONITOR / DEFINE-STANDARD-DOMAIN FORTRAN-500-K02
+      (SYSTEM)FORTRAN-500-K02".
+    - So option (b) puts the compiler in SYSTEM, while `~/ND500USERS` has it in DOMAIN-USER. The sintranx half is not
+      run yet: it needs NLL as an ND-500 program, which waits for the 60B hook.
 - **Question 53: should a PLANC-500 test program go into the test root? (application lane, 2026-12-23)**
   - **What is there today:** the test root has the whole PLANC-500 tool chain, byte for byte the lane-2 pack's:
     PLANC-500-G00:DOM (md5 b55b3134, in SYSTEM; the pack keeps it in DOMAIN-USER), PLANC-LIB:NRF (df9daeb9),
