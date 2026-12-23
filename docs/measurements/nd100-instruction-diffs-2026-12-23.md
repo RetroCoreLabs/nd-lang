@@ -522,7 +522,7 @@ the only word that differs is DFLAG bit 13 (5IESC): set, the ESCAPE is kept as a
 it breaks. B+3 bit 11 is set in all, so ESCAP takes word 1 of the block at B+0 (53607B) for its first test; that
 word was not read. FLAGB bit 8 is clear in all.
 
-The MON trace (`ND100X_GUEST_MON_TRACE=1`) shows the three programs making the same calls up to the loop and the
+The MON trace (`ND100X_GUEST_MON_TRACE=1`) shows OR-ADUTILITY-C00 and IR-EDIT-SW-G03 (OR-DISPLAY-C00's trace was not compared) making the same calls up to the loop and the
 same loop afterwards. The first registers that differ: at the loop's first 27B and 323B, D=6 in OR-ADUTILITY-C00
 and D=0 in IR-EDIT-SW-G03 (A=3, T=47B, X=26B in both). Whether that D is what leaves 5IESC set is NOT VALIDATED;
 by the 323B carve, ESPLRE clears 5IESC only when it was clear on entry, so once something sets it before a 323B,
