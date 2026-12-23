@@ -2957,8 +2957,30 @@ here: which of the 52 were traced on lane 2.
   - OR-EDITOR-C00: starts (STACK OVERFLOW AT 004122B) -> prints nothing. Run again alone: prints nothing
     again.
   - OR-INVEDIT-C00: SINTRAN error (NO SUCH SEGMENT NAME) -> prints nothing, ESCAPE gives USER BREAK AT 21B; run
-    again alone: USER BREAK AT 22B. Both OR rows: cause NOT VALIDATED, not compared with lane 2.
+    again alone: USER BREAK AT 22B.
+  - Lane 2 (ND-500 lane, 2026-12-23, `~/n500-lane/or-OR-EDITOR-C00`, `or-OR-INVEDIT-C00`): both print only
+    the echo of their name; HELP is not echoed and ESCAPE and RETURN give no `@`. So OR-EDITOR-C00 in round 58
+    is SAME as lane 2; OR-INVEDIT-C00 differs only at ESCAPE (sintranx: USER BREAK AT 22B; lane 2 ignores it),
+    the kind of BUGS M129. Why lane 2 ignores ESCAPE there: NOT VALIDATED (no MON trace in that run).
   - 14 rows differ only in what they wrote on terminal 1 (dates and addresses not checked).
+
+## Root change 2026-12-23 21:59 (core lane): ND-500-MONITOR made a reentrant program
+
+- With the coordinator's leave, after round 58; no sintranx ran (pgrep). Backup of the whole root before:
+  `~/core-rootbak-n5m-2159` (checked equal with `diff -r`). md5 of every root file before and after:
+  `~/core-n5m-before.md5`, `~/core-n5m-after.md5`.
+- Typed once through sintranx itself (`~/m3-sxpin/sintranx`, md5 d6d33a930f7f55192a1ca661926a15d0, logged in as
+  SYSTEM): `DUMP-PROGRAM-REENTRANT ND-500-MONITOR,(SYSTEM)ND-500-MON-J:PROG,N5MON`. Answer: the `@` prompt, no
+  text.
+- Result: SEGMENTS.JSON (1d924290d424a6395079c759ae29b43b -> 376b640ac41555b97327eedc81298ac5) gains segment 138
+  N5MON, file (SYSTEM)ND-500-MON-J:PROG, 124 pages, and the reentrant entry ND-500-MONITOR, start and restart 9,
+  segment 138; new `SEGMENTS/212.SEG` (91cd589e46bae96b158d6ace2b724af5, 253952 bytes). The ID1B and ID2B entries
+  moved place in the file, same values.
+- Also changed by the start itself, not by the command: USERS.JSON (dc0a7b07c847cf88684eb33faa6ca895 ->
+  28da3db320535cd6c8ed203e340bfe7b: ndfs.last_entered and enter_count), SYSTEM-OUTPUT-1.SYMB (start-up output
+  appended), new ND-500-MON-J.PROG.xat, and the .xat side files of LOAD-MODE.BATC and four COS-* files in UTILITY.
+  That these come from the start-up and not from the command: NOT VALIDATED (no start without the command was
+  compared).
 
 ## Round 57 (core lane): all 253 rows on sintranx 64fc3cf, ndmonlib 5287224, at terminal type 93 (2026-12-23)
 
