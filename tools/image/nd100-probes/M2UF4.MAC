@@ -1,0 +1,13 @@
+% M2UF4 - ND-100 probe: 321B UEAdministrator function 3 with the word 000004B (UEFLG bit 2), then MON 0B
+% with no function 4. For ndmonlib BUGS M192: is the bit kept after the end, so that an error typed at @ is
+% not printed, and does starting the next program clear it (S3CP 070430B).
+START,  SAA     4
+        STA     WRD
+        SAA     3
+        SAT     0
+        LDX     (WRD
+        MON     321
+        JMP     *+1
+        MON     0
+WRD,    0
+)FILL
