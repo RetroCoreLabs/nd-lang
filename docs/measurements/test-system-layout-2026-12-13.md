@@ -1630,6 +1630,24 @@ Also measured by lane B and not rerun by me:
   both lanes (md5 71ff636f6cef06d868f785bf12443e17; lane 2 `~/app-l2/run21/back`, sintranx
   `~/app-ue/back-sx113`). The first stop is the normal end; SAME, nothing to route.
 
+## Phase 3: DMAC-1915E with APPM2.MAC, the whole chain (application lane, 2026-12-23)
+
+The same chain as MAC-1628C above, with DMAC-1915E in its place: `)9ASSM APPM2:MAC,,"APPM2:BRF"`, `)9TSS`,
+BRF-LINKER-C01 (`PROGRAM-FILE "PAPPM2"`, `LOAD APPM2`, `EXIT`), then the program. Lane 2: ND-PLANC.IMG with
+APPM2:MAC and the root's DMAC-1915E:PROG put on (`~/app-l2/dm1`). sintranx: `~/m2-sxpin` (d1cca56), a private
+root copy (`~/app-ue/dm1.txt`, call log `~/app-ue/logs-bas72-dm1`).
+
+- **First stop, SAME:** `)9ASSM` gives `ERROR 24 AT 126311; ILLEGAL INSTRUCTION` and @ on both lanes. So this is
+  real SINTRAN's own answer: DMAC-1915E does not assemble APPM2.MAC on lane 2 either. (The one-instruction
+  APPM1 file of round 3 assembled.) Why DMAC reaches an illegal instruction was not looked into.
+- **DIFFER: a file left open after ERROR 24.** After the error, lane 2's `LOAD APPM2` reads the BRF
+  (`FREE: P 000000-177777`). sintranx answers `FILE ALREADY OPENED FOR WRITE BY YOU`: the BRF that DMAC opened
+  for write stays open after the program is stopped. Sent to MON lane low. Whether this happens in ndmonlib or in
+  sintranx's end-of-program step is NOT VALIDATED.
+- The rest follows from the error on both lanes: `No main entry`, `WRONG FORMAT IN FILE`. `RONNY HELLO` typed at @
+  gives END OF FILE on sintranx (the test root has SYSTEM's RONNY:BPUN) and NO SUCH FILE NAME on lane 2 (the pack
+  has no such file). That is a set-up difference.
+
 ## Phase 3: all 51 NOTIS programs of the test root, to the first stop (application lane, 2026-12-22)
 
 Every :PROG and :BPUN in the test root's NOTIS user, smallest first, WP-MAIN-N09 last. Each program was started,
