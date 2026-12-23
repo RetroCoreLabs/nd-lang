@@ -55,6 +55,30 @@ EOF
             *) cp -- "$LANE2_FLOPPY" "$OUT/FLOPPY.IMG" ;;
         esac || return 1
         printf '\n[controller.floppy.0]\nenabled = yes\ndisk0 = FLOPPY.IMG\n' >> "$OUT/machine.ini"
+        # LANE2_FLOPPY1=IMAGE (only with LANE2_FLOPPY): a copy of IMAGE (raw, or .gz) in unit 1 of
+        # the same controller as DIR/FLOPPY1.IMG. Unset: unit 1 stays empty, as before.
+        if [ -n "${LANE2_FLOPPY1:-}" ]; then
+            case "$LANE2_FLOPPY1" in
+                *.gz) gzip -dc -- "$LANE2_FLOPPY1" > "$OUT/FLOPPY1.IMG" ;;
+                *) cp -- "$LANE2_FLOPPY1" "$OUT/FLOPPY1.IMG" ;;
+            esac || return 1
+            printf 'disk1 = FLOPPY1.IMG\n' >> "$OUT/machine.ini"
+        fi
+    fi
+    # LANE2_SCSI0=IMAGE and LANE2_SCSI1=IMAGE: nd100x's SCSI controller (controller.scsi.0, as
+    # nd100x.ini) with a copy of IMAGE as SCSI ID 0 (DIR/SCSI0.IMG) and ID 1 (DIR/SCSI1.IMG). The
+    # images are only read; a disc that SINTRAN must enter has to be released first (ndtool
+    # --release on the source image). Neither set: no SCSI controller, as before.
+    if [ -n "${LANE2_SCSI0:-}" ] || [ -n "${LANE2_SCSI1:-}" ]; then
+        printf '\n[controller.scsi.0]\nenabled = yes\n' >> "$OUT/machine.ini"
+        if [ -n "${LANE2_SCSI0:-}" ]; then
+            cp -- "$LANE2_SCSI0" "$OUT/SCSI0.IMG" || return 1
+            printf 'disk0 = hdd:SCSI0.IMG\n' >> "$OUT/machine.ini"
+        fi
+        if [ -n "${LANE2_SCSI1:-}" ]; then
+            cp -- "$LANE2_SCSI1" "$OUT/SCSI1.IMG" || return 1
+            printf 'disk1 = hdd:SCSI1.IMG\n' >> "$OUT/machine.ini"
+        fi
     fi
 }
 
