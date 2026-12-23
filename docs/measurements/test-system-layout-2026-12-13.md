@@ -696,6 +696,14 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   of one loop). It does NOT settle ndmonlib BUGS M129, which is about loops of 323B calls, where SINTRAN keeps
   ESCAPE off during each call; that entry stays open.
 
+- **Comparison rule: compare a row on the same kind of terminal on both sides (core lane, 2026-12-23).** Some
+  programs take a different path on the console (SINTRAN terminal 1) than on any other terminal. The instruction
+  lane showed it on lane 2: UE-FUNC-NO-B01 run from terminal 39 makes 263B after 143B, as sintranx does, and run
+  from terminal 1 does not. The rounds run each row on an ordinary terminal (45B or 61B), so a lane-2 reference
+  taken on the console is a set-up mismatch. So: lane-2 reference runs for a row are taken from a terminal other
+  than 1, or the sintranx row is run on its Console window. UE-FUNC-NO-B01 counts as "differs by terminal" until
+  a run on matching terminals exists; UE-FUNC-C03's extra 263B looks the same and is not checked yet.
+
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
 - **What changed.** BEREGNING, OR-MAIN-EN-C00 and IR-MAIN-SW-G03 got the type-93 screen set-up at start in the
