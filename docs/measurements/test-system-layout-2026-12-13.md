@@ -425,6 +425,30 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     and writes it when a program stops or ends, through a new call in `nd100_run.h` (a new host interface in
     nd100x, test-first); (b) the same, but sintranx calls the CPU's ring functions directly, without
     `nd100_run.h`; (c) none: run the program on nd100x itself for traces.
+- **Question 46: how many pages should user NOTIS have reserved in the owner's root, and the other users that hold
+  files with no pages? (core lane, 2026-12-23)**
+  - **What it is.** `USERS.JSON` in `~/sintranx-test/root` gave NOTIS 0 pages reserved and 0 pages used, while
+    `NOTIS/` holds 101 files (202 with their side files). A real machine cannot be in that state. NCALC-S1-SW-D03 run
+    as NOTIS answered 56B where lane 2 answered 73B because of it (MON lane low).
+  - **Done (2026-12-23):** NOTIS's pages used set to 7236, the pages of its files counted the way ndmonlib counts
+    them (`ndfs.pages_in_file` from the side file, else the file size in 2048-byte pages). pgrep: no sintranx
+    running; backup `~/core-root-backup-20261223a`; `USERS.JSON` md5 1564024cd5851dbc641a3b403aa9a996 before,
+    dc0a7b07c847cf88684eb33faa6ca895 after, one line changed. NOTIS's pages reserved stays 0: no source found.
+    The lane-2 run's 6000 pages for NOTIS was chosen by the application lane, not taken from a real pack. The
+    install files in the root, the floppy catalogue and the local sintran.com mirror do not say it.
+  - **The same counted against `USERS.JSON` for every user (pages counted from the files / used / reserved):**
+    - files but 0 used and 0 reserved: FLOPPY-USER 82, RT 57, ND-OPERATIONS 2853, TCP-IP 1680, X25-NETWORK 542,
+      NOTIS-DS 4801, EMULATOR 4, BPUN 4, NO-GA 274, ADV-ENG 406, KERMIT 23, MAG-TAPE 22;
+    - files but 0 used, some reserved: BPUN-FILES 1288 / 0 / 1000;
+    - used not equal to the files, and more files than reserved: GAMES 1222 / 855 / 955, UTILITY 3221 / 184 /
+      1002, BACKUP-MANAGER 948 / 440 / 440;
+    - used not equal to the files, within reserved: SYSTEM 21470 / 11587 / 24750, RONNY 71 / 76 / 500,
+      COSMOS-BASIC 100 / 539 / 1500, SCRATCH 8 / 58 / 2500, DOMAIN-USER 175 / 168 / 2000.
+    Those were not changed. NOTIS now has 7236 used and 0 reserved, which a real machine cannot have either.
+  - **Options:** (a) (recommended) the core lane sets every user's pages used from its files, and Ronny gives the
+    reserved pages, or a rule for them, for the users where the files do not fit; (b) the same, with reserved
+    set to the used pages plus a fixed margin (a number Claude would choose: not a real reservation); (c) leave
+    `USERS.JSON` as it is, except the NOTIS line above.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
