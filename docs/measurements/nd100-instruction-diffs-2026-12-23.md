@@ -63,3 +63,29 @@ itself is broken on both: it calls through a vector (137171B) nobody sets. Propo
 FLOPPY-MON-H01, WINCH-TO-FLO-E00, FLOPPY-FU-1986F, MCOPY-HP-1650G, DS-BDSEG-D04, DS-DDSEG-D04, FILE-MAN-EN-C00,
 COS-TADADM, INSTALL-FH-C01) is already SAME on that page. Only F32-MAC-1628C and DMAC-1915E differed, both above.
 Not re-measured here.
+
+Round 56 (`~/ts56-work/res-r56-1.json` and `res-r56-2.json`, 195 rows when read; the round was still running): the
+same 15 ERROR 24 rows, each at the same address as in round 54 (DMAC-1915E 126311, F32-MAC-1628C 145316, the others
+as on the round-54 page). No new instruction-fault row. Read again when the round is done.
+
+## 4. Rows whose lane-2 side was "waits": run again on lane 2 (2026-12-23)
+
+Rows on `round54-vs-lane2-2026-12-23.md` and `silent-rows-2026-12-23.md` (round 55) whose lane-2 side is marked as
+waiting: DMAC-1915E (section 2), PICDISP-07, UE-FUNC-NO-B01, UE-LOGIN-NO-B00, COS-XFTRA-E02 and FTP-SERVER-C07. The
+last two wait in 104B on both sides (silent-rows page, BUGS M194), so I did not run them again. The rest ran on lane 2 with
+`lane2-commands.sh` (nd100x 0c3ce6f), each program put as `LANE2/<name>:PROG` from the root, typed, 60 or 90 s, then
+ESCAPE:
+
+| Row | Lane 2 now | sintranx round 55 | Now |
+|---|---|---|---|
+| DMAC-1915E | `ERROR 24 AT 126311; ILLEGAL INSTRUCTION` (section 2) | the same | SAME (was "waits") |
+| PICDISP-07 (TAG-NAMES-07:TAGN from the root's RT put in LANE2 too) | `PICD07:  Open error of NORA-07:NORA`, `NO SUCH FILE NAME`, @ | `Open error of TAG-NAMES-07:TAGN`, NO SUCH FILE NAME (the root has the file under RT) | the old "07 waits" is out of date. The difference is still the set-up (where the files lie), not a call |
+| UE-FUNC-NO-B01 | nothing; waits; ESCAPE: `USER BREAK AT    2176B`, @ | waits in 1B InByte; ESCAPE: `USER BREAK AT  113566B` | DIFFERS |
+| UE-LOGIN-NO-B00 | nothing; waits; ESCAPE not taken (no @) | waits in 1B InByte; ESCAPE not taken | SAME |
+
+**UE-FUNC-NO-B01, the first differing call:** round-55 MON log (`~/ts55-work/mon-logs/g5898-07/UE-FUNC-NO-B01-*.LOG`)
+#68 `MON 4B SetBreak` (D 1), then #69/#70 `MON 1B InByte` return to 113567B, waiting. ESCAPE in that wait: sintranx
+prints the MON's own address (113566B), lane 2 prints 2176B. ndmonlib already prints 2176B for ESCAPE at a MONED read
+with no 300B handler (ea66faf, f2406d8: GREP on lane 2). Why this 1B read does not take that path in sintranx was
+not read. NOT VALIDATED: whether the 4B break setting (D 1) is what tells the two kinds of read apart. A monitor-call
+case, for MON lane low, not an instruction difference.
