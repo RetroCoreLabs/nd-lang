@@ -183,3 +183,14 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - `You may run DS together with WP version M or N. Will you use WP version M? (Def: Yes)`.
   - ESC aborts. Next run: defaults, then `N` (the pack has NOTIS-WP N), then defaults (run l2/ndsc2).
 - Run l2/ndsc3, the same answers, then defaults. `User to hold the DATABASE files (Def: NOTIS-DS)`, then `Creating user NOTIS-DS ...`, `needs at least 70 free pages - now has 0`, and `How many pages do you want to give PACK-ONE:NOTIS-DS? (Def: 400)`. The default gives `NOT SO MUCH SPACE UNRESERVED IN DIRECTORY` at `@give-user-space PACK-ONE:NOTIS-DS 400`, then `INSTALLATION ABORTS ... There is not enough space in this directory.` On wp1u, ndtool says PACK-ONE has 38400 pages (11998 free), but the users' reservations add up to 42582 pages, so no page is unreserved. **Pack fix needed (not a sintranx item):** reservations must leave at least 400 pages (70 at the least) unreserved for NOTIS-DS.
+
+## Prepared pack wp1v (for DS and RG), made with SINTRAN's own commands on lane 2
+
+Base: wp1u (md5 149ab2db8a6bee9b62c7c2d0b75ad69a). Runs l2/prep1, l2/prep2, l2/prep3.
+
+- prep1, `USER-STATISTICS ,,`, pages used out of reserved: SYSTEM 17539/24750, FLOPPY-USER 0/0, UTILITY 184/1002, BPUN-FILES 0/1000, SCRATCH 58/2500, RT 0/0, DOMAIN-USER 168/2000, RONNY 5/500, TEST 0/200, USER-ENVIRONMENT 1052/1230, NOTIS 7339/9400.
+- **Pick: BPUN-FILES.** It has no pages used out of 1000, and no NOTIS product uses it. SCRATCH and DOMAIN-USER have more unused pages, but they hold files and other programs write into SCRATCH. SYSTEM, NOTIS and USER-ENVIRONMENT are needed.
+- The command, Reference Manual ND-60.128.5 page 298: `@TAKE-USER-SPACE [<directory name>:]<user name>,<no. of pages>`. Rule 2: no more than the user's unused pages.
+- prep2: `DIRECTORY-STATISTICS ,,` before showed `0 PAGES UNRESERVED AND 10543 PAGES UNUSED OUT OF 36945 PAGES`. Then `TAKE-USER-SPACE PACK-ONE:BPUN-FILES,1000` printed no error. After, it showed `1000 PAGES UNRESERVED AND 10543 PAGES UNUSED OUT OF 36945 PAGES`, and BPUN-FILES `0 PAGES USED OUT OF 0 PAGES`. (SINTRAN gives the disk as 36945 pages; ndtool -i says 38400.)
+- prep3, Håndbok 3.3.4 way B: `CREATE-FILE SEGFIL1:DATA` / `NUMBER OF PAGES: 500`, then `SINTRAN-SERVICE-PROGRAM` / `DEFINE-SEGMENT-FILE Y Y` / `SEGMENT FILE NUMBER (OCT): 1` / `SEGMENT FILE NAME: SEGFIL1:DATA` / `EXIT`. No error was printed. ndtool -t shows `(SYSTEM)SEGFIL1:DATA;1 ... 500 pages`. The Håndbok says a cold start is needed after this. Whether a lane-2 boot counts as one is NOT VALIDATED; the RG run will show it.
+- **wp1v = l2/prep3/ND5000.IMG, kept as ~/notis-lane/base/wp1v.img, md5 77a2d1a2df1318a81f9ab3a80f138cfd.**
