@@ -584,6 +584,25 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       (SYSTEM)FORTRAN-500-K02".
     - So option (b) puts the compiler in SYSTEM, while `~/ND500USERS` has it in DOMAIN-USER. The sintranx half is not
       run yet: it needs NLL as an ND-500 program, which waits for the 60B hook.
+    - **Compile, link with NLL and run, lane 2** (`~/app-keep/f5hi`, `~/app-keep/f5hi-b`), on a copy of the pack the
+      installer made. Source (SYSTEM)HI:SYMB, put on with ndtool -p: `PROGRAM HI / WRITE(1,*) 'HI' / END` (column 7).
+      - The standard domain is already there after the install: LIST-STANDARD-DOMAINS in ND-500-MONITOR shows
+        "FORTRAN-500-K02 (Standard domain is initialized)", program and data segment 1 = (SYSTEM)FORTRAN-500-K02:PSEG
+        and :DSEG; `DEFINE-STANDARD-DOMAIN FORTRAN-500-K02 (SYSTEM)FORTRAN-500-K02` answers "ND-500(0) error: Name
+        already used".
+      - `ND FORTRAN-500-K02`: "ND-500 ANSI 77 FORTRAN COMPILER - 210190K02", prompt `FTN:`.
+        `COMPILE HI,"HI-L","HI-O"`: "3 LINES COMPILED. - NO MESSAGES - PROGRAM SIZE=58 DATA SIZE=108 COMMON SIZE=0";
+        makes HI-L:SYMB and HI-O:NRF.
+      - `ND LINKAGE-LOADER`, `SET-DOMAIN "HI-F"`, `OPEN-SEGMENT "HI-F"`, RETURN to "Segment-attributes:",
+        `LOAD-SEGMENT HI-O` ("Program:..........76 P Data:............160 D01"). Undefined: #EXCEPT, #FIO, #DAT, #CLS;
+        `EXIT` is refused ("Undefined entries on the last used segment / WARNING: last command was not executed").
+      - With `LOAD-SEGMENT (SYSTEM)FORTRAN-LIB-K02` only: 70 entries stay undefined (#ERRP, #INVALOP, #STACK,
+        #EXCERR and more). A second `EXIT` is taken anyway; `ND HI-F` prints "WARNING: INSUFFICIENTLY LOADED SEGMENT"
+        and stops with "PROTECT VIOLATION At program address: 1 63750B", logged as ND-500(0) Trap 36.
+      - With `LOAD-SEGMENT (SYSTEM)FORTRAN-LIB-K02` then `LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02`: two stay undefined,
+        #FIO_BUFF and #END_FIOB. `EXIT` is refused once, then taken. `ND HI-F` prints "WARNING: INSUFFICIENTLY LOADED
+        SEGMENT", then `HI`, then @. So the program needs both libraries. The installer's own mode file gives
+        SET-IO-BUFFER 30D before loading; that this defines the last two entries is NOT VALIDATED.
   - **COBOL-85 K01 the same way, lane 2 (application lane, 2026-12-23, `~/app-keep/cob`).** Floppy 210177K01-XX-01D
     (catalogue md5 6a774ca2) has no installer, only its own DESCRIPTION-FILE:DESC, the COBOL-85-K01 domain's
     :PSEG/:DSEG/:LINK, COBOL-85-LIB-K01, IS-MULTI-K00 and two ISAM programs. The steps are the ND-500 Loader
