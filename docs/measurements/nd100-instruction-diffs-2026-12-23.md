@@ -490,3 +490,41 @@ sintranx goes on to 263B, 16B and its output; lane 2 goes back to the program's 
 the same 34B..13B run 38753 times in 5 minutes. The two runs were on different terminals, so this does not show a
 sintranx defect yet. The X answer (22B against 11B) is NOT VALIDATED as to meaning. To settle it, both sides need
 the same terminal: sintranx on its Console (terminal 1), or lane 2 on a terminal other than the console.
+
+## 14. UE-RUN-NO-B02 and UE-PMAN-NO-B00 on the same terminal; ESCAPE in the 323B loop (BUGS M129), lane 2 (2026-12-23)
+
+**Same terminal.** Both rows were run again with both sides on terminal 1: sintranx on its Console (`~/m2-sxpin`,
+sintranx 6dacbf0, md5 6f7d2ef7..., port 5972, a private copy of `~/sintranx-test/root`), lane 2 on its console.
+Both machines then run the same loop and neither program ends: 34B, 312B/321B, 260B, 262B, 143B, 13B, then the
+program's first call (34B) again (sintranx: 132792 rounds for UE-RUN-NO-B02 and 196135 for UE-PMAN-NO-B00 in about
+5 minutes; lane 2: 38753 rounds for UE-RUN-NO-B02). Round 57's "ends at once" came from sintranx running on the
+runner's terminal, not from a defect. Two things differ:
+- MON 143B: D and T are 1 on both sides, but X comes back 22B on sintranx and 11B on lane 2. The first differing
+  answer. The meaning of X is NOT VALIDATED.
+- ESCAPE during that loop (which makes no 323B): lane 2 breaks, `USER BREAK AT 2176B` for both programs; sintranx
+  prints nothing.
+Logs: `~/insn-lane/sxc/log-*/head.LOG` (first 3000 lines; the full logs were 600-700 MB), `~/insn-lane/pn/TR`, `TP`.
+
+**ESCAPE in the 34B/33B/27B/323B loop.** Lane 2, each program as its row's user with the root's :PROG, ESCAPE typed
+240 s after the name and then every 30 s, with an instruction stop at ESCAP 007050B (resident common code; the
+L07 carve, NDInsight `TERMINAL-ESCAPE/README.md`) through the nd100x debugger on port 5974. Every stop was on level
+12 (PIL 14B), P=007050B, L=055135B (the call at 026-S3IMPIT 055134B), B=146045B (terminal 1's input datafield),
+D=033B. The words were read in data space (`D:`); the carve's offsets are octal:
+
+| Program | ESCAPEs in the program | Broke | CESCP B-16 | DFLAG B-12 | LAST B-7 | B+0 | B+1 | B+3 | B+22 | B+24 | FLAGB B+42 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| IR-EDIT-SW-G03 (NOTIS) | 1 | yes, `USER BREAK AT 37313B` | 33 | **0** | 33 | 53607 | 53622 | 114040 | 2 | 23337 | 40 |
+| OR-ADUTILITY-C00 (SYSTEM) | 5 | none | 33 | **20000** | 33 | 53607 | 53622 | 114040 | 2 | 23337 | 40 |
+| OR-DISPLAY-C00 (SYSTEM) | 5 | none | 33 | **20000** | 33 | 53607 | 53622 | 114040 | 2 | 23337 | 40 |
+
+(IR-EDIT-SW-G03's 4 later ESCAPEs were typed at the `@` after its break, so they are not counted.) In 11 of 11
+the only word that differs is DFLAG bit 13 (5IESC): set, the ESCAPE is kept as a byte and nothing breaks; clear,
+it breaks. B+3 bit 11 is set in all, so ESCAP takes word 1 of the block at B+0 (53607B) for its first test; that
+word was not read. FLAGB bit 8 is clear in all.
+
+The MON trace (`ND100X_GUEST_MON_TRACE=1`) shows the three programs making the same calls up to the loop and the
+same loop afterwards. The first registers that differ: at the loop's first 27B and 323B, D=6 in OR-ADUTILITY-C00
+and D=0 in IR-EDIT-SW-G03 (A=3, T=47B, X=26B in both). Whether that D is what leaves 5IESC set is NOT VALIDATED;
+by the 323B carve, ESPLRE clears 5IESC only when it was clear on entry, so once something sets it before a 323B,
+it stays set through the loop. Which call set it in the two OR programs was not found. Runs: `~/insn-lane/esc/`
+(`*.dap` = the readings, `*/emulator.err` = the MON traces, `*/transcript.txt`). Sent to MON lane high.
