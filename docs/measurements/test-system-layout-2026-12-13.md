@@ -625,6 +625,24 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **So** sintranx probably needs no look-up of its own, only the 60B register hook, so that ND-500-MON-J can place
     what it found. This is confirmed after the hook, with ND COBOL-85-K01 on both sides. Only if that differs does
     it become a question for Ronny.
+- **Question 57: ESCAPE during a wait: the address after USER BREAK AT. May ndmonlib tell nd100x what kind of wait
+  a call made? (core lane, 2026-12-23, ndmonlib BUGS M194)**
+  - **What it is.** When ESCAPE ends a program that waits in a monitor call, SINTRAN prints "USER BREAK AT" and an
+    address. Lane 2 prints the call's own address for a wait for typed input (1B: probe MR1E, MON at 5B, printed
+    5B), and the word after the call for a timed wait (104B: TAH printed 6B for its MON at 5B; COS-XFTRA-E02 and
+    FTP-SERVER-C07 agree). sintranx prints the call's own address for both, so 104B is wrong by one.
+  - **Why, measured on lane 2** (MON lane low, breakpoint at 033307B on level 4): a wait for typed input goes
+    through SINTRAN's "make the call again" step, which sets the program's P back onto the call. A timed wait puts
+    the program in the time queue and never touches P. ESCAPE prints the program's P.
+  - **What blocks a plain fix.** Only ndmonlib knows which kind of wait a call made. nd100x (the ND-100 run
+    library) prints one address for every user break and has no way to tell the two kinds apart. Writing "104B
+    prints one more" into nd100x would key on a call number, which the house rules forbid.
+  - **Options:**
+    - (a) (recommended) ndmonlib tells nd100x, when a call waits, whether SINTRAN keeps the program's P after the
+      call (timed wait) or puts it back onto the call (input wait). nd100x then prints the matching address. This
+      is one new piece of information passed from ndmonlib to the run library, test-first on both sides. Cost: a
+      small new hook between the library and its hosts (nd100x, and sintranx through it).
+    - (b) Leave it. Cost: every ESCAPE in a timed wait prints an address one below lane 2's.
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
