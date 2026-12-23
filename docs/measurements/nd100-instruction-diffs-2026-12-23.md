@@ -140,3 +140,21 @@ What the probes leave:
   DAP debugger tool was in use by another session.
 - Next step: on lane 2, a breakpoint at the program's `MON 1` (113566B, PIL 1) and the value of T at each stop (0 =
   MONED, 61B-like = the terminal by number), with HELP typed as in the test system.
+
+**That breakpoint, measured (lane 2, DAP, `MON 1` at 113566B, PIL 1; program typed, 60 s, HELP, 90 s, ESCAPE):**
+- Stop 1: T 0, A 0, D 0, X 031042B, B 031232B, L 121432B: a 1B on device 0 (MONED), the same registers as sintranx's
+  call #4.
+- Stop 2: the same registers again (sintranx's #5, the read that waits).
+- After HELP: no further stop at 113566B in 90 s, and HELP was not echoed in this run. Then ESCAPE:
+  `USER BREAK AT 2176B`.
+
+So on lane 2 the ESCAPE comes while the program is still in its device-0 (MONED) read. ndmonlib already gives 2176B
+for ESCAPE at a MONED read (ea66faf, f2406d8), and ESCER's CMDFF branch matches that. **The 2176B is the MONED
+case, not the 4B setting and not the kind of terminal read.** The real parting is earlier: on sintranx that MONED
+read returns HELP and CR (#6 to #10, one byte each) and the program goes on to its T 61B read (#69/#70), where
+ESCAPE gives the MON's address. On lane 2 the read did not return within 90 s after HELP.
+
+NOT VALIDATED: why lane 2's read did not take HELP. In this run HELP was not even echoed. In the earlier lane-2 run
+without the debugger (program, HELP, ESCAPE) the transcript did show `HELP` after the program name, but which call
+read it was not traced. Next: the same breakpoint with a breakpoint on the 1B's return as well, and HELP typed a
+second time, to see whether lane 2's MONED read takes the line at all.
