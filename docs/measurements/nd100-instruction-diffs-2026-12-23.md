@@ -453,3 +453,15 @@ CONFIGURATIO-C08 lacks 45390. Keeping whole pages would not make any of them loa
 copies hold past their byte count; these files are not on any catalogued floppy, so it was not read.
 
 Lane-2 runs: `~/insn-lane/eof/{UT,TCP,RON,BPF,SYS}/transcript.txt`.
+
+## 12. Round 57's 24 "SINTRAN error" rows (2026-12-23)
+
+Round 57's first lines for these rows (`~/ts57-work/res-r57-*.json`) were compared with round 56's
+(`~/ts56-work/res-r56-*.json`), whitespace folded. 22 are the same text. UE-PSERVER-C03 differs only in its time
+stamp (11:52:32 against 13:52:10), and INSTALL-FH-C01 only in the CPU-minute column of the LIST-RT-PROGRAMS-style
+table it prints first (0 against 1). sintranx's text for these rows did not change, and lane 2 is the same
+machine, so the lane-2 comparisons in section 9 stand for round 57: the same results, the same causes (start
+registers for F32-MAC-1628C, files the pack lacked for UE-PSERVER-C03 and TCPP-D02, the bare-name start for
+TEST-REAL). TCPP-D02's error block is now there too (section 9, rerun on the rebuilt sintranx), STAR-TREK and
+TRON-48-NO are in section 9's end note, and DMAC-1915E is in section 2. OR-INVEDIT-C00 is with the silent-rows lane
+(its silent-rows page). No new difference, nothing to route.
