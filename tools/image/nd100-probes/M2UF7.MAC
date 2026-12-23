@@ -1,0 +1,57 @@
+% M2UF7 - ND-100 probe (2026-12-23), ndmonlib BUGS M192: three refusals through 317B (A the text, D 1, T 0, X 120B,
+% as M2SED2), first with UEFLG bit 2 clear, then after 321B function 3 with the word 000004B: "LI'" (AMBIGUOUS
+% COMMAND), "COPY-FILE "M2UFQ:DATA",QQNOSUCH:DATA'" (the quoted-name refusal) and "QQNOSUCH'" (a program name
+% that is not there). Prints "1:" before the first round and "2:" before the second, then MON 0B.
+START,  SAA     61
+        JPL     PCH
+        JPL     RND
+        SAA     4
+        STA     WRD
+        SAA     3
+        SAT     0
+        LDX     (WRD
+        MON     321
+        JMP     *+1
+        SAA     62
+        JPL     PCH
+        JPL     RND
+        MON     0
+% PCH: the digit in A, then ":"
+PCH,    COPY    SL DX
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     72
+        SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+% RND: the three 317B calls
+RND,    COPY    SL DA
+        STA     RRT
+        LDA     (T1
+        JPL     C17
+        LDA     (T2
+        JPL     C17
+        LDA     (T3
+        JPL     C17
+        JMP I   RRT
+C17,    STA     KA
+        COPY    SL DA
+        STA     CRT
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     0
+        SAX     120
+        MON     317
+        JMP     *+1
+        JMP I   CRT
+WRD,    0
+RRT,    0
+CRT,    0
+KA,     0
+)FILL
+T1,     'LI'''
+T2,     'COPY-FILE "M2UFQ:DATA",QQNOSUCH:DATA'''
+T3,     'QQNOSUCH'''

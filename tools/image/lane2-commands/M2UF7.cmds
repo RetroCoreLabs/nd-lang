@@ -1,0 +1,11 @@
+# M2UF7.cmds - ndmonlib BUGS M192 (2026-12-23), as SYSTEM with PM2UF4 and PM2UF7 on the pack: AMBIGUOUS COMMAND,
+# a COPY-FILE from a missing file and a missing program name at @, with UEFLG bit 2 clear and then set (PM2UF4),
+# then the same three through 317B (PM2UF7). The bytes are in the run's session.log.
+@	20	LI
+@	20	COPY-FILE "M2UFQ:DATA",QQNOSUCH:DATA
+@	20	QQNOSUCH
+@	30	PM2UF4
+@	20	LI
+@	20	COPY-FILE "M2UFQ:DATA",QQNOSUCH:DATA
+@	20	QQNOSUCH
+@	40	PM2UF7
