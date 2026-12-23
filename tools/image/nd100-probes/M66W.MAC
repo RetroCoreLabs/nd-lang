@@ -1,0 +1,113 @@
+% M66W - ND-100 probe, MON lane low 2026-12-23 (ndmonlib BUGS M35, the 66B finding): what 66B on device 1
+% counts. 4B strategy 1 on device 1; a busy loop while ABC is typed; then 66B (line 1); 1B and 66B (line 2);
+% 1B, 1B and 66B (line 3); 1B with nothing waiting while XY RETURN is typed, then 66B (line 4).
+% Each line: CR LF, the byte read (0 if none), a space, the 66B count.
+START,  LDT     (1
+        SAA     1
+        COPY    SA DD
+        SAA     0
+        COPY    SA DD
+        LDA     (1
+        LDX     (TABL
+        MON     4
+        LDA     (-1000
+        STA     OC
+OL,     SAA     0
+IL,     AAA     1
+        JAF     IL
+        MIN     OC
+        JMP     OL
+        SAA     0
+        STA     BY
+        JPL I   (CNT6
+        JPL I   (RDB
+        JPL I   (CNTR
+        LDT     (1
+        MON     1
+        JMP     *+1
+        JPL I   (RDB
+        JPL I   (CNTR
+        JPL I   (RDB
+        JPL I   (CNTR
+        MON     0
+RDB,    COPY    SL DA
+        STA     ORT2
+        LDT     (1
+        MON     1
+        JMP     *+1
+        STA     BY
+        JMP I   ORT2
+CNTR,   COPY    SL DA
+        STA     ORT3
+        JPL I   (CNT6
+        JMP I   ORT3
+CNT6,   COPY    SL DA
+        STA     ORT
+        LDT     (1
+        MON     66
+        JMP     *+1
+        STA     CNT
+        JPL I   (NL
+        LDA     BY
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     CNT
+        JPL I   (POCT
+        JMP I   ORT
+ORT,    0
+ORT2,   0
+ORT3,   0
+OC,     0
+BY,     0
+CNT,    0
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL
