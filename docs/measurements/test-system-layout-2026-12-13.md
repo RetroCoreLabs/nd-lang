@@ -1727,10 +1727,13 @@ ND-500-MON-J:PROG, run as SYSTEM on lane 2 (`~/app-l2/nm1`) and on `~/m2-sxpin` 
 - **DIFFER at ESC:** on lane 2 ESC only shows `ND-5000:` again, and the monitor goes on (the LOGOUT typed next is
   answered `Process number:`). sintranx gives @ at once. Sent to MON lane low. How ND-500-MON-J keeps ESC from
   stopping it on lane 2 is NOT VALIDATED.
-- MON lane low read lane 2's trace (`~/app-l2/nm1/emulator.err`): the ND-100 program ends at ESC there too (the last
-  1B at P=176265 never returns, then the command processor's 4B, 3B and 1B), and after ESC no ND-100 2B writes
-  `ND-5000:` or `Process number:`. So the ND-100 end matches. The text comes from the ND-500 side, whose MON calls
-  this trace does not show. That the ND-500 process prints them is a GUESS, NOT VALIDATED.
+- **Corrected (2026-12-23): the ND-100 program does not end at ESC on lane 2.** An earlier line here, from MON lane
+  low, said it ended and that the ND-500 side printed the text; MON lane low has taken that back. In my trace
+  (`~/app-l2/nm1/emulator.err`) the ESC gives the command processor's 4B, 3B and 1B waits, then the program's own
+  1B at P=176265 comes again with the same B=000262, and the program itself prints `Process number: ` through 2B
+  (lines 10826-10866). So the difference is on the ND-100 side: lane 2 keeps the program, ndmonlib ends it. MON
+  lane high's lane-2 run shows 34B, 312B and 33B again, a restart at the entry; my run shows none of those between
+  the two 1B calls. Restart against carrying on is NOT VALIDATED. MON lane high is carving SINTRAN's ESC path.
 
 ## Phase 3: CONVERT-DOM-A03, HELP and ESC (application lane, 2026-12-23)
 
