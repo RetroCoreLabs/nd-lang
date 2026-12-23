@@ -158,3 +158,41 @@ NOT VALIDATED: why lane 2's read did not take HELP. In this run HELP was not eve
 without the debugger (program, HELP, ESCAPE) the transcript did show `HELP` after the program name, but which call
 read it was not traced. Next: the same breakpoint with a breakpoint on the 1B's return as well, and HELP typed a
 second time, to see whether lane 2's MONED read takes the line at all.
+
+**Return breakpoints, HELP typed twice (lane 2, DAP port 5974, breakpoints at 113566B, 113567B and 113570B, PIL 1;
+program, 60 s, HELP, 60 s, HELP, 60 s, ESCAPE):**
+
+| Stop | Lane 2 | sintranx round 55 |
+|---|---|---|
+| entry 1, T 0 | return at 113570B (skip), A 215B | #4: skip, A 215B |
+| entry 2, T 0 | waits. After the **first** HELP: no return, and no echo in 60 s | #5 waits, #6 gives A 110B |
+| after the **second** HELP | `HELP` echoed; returns A 110B, 305B, 314B, 120B, 215B (skip each), one entry each | #6 to #10: the same five bytes |
+| next entry | **1B again, T 0, the same registers** (X 031042B, B 031232B, L 121432B) | #11: 312B CheckMonCall, then 321B ... and later the 1B on T 61B |
+| ESCAPE | the run ended while stopped at the debugger; no USER BREAK line was read | USER BREAK AT 113566B |
+
+The transport is the same in both: the round runner (`~/ts56-work/scripts/runner.py`) sends `HELP\r` in one write
+through sintranx's MCP; `lane2-commands.sh` sends `HELP\r` in one write into nd100x's keyboard fifo
+(`nd-session.sh`). Both type it once, about 60 s (lane 2) or 2.5 s of quiet (runner) after the program name.
+
+What this shows, and what not:
+- Measured: on lane 2 with the debugger attached, the first HELP typed into the program's waiting device-0 read was
+  lost (not echoed, not returned). The second was read with the same bytes as on sintranx. After that line, lane 2's
+  program read device 0 once more, where sintranx's went on to 312B.
+- In the earlier lane-2 run without the debugger (one HELP), the transcript did show `HELP` echoed, and ESCAPE gave
+  2176B. So the lost first line may come from the debugger (the CPU stopped at breakpoints while the terminal
+  input arrived). A GUESS, NOT VALIDATED.
+- Why lane 2 reads device 0 again after HELP CR (same bytes, same skip returns) was not found. One possibility is that
+  the program keeps state from the lost first line. NOT VALIDATED.
+- So there is no ndmonlib rule yet. The 2176B itself is the existing MONED case. The open question is why, on lane
+  2, the program is still in a device-0 read at the ESCAPE: it is the read after the line, not the 3B, 4B or a T 61B
+  read. Next: without breakpoints until after HELP (set them only once the echo is seen), so no input arrives while
+  the CPU is stopped.
+
+## 6. Round 56, finished (`~/ts56-work`, 253 rows)
+
+The ERROR 24 rows are the same 14 as in round 54, at the same addresses: ACCOUN-SERV-PROG 67402, COP-VERIFY-H00 11512,
+FILE-MAN-EN-C00 1404, FLOPPY-FU-1986F 5073, MCOPY-HP-1650G 5725, WINCH-TO-FLO-E00 54214, DMAC-1915E 126311 (ILLEGAL
+INSTRUCTION), F32-MAC-1628C 145316, DS-BDSEG-D04 17505, DS-DDSEG-D04 72235, COS-TADADM 110211, FLOPP-TO-WIN-E00
+60037, FLOPPY-MON-H01 3, INSTALL-FH-C01 24373. No new instruction-fault row. Also: in round 56 UE-FUNC-NO-B01 ends
+after HELP (states `waits in 1B InByte`, `ended`, `ended`; the ESCAPE text is only CR LF @), where round 55 broke
+at 113566B. Why it changed was not read. UE-LOGIN-NO-B00 is `running` in all three states.
