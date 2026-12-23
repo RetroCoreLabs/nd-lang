@@ -1,0 +1,136 @@
+% MR15E - ND-100 probe: MON 60B N500M 15B with its first parameter at the code word RST, then a loop with no
+% monitor call (A D T X set to 1234 2345 3456 4567 first), for an ESCAPE typed while the program computes
+% (ndmonlib BUGS M190, 2026-12-23). SINTRAN keeps the address of 15B's first parameter as the ESC restart
+% address (5P-P2-MON60.NPL line 1899). Prints "1" and A D T X after the 15B (D stored alone, with COPY SD DA),
+% then "L" when the loop starts; if the program is restarted at RST it prints "R" and the registers it came
+% back with, then calls 16B and ends. D T X are 6 3 4 for the 15B. All data within reach. Z2 has eight words: the
+% first 15B after a boot writes nine bytes ("88. 8.17'") into its second parameter.
+START,  SAA     61
+        JPL I   KOUT
+        SAA     6
+        COPY    SA DD
+        SAT     3
+        SAX     4
+        LDA     (L1
+        MON     60
+        JMP     *+1
+        STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        JPL     SHOW
+        SAA     114
+        JPL I   KOUT
+        JPL I   KNL
+        LDA     K2345
+        COPY    SA DD
+        LDT     K3456
+        LDX     K4567
+        LDA     K1234
+LOOP,   JMP     LOOP
+RST,    STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        SAA     122
+        JPL I   KOUT
+        JPL     SHOW
+        SAA     0
+        COPY    SA DD
+        SAT     1
+        SAX     4
+        LDA     (L4
+        MON     60
+        JMP     *+1
+        MON     0
+SHOW,   COPY    SL DA
+        STA     WRET
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   WRET
+K1234,  1234
+K2345,  2345
+K3456,  3456
+K4567,  4567
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+WRET,    0
+L1,     F15
+        RST
+        Z2
+L4,     F16
+        Z1
+F15,    15
+F16,    16
+Z1,     0
+        0
+Z2,     0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
