@@ -1897,7 +1897,18 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     210190K02`, `FTN:`. My COMPILE line had no quotes on the new files, so it said NO SUCH FILE NAME F5IO:LIST (my
     input mistake). Rerun (`~/app-l2/f5b`) with `COMPILE F5IO,"F5IO:LIST","F5IO:NRF"`: `28 LINES COMPILED`,
     `- NO MESSAGES`, `PROGRAM SIZE=385 DATA SIZE=408 COMMON SIZE=0`; F5IO:NRF 1169 bytes (md5 45d45f9c), F5IO:LIST
-    1341 bytes.
+    1341 bytes. Link and run (`~/app-l2/f5d`): `ND LINKAGE-LOADER` (H.02), `SET-DOMAIN "F5IO"`, `LOAD-SEGMENT F5IO`,
+    `LOAD-SEGMENT (SYSTEM)FORTRAN-LIB-K02`, `LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02`, `EXIT` (without the two libraries:
+    "Undefined entries on the last used segment"). `ND F5IO` prints `NAME?`, then `HELLO RONNY`, then
+    `FORTRAN EXCEPTION: (425B) NO MORE BUFFERS AVAILABLE IN LINE 13 ... UNIT 10 DEVICE 101B`, `*** JOB ABORTED ***`.
+    The nd-lang run of 2026-12-02 (linked with the ND Linker and its FORTRAN job file) got to `RECORDS 3`. So the
+    link commands differ; NOT VALIDATED that the loader's SET-IO-BUFFERS is what is missing. Not taken further.
+- DMAC-1915E, round 54 row "ends at @" (round54-vs-lane2-2026-12-23.md): the round-54 MON-LOG
+  (`~/ts54-work/mon-logs/g5897-01/DMAC-1915E-20261223-050427-T42-12.LOG`) ends after MON 1B #24-#28 gave the typed HELP
+  as 110 305 314 120 215B, then `ERROR 24 AT 126311; ILLEGAL INSTRUCTION`. That is the case of
+  [dmac-f32-error24-lane2-2026-12-17.md](dmac-f32-error24-lane2-2026-12-17.md): the same five bytes on lane 2, where
+  the program waits instead. The first difference is not in a MON answer and is still not found; that page's next step
+  (a DAP breakpoint on lane 2 and on sintranx, comparing state before 126311) stands. Sent to the core lane.
   - sintranx 37e9a00 (private root copy, F5IO:FORT byte for byte from that pack, md5 8fbeba4e): **DIFFERS at the
     start**: `DESCRIPTION FILE ERROR: DESCRIPTION-FILE` / `NO SUCH FILE NAME`, back to @. DOMAIN-USER holds
     DESCRIPTION-FILE.DESC. MON-LOG `~/app-ue/logs-bas72-f5/ND-500-MON-J-20261223-062318-T36-1.LOG`: the command runs
