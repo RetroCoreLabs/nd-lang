@@ -461,6 +461,24 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Options:** (a) (recommended) leave it at 0: the values are leftovers, no program should depend on them, and
     none has been found that does; (b) read the block from a pack image when sintranx starts, so the first
     program gets the same leftovers as on that pack.
+- **Question 48: what registers should a program get after an ESCAPE typed at the @ prompt? (MON lane high, 2026-12-23)**
+  - **What it is.** On lane 2, a program that ends with MON 0 leaves its registers in the saved block (see
+    question 47). If the user then types ESCAPE at the @ prompt, SINTRAN writes the command processor's own
+    registers over them: the next program starts with X 40, T 1, A 0, D 26125, L 27043, B 144200 (lane B's run
+    qfmacstart3, FMAC-1920C after F32-FMAC-1920C). These are the command processor's registers while it waits
+    for a key. sintranx has no such command processor running, so the next program gets the MON 0 registers.
+    The same six values come after a program that ends with an error. The details and where each value comes
+    from are in ndmonlib BUGS M99.
+  - **Options:** (a) (recommended, unless a program is found that depends on them) leave it: the values are
+    leftovers of the command processor, and no program should depend on them; (b) copy the command processor's
+    state at its key read: T 1, the three addresses D, L and B from the L07 command processor, X the terminal
+    flags word, A the current user number.
+  - **What (b) costs.** D, L and B are fixed addresses inside L07's command processor. sintranx would write them
+    in as numbers, because it does not run that code, and they would be wrong for another SINTRAN version. X
+    needs a model of a terminal flags word that ndmonlib does not have; where SINTRAN sets it to 40 or 42 is not
+    carved yet. Why A is 0 and why X and L do not fit together (BUGS M99, three open points) are not settled.
+    It would also need a rule for which ESCAPEs and which program ends write the block, and that is only partly
+    measured.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
