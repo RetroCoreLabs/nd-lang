@@ -163,3 +163,4 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - the ESC at the end then gives an XCOM error: `First substring-expression equal to or less than zero!` at `^II == <_FIND(DISKFILE(II:),':')>`.
   - Whether the copy hangs or was only slow is NOT VALIDATED.
 - nirp13's pack image was deleted by my script after the run (only the files taken off into `back/` are left). So the check of LIST-REENTRANT and the RPEN0C/RPEN1C segments runs as a new RP install that types those commands at the end (run l2/nirpchk).
+- Note (the application lane, 2026-12-23): `~/app-l2/wp1q.img` (5377632d...) has no User Environment, so the runs nirp13 and nirgc3 above ran without UE. Whether that matters to them is NOT VALIDATED. From now on: `~/app-l2/wp1u.img`, md5 149ab2db..., which is wp1.img with `ndtool --quotaadd NOTIS 2062` (NOTIS: reserved 9400, free 2061; USER-ENVIRONMENT: 32 files). The RP check and the RG install are being redone on it.
