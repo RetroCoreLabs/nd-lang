@@ -137,3 +137,10 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 ### INST-RP-100-C02 on lane 2 with the new wp1.img (md5 d4a3cce1..., private copy)
 
 - Run l2/nirp7. Floppy md5 4c149ba1... checked. After `Initializing`, CR at `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >`, then `EN` at `Which language(s) should be installed`. The installer then prints `'NOTIS', illegal user name` over and over (22 times seen) and does not ask another question. On this pack user NOTIS exists (index 12B, 101 files) but is full: ndtool -u shows reserved 7338, used 7339, free -1. In emulator.err the MON 317B calls (from P=076077, A=000125, X=076067) repeat while it prints. Which command text gives `illegal user name`, and whether the full user is the cause: NOT VALIDATED. The trace does not show the text at X.
+
+### Correction: MON 321B function 7 returns RERNU/RERPR, not UECMD (L07, with the instruction lane's lane-2 write watch)
+
+- My earlier "function 7 = 066521B" was one jump-table arm off. Function 7 is 065747B. It reads from B-74 onward (B=144200B): 065755B `LDA ,B -74` = RERNU 144104B, and from 066035B the words from ,B -73 = RERPR 144105B. It copies them into UESCR 145513B, then out to the caller, then clears RERNU (066070B `STZ ,B -74`).
+- The writer of RERNU, found by bytes in `segments/014-S3ERRP.bin` (load base 030000B): routine ERLIS 060033B. At 060041B `LDX ,B -146` (X := TTIFI), 060042B `STA ,X 30`, 060043B `STA ,B -74`, then MON 261 at 060067B. Names are from the 014-S3ERRP symbol list. Not read: who writes RERPR (the 3), and the meaning of the names (NOT VALIDATED).
+- The UECMD sections above stand as a carve of functions 5 (066413B, which writes UECMD) and 6 (066521B, which reads it), not of function 7.
+- INST-RG-100-C02 on lane 2 with the new wp1.img (run l2/nirgc2): CR at TERMINAL-STATUS. An empty answer to `Which language(s)` gives `One or more of the languages given are illegal.` and the question again. ESC then gives `the installation of RG is aborted`, CLEANUP, and `AMBIGUOUS SUBSYSTEM`. The next run answers EN.
