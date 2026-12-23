@@ -1283,12 +1283,31 @@ def read_symbols(path):
     return out
 
 
+# the names npl-rev gives a routine's DISP fields (src/npl/reverse/nplrev.c disp_name and its callers): D<n> / DM<n>
+# INTEGER, DD / TD DOUBLE / TRIPLE, Q INTEGER POINTER, QD / QT DOUBLE / TRIPLE POINTER, ED / ET DOUBLE / TRIPLE
+# ARRAY, E INTEGER ARRAY; n the displacement in octal, M for minus
+DISP_NAME_RE = re.compile(r"^(D|DD|TD|Q|QD|QT|ED|ET|E)M?[0-7]{1,3}$")
+
+
+def file_stem(seg):
+    """The file name stem of the segment's .npl and .json: the segment key with each run of blanks as one '-'.
+    kernel-match.py load_images keys the resident common code "resident " + the file stem, and a blank in a file name
+    has to be quoted in every command that names it (resident SINTRAN-DATA_commoncode, 2026-12-23)."""
+    return re.sub(r"\s+", "-", seg.strip())
+
+
 def piece_name(names_here, used, counts=None):
     """The name of a data piece from the symbol list's names at its address: the one name there, if it is a NAME_RE
     name not used yet and not one of the TX instruction names. LDATX..STDTX (143300-143306) are instruction words
     (ND-06.014.2A section 3.3.10.1) that the L07 symbol list carries with those values; 143300 lies inside 006-S3FS,
     so the map cut a piece there. Naming that piece LDATX made `*LDATX 30` at 026017 (FCSTA) a forward use of a label
-    defined at 143300: our mac then assembled 143312, the disk has 143330 (measured 2026-12-21). None: no name."""
+    defined at 143300: our mac then assembled 143312, the disk has 143330 (measured 2026-12-21). Nor a name of
+    npl-rev's DISP form (DISP_NAME_RE): L07 resident 000020-000022 are D1, D2, D3 in the symbol list, and a SUBR's
+    "DISP 3; INTEGER D3; PSID" after INTEGER D3:=42645 is ERROR IN DECL -D3- in our npl (161 errors in the resident
+    text, measured 2026-12-23). Such a name is left out of the address's names before the choice, so it never stops
+    another name there being picked (003-S3CP: DBCOU and 5MSFL share their addresses with names of that form; counted
+    as candidates they made the choice None and the text other, measured 2026-12-23). None: no name."""
+    names_here = [n for n in names_here if not DISP_NAME_RE.match(n)]
     ns = [n for n in names_here if NAME_RE.match(n) and n not in used and n not in TX_VALUE
           and n[:5] not in NPL_WORDS]
     if len(names_here) == 1:
@@ -1383,7 +1402,10 @@ def entry_table_starts(imgs, kb, seg, tables=ENTRY_TABLES, segtable=SEGMENT_TABL
         if length:
             lo = (logadr & 0o77) << 10
             on_pit.setdefault((logadr >> 6) & 0o77, []).append((n, lo, lo + (length << 10) - 1))
-    me = int(seg[:3], 8)
+    # the segment number is the name's first three octal digits (the carve's file names, "006-S3FS"). An image with no
+    # such number (load_images names the resident common code "resident <file>") has no record in the segment table
+    # image, so no slot can be "this segment alone there": each slot is refused, saying so
+    me = int(seg[:3], 8) if re.match(r"^[0-7]{3}-", seg) else None
     taken, refused = {}, {}
     for name, iname, nwords, pname in tables:
         base, pbase = one(name), one(pname)
@@ -1395,7 +1417,10 @@ def entry_table_starts(imgs, kb, seg, tables=ENTRY_TABLES, segtable=SEGMENT_TABL
             pw = word(img, pbase + i // 2, pname)
             pit = (pw >> 8) if i % 2 == 0 else pw & 0o377
             segs = [n for n, lo, hi in on_pit.get(pit, []) if lo <= x <= hi]
-            if segs == [me]:
+            if me is None:
+                refused[x] = "%s slot %03o, PIT %o (%s): %s has no segment number, so no segment table record" % (
+                    name, i, pit, pname, seg)
+            elif segs == [me]:
                 why = "%s slot %03o, PIT %o (%s), segment %03o alone there" % (name, i, pit, pname, me)
                 taken[x] = taken[x] + "; " + why if x in taken else why
             else:
@@ -1472,16 +1497,21 @@ def walk_entry_candidate(walk_cls, lo, proved=None):
     return walk_cls.get(lo) == "code"
 
 
-def probe_ops(folder):
+def probe_ops(folder, opcodes):
     """The instructions the real NPL writes, measured: the first word of every line of the probe goldens (the MAC text
-    the real NPL-1896D wrote for tests/npl/probes, which our npl matches)"""
+    the real NPL-1896D wrote for tests/npl/probes, which our npl matches), when that word is an operation code.
+    OPCODES: the names of MAC's permanent symbols (load_perm, mac --grammar). "Constants are identical to instructions
+    except for not having an operation code as the first element of the expression" (ND-60.096.01 MAC User's Guide
+    section 3.2.2.5), so a line holding a bare name (TTIFI in probe PK01, SPOP in FW01) is a constant word, not an
+    instruction. Before this rule such names were counted: 59 with the PK probes, of them 9 names (measured
+    2026-12-23)"""
     ops = set()
     if folder and os.path.isdir(folder):
         for fn in sorted(os.listdir(folder)):
             if fn.endswith(".mac"):
                 for ln in open(os.path.join(folder, fn), encoding="latin-1"):
                     t = ln.split()
-                    if t and re.match(r"^[A-Z]{2,5}$", t[0]):
+                    if t and re.match(r"^[A-Z]{2,5}$", t[0]) and t[0] in opcodes:
                         ops.add(t[0])
     return ops
 
@@ -1934,6 +1964,17 @@ def segment_label(ln, segsym):
     else:
         out.pop("label")
     return out
+
+
+def unlabelled_entries(text, names):
+    """The names of `names` that label no line of the npl text: a label is a name and ':' at the start of a line,
+    one or more of them in front of the statement (NAME: or NAME1: NAME2: ...)."""
+    labels = set()
+    for ln in text.split("\n"):
+        m = re.match(r"\s*((?:[A-Z0-9]+:\s*)+)", ln)
+        if m:
+            labels.update(re.findall(r"([A-Z0-9]+):", m.group(1)))
+    return [n for n in names if n not in labels]
 
 
 def inner_entry_names(lo, hi, listed, segsym, used, entries):
@@ -3550,53 +3591,73 @@ def whole_segment(a, p, kb):
         e = {"first": "%06o" % lo, "last": "%06o" % hi, "words": hi - lo + 1, "kind": kind}
         if kind == "routine":
             r = by_start[lo]
-            lines = [segment_label(listed[x], segsym) for x in range(lo, hi + 1) if x in listed]
-            r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
             entries, made_up = piece_names[k]
             if made_up:
                 e["name_made_up"] = made_up
-            res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
-                             globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
-                             text_entries={x: n for x, n in entry_at.items() if n not in as_data},
-                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
-            walk_here = sum(1 for x in range(lo, hi + 1) if x in listed and listed[x] is not listed0.get(x))
-            if walk_here and "npl" not in res:
-                # the walk's code words do not give a proved routine: the routine as it was, and the reason kept
-                e["walk_not_used"] = res.get("reason")
-                lines = [segment_label(listed0[x], segsym) for x in range(lo, hi + 1) if x in listed0]
-                r2 = dict(r2, lines=lines)
+            # an inner name that labels no line of the routine's text is no SUBR name: the word it names became a
+            # word our npl writes (a pool word after EXIT, a word of an INTEGER ARRAY), so the name would be in the
+            # SUBR list with no label and every literal naming it would assemble to 0, with no npl error (L07
+            # resident: RTREF 004007, LAMIH 004376, SYLDT 004377, 7 words, 2026-12-23). The routine is proved again
+            # without it, and the other routines write its address as they write any address with no label
+            no_label = []
+            while True:
+                lines = [segment_label(listed[x], segsym) for x in range(lo, hi + 1) if x in listed]
+                r2 = {"start": r["start"], "names": r.get("names", []), "segment": seg, "decoded": True, "lines": lines}
                 res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
                                  globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
-                             text_entries={x: n for x, n in entry_at.items() if n not in as_data},
-                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
-            elif walk_here:
-                e["walk_code_words"] = walk_here
-            if "npl" in res:
-                # the routine's own words after its span, up to the last one a P-relative operand of the routine reads
-                # or jumps to (the pool and local words the browser did not list: UNLQ's LDA *+35, SUB I *+34, JMP I
-                # *+23 read 026103-026105, which were INTEGER ARRAY D0020 after RBUS, so each read was a * line). Taken
-                # into the routine's lines (kind data where our walk reads them as data, else not listed: the flow
-                # decides), so that words_to_mac names them inside the SUBR; kept only when the routine is still proved
-                ext = post_targets(p, kimg, res, lines, hi)
-                if ext:
-                    shi = int(res["span_last"], 8)
-                    more = [{"addr": "%06o" % x, "label": "",
-                             "kind": "data" if walk_cls.get(x) in ("data", "both") else "not listed"}
-                            for x in range(shi + 1, ext + 1) if x not in listed]
-                    res2 = do_routine(a, p, dict(r2, lines=lines + more), kimg, vnames, os.path.join(a.work, "w"),
-                                      rnames_seg, syms, None, globals_ok=False, entries=entries,
-                                      forbid=after[k + 1] | as_data,
-                                      text_entries={x: n for x, n in entry_at.items() if n not in as_data},
-                             pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
-                    # kept only with fewer * lines: words after the span that nothing reads stay numbers inside the
-                    # SUBR (* lines), where outside it they were a declaration (RV12 051644: 125 words, 122 more *
-                    # lines, measured 2026-12-21)
-                    if "npl" in res2 and res2["star_lines"] < res["star_lines"]:
-                        res = res2
-                        e["words_after_span_taken"] = ext - shi
-                    else:
-                        e["words_after_span_not_taken"] = res2.get("reason") or "%d * lines, %d before" % (
-                            res2.get("star_lines", 0), res.get("star_lines", 0))
+                                 text_entries={x: n for x, n in entry_at.items() if n not in as_data},
+                                 pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
+                walk_here = sum(1 for x in range(lo, hi + 1) if x in listed and listed[x] is not listed0.get(x))
+                if walk_here and "npl" not in res:
+                    # the walk's code words do not give a proved routine: the routine as it was, and the reason kept
+                    e["walk_not_used"] = res.get("reason")
+                    lines = [segment_label(listed0[x], segsym) for x in range(lo, hi + 1) if x in listed0]
+                    r2 = dict(r2, lines=lines)
+                    res = do_routine(a, p, r2, kimg, vnames, os.path.join(a.work, "w"), rnames_seg, syms, None,
+                                     globals_ok=False, entries=entries, forbid=after[k + 1] | as_data,
+                                 text_entries={x: n for x, n in entry_at.items() if n not in as_data},
+                                 pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
+                elif walk_here:
+                    e["walk_code_words"] = walk_here
+                if "npl" in res:
+                    # the routine's own words after its span, up to the last one a P-relative operand of the routine reads
+                    # or jumps to (the pool and local words the browser did not list: UNLQ's LDA *+35, SUB I *+34, JMP I
+                    # *+23 read 026103-026105, which were INTEGER ARRAY D0020 after RBUS, so each read was a * line). Taken
+                    # into the routine's lines (kind data where our walk reads them as data, else not listed: the flow
+                    # decides), so that words_to_mac names them inside the SUBR; kept only when the routine is still proved
+                    ext = post_targets(p, kimg, res, lines, hi)
+                    if ext:
+                        shi = int(res["span_last"], 8)
+                        more = [{"addr": "%06o" % x, "label": "",
+                                 "kind": "data" if walk_cls.get(x) in ("data", "both") else "not listed"}
+                                for x in range(shi + 1, ext + 1) if x not in listed]
+                        res2 = do_routine(a, p, dict(r2, lines=lines + more), kimg, vnames, os.path.join(a.work, "w"),
+                                          rnames_seg, syms, None, globals_ok=False, entries=entries,
+                                          forbid=after[k + 1] | as_data,
+                                          text_entries={x: n for x, n in entry_at.items() if n not in as_data},
+                                 pointer_entries={x: n for x, n in entry_at.items() if n not in as_data and (x in piece_lo or not seg_lo <= x <= seg_hi)}, reach_only_code=True)
+                        # kept only with fewer * lines: words after the span that nothing reads stay numbers inside the
+                        # SUBR (* lines), where outside it they were a declaration (RV12 051644: 125 words, 122 more *
+                        # lines, measured 2026-12-21)
+                        if "npl" in res2 and res2["star_lines"] < res["star_lines"]:
+                            res = res2
+                            e["words_after_span_taken"] = ext - shi
+                        else:
+                            e["words_after_span_not_taken"] = res2.get("reason") or "%d * lines, %d before" % (
+                                res2.get("star_lines", 0), res.get("star_lines", 0))
+                gone = unlabelled_entries(res["npl"], entries[1:]) if "npl" in res else []
+                if not gone:
+                    break
+                no_label += gone
+                entries = [n for n in entries if n not in gone]
+                piece_names[k] = (entries, made_up)
+                for x in [x for x, n in entry_at.items() if n in gone]:
+                    del entry_at[x]
+                for key in ("walk_not_used", "walk_code_words", "words_after_span_taken",
+                            "words_after_span_not_taken"):
+                    e.pop(key, None)
+            if no_label:
+                e["entries_without_label"] = no_label
             e["names"] = entries
             if lo in tried:
                 e["found_by"] = ("walk_entry_candidate (no browser routine; the walk reaches the first word as code)"
@@ -3697,7 +3758,7 @@ def whole_segment(a, p, kb):
     text, forward_literal_lines = forward_literal_words(a, text, seg_lo, seg_hi, kimg, made)
     text, data_pointer_names = name_data_pointers_text(a, text, seg_lo, seg_hi, kimg)
     # every * line gets its reason (star_reason) as a comment at its end; the proof below compiles this text
-    ops = probe_ops(a.probes)
+    ops = probe_ops(a.probes, set(p.by_name))
     star_reasons = {}
     tl = []
     # the code labels of each SUBR (a line NAME:), for noform_reason
@@ -3798,7 +3859,7 @@ def whole_segment(a, p, kb):
     many = {n for v, ns in vnames.items() for n in ns if len([x for x in ns if NAME_RE.match(x)]) > 1}
     ptr_counts = source_use_counts(a.sources, many) if getattr(a, "sources", None) else None
     text, ptr_reasons = name_pointer_words_proved(a, text, seg_lo, kimg, vnames, ptr_counts)
-    nplf =os.path.join(a.out_dir, seg + ".npl")
+    nplf = os.path.join(a.out_dir, file_stem(seg) + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
     # the proof: the whole text compiled by our npl, assembled by our mac at the segment's start, every word compared
@@ -3920,7 +3981,7 @@ def whole_segment(a, p, kb):
                              "mismatches": len(lc["mismatches"]),
                              "first_mismatches": lc["mismatches"][:40]}
         print(json.dumps({k: v for k, v in doc["line_check"].items() if k != "first_mismatches"}), file=sys.stderr)
-    with open(os.path.join(a.out_dir, seg + ".json"), "w") as f:
+    with open(os.path.join(a.out_dir, file_stem(seg) + ".json"), "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps(counts), json.dumps({k: v for k, v in proof.items() if k != "first_differences"}),
           file=sys.stderr)

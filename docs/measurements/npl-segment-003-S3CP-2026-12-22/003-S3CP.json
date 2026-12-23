@@ -61,7 +61,7 @@
   "LDXTX in no probe output": 1,
   "LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX": 1
  },
- "probe_ops_measured": 58,
+ "probe_ops_measured": 50,
  "star_lines_by_kind": {
   "SBYT": 5,
   "ION": 4,

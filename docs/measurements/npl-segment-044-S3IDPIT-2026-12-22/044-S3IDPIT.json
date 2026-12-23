@@ -42,7 +42,7 @@
   "proved walk code words": 0
  },
  "star_lines_by_reason": {},
- "probe_ops_measured": 58,
+ "probe_ops_measured": 50,
  "star_lines_by_kind": {},
  "proof": {
   "npl_errors": 0,

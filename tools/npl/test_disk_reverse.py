@@ -75,6 +75,21 @@ def main():
         ie = dr.inner_entry_names(0o50220, 0o50230, lst, {0o50220: ["GDNMT"], 0o50223: ["GNAMT"]}, set(), ["GDNMT"])
         check("inner_entry_names: a joined piece's start named from the symbol list (GNAMT)",
               ie == [(0o50223, "GNAMT")])
+        # unlabelled_entries: an inner name whose word our npl writes as a pool word labels no line, so it is no SUBR
+        # name. L07 resident 003775: SUBR SPOP,...,RTREF, the word at 004007 RTREF is the pool word of *ADD I (147421;
+        # with RTREF in the SUBR list every (RTREF of a later routine assembled to 0 (5 words, 2026-12-23)
+        spop = ("SUBR SPOP,NCLEA,K5LOC,MTOR,RTREF\nSPOP:  *ADD I (147421\nNCLEA: *STA I (147421\nK5LOC: X:=B\n"
+                "A1: MTOR:  EXIT\nRBUS\n")
+        ue = getattr(dr, "unlabelled_entries", None)
+        check("unlabelled_entries: RTREF (a pool word) labels no line; NCLEA, K5LOC and MTOR (behind A1:) do",
+              ue is not None and ue(spop, ["NCLEA", "K5LOC", "MTOR", "RTREF"]) == ["RTREF"])
+        check("unlabelled_entries: a name inside an INTEGER ARRAY (LAMIH in MAXOP) labels no line",
+              ue is not None and ue("INTEGER ARRAY MAXOP:=(124033,175045)\nKABAC: *IOF\n", ["LAMIH", "KABAC"])
+              == ["LAMIH"])
+        fs = getattr(dr, "file_stem", None)
+        check("file_stem: the resident key's blank is a '-'; a segment name stays as it is",
+              fs is not None and fs("resident SINTRAN-DATA_commoncode") == "resident-SINTRAN-DATA_commoncode"
+              and fs("044-S3IDPIT") == "044-S3IDPIT")
         # a routine of 4 words: LDA (pool), JAZ to the EXIT, EXIT, the pool word (browser: code, code, code, data)
         words = [0o044003, 0o131001, 0o146142, 0o000005]
         lo = 0o1000
@@ -482,6 +497,17 @@ def main():
               dr.segment_label({"addr": "054624", "kind": "code"}, {0o54624: ["LEAVE"]}).get("label") == "LEAVE")
         # hand check D: a data piece whose address has several list names takes the one the real sources use most
         # (054330 SDATA 9 uses, SPOOD 8); a tie keeps no name
+        # a list name of the form npl-rev gives a routine's DISP fields (nplrev.c disp_name: D3, DM22, DD6, TD4, Q1,
+        # QD3, QT5, ED2, ET2, E5) names no data piece: L07 resident 000020-000022 are D1, D2, D3 in the symbol list,
+        # and "DISP 3; INTEGER D3; PSID" in a SUBR after INTEGER D3:=42645 is ERROR IN DECL -D3- in our npl (161
+        # errors in the resident text, measured 2026-12-23)
+        check("piece_name: a name of npl-rev's DISP form names no piece",
+              dr.piece_name(["D3"], set()) is None and dr.piece_name(["DM164"], set()) is None
+              and dr.piece_name(["QD3"], set()) is None
+              and dr.piece_name(["D3X"], set()) == "D3X" and dr.piece_name(["DMAC"], set()) == "DMAC")
+        # such a name sharing the address with another (003-S3CP 177776: DBCOU and E2) is left out before the choice
+        check("piece_name: a name of the DISP form does not stop another name at the same address",
+              dr.piece_name(["DBCOU", "E2"], set()) == "DBCOU")
         check("piece_name: several names, the sources' most used",
               dr.piece_name(["SDATA", "SPOOD"], set(), {"SDATA": 9, "SPOOD": 8}) == "SDATA"
               and dr.piece_name(["ALPON", "ALPOF"], set(), {"ALPON": 0, "ALPOF": 0}) is None)
@@ -771,6 +797,25 @@ def main():
               et is not None and sorted(et[1]) == [0o100, 0o51000])
         et2 = ets(imt, kbt, "003-S3CP", tb, "027-S3ISGT") if ets else None
         check("entry_table_starts: another segment's slots are not its starts", et2 is not None and not et2[0])
+        # probe_ops: only a line whose first element is an operation code is an instruction; "Constants are identical
+        # to instructions except for not having an operation code as the first element of the expression" (ND-60.096.01
+        # MAC User's Guide section 3.2.2.5). A bare name line (TTIFI in probe PK01, SPOP in FW01) is a constant word
+        pod = os.path.join(work, "probe_ops")
+        os.makedirs(pod, exist_ok=True)
+        with open(os.path.join(pod, "X1.mac"), "w") as f:
+            f.write("SPOP=3776\nTTIFI=*;0\nLDA    I      QQ\nJMP    *+1\nTTIFI\nSPOP\n)FILL\n")
+        po = dr.probe_ops(pod, set(p.by_name))
+        check("probe_ops: operation codes only, a bare name line is no instruction (%s)" % sorted(po),
+              po == {"LDA", "JMP"})
+        # an image with no segment number (the resident common code, load_images key "resident <file>") has no record
+        # in the segment table image, so no slot can be "this segment alone there": every slot is refused, by name
+        try:
+            et3 = ets(imt, kbt, "resident SINTRAN-DATA_commoncode", tb, "027-S3ISGT") if ets else None
+        except (ValueError, SystemExit):
+            et3 = None
+        check("entry_table_starts: an image that is no numbered segment takes no slot and refuses each one",
+              et3 is not None and not et3[0] and sorted(et3[1]) == [0o100, 0o50666, 0o51000, 0o51377]
+              and "no segment number" in et3[1][0o50666])
         try:
             if ets:
                 ets(imt, kbt, "006-S3FS", (("NOTAB", "044-S3IDPIT", 4, "MPPTA"),), "027-S3ISGT")
