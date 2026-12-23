@@ -1938,6 +1938,23 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     file 101B on lane 2, 56B here). A set-up difference, not a MON fault; question 52. MON-LOG `~/app-ue/logs-bas72-f5/ND-500-MON-J-20261223-062318-T36-1.LOG`: the command runs
     ND-500-MON-J (ND-100), MON 60B #71, 64B #72 (the message), 60B #73, 0B. The ND-500 side's file lookup is not in
     that log. Sent to MON lane high and the core lane.
+  - sintranx with the FORTRAN files added to a private root copy (2026-12-23, `~/app-ue/logs-bas72-f5e`, every
+    copy and md5 in its CHOICES.txt): from `~/ND500USERS`, read only, DOMAIN-USER's DESCRIPTION-FILE, FORTRAN-500-K02
+    and FORTRAN-LIB-K02 .PSEG/.DSEG/.LINK, ND's FORTRAN job LINKER-AUTO-FORT:JOB (md5 65b838ea) into DOMAIN-USER, and
+    FORTRAN-LIB-K02:NRF and EXCEPT-LIB-D02:NRF into SYSTEM. The test root's own (SYSTEM)LINKER-AUTO-FORT:JOB is the C
+    job's text (md5 c90b6898); it was left as it is.
+    - **ND-500 monitor path (`ND name`):** `ND FORTRAN-500-K02` now gets past the description file and stops with
+      `[STOP] N500M (60B) function 6B from an ND-100 program: not measured` at P=146256 (A=001231 D=000011 T=001152
+      X=001246). `ND LINKER-B01` stops at 60B function 10B, as before. `ND F5IO` gives `DESCRIPTION FILE ERROR:
+      (SYSTEM)DESCRIPTION-FILE`. Sent to MON lane high.
+    - **sintranx bare-name path (the owner's E4, not SINTRAN III behaviour):** `FORTRAN-500-K02` gives `NO SUCH FILE
+      NAME` (it is an old-format domain, no :DOM file), so nothing compiles. With lane 2's F5IO:NRF put in,
+      `LINKER-B01`, `OPEN-DOMAIN "F5IO"`, `LOAD F5IO`, `CLOSE`, `EXIT` give the same lines as lane 2: the same load
+      sizes (605B/634B, 74761B/34724B, 111417B/62536B), the FORTRAN auto job and SET-IO-BUFFERS. Then `F5IO` prints
+      `NAME?`, `HELLO RONNY`, the three READ lines and `RECORDS 3`, the same as lane 2. The F5D:DATA file and the
+      :DOM bytes were not compared. Without an NRF, the linker's LOAD stays in its field editing and takes every
+      later line as typing. Without ND's FORTRAN job (the root's C job text), CLOSE leaves 25 undefined entries
+      and F5IO stops with a protection violation at program address 1 23B.
 - DMAC-1915E, round 54 row "ends at @" (round54-vs-lane2-2026-12-23.md): the round-54 MON-LOG
   (`~/ts54-work/mon-logs/g5897-01/DMAC-1915E-20261223-050427-T42-12.LOG`) ends after MON 1B #24-#28 gave the typed HELP
   as 110 305 314 120 215B, then `ERROR 24 AT 126311; ILLEGAL INSTRUCTION`. That is the case of
