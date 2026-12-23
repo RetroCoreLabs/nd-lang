@@ -545,4 +545,24 @@ ESCAPE twice; every typed line echo-checked. The silent lane's command files (jo
 | MAKEDRL-F02 (SYSTEM) | the `@` back at once, no text | SAME |
 | NFS-FSTAD-A00 (SYSTEM) | `Return status from TAD-LOGIN module:` / `Terminal access not running or unknown port name`, then `@` | DIFFERS, parked: XMSG terminal access (TAD), cause not traced |
 | OR-UTILITY-C00 (SYSTEM) | nothing; ignores ESCAPE (the 5IESC case of section 14) | SAME |
-| PG-BATCH-2-K66, PG-BATCH-3-K66 (SYSTEM) | typed into OR-UTILITY-C00, which held the terminal | not measured yet: to be rerun in a boot of their own |
+| FTP-SERVER-C07 (TCP-IP) | nothing in 300 s; the first ESCAPE: `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | SAME (silent); ESCAPE compare parked (network, Phase 4) |
+| TELNET-SERV-B05 (TCP-IP) | nothing in 300 s; the first ESCAPE: `TN: MtResMb : 000025B: You are not authorized to do this`, `--- TELNET-SERVER ABORTED ---`, `USER BREAK AT 12231B` | SAME (silent); ESCAPE compare parked (network, Phase 4) |
+| UE-LOGIN-NO-B00 (USER-ENVIRONMENT) | nothing; ignores ESCAPE | SAME |
+| COS-FA-SERV-E04 (UTILITY) | nothing; `USER BREAK AT 37313B` | SAME |
+| COS-XFTRA-E02 (UTILITY) | nothing; `USER BREAK AT 57163B` | SAME |
+| OWS-MAIN-B00 (UTILITY) | nothing; ignores ESCAPE | SAME |
+| X25-CLEAR-C00 (X25-NETWORK) | the `@` back at once, no text | SAME |
+
+The rows typed after a program that ignored ESCAPE (OR-UTILITY-C00, UE-LOGIN-NO-B00, OWS-MAIN-B00) and job31's eight rows
+(its boot was broken by an edit of `lane2-commands.sh` while it ran: `syntax error ... line 135`) were run again, one boot per
+row (`~/insn-lane/r57re/r1` to `r17`), all echo-checked clean:
+
+| Row (user) | Lane 2 | Against round 57's sintranx (nothing printed) |
+|---|---|---|
+| PG-JULIE-K66, PG-PAGINATE-K66, PG-UTILITY-K66, TLX-RP1-B00, PG-BATCH-2-K66, PG-BATCH-3-K66 (SYSTEM); UE-MEUTIL-NO-B01, UE-PMAN-EXT-C03 (USER-ENVIRONMENT); OWS-UTIL-B00 (UTILITY) | nothing in 300 s, nothing on ESCAPE | SAME |
+| UE-RENAME-A01, UEER-RENAME-D00 (SYSTEM); UE-MEMAIN-NO-B01 (USER-ENVIRONMENT) | nothing in 300 s; ESCAPE gives `@` | SAME |
+| Z (SYSTEM) | an empty line and the `@` at once | SAME |
+| LOAD-BINARY XMSG-KERNEL-L03 (UTILITY) | nothing; `USER BREAK AT 107224B` | SAME |
+| XBU0001R (UTILITY) | `XBU0001R, Text=Rutinfel, status=21` at once, then `@` | DIFFERS; which call gave status 21 is NOT VALIDATED |
+| XMSG-FIDO-L03 (UTILITY) | `XMFIDO: ` / `Set_Privileged, position: 2, error # 16920` / `XMFIDO:  ABORTS, cannot initialize.`, then `@` | DIFFERS, parked (XMSG) |
+| TCCOM (SYSTEM) | `Reading from socket 0`..`3`, `SLrecv data error = 47403[TCCOM]:`, `(tail) start is odd number`, `Duplicated message`, over and over (50268 lines by the end of the boot). The runner does not look at the screen during its 300 s wait, so whether it began before ESCAPE is NOT VALIDATED | DIFFERS, parked (network, Phase 4) |
