@@ -140,12 +140,26 @@ measured", BUGS M190).
 | lane 2, `~/silent-lane/R-LEAK`: ND-500-MON-J at `ND-5000:` on the console; PLANC-100-C, HELP, ESCAPE on terminal 2 as SYSTEM | `USER BREAK AT 2176B`, @ |
 | lane 2, `~/silent-lane/R-ID-SETLNG`: ID-SETLNG-1-B03 alone, ESCAPE at `:PROG file name (:PROG):` | `USER BREAK AT 2176B`, @ |
 
-NOT VALIDATED: that ND-500-MON-J had made its 60B 15B on lane 2 before the ESCAPE (lane 2 was not traced). Which
-rule real SINTRAN uses (the program or terminal that made 60B 15B, or the ND-500 reservation) is not measured.
-Sent to MON lane low (60B). Rows: PLANC-100-C, ID-SETLNG-1-B03. Both count as "starts", so no bucket changes.
+Sent to MON lane high, which owns M190. Rows: PLANC-100-C, ID-SETLNG-1-B03. Both count as "starts", so no bucket
+changes. MON lane high ran the same commands with the guest MON trace on (WSL `~/laneH-keep/m2-leak`; reported to
+this lane, not read here): ND-500-MON-J had made 60B 15B (`emulator.err` line 100709) before the ESCAPE, and
+PLANC-100-C on the other terminal still gave `USER BREAK AT 2176B`. ndmonlib 20d84f9 keeps the terminal of 15B,
+so an ESCAPE on another terminal is an ordinary break. The two rows change once the pins move.
 
 ## Round 56
 
-Round 56 (`~/ts56-work`) was still running when this was written (195 of 253 rows at 11:34). Against round 55, with
-the core lane's `compare.py`, only ID-SETLNG-1-B03, ND-500-MON-J and PLANC-100-C have changed (a part not built ->
-starts, see above). No other row changed its kind or its stop text.
+Round 56 (`~/ts56-work`, all 253 rows, terminal type 0: no DEVICES.JSON) against round 55, with the core lane's
+`compare.py` and the text before HELP:
+
+| Row | Round 55 | Round 56 | Lane 2 | Mark |
+|---|---|---|---|---|
+| ID-SETLNG-1-B03, PLANC-100-C | a part not built | starts; ESCAPE gives `- STACK OVERFLOW AT ...` | `USER BREAK AT 2176B` | DIFFERS: the 60B section above (MON lane high, ndmonlib 20d84f9) |
+| ND-500-MON-J | a part not built | starts; ESCAPE gives `ND-5000:` again | not compared | - |
+| STAR-TREK (GAMES) | stops on a file (NO SUCH FILE NAME, type 93) | starts: `Terminal types are:` and its list | the same list at the pack's own type (lane B, WSL `~/laneB-keep/qstar2`) | SAME |
+| UE-RUN-C03 (USER-ENVIRONMENT) | stops on a file | starts: `Available terminal types are:`, `This terminal type is unknown` after HELP, ESCAPE `USER BREAK AT 156566B` | the same, `USER BREAK AT 156566B` (WSL `~/silent-lane/R-UE1`) | SAME |
+| UE-MEMAIN-C03 (USER-ENVIRONMENT) | stops on a file | starts: the same terminal-type question, ESCAPE `USER BREAK AT 134212B` | the same, `USER BREAK AT 134212B` (`~/silent-lane/R-UE1`) | SAME |
+| PICDISP-02, UE-PMAN-NO-B00, UE-RUN-NO-B02 | - | the same kind; a stray character or `@` more in the text | - | not a change of what the program prints (control bytes and the prompt) |
+
+STAR-TREK, UE-RUN-C03 and UE-MEMAIN-C03 changed because round 56 ran at terminal type 0, not because sintranx
+changed. Round 57 goes back to type 93. Lane 2's two UE runs were typed on the console as USER-ENVIRONMENT, at the
+pack's own terminal type (none set).
