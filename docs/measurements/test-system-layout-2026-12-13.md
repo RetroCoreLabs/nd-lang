@@ -1707,6 +1707,19 @@ ND-500-MON-J:PROG, run as SYSTEM on lane 2 (`~/app-l2/nm1`) and on `~/m2-sxpin` 
 - **DIFFER at ESC:** on lane 2 ESC only shows `ND-5000:` again, and the monitor goes on (the LOGOUT typed next is
   answered `Process number:`). sintranx gives @ at once. Sent to MON lane low. How ND-500-MON-J keeps ESC from
   stopping it on lane 2 is NOT VALIDATED.
+- MON lane low read lane 2's trace (`~/app-l2/nm1/emulator.err`): the ND-100 program ends at ESC there too (the last
+  1B at P=176265 never returns, then the command processor's 4B, 3B and 1B), and after ESC no ND-100 2B writes
+  `ND-5000:` or `Process number:`. So the ND-100 end matches. The text comes from the ND-500 side, whose MON calls
+  this trace does not show. That the ND-500 process prints them is a GUESS, NOT VALIDATED.
+
+## Phase 3: CONVERT-DOM-A03, HELP and ESC (application lane, 2026-12-23)
+
+CONVERT-DOM-A03:DOM with its :HELP and :INIT from the test root's DOMAIN-USER, put in SYSTEM on both lanes, run as
+SYSTEM: lane 2 `~/app-l2/cv1`, `cv2`; sintranx `~/m2-sxpin` d1cca56 (`~/app-ue/cv1.txt`).
+- By the bare name, lane 2 answers `"CONVERT-DOM-A03"` NO SUCH FILE NAME; sintranx runs it. This is the known
+  bare-:DOM-name difference (NC-A06 above). With `ND CONVERT-DOM-A03`, lane 2 runs it.
+- **SAME** apart from the date and time: banner `- Convert Domain, Version A03  January 24, 1989`, `CONV:`,
+  `CONVERT-DOM:INIT`, the two `%` lines, `CONV:`; HELP gives `Topic:`; the second ESC gives `EXIT` and @.
 
 ## Phase 3: all 51 NOTIS programs of the test root, to the first stop (application lane, 2026-12-22)
 
