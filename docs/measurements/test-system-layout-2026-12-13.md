@@ -685,6 +685,16 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       piece of structure in sintranx.
     - (c) Leave both stopping by name. Cost: the ND-500 compilers stay unusable on sintranx.
 
+- **Comparison rule: the ESCAPE break address inside a computing loop is timing (core lane, 2026-12-23).** When
+  ESCAPE stops a program that is computing in a loop and makes no monitor call, the "USER BREAK AT" address can be
+  any word of the loop, on lane 2 and on sintranx alike. Such a difference counts as timing, not as a difference
+  between the two sides. Evidence: the NOTIS lane's probe ELP3 (`~/notis-lane/probe/ELP3.MAC`, a three-word loop at
+  2B-4B). On lane 2 it broke at 3B, 3B, 4B and 2B after 10, 5, 7 and 13 s (`~/notis-lane/elp`, `elp5`, `elp7`,
+  `elp13`; checked by the core lane). The NOTIS lane reports 3B, 3B, 2B and 4B on sintranx; those transcripts are
+  not yet next to the lane-2 ones, so that half is not checked. This settles DS-SEG1's 21B against 23B (two words
+  of one loop). It does NOT settle ndmonlib BUGS M129, which is about loops of 323B calls, where SINTRAN keeps
+  ESCAPE off during each call; that entry stays open.
+
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
 - **What changed.** BEREGNING, OR-MAIN-EN-C00 and IR-MAIN-SW-G03 got the type-93 screen set-up at start in the
