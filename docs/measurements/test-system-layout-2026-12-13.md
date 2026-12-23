@@ -4216,11 +4216,18 @@ partly by the way of counting. Details: Round 12 below.
    would get.
 
 10. **The registers a program starts with, kept between starts of sintranx (ndmonlib BUGS M99, lane C round 6).**
-   A real SINTRAN III keeps each terminal's start-register block (the eight words a program's registers are
-   loaded from) on its disc, so after a boot the block holds what it held before. sintranx has no such page and
-   starts the block at 0 each time the app starts; since ndmonlib bc5e5bf a log-in keeps it, as on lane 2.
-   Options: (a) (recommended, what SINTRAN does) sintranx keeps each terminal's block in its root between starts,
-   as a real pack does; (b) leave it at 0 after every start of sintranx. What changes: only the address
+   What is verified (corrected 2026-12-23, MON lane low): the start-register block ESCBL (144330B, the eight
+   words a background program's registers are loaded from) lies in the command processor's data for the terminal;
+   right after a boot of the lane-2 pack it held X 24 ... B 201, and those eight words are on the base pack
+   `ND5000.IMG`, 2048-byte page 2942 (lane C round 6). Page 2942 is in none of the segments `ndtool --segments`
+   lists (they end at disc page 2502, then 8129). So nothing shows that SINTRAN saves a program's registers to disc
+   on purpose; that the block comes back from that page at a boot because the page is never set up again is
+   NOT VALIDATED, and what page 2942 is (swap area or something else) is not read. Ronny (2026-12-23): carry the
+   block over in memory only. sintranx starts the block at 0 each time the app starts; since ndmonlib bc5e5bf a
+   log-in keeps it, as on lane 2.
+   **Ronny's answer, 2026-12-23 (through the coordinator):** in memory only; he doubts SINTRAN saves the registers
+   on disc for a normal program (RT programs may differ). The options were: (a) sintranx keeps each terminal's
+   block in its root between starts; (b) leave it at 0 after every start of sintranx. What changes: only the address
    COS-FAU-VSX-E03 prints in its stack-overflow message as the first program (sintranx `027765B`, lane 2
    `027111B`), and DMAC-1915E after HELP as the first program (sintranx `ERROR 24 AT 126311; ILLEGAL
    INSTRUCTION`, lane 2 runs on): lane B round 7 found its memory differs from lane 2 only in the three words

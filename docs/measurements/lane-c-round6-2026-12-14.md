@@ -22,9 +22,11 @@ page table of the command processor, so it is the terminal's own copy.
   the TAILT before it.
 - **After a boot the block holds what the pack holds.** The eight words X 24 ... B 201 are on the base pack
   `ND5000.IMG` itself: 2048-byte page 2942, word 0330B of that page (the low ten bits of 144330B). The block is
-  in the command processor's data for the terminal, which SINTRAN keeps on the disc. So "the first program
-  after a log-in" on lane 2 starts with what the last program on that terminal left before the pack was saved,
-  for TAILT, PTMT, COS-FAU-VSX-E03 and XMSG-XROUT-L03 alike, and for LANE2 and SYSTEM alike.
+  in the command processor's data for the terminal. So "the first program after a boot" on lane 2 starts with
+  the words that page holds, for TAILT, PTMT, COS-FAU-VSX-E03 and XMSG-XROUT-L03 alike, and for LANE2 and SYSTEM
+  alike. (Corrected 2026-12-23: this page said "which SINTRAN keeps on the disc" and "what the last program
+  left before the pack was saved". Neither was read: page 2942 is in none of the segments `ndtool --segments`
+  lists, and how the words got there and why a boot does not set them up again is NOT VALIDATED.)
 - **Who writes it.** Run `r5`, a write watch on word 4 of the block (D), every stop read:
   - ESCOP, `SRB 10` at 002175B, at a program's MON 0: the program's registers. X is written over at 002177B
     with the program's own X (ESCOP keeps it at 002170B first). This is the case ndmonlib builds as "the
