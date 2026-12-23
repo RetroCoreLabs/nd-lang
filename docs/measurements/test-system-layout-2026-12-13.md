@@ -627,6 +627,9 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     it become a question for Ronny.
 - **Question 57: ESCAPE during a wait: the address after USER BREAK AT. May ndmonlib tell nd100x what kind of wait
   a call made? (core lane, 2026-12-23, ndmonlib BUGS M194)**
+  - **Answered by Ronny, 2026-12-23: (a).** ndmonlib tells nd100x which kind of wait a call made (P kept after the
+    call, or put back onto it), and nd100x prints the address from that. Built test-first after the 60B hook:
+    ndmonlib first, then nd100x, then the pins.
   - **What it is.** When ESCAPE ends a program that waits in a monitor call, SINTRAN prints "USER BREAK AT" and an
     address. Lane 2 prints the call's own address for a wait for typed input (1B: probe MR1E, MON at 5B, printed
     5B), and the word after the call for a timed wait (104B: TAH printed 6B for its MON at 5B; COS-XFTRA-E02 and
@@ -652,6 +655,8 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 
 - **Question 59: should sintranx's TDV 2200 window behave as a terminal with the graphics board fitted? (core lane,
   2026-12-23; found by the NOTIS lane, `notis-lane-2026-12-23.md`, DRAW0-B04 row)**
+  - **Answered by Ronny, 2026-12-23: keep the graphics board fitted.** Nothing changes; DRAW0-B04 counts as
+    "differs by set-up". Removing the board is not to be proposed again.
   - **What it is.** NOTIS-DRAW asks the terminal whether it has the TD720 graphics board (it sends ESC " 17 h). In
     sintranx the TDV 2200 window answers as a terminal with the board fitted (62 bytes, the board's own identity
     text from its ROM), so NOTIS-DRAW draws its menu. Lane 2's terminals have no board and answer nothing, so
@@ -667,6 +672,9 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 
 - **Question 60: how should sintranx answer the ND-500 calls that load the control store (60B 37B) and start the
   swapper (60B 54B)? (core lane, 2026-12-23; the ND-500 lane's `nd500-registers-2026-12-23.md` section 14)**
+  - **Answered by Ronny, 2026-12-23: high-level emulation, option (a).** 37B and 54B behave as if the microcode
+    had been loaded and the swapper started. MON lane low builds it in ndmonlib; its commit goes into the next pin
+    batch, and the 60B hook is then run end to end against the lane-2 FORTRAN-500 reference.
   - **What it is.** ND FORTRAN-500-K02 stops at its third 60B call on sintranx. On SINTRAN III, 37B loads the
     ND-500's control store (its microcode): SINTRAN's routine CSLOA reads a named file into it. 54B starts the
     swapper (routine RUNSW), the ND-500 process that places domains in memory. SINTRAN remembers "control store
@@ -675,7 +683,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     instructions directly. sintranx runs no swapper: by ndmonlib's design the host program places domains itself
     (the place, run and poll steps of the 60B hook).
   - **What it blocks.** Every ND-500 compiler that starts through `ND name`: FORTRAN-500, COBOL-85, PLANC-500 and
-    Ada. Nothing is built for it until Ronny answers.
+    Ada. 
   - **Options:**
     - (a) (recommended) 37B reads the named file into nd500x's control-store buffer and sets SINTRAN's "loaded"
       state. 54B sets the "swapper placed" state, and the host's own placing does the swapper's job. Both answer
