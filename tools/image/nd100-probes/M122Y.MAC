@@ -1,0 +1,95 @@
+% M122Y - ND-100 probe, MON lane low 2026-12-23 (ndmonlib BUGS M2): 122B ReserveResource with wait flag 0, input
+% part, every device number 400B to 777B (0 to 377B: M122W, M122X), from an ND-100 program. A = the address of the list of the addresses of DEV, IOP, WF (as MONMC). For each
+% number that does not answer 177777B with the skip return, a line: CR LF, the number, a space, N (P+1) or S
+% (skip), a space, A. A number that was reserved (A 0, at P+1 or skip) is given back at once with 123B (A = the address of the list of the addresses of DEV, IOP). The first run passed the values, not their addresses: void.
+% At the end: CR LF and E.
+START,  LDA     (400
+        STA     DEV
+LP,     LDA     (PL2
+        MON     122
+        JMP     NS
+        STA     RA
+        SAA     123
+        STA     KIND
+        LDA     RA
+        AAA     1
+        JAZ     NX
+        JMP     PR
+NS,     STA     RA
+        SAA     116
+        STA     KIND
+PR,     JPL I   (NL
+        LDA     DEV
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     KIND
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDA     RA
+        JAF     NX
+        LDA     (PL3
+        MON     123
+        JMP     NX
+NX,     MIN     DEV
+        LDA     DEV
+        SUB     (1000
+        JAF     LP
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        MON     0
+DEV,    0
+IOP,    0
+WF,     0
+PL2,    DEV
+        IOP
+        WF
+PL3,    DEV
+        IOP
+RA,     0
+KIND,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL

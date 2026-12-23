@@ -1,4 +1,4 @@
-# 122B ReserveResource, wait flag 0, input part, from an ND-100 program: 0 to 377B (2026-12-23)
+# 122B ReserveResource, wait flag 0, input part, from an ND-100 program: 0 to 777B (2026-12-23)
 
 Who and where: MON lane low (an AI session), lane 2 = SINTRAN III VSX/500 L on nd100x, its own pack copy, user
 SYSTEM on terminal 1, `tools/image/lane2-nd100.sh` with the real FMAC-1408D and BRF-LINKER-C01. No real ND
@@ -89,3 +89,21 @@ the 2026-12-11 row D was not compared. The 122B and 123B rows J, L and M differ.
 
 Built: ndmonlib (BUGS M2): 310B input with wait flag 0 takes the list's path (A 0). From now on `lane2-commands.sh` stops
 a run when MAC reports diagnostics (exit 3), as `lane2-nd100.sh` already did.
+
+## 400B to 777B (probe M122Y, the same day)
+
+`tools/image/nd100-probes/M122Y.MAC` is M122W started at 400B and stopped after 777B. One run, fresh pack copy, SYSTEM
+on terminal 1, `lane2-nd100.sh` (0 MAC diagnostics). It ended normally (E, then @).
+
+| Numbers (octal) | Answer |
+|---|---|
+| 400-420, 440-443, 450-470, 515, 516, 520, 526, 530, 540-543, 700, 701 | N, A 0 (reserved, given back with 123B) |
+| every other number 421-777 | N, A 177777B, at once |
+
+The ND-500 list (MC28, wait flag 1, `reserve_input` in ndmonlib) also has 500B, 501B, 503B-507B, 517B, 521B, 527B,
+532B-537B, 544B-553B, 561B, 562B and 600B-602B as reserved; the ND-100 program got A 177777B for them, as for 373B-377B.
+Why the two lists differ is not known. A script checked the table built into ndmonlib (`nd100_wait0_input`) against
+the four runs of this page: it is the same set of reserved numbers, and every number 0 to 777B was measured but 276B.
+
+Built: ndmonlib (BUGS M2): 0 to 777B with wait flag 0, input part, from an ND-100 program, are answered from the
+measured set; above 777B only the measured numbers are.
