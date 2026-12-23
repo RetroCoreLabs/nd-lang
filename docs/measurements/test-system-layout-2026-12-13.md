@@ -690,8 +690,9 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   any word of the loop, on lane 2 and on sintranx alike. Such a difference counts as timing, not as a difference
   between the two sides. Evidence: the NOTIS lane's probe ELP3 (`~/notis-lane/probe/ELP3.MAC`, a three-word loop at
   2B-4B). On lane 2 it broke at 3B, 3B, 4B and 2B after 10, 5, 7 and 13 s (`~/notis-lane/elp`, `elp5`, `elp7`,
-  `elp13`; checked by the core lane). The NOTIS lane reports 3B, 3B, 2B and 4B on sintranx; those transcripts are
-  not yet next to the lane-2 ones, so that half is not checked. This settles DS-SEG1's 21B against 23B (two words
+  `elp13`; checked by the core lane). On sintranx 64fc3cf it broke at 4B, 4B, 4B and 3B after 2, 5, 7 and 13 s
+  (`~/notis-lane/elp-sx`, checked by the core lane; an earlier sintranx run kept no transcript and is not counted).
+  So sintranx too stops at different words of the loop from run to run. This settles DS-SEG1's 21B against 23B (two words
   of one loop). It does NOT settle ndmonlib BUGS M129, which is about loops of 323B calls, where SINTRAN keeps
   ESCAPE off during each call; that entry stays open.
 
