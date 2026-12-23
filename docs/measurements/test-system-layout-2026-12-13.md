@@ -601,8 +601,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         and stops with "PROTECT VIOLATION At program address: 1 63750B", logged as ND-500(0) Trap 36.
       - With `LOAD-SEGMENT (SYSTEM)FORTRAN-LIB-K02` then `LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02`: two stay undefined,
         #FIO_BUFF and #END_FIOB. `EXIT` is refused once, then taken. `ND HI-F` prints "WARNING: INSUFFICIENTLY LOADED
-        SEGMENT", then `HI`, then @. So the program needs both libraries. The installer's own mode file gives
-        SET-IO-BUFFER 30D before loading; that this defines the last two entries is NOT VALIDATED.
+        SEGMENT", then `HI`, then @. So the program needs both libraries.
+      - **The clean sequence** (`~/app-keep/f5hi-c`), with SET-IO-BUFFER as the installer's mode file has it:
+        `SET-DOMAIN "HI-F"`, `SET-IO-BUFFER 30D`, `OPEN-SEGMENT "HI-F"`, RETURN, `LOAD-SEGMENT HI-O`,
+        `LOAD-SEGMENT (SYSTEM)FORTRAN-LIB-K02`, `LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02`. LIST-ENTRIES-UNDEFINED still
+        lists #FIO_BUFF and #END_FIOB, but `EXIT` is taken at once and prints "IO-buffer:.....64000 D01
+        ..............253777 D01". `ND HI-F` prints `HI` with no warning, then @.
   - **COBOL-85 K01 the same way, lane 2 (application lane, 2026-12-23, `~/app-keep/cob`).** Floppy 210177K01-XX-01D
     (catalogue md5 6a774ca2) has no installer, only its own DESCRIPTION-FILE:DESC, the COBOL-85-K01 domain's
     :PSEG/:DSEG/:LINK, COBOL-85-LIB-K01, IS-MULTI-K00 and two ISAM programs. The steps are the ND-500 Loader
