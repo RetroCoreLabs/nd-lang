@@ -1,0 +1,17 @@
+% MR1E - ESCAPE during a MON 1 wait for input (ndmonlib BUGS M194): print B, MON 1 on the
+% terminal (T = 1) at 5B, print E, end. ESCAPE is typed while MON 1 waits; USER BREAK AT
+% gives 5B (the MON) or 6B (the word after it). MON 2 and MON 1 may come back at P+2, so a
+% JMP *+1 follows each, as in TAH.
+START,  LDT     (1
+        LDA     (102
+        MON     2
+        JMP     *+1
+        LDT     (1
+        MON     1
+        JMP     *+1
+        LDT     (1
+        LDA     (105
+        MON     2
+        JMP     *+1
+        MON     0
+)FILL
