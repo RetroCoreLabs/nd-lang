@@ -9386,3 +9386,36 @@ single form writes shell-fallback.tsv beside its own output. Fresh Release build
 
 **Still OPEN: cause 1.** 120B on the alternative page table in ndmonlib (its own session). Until then
 HELLO and LIVE1 run on SINTRAN, not in `--shell`.
+
+## B42 - ND-100 inline assembly: the forms of round 2026-12-23, and four still refused (OPEN, found 2026-12-23)
+
+Part of A1. Of the `$*` probes in `tests/oracle100` that the real PLANC-100 F compiles with 0
+DIAGNOSTICS, 16 were refused by ours before this round (AXS6, IE08, IE09, IE10, IM138, IN26, IN30,
+IO24, IQ138, IR01, IX01 to IX04, IZ23, JA25). 23 new probes measured the rules (AXT1 to AXTN, real
+PLANC-100 F under nd100x, `tools/oracle/run-probes100.sh`). Built in `src/planc/fe/asm100.inc`,
+`src/planc/fe/lower.c` (lower_asm_statement) and `src/planc/be-nd100/emit100_asm.inc`; 33 probes are
+now the real object (`e2e_nd100` object list; unit case `be_nd100.asm_round_1223`):
+
+| Form | Real word | Probes |
+|---|---|---|
+| a scalar of the module of another type (INTEGER1, INTEGER2, INTEGER4, BOOLEAN, REAL) | as for an INTEGER: the word of the list with its address (`LDD ln`, `LDF re` to the first word; flags as usual) | IE08, IE09, AXTC |
+| a CONSTANT k behind LDA, ADD, k in -128 to 127 | SAA k, AAA k (as an ordinary statement loads it) | IE10, AXT5, AXTD, AXTF, AXTJ |
+| LDA k outside that range; STA k | the word without I to a word of the list holding k | AXT7, AXTE, AXTG, AXTK |
+| a CONSTANT behind SAA, SAT, AAA ... | its value, as a number | IE10, AXT6 |
+| I or ,X with a local or a parameter | added to the word of its place in the frame (`LDA l,X` 046606B, `LDA I l` 045606B); ,B and `*` change nothing | IX01 to IX04, AXT1 |
+| JPL behind a data-element of the module | shares the word of the list with the other uses (not a word of its own as a call) | JA25, IZ23, IR01 |
+| JAP .. JXN behind a data-element | the word with I ORed in (JAP n = JAZ I n = 131000B + distance), to the same word of the list | IR01 |
+| I or ,X with the name behind a jump; ,B behind a number | ILL. INSTRUCTION/EXPRESSION | AXTL, AXTM, IR02 |
+| `*` between two numbers (no blanks) | added, as a blank: `SAA 2*3` 170405B, `SAA 1*2*3` 170406B, `LDA 2*4` LDA * 6; `LDA 2*n` is LDA n | IN26, AXT2 to AXT4, AXTN |
+| a negative number, alone, behind a word that adds | added (`WAIT -1` 150777B, `IOF -201` 150200B); behind a shift `-n` is `SHR n` (`SHA -5` 154573B) | AXS6, AXT8, AXT9, AXTA, AXTB, AXTH, AXTI |
+
+Not measured and refused by name: ADD k or another word with k outside -128..127, a constant with
+flags, a negative number beside other operands or above 201B, a jump behind a local.
+
+**Still OPEN, refused by name (the real programs do not load, or the rule is not understood):**
+- IM138 `RETURN`, IQ138 `RETURN 5`: the real compiler writes a REF RETURN word in place of the
+  instruction; the load fails on the undefined RETURN. Which unknown words become outside names
+  (others are ILL. REFERENCE(S), IA22) is not known.
+- IN30 `SAA 5,`: the real word is 125020B, JMP I to a word holding REF "," - the load fails on ",".
+- IO24 `LDA main`: the real word is JMP I to the word holding the address of main (LR 470), the
+  instruction name is not kept. Not understood from one probe.

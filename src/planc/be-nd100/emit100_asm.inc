@@ -18,10 +18,22 @@
  *   ",B" behind a data-element of the module: the same word with the B bit (00400B) added,
  *   the displacement still the distance from P to the word of the list ("lda i ,b Lp-.";
  *   IO25, IO27, IO38 to IO40, IZ01 to IZ22: all equal to the real objects).
- * LIMIT, refused by name here: JPL behind a name (see asm_line); a flag or "*" behind a
- *   local or a parameter (",B" on a local is measured, IX03, on a parameter not, and the two
- *   are not told apart here); an array or a part of a record (the front end gives only
- *   INTEGER data-elements).
+ *   JPL behind a data-element of the module: the word of the list is the one the other
+ *   words use, not a word of its own as for a call (JA25: "20 =: n; $* JPL n" is STA I * 4,
+ *   JPL I * 3, both to the word at 504B; IR01, IZ23). The item is marked `asm_data`, and
+ *   ref_kind (emit100_regs.inc) takes it as the address of a data-element.
+ *   A conditional jump behind a data-element (format 101, the label JAP to JXN): the word
+ *   with I ORed in and the distance to the word of the list (IR01: JAP n 131012B). I ORed
+ *   into the condition bits is the word of another jump (JAP|I is JAZ, JAN|I JAF, JPC|I
+ *   JXZ, JNC|I JXN), so the word is written with that name, a jump to the word of the list.
+ *   I and ,X behind a local or a parameter: added to the word of its place in the frame;
+ *   ,B and "*" change nothing (IX01 "LDA l,X" 046606B, IX02 "LDA I l" 045606B, IX03 "LDA
+ *   l,B" and IX04 "LDA * l" 044606B, the ordinary word; a parameter the same, AXT1).
+ *   Format 102: a CONSTANT behind LDA or STA, the word without I to the word of the list
+ *   that holds its value - the word an ordinary statement loads a named constant from
+ *   (named_word; AXTE "STA k" 004020B, AXTG "LDA k" with k = 128 044021B).
+ * LIMIT: an array or a part of a record (the front end gives only scalars of the module and
+ *   one-word INTEGER locals and parameters).
  */
 
 /* The mnemonic of a memory reference opcode (the table of src/planc/fe/asm100.inc). */
@@ -75,6 +87,19 @@ static const char *asm_mnemonic(int base)
         return "jmp";
     case 0134000:
         return "jpl";
+    /* the conditional jumps with I ORed in (see the head comment) */
+    case 0130000:
+    case 0131000:
+        return "jaz";
+    case 0130400:
+    case 0131400:
+        return "jaf";
+    case 0132000:
+    case 0133000:
+        return "jxz";
+    case 0132400:
+    case 0133400:
+        return "jxn";
     default:
         return NULL;
     }
@@ -94,6 +119,7 @@ static void asm_line(emitter *em, const ir_stmt *s)
     const char *mn;
     char op[36];
     const ir_expr *e = s->e;
+    int is_jump;
 
     if (s->format == 100)
     {
@@ -102,41 +128,53 @@ static void asm_line(emitter *em, const ir_stmt *s)
         return;
     }
     mn = asm_mnemonic(s->label);
-    if (s->format != 101 || mn == NULL || e == NULL)
+    if ((s->format != 101 && s->format != 102) || mn == NULL || e == NULL)
     {
         refuse(em, "an inline assembly instruction of a form that was not measured");
         return;
     }
-    if (s->label == 0134000)
+    is_jump = s->label >= 0130000 && s->label <= 0133400;
+    if (s->format == 102)
     {
-        /* tests/oracle100 JA23: "$* JPL n" shares the word of n with the STA I before it
-         * (one word, LR 456); this back end's list puts a second word for a JPL (the list
-         * rule treats it as a call), and every distance behind it is one off. Not built. */
-        refuse(em, "an inline assembly JPL behind a PLANC name (the list of address words "
-                   "writes the word twice, the real compiler once)");
+        /* a CONSTANT behind LDA or STA (asm100.inc a1_mem_constant) */
+        if (e->kind != IRX_CONST || (s->label != 0044000 && s->label != 0004000))
+        {
+            refuse(em, "an inline assembly instruction of a form that was not measured");
+            return;
+        }
+        ref(em, mn, named_word(em, e, (int16_t)e->value));
+        asm_forget(em);
         return;
     }
     if (is_local(em, e))
     {
-        if (s->slot != 0)
+        if (is_jump)
         {
-            /* ",B" alone on a LOCAL was measured (tests/oracle100 IX03: "$* LDA l,B" is
-             * 044606B, LDA ,B -172, the ordinary word of l - its B bit is set already);
-             * on a parameter it was not, and this back end cannot tell the two apart (both
-             * are IRX_LOCAL), so it stays refused with the other flags. */
-            refuse(em, "an inline assembly instruction with I, ,X, ,B or * in front of or "
-                       "behind a local or a parameter (not measured)");
+            refuse(em, "an inline assembly jump behind a local or a parameter (not measured)");
             return;
         }
-        place_op(em, mn, e);
-    }
-    else if (is_global(em, e) && !e->var->is_array)
-    {
+        /* I and ,X are added to the word of the place; ,B and "*" change nothing (IX01 to
+         * IX04, AXT1) */
         check_fit(em,
-                  snprintf(op, sizeof op, "%s%s i%s", mn, (s->slot & 2u) != 0 ? " ,x" : "",
-                           (s->slot & 4u) != 0 ? " ,b" : ""),
+                  snprintf(op, sizeof op, "%s%s%s", mn, (s->slot & 1u) != 0 ? " i" : "",
+                           (s->slot & 2u) != 0 ? " ,x" : ""),
+                  sizeof op);
+        place_op(em, op, e);
+    }
+    else if (e->kind == IRX_VAR && e->var != NULL && e->value == 0 && !e->var->is_record &&
+             !e->var->is_array)
+    {
+        /* any scalar of the module, of one word or more (is_global takes one-word ones
+         * only): the word of its address (IE08, IE09, AXTC) */
+        check_fit(em,
+                  snprintf(op, sizeof op, "%s%s%s%s", mn, (s->slot & 2u) != 0 ? " ,x" : "",
+                           is_jump ? "" : " i", (s->slot & 4u) != 0 ? " ,b" : ""),
                   sizeof op);
         ref(em, op, address_of_x(em, e));
+        if (s->label == 0134000)
+        {
+            em->items[em->nitems - 1].asm_data = 1; /* JA25: the word of the list is shared */
+        }
         if ((s->slot & 4u) != 0)
         {
             /* ",B": the real word is the one above with the B bit (00400B) added and the

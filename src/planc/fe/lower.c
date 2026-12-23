@@ -12382,7 +12382,18 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 {
                     return;
                 }
-                if ((o->kind != IRX_VAR && o->kind != IRX_LOCAL) || o->size != 2 || o->is_bool)
+                /* A data-element of the module of any of the measured types (INTEGER,
+                 * INTEGER1, INTEGER2, INTEGER4, BOOLEAN, REAL) is reached the same way, through
+                 * the word of the list that holds its address (tests/oracle100 IE08, IE09,
+                 * AXTC: "LDA b", "LDD ln", "LDF re", "LDA b,X" give the words of an INTEGER).
+                 * A local or a parameter: one-word INTEGER only (others not measured). */
+                const fe_type *ot = ins->kids[0]->type;
+                int module_scalar = o->kind == IRX_VAR && o->var != NULL && !o->var->is_array &&
+                                    !o->var->is_record && o->value == 0 && ot != NULL &&
+                                    (ot->kind == TY_INTEGER || ot->kind == TY_BOOLEAN ||
+                                     ot->kind == TY_REAL);
+                if (!module_scalar &&
+                    ((o->kind != IRX_VAR && o->kind != IRX_LOCAL) || o->size != 2 || o->is_bool))
                 {
                     refuse(lw, ins->kids[0],
                            "an operand of an inline assembly line that is not an INTEGER "
@@ -12390,8 +12401,20 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                     return;
                 }
             }
+            else if (kind == 2)
+            {
+                /* a CONSTANT behind LDA or STA that is reached through a word of the list
+                 * holding its value (asm100.inc, a1_mem_constant): format 102 */
+                o = lower_expr(lw, ins->kids[0]);
+                if (!o || o->kind != IRX_CONST)
+                {
+                    refuse(lw, ins->kids[0],
+                           "a constant of an inline assembly line that has no value (BUGS.md A1)");
+                    return;
+                }
+            }
             s = emit(lw, IRS_ASM, n);
-            s->format = kind == 1 ? 101 : 100;
+            s->format = kind == 1 ? 101 : kind == 2 ? 102 : 100;
             s->label = (int)(ins->ivalue & 0xFFFF);
             s->slot = (ins->ivalue >> 20) & 0xF;
             s->e = o;

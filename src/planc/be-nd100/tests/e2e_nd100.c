@@ -1041,7 +1041,13 @@ static const char *const object_only[] = {
     "IT06", "IT07", "IT08", "IT09", "IT10", "IT15", "IT22", "IT23", "IT24", "IT25", "IT31", "IT32",
     "IT33", "IT35", "IT36", "IT37", "IT38", "IT39", "IT40", "IT41", "IT42", "IT43", "IT44", "IT49",
     "IT50", "IT51", "IT52", "IT54", "IT55", "IT56", "IT57", "IT60", "IW11", "IW12", "IW13", "IW21",
-    "IW22", "IW23", "IW24"};
+    "IW22", "IW23", "IW24",
+    /* built 2026-12-23 (docs/BUGS.md B42): a scalar of the module of every type,
+     * a CONSTANT, flags behind a local or a parameter, JPL and the conditional jumps behind a
+     * name, "*" between numbers, a negative number behind the words that add */
+    "AXS6", "AXT1", "AXT2", "AXT3", "AXT4", "AXT5", "AXT6", "AXT7", "AXT8", "AXT9", "AXTA", "AXTB",
+    "AXTC", "AXTD", "AXTE", "AXTF", "AXTG", "AXTH", "AXTI", "AXTJ", "AXTK", "AXTN", "IE08", "IE09",
+    "IE10", "IN26", "IR01", "IX01", "IX02", "IX03", "IX04", "IZ23", "JA25"};
 // clang-format on
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints

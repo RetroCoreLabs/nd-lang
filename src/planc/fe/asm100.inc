@@ -43,15 +43,16 @@
  * measured as "ILL. REFERENCE(S)" (IM.., IQ.. probes, bare and with "5") and ROT, STS as
  * "ILL. INSTRUCTION/EXPRESSION".
  *
- * NOT BUILT, each refused by name: the expressions that were not measured ("*+5", "2*3"), a
- * routine, a constant or a label as an operand, a PLANC name behind a word of the sum class,
+ * NOT BUILT, each refused by name: the expressions that were not measured ("*+5"), a
+ * routine or a label as an operand (a CONSTANT: a1_mem_constant), a PLANC name behind a word
+ * of the sum class other than a conditional jump (a1_jump_name),
  * a symbol behind a word it was not measured with, and the order of two mistakes inside one
  * instruction. ",B" behind a PLANC name is made here (flag 4) and written by the back end
  * (src/planc/be-nd100/emit100_asm.inc): behind a data-element of the module it is the "I"
  * word with 00400B added and the same displacement (IO27: 045417B; IO25, IO38 to IO40, IZ01
  * to IZ22 equal), nd100-as writes it as "lda i ,b Lp-."; behind a local or a parameter the
- * back end refuses it (IX03, a local, is measured: the word does not change; a parameter is
- * not measured).
+ * word of the frame place does not change, while I and ,X are added to it (IX01 to IX04, AXT1;
+ * docs/BUGS.md B42).
  */
 
 typedef enum
@@ -73,6 +74,9 @@ typedef enum
 #define A1_G_SHIFT 8u /* ZIN, SHR n */
 #define A1_G_INT 16u  /* PCR STS IIE */
 #define A1_G_IOX 32u
+/* the conditional jumps JAP to JXN: a PLANC name alone behind one is a memory reference
+ * (a1_jump_name; IR01) */
+#define A1_G_JUMP 64u
 
 typedef struct
 {
@@ -136,14 +140,14 @@ static const a1_mnemonic a1_table[] = {
     {"LBYT", 0142200u, A1_SUM, 0},
     {"SBYT", 0142600u, A1_SUM, 0},
     {"EXR", 0140600u, A1_SUM, 0},
-    {"JAP", 0130000u, A1_SUM, 0},
-    {"JAN", 0130400u, A1_SUM, 0},
-    {"JAZ", 0131000u, A1_SUM, 0},
-    {"JAF", 0131400u, A1_SUM, 0},
-    {"JPC", 0132000u, A1_SUM, 0},
-    {"JNC", 0132400u, A1_SUM, 0},
-    {"JXZ", 0133000u, A1_SUM, 0},
-    {"JXN", 0133400u, A1_SUM, 0},
+    {"JAP", 0130000u, A1_SUM, A1_G_JUMP},
+    {"JAN", 0130400u, A1_SUM, A1_G_JUMP},
+    {"JAZ", 0131000u, A1_SUM, A1_G_JUMP},
+    {"JAF", 0131400u, A1_SUM, A1_G_JUMP},
+    {"JPC", 0132000u, A1_SUM, A1_G_JUMP},
+    {"JNC", 0132400u, A1_SUM, A1_G_JUMP},
+    {"JXZ", 0133000u, A1_SUM, A1_G_JUMP},
+    {"JXN", 0133400u, A1_SUM, A1_G_JUMP},
     {"SKP", 0140000u, A1_SUM, A1_G_REG | A1_G_SKP},
     {"SHA", 0154400u, A1_SUM, A1_G_SHIFT},
     {"SHD", 0154200u, A1_SUM, A1_G_SHIFT},
@@ -362,7 +366,7 @@ static void a1_emit(parser *p, fe_node *line, unsigned word, unsigned kind, unsi
 {
     fe_node *ins = node(p, N_DIRECTIVE);
     ins->ivalue = word | kind << 16 | flags << 20;
-    if (kind == 1)
+    if (kind == 1 || kind == 2)
     {
         fe_node *opnd = node(p, N_NAME);
         opnd->sym = y;
@@ -384,6 +388,7 @@ typedef struct
     int numbers;  /* how many numbers were added into disp */
     int after_op; /* a "+", "-" or "*" behind a name or a number was the last part read */
     fe_sym *y;
+    fe_sym *k; /* a CONSTANT as the operand (a1_mem_constant) */
 } a1_memop;
 
 /* A ',' in the operand of a memory reference instruction: ",X" or ",B". *ps is at the ','.
@@ -507,6 +512,13 @@ static int a1_mem_word(parser *p, const planc_token *t, const char **ps, const c
     {
         return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* IA22 */
     }
+    if (z->kind == SY_CONST && z->has_value && !z->is_bool && z->real_def == NULL && !m->flag_i &&
+        !m->flag_x && !m->flag_b && !m->star)
+    {
+        m->k = z; /* a1_mem_constant */
+        m->have = 1;
+        return 0;
+    }
     if (z->kind != SY_VAR)
     {
         return a1_refuse(p, t,
@@ -576,6 +588,45 @@ static int a1_mem_sign_name(parser *p, const char *s, const char *e)
     return z != NULL && z->kind == SY_VAR;
 }
 
+/* A CONSTANT k alone behind a memory reference word: the real compiler takes it as a
+ * value, the way an ordinary statement loads a constant (eval_const in the back end):
+ *   - LDA k and ADD k with k in -128 to 127 are SAA k and AAA k (IE10: LDA k is 170403B,
+ *     AXT5: ADD k is 172403B; AXTF k = 127 170577B, AXTD k = -5 170773B, AXTJ ADD k = -128
+ *     172600B);
+ *   - LDA k outside that range (AXTG 128, AXT7 300, AXTK -129) and STA k (AXTE, k = 3) are
+ *     the word without I and the distance to a word of the list that holds k (044021B
+ *     "LDA * 21", 004020B "STA * 20"); the back end writes it (format 102).
+ * Not measured, refused: ADD k outside the range, another word with k outside the range,
+ * flags, numbers or "*" with the constant, a constant behind a word of another class than
+ * these. Returns 0 when made, else the line is over. */
+static int a1_mem_constant(parser *p, const planc_token *t, unsigned base, const a1_memop *m,
+                           fe_node *line)
+{
+    int32_t v = m->k->value;
+    int small = v >= -128 && v <= 127;
+
+    if (m->flag_i || m->flag_x || m->flag_b || m->star || m->numbers != 0 || m->y != NULL)
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    if (small && base == 0044000u)
+    {
+        a1_emit(p, line, 0170400u | ((unsigned)v & 0377u), 0, 0, NULL); /* SAA k */
+        return 0;
+    }
+    if (small && base == 0060000u)
+    {
+        a1_emit(p, line, 0172400u | ((unsigned)v & 0377u), 0, 0, NULL); /* AAA k */
+        return 0;
+    }
+    if (base == 0044000u || (small && base == 0004000u))
+    {
+        a1_emit(p, line, base, 2, 0, m->k);
+        return 0;
+    }
+    return a1_refuse(p, t, A1_NOT_MEASURED);
+}
+
 /* The operand of a memory reference instruction. Returns 0 when the instruction is made,
  * else the message has been given or the form refused. */
 static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e, unsigned base,
@@ -593,6 +644,7 @@ static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e,
     m.numbers = 0;
     m.after_op = 0;
     m.y = NULL;
+    m.k = NULL;
 
     for (;;)
     {
@@ -619,6 +671,12 @@ static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e,
             s++;
             m.star = 1;
             m.after_op = m.y != NULL && s < e && a1_is_digit(*s); /* "n*2" (IO04) */
+            if (m.y == NULL && m.k == NULL && m.numbers == 1 && s < e && a1_is_alpha(*s) &&
+                !a1_is_blank(s[-2]) && a1_mem_sign_name(p, s, e))
+            {
+                /* "LDA 2*n" is the word of "LDA n", as "LDA 5 + n" is (AXTN, IO49) */
+                m.after_op = 1;
+            }
             r = 0;
         }
         else if ((c == '+' || c == '-') && m.y != NULL && s + 1 < e && a1_is_digit(s[1]))
@@ -658,6 +716,10 @@ static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e,
     {
         return a1_refuse(p, t, A1_NOT_MEASURED); /* a sign at the end: not measured */
     }
+    if (m.k != NULL)
+    {
+        return a1_mem_constant(p, t, base, &m, line);
+    }
     if (m.y != NULL)
     {
         a1_emit(p, line, base, 1, m.flag_i | m.flag_x << 1 | m.flag_b << 2 | m.star << 3, m.y);
@@ -691,10 +753,31 @@ static int a1_const(parser *p, const planc_token *t, const char *s, const char *
         a1_emit(p, line, m->word, 0, 0, NULL);
         return 0;
     }
+    if (a1_is_alpha(*s))
+    {
+        /* A CONSTANT alone: its value, as a number ("AAA k" 172403B, "SAT k" 171003B with
+         * k = 3: IE10, AXT6). A value outside -128 to 127, or a name in a sum, is not
+         * measured. */
+        char w[64];
+        size_t n = a1_word(s, e, w, sizeof w);
+        fe_sym *z = n < sizeof w ? lookup(p, w) : NULL;
+        const char *q = s + n;
+        while (q < e && a1_is_blank(*q))
+        {
+            q++;
+        }
+        if (z == NULL || z->kind != SY_CONST || !z->has_value || z->is_bool ||
+            z->real_def != NULL || z->value < -128 || z->value > 127 || q < e)
+        {
+            return a1_refuse(p, t, A1_NOT_MEASURED);
+        }
+        a1_emit(p, line, m->word | ((unsigned)z->value & 0377u), 0, 0, NULL);
+        return 0;
+    }
     /* Numbers parted by blanks, "+" or "-" are added or taken away: "SAA 5 6" is SAA 13B,
      * "SAA 5 + 1", "SAA 5+1" SAA 6, "SAA 5-1" SAA 4, "SAA 5 - 6" SAA 377B (IW11, IN23 to IN25,
      * AXSC). The sum must lie in -200B to 177B: "SAA 100 + 100" and "SAA 177 + 177" are
-     * ILL. INSTRUCTION/EXPRESSION (AXS7, AXSB). Another operator ("2*3") is refused. */
+     * ILL. INSTRUCTION/EXPRESSION (AXS7, AXSB). A "*" adds as a blank does (below). */
     for (;;)
     {
         r = a1_number(p, t, s, e, &v, &len);
@@ -713,7 +796,14 @@ static int a1_const(parser *p, const planc_token *t, const char *s, const char *
             break;
         }
         sign = 1;
-        if (*s == '+' || *s == '-')
+        if (*s == '*' && !a1_is_blank(s[-1]) && s + 1 < e && a1_is_digit(s[1]))
+        {
+            /* "SAA 2*3" is SAA 5, "SAA 2*4" SAA 6, "SAA 1*2*3" SAA 6: a "*" between two
+             * numbers adds them, as a blank does (IN26, AXT2, AXT3; "LDA 2*4" is LDA * 6,
+             * AXT4). With blanks around it: not measured. */
+            s++;
+        }
+        else if (*s == '+' || *s == '-')
         {
             sign = *s == '-' ? -1 : 1;
             s++;
@@ -806,6 +896,133 @@ static int a1_sum_number(parser *p, const planc_token *t, const char *s, const c
     return 0;
 }
 
+/* The operand of a conditional jump (JAP to JXN) when it holds a PLANC name or a ",B":
+ *   - a data-element alone ("JAP n") is made like "LDA n": the word with I (01000B) put in
+ *     and the distance to the word of the list that holds the address of n (IR01: JAP n is
+ *     131012B, JAZ n 131010B, JPC n 133006B at 530B to 534B, all reaching 542B, the word
+ *     the LDA I, STA I .. of the lines before use). The I bit is ORed into the condition
+ *     bits, so JAP n is the word of JAZ I n; the back end writes it that way.
+ *   - "I" or ",X" with the name ("JAZ I n", "JAP n,X": AXTM, AXTL) and ",B" behind a number
+ *     ("JAP 5,B" .. "JXN 5,B": IR02) are ILL. INSTRUCTION/EXPRESSION.
+ * Returns 0 when made, 1 when the line is over (a message or a refusal), -1 when the operand
+ * holds neither: a1_sum reads it. */
+static int a1_jump_name(parser *p, const planc_token *t, const char *s, const char *e,
+                        const a1_mnemonic *m, fe_node *line)
+{
+    const char *q = s;
+    fe_sym *y = NULL;
+    int flags = 0;
+    int numbers = 0;
+
+    for (;;)
+    {
+        char w[64];
+        size_t n;
+
+        while (q < e && a1_is_blank(*q))
+        {
+            q++;
+        }
+        if (q >= e)
+        {
+            break;
+        }
+        if (*q == ',')
+        {
+            n = a1_word(q + 1, e, w, sizeof w);
+            if (n == 1 && (w[0] == 'X' || w[0] == 'B'))
+            {
+                if (w[0] == 'B' && y == NULL && numbers == 1)
+                {
+                    return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* IR02 */
+                }
+                flags |= w[0] == 'X' ? 2 : 4;
+                q += 1 + n;
+                continue;
+            }
+            return y != NULL ? a1_refuse(p, t, A1_NOT_MEASURED) : -1;
+        }
+        if (a1_is_digit(*q))
+        {
+            while (q < e && a1_is_digit(*q))
+            {
+                q++;
+            }
+            numbers++;
+            continue;
+        }
+        if (!a1_is_alpha(*q))
+        {
+            return y != NULL ? a1_refuse(p, t, A1_NOT_MEASURED) : -1;
+        }
+        n = a1_word(q, e, w, sizeof w);
+        q += n;
+        if (n == 1 && w[0] == 'I')
+        {
+            flags |= 1;
+            continue;
+        }
+        {
+            fe_sym *z = n < sizeof w ? lookup(p, w) : NULL;
+            if (z == NULL || z->kind != SY_VAR || y != NULL)
+            {
+                return y != NULL ? a1_refuse(p, t, A1_NOT_MEASURED) : -1;
+            }
+            y = z;
+        }
+    }
+    if (y == NULL)
+    {
+        return -1;
+    }
+    if (numbers != 0)
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED); /* "JAP n 5": not measured */
+    }
+    if (flags != 0)
+    {
+        return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* AXTL, AXTM */
+    }
+    a1_emit(p, line, m->word, 1, 0, y);
+    return 0;
+}
+
+/* A negative number behind a word of class A1_SUM at s ('-' and octal digits): measured
+ * added like a positive one behind the words that are no shift ("IOF -1" 150400B, "EXIT -5"
+ * 146135B, "WAIT -1" 150777B, "WAIT -200" 150600B, "IOF -201" 150200B: AXS6, AXT8, AXT9,
+ * AXTA, AXTI), and as "SHR n" behind a shift ("SHA -1" 154577B, "SHA -5" 154573B: AXTB,
+ * AXTH). Returns 0 and the amount to add in *add, the length in *len; 1 when refused (more
+ * than 201B, or more than 100B behind a shift: not measured). */
+static int a1_sum_negative(parser *p, const planc_token *t, const char *s, const char *e,
+                           const a1_mnemonic *m, unsigned *add, size_t *len)
+{
+    unsigned v = 0;
+    size_t k = 0;
+
+    if (a1_sum_number(p, t, s + 1, e, &v, &k))
+    {
+        return 1;
+    }
+    if ((m->groups & A1_G_SHIFT) != 0)
+    {
+        if (v == 0 || v > 0100u)
+        {
+            return a1_refuse(p, t, A1_NOT_MEASURED);
+        }
+        *add = 0200u - v;
+    }
+    else
+    {
+        if (v == 0 || v > 0201u)
+        {
+            return a1_refuse(p, t, A1_NOT_MEASURED);
+        }
+        *add = 0u - v;
+    }
+    *len = k + 1;
+    return 0;
+}
+
 /* An instruction of class A1_SUM: the word plus every operand, parted by blanks (IM.., IQ..,
  * IS.., IT.., IW13, IW21 to IW24, AXS1 to AXSF):
  *   - an octal number is added: "IOF 5" is 150406B, "WAIT 1000" is 152000B (the sum runs
@@ -822,6 +1039,14 @@ static int a1_sum(parser *p, const planc_token *t, const char *s, const char *e,
 {
     unsigned word = m->word;
 
+    if ((m->groups & A1_G_JUMP) != 0)
+    {
+        int r = a1_jump_name(p, t, s, e, m, line);
+        if (r >= 0)
+        {
+            return r;
+        }
+    }
     for (;;)
     {
         unsigned v = 0;
@@ -835,7 +1060,30 @@ static int a1_sum(parser *p, const planc_token *t, const char *s, const char *e,
         {
             break;
         }
-        if (a1_is_digit(*s))
+        if (*s == '-' && s + 1 < e && a1_is_digit(s[1]) && (m->groups & A1_G_IOX) == 0)
+        {
+            const char *rest;
+            if (word != m->word)
+            {
+                return a1_refuse(p, t, A1_NOT_MEASURED); /* measured as the only operand */
+            }
+            if (a1_sum_negative(p, t, s, e, m, &v, &len))
+            {
+                return 1;
+            }
+            rest = s + len;
+            while (rest < e && a1_is_blank(*rest))
+            {
+                rest++;
+            }
+            if (rest < e)
+            {
+                return a1_refuse(p, t, A1_NOT_MEASURED); /* measured as the only operand */
+            }
+            word += v;
+            s += len;
+        }
+        else if (a1_is_digit(*s))
         {
             if (a1_sum_number(p, t, s, e, &v, &len))
             {

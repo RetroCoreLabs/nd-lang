@@ -593,6 +593,82 @@ static void t_asm_b_behind_name(void)
     free(as);
 }
 
+/* Inline assembly of PLANC-100 F, the forms built on 2026-12-23 (BUGS.md A1;
+ * src/planc/fe/asm100.inc, src/planc/be-nd100/emit100_asm.inc; the rules and probes:
+ * docs/BUGS.md B42). The words are those of the real objects:
+ * AXS6 "WAIT -1" 150777B, AXTB "SHA -1" 154577B, IN26 "SAA 2*3" 170405B, IE10 "AAA k" and
+ * "LDA k" (k = 3) 172403B and 170403B; text: JA25 "JPL n" uses the word of the list of the
+ * STA I before it, IR01 "JAP n" is written as "jaz" to the same word, IX01 "LDA l,X" adds
+ * ,X to the frame word, AXTE "STA k" goes to a word of the list without I. */
+static void t_asm_round_1223(void)
+{
+    static const struct
+    {
+        const char *probe;
+        const char *lines;
+    } rows[] = {
+        {"AXS6", "\t.word 0150777\n"},
+        {"AXTB", "\t.word 0154577\n"},
+        {"IN26", "\t.word 0170405\n"},
+        {"IE10", "\t.word 0172403\n"},
+    };
+    static const struct
+    {
+        const char *probe;
+        const char *fmt; /* %d: the Lp number of the STA I of "20 =: n" */
+    } shared[] = {
+        {"JA25", "\tsta i Lp%d\n\tjpl i Lp%d\n"},
+        {"IR01", "\tjxn Lp%d\n\tjxz Lp%d\n"},
+    };
+    size_t i;
+    char *as;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        as = compile_probe(rows[i].probe);
+        CHECK(as != NULL);
+        if (as)
+        {
+            expect_run(rows[i].probe, as, rows[i].lines);
+            free(as);
+        }
+    }
+    for (i = 0; i < sizeof shared / sizeof shared[0]; i++)
+    {
+        int lp = -1;
+        const char *sta;
+        char want[96];
+        as = compile_probe(shared[i].probe);
+        CHECK(as != NULL);
+        if (!as)
+        {
+            continue;
+        }
+        sta = strstr(as, "\tsta i Lp");
+        CHECK(sta != NULL);
+        if (sta != NULL && sscanf(sta, "\tsta i Lp%d", &lp) == 1)
+        {
+            snprintf(want, sizeof want, shared[i].fmt, lp, lp);
+            expect_run(shared[i].probe, as, want);
+        }
+        free(as);
+    }
+    as = compile_probe("IX01");
+    CHECK(as != NULL);
+    if (as)
+    {
+        CHECK(strstr(as, "\tlda ,x ,b ") != NULL);
+        free(as);
+    }
+    as = compile_probe("AXTE");
+    CHECK(as != NULL);
+    if (as)
+    {
+        expect_run("AXTE", as, "\tsta Lp");
+        free(as);
+    }
+}
+
 /* Start values with lists inside lists on the ND-100 (BUGS.md T5; src/planc/fe/lower.c,
  * init_nested). The words are the data words of the real PLANC-100 F objects of the probes
  * (NAME.CODE of tools/oracle/planc100-oracle.sh, words 456 on): SVA an array of arrays in the
@@ -711,4 +787,5 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.start_values_nested", t_start_values_nested},
                                      {"be_nd100.asm_sum_words", t_asm_sum_words},
                                      {"be_nd100.asm_b_behind_name", t_asm_b_behind_name},
+                                     {"be_nd100.asm_round_1223", t_asm_round_1223},
                                      {NULL, NULL}};

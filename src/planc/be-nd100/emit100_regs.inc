@@ -925,7 +925,7 @@ static item *new_item(emitter *em, item_kind kind); /* emit100.c */
 static int ref_kind(const emitter *em, const item *it)
 {
     const char *t = em->contents[it->n].text[0];
-    if (starts(it->op, "jpl"))
+    if (starts(it->op, "jpl") && !it->asm_data)
     {
         return K_CALL;
     }

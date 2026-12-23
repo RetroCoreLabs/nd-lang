@@ -197,6 +197,9 @@ typedef struct
                                an instruction with ",b" (nd100-as takes the operand of ",b"
                                as the displacement itself; emit100_asm.inc) */
     int share; /* IT_REF: 1 + the line whose word this one uses too; 0: none */
+    int asm_data; /* IT_REF: a "$* JPL n" with a data-element n: its word of the list is
+                               the address of n, shared like any other (emit100_asm.inc;
+                               ref_kind) */
     int on_a;  /* IT_JUMP: `jax` is the instruction itself, a jump on A that
                                was never a skip and a jump (long_cond_jump) */
     int near;  /* IT_JUMP: a jump inside one relation of 32-bit values, to
