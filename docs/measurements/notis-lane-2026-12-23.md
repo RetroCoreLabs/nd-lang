@@ -71,3 +71,13 @@ Asked for the MON 317B difference in INST-RP-100-C02 and INST-RG-100-C02 (`DELET
 - NOT VALIDATED: that SPUSH puts the caller's X, T and A in ,B0, ,B1 and ,B2 (both routines use them so); that the decoder reached from UECOM finds DELETE-FILE in this table and calls 120071B through FILSYS 016561B and CMMON 046135B (this comes from `command-processor/cmdtable-L07.generated.md` and the README); and what DLFIL does before GFILI.
 - Sent to MON lane high. Lane B measures the same case on lane 2.
 
+### MON 317B: what it reads and what it gives back (carve, L07 003-S3CP)
+
+Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, both sides return the same registers, lane 2's installer stops and sintranx's goes on. Read in NDInsight `re/003-S3CP.dis`, with names from `segments-ref/003-S3CP/003-S3CP.symbols.txt`.
+
+- D is not read. UECOM's first instruction, 050701B `RADD CLD SL DD`, puts the return address L into D. 050703B `STF I` stores T, A and D into UECMR 145554B-145556B, and 050704B `STX I` stores X into UEXRE 145553B. So the caller's D (1 on lane 2, 52B in sintranx) is gone before anything reads it.
+- At entry, A (the text address) goes to ,B-177 and T to ,B-200. T between 000422B and 001022B gives mode 4, otherwise mode 2 (050707B-050721B). Bit 6 of UEFLG 145462B is set (050722B-050724B).
+- The text is upper-cased in a buffer at 144744B (050747B-050772B), after a call to resident 006572B (050746B), and its ending apostrophe is replaced there with CR (050773B-050776B). So the caller's own text is not changed, unlike the README's "upper-cased in place". What 006572B does is NOT VALIDATED.
+- The return is the same for success and error. The command loop calls 050544B when UEFLG bit 6 is set (OPCOR 050273B and OPCOM 050316B; `command-processor/ITEM1-MAIN-COMMAND-LOOP.md`). That routine clears bit 6 (050564B), reloads X from UEXRE and T, A, D from UECMR (050566B-050567B), and jumps to the saved L (050570B). So the caller gets back its own T, A and X, whatever the command did.
+- NOT VALIDATED: the error printing on the way back, whether a command error leaves a code that a later call reads, UEFLG bit 3 (050571B-050612B runs MON 70 when it is set), and what mode 2 and mode 4 mean. Why lane 2's installer stops then comes from something after 317B returns. The calls after it are the next thing to compare.
+
