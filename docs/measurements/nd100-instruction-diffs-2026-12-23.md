@@ -230,6 +230,26 @@ alone turns the program to lane 2's path, because sintranx was not run on termin
 call that takes the terminal number, such as 13B, 263B or 16B. The difference is the test set-up (which terminal
 the program runs on), not a monitor call.
 
+**Lane 2 on terminal 39 (2026-12-23): the terminal number decides it.** `lane2-commands.sh` with
+`ND_WORK_USER=SYSTEM`, `LANE2_TELNET_PORT=5973`, `ND100X_GUEST_MON_TRACE=1`, the program put as
+`SYSTEM/UE-FUNC-NO-B01:PROG`. `SET-AVAILABLE` on terminal 1, then on terminal 39 (the telnet client): log in as
+SYSTEM, the program name, 3 s, `HELP` and RETURN in one write, 20 s, ESCAPE.
+- 143B: `A 0 D 47B T 47B X 0` (terminal 39 = 47B; owner SYSTEM, index 0).
+- **The next call is 263B GetDeviceType** (`A 1 D 47B T 47B`; answer skip, `A 0 D 5 T 1`): sintranx's path, not
+  lane 2's terminal-1 path (312B, 321B ...).
+- This run then ended at @ after HELP, and the error device got `ERROR * 15B:35B * ... BAK02.117257B SINTRAN III
+  Runtime System File-system error 10066B` (as SYSTEM, a user the program is not meant for; not followed here).
+
+So on lane 2 itself the program takes sintranx's path on terminal 39, and the terminal-1 path on terminal 1. Only the
+owner index also changed in this run (0 against 11B), and the owner was shown above not to decide. **The terminal
+number decides the branch.** UE-FUNC-NO-B01 tells terminal 1 (the console) apart from other terminals, and the test
+system runs it on terminal 45B/61B. Nothing for ndmonlib: sintranx's answer is right for the terminal it runs on.
+
+**sintranx on its Console window (terminal 1): not reached.** As the core lane's runner does: `terminal_open`,
+`menu_open {"row": "Console"}`, the one new window number (3), `terminal_close` of the first. The Console window
+showed only `BATCH NUMBER =      1`, and neither ESCAPE nor typing changed it in 20 s, so no program could be started
+there. Why the console holds a batch line in this root copy was not read.
+
 ## 6. Round 56, finished (`~/ts56-work`, 253 rows)
 
 The ERROR 24 rows are the same 14 as in round 54, at the same addresses: ACCOUN-SERV-PROG 67402, COP-VERIFY-H00 11512,
