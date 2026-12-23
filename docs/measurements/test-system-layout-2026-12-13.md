@@ -5128,7 +5128,7 @@ made by the MON lanes as far as known; left alone.
      - (b) Leave it as it is: results keep going into the program's own memory, and BUGS M183 stays open
        and red.
 
-36. **ndtool leaves a user one page over quota for every 32 files (application lane, 2026-12-23).**
+- **Question 63: ndtool leaves a user one page over quota for every 32 files (application lane, 2026-12-23).**
    - **What is wrong:**
      - ndtool can put a file into a user that has too few pages reserved. It then grows the user's
        reservation by the pages the file needs.
