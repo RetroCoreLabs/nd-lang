@@ -670,6 +670,31 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
       new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
 
+- **Question 61: how should a host file keep the end of its last disc page, which SINTRAN loads past the file's
+  byte count? (core lane, 2026-12-23)**
+  - **What it is.** SIMDEBUG-O:PROG (SYSTEM, floppy ND-10058O, archive md5 9835fd230b057293aa95307064e70ce3) is
+    58378 bytes by its directory entry, but its header asks for Bank 1 words 000000B to 070405B, which is 58380
+    bytes: one word more. On the floppy that word is on the file's last page, right after the byte count:
+    004401B (read from its 29 pages through index block 50; the pages equal the copied file up to byte 58378).
+    The copy in the root was made by the byte count, so the word is lost, and nd100x refuses the program by name.
+  - **Measured on lane 2 (lane B, `~/laneB-keep/qlbp`, `qlbpF`, `qlbpE`):** SINTRAN III L loads a :PROG by whole
+    pages and does not look at the byte count. A 1-page probe that needs 916 bytes ran the same with the byte
+    count set to 900, 700 and 600; with the page zeroed from byte 700 it ran into zeros. Only 1-page files were
+    tried; that a longer file is read only as far as its header asks is NOT VALIDATED.
+  - **Why it is not plain.** A host file in the root ends at the byte count; its side file (`.xat`) keeps only
+    that count. So the page tail past the count has nowhere to live, and the loader must not make the word up.
+  - **What it blocks.** SIMDEBUG-O and any other file copied off a disc whose program reaches past its byte count
+    (FMAC-1920C:PROG lacks 1 byte the same way, nd100x 756fc91).
+  - **Options:**
+    - (a) (recommended) The host file holds whole pages (as on the disc) and the `.xat` keeps the byte count.
+      Programs then load as on SINTRAN; reads by bytes stop at the count. Cost: a change in ndmonlib's file layer
+      (every read and the end of file use the `.xat` count, not the host file length), and the root's copied
+      files are made again from their discs.
+    - (b) Keep host files as they are and add the missing words only to the files that need them, from the disc.
+      Cost: those files then are longer than their byte count with nothing saying so, and every byte read past
+      the count sees words SINTRAN would not show.
+    - (c) Leave it: such programs stay refused by name. Cost: SIMDEBUG-O and FMAC-1920C do not run.
+
 - **Question 60: how should sintranx answer the ND-500 calls that load the control store (60B 37B) and start the
   swapper (60B 54B)? (core lane, 2026-12-23; the ND-500 lane's `nd500-registers-2026-12-23.md` section 14)**
   - **Answered by Ronny, 2026-12-23: high-level emulation, option (a).** 37B and 54B behave as if the microcode
