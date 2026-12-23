@@ -2735,8 +2735,16 @@ here: which of the 52 were traced on lane 2.
     draw their screen. The runner's classes "prints nothing" and "stops on a file" for them come from the screen
     text, not from an error. Set-up difference (terminal type), not a code change.
   - STAR-TREK (GAMES): start -> stop on a file: it now prints "NO SUCH FILE NAME" before its terminal-type list.
-    Cause NOT VALIDATED.
-  - TRON-48-NO (GAMES): start -> SINTRAN error, after the same banner as round 56. Cause NOT VALIDATED.
+    SAME as lane 2 (instruction lane, `nd100-instruction-diffs-2026-12-23.md` section 9): lane 2 prints the same
+    with GAMES/DDB999-G02:VTM on the pack. It came with terminal type 93: there is no DDB093 file.
+  - TRON-48-NO (GAMES): start -> SINTRAN error (ERROR 24 AT 150343), after the same banner as round 56. Lane 2
+    gives USER BREAK AT 2176B, as round 56 did, and the error did not come back on the same binary (instruction
+    lane); sent to MON lane low. Cause NOT VALIDATED.
+- **Round 56's 22 SINTRAN-error rows on lane 2** (instruction lane, same page section 9, each as its round-56
+  user): 20 SAME (two only once lane 2 has the same files: UE-PSERVER-C03 with UE-ERMSG-EN-D00:ERR, TCPP-D02 with
+  the six AIP-*:SYMB files); F32-MAC-1628C differs only by its start registers; TEST-REAL:DOM differs by
+  sintranx's "TEST-REAL.DOM:" prefix before SINTRAN's own FREE SEGMENT NOT FOUND text (core lane, queued). Open:
+  the error report on the Console after ILLEGAL MONITOR CALL 125 (ndmonlib 9433440, not in this build).
   - OR-EDITOR-C00: prints nothing -> starts; OR-INVEDIT-C00: prints nothing -> SINTRAN error. Their ESCAPE answer
     changed (STACK OVERFLOW AT 004122B / NO SUCH SEGMENT NAME); the silent-rows lane compares them with lane 2.
 
