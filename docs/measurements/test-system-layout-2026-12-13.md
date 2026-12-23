@@ -2353,6 +2353,13 @@ then `FREE: P 001562-177777`.
 | PLANC-100-C (put on the pack from the test root, as LANE2) | `VERSION E` | `9 LINES COMPILED. 0 DIAGNOSTICS.` | 9e4010e8757840cafd685780c0481fe7 | f74d2bf2549d1c18b6bd735a8bb65750 | 0bbd0416310a28ab8c9855ff0b98f82d |
 | PLANC-100-I01 (the pack's own reentrant install, segment 132B, as SYSTEM) | `- ND-100 Planc Compiler - July 22, 1988   Version I` | `8 Lines compiled.  No diagnostics.` | 9e4010e8757840cafd685780c0481fe7 | 9775525913525b459fc19baa32c4766e | 15965049790833621273510e7e438937 |
 
+- **PLANC-100-C on sintranx, 2026-12-23 (application lane): SAME, byte for byte.** sintranx 1b2a0e9 (nd100x 4e0303f,
+  ndmonlib 45b9967), private root copy with DEVICES.JSON kept, APPP3.PLNC put in with CR LF and even parity (md5
+  44af7e27). The same steps print `VERSION E`, `9 LINES COMPILED. 0 DIAGNOSTICS.`, `FREE: P 000220-177777`, `FREE: P
+  001562-177777`, and the program prints `HELLO, WORLD`. APPP3:BRF 9e4010e8, APPP3:LIST f74d2bf2 and PAPPP3:PROG
+  0bbd0416 are the lane-2 md5s above. A first try with the repository file as it is (LF, no parity) gave `LINE IS TOO
+  LONG` and `(PARITY ERRORS)`: the input, not a difference. (EXIT prints the `9 LINES COMPILED` line again; whether
+  lane 2 does too was not read.)
 - The pack already holds PLANC-100-I01: `DUMP-PROGRAM-REENTRANT` answered `NAME ALREADY USED ON REENTRANT SUBSYSTEM` and
   `LOAD-REENTRANT-SEGMENT` answered `SEGMENT NAME ALREADY DEFINED`, so the run used the pack's install (LIST-REENTRANT:
   `0B 1B 132B PLANC-100-I01`), not the test root's A and B files.
