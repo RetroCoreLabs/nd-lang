@@ -100,3 +100,5 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 - 321B function 7 reads 30 words from 065413B. That address is the symbol UECMD, the area just before UEADM 065453B. What UECMD holds is NOT VALIDATED.
 - Sent to MON lane low, MON lane high and the instruction lane.
 
+
+- Lane B measured (:)NAME on lane 2 as LANE2, with probe `tools/image/nd100-probes/DCOL.MAC` (runs ~/laneB-keep/qdcol-t, qdcol-p). Results: `DELETE-FILE (:)DFA:DATA` deletes only LANE2/DFA:DATA, typed and through 317B. `(:)DFS:DATA`, a file only SYSTEM has, gives `NO SUCH FILE NAME` (A=000224 through 317B). This fits the SEPOB carve: the current user only, no fall-back to SYSTEM. Read from lane B's report; I have not rerun it.
