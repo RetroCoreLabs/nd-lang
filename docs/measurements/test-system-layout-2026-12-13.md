@@ -1681,6 +1681,15 @@ CC-COM-100:PROG from the test root, run as SYSTEM on lane 2 (`~/app-l2/cc1`) and
 `, line 1: syntax error`, the same warning again, then `, line 2: warning: undeclared initializer name C` and the
 warning; ESC gives `USER BREAK AT 154020B`. **SAME** line for line. A whole C program typed in was not tried.
 
+## Phase 3: ND-500-MON-J, HELP, EXIT and ESC (application lane, 2026-12-23)
+
+ND-500-MON-J:PROG, run as SYSTEM on lane 2 (`~/app-l2/nm1`) and on `~/m2-sxpin` d1cca56 (`~/app-ue/nm1.txt`).
+- SAME up to ESC: banner `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17`, `ND-5000:`; HELP gives
+  `Command:`; EXIT gives `EXIT` and `ND-5000:` again.
+- **DIFFER at ESC:** on lane 2 ESC only shows `ND-5000:` again, and the monitor goes on (the LOGOUT typed next is
+  answered `Process number:`). sintranx gives @ at once. Sent to MON lane low. How ND-500-MON-J keeps ESC from
+  stopping it on lane 2 is NOT VALIDATED.
+
 ## Phase 3: all 51 NOTIS programs of the test root, to the first stop (application lane, 2026-12-22)
 
 Every :PROG and :BPUN in the test root's NOTIS user, smallest first, WP-MAIN-N09 last. Each program was started,
