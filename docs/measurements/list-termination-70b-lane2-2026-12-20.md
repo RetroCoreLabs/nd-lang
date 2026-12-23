@@ -60,3 +60,28 @@ as in section 1. So spaces between the parameters give what commas give, and BAC
 
 Built in ndmonlib: a space after the name, as a comma; BACKGROUND to a file. Still stopped by name: RT to a file,
 BACKGROUND alone (the OUTPUT FILE: question through 317B was not answered in the run).
+
+## 4. The asking forms, through 317B and typed (2026-12-23)
+
+MON lane low, same lane 2, SYSTEM on terminal 1, no termination defined. Through 317B: probes
+`tools/image/nd100-probes/MSLV.MAC` (names in quotes) and `MSLW.MAC` (no quotes), the answers typed by the run
+(`RUN_KEYS`). Typed at @: `lane2-commands.sh` with the command lines below. The files were taken off the pack with
+`ndtool -x`. Both ways gave the same text; through 317B each call came back at P+1 with D T X as loaded.
+
+| Line | Answer | Printed after the answer's CR LF | File |
+|---|---|---|---|
+| `CREATE-FILE MLU1:DATA,` | `3` | nothing | MLU1:DATA, 3 pages |
+| `CREATE-FILE MLU2:DATA,` | empty | nothing | MLU2:DATA, 0 pages |
+| `CREATE-FILE MLU3:DATA,` | `X` | CR LF `NOT DECIMAL NUMBER` CR LF | none |
+| `CREATE-FILE MLU1:DATA,` (there) | `2` | CR LF `FILE ALREADY EXISTS` CR LF | unchanged |
+| `CREATE-FILE "MLT1:DATA",` | `3` or empty | CR LF `ILLEGAL CHARACTER IN PARAMETER` CR LF | none |
+| `LIST-TERMINATION-HANDLING BACKGROUND` | a file there | through 317B nothing; at @ one empty line | the 29 bytes |
+| `LIST-TERMINATION-HANDLING BACKGROUND` | `"MLT3:DATA"` (new) | the same | the 29 bytes |
+| `LIST-TERMINATION-HANDLING BACKGROUND` | a file not there | CR LF `NO SUCH FILE NAME` CR LF, at @ then an empty line | none |
+| `LIST-TERMINATION-HANDLING BACKGROUND` | empty | CR LF CR LF `NO TERMINATION DEFINED!` CR LF (at @ then an empty line) | none |
+
+The question is printed first in every case: `NUMBER OF PAGES: ` and `OUTPUT FILE: `, the name in quotes too
+(SINTRAN refuses the quotes only after the answer). Runs: WSL `~/laneB-keep/qmslv`, `qmslw`, `qmlt`, `qmlu`.
+
+Built in ndmonlib, through 70B/317B and at the @ prompt. Still stopped by name: RT alone, RT to a file, a file
+with a termination defined.
