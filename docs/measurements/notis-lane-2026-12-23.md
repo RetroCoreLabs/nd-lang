@@ -117,3 +117,8 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 
 - SSPTM is status bit 0, PTM. With PTM set, a read that is not P-relative goes through the alternate page table (ND-06.014.2A, ND-100 Reference Manual). Function 7 clears it before each read (066526B-066530B), so it reads M[UECMD 065413B + i] through the normal page table. UECMD runs up to UEADM 065453B, so it is 40B words long; function 7 copies 30 of them.
 - Lane 2's 8 words (from the instruction lane) are not found in any carved L07 file (segments/*.bin, resident/*.bin, both byte orders). 003-S3CP.bin holds 023447 at 065413B. NOT VALIDATED: whether UECMD is filled while SINTRAN runs, or the page table maps something else there. A read of PCR and of the page at the lane-2 stop would settle it.
+
+### MON 274B: what T holds (carve, L07)
+
+- FOBJN 111411B-111431B (006-S3FS) builds the reply: B+1 = (low byte of B+114) shifted to the left byte + (high byte of B+120) in the right byte, so the directory index and the user index; B+3 = the object index; B+2 = the next-version object index. These come from the directory entry matched at 111350B-111376B (entry words 15, 16 and 6). So T is the index of the user who owns the file. The mapping of these words onto the T, A and D registers comes from the manual only (NOT VALIDATED).
+- sintranx, INSTALL-ADA-A00 #1371 (`~/app-ue/logs-bas72-adaR`): `(PACK-ONE:ADA-COMMON)X...` gives T=41B. Lane 2 gives T=12B (from the coordinator). So the two sides number the user ADA-COMMON differently. The lane-2 call that answers A=1 is not found in `~/app-keep/adr/emulator.err`; I have asked the application lane for its line numbers.
