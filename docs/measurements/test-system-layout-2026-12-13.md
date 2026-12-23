@@ -564,6 +564,21 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     written here; one small file, and the compile/link/run row can then run on the root itself; (b) leave it out;
     PLANC-500 is then tested only on private root copies, as tonight.
 
+### Round set-up: the terminal type at start (core lane, 2026-12-23)
+
+- **What changed.** BEREGNING, OR-MAIN-EN-C00 and IR-MAIN-SW-G03 got the type-93 screen set-up at start in the
+  application lane's round 56, where round 49 showed the terminal-type list. Not the pins and not the start
+  script: the test root got a file `DEVICES.JSON` on 2026-12-22 at 17:57 (`{"terminal_type": 93}`, its comment
+  says "Made by make run for a fresh root"). ndmonlib gives every terminal that start type (ndmonlib 4c67588,
+  `mon_device_records.c`; no file: 0). The root copies of rounds 49 and 50 have no `DEVICES.JSON`; rounds 52 to 55
+  have it. Who ran `make run` on the test root was not found.
+- **Lane 2, measured** (fresh pack, SYSTEM on terminal 1, WSL `~/core-tt-l2/transcript.txt`):
+  `GET-TERMINAL-TYPE 1`, `36` and `37` all give `TERMINAL TYPE: 0`.
+- **From round 56 on**, the core lane's round script takes `DEVICES.JSON` out of the round's copy of the root, so
+  every terminal starts at type 0, as on lane 2. Rounds 52 to 55 ran with type 93; their rows that read the type
+  at start are not comparable with lane 2 on that point. The test root itself still has the file (NOT changed:
+  that needs the coordinator's word).
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
