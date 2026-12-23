@@ -1,0 +1,19 @@
+# UEM3: UE-MEMAIN-C03 on the second terminal (telnet, terminal 39), MON trace on: is 263B GetDeviceType called there?
+# Terminal 1 as SYSTEM (SET-AVAILABLE first, as the application lane does), terminal 2 as USER-ENVIRONMENT, on a copy of the application lane's wp1.img, LANE2_TELNET_PORT set, ND100X_GUEST_MON_TRACE=1.
+# The log-in as the application lane does it (menu 1, then ESCAPE for the ENTER prompt, then the name and an empty password).
+(\*|:|[?]|@|>|/) *$	60	SET-AVAILABLE
+2:KEYS	10	1\r
+SLEEP	10	
+2:KEYS	10	\033
+SLEEP	15	
+2:KEYS	10	USER-ENVIRONMENT\r\r
+SLEEP	30	
+2:KEYS	10	SET-TERMINAL-TYPE ,93\r
+SLEEP	20	
+@ *$	30	CC T2-START
+2:KEYS	10	UE-MEMAIN-C03\r
+SLEEP	60	
+@ *$	30	CC T2-END
+2:KEYS	10	\033
+SLEEP	10	
+2:KEYS	10	LOGOUT\r
