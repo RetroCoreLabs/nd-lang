@@ -1960,6 +1960,14 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
     it (the next SAA, then the MON 0) is jumped over. That is the program's fault, not SINTRAN's. The corrected
     source (a filler word after each MON 2, `nhel4`) stopped after `LOAD NHEL` in the runner; not looked into. Stopped
     there on the coordinator's order.
+  - **Whole chain, 2026-12-23 (application lane): SAME.** Source `NHEL.NPL` with a filler word (`*SAX 0`) after each
+    MON 2 (md5 7da89142). Lane 2: ND-PLANC.IMG copy with NPL-1896D:PROG and MAC-1415C:PROG from the test root put on
+    (`~/app-l2/nh5`). sintranx: `~/m2-sxpin` 1b2a0e9 (ndmonlib 45b9967), private root copy. Typed on both: `NPL-1896D`,
+    `@DEV NHEL:NPL,"NHEL:LIST","NHEL:MAC"`, `MAC-1415C`, `)9ASSM NHEL:MAC,,"NHEL:BRF"`, `)9TSS`, `BRF-LINKER-C01`,
+    `PROGRAM-FILE "PNHEL"`, `LOAD NHEL`, `EXIT`, `PNHEL`. Both print `0 ERRORS DETECTED`, `**** 000000 DIAGNOSTICS ****`,
+    `FREE: P 000016-177777`, then the program prints `HI` and returns to @. NHEL:BRF (d3040661) and PNHEL:PROG
+    (2c0fce60) are byte for byte the same on both. NHEL:MAC differs by md5 (lane 2 1564d631, sintranx 7a558cf6);
+    where and why was not read. Lane 2's trace of the run: four MON 2 with skip, then MON 0 at P=000016.
   - sintranx: NPL-1896D and MAC-1415C on the earlier NSRC source are SAME (section of round 20 in
     nd100-compilers-shell-2026-11-30.md, and `)9ASSM` gives 000000 DIAGNOSTICS here). The BRF-LINKER and run steps
     were not run on sintranx.
