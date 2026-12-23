@@ -445,6 +445,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - used not equal to the files, within reserved: SYSTEM 21470 / 11587 / 24750, RONNY 71 / 76 / 500,
       COSMOS-BASIC 100 / 539 / 1500, SCRATCH 8 / 58 / 2500, DOMAIN-USER 175 / 168 / 2000.
     Those were not changed. NOTIS now has 7236 used and 0 reserved, which a real machine cannot have either.
+  - **The pack is over-reserved too (read 2026-12-23):** the users in `USERS.JSON` reserve 40270 pages in all,
+    and `SINTRANX/settings/PACK.json` gives the pack 36945 pages. `USERS.JSON` stores no unreserved count, so
+    ndmonlib works it out as the pack size less what is reserved (`run_give_user_space`, `main_dir_size`,
+    `dir_counts` in `mon_command_line.c`), which comes out below 0 and is taken as 0. So GIVE-USER-SPACE of any
+    number answers NOT SO MUCH SPACE UNRESERVED IN DIRECTORY. The application lane hit it with INSTALL-ADA-A00
+    ("There are only 0 pages instead of 70"); on lane 2 the same commands give the pages (`~/app-l2/ada3`).
+    Lowering a reservation, or raising the pack size above lane 2's 36945, is part of this question, not done.
   - **Options:** (a) (recommended) the core lane sets every user's pages used from its files, and Ronny gives the
     reserved pages, or a rule for them, for the users where the files do not fit; (b) the same, with reserved
     set to the used pages plus a fixed margin (a number Claude would choose: not a real reservation); (c) leave
