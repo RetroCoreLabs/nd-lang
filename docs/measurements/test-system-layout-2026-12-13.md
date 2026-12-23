@@ -7006,7 +7006,7 @@ Test of each program, one at a time, each in a fresh sintranx: `@(NOTIS)<name>`,
 | IR-UPDATE-SW-G03 | GREEN: `- UPPDATERING AV TEXTDATABASEN -`, asks for the database name |
 | IR-SPADOK-SW-G03 | GREEN: asks `Textfil:`; HELP answers `Tvetydig eller icke-existerande fil` |
 | ID-SETLNG-1-B03 | GREEN: asks `Binary file (:D100):` and `:PROG file name (:PROG):` |
-| NOTIS-BG-SW-B02 | GREEN: `< NOTIS-BG VERSION B02 85-12-15 >`, `DIAGRAM FILE NAME :`; HELP gives `NO SUCH FILE NAME` (ESCAPE did not leave it) |
+| NOTIS-BG-SW-B02 | GREEN: `< NOTIS-BG VERSION B02 85-12-15 >`, `DIAGRAM FILE NAME :`; HELP gives `NO SUCH FILE NAME` (ESCAPE did not leave it). **2026-12-23, against lane 2 (application lane):** lane 2 (`~/app-l2/bg1`) and sintranx 1b2a0e9 (`~/app-ue/logs-bas72-bg1`) give the same banner and prompt; `APPBG` gives NO SUCH FILE NAME on both; ESCAPE does not leave it on lane 2 either. **First difference:** the name `LIST-FILES APPBG,TERMINAL` (opened as `LIST-FILES:PLOTG,TERMINAL'`): lane 2's 50B answers 21B, ILLEGAL CHARACTER IN PARAMETER; sintranx's answers 56B, NO SUCH FILE NAME (calls #117, #118). Sent to MON lane low |
 | TF-LIB-COMPRESS | GREEN: its text, `Input file (default type :LIB):`; HELP gives `NO SUCH FILE NAME` |
 
 Found at the tests: TF-MAIN, DS-SERVICE, DS-SUPPORT and ID-SERVICE need the User Environment message files `UE-ERMSG-<language>-C:ERR`, which the root does not have. That belongs to the USER-ENVIRONMENT product, not to NOTIS. Not compared with lane 2 in this round.
