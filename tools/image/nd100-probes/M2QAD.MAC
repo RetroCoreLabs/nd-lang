@@ -3,7 +3,8 @@
 % MQAD-SW-C1 (type ERR) with 50B and closes both with 43B. Each case: CR LF, case, ":", N or S, A D T X:
 %   01 MQAD--C, both closed     02 MQAD-EN-C (fits one), both closed
 %   03 MQAD--C while MQAD-EN-C1 is open     04 MQAD--C after it is closed again
-%   05 ZZQADNO (no such file). D is loaded with 125252B before each call.
+%   05 ZZQADNO (no such file). D is loaded with 125252B before each call. D is stored alone (COPY SD DA):
+%   an STD before the STT put A in the D column (fixed 2026-12-23).
 START,  LDX     (TNE
         LDA     (TER
         SAT     0
@@ -91,16 +92,18 @@ HEAD,   COPY    SL DA
         SAA     72
         JPL I   (OUT
         JMP I   HRET
-NRMR,   STD     RD
-        STT     RT
+NRMR,   STT     RT
         STX     RX
         STA     RA
+        COPY    SD DA
+        STA     RD
         SAA     116
         JMP     SHW
-SKPR,   STD     RD
-        STT     RT
+SKPR,   STT     RT
         STX     RX
         STA     RA
+        COPY    SD DA
+        STA     RD
         SAA     123
 SHW,    STA     NS
         COPY    SL DA

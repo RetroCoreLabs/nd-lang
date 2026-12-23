@@ -2,6 +2,7 @@
 % opens with 50B T 3 and then asks 257B). "MQC-A":DATA is made with 50B access 0 and closed; then for
 % each access k = 0 to 7 (D loaded with 125252B before 257B): CR LF, k, ":", then 50B with T k: " F" and A if it failed (the next k), or
 % the 257B result as MONQA prints it (" N" P+1 or " S" skip, then A, D, T, X), then 43B closes it.
+% D is stored alone (COPY SD DA): an STD before the STT put A in the D column (fixed 2026-12-23).
 START,  LDX     (TNQ
         LDA     (TTY
         SAA     0
@@ -74,16 +75,18 @@ HEAD,   COPY    SL DA
         SAA     72
         JPL I   (OUT
         JMP I   HRET
-NRMR,   STD     RD
-        STT     RT
+NRMR,   STT     RT
         STX     RX
         STA     RA
+        COPY    SD DA
+        STA     RD
         SAA     116
         JMP     SHW
-SKPR,   STD     RD
-        STT     RT
+SKPR,   STT     RT
         STX     RX
         STA     RA
+        COPY    SD DA
+        STA     RD
         SAA     123
 SHW,    STA     NS
         COPY    SL DA
