@@ -643,24 +643,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       is one new piece of information passed from ndmonlib to the run library, test-first on both sides. Cost: a
       small new hook between the library and its hosts (nd100x, and sintranx through it).
     - (b) Leave it. Cost: every ESCAPE in a timed wait prints an address one below lane 2's.
-- **Question 58: should sintranx place and run ND-500 domains for the ND-500 monitor program (`ND name`)? (core
-  lane, 2026-12-23)**
-  - **What it is.** On SINTRAN III, `ND name` runs ND-500-MON-J, an ND-100 program. It asks SINTRAN through monitor
-    call 60B to place the domain, read its registers, start it and wait for it. ndmonlib already answers that whole
-    sequence. For three steps it needs the host program: place the domain and give its 53 registers, start it, and
-    say whether it still runs. In sintranx nothing does those three steps today, so ND-500-MON-J stops by name at
-    its first register read. ndmonlib's part was built for question 42, where Ronny said to make `ND name` work as
-    SINTRAN does.
-  - **What is measured for it** (ND-500 lane, `nd500-registers-2026-12-23.md`; lane B's dumps): which registers
-    SINTRAN gives a placed domain, and where each comes from (the :DOM file's header, or the description-file
-    entry; two fixed values; zeros for the rest). The process-segment register follows a count kept since start-up.
-  - **Options:**
-    - (a) (recommended) sintranx gets these three steps, in a new file beside its ND-500 code, using the placing
-      it already uses for a bare domain name, so a domain is placed one way only. Test-first, compared with lane B's
-      three dumps and the ND-500 lane's FORTRAN and COBOL runs. Cost: new code in sintranx, perhaps 300 to 500 lines
-      with its tests, and a thread per running domain, as a bare-name run already has.
-    - (b) Leave it. Cost: `ND name` (ND-500-MON-J) cannot run a domain on sintranx, so FORTRAN-500, COBOL-500 and
-      the other compilers that only start through it stay unusable there.
+- **Placing ND-500 domains for `ND name` (core lane, 2026-12-23): not a question.** Written as question 58 and
+  withdrawn the same hour: it is part of Ronny's answer to question 42 ("make `ND name` work as SINTRAN does"),
+  which ndmonlib's 60B host calls (`mon_nd500_domain.h`: place, run, poll) were built for. The core lane fills
+  them in sintranx (`src/subsys/nd500`), test-first, with the register rules the ND-500 lane measured
+  (`nd500-registers-2026-12-23.md`), and stops by name for a domain that is not one program and one data segment.
+  It is checked against the lane-2 run `~/n500-lane/ref-nd-compile` (ND FORTRAN-500-K02 compiling F5IO).
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
