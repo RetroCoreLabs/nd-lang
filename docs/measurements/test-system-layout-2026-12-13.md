@@ -1204,6 +1204,18 @@ that text comes from is not read. The program runs three 317B commands: `TERMINA
 Then 30B, nine 200B XMSG calls, all P+1 ok, and the program waits in 104B SuspendProgram. No [STOP] line. The
 lane-2 run `ufc` used the installer-made copy (md5 4642ffdd), so the two are not yet compared past the second
 317B. Log `~/app-ue/logs-bas72-uf2/UE-FUNC-C03-20261223-123218-T36-1.LOG`.
+  - **The same file on lane 2 (`~/app-l2/ufl`, 2026-12-23).** A copy of nd100x's ND5000.IMG with the floppy original
+    UE-FUNC-C03:PROG (md5 3c5c33df) put in as (SYSTEM)UE-FUNC-C03:PROG. LIST-RT-PROGRAMS shows no UEXPS on either side
+    (sintranx: DSDS, DSBS, IDMS, IDTS and 99 BAK; lane 2 also BCH programs). Lane 2 prints the same
+    `QPL10\PL20\PL30\PL40\` and `ILLEGAL PARAMETER`. In ndmonlib `mon_command_line.c` `rt_from_program`, RT through
+    70B of a name that is no RT program answers ILLEGAL PARAMETER, so on sintranx the text comes from `RT UEXPS'`.
+    Calls matched by kind and return address (lane 2's trace holds every program, so only UE-FUNC's addresses are
+    kept): 15 the same; then sintranx makes one 263B GetDeviceType (return 160731B) that lane 2 does not; then 70
+    the same; then sintranx makes one 312B and 317B pair more than lane 2 (lane 2 has two 317B at 060153B, sintranx
+    three). After that both sides go round the same loop, 262B 143B 321B 30B and 200B calls, then 104B. Lane 2
+    goes round it more often in the same time. Which of the three commands lane 2 does not run is not read.
+    After the key `93` lane 2 prints `User Environment has NOT started. Press any key to continue`; sintranx
+    prints nothing. So the two differ first at the 263B, before the commands.
 
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
