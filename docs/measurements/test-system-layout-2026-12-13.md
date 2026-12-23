@@ -576,6 +576,9 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     running, so every user of the root starts as lane 2 does; cost: if the owner's `make run` wants type 93 for his
     own windows, he loses that start type; (b) keep it in the root and drop it only in the round copies, which is
     what happens now; cost: the test root and the rounds start differently.
+  - **Answered by Ronny (2026-12-23):** DEVICES.JSON is his, made on purpose: a start type of 93 lets the
+    applications work without the user typing SET-TERMINAL-TYPE. It stays in the test root, untouched. From round 57
+    on the round copies keep it too. Round 56 is the one round run at type 0 (the file taken out of its copy).
 - **Question 55: six User Environment programs in the test root were already changed by an earlier install that
   nobody here did. Replace them with the floppy originals? (application lane, 2026-12-23)**
   - **What it is.** The User Environment (UE) is ND's menu and log-in system. Its installer copies programs off
@@ -599,6 +602,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     UE-LOGIN-C03 XX-01D 94fd9c01966931785c31c4d70b6d43bf, UE-MEMAIN-C03 XX-01D bcc4a0ebb30b11cf7b6c139ac0b1b270,
     UE-PMAN-MAIN-C03 XX-01D 7d322524f35089c7939241cd58795faf, UE-PSERVER-C03 XX-02D db1564a42c75fd7217f8799f5511411f,
     UE-RUN-C03 XX-01D 8d3e377079cf2dbeb4638c94ed2d73b4.
+- **Question 56: should sintranx start the standard ND-500 domains by name, as SINTRAN does? (ND-500 lane, 2026-12-23)**
+  - **What it is.** A standard domain, such as COBOL-85-K01 or FORTRAN-500-K02, is not one :DOM file. It is built
+    from :PSEG, :DSEG and :LINK files and found by name through a standard-domain table and DESCRIPTION-FILE:DESC
+    (ND-500 Loader Monitor manual, sections 1.5, 8.2 and 11). sintranx reads neither, so these compilers cannot be
+    started by name.
+  - **Options:**
+    - (a) (recommended) Add the description-file and standard-domain look-up to sintranx, measured on lane 2
+      first. This unblocks COBOL-500, FORTRAN-500 and the other standard domains. Cost: new structure in sintranx.
+    - (b) Leave it out. Cost: those compilers cannot be started on sintranx.
 
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
