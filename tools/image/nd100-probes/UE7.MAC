@@ -1,0 +1,216 @@
+% UE7 - ND-100 probe (2026-12-23, MON lane high): what MON 321B function 7 gives after commands run
+% through 317B. The instruction lane saw 000026B 000003B after INSTALL-DS-D's failed COPY-FILE (DIRECTORY
+% NOT ENTERED) and 0 after commands that worked. Cases, each followed by 321B A=7 X=BUF and the first four
+% words of BUF printed:
+%   1  321B with no 317B before it
+%   2  317B DELETE-FILE of a file that is not there (NO SUCH FILE NAME)
+%   3  317B WHO-IS-ON (works)
+%   4  317B COPY-FILE from a floppy directory that is not entered (as INSTALL-DS-D)
+%   5  321B again, no 317B between
+% Each line: the case, ":", " N"/" S" and A D T X after the 317B (not for 1 and 5), then "/" and the
+% 321B return letter and the four words. Run as SYSTEM.
+START,  SAA     1
+        STA     CN
+        JPL I   (HEAD
+        JPL I   (C321
+        SAA     2
+        STA     CN
+        LDA     (T2
+        JPL I   (C317
+        JPL I   (C321
+        SAA     3
+        STA     CN
+        LDA     (T3
+        JPL I   (C317
+        JPL I   (C321
+        SAA     4
+        STA     CN
+        LDA     (T4
+        JPL I   (C317
+        JPL I   (C321
+        SAA     5
+        STA     CN
+        JPL I   (HEAD
+        JPL I   (C321
+        JPL I   (NL
+        MON     0
+)FILL
+% C317: the case head, then 317B with A the text, D T X 1 0 0
+C317,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     0
+        SAX     0
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% C321: " /", 321B A=7 X=BUF, the return letter, then BUF words 0-3
+C321,   COPY    SL DA
+        STA     R3
+        JPL I   (SPC
+        SAA     57
+        JPL I   (OUT
+        LDX     (BUF
+        SAA     7
+        SAT     0
+        MON     321
+        JMP     *+3
+        SAA     123
+        JMP     *+2
+        SAA     116
+        JPL I   (OUT
+        LDX     (BUF
+        LDA     ,X 0
+        JPL I   (SPOC
+        LDX     (BUF
+        LDA     ,X 1
+        JPL I   (SPOC
+        LDX     (BUF
+        LDA     ,X 2
+        JPL I   (SPOC
+        LDX     (BUF
+        LDA     ,X 3
+        JPL I   (SPOC
+        JMP I   R3
+R3,     0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        LDA     RA
+        JPL I   (SPOC
+        LDA     RD
+        JPL I   (SPOC
+        LDA     RT
+        JPL I   (SPOC
+        LDA     RX
+        JPL I   (SPOC
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+% SPOC: a space, then A in octal
+SPOC,   STA     SV
+        COPY    SL DA
+        STA     SPR
+        JPL     SPC
+        LDA     SV
+        JPL     POCT
+        JMP I   SPR
+SV,     0
+SPR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+T2,     'DELETE-FILE UE7-NONE:DATA'''
+T3,     'WHO-IS-ON'''
+T4,     'COPY-FILE UE7-COPY:PROG (210691D:F-U)DS-XCOM:PROG'''
+)FILL
