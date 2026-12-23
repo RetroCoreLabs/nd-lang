@@ -1,0 +1,2 @@
+031430-031475    38          after EXIT; word before: 031427 EXIT
+044370-044616   151          after EXIT; word before: 044367 EXIT

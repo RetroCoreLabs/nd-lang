@@ -135,6 +135,10 @@ if(ORACLE_PYTHON3)
   # tools/npl/decompile-corpus.py: the words-to-NPL table mined from the SINTRAN units.
   add_test(NAME npl_decompile_corpus_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_decompile_corpus.py)
+  # tools/npl/segment-symbols.py: one segment's symbol list from a version's symbol folder (K05 has no
+  # per-segment lists in the carve).
+  add_test(NAME npl_segment_symbols_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_segment_symbols.py)
 else()
   message(STATUS "python3 not found: the test oracle_shell100_unit is NOT RUN")
 endif()

@@ -1,0 +1,22 @@
+027521-027543    19          after a direct jump (JMP); word before: 027520 JMP *+24
+030165-030170     4          after a direct jump (JMP); word before: 030164 JMP *+5
+045775-047125   601          after EXIT; word before: 045774 EXIT
+060612-060737    86          after EXIT; word before: 060611 EXIT
+060741-060777    31          after EXIT; word before: 060740 EXIT
+062403-062404     2          after a direct jump (JMP); word before: 062402 JMP *+3
+062406-062423    14          after EXIT; word before: 062405 EXIT
+062724-063033    72          after EXIT; word before: 062723 EXIT
+063640-063651    10          after EXIT; word before: 063637 EXIT
+063661-063667     7          after EXIT; word before: 063660 EXIT
+063743-064073    89          after EXIT; word before: 063742 EXIT
+067441-067454    12          after a direct jump (JMP); word before: 067440 JMP *+15
+067460-067565    70          after EXIT; word before: 067457 EXIT
+070775-071047    43          after a direct jump (JMP); word before: 070774 JMP *+145
+071057-071065     7          after a direct jump (JMP); word before: 071056 JMP *+63
+071147-071253    69          after EXIT; word before: 071146 EXIT
+071630-071642    11          after a direct jump (JMP); word before: 071627 JMP *+14
+077143-077173    25          after EXIT; word before: 077142 EXIT
+103176-103176     1          after a direct jump (JMP); word before: 103175 JMP *+2
+103501-103634    92          after EXIT; word before: 103500 EXIT
+114745-114746     2          after a direct jump (JMP); word before: 114744 JMP *+3
+116006-116006     1          after EXIT; word before: 116005 EXIT

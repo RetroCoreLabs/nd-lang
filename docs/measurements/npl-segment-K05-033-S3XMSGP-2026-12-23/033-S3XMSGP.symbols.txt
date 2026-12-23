@@ -1,0 +1,1 @@
+# no symbol file for XMSG-SYMBOL-LIST in the version's folder: no names from it

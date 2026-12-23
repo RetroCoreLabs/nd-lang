@@ -1,0 +1,4 @@
+044001-044001     1          after a direct jump (JMP); word before: 044000 JMP *+2
+102040-102061    18          after a data word; word before: 102037 STZ *-1
+132444-132444     1          after EXIT; word before: 132443 EXIT
+154303-154716   268          after EXIT; word before: 154302 EXIT

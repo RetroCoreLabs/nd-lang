@@ -1,0 +1,2058 @@
+{
+ "segment": "041-S3IMED",
+ "first": "026000",
+ "last": "027777",
+ "content_end": "027474",
+ "generator": "tools/npl/disk-reverse.py --segment",
+ "counts": {
+  "pieces": 117,
+  "routines": 6,
+  "routines proved": 6,
+  "routines all NPL": 1,
+  "routines failing (written as words)": 0,
+  "data pieces": 111,
+  "data pieces named from the symbol list": 97,
+  "words as declarations": 976,
+  "words as declarations inside routines (browser walk: data)": 0,
+  "lines reaching an earlier piece through a local alias": 0,
+  "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": 0,
+  "pointers to a declaration outside every SUBR by its name (FP02)": 0,
+  "pieces joined into one SUBR (--join-forward)": 6,
+  "joins": 1,
+  "location lines": 0,
+  "gaps": 0,
+  "overlaps": 0,
+  "browser spans cut by the map": 0,
+  "browser routines also of the segments with equal words and base": [],
+  "star lines": 19,
+  "prologues as *FENTR (05-SSCOM macro)": 0,
+  "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
+  "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
+  "DO..OD loops": 1,
+  "DO..OD loops entered from outside their body (before open_loops)": 0,
+  "DO..OD loops written as labels and GO (open_loops)": 0,
+  "DO..OD loops still entered from outside their body": 0,
+  "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": {},
+  "outside name clashes": 0,
+  "browser starts not taken (no list name, not reached by the proved walk)": 0,
+  "browser starts not taken resting on a SYMBOL-1-LIST name only": 0,
+  "browser starts not taken: MCTAB entry, page table not proved": 0,
+  "browser starts taken, by rule": {},
+  "browser code words written as data (not reached by the proved walk)": 0,
+  "proved walk code words": 49
+ },
+ "star_lines_by_reason": {
+  "word as number": 12,
+  "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 3,
+  "jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)": 2,
+  "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON": 1,
+  "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT": 1
+ },
+ "probe_ops_measured": 50,
+ "star_lines_by_kind": {
+  "LDT": 2,
+  "JMP": 2,
+  "171015": 1,
+  "142065": 1,
+  "125006": 1,
+  "173401": 1,
+  "124362": 1,
+  "125003": 1,
+  "26776": 1,
+  "27234": 1,
+  "26122": 1,
+  "LDA": 1,
+  "MON": 1,
+  "146116": 1,
+  "11047": 1,
+  "146147": 1,
+  "SBYT": 1
+ },
+ "proof": {
+  "npl_errors": 0,
+  "mac_ok": true,
+  "words_equal": 1024,
+  "words_differ": 0,
+  "first_differences": [],
+  "npl_first_errors": [
+   "0 ERRORS DETECTED"
+  ],
+  "mac_messages": [
+   "000000 DIAGNOSTICS"
+  ],
+  "words_outside_segment": 0
+ },
+ "clashes": [],
+ "browser_spans_cut": [],
+ "start_proofs": {},
+ "joins": [
+  {
+   "first": "027304",
+   "last": "027352",
+   "pieces": 6,
+   "star_lines_alone": 4,
+   "star_lines_joined": 2
+  }
+ ],
+ "joins_refused": [
+  {
+   "first": "027267",
+   "last": "027352",
+   "pieces": 4,
+   "why": "14 * lines joined, 6 alone"
+  },
+  {
+   "first": "027423",
+   "last": "027463",
+   "pieces": 6,
+   "why": "joined not proved: npl-rev: round trip: the NPL text has compile errors (ERROR IN DECL  -TDM17-, line \"DISP 177606; TRIPLE TDM172; PSID\")"
+  }
+ ],
+ "pieces": [
+  {
+   "first": "026000",
+   "last": "026024",
+   "words": 21,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026025",
+   "last": "026033",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026034",
+   "last": "026036",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026037",
+   "last": "026042",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026043",
+   "last": "026045",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026046",
+   "last": "026052",
+   "words": 5,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026053",
+   "last": "026054",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026055",
+   "last": "026055",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026056",
+   "last": "026057",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026060",
+   "last": "026065",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026066",
+   "last": "026067",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026070",
+   "last": "026101",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026102",
+   "last": "026123",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026124",
+   "last": "026140",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026141",
+   "last": "026143",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026144",
+   "last": "026174",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026175",
+   "last": "026201",
+   "words": 5,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026202",
+   "last": "026207",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026210",
+   "last": "026217",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026220",
+   "last": "026221",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026222",
+   "last": "026223",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026224",
+   "last": "026227",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026230",
+   "last": "026231",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026232",
+   "last": "026233",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026234",
+   "last": "026235",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026236",
+   "last": "026242",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026243",
+   "last": "026246",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026247",
+   "last": "026253",
+   "words": 5,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026254",
+   "last": "026254",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026255",
+   "last": "026260",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026261",
+   "last": "026261",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026262",
+   "last": "026312",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026313",
+   "last": "026314",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026315",
+   "last": "026316",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026317",
+   "last": "026327",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026330",
+   "last": "026333",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026334",
+   "last": "026342",
+   "words": 7,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026343",
+   "last": "026350",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026351",
+   "last": "026364",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026365",
+   "last": "026407",
+   "words": 19,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026410",
+   "last": "026420",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026421",
+   "last": "026422",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026423",
+   "last": "026464",
+   "words": 34,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026465",
+   "last": "026466",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026467",
+   "last": "026476",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026477",
+   "last": "026514",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026515",
+   "last": "026543",
+   "words": 23,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026544",
+   "last": "026560",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026561",
+   "last": "026567",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026570",
+   "last": "026627",
+   "words": 32,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026630",
+   "last": "026632",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026633",
+   "last": "026637",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026640",
+   "last": "026644",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026645",
+   "last": "026645",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026646",
+   "last": "026646",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026647",
+   "last": "026654",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026655",
+   "last": "026662",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026663",
+   "last": "026665",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "026666",
+   "last": "026675",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026676",
+   "last": "026707",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026710",
+   "last": "026721",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026722",
+   "last": "026734",
+   "words": 11,
+   "kind": "routine",
+   "walk_code_words": 1,
+   "names": [
+    "IFTRM"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "026722-026734",
+   "data_words_around": 0
+  },
+  {
+   "first": "026735",
+   "last": "026746",
+   "words": 10,
+   "kind": "routine",
+   "walk_code_words": 9,
+   "names": [
+    "TABSP"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "026735-026746",
+   "data_words_around": 0
+  },
+  {
+   "first": "026747",
+   "last": "026755",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026756",
+   "last": "026762",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026763",
+   "last": "026764",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026765",
+   "last": "026775",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "026776",
+   "last": "027010",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027011",
+   "last": "027013",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027014",
+   "last": "027030",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027031",
+   "last": "027051",
+   "words": 17,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027052",
+   "last": "027061",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027062",
+   "last": "027062",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027063",
+   "last": "027073",
+   "words": 9,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027074",
+   "last": "027106",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027107",
+   "last": "027125",
+   "words": 15,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027126",
+   "last": "027226",
+   "words": 65,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027227",
+   "last": "027233",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027234",
+   "last": "027241",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027242",
+   "last": "027251",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027252",
+   "last": "027256",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027257",
+   "last": "027266",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027267",
+   "last": "027272",
+   "words": 4,
+   "kind": "routine",
+   "names": [
+    "WDX"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "027267-027272",
+   "data_words_around": 0
+  },
+  {
+   "first": "027273",
+   "last": "027276",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027277",
+   "last": "027303",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027304",
+   "last": "027352",
+   "words": 39,
+   "kind": "routine",
+   "walk_code_words": 14,
+   "words_after_span_not_taken": "12 * lines, 2 before",
+   "names": [
+    "YBRTW",
+    "USRTW",
+    "XBRTW",
+    "BACK"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "027304-027325",
+   "data_words_around": 21
+  },
+  {
+   "first": "027353",
+   "last": "027371",
+   "words": 15,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027372",
+   "last": "027375",
+   "words": 4,
+   "kind": "routine",
+   "walk_code_words": 3,
+   "names": [
+    "ACTEF"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl",
+   "span": "027372-027375",
+   "data_words_around": 0
+  },
+  {
+   "first": "027376",
+   "last": "027410",
+   "words": 11,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027411",
+   "last": "027422",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027423",
+   "last": "027423",
+   "words": 1,
+   "kind": "routine",
+   "names": [
+    "EMPTE"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "027423-027423",
+   "data_words_around": 0
+  },
+  {
+   "first": "027424",
+   "last": "027424",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "027425",
+   "last": "027425",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027426",
+   "last": "027434",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027435",
+   "last": "027437",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027440",
+   "last": "027463",
+   "words": 20,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "027464",
+   "last": "027466",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027467",
+   "last": "027474",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027475",
+   "last": "027511",
+   "words": 13,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "027512",
+   "last": "027514",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027515",
+   "last": "027517",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027520",
+   "last": "027560",
+   "words": 33,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027561",
+   "last": "027562",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027563",
+   "last": "027563",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027564",
+   "last": "027564",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027565",
+   "last": "027611",
+   "words": 21,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027612",
+   "last": "027614",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027615",
+   "last": "027634",
+   "words": 16,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027635",
+   "last": "027637",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027640",
+   "last": "027673",
+   "words": 28,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027674",
+   "last": "027737",
+   "words": 36,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027740",
+   "last": "027741",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027742",
+   "last": "027743",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027744",
+   "last": "027745",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027746",
+   "last": "027753",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027754",
+   "last": "027775",
+   "words": 18,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "027776",
+   "last": "027777",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  }
+ ],
+ "lines": [
+  {
+   "line": 1,
+   "addr": "026000",
+   "text": "INTEGER ARRAY D0001:=(0,0,0,10,16,36,50,62,74,106,120,0)"
+  },
+  {
+   "line": 2,
+   "addr": "026014",
+   "text": "INTEGER ARRAY D0017:=(0,0,26124,26164,26434,26176,26205,26216,26230)"
+  },
+  {
+   "line": 3,
+   "addr": "026025",
+   "text": "INTEGER ARRAY MFBBC:=(26122,26237,26255,26124,26360,26303,26306)"
+  },
+  {
+   "line": 4,
+   "addr": "026034",
+   "text": "INTEGER ARRAY D0002:=(26122,26311,26342)"
+  },
+  {
+   "line": 5,
+   "addr": "026037",
+   "text": "INTEGER ARRAY BBCLB:=(26360,26402,26434,26443)"
+  },
+  {
+   "line": 6,
+   "addr": "026043",
+   "text": "INTEGER ARRAY D0003:=(26456,26522,26540)"
+  },
+  {
+   "line": 7,
+   "addr": "026046",
+   "text": "INTEGER ARRAY D0004:=(26576,26612,26623,26122,26122)"
+  },
+  {
+   "line": 8,
+   "addr": "026053",
+   "text": "INTEGER ARRAY IRWAI:=(26122,26122)"
+  },
+  {
+   "line": 9,
+   "addr": "026055",
+   "text": "INTEGER BMENT:=26122"
+  },
+  {
+   "line": 10,
+   "addr": "026056",
+   "text": "INTEGER ARRAY MONED:=(171001,124002)"
+  },
+  {
+   "line": 11,
+   "addr": "026060",
+   "text": "INTEGER ARRAY EDIT:=(171000,146141,135741,10603,50066,10601)"
+  },
+  {
+   "line": 12,
+   "addr": "026066",
+   "text": "INTEGER ARRAY MRFI:=(50065,10636)"
+  },
+  {
+   "line": 13,
+   "addr": "026070",
+   "text": "INTEGER ARRAY MRFO:=(50064,10635,50603,142006,124007,131006,146154,170401,153004,153003)"
+  },
+  {
+   "line": 14,
+   "addr": "026102",
+   "text": "INTEGER ARRAY XLX01:=(125053,746,170401,153004,153003,633,634,135045,135045,171015,142065,124002)"
+  },
+  {
+   "line": 15,
+   "addr": "026116",
+   "text": "INTEGER ARRAY D0020:=(124373,633,634,125601,170407,135035)"
+  },
+  {
+   "line": 16,
+   "addr": "026124",
+   "text": "INTEGER ARRAY BRET:=(135031,4600,171177,140065,124002,170401,171040,143065,124007,174000,146157,57022)"
+  },
+  {
+   "line": 17,
+   "addr": "026140",
+   "text": "INTEGER D0021:=174200"
+  },
+  {
+   "line": 18,
+   "addr": "026141",
+   "text": "INTEGER ARRAY D0005:=(133002,146172,135017)"
+  },
+  {
+   "line": 19,
+   "addr": "026144",
+   "text": "INTEGER ARRAY RTCHE:=(44746,131402,135015,124355,737,125742,26124,131112,130740,27126,27227,27257)"
+  },
+  {
+   "line": 20,
+   "addr": "026160",
+   "text": "INTEGER ARRAY D0022:=(26776,26016,27252,26676,44633,131335,135141,135141,131003,135140,124003,170536)"
+  },
+  {
+   "line": 21,
+   "addr": "026174",
+   "text": "INTEGER D0023:=135136"
+  },
+  {
+   "line": 22,
+   "addr": "026175",
+   "text": "INTEGER ARRAY D0006:=(125601,135135,171015,142065,124321)"
+  },
+  {
+   "line": 23,
+   "addr": "026202",
+   "text": "INTEGER ARRAY FINBT:=(135132,135127,125601,135130,135126,171015)"
+  },
+  {
+   "line": 24,
+   "addr": "026210",
+   "text": "INTEGER ARRAY ILMER:=(142065,124003,135120,124372,135122,124333,44746,131405)"
+  },
+  {
+   "line": 25,
+   "addr": "026220",
+   "text": "INTEGER ARRAY DIREX:=(170401,4746)"
+  },
+  {
+   "line": 26,
+   "addr": "026222",
+   "text": "INTEGER ARRAY MPIOM:=(170474,124003)"
+  },
+  {
+   "line": 27,
+   "addr": "026224",
+   "text": "INTEGER ARRAY XMLGI:=(746,170476,135104,125601)"
+  },
+  {
+   "line": 28,
+   "addr": "026230",
+   "text": "INTEGER ARRAY XBPNT:=(135105,135103)"
+  },
+  {
+   "line": 29,
+   "addr": "026232",
+   "text": "INTEGER ARRAY M500:=(171015,142065)"
+  },
+  {
+   "line": 30,
+   "addr": "026234",
+   "text": "INTEGER ARRAY MMLAM:=(124002,124373)"
+  },
+  {
+   "line": 31,
+   "addr": "026236",
+   "text": "INTEGER ARRAY BMFIX:=(124312,54634,50636,142200,171015)"
+  },
+  {
+   "line": 32,
+   "addr": "026243",
+   "text": "INTEGER ARRAY BMCAL:=(142065,124256,135066,171015)"
+  },
+  {
+   "line": 33,
+   "addr": "026247",
+   "text": "INTEGER ARRAY D0007:=(142065,124004,135063,135060,124372)"
+  },
+  {
+   "line": 34,
+   "addr": "026254",
+   "text": "INTEGER DF2BC:=125601"
+  },
+  {
+   "line": 35,
+   "addr": "026255",
+   "text": "INTEGER ARRAY SBOUT:=(146107,171012,141076,124013)"
+  },
+  {
+   "line": 36,
+   "addr": "026261",
+   "text": "INTEGER MOCOM:=174000"
+  },
+  {
+   "line": 37,
+   "addr": "026262",
+   "text": "INTEGER ARRAY FOUTB:=(47055,174200,131236,172777,64633,141050,124003,173401,124364,146157,146777,135036)"
+  },
+  {
+   "line": 38,
+   "addr": "026276",
+   "text": "INTEGER ARRAY D0024:=(170440,135035,135032,132774,125601,170414,135030,135031,170415,135025,124240,135027)"
+  },
+  {
+   "line": 39,
+   "addr": "026312",
+   "text": "INTEGER D0025:=4600"
+  },
+  {
+   "line": 40,
+   "addr": "026313",
+   "text": "INTEGER ARRAY MOFIA:=(135026,135021)"
+  },
+  {
+   "line": 41,
+   "addr": "026315",
+   "text": "INTEGER ARRAY MOFIB:=(50600,142065)"
+  },
+  {
+   "line": 42,
+   "addr": "026317",
+   "text": "INTEGER ARRAY MOFI2:=(124004,135014,135011,124372,44634,172777,4634,125601,27321)"
+  },
+  {
+   "line": 43,
+   "addr": "026330",
+   "text": "INTEGER ARRAY RRSIO:=(26655,26666,26776,26676)"
+  },
+  {
+   "line": 44,
+   "addr": "026334",
+   "text": "INTEGER ARRAY D0010:=(27252,27234,26747,26003,27126,26710,135145)"
+  },
+  {
+   "line": 45,
+   "addr": "026343",
+   "text": "INTEGER ARRAY 5OUTB:=(4600,135144,135144,50600,142065,124004)"
+  },
+  {
+   "line": 46,
+   "addr": "026351",
+   "text": "INTEGER ARRAY OUTBT:=(170445,135140,124372,44634,172777,4634,125601,634,44633,142005,125130,135130)"
+  },
+  {
+   "line": 47,
+   "addr": "026365",
+   "text": "INTEGER ARRAY D0011:=(131010,135127,44633,172777,4633,131002,124373,124005,633,170537,135113,135116)"
+  },
+  {
+   "line": 48,
+   "addr": "026401",
+   "text": "INTEGER ARRAY D0026:=(125601,170412,135107,54634,171177,141076,124011)"
+  },
+  {
+   "line": 49,
+   "addr": "026410",
+   "text": "INTEGER ARRAY MFIX:=(50636,142200,171015,142065,124004,135075,173401,124366,135076)"
+  },
+  {
+   "line": 50,
+   "addr": "026421",
+   "text": "INTEGER ARRAY MSIBA:=(146107,50633)"
+  },
+  {
+   "line": 51,
+   "addr": "026423",
+   "text": "INTEGER ARRAY MSIB:=(173377,141076,124006,50635,142200,135062,173401,124370,125601,135063,171015,142065)"
+  },
+  {
+   "line": 52,
+   "addr": "026437",
+   "text": "INTEGER ARRAY D0027:=(125054,170445,135051,125601,135053,146107,50633,173377,141076,124005,170440,135040)"
+  },
+  {
+   "line": 53,
+   "addr": "026453",
+   "text": "INTEGER ARRAY D0030:=(173401,124371,124327,146107,171012,141076,124014,174000,47035,174200)"
+  },
+  {
+   "line": 54,
+   "addr": "026465",
+   "text": "INTEGER ARRAY INBT:=(142005,125025)"
+  },
+  {
+   "line": 55,
+   "addr": "026467",
+   "text": "INTEGER ARRAY MRET:=(172777,64633,141050,124003,173401,124363,146157,146777)"
+  },
+  {
+   "line": 56,
+   "addr": "026477",
+   "text": "INTEGER ARRAY MORET:=(135020,171015,142065,125011,135016,135006,132772,125601,27126,26710,27234,26776)"
+  },
+  {
+   "line": 57,
+   "addr": "026513",
+   "text": "INTEGER ARRAY D0031:=(26122,26655)"
+  },
+  {
+   "line": 58,
+   "addr": "026515",
+   "text": "INTEGER ARRAY MCMRE:=(26666,26747,26676,26003,27252,135115,4600,171040,141065,124003,135111,124007)"
+  },
+  {
+   "line": 59,
+   "addr": "026531",
+   "text": "INTEGER ARRAY D0032:=(170446,135106,44600,172500,135103,44600,125102,44633,142005,125100,135100)"
+  },
+  {
+   "line": 60,
+   "addr": "026544",
+   "text": "INTEGER ARRAY MRETB:=(135100,171040,140065,124006,135073,135074,131002,135073,124364,44633,131013,135064)"
+  },
+  {
+   "line": 61,
+   "addr": "026560",
+   "text": "INTEGER D0033:=135064"
+  },
+  {
+   "line": 62,
+   "addr": "026561",
+   "text": "INTEGER ARRAY WT:=(171040,142065,124006,135057,135060,131002,135057)"
+  },
+  {
+   "line": 63,
+   "addr": "026570",
+   "text": "INTEGER ARRAY MOINF:=(124365,135054,131403,170534,135044,125601,135041,4600,135047,135047,146157,170445)"
+  },
+  {
+   "line": 64,
+   "addr": "026604",
+   "text": "INTEGER ARRAY D0034:=(135034,50600,142067,124002,124371,125601,135037,135037,171015,142065,124002,124373)"
+  },
+  {
+   "line": 65,
+   "addr": "026620",
+   "text": "INTEGER ARRAY D0035:=(135033,746,125032,135014,4600,135022,135022,146157)"
+  },
+  {
+   "line": 66,
+   "addr": "026630",
+   "text": "INTEGER ARRAY MSTUS:=(135022,135007,50600)"
+  },
+  {
+   "line": 67,
+   "addr": "026633",
+   "text": "INTEGER ARRAY SSPAL:=(142067,124002,124371,125601,27126)"
+  },
+  {
+   "line": 68,
+   "addr": "026640",
+   "text": "INTEGER ARRAY RTWT:=(26776,26143,26122,27321,27227)"
+  },
+  {
+   "line": 69,
+   "addr": "026645",
+   "text": "INTEGER D0012:=26655"
+  },
+  {
+   "line": 70,
+   "addr": "026646",
+   "text": "INTEGER PSBRT:=26666"
+  },
+  {
+   "line": 71,
+   "addr": "026647",
+   "text": "INTEGER ARRAY CHBME:=(26710,27234,26676,27252,26747,26107)"
+  },
+  {
+   "line": 72,
+   "addr": "026655",
+   "text": "INTEGER ARRAY VDUTT:=(54632,46361,175355,125005,175365,125003)"
+  },
+  {
+   "line": 73,
+   "addr": "026663",
+   "text": "INTEGER ARRAY D0013:=(170401,146142,27473)"
+  },
+  {
+   "line": 74,
+   "addr": "026666",
+   "text": "INTEGER ARRAY VDUBS:=(146147,170410,135042,170440,135040,170410,135036,146172)"
+  },
+  {
+   "line": 75,
+   "addr": "026676",
+   "text": "INTEGER ARRAY GETOL:=(146141,135741,135033,171015,140065,124004,50634,173377,10634,125742)"
+  },
+  {
+   "line": 76,
+   "addr": "026710",
+   "text": "INTEGER ARRAY SRCHO:=(146171,54634,171150,141076,124015,50636,142200,50600,140065,124003)"
+  },
+  {
+   "line": 78,
+   "addr": "026722",
+   "text": "IFTRM: X:=D"
+  },
+  {
+   "line": 79,
+   "addr": "026723",
+   "text": "       EXIT"
+  },
+  {
+   "line": 80,
+   "addr": "026724",
+   "text": "       *171015                                   % word as number"
+  },
+  {
+   "line": 81,
+   "addr": "026725",
+   "text": "       *142065                                   % word as number"
+  },
+  {
+   "line": 82,
+   "addr": "026726",
+   "text": "       *125006                                   % word as number"
+  },
+  {
+   "line": 83,
+   "addr": "026727",
+   "text": "       *173401                                   % word as number"
+  },
+  {
+   "line": 84,
+   "addr": "026730",
+   "text": "       *124362                                   % word as number"
+  },
+  {
+   "line": 85,
+   "addr": "026731",
+   "text": "       *125003                                   % word as number"
+  },
+  {
+   "line": 86,
+   "addr": "026732",
+   "text": "       *26776                                    % word as number"
+  },
+  {
+   "line": 87,
+   "addr": "026733",
+   "text": "       *27234                                    % word as number"
+  },
+  {
+   "line": 88,
+   "addr": "026734",
+   "text": "       *26122                                    % word as number"
+  },
+  {
+   "line": 91,
+   "addr": "026735",
+   "text": "TABSP: X=:D:=A-"
+  },
+  {
+   "line": 92,
+   "addr": "026740",
+   "text": "       *LDT I *+145                              % R5",
+   "reason": "(TDVN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
+  },
+  {
+   "line": 94,
+   "addr": "026741",
+   "text": "          *LDA *+145                             % R2",
+   "reason": "(240 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
+  },
+  {
+   "line": 95,
+   "addr": "026742",
+   "text": "          *MON 2                                 % R6",
+   "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
+  },
+  {
+   "line": 96,
+   "addr": "026743",
+   "text": "          GO L2"
+  },
+  {
+   "line": 97,
+   "addr": "026744",
+   "text": "L2:    OD"
+  },
+  {
+   "line": 98,
+   "addr": "026745",
+   "text": "       X:=D"
+  },
+  {
+   "line": 99,
+   "addr": "026746",
+   "text": "       EXIT"
+  },
+  {
+   "line": 101,
+   "addr": "026747",
+   "text": "INTEGER ARRAY CRLF:=(146141,135741,170415,135135,170412,135134,125742)"
+  },
+  {
+   "line": 102,
+   "addr": "026756",
+   "text": "INTEGER ARRAY PMCRL:=(146141,135741,170415,135130,170412)"
+  },
+  {
+   "line": 103,
+   "addr": "026763",
+   "text": "INTEGER ARRAY MNSTA:=(135127,125742)"
+  },
+  {
+   "line": 104,
+   "addr": "026765",
+   "text": "INTEGER ARRAY TCO2:=(146141,135741,146157,156570,135122,44122,144475,135121,125742)"
+  },
+  {
+   "line": 105,
+   "addr": "026776",
+   "text": "INTEGER ARRAY TCO:=(146141,146176,54632,56042,175167,124007,146167,51100,135110,153002,124001)"
+  },
+  {
+   "line": 106,
+   "addr": "027011",
+   "text": "INTEGER ARRAY ICLK:=(146112,146167,146112)"
+  },
+  {
+   "line": 107,
+   "addr": "027014",
+   "text": "INTEGER ARRAY PMTCO:=(146141,146176,54632,56042,175167,124006,146167,51062,153002,124001,146112,146167)"
+  },
+  {
+   "line": 108,
+   "addr": "027030",
+   "text": "INTEGER D0036:=146112"
+  },
+  {
+   "line": 109,
+   "addr": "027031",
+   "text": "INTEGER ARRAY TCI:=(146141,135741,54632,56042,175017,124004,45066,130402,135056,175367,124016,54054)"
+  },
+  {
+   "line": 110,
+   "addr": "027045",
+   "text": "INTEGER ARRAY D0037:=(46031,52033,142065,124013,146176)"
+  },
+  {
+   "line": 111,
+   "addr": "027052",
+   "text": "INTEGER ARRAY LOCAC:=(146157,142200,54044,42031,54632,56042,124005,171001)"
+  },
+  {
+   "line": 112,
+   "addr": "027062",
+   "text": "INTEGER WINB:=153001"
+  },
+  {
+   "line": 113,
+   "addr": "027063",
+   "text": "INTEGER ARRAY USESC:=(135036,70036,175017,124002,135034,171141,141065,124005,171175)"
+  },
+  {
+   "line": 114,
+   "addr": "027074",
+   "text": "INTEGER ARRAY MESCA:=(141056,124002,172740,171015,140065,124003,135022,170415,125742,132270,240)"
+  },
+  {
+   "line": 115,
+   "addr": "027107",
+   "text": "INTEGER ARRAY T1P12:=(26776,26776,27014,27014,26776,377,26776,14702,5234,56166,62424,177)"
+  },
+  {
+   "line": 116,
+   "addr": "027123",
+   "text": "INTEGER ARRAY D0040:=(5320,26747,132271)"
+  },
+  {
+   "line": 117,
+   "addr": "027126",
+   "text": "INTEGER ARRAY ETCI:=(146141,54632,124005,175375,124003,44065,124056,46003,175335,124002,56000,46004)"
+  },
+  {
+   "line": 118,
+   "addr": "027142",
+   "text": "INTEGER ARRAY D0041:=(130404,44603,142005,125054,54632,56042,175017,124004,45353,130402,135046,171001)"
+  },
+  {
+   "line": 119,
+   "addr": "027156",
+   "text": "INTEGER ARRAY D0042:=(153001,124033,175017,124002,135041,70041,54632,52003,175256,124005,52356,175276)"
+  },
+  {
+   "line": 120,
+   "addr": "027172",
+   "text": "INTEGER ARRAY D0043:=(124002,124010,171141,141065,124005,171175,141056,124002,172740,146117,171015,140065)"
+  },
+  {
+   "line": 121,
+   "addr": "027206",
+   "text": "INTEGER ARRAY D0044:=(124003,135016,170415,146172,144015,171003,142061,124002,170400,125007,316,27031)"
+  },
+  {
+   "line": 122,
+   "addr": "027222",
+   "text": "INTEGER ARRAY D0045:=(5234,5320,177,26747,27424)"
+  },
+  {
+   "line": 123,
+   "addr": "027227",
+   "text": "INTEGER ARRAY CREAD:=(146171,54633,40633,50635,124005)"
+  },
+  {
+   "line": 124,
+   "addr": "027234",
+   "text": "INTEGER ARRAY OREAD:=(146171,54634,40634,50636,142200,124023)"
+  },
+  {
+   "line": 125,
+   "addr": "027242",
+   "text": "INTEGER ARRAY O1REA:=(146171,54634,40634,50636,174000,142200,174200,124013)"
+  },
+  {
+   "line": 126,
+   "addr": "027252",
+   "text": "INTEGER ARRAY CWRIT:=(146171,54633,40633,50635,124005)"
+  },
+  {
+   "line": 127,
+   "addr": "027257",
+   "text": "INTEGER ARRAY OWRIT:=(146171,54634,40634,50636,142600,10745,171150,141467)"
+  },
+  {
+   "line": 129,
+   "addr": "027267",
+   "text": "WDX:   *JMP *+30                                 % R1",
+   "reason": "(146117 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)"
+  },
+  {
+   "line": 130,
+   "addr": "027270",
+   "text": "       *146116                                   % word as number"
+  },
+  {
+   "line": 131,
+   "addr": "027271",
+   "text": "       *11047                                    % word as number"
+  },
+  {
+   "line": 132,
+   "addr": "027272",
+   "text": "       *146147                                   % word as number"
+  },
+  {
+   "line": 134,
+   "addr": "027273",
+   "text": "INTEGER ARRAY BBRTW:=(171003,135045,11045,44045)"
+  },
+  {
+   "line": 135,
+   "addr": "027277",
+   "text": "INTEGER ARRAY BRTWT:=(135743,51042,135040,146174,146107)"
+  },
+  {
+   "line": 141,
+   "addr": "027304",
+   "text": "YBRTW: *LDT I *+34                               % R4",
+   "reason": "(CWRXR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
+  },
+  {
+   "line": 142,
+   "addr": "027305",
+   "text": "       T=:D:=DM33"
+  },
+  {
+   "line": 143,
+   "addr": "027307",
+   "text": "       A:=15"
+  },
+  {
+   "line": 144,
+   "addr": "027310",
+   "text": "       *SBYT                                     % R7",
+   "reason": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT"
+  },
+  {
+   "line": 145,
+   "addr": "027311",
+   "text": "USRTW: IF A:=DM143=T THEN"
+  },
+  {
+   "line": 146,
+   "addr": "027314",
+   "text": "XBRTW:    X=:DM145"
+  },
+  {
+   "line": 147,
+   "addr": "027315",
+   "text": "       ELSE"
+  },
+  {
+   "line": 148,
+   "addr": "027316",
+   "text": "          X=:DM144"
+  },
+  {
+   "line": 150,
+   "addr": "027317",
+   "text": "       X:=D"
+  },
+  {
+   "line": 151,
+   "addr": "027320",
+   "text": "       EXIT"
+  },
+  {
+   "line": 152,
+   "addr": "027321",
+   "text": "BACK:  IF A:=DM145><0 THEN"
+  },
+  {
+   "line": 153,
+   "addr": "027323",
+   "text": "          A+177777=:DM145"
+  },
+  {
+   "line": 155,
+   "addr": "027325",
+   "text": "       EXIT"
+  },
+  {
+   "line": 157,
+   "addr": "027326",
+   "text": "INTEGER ARRAY D0046:=(146141,135741,135014,171040,142065,124375,50633,173377,10633,125742,130254,5613)"
+  },
+  {
+   "line": 158,
+   "addr": "027342",
+   "text": "INTEGER ARRAY D0047:=(130255,33114,27227,51524,40503,45440,42522,51117,51047)"
+  },
+  {
+   "line": 159,
+   "addr": "027353",
+   "text": "INTEGER ARRAY 3ENTE:=(30625,14630,44662,64110,130100,146175,54662,22000,34600,32002,34603,32005)"
+  },
+  {
+   "line": 160,
+   "addr": "027367",
+   "text": "INTEGER ARRAY D0050:=(34606,32010,173413)"
+  },
+  {
+   "line": 165,
+   "addr": "027372",
+   "text": "ACTEF: X=:DM116"
+  },
+  {
+   "line": 166,
+   "addr": "027373",
+   "text": "       TAD:=TDM153"
+  },
+  {
+   "line": 167,
+   "addr": "027374",
+   "text": "       X:=DM150"
+  },
+  {
+   "line": 168,
+   "addr": "027375",
+   "text": "       EXIT"
+  },
+  {
+   "line": 170,
+   "addr": "027376",
+   "text": "INTEGER ARRAY L3EAV:=(30625,14630,44662,172765,4662,146157,64063,130452,42001,42001,124034)"
+  },
+  {
+   "line": 171,
+   "addr": "027411",
+   "text": "INTEGER ARRAY LEAVX:=(30625,146176,44662,172765,4662,146157,64050,130437,42001,12000)"
+  },
+  {
+   "line": 173,
+   "addr": "027423",
+   "text": "EMPTE: *JMP *+21                                 % R3",
+   "reason": "(36002 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)"
+  },
+  {
+   "line": 175,
+   "addr": "027424",
+   "text": "INTEGER D0014:=30625"
+  },
+  {
+   "line": 176,
+   "addr": "027425",
+   "text": "INTEGER 5IORE:=44662"
+  },
+  {
+   "line": 177,
+   "addr": "027426",
+   "text": "INTEGER ARRAY FIORE:=(172765,4662,146157,64036,130425,42001,124010)"
+  },
+  {
+   "line": 178,
+   "addr": "027435",
+   "text": "INTEGER ARRAY 3LEAV:=(30625,44662,172765)"
+  },
+  {
+   "line": 179,
+   "addr": "027440",
+   "text": "INTEGER ARRAY D0015:=(4662,146157,64025,130414,36002,30600,36005,30603,36010,30606,26000,146157)"
+  },
+  {
+   "line": 180,
+   "addr": "027454",
+   "text": "INTEGER ARRAY D0051:=(146114,34625,146142,44010,4662,44007,171003,135006)"
+  },
+  {
+   "line": 181,
+   "addr": "027464",
+   "text": "INTEGER ARRAY ID10:=(135743,125005,130740)"
+  },
+  {
+   "line": 182,
+   "addr": "027467",
+   "text": "INTEGER ARRAY WT10:=(130562,27345,5613,44223,170400,146142)"
+  },
+  {
+   "line": 183,
+   "addr": "027475",
+   "text": "INTEGER ARRAY D0016:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 184,
+   "addr": "027511",
+   "text": "INTEGER D0052:=0"
+  },
+  {
+   "line": 185,
+   "addr": "027512",
+   "text": "INTEGER ARRAY EBUTM:=(0,0,0)"
+  },
+  {
+   "line": 186,
+   "addr": "027515",
+   "text": "INTEGER ARRAY ID11:=(0,0,0)"
+  },
+  {
+   "line": 187,
+   "addr": "027520",
+   "text": "INTEGER ARRAY WT11:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 188,
+   "addr": "027534",
+   "text": "INTEGER ARRAY D0053:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 189,
+   "addr": "027550",
+   "text": "INTEGER ARRAY D0054:=(0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 190,
+   "addr": "027561",
+   "text": "INTEGER ARRAY ID12:=(0,0)"
+  },
+  {
+   "line": 191,
+   "addr": "027563",
+   "text": "INTEGER M8OUT:=0"
+  },
+  {
+   "line": 192,
+   "addr": "027564",
+   "text": "INTEGER WT12:=0"
+  },
+  {
+   "line": 193,
+   "addr": "027565",
+   "text": "INTEGER ARRAY B8OUT:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 194,
+   "addr": "027601",
+   "text": "INTEGER ARRAY D0055:=(0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 195,
+   "addr": "027612",
+   "text": "INTEGER ARRAY ID13:=(0,0,0)"
+  },
+  {
+   "line": 196,
+   "addr": "027615",
+   "text": "INTEGER ARRAY WT13:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 197,
+   "addr": "027631",
+   "text": "INTEGER ARRAY D0056:=(0,0,0,0)"
+  },
+  {
+   "line": 198,
+   "addr": "027635",
+   "text": "INTEGER ARRAY T2P01:=(0,0,0)"
+  },
+  {
+   "line": 199,
+   "addr": "027640",
+   "text": "INTEGER ARRAY T2P02:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 200,
+   "addr": "027654",
+   "text": "INTEGER ARRAY D0057:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 201,
+   "addr": "027670",
+   "text": "INTEGER ARRAY D0060:=(0,0,0,0)"
+  },
+  {
+   "line": 202,
+   "addr": "027674",
+   "text": "INTEGER ARRAY ERR22:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 203,
+   "addr": "027710",
+   "text": "INTEGER ARRAY D0061:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 204,
+   "addr": "027724",
+   "text": "INTEGER ARRAY D0062:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 205,
+   "addr": "027740",
+   "text": "INTEGER ARRAY M8INB:=(0,0)"
+  },
+  {
+   "line": 206,
+   "addr": "027742",
+   "text": "INTEGER ARRAY B8INB:=(0,0)"
+  },
+  {
+   "line": 207,
+   "addr": "027744",
+   "text": "INTEGER ARRAY B4INW:=(0,0)"
+  },
+  {
+   "line": 208,
+   "addr": "027746",
+   "text": "INTEGER ARRAY T8INP:=(0,0,0,0,0,0)"
+  },
+  {
+   "line": 209,
+   "addr": "027754",
+   "text": "INTEGER ARRAY GAPFD:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 210,
+   "addr": "027770",
+   "text": "INTEGER ARRAY D0063:=(0,0,0,0,0,0)"
+  },
+  {
+   "line": 211,
+   "addr": "027776",
+   "text": "INTEGER ARRAY ABSTR:=(0,0)"
+  }
+ ],
+ "reason_codes": {
+  "R1": "(146117 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)",
+  "R2": "(240 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R3": "(36002 jump into a later piece: GO alone is killed at RBUS, word unfilled (FE02 FE04)",
+  "R4": "(CWRXR word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R5": "(TDVN word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R6": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON",
+  "R7": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT"
+ },
+ "line_check": {
+  "lines": 189,
+  "words": 1024,
+  "segment words in no line": 0,
+  "source map pairs not in the listing": 0,
+  "mismatches": 0,
+  "first_mismatches": []
+ }
+}

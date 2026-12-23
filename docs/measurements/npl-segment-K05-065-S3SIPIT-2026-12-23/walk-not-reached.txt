@@ -1,0 +1,26 @@
+001117-001117     1          after code; word before: 001116 COPY AD1 SL DP
+001124-001143    16          after a data word; word before: 001123 STA *-53
+014363-014432    40          after code; word before: 014362 COPY AD1 SL DP
+016035-016035     1          after a direct jump (JMP); word before: 016034 JMP *+4
+016057-016341   179          after code; word before: 016056 COPY AD1 SL DP
+016563-016630    38          after code; word before: 016562 COPY AD1 SL DP
+026057-026057     1          after code; word before: 026056 COPY AD1 SL DP
+027140-027226    55          after code; word before: 027137 COPY AD1 SL DP
+030013-030016     4          after a direct jump (JMP); word before: 030012 JMP *+5
+030032-030034     3          after code; word before: 030031 COPY AD1 SL DP
+030357-030402    20          after code; word before: 030356 COPY AD1 SL DP
+033203-033216    12          after code; word before: 033202 COPY AD1 SL DP
+034100-034100     1          after a direct jump (JMP); word before: 034077 JMP *+2
+034372-034372     1          after code; word before: 034371 COPY AD1 SL DP
+035347-035350     2          after code; word before: 035346 COPY AD1 SL DP
+036167-036177     9          after code; word before: 036166 COPY AD1 SL DP
+063224-063226     3          after code; word before: 063223 COPY AD1 SL DP
+070736-070765    24          after code; word before: 070735 COPY AD1 SL DP
+077754-077755     2          after code; word before: 077753 COPY AD1 SL DP
+102431-102542    74          after code; word before: 102430 COPY AD1 SL DP
+120027-120055    23          after code; word before: 120026 COPY AD1 SL DP
+120057-121313   669          after a data word; word before: 120056 STZ *+32
+124252-124262     9          after code; word before: 124251 COPY AD1 SL DP
+136700-137257   240          after code; word before: 136677 COPY AD1 SL DP
+147715-147770    44          after code; word before: 147714 COPY AD1 SL DP
+173642-173777    94          after EXIT; word before: 173641 EXIT

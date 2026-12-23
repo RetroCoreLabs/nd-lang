@@ -1,0 +1,3931 @@
+{
+ "segment": "005-S3ERRS",
+ "first": "130000",
+ "last": "131777",
+ "content_end": "131777",
+ "generator": "tools/npl/disk-reverse.py --segment",
+ "counts": {
+  "pieces": 278,
+  "routines": 1,
+  "routines proved": 1,
+  "routines all NPL": 0,
+  "routines failing (written as words)": 0,
+  "data pieces": 277,
+  "data pieces named from the symbol list": 254,
+  "words as declarations": 1022,
+  "words as declarations inside routines (browser walk: data)": 0,
+  "lines reaching an earlier piece through a local alias": 0,
+  "lines naming a word of a later declaration (INTEGER G=? in front, RL07)": 0,
+  "pointers to a declaration outside every SUBR by its name (FP02)": 0,
+  "pieces joined into one SUBR (--join-forward)": 0,
+  "joins": 0,
+  "location lines": 0,
+  "gaps": 0,
+  "overlaps": 0,
+  "browser spans cut by the map": 0,
+  "browser routines also of the segments with equal words and base": [],
+  "star lines": 1,
+  "prologues as *FENTR (05-SSCOM macro)": 0,
+  "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
+  "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
+  "DO..OD loops": 0,
+  "DO..OD loops entered from outside their body (before open_loops)": 0,
+  "DO..OD loops written as labels and GO (open_loops)": 0,
+  "DO..OD loops still entered from outside their body": 0,
+  "pool pointer words INTEGER POINTER Lx:=number before name_pointer_words, by result": {},
+  "outside name clashes": 0,
+  "browser starts not taken (no list name, not reached by the proved walk)": 0,
+  "browser starts not taken resting on a SYMBOL-1-LIST name only": 0,
+  "browser starts not taken: MCTAB entry, page table not proved": 0,
+  "browser starts taken, by rule": {},
+  "browser code words written as data (not reached by the proved walk)": 0,
+  "proved walk code words": 2
+ },
+ "star_lines_by_reason": {
+  "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF": 1
+ },
+ "probe_ops_measured": 50,
+ "star_lines_by_kind": {
+  "IOF": 1
+ },
+ "proof": {
+  "npl_errors": 0,
+  "mac_ok": true,
+  "words_equal": 1024,
+  "words_differ": 0,
+  "first_differences": [],
+  "npl_first_errors": [
+   "0 ERRORS DETECTED"
+  ],
+  "mac_messages": [
+   "000000 DIAGNOSTICS"
+  ],
+  "words_outside_segment": 0
+ },
+ "clashes": [],
+ "browser_spans_cut": [],
+ "start_proofs": {},
+ "joins": [],
+ "joins_refused": [],
+ "pieces": [
+  {
+   "first": "130000",
+   "last": "130002",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130003",
+   "last": "130005",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130006",
+   "last": "130010",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130011",
+   "last": "130013",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130014",
+   "last": "130014",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130015",
+   "last": "130024",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130025",
+   "last": "130027",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130030",
+   "last": "130030",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130031",
+   "last": "130031",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130032",
+   "last": "130032",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130033",
+   "last": "130033",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130034",
+   "last": "130034",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130035",
+   "last": "130035",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130036",
+   "last": "130036",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130037",
+   "last": "130037",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130040",
+   "last": "130040",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130041",
+   "last": "130046",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130047",
+   "last": "130054",
+   "words": 6,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130055",
+   "last": "130055",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130056",
+   "last": "130056",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130057",
+   "last": "130057",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130060",
+   "last": "130060",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130061",
+   "last": "130061",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130062",
+   "last": "130062",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130063",
+   "last": "130063",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130064",
+   "last": "130064",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130065",
+   "last": "130065",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130066",
+   "last": "130066",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130067",
+   "last": "130067",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130070",
+   "last": "130070",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130071",
+   "last": "130071",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130072",
+   "last": "130074",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130075",
+   "last": "130075",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130076",
+   "last": "130076",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130077",
+   "last": "130077",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130100",
+   "last": "130100",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130101",
+   "last": "130101",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130102",
+   "last": "130102",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130103",
+   "last": "130103",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130104",
+   "last": "130104",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130105",
+   "last": "130105",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130106",
+   "last": "130106",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130107",
+   "last": "130107",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130110",
+   "last": "130110",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130111",
+   "last": "130111",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130112",
+   "last": "130112",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130113",
+   "last": "130114",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130115",
+   "last": "130115",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130116",
+   "last": "130116",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130117",
+   "last": "130117",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130120",
+   "last": "130120",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130121",
+   "last": "130121",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130122",
+   "last": "130122",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130123",
+   "last": "130123",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130124",
+   "last": "130124",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130125",
+   "last": "130125",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130126",
+   "last": "130126",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130127",
+   "last": "130127",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130130",
+   "last": "130130",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130131",
+   "last": "130131",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130132",
+   "last": "130132",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130133",
+   "last": "130133",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130134",
+   "last": "130134",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130135",
+   "last": "130135",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130136",
+   "last": "130136",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130137",
+   "last": "130137",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130140",
+   "last": "130140",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130141",
+   "last": "130141",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130142",
+   "last": "130142",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130143",
+   "last": "130143",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130144",
+   "last": "130144",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130145",
+   "last": "130145",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130146",
+   "last": "130146",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130147",
+   "last": "130147",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130150",
+   "last": "130150",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130151",
+   "last": "130151",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130152",
+   "last": "130152",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130153",
+   "last": "130153",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130154",
+   "last": "130155",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130156",
+   "last": "130156",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130157",
+   "last": "130157",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130160",
+   "last": "130161",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130162",
+   "last": "130163",
+   "words": 2,
+   "kind": "routine",
+   "walk_code_words": 1,
+   "names": [
+    "IBMRE"
+   ],
+   "found_by": "walk_entry_candidate (no browser routine; the walk reaches the first word as code)",
+   "status": "npl with * lines",
+   "span": "130162-130163",
+   "data_words_around": 0
+  },
+  {
+   "first": "130164",
+   "last": "130164",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130165",
+   "last": "130165",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130166",
+   "last": "130166",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130167",
+   "last": "130167",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130170",
+   "last": "130170",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130171",
+   "last": "130171",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130172",
+   "last": "130172",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130173",
+   "last": "130173",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130174",
+   "last": "130174",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130175",
+   "last": "130175",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130176",
+   "last": "130176",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130177",
+   "last": "130177",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130200",
+   "last": "130200",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130201",
+   "last": "130201",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130202",
+   "last": "130202",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130203",
+   "last": "130203",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130204",
+   "last": "130204",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130205",
+   "last": "130205",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130206",
+   "last": "130206",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130207",
+   "last": "130207",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130210",
+   "last": "130210",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130211",
+   "last": "130211",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130212",
+   "last": "130212",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130213",
+   "last": "130213",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130214",
+   "last": "130214",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130215",
+   "last": "130215",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130216",
+   "last": "130216",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130217",
+   "last": "130217",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130220",
+   "last": "130220",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130221",
+   "last": "130221",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130222",
+   "last": "130222",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130223",
+   "last": "130223",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130224",
+   "last": "130224",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130225",
+   "last": "130225",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130226",
+   "last": "130226",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130227",
+   "last": "130227",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130230",
+   "last": "130230",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130231",
+   "last": "130231",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130232",
+   "last": "130232",
+   "words": 1,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130233",
+   "last": "130233",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130234",
+   "last": "130234",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130235",
+   "last": "130235",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130236",
+   "last": "130236",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130237",
+   "last": "130237",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130240",
+   "last": "130240",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130241",
+   "last": "130241",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130242",
+   "last": "130242",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130243",
+   "last": "130243",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130244",
+   "last": "130244",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130245",
+   "last": "130245",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130246",
+   "last": "130246",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130247",
+   "last": "130247",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130250",
+   "last": "130250",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130251",
+   "last": "130251",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130252",
+   "last": "130252",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130253",
+   "last": "130253",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130254",
+   "last": "130254",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130255",
+   "last": "130255",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130256",
+   "last": "130256",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130257",
+   "last": "130257",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130260",
+   "last": "130260",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130261",
+   "last": "130261",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130262",
+   "last": "130262",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130263",
+   "last": "130263",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130264",
+   "last": "130270",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130271",
+   "last": "130273",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130274",
+   "last": "130276",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130277",
+   "last": "130301",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130302",
+   "last": "130302",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130303",
+   "last": "130303",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130304",
+   "last": "130304",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130305",
+   "last": "130305",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130306",
+   "last": "130306",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130307",
+   "last": "130307",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130310",
+   "last": "130310",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130311",
+   "last": "130313",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130314",
+   "last": "130314",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130315",
+   "last": "130315",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130316",
+   "last": "130316",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130317",
+   "last": "130317",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130320",
+   "last": "130320",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130321",
+   "last": "130321",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130322",
+   "last": "130322",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130323",
+   "last": "130323",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130324",
+   "last": "130324",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130325",
+   "last": "130325",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130326",
+   "last": "130326",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130327",
+   "last": "130336",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130337",
+   "last": "130345",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130346",
+   "last": "130377",
+   "words": 26,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130400",
+   "last": "130445",
+   "words": 38,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130446",
+   "last": "130513",
+   "words": 38,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130514",
+   "last": "130561",
+   "words": 38,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130562",
+   "last": "130610",
+   "words": 23,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130611",
+   "last": "130737",
+   "words": 87,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130740",
+   "last": "130757",
+   "words": 16,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "130760",
+   "last": "130761",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "130762",
+   "last": "131024",
+   "words": 35,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131025",
+   "last": "131074",
+   "words": 40,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131075",
+   "last": "131111",
+   "words": 13,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131112",
+   "last": "131176",
+   "words": 53,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "131177",
+   "last": "131263",
+   "words": 53,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131264",
+   "last": "131363",
+   "words": 64,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "131364",
+   "last": "131366",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131367",
+   "last": "131371",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131372",
+   "last": "131403",
+   "words": 10,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131404",
+   "last": "131404",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131405",
+   "last": "131410",
+   "words": 4,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131411",
+   "last": "131434",
+   "words": 20,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131435",
+   "last": "131435",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131436",
+   "last": "131442",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131443",
+   "last": "131443",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131444",
+   "last": "131444",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131445",
+   "last": "131445",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131446",
+   "last": "131446",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131447",
+   "last": "131447",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131450",
+   "last": "131450",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131451",
+   "last": "131451",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131452",
+   "last": "131452",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131453",
+   "last": "131453",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131454",
+   "last": "131503",
+   "words": 24,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131504",
+   "last": "131534",
+   "words": 25,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131535",
+   "last": "131543",
+   "words": 7,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131544",
+   "last": "131544",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131545",
+   "last": "131547",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131550",
+   "last": "131550",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131551",
+   "last": "131551",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131552",
+   "last": "131552",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131553",
+   "last": "131553",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131554",
+   "last": "131554",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131555",
+   "last": "131555",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131556",
+   "last": "131556",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131557",
+   "last": "131557",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131560",
+   "last": "131560",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131561",
+   "last": "131561",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131562",
+   "last": "131562",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131563",
+   "last": "131563",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131564",
+   "last": "131564",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131565",
+   "last": "131566",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131567",
+   "last": "131567",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131570",
+   "last": "131571",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131572",
+   "last": "131572",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131573",
+   "last": "131573",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131574",
+   "last": "131607",
+   "words": 12,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131610",
+   "last": "131610",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131611",
+   "last": "131611",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131612",
+   "last": "131612",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131613",
+   "last": "131613",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131614",
+   "last": "131623",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131624",
+   "last": "131624",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131625",
+   "last": "131625",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131626",
+   "last": "131626",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131627",
+   "last": "131627",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131630",
+   "last": "131630",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131631",
+   "last": "131631",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131632",
+   "last": "131632",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131633",
+   "last": "131633",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131634",
+   "last": "131643",
+   "words": 8,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131644",
+   "last": "131645",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131646",
+   "last": "131647",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131650",
+   "last": "131650",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131651",
+   "last": "131651",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131652",
+   "last": "131652",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131653",
+   "last": "131657",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131660",
+   "last": "131662",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131663",
+   "last": "131665",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131666",
+   "last": "131666",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131667",
+   "last": "131667",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131670",
+   "last": "131672",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131673",
+   "last": "131673",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131674",
+   "last": "131674",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131675",
+   "last": "131677",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "131700",
+   "last": "131702",
+   "words": 3,
+   "kind": "data",
+   "name_from": "made",
+   "status": "data"
+  },
+  {
+   "first": "131703",
+   "last": "131705",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131706",
+   "last": "131706",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131707",
+   "last": "131711",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131712",
+   "last": "131713",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131714",
+   "last": "131714",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131715",
+   "last": "131715",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131716",
+   "last": "131717",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131720",
+   "last": "131721",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131722",
+   "last": "131722",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131723",
+   "last": "131723",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131724",
+   "last": "131724",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131725",
+   "last": "131725",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131726",
+   "last": "131730",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131731",
+   "last": "131733",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131734",
+   "last": "131740",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131741",
+   "last": "131741",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131742",
+   "last": "131757",
+   "words": 14,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131760",
+   "last": "131761",
+   "words": 2,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131762",
+   "last": "131764",
+   "words": 3,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131765",
+   "last": "131771",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131772",
+   "last": "131776",
+   "words": 5,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  },
+  {
+   "first": "131777",
+   "last": "131777",
+   "words": 1,
+   "kind": "data",
+   "name_from": "symbol list",
+   "status": "data"
+  }
+ ],
+ "lines": [
+  {
+   "line": 1,
+   "addr": "130000",
+   "text": "INTEGER ARRAY D0001:=(0,0,47)"
+  },
+  {
+   "line": 2,
+   "addr": "130003",
+   "text": "INTEGER ARRAY D0002:=(47,205,0)"
+  },
+  {
+   "line": 3,
+   "addr": "130006",
+   "text": "INTEGER ARRAY D0003:=(0,0,0)"
+  },
+  {
+   "line": 4,
+   "addr": "130011",
+   "text": "INTEGER ARRAY FV11:=(130012,25,0)"
+  },
+  {
+   "line": 5,
+   "addr": "130014",
+   "text": "INTEGER V12:=0"
+  },
+  {
+   "line": 6,
+   "addr": "130015",
+   "text": "INTEGER ARRAY WORKS:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 7,
+   "addr": "130025",
+   "text": "INTEGER ARRAY SAVTA:=(5,0,23400)"
+  },
+  {
+   "line": 8,
+   "addr": "130030",
+   "text": "INTEGER INDEX:=0"
+  },
+  {
+   "line": 9,
+   "addr": "130031",
+   "text": "INTEGER TTNO:=1"
+  },
+  {
+   "line": 10,
+   "addr": "130032",
+   "text": "INTEGER TTIFI:=126045"
+  },
+  {
+   "line": 11,
+   "addr": "130033",
+   "text": "INTEGER CPNT:=46"
+  },
+  {
+   "line": 12,
+   "addr": "130034",
+   "text": "INTEGER OPNT:=20"
+  },
+  {
+   "line": 13,
+   "addr": "130035",
+   "text": "INTEGER CSTRI:=130740"
+  },
+  {
+   "line": 14,
+   "addr": "130036",
+   "text": "INTEGER OSTRI:=52074"
+  },
+  {
+   "line": 15,
+   "addr": "130037",
+   "text": "INTEGER PASST:=2"
+  },
+  {
+   "line": 16,
+   "addr": "130040",
+   "text": "INTEGER SPAST:=0"
+  },
+  {
+   "line": 17,
+   "addr": "130041",
+   "text": "INTEGER ARRAY ACTPA:=(0,0,0,0,0,0)"
+  },
+  {
+   "line": 18,
+   "addr": "130047",
+   "text": "INTEGER ARRAY CPLIS:=(130041,130042,130043,130044,130045,130046)"
+  },
+  {
+   "line": 19,
+   "addr": "130055",
+   "text": "INTEGER TEXTA:=34312"
+  },
+  {
+   "line": 20,
+   "addr": "130056",
+   "text": "INTEGER GPSEG:=0"
+  },
+  {
+   "line": 21,
+   "addr": "130057",
+   "text": "INTEGER PGPSE:=130056"
+  },
+  {
+   "line": 22,
+   "addr": "130060",
+   "text": "INTEGER BC2SE:=1150"
+  },
+  {
+   "line": 23,
+   "addr": "130061",
+   "text": "INTEGER BC1SE:=1151"
+  },
+  {
+   "line": 24,
+   "addr": "130062",
+   "text": "INTEGER STPNT:=130562"
+  },
+  {
+   "line": 25,
+   "addr": "130063",
+   "text": "INTEGER BSTAR:=0"
+  },
+  {
+   "line": 26,
+   "addr": "130064",
+   "text": "INTEGER BREST:=1"
+  },
+  {
+   "line": 27,
+   "addr": "130065",
+   "text": "INTEGER LDADR:=0"
+  },
+  {
+   "line": 28,
+   "addr": "130066",
+   "text": "INTEGER HDADR:=0"
+  },
+  {
+   "line": 29,
+   "addr": "130067",
+   "text": "INTEGER LDDAD:=0"
+  },
+  {
+   "line": 30,
+   "addr": "130070",
+   "text": "INTEGER HDDAD:=0"
+  },
+  {
+   "line": 31,
+   "addr": "130071",
+   "text": "INTEGER 2BXAD:=0"
+  },
+  {
+   "line": 32,
+   "addr": "130072",
+   "text": "INTEGER ARRAY W789P:=(0,0,0)"
+  },
+  {
+   "line": 33,
+   "addr": "130075",
+   "text": "INTEGER BCHFL:=0"
+  },
+  {
+   "line": 34,
+   "addr": "130076",
+   "text": "INTEGER BINDV:=0"
+  },
+  {
+   "line": 35,
+   "addr": "130077",
+   "text": "INTEGER FOBUF:=0"
+  },
+  {
+   "line": 36,
+   "addr": "130100",
+   "text": "INTEGER FILNO:=0"
+  },
+  {
+   "line": 37,
+   "addr": "130101",
+   "text": "INTEGER NULL:=0"
+  },
+  {
+   "line": 38,
+   "addr": "130102",
+   "text": "INTEGER D0004:=0"
+  },
+  {
+   "line": 39,
+   "addr": "130103",
+   "text": "INTEGER COMTA:=45772"
+  },
+  {
+   "line": 40,
+   "addr": "130104",
+   "text": "INTEGER RERNU:=0"
+  },
+  {
+   "line": 41,
+   "addr": "130105",
+   "text": "INTEGER RERPR:=0"
+  },
+  {
+   "line": 42,
+   "addr": "130106",
+   "text": "INTEGER RN1:=0"
+  },
+  {
+   "line": 43,
+   "addr": "130107",
+   "text": "INTEGER RN2:=0"
+  },
+  {
+   "line": 44,
+   "addr": "130110",
+   "text": "INTEGER RRTPR:=0"
+  },
+  {
+   "line": 45,
+   "addr": "130111",
+   "text": "INTEGER CURUS:=0"
+  },
+  {
+   "line": 46,
+   "addr": "130112",
+   "text": "INTEGER BATAB:=60216"
+  },
+  {
+   "line": 47,
+   "addr": "130113",
+   "text": "INTEGER ARRAY SARDF:=(0,0)"
+  },
+  {
+   "line": 48,
+   "addr": "130115",
+   "text": "INTEGER D0005:=0"
+  },
+  {
+   "line": 49,
+   "addr": "130116",
+   "text": "INTEGER 2TIMO:=0"
+  },
+  {
+   "line": 50,
+   "addr": "130117",
+   "text": "INTEGER D0006:=0"
+  },
+  {
+   "line": 51,
+   "addr": "130120",
+   "text": "INTEGER 2TIOO:=0"
+  },
+  {
+   "line": 52,
+   "addr": "130121",
+   "text": "INTEGER PRJN:=0"
+  },
+  {
+   "line": 53,
+   "addr": "130122",
+   "text": "INTEGER REMLI:=0"
+  },
+  {
+   "line": 54,
+   "addr": "130123",
+   "text": "INTEGER CHNR:=0"
+  },
+  {
+   "line": 55,
+   "addr": "130124",
+   "text": "INTEGER BATIN:=0"
+  },
+  {
+   "line": 56,
+   "addr": "130125",
+   "text": "INTEGER KTRVF:=0"
+  },
+  {
+   "line": 57,
+   "addr": "130126",
+   "text": "INTEGER MSTPN:=0"
+  },
+  {
+   "line": 58,
+   "addr": "130127",
+   "text": "INTEGER MOSTK:=131411"
+  },
+  {
+   "line": 59,
+   "addr": "130130",
+   "text": "INTEGER OLDTT:=0"
+  },
+  {
+   "line": 60,
+   "addr": "130131",
+   "text": "INTEGER CAPSF:=0"
+  },
+  {
+   "line": 61,
+   "addr": "130132",
+   "text": "INTEGER FLMAI:=0"
+  },
+  {
+   "line": 62,
+   "addr": "130133",
+   "text": "INTEGER SCRSI:=100"
+  },
+  {
+   "line": 63,
+   "addr": "130134",
+   "text": "INTEGER D0007:=0"
+  },
+  {
+   "line": 64,
+   "addr": "130135",
+   "text": "INTEGER MAXCT:=12"
+  },
+  {
+   "line": 65,
+   "addr": "130136",
+   "text": "INTEGER NAROU:=0"
+  },
+  {
+   "line": 66,
+   "addr": "130137",
+   "text": "INTEGER NCOMP:=0"
+  },
+  {
+   "line": 67,
+   "addr": "130140",
+   "text": "INTEGER FILER:=16343"
+  },
+  {
+   "line": 68,
+   "addr": "130141",
+   "text": "INTEGER ENTER:=27353"
+  },
+  {
+   "line": 69,
+   "addr": "130142",
+   "text": "INTEGER LEAVE:=27435"
+  },
+  {
+   "line": 70,
+   "addr": "130143",
+   "text": "INTEGER OUTTE:=77225"
+  },
+  {
+   "line": 71,
+   "addr": "130144",
+   "text": "INTEGER REESS:=177777"
+  },
+  {
+   "line": 72,
+   "addr": "130145",
+   "text": "INTEGER D0010:=52074"
+  },
+  {
+   "line": 73,
+   "addr": "130146",
+   "text": "INTEGER D0011:=0"
+  },
+  {
+   "line": 74,
+   "addr": "130147",
+   "text": "INTEGER EDSVL:=0"
+  },
+  {
+   "line": 75,
+   "addr": "130150",
+   "text": "INTEGER EDSVB:=0"
+  },
+  {
+   "line": 76,
+   "addr": "130151",
+   "text": "INTEGER EDOSG:=0"
+  },
+  {
+   "line": 77,
+   "addr": "130152",
+   "text": "INTEGER M4LRG:=0"
+  },
+  {
+   "line": 78,
+   "addr": "130153",
+   "text": "INTEGER CI4DF:=0"
+  },
+  {
+   "line": 79,
+   "addr": "130154",
+   "text": "INTEGER ARRAY EDIRS:=(0,0)"
+  },
+  {
+   "line": 80,
+   "addr": "130156",
+   "text": "INTEGER BMECH:=0"
+  },
+  {
+   "line": 81,
+   "addr": "130157",
+   "text": "INTEGER BPIUS:=0"
+  },
+  {
+   "line": 82,
+   "addr": "130160",
+   "text": "INTEGER ARRAY PRADV:=(0,0)"
+  },
+  {
+   "line": 84,
+   "addr": "130162",
+   "text": "IBMRE: *IOF                                      % R1",
+   "reason": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF"
+  },
+  {
+   "line": 85,
+   "addr": "130163",
+   "text": "       EXIT"
+  },
+  {
+   "line": 87,
+   "addr": "130164",
+   "text": "INTEGER QERAR:=1535"
+  },
+  {
+   "line": 88,
+   "addr": "130165",
+   "text": "INTEGER QERR2:=0"
+  },
+  {
+   "line": 89,
+   "addr": "130166",
+   "text": "INTEGER CNSRE:=0"
+  },
+  {
+   "line": 90,
+   "addr": "130167",
+   "text": "INTEGER BPBLO:=0"
+  },
+  {
+   "line": 91,
+   "addr": "130170",
+   "text": "INTEGER BPADR:=0"
+  },
+  {
+   "line": 92,
+   "addr": "130171",
+   "text": "INTEGER D0012:=177777"
+  },
+  {
+   "line": 93,
+   "addr": "130172",
+   "text": "INTEGER GPGRG:=106230"
+  },
+  {
+   "line": 94,
+   "addr": "130173",
+   "text": "INTEGER PTNO:=0"
+  },
+  {
+   "line": 95,
+   "addr": "130174",
+   "text": "INTEGER SFLB:=0"
+  },
+  {
+   "line": 96,
+   "addr": "130175",
+   "text": "INTEGER GPDAD:=5541"
+  },
+  {
+   "line": 97,
+   "addr": "130176",
+   "text": "INTEGER GPSGD:=1532"
+  },
+  {
+   "line": 98,
+   "addr": "130177",
+   "text": "INTEGER GPEXI:=106712"
+  },
+  {
+   "line": 99,
+   "addr": "130200",
+   "text": "INTEGER D0013:=132271"
+  },
+  {
+   "line": 100,
+   "addr": "130201",
+   "text": "INTEGER GPALF:=0"
+  },
+  {
+   "line": 101,
+   "addr": "130202",
+   "text": "INTEGER GPRSG:=0"
+  },
+  {
+   "line": 102,
+   "addr": "130203",
+   "text": "INTEGER GPBRG:=130200"
+  },
+  {
+   "line": 103,
+   "addr": "130204",
+   "text": "INTEGER GPXRG:=0"
+  },
+  {
+   "line": 104,
+   "addr": "130205",
+   "text": "INTEGER D0014:=0"
+  },
+  {
+   "line": 105,
+   "addr": "130206",
+   "text": "INTEGER GPARG:=0"
+  },
+  {
+   "line": 106,
+   "addr": "130207",
+   "text": "INTEGER GPDRG:=0"
+  },
+  {
+   "line": 107,
+   "addr": "130210",
+   "text": "INTEGER GP1BR:=0"
+  },
+  {
+   "line": 108,
+   "addr": "130211",
+   "text": "INTEGER GP1XR:=0"
+  },
+  {
+   "line": 109,
+   "addr": "130212",
+   "text": "INTEGER D0015:=0"
+  },
+  {
+   "line": 110,
+   "addr": "130213",
+   "text": "INTEGER GP1AR:=0"
+  },
+  {
+   "line": 111,
+   "addr": "130214",
+   "text": "INTEGER GP1DR:=0"
+  },
+  {
+   "line": 112,
+   "addr": "130215",
+   "text": "INTEGER GP2BR:=0"
+  },
+  {
+   "line": 113,
+   "addr": "130216",
+   "text": "INTEGER GP2XR:=0"
+  },
+  {
+   "line": 114,
+   "addr": "130217",
+   "text": "INTEGER D0016:=0"
+  },
+  {
+   "line": 115,
+   "addr": "130220",
+   "text": "INTEGER GP2AR:=0"
+  },
+  {
+   "line": 116,
+   "addr": "130221",
+   "text": "INTEGER GP2DR:=0"
+  },
+  {
+   "line": 117,
+   "addr": "130222",
+   "text": "INTEGER GP3BR:=0"
+  },
+  {
+   "line": 118,
+   "addr": "130223",
+   "text": "INTEGER GP3XR:=7631"
+  },
+  {
+   "line": 119,
+   "addr": "130224",
+   "text": "INTEGER D0017:=5"
+  },
+  {
+   "line": 120,
+   "addr": "130225",
+   "text": "INTEGER GP3AR:=1"
+  },
+  {
+   "line": 121,
+   "addr": "130226",
+   "text": "INTEGER GP3DR:=23400"
+  },
+  {
+   "line": 122,
+   "addr": "130227",
+   "text": "INTEGER GP3SW:=0"
+  },
+  {
+   "line": 123,
+   "addr": "130230",
+   "text": "INTEGER GP4BR:=0"
+  },
+  {
+   "line": 124,
+   "addr": "130231",
+   "text": "INTEGER GP4XR:=0"
+  },
+  {
+   "line": 125,
+   "addr": "130232",
+   "text": "INTEGER D0020:=0"
+  },
+  {
+   "line": 126,
+   "addr": "130233",
+   "text": "INTEGER GP4AR:=0"
+  },
+  {
+   "line": 127,
+   "addr": "130234",
+   "text": "INTEGER GP4DR:=0"
+  },
+  {
+   "line": 128,
+   "addr": "130235",
+   "text": "INTEGER GP1EX:=0"
+  },
+  {
+   "line": 129,
+   "addr": "130236",
+   "text": "INTEGER GP2EX:=0"
+  },
+  {
+   "line": 130,
+   "addr": "130237",
+   "text": "INTEGER GP3EX:=66417"
+  },
+  {
+   "line": 131,
+   "addr": "130240",
+   "text": "INTEGER GP4EX:=0"
+  },
+  {
+   "line": 132,
+   "addr": "130241",
+   "text": "INTEGER GP5EX:=0"
+  },
+  {
+   "line": 133,
+   "addr": "130242",
+   "text": "INTEGER GP3PI:=45616"
+  },
+  {
+   "line": 134,
+   "addr": "130243",
+   "text": "INTEGER GP1SS:=0"
+  },
+  {
+   "line": 135,
+   "addr": "130244",
+   "text": "INTEGER GP1RS:=0"
+  },
+  {
+   "line": 136,
+   "addr": "130245",
+   "text": "INTEGER GP3SS:=3"
+  },
+  {
+   "line": 137,
+   "addr": "130246",
+   "text": "INTEGER GP3RS:=0"
+  },
+  {
+   "line": 138,
+   "addr": "130247",
+   "text": "INTEGER GP1AD:=0"
+  },
+  {
+   "line": 139,
+   "addr": "130250",
+   "text": "INTEGER GP2AD:=0"
+  },
+  {
+   "line": 140,
+   "addr": "130251",
+   "text": "INTEGER GP3AD:=105024"
+  },
+  {
+   "line": 141,
+   "addr": "130252",
+   "text": "INTEGER GP4AL:=0"
+  },
+  {
+   "line": 142,
+   "addr": "130253",
+   "text": "INTEGER GP4VA:=0"
+  },
+  {
+   "line": 143,
+   "addr": "130254",
+   "text": "INTEGER CWRXR:=0"
+  },
+  {
+   "line": 144,
+   "addr": "130255",
+   "text": "INTEGER CWRSE:=0"
+  },
+  {
+   "line": 145,
+   "addr": "130256",
+   "text": "INTEGER PSVLR:=0"
+  },
+  {
+   "line": 146,
+   "addr": "130257",
+   "text": "INTEGER PPSGF:=0"
+  },
+  {
+   "line": 147,
+   "addr": "130260",
+   "text": "INTEGER PPSGA:=5541"
+  },
+  {
+   "line": 148,
+   "addr": "130261",
+   "text": "INTEGER PPSG1:=1532"
+  },
+  {
+   "line": 149,
+   "addr": "130262",
+   "text": "INTEGER PPSG2:=0"
+  },
+  {
+   "line": 150,
+   "addr": "130263",
+   "text": "INTEGER PPSGP:=0"
+  },
+  {
+   "line": 151,
+   "addr": "130264",
+   "text": "INTEGER ARRAY PSGMT:=(130257,130260,130261,130262,130263)"
+  },
+  {
+   "line": 152,
+   "addr": "130271",
+   "text": "INTEGER ARRAY DMRES:=(130275,130101,130276)"
+  },
+  {
+   "line": 153,
+   "addr": "130274",
+   "text": "INTEGER ARRAY NULPA:=(130101,1201,1)"
+  },
+  {
+   "line": 154,
+   "addr": "130277",
+   "text": "INTEGER ARRAY D0021:=(3,0,0)"
+  },
+  {
+   "line": 155,
+   "addr": "130302",
+   "text": "INTEGER OXREG:=0"
+  },
+  {
+   "line": 156,
+   "addr": "130303",
+   "text": "INTEGER OBREG:=0"
+  },
+  {
+   "line": 157,
+   "addr": "130304",
+   "text": "INTEGER OTREG:=0"
+  },
+  {
+   "line": 158,
+   "addr": "130305",
+   "text": "INTEGER OAREG:=0"
+  },
+  {
+   "line": 159,
+   "addr": "130306",
+   "text": "INTEGER ODREG:=0"
+  },
+  {
+   "line": 160,
+   "addr": "130307",
+   "text": "INTEGER OLREG:=0"
+  },
+  {
+   "line": 161,
+   "addr": "130310",
+   "text": "INTEGER ADDRO:=0"
+  },
+  {
+   "line": 162,
+   "addr": "130311",
+   "text": "INTEGER ARRAY D0022:=(14,0,0)"
+  },
+  {
+   "line": 163,
+   "addr": "130314",
+   "text": "INTEGER EXREG:=0"
+  },
+  {
+   "line": 164,
+   "addr": "130315",
+   "text": "INTEGER EBREG:=0"
+  },
+  {
+   "line": 165,
+   "addr": "130316",
+   "text": "INTEGER ETREG:=0"
+  },
+  {
+   "line": 166,
+   "addr": "130317",
+   "text": "INTEGER EAREG:=0"
+  },
+  {
+   "line": 167,
+   "addr": "130320",
+   "text": "INTEGER EDREG:=0"
+  },
+  {
+   "line": 168,
+   "addr": "130321",
+   "text": "INTEGER ELREG:=0"
+  },
+  {
+   "line": 169,
+   "addr": "130322",
+   "text": "INTEGER ADDRE:=0"
+  },
+  {
+   "line": 170,
+   "addr": "130323",
+   "text": "INTEGER COBST:=0"
+  },
+  {
+   "line": 171,
+   "addr": "130324",
+   "text": "INTEGER MOBST:=0"
+  },
+  {
+   "line": 172,
+   "addr": "130325",
+   "text": "INTEGER CMDFF:=0"
+  },
+  {
+   "line": 173,
+   "addr": "130326",
+   "text": "INTEGER PANAM:=0"
+  },
+  {
+   "line": 174,
+   "addr": "130327",
+   "text": "INTEGER ARRAY ESCBL:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 175,
+   "addr": "130337",
+   "text": "INTEGER ARRAY BGFIE:=(0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 176,
+   "addr": "130346",
+   "text": "INTEGER ARRAY MONBL:=(106312,131412,176566,132100,0,124051,1,130200,45616,60673,17,2)"
+  },
+  {
+   "line": 177,
+   "addr": "130362",
+   "text": "INTEGER ARRAY D0030:=(0,0,0,0,0,0,0,0,0,0,41616,0)"
+  },
+  {
+   "line": 178,
+   "addr": "130376",
+   "text": "INTEGER ARRAY D0031:=(0,0)"
+  },
+  {
+   "line": 179,
+   "addr": "130400",
+   "text": "INTEGER ARRAY DFS1:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 180,
+   "addr": "130414",
+   "text": "INTEGER ARRAY D0032:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 181,
+   "addr": "130430",
+   "text": "INTEGER ARRAY D0033:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 182,
+   "addr": "130444",
+   "text": "INTEGER ARRAY D0034:=(0,0)"
+  },
+  {
+   "line": 183,
+   "addr": "130446",
+   "text": "INTEGER ARRAY DFS2:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 184,
+   "addr": "130462",
+   "text": "INTEGER ARRAY D0035:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 185,
+   "addr": "130476",
+   "text": "INTEGER ARRAY D0036:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 186,
+   "addr": "130512",
+   "text": "INTEGER ARRAY D0037:=(0,0)"
+  },
+  {
+   "line": 187,
+   "addr": "130514",
+   "text": "INTEGER ARRAY DCOM:=(0,0,0,0,0,0,0,106446,0,47,67172,2200)"
+  },
+  {
+   "line": 188,
+   "addr": "130530",
+   "text": "INTEGER ARRAY D0040:=(106444,1,130200,46216,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 189,
+   "addr": "130544",
+   "text": "INTEGER ARRAY D0041:=(44575,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 190,
+   "addr": "130560",
+   "text": "INTEGER ARRAY D0042:=(0,0)"
+  },
+  {
+   "line": 191,
+   "addr": "130562",
+   "text": "INTEGER ARRAY STBEG:=(0,106527,0,0,47,47,205,0,0,0,0,46)"
+  },
+  {
+   "line": 192,
+   "addr": "130576",
+   "text": "INTEGER ARRAY D0043:=(45171,3,67172,47,1,205,0,0,0,0,45772)"
+  },
+  {
+   "line": 193,
+   "addr": "130611",
+   "text": "INTEGER ARRAY CRBIN:=(45517,3,67172,47,1,205,0,0,0,0,47046,76055)"
+  },
+  {
+   "line": 194,
+   "addr": "130625",
+   "text": "INTEGER ARRAY D0044:=(177777,67172,0,1,205,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 195,
+   "addr": "130641",
+   "text": "INTEGER ARRAY D0045:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 196,
+   "addr": "130655",
+   "text": "INTEGER ARRAY D0046:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 197,
+   "addr": "130671",
+   "text": "INTEGER ARRAY D0047:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 198,
+   "addr": "130705",
+   "text": "INTEGER ARRAY D0050:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 199,
+   "addr": "130721",
+   "text": "INTEGER ARRAY D0051:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 200,
+   "addr": "130735",
+   "text": "INTEGER ARRAY D0052:=(0,0,0)"
+  },
+  {
+   "line": 201,
+   "addr": "130740",
+   "text": "INTEGER ARRAY D0023:=(42516,52105,51055,42111,51105,41524,47522,54440,50101,41513,26517,47105)"
+  },
+  {
+   "line": 202,
+   "addr": "130754",
+   "text": "INTEGER ARRAY D0053:=(20104,44523,41455,33465)"
+  },
+  {
+   "line": 203,
+   "addr": "130760",
+   "text": "INTEGER ARRAY IIIOX:=(46502,26461)"
+  },
+  {
+   "line": 204,
+   "addr": "130762",
+   "text": "INTEGER ARRAY RFIOX:=(20060,6400,23400,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 205,
+   "addr": "130776",
+   "text": "INTEGER ARRAY D0054:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 206,
+   "addr": "131012",
+   "text": "INTEGER ARRAY D0055:=(0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 207,
+   "addr": "131025",
+   "text": "INTEGER ARRAY FIBUF:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 208,
+   "addr": "131041",
+   "text": "INTEGER ARRAY D0056:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 209,
+   "addr": "131055",
+   "text": "INTEGER ARRAY D0057:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 210,
+   "addr": "131071",
+   "text": "INTEGER ARRAY D0060:=(0,0,0,0)"
+  },
+  {
+   "line": 211,
+   "addr": "131075",
+   "text": "INTEGER ARRAY LISCO:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 212,
+   "addr": "131111",
+   "text": "INTEGER D0061:=0"
+  },
+  {
+   "line": 213,
+   "addr": "131112",
+   "text": "INTEGER ARRAY D0024:=(30047,51503,26467,32515,41055,30447,0,0,0,0,0,0)"
+  },
+  {
+   "line": 214,
+   "addr": "131126",
+   "text": "INTEGER ARRAY D0062:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 215,
+   "addr": "131142",
+   "text": "INTEGER ARRAY D0063:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 216,
+   "addr": "131156",
+   "text": "INTEGER ARRAY D0064:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 217,
+   "addr": "131172",
+   "text": "INTEGER ARRAY D0065:=(0,0,0,0,0)"
+  },
+  {
+   "line": 218,
+   "addr": "131177",
+   "text": "INTEGER ARRAY SMFIB:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 219,
+   "addr": "131213",
+   "text": "INTEGER ARRAY D0066:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 220,
+   "addr": "131227",
+   "text": "INTEGER ARRAY D0067:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 221,
+   "addr": "131243",
+   "text": "INTEGER ARRAY D0070:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 222,
+   "addr": "131257",
+   "text": "INTEGER ARRAY D0071:=(0,0,0,0,0)"
+  },
+  {
+   "line": 223,
+   "addr": "131264",
+   "text": "INTEGER ARRAY D0025:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 224,
+   "addr": "131300",
+   "text": "INTEGER ARRAY D0072:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 225,
+   "addr": "131314",
+   "text": "INTEGER ARRAY D0073:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 226,
+   "addr": "131330",
+   "text": "INTEGER ARRAY D0074:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 227,
+   "addr": "131344",
+   "text": "INTEGER ARRAY D0075:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 228,
+   "addr": "131360",
+   "text": "INTEGER ARRAY D0076:=(0,0,0,0)"
+  },
+  {
+   "line": 229,
+   "addr": "131364",
+   "text": "INTEGER ARRAY TYPS:=(51531,46502,23400)"
+  },
+  {
+   "line": 230,
+   "addr": "131367",
+   "text": "INTEGER ARRAY TYPD:=(42101,52101,23400)"
+  },
+  {
+   "line": 231,
+   "addr": "131372",
+   "text": "INTEGER ARRAY SC100:=(24123,41522,40524,41510,24523,41522,40524,41510,30061,23400)"
+  },
+  {
+   "line": 232,
+   "addr": "131404",
+   "text": "INTEGER XSC10:=30047"
+  },
+  {
+   "line": 233,
+   "addr": "131405",
+   "text": "INTEGER ARRAY BAUSE:=(51531,51524,42515,23400)"
+  },
+  {
+   "line": 234,
+   "addr": "131411",
+   "text": "INTEGER ARRAY MODST:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 235,
+   "addr": "131425",
+   "text": "INTEGER ARRAY D0077:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 236,
+   "addr": "131435",
+   "text": "INTEGER MSTEN:=24"
+  },
+  {
+   "line": 237,
+   "addr": "131436",
+   "text": "INTEGER ARRAY USPAR:=(0,0,0,0,0)"
+  },
+  {
+   "line": 238,
+   "addr": "131443",
+   "text": "INTEGER FLBGT:=0"
+  },
+  {
+   "line": 239,
+   "addr": "131444",
+   "text": "INTEGER FLQER:=0"
+  },
+  {
+   "line": 240,
+   "addr": "131445",
+   "text": "INTEGER FLLIP:=0"
+  },
+  {
+   "line": 241,
+   "addr": "131446",
+   "text": "INTEGER 6PASS:=0"
+  },
+  {
+   "line": 242,
+   "addr": "131447",
+   "text": "INTEGER MINUS:=177777"
+  },
+  {
+   "line": 243,
+   "addr": "131450",
+   "text": "INTEGER LACTP:=4214"
+  },
+  {
+   "line": 244,
+   "addr": "131451",
+   "text": "INTEGER MOFTY:=0"
+  },
+  {
+   "line": 245,
+   "addr": "131452",
+   "text": "INTEGER INLOG:=0"
+  },
+  {
+   "line": 246,
+   "addr": "131453",
+   "text": "INTEGER UEFLG:=0"
+  },
+  {
+   "line": 247,
+   "addr": "131454",
+   "text": "INTEGER ARRAY UEDAT:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 248,
+   "addr": "131470",
+   "text": "INTEGER ARRAY D0100:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 249,
+   "addr": "131504",
+   "text": "INTEGER ARRAY UESCR:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 250,
+   "addr": "131520",
+   "text": "INTEGER ARRAY D0101:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 251,
+   "addr": "131534",
+   "text": "INTEGER D0102:=0"
+  },
+  {
+   "line": 252,
+   "addr": "131535",
+   "text": "INTEGER ARRAY CHVAR:=(0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 253,
+   "addr": "131544",
+   "text": "INTEGER UEXRE:=0"
+  },
+  {
+   "line": 254,
+   "addr": "131545",
+   "text": "INTEGER ARRAY UECMR:=(0,0,0)"
+  },
+  {
+   "line": 255,
+   "addr": "131550",
+   "text": "INTEGER BACTP:=0"
+  },
+  {
+   "line": 256,
+   "addr": "131551",
+   "text": "INTEGER TXAPP:=23447"
+  },
+  {
+   "line": 257,
+   "addr": "131552",
+   "text": "INTEGER 2BFIL:=0"
+  },
+  {
+   "line": 258,
+   "addr": "131553",
+   "text": "INTEGER 2BACT:=0"
+  },
+  {
+   "line": 259,
+   "addr": "131554",
+   "text": "INTEGER 2B64K:=0"
+  },
+  {
+   "line": 260,
+   "addr": "131555",
+   "text": "INTEGER 2BBLC:=0"
+  },
+  {
+   "line": 261,
+   "addr": "131556",
+   "text": "INTEGER 2BMCA:=0"
+  },
+  {
+   "line": 262,
+   "addr": "131557",
+   "text": "INTEGER 2BLRE:=0"
+  },
+  {
+   "line": 263,
+   "addr": "131560",
+   "text": "INTEGER 2BXRE:=0"
+  },
+  {
+   "line": 264,
+   "addr": "131561",
+   "text": "INTEGER 2BOLD:=0"
+  },
+  {
+   "line": 265,
+   "addr": "131562",
+   "text": "INTEGER 2BSEG:=0"
+  },
+  {
+   "line": 266,
+   "addr": "131563",
+   "text": "INTEGER 2BSST:=0"
+  },
+  {
+   "line": 267,
+   "addr": "131564",
+   "text": "INTEGER 2BNWR:=0"
+  },
+  {
+   "line": 268,
+   "addr": "131565",
+   "text": "INTEGER ARRAY 2BRWP:=(131552,130101)"
+  },
+  {
+   "line": 269,
+   "addr": "131567",
+   "text": "INTEGER 2BMEM:=0"
+  },
+  {
+   "line": 270,
+   "addr": "131570",
+   "text": "INTEGER ARRAY 22BRW:=(131555,131564)"
+  },
+  {
+   "line": 271,
+   "addr": "131572",
+   "text": "INTEGER 2BALT:=0"
+  },
+  {
+   "line": 272,
+   "addr": "131573",
+   "text": "INTEGER 1XUST:=0"
+  },
+  {
+   "line": 273,
+   "addr": "131574",
+   "text": "INTEGER ARRAY 3BDUR:=(0,0,0,0,0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 274,
+   "addr": "131610",
+   "text": "INTEGER MAILA:=0"
+  },
+  {
+   "line": 275,
+   "addr": "131611",
+   "text": "INTEGER MAILC:=0"
+  },
+  {
+   "line": 276,
+   "addr": "131612",
+   "text": "INTEGER RUNLA:=0"
+  },
+  {
+   "line": 277,
+   "addr": "131613",
+   "text": "INTEGER OLDER:=0"
+  },
+  {
+   "line": 278,
+   "addr": "131614",
+   "text": "INTEGER ARRAY BATBL:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 279,
+   "addr": "131624",
+   "text": "INTEGER BERNR:=0"
+  },
+  {
+   "line": 280,
+   "addr": "131625",
+   "text": "INTEGER BERTY:=0"
+  },
+  {
+   "line": 281,
+   "addr": "131626",
+   "text": "INTEGER BLREG:=0"
+  },
+  {
+   "line": 282,
+   "addr": "131627",
+   "text": "INTEGER BXREG:=0"
+  },
+  {
+   "line": 283,
+   "addr": "131630",
+   "text": "INTEGER BAPEO:=0"
+  },
+  {
+   "line": 284,
+   "addr": "131631",
+   "text": "INTEGER BAPTP:=0"
+  },
+  {
+   "line": 285,
+   "addr": "131632",
+   "text": "INTEGER BAPXR:=0"
+  },
+  {
+   "line": 286,
+   "addr": "131633",
+   "text": "INTEGER BAPSA:=0"
+  },
+  {
+   "line": 287,
+   "addr": "131634",
+   "text": "INTEGER ARRAY PRNAM:=(0,0,0,0,0,0,0,0)"
+  },
+  {
+   "line": 288,
+   "addr": "131644",
+   "text": "INTEGER ARRAY CT500:=(0,0)"
+  },
+  {
+   "line": 289,
+   "addr": "131646",
+   "text": "INTEGER ARRAY CPUT5:=(0,0)"
+  },
+  {
+   "line": 290,
+   "addr": "131650",
+   "text": "INTEGER 144FU:=0"
+  },
+  {
+   "line": 291,
+   "addr": "131651",
+   "text": "INTEGER 144LO:=0"
+  },
+  {
+   "line": 292,
+   "addr": "131652",
+   "text": "INTEGER 144NW:=0"
+  },
+  {
+   "line": 293,
+   "addr": "131653",
+   "text": "INTEGER ARRAY PM144:=(131650,0,131651,131652,131652)"
+  },
+  {
+   "line": 294,
+   "addr": "131660",
+   "text": "INTEGER ARRAY RESIP:=(130031,130101,130101)"
+  },
+  {
+   "line": 295,
+   "addr": "131663",
+   "text": "INTEGER ARRAY RESOP:=(130031,131743,130101)"
+  },
+  {
+   "line": 296,
+   "addr": "131666",
+   "text": "INTEGER LSBUF:=116000"
+  },
+  {
+   "line": 297,
+   "addr": "131667",
+   "text": "INTEGER DBPCO:=0"
+  },
+  {
+   "line": 298,
+   "addr": "131670",
+   "text": "INTEGER ARRAY RINPA:=(130076,130101,130101)"
+  },
+  {
+   "line": 299,
+   "addr": "131673",
+   "text": "INTEGER PAREE:=130101"
+  },
+  {
+   "line": 300,
+   "addr": "131674",
+   "text": "INTEGER PWSBC:=131744"
+  },
+  {
+   "line": 301,
+   "addr": "131675",
+   "text": "INTEGER ARRAY D0026:=(41120,52516,23400)"
+  },
+  {
+   "line": 302,
+   "addr": "131700",
+   "text": "INTEGER ARRAY D0027:=(50122,47507,23400)"
+  },
+  {
+   "line": 303,
+   "addr": "131703",
+   "text": "INTEGER ARRAY DTTYP:=(42101,52101,23400)"
+  },
+  {
+   "line": 304,
+   "addr": "131706",
+   "text": "INTEGER FTYEM:=23400"
+  },
+  {
+   "line": 305,
+   "addr": "131707",
+   "text": "INTEGER ARRAY RESRT:=(131745,130101,131743)"
+  },
+  {
+   "line": 306,
+   "addr": "131712",
+   "text": "INTEGER ARRAY BASEM:=(130124,131743)"
+  },
+  {
+   "line": 307,
+   "addr": "131714",
+   "text": "INTEGER KTEN:=10"
+  },
+  {
+   "line": 308,
+   "addr": "131715",
+   "text": "INTEGER PM60:=131746"
+  },
+  {
+   "line": 309,
+   "addr": "131716",
+   "text": "INTEGER ARRAY HPAR:=(130134,131747)"
+  },
+  {
+   "line": 310,
+   "addr": "131720",
+   "text": "INTEGER ARRAY BHLPA:=(131750,131747)"
+  },
+  {
+   "line": 311,
+   "addr": "131722",
+   "text": "INTEGER P5WSB:=131751"
+  },
+  {
+   "line": 312,
+   "addr": "131723",
+   "text": "INTEGER IMPAR:=131747"
+  },
+  {
+   "line": 313,
+   "addr": "131724",
+   "text": "INTEGER IMDPA:=131752"
+  },
+  {
+   "line": 314,
+   "addr": "131725",
+   "text": "INTEGER PWLOG:=131753"
+  },
+  {
+   "line": 315,
+   "addr": "131726",
+   "text": "INTEGER ARRAY PRESP:=(131754,130101,131743)"
+  },
+  {
+   "line": 316,
+   "addr": "131731",
+   "text": "INTEGER ARRAY PDSRE:=(131755,130101,131743)"
+  },
+  {
+   "line": 317,
+   "addr": "131734",
+   "text": "INTEGER ARRAY LRAPA:=(130100,130101,131112,130000,131756)"
+  },
+  {
+   "line": 318,
+   "addr": "131741",
+   "text": "INTEGER LRAP1:=130004"
+  },
+  {
+   "line": 319,
+   "addr": "131742",
+   "text": "INTEGER ARRAY PW5IS:=(131757,1,3,503,16,2,24,5,44,11,1222,602)"
+  },
+  {
+   "line": 320,
+   "addr": "131756",
+   "text": "INTEGER ARRAY D0103:=(14,27)"
+  },
+  {
+   "line": 321,
+   "addr": "131760",
+   "text": "INTEGER ARRAY RC1PL:=(130100,130101)"
+  },
+  {
+   "line": 322,
+   "addr": "131762",
+   "text": "INTEGER ARRAY SWDEN:=(130063,130101,132106)"
+  },
+  {
+   "line": 323,
+   "addr": "131765",
+   "text": "INTEGER ARRAY RC2PL:=(130100,130101,130063,130101,132107)"
+  },
+  {
+   "line": 324,
+   "addr": "131772",
+   "text": "INTEGER ARRAY RACPA:=(130100,130101,131122,130000,132110)"
+  },
+  {
+   "line": 325,
+   "addr": "131777",
+   "text": "INTEGER GRPAR:=131112"
+  }
+ ],
+ "reason_codes": {
+  "R1": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF"
+ },
+ "line_check": {
+  "lines": 323,
+  "words": 1024,
+  "segment words in no line": 0,
+  "source map pairs not in the listing": 0,
+  "mismatches": 0,
+  "first_mismatches": []
+ }
+}

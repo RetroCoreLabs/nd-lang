@@ -1,0 +1,7 @@
+026724-026734     9          after EXIT; word before: 026723 EXIT
+027270-027272     3          after a direct jump (JMP); word before: 027267 JMP *+30
+035172-035174     3          after EXIT; word before: 035171 EXIT
+035176-035201     4          after a data word; word before: 035175 SAB 76
+035347-035350     2          after EXIT; word before: 035346 EXIT
+043632-043666    29          after a direct jump (JMP); word before: 043631 JMP *+0
+100627-100641    11          after a direct jump (JMP); word before: 100626 JMP *+25
