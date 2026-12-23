@@ -1242,6 +1242,17 @@ lane-2 run `ufc` used the installer-made copy (md5 4642ffdd), so the two are not
     goes round it more often in the same time. Which of the three commands lane 2 does not run is not read.
     After the key `93` lane 2 prints `User Environment has NOT started. Press any key to continue`; sintranx
     prints nothing. So the two differ first at the 263B, before the commands.
+  - **Lane 2 from terminal 39 (`~/app-l2/ufm`, same pack and file).** The first 90 calls are the same on both sides,
+    by kind and return address, the 263B and all three 317B included. So the 263B and the extra 317B above came
+    from the terminal: lane 2's first run was on terminal 1, and sintranx's on terminal 36. After the 90 calls,
+    both go round the 262B/143B/321B/30B/200B loop with 104B waits; lane 2 goes round it more often. One
+    difference is left: after a key, lane 2 prints `User Environment has NOT started. Press any key to continue`,
+    and sintranx (key `93` and CR) prints nothing. Which call reads the key on lane 2 is not read yet.
+
+**PRMAN-100-5-C00 (ND-210943, floppy PRMAN-SOURCE, md5 47846f1c), 2026-12-23 (application lane).** Put in as
+(SYSTEM)PRMAN-100-5-C00:PROG on a copy of nd100x's ND5000.IMG (lane 2, `~/app-l2/pm`) and on a private test root
+copy (sintranx 64fc3cf, `~/app-ue/logs-bas72-pm`). Both print `PRMAN-INFO-xxx:DATA ERRCODE 18` and `STOP 0`, then
+`@`. All 76 calls are the same by kind and return address. SAME.
 
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
