@@ -1,0 +1,55 @@
+% SOF - ND-100 probe (2026-12-23, MON lane high, M129/M184): lane B's SOD 323B call (the list holds the addresses
+% of six words, 0 0 0 0 0 1) made 200 times, then CR LF "P" and a plain loop with no monitor call. An ESCAPE typed
+% in the plain loop breaks it (USER BREAK) if 323B turned ESCAPE on again at its end; if the calls left the
+% escape-off bit set (the VENT path of the carve, nd-lang docs/measurements/323b-carve-2026-12-18.md), it does not.
+% Compare with M2EZL (the plain loop alone, ESCAPE then breaks it or not).
+        JMP     START
+SOL,    SEGW
+        P1W
+        N1W
+        P2W
+        N2W
+        CLW
+START,  SAA     15
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     12
+        MON     2
+        JMP     *+1
+        SAA     107
+        MON     2
+        JMP     *+1
+        SAA     117
+        MON     2
+        JMP     *+1
+LOOP,   SAA     2
+        COPY    SA DD
+        SAT     47
+        SAX     26
+        LDA     (SOL
+        MON     323
+        JMP     *+1
+        MIN     CNT
+        JMP     LOOP
+        SAA     15
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     12
+        MON     2
+        JMP     *+1
+        SAA     120
+        MON     2
+        JMP     *+1
+LP,     JMP     LP
+)FILL
+% the six values the list points at; CNT counts up from -200 (310B words = 200 decimal)
+SEGW,   0
+P1W,    0
+N1W,    0
+P2W,    0
+N2W,    0
+CLW,    1
+CNT,    -310
+)FILL
