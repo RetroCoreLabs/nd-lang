@@ -2275,6 +2275,12 @@ here: which of the 52 were traced on lane 2.
 - **Rows checked by hand against lane 2:**
   - NCALC-S1-SW-D03 (as NOTIS) now prints "UE-ERRORMESSAGES not available ... ERRCODE = 73B", the 73B lane 2 gave;
     in round 53 it gave 56B. The change is NOTIS's pages used (question 46).
+    Where they part after that (application lane, 2026-12-23): nowhere. Both end at the same place, the MON 50B
+    open of `UE-ERMSG-SW-B'` (P=162546). The program needs the Swedish User Environment error file of version B.
+    The floppy catalogue holds no UE-ERMSG-SW-B file (and no NCALC file at all). The test root has only
+    UE-ERMSG-SW-C09 and SW-D00, and lane 2 with all of the root's UE-ERMSG files still failed that open. So
+    the stop is a product file that no source we have holds. Not a sintranx or ndmonlib fault. Sent to the
+    coordinator. The way past it is a real UE-ERMSG-SW-B, or the English NCALC, if one is found.
   - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
     result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
     trace, ndmonlib BUGS M99).
