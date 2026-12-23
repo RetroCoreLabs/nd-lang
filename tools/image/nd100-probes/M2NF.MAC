@@ -1,0 +1,240 @@
+% M2NF - ND-100 probe (2026-12-23): MON 256B FullFileName before and after 241B NewUser, for ndmonlib's
+% own-directory-then-SYSTEM lookup (src/handlers/mon_256B_FullFileName.c). Made from MUE9: X the name, T an empty
+% type ("'"), A the buffer; prints N or S, A D T X, then the buffer as text. Run as SYSTEM. The names:
+%   BACKUP-SERV  only (UTILITY)BACKUP-SERV-I05:PROG      FMAC-1408D  only (SYSTEM)FMAC-1408D:PROG
+%   LINKAGE-LOAD both (UTILITY) and (SYSTEM)LINKAGE-LOAD-H02:UTIL
+% Cases 1-3 the three names as SYSTEM; 4 241B NewUser UTILITY (A 0, T "XYZ'"); 5-7 the three names again;
+% 10 242B OldUser; 11 BACKUP-SERV again.
+START,  SAA     0
+        STA     IX
+LOOP,   LDA     IX
+        AAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        JPL     BFIL
+        LDA     (NAMES
+        ADD     IX
+        COPY    SA DX
+        LDX     ,X
+        COPY    SX DA
+        JAZ     D241
+        AAA     -1
+        JAZ     D242
+        LDT     (TYP
+        LDA     (BUF
+        MON     256
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (SPC
+        JPL     PBUF
+NXT,    MIN     IX
+        LDA     IX
+        SUB     (11
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+D241,   LDX     (UTN
+        LDT     (JX
+        SAA     0
+        MON     241
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     NXT
+        JPL I   (NRMR
+        JMP     NXT
+D242,   MON     242
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     NXT
+        JPL I   (NRMR
+        JMP     NXT
+IX,     0
+% BFIL: BUF = 32 words of "**"
+BFIL,   COPY    SL DA
+        STA     FRET
+        LDX     (BUF
+        LDA     (-40
+        STA     FCN
+FL1,    LDA     (52052
+        STA     ,X
+        AAX     1
+        MIN     FCN
+        JMP     FL1
+        JMP I   FRET
+FRET,   0
+FCN,    0
+% PBUF: BUF as text up to the first "'" or 64 bytes; "." for a byte outside 040-176
+PBUF,   COPY    SL DA
+        STA     PBRT
+        LDA     (BUF
+        STA     PBP
+        LDA     (-40
+        STA     PBN
+PB0,    LDA I   PBP
+        SHA     SHR 10
+        JPL     PCH
+        JMP I   PBRT
+        LDA I   PBP
+        AND     (377
+        JPL     PCH
+        JMP I   PBRT
+        MIN     PBP
+        MIN     PBN
+        JMP     PB0
+        JMP I   PBRT
+% PCH: print the byte in A; return to L if it is the "'" end (after printing it), else L+1
+PCH,    AND     (177
+        STA     CH
+        COPY    SL DA
+        STA     PCRT
+        LDA     CH
+        SUB     (47
+        JAZ     PC9
+        LDA     CH
+        SUB     (40
+        JAN     PC5
+        LDA     CH
+        SUB     (177
+        JAN     PC6
+PC5,    SAA     56
+        STA     CH
+PC6,    LDA     CH
+        JPL I   (OUT
+        MIN     PCRT
+        JMP I   PCRT
+PC9,    SAA     47
+        JPL I   (OUT
+        JMP I   PCRT
+PBRT,   0
+PBP,    0
+PBN,    0
+PCRT,    0
+CH,     0
+NAMES,  N1
+        N2
+        N3
+        0
+        N1
+        N2
+        N3
+        1
+        N1
+)FILL
+N1,     'BACKUP-SERV'''
+N2,     'FMAC-1408D'''
+N3,     'LINKAGE-LOAD'''
+UTN,    'UTILITY'''
+JX,     'XYZ'''
+TYP,    ''''
+)FILL
+BUF,    0
+        *+40/
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
