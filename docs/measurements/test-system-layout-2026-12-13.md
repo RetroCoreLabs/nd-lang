@@ -670,6 +670,24 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
       new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
 
+- **Question 62: where should sintranx keep the table of ND-500 standard domains? (MON lane high, 2026-12-23)**
+  - **What it is.** DEFINE-STANDARD-DOMAIN in the ND-500 monitor (MON 60B function 127B) puts a name such as ADA
+    in a system-wide table, with the domain's file, start address and trap handler address. `ND ADA` (60B 130B)
+    then starts the domain from that table.
+  - **Where real SINTRAN keeps it (measured).** On disc, inside its segment file (SYSTEM)SEGFIL0:DATA. On the
+    lane-2 pack `~/lane2-packs/ada-a00/ADA-A00.IMG` (WSL) the entries for ADA and LINK-LOAD-ADA are at byte
+    0x4660F0 (disc page 2252; SEGFIL0 runs from disc page 128 for 10000 pages). The ND-500 lane saw the table
+    last over a reboot. Which segment holds it, and what three words in each entry mean, are NOT VALIDATED.
+  - **What ndmonlib does now (9b6d685).** sintranx has no SEGFIL0, because it runs no SINTRAN segments. So
+    ndmonlib keeps the table in the root, in SINTRANX/STANDARD-DOMAINS.json. Only 127B writes that file, from
+    the record the program gives; no root has one yet.
+  - **What it blocks.** Nothing today.
+  - **Options:**
+    - (a) (recommended) Keep the JSON file. Cost: none. A table defined on a real pack is not seen by sintranx
+      until DEFINE-STANDARD-DOMAIN runs there, as the Ada installer does.
+    - (b) Carve that segment's layout and keep the table the SINTRAN way, inside a segment image. Cost: a carve
+      of SINTRAN's segment and its entry words, and a SEGFIL0-like file that sintranx does not have today.
+
 - **Question 61: how should a host file keep the end of its last disc page, which SINTRAN loads past the file's
   byte count? (core lane, 2026-12-23)**
   - **What it is.** SIMDEBUG-O:PROG (SYSTEM, floppy ND-10058O, archive md5 9835fd230b057293aa95307064e70ce3) is
