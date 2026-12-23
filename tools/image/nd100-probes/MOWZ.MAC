@@ -1,0 +1,204 @@
+% MOWZ - ND-100 probe, MON lane low 2026-12-23 (ndmonlib BUGS M16): what 50B access 0 (sequential write)
+% does to a file that holds bytes. Each case: CR LF, the case, ":", " N" or " S", A D T X, for the 50B,
+% then 62B (bytes in the file) and 43B on the number it gave.
+%   first 70B CREATE-FILE MOWZD:DATA,0; 01 50B MOWZD:DATA access 0, ten bytes written with 2B, 62B, 43B
+%   02 50B MOWZD:DATA access 1, 62B, 43B          03 50B MOWZD:DATA access 0, 62B, 43B
+%   04 50B MOWZD:DATA access 1, 62B, 43B          05 50B MOWZD:DATA access 2, 62B, 43B
+START,  LDA     (CRT
+        MON     70
+        SAA     1
+        STA I   (CN
+        LDX     (FNAM
+        SAA     0
+        JPL I   (OPN
+        SAA     -12
+        STA     WC
+WL,     LDT     FNO
+        SAA     101
+        MON     2
+        JMP     *+1
+        MIN     WC
+        JMP     WL
+        JPL I   (SZC
+        SAA     2
+        STA I   (CN
+        LDX     (FNAM
+        SAA     1
+        JPL I   (OPN
+        JPL I   (SZC
+        SAA     3
+        STA I   (CN
+        LDX     (FNAM
+        SAA     0
+        JPL I   (OPN
+        JPL I   (SZC
+        SAA     4
+        STA I   (CN
+        LDX     (FNAM
+        SAA     1
+        JPL I   (OPN
+        JPL I   (SZC
+        SAA     5
+        STA I   (CN
+        LDX     (FNAM
+        SAA     2
+        JPL I   (OPN
+        JPL I   (SZC
+        MON     0
+WC,     0
+FNO,    0
+PLO,    0
+ACC,    0
+ORT,    0
+ZRT,    0
+)FILL
+% OPN: 50B with X = the name, T = A (the access), A = the type; FNO := the number on success
+OPN,    STA     ACC
+        COPY    SL DA
+        STA     ORT
+        STX     OX
+        JPL I   (HEAD
+        LDX     OX
+        LDA     (FTYP
+        LDT     ACC
+        MON     50
+        JMP     OE
+        STA     FNO
+        JPL I   (SKPR
+        JMP I   ORT
+OE,     JPL I   (NRMR
+        JMP I   ORT
+OX,     0
+% SZC: 62B, then 43B, on FNO
+SZC,    COPY    SL DA
+        STA     ZRT
+        SAA     62
+        JPL I   (GTF
+        SAA     43
+        JPL I   (GTF
+        JMP I   ZRT
+)FILL
+% GTF: the call whose number is in A (62B, 73B, 74B or 75B) with T = FNO, A 0, D = PLO. The MON
+% instruction is built in MINS, so one routine serves all four.
+GTF,    ADD     (153000
+        STA     MINS
+        COPY    SL DA
+        STA     R7B
+        JPL I   (HEAD
+        LDT     FNO
+        LDA     PLO
+        COPY    SA DD
+        SAA     0
+        SAX     0
+MINS,   MON     0
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7B
+        JPL I   (NRMR
+        JMP I   R7B
+R7B,    0
+)FILL
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+CRT,    'CREATE-FILE MOWZD:DATA,0'''
+FNAM,   'MOWZD:DATA'''
+FTYP,   'DATA'''
+)FILL
