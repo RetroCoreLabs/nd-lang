@@ -538,7 +538,7 @@ ESCAPE twice; every typed line echo-checked. The silent lane's command files (jo
 | Row (user) | Lane 2 | Against round 57's sintranx (nothing printed) |
 |---|---|---|
 | PICDISP-04 (OTS-CRS-SOURC-1) | nothing in 300 s; ESCAPE gives `@` | SAME |
-| WERRA-TEXT-PROC (OTS-CRS-SOURC-1) | `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION` at once. The file's word at 120311B is 160003B, IOT 3 (nd100x's decode); SINTRAN prints the address after the instruction | DIFFERS. nd100x's run library has the same trap and text (cpu_instr.c check_priv, nd100_run.c run_error24), so whether sintranx reaches 120311B is to be measured |
+| WERRA-TEXT-PROC (OTS-CRS-SOURC-1) | In job29, typed after PICDISP-04 in the same boot: `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION` at once (the file's word at 120311B is 160003B, IOT 3; SINTRAN prints the address after the instruction). In a boot of its own (`~/insn-lane/r57re/wtrace`, MON trace on): nothing; one MON 34B from 120146B (in A=074000B D=000124B T=000001B, back P+1 unchanged), then a loop at 120152B (124000B, which nd100x's disassembler reads as JMP with displacement 0); ESCAPE: `USER BREAK AT 120152B` | SAME when run alone: sintranx 8b76e8c (`~/m3-sxpin`) makes the same one MON 34B and gives `USER BREAK AT 120152B`. Its 34B came in with D=0 T=0 where lane 2 had D=124B T=1, without changing the path. What the earlier PICDISP-04 run left behind that sent lane 2 on to 120311B is NOT VALIDATED |
 | FMAC-1920C (SYSTEM) | nothing; ESCAPE: `USER BREAK AT 75766B` | SAME |
 | INST-BG-500-C02 (SYSTEM) | nothing; `USER BREAK AT 104130B` | SAME |
 | INSTALL-TLX-B01 (SYSTEM) | nothing; `USER BREAK AT 1171B` | SAME |
