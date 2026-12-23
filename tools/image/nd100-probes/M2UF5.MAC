@@ -1,0 +1,21 @@
+% M2UF5 - ND-100 probe (2026-12-23), ndmonlib BUGS M192: 321B UEAdministrator function 3 with the word 000004B
+% (UEFLG bit 2), then 317B with the command "PM2E0'" (A the text, D 1, T 0, X 120B, as M2SED2), so that a program
+% started from 317B by name follows; MON 0B if 317B returns. Is bit 2 still set after PM2E0 has ended?
+START,  SAA     4
+        STA     WRD
+        SAA     3
+        SAT     0
+        LDX     (WRD
+        MON     321
+        JMP     *+1
+        SAA     1
+        COPY    SA DD
+        LDA     (BUF
+        SAT     0
+        SAX     120
+        MON     317
+        JMP     *+1
+        MON     0
+WRD,    0
+)FILL
+BUF,    'PM2E0'''

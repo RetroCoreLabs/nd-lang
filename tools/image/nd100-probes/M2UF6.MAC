@@ -1,0 +1,16 @@
+% M2UF6 - ND-100 probe (2026-12-23), ndmonlib BUGS M192: 321B UEAdministrator function 3 with the word 000004B
+% (UEFLG bit 2), then waits for a key (MON 1, T 1) so that the program can be stopped with ESCAPE. Does the end
+% by ESCAPE clear the bit? (MON 0B if a key comes.)
+START,  SAA     4
+        STA     WRD
+        SAA     3
+        SAT     0
+        LDX     (WRD
+        MON     321
+        JMP     *+1
+        SAT     1
+        MON     1
+        JMP     *+1
+        MON     0
+WRD,    0
+)FILL
