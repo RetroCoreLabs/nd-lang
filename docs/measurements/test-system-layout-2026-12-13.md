@@ -449,6 +449,18 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     reserved pages, or a rule for them, for the users where the files do not fit; (b) the same, with reserved
     set to the used pages plus a fixed margin (a number Claude would choose: not a real reservation); (c) leave
     `USERS.JSON` as it is, except the NOTIS line above.
+- **Question 47: what registers should the first program after a sintranx start get? (MON lane high, 2026-12-23)**
+  - **What it is.** When SINTRAN starts a program, the program's registers X T A D L B are taken from a saved block
+    (ESCBL, 144330B). The program before it on that terminal left its registers in that block when it ended:
+    at MON 0, at an ESCAPE. That part is measured on lane 2 and built in ndmonlib: a second program gets the
+    first one's end registers. The first program after a boot has nobody before it, so it gets what the disc
+    pack holds in that block. On the lane-2 pack that is X 24, T 1, A 0, D 124, L 1027, B 201: the leftovers of
+    whatever ran before the pack was saved (MON lane high read them on the pack, page 2942 word 330B, 2026-12-23;
+    XCL001FD's first instruction has exactly these registers). sintranx has no pack, so its first program gets 0
+    in every register.
+  - **Options:** (a) (recommended) leave it at 0: the values are leftovers, no program should depend on them, and
+    none has been found that does; (b) read the block from a pack image when sintranx starts, so the first
+    program gets the same leftovers as on that pack.
 
 
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
