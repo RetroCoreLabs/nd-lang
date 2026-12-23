@@ -212,6 +212,24 @@ program tests is NOT VALIDATED. The earlier "HELP lost" was the debugger: withou
 sintranx (or nd100x shell) with UE-FUNC-NO-B01 on terminal 1, or lane 2 with the terminal and owner of the test
 system, to see which value turns the branch.
 
+**On sintranx, with lane 2's owner index (2026-12-23).** sintranx (the core lane's build, copied from
+`~/m2-sxpin/sintranx`), headless, on a private copy of the test root (WSL `~/insn-lane/sxroot`), `--user
+USER-ENVIRONMENT --mcp-port 5972 --mon-log`, driven through its MCP (`src/tools/sintranx_mcp.py`): program name and
+RETURN, 2.5 s of quiet, `HELP` and RETURN in one write, 20 s, ESCAPE.
+- `--open Console` did not give the console as an MCP terminal (`terminal_list` stayed empty), so the run used the
+  terminal window `terminal_open` gives. Its 143B answer: `D 45B T 45B`. A run on terminal 1 was not made.
+- As in the root: 143B `X 22B` (USERS.JSON `user_index` 18). The program went 263B, 16B, the screen, and ESCAPE
+  gave `USER BREAK AT 113566B`, as in round 55.
+- With USER-ENVIRONMENT's `user_index` set to 9 in the private copy (143B `X 11B`, lane 2's value): **the same path**
+  (263B, 16B, the screen, 113566B).
+
+So the owner index does not decide the branch. Of the 143B answer only the terminal number is still different (45B
+or 61B on sintranx, 1 on lane 2). ndmonlib's 143B gives the session's terminal number and the USERS.JSON index
+(`mon_143B_ExecutionInfo.c`), as documented, so ndmonlib is not wrong here. NOT VALIDATED: that terminal number 1
+alone turns the program to lane 2's path, because sintranx was not run on terminal 1. It could also come from a later
+call that takes the terminal number, such as 13B, 263B or 16B. The difference is the test set-up (which terminal
+the program runs on), not a monitor call.
+
 ## 6. Round 56, finished (`~/ts56-work`, 253 rows)
 
 The ERROR 24 rows are the same 14 as in round 54, at the same addresses: ACCOUN-SERV-PROG 67402, COP-VERIFY-H00 11512,
