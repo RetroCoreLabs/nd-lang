@@ -216,6 +216,38 @@ enum aout16_type
 uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, size_t why_size);
 
 /**
+ * @brief Turns several a.out objects into ONE BRF file: the unit of each object, as aout2brf
+ *        writes it, in the order given, one behind the other, and one EOF group behind the
+ *        last unit only. aout2brf() is this with one object.
+ *
+ * WHY: PLANC-100 F writes a source file of several modules as one BRF file with one BEG .. END
+ * unit per module, the modules in the order of the source, END of one unit followed directly by
+ * BEG of the next, and EOF once at the end (measured 2026-12-23: tests/nd100-golden T1401 has
+ * BEG .. END of module COUNTER, BEG .. END of module USER, EOF; also T1405, T1406, T1407; BUGS.md
+ * B44). ND-60.066.04 (RL 1213): "The object program units begin with control number 17 (BEG),
+ * end with control number 21 (END)"; EOF (23) is "nothing more to load from this file" (brf.h).
+ * The real library PLANC-1BANK-F00 is one file of 117 units the same way (brf-decoded.md,
+ * docs/be-nd100). The planc back end
+ * writes one object per module (src/planc/be-nd100/emit100.h, ND100_OBJECT_SEPARATOR).
+ *
+ * F's own units fix words up later with AFR groups and leave room with AFL groups where these
+ * units hold the finished words and zero words: the loader makes the same words of both
+ * (RL 1311 and the table of RL 1336-1339: AFR adds W1 to the word at W2 + PB, "AFL ... fill
+ * zeros"; brf.h, brf_load_image). So a unit is compared with F's by its image, never by groups.
+ *
+ * @param objs      the objects, in the order of the units
+ * @param lens      their lengths in bytes
+ * @param nobjs     how many; at least 1
+ * @param out_len   out: the length of the BRF file
+ * @param why       out: a message when the call fails; with more than one object it starts
+ *                  with "object K of N: "
+ * @param why_size  the size of `why` in bytes
+ * @return the BRF bytes (the caller frees them), or NULL with a message in `why`.
+ */
+uint8_t *aout2brf_units(const uint8_t *const *objs, const size_t *lens, size_t nobjs,
+                        size_t *out_len, char *why, size_t why_size);
+
+/**
  * @brief The source map of an nd100-as object, in the form the debugger of nd100x reads (its
  *        libsymbols mapfile.c and srcmap_debug.c) and nd100-ld -m writes:
  *        "FILE:LINE -> ADDRESS" for every line stab (planc -g, `.stabn 68,0,LINE,Lgn`) and

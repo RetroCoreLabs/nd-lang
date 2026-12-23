@@ -210,7 +210,7 @@ as exp/QF25 does on the ND-500 (cmp.sh compiles ours with the 1988 date of the o
 **Ours refuses what F compiles (tutorials), by refusal text:**
 
 - 9 - error[F1004]: not compiled yet: this kind of start value: T0902, T1301, T1302, T1306, T1307, T1308, T1309, T1310, T1311
-- 5 - the ND-100 back end does not compile this yet: more than one module in a source file: T1401, T1402, T1405, T1406, T1407
+- 5 - the ND-100 back end does not compile this yet: more than one module in a source file: T1401, T1402, T1405, T1406, T1407 (built 2026-12-23, B44: four equal, T1402 at D15)
 - 3 - the ND-100 back end does not compile this yet: a store or a call inside an arithmetic expression (the order the real compiler works the operands out i: T0301, T0308, T0313
 - 3 - the ND-100 back end does not compile this yet: OUTPUT of this kind of BOOLEAN (with a call or a store in it): T0501, T0903, T1007
 - 3 - the ND-100 back end does not compile this yet: arithmetic on 32-bit values (INTEGER4, a wide RANGE): T1202, T1207, T1210
@@ -262,7 +262,7 @@ text, the largest first:
 |---|---|---|
 | 5+3 | a store or a call inside an arithmetic expression | NP4 NP7 NQ8 XI09 XI23; T0301 T0308 T0313 |
 | 0+6 | sets on the ND-100, the forms not built yet (a set constant, NOT, AND, OR, XOR; a member that is worked out; FOR over a set) | T1302 T1303 T1310 T1311; T1305; T1306 |
-| 0+5 | more than one module in a source file | T1401 T1402 T1405 T1406 T1407 |
+| 0+5 | more than one module in a source file (built 2026-12-23, B44; T1402 now at D15) | T1401 T1402 T1405 T1406 T1407 |
 | 2+3 | arithmetic on 32-bit values | DBP1 XI11; T1202 T1207 T1210 |
 | 3+1 | the value of a call through a routine pointer (F writes wrong code, BUGS.md nd100 D44) | NP2 NP5 NP6; T1204 |
 | 4 | ++ or -- of an element, a component or a 32-bit place as a value | BE10 XI12 XI17 XI19 |
@@ -336,10 +336,13 @@ Left of the groups, and why:
 - BE10 now stops at `ia(1) :=: ia(5)`, "a statement that is not a store or a call": that row is 3+1.
 - DBP1, T1202, T1207, T1210 are pointers to arrays and records (ADDR, NIL, NEW, descriptors stored with STF), not
   32-bit arithmetic; not built.
-- More than one module (T1401, T1402, T1405, T1406, T1407): F writes one BRF file with one BEG..END unit per module.
-  Ours made one unit per module and joined is not F's file: F's units hold AFR groups and the second starts with AFL,
-  which our BRF writer (src/ndtools/brf/aout2brf) does not write, and one word of BUMP differs (T1401). Not built,
-  BUGS.md B44.
+- More than one module (T1401, T1402, T1405, T1406, T1407): built 2026-12-23 (BUGS.md B44 closed). F writes one
+  BRF file with one BEG..END unit per module and one EOF; ours writes one nd100-as object per module and aout2brf
+  writes them as the units of one file. F's AFR and AFL groups are not needed: AFR adds to a word already loaded and
+  AFL leaves zero words (ND-60.066.04 lines 1311, 1336, 1339), so F's units and ours load the same words, and the
+  word of BUMP that "differs" is F's `0` with `AFR 1,5` behind it, 1 when loaded, the same as ours. T1401, T1405,
+  T1406, T1407 are equal to F, object and program file (on the e2e_nd100 list). T1402 stops at a record stored
+  into a record (BUGS.md nd100 D15).
 
 | Group (moved by the comparisons above) | Probes | Tutorial |
 |---|---|---|

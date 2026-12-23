@@ -9,6 +9,24 @@
 
 #include "ir.h"
 
+/*
+ * ONE OBJECT PER MODULE
+ *
+ * Rule: the text of a file with several modules (the unit and the units behind it in `next`)
+ *   is one assembly text per module, in the order of the source, joined with the line
+ *   ND100_OBJECT_SEPARATOR. The driver cuts the text there (OUT.s, OUT.2.s ...: the names of
+ *   src/planc/be-nd500/objpath.h), each piece is assembled into its own nd100-as object, and
+ *   aout2brf writes the objects, in that order, as the units of ONE BRF file
+ *   (src/ndtools/brf/aout2brf.h, aout2brf_units).
+ * Why: PLANC-100 F writes a file of several modules as one BRF file with one BEG .. END unit
+ *   per module, the first module first, and one EOF at the end (measured 2026-12-23 on
+ *   tests/oracle100 T1401, T1405, T1406, T1407; BUGS.md B44). One nd100-as object is one
+ *   unit, and its labels and names are those of one module: the local labels of two modules
+ *   would clash, and a name one module imports from another must stay an external (REF).
+ * The line is the one of the ND-500 back end (be-nd500/emit.h), a comment to nd100-as.
+ */
+#define ND100_OBJECT_SEPARATOR "# planc: next object\n"
+
 /**
  * @brief Writes the assembly text for nd100-as for one unit of the intermediate form.
  *

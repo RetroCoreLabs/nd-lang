@@ -701,6 +701,30 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
     return -1;
 }
 
+int brf_unit_at(const uint8_t *data, size_t len, size_t index, size_t *offset)
+{
+    brf_reader r;
+    brf_record rec;
+    size_t seen = 0;
+    int rc;
+
+    brf_reader_init(&r, data, len);
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
+    {
+        if (rec.control != BRF_BEG)
+        {
+            continue;
+        }
+        if (seen == index)
+        {
+            *offset = rec.at;
+            return 1;
+        }
+        seen++;
+    }
+    return rc < 0 ? -1 : 0;
+}
+
 void brf_free_image(brf_image *img)
 {
     free(img->words);

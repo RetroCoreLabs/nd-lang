@@ -79,6 +79,8 @@
 
 #include "brf.h"
 #include "runcmd.h"
+/* the names of the module texts planc writes, OUT.s, OUT.2.s ... (BUGS.md B44) */
+#include "../../be-nd500/objpath.h"
 
 #define NOT_RUN 77
 
@@ -693,6 +695,12 @@ static const char *const must[] = {
      * from components with MOD (RMD3); a record that ends with BYTES of an odd length ends
      * on a whole word (RMD6) */
     "RMD1", "RMD2", "RMD3", "RMD4", "RMD6",
+    /* more than one module in ONE source file (the tutorial programs of chapter 14, copied
+     * into tests/oracle100; BUGS.md B44): one BRF file with a unit per module, compared unit by
+     * unit (same_units). Two modules each: data and routines exported from the first and used
+     * by the second (T1401), routines only (T1405, T1407), a routine called with one parameter
+     * short and an INTEGER read as INTEGER1 through IMPORT (T1406) */
+    "T1401", "T1405", "T1406", "T1407",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -1446,6 +1454,128 @@ static const module_set ndchat_set = {E2E100_NDCHAT_DIR, E2E100_NDCHAT_DIR "/inc
                                       E2E100_GOLDEN_DIR "/ndchat", "NC-"};
 static const module_set *g_set = &probe_set;
 
+/* The texts planc wrote for S_PATH, one per module (S_PATH, S_PATH.2.s ...: objpath.h; BUGS.md
+ * B44), each through nd100-as into O_BASE.o, O_BASE.2.o ..., and all of them, in that order,
+ * through aout2brf into BRF_PATH: one unit per module, as PLANC-100 F writes the file. Logs
+ * LOG_BASE.as.log (LOG_BASE.k.as.log) and LOG_BASE.brf.log. Returns 0; 1 nd100-as failed on
+ * a text; 2 aout2brf failed; 3 no text or too many. */
+#define E2E100_MAX_MODULES 64
+static int assemble_texts(const char *as, const char *s_path, const char *o_base,
+                          const char *brf_path, const char *log_base)
+{
+    char text[1100];
+    char o_paths[E2E100_MAX_MODULES][1100];
+    char log[1100];
+    const char *as_argv[7];
+    const char *brf_argv[E2E100_MAX_MODULES + 4];
+    unsigned n = nd500_object_text_count(s_path);
+    unsigned k;
+
+    if (n == 0 || n > E2E100_MAX_MODULES)
+    {
+        return 3;
+    }
+    for (k = 1; k <= n; k++)
+    {
+        if (nd500_object_text_path(s_path, k, text, sizeof text) != 0)
+        {
+            return 3;
+        }
+        if (k == 1)
+        {
+            snprintf(o_paths[0], sizeof o_paths[0], "%s.o", o_base);
+            snprintf(log, sizeof log, "%s.as.log", log_base);
+        }
+        else
+        {
+            snprintf(o_paths[k - 1], sizeof o_paths[k - 1], "%s.%u.o", o_base, k);
+            snprintf(log, sizeof log, "%s.%u.as.log", log_base, k);
+        }
+        as_argv[0] = as;
+        as_argv[1] = "-u";
+        as_argv[2] = "-o";
+        as_argv[3] = o_paths[k - 1];
+        as_argv[4] = text;
+        as_argv[5] = NULL;
+        if (run_logged(as_argv, log, 0) != 0)
+        {
+            return 1;
+        }
+        brf_argv[k] = o_paths[k - 1];
+    }
+    snprintf(log, sizeof log, "%s.brf.log", log_base);
+    brf_argv[0] = E2E100_AOUT2BRF;
+    brf_argv[n + 1] = "-o";
+    brf_argv[n + 2] = brf_path;
+    brf_argv[n + 3] = NULL;
+    return run_logged(brf_argv, log, 1) != 0 ? 2 : 0;
+}
+
+/* Our object and the real one are the same when they have as many units and unit k of one has
+ * the image of unit k of the other (brf_load_image, brf_unit_at; a source of several modules is
+ * one unit per module, BUGS.md B44). Returns 1 the same, else 0 with the reason in `why`. */
+static int same_units(const unsigned char *ours, size_t no, const unsigned char *real, size_t nr,
+                      char *why, size_t whysz)
+{
+    size_t k;
+
+    for (k = 0;; k++)
+    {
+        size_t ao = 0;
+        size_t ar = 0;
+        int fo = brf_unit_at(ours, no, k, &ao);
+        int fr = brf_unit_at(real, nr, k, &ar);
+        brf_image io;
+        brf_image ir;
+        int same = 0;
+        char one[260] = "";
+
+        if (fo < 0 || fr < 0)
+        {
+            snprintf(why, whysz, "%s object is not BRF in front of unit %u",
+                     fo < 0 ? "our" : "the real", (unsigned)(k + 1));
+            return 0;
+        }
+        if (fo == 0 || fr == 0)
+        {
+            if (fo != fr)
+            {
+                snprintf(why, whysz, "our object has %s units than the real one (%u)",
+                         fo == 0 ? "fewer" : "more", (unsigned)k);
+                return 0;
+            }
+            if (k == 0)
+            {
+                snprintf(why, whysz, "neither object holds a unit");
+            }
+            return k > 0;
+        }
+        memset(&io, 0, sizeof io);
+        memset(&ir, 0, sizeof ir);
+        if (brf_load_image(ours + ao, no - ao, &io, one, sizeof one) == 0)
+        {
+            if (brf_load_image(real + ar, nr - ar, &ir, one, sizeof one) == 0)
+            {
+                same = brf_same_image(&io, &ir, one, sizeof one);
+            }
+            brf_free_image(&ir);
+        }
+        brf_free_image(&io);
+        if (!same)
+        {
+            if (k == 0)
+            {
+                snprintf(why, whysz, "%s", one);
+            }
+            else
+            {
+                snprintf(why, whysz, "unit %u: %s", (unsigned)(k + 1), one);
+            }
+            return 0;
+        }
+    }
+}
+
 /* planc -g adds source line entries (.stabs / .stabn) to the text and nothing else: nd100-as and
  * aout2brf must give the same BRF file from it as from the plain text. Returns 1 when they do,
  * else 0 with the reason in `why`. */
@@ -1457,14 +1587,12 @@ static int g_object_same(const char *name, const char *src, const char *as,
     char brf_path[1100];
     char log[1100];
     const char *planc_argv[10];
-    const char *as_argv[7];
-    const char *brf_argv[6];
     unsigned char *with_g;
     size_t ng = 0;
     int same;
 
     snprintf(s_path, sizeof s_path, E2E100_WORK_DIR "/G%s.s", name);
-    snprintf(o_path, sizeof o_path, E2E100_WORK_DIR "/G%s.o", name);
+    snprintf(o_path, sizeof o_path, E2E100_WORK_DIR "/G%s", name);
     snprintf(brf_path, sizeof brf_path, E2E100_WORK_DIR "/OG%s.BRF", name);
     snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s.planc.log", name);
     planc_argv[0] = E2E100_PLANCC;
@@ -1482,27 +1610,19 @@ static int g_object_same(const char *name, const char *src, const char *as,
         snprintf(why, whysz, "planc -g refused it (see G%s.planc.log)", name);
         return 0;
     }
-    snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s.as.log", name);
-    as_argv[0] = as;
-    as_argv[1] = "-u";
-    as_argv[2] = "-o";
-    as_argv[3] = o_path;
-    as_argv[4] = s_path;
-    as_argv[5] = NULL;
-    if (run_logged(as_argv, log, 0) != 0)
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s", name);
+    switch (assemble_texts(as, s_path, o_path, brf_path, log))
     {
+    case 0:
+        break;
+    case 1:
         snprintf(why, whysz, "nd100-as failed on the -g text (see G%s.as.log)", name);
         return 0;
-    }
-    snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s.brf.log", name);
-    brf_argv[0] = E2E100_AOUT2BRF;
-    brf_argv[1] = o_path;
-    brf_argv[2] = "-o";
-    brf_argv[3] = brf_path;
-    brf_argv[4] = NULL;
-    if (run_logged(brf_argv, log, 1) != 0)
-    {
+    case 2:
         snprintf(why, whysz, "aout2brf failed on the -g object (see G%s.brf.log)", name);
+        return 0;
+    default:
+        snprintf(why, whysz, "planc -g wrote no text, or more than %u", E2E100_MAX_MODULES);
         return 0;
     }
     {
@@ -1527,8 +1647,6 @@ static void build_module(const char *mod, const char *as, result *r)
     unsigned char *real;
     size_t no = 0;
     size_t nr = 0;
-    brf_image io;
-    brf_image ir;
     char src[1100];
     char s_path[1100];
     char o_path[1100];
@@ -1537,8 +1655,6 @@ static void build_module(const char *mod, const char *as, result *r)
     char golden_path[1100];
     char real_path[1100];
     const char *planc_argv[9];
-    const char *as_argv[7];
-    const char *brf_argv[6];
     const char *cp_argv[4];
 
     r->built = 0;
@@ -1575,29 +1691,22 @@ static void build_module(const char *mod, const char *as, result *r)
         snprintf(r->note, sizeof r->note, "planc refused it (see %s.planc.log)", name);
         return;
     }
-    snprintf(o_path, sizeof o_path, E2E100_WORK_DIR "/%s.o", name);
-    snprintf(log, sizeof log, E2E100_WORK_DIR "/%s.as.log", name);
-    as_argv[0] = as;
-    as_argv[1] = "-u";
-    as_argv[2] = "-o";
-    as_argv[3] = o_path;
-    as_argv[4] = s_path;
-    as_argv[5] = NULL;
-    if (run_logged(as_argv, log, 0) != 0)
+    snprintf(o_path, sizeof o_path, E2E100_WORK_DIR "/%s", name);
+    snprintf(brf_path, sizeof brf_path, E2E100_WORK_DIR "/O%s.BRF", name);
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/%s", name);
+    switch (assemble_texts(as, s_path, o_path, brf_path, log))
     {
+    case 0:
+        break;
+    case 1:
         snprintf(r->note, sizeof r->note, "nd100-as failed (see %s.as.log)", name);
         return;
-    }
-    snprintf(brf_path, sizeof brf_path, E2E100_WORK_DIR "/O%s.BRF", name);
-    snprintf(log, sizeof log, E2E100_WORK_DIR "/%s.brf.log", name);
-    brf_argv[0] = E2E100_AOUT2BRF;
-    brf_argv[1] = o_path;
-    brf_argv[2] = "-o";
-    brf_argv[3] = brf_path;
-    brf_argv[4] = NULL;
-    if (run_logged(brf_argv, log, 1) != 0)
-    {
+    case 2:
         snprintf(r->note, sizeof r->note, "aout2brf failed (see %s.brf.log)", name);
+        return;
+    default:
+        snprintf(r->note, sizeof r->note, "planc wrote no text, or more than %u",
+                 E2E100_MAX_MODULES);
         return;
     }
     snprintf(golden_path, sizeof golden_path, "%s/%s.BRF", g_set->golden_dir, mod);
@@ -1626,14 +1735,9 @@ static void build_module(const char *mod, const char *as, result *r)
         free(real);
         return; /* built stays 1, brf_same stays 0: a fault of -g is a failed probe */
     }
-    if (ours && real && brf_load_image(ours, no, &io, why, sizeof why) == 0)
+    if (ours && real)
     {
-        if (brf_load_image(real, nr, &ir, why, sizeof why) == 0)
-        {
-            r->brf_same = brf_same_image(&io, &ir, why, sizeof why);
-            brf_free_image(&ir);
-        }
-        brf_free_image(&io);
+        r->brf_same = same_units(ours, no, real, nr, why, sizeof why);
     }
     if (!r->brf_same)
     {

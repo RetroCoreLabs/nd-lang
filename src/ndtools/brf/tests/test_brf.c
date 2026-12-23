@@ -416,6 +416,98 @@ static void test_convert(void)
     free(brf);
 }
 
+/* Several objects, one BRF file (aout2brf_units; BUGS.md B44): the shape PLANC-100 F writes
+ * for a source of two modules (tests/nd100-golden/T1401.BRF): BEG .. END of the first module,
+ * straight behind it BEG .. END of the second, one EOF at the end. Unit k loads as the file
+ * aout2brf makes of object k alone; brf_unit_at finds each unit and no third one. A bad second
+ * object is refused with its number. */
+static void test_convert_two_units(void)
+{
+    static const uint16_t text1[2] = {0, 0};
+    static const uint16_t rel1[2] = {0, 0};
+    static const char *const names1[] = {"_COUNT"};
+    static const unsigned types1[] = {0x22};
+    static const unsigned values1[] = {0};
+    static const uint16_t text2[3] = {0135003, 0, 1};
+    static const uint16_t rel2[3] = {5, (1 << 4) | 014, 4};
+    static const char *const names2[] = {"MAIN", "_COUNT", "MAIN"};
+    static const unsigned types2[] = {0x22, 0x20, 0x2a};
+    static const unsigned values2[] = {0, 0, 0};
+    static obj o1;
+    static obj o2;
+    const uint8_t *objs[2];
+    size_t lens[2];
+    size_t n = 0;
+    size_t n2 = 0;
+    size_t at = 0;
+    char why[300] = "";
+    uint8_t *brf;
+    uint8_t *alone;
+    brf_reader r;
+    brf_record rec;
+    brf_image a;
+    brf_image b;
+    int rc;
+    int begs = 0;
+    int ends = 0;
+    int eofs = 0;
+    int last = -1;
+    int end_then_beg = 0;
+
+    make_obj(&o1, text1, rel1, 2, names1, types1, values1, 1, 0);
+    make_obj(&o2, text2, rel2, 3, names2, types2, values2, 3, 0);
+    objs[0] = o1.b;
+    objs[1] = o2.b;
+    lens[0] = o1.n;
+    lens[1] = o2.n;
+    brf = aout2brf_units(objs, lens, 2, &n, why, sizeof why);
+    CHECK(brf != NULL);
+    if (brf == NULL)
+    {
+        printf("    %s\n", why);
+        return;
+    }
+    brf_reader_init(&r, brf, n);
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
+    {
+        begs += rec.control == BRF_BEG;
+        ends += rec.control == BRF_END && rec.checksum_ok;
+        eofs += rec.control == BRF_EOF;
+        end_then_beg += last == BRF_END && rec.control == BRF_BEG;
+        last = rec.control;
+    }
+    CHECK(rc == 0 && begs == 2 && ends == 2 && eofs == 1 && end_then_beg == 1);
+    CHECK(brf[n - 1] == BRF_EOF);
+    CHECK(brf_unit_at(brf, n, 0, &at) == 1 && at == 0);
+    CHECK(brf_unit_at(brf, n, 2, &at) == 0);
+    CHECK(brf_unit_at(brf, n, 1, &at) == 1);
+    alone = aout2brf(o2.b, o2.n, &n2, why, sizeof why);
+    CHECK(alone != NULL);
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    if (alone != NULL && brf_load_image(brf + at, n - at, &a, why, sizeof why) == 0 &&
+        brf_load_image(alone, n2, &b, why, sizeof why) == 0)
+    {
+        CHECK(brf_same_image(&a, &b, why, sizeof why));
+        /* the bytes too: unit 2 is the file of object 2 alone, with nothing in front */
+        CHECK(n - at == n2 && memcmp(brf + at, alone, n2) == 0);
+    }
+    else
+    {
+        printf("    %s\n", why);
+        CHECK(0);
+    }
+    brf_free_image(&a);
+    brf_free_image(&b);
+    free(alone);
+    free(brf);
+
+    o2.b[0] = 0; /* not an object any more */
+    brf = aout2brf_units(objs, lens, 2, &n, why, sizeof why);
+    CHECK(brf == NULL && strncmp(why, "object 2 of 2: ", 15) == 0);
+    free(brf);
+}
+
 /* An exported array whose index 0 is not its first word: the stab AOUT16_N_ENTRY moves
  * the entry, the converter writes SRL ; ENTR ; SRL as PLANC-100 F does, and the image
  * loader gives the entry the moved address. The numbers are those of the real object of
@@ -762,6 +854,7 @@ int main(void)
         {"reading and writing gives the real bytes (files)", test_rewrite_files},
         {"a bad checksum, cut data and an unknown control number are seen", test_bad_input},
         {"an object from the assembler becomes the expected groups", test_convert},
+        {"several objects become one BRF file, one unit each, one EOF", test_convert_two_units},
         {"a moved entry is SRL, ENTR, SRL and loads at the moved address",
          test_convert_moved_entry},
         {"the source stabs of planc -g leave the BRF file as it is", test_convert_line_stabs},

@@ -589,19 +589,22 @@ static int write_output(const char *out_path, const char *assembly, size_t assem
 }
 
 /*
- * ONE TEXT PER MODULE (ND-500)
+ * ONE TEXT PER MODULE (ND-500 and ND-100)
  *
- * Rule: the ND-500 text is cut at every ND500_OBJECT_SEPARATOR line (emit.h); piece k goes
+ * Rule: the ND-500 text is cut at every ND500_OBJECT_SEPARATOR line (emit.h), the ND-100 text
+ *   at every ND100_OBJECT_SEPARATOR line (emit100.h), `sep` here; piece k goes
  *   to the name nd500_object_text_path gives (objpath.h): OUT.s, OUT.2.s, OUT.3.s ... The
  *   texts of further modules an earlier run left behind (OUT.k.s past the last piece) are
  *   removed, so that whoever counts the files counts this run's.
  * Why: one nd500-as object per module, as PLANC-500 G writes one BEG .. END per module
- *   (BUGS.md B35; probes dcl/EXS05 and dcl/QR01).
+ *   (BUGS.md B35; probes dcl/EXS05 and dcl/QR01); one nd100-as object per module, written
+ *   by aout2brf as one unit each of one BRF file, as PLANC-100 F writes it (BUGS.md B44;
+ *   probes tests/oracle100 T1401, T1405, T1406, T1407).
  * Returns 0 or 1.
  */
-static int write_nd500_objects(const char *out_path, const char *assembly, size_t assembly_len)
+static int write_nd500_objects(const char *out_path, const char *assembly, size_t assembly_len,
+                               const char *sep)
 {
-    const char *sep = ND500_OBJECT_SEPARATOR;
     size_t sep_len = strlen(sep);
     size_t from = 0;
     unsigned k = 1;
@@ -775,9 +778,10 @@ int main(int argc, char **argv)
                      warnings);
         return 1;
     }
-    status = c.opt.data_layout != 100 && !c.emit_c
-                 ? write_nd500_objects(c.out_path, assembly, assembly_len)
-                 : write_output(c.out_path, assembly, assembly_len);
+    status = !c.emit_c ? write_nd500_objects(c.out_path, assembly, assembly_len,
+                                             c.opt.data_layout == 100 ? ND100_OBJECT_SEPARATOR
+                                                                      : ND500_OBJECT_SEPARATOR)
+                       : write_output(c.out_path, assembly, assembly_len);
     free(assembly);
     planc_free(res);
     planc_source_free(src);

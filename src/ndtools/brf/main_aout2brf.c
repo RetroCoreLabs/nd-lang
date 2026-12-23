@@ -3,11 +3,17 @@
  * the BRF-LINKER of SINTRAN III loads.
  *
  *     aout2brf OBJECT.o -o NAME.BRF [-S NAME.srcmap [-b BASE]]
+ *     aout2brf OBJECT.o OBJECT2.o ... -o NAME.BRF
+ *
+ * With several objects the BRF file holds one unit per object, in the order given, and one
+ * EOF at the end (aout2brf_units in aout2brf.h): the file PLANC-100 F writes for a source of
+ * several modules, one object per module (BUGS.md B44).
  *
  * -S also writes the source map of the object (the planc -g line entries) in the form the
  * debugger of nd100x reads: "FILE:LINE -> ADDRESS" and "FUNC:NAME -> ADDRESS"
  * (aout2brf_srcmap). The addresses are the offsets in the unit plus BASE (octal, default 0),
- * the address the linker loads the unit at.
+ * the address the linker loads the unit at. With several objects -S is refused: each unit
+ * has a load address of its own, and one BASE cannot give them (not built).
  *
  * The rules are in aout2brf.h, the reasons in docs/be-nd100/design.md.
  * Exit status: 0 the BRF file was written; 1 it was not, and stderr says why. No output
@@ -19,23 +25,40 @@
 
 #include "aout2brf.h"
 
+/* the most objects of one call: a source file of more modules than this is refused */
+#define AOUT2BRF_MAX_OBJECTS 64
+/* the most bytes read of one object: 64K words of text and as many relocation words */
+#define AOUT2BRF_MAX_OBJECT_BYTES (1u << 18)
+
+static void free_objects(uint8_t **objs, size_t n)
+{
+    size_t k;
+    for (k = 0; k < n; k++)
+    {
+        free(objs[k]);
+    }
+}
+
 int main(int argc, char **argv)
 {
-    const char *in = NULL;
+    const char *in[AOUT2BRF_MAX_OBJECTS];
+    size_t nin = 0;
     const char *out = NULL;
     const char *map_out = NULL;
     unsigned long base = 0;
     char *endp;
     char *map;
-    uint8_t *obj;
+    uint8_t *objs[AOUT2BRF_MAX_OBJECTS];
+    size_t lens[AOUT2BRF_MAX_OBJECTS];
     uint8_t *brf;
-    size_t len;
     size_t brf_len = 0;
+    size_t k;
     char why[400];
     FILE *f;
     int a;
+    int bad = 0;
 
-    for (a = 1; a < argc; a++)
+    for (a = 1; a < argc && !bad; a++)
     {
         if (strcmp(argv[a], "-o") == 0 && a + 1 < argc)
         {
@@ -48,49 +71,56 @@ int main(int argc, char **argv)
         else if (strcmp(argv[a], "-b") == 0 && a + 1 < argc)
         {
             base = strtoul(argv[++a], &endp, 8);
-            if (*endp != '\0' || base > 0177777ul)
-            {
-                in = out = NULL, a = argc;
-            }
+            bad = *endp != '\0' || base > 0177777ul;
         }
-        else if (argv[a][0] != '-' && in == NULL)
+        else if (argv[a][0] != '-' && nin < AOUT2BRF_MAX_OBJECTS)
         {
-            in = argv[a];
+            in[nin++] = argv[a];
         }
         else
         {
-            in = out = NULL, a = argc;
+            bad = 1;
         }
     }
-    if (in == NULL || out == NULL)
+    if (bad || nin == 0 || out == NULL || (map_out != NULL && nin > 1))
     {
-        fputs("usage: aout2brf OBJECT.o -o NAME.BRF [-S NAME.srcmap [-b BASE]]\n", stderr);
+        fputs("usage: aout2brf OBJECT.o -o NAME.BRF [-S NAME.srcmap [-b BASE]]\n"
+              "       aout2brf OBJECT.o OBJECT2.o ... -o NAME.BRF   (one unit per object)\n",
+              stderr);
         return 1;
     }
-    f = fopen(in, "rb");
-    obj = (uint8_t *)malloc(1u << 18); /* 64K words of text and as many relocation words */
-    if (f == NULL || obj == NULL)
+    for (k = 0; k < nin; k++)
     {
-        fprintf(stderr, "aout2brf: cannot read %s\n", in);
-        return 1;
+        f = fopen(in[k], "rb");
+        objs[k] = (uint8_t *)malloc(AOUT2BRF_MAX_OBJECT_BYTES);
+        if (f == NULL || objs[k] == NULL)
+        {
+            fprintf(stderr, "aout2brf: cannot read %s\n", in[k]);
+            if (f != NULL)
+            {
+                fclose(f);
+            }
+            free_objects(objs, k + 1);
+            return 1;
+        }
+        lens[k] = fread(objs[k], 1, AOUT2BRF_MAX_OBJECT_BYTES, f);
+        fclose(f);
     }
-    len = fread(obj, 1, 1u << 18, f);
-    fclose(f);
-    brf = aout2brf(obj, len, &brf_len, why, sizeof why);
+    brf = aout2brf_units((const uint8_t *const *)objs, lens, nin, &brf_len, why, sizeof why);
     map = NULL;
     if (brf != NULL && map_out != NULL)
     {
-        map = aout2brf_srcmap(obj, len, (unsigned)base, why, sizeof why);
+        map = aout2brf_srcmap(objs[0], lens[0], (unsigned)base, why, sizeof why);
         if (map == NULL)
         {
             free(brf);
             brf = NULL;
         }
     }
-    free(obj);
+    free_objects(objs, nin);
     if (brf == NULL)
     {
-        fprintf(stderr, "aout2brf: %s: %s\n", in, why);
+        fprintf(stderr, "aout2brf: %s: %s\n", in[0], why);
         return 1;
     }
     f = fopen(out, "wb");

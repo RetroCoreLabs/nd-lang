@@ -349,8 +349,9 @@ static int emit_text_word(conv *cv, unsigned i)
     return 0;
 }
 
-/* Writes the whole unit: for every text word the entries that stand at it, then the word. */
-static int write_unit(conv *cv)
+/* Writes the whole unit: for every text word the entries that stand at it, then the word.
+ * `last`: the unit is the last of the file, EOF follows it. */
+static int write_unit(conv *cv, int last)
 {
     unsigned i;
     unsigned s;
@@ -413,7 +414,10 @@ static int write_unit(conv *cv)
              cv->nmoved, cv->moved_done);
     }
     brf_end_unit(&cv->w);
-    brf_eof(&cv->w);
+    if (last)
+    {
+        brf_eof(&cv->w); /* one EOF behind the last unit only (aout2brf_units) */
+    }
     if (cv->w.failed)
     {
         FAIL(cv, "out of memory");
@@ -423,25 +427,52 @@ static int write_unit(conv *cv)
 
 uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, size_t why_size)
 {
-    conv cv;
+    return aout2brf_units(&obj, &len, 1, out_len, why, why_size);
+}
 
-    memset(&cv, 0, sizeof cv);
-    cv.obj = obj;
-    cv.len = len;
-    cv.why = why;
-    cv.why_size = why_size;
-    brf_writer_init(&cv.w);
-    if (read_header(&cv) != 0 || read_symbols(&cv) != 0 || write_unit(&cv) != 0)
+uint8_t *aout2brf_units(const uint8_t *const *objs, const size_t *lens, size_t nobjs,
+                        size_t *out_len, char *why, size_t why_size)
+{
+    conv cv;
+    brf_writer w;
+    size_t k;
+
+    brf_writer_init(&w);
+    if (nobjs == 0)
     {
-        free(cv.syms);
-        free(cv.run);
-        free(cv.w.data);
+        snprintf(why, why_size, "no object to convert");
         return NULL;
     }
-    free(cv.syms);
-    free(cv.run);
-    *out_len = cv.w.len;
-    return cv.w.data;
+    for (k = 0; k < nobjs; k++)
+    {
+        memset(&cv, 0, sizeof cv);
+        cv.obj = objs[k];
+        cv.len = lens[k];
+        cv.why = why;
+        cv.why_size = why_size;
+        cv.w = w; /* the units go one behind the other into the same file */
+        if (read_header(&cv) != 0 || read_symbols(&cv) != 0 ||
+            write_unit(&cv, k + 1 == nobjs) != 0)
+        {
+            free(cv.syms);
+            free(cv.run);
+            free(cv.w.data);
+            if (nobjs > 1)
+            {
+                /* name the object: the reason stays as the step gave it, in front of it */
+                char reason[400];
+                snprintf(reason, sizeof reason, "%s", why);
+                snprintf(why, why_size, "object %u of %u: %s", (unsigned)(k + 1),
+                         (unsigned)nobjs, reason);
+            }
+            return NULL;
+        }
+        free(cv.syms);
+        free(cv.run);
+        w = cv.w;
+    }
+    *out_len = w.len;
+    return w.data;
 }
 
 /* Adds text to the growing map; returns -1 when memory runs out. */

@@ -1804,6 +1804,18 @@ static int run_on_100(const run_options *o)
         {
             return rc;
         }
+        /* A source of several modules is one text per module (src/planc/be-nd100/emit100.h,
+         * ND100_OBJECT_SEPARATOR; BUGS.md B44). Not built here: each unit would need its own
+         * load address and source map, and this path makes one unit a source. Refused by
+         * name, so that the modules behind the first are never silently left out. */
+        if (nd500_object_text_count(s_path) > 1)
+        {
+            fprintf(stderr,
+                    "planc-run: %s holds more than one module; --on 100 takes one module a "
+                    "source file (give each module its own file)\n",
+                    o->sources[u]);
+            return 2;
+        }
         /* 2. assemble (-u, as the gate does) */
         na = 0;
         argv[na++] = o->nd100_as;

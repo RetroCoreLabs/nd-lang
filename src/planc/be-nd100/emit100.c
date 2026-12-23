@@ -4482,10 +4482,8 @@ static void check_unit(emitter *em, const ir_unit *unit)
     const ir_routine *main_rt = NULL;
     size_t i;
 
-    if (unit->next)
-    {
-        refuse(em, "more than one module in a source file");
-    }
+    /* a further module behind this one (unit->next) is an object of its own: nd100_emit_g,
+     * ND100_OBJECT_SEPARATOR in emit100.h (BUGS.md B44) */
     for (i = 0; i < unit->nroutines && !em->why; i++)
     {
         const ir_routine *r = &unit->routines[i];
@@ -4553,7 +4551,10 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     return nd100_emit_g(unit, len, why, NULL);
 }
 
-char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const char *source_name)
+/* The text of ONE module: `unit` alone; the modules behind it in `next` are not written here
+ * (nd100_emit_g joins them). */
+static char *emit_module(const ir_unit *unit, size_t *len, const char **why,
+                         const char *source_name)
 {
     emitter em;
     size_t i;
@@ -4683,4 +4684,62 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
         *len = em.len;
     }
     return em.out;
+}
+
+/*
+ * ONE OBJECT PER MODULE (emit100.h, ND100_OBJECT_SEPARATOR; BUGS.md B44): the text of every
+ * module of the list, in the order of the source, each written as if it stood alone in its
+ * file, with the separator line between two of them. A module the back end refuses refuses
+ * the whole file, with its reason. One module: the text as it always was.
+ */
+char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const char *source_name)
+{
+    const ir_unit *u;
+    char *all = NULL;
+    size_t all_len = 0;
+    size_t sep_len = strlen(ND100_OBJECT_SEPARATOR);
+
+    if (unit == NULL || unit->next == NULL)
+    {
+        return emit_module(unit, len, why, source_name);
+    }
+    for (u = unit; u != NULL; u = u->next)
+    {
+        size_t one_len = 0;
+        char *one = emit_module(u, &one_len, why, source_name);
+        size_t extra = (u == unit ? 0 : sep_len) + one_len;
+        char *grown;
+
+        if (one == NULL)
+        {
+            free(all);
+            return NULL;
+        }
+        grown = (char *)realloc(all, all_len + extra + 1);
+        if (grown == NULL)
+        {
+            free(one);
+            free(all);
+            if (why)
+            {
+                *why = "out of memory";
+            }
+            return NULL;
+        }
+        all = grown;
+        if (u != unit)
+        {
+            memcpy(all + all_len, ND100_OBJECT_SEPARATOR, sep_len);
+            all_len += sep_len;
+        }
+        memcpy(all + all_len, one, one_len);
+        all_len += one_len;
+        all[all_len] = '\0';
+        free(one);
+    }
+    if (len)
+    {
+        *len = all_len;
+    }
+    return all;
 }

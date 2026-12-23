@@ -764,7 +764,38 @@ static void t_velem_binop(void)
     free(as);
 }
 
+/* TWO MODULES IN ONE SOURCE FILE (BUGS.md B44; tests/oracle100 T1401). PLANC-100 F writes ONE
+ * BRF file with a BEG .. END unit per module, the modules in the order of the source. The text
+ * is one assembly text per module, joined with ND100_OBJECT_SEPARATOR (emit100.h): every
+ * module is its own nd100-as object, so the local labels (Lv0 ...) of one cannot clash with
+ * the other's, and a name one module imports from the other is an external of its object
+ * (REF COUNT in F's unit 2), not a word of the same object. */
+static void t_two_modules(void)
+{
+    char *as = compile_probe("T1401");
+    const char *sep;
+    CHECK(as != NULL);
+    if (!as)
+    {
+        return;
+    }
+    sep = strstr(as, ND100_OBJECT_SEPARATOR);
+    CHECK(sep != NULL);
+    if (sep != NULL)
+    {
+        const char *second = sep + strlen(ND100_OBJECT_SEPARATOR);
+        CHECK(strncmp(as, "# module COUNTER:", 17) == 0);
+        CHECK(strncmp(second, "# module USER:", 14) == 0);
+        CHECK(strstr(second, ND100_OBJECT_SEPARATOR) == NULL); /* two modules, two texts */
+        CHECK(strstr(second, "_COUNT:") == NULL);              /* imported: no definition */
+        CHECK(strstr(second, ".word _COUNT") != NULL);         /* ... but a reference */
+        CHECK(strstr(as, "_MAIN:") > sep);                     /* the main program in unit 2 */
+    }
+    free(as);
+}
+
 const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
+                                     {"be_nd100.two_modules", t_two_modules},
                                      {"be_nd100.debug_types", t_debug_types},
                                      {"be_nd100.input_int_value", t_input_int_value},
                                      {"be_nd100.input_text_value", t_input_text_value},

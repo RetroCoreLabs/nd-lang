@@ -364,6 +364,22 @@ typedef struct
 int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size);
 
 /**
+ * @brief Finds unit `index` (from 0) of a BRF file: the byte offset of its BEG group, to load it
+ *        with brf_load_image(data + offset, len - offset, ...).
+ *
+ * WHY: a file of several modules is one BRF file with one unit per module (aout2brf.h,
+ * aout2brf_units; BUGS.md B44), and two such files are the same object only when they have
+ * as many units and unit k of one has the image of unit k of the other.
+ *
+ * @param data    the file
+ * @param len     its length in bytes
+ * @param index   the number of the unit, from 0
+ * @param offset  out: the offset of its BEG group
+ * @return 1 found; 0 the file has fewer units; -1 the data is not BRF in front of it.
+ */
+int brf_unit_at(const uint8_t *data, size_t len, size_t index, size_t *offset);
+
+/**
  * @brief Frees what brf_load_image allocated.
  *
  * @param img  the image; it is cleared and can be freed again

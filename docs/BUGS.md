@@ -9433,13 +9433,33 @@ flags, a negative number beside other operands or above 201B, a jump behind a lo
   equal now; PKN3 keeps its JAN. SU05 is on the e2e_nd100 list (compiled and compared; F's loop never ends, so it is
   not run).
 
-## B44 - ND-100: more than one module in a source file is refused (OPEN, found 2026-12-23)
+## B44 - ND-100: more than one module in a source file is refused (CLOSED 2026-12-23, found 2026-12-23)
 
-- **What:** ours refuses "more than one module in a source file" (emit100.c check_unit); PLANC-100 F compiles
+- **What:** ours refused "more than one module in a source file" (emit100.c check_unit); PLANC-100 F compiles
   T1401, T1402, T1405, T1406, T1407 into ONE BRF file with one BEG..END unit per module, the first module first.
-- **Why not built:** tried 2026-12-23 (one text per module, each through nd100-as and aout2brf, the BRF files
-  joined) and taken out again: the result is not F's file. F's units hold AFR groups (T1401: `AFR 1 5` behind BUMP,
-  `AFR 2 23` behind RESET) and its second unit starts with `AFL 455` where ours loads 455 zero words; aout2brf
-  (src/ndtools/brf) writes neither. Word 3 of BUMP is 000000 in F's and 000001 in ours (not looked at). T1402 stops
-  earlier, at D15 (a record stored into a record).
-- **Evidence:** F's objects of the 2026-12-23 batch (oracle run output, not kept in the repo); brfdump of both.
+- **Measured on F (2026-12-23, tools/oracle/planc100-oracle.sh, brfdump):** T1401.BRF is BEG .. END of module
+  COUNTER, straight behind it BEG .. END of module USER, then one EOF; no EOF between the units. The same shape for
+  T1405, T1406, T1407 (two modules each). F's units hold AFR groups (T1401: `AFR 1,5` behind BUMP, `AFR 2,23`
+  behind RESET) and the second starts with `AFL 455`.
+- **What AFR and AFL are (ND-60.066.04 ND Relocating Loader, NDInsight Reference-Manuals):** line 1311, "the loader
+  is able to fix words which have already been loaded ... 6 (AFR) ... The second P-group contains an address, and
+  the first P-group has contents which will be added to the address"; the table at lines 1336 and 1339:
+  `AFR  W1+(W2+(PB))->(W2+(PB))`, `AFL  W1+(CLC)->(CLC), fill zeros`. So F, working in one pass, loads a 0 and adds
+  the number later where we load the finished word, and moves over zero words where we load zero words: the loader
+  makes the same words of both. brf.h (brf_load_image) already loads them so, and e2e_nd100 compares objects by
+  that image, never by groups (head comment of e2e_nd100.c, step 2).
+- **Word 3 of BUMP (000000 in F's, 000001 in ours):** not a difference. It is the word at unit word 5 (counted from
+  1, brf-decoded.md section 5), F's LNF loads 000000 there and `AFR 1,5` adds 1, so the loaded word is 000001, the
+  same as ours. RESET's word 3 is the same with `AFR 2,23` (000002). brf-decoded.md calls such a word in HELLO
+  "the number of frame words" (`AFR 0,476`); that BUMP's word is that number too is a GUESS, NOT VALIDATED (not needed:
+  the loaded words are equal).
+- **Built:** the ND-100 back end writes one text per module joined with ND100_OBJECT_SEPARATOR (emit100.h, the rule
+  of the ND-500 back end); the driver cuts it into OUT.s, OUT.2.s ... (objpath.h); `aout2brf A.o B.o -o X.BRF`
+  writes one unit per object and one EOF (aout2brf_units in aout2brf.h); brf_unit_at (brf.h) finds unit k;
+  e2e_nd100 assembles every text and compares unit k with F's unit k (same_units). Unit tests
+  be_nd100.two_modules (seen failing first, on the refusal) and the brf test "several objects become one BRF file".
+- **Result:** T1401, T1405, T1406, T1407 equal F, object and program file, and print the same (e2e_nd100 list).
+  T1402 stops at D15 (a record stored into a record), its own entry.
+- **Left, refused by name:** planc-run `--on 100` refuses a source of several modules (each unit would need its
+  own load address and source map); aout2brf `-S` takes one object only. tests/tutorial/nd100-gate.sh assembles the
+  first text only; no program of tests/tutorial/ND100 has more than one module.
