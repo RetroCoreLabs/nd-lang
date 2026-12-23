@@ -1,0 +1,173 @@
+% M2QAD - ND-100 probe: 257B OpenFileInfo with a short name that fits TWO closed files (XIN0001U-A00 asks for
+% UE-ERMSG--C type ERR, SYSTEM has UE-ERMSG-EN-C09:ERR and UE-ERMSG-SW-C09:ERR). Makes MQAD-EN-C1 and
+% MQAD-SW-C1 (type ERR) with 50B and closes both with 43B. Each case: CR LF, case, ":", N or S, A D T X:
+%   01 MQAD--C, both closed     02 MQAD-EN-C (fits one), both closed
+%   03 MQAD--C while MQAD-EN-C1 is open     04 MQAD--C after it is closed again
+%   05 ZZQADNO (no such file). D is loaded with 125252B before each call.
+START,  LDX     (TNE
+        LDA     (TER
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        LDX     (TNS
+        LDA     (TER
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        SAA     1
+        STA     CN
+        LDX     (TSH
+        JPL I   (C257
+        SAA     2
+        STA     CN
+        LDX     (TON
+        JPL I   (C257
+        LDX     (TFE
+        LDA     (TER
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     3
+        STA     CN
+        LDX     (TSH
+        JPL I   (C257
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        SAA     4
+        STA     CN
+        LDX     (TSH
+        JPL I   (C257
+        SAA     5
+        STA     CN
+        LDX     (TNO
+        JPL I   (C257
+        MON     0
+CN,     0
+FNO,    0
+TNE,    '"MQAD-EN-C1"'''
+TNS,    '"MQAD-SW-C1"'''
+TFE,    'MQAD-EN-C1'''
+TSH,    'MQAD--C'''
+TON,    'MQAD-EN-C'''
+TER,    'ERR'''
+TNO,    'ZZQADNO'''
+)FILL
+% C257: 257B with X as given and A the type ERR
+C257,   LDA     (TER
+        STX     KX
+        STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDX     KX
+        LDA     (125252
+        COPY    SA DD
+        LDA     KA
+        MON     257
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KX,     0
+KA,     0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

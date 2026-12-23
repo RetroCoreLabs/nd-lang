@@ -111,3 +111,23 @@ Headless sintranx as in section 1, the same 16 programs, each on a fresh root co
 |---|---|---|
 | Before | 7f37f28 working tree, 70B stop naming the line | all 16 stop at 70B `SET-FILE-ACCESS (SYSTEM)X-COM-36:MODE RWACD,RWACD,RWACD` |
 | After | 23fbae1 (working tree) | all 16 go past it; 14 stop at "MON 54B: no ND-100 calling form" (INST-BASY-I05, WP-INST-100-N08, COS-BAS-IN-E04, COS-LIB-IN-B02, 210636C00-IN-EN, IN-CONV-XX-A03, XMSG-IN-L03, 210733C00-IN, DOC-IN-S5-C05, INSTALL-FH-C01, UE-INST-C07, IN-LINK-XX-B01, TEXT-SYS-IN, UE-INSTALL-C); 2 at 70B `SET-LOCAL-MODE` (ADA-INST-DD-A00, INSTALL-ADA-A00) |
+
+## 7. Another user's file, SYSTEM and a plain user (2026-12-23)
+
+`tools/image/lane2-commands.sh` with `tools/image/lane2-commands/SFX1.cmds`, `ND_WORK_USER=SYSTEM`, a private
+telnet port for terminal 2, a fresh copy of the base pack, one boot. SYSTEM on terminal 1 gave SET-AVAILABLE and
+made the users LANE2 and LANE3 (LANE2 cannot give SET-AVAILABLE: PROTECTED COMMAND). LANE2 on terminal 2 made
+SFX1:DATA (left as made: NONE / RWACD / RWACD) and SFX2:DATA (set to RWACD / RWACD / RWACD).
+
+| Who | Typed | Printed | Access after (FILE-STATISTICS) |
+|---|---|---|---|
+| LANE3 | `SET-FILE-ACCESS (LANE2)SFX2:DATA,R,R,R` | nothing | READ / READ / READ |
+| LANE3 | `SET-FILE-ACCESS (LANE2)SFX1:DATA,R,R,R` | `NOT DIRECTORY ACCESS` | (FILE-STATISTICS printed nothing) |
+| SYSTEM | `SET-FILE-ACCESS (LANE2)SFX1:DATA,N,R,RWA` | `NOT DIRECTORY ACCESS` | (FILE-STATISTICS printed nothing) |
+| SYSTEM | `SET-FILE-ACCESS (LANE2)SFX1:DATA RWACD,N,N` | `NOT DIRECTORY ACCESS` | (FILE-STATISTICS printed nothing) |
+
+At the @ prompt, then: a user who is not a friend needed D in the public tier, and SYSTEM (not LANE2's friend) was
+refused on SFX1 too. This does not yet agree with the Ada installer, which as SYSTEM took the skip of 237B on
+(ADA-COMMON)X-COM-SCRATCH--X:0123 where ADA-COMMON's default is public R (that file's own word was not read). So no
+rule for SYSTEM is drawn here. FILE-STATISTICS of a file whose public tier is NONE printed nothing, for SYSTEM too.
+Built in ndmonlib (`mon_file_set_access`, BUGS.md M109): the plain-user rows; SYSTEM on another user's file stops by name.
