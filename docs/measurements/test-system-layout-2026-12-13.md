@@ -665,6 +665,26 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
       new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
 
+- **Question 60: how should sintranx answer the ND-500 calls that load the control store (60B 37B) and start the
+  swapper (60B 54B)? (core lane, 2026-12-23; the ND-500 lane's `nd500-registers-2026-12-23.md` section 14)**
+  - **What it is.** ND FORTRAN-500-K02 stops at its third 60B call on sintranx. On SINTRAN III, 37B loads the
+    ND-500's control store (its microcode): SINTRAN's routine CSLOA reads a named file into it. 54B starts the
+    swapper (routine RUNSW), the ND-500 process that places domains in memory. SINTRAN remembers "control store
+    loaded" and "swapper placed", and later calls check them (they give errors 2032B and 2066B without).
+  - **Why it is not plain.** nd500x keeps a control-store buffer but runs no microcode: it carries out ND-500
+    instructions directly. sintranx runs no swapper: by ndmonlib's design the host program places domains itself
+    (the place, run and poll steps of the 60B hook).
+  - **What it blocks.** Every ND-500 compiler that starts through `ND name`: FORTRAN-500, COBOL-85, PLANC-500 and
+    Ada. Nothing is built for it until Ronny answers.
+  - **Options:**
+    - (a) (recommended) 37B reads the named file into nd500x's control-store buffer and sets SINTRAN's "loaded"
+      state. 54B sets the "swapper placed" state, and the host's own placing does the swapper's job. Both answer
+      as lane 2 measured. With the 60B hook this lets every ND-500 compiler run. Cost: no real swapper runs, so
+      anything that depends on the swapper's own work beyond placing is not there.
+    - (b) Run the real swapper (SWAPPER-K01) as ND-500 code in sintranx. The real mechanism. Cost: a large new
+      piece of structure in sintranx.
+    - (c) Leave both stopping by name. Cost: the ND-500 compilers stay unusable on sintranx.
+
 ### Round set-up: the terminal type at start (core lane, 2026-12-23)
 
 - **What changed.** BEREGNING, OR-MAIN-EN-C00 and IR-MAIN-SW-G03 got the type-93 screen set-up at start in the
