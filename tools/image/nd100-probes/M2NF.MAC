@@ -2,7 +2,7 @@
 % own-directory-then-SYSTEM lookup (src/handlers/mon_256B_FullFileName.c). Made from MUE9: X the name, T an empty
 % type ("'"), A the buffer; prints N or S, A D T X, then the buffer as text. Run as SYSTEM. The names:
 %   BACKUP-SERV  only (UTILITY)BACKUP-SERV-I05:PROG      FMAC-1408D  only (SYSTEM)FMAC-1408D:PROG
-%   LINKAGE-LOAD both (UTILITY) and (SYSTEM)LINKAGE-LOAD-H02:UTIL
+%   LINKAGE-LOAD only (UTILITY)LINKAGE-LOAD-H02:UTIL (SYSTEM has no LINKAGE-LOAD file: as SYSTEM it gave 056B)
 % Cases 1-3 the three names as SYSTEM; 4 241B NewUser UTILITY (A 0, T "XYZ'"); 5-7 the three names again;
 % 10 242B OldUser; 11 BACKUP-SERV again.
 START,  SAA     0
