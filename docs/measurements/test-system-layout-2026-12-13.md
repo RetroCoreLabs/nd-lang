@@ -715,9 +715,11 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   repeated by the core lane). UE-FUNC-C03 is **the same on matching terminal and user**: run on sintranx's
   Console as SYSTEM, as lane 2 was, it makes no 263B, goes through the same 25-round wait loop, prints the same
   "User Environment has NOT started" and makes the same calls from the same addresses to the end (instruction
-  lane, `nd100-instruction-diffs-2026-12-23.md` section 7; that run is the lane's). One point stays open, with MON
-  lane high: sintranx makes 4 calls to 104B per round of the loop where lane 2 makes 2, so the loop takes longer;
-  why is not read.
+  lane, `nd100-instruction-diffs-2026-12-23.md` section 7; that run is the lane's). The "4 calls to 104B per round
+  against 2" is how sintranx's MON log writes a wait (each HOLD is logged when it starts to wait and again when it is
+  entered after it): both make two HOLDs per round, (1,1) and (5,2). These wait the same by each machine's clock: 1
+  and 250 basic units on both (MON lane high, probe M2HW, 2026-12-23). So the slower rounds on sintranx are not
+  HOLD. GUESS, NOT VALIDATED: they come from the round's nine XMSG 200B calls; parked with XMSG.
 - **The sintranx Console at start shows `BATCH NUMBER =      1` and takes no typing.** That is not a fault. The test
   root's `SINTRANX/initial-commands.txt` holds `BATCH` and `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC
   SYSTEM-OUTPUT-1` (checked); sintranx runs them as SYSTEM at start and their text goes to the console, and BATCH
