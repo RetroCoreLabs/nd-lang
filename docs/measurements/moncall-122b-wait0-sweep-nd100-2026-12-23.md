@@ -52,7 +52,40 @@ ended normally (E, then @).
 - 277B-361B (decimal 191-241) are the list's.
 - 373B-376B (decimal 251-254) are on the ND-500 list (MC28, wait flag 1) but gave A 177777B here, as 377B (255) did
   before (probe MONMC). Why the ND-100 program gets 177777B for them is not known.
-- 310B (200) gave A 0 here. Probe MONMC (2026-12-11) gave A 177777B for 310B with wait flag 0. The two measurements
-  disagree, and why is not known; ndmonlib keeps MONMC's answer for 310B.
+- 310B (200) gave A 0 here. Probe MONMC (2026-12-11) gave A 177777B for 310B with wait flag 0; see the next
+  section for why.
 
 Built: ndmonlib (BUGS M2): 362B-377B input, wait flag 0, give A 177777B at P+1.
+
+## 310B and MONMC (the same day)
+
+MONMC.MAC (`moncall-151b-122b-343b-nd100-2026-12-11.md`, run through `lane2-commands.sh` with `MCF2.cmds`) uses
+`IOF` as a label, and IOF is a MAC mnemonic. Assembled on lane 2 today with `lane2-nd100.sh`, unchanged since
+2026-12-11, it gives 2 diagnostics: `ILL. MNEMONIC IOF` at 000151 and `RANGE EXCEEDED` at 000042.
+`lane2-commands.sh` did not check the diagnostics count, so the 2026-12-11 run went on with the program as MAC made
+it. What its 122B and 123B lists then held is not known (NOT VALIDATED).
+
+Two runs, `lane2-nd100.sh`, SYSTEM on terminal 1, fresh pack copies:
+
+- `M310A.MAC` (M122W for 310B alone): `310 N 0`.
+- `MONMG.MAC` (MONMC with the label renamed IOP; 0 diagnostics):
+
+| Case | Call | MONMC (void) | MONMG |
+|---|---|---|---|
+| A | 151B `DUMMY'` | 012071B | 012071B |
+| B | 151B `PACT0'` | 177777B | 177777B |
+| C | 151B `DMASRV'` | 014773B | 014773B |
+| D | 151B `MONMC'` | 015123B (RT-loaded first in MCF2) | 177777B (not RT-loaded here) |
+| E | 151B `BAK01'` | 023337B | 023337B |
+| F, G, H | 151B `NOSUCH'`, `dummy'`, `DUMMYXY` | 177777B | 177777B |
+| I | 122B 377B input, wait flag 0 | 177777B | 177777B |
+| J | 122B 310B input, wait flag 0 | 177777B | 0 |
+| K | 122B 377B input, wait flag 1 | 177777B | 177777B |
+| L | 123B 377B input | 177777B | 0 |
+| M | 123B 310B input | 177777B | 0 |
+
+All at P+1. The 151B rows A to H agree, apart from D, where MONMG's set-up did not RT-load the program first, so
+the 2026-12-11 row D was not compared. The 122B and 123B rows J, L and M differ.
+
+Built: ndmonlib (BUGS M2): 310B input with wait flag 0 takes the list's path (A 0). From now on `lane2-commands.sh` stops
+a run when MAC reports diagnostics (exit 3), as `lane2-nd100.sh` already did.
