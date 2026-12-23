@@ -398,6 +398,20 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Options:** (a) (recommended) the core lane builds points 1, 2 and 4 in nd100x and sintranx, and point 3 waits
     for a measurement of the real disc time; (b) all four, with lane 2's 13.7 ms as the disc time until measured
     (copies lane 2's emulator, not the hardware); (c) keep the PC's clock: only the ndmonlib hook exists.
+  - **Sub-point: the ND-500 CPU time a program asks for (MON 114B, GetTimeUsed, from an ND-500 program). Core lane,
+    2026-12-23.**
+    - **What it is.** In sintranx an ND-500 program that asks for its own CPU time gets 0. Once the count goes to
+      the program's own session (the core lane's next batch), 114B needs a rate to turn instructions into time.
+      sintranx gives none, so 114B then stops by name.
+    - **What lane 2 does (the ND-500 lane, section 23 of `nd500-registers-2026-12-23.md`, commit d455d4488; not
+      re-run by the core lane):** lane 2 has no instructions-per-second rate. It counts ND-500 CPU time in 20 ms
+      ticks of the emulated ND-100 clock, adding 1 while the ND-500 runs that process. So the time it shows depends
+      on how fast the emulated ND-5000 runs against that clock, not on real hardware. A FORTRAN loop measured about
+      15.5 s per million turns; instructions per turn are NOT VALIDATED, so no rate follows from it.
+    - **Options:** (a) (recommended, it fits the answer to question 24, "count emulated time") count ticks of the
+      emulated ND-100 clock while the ND-500 program runs, as lane 2 does; (b) count real host time while it runs;
+      (c) leave 114B from an ND-500 program stopping by name.
+    - **Blocks:** every ND-500 program that asks for its own CPU time (114B).
 - **Question 44: which DDB093 terminal file should STAR-TREK get in GAMES? (core lane, 2026-12-22)**
   - **What it is.** With terminal type 93 (DEVICES.JSON), STAR-TREK opens `DDB093:VTM` (50B), gets 56B "NO SUCH FILE
     NAME", falls back to DDB999 and shows the plain terminal list. The owner's root has no DDB093 file anywhere.
