@@ -1688,6 +1688,10 @@ as SYSTEM (all came back to @), then one boot per program, with `SET-TERMINAL-TY
   Lane 2 was rerun with the root's NDPF file and all of the root's (SYSTEM)UE-ERMSG-*:ERR files put on its pack, and
   it still prints 56B. The difference is the MON 50B open of "UE-ERMSG-SW-B'" (P=162546, name at 002163): both take
   the error return, lane 2 with A=56B, sintranx with A=73B. The program prints that code. Sent to MON lane low.
+  Cause, read in the code and the set-ups: both ran as NOTIS. But the lane-2 pack gave NOTIS 6000 pages, while the
+  test root's USERS.JSON gives NOTIS pages_reserved 0 (with 202 files). ndmonlib answers 73B for a missing file
+  when the user has no pages reserved (mon_file_table.c, M170, c7e145d). This is a set-up difference, not a code
+  fault. NOT VALIDATED: what real SINTRAN answers for a user that has files and 0 reserved pages.
   What 56B and 73B each mean is NOT VALIDATED. Logs: lane 2 `~/app-l2/ncseg5/emulator.err` (line 31933); sintranx
   `~/app-ue/logs-bas72-tfx/NCALC-S1-SW-D03-20261223-031520-T36-1.LOG` (call #34).
 - UE-ERMSG language files on floppy (catalog/floppies.json): EN B00-B06, C00-C03, C05, C06, C09, C13, D00, D02, D05;
