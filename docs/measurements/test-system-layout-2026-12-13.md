@@ -1272,6 +1272,18 @@ default directories"; lane 2, logged in as NOTIS with the segments BGEN0C/1C/2C 
 the BG-PRINTERS file on your user or on user SYSTEM". Logs: sintranx `~/app-ue/logs-bas72-sxbg/BG-UI0-EN-C04-20261223-010913-T36-1.LOG`,
 lane 2 `~/app-l2/seg52-bgn/emulator.err` (transcript beside it).
 
+**TF-MAIN-N09 stops at the NOTIS document open (application lane, 2026-12-23).** A stop by name, blocked by the XMSG
+hold (question 25). Asked for a document (drawer NOTIS, no folder, document WP-EX-1-SW-N04, an example :TEXT file that
+the NOTIS user has), both sides print "Open error for document NOTIS,,WP-EX-1-SW-N04:TEXT / RR: Unknown system / * Error *
+in line 1 of (PACK-ONE:NOTIS)NOTIS-NTX-WP:INIT / Include request (^IN,xx;) ignored as document could not be read." and go
+back to "Drawer name:": the SAME on sintranx 681c8d9 (`~/app-ue/tfx.txt`, logs `~/app-ue/logs-bas72-tfx`) and on lane 2
+(`~/app-l2/tfsegb`, with the NOTIS segments loaded as in lane B's segfil1b, then a log-in as NOTIS). A new document name
+(drawer TEST, DOC1) gives the same lines on sintranx. TF makes no 50B open for the :TEXT file; around the request it makes
+200B XMSG calls (#257, #258, #498 on sintranx), so TF asks for documents by name, most likely from the NOTIS-DS document
+servers (DSDS/DSBS), which stop at their first XMSG call under the hold. That the open goes to those servers is NOT
+VALIDATED (the 200B messages were not decoded). Making a document in NOTIS-WP instead needs the UE log-in
+("You must log in via USER-ENVIRONMENT"), which waits on the UE install.
+
 **NOTIS-IR: the form database.**
 - NOTIS-IR's own command table holds HJÄLP; at IR: it asks `Kommando:` and printed no text for DEFINIERA-FORMULÄR.
 - ÖPPNA-DATABAS asks `Namn:`; RETURN gives `Databasnamn måste anges`; the name APPIR gives `Formulärsdatabasen finns inte`.
@@ -3781,6 +3793,8 @@ partly by the way of counting. Details: Round 12 below.
    would be a third answer to measure (XSCRS from an RT program), not covered by the two above.
    Update 2026-12-23 (application lane, round 52): the hold also blocks BG-UI0-EN-C04, which parts from lane 2 at MON
    200B with the UE server (see "BG-UI0-EN-C04 stops at MON 200B with the UE server").
+   Update 2026-12-23 (application lane): the hold also blocks opening any NOTIS document in TF-MAIN-N09 (see "TF-MAIN-N09
+   stops at the NOTIS document open").
 26. **ANSWERED 2026-12-18 (see the top of this section).** **Which machine should sintranx run ND-100 programs on? (MON lane 2, 2026-12-17, ndmonlib BUGS.md M159.)**
    MULTI-FUNCTION prints what computer it runs on. sintranx runs ND-100 programs on an emulated ND-100/CX with the
    48-bit floating point unit; lane 2 (real SINTRAN on nd100x) is an ND-120/CX with the 32-bit unit. Measured on
