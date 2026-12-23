@@ -1325,6 +1325,21 @@ Include files for NC: the floppy catalogue holds no NC-A06 floppy and no header 
 
 PASCAL, COBOL, SIMULA in the catalogue: no PASCAL or SIMULA compiler. COBOL: COBOL-100-H00:PROG (floppy 10176H00-D, ND-10176 H00), COBOL-500-H00/J02 and COBOL-85-K01 (:PSEG, ND-10177/210177), COB-GEN-C00. COBOL-100-H00 was tried on a private root copy only (log `~/app-ue/logs-61`; md5 COBOL-100-H00:PROG bf078c01af1dca5f422848b9b508d2c2, COBOL-ERRORS-H00:DATA 5495521b6a5960af7bfe388b88cebfed): it starts ("ND-100 COBOL Compiler - ND-10176H"), HELP lists its commands, and `COMPILE APPCB:SYMB,"APPCB:LIST","APPCB:BRF"` on an 8-line program writes the listing and the BRF, then opens "(SYS)COBOL-100-H00:PROG" (50B) and gets 56B NO SUCH FILE NAME, and ends at 65B. Lane 2 (lane B, recipe 26, raw trace `~/laneB-keep/cobol2-guest-mon-trace.txt` line 10893): the same 50B at P=112602 (X=022233, the same name) answers skip, A=104B, so real SINTRAN takes "(SYS)" as SYSTEM and opens the file; sintranx's 56B is a DIFFERENCE (50B, MON lane low). After it lane 2 goes on (34B, 117B, many 131B) and then runs without calls at 131522B; ESC gives USER BREAK AT 131522B; its listing stops after line 8 with no summary. Why it stops there: not looked into. Adding COBOL to the test root is the core lane's call.
 
+**COBOL-85-K01 on sintranx (application lane, 2026-12-23).** The lane-2 reference already exists: install with ND's
+COPY-DOMAIN way (pack `~/lane2-packs/cobol500/COBOL500.IMG`), then compile, link and run of
+`tools/image/nd500-probes/CIO1.COB` (planc-cobol-io-2026-12-01.md section 4, run 2026-12-02 on the binaries of that
+day; not rerun now). sintranx 1b2a0e9 (ndmonlib 45b9967), private root copy with DEVICES.JSON kept, the pack's
+SYSTEM files COBOL-85-K01:PSEG/:DSEG/:LINK, COBOL-85-LIB-K01:NRF, DESCRIPTION-FILE:DESC and EXCEPT-LIB-D02:NRF (from
+USER-ENV-C02.IMG) put in SYSTEM, CIO1:COB (md5 d7a8882b):
+- `ND COBOL` and `ND COBOL-85-K01` run ND-500-MON-J, which stops at its first call of that kind: `[STOP] N500M (60B)
+  function 10B from an ND-100 program: this host runs no ND-500 domain for it` at P=146256 (A=000326 D=000077
+  T=052100 X=000343; `~/app-ue/logs-bas72-cob`). This is the ND-500 hook the core lane is building (lane B's
+  register dump); nothing new to route.
+- `COBOL-85-K01` typed alone answers NO SUCH FILE NAME: sintranx starts an ND-500 program by name only from a :DOM
+  file (NC-A06:DOM, PLANC-500-G00:DOM); COBOL-85-K01 is an old-format domain (:PSEG/:DSEG/:LINK and a DESC entry).
+  `COBOL` alone starts the ND-100 COBOL-100-H00 (`ND-100 COBOL Compiler - ND-10176H`).
+- So the first stop is the 60B 10B hook. The compile is not reached.
+
 CC-100 with `#include <stdio.h>` (private root copy, logs `~/app-ue/logs-62`, `logs-64`): CC-100-A looks for the header as "(C-INCLUDE)100-STDIO:H", default type SYMB (its 50B, read in the call log). The test root has no user C-INCLUDE, so the open gives 47B and CC says "Can't find include file stdio.h". The header is on floppy 10760A00-1 (ND-10760 A00, image images/6265fdd3cb938a3cd0a6eb3fcd5f852a/ND-disk-00272.img.gz, user FLOPPY-USER): 100-STDIO:H, 1076 bytes, md5 f1b5caaeeadd2cd94869db96aee2ca18, with 100-CTYPE:H, 100-ERRNO:H, 100-FCNTL:H, 100-MATH:H, 100-SETJMP:H and 100-VARARGS:H beside it. A user C-INCLUDE made in the copy with CREATE-USER, and the file put in its folder by hand, gave 111B instead; that set-up was not complete (GIVE-USER-SPACE answered "not done: ... USERS.JSON has no ndfs.directory_pages_unreserved" (the screen line was cut off; the full key name is from the core lane, and the stop is on purpose: sintranx test_run.c checks it), and LIST-FILES (C-INCLUDE),, "NO SPACE IN DEFAULT DIRECTORIES"), so the 111B is NOT a measurement of a proper install. Adding user C-INCLUDE and its headers to the test root is the core lane's call.
 
 ND-500 compilers in the test root: only NC-A06 (round 12) and PLANC-500-G00 (compile, LINKER-B01 link and run already equal to lane 2, in the compiler comparison section). No FORTRAN-500 or COBOL-500 in the root; COBOL-500-H00/J02 and COBOL-85-K01 are on floppies (:PSEG), not tried.
