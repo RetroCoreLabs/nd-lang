@@ -672,6 +672,35 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       one entry undefined, #UTBY. `LOAD-SEGMENT (SYSTEM)PLANC-LIB` ("PLANC-LIB-F00"): nothing undefined.
       `EXIT`: "IO-buffer:.....10000 D01 ..............177777 D01", then @.
     - `ND HELLO-N` prints `HELLO FROM PLANC-500 ...`. So PLANC-500 needs only PLANC-LIB, not EXCEPT-LIB.
+  - **The four compile-link-run sequences on sintranx, compared with lane 2 line by line (application lane,
+    2026-12-23).**
+    - **How it was run:**
+      - sintranx 6dacbf0 (`~/m2-sxpin`, md5 6f7d2ef7), with MCP on port 5981.
+      - Each compiler had a private root: the test root plus the lane-2 files, taken off the lane-2 pack with
+        ndtool, each md5-checked.
+      - A driver typed lane 2's commands from the transcripts above and compared every answer line by line,
+        stopping at the first difference. Clock lines are compared with digits and spacing masked.
+      - LIST-FILES steps are left out, because file numbers depend on what else the root holds.
+    - **COBOL-85 K01: the same as lane 2 at every step.** It compiles with 0 errors, NLL links with no entry
+      left undefined, and `ND HI-B` prints HI. Two exceptions:
+      - The linker was started by its own name, `ND LINKAGE-LOAD-H02`. Lane 2's `ND LINKAGE-LOADER` answers NO SUCH
+        DOMAIN on sintranx, because on lane 2 that name comes from the ND-500's standard-domain list (BUGS S123,
+        Question 62).
+      - One line differs and was only noted: "Lines/minute (CPU time):" is 2000 on lane 2 and `n17727` on sintranx.
+        The CPU time the compiler is given is being found.
+    - **FORTRAN-500 K02: the same as lane 2 at every step**, with the same change of linker name. `ND HI-F` prints
+      HI.
+    - **Ada A00 stops at the start.** On lane 2, `ND ADA` (as ADA-TEST) reaches ADA-COMPILER-A00 through the
+      standard-domain list. On sintranx it answers "DESCRIPTION FILE ERROR: DESCRIPTION-FILE".
+      `ND (ADA-COMMON)ADA-COMPILER-A00` stops with "N500M (60B) function 10B before 130B and 56B named the domain
+      and its start: not measured". Both wait for the standard-domain work (S123).
+      - In the test root, lane 2's user slots 11B and 12B belong to GUEST and RONNY, so ADA-COMMON and ADA-TEST got
+        41B and 42B. 274B answers differ for that reason.
+    - **PLANC-500 G00 stops before the compiler.** On sintranx, `ND-500-MONITOR` at @ answers NO SUCH FILE NAME. So
+      `DEFINE-STANDARD-DOMAIN ...` reaches the SINTRAN command processor (TOO LONG PARAMETER), and `ND PLANC-500`
+      stops with "the domain PLANC-500 could not be placed: PLANC-500 is in no DESCRIPTION-FILE:DESC".
+    - Results are kept in WSL `~/app-ue/cmp-{cobol,fortran,ada,planc}.txt`; the MON logs are in
+      `~/app-ue/logs-bas72-cmp-*`.
   - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
     `~/app-keep/plhi`).** Floppy 210310H00-XX-01D (catalogue md5 43b6e5ef) holds DESCRIPTION-FILE:DESC,
     PLANC-500-H00 and SCRATCH-SEG-01 (:PSEG/:DSEG/:LINK each) and PLANC-LIB-H00:NRF, and no installer. On a copy of
