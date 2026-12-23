@@ -458,8 +458,8 @@ Lane-2 runs: `~/insn-lane/eof/{UT,TCP,RON,BPF,SYS}/transcript.txt`.
 
 Round 57's first lines for these rows (`~/ts57-work/res-r57-*.json`) were compared with round 56's
 (`~/ts56-work/res-r56-*.json`), whitespace folded. 22 are the same text. UE-PSERVER-C03 differs only in its time
-stamp (11:52:32 against 13:52:10), and INSTALL-FH-C01 only in the CPU-minute column of the LIST-RT-PROGRAMS-style
-table it prints first (0 against 1). sintranx's text for these rows did not change, and lane 2 is the same
+stamp (11:52:32 against 13:52:10), and INSTALL-FH-C01 only in the CPU-MIN column of the
+`LOG.NO USER MODE CPU-MIN ...` table it prints first (0 against 1, the HELP row). sintranx's text for these rows did not change, and lane 2 is the same
 machine, so the lane-2 comparisons in section 9 stand for round 57: the same results, the same causes (start
 registers for F32-MAC-1628C, files the pack lacked for UE-PSERVER-C03 and TCPP-D02, the bare-name start for
 TEST-REAL). TCPP-D02's error block is now there too (section 9, rerun on the rebuilt sintranx), STAR-TREK and
