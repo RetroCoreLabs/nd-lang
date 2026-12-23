@@ -1,0 +1,119 @@
+% M2TL - ND-100 probe for 332B TerminalLineInfo with T a terminal's logical device number, as SNA-3270-SW-C032
+% passes it in round 53 (A 1, T 53B, its own terminal 43 there). Made from TLINA. Run on the telnet terminal 39
+% (47B). Cases (function, T): (1,47B) (2,47B) (0,47B) (2,47B) the own terminal by number, (1,44B) (2,44B) the
+% console, another terminal, (2,1) device 1. Each call prints CR LF, the function, T loaded, N (P+1) or S (skip),
+% A and T after the call, in octal. Then MON 0. Subroutines from MONLO.MAC.
+START,  SAA     1
+        STA     TV
+        SAA     47
+        JPL     DOIT
+        SAA     2
+        STA     TV
+        SAA     47
+        JPL     DOIT
+        SAA     0
+        STA     TV
+        SAA     47
+        JPL     DOIT
+        SAA     2
+        STA     TV
+        SAA     47
+        JPL     DOIT
+        SAA     1
+        STA     TV
+        SAA     44
+        JPL     DOIT
+        SAA     2
+        STA     TV
+        SAA     44
+        JPL     DOIT
+        SAA     2
+        STA     TV
+        SAA     1
+        JPL     DOIT
+        JPL     NL
+        MON     0
+)FILL
+% DOIT: A the T to load, TV the function
+DOIT,   STA     TL
+        COPY    SL DA
+        STA     DRET
+        LDT     TL
+        LDA     TV
+        MON     332
+        JMP     NOSK
+        STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     TV
+        JPL     POCT
+        JPL     SPC
+        LDA     TL
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JMP I   DRET
+TV,     0
+TL,     0
+CH,     0
+RA,     0
+RT,     0
+DRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

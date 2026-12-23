@@ -1,0 +1,10 @@
+# M2TL on the telnet terminal 39 (47B): 332B with T a terminal by number (probe nd100-probes/M2TL.MAC). Run with
+# ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT=auto and LANE2_FILES=<PM2TL.PROG>=SYSTEM/PM2TL:PROG.
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	10	PM2TL\r
+SLEEP	10	
+2:KEYS	10	LOGOUT\r

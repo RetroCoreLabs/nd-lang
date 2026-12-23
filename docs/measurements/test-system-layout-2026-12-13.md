@@ -4121,7 +4121,7 @@ Made VALIDATED (ndmonlib e2a63d5, 0bf16b8, 2416b62; the second batch c0b19a1, 68
 | 242B ND-100 | 14 | A 47B: skip, A 0 | MONUS (test added) |
 | 230B ND-100 | 9 | T 1 and 60000B | ELOCA; new probe M2EU: T 60000B gives P+1, A 33B |
 | 504B ND-500 | 8 | device 1 (own terminal), device 0 | the lane-2 compiler check (NC-A06 output the same line by line), DEV505 (test added) |
-| 332B ND-100 | 6 | functions 1 and 2, T 1 | TLINA (test added) |
+| 332B ND-100 | 6 | functions 1 and 2, T 1; T the own terminal by number (SNA-3270-SW-C032, round 53: A 1, T 53B on terminal 43) | TLINA (test added); new probe M2TL on terminal 39 (47B): T 47B with functions 1, 2, 0 gives the skip, A 0, as T 1 (ndmonlib 44da822); T 44B, another terminal, P+1 with 5B, one case, still stops |
 | 277B ND-100 | 3 | T 1 | LOCFA (test added) |
 | 260B ND-100 | 2 | A 100B, T 1 | USCNA; new probe M2EU: P+1, 240B |
 | 413B ND-500 | 1 (CAT-CAT5-B06) | the file and the segment 412B gave | new probe M2G43: normal return, error 0, the segment free again. Cases not measured now stop by name instead of made-up error numbers |
