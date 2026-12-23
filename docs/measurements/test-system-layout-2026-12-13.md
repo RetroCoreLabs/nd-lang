@@ -1648,6 +1648,19 @@ root copy (`~/app-ue/dm1.txt`, call log `~/app-ue/logs-bas72-dm1`).
   gives END OF FILE on sintranx (the test root has SYSTEM's RONNY:BPUN) and NO SUCH FILE NAME on lane 2 (the pack
   has no such file). That is a set-up difference.
 
+## Phase 3: GPM-2365B with an input file (application lane, 2026-12-23)
+
+GPM-2365B:PROG from the test root, run as SYSTEM with a two-line input file APPG1:SYMB (plain 7-bit text, no parity),
+on lane 2 (`~/app-l2/gp1`, `gp2`) and on `~/m2-sxpin` d1cca56 (`~/app-ue/gp1.txt`, `gp2.txt`). **SAME on both.**
+
+- GPM reads its answer to `CR/LF TO BE IGNORED ON INPUT?` as one character. `N` followed by CR gives the CR to
+  `OUTPUT FILE NAME:`, so the name is empty, and both lanes answer AMBIGUOUS FILE NAME and @. Sent as `N` alone,
+  both go on.
+- `"APPGO"`, then `APPG1`: both print `PARITY ERROR. ? INSERTED.` 21 times, ask `INPUT FILE NAME:` again, and give
+  `USER BREAK AT 232B` on ESC.
+- APPGO:SYMB is 9 bytes on both, byte for byte the same (`HMGPM`, `N3`). Taking the file as text without
+  parity is GPM's own way. A run with an even-parity input file has not been done.
+
 ## Phase 3: all 51 NOTIS programs of the test root, to the first stop (application lane, 2026-12-22)
 
 Every :PROG and :BPUN in the test root's NOTIS user, smallest first, WP-MAIN-N09 last. Each program was started,
