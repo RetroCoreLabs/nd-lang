@@ -1269,6 +1269,12 @@ lane-2 run `ufc` used the installer-made copy (md5 4642ffdd), so the two are not
 copy (sintranx 64fc3cf, `~/app-ue/logs-bas72-pm`). Both print `PRMAN-INFO-xxx:DATA ERRCODE 18` and `STOP 0`, then
 `@`. All 76 calls are the same by kind and return address. SAME.
 
+**FILE-MAN-EN-B00 (ND-10518B, floppy volume ND, md5 2d5f5a5e), 2026-12-23 (application lane).** Lane 2 on terminal 39
+(a copy of nd100x's ND5000.IMG) and a private test root copy on sintranx 64fc3cf, both as SYSTEM, both with
+(SYSTEM)UE-ERMSG-EN-B00:ERR from the test root (md5 f688f0a9). Without that file lane 2 prints `The error message
+file: UE-ERMSG-EN-B is not available.` and ends, a set-up difference. With it both sides show `File Manager.
+ND-10518B Press the HELP key!`, and all 136 calls up to ESCAPE are the same by kind and return address. SAME.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
