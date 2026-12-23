@@ -164,3 +164,7 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
   - Whether the copy hangs or was only slow is NOT VALIDATED.
 - nirp13's pack image was deleted by my script after the run (only the files taken off into `back/` are left). So the check of LIST-REENTRANT and the RPEN0C/RPEN1C segments runs as a new RP install that types those commands at the end (run l2/nirpchk).
 - Note (the application lane, 2026-12-23): `~/app-l2/wp1q.img` (5377632d...) has no User Environment, so the runs nirp13 and nirgc3 above ran without UE. Whether that matters to them is NOT VALIDATED. From now on: `~/app-l2/wp1u.img`, md5 149ab2db..., which is wp1.img with `ndtool --quotaadd NOTIS 2062` (NOTIS: reserved 9400, free 2061; USER-ENVIRONMENT: 32 files). The RP check and the RG install are being redone on it.
+- RP check run l2/nirpchk, on a copy of `~/app-l2/wp1u.img` (md5 149ab2db... checked; floppy 4c149ba1...): the lane-2 install completes. After `Loading the NOTIS-RP subsystem` it prints `The installation of NOTIS-RP is completed at 09:36:11` and says to put `@MODE (PACK-ONE:NOTIS)RP-100-DUMP-C:MODE,,` in HENT-MODE. Then `Hit CR, when you have read this. >`, `CLEANUP` and `E N D`. The planned check commands did not work:
+  - `LIST-REENTRANT` was taken as the answer to `Hit CR`;
+  - in the RT loader, `LIST-SEGMENT RPEN0C` gave `NO SUCH FILE NAME / PARAMETER NO. 1 IS ILLEGAL` (wrong parameters on my side).
+  - So the list of loaded programs is not seen. The completion text is the evidence that the load finished.
