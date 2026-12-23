@@ -112,3 +112,8 @@ Asked for INSTALL-DS-D: COPY-FILE through 317B gets `DIRECTORY NOT ENTERED`, bot
 
 - GCOM 035567B (003-S3CP) reads the command line one character at a time through TCI 027032B (segment 041-S3IMED). TCI calls MON 1 at 027063B. The loop at 035625B-035635B stores each character through CWRIT 027245B, and stops at CR (035632B-035634B). So the CR is taken out of the terminal input, and a program's first MON 1 waits for a new key. A line typed ahead after the CR is not read by GCOM (from the code shape only, NOT VALIDATED). Also NOT VALIDATED: TCI's LBYT path at 027043B-027057B, which reads from a buffer instead of MON 1.
 - The instruction lane measured on lane 2: MON 321B with A=7 always gives the same 8 words at 520B (135303 170472 144151 050120 054602 032006 135106 135274). sintranx gives 0,0. From its report; not rerun by me.
+
+### SSPTM in MON 321B function 7 (carve, L07)
+
+- SSPTM is status bit 0, PTM. With PTM set, a read that is not P-relative goes through the alternate page table (ND-06.014.2A, ND-100 Reference Manual). Function 7 clears it before each read (066526B-066530B), so it reads M[UECMD 065413B + i] through the normal page table. UECMD runs up to UEADM 065453B, so it is 40B words long; function 7 copies 30 of them.
+- Lane 2's 8 words (from the instruction lane) are not found in any carved L07 file (segments/*.bin, resident/*.bin, both byte orders). 003-S3CP.bin holds 023447 at 065413B. NOT VALIDATED: whether UECMD is filled while SINTRAN runs, or the page table maps something else there. A read of PCR and of the page at the lane-2 stop would settle it.
