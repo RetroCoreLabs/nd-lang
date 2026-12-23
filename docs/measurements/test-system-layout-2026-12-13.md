@@ -1730,7 +1730,21 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
   `There is no user ADA-COMMON`, @.
 - ADA-INST-DD-A00: `Initialising.....`, `"(ADA-COMMON)ADA-INST-DD-A00:PROG"` NO SUCH USER NAME IN MAIN DIRECTORY, @.
   The round 7 row ("sintranx does not name the missing user", RED) is out of date: sintranx names it now.
-- Going further needs the user ADA-COMMON with pages, and the Ada floppies.
+- Next step, the installer's own text: "make sure you have a user on the system called ADA-COMMON" with at least 70
+  available pages to begin and 700 after its deletes. The Ada floppies are 10745A00-XX-01D (md5 fa0a2c6f...; it
+  holds INSTALL-ADA-A00, ADA-INST-DD-A00, the compiler) and 10745A00-XX-02D (md5 0cf0bd0a...). No source names a
+  page count, so 750 was used (my choice, to meet the 700). Made the same way on both lanes, as SYSTEM on private
+  copies: `CREATE-USER ADA-COMMON`, `GIVE-USER-SPACE ADA-COMMON 750` (lane 2 `~/app-l2/ada3`, sintranx `~/app-ue/ada3.txt`).
+  - **DIFFER, the set-up:** lane 2 gives the pages. sintranx answers NOT SO MUCH SPACE UNRESERVED IN DIRECTORY, for
+    750 and for 1000 alike. ndmonlib takes the unreserved count from the root itself (`run_give_user_space` and
+    `main_dir_size` in mon_command_line.c). The test root leaves less than 750 pages unreserved; how much was not
+    read. Sent to the core lane, which owns the root.
+  - Then INSTALL-ADA-A00 on lane 2: `Checking ADA-COMMON is correctly set up`,
+    `"(10745A00-XX-01D:FLOPPY-USER)ADA-INST-DD-A00:PROG"` DIRECTORY NOT ENTERED, NO SUCH PAGE, @. So its next need
+    is floppy XX-01D, mounted and entered. On sintranx it stops one step earlier: `There are only 0 pages instead of 70`.
+- DEBUGGER:PROG, the same day (lane 2 `~/app-l2/dbg1`, sintranx `~/app-ue/dbg1.txt`): first stop SAME, `ERROR 14 AT 7;
+  OUTSIDE SEGMENT BOUNDS`, PAGE NO. 100. After it, HELP at @ gives `COMMAND:` on both. ESC there gives @ on
+  lane 2; on sintranx nothing came back within the drive script's 4-second wait. Not looked into further.
 
 The bare :DOM name (CONVERT-DOM-A03, NC-A06): sintranx running it is the owner's extension, sintranx PLAN E4
 (`sx_core_start`, test `test_shell_bare_name_dom`, sintranx a6647ba), measured as not SINTRAN III's behaviour in
